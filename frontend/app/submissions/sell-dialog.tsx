@@ -1,3 +1,8 @@
+import { ownError, makeMessage, resolveMessage } from "../shop/messages";
+import type { LocalizedText } from "../i18n/message";
+import { useI18n } from "../i18n/provider";
+import { Trans } from "react-i18next";
+import type { Translator } from "../i18n/runtime";
 import {
   useCallback,
   useEffect,
@@ -42,6 +47,7 @@ import { uncertain } from "../support/chat-state";
 import { FormDialog, useFormGuard } from "../support/forms/dialog";
 import {
   FieldValidation,
+  fieldIssueMessage,
   useFormValidation,
   type FieldIssue,
 } from "../ui/form-validation";
@@ -51,6 +57,7 @@ import {
   cachedImageGrant,
   currentMedia,
   sellSlots,
+  localizedSellSlots,
   useLegacyScreenshots,
 } from "./sell-media";
 import { Disclosure } from "../ui/primitives/disclosure";
@@ -61,12 +68,19 @@ import "./sell.css";
 export type SellStep = "account" | "media" | "review";
 export const sellPendingMessage =
   "Wait for the current request to finish. To stop an upload, use Close in the sell form.";
+export function sellPendingText(t: Translator) {
+  return t("submissions:sellDialog.pendingRequest", {
+    defaultValue: sellPendingMessage,
+  });
+}
 const steps: readonly { id: SellStep; label: string }[] = [
   { id: "account", label: "Account" },
   { id: "media", label: "Photos & video" },
   { id: "review", label: "Review" },
 ];
 const order = (step: SellStep) => steps.findIndex((s) => s.id === step);
+const stepLabel = (step: (typeof steps)[number] | undefined, t: Translator) =>
+  step ? t(`sellDialog.steps.${step.id}`, { defaultValue: step.label }) : "";
 export function sellStep(value: string | null): SellStep | null {
   return value === "account" || value === "media" || value === "review"
     ? value
@@ -117,10 +131,14 @@ export function draftStep(value: Submission): SellStep {
 
 const REQUIRED = "This field is required.";
 type RequiredMediaKey = "profile" | "video";
-function requiredMediaMessage(key: RequiredMediaKey) {
+function requiredMediaMessage(key: RequiredMediaKey, t: Translator) {
   return key === "profile"
-    ? "Add a profile picture."
-    : "Add a video of your Elite and higher skins.";
+    ? t("sellDialog.addProfilePicture", {
+        defaultValue: "Add a profile picture.",
+      })
+    : t("sellDialog.addSkinsVideo", {
+        defaultValue: "Add a video of your Elite and higher skins.",
+      });
 }
 function requiredMediaKey(path: string): RequiredMediaKey | null {
   return path === "media.profile"
@@ -210,9 +228,13 @@ function Stepper({
   reachable: (step: SellStep) => boolean;
   go: (step: SellStep) => void;
 }) {
+  const { t, formatNumber } = useI18n("submissions");
   const index = order(step);
   return (
-    <nav className="sell-stepper" aria-label="Sell steps">
+    <nav
+      className="sell-stepper"
+      aria-label={t("sellDialog.sellSteps", { defaultValue: "Sell steps" })}
+    >
       <ol className="sell-stepper-list">
         {steps.map((item, i) => {
           const current = item.id === step;
@@ -220,9 +242,9 @@ function Stepper({
           const content = (
             <>
               <span className="sell-step-mark" aria-hidden="true">
-                {done ? "✓" : String(i + 1)}
+                {done ? "✓" : formatNumber(i + 1)}
               </span>
-              <span>{item.label}</span>
+              <span>{stepLabel(item, t)}</span>
             </>
           );
           return (
@@ -250,8 +272,12 @@ function Stepper({
       </ol>
       <div className="sell-stepper-compact">
         <p>
-          Step {String(index + 1)} of {String(steps.length)} ·{" "}
-          {steps.at(index)?.label}
+          {t("sellDialog.stepPosition", {
+            defaultValue: "Step {{number}} of {{total}} · {{label}}",
+            number: formatNumber(index + 1),
+            total: formatNumber(steps.length),
+            label: stepLabel(steps.at(index), t),
+          })}
         </p>
         <span className="sell-stepper-bar" aria-hidden="true">
           {steps.map((item, i) => (
@@ -292,25 +318,37 @@ function ReviewMedia({
   previews: Partial<Record<SlotKey, string>>;
   visible: boolean;
 }) {
+  const { t, locale } = useI18n("submissions");
   return (
     <ul className="sell-review-media">
-      {sellSlots.map((slot) => {
+      {localizedSellSlots(t, locale).map((slot) => {
         const item = currentMedia(value.media, slot.key);
         const phase = phases[slot.key];
         if (!slot.required && !item && (!phase || phase === "empty"))
           return null;
         const ready = item?.state === "ready";
         const state =
-          reviewUploadLabel.get(phase ?? "empty") ??
+          (reviewUploadLabel.has(phase ?? "empty")
+            ? t(`sellDialog.uploadState.${phase ?? "empty"}`, {
+                defaultValue: reviewUploadLabel.get(phase ?? "empty"),
+              })
+            : undefined) ??
           (ready
-            ? "Ready ✓"
+            ? t("sellDialog.ready", { defaultValue: "Ready ✓" })
             : item?.state === "rejected"
-              ? "Not accepted."
+              ? t("sellDialog.notAccepted", { defaultValue: "Not accepted." })
               : item
-                ? "Checking file"
-                : "Required");
+                ? t("sellDialog.checkingFile", {
+                    defaultValue: "Checking file",
+                  })
+                : t("sellDialog.required", { defaultValue: "Required" }));
         return (
-          <li key={slot.key} data-ready={state === "Ready ✓" || undefined}>
+          <li
+            key={slot.key}
+            data-ready={
+              (!reviewUploadLabel.has(phase ?? "empty") && ready) || undefined
+            }
+          >
             <span className="sell-review-thumb">
               <ReviewThumb
                 kind={slot.kind}
@@ -321,7 +359,11 @@ function ReviewMedia({
             </span>
             <span className="sell-review-label">{slot.title}</span>
             <span className="sell-review-state">
-              {phase === "invalid" && ready ? "Previous file kept" : state}
+              {phase === "invalid" && ready
+                ? t("sellDialog.previousFileKept", {
+                    defaultValue: "Previous file kept",
+                  })
+                : state}
             </span>
           </li>
         );
@@ -405,6 +447,7 @@ export function SellAccountDialog({
   onClose,
   onSubmitted,
 }: SellAccountDialogProps) {
+  const { t, i18n, locale, formatNumber } = useI18n("submissions");
   const callbacks = useRef({ onCreated, onStep, onSaved, onSubmitted });
   const mounted = useRef(false);
   useLayoutEffect(() => {
@@ -493,7 +536,7 @@ export function SellAccountDialog({
     [automaticParents, setAutomaticParents] = useState<ReadonlySet<string>>(
       () => restoreParents(given),
     ),
-    [choiceNotice, setChoiceNotice] = useState(() =>
+    [choiceNotice, setChoiceNotice] = useState<LocalizedText>(() =>
       restoreParents(given).size ? choicesRestored : "",
     );
   const [busy, setBusy] = useState(false),
@@ -545,8 +588,23 @@ export function SellAccountDialog({
   /* Validation: step-1 fields reveal their step before focusing. */
   const shown = useRef(step);
   const revealing = useRef(false);
+  // Keep the required sentinel stable for answer filtering; translate only its display.
+  const shownIssues = useMemo(
+    () =>
+      issues.map((issue) =>
+        issue.message === REQUIRED
+          ? {
+              ...issue,
+              message: t("sellDialog.requiredField", {
+                defaultValue: "This field is required.",
+              }),
+            }
+          : issue,
+      ),
+    [issues, t],
+  );
   const validation = useFormValidation(
-    issues,
+    shownIssues,
     (name) => {
       setIssues((old) => {
         const next = old.filter((issue) => issue.path !== name);
@@ -652,8 +710,17 @@ export function SellAccountDialog({
           mounted.current && currentRef.current?.submission.id === id;
         const run = async () => {
           if (!active() || actionRoute() !== route)
-            throw new APIError(
-              "This sell form changed. Reopen the submission before uploading.",
+            throw ownError(
+              new APIError(
+                "This sell form changed. Reopen the submission before uploading.",
+              ),
+              makeMessage(
+                "submissions:sellDialog.thisSellFormChangedReopenTheSubmission",
+                {
+                  defaultValue:
+                    "This sell form changed. Reopen the submission before uploading.",
+                },
+              ),
             );
           const view = await post(
             `/submissions/${encodeURIComponent(id)}/media`,
@@ -661,8 +728,17 @@ export function SellAccountDialog({
             submissionSchema,
           );
           if (!active() || view.submission.id !== id)
-            throw new APIError(
-              "This sell form changed. Reopen the submission before uploading.",
+            throw ownError(
+              new APIError(
+                "This sell form changed. Reopen the submission before uploading.",
+              ),
+              makeMessage(
+                "submissions:sellDialog.thisSellFormChangedReopenTheSubmission",
+                {
+                  defaultValue:
+                    "This sell form changed. Reopen the submission before uploading.",
+                },
+              ),
             );
           const slots = new Map(confirmedRef.current.get(id));
           slots.set(slot.key, {
@@ -732,16 +808,29 @@ export function SellAccountDialog({
     ? [
         ...missingMedia.map(({ key }) => ({
           path: `media.${key}`,
-          message: requiredMediaMessage(key),
+          message: requiredMediaMessage(key, t),
         })),
         ...(uploadsPending
-          ? [{ path: "media.uploads", message: "Wait for uploads to finish." }]
+          ? [
+              {
+                path: "media.uploads",
+                message: t("sellDialog.waitForUploadsToFinish", {
+                  defaultValue: "Wait for uploads to finish.",
+                }),
+              },
+            ]
           : []),
         ...(unaccepted
           ? [
               {
                 path: "media.files",
-                message: "Remove or replace files that weren’t accepted.",
+                message: t(
+                  "sellDialog.removeOrReplaceFilesThatWerenTAccepted",
+                  {
+                    defaultValue:
+                      "Remove or replace files that weren’t accepted.",
+                  },
+                ),
               },
             ]
           : []),
@@ -749,7 +838,9 @@ export function SellAccountDialog({
           ? [
               {
                 path: "ownership_declared",
-                message: "Confirm you control this account.",
+                message: t("sellDialog.confirmYouControlThisAccount", {
+                  defaultValue: "Confirm you control this account.",
+                }),
               },
             ]
           : []),
@@ -777,19 +868,30 @@ export function SellAccountDialog({
       return undefined;
     return (mediaAsked || attempted) &&
       missingMedia.some((item) => item.key === key)
-      ? requiredMediaMessage(key)
-      : extra.find((issue) => issue.path === `media.${key}`)?.message;
+      ? requiredMediaMessage(key, t)
+      : fieldIssueMessage(
+          extra.find((issue) => issue.path === `media.${key}`)?.message ?? "",
+          t,
+          locale,
+        ) || undefined;
   }
 
   if (!offer || !form)
     return (
       <FormDialog
-        title="Sell your account"
+        title={t("sellDialog.sellYourAccount", {
+          defaultValue: "Sell your account",
+        })}
         close={() => {
           onClose(current);
         }}
       >
-        <p>The pinned intake form is unavailable; contact support.</p>
+        <p>
+          {t("sellDialog.thePinnedIntakeFormIsUnavailableContact", {
+            defaultValue:
+              "The pinned intake form is unavailable; contact support.",
+          })}
+        </p>
       </FormDialog>
     );
   const config = offer.configuration;
@@ -802,7 +904,12 @@ export function SellAccountDialog({
     if (!title.trim() || Array.from(title).length > 120 || title.includes("\0"))
       invalid.push({
         path: "title",
-        message: "Enter an account title of 1–120 characters.",
+        message: makeMessage(
+          "submissions:sellDialog.enterAnAccountTitleOf1120Characters",
+          {
+            defaultValue: "Enter an account title of 1–120 characters.",
+          },
+        ),
       });
     // Drafts save without required answers, so Continue checks them here: each
     // missing answer gets its inline note and the first one receives focus.
@@ -818,7 +925,12 @@ export function SellAccountDialog({
     if (Array.from(notes).length > 2000 || notes.includes("\0"))
       invalid.push({
         path: "ownership_notes",
-        message: "Keep account notes within 2,000 characters.",
+        message: makeMessage(
+          "submissions:sellDialog.keepAccountNotesWithin2000Characters",
+          {
+            defaultValue: "Keep account notes within 2,000 characters.",
+          },
+        ),
       });
     return invalid;
   }
@@ -837,7 +949,7 @@ export function SellAccountDialog({
   function failed(cause: unknown) {
     setError(cause);
     setStatus("failed");
-    announce("Not saved");
+    announce(t("sellDialog.notSaved", { defaultValue: "Not saved" }));
   }
   /** Step 1: create the draft once, then store changed details. */
   async function saveAccount(): Promise<boolean> {
@@ -875,7 +987,7 @@ export function SellAccountDialog({
         if (!Object.keys(values).length && !notes && !declared) {
           setDirty(false);
           setStatus("saved");
-          announce("Draft saved");
+          announce(t("sellDialog.draftSaved", { defaultValue: "Draft saved" }));
           return true;
         }
       }
@@ -897,7 +1009,7 @@ export function SellAccountDialog({
       const stored = rememberSaved(edited, editRequestedAt);
       reset(stored);
       setStatus("saved");
-      announce("Draft saved");
+      announce(t("sellDialog.draftSaved", { defaultValue: "Draft saved" }));
       callbacks.current.onSaved?.(stored);
       return true;
     } catch (cause) {
@@ -954,7 +1066,11 @@ export function SellAccountDialog({
         focusOwnership();
       } else {
         focusSummary.current = true;
-        setLive("Check the highlighted details before continuing.");
+        setLive(
+          t("sellDialog.checkTheHighlightedDetailsBeforeContinuing2", {
+            defaultValue: "Check the highlighted details before continuing.",
+          }),
+        );
       }
       return;
     }
@@ -997,7 +1113,7 @@ export function SellAccountDialog({
       callbacks.current.onSubmitted(view);
     } catch (cause) {
       setStatus("failed");
-      announce("Not saved");
+      announce(t("sellDialog.notSaved", { defaultValue: "Not saved" }));
       const all = cause instanceof APIError ? cause.issues : [];
       const local = all.filter(
         (issue) =>
@@ -1009,7 +1125,7 @@ export function SellAccountDialog({
           local.map((issue) => {
             const key = requiredMediaKey(issue.path);
             return key
-              ? { path: issue.path, message: requiredMediaMessage(key) }
+              ? { path: issue.path, message: requiredMediaMessage(key, t) }
               : issue;
           }),
         );
@@ -1101,6 +1217,7 @@ export function SellAccountDialog({
           field,
           values,
           automaticParents,
+          t,
         )}
         change={(next) => {
           const changed = changeLinkedChoice(
@@ -1109,11 +1226,12 @@ export function SellAccountDialog({
             field.key,
             next,
             automaticParents,
+            t,
           );
           const nextValues = visibleAnswers(service, changed.answers, "order");
           setAnswers(nextValues);
           setAutomaticParents(changed.automatic);
-          setChoiceNotice(changed.notice);
+          setChoiceNotice(changed.noticeMessage);
           validation.correct(field.key);
           // M203-02: the summary never keeps a problem for a
           // field that is now hidden, or a missing-answer note
@@ -1135,7 +1253,11 @@ export function SellAccountDialog({
         key={slot.key}
         title={slot.title}
         help={slot.help}
-        tag={slot.required ? "Required" : undefined}
+        tag={
+          slot.required
+            ? t("sellDialog.required", { defaultValue: "Required" })
+            : undefined
+        }
         adapter={
           slot.kind === "video"
             ? { kind: "video", purpose: "seller", submissionId: id }
@@ -1169,13 +1291,23 @@ export function SellAccountDialog({
   const primary =
     step === "account"
       ? unknown
-        ? "Check the same submission request"
-        : "Save and add photos"
+        ? t("sellDialog.checkTheSameSubmissionRequest", {
+            defaultValue: "Check the same submission request",
+          })
+        : t("sellDialog.saveAndAddPhotos", {
+            defaultValue: "Save and add photos",
+          })
       : step === "media"
-        ? "Review submission"
+        ? t("sellDialog.reviewSubmission", {
+            defaultValue: "Review submission",
+          })
         : state === "needs_information"
-          ? "Resubmit for review"
-          : "Submit for review";
+          ? t("sellDialog.resubmitForReview", {
+              defaultValue: "Resubmit for review",
+            })
+          : t("sellDialog.submitForReview", {
+              defaultValue: "Submit for review",
+            });
   const blockedCreate = !current && (!release || release.paused);
   const requested = state === "needs_information" && !!current?.note;
   const footer = (
@@ -1190,7 +1322,7 @@ export function SellAccountDialog({
               setStep(step === "review" ? "media" : "account");
             }}
           >
-            Back
+            {t("sellDialog.back", { defaultValue: "Back" })}
           </button>
         )}
         <button
@@ -1207,19 +1339,28 @@ export function SellAccountDialog({
         </button>
       </div>
       <p className="sell-save-status">
-        {status === "saving" && "Saving…"}
-        {status === "saved" && "Draft saved"}
+        {status === "saving" &&
+          t("sellDialog.saving", { defaultValue: "Saving…" })}
+        {status === "saved" &&
+          t("sellDialog.draftSaved", { defaultValue: "Draft saved" })}
         {status === "failed" && (
           <>
-            Not saved ·{" "}
-            <button
-              type="button"
-              className="chat-text-button"
-              disabled={busy}
-              onClick={retry}
-            >
-              Retry
-            </button>
+            <Trans
+              t={t}
+              i18n={i18n}
+              i18nKey="sellDialog.notSavedRetry"
+              defaults="Not saved · <retry>Retry</retry>"
+              components={{
+                retry: (
+                  <button
+                    type="button"
+                    className="chat-text-button"
+                    disabled={busy}
+                    onClick={retry}
+                  />
+                ),
+              }}
+            />
           </>
         )}
       </p>
@@ -1227,7 +1368,10 @@ export function SellAccountDialog({
   );
   return (
     <FormDialog
-      title={`Sell your ${game} account`}
+      title={t("sellDialog.sellGameAccount", {
+        defaultValue: "Sell your {{game}} account",
+        game,
+      })}
       className="sell-dialog"
       suspended={suspended}
       close={() => {
@@ -1235,24 +1379,48 @@ export function SellAccountDialog({
       }}
       confirm={{
         dirty: {
-          title: "Discard unsaved changes?",
-          body: "Your saved draft stays.",
-          stay: "Return to form",
-          leave: "Discard changes",
+          title: t("sellDialog.discardUnsavedChanges", {
+            defaultValue: "Discard unsaved changes?",
+          }),
+          body: t("sellDialog.yourSavedDraftStays", {
+            defaultValue: "Your saved draft stays.",
+          }),
+          stay: t("sellDialog.returnToForm", {
+            defaultValue: "Return to form",
+          }),
+          leave: t("sellDialog.discardChanges", {
+            defaultValue: "Discard changes",
+          }),
         },
         ...(!busy && {
           busy: {
-            title: "Upload in progress",
-            body: "Closing stops it. You can continue later by choosing the same file.",
-            stay: "Keep uploading",
-            leave: "Stop and close",
+            title: t("sellDialog.uploadInProgress", {
+              defaultValue: "Upload in progress",
+            }),
+            body: t("sellDialog.closingStopsItYouCanContinueLater", {
+              defaultValue:
+                "Closing stops it. You can continue later by choosing the same file.",
+            }),
+            stay: t("sellDialog.keepUploading", {
+              defaultValue: "Keep uploading",
+            }),
+            leave: t("sellDialog.stopAndClose", {
+              defaultValue: "Stop and close",
+            }),
           },
         }),
         uncertain: {
-          title: "Creation was not confirmed",
-          body: "Keep this page open and retry to recover the same submission.",
-          stay: "Return to form",
-          leave: "Close anyway",
+          title: t("sellDialog.creationWasNotConfirmed", {
+            defaultValue: "Creation was not confirmed",
+          }),
+          body: t("sellDialog.keepThisPageOpenAndRetryTo", {
+            defaultValue:
+              "Keep this page open and retry to recover the same submission.",
+          }),
+          stay: t("sellDialog.returnToForm", {
+            defaultValue: "Return to form",
+          }),
+          leave: t("sellDialog.closeAnyway", { defaultValue: "Close anyway" }),
         },
       }}
       header={
@@ -1280,7 +1448,7 @@ export function SellAccountDialog({
       </p>
       <FieldValidation value={validation}>
         <ErrorNotice error={error} hideIssues />
-        <Issues issues={issues} />
+        <Issues issues={shownIssues} />
 
         <section
           className="sell-step-panel"
@@ -1296,24 +1464,37 @@ export function SellAccountDialog({
               else headings.current.delete("account");
             }}
           >
-            Account
+            {t("sellDialog.account", { defaultValue: "Account" })}
           </h3>
           {!requested && (
             <p>
-              Describe your account, then add your profile screenshot and skins
-              video for private review.
+              {t("sellDialog.describeYourAccountThenAddYourProfile", {
+                defaultValue:
+                  "Describe your account, then add your profile screenshot and skins video for private review.",
+              })}
             </p>
           )}
           {requested && (
-            <section className="sell-requested" aria-label="Requested changes">
-              <h4>Requested changes</h4>
+            <section
+              className="sell-requested"
+              aria-label={t("sellDialog.requestedChanges", {
+                defaultValue: "Requested changes",
+              })}
+            >
+              <h4>
+                {t("sellDialog.requestedChanges", {
+                  defaultValue: "Requested changes",
+                })}
+              </h4>
               <p>{current.note}</p>
             </section>
           )}
           {form.description && (
             <Disclosure
               className="sell-help media-disclosure"
-              summary="Selling help"
+              summary={t("sellDialog.sellingHelp", {
+                defaultValue: "Selling help",
+              })}
             >
               <p>{form.description}</p>
             </Disclosure>
@@ -1321,8 +1502,10 @@ export function SellAccountDialog({
           {stale && dirty && (
             <section role="alert">
               <p>
-                This submission changed since you started editing. Your draft is
-                still here; compare it with the latest record before continuing.
+                {t("sellDialog.thisSubmissionChangedSinceYouStartedEditing", {
+                  defaultValue:
+                    "This submission changed since you started editing. Your draft is still here; compare it with the latest record before continuing.",
+                })}
               </p>
               <button
                 type="button"
@@ -1331,19 +1514,38 @@ export function SellAccountDialog({
                   reset(current);
                 }}
               >
-                Discard this draft and load current details
+                {t("sellDialog.discardThisDraftAndLoadCurrentDetails", {
+                  defaultValue: "Discard this draft and load current details",
+                })}
               </button>
             </section>
           )}
-          {choiceNotice && <p role="status">{choiceNotice}</p>}
+          {choiceNotice && (
+            <p role="status">
+              {choiceNotice === choicesRestored
+                ? t("sellDialog.choicesRestored", {
+                    defaultValue:
+                      "Categories match your saved choices. Use Limit choices to narrow them.",
+                  })
+                : resolveMessage(choiceNotice, t, locale)}
+            </p>
+          )}
           <fieldset disabled={busy || unknown || (stale && dirty)}>
-            <legend className="sr-only">Account details</legend>
+            <legend className="sr-only">
+              {t("sellDialog.accountDetails", {
+                defaultValue: "Account details",
+              })}
+            </legend>
             <div className="seller-intake-fields form-grid">
               <Text
                 name="title"
-                label="Account title (required)"
+                label={t("sellDialog.accountTitleRequired", {
+                  defaultValue: "Account title (required)",
+                })}
                 value={title}
-                help="Only you and our team see this."
+                help={t("sellDialog.onlyYouAndOurTeamSeeThis", {
+                  defaultValue: "Only you and our team see this.",
+                })}
                 change={(next) => {
                   setTitle(next);
                   setDirty(true);
@@ -1353,7 +1555,9 @@ export function SellAccountDialog({
             </div>
             <FollowingDisclosure
               className="sell-optional-details media-disclosure"
-              summary="Optional details"
+              summary={t("sellDialog.optionalDetails", {
+                defaultValue: "Optional details",
+              })}
               open={
                 requested ||
                 optionalFields.some((field) =>
@@ -1367,10 +1571,15 @@ export function SellAccountDialog({
                 {optionalFields.map(renderField)}
                 <Text
                   name="ownership_notes"
-                  label="Notes (optional)"
+                  label={t("sellDialog.notesOptional", {
+                    defaultValue: "Notes (optional)",
+                  })}
                   multiline
                   value={notes}
-                  help="Anything a buyer should know. No login details."
+                  help={t("sellDialog.anythingABuyerShouldKnowNoLogin", {
+                    defaultValue:
+                      "Anything a buyer should know. No login details.",
+                  })}
                   change={(next) => {
                     setNotes(next);
                     setDirty(true);
@@ -1381,13 +1590,19 @@ export function SellAccountDialog({
           </fieldset>
           {unknown && (
             <p role="status">
-              Creation was not confirmed. Keep this page open and retry to
-              recover the same submission. Game selection is locked until the
-              request is recovered.
+              {t("sellDialog.creationWasNotConfirmedKeepThisPage", {
+                defaultValue:
+                  "Creation was not confirmed. Keep this page open and retry to recover the same submission. Game selection is locked until the request is recovered.",
+              })}
             </p>
           )}
           {blockedCreate && release?.paused && (
-            <p>This game is not accepting new submissions right now.</p>
+            <p>
+              {t("sellDialog.thisGameIsNotAcceptingNewSubmissions", {
+                defaultValue:
+                  "This game is not accepting new submissions right now.",
+              })}
+            </p>
           )}
         </section>
 
@@ -1405,44 +1620,76 @@ export function SellAccountDialog({
               else headings.current.delete("media");
             }}
           >
-            Photos &amp; video
+            {t("sellDialog.photosVideo", { defaultValue: "Photos & video" })}
           </h3>
           {requested && (
             <Disclosure
               className="sell-requested sell-requested-compact"
               summary={
                 <>
-                  <strong>Requested changes</strong>{" "}
+                  <strong>
+                    {t("sellDialog.requestedChanges", {
+                      defaultValue: "Requested changes",
+                    })}
+                  </strong>{" "}
                   <span className="sell-requested-line">{current.note}</span>{" "}
-                  <span className="sell-requested-show">Show</span>
+                  <span className="sell-requested-show">
+                    {t("sellDialog.show", { defaultValue: "Show" })}
+                  </span>
                 </>
               }
             >
               <p>{current.note}</p>
             </Disclosure>
           )}
-          <p>Hide your login, email and recovery details in every upload.</p>
+          <p>
+            {t("sellDialog.hideYourLoginEmailAndRecoveryDetails", {
+              defaultValue:
+                "Hide your login, email and recovery details in every upload.",
+            })}
+          </p>
           <p className="quiet">
-            Pictures: JPEG, PNG or WebP, up to {String(PIC_MB)} MB.
+            {t("sellDialog.pictureFormats", {
+              defaultValue: "Pictures: JPEG, PNG or WebP, up to {{size}} MB.",
+              size: formatNumber(PIC_MB),
+            })}
           </p>
           {legacy && (
-            <p className="quiet">Earlier screenshots stay in Messages.</p>
+            <p className="quiet">
+              {t("sellDialog.earlierScreenshotsStayInMessages", {
+                defaultValue: "Earlier screenshots stay in Messages.",
+              })}
+            </p>
           )}
           {current && (
             <>
               <div className="sell-required-uploads">
-                <MediaSlotGrid label="Required uploads">
-                  {sellSlots.filter((slot) => slot.required).map(renderSlot)}
+                <MediaSlotGrid
+                  label={t("sellDialog.requiredUploads", {
+                    defaultValue: "Required uploads",
+                  })}
+                >
+                  {localizedSellSlots(t, locale)
+                    .filter((slot) => slot.required)
+                    .map(renderSlot)}
                 </MediaSlotGrid>
               </div>
               <Disclosure
                 className="sell-optional-media media-disclosure"
-                summary="Optional screenshots"
+                summary={t("sellDialog.optionalScreenshots", {
+                  defaultValue: "Optional screenshots",
+                })}
                 open={optionalMediaOpen}
                 onToggle={setOptionalMediaOpen}
               >
-                <MediaSlotGrid label="Optional uploads">
-                  {sellSlots.filter((slot) => !slot.required).map(renderSlot)}
+                <MediaSlotGrid
+                  label={t("sellDialog.optionalUploads", {
+                    defaultValue: "Optional uploads",
+                  })}
+                >
+                  {localizedSellSlots(t, locale)
+                    .filter((slot) => !slot.required)
+                    .map(renderSlot)}
                 </MediaSlotGrid>
               </Disclosure>
             </>
@@ -1463,7 +1710,7 @@ export function SellAccountDialog({
               else headings.current.delete("review");
             }}
           >
-            Review
+            {t("sellDialog.review", { defaultValue: "Review" })}
           </h3>
           {blockers.some((issue) => issue.path !== "ownership_declared") && (
             <div
@@ -1472,12 +1719,17 @@ export function SellAccountDialog({
               role="alert"
               className="catalog-issues sell-blockers"
             >
-              <p>Check the highlighted details before continuing:</p>
+              <p>
+                {t("sellDialog.checkTheHighlightedDetailsBeforeContinuing", {
+                  defaultValue:
+                    "Check the highlighted details before continuing:",
+                })}
+              </p>
               <ul className="ui-validation-summary">
                 {blockers.map((issue, index) => (
                   <li key={`${issue.path}:${String(index)}`}>
                     {issue.path === "media.uploads" ? (
-                      issue.message
+                      fieldIssueMessage(issue.message, t, locale)
                     ) : (
                       <a
                         href={`#${
@@ -1496,7 +1748,7 @@ export function SellAccountDialog({
                           focusBlocker(issue);
                         }}
                       >
-                        {issue.message}
+                        {fieldIssueMessage(issue.message, t, locale)}
                       </a>
                     )}
                   </li>
@@ -1506,24 +1758,37 @@ export function SellAccountDialog({
           )}
           {current && (
             <>
-              <section className="sell-review-block" aria-label="Account">
+              <section
+                className="sell-review-block"
+                aria-label={t("sellDialog.account", {
+                  defaultValue: "Account",
+                })}
+              >
                 <div className="sell-review-head">
-                  <h4>Account</h4>
+                  <h4>
+                    {t("sellDialog.account", { defaultValue: "Account" })}
+                  </h4>
                   <button
                     type="button"
                     className="chat-text-button"
-                    aria-label="Edit account"
+                    aria-label={t("sellDialog.editAccount", {
+                      defaultValue: "Edit account",
+                    })}
                     disabled={busy}
                     onClick={() => {
                       setStep("account");
                     }}
                   >
-                    Edit
+                    {t("sellDialog.edit", { defaultValue: "Edit" })}
                   </button>
                 </div>
                 <dl>
                   <div>
-                    <dt>Account title</dt>
+                    <dt>
+                      {t("sellDialog.accountTitle", {
+                        defaultValue: "Account title",
+                      })}
+                    </dt>
                     <dd>{title}</dd>
                   </div>
                   {visibleFields
@@ -1535,13 +1800,20 @@ export function SellAccountDialog({
                           {selectedLabel(
                             values[field.key],
                             optionsFor(field, config),
-                          ) || "No skin groups"}
+                            t,
+                            locale,
+                          ) ||
+                            t("sellDialog.noSkinGroups", {
+                              defaultValue: "No skin groups",
+                            })}
                         </dd>
                       </div>
                     ))}
                   {notes.trim() && (
                     <div>
-                      <dt>Notes</dt>
+                      <dt>
+                        {t("sellDialog.notes", { defaultValue: "Notes" })}
+                      </dt>
                       <dd>{notes}</dd>
                     </div>
                   )}
@@ -1549,20 +1821,28 @@ export function SellAccountDialog({
               </section>
               <section
                 className="sell-review-block"
-                aria-label="Photos & video"
+                aria-label={t("sellDialog.photosVideo", {
+                  defaultValue: "Photos & video",
+                })}
               >
                 <div className="sell-review-head">
-                  <h4>Photos &amp; video</h4>
+                  <h4>
+                    {t("sellDialog.photosVideo", {
+                      defaultValue: "Photos & video",
+                    })}
+                  </h4>
                   <button
                     type="button"
                     className="chat-text-button"
-                    aria-label="Edit photos & video"
+                    aria-label={t("sellDialog.editPhotosVideo", {
+                      defaultValue: "Edit photos & video",
+                    })}
                     disabled={busy}
                     onClick={() => {
                       setStep("media");
                     }}
                   >
-                    Edit
+                    {t("sellDialog.edit", { defaultValue: "Edit" })}
                   </button>
                 </div>
                 <ReviewMedia
@@ -1573,13 +1853,17 @@ export function SellAccountDialog({
                 />
               </section>
               <p>
-                Your details stay private during review. If approved, you’ll
-                receive a sale proposal to accept before your account is listed.
+                {t("sellDialog.yourDetailsStayPrivateDuringReviewIf", {
+                  defaultValue:
+                    "Your details stay private during review. If approved, you’ll receive a sale proposal to accept before your account is listed.",
+                })}
               </p>
               <FieldValidation value={review}>
                 <Check
                   name="ownership_declared"
-                  label={PERMISSION}
+                  label={t("sellDialog.ownershipPermission", {
+                    defaultValue: PERMISSION,
+                  })}
                   value={declared}
                   disabled={busy}
                   change={(next) => {

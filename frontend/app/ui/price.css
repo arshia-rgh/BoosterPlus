@@ -141,7 +141,7 @@
   }
   .ui-price-lines dd {
     margin: 0;
-    text-align: right;
+    text-align: end;
     font-weight: 600;
     white-space: nowrap;
   }
@@ -163,7 +163,7 @@
   }
   .ui-price-lines [data-kind="total"] .ui-price-off {
     display: inline-flex;
-    margin-left: 0.5rem;
+    margin-inline-start: 0.5rem;
     vertical-align: middle;
   }
   .ui-price-lines s {

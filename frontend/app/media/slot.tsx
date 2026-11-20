@@ -1,3 +1,5 @@
+import { mediaMessage } from "./messages";
+import { useI18n } from "../i18n/provider";
 import {
   useMemo,
   useCallback,
@@ -197,6 +199,13 @@ export function MediaSlot({
   onPreview,
   authoritativeValue = false,
 }: MediaSlotProps) {
+  const { t, locale, formatNumber } = useI18n("media");
+  const formatPercent = (value: number) =>
+    formatNumber(value, { style: "percent" });
+  const language = useRef({ t, locale });
+  useLayoutEffect(() => {
+    language.current = { t, locale };
+  }, [t, locale]);
   const generated = useId();
   const id = inputId ?? generated + "-input";
   const helpId = generated + "-help",
@@ -216,7 +225,7 @@ export function MediaSlot({
   const [hidden, setHidden] = useState<string | null>(null);
   const [clientError, setClientError] = useState("");
   const [binding, setBinding] = useState<"idle" | "binding" | "failed">("idle");
-  const [bindError, setBindError] = useState("");
+  const [bindError, setBindError] = useState<unknown>(null);
   const [removal, setRemoval] = useState<"idle" | "removing" | "uncertain">(
     "idle",
   );
@@ -355,7 +364,7 @@ export function MediaSlot({
   const commit = useCallback(
     async (target: UploadJob, done: UploadSnapshot) => {
       setBinding("binding");
-      setBindError("");
+      setBindError(null);
       try {
         await bind(done.id);
         if (!mounted.current || jobRef.current !== target) return;
@@ -379,11 +388,16 @@ export function MediaSlot({
         setJob(null);
         setBinding("idle");
         setInline(false);
-        say(`${title} ready`);
+        say(
+          language.current.t("media:slot.readyNamed", {
+            defaultValue: "{{title}} ready",
+            title,
+          }),
+        );
       } catch (cause) {
         if (!mounted.current) return;
         setBinding("failed");
-        setBindError(errorMessage(cause));
+        setBindError(cause);
       }
     },
     [bind, kind, local, localUrl, value?.id, say, title],
@@ -435,39 +449,78 @@ export function MediaSlot({
   const announcement =
     phase === "uploading"
       ? step
-        ? `${title} ${String(step)}% uploaded`
-        : `${title}: uploading`
+        ? t("media:slot.uploadedNamed", {
+            defaultValue: "{{title}} {{percent}} uploaded",
+            title,
+            percent: formatPercent(step / 100),
+          })
+        : t("media:slot.uploadingNamed", {
+            defaultValue: "{{title}}: uploading",
+            title,
+          })
       : phase === "preparing"
         ? optimizing
           ? step
-            ? `${title} ${String(step)}% optimized`
-            : `${title}: optimizing video for streaming`
+            ? t("media:slot.optimizedNamed", {
+                defaultValue: "{{title}} {{percent}} optimized",
+                title,
+                percent: formatPercent(step / 100),
+              })
+            : t("media:slot.optimizingNamed", {
+                defaultValue: "{{title}}: optimizing video for streaming",
+                title,
+              })
           : snapshot?.restarted
             ? "This is a different file. Starting a new upload."
-            : `${title}: preparing video`
+            : t("media:slot.preparingNamed", {
+                defaultValue: "{{title}}: preparing video",
+                title,
+              })
         : phase === "paused"
-          ? `${title}: upload paused`
+          ? t("media:slot.pausedNamed", {
+              defaultValue: "{{title}}: upload paused",
+              title,
+            })
           : phase === "waiting"
-            ? `${title}: waiting for connection`
+            ? t("media:slot.waitingNamed", {
+                defaultValue: "{{title}}: waiting for connection",
+                title,
+              })
             : phase === "checking"
-              ? `${title}: checking file`
+              ? t("media:slot.checkingNamed", {
+                  defaultValue: "{{title}}: checking file",
+                  title,
+                })
               : phase === "delayed"
-                ? `${title}: check delayed`
+                ? t("media:slot.delayedNamed", {
+                    defaultValue: "{{title}}: check delayed",
+                    title,
+                  })
                 : phase === "rejected"
-                  ? `${title} not accepted. ${snapshot?.message ?? ""}`.trim()
+                  ? t("media:slot.rejectedNamed", {
+                      defaultValue: "{{title}} not accepted. {{reason}}",
+                      title,
+                      reason: mediaMessage(snapshot?.message ?? "", t),
+                    }).trim()
                   : phase === "stopped"
-                    ? `${title}: upload stopped`
+                    ? t("media:slot.stoppedNamed", {
+                        defaultValue: "{{title}}: upload stopped",
+                        title,
+                      })
                     : phase === "invalid"
-                      ? clientError
+                      ? mediaMessage(clientError, t)
                       : phase === "removal_uncertain"
-                        ? `${title}: removal not confirmed`
+                        ? t("media:slot.removalNamed", {
+                            defaultValue: "{{title}}: removal not confirmed",
+                            title,
+                          })
                         : "";
   const announced = useRef(announcement);
   useEffect(() => {
     if (announcement === announced.current) return;
     announced.current = announcement;
-    say(announcement);
-  }, [announcement, say]);
+    say(mediaMessage(announcement, t));
+  }, [announcement, say, t]);
   const restarted = snapshot?.restarted ?? false;
 
   /* Keep keyboard focus inside the card when its controls change. */
@@ -502,7 +555,7 @@ export function MediaSlot({
     if (!file || readOnly) return;
     const attempt = ++choosing.current;
     setClientError("");
-    setBindError("");
+    setBindError(null);
     setPreviewFailed("");
     if (video) {
       const checked = await checkVideoFile(file);
@@ -584,14 +637,24 @@ export function MediaSlot({
   async function remove() {
     setClientError("");
     if (jobRef.current) {
-      await cancel(`${title} removed`);
+      await cancel(
+        t("media:slot.removedNamed", {
+          defaultValue: "{{title}} removed",
+          title,
+        }),
+      );
       return;
     }
     if (resume) {
       if (resumeKey) clearResume(resumeKey);
       const abandoned = resume.id;
       setResume(null);
-      say(`${title} removed`);
+      say(
+        t("media:slot.removedNamed", {
+          defaultValue: "{{title}} removed",
+          title,
+        }),
+      );
       await discardVideo(purpose, abandoned).catch(() => undefined);
       return;
     }
@@ -606,7 +669,12 @@ export function MediaSlot({
         return null;
       });
       setRemoval("idle");
-      say(`${title} removed`);
+      say(
+        t("media:slot.removedNamed", {
+          defaultValue: "{{title}} removed",
+          title,
+        }),
+      );
     } catch {
       if (mounted.current) setRemoval("uncertain");
     }
@@ -620,56 +688,93 @@ export function MediaSlot({
     snapshot &&
     !optimizing &&
     (sending || phase === "paused" || phase === "waiting")
-      ? formatProgressMB(snapshot.sent, snapshot.total)
+      ? formatProgressMB(snapshot.sent, snapshot.total, t, locale)
       : "";
-  const pct = `${String(percent)}%`;
+  const pct = formatPercent(percent / 100);
   let text = "";
   let detail = "";
   switch (phase) {
     case "preparing":
       text = optimizing
-        ? `Optimizing for streaming… ${pct}`
-        : `Preparing video… ${pct}`;
+        ? t("media:slot.optimizing", {
+            defaultValue: "Optimizing for streaming… {{percent}}",
+            percent: pct,
+          })
+        : t("media:slot.preparing", {
+            defaultValue: "Preparing video… {{percent}}",
+            percent: pct,
+          });
       break;
     case "uploading":
       text = snapshot?.throttledUntil
-        ? `Too many uploads. Continuing shortly · ${pct}`
+        ? t("media:slot.throttled", {
+            defaultValue: "Too many uploads. Continuing shortly · {{percent}}",
+            percent: pct,
+          })
         : replacing
-          ? `Replacing… ${pct}`
-          : `Uploading ${pct}`;
+          ? t("media:slot.replacing", {
+              defaultValue: "Replacing… {{percent}}",
+              percent: pct,
+            })
+          : t("media:slot.uploading", {
+              defaultValue: "Uploading {{percent}}",
+              percent: pct,
+            });
       break;
     case "paused":
-      text = `Paused · ${pct}`;
+      text = t("media:slot.paused", {
+        defaultValue: "Paused · {{percent}}",
+        percent: pct,
+      });
       break;
     case "waiting":
-      text = `Waiting for connection · ${pct}`;
+      text = t("media:slot.waiting", {
+        defaultValue: "Waiting for connection · {{percent}}",
+        percent: pct,
+      });
       break;
     case "checking":
-      text = "Checking file";
+      text = t("media:copy.checkingFile", { defaultValue: "Checking file" });
       break;
     case "delayed":
-      text = "Check delayed. We’ll keep trying.";
+      text = t("media:copy.checkDelayedWeLlKeepTrying", {
+        defaultValue: "Check delayed. We’ll keep trying.",
+      });
       break;
     case "rejected":
-      text = "Not accepted.";
-      detail = snapshot?.message || "Unsupported or damaged file.";
+      text = t("media:copy.notAccepted", { defaultValue: "Not accepted." });
+      detail =
+        snapshot?.message ||
+        t("media:copy.unsupportedOrDamagedFile", {
+          defaultValue: "Unsupported or damaged file.",
+        });
       break;
     case "stopped":
       if (binding === "failed") {
-        text = "Couldn’t save this file.";
-        detail = bindError;
+        text = t("media:copy.couldnTSaveThisFile", {
+          defaultValue: "Couldn’t save this file.",
+        });
+        detail = errorMessage(bindError, t, locale);
       } else if (resume) {
-        text = `Upload stopped at ${pct}.`;
+        text = t("media:slot.stopped", {
+          defaultValue: "Upload stopped at {{percent}}.",
+          percent: pct,
+        });
       } else {
-        text = `Upload stopped at ${pct}.`;
+        text = t("media:slot.stopped", {
+          defaultValue: "Upload stopped at {{percent}}.",
+          percent: pct,
+        });
         detail = snapshot?.message ?? "";
       }
       break;
     case "removing":
-      text = "Removing…";
+      text = t("media:copy.removing", { defaultValue: "Removing…" });
       break;
     case "removal_uncertain":
-      text = "Removal not confirmed.";
+      text = t("media:copy.removalNotConfirmed", {
+        defaultValue: "Removal not confirmed.",
+      });
       break;
     default:
       break;
@@ -686,19 +791,37 @@ export function MediaSlot({
       phase === "ready" ||
       phase === "rejected" ||
       (phase === "stopped" && !!resume));
-  const addLabel = video ? "Add video" : "Add picture";
+  const addLabel = video
+    ? t("media:copy.addVideo", { defaultValue: "Add video" })
+    : t("media:copy.addPicture", { defaultValue: "Add picture" });
   // A refused new choice keeps the saved file and its actions.
   const actionPhase: SlotPhase =
     phase === "invalid" && current ? "ready" : phase;
   const chooseName =
     actionPhase === "ready"
-      ? `Replace ${title}`
+      ? t("media:slot.replaceNamed", {
+          defaultValue: "Replace {{title}}",
+          title,
+        })
       : phase === "rejected"
-        ? `Choose another file for ${title}`
+        ? t("media:slot.anotherNamed", {
+            defaultValue: "Choose another file for {{title}}",
+            title,
+          })
         : phase === "stopped" && resume
-          ? `Choose the same file for ${title}`
-          : `${title}: ${addLabel}`;
-  const message = [phase === "invalid" ? clientError : "", error ?? ""]
+          ? t("media:slot.sameNamed", {
+              defaultValue: "Choose the same file for {{title}}",
+              title,
+            })
+          : t("media:slot.addNamed", {
+              defaultValue: "{{title}}: {{action}}",
+              title,
+              action: addLabel,
+            });
+  const message = [
+    phase === "invalid" ? mediaMessage(clientError, t) : "",
+    error ?? "",
+  ]
     .filter((value, index, all) => value && all.indexOf(value) === index)
     .join(" ");
   const invalid = !!message || phase === "rejected";
@@ -806,7 +929,10 @@ export function MediaSlot({
                 playsInline
                 muted={!inline}
                 controls={inline}
-                aria-label={`${title} — video`}
+                aria-label={t("media:slot.videoNamed", {
+                  defaultValue: "{{title}} — video",
+                  title,
+                })}
                 data-frame={framed || undefined}
                 onLoadedData={() => {
                   setFrame(previewSrc);
@@ -818,7 +944,10 @@ export function MediaSlot({
             ) : (
               <img
                 src={previewSrc}
-                alt={`${title} preview`}
+                alt={t("media:slot.previewNamed", {
+                  defaultValue: "{{title}} preview",
+                  title,
+                })}
                 onError={() => {
                   setPreviewFailed(previewSrc);
                 }}
@@ -842,7 +971,10 @@ export function MediaSlot({
             <button
               type="button"
               className="media-slot-play"
-              aria-label={`Play ${title}`}
+              aria-label={t("media:slot.playNamed", {
+                defaultValue: "Play {{title}}",
+                title,
+              })}
               onClick={() => {
                 setInline(true);
               }}
@@ -859,12 +991,12 @@ export function MediaSlot({
             <span className="media-slot-chips">
               {video && durationMs ? (
                 <span className="media-slot-chip">
-                  {formatDuration(durationMs)}
+                  {formatDuration(durationMs, locale)}
                 </span>
               ) : null}
               {!readOnly && (
                 <span className="media-slot-chip" data-ready="true">
-                  Ready ✓
+                  {t("slot.ready", { defaultValue: "Ready ✓" })}
                 </span>
               )}
             </span>
@@ -877,13 +1009,19 @@ export function MediaSlot({
               className="media-slot-progress"
               value={percent}
               max={100}
-              aria-label={`${title} upload progress`}
+              aria-label={t("media:slot.progressNamed", {
+                defaultValue: "{{title}} upload progress",
+                title,
+              })}
             />
           )}
           {(phase === "checking" || phase === "removing") && (
             <progress
               className="media-slot-progress"
-              aria-label={`${title} check progress`}
+              aria-label={t("media:slot.checkProgressNamed", {
+                defaultValue: "{{title}} check progress",
+                title,
+              })}
             />
           )}
         </div>
@@ -909,7 +1047,7 @@ export function MediaSlot({
         {detail && (
           <>
             {(text || mb) && " "}
-            <span className="media-slot-detail">{detail}</span>
+            <span className="media-slot-detail">{mediaMessage(detail, t)}</span>
           </>
         )}
       </p>
@@ -925,7 +1063,7 @@ export function MediaSlot({
                   job.pause?.();
                 }}
               >
-                Pause
+                {t("slot.pause", { defaultValue: "Pause" })}
               </button>
             )}
           {phase === "paused" && (
@@ -936,7 +1074,7 @@ export function MediaSlot({
                 job?.resume?.();
               }}
             >
-              Resume
+              {t("slot.resume", { defaultValue: "Resume" })}
             </button>
           )}
           {(sending || phase === "paused" || phase === "waiting") && (
@@ -945,11 +1083,18 @@ export function MediaSlot({
               className="media-slot-action"
               onClick={() =>
                 void cancel(
-                  replacing ? "Replacement cancelled" : "Upload cancelled",
+                  mediaMessage(
+                    replacing ? "Replacement cancelled" : "Upload cancelled",
+                    t,
+                  ),
                 )
               }
             >
-              {replacing ? "Cancel replacement" : "Cancel"}
+              {replacing
+                ? t("media:copy.cancelReplacement", {
+                    defaultValue: "Cancel replacement",
+                  })
+                : t("media:copy.cancel", { defaultValue: "Cancel" })}
             </button>
           )}
           {phase === "delayed" && job?.retryCheck && (
@@ -960,7 +1105,7 @@ export function MediaSlot({
                 job.retryCheck?.();
               }}
             >
-              Retry check
+              {t("slot.retryCheck", { defaultValue: "Retry check" })}
             </button>
           )}
           {phase === "stopped" && !resume && (
@@ -973,22 +1118,24 @@ export function MediaSlot({
                 else job?.retry();
               }}
             >
-              Retry
+              {t("slot.retry", { defaultValue: "Retry" })}
             </button>
           )}
           {actionPhase === "ready" && (
             <label className="media-slot-action media-slot-choose" htmlFor={id}>
-              Replace
+              {t("slot.replace", { defaultValue: "Replace" })}
             </label>
           )}
           {phase === "rejected" && (
             <label className="media-slot-action media-slot-choose" htmlFor={id}>
-              Choose another
+              {t("slot.chooseAnother", { defaultValue: "Choose another" })}
             </label>
           )}
           {phase === "stopped" && resume && (
             <label className="media-slot-action media-slot-choose" htmlFor={id}>
-              Choose the same file
+              {t("slot.chooseTheSameFile", {
+                defaultValue: "Choose the same file",
+              })}
             </label>
           )}
           {replacing &&
@@ -999,9 +1146,13 @@ export function MediaSlot({
               <button
                 type="button"
                 className="media-slot-action"
-                onClick={() => void cancel("Replacement cancelled")}
+                onClick={() =>
+                  void cancel(mediaMessage("Replacement cancelled", t))
+                }
               >
-                Cancel replacement
+                {t("slot.cancelReplacement", {
+                  defaultValue: "Cancel replacement",
+                })}
               </button>
             )}
           {!replacing &&
@@ -1015,7 +1166,7 @@ export function MediaSlot({
                 className="media-slot-action"
                 onClick={() => void remove()}
               >
-                Remove
+                {t("slot.remove", { defaultValue: "Remove" })}
               </button>
             )}
           {phase === "removal_uncertain" && (
@@ -1024,20 +1175,23 @@ export function MediaSlot({
               className="media-slot-action"
               onClick={() => void remove()}
             >
-              Retry removal
+              {t("slot.retryRemoval", { defaultValue: "Retry removal" })}
             </button>
           )}
           {actionPhase === "ready" && onView && (
             <button
               type="button"
               className="media-slot-action"
-              aria-label={`View ${title}`}
+              aria-label={t("media:slot.viewNamed", {
+                defaultValue: "View {{title}}",
+                title,
+              })}
               aria-haspopup="dialog"
               onClick={(event) => {
                 onView(event.currentTarget);
               }}
             >
-              View
+              {t("slot.view", { defaultValue: "View" })}
             </button>
           )}
         </div>
@@ -1053,13 +1207,16 @@ export function MediaSlot({
             <button
               type="button"
               className="media-slot-action"
-              aria-label={`View ${title}`}
+              aria-label={t("media:slot.viewNamed", {
+                defaultValue: "View {{title}}",
+                title,
+              })}
               aria-haspopup="dialog"
               onClick={(event) => {
                 onView(event.currentTarget);
               }}
             >
-              View
+              {t("slot.view", { defaultValue: "View" })}
             </button>
           )}
           {actions}
@@ -1067,7 +1224,7 @@ export function MediaSlot({
       )}
       {!announce && (
         <p className="media-slot-live" role="status">
-          {ownStatus}
+          {mediaMessage(ownStatus, t)}
         </p>
       )}
     </article>

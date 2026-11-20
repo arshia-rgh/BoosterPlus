@@ -82,7 +82,9 @@ it("tags an update New only until it has been viewed", () => {
 it("does not tag your own update New, and calls it yours", () => {
   render(<LatestUpdate update={update} viewer="booster" orderID="order" />);
   expect(screen.queryByText("New")).not.toBeInTheDocument();
-  expect(screen.getByText(/^By You/)).toBeVisible();
+  const actor = screen.getByText("You", { selector: "bdi" });
+  expect(actor).toBeVisible();
+  expect(actor.parentElement).toHaveTextContent(/^By You/);
 });
 
 it("survives a browser that refuses storage", () => {

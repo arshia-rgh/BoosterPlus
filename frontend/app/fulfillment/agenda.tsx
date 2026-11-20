@@ -1,3 +1,5 @@
+import type { Locale } from "../i18n/locale";
+import { useI18n } from "../i18n/provider";
 import { useState } from "react";
 import { calendarRange } from "./calendar-range";
 import "./booster.css";
@@ -19,8 +21,12 @@ const agendaSchema = z.object({
   ),
   next: z.string(),
 });
-export function sessionTime(instant: string, zone: string) {
-  return new Intl.DateTimeFormat("en-US", {
+export function sessionTime(
+  instant: string,
+  zone: string,
+  locale: Locale = "en",
+) {
+  return new Intl.DateTimeFormat(locale === "en" ? "en-US" : locale, {
     timeZone: zone,
     year: "numeric",
     month: "short",
@@ -31,6 +37,7 @@ export function sessionTime(instant: string, zone: string) {
   }).format(new Date(instant));
 }
 export default function Agenda({ compact = false }: { compact?: boolean }) {
+  const { t, locale } = useI18n("fulfillment");
   const [after, setAfter] = useState("");
   const resource = useResource(
     `/booster/calendar/sessions?${new URLSearchParams({ after, state: compact ? "confirmed" : "" }).toString()}`,
@@ -42,27 +49,67 @@ export default function Agenda({ compact = false }: { compact?: boolean }) {
   return (
     <section
       className="account-panel booster-agenda"
-      aria-label={compact ? "Next confirmed session" : "Session agenda"}
+      aria-label={
+        compact
+          ? t("fulfillment:copy.nextConfirmedSession", {
+              defaultValue: "Next confirmed session",
+            })
+          : t("fulfillment:copy.sessionAgenda", {
+              defaultValue: "Session agenda",
+            })
+      }
     >
-      <h2>{compact ? "Your next session" : "Upcoming sessions"}</h2>
+      <h2>
+        {compact
+          ? t("fulfillment:copy.yourNextSession", {
+              defaultValue: "Your next session",
+            })
+          : t("fulfillment:copy.upcomingSessions", {
+              defaultValue: "Upcoming sessions",
+            })}
+      </h2>
       <p>
         {compact
-          ? "Your nearest confirmed session for a current assignment."
-          : "Proposals need your response. A proposed time is not a confirmed booking."}
+          ? t(
+              "fulfillment:copy.yourNearestConfirmedSessionForACurrentAssignment",
+              {
+                defaultValue:
+                  "Your nearest confirmed session for a current assignment.",
+              },
+            )
+          : t(
+              "fulfillment:copy.proposalsNeedYourResponseAProposedTimeIsNotAConfirmedBooking",
+              {
+                defaultValue:
+                  "Proposals need your response. A proposed time is not a confirmed booking.",
+              },
+            )}
       </p>
       <ErrorNotice error={resource.error} />
       {!resource.data && (
         <p role="status">
           {resource.loading
-            ? "Loading sessions…"
-            : "Sessions could not be loaded. Refresh to check your schedule."}
+            ? t("fulfillment:copy.loadingSessions", {
+                defaultValue: "Loading sessions…",
+              })
+            : t(
+                "fulfillment:copy.sessionsCouldNotBeLoadedRefreshToCheckYourSchedule",
+                {
+                  defaultValue:
+                    "Sessions could not be loaded. Refresh to check your schedule.",
+                },
+              )}
         </p>
       )}
       {rows && !rows.length && (
         <p>
           {compact
-            ? "No upcoming confirmed session."
-            : "No upcoming sessions on this page."}
+            ? t("fulfillment:copy.noUpcomingConfirmedSession", {
+                defaultValue: "No upcoming confirmed session.",
+              })
+            : t("fulfillment:copy.noUpcomingSessionsOnThisPage", {
+                defaultValue: "No upcoming sessions on this page.",
+              })}
         </p>
       )}
       <ul className="availability-windows">
@@ -71,29 +118,48 @@ export default function Agenda({ compact = false }: { compact?: boolean }) {
             <div>
               <strong>{item.game}</strong>
               <span className="status">
-                {item.state === "confirmed" ? "Confirmed" : "Response needed"}
+                {item.state === "confirmed"
+                  ? t("fulfillment:copy.confirmed", {
+                      defaultValue: "Confirmed",
+                    })
+                  : t("fulfillment:copy.responseNeeded", {
+                      defaultValue: "Response needed",
+                    })}
               </span>
               {!compact ? (
                 <p>
-                  {calendarRange(item.starts_at, item.ends_at, item.timezone)}
+                  {calendarRange(
+                    item.starts_at,
+                    item.ends_at,
+                    item.timezone,
+                    locale,
+                  )}
                 </p>
               ) : (
                 <p>
                   <time dateTime={item.starts_at}>
-                    {sessionTime(item.starts_at, item.timezone)}
+                    {sessionTime(item.starts_at, item.timezone, locale)}
                   </time>{" "}
                   –{" "}
                   <time dateTime={item.ends_at}>
-                    {sessionTime(item.ends_at, item.timezone)}
+                    {sessionTime(item.ends_at, item.timezone, locale)}
                   </time>
                 </p>
               )}
-              <small>{compact ? `${item.timezone} · ` : ""}Play together</small>
+              <small>
+                {compact ? `${item.timezone} · ` : ""}
+                {t("fulfillment:agenda.playTogether", {
+                  defaultValue: "Play together",
+                })}
+              </small>
               <Link
                 to={`/booster/orders/${item.order_id}?section=sessions`}
                 state={{ assignmentOrigin: compact ? "overview" : "calendar" }}
               >
-                View assignment {item.order_id.slice(0, 8)}
+                {t("fulfillment:agenda.viewAssignment", {
+                  defaultValue: "View assignment",
+                })}{" "}
+                {item.order_id.slice(0, 8)}
               </Link>
             </div>
           </li>
@@ -105,10 +171,14 @@ export default function Agenda({ compact = false }: { compact?: boolean }) {
           disabled={resource.loading}
           onClick={resource.reload}
         >
-          Refresh sessions
+          {t("agenda.refreshSessions", { defaultValue: "Refresh sessions" })}
         </Action>
         {compact ? (
-          <Link to="/booster/calendar">Calendar & availability</Link>
+          <Link to="/booster/calendar">
+            {t("agenda.calendarAvailability", {
+              defaultValue: "Calendar & availability",
+            })}
+          </Link>
         ) : (
           <>
             {after && (
@@ -117,7 +187,9 @@ export default function Agenda({ compact = false }: { compact?: boolean }) {
                   setAfter("");
                 }}
               >
-                Earliest sessions
+                {t("agenda.earliestSessions", {
+                  defaultValue: "Earliest sessions",
+                })}
               </Action>
             )}
             {resource.data?.next && (
@@ -126,7 +198,7 @@ export default function Agenda({ compact = false }: { compact?: boolean }) {
                   setAfter(resource.data?.next ?? "");
                 }}
               >
-                More sessions
+                {t("agenda.moreSessions", { defaultValue: "More sessions" })}
               </Action>
             )}
           </>

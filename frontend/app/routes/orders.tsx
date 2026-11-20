@@ -1,11 +1,24 @@
+import { useI18n } from "../i18n/provider";
+import { metadataTranslator } from "../brand/public-metadata";
+import type { PublicMetaArgs } from "../brand/public-metadata";
 import Identity from "../identity/identity";
 import OrderList from "../orders/list";
-export function meta() {
-  return [{ title: "Orders — PLAYORA" }];
+export function meta(args: PublicMetaArgs = {}) {
+  return [
+    {
+      title: metadataTranslator(args)("pages.orders", {
+        defaultValue: "Orders — PLAYORA",
+      }),
+    },
+  ];
 }
 export default function Page() {
+  const { t } = useI18n("metadata");
   return (
-    <Identity title="Orders" capability="account">
+    <Identity
+      title={t("orders.orders", { defaultValue: "Orders" })}
+      capability="account"
+    >
       <OrderList />
     </Identity>
   );

@@ -1,6 +1,12 @@
 import { configuredPublicOrigin } from "./origin.server";
 import { publicAPIHeaders } from "../portal/routing.server";
 import { listingSchema, type Listing } from "../catalog/model";
+import { languageAlternates, localePath } from "./public-metadata";
+import {
+  SUPPORTED_LOCALES,
+  normalizeLocale,
+  type Locale,
+} from "../i18n/locale";
 
 export function xmlText(value: string): string {
   return value
@@ -16,8 +22,9 @@ export function unavailable() {
     headers: { "Cache-Control": "no-store", "Retry-After": "300" },
   });
 }
+const declaration = '<?xml version="1.0" encoding="UTF-8"?>';
 export function xmlResponse(body: string) {
-  return new Response('<?xml version="1.0" encoding="UTF-8"?>' + body, {
+  return new Response(declaration + body, {
     headers: {
       "Content-Type": "application/xml; charset=utf-8",
       "Cache-Control": "no-store",
@@ -25,14 +32,58 @@ export function xmlResponse(body: string) {
   });
 }
 
+/** Keep every canonical URL under the sitemap protocol's uncompressed byte limit.
+ * Each locale also has its own indexed sitemap and reciprocal HTML alternates. */
+export function localizedUrlSet(
+  origin: string,
+  locale: Locale,
+  entries: Iterable<{ path: string; updatedAt?: string }>,
+  maxBytes = 50 * 1024 * 1024,
+) {
+  const open =
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">';
+  const close = "</urlset>";
+  const canonicalRows: string[] = [];
+  let alternateRows: string[] | null = [];
+  let compactBytes = Buffer.byteLength(declaration + open + close);
+  let completeBytes = compactBytes;
+  for (const { path, updatedAt } of entries) {
+    const base =
+      `<url><loc>${xmlText(origin + localePath(path, locale))}</loc>` +
+      (updatedAt ? `<lastmod>${xmlText(updatedAt)}</lastmod>` : "");
+    const row = base + "</url>";
+    compactBytes += Buffer.byteLength(row);
+    if (compactBytes > maxBytes) return unavailable();
+    canonicalRows.push(row);
+    if (alternateRows) {
+      const links = languageAlternates(origin, path)
+        .map(
+          (link) =>
+            `<xhtml:link rel="alternate" hreflang="${link.hrefLang}" href="${xmlText(link.href)}"/>`,
+        )
+        .join("");
+      const completeRow = base + links + "</url>";
+      completeBytes += Buffer.byteLength(completeRow);
+      if (completeBytes <= maxBytes) alternateRows.push(completeRow);
+      else alternateRows = null;
+    }
+  }
+  return xmlResponse(open + (alternateRows ?? canonicalRows).join("") + close);
+}
+
 // Only the anonymous published catalog is used. No cookies, staff reads, product
 // inventories or customer records enter a sitemap. One shared deadline bounds
 // the whole traversal; incomplete/looped catalogs fail instead of truncating.
 export async function publicSitemap(
   kind: "index" | "pages",
+  request?: Request,
 ): Promise<Response> {
   const origin = configuredPublicOrigin();
   if (!origin) return unavailable();
+  const locale =
+    normalizeLocale(
+      request ? new URL(request.url).searchParams.get("lang") : null,
+    ) ?? "en";
   const pages = new Set([
     "/",
     "/games",
@@ -41,7 +92,9 @@ export async function publicSitemap(
     "/how-it-works",
     "/contact",
   ]);
-  const maps = new Set(["/sitemap-pages.xml"]);
+  const maps = new Set(
+    SUPPORTED_LOCALES.map((locale) => localePath("/sitemap-pages.xml", locale)),
+  );
   const cursors = new Set<string>();
   const slugs = new Set<string>();
   const signal = AbortSignal.timeout(8000);
@@ -79,21 +132,26 @@ export async function publicSitemap(
         for (const service of ["accounts", "shop", "news"] as const) {
           if (active.has(service)) pages.add(base + "/" + service);
         }
-        if (active.has("news")) maps.add(base + "/news/sitemap.xml");
+        if (active.has("news"))
+          for (const locale of SUPPORTED_LOCALES)
+            maps.add(localePath(base + "/news/sitemap.xml", locale));
       }
       if (!catalog.next) {
-        const index = kind === "index";
-        const tag = index ? "sitemapindex" : "urlset";
-        const item = index ? "sitemap" : "url";
+        if (kind === "pages")
+          return localizedUrlSet(
+            origin,
+            locale,
+            [...pages].map((path) => ({ path })),
+          );
         return xmlResponse(
-          `<${tag} xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">` +
-            [...(index ? maps : pages)]
+          '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+            [...maps]
               .map(
                 (path) =>
-                  `<${item}><loc>${xmlText(origin + path)}</loc></${item}>`,
+                  `<sitemap><loc>${xmlText(origin + path)}</loc></sitemap>`,
               )
               .join("") +
-            `</${tag}>`,
+            "</sitemapindex>",
         );
       }
       if (

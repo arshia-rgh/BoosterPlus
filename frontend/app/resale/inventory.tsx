@@ -1,3 +1,5 @@
+import type { Translator } from "../i18n/runtime";
+import { useI18n } from "../i18n/provider";
 import {
   DiscountBadges,
   DiscountRow,
@@ -43,7 +45,6 @@ import { RecordShell } from "../ui/record-shell";
 import "../orders/admin-workspace.css";
 import { StatusBadge } from "../ui/primitives";
 import { DataTable, TablePagination, type Column } from "../ui/data-table";
-import { minorDisplay } from "../catalog/price-estimate";
 import {
   CreatePlayoraListing,
   OwnershipChip,
@@ -147,6 +148,7 @@ function Editor({
   submission: ReturnType<typeof useResource<SellerSubmission>> | null;
   progress: ReadinessResource;
 }) {
+  const { t } = useI18n("resale");
   const owned = row.origin === "playora",
     playoraOwned = row.ownership === "playora";
   const [product, setProduct] = useState(row.draft),
@@ -231,7 +233,9 @@ function Editor({
           : busyKey.startsWith("thumbnail")
             ? "product.thumbnail_id"
             : "product.picture_ids",
-        message: "Wait for uploads to finish.",
+        message: t("inventory.waitForUploadsToFinish", {
+          defaultValue: "Wait for uploads to finish.",
+        }),
       },
     ];
   }
@@ -252,7 +256,7 @@ function Editor({
     if (
       action !== "withdraw" &&
       !validation.check([
-        ...productIssues(listingProduct, action === "publish"),
+        ...productIssues(listingProduct, action === "publish", t),
         ...(action === "publish" ? mediaIssues() : []),
       ])
     )
@@ -293,19 +297,29 @@ function Editor({
             ref={leavePrompt}
             tabIndex={-1}
             role="alert"
-            aria-label="Unsaved listing changes"
+            aria-label={t("inventory.unsavedListingChanges", {
+              defaultValue: "Unsaved listing changes",
+            })}
           >
-            <h2>Keep your listing draft?</h2>
+            <h2>
+              {t("inventory.keepYourListingDraft", {
+                defaultValue: "Keep your listing draft?",
+              })}
+            </h2>
             <p>
-              Leaving this account listing discards unsaved edits. Local listing
-              sections preserve your draft.
+              {t("inventory.leavingThisAccountListingDiscardsUnsavedEdits", {
+                defaultValue:
+                  "Leaving this account listing discards unsaved edits. Local listing sections preserve your draft.",
+              })}
             </p>
             <Action
               onClick={() => {
                 blocker.reset();
               }}
             >
-              Stay with this draft
+              {t("inventory.stayWithThisDraft", {
+                defaultValue: "Stay with this draft",
+              })}
             </Action>
             <Action
               disabled={busy}
@@ -313,41 +327,72 @@ function Editor({
                 blocker.proceed();
               }}
             >
-              Discard draft and leave
+              {t("inventory.discardDraftAndLeave", {
+                defaultValue: "Discard draft and leave",
+              })}
             </Action>
           </section>
         )}
         <RecordShell
           id={row.id}
-          title="Account listing"
+          title={t("inventory.accountListing", {
+            defaultValue: "Account listing",
+          })}
           headingLevel={2}
           compactReference
           workspace="Admin workspace"
-          stickyStatus={statusLabel(row.state)}
+          stickyStatus={statusLabel(row.state, t)}
           back={{
             to: back,
             state: location.state,
             label:
               !owned && back.startsWith("/admin/submissions/")
-                ? "Account sale"
-                : "Account inventory",
+                ? t("inventory.accountSale", { defaultValue: "Account sale" })
+                : t("inventory.accountInventory", {
+                    defaultValue: "Account inventory",
+                  }),
           }}
           sections={[
-            { id: "details", label: "Listing details" },
-            { id: "images", label: "Listing media" },
-            { id: "terms", label: "Buyer terms" },
-            { id: "publication", label: "Preview & publication" },
+            {
+              id: "details",
+              label: t("inventory.listingDetails", {
+                defaultValue: "Listing details",
+              }),
+            },
+            {
+              id: "images",
+              label: t("inventory.listingMedia", {
+                defaultValue: "Listing media",
+              }),
+            },
+            {
+              id: "terms",
+              label: t("inventory.buyerTerms", { defaultValue: "Buyer terms" }),
+            },
+            {
+              id: "publication",
+              label: t("inventory.previewPublication", {
+                defaultValue: "Preview & publication",
+              }),
+            },
           ]}
           status={
             <>
-              <strong>{row.draft.title || "Untitled account"}</strong>
+              <strong>
+                {row.draft.title ||
+                  t("inventory.untitledAccount", {
+                    defaultValue: "Untitled account",
+                  })}
+              </strong>
               <span>{row.game}</span>
               <OwnershipChip row={row} />
               <StatusBadge tone={statusTone(row.state)}>
-                {statusLabel(row.state)}
+                {statusLabel(row.state, t)}
               </StatusBadge>
               <Action variant="secondary" disabled={loading} onClick={changed}>
-                Refresh inventory item
+                {t("inventory.refreshInventoryItem", {
+                  defaultValue: "Refresh inventory item",
+                })}
               </Action>
             </>
           }
@@ -372,7 +417,9 @@ function Editor({
                       "details",
                   }}
                 >
-                  Seller agreement and sale progress
+                  {t("inventory.sellerAgreementAndSaleProgress", {
+                    defaultValue: "Seller agreement and sale progress",
+                  })}
                 </Link>
               )}
               <ErrorNotice error={error} hideIssues />
@@ -383,15 +430,19 @@ function Editor({
               {stale && dirty && (
                 <section role="alert">
                   <p>
-                    This listing changed. Your draft is retained, but you must
-                    load the current version before saving or publishing.
+                    {t("inventory.thisListingChangedYourDraftIsRetained", {
+                      defaultValue:
+                        "This listing changed. Your draft is retained, but you must load the current version before saving or publishing.",
+                    })}
                   </p>
                   <Action
                     onClick={() => {
                       reset(row);
                     }}
                   >
-                    Discard draft and load current listing
+                    {t("inventory.discardDraftAndLoadCurrentListing", {
+                      defaultValue: "Discard draft and load current listing",
+                    })}
                   </Action>
                 </section>
               )}
@@ -405,17 +456,21 @@ function Editor({
                   ["reserved", "sold"].includes(row.state)
                 }
               >
-                <legend>Account listing editor</legend>
+                <legend>
+                  {t("inventory.accountListingEditor", {
+                    defaultValue: "Account listing editor",
+                  })}
+                </legend>
                 <div
                   hidden={section !== "details"}
                   data-editor-section="details"
                 >
                   {!product.commission && product.amount_minor !== "" && (
                     <p>
-                      This saved listing uses its earlier price. Enter an
-                      explicit base below to apply the new 5% buyer commission
-                      on its next release. Existing orders keep their agreed
-                      total.
+                      {t("inventory.thisSavedListingUsesItsEarlierPrice", {
+                        defaultValue:
+                          "This saved listing uses its earlier price. Enter an explicit base below to apply the new 5% buyer commission on its next release. Existing orders keep their agreed total.",
+                      })}
                     </p>
                   )}
                   <BuyerPriceInput
@@ -438,7 +493,9 @@ function Editor({
                     <DiscountRow
                       kind="account_listing"
                       itemRef={row.id}
-                      label="the listing"
+                      label={t("inventory.theListing", {
+                        defaultValue: "the listing",
+                      })}
                     />
                   ) : (
                     <SellerRequestBanner listingId={row.id} />
@@ -475,7 +532,9 @@ function Editor({
                   >
                     <Text
                       name={`product.${key}`}
-                      label={label}
+                      label={t(`inventoryFields.${key}`, {
+                        defaultValue: label,
+                      })}
                       value={productText(product, key)}
                       change={(v) => {
                         edit(key, v);
@@ -508,7 +567,9 @@ function Editor({
                 </div>
                 <div hidden={section !== "terms"} data-editor-section="terms">
                   <AgreementTemplate
-                    label="Replace with approved buyer terms"
+                    label={t("inventory.replaceWithApprovedBuyerTerms", {
+                      defaultValue: "Replace with approved buyer terms",
+                    })}
                     apply={(defaults) => {
                       setProduct((p) => ({
                         ...p,
@@ -527,7 +588,9 @@ function Editor({
                   />
                   <NumberInput
                     name="product.dispute_hours"
-                    label="Initial buyer inspection hours"
+                    label={t("inventory.initialBuyerInspectionHours", {
+                      defaultValue: "Initial buyer inspection hours",
+                    })}
                     value={product.dispute_hours}
                     change={(v) => {
                       edit("dispute_hours", v);
@@ -535,7 +598,9 @@ function Editor({
                   />
                   <NumberInput
                     name="product.delivery_min_hours"
-                    label="Earliest delivery hours"
+                    label={t("inventory.earliestDeliveryHours", {
+                      defaultValue: "Earliest delivery hours",
+                    })}
                     value={product.delivery_min_hours}
                     change={(v) => {
                       edit("delivery_min_hours", v);
@@ -543,7 +608,9 @@ function Editor({
                   />
                   <NumberInput
                     name="product.delivery_max_hours"
-                    label="Latest delivery hours"
+                    label={t("inventory.latestDeliveryHours", {
+                      defaultValue: "Latest delivery hours",
+                    })}
                     value={product.delivery_max_hours}
                     change={(v) => {
                       edit("delivery_max_hours", v);
@@ -554,13 +621,25 @@ function Editor({
                   hidden={section !== "details"}
                   data-editor-section="details"
                 >
-                  <h3>Public account characteristics</h3>
+                  <h3>
+                    {t("inventory.publicAccountCharacteristics", {
+                      defaultValue: "Public account characteristics",
+                    })}
+                  </h3>
                   {product.attributes.map((item, index) => (
                     <fieldset key={index}>
-                      <legend>Characteristic {index + 1}</legend>
+                      <legend>
+                        {t("inventory.characteristic", {
+                          defaultValue: "Characteristic {{value}}",
+                          value: index + 1,
+                        })}
+                      </legend>
                       <Text
                         name={`product.attributes.${String(index)}.label`}
-                        label={`Characteristic ${String(index + 1)} name`}
+                        label={t("inventory.characteristicName", {
+                          defaultValue: "Characteristic {{value}} name",
+                          value: String(index + 1),
+                        })}
                         value={item.label}
                         change={(v) => {
                           edit(
@@ -573,7 +652,10 @@ function Editor({
                       />
                       <Text
                         name={`product.attributes.${String(index)}.value`}
-                        label={`Characteristic ${String(index + 1)} value`}
+                        label={t("inventory.characteristicValue", {
+                          defaultValue: "Characteristic {{value}} value",
+                          value: String(index + 1),
+                        })}
                         value={item.value}
                         change={(v) => {
                           edit(
@@ -592,7 +674,10 @@ function Editor({
                           );
                         }}
                       >
-                        Remove characteristic {index + 1}
+                        {t("inventory.removeCharacteristic", {
+                          defaultValue: "Remove characteristic {{value}}",
+                          value: index + 1,
+                        })}
                       </Action>
                     </fieldset>
                   ))}
@@ -605,7 +690,9 @@ function Editor({
                       ]);
                     }}
                   >
-                    Add account characteristic
+                    {t("inventory.addAccountCharacteristic", {
+                      defaultValue: "Add account characteristic",
+                    })}
                   </Action>
                 </div>
                 <div hidden={section !== "images"} data-editor-section="images">
@@ -629,7 +716,11 @@ function Editor({
                   />
                 </div>
                 <div hidden={section !== "publication"}>
-                  <h3>Preview & publication</h3>
+                  <h3>
+                    {t("inventory.previewPublication", {
+                      defaultValue: "Preview & publication",
+                    })}
+                  </h3>
                   <ListingReadiness
                     owned={owned}
                     resource={progress}
@@ -641,20 +732,31 @@ function Editor({
                   {progress.data?.listing_state === "published" &&
                     !published && (
                       <p role="status">
-                        This account is live. Publishing again replaces its
-                        public version; existing orders keep their accepted
-                        terms.
+                        {t(
+                          "inventory.thisAccountIsLivePublishingAgainReplaces",
+                          {
+                            defaultValue:
+                              "This account is live. Publishing again replaces its public version; existing orders keep their accepted terms.",
+                          },
+                        )}
                       </p>
                     )}
                   {progress.data?.listing_state === "withdrawn" && (
                     <p role="status">
-                      This listing is paused. Complete the steps below to
-                      publish it again.
+                      {t("inventory.thisListingIsPausedCompleteTheSteps", {
+                        defaultValue:
+                          "This listing is paused. Complete the steps below to publish it again.",
+                      })}
                     </p>
                   )}
                   <p>
-                    Preview the saved listing before publishing. Draft changes
-                    are private until publication.
+                    {t(
+                      "inventory.previewTheSavedListingBeforePublishingDraft",
+                      {
+                        defaultValue:
+                          "Preview the saved listing before publishing. Draft changes are private until publication.",
+                      },
+                    )}
                   </p>
                   {published && (
                     <p
@@ -663,15 +765,24 @@ function Editor({
                       ref={publishedNotice}
                       className="ownership-success"
                     >
-                      Published. Buyers can now find this account on the{" "}
-                      {row.game} Accounts page.
+                      {t("inventory.publishedBuyersCanNowFindThisAccount", {
+                        defaultValue:
+                          "Published. Buyers can now find this account on the {{game}} Accounts page.",
+                        game: row.game,
+                      })}
                     </p>
                   )}
                   <Check
                     label={
                       playoraOwned
-                        ? "I confirm PLAYORA owns this account, and I reviewed every public field and image and removed private information."
-                        : "I reviewed every public field and selected image, with permission to publish, and removed private information"
+                        ? t("inventory.confirmOwned", {
+                            defaultValue:
+                              "I confirm PLAYORA owns this account, and I reviewed every public field and image and removed private information.",
+                          })
+                        : t("inventory.confirmSeller", {
+                            defaultValue:
+                              "I reviewed every public field and selected image, with permission to publish, and removed private information",
+                          })
                     }
                     value={reviewed}
                     change={setReviewed}
@@ -681,7 +792,12 @@ function Editor({
                       setPreview((v) => !v);
                     }}
                   >
-                    {preview ? "Hide" : "Show"} listing preview
+                    {t("inventory.listingPreview", {
+                      defaultValue: "{{value}} listing preview",
+                      value: preview
+                        ? t("inventory.hide", { defaultValue: "Hide" })
+                        : t("inventory.show", { defaultValue: "Show" }),
+                    })}
                   </Action>
                   <Action
                     disabled={
@@ -698,12 +814,18 @@ function Editor({
                     onClick={() => void act("publish")}
                   >
                     {busy && action === "publish"
-                      ? "Publishing…"
-                      : "Publish account listing"}
+                      ? t("inventory.publishing", {
+                          defaultValue: "Publishing…",
+                        })
+                      : t("inventory.publishAccountListing", {
+                          defaultValue: "Publish account listing",
+                        })}
                   </Action>
                   {row.state === "published" && (
                     <Action onClick={() => void act("withdraw")}>
-                      Pause public listing
+                      {t("inventory.pausePublicListing", {
+                        defaultValue: "Pause public listing",
+                      })}
                     </Action>
                   )}
                 </div>
@@ -714,20 +836,30 @@ function Editor({
                     state={location.state}
                     preventScrollReset
                   >
-                    Continue to{" "}
                     {section === "details"
-                      ? "listing media"
+                      ? t("inventory.continueMedia", {
+                          defaultValue: "Continue to listing media",
+                        })
                       : section === "images"
-                        ? "buyer terms"
-                        : "preview & publication"}
+                        ? t("inventory.continueTerms", {
+                            defaultValue: "Continue to buyer terms",
+                          })
+                        : t("inventory.continuePublication", {
+                            defaultValue: "Continue to preview & publication",
+                          })}
                   </Link>
                 )}
                 <Action disabled={!dirty} onClick={() => void act("save")}>
-                  Save account listing
+                  {t("inventory.saveAccountListing", {
+                    defaultValue: "Save account listing",
+                  })}
                 </Action>
                 {dirty && (
                   <p role="status">
-                    You have unsaved changes. Save them before publication.
+                    {t("inventory.youHaveUnsavedChangesSaveThemBefore", {
+                      defaultValue:
+                        "You have unsaved changes. Save them before publication.",
+                    })}
                   </p>
                 )}
               </fieldset>
@@ -759,8 +891,10 @@ function Editor({
               )}
               {["reserved", "sold"].includes(row.state) && (
                 <p>
-                  Reserved or paid inventory is locked. Handle payment or
-                  delivery issues through the buyer order and its service case.
+                  {t("inventory.reservedOrPaidInventoryIsLockedHandle", {
+                    defaultValue:
+                      "Reserved or paid inventory is locked. Handle payment or delivery issues through the buyer order and its service case.",
+                  })}
                 </p>
               )}
             </>
@@ -771,6 +905,7 @@ function Editor({
   );
 }
 function InventorySession() {
+  const { t } = useI18n("resale");
   const { id = "" } = useParams();
   const location: Location<unknown> = useLocation();
   const identity = useContext(AuthorizedIdentity);
@@ -817,18 +952,31 @@ function InventorySession() {
         ? "?" + new URLSearchParams(location.state.inventorySearch).toString()
         : "");
   if (checking && resource.loading)
-    return <Loading compact label="Checking inventory access…" />;
+    return (
+      <Loading
+        compact
+        label={t("inventory.checkingInventoryAccess", {
+          defaultValue: "Checking inventory access…",
+        })}
+      />
+    );
   if (checking && !resource.loading) setChecking(false);
   if (lost)
     return (
       <section role="alert">
         <p>
-          Inventory access changed. Private details and unsaved drafts have been
-          cleared.
+          {t("inventory.inventoryAccessChangedPrivateDetailsAndUnsaved", {
+            defaultValue:
+              "Inventory access changed. Private details and unsaved drafts have been cleared.",
+          })}
         </p>
-        <Link to="/admin/login">Admin sign-in</Link>
+        <Link to="/admin/login">
+          {t("inventory.adminSignIn", { defaultValue: "Admin sign-in" })}
+        </Link>
         <Action disabled={resource.loading} onClick={reload}>
-          Check inventory access
+          {t("inventory.checkInventoryAccess", {
+            defaultValue: "Check inventory access",
+          })}
         </Action>
       </section>
     );
@@ -837,15 +985,23 @@ function InventorySession() {
   return (
     <>
       <ErrorNotice error={resource.error} />
-      {resource.loading && <p role="status">Checking current inventory…</p>}
+      {resource.loading && (
+        <p role="status">
+          {t("inventory.checkingCurrentInventory", {
+            defaultValue: "Checking current inventory…",
+          })}
+        </p>
+      )}
       {suspended && (
         <section>
           <p>
-            The listing is hidden while the connection is unavailable. Ordinary
-            drafts stay in this tab.
+            {t("inventory.theListingIsHiddenWhileTheConnection", {
+              defaultValue:
+                "The listing is hidden while the connection is unavailable. Ordinary drafts stay in this tab.",
+            })}
           </p>
           <Action disabled={resource.loading} onClick={reload}>
-            Retry inventory
+            {t("inventory.retryInventory", { defaultValue: "Retry inventory" })}
           </Action>
         </section>
       )}
@@ -882,8 +1038,16 @@ const statusOptions = [
   ["sold", "Sold"],
   ["withdrawn", "Paused"],
 ] as const;
-const statusLabel = (state: string) =>
-  statusOptions.find(([key]) => key === state)?.[1] ?? state;
+const statusLabel = (state: string, t?: Translator) => {
+  const label =
+    statusOptions.find(([key]) => key === state)?.[1] ?? "Needs review";
+  const key = statusOptions.some(([key]) => key === state)
+    ? state || "all"
+    : "unknown";
+  return t
+    ? t(`resale:inventoryStates.${key}`, { defaultValue: label })
+    : label;
+};
 const statusTone = (state: string) =>
   state === "published"
     ? "positive"
@@ -902,6 +1066,7 @@ const owners = [
  * the header and the list share one state. Disabled while it is open.
  */
 export function AddPlayoraAccountLink() {
+  const { t } = useI18n("resale");
   const [params] = useSearchParams();
   const open = params.get("new") === "1";
   const next = new URLSearchParams(params);
@@ -917,11 +1082,14 @@ export function AddPlayoraAccountLink() {
         if (open) event.preventDefault();
       }}
     >
-      Add a PLAYORA account
+      {t("inventory.addAPLAYORAAccount", {
+        defaultValue: "Add a PLAYORA account",
+      })}
     </Link>
   );
 }
 export function AccountInventory() {
+  const { t, locale, formatMinor } = useI18n("resale");
   const [params, setParams] = useSearchParams();
   const rawOwner = params.get("owner") ?? "",
     owner =
@@ -979,73 +1147,110 @@ export function AccountInventory() {
     return next.toString();
   })();
   const emptyMessage = after
-    ? "No more inventory in this view."
+    ? t("inventory.noMoreInventoryInThisView", {
+        defaultValue: "No more inventory in this view.",
+      })
     : state
-      ? `No ${owner ? current[2] : "listings"} are ${statusLabel(state).toLowerCase()}.`
+      ? t("inventory.noAre", {
+          defaultValue: "No {{value}} are {{value1}}.",
+          value: t(`inventoryOwnerDescriptions.${current[0] || "all"}`, {
+            defaultValue: current[2],
+          }),
+          value1:
+            locale === "en"
+              ? statusLabel(state, t).toLowerCase()
+              : statusLabel(state, t),
+        })
       : owner === "playora"
-        ? "No PLAYORA-owned listings yet. Add one, or accept a buy-before-resale seller offer."
+        ? t("inventory.noPLAYORAOwnedListingsYetAddOneOr", {
+            defaultValue:
+              "No PLAYORA-owned listings yet. Add one, or accept a buy-before-resale seller offer.",
+          })
         : owner === "consignment"
-          ? "No seller consignment listings yet. They appear when a seller accepts a consignment offer."
-          : "No account listings yet.";
+          ? t("inventory.noSellerConsignmentListingsYetTheyAppear", {
+              defaultValue:
+                "No seller consignment listings yet. They appear when a seller accepts a consignment offer.",
+            })
+          : t("inventory.noAccountListingsYet", {
+              defaultValue: "No account listings yet.",
+            });
   const columns: Column<Listing>[] = [
     {
       key: "title",
-      header: "Account",
-      cell: (row) => row.draft.title || "Untitled reviewed account",
+      header: t("inventory.account", { defaultValue: "Account" }),
+      cell: (row) =>
+        row.draft.title ||
+        t("inventory.untitledReviewedAccount", {
+          defaultValue: "Untitled reviewed account",
+        }),
       sortValue: (row) => row.draft.title,
     },
     {
       key: "state",
-      header: "Status",
+      header: t("inventory.status", { defaultValue: "Status" }),
       cell: (row) => (
         <StatusBadge tone={statusTone(row.state)}>
-          {statusLabel(row.state)}
+          {statusLabel(row.state, t)}
         </StatusBadge>
       ),
       sortValue: (row) => row.state,
     },
     {
       key: "game",
-      header: "Game",
+      header: t("inventory.game", { defaultValue: "Game" }),
       cell: (row) => row.game,
       sortValue: (row) => row.game,
     },
     {
       key: "ownership",
-      header: "Ownership",
+      header: t("inventory.ownership", { defaultValue: "Ownership" }),
       cell: (row) => (
         <span className="account-inventory-meta">
           <OwnershipChip row={row} />
-          <span>{sourceLabel(row.origin)}</span>
+          <span>{sourceLabel(row.origin, t)}</span>
         </span>
       ),
     },
     {
       key: "outcome",
-      header: "On sale",
+      header: t("inventory.onSale", { defaultValue: "On sale" }),
       cell: (row) => (
         <span className="account-inventory-outcome">
-          On sale:{" "}
-          {saleOutcome(row.origin).charAt(0).toLowerCase() +
-            saleOutcome(row.origin).slice(1)}
-          {row.origin === "buy_first" &&
-            row.seller_payout_confirmed === false &&
-            " Seller payout not confirmed yet."}
+          {t("inventory.onSale2", {
+            defaultValue: "On sale: {{value}}{{value1}}",
+            value:
+              locale === "en"
+                ? saleOutcome(row.origin, t).charAt(0).toLowerCase() +
+                  saleOutcome(row.origin, t).slice(1)
+                : saleOutcome(row.origin, t),
+            value1:
+              row.origin === "buy_first" &&
+              row.seller_payout_confirmed === false
+                ? t("inventory.sellerPayoutNotConfirmed", {
+                    defaultValue: " Seller payout not confirmed yet.",
+                  })
+                : "",
+          })}
         </span>
       ),
     },
     {
       key: "price",
-      header: "Buyer pays",
+      header: t("inventory.buyerPays", { defaultValue: "Buyer pays" }),
       numeric: true,
       cell: (row) =>
         /^[1-9][0-9]{0,11}$/.test(row.draft.amount_minor) ? (
           <span className="account-inventory-price">
-            Buyer pays {row.draft.currency}{" "}
-            {minorDisplay(row.draft.amount_minor)}
+            {t("inventory.buyerPays2", {
+              defaultValue: "Buyer pays {{currency}} {{amount}}",
+              currency: row.draft.currency,
+              amount: formatMinor(row.draft.amount_minor),
+            })}
           </span>
         ) : (
-          <span className="data-table-quiet">Price not set</span>
+          <span className="data-table-quiet">
+            {t("inventory.priceNotSet", { defaultValue: "Price not set" })}
+          </span>
         ),
       sortValue: (row) =>
         /^[1-9][0-9]{0,11}$/.test(row.draft.amount_minor)
@@ -1054,7 +1259,7 @@ export function AccountInventory() {
     },
     {
       key: "discount",
-      header: "Discount",
+      header: t("inventory.discount", { defaultValue: "Discount" }),
       cell: (row) =>
         row.ownership === "playora" ? (
           <RowDiscountBadge
@@ -1070,8 +1275,10 @@ export function AccountInventory() {
   return (
     <section className="account-inventory">
       <p className="account-inventory-intro">
-        PLAYORA-owned accounts are sold for PLAYORA. Seller consignment accounts
-        are sold for their seller.
+        {t("inventory.pLAYORAOwnedAccountsAreSoldForPLAYORASeller", {
+          defaultValue:
+            "PLAYORA-owned accounts are sold for PLAYORA. Seller consignment accounts are sold for their seller.",
+        })}
       </p>
       {/* Submissions is its own sidebar module (03 §2.5); no duplicate. */}
       {creating && (
@@ -1091,16 +1298,18 @@ export function AccountInventory() {
         <div
           className="admin-view-nav ownership-filter"
           role="group"
-          aria-label="Ownership"
+          aria-label={t("inventory.ownership", { defaultValue: "Ownership" })}
         >
-          {owners.map(([key, label]) => (
+          {owners.map(([key, englishLabel]) => (
             <Link
               key={key}
               to={`?${query({ owner: key, after: "" }).toString()}`}
               aria-current={owner === key ? "true" : undefined}
               preventScrollReset
             >
-              {label}
+              {t(`inventoryOwners.${key || "all"}`, {
+                defaultValue: englishLabel,
+              })}
               {count(key) !== undefined && (
                 <span className="count">{count(key)}</span>
               )}
@@ -1110,14 +1319,16 @@ export function AccountInventory() {
         <div className="account-inventory-tools">
           <div className="account-inventory-status">
             <Select
-              label="Status"
+              label={t("inventory.status", { defaultValue: "Status" })}
               value={state}
               change={setState}
-              options={statusOptions}
+              options={statusOptions.map(([key]) => [key, statusLabel(key, t)])}
             />
           </div>
           <Action variant="secondary" onClick={resource.reload}>
-            Refresh inventory
+            {t("inventory.refreshInventory", {
+              defaultValue: "Refresh inventory",
+            })}
           </Action>
         </div>
       </div>
@@ -1125,44 +1336,74 @@ export function AccountInventory() {
         {resource.loading
           ? ""
           : shown !== undefined
-            ? `Showing ${String(shown)} ${shown === 1 ? current[2].replace(/s$/, "") : current[2]}.`
-            : "Inventory updated."}
+            ? t("inventory.showing", {
+                defaultValue: "Showing {{value}} {{value1}}.",
+                value: String(shown),
+                value1: shown === 1 ? current[2].replace(/s$/, "") : current[2],
+              })
+            : t("inventory.inventoryUpdated", {
+                defaultValue: "Inventory updated.",
+              })}
       </p>
       <DiscountBadges category="accounts" requests>
         <DataTable<Listing>
           id="admin-account-inventory"
-          label="Account inventory"
+          label={t("inventory.accountInventory", {
+            defaultValue: "Account inventory",
+          })}
           columns={columns}
           rows={resource.data?.items ?? null}
           loading={resource.loading}
           error={
             resource.error
-              ? `Your filters are kept. ${errorMessage(resource.error)}`
+              ? t("inventory.yourFiltersAreKept", {
+                  defaultValue: "Your filters are kept. {{value}}",
+                  value: errorMessage(resource.error, t),
+                })
               : null
           }
           onRetry={resource.reload}
           rowKey={(row) => row.id}
-          rowName={(row) => row.draft.title || "Untitled reviewed account"}
+          rowName={(row) =>
+            row.draft.title ||
+            t("inventory.untitledReviewedAccount", {
+              defaultValue: "Untitled reviewed account",
+            })
+          }
           rowData={(row) => ({ "data-listing": row.id })}
           rowLink={(row) => ({
             to: `/admin/accounts/${row.id}?section=details`,
             state: { inventorySearch: returnSearch },
-            label: row.draft.title || "Untitled reviewed account",
+            label:
+              row.draft.title ||
+              t("inventory.untitledReviewedAccount", {
+                defaultValue: "Untitled reviewed account",
+              }),
           })}
           rowActions={(row) => [
             {
-              label: "Listing media",
+              label: t("inventory.listingMedia", {
+                defaultValue: "Listing media",
+              }),
               to: `/admin/accounts/${row.id}?section=images`,
               state: { inventorySearch: returnSearch },
             },
             {
-              label: "Preview & publication",
+              label: t("inventory.previewPublication", {
+                defaultValue: "Preview & publication",
+              }),
               to: `/admin/accounts/${row.id}?section=publication`,
               state: { inventorySearch: returnSearch },
             },
           ]}
           empty={{
-            title: after ? "No more listings" : "Nothing in this view",
+            title: after
+              ? t("inventory.noMoreListings", {
+                  defaultValue: "No more listings",
+                })
+              : t("inventory.nothingInThisView", {
+                  defaultValue: "Nothing in this view",
+                }),
             description: emptyMessage,
             action:
               !after && state ? (
@@ -1171,10 +1412,16 @@ export function AccountInventory() {
                     setState("");
                   }}
                 >
-                  Show all statuses
+                  {t("inventory.showAllStatuses", {
+                    defaultValue: "Show all statuses",
+                  })}
                 </Action>
               ) : !after && !owner ? (
-                <Link to="/admin/submissions">Review seller submissions</Link>
+                <Link to="/admin/submissions">
+                  {t("inventory.reviewSellerSubmissions", {
+                    defaultValue: "Review seller submissions",
+                  })}
+                </Link>
               ) : undefined,
           }}
         />
@@ -1184,7 +1431,9 @@ export function AccountInventory() {
           count={resource.data.items.length}
           next={resource.data.next}
           noun={["listing", "listings"]}
-          label="Inventory pages"
+          label={t("inventory.inventoryPages", {
+            defaultValue: "Inventory pages",
+          })}
         />
       )}
     </section>

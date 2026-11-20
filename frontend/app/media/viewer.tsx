@@ -1,3 +1,5 @@
+import { useI18n } from "../i18n/provider";
+import { inlineDirection } from "../ui/direction";
 import {
   useCallback,
   useEffect,
@@ -106,9 +108,10 @@ export function MediaViewer({
   onIndexChange,
   onClose,
   autoplay = false,
-  label = "Media viewer",
+  label,
   returnFocus,
 }: MediaViewerProps) {
+  const { t, locale, formatNumber } = useI18n("media");
   const dialogRef = useRef<HTMLDialogElement>(null),
     stageRef = useRef<HTMLDivElement>(null),
     imageRef = useRef<HTMLImageElement>(null),
@@ -428,7 +431,7 @@ export function MediaViewer({
     const dx = event.clientX - state.startX,
       dy = event.clientY - state.startY;
     if (scale === 1 && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-      go(current + (dx < 0 ? 1 : -1));
+      go(current + (dx < 0 ? 1 : -1) * inlineDirection(event.currentTarget));
       return;
     }
     if (state.moved) return;
@@ -477,8 +480,10 @@ export function MediaViewer({
       (event.target instanceof Element && !!event.target.closest("video"));
     const key = event.key;
     let handled = true;
-    if (key === "ArrowLeft" && !inVideo) go(current - 1);
-    else if (key === "ArrowRight" && !inVideo) go(current + 1);
+    if (key === "ArrowLeft" && !inVideo)
+      go(current - inlineDirection(event.currentTarget));
+    else if (key === "ArrowRight" && !inVideo)
+      go(current + inlineDirection(event.currentTarget));
     else if (key === "Home" && !inVideo) go(0);
     else if (key === "End" && !inVideo) go(count - 1);
     else if ((key === "+" || key === "=") && image) zoomTo(scale + STEP);
@@ -542,11 +547,21 @@ export function MediaViewer({
       });
   }
 
-  const position = `${String(current + 1)} of ${String(count)}`;
+  const position = t("media:viewer.position", {
+    defaultValue: "{{current}} of {{total}}",
+    current: formatNumber(current + 1),
+    total: formatNumber(count),
+  });
   const live = item
     ? item.kind === "video"
-      ? `Video, ${position}`
-      : `Picture ${position}`
+      ? t("media:viewer.videoPosition", {
+          defaultValue: "Video, {{position}}",
+          position,
+        })
+      : t("media:viewer.picturePosition", {
+          defaultValue: "Picture {{position}}",
+          position,
+        })
     : "";
   const videoSrc =
     item?.kind === "video"
@@ -560,7 +575,9 @@ export function MediaViewer({
       ref={dialogRef}
       open={open}
       className="media-viewer"
-      aria-label={label}
+      aria-label={
+        label ?? t("media:viewer.mediaViewer", { defaultValue: "Media viewer" })
+      }
       onClose={() => {
         videoRef.current?.pause();
         onClose();
@@ -578,15 +595,19 @@ export function MediaViewer({
           <div className="media-viewer-top">
             {count > 1 && (
               <span className="media-viewer-counter" aria-hidden="true">
-                {current + 1} / {count}
+                {formatNumber(current + 1)} / {formatNumber(count)}
               </span>
             )}
             {item.kind === "image" && (
-              <div className="media-viewer-zoom" role="group" aria-label="Zoom">
+              <div
+                className="media-viewer-zoom"
+                role="group"
+                aria-label={t("viewer.zoom", { defaultValue: "Zoom" })}
+              >
                 <button
                   type="button"
                   className="media-viewer-button"
-                  aria-label="Zoom out"
+                  aria-label={t("viewer.zoomOut", { defaultValue: "Zoom out" })}
                   disabled={scale <= MIN}
                   onClick={() => {
                     zoomTo(scale - STEP);
@@ -597,18 +618,20 @@ export function MediaViewer({
                 <button
                   type="button"
                   className="media-viewer-button media-viewer-fit"
-                  aria-label="Fit to screen"
+                  aria-label={t("viewer.fitToScreen", {
+                    defaultValue: "Fit to screen",
+                  })}
                   disabled={scale === 1}
                   onClick={() => {
                     zoomTo(1);
                   }}
                 >
-                  Fit
+                  {t("viewer.fit", { defaultValue: "Fit" })}
                 </button>
                 <button
                   type="button"
                   className="media-viewer-button"
-                  aria-label="Zoom in"
+                  aria-label={t("viewer.zoomIn", { defaultValue: "Zoom in" })}
                   disabled={scale >= MAX}
                   onClick={() => {
                     zoomTo(scale + STEP);
@@ -621,10 +644,14 @@ export function MediaViewer({
             <button
               type="button"
               className="media-viewer-button media-viewer-close"
-              aria-label="Close viewer"
+              aria-label={t("viewer.closeViewer", {
+                defaultValue: "Close viewer",
+              })}
               onClick={onClose}
             >
-              <span className="media-viewer-close-text">Close</span>{" "}
+              <span className="media-viewer-close-text">
+                {t("viewer.close", { defaultValue: "Close" })}
+              </span>{" "}
               <span aria-hidden="true">×</span>
             </button>
           </div>
@@ -636,8 +663,14 @@ export function MediaViewer({
             role="group"
             aria-label={
               item.kind === "image"
-                ? `Picture ${position}`
-                : `Video, ${position}`
+                ? t("media:viewer.picturePosition", {
+                    defaultValue: "Picture {{position}}",
+                    position,
+                  })
+                : t("media:viewer.videoPosition", {
+                    defaultValue: "Video, {{position}}",
+                    position,
+                  })
             }
             data-zoomed={scale > 1 || undefined}
             data-interacting={interacting || undefined}
@@ -653,7 +686,11 @@ export function MediaViewer({
             >
               {item.kind === "image" ? (
                 failedImage === item.src ? (
-                  <p className="media-viewer-failure">Picture unavailable</p>
+                  <p className="media-viewer-failure">
+                    {t("viewer.pictureUnavailable", {
+                      defaultValue: "Picture unavailable",
+                    })}
+                  </p>
                 ) : (
                   <img
                     ref={imageRef}
@@ -667,14 +704,18 @@ export function MediaViewer({
                 )
               ) : videoFailed === item.src ? (
                 <div className="media-viewer-failure" role="alert">
-                  <p>Video can’t play here.</p>
+                  <p>
+                    {t("viewer.videoCanTPlayHere", {
+                      defaultValue: "Video can’t play here.",
+                    })}
+                  </p>
                   <button
                     ref={retryRef}
                     type="button"
                     className="media-viewer-button media-viewer-retry"
                     onClick={retryVideo}
                   >
-                    Try again
+                    {t("viewer.tryAgain", { defaultValue: "Try again" })}
                   </button>
                 </div>
               ) : (
@@ -722,7 +763,7 @@ export function MediaViewer({
                 type="button"
                 className="media-viewer-button media-viewer-nav"
                 data-direction="previous"
-                aria-label="Previous"
+                aria-label={t("viewer.previous", { defaultValue: "Previous" })}
                 disabled={current === 0}
                 onClick={() => {
                   go(current - 1);
@@ -734,7 +775,9 @@ export function MediaViewer({
                 ref={stripRef}
                 className="media-viewer-strip"
                 role="group"
-                aria-label="Choose item"
+                aria-label={t("viewer.chooseItem", {
+                  defaultValue: "Choose item",
+                })}
               >
                 {items.map((entry, position) => (
                   <button
@@ -744,8 +787,11 @@ export function MediaViewer({
                     className="media-viewer-thumb"
                     aria-label={
                       entry.kind === "video"
-                        ? "Video"
-                        : `Picture ${String(position + 1)}`
+                        ? t("media:copy.video", { defaultValue: "Video" })
+                        : t("media:viewer.pictureNumber", {
+                            defaultValue: "Picture {{number}}",
+                            number: formatNumber(position + 1),
+                          })
                     }
                     aria-current={position === current ? "true" : undefined}
                     onClick={() => {
@@ -774,7 +820,9 @@ export function MediaViewer({
                       <span className="media-viewer-thumb-video">
                         <MediaGlyph kind="play" />
                         {entry.durationMs ? (
-                          <span>{formatDuration(entry.durationMs)}</span>
+                          <span>
+                            {formatDuration(entry.durationMs, locale)}
+                          </span>
                         ) : null}
                       </span>
                     )}
@@ -785,7 +833,7 @@ export function MediaViewer({
                 type="button"
                 className="media-viewer-button media-viewer-nav"
                 data-direction="next"
-                aria-label="Next"
+                aria-label={t("viewer.next", { defaultValue: "Next" })}
                 disabled={current >= count - 1}
                 onClick={() => {
                   go(current + 1);

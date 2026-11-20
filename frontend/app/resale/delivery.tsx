@@ -1,3 +1,10 @@
+import { AccountTerm } from "./owned-terms";
+import { resaleState } from "./labels";
+import type { Translator } from "../i18n/runtime";
+const copy = (t: Translator | undefined, key: string, value: string) =>
+  t ? t(key, { defaultValue: value }) : value;
+import { Trans } from "react-i18next";
+import { useI18n } from "../i18n/provider";
 import { Link, useLocation, type Location } from "../portal-router";
 import { LocalTime } from "../ui/local-time";
 import { useEffect, useRef, useState } from "react";
@@ -21,42 +28,91 @@ function deliverySummary(
   paused: boolean,
   chatAccess: boolean,
   admin: boolean,
+  t?: Translator,
 ) {
   if (paused)
     return [
-      "Access paused",
-      "Account access is paused while PLAYORA reviews the open case. Your recorded delivery and receipt remain unchanged.",
+      copy(t, "resale:delivery.accessPaused", "Access paused"),
+      copy(
+        t,
+        "resale:delivery.accountAccessIsPausedWhilePLAYORAReviews",
+        "Account access is paused while PLAYORA reviews the open case. Your recorded delivery and receipt remain unchanged.",
+      ),
     ];
   if (!paid)
     return [
-      "Account access unavailable",
-      "Payment must be verified and holds resolved before access is available.",
+      copy(
+        t,
+        "resale:delivery.accountAccessUnavailable",
+        "Account access unavailable",
+      ),
+      copy(
+        t,
+        "resale:delivery.paymentMustBeVerifiedAndHoldsResolved",
+        "Payment must be verified and holds resolved before access is available.",
+      ),
     ];
   switch (state) {
     case "pending":
       return [
-        "Preparing account access",
-        "The team is preparing protected account access. You can return here when it is ready.",
+        copy(
+          t,
+          "resale:delivery.preparingAccountAccess",
+          "Preparing account access",
+        ),
+        copy(
+          t,
+          "resale:delivery.theTeamIsPreparingProtectedAccountAccess",
+          "The team is preparing protected account access. You can return here when it is ready.",
+        ),
       ];
     case "acknowledged":
       return [
-        "Receipt confirmed",
-        "You confirmed receipt. Your agreed support and dispute terms still apply.",
+        copy(t, "resale:delivery.receiptConfirmed", "Receipt confirmed"),
+        copy(
+          t,
+          "resale:delivery.youConfirmedReceiptYourAgreedSupportAnd",
+          "You confirmed receipt. Your agreed support and dispute terms still apply.",
+        ),
       ];
     case "delivered":
       return chatAccess || admin
         ? [
-            "Account access ready",
-            "Follow the handover steps, test the account, then confirm receipt.",
+            copy(
+              t,
+              "resale:delivery.accountAccessReady",
+              "Account access ready",
+            ),
+            copy(
+              t,
+              "resale:delivery.followTheHandoverStepsTestTheAccount",
+              "Follow the handover steps, test the account, then confirm receipt.",
+            ),
           ]
         : [
-            "Private access unavailable",
-            "If you still need the sign-in details, ask PLAYORA in this order’s Messages.",
+            copy(
+              t,
+              "resale:delivery.privateAccessUnavailable",
+              "Private access unavailable",
+            ),
+            copy(
+              t,
+              "resale:delivery.ifYouStillNeedTheSignInDetails",
+              "If you still need the sign-in details, ask PLAYORA in this order’s Messages.",
+            ),
           ];
     default:
       return [
-        "Delivery status unavailable",
-        "Ask PLAYORA about this delivery in your order’s Messages.",
+        copy(
+          t,
+          "resale:delivery.deliveryStatusUnavailable",
+          "Delivery status unavailable",
+        ),
+        copy(
+          t,
+          "resale:delivery.askPLAYORAAboutThisDeliveryInYour",
+          "Ask PLAYORA about this delivery in your order’s Messages.",
+        ),
       ];
   }
 }
@@ -76,6 +132,7 @@ export default function AccountDelivery({
   paid: boolean;
   changed: () => void;
 }) {
+  const { t, i18n } = useI18n("resale");
   const location: Location<unknown> = useLocation();
   const base = `${admin ? "/admin" : ""}/account-orders/${id}`,
     resource = useResource(`${base}/delivery`, deliverySchema);
@@ -160,12 +217,14 @@ export default function AccountDelivery({
         (!admin || !owner || resource.data.version <= 0))
     )
       return;
-    const issues = boundedTextIssue("instructions", note, 10, 4000);
+    const issues = boundedTextIssue("instructions", note, 10, 4000, t);
     if (!admin && !accept) {
       issues.push({
         path: "accept",
-        message:
-          "Confirm you received and tested access before acknowledging receipt.",
+        message: t("delivery.confirmYouReceivedAndTestedAccessBefore", {
+          defaultValue:
+            "Confirm you received and tested access before acknowledging receipt.",
+        }),
       });
     }
     if (!fields.check(issues)) return;
@@ -192,10 +251,16 @@ export default function AccountDelivery({
         path: base,
         text:
           action === "acknowledge"
-            ? "Your receipt acknowledgment was saved."
+            ? t("delivery.yourReceiptAcknowledgmentWasSaved", {
+                defaultValue: "Your receipt acknowledgment was saved.",
+              })
             : action === "takeover"
-              ? "The pending transfer takeover was saved."
-              : "Account access was marked as delivered.",
+              ? t("delivery.thePendingTransferTakeoverWasSaved", {
+                  defaultValue: "The pending transfer takeover was saved.",
+                })
+              : t("delivery.accountAccessWasMarkedAsDelivered", {
+                  defaultValue: "Account access was marked as delivered.",
+                }),
       });
       resource.reload();
       changed();
@@ -226,21 +291,28 @@ export default function AccountDelivery({
     !!row?.active_case,
     chatAccess,
     admin,
+    t,
   );
   return (
     <FieldValidation value={fields.validation}>
       <section
         className={admin ? undefined : "order-layered-section"}
-        aria-label="Account ownership delivery"
+        aria-label={t("delivery.accountOwnershipDelivery", {
+          defaultValue: "Account ownership delivery",
+        })}
       >
         {admin ? (
           <h2 ref={sectionHeading} tabIndex={-1}>
-            Account ownership delivery
+            {t("delivery.accountOwnershipDelivery", {
+              defaultValue: "Account ownership delivery",
+            })}
           </h2>
         ) : (
           <div className="order-section-heading">
             <h2 ref={sectionHeading} tabIndex={-1}>
-              Account delivery
+              {t("delivery.accountDelivery", {
+                defaultValue: "Account delivery",
+              })}
             </h2>
             <Action
               variant="secondary"
@@ -251,23 +323,38 @@ export default function AccountDelivery({
                 resource.reload();
               }}
             >
-              Refresh account delivery
+              {t("delivery.refreshAccountDelivery", {
+                defaultValue: "Refresh account delivery",
+              })}
             </Action>
           </div>
         )}
         {completion && !accessDenied && (
           <section
-            aria-label="Account transfer result"
+            aria-label={t("delivery.accountTransferResult", {
+              defaultValue: "Account transfer result",
+            })}
             ref={resultPanel}
             tabIndex={-1}
           >
             <p role="status">{completion}</p>
             <p>
               {resource.loading
-                ? "Checking the latest delivery status…"
+                ? t("delivery.checkingTheLatestDeliveryStatus", {
+                    defaultValue: "Checking the latest delivery status…",
+                  })
                 : resource.error
-                  ? "The refreshed delivery status is unavailable. Refresh account delivery to check it."
-                  : "The latest transfer details are shown below. Your agreed support and dispute terms remain available."}
+                  ? t(
+                      "delivery.theRefreshedDeliveryStatusIsUnavailableRefresh",
+                      {
+                        defaultValue:
+                          "The refreshed delivery status is unavailable. Refresh account delivery to check it.",
+                      },
+                    )
+                  : t("delivery.theLatestTransferDetailsAreShownBelow", {
+                      defaultValue:
+                        "The latest transfer details are shown below. Your agreed support and dispute terms remain available.",
+                    })}
             </p>
           </section>
         )}
@@ -278,7 +365,9 @@ export default function AccountDelivery({
               state={location.state}
               preventScrollReset
             >
-              Add delivery evidence or message the buyer
+              {t("delivery.addDeliveryEvidenceOrMessageTheBuyer", {
+                defaultValue: "Add delivery evidence or message the buyer",
+              })}
             </Link>
           </p>
         )}
@@ -298,14 +387,27 @@ export default function AccountDelivery({
               resource.reload();
             }}
           >
-            Refresh account delivery
+            {t("delivery.refreshAccountDelivery", {
+              defaultValue: "Refresh account delivery",
+            })}
           </Action>
         )}
-        {resource.loading && <p role="status">Checking account transfer…</p>}
+        {resource.loading && (
+          <p role="status">
+            {t("delivery.checkingAccountTransfer", {
+              defaultValue: "Checking account transfer…",
+            })}
+          </p>
+        )}
         {row && (
           <>
             <p className="order-state-label" role="status">
-              {admin ? `Transfer: ${row.state}` : status}
+              {admin
+                ? t("delivery.transferStatus", {
+                    defaultValue: "Transfer: {{state}}",
+                    state: resaleState(row.state, t),
+                  })
+                : status}
             </p>
             <p className="seller-next-step">{nextStep}</p>
             {row.active_case && (
@@ -316,38 +418,82 @@ export default function AccountDelivery({
                   state={location.state}
                   preventScrollReset
                 >
-                  {admin ? "Review payment & cases" : "View your case"}
+                  {admin
+                    ? t("delivery.reviewPaymentCases", {
+                        defaultValue: "Review payment & cases",
+                      })
+                    : t("delivery.viewYourCase", {
+                        defaultValue: "View your case",
+                      })}
                 </Link>
               </p>
             )}
             {admin && (
-              <Disclosure summary="Accepted account and sale terms">
+              <Disclosure
+                summary={t("delivery.acceptedAccountAndSaleTerms", {
+                  defaultValue: "Accepted account and sale terms",
+                })}
+              >
                 <ProductTerms listing={row.listing} accepted />
               </Disclosure>
             )}
             {!paid && admin && (
               <p>
-                Verified payment and an order without an active hold are
-                required for protected transfer.
+                {t("delivery.verifiedPaymentAndAnOrderWithoutAn", {
+                  defaultValue:
+                    "Verified payment and an order without an active hold are required for protected transfer.",
+                })}
               </p>
             )}
             {admin && <p className="payment-policy">{row.instructions}</p>}
             {admin && (
-              <Disclosure summary="Buyer view preview">
-                <section aria-label="Private buyer delivery preview">
-                  <h3>Customer view · this order</h3>
+              <Disclosure
+                summary={t("delivery.buyerViewPreview", {
+                  defaultValue: "Buyer view preview",
+                })}
+              >
+                <section
+                  aria-label={t("delivery.privateBuyerDeliveryPreview", {
+                    defaultValue: "Private buyer delivery preview",
+                  })}
+                >
+                  <h3>
+                    {t("delivery.customerViewThisOrder", {
+                      defaultValue: "Customer view · this order",
+                    })}
+                  </h3>
                   <p>
-                    This preview stays inside the admin workspace. Protected
-                    credentials are never included.
+                    {t("delivery.thisPreviewStaysInsideTheAdminWorkspace", {
+                      defaultValue:
+                        "This preview stays inside the admin workspace. Protected credentials are never included.",
+                    })}
                   </p>
                   <p>
                     {row.active_case
-                      ? "Account access is paused while your open case is reviewed. Your recorded delivery remains available."
+                      ? t("delivery.accountAccessIsPausedWhileYourOpen", {
+                          defaultValue:
+                            "Account access is paused while your open case is reviewed. Your recorded delivery remains available.",
+                        })
                       : row.state === "pending"
-                        ? "Your account is being prepared for secure delivery."
+                        ? t("delivery.yourAccountIsBeingPreparedForSecure", {
+                            defaultValue:
+                              "Your account is being prepared for secure delivery.",
+                          })
                         : row.state === "delivered"
-                          ? "Your account access is ready. Verify ownership and acknowledge receipt after testing it."
-                          : "Receipt is recorded. Your published support and dispute terms still apply."}
+                          ? t(
+                              "delivery.yourAccountAccessIsReadyVerifyOwnership",
+                              {
+                                defaultValue:
+                                  "Your account access is ready. Verify ownership and acknowledge receipt after testing it.",
+                              },
+                            )
+                          : t(
+                              "delivery.receiptIsRecordedYourPublishedSupportAnd",
+                              {
+                                defaultValue:
+                                  "Receipt is recorded. Your published support and dispute terms still apply.",
+                              },
+                            )}
                   </p>
                   <p>{row.instructions}</p>
                 </section>
@@ -357,14 +503,20 @@ export default function AccountDelivery({
               <>
                 <p>
                   {row.listing.product.commission
-                    ? "Initial inspection ends"
-                    : "Dispute deadline"}
+                    ? t("delivery.initialInspectionEnds", {
+                        defaultValue: "Initial inspection ends",
+                      })
+                    : t("delivery.disputeDeadline", {
+                        defaultValue: "Dispute deadline",
+                      })}
                   : <LocalTime value={row.dispute_until} />
                 </p>
                 {row.listing.product.commission && (
                   <p>
-                    Your protected refund and support rights continue under your
-                    accepted terms after this initial inspection period.
+                    {t("delivery.yourProtectedRefundAndSupportRightsContinue", {
+                      defaultValue:
+                        "Your protected refund and support rights continue under your accepted terms after this initial inspection period.",
+                    })}
                   </p>
                 )}
               </>
@@ -377,7 +529,9 @@ export default function AccountDelivery({
                   state={location.state}
                   preventScrollReset
                 >
-                  Prepare or view access in chat
+                  {t("delivery.prepareOrViewAccessInChat", {
+                    defaultValue: "Prepare or view access in chat",
+                  })}
                 </Link>
               </p>
             )}
@@ -391,8 +545,12 @@ export default function AccountDelivery({
                   )}
                   <span>
                     {chatAccess
-                      ? "Open your private account access"
-                      : "Account handover"}
+                      ? t("delivery.openYourPrivateAccountAccess", {
+                          defaultValue: "Open your private account access",
+                        })
+                      : t("delivery.accountHandover", {
+                          defaultValue: "Account handover",
+                        })}
                   </span>
                 </h3>
                 <div className="button-row">
@@ -406,8 +564,12 @@ export default function AccountDelivery({
                         preventScrollReset
                       >
                         {chatAccess
-                          ? "View account access in chat"
-                          : "Ask about account access"}
+                          ? t("delivery.viewAccountAccessInChat", {
+                              defaultValue: "View account access in chat",
+                            })
+                          : t("delivery.askAboutAccountAccess", {
+                              defaultValue: "Ask about account access",
+                            })}
                       </Link>
                     )}
                   <button
@@ -418,25 +580,42 @@ export default function AccountDelivery({
                       setReview("handover");
                     }}
                   >
-                    Read handover steps
+                    {t("delivery.readHandoverSteps", {
+                      defaultValue: "Read handover steps",
+                    })}
                   </button>
                 </div>
               </section>
             )}
             {paid && !row.active_case && admin && row.state === "pending" && (
               <fieldset disabled={busy || resource.loading || !visible}>
-                <legend>Confirm protected transfer</legend>
+                <legend>
+                  {t("delivery.confirmProtectedTransfer", {
+                    defaultValue: "Confirm protected transfer",
+                  })}
+                </legend>
                 <Text
                   name="instructions"
-                  label="Buyer ownership checklist"
+                  label={t("delivery.buyerOwnershipChecklist", {
+                    defaultValue: "Buyer ownership checklist",
+                  })}
                   value={note}
                   change={setNote}
                   multiline
-                  help="Use 10–4,000 characters. Ordinary instructions only; never include credentials here."
+                  help={t(
+                    "delivery.use104000CharactersOrdinaryInstructionsOnlyNever",
+                    {
+                      defaultValue:
+                        "Use 10–4,000 characters. Ordinary instructions only; never include credentials here.",
+                    },
+                  )}
                 />
                 <Check
                   name="accept"
-                  label="I verified the buyer bundle and ownership checklist"
+                  label={t("delivery.iVerifiedTheBuyerBundleAndOwnership", {
+                    defaultValue:
+                      "I verified the buyer bundle and ownership checklist",
+                  })}
                   value={accept}
                   change={setAccept}
                 />
@@ -444,14 +623,19 @@ export default function AccountDelivery({
                   disabled={!accept || row.secret.state !== "active"}
                   onClick={() => void act()}
                 >
-                  Deliver account access
+                  {t("delivery.deliverAccountAccess", {
+                    defaultValue: "Deliver account access",
+                  })}
                 </Action>
                 {owner && row.version > 0 && (
                   <Action
                     disabled={!accept}
                     onClick={() => void act("takeover")}
                   >
-                    Take over pending transfer and revoke prior bundle
+                    {t("delivery.takeOverPendingTransferAndRevokePrior", {
+                      defaultValue:
+                        "Take over pending transfer and revoke prior bundle",
+                    })}
                   </Action>
                 )}
               </fieldset>
@@ -467,17 +651,28 @@ export default function AccountDelivery({
                         2
                       </span>
                     )}
-                    <span>Confirm receipt when access works</span>
+                    <span>
+                      {t("delivery.confirmReceiptWhenAccessWorks", {
+                        defaultValue: "Confirm receipt when access works",
+                      })}
+                    </span>
                   </h3>
                   <p>
-                    Test the account and follow the handover steps before
-                    confirming.
+                    {t("delivery.testTheAccountAndFollowTheHandover", {
+                      defaultValue:
+                        "Test the account and follow the handover steps before confirming.",
+                    })}
                   </p>
                   {row.listing.product.commission && (
                     <p>
-                      Your accepted {row.listing.product.dispute_hours}-hour
-                      inspection period starts after acknowledgement. Any later
-                      existing deadline is preserved.
+                      {t(
+                        "delivery.yourAcceptedHourInspectionPeriodStartsAfter",
+                        {
+                          defaultValue:
+                            "Your accepted {{disputeHours}}-hour inspection period starts after acknowledgement. Any later existing deadline is preserved.",
+                          disputeHours: row.listing.product.dispute_hours,
+                        },
+                      )}
                     </p>
                   )}
                   <button
@@ -490,14 +685,18 @@ export default function AccountDelivery({
                       setReview("receipt");
                     }}
                   >
-                    Review &amp; confirm receipt
+                    {t("delivery.reviewConfirmReceipt", {
+                      defaultValue: "Review & confirm receipt",
+                    })}
                   </button>
                 </div>
               )}
             {!admin && (
               <Disclosure
                 className="order-detail-disclosure"
-                summary="Accepted account and sale terms"
+                summary={t("delivery.acceptedAccountAndSaleTerms", {
+                  defaultValue: "Accepted account and sale terms",
+                })}
               >
                 <ProductTerms listing={row.listing} accepted />
               </Disclosure>
@@ -506,7 +705,9 @@ export default function AccountDelivery({
               <>
                 <WorkspaceDialog
                   open={review === "handover" && visible}
-                  title="Handover steps"
+                  title={t("delivery.handoverSteps", {
+                    defaultValue: "Handover steps",
+                  })}
                   onClose={() => {
                     setReview(null);
                   }}
@@ -515,10 +716,19 @@ export default function AccountDelivery({
                   <p className="payment-policy">{row.instructions}</p>
                   <Disclosure
                     className="order-detail-disclosure"
-                    summary="Accepted ownership and transfer requirements"
+                    summary={t(
+                      "delivery.acceptedOwnershipAndTransferRequirements",
+                      {
+                        defaultValue:
+                          "Accepted ownership and transfer requirements",
+                      },
+                    )}
                   >
                     <p className="payment-policy">
-                      {row.listing.product.transfer_requirements}
+                      <AccountTerm
+                        value={row.listing.product.transfer_requirements}
+                        original
+                      />
                     </p>
                   </Disclosure>
                   <Link
@@ -527,7 +737,9 @@ export default function AccountDelivery({
                     state={location.state}
                     preventScrollReset
                   >
-                    Open this order’s Messages
+                    {t("delivery.openThisOrderSMessages", {
+                      defaultValue: "Open this order’s Messages",
+                    })}
                   </Link>
                 </WorkspaceDialog>
                 <WorkspaceDialog
@@ -538,10 +750,19 @@ export default function AccountDelivery({
                     !row.active_case &&
                     row.state === "delivered"
                   }
-                  title="Confirm account receipt"
+                  title={t("delivery.confirmAccountReceipt", {
+                    defaultValue: "Confirm account receipt",
+                  })}
                   description={
                     <p className="order-record-reference">
-                      Order <code>{id}</code>
+                      <Trans
+                        i18n={i18n}
+                        t={t}
+                        i18nKey="delivery.order"
+                        defaults="Order <code/>"
+                        values={{}}
+                        components={{ code: <code>{id}</code> }}
+                      />
                     </p>
                   }
                   onClose={() => {
@@ -552,34 +773,56 @@ export default function AccountDelivery({
                   fallbackFocus={sectionHeading}
                 >
                   <p>
-                    Confirm only after you can access the purchased account.
+                    {t("delivery.confirmOnlyAfterYouCanAccessThe", {
+                      defaultValue:
+                        "Confirm only after you can access the purchased account.",
+                    })}
                   </p>
                   {row.listing.product.commission && (
                     <p className="order-notice">
-                      Your accepted {row.listing.product.dispute_hours}-hour
-                      inspection period starts after acknowledgement. Any later
-                      existing deadline is preserved.
+                      {t(
+                        "delivery.yourAcceptedHourInspectionPeriodStartsAfter",
+                        {
+                          defaultValue:
+                            "Your accepted {{disputeHours}}-hour inspection period starts after acknowledgement. Any later existing deadline is preserved.",
+                          disputeHours: row.listing.product.dispute_hours,
+                        },
+                      )}
                     </p>
                   )}
                   {row.dispute_until && (
                     <p>
-                      Existing{" "}
-                      {row.listing.product.commission
-                        ? "inspection"
-                        : "dispute"}{" "}
-                      deadline:{" "}
-                      <time dateTime={row.dispute_until}>
-                        <LocalTime value={row.dispute_until} />
-                      </time>
-                      .
+                      <Trans
+                        i18n={i18n}
+                        t={t}
+                        i18nKey="delivery.existingDeadline"
+                        defaults="Existing {{value}} deadline: <content/> ."
+                        values={{
+                          value: row.listing.product.commission
+                            ? "inspection"
+                            : "dispute",
+                        }}
+                        components={{
+                          content: (
+                            <time dateTime={row.dispute_until}>
+                              <LocalTime value={row.dispute_until} />
+                            </time>
+                          ),
+                        }}
+                      />
                     </p>
                   )}
                   <p className="payment-policy">
-                    {row.listing.product.acknowledgement_terms}
+                    <AccountTerm
+                      value={row.listing.product.acknowledgement_terms}
+                      original
+                    />
                   </p>
                   <Disclosure
                     className="order-detail-disclosure"
-                    summary="Read the full accepted agreement"
+                    summary={t("delivery.readTheFullAcceptedAgreement", {
+                      defaultValue: "Read the full accepted agreement",
+                    })}
                   >
                     <ProductTerms listing={row.listing} accepted />
                   </Disclosure>
@@ -587,24 +830,39 @@ export default function AccountDelivery({
                   <Issues issues={fields.issues} />
                   <fieldset disabled={busy || resource.loading || !visible}>
                     <legend className="sr-only">
-                      Confirm you received ownership
+                      {t("delivery.confirmYouReceivedOwnership", {
+                        defaultValue: "Confirm you received ownership",
+                      })}
                     </legend>
                     <Text
                       name="instructions"
-                      label="Your acknowledgement note"
+                      label={t("delivery.yourAcknowledgementNote", {
+                        defaultValue: "Your acknowledgement note",
+                      })}
                       value={note}
                       change={setNote}
                       multiline
-                      help="Use 10–4,000 characters. Ordinary instructions only; never include credentials here."
+                      help={t(
+                        "delivery.use104000CharactersOrdinaryInstructionsOnlyNever",
+                        {
+                          defaultValue:
+                            "Use 10–4,000 characters. Ordinary instructions only; never include credentials here.",
+                        },
+                      )}
                     />
                     <Check
                       name="accept"
-                      label="I received and tested account access and accept the acknowledgement terms"
+                      label={t("delivery.iReceivedAndTestedAccountAccessAnd", {
+                        defaultValue:
+                          "I received and tested account access and accept the acknowledgement terms",
+                      })}
                       value={accept}
                       change={setAccept}
                     />
                     <Action onClick={() => void act()}>
-                      Acknowledge account received
+                      {t("delivery.acknowledgeAccountReceived", {
+                        defaultValue: "Acknowledge account received",
+                      })}
                     </Action>
                   </fieldset>
                 </WorkspaceDialog>
@@ -618,7 +876,9 @@ export default function AccountDelivery({
                     state={location.state}
                     preventScrollReset
                   >
-                    Ask about this delivery
+                    {t("delivery.askAboutThisDelivery", {
+                      defaultValue: "Ask about this delivery",
+                    })}
                   </Link>
                 )}
                 {!needsAccessHelp && " · "}
@@ -627,7 +887,9 @@ export default function AccountDelivery({
                   state={location.state}
                   preventScrollReset
                 >
-                  Report a delivery issue
+                  {t("delivery.reportADeliveryIssue", {
+                    defaultValue: "Report a delivery issue",
+                  })}
                 </Link>
               </p>
             )}

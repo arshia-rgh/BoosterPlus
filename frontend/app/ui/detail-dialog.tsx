@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import {
   useEffect,
   useId,
@@ -29,6 +30,7 @@ export function WorkspaceDialog({
   fallbackFocus?: RefObject<HTMLElement | null>;
   description?: ReactNode;
 }) {
+  const { t } = useI18n("ui");
   const navigationBlocked = useRecordNavigationBlocked();
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -73,9 +75,12 @@ export function WorkspaceDialog({
           className="button secondary"
           disabled={busy}
           onClick={onClose}
-          aria-label={`Close ${title}`}
+          aria-label={t("ui:detailDialog.closeTitle", {
+            defaultValue: "Close {{title}}",
+            title,
+          })}
         >
-          Close
+          {t("detailDialog.close", { defaultValue: "Close" })}
         </button>
       </header>
       <div

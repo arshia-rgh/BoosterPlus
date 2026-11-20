@@ -1,3 +1,6 @@
+import { OwnedTerm } from "../i18n/owned-term";
+import type { FieldIssue } from "../ui/form-validation";
+import { useI18n } from "../i18n/provider";
 import { CurrencyAmount, DiscountedPrice, type PriceView } from "../ui/price";
 import {
   PurchaseReviewDialog,
@@ -32,7 +35,7 @@ import {
   type Session,
 } from "../identity/api";
 import { ErrorNotice, Action } from "../catalog/controls";
-import type { Answers, Estimate, Variant, Issue } from "../catalog/model";
+import type { Answers, Estimate, Variant } from "../catalog/model";
 import { detailSchema } from "./model";
 import {
   recoverySchema,
@@ -77,7 +80,7 @@ export default function SubmitOrder({
   setBusy: (busy: boolean) => void;
   onSignIn?: () => void;
   intakeKey?: string;
-  onIssues?: (issues: Issue[]) => void;
+  onIssues?: (issues: FieldIssue[]) => void;
   variantPrice?: PriceView | undefined;
   onRefreshPackage?: (() => Promise<void>) | undefined;
   /** One line naming what is being ordered. */
@@ -88,6 +91,7 @@ export default function SubmitOrder({
   /** Custom requests: back to the Goal step, keeping the draft. */
   onEditGoal?: (() => void) | undefined;
 }) {
+  const { t, formatNumber } = useI18n("orders");
   const navigate = useNavigate();
   const location = useLocation();
   const [params] = useSearchParams();
@@ -202,8 +206,13 @@ export default function SubmitOrder({
         consentIssue(
           "accept_terms",
           variant
-            ? "Tick this to accept the order terms and price."
-            : "Tick this to accept the order terms and request a quote.",
+            ? t("submit.tickThisToAcceptTheOrderTermsAnd", {
+                defaultValue: "Tick this to accept the order terms and price.",
+              })
+            : t("submit.tickThisToAcceptTheOrderTermsAnd2", {
+                defaultValue:
+                  "Tick this to accept the order terms and request a quote.",
+              }),
         ),
       );
       return;
@@ -304,10 +313,12 @@ export default function SubmitOrder({
         }
         onClick={onSignIn}
       >
-        Sign in to continue
+        {t("submit.signInToContinue", { defaultValue: "Sign in to continue" })}
       </Link>{" "}
-      Your choices stay in this tab for 15 minutes. Private details are not
-      saved.
+      {t("submit.savedChoices", {
+        defaultValue:
+          "Your choices stay in this tab for 15 minutes. Private details are not saved.",
+      })}
     </p>
   );
   function closeReview() {
@@ -328,9 +339,26 @@ export default function SubmitOrder({
   const back = pending ? undefined : { onClick: closeReview };
   return (
     <PurchaseReviewDialog
-      item={item ?? (variant ? variant.name : "Your request for a final price")}
-      title={variant ? "Review your order" : "Review your boost request"}
-      buyingTitle={variant ? "What you’re buying" : "Your request"}
+      item={
+        item ??
+        (variant
+          ? variant.name
+          : t("submit.yourRequestForAFinalPrice", {
+              defaultValue: "Your request for a final price",
+            }))
+      }
+      title={
+        variant
+          ? t("submit.reviewYourOrder", { defaultValue: "Review your order" })
+          : t("submit.reviewYourBoostRequest", {
+              defaultValue: "Review your boost request",
+            })
+      }
+      buyingTitle={
+        variant
+          ? t("submit.whatYouReBuying", { defaultValue: "What you’re buying" })
+          : t("submit.yourRequest", { defaultValue: "Your request" })
+      }
       stepper={
         variant ? (
           <PurchaseSteps
@@ -359,7 +387,7 @@ export default function SubmitOrder({
           {buying.length > 0 && <ReviewFacts facts={buying} />}
           {!variant && estimate?.outcome === "estimated" && (
             <p className="boost-review-estimate">
-              Estimate{" "}
+              {t("submit.estimate", { defaultValue: "Estimate" })}{" "}
               <strong>
                 <CurrencyAmount
                   currency={estimate.currency}
@@ -369,21 +397,40 @@ export default function SubmitOrder({
             </p>
           )}
           {variant ? (
-            <p>We check availability when you continue.</p>
+            <p>
+              {t("submit.weCheckAvailabilityWhenYouContinue", {
+                defaultValue: "We check availability when you continue.",
+              })}
+            </p>
           ) : estimate?.outcome !== "estimated" ? (
-            <p>We’ll review your goal and send a quote.</p>
+            <p>
+              {t("submit.weLlReviewYourGoalAndSendA", {
+                defaultValue: "We’ll review your goal and send a quote.",
+              })}
+            </p>
           ) : null}
         </>
       }
       details={
         details.length > 0 ? (
-          <ReviewFacts facts={details} label="Your order details" />
+          <ReviewFacts
+            facts={details}
+            label={t("submit.yourOrderDetails", {
+              defaultValue: "Your order details",
+            })}
+          />
         ) : undefined
       }
       nextStep={
         variant
-          ? "Pay from your PLAYORA wallet on the next screen. We assign a booster after payment."
-          : "Sending is free. You’ll review the final price before deciding whether to pay."
+          ? t("submit.payFromYourPLAYORAWalletOnTheNext", {
+              defaultValue:
+                "Pay from your PLAYORA wallet on the next screen. We assign a booster after payment.",
+            })
+          : t("submit.sendingIsFreeYouLlReviewTheFinalPrice", {
+              defaultValue:
+                "Sending is free. You’ll review the final price before deciding whether to pay.",
+            })
       }
       summary={
         variant && shownPrice?.original_minor && shownPrice.discount ? (
@@ -393,12 +440,18 @@ export default function SubmitOrder({
             lines={[
               {
                 key: "subtotal",
-                label: "Subtotal",
+                label: t("submit.subtotal", { defaultValue: "Subtotal" }),
                 amount_minor: shownPrice.original_minor,
               },
               {
                 key: "discount",
-                label: `Discount (−${String(shownPrice.discount.percent_off)}%)`,
+                label: t("submit.discount", {
+                  defaultValue: "Discount (−{{percent}})",
+                  percent: formatNumber(shownPrice.discount.percent_off / 100, {
+                    style: "percent",
+                    maximumFractionDigits: 2,
+                  }),
+                }),
                 amount_minor: "-" + shownPrice.discount.amount_off_minor,
               },
             ]}
@@ -415,15 +468,24 @@ export default function SubmitOrder({
               name="accept_terms"
               label={
                 variant
-                  ? "I accept the order terms and this price."
-                  : "I accept the order terms and ask for a price."
+                  ? t("submit.iAcceptTheOrderTermsAndThisPrice", {
+                      defaultValue: "I accept the order terms and this price.",
+                    })
+                  : t("submit.iAcceptTheOrderTermsAndAskFor", {
+                      defaultValue:
+                        "I accept the order terms and ask for a price.",
+                    })
               }
               terms={
                 termsDocument ? (
-                  <p className="consent-terms-text">{termsDocument.text}</p>
+                  <p className="consent-terms-text">
+                    <OwnedTerm value={termsDocument.text} />
+                  </p>
                 ) : undefined
               }
-              termsTitle="Order terms"
+              termsTitle={t("submit.orderTerms", {
+                defaultValue: "Order terms",
+              })}
               version={session.terms_version}
               date={termsDocument?.date}
               termsUrl={termsPage(session.terms_version)}
@@ -439,7 +501,9 @@ export default function SubmitOrder({
       total={
         variant && shownPrice ? (
           <div className="shop-review-total">
-            <span className="quiet">Total</span>
+            <span className="quiet">
+              {t("submit.total", { defaultValue: "Total" })}
+            </span>
             <DiscountedPrice price={shownPrice} size="summary" />
           </div>
         ) : undefined
@@ -455,11 +519,18 @@ export default function SubmitOrder({
                 setSessionAttempt((attempt) => attempt + 1);
               }}
             >
-              Retry sign-in check
+              {t("submit.retrySignInCheck", {
+                defaultValue: "Retry sign-in check",
+              })}
             </Action>
           </>
         ) : (
-          <Loading compact label="Checking sign-in…" />
+          <Loading
+            compact
+            label={t("submit.checkingSignIn", {
+              defaultValue: "Checking sign-in…",
+            })}
+          />
         )
       ) : !signedIn ? (
         signInLink
@@ -469,7 +540,10 @@ export default function SubmitOrder({
             error={error}
             message={
               conflict && error instanceof APIError && error.status === 409
-                ? "We couldn’t confirm your order yet. Check again to see the current price and availability."
+                ? t("submit.weCouldnTConfirmYourOrderYetCheckAgain", {
+                    defaultValue:
+                      "We couldn’t confirm your order yet. Check again to see the current price and availability.",
+                  })
                 : undefined
             }
           />
@@ -479,17 +553,23 @@ export default function SubmitOrder({
               disabled={pending}
               onClick={() => void refreshPackage()}
             >
-              {pending ? "Checking…" : "Check again"}
+              {pending
+                ? t("submit.checking", { defaultValue: "Checking…" })
+                : t("submit.checkAgain", { defaultValue: "Check again" })}
             </Action>
           )}
           <Action disabled={pending || conflict} onClick={() => void create()}>
             {pending && !conflict
               ? variant
-                ? "Placing order…"
-                : "Sending…"
+                ? t("submit.placingOrder", { defaultValue: "Placing order…" })
+                : t("submit.sending", { defaultValue: "Sending…" })
               : variant
-                ? "Continue to payment"
-                : "Request a quote"}
+                ? t("submit.continueToPayment", {
+                    defaultValue: "Continue to payment",
+                  })
+                : t("submit.requestAQuote", {
+                    defaultValue: "Request a quote",
+                  })}
           </Action>
         </>
       )}

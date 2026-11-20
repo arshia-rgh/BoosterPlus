@@ -1,3 +1,5 @@
+import { productStateLabel } from "./labels";
+import { useI18n } from "../i18n/provider";
 import { ActionFields, requireText } from "../ui/action-fields";
 import { DiscountBadges, RowDiscountBadge } from "../discounts/discount-row";
 import { useEffect, useRef, useState } from "react";
@@ -27,10 +29,7 @@ import {
 } from "../ui/data-table";
 import { ListFilters } from "../ui/list-filters";
 import "./shop.css";
-const productStateLabel = (state: string) =>
-  state === "paused"
-    ? "Paused by staff"
-    : (productStates.find(([key]) => key === state)?.[1] ?? state);
+
 const productStateTone = (state: string) =>
   state === "published"
     ? "positive"
@@ -40,6 +39,7 @@ const productStateTone = (state: string) =>
 
 /** The page's primary action (04 §14.1): opens the create panel by URL. */
 export function NewProductLink({ secondary = false }: { secondary?: boolean }) {
+  const { t } = useI18n("shop");
   const [params] = useSearchParams();
   const open = params.get("new") === "1";
   const next = new URLSearchParams(params);
@@ -55,12 +55,13 @@ export function NewProductLink({ secondary = false }: { secondary?: boolean }) {
         if (open) event.preventDefault();
       }}
     >
-      New product draft
+      {t("list.newProductDraft", { defaultValue: "New product draft" })}
     </Link>
   );
 }
 
 export function ShopProducts() {
+  const { t, locale } = useI18n("shop");
   const [params, setParams] = useSearchParams();
   const creating = params.get("new") === "1";
   const query = new URLSearchParams();
@@ -85,34 +86,39 @@ export function ShopProducts() {
   const columns: Column<Row>[] = [
     {
       key: "title",
-      header: "Product",
-      cell: (row) => row.title || "Untitled product",
+      header: t("list.product", { defaultValue: "Product" }),
+      cell: (row) =>
+        row.title ||
+        t("list.untitledProduct", { defaultValue: "Untitled product" }),
       sortValue: (row) => row.title,
     },
     {
       key: "game",
-      header: "Game",
+      header: t("list.game", { defaultValue: "Game" }),
       cell: (row) => row.game,
       sortValue: (row) => row.game,
     },
     {
       key: "delivery",
-      header: "Delivery",
-      cell: (row) => (row.supplier ? "Supplier delivery" : "Manual delivery"),
+      header: t("list.delivery", { defaultValue: "Delivery" }),
+      cell: (row) =>
+        row.supplier
+          ? t("list.supplierDelivery", { defaultValue: "Supplier delivery" })
+          : t("list.manualDelivery", { defaultValue: "Manual delivery" }),
     },
     {
       key: "state",
-      header: "State",
+      header: t("list.state", { defaultValue: "State" }),
       cell: (row) => (
         <StatusBadge tone={productStateTone(row.state)}>
-          {productStateLabel(row.state)}
+          {productStateLabel(row.state, t)}
         </StatusBadge>
       ),
       sortValue: (row) => row.state,
     },
     {
       key: "checks",
-      header: "Price checks",
+      header: t("list.priceChecks", { defaultValue: "Price checks" }),
       cell: (row) => (
         <PriceBadges
           status={row.price_status}
@@ -124,7 +130,7 @@ export function ShopProducts() {
     },
     {
       key: "discount",
-      header: "Discount",
+      header: t("list.discount", { defaultValue: "Discount" }),
       cell: (row) => (
         <RowDiscountBadge
           kind="shop_product"
@@ -135,7 +141,7 @@ export function ShopProducts() {
     },
     {
       key: "version",
-      header: "Revision",
+      header: t("list.revision", { defaultValue: "Revision" }),
       numeric: true,
       cell: (row) => row.version,
       sortValue: (row) => row.version,
@@ -143,9 +149,11 @@ export function ShopProducts() {
     },
     {
       key: "updated",
-      header: "Updated",
+      header: t("list.updated", { defaultValue: "Updated" }),
       cell: (row) => (
-        <time dateTime={row.updated_at}>{localDateTime(row.updated_at)}</time>
+        <time dateTime={row.updated_at}>
+          {localDateTime(row.updated_at, locale)}
+        </time>
       ),
       sortValue: (row) => row.updated_at,
       defaultHidden: true,
@@ -154,8 +162,10 @@ export function ShopProducts() {
   return (
     <div className="shop-editor">
       <p>
-        Manage supplier deliveries and your own staff-delivered products. Drafts
-        stay private until approved for publication.
+        {t("list.manageSupplierDeliveriesAndYourOwnStaffDelivered", {
+          defaultValue:
+            "Manage supplier deliveries and your own staff-delivered products. Drafts stay private until approved for publication.",
+        })}
       </p>
       {creating && (
         <CreateProduct search={query.toString()} close={closeCreate} />
@@ -163,10 +173,16 @@ export function ShopProducts() {
       {/* Suppliers and Shop deliveries are their own sidebar modules
           (03 §2.5); no duplicate links here. */}
       <PriceChecks search={query.toString()} onChanged={resource.reload}>
-        <section aria-label="Find shop products">
-          <h2>Products</h2>
+        <section
+          aria-label={t("list.findShopProducts", {
+            defaultValue: "Find shop products",
+          })}
+        >
+          <h2>{t("list.products", { defaultValue: "Products" })}</h2>
           <ListFilters
-            title="Filter products"
+            title={t("list.filterProducts", {
+              defaultValue: "Filter products",
+            })}
             values={Object.fromEntries(
               ["q", "state", "game", "availability"].flatMap((key) => {
                 const value = params.get(key);
@@ -175,30 +191,60 @@ export function ShopProducts() {
             )}
             search={{
               key: "q",
-              label: "Search products by title or reference",
+              label: t("list.searchProductsByTitleOrReference", {
+                defaultValue: "Search products by title or reference",
+              }),
             }}
             fields={[
               {
                 key: "game",
-                label: "Game",
+                label: t("list.game", { defaultValue: "Game" }),
                 render: (value, change) => (
                   <GameFilter selected={value} change={change} />
                 ),
               },
               {
                 key: "state",
-                label: "Product state",
-                options: productStates,
+                label: t("list.productState", {
+                  defaultValue: "Product state",
+                }),
+                options: productStates.map(([value, label]) => [
+                  value,
+                  productStateLabel(value, t, label),
+                ]),
               },
               {
                 key: "availability",
-                label: "Purchase availability",
+                label: t("list.purchaseAvailability", {
+                  defaultValue: "Purchase availability",
+                }),
                 options: [
-                  ["", "Any availability"],
-                  ["available", "Available for new orders"],
-                  ["unavailable", "Unavailable for new orders"],
+                  [
+                    "",
+                    t("list.anyAvailability", {
+                      defaultValue: "Any availability",
+                    }),
+                  ],
+                  [
+                    "available",
+                    t("list.availableForNewOrders", {
+                      defaultValue: "Available for new orders",
+                    }),
+                  ],
+                  [
+                    "unavailable",
+                    t("list.unavailableForNewOrders", {
+                      defaultValue: "Unavailable for new orders",
+                    }),
+                  ],
                 ],
-                help: "Availability checks publication, the game’s Shop service and either manual stock or the configured supplier purchasing switch. Supplier prices and stock are checked again before checkout.",
+                help: t(
+                  "list.availabilityChecksPublicationTheGameSShopService",
+                  {
+                    defaultValue:
+                      "Availability checks publication, the game’s Shop service and either manual stock or the configured supplier purchasing switch. Supplier prices and stock are checked again before checkout.",
+                  },
+                ),
               },
             ]}
             apply={(next) => {
@@ -213,18 +259,28 @@ export function ShopProducts() {
             <div className="shop-list">
               <DataTable<Row>
                 id="admin-shop-products"
-                label="Shop products"
+                label={t("list.shopProducts", {
+                  defaultValue: "Shop products",
+                })}
                 columns={columns}
                 rows={resource.data?.items ?? null}
                 loading={resource.loading}
                 error={
                   resource.error
-                    ? `Your filters are kept. ${errorMessage(resource.error)}`
+                    ? t("list.loadFailedFiltersKept", {
+                        defaultValue: "Your filters are kept. {{message}}",
+                        message: errorMessage(resource.error, t, locale),
+                      })
                     : null
                 }
                 onRetry={resource.reload}
                 rowKey={(row) => row.id}
-                rowName={(row) => row.title || "Untitled product"}
+                rowName={(row) =>
+                  row.title ||
+                  t("list.untitledProduct", {
+                    defaultValue: "Untitled product",
+                  })
+                }
                 rowData={(row) => ({ "data-product": row.id })}
                 toolbar={
                   <button
@@ -234,19 +290,27 @@ export function ShopProducts() {
                     disabled={resource.loading}
                     onClick={resource.reload}
                   >
-                    Refresh products
+                    {t("list.refreshProducts", {
+                      defaultValue: "Refresh products",
+                    })}
                   </button>
                 }
                 rowLink={(row) => ({
                   to: `/admin/shop/${row.id}`,
                   state: returnState,
-                  label: row.title || "Untitled product",
+                  label:
+                    row.title ||
+                    t("list.untitledProduct", {
+                      defaultValue: "Untitled product",
+                    }),
                 })}
                 rowActions={(row) =>
                   row.state === "published" || row.state === "paused"
                     ? [
                         {
-                          label: "Add a discount",
+                          label: t("list.addADiscount", {
+                            defaultValue: "Add a discount",
+                          }),
                           to: `/admin/discounts/new?${new URLSearchParams({ kind: "shop_product", ref: row.id }).toString()}`,
                         },
                       ]
@@ -255,19 +319,37 @@ export function ShopProducts() {
                 empty={
                   filtered
                     ? {
-                        title: "No products match these filters",
-                        description:
-                          "Change your search or choose another game, state or purchase availability.",
+                        title: t("list.noProductsMatchTheseFilters", {
+                          defaultValue: "No products match these filters",
+                        }),
+                        description: t(
+                          "list.changeYourSearchOrChooseAnotherGame",
+                          {
+                            defaultValue:
+                              "Change your search or choose another game, state or purchase availability.",
+                          },
+                        ),
                       }
                     : query.has("after")
                       ? {
-                          title: "No more products",
-                          description: "There are no products on this page.",
+                          title: t("list.noMoreProducts", {
+                            defaultValue: "No more products",
+                          }),
+                          description: t("list.thereAreNoProductsOnThisPage", {
+                            defaultValue: "There are no products on this page.",
+                          }),
                         }
                       : {
-                          title: "No products yet",
-                          description:
-                            "Create your first private draft with New product draft.",
+                          title: t("list.noProductsYet", {
+                            defaultValue: "No products yet",
+                          }),
+                          description: t(
+                            "list.createYourFirstPrivateDraftWithNew",
+                            {
+                              defaultValue:
+                                "Create your first private draft with New product draft.",
+                            },
+                          ),
                           action: <NewProductLink secondary />,
                         }
                 }
@@ -279,7 +361,7 @@ export function ShopProducts() {
               count={resource.data.items.length}
               next={resource.data.next}
               noun={["product", "products"]}
-              label="Product pages"
+              label={t("list.productPages", { defaultValue: "Product pages" })}
             />
           )}
         </section>
@@ -294,6 +376,7 @@ function CreateProduct({
   search: string;
   close: () => void;
 }) {
+  const { t } = useI18n("shop");
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus();
@@ -301,13 +384,14 @@ function CreateProduct({
   return (
     <section className="shop-create" aria-labelledby="shop-create-heading">
       <h2 id="shop-create-heading" ref={heading} tabIndex={-1}>
-        New product draft
+        {t("list.newProductDraft", { defaultValue: "New product draft" })}
       </h2>
       <CreateForm search={search} close={close} />
     </section>
   );
 }
 function CreateForm({ search, close }: { search: string; close: () => void }) {
+  const { t } = useI18n("shop");
   const [after, setAfter] = useState(""),
     [game, setGame] = useState(""),
     [title, setTitle] = useState(""),
@@ -348,8 +432,8 @@ function CreateForm({ search, close }: { search: string; close: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      requireText("game_id", game, 1, 100);
-      requireText("title", title, 1, 120);
+      requireText("game_id", game, 1, 100, t);
+      requireText("title", title, 1, 120, t);
       const row = await post(
         "/admin/shop/products",
         { game_id: game, definition: { ...emptyDefinition(), title } },
@@ -376,8 +460,16 @@ function CreateForm({ search, close }: { search: string; close: () => void }) {
       >
         {(cancel || blocker.state === "blocked") && (
           <section role="alert" ref={prompt} tabIndex={-1}>
-            <h3>Discard this new product?</h3>
-            <p>The game choice and title have not been saved.</p>
+            <h3>
+              {t("list.discardThisNewProduct", {
+                defaultValue: "Discard this new product?",
+              })}
+            </h3>
+            <p>
+              {t("list.theGameChoiceAndTitleHaveNot", {
+                defaultValue: "The game choice and title have not been saved.",
+              })}
+            </p>
             <div className="catalog-actions">
               <Action
                 onClick={() => {
@@ -385,7 +477,7 @@ function CreateForm({ search, close }: { search: string; close: () => void }) {
                   if (blocker.state === "blocked") blocker.reset();
                 }}
               >
-                Keep new product
+                {t("list.keepNewProduct", { defaultValue: "Keep new product" })}
               </Action>
               <Action
                 disabled={busy}
@@ -394,7 +486,9 @@ function CreateForm({ search, close }: { search: string; close: () => void }) {
                   else close();
                 }}
               >
-                Discard new product
+                {t("list.discardNewProduct", {
+                  defaultValue: "Discard new product",
+                })}
               </Action>
             </div>
           </section>
@@ -406,21 +500,25 @@ function CreateForm({ search, close }: { search: string; close: () => void }) {
             else close();
           }}
         >
-          Cancel new product
+          {t("list.cancelNewProduct", { defaultValue: "Cancel new product" })}
         </Action>
         <ErrorNotice error={resource.error ?? error} />
         {!!resource.error && (
-          <Action onClick={resource.reload}>Retry game choices</Action>
+          <Action onClick={resource.reload}>
+            {t("list.retryGameChoices", { defaultValue: "Retry game choices" })}
+          </Action>
         )}
         <fieldset disabled={busy || resource.loading || !!resource.error}>
-          <legend>New private draft</legend>
+          <legend>
+            {t("list.newPrivateDraft", { defaultValue: "New private draft" })}
+          </legend>
           <Select
             name="game_id"
-            label="Product game"
+            label={t("list.productGame", { defaultValue: "Product game" })}
             value={game}
             change={setGame}
             options={[
-              ["", "Choose game"],
+              ["", t("list.chooseGame", { defaultValue: "Choose game" })],
               ...(resource.data?.games
                 .filter((row) => !row.archived)
                 .map((row) => [row.id, row.name] as const) ?? []),
@@ -433,7 +531,7 @@ function CreateForm({ search, close }: { search: string; close: () => void }) {
                 setGame("");
               }}
             >
-              More games
+              {t("list.moreGames", { defaultValue: "More games" })}
             </Action>
           )}
           {after && (
@@ -443,17 +541,23 @@ function CreateForm({ search, close }: { search: string; close: () => void }) {
                 setGame("");
               }}
             >
-              First games
+              {t("list.firstGames", { defaultValue: "First games" })}
             </Action>
           )}
           <Text
             name="title"
-            label="New product title"
+            label={t("list.newProductTitle", {
+              defaultValue: "New product title",
+            })}
             value={title}
             change={setTitle}
           />
           <button type="submit" className="button compact" disabled={busy}>
-            {busy ? "Creating draft…" : "Create product draft"}
+            {busy
+              ? t("list.creatingDraft", { defaultValue: "Creating draft…" })
+              : t("list.createProductDraft", {
+                  defaultValue: "Create product draft",
+                })}
           </button>
         </fieldset>
       </form>
@@ -468,6 +572,7 @@ function GameFilter({
   selected: string;
   change: (value: string) => void;
 }) {
+  const { t } = useI18n("shop");
   const [after, setAfter] = useState("");
   const resource = useResource(
     `/admin/catalog/games?after=${encodeURIComponent(after)}`,
@@ -476,20 +581,31 @@ function GameFilter({
   const current = resource.data?.games.some((game) => game.id === selected);
   return (
     <fieldset className="catalog-item">
-      <legend>Filter by game</legend>
+      <legend>
+        {t("list.filterByGame", { defaultValue: "Filter by game" })}
+      </legend>
       <ErrorNotice error={resource.error} />
       {!!resource.error && (
-        <Action onClick={resource.reload}>Retry game filters</Action>
+        <Action onClick={resource.reload}>
+          {t("list.retryGameFilters", { defaultValue: "Retry game filters" })}
+        </Action>
       )}
       <Select
-        label="Game filter"
+        label={t("list.gameFilter", { defaultValue: "Game filter" })}
         value={selected}
         change={change}
         disabled={resource.loading || !!resource.error}
         options={[
-          ["", "All games"],
+          ["", t("list.allGames", { defaultValue: "All games" })],
           ...(selected && !current
-            ? [[selected, "Selected game from another page"] as const]
+            ? [
+                [
+                  selected,
+                  t("list.selectedGameFromAnotherPage", {
+                    defaultValue: "Selected game from another page",
+                  }),
+                ] as const,
+              ]
             : []),
           ...(resource.data?.games.map(
             (game) => [game.id, game.name] as const,
@@ -503,7 +619,7 @@ function GameFilter({
             setAfter(resource.data?.next ?? "");
           }}
         >
-          More filter games
+          {t("list.moreFilterGames", { defaultValue: "More filter games" })}
         </Action>
       )}
       {after && (
@@ -512,7 +628,7 @@ function GameFilter({
             setAfter("");
           }}
         >
-          First filter games
+          {t("list.firstFilterGames", { defaultValue: "First filter games" })}
         </Action>
       )}
     </fieldset>

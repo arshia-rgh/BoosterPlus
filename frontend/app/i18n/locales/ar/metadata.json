@@ -1,0 +1,289 @@
+{
+  "pages": {
+    "boosterWallet": "محفظة أرباحك — PLAYORA",
+    "discountsAdmin": "الخصومات — PLAYORA",
+    "conversationAdmin": "إدارة المحادثة — PLAYORA",
+    "package": "باقة ثابتة — PLAYORA",
+    "submissionAdmin": "مراجعة طلب بيع الحساب — PLAYORA",
+    "order": "تفاصيل الطلب — PLAYORA",
+    "boosterHome": "اليوم — PLAYORA",
+    "reportsAdmin": "التقارير — PLAYORA",
+    "gameBoosting": "رفع التصنيف — PLAYORA",
+    "gameShop": "متجر اللعبة — PLAYORA",
+    "shopAdmin": "منتجات المتجر — PLAYORA",
+    "notificationsBooster": "النشاط — PLAYORA",
+    "wallet": "المحفظة — PLAYORA",
+    "jobsAdmin": "المهام — PLAYORA",
+    "support": "الرسائل — PLAYORA",
+    "boosterEarning": "اتفاقية الأجر — PLAYORA",
+    "discountsAdminNew": "خصم جديد — PLAYORA",
+    "gameNews": "الأخبار والأدلة — PLAYORA",
+    "accountProduct": "تفاصيل الحساب — PLAYORA",
+    "contact": "تواصل مع PLAYORA | PLAYORA",
+    "boosterEarnings": "أرباحك — PLAYORA",
+    "newsAdmin": "الأخبار — PLAYORA",
+    "games": "الألعاب — PLAYORA",
+    "review": "سجل تقييم الشراء — PLAYORA",
+    "service": "رفع تصنيف مخصص — PLAYORA",
+    "availability": "تنبيهات الباقات — PLAYORA",
+    "gameReviews": "تقييمات العملاء — PLAYORA",
+    "availabilityUnsubscribe": "إيقاف رسائل التوافر — PLAYORA",
+    "discountsAdminRecord": "الخصم — PLAYORA",
+    "newsEditorAdmin": "محرر المقالات — PLAYORA",
+    "suppliersAdmin": "الموردون — PLAYORA",
+    "submissions": "البيع — PLAYORA",
+    "boosterCalendar": "جدول عملك — PLAYORA",
+    "supportAdmin": "الرسائل — PLAYORA",
+    "notifications": "نشاط الحساب — PLAYORA",
+    "reviewsAdmin": "التقييمات — PLAYORA",
+    "conversationBooster": "محادثة الطلب — PLAYORA",
+    "reviewAdmin": "الإشراف على تقييم الشراء — PLAYORA",
+    "catalogAdmin": "محرر الكتالوج — PLAYORA",
+    "conversation": "المحادثة — PLAYORA",
+    "submission": "طلب بيع الحساب — PLAYORA",
+    "boosterOrder": "الطلب المسند — PLAYORA",
+    "accounts": "سوق الحسابات — PLAYORA",
+    "shopProductAdmin": "محرر منتجات المتجر — PLAYORA",
+    "shopOrdersAdmin": "عمليات تسليم المتجر — PLAYORA",
+    "couponAdmin": "القسائم — PLAYORA",
+    "adminCalendar": "التقويم — PLAYORA",
+    "orders": "الطلبات — PLAYORA",
+    "accountsAdmin": "مخزون الحسابات — PLAYORA",
+    "accountListingAdmin": "عرض الحساب — PLAYORA",
+    "wantedAccountsAdmin": "الحسابات المطلوبة — PLAYORA",
+    "boosterOrders": "المهام المسندة — PLAYORA",
+    "reviews": "تقييمات مشترياتك — PLAYORA",
+    "submissionNew": "قدّم حسابًا — PLAYORA",
+    "gameAccounts": "حسابات الألعاب — PLAYORA",
+    "discountsAdminRequest": "طلب خصم البائع — PLAYORA",
+    "favorites": "العناصر المحفوظة — PLAYORA",
+    "notificationsAdmin": "النشاط — PLAYORA",
+    "ordersAdmin": "الطلبات — PLAYORA",
+    "submissionsAdmin": "الطلبات المقدمة — PLAYORA",
+    "gameServices": "خدمات الألعاب — PLAYORA",
+    "articleUnavailable": "المقال غير متاح — PLAYORA",
+    "shopProduct": "منتج المتجر",
+    "gameAccountDetails": "تفاصيل حساب اللعبة"
+  },
+  "alertsAdmin": {
+    "alerts": "التنبيهات"
+  },
+  "privacyAdmin": {
+    "privacy": "الخصوصية"
+  },
+  "boosterWallet": {
+    "yourEarningsWallet": "محفظة أرباحك"
+  },
+  "discountsAdmin": {
+    "discounts": "الخصومات"
+  },
+  "mediaAdmin": {
+    "media": "الوسائط"
+  },
+  "conversationAdmin": {
+    "manageConversation": "إدارة المحادثة"
+  },
+  "submissionAdmin": {
+    "reviewAccountSubmission": "مراجعة طلب بيع الحساب"
+  },
+  "order": {
+    "orderDetails": "تفاصيل الطلب"
+  },
+  "boosterHome": {
+    "today": "اليوم"
+  },
+  "reportsAdmin": {
+    "reports": "التقارير"
+  },
+  "customersAdmin": {
+    "customers": "العملاء"
+  },
+  "shopAdmin": {
+    "shopProducts": "منتجات المتجر"
+  },
+  "login": {
+    "signIn": "تسجيل الدخول"
+  },
+  "notificationsBooster": {
+    "activity": "النشاط"
+  },
+  "wallet": {
+    "wallet": "المحفظة"
+  },
+  "jobsAdmin": {
+    "jobs": "المهام"
+  },
+  "support": {
+    "messages": "الرسائل"
+  },
+  "boosterEarning": {
+    "payAgreement": "اتفاقية الأجر"
+  },
+  "discountsAdminNew": {
+    "newDiscount": "خصم جديد"
+  },
+  "boosterEarnings": {
+    "yourEarnings": "أرباحك"
+  },
+  "newsAdmin": {
+    "news": "الأخبار"
+  },
+  "review": {
+    "purchaseReviewHistory": "سجل تقييم الشراء"
+  },
+  "availability": {
+    "packageAlerts": "تنبيهات الباقات"
+  },
+  "discountsAdminRecord": {
+    "discount": "الخصم"
+  },
+  "newsEditorAdmin": {
+    "articleEditor": "محرر المقالات"
+  },
+  "suppliersAdmin": {
+    "suppliers": "الموردون"
+  },
+  "submissions": {
+    "selling": "البيع"
+  },
+  "boosterCalendar": {
+    "yourStaffCalendar": "جدول عملك"
+  },
+  "supportAdmin": {
+    "messages": "الرسائل"
+  },
+  "notifications": {
+    "accountActivity": "نشاط الحساب"
+  },
+  "reviewsAdmin": {
+    "reviews": "التقييمات"
+  },
+  "conversationBooster": {
+    "assignmentConversationAccess": "الوصول إلى محادثة المهمة",
+    "checkConversationAccess": "التحقق من الوصول إلى المحادثة",
+    "returnToAssignedWork": "العودة إلى المهام المسندة",
+    "orderChat": "محادثة الطلب",
+    "findingAssignment": "جارٍ البحث عن المهمة المرتبطة بهذه المحادثة…",
+    "unavailable": "هذه المحادثة غير متاحة في جلسة معزز التصنيف الحالية."
+  },
+  "reviewAdmin": {
+    "moderatePurchaseReview": "الإشراف على تقييم الشراء"
+  },
+  "catalogAdmin": {
+    "catalogEditor": "محرر الكتالوج"
+  },
+  "conversation": {
+    "conversation": "المحادثة"
+  },
+  "earningsAdmin": {
+    "boosterPayAgreement": "اتفاقية أجر المعزز"
+  },
+  "submission": {
+    "accountSubmission": "طلب بيع الحساب"
+  },
+  "privacy": {
+    "yourDataAndPrivacy": "بياناتك وخصوصيتك"
+  },
+  "boosterOrder": {
+    "assignedOrder": "الطلب المسند"
+  },
+  "contentAdmin": {
+    "siteContent": "محتوى الموقع"
+  },
+  "shopProductAdmin": {
+    "shopProductEditor": "محرر منتجات المتجر"
+  },
+  "shopOrdersAdmin": {
+    "shopDeliveries": "عمليات تسليم المتجر"
+  },
+  "couponAdmin": {
+    "coupons": "القسائم"
+  },
+  "adminCalendar": {
+    "calendar": "التقويم"
+  },
+  "orders": {
+    "orders": "الطلبات"
+  },
+  "accountsAdmin": {
+    "accountsInventory": "مخزون الحسابات"
+  },
+  "personWalletAdmin": {
+    "walletDetail": "تفاصيل المحفظة"
+  },
+  "accountListingAdmin": {
+    "accountListing": "عرض الحساب"
+  },
+  "wantedAccountsAdmin": {
+    "wantedAccounts": "الحسابات المطلوبة"
+  },
+  "boosterOrders": {
+    "assignedWork": "المهام المسندة"
+  },
+  "reviews": {
+    "yourPurchaseReviews": "تقييمات مشترياتك"
+  },
+  "submissionNew": {
+    "submitAnAccount": "قدّم حسابًا"
+  },
+  "discountsAdminRequest": {
+    "sellerDiscountRequest": "طلب خصم البائع"
+  },
+  "favorites": {
+    "savedItems": "العناصر المحفوظة"
+  },
+  "notificationsAdmin": {
+    "activity": "النشاط"
+  },
+  "admin": {
+    "overview": "نظرة عامة"
+  },
+  "ordersAdmin": {
+    "orders": "الطلبات"
+  },
+  "submissionsAdmin": {
+    "submissions": "الطلبات المقدمة"
+  },
+  "home": {
+    "title": "PLAYORA Games | شحن الألعاب ورفع التصنيف والحسابات",
+    "description": "اشترِ شحن الألعاب واستكشف خدمات رفع التصنيف وتصفح حسابات الألعاب على PLAYORA Games. اطّلع على الألعاب المتاحة والأسعار وتفاصيل التسليم.",
+    "imageAlt": "ميا وإليدان وآهري في مشهد معبد خيالي أخضر من PLAYORA"
+  },
+  "contact": {
+    "description": "تواصل مع فريق PLAYORA عبر البريد الإلكتروني، أو اعثر على قنواتنا الاجتماعية، أو افتح رسائلك الخاصة."
+  },
+  "boosting": {
+    "title": "رفع التصنيف في {{game}} — PLAYORA",
+    "description": "باقات رتب ثابتة ورفع تصنيف مخصص للعبة {{game}}، بسعر محدد قبل الدفع."
+  },
+  "finance": {
+    "title": "الشؤون المالية",
+    "sectionTitle": "{{section}} · الشؤون المالية",
+    "views": {
+      "withdrawals": "عمليات السحب",
+      "deposits": "الإيداعات",
+      "wallet-activity": "نشاط المحفظة",
+      "cases": "المبالغ المستردة",
+      "payouts": "أرباح البائعين",
+      "booster-earnings": "أرباح معززي التصنيف",
+      "payments": "مدفوعات الطلبات",
+      "wallet-settings": "إعدادات المحفظة",
+      "policy": "سياسة الدفع",
+      "reconcile": "المطابقة المالية"
+    }
+  },
+  "orderAdmin": {
+    "namedOrder": "الطلب {{id}}",
+    "order": "الطلب"
+  },
+  "portal": {
+    "booster": "بوابة معزز التصنيف",
+    "settings": "الإعدادات",
+    "profile": "ملفك الشخصي",
+    "security": "أمان الحساب",
+    "sessions": "جلساتك",
+    "recovery": "رموز الاسترداد",
+    "preferences": "تفضيلاتك",
+    "account": "حسابك"
+  }
+}

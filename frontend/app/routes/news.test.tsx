@@ -75,6 +75,14 @@ it("provides canonical published metadata only from the configured origin and ex
     origin: "https://playora.example",
   };
   const meta = articleMeta({ loaderData: data });
+  const stale = articleMeta({
+    loaderData: data,
+    error: new Error("unavailable"),
+  });
+  expect(stale).toContainEqual({ name: "robots", content: "noindex,follow" });
+  expect(stale).not.toContainEqual(
+    expect.objectContaining({ property: "og:url" }),
+  );
   expect(
     articleMeta({ loaderData: { ...data, origin: null } }),
   ).not.toContainEqual(expect.objectContaining({ rel: "canonical" }));

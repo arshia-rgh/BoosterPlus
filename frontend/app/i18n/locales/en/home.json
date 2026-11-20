@@ -1,0 +1,83 @@
+{
+  "page": {
+    "sellYourAccount": "Sell your account",
+    "chooseAService": "Choose a service",
+    "moreLiveGames": "More live games",
+    "seeAllGames": "See all games",
+    "howBuyingWorks": "How buying works",
+    "choose": "Choose",
+    "pickAPackageAnItemAnAccount": "Pick a package, an item, an account or a custom climb.",
+    "details": "Details",
+    "addYourGameIDAndTheChoices": "Add your game ID and the choices that shape the order.",
+    "review": "Review",
+    "seeTheExactPriceAndTermsBefore": "See the exact price and terms before anything is charged.",
+    "pay": "Pay",
+    "payFromYourPLAYORAWalletAndFollow": "Pay from your PLAYORA wallet and follow the order live.",
+    "payFromYourPLAYORAWalletTopUp": "Pay from your PLAYORA wallet. Top up with crypto on NOWPayments’ secure page. Withdrawals are paid in USDT on BNB Smart Chain.",
+    "paymentTerms": "Payment terms",
+    "howPLAYORAWorks": "How PLAYORA works",
+    "submitItWithScreenshotsAndASkins": "Submit it with screenshots and a skins video.",
+    "getAnOfferWithThePriceTiming": "Get an offer with the price, timing and fees.",
+    "getPaidWhenItSells": "Get paid when it sells.",
+    "startSelling": "Start selling",
+    "questions": "Questions",
+    "headlineGame": "Boosting, accounts and <topups>top-ups</topups> for <game>{{game}}</game>",
+    "headlineMore": "Boosting, accounts and <topups>top-ups</topups> for <game>{{game}}</game> and more",
+    "headlineGames": "Boosting, accounts and <topups>top-ups</topups> for your games",
+    "gameServices": "{{game}} services",
+    "noGames": "No games are open yet.",
+    "gamesFailed": "Games could not load.",
+    "sellGameAccount": "Sell your {{game}} account",
+    "moreAnswers": "More answers in How it works",
+    "moreGames": "More games coming: {{games}}.",
+    "serviceLabels": {
+      "boost": "Boosting",
+      "shop": "Shop",
+      "accounts": "Accounts",
+      "news": "News"
+    },
+    "serviceDescriptions": {
+      "boost": "Packages or a custom climb.",
+      "shop": "Diamonds and passes.",
+      "accounts": "Reviewed, fully detailed.",
+      "news": "Patch notes and guides."
+    },
+    "defaultNotice": "Review the scope and terms of each published offering before checkout.",
+    "defaultFaq": {
+      "customBoost": {
+        "question": "How does custom boosting work?",
+        "answer": "Choose a published game and tell us your starting rank, target and preferred options. The form provides an estimate; an admin reviews the request and sends a final quote for you to accept before payment."
+      },
+      "playTogether": {
+        "question": "Can I play alongside my booster?",
+        "answer": "Both playing together and playing on your account are supported. Available modes and requirements are shown on each published service or package."
+      },
+      "fixedPackages": {
+        "question": "What is different about fixed packages?",
+        "answer": "Published fixed packages have a defined scope and price. They do not need a separate admin quote. Payment is required before fulfillment."
+      },
+      "followOrder": {
+        "question": "How will I follow my order?",
+        "answer": "Your account brings together order history, private conversations, agreed scope, status updates, scheduling and shared photo proof."
+      },
+      "sellAccount": {
+        "question": "Can I sell a game account?",
+        "answer": "Submit your account privately for review. A sale requires your acceptance of an explicit offer with its price, timing, fees and ownership terms."
+      }
+    }
+  },
+  "featured": {
+    "featuredOffers": "Featured offers",
+    "featured": "Featured",
+    "originalPrice": "Original price",
+    "notReservedPriceAndAvailabilityAreConfirmed": "Not reserved. Price and availability are confirmed when you continue.",
+    "allGameOffers": "All {{game}} offers",
+    "remaining_one": "{{count}} remaining",
+    "remaining_other": "{{count}} remaining"
+  },
+  "reviews": {
+    "whatBuyersSay": "What buyers say",
+    "allReviews": "All reviews",
+    "verifiedBuyer": "Verified buyer ·"
+  }
+}

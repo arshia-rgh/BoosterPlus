@@ -1,0 +1,82 @@
+{
+  "page": {
+    "sellYourAccount": "アカウントを売る",
+    "chooseAService": "サービスを選ぶ",
+    "moreLiveGames": "ほかの利用可能なゲーム",
+    "seeAllGames": "すべてのゲームを見る",
+    "howBuyingWorks": "購入の流れ",
+    "choose": "選ぶ",
+    "pickAPackageAnItemAnAccount": "パッケージ、アイテム、アカウント、またはカスタムのランクアップを選びます。",
+    "details": "詳細",
+    "addYourGameIDAndTheChoices": "ゲームIDと注文に必要なオプションを入力します。",
+    "review": "確認",
+    "seeTheExactPriceAndTermsBefore": "料金が請求される前に、正確な価格と条件を確認します。",
+    "pay": "支払う",
+    "payFromYourPLAYORAWalletAndFollow": "PLAYORAウォレットで支払い、注文の進行状況を確認します。",
+    "payFromYourPLAYORAWalletTopUp": "PLAYORAウォレットでお支払いください。NOWPaymentsの安全なページで暗号資産を使って入金できます。出金はBNB Smart Chain上のUSDTで行われます。",
+    "paymentTerms": "支払い条件",
+    "howPLAYORAWorks": "PLAYORAの仕組み",
+    "submitItWithScreenshotsAndASkins": "スクリーンショットとスキンの動画を添えて提出します。",
+    "getAnOfferWithThePriceTiming": "価格、時期、手数料が記載されたオファーを受け取ります。",
+    "getPaidWhenItSells": "売れたら代金を受け取ります。",
+    "startSelling": "販売を始める",
+    "questions": "よくある質問",
+    "headlineGame": "<game>{{game}}</game>のブースティング、アカウント、<topups>チャージ</topups>",
+    "headlineMore": "<game>{{game}}</game>などのブースティング、アカウント、<topups>チャージ</topups>",
+    "headlineGames": "お気に入りのゲームのブースティング、アカウント、<topups>チャージ</topups>",
+    "gameServices": "{{game}}のサービス",
+    "noGames": "現在利用できるゲームはありません。",
+    "gamesFailed": "ゲームを読み込めませんでした。",
+    "sellGameAccount": "{{game}}のアカウントを売る",
+    "moreAnswers": "利用ガイドでほかの回答を見る",
+    "moreGames": "今後追加されるゲーム：{{games}}。",
+    "serviceLabels": {
+      "boost": "ブースティング",
+      "shop": "ショップ",
+      "accounts": "アカウント",
+      "news": "ニュース"
+    },
+    "serviceDescriptions": {
+      "boost": "パッケージまたはカスタムのランクアップ。",
+      "shop": "ダイヤモンドとパス。",
+      "accounts": "審査済み。詳細をすべて掲載。",
+      "news": "パッチノートとガイド。"
+    },
+    "defaultNotice": "購入手続きの前に、各公開オファーの対象範囲と条件をご確認ください。",
+    "defaultFaq": {
+      "customBoost": {
+        "question": "カスタムブースティングはどのように利用しますか？",
+        "answer": "公開されているゲームを選び、開始ランク、目標、希望オプションを入力してください。フォームに概算が表示され、管理者が依頼を確認して最終見積もりを送ります。支払い前に見積もりを承認できます。"
+      },
+      "playTogether": {
+        "question": "ブースターと一緒にプレイできますか？",
+        "answer": "一緒にプレイする方法と、お客様のアカウントでプレイする方法の両方に対応しています。利用できるモードと必要条件は、各公開サービスやパッケージに表示されます。"
+      },
+      "fixedPackages": {
+        "question": "固定パッケージとの違いは何ですか？",
+        "answer": "公開済みの固定パッケージは、サービス範囲と価格が決まっています。管理者から別途見積もりを受ける必要はありません。サービス開始前にお支払いが必要です。"
+      },
+      "followOrder": {
+        "question": "注文の進行状況はどこで確認できますか？",
+        "answer": "アカウントでは、注文履歴、非公開の会話、合意したサービス範囲、ステータス更新、日程、共有された証拠画像をまとめて確認できます。"
+      },
+      "sellAccount": {
+        "question": "ゲームアカウントを販売できますか？",
+        "answer": "審査のためにアカウントを非公開で提出してください。販売には、価格、時期、手数料、所有権の条件が明記されたオファーへの承認が必要です。"
+      }
+    }
+  },
+  "featured": {
+    "featuredOffers": "注目のオファー",
+    "featured": "注目",
+    "originalPrice": "通常価格",
+    "notReservedPriceAndAvailabilityAreConfirmed": "まだ確保されていません。次の手順で価格と在庫状況が確認されます。",
+    "allGameOffers": "{{game}}のすべてのオファー",
+    "remaining_other": "残り{{count}}件"
+  },
+  "reviews": {
+    "whatBuyersSay": "購入者の声",
+    "allReviews": "すべてのレビュー",
+    "verifiedBuyer": "購入確認済み ·"
+  }
+}

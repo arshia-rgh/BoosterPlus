@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { useState } from "react";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { useResource } from "../orders/resource";
@@ -10,6 +11,7 @@ export default function PaymentPolicyWorkspace({
 }: {
   active?: boolean;
 }) {
+  const { t } = useI18n("payments");
   const resource = useResource("/admin/finance/policy", settingsSchema);
   const [snapshot, setSnapshot] = useState<Settings | null>(null);
   if (resource.data && resource.data !== snapshot) setSnapshot(resource.data);
@@ -18,7 +20,13 @@ export default function PaymentPolicyWorkspace({
     <>
       <div hidden={!active}>
         <ErrorNotice error={resource.error} />
-        {resource.loading && <p role="status">Checking payment policy…</p>}
+        {resource.loading && (
+          <p role="status">
+            {t("policyWorkspace.checkingPaymentPolicy", {
+              defaultValue: "Checking payment policy…",
+            })}
+          </p>
+        )}
         {!!resource.error && (
           <div className="admin-list-actions">
             <Action
@@ -26,7 +34,9 @@ export default function PaymentPolicyWorkspace({
               disabled={resource.loading}
               onClick={resource.reload}
             >
-              Try payment policy again
+              {t("policyWorkspace.tryPaymentPolicyAgain", {
+                defaultValue: "Try payment policy again",
+              })}
             </Action>
           </div>
         )}

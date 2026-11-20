@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import {
   Action,
   Check,
@@ -23,24 +24,33 @@ export default function IntakeEditor({
   config: Configuration;
   change: (value: IntakeForm | undefined) => void;
 }) {
+  const { t } = useI18n("catalogAdmin");
   const form = config.intake;
   return (
     <section className="catalog-section">
-      <h2>Account resale intake</h2>
+      <h2>
+        {t("intakeEditor.accountResaleIntake", {
+          defaultValue: "Account resale intake",
+        })}
+      </h2>
       <p>
-        Declare the ordinary attributes sellers must provide for private review.
-        This does not publish inventory or offer a purchase price. Ownership
-        screenshots use the private review conversation; credentials belong to a
-        later secure transfer.
+        {t("intakeEditor.declareTheOrdinaryAttributesSellersMustProvide", {
+          defaultValue:
+            "Declare the ordinary attributes sellers must provide for private review. This does not publish inventory or offer a purchase price. Ownership screenshots use the private review conversation; credentials belong to a later secure transfer.",
+        })}
       </p>
       <Check
-        label="Accept account submissions"
+        label={t("intakeEditor.acceptAccountSubmissions", {
+          defaultValue: "Accept account submissions",
+        })}
         value={!!form}
         change={(enabled) => {
           change(
             enabled
               ? {
-                  name: "Account review",
+                  name: t("intakeEditor.accountReview", {
+                    defaultValue: "Account review",
+                  }),
                   description: "",
                   fields: [],
                   rules: [],
@@ -52,16 +62,20 @@ export default function IntakeEditor({
       {form && (
         <>
           <Text
-            name={`intake.name`}
-            label="Intake form name"
+            name="intake.name"
+            label={t("intakeEditor.intakeFormName", {
+              defaultValue: "Intake form name",
+            })}
             value={form.name}
             change={(name) => {
               change({ ...form, name });
             }}
           />
           <Text
-            name={`intake.description`}
-            label="Intake instructions"
+            name="intake.description"
+            label={t("intakeEditor.intakeInstructions", {
+              defaultValue: "Intake instructions",
+            })}
             multiline
             value={form.description}
             change={(description) => {
@@ -72,7 +86,10 @@ export default function IntakeEditor({
             <Disclosure
               key={index}
               className="catalog-item"
-              summary={<>Account attribute: {field.label}</>}
+              summary={t("intakeEditor.accountAttribute", {
+                defaultValue: "Account attribute: {{field}}",
+                field: field.label,
+              })}
             >
               <FieldEditor
                 path={`intake.fields.${String(index)}`}
@@ -115,52 +132,68 @@ export default function IntakeEditor({
                 fields: [
                   ...form.fields,
                   {
-                    ...emptyField(nextKey("attribute", form.fields)),
+                    ...emptyField(nextKey("attribute", form.fields), t),
                     stage: "order",
                   },
                 ],
               });
             }}
           >
-            Add account attribute
+            {t("intakeEditor.addAccountAttribute", {
+              defaultValue: "Add account attribute",
+            })}
           </Action>
           <Disclosure
             className="catalog-section"
-            summary="Fields for the public account summary"
+            summary={t("intakeEditor.fieldsForThePublicAccountSummary", {
+              defaultValue: "Fields for the public account summary",
+            })}
           >
             <p>
-              Let staff copy these seller claims into a listing for review.
-              Nothing is published automatically.
+              {t("intakeEditor.letStaffCopyTheseSellerClaimsInto", {
+                defaultValue:
+                  "Let staff copy these seller claims into a listing for review. Nothing is published automatically.",
+              })}
             </p>
             {(
               [
                 [
                   "hero_count",
-                  "Hero count field",
+                  t("intakeEditor.heroCountField", {
+                    defaultValue: "Hero count field",
+                  }),
                   "integer",
                   form.summary?.hero_count ?? "",
                 ],
                 [
                   "skin_count",
-                  "Total skins field",
+                  t("intakeEditor.totalSkinsField", {
+                    defaultValue: "Total skins field",
+                  }),
                   "integer",
                   form.summary?.skin_count ?? "",
                 ],
                 [
                   "skin_collection",
-                  "Skin collection field",
+                  t("intakeEditor.skinCollectionField", {
+                    defaultValue: "Skin collection field",
+                  }),
                   "cosmetics",
                   form.summary?.skin_collection ?? "",
                 ],
                 [
                   "selling_point",
-                  "Selling point field",
+                  t("intakeEditor.sellingPointField", {
+                    defaultValue: "Selling point field",
+                  }),
                   "short_text",
                   form.summary?.selling_point ?? "",
                 ],
                 [
                   "has_skins",
-                  "Has skins field",
+                  t("intakeEditor.hasSkinsField", {
+                    defaultValue: "Has skins field",
+                  }),
                   "boolean",
                   form.summary?.has_skins ?? "",
                 ],
@@ -172,7 +205,10 @@ export default function IntakeEditor({
                 label={label}
                 value={selected}
                 options={[
-                  ["", "Not mapped"],
+                  [
+                    "",
+                    t("intakeEditor.notMapped", { defaultValue: "Not mapped" }),
+                  ],
                   ...form.fields
                     .filter((f) => f.type === type)
                     .map((f) => [f.key, f.label] as [string, string]),
@@ -197,7 +233,10 @@ export default function IntakeEditor({
             <Disclosure
               key={index}
               className="catalog-item"
-              summary={<>Account rule: {rule.key}</>}
+              summary={t("intakeEditor.accountRule", {
+                defaultValue: "Account rule: {{key}}",
+                key: rule.key,
+              })}
             >
               <RuleEditor
                 config={config}
@@ -241,7 +280,9 @@ export default function IntakeEditor({
                   {
                     key: nextKey("intake_rule", form.rules),
                     kind: "reject",
-                    message: "These selections need correction.",
+                    message: t("intakeEditor.theseSelectionsNeedCorrection", {
+                      defaultValue: "These selections need correction.",
+                    }),
                     from: "",
                     to: "",
                     from_units: "",
@@ -251,7 +292,9 @@ export default function IntakeEditor({
               });
             }}
           >
-            Add account rule
+            {t("intakeEditor.addAccountRule", {
+              defaultValue: "Add account rule",
+            })}
           </Action>
         </>
       )}

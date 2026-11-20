@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { AgreementTemplate } from "../resale/agreement-template";
 import { Action, Check, Ordering, Text, move, nextKey } from "./controls";
 import { FieldEditor, RuleEditor } from "./editor-parts";
@@ -15,17 +16,28 @@ export default function ReviewPolicyEditor({
   config: Configuration;
   change: (value: ReviewPolicy | undefined) => void;
 }) {
+  const { t } = useI18n("catalogAdmin");
   const policy = config.review_policy;
   return (
     <section className="catalog-section">
-      <h2>Verified-purchase review policy</h2>
+      <h2>
+        {t("reviewPolicyEditor.verifiedPurchaseReviewPolicy", {
+          defaultValue: "Verified-purchase review policy",
+        })}
+      </h2>
       <p>
-        Declare the publication rules before accepting feedback. Moderate
-        personal data, spam, abuse and unrelated content; a low rating alone is
-        not a reason to reject a review. Staff cannot rewrite customer feedback.
+        {t(
+          "reviewPolicyEditor.declareThePublicationRulesBeforeAcceptingFeedback",
+          {
+            defaultValue:
+              "Declare the publication rules before accepting feedback. Moderate personal data, spam, abuse and unrelated content; a low rating alone is not a reason to reject a review. Staff cannot rewrite customer feedback.",
+          },
+        )}
       </p>
       <Check
-        label="Accept verified-purchase reviews"
+        label={t("reviewPolicyEditor.acceptVerifiedPurchaseReviews", {
+          defaultValue: "Accept verified-purchase reviews",
+        })}
         value={!!policy}
         change={(enabled) => {
           change(enabled ? { content: "", fields: [], rules: [] } : undefined);
@@ -34,31 +46,41 @@ export default function ReviewPolicyEditor({
       {policy && (
         <>
           <AgreementTemplate
-            label="Replace with approved review rules"
+            label={t("reviewPolicyEditor.replaceWithApprovedReviewRules", {
+              defaultValue: "Replace with approved review rules",
+            })}
             apply={(defaults) => {
               change({ ...policy, content: defaults.review_policy });
             }}
           />
           <Text
-            name={`review_policy.content`}
-            label="Review publication policy"
+            name="review_policy.content"
+            label={t("reviewPolicyEditor.reviewPublicationPolicy", {
+              defaultValue: "Review publication policy",
+            })}
             multiline
             value={policy.content}
             change={(content) => {
               change({ ...policy, content });
             }}
-            help="Plain text, up to 8,000 characters. Customers accept the published version when writing or editing feedback."
+            help={t("reviewPolicyEditor.plainTextUpTo8000CharactersCustomers", {
+              defaultValue:
+                "Plain text, up to 8,000 characters. Customers accept the published version when writing or editing feedback.",
+            })}
           />
           {policy.fields.map((field, index) => (
             <Disclosure
               key={index}
               className="catalog-item"
-              summary={<>Feedback attribute: {field.label}</>}
+              summary={t("reviewPolicyEditor.feedbackAttribute", {
+                defaultValue: "Feedback attribute: {{field}}",
+                field: field.label,
+              })}
             >
               <FieldEditor
                 intake
                 field={field}
-                service={reviewService(policy)}
+                service={reviewService(policy, t)}
                 config={config}
                 change={(patch) => {
                   change({
@@ -95,20 +117,25 @@ export default function ReviewPolicyEditor({
                 fields: [
                   ...policy.fields,
                   {
-                    ...emptyField(nextKey("feedback", policy.fields)),
+                    ...emptyField(nextKey("feedback", policy.fields), t),
                     stage: "order",
                   },
                 ],
               });
             }}
           >
-            Add feedback attribute
+            {t("reviewPolicyEditor.addFeedbackAttribute", {
+              defaultValue: "Add feedback attribute",
+            })}
           </Action>
           {policy.rules.map((rule, index) => (
             <Disclosure
               key={index}
               className="catalog-item"
-              summary={<>Feedback rule: {rule.key}</>}
+              summary={t("reviewPolicyEditor.feedbackRule", {
+                defaultValue: "Feedback rule: {{key}}",
+                key: rule.key,
+              })}
             >
               <RuleEditor
                 config={config}
@@ -151,7 +178,10 @@ export default function ReviewPolicyEditor({
                   {
                     key: nextKey("feedback_rule", policy.rules),
                     kind: "reject",
-                    message: "Review these feedback selections.",
+                    message: t(
+                      "reviewPolicyEditor.reviewTheseFeedbackSelections",
+                      { defaultValue: "Review these feedback selections." },
+                    ),
                     from: "",
                     to: "",
                     from_units: "",
@@ -161,7 +191,9 @@ export default function ReviewPolicyEditor({
               });
             }}
           >
-            Add feedback rule
+            {t("reviewPolicyEditor.addFeedbackRule", {
+              defaultValue: "Add feedback rule",
+            })}
           </Action>
         </>
       )}

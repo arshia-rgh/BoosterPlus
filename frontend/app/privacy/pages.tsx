@@ -1,3 +1,6 @@
+import { Trans } from "react-i18next";
+import { privacyLabel, holdReason } from "./labels";
+import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { LocalTime } from "../ui/local-time";
 import { Confirmation } from "../ui/form-validation";
@@ -74,14 +77,29 @@ const boosterSections = [
   "booster_pay_events",
 ] as const;
 export function DataExport({ booster = false }: { booster?: boolean }) {
+  const { t, formatNumber } = useI18n("privacy");
   const categoryId = useId();
   const [section, setSection] = useState<string>("profile"),
     [next, setNext] = useState(""),
-    [message, setMessage] = useState("");
+    [message, setMessage] = useState<{
+      count: number;
+      audit: string;
+      more: boolean;
+    } | null>(null);
   return (
     <Form
-      title="Download your data"
-      label={next ? "Download next page" : "Download selected category"}
+      title={t("pages.downloadYourData", {
+        defaultValue: "Download your data",
+      })}
+      label={
+        next
+          ? t("privacy:copy.downloadNextPage", {
+              defaultValue: "Download next page",
+            })
+          : t("privacy:copy.downloadSelectedCategory", {
+              defaultValue: "Download selected category",
+            })
+      }
       submit={async () => {
         const page = await post(
           booster ? "/booster/privacy/export" : "/privacy/export",
@@ -103,43 +121,62 @@ export function DataExport({ booster = false }: { booster?: boolean }) {
           URL.revokeObjectURL(url);
         }, 1000);
         setNext(page.next);
-        setMessage(
-          `${String(page.records.length)} records downloaded. Audit ${page.audit_id}. ${page.next ? "More records remain in this category." : "Category complete; select another category to continue."}`,
-        );
+        setMessage({
+          count: page.records.length,
+          audit: page.audit_id,
+          more: Boolean(page.next),
+        });
       }}
     >
       <p>
-        Download your data one category at a time (up to 100 records each).
-        Exports contain personal information — store them privately.
+        {t("pages.downloadYourDataOneCategoryAtA", {
+          defaultValue:
+            "Download your data one category at a time (up to 100 records each). Exports contain personal information — store them privately.",
+        })}
       </p>
       <label>
-        Data category
+        {t("privacy:messages.dataCategory", { defaultValue: "Data category" })}
         <select
           id={categoryId}
           value={section}
           onChange={(event) => {
             setSection(event.target.value);
             setNext("");
-            setMessage("");
+            setMessage(null);
           }}
         >
           {(booster ? boosterSections : sections).map((item) => (
             <option key={item} value={item}>
-              {sentence(item)}
+              {privacyLabel(item, t)}
             </option>
           ))}
         </select>
         <SelectedValueContext selectId={categoryId} value={section} />
       </label>
-      <p role="status">{message}</p>
+      <p role="status">
+        {message &&
+          (message.more
+            ? t("privacy:messages.downloadMore", {
+                defaultValue:
+                  "{{countLabel}} records downloaded. Audit {{audit}}. More records remain in this category.",
+                count: message.count,
+                countLabel: formatNumber(message.count),
+                audit: message.audit,
+              })
+            : t("privacy:messages.downloadComplete", {
+                defaultValue:
+                  "{{countLabel}} records downloaded. Audit {{audit}}. Category complete; select another category to continue.",
+                count: message.count,
+                countLabel: formatNumber(message.count),
+                audit: message.audit,
+              }))}
+      </p>
     </Form>
   );
 }
-function sentence(value: string) {
-  const text = value.replaceAll("_", " ");
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
+
 export default function Privacy({ admin = false }: { admin?: boolean }) {
+  const { t, i18n, formatNumber } = useI18n("privacy");
   const [after, setAfter] = useState("");
   const base = admin ? "/admin/privacy/requests" : "/privacy/requests",
     resource = useResource(
@@ -152,21 +189,28 @@ export default function Privacy({ admin = false }: { admin?: boolean }) {
   return (
     <section>
       <h2>
-        {admin ? "Privacy request review" : "Data controls and retention"}
+        {admin
+          ? t("privacy:copy.privacyRequestReview", {
+              defaultValue: "Privacy request review",
+            })
+          : t("privacy:copy.dataControlsAndRetention", {
+              defaultValue: "Data controls and retention",
+            })}
       </h2>
       {(admin || enabled) && (
         <p>
-          Active orders, disputes, unsettled payouts, inventory and unresolved
-          support hold deletion. Owner review and all retention deadlines must
-          pass. Financial agreements, dispute evidence and audit history remain
-          preserved under the approved policy. File cleanup is tracked
-          separately; backups follow the operator's published policy.
+          {t("pages.activeOrdersDisputesUnsettledPayoutsInventoryAnd", {
+            defaultValue:
+              "Active orders, disputes, unsettled payouts, inventory and unresolved support hold deletion. Owner review and all retention deadlines must pass. Financial agreements, dispute evidence and audit history remain preserved under the approved policy. File cleanup is tracked separately; backups follow the operator's published policy.",
+          })}
         </p>
       )}
       {admin ? (
         <p>
           <Link to="/admin/content?kind=retention&section=editor">
-            Manage owner retention policy
+            {t("pages.manageOwnerRetentionPolicy", {
+              defaultValue: "Manage owner retention policy",
+            })}
           </Link>
         </p>
       ) : (
@@ -174,20 +218,38 @@ export default function Privacy({ admin = false }: { admin?: boolean }) {
       )}
       <ErrorNotice error={policy.error} />
       {parsed.success && (
-        <Disclosure summary={<>Retention policy · {policy.data?.label}</>}>
+        <Disclosure
+          summary={t("privacy:messages.retentionPolicy", {
+            defaultValue: "Retention policy · {{label}}",
+            label: policy.data?.label ?? "",
+          })}
+        >
           <div className="legal-text">{parsed.data.policy_text}</div>
-          <p>Backup policy: {parsed.data.backup_policy}</p>
           <p>
-            Minimum days: financial {parsed.data.financial_days}; disputes{" "}
-            {parsed.data.dispute_days}; audit {parsed.data.audit_days}; support{" "}
-            {parsed.data.support_days}; request grace {parsed.data.grace_days}.
+            {t("privacy:messages.backupPolicy", {
+              defaultValue: "Backup policy: {{policy}}",
+              policy: parsed.data.backup_policy,
+            })}
+          </p>
+          <p>
+            {t("privacy:messages.minimumDays", {
+              defaultValue:
+                "Minimum days: financial {{financial}}; disputes {{disputes}}; audit {{audit}}; support {{support}}; request grace {{grace}}.",
+              financial: formatNumber(parsed.data.financial_days),
+              disputes: formatNumber(parsed.data.dispute_days),
+              audit: formatNumber(parsed.data.audit_days),
+              support: formatNumber(parsed.data.support_days),
+              grace: formatNumber(parsed.data.grace_days),
+            })}
           </p>
         </Disclosure>
       )}
       {!admin &&
         (enabled ? (
           <Form
-            title="Request account deletion"
+            title={t("pages.requestAccountDeletion", {
+              defaultValue: "Request account deletion",
+            })}
             submit={async () => {
               await post(
                 base,
@@ -198,39 +260,86 @@ export default function Privacy({ admin = false }: { admin?: boolean }) {
             }}
           >
             <Confirmation>
-              I read the current retention policy and request removal of my
-              profile and eligible private content, subject to its
-              retained-evidence and backup rules.
+              {t("pages.iReadTheCurrentRetentionPolicyAnd", {
+                defaultValue:
+                  "I read the current retention policy and request removal of my profile and eligible private content, subject to its retained-evidence and backup rules.",
+              })}
             </Confirmation>
           </Form>
         ) : (
-          <p>Account deletion requests are currently unavailable.</p>
+          <p>
+            {t("pages.accountDeletionRequestsAreCurrentlyUnavailable", {
+              defaultValue:
+                "Account deletion requests are currently unavailable.",
+            })}
+          </p>
         ))}
       <h3>
-        {admin ? "Requests awaiting action and history" : "Your requests"}
+        {admin
+          ? t("privacy:copy.requestsAwaitingActionAndHistory", {
+              defaultValue: "Requests awaiting action and history",
+            })
+          : t("privacy:copy.yourRequests", { defaultValue: "Your requests" })}
       </h3>
       <Action variant="secondary" onClick={resource.reload}>
-        Refresh privacy requests
+        {t("pages.refreshPrivacyRequests", {
+          defaultValue: "Refresh privacy requests",
+        })}
       </Action>
       <ErrorNotice error={resource.error} />
-      {resource.data?.requests.length === 0 && <p>No privacy requests.</p>}
+      {resource.data?.requests.length === 0 && (
+        <p>
+          {t("pages.noPrivacyRequests", {
+            defaultValue: "No privacy requests.",
+          })}
+        </p>
+      )}
       {resource.data?.requests.map((request) => (
         <article className="identity-card" key={request.id}>
-          <h3>Request {request.id}</h3>
-          {admin && <p>Customer {request.user_id}</p>}
-          <p>Status: {sentence(request.state)}</p>
-          {request.hold_reason && <p>{request.hold_reason}</p>}
+          <h3>
+            {t("privacy:messages.request", {
+              defaultValue: "Request {{id}}",
+              id: request.id,
+            })}
+          </h3>
+          {admin && (
+            <p>
+              {t("privacy:messages.customer", {
+                defaultValue: "Customer {{id}}",
+                id: request.user_id,
+              })}
+            </p>
+          )}
+          <p>
+            {t("privacy:messages.status", {
+              defaultValue: "Status: {{state}}",
+              state: privacyLabel(request.state, t),
+            })}
+          </p>
+          {request.hold_reason && (
+            <p>
+              {admin && request.manual_hold
+                ? request.hold_reason
+                : holdReason(request.hold_reason, t)}
+            </p>
+          )}
           {request.eligible_at && (
             <p>
-              Earliest retention date: <LocalTime value={request.eligible_at} />
-              . Active records are rechecked before erasure.
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="privacy:messages.earliest"
+                defaults="Earliest retention date: <time/>. Active records are rechecked before erasure."
+                components={{ time: <LocalTime value={request.eligible_at} /> }}
+              />
             </p>
           )}
           {request.state === "erased_pending_files" && (
             <p>
-              Live-data erasure has started. Private file cleanup is pending;
-              retained evidence and backups follow the published policy. This
-              request can no longer be cancelled.
+              {t("pages.liveDataErasureHasStartedPrivateFileCleanup", {
+                defaultValue:
+                  "Live-data erasure has started. Private file cleanup is pending; retained evidence and backups follow the published policy. This request can no longer be cancelled.",
+              })}
             </p>
           )}
           {!["completed", "cancelled"].includes(request.state) &&
@@ -253,7 +362,9 @@ export default function Privacy({ admin = false }: { admin?: boolean }) {
             setAfter(resource.data?.next ?? "");
           }}
         >
-          Next privacy requests
+          {t("pages.nextPrivacyRequests", {
+            defaultValue: "Next privacy requests",
+          })}
         </Action>
       )}
       {after && (
@@ -262,7 +373,9 @@ export default function Privacy({ admin = false }: { admin?: boolean }) {
             setAfter("");
           }}
         >
-          First privacy requests
+          {t("pages.firstPrivacyRequests", {
+            defaultValue: "First privacy requests",
+          })}
         </Action>
       )}
     </section>
@@ -284,20 +397,61 @@ function RequestAction({
   enabled: boolean;
   reload: () => void;
 }) {
+  const { t } = useI18n("privacy");
   const [action, setAction] = useState("review");
   const [reason, setReason] = useState("");
   const actionLabel =
     new Map([
-      ["review", "Recheck holds and retention"],
-      ["hold", "Place owner hold"],
-      ["release_hold", "Release owner hold"],
-      ["erase", "Erase eligible data"],
-      ["finalize", "Confirm file purge"],
-    ]).get(action) ?? "Review privacy request";
+      [
+        "review",
+        t("privacy:copy.recheckHoldsAndRetention", {
+          defaultValue: "Recheck holds and retention",
+        }),
+      ],
+      [
+        "hold",
+        t("privacy:copy.placeOwnerHold", { defaultValue: "Place owner hold" }),
+      ],
+      [
+        "release_hold",
+        t("privacy:copy.releaseOwnerHold", {
+          defaultValue: "Release owner hold",
+        }),
+      ],
+      [
+        "erase",
+        t("privacy:copy.eraseEligibleData", {
+          defaultValue: "Erase eligible data",
+        }),
+      ],
+      [
+        "finalize",
+        t("privacy:copy.confirmFilePurge", {
+          defaultValue: "Confirm file purge",
+        }),
+      ],
+    ]).get(action) ??
+    t("privacy:copy.reviewPrivacyRequest", {
+      defaultValue: "Review privacy request",
+    });
   return (
     <Form
-      title={admin ? "Review privacy request" : "Cancel deletion request"}
-      label={admin ? actionLabel : "Cancel deletion request"}
+      title={
+        admin
+          ? t("privacy:copy.reviewPrivacyRequest", {
+              defaultValue: "Review privacy request",
+            })
+          : t("privacy:copy.cancelDeletionRequest", {
+              defaultValue: "Cancel deletion request",
+            })
+      }
+      label={
+        admin
+          ? actionLabel
+          : t("privacy:copy.cancelDeletionRequest", {
+              defaultValue: "Cancel deletion request",
+            })
+      }
       submit={async (data) => {
         await post(
           base + "/" + request.id,
@@ -315,7 +469,7 @@ function RequestAction({
       {admin ? (
         <>
           <label>
-            Action
+            {t("privacy:messages.action", { defaultValue: "Action" })}
             <select
               name="action"
               value={action}
@@ -323,31 +477,52 @@ function RequestAction({
                 setAction(event.target.value);
               }}
             >
-              <option value="review">Recheck holds and retention</option>
-              <option value="hold">Place owner hold</option>
+              <option value="review">
+                {t("pages.recheckHoldsAndRetention", {
+                  defaultValue: "Recheck holds and retention",
+                })}
+              </option>
+              <option value="hold">
+                {t("pages.placeOwnerHold", {
+                  defaultValue: "Place owner hold",
+                })}
+              </option>
               {request.manual_hold && (
                 <option value="release_hold">
-                  Release owner hold with reason
+                  {t("pages.releaseOwnerHoldWithReason", {
+                    defaultValue: "Release owner hold with reason",
+                  })}
                 </option>
               )}
               {enabled && request.state === "reviewed" && (
                 <option value="erase">
-                  Erase eligible profile and private data
+                  {t("pages.eraseEligibleProfileAndPrivateData", {
+                    defaultValue: "Erase eligible profile and private data",
+                  })}
                 </option>
               )}
               {request.state === "erased_pending_files" && (
                 <option value="finalize">
-                  Confirm private files have been purged
+                  {t("pages.confirmPrivateFilesHaveBeenPurged", {
+                    defaultValue: "Confirm private files have been purged",
+                  })}
                 </option>
               )}
             </select>
           </label>
           <p>
-            <strong>Selected action: {actionLabel}</strong>
+            <strong>
+              {t("privacy:messages.selectedAction", {
+                defaultValue: "Selected action: {{action}}",
+                action: actionLabel,
+              })}
+            </strong>
           </p>
           <Text
             name="reason"
-            label="Owner hold reason"
+            label={t("pages.ownerHoldReason", {
+              defaultValue: "Owner hold reason",
+            })}
             multiline
             maxLength={2000}
             value={reason}
@@ -355,13 +530,34 @@ function RequestAction({
           />
           <p role="status">
             {action === "erase"
-              ? "Erasure revokes sign-in and removes eligible live private data. Financial, dispute and audit evidence remains; files may still need purging and backups follow the published policy."
+              ? t(
+                  "privacy:copy.erasureRevokesSignInAndRemovesEligibleLivePrivateDataFinancialDisputeAndAuditEvidenceRemainsFilesMay",
+                  {
+                    defaultValue:
+                      "Erasure revokes sign-in and removes eligible live private data. Financial, dispute and audit evidence remains; files may still need purging and backups follow the published policy.",
+                  },
+                )
               : action === "finalize"
-                ? "Confirm only after private object purges are verified. Retained evidence and backups remain governed by the published policy."
-                : "Recheck current holds and policy before proceeding."}
+                ? t(
+                    "privacy:copy.confirmOnlyAfterPrivateObjectPurgesAreVerifiedRetainedEvidenceAndBackupsRemainGovernedByThePublished",
+                    {
+                      defaultValue:
+                        "Confirm only after private object purges are verified. Retained evidence and backups remain governed by the published policy.",
+                    },
+                  )
+                : t(
+                    "privacy:copy.recheckCurrentHoldsAndPolicyBeforeProceeding",
+                    {
+                      defaultValue:
+                        "Recheck current holds and policy before proceeding.",
+                    },
+                  )}
           </p>
           <Confirmation key={action}>
-            I reviewed this action, current policy and retained records.
+            {t("pages.iReviewedThisActionCurrentPolicyAnd", {
+              defaultValue:
+                "I reviewed this action, current policy and retained records.",
+            })}
           </Confirmation>
         </>
       ) : (
@@ -369,7 +565,9 @@ function RequestAction({
           name="cancel_confirm"
           disabled={request.state === "erased_pending_files"}
         >
-          Cancel my pending request before erasure begins
+          {t("pages.cancelMyPendingRequestBeforeErasureBegins", {
+            defaultValue: "Cancel my pending request before erasure begins",
+          })}
         </Confirmation>
       )}
     </Form>

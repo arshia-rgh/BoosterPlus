@@ -1,3 +1,9 @@
+import { Trans } from "react-i18next";
+import { directoryState, suppressionReason } from "./labels";
+import { createFormatters } from "../i18n/format";
+import type { Locale } from "../i18n/locale";
+import { useI18n } from "../i18n/provider";
+import { createTranslator, type Translator } from "../i18n/runtime";
 import { Confirmation } from "../ui/form-validation";
 import { DirectoryFilters, useDirectoryFilters } from "./directory-filters";
 import { useRef, useState } from "react";
@@ -56,24 +62,42 @@ const fileTone = (state: string) =>
       : state === "deleted"
         ? "neutral"
         : "info";
-function cleanup(file: MediaFile) {
+function cleanup(file: MediaFile, t: Translator = createTranslator("en")) {
   return file.state === "deleted"
     ? file.purged_at
-      ? "Object purge confirmed"
-      : "Object purge pending"
+      ? t("admin:copy.objectPurgeConfirmed", {
+          defaultValue: "Object purge confirmed",
+        })
+      : t("admin:copy.objectPurgePending", {
+          defaultValue: "Object purge pending",
+        })
     : file.purged_at
-      ? "Quarantine cleanup confirmed"
-      : "Quarantine cleanup pending";
+      ? t("admin:copy.quarantineCleanupConfirmed", {
+          defaultValue: "Quarantine cleanup confirmed",
+        })
+      : t("admin:copy.quarantineCleanupPending", {
+          defaultValue: "Quarantine cleanup pending",
+        });
 }
-const size = (bytes: number) => `${bytes.toLocaleString("en-US")} bytes`;
+const size = (bytes: number, t: Translator, locale: Locale) =>
+  t("admin:directories.bytes", {
+    defaultValue: "{{countLabel}} bytes",
+    countLabel: createFormatters(locale).formatNumber(bytes),
+  });
 const short = (id: string) => id.slice(0, 8);
 
 /** The links to the record a file belongs to, kept with the list's filters. */
-function sourceActions(file: MediaFile, query: string): RowAction[] {
+function sourceActions(
+  file: MediaFile,
+  query: string,
+  t: Translator = createTranslator("en"),
+): RowAction[] {
   if (file.order_id)
     return [
       {
-        label: "View source order",
+        label: t("admin:copy.viewSourceOrder", {
+          defaultValue: "View source order",
+        }),
         to: `/admin/orders/${file.order_id}?section=request`,
         state: { mediaSearch: query },
       },
@@ -81,7 +105,9 @@ function sourceActions(file: MediaFile, query: string): RowAction[] {
   if (file.conversation_id)
     return [
       {
-        label: "Open authorized conversation",
+        label: t("admin:copy.openAuthorizedConversation", {
+          defaultValue: "Open authorized conversation",
+        }),
         to: "/admin/support/" + file.conversation_id,
         state: { mediaSearch: query },
       },
@@ -95,6 +121,7 @@ function sourceActions(file: MediaFile, query: string): RowAction[] {
  * remove/retry actions that require recent verification.
  */
 export function MediaDirectory() {
+  const { t, locale, i18n } = useI18n("admin");
   const { query, apply } = useDirectoryFilters();
   const resource = useResource("/admin/media?" + query, mediaSchema);
   const record = useRecordParam("file");
@@ -102,45 +129,72 @@ export function MediaDirectory() {
   const files = resource.data?.files ?? null;
   const selected = files?.find((file) => file.id === record.id);
   const columns: Column<MediaFile>[] = [
-    { key: "file", header: "File", cell: (file) => `File ${short(file.id)}` },
+    {
+      key: "file",
+      header: t("admin:copy.file", { defaultValue: "File" }),
+      cell: (file) =>
+        t("admin:directories.fileReference", {
+          defaultValue: "File {{id}}",
+          id: short(file.id),
+        }),
+    },
     {
       key: "state",
-      header: "Status",
+      header: t("admin:copy.status", { defaultValue: "Status" }),
       cell: (file) => (
-        <StatusBadge tone={fileTone(file.state)}>{file.state}</StatusBadge>
+        <StatusBadge tone={fileTone(file.state)}>
+          {directoryState(file.state, t)}
+        </StatusBadge>
       ),
       sortValue: (file) => file.state,
     },
     {
       key: "attachment",
-      header: "Attachment",
+      header: t("admin:copy.attachment", { defaultValue: "Attachment" }),
       cell: (file) =>
         file.bound ? (
-          "Bound evidence"
+          t("admin:copy.boundEvidence", { defaultValue: "Bound evidence" })
         ) : (
-          <span className="data-table-quiet">Unattached upload</span>
+          <span className="data-table-quiet">
+            {t("directories.unattachedUpload", {
+              defaultValue: "Unattached upload",
+            })}
+          </span>
         ),
     },
-    { key: "type", header: "Type", cell: (file) => file.content_type },
+    {
+      key: "type",
+      header: t("admin:copy.type", { defaultValue: "Type" }),
+      cell: (file) => file.content_type,
+    },
     {
       key: "size",
-      header: "Size",
+      header: t("admin:copy.size", { defaultValue: "Size" }),
       numeric: true,
-      cell: (file) => size(file.size),
+      cell: (file) => size(file.size, t, locale),
       sortValue: (file) => file.size,
     },
     {
       key: "uploader",
-      header: "Uploader account",
+      header: t("admin:copy.uploaderAccount", {
+        defaultValue: "Uploader account",
+      }),
       cell: (file) => <span className="data-table-mono">{file.user_id}</span>,
       defaultHidden: true,
     },
-    { key: "cleanup", header: "Cleanup", cell: cleanup, defaultHidden: true },
+    {
+      key: "cleanup",
+      header: t("admin:copy.cleanup", { defaultValue: "Cleanup" }),
+      cell: (file) => cleanup(file, t),
+      defaultHidden: true,
+    },
     {
       key: "created",
-      header: "Uploaded",
+      header: t("admin:copy.uploaded", { defaultValue: "Uploaded" }),
       cell: (file) => (
-        <time dateTime={file.created_at}>{localDateTime(file.created_at)}</time>
+        <time dateTime={file.created_at}>
+          {localDateTime(file.created_at, locale)}
+        </time>
       ),
       sortValue: (file) => file.created_at,
     },
@@ -148,19 +202,23 @@ export function MediaDirectory() {
   return (
     <section className="admin-directory">
       <h2 ref={heading} tabIndex={-1}>
-        Private media lifecycle
+        {t("directories.privateMediaLifecycle", {
+          defaultValue: "Private media lifecycle",
+        })}
       </h2>
       <p>
-        Review scan and cleanup state. Retry restarts an exhausted scan; it
-        never marks a file clean. Only unattached uploads can be removed here.
-        Bound evidence follows the reviewed privacy and retention workflow.
-        Actions require recent staff verification.
+        {t("directories.reviewScanAndCleanupStateRetryRestarts", {
+          defaultValue:
+            "Review scan and cleanup state. Retry restarts an exhausted scan; it never marks a file clean. Only unattached uploads can be removed here. Bound evidence follows the reviewed privacy and retention workflow. Actions require recent staff verification.",
+        })}
       </p>
       <DirectoryFilters
         key={query}
         query={query}
         apply={apply}
-        customerLabel="Uploader account ID"
+        customerLabel={t("admin:directories.uploaderID", {
+          defaultValue: "Uploader account ID",
+        })}
         states={[
           "pending",
           "uploaded",
@@ -172,42 +230,75 @@ export function MediaDirectory() {
       />
       <DataTable<MediaFile>
         id="admin-media"
-        label="Media files"
+        label={t("directories.mediaFiles", { defaultValue: "Media files" })}
         columns={columns}
         rows={files}
         loading={resource.loading}
         error={
           resource.error
-            ? `Your filters are kept. ${errorMessage(resource.error)}`
+            ? t("admin:directories.filtersKept", {
+                defaultValue: "Your filters are kept. {{error}}",
+                error: errorMessage(resource.error, t, locale),
+              })
             : null
         }
         onRetry={resource.reload}
         rowKey={(file) => file.id}
-        rowName={(file) => `File ${short(file.id)}`}
+        rowName={(file) =>
+          t("admin:directories.fileReference", {
+            defaultValue: "File {{id}}",
+            id: short(file.id),
+          })
+        }
         rowLink={(file) => ({
           to: record.href(file.id),
           label: (
             <>
-              File <span className="data-table-mono">{short(file.id)}</span>
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="admin:directories.fileLink"
+                defaults="File <reference>{{id}}</reference>"
+                values={{ id: short(file.id) }}
+                components={{ reference: <span className="data-table-mono" /> }}
+              />
             </>
           ),
         })}
         rowActions={(file) => [
-          ...sourceActions(file, query),
+          ...sourceActions(file, query, t),
           ...(!file.bound && file.state !== "deleted"
-            ? [{ label: "Remove upload…", to: record.href(file.id) }]
+            ? [
+                {
+                  label: t("admin:copy.removeUpload", {
+                    defaultValue: "Remove upload…",
+                  }),
+                  to: record.href(file.id),
+                },
+              ]
             : []),
           ...(!file.bound && file.state === "queued"
-            ? [{ label: "Retry scan…", to: record.href(file.id) }]
+            ? [
+                {
+                  label: t("admin:copy.retryScan", {
+                    defaultValue: "Retry scan…",
+                  }),
+                  to: record.href(file.id),
+                },
+              ]
             : []),
         ]}
         empty={{
-          title: "No matching media",
-          description: "Change the account or status filter.",
+          title: t("admin:copy.noMatchingMedia", {
+            defaultValue: "No matching media",
+          }),
+          description: t("admin:copy.changeTheAccountOrStatusFilter", {
+            defaultValue: "Change the account or status filter.",
+          }),
         }}
         toolbar={
           <Action variant="secondary" onClick={resource.reload}>
-            Refresh media
+            {t("directories.refreshMedia", { defaultValue: "Refresh media" })}
           </Action>
         }
       />
@@ -216,14 +307,20 @@ export function MediaDirectory() {
           count={resource.data.files.length}
           next={resource.data.next}
           noun={["file", "files"]}
-          label="Media pages"
+          label={t("directories.mediaPages", { defaultValue: "Media pages" })}
         />
       )}
       <RecordDialog
         open={!!record.id && !!files}
         found={!!selected}
-        title={`File ${short(record.id)}`}
-        missing="This file is not on the current page. Change the filters or page to find it."
+        title={t("admin:directories.fileReference", {
+          defaultValue: "File {{id}}",
+          id: short(record.id),
+        })}
+        missing={t("admin:directories.fileMissing", {
+          defaultValue:
+            "This file is not on the current page. Change the filters or page to find it.",
+        })}
         onClose={record.close}
         fallbackFocus={heading}
       >
@@ -244,45 +341,62 @@ function MediaRecord({
   query: string;
   reload: () => void;
 }) {
-  const [source] = sourceActions(file, query);
+  const { t, locale } = useI18n("admin");
+  const [source] = sourceActions(file, query, t);
   return (
     <>
       <dl className="admin-record-facts">
         <div>
-          <dt>File ID</dt>
+          <dt>{t("directories.fileID", { defaultValue: "File ID" })}</dt>
           <dd className="data-table-mono">{file.id}</dd>
         </div>
         <div>
-          <dt>Status</dt>
+          <dt>{t("directories.status", { defaultValue: "Status" })}</dt>
           <dd>
-            <StatusBadge tone={fileTone(file.state)}>{file.state}</StatusBadge>
+            <StatusBadge tone={fileTone(file.state)}>
+              {directoryState(file.state, t)}
+            </StatusBadge>
           </dd>
         </div>
         <div>
-          <dt>Attachment</dt>
-          <dd>{file.bound ? "Bound evidence" : "Unattached upload"}</dd>
-        </div>
-        <div>
-          <dt>Type and size</dt>
+          <dt>{t("directories.attachment", { defaultValue: "Attachment" })}</dt>
           <dd>
-            {file.content_type} · {size(file.size)}
+            {file.bound
+              ? t("admin:copy.boundEvidence", {
+                  defaultValue: "Bound evidence",
+                })
+              : t("admin:copy.unattachedUpload", {
+                  defaultValue: "Unattached upload",
+                })}
           </dd>
         </div>
         <div>
-          <dt>Uploader account</dt>
+          <dt>
+            {t("directories.typeAndSize", { defaultValue: "Type and size" })}
+          </dt>
+          <dd>
+            {file.content_type} · {size(file.size, t, locale)}
+          </dd>
+        </div>
+        <div>
+          <dt>
+            {t("directories.uploaderAccount", {
+              defaultValue: "Uploader account",
+            })}
+          </dt>
           <dd className="data-table-mono">{file.user_id}</dd>
         </div>
         <div>
-          <dt>Cleanup</dt>
-          <dd>{cleanup(file)}</dd>
+          <dt>{t("directories.cleanup", { defaultValue: "Cleanup" })}</dt>
+          <dd>{cleanup(file, t)}</dd>
         </div>
         <div>
-          <dt>Uploaded</dt>
-          <dd>{localDateTime(file.created_at)}</dd>
+          <dt>{t("directories.uploaded", { defaultValue: "Uploaded" })}</dt>
+          <dd>{localDateTime(file.created_at, locale)}</dd>
         </div>
         <div>
-          <dt>Expires</dt>
-          <dd>{localDateTime(file.expires_at)}</dd>
+          <dt>{t("directories.expires", { defaultValue: "Expires" })}</dt>
+          <dd>{localDateTime(file.expires_at, locale)}</dd>
         </div>
       </dl>
       {source?.to ? (
@@ -292,11 +406,17 @@ function MediaRecord({
           </Link>
         </p>
       ) : (
-        <p>This upload is not attached to a source record.</p>
+        <p>
+          {t("directories.thisUploadIsNotAttachedToA", {
+            defaultValue: "This upload is not attached to a source record.",
+          })}
+        </p>
       )}
       {!file.bound && file.state !== "deleted" && (
         <Form
-          title="Remove unattached upload"
+          title={t("directories.removeUnattachedUpload", {
+            defaultValue: "Remove unattached upload",
+          })}
           variant="destructive"
           submit={async () => {
             await command("/admin/media/" + file.id + "/remove", {});
@@ -304,13 +424,18 @@ function MediaRecord({
           }}
         >
           <Confirmation>
-            Revoke this unattached file and queue object cleanup
+            {t("directories.revokeThisUnattachedFileAndQueueObject", {
+              defaultValue:
+                "Revoke this unattached file and queue object cleanup",
+            })}
           </Confirmation>
         </Form>
       )}
       {!file.bound && file.state === "queued" && (
         <Form
-          title="Retry exhausted scan"
+          title={t("directories.retryExhaustedScan", {
+            defaultValue: "Retry exhausted scan",
+          })}
           variant="secondary"
           submit={async () => {
             await command("/admin/media/" + file.id + "/retry", {});
@@ -318,8 +443,10 @@ function MediaRecord({
           }}
         >
           <p>
-            The server rejects retries while a scan is active or when the upload
-            has expired.
+            {t("directories.theServerRejectsRetriesWhileAScan", {
+              defaultValue:
+                "The server rejects retries while a scan is active or when the upload has expired.",
+            })}
           </p>
         </Form>
       )}
@@ -340,6 +467,7 @@ const alertTone = (state: string) =>
  * delivery. Only the customer can give new consent.
  */
 export function AlertDirectory() {
+  const { t, locale } = useI18n("admin");
   const { query, apply } = useDirectoryFilters();
   const resource = useResource("/admin/availability?" + query, alertsSchema);
   const record = useRecordParam("subscription");
@@ -350,40 +478,50 @@ export function AlertDirectory() {
   const columns: Column<Alert>[] = [
     {
       key: "label",
-      header: "Subscription",
+      header: t("admin:copy.subscription", { defaultValue: "Subscription" }),
       cell: (item) => item.subscription.label,
     },
     {
       key: "state",
-      header: "Status",
+      header: t("admin:copy.status", { defaultValue: "Status" }),
       cell: (item) => (
         <StatusBadge tone={alertTone(item.subscription.state)}>
-          {item.subscription.state}
+          {directoryState(item.subscription.state, t)}
         </StatusBadge>
       ),
       sortValue: (item) => item.subscription.state,
     },
     {
       key: "customer",
-      header: "Customer",
+      header: t("admin:copy.customer", { defaultValue: "Customer" }),
       cell: (item) => <span className="data-table-mono">{item.user_id}</span>,
     },
-    { key: "consent", header: "Consent", cell: (item) => item.consent_version },
+    {
+      key: "consent",
+      header: t("admin:copy.consent", { defaultValue: "Consent" }),
+      cell: (item) => item.consent_version,
+    },
     {
       key: "delivery",
-      header: "Latest delivery",
-      cell: (item) => item.delivery_state || "None",
+      header: t("admin:copy.latestDelivery", {
+        defaultValue: "Latest delivery",
+      }),
+      cell: (item) =>
+        (item.delivery_state ? directoryState(item.delivery_state, t) : "") ||
+        t("admin:copy.none", { defaultValue: "None" }),
     },
     {
       key: "sent",
-      header: "Last sent",
+      header: t("admin:copy.lastSent", { defaultValue: "Last sent" }),
       cell: (item) =>
         item.last_sent_at ? (
           <time dateTime={item.last_sent_at}>
-            {localDateTime(item.last_sent_at)}
+            {localDateTime(item.last_sent_at, locale)}
           </time>
         ) : (
-          <span className="data-table-quiet">Never</span>
+          <span className="data-table-quiet">
+            {t("directories.never", { defaultValue: "Never" })}
+          </span>
         ),
       sortValue: (item) => item.last_sent_at ?? "",
     },
@@ -391,12 +529,15 @@ export function AlertDirectory() {
   return (
     <section className="admin-directory">
       <h2 ref={heading} tabIndex={-1}>
-        Availability consent and delivery
+        {t("directories.availabilityConsentAndDelivery", {
+          defaultValue: "Availability consent and delivery",
+        })}
       </h2>
       <p>
-        Inspect explicit consent, current availability and the latest delivery
-        state. Staff can suppress delivery; only the customer can provide new
-        consent.
+        {t("directories.inspectExplicitConsentCurrentAvailabilityAndThe", {
+          defaultValue:
+            "Inspect explicit consent, current availability and the latest delivery state. Staff can suppress delivery; only the customer can provide new consent.",
+        })}
       </p>
       <DirectoryFilters
         key={query}
@@ -409,13 +550,18 @@ export function AlertDirectory() {
       </p>
       <DataTable<Alert>
         id="admin-alerts"
-        label="Availability subscriptions"
+        label={t("directories.availabilitySubscriptions", {
+          defaultValue: "Availability subscriptions",
+        })}
         columns={columns}
         rows={rows}
         loading={resource.loading}
         error={
           resource.error
-            ? `Your filters are kept. ${errorMessage(resource.error)}`
+            ? t("admin:directories.filtersKept", {
+                defaultValue: "Your filters are kept. {{error}}",
+                error: errorMessage(resource.error, t, locale),
+              })
             : null
         }
         onRetry={resource.reload}
@@ -427,25 +573,33 @@ export function AlertDirectory() {
         })}
         rowActions={(item) => [
           {
-            label: "Customer wallet",
+            label: t("admin:copy.customerWallet", {
+              defaultValue: "Customer wallet",
+            }),
             to: `/admin/finance/wallets/${item.user_id}`,
           },
           ...(item.subscription.state === "active"
             ? [
                 {
-                  label: "Suppress emails…",
+                  label: t("admin:copy.suppressEmails", {
+                    defaultValue: "Suppress emails…",
+                  }),
                   to: record.href(item.subscription.id),
                 },
               ]
             : []),
         ]}
         empty={{
-          title: "No matching subscriptions",
-          description: "Change the customer or status filter.",
+          title: t("admin:copy.noMatchingSubscriptions", {
+            defaultValue: "No matching subscriptions",
+          }),
+          description: t("admin:copy.changeTheCustomerOrStatusFilter", {
+            defaultValue: "Change the customer or status filter.",
+          }),
         }}
         toolbar={
           <Action variant="secondary" onClick={resource.reload}>
-            Refresh alerts
+            {t("directories.refreshAlerts", { defaultValue: "Refresh alerts" })}
           </Action>
         }
       />
@@ -454,14 +608,22 @@ export function AlertDirectory() {
           count={resource.data.subscriptions.length}
           next={resource.data.next}
           noun={["subscription", "subscriptions"]}
-          label="Subscription pages"
+          label={t("directories.subscriptionPages", {
+            defaultValue: "Subscription pages",
+          })}
         />
       )}
       <RecordDialog
         open={!!record.id && !!rows}
         found={!!selected}
-        title={selected?.subscription.label ?? "Subscription"}
-        missing="This subscription is not on the current page. Change the filters or page to find it."
+        title={
+          selected?.subscription.label ??
+          t("admin:copy.subscription", { defaultValue: "Subscription" })
+        }
+        missing={t("admin:directories.subscriptionMissing", {
+          defaultValue:
+            "This subscription is not on the current page. Change the filters or page to find it.",
+        })}
         onClose={record.close}
         fallbackFocus={heading}
       >
@@ -469,40 +631,58 @@ export function AlertDirectory() {
           <>
             <dl className="admin-record-facts">
               <div>
-                <dt>Status</dt>
+                <dt>{t("directories.status", { defaultValue: "Status" })}</dt>
                 <dd>
                   <StatusBadge tone={alertTone(selected.subscription.state)}>
-                    {selected.subscription.state}
+                    {directoryState(selected.subscription.state, t)}
                   </StatusBadge>
                 </dd>
               </div>
               <div>
-                <dt>Customer</dt>
+                <dt>
+                  {t("directories.customer", { defaultValue: "Customer" })}
+                </dt>
                 <dd className="data-table-mono">{selected.user_id}</dd>
               </div>
               <div>
-                <dt>Consent version</dt>
+                <dt>
+                  {t("directories.consentVersion", {
+                    defaultValue: "Consent version",
+                  })}
+                </dt>
                 <dd>{selected.consent_version}</dd>
               </div>
               <div>
-                <dt>Latest delivery</dt>
+                <dt>
+                  {t("directories.latestDelivery", {
+                    defaultValue: "Latest delivery",
+                  })}
+                </dt>
                 <dd>
-                  {selected.delivery_state || "None"}
+                  {(selected.delivery_state
+                    ? directoryState(selected.delivery_state, t)
+                    : "") || t("admin:copy.none", { defaultValue: "None" })}
                   {selected.last_sent_at
-                    ? ` · ${localDateTime(selected.last_sent_at)}`
+                    ? ` · ${localDateTime(selected.last_sent_at, locale)}`
                     : ""}
                 </dd>
               </div>
               {selected.suppression_reason && (
                 <div>
-                  <dt>Suppression reason</dt>
-                  <dd>{selected.suppression_reason}</dd>
+                  <dt>
+                    {t("directories.suppressionReason", {
+                      defaultValue: "Suppression reason",
+                    })}
+                  </dt>
+                  <dd>{suppressionReason(selected.suppression_reason, t)}</dd>
                 </div>
               )}
             </dl>
             {selected.subscription.state === "active" && (
               <Form
-                title="Suppress availability emails"
+                title={t("directories.suppressAvailabilityEmails", {
+                  defaultValue: "Suppress availability emails",
+                })}
                 variant="destructive"
                 submit={async () => {
                   await command(
@@ -513,14 +693,20 @@ export function AlertDirectory() {
                   );
                   // The record's task is done: close it and say so on the list.
                   setDone(
-                    `Future deliveries stopped for ${selected.subscription.label}.`,
+                    t("admin:directories.stoppedFor", {
+                      defaultValue: "Future deliveries stopped for {{label}}.",
+                      label: selected.subscription.label,
+                    }),
                   );
                   record.close();
                   resource.reload();
                 }}
               >
                 <Confirmation>
-                  Stop future deliveries for this subscription
+                  {t("directories.stopFutureDeliveriesForThisSubscription", {
+                    defaultValue:
+                      "Stop future deliveries for this subscription",
+                  })}
                 </Confirmation>
               </Form>
             )}

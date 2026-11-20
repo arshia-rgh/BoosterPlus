@@ -72,7 +72,8 @@
 
   .wallet-chip-popover {
     position: fixed;
-    inset: calc(var(--header-h) - var(--space-1)) var(--wrap-margin) auto auto;
+    inset-block: calc(var(--header-h) - var(--space-1)) auto;
+    inset-inline: auto var(--wrap-margin);
     inline-size: min(300px, calc(100vw - 2 * var(--wrap-margin)));
     margin: 0;
     padding: var(--space-4);

@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { useState, useId, useContext, useCallback } from "react";
 import { FieldValidation, fieldError } from "../ui/form-validation";
 import { Check, Select, Text } from "./controls";
@@ -17,6 +18,7 @@ export default function LinkedChoicesEditor({
   path: string;
   change: (patch: Partial<Rule>) => void;
 }) {
+  const { t, locale, formatNumber } = useI18n("catalogAdmin");
   const [selected, setSelected] = useState("");
   const [search, setSearch] = useState("");
   const id = useId(),
@@ -26,11 +28,17 @@ export default function LinkedChoicesEditor({
   const ref = useCallback(
     (element: HTMLDivElement | null) => {
       if (element && register)
-        return register({ name, id, label: "Allowed choices by category" });
+        return register({
+          name,
+          id,
+          label: t("linkedChoicesEditor.allowedChoicesByCategory", {
+            defaultValue: "Allowed choices by category",
+          }),
+        });
     },
-    [register, name, id],
+    [register, name, id, t],
   );
-  const error = fieldError(validation, name);
+  const error = fieldError(validation, name, t, locale);
   const parentField = fields.find((field) => field.key === rule.from);
   const childField = fields.find((field) => field.key === rule.to);
   const parents = parentField ? optionsFor(parentField, config) : [];
@@ -44,13 +52,19 @@ export default function LinkedChoicesEditor({
   );
   return (
     <fieldset className="catalog-item" aria-invalid={error ? true : undefined}>
-      <legend>Allowed choices by category</legend>
+      <legend>
+        {t("linkedChoicesEditor.allowedChoicesByCategory", {
+          defaultValue: "Allowed choices by category",
+        })}
+      </legend>
       <div
         id={id}
         ref={ref}
         tabIndex={-1}
         role="group"
-        aria-label="Mapping coverage"
+        aria-label={t("linkedChoicesEditor.mappingCoverage", {
+          defaultValue: "Mapping coverage",
+        })}
         aria-describedby={error ? id + "-error" : undefined}
       >
         {error && (
@@ -60,17 +74,30 @@ export default function LinkedChoicesEditor({
         )}
       </div>
       <p>
-        Map regions to servers or roles to heroes explicitly. Customers may
-        start with either field; a unique matching category is selected
-        automatically.
+        {t("linkedChoicesEditor.mapRegionsToServersOrRolesTo", {
+          defaultValue:
+            "Map regions to servers or roles to heroes explicitly. Customers may start with either field; a unique matching category is selected automatically.",
+        })}
       </p>
       <Select
         name={`${path}.link_mode`}
-        label="Relationship behavior"
+        label={t("linkedChoicesEditor.relationshipBehavior", {
+          defaultValue: "Relationship behavior",
+        })}
         value={rule.link_mode ?? "single_parent"}
         options={[
-          ["single_parent", "One parent per choice (region → server)"],
-          ["shared_parent", "Shared optional parent (role → heroes)"],
+          [
+            "single_parent",
+            t("linkedChoicesEditor.oneParentPerChoiceRegionServer", {
+              defaultValue: "One parent per choice (region → server)",
+            }),
+          ],
+          [
+            "shared_parent",
+            t("linkedChoicesEditor.sharedOptionalParentRoleHeroes", {
+              defaultValue: "Shared optional parent (role → heroes)",
+            }),
+          ],
         ]}
         change={(link_mode) => {
           change({
@@ -80,26 +107,43 @@ export default function LinkedChoicesEditor({
         }}
       />
       <p className="quiet">
-        Use two choice fields at the same form stage. For shared roles, leave
-        the role field optional. A field can belong to one relationship.
+        {t("linkedChoicesEditor.useTwoChoiceFieldsAtTheSame", {
+          defaultValue:
+            "Use two choice fields at the same form stage. For shared roles, leave the role field optional. A field can belong to one relationship.",
+        })}
       </p>
       <Select
-        label="Category to configure"
+        label={t("linkedChoicesEditor.categoryToConfigure", {
+          defaultValue: "Category to configure",
+        })}
         value={parent}
         change={setSelected}
         options={
           parents.length
             ? parents.map((option) => [option.key, option.label] as const)
-            : [["", "Choose the parent field first"]]
+            : [
+                [
+                  "",
+                  t("linkedChoicesEditor.chooseTheParentFieldFirst", {
+                    defaultValue: "Choose the parent field first",
+                  }),
+                ],
+              ]
         }
       />
-      <Text label="Find a child option" value={search} change={setSearch} />
+      <Text
+        label={t("linkedChoicesEditor.findAChildOption", {
+          defaultValue: "Find a child option",
+        })}
+        value={search}
+        change={setSearch}
+      />
       <div className="catalog-choices" data-scroll="contained">
         {children
           .filter((child) =>
             child.label
-              .toLocaleLowerCase()
-              .includes(search.toLocaleLowerCase()),
+              .toLocaleLowerCase(locale)
+              .includes(search.toLocaleLowerCase(locale)),
           )
           .map((child) => (
             <Check
@@ -128,21 +172,39 @@ export default function LinkedChoicesEditor({
       </div>
       <p role="status">
         {unmapped.length
-          ? `${String(unmapped.length)} choices still need a category.`
-          : "All choices have a category."}
+          ? t("linkedChoicesEditor.unmapped", {
+              defaultValue: "{{amount}} choices still need a category.",
+              defaultValue_one: "{{amount}} choice still needs a category.",
+              count: unmapped.length,
+              amount: formatNumber(unmapped.length),
+            })
+          : t("linkedChoicesEditor.allChoicesHaveACategory", {
+              defaultValue: "All choices have a category.",
+            })}
       </p>
-      <Disclosure summary={<>Review mappings ({rule.links?.length ?? 0})</>}>
+      <Disclosure
+        summary={t("linkedChoicesEditor.reviewMappings", {
+          defaultValue: "Review mappings ({{amount}})",
+          amount: formatNumber(rule.links?.length ?? 0),
+        })}
+      >
         <ul>
           {rule.links?.map((link) => (
             <li key={link.parent}>
               {parents.find((p) => p.key === link.parent)?.label ??
-                `Unavailable option: ${link.parent}`}{" "}
+                t("linkedChoicesEditor.unavailableOption", {
+                  defaultValue: "Unavailable option: {{value}}",
+                  value: link.parent,
+                })}{" "}
               —{" "}
               {link.children
                 .map(
                   (key) =>
                     children.find((c) => c.key === key)?.label ??
-                    `Unavailable option: ${key}`,
+                    t("linkedChoicesEditor.unavailableOption", {
+                      defaultValue: "Unavailable option: {{value}}",
+                      value: key,
+                    }),
                 )
                 .join(", ")}
             </li>

@@ -1,3 +1,11 @@
+import {
+  localizedText,
+  resolveLocalizedText,
+  type LocalizedText,
+} from "../i18n/message";
+import { withdrawalLabel } from "./labels";
+import { Trans } from "react-i18next";
+import { useI18n } from "../i18n/provider";
 import { ListFilters } from "../ui/list-filters";
 import { financeViewPath } from "../payments/finance-views";
 import { LocalTime } from "../ui/local-time";
@@ -17,7 +25,6 @@ import {
   type Withdrawal,
   type WalletSettings,
 } from "./model";
-import { minorAmount } from "../ui/price";
 import "./wallet.css";
 import { Link, useSearchParams } from "../portal-router";
 import { PersonLink } from "./staff-history";
@@ -34,10 +41,11 @@ function SettingsForm({
   saved: WalletSettings;
   reload: () => void;
 }) {
+  const { t, i18n, locale } = useI18n("wallet");
   const [draft, setDraft] = useState(saved);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<LocalizedText>("");
   const lock = useRef(false);
   const stale = saved.version > draft.version;
   const dirty =
@@ -56,7 +64,11 @@ function SettingsForm({
       BigInt(draft.min_topup_minor) <= 0n ||
       BigInt(draft.min_withdraw_minor) <= 0n
     ) {
-      setNotice("Enter a positive USD amount for each minimum.");
+      setNotice(
+        localizedText("wallet:finance.enterAPositiveUSDAmountForEach", {
+          defaultValue: "Enter a positive USD amount for each minimum.",
+        }),
+      );
       return;
     }
     lock.current = true;
@@ -70,7 +82,11 @@ function SettingsForm({
         walletSettings,
       );
       setDraft(result);
-      setNotice("Wallet settings saved. New requests use these terms.");
+      setNotice(
+        localizedText("wallet:finance.walletSettingsSavedNewRequestsUseThese", {
+          defaultValue: "Wallet settings saved. New requests use these terms.",
+        }),
+      );
       reload();
     } catch (cause) {
       setError(cause);
@@ -82,32 +98,57 @@ function SettingsForm({
   }
   return (
     <section className="catalog-section wallet-admin">
-      <h2>Wallet settings</h2>
+      <h2>
+        {t("finance.walletSettings", { defaultValue: "Wallet settings" })}
+      </h2>
       <p>
-        These settings apply to new requests. Pending top-ups keep the fee payer
-        and exchange rate accepted when their invoice was created.
+        {t("finance.theseSettingsApplyToNewRequestsPending", {
+          defaultValue:
+            "These settings apply to new requests. Pending top-ups keep the fee payer and exchange rate accepted when their invoice was created.",
+        })}
       </p>
       <p>
-        Saved revision {saved.version} ·{" "}
-        {dirty ? "Unsaved changes" : "Current settings"}
+        {t("finance.savedRevision", {
+          defaultValue: "Saved revision {{version}} · {{value}}",
+          version: saved.version,
+          value: dirty
+            ? t("finance.unsavedChanges", { defaultValue: "Unsaved changes" })
+            : t("finance.currentSettings", {
+                defaultValue: "Current settings",
+              }),
+        })}
       </p>
       {stale && (
         <p role="alert">
-          A newer revision is available.{" "}
-          <button
-            type="button"
-            onClick={() => {
-              setDraft(saved);
-              setNotice("");
+          <Trans
+            i18n={i18n}
+            t={t}
+            i18nKey="finance.aNewerRevisionIsAvailable"
+            defaults="A newer revision is available. <content/>"
+            values={{}}
+            components={{
+              content: (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDraft(saved);
+                    setNotice("");
+                  }}
+                >
+                  {t("finance.useCurrentSettings", {
+                    defaultValue: "Use current settings",
+                  })}
+                </button>
+              ),
             }}
-          >
-            Use current settings
-          </button>
+          />
         </p>
       )}
       <fieldset disabled={busy || stale}>
         <Select
-          label="NOWPayments processing fee paid by"
+          label={t("finance.nOWPaymentsProcessingFeePaidBy", {
+            defaultValue: "NOWPayments processing fee paid by",
+          })}
           value={draft.fee_mode}
           change={(v) => {
             edit(
@@ -117,29 +158,33 @@ function SettingsForm({
             );
           }}
           options={[
-            ["customer", "Customer"],
+            ["customer", t("finance.customer", { defaultValue: "Customer" })],
             ["merchant", "PLAYORA"],
           ]}
         />
         <Select
-          label="Top-up exchange rate"
+          label={t("finance.topUpExchangeRate", {
+            defaultValue: "Top-up exchange rate",
+          })}
           value={draft.rate_mode}
           change={(v) => {
             edit({ rate_mode: v === "floating" ? "floating" : "fixed" });
           }}
           disabled={draft.fee_mode === "customer"}
           options={[
-            ["fixed", "Fixed"],
-            ["floating", "Floating"],
+            ["fixed", t("finance.fixed", { defaultValue: "Fixed" })],
+            ["floating", t("finance.floating", { defaultValue: "Floating" })],
           ]}
         />
         <p>
-          NOWPayments requires a fixed rate when the customer pays its fee.
-          Choose PLAYORA as the fee payer to enable a floating rate.
+          {t("finance.nOWPaymentsRequiresAFixedRateWhenThe", {
+            defaultValue:
+              "NOWPayments requires a fixed rate when the customer pays its fee. Choose PLAYORA as the fee payer to enable a floating rate.",
+          })}
         </p>
         <MoneyInput
           name="min_topup_minor"
-          label="Minimum top-up"
+          label={t("finance.minimumTopUp", { defaultValue: "Minimum top-up" })}
           currency="USD"
           precision={2}
           value={draft.min_topup_minor}
@@ -149,7 +194,9 @@ function SettingsForm({
         />
         <MoneyInput
           name="min_withdraw_minor"
-          label="Minimum withdrawal"
+          label={t("finance.minimumWithdrawal", {
+            defaultValue: "Minimum withdrawal",
+          })}
           currency="USD"
           precision={2}
           value={draft.min_withdraw_minor}
@@ -158,15 +205,20 @@ function SettingsForm({
           }}
         />
         <Action disabled={busy || !dirty} onClick={() => void save()}>
-          {busy ? "Saving…" : "Save wallet settings"}
+          {busy
+            ? t("finance.saving", { defaultValue: "Saving…" })
+            : t("finance.saveWalletSettings", {
+                defaultValue: "Save wallet settings",
+              })}
         </Action>
       </fieldset>
       <ErrorNotice error={error} />
-      {notice && <p role="status">{notice}</p>}
+      {notice && <p role="status">{resolveLocalizedText(notice, t, locale)}</p>}
     </section>
   );
 }
 export function OwnerWalletSettings() {
+  const { t } = useI18n("wallet");
   const settings = useResource(
     "/admin/finance/wallet-settings",
     walletSettings,
@@ -180,15 +232,19 @@ export function OwnerWalletSettings() {
         <>
           <p role="status">
             {settings.loading
-              ? "Loading wallet settings…"
-              : "Wallet settings unavailable."}
+              ? t("finance.loadingWalletSettings", {
+                  defaultValue: "Loading wallet settings…",
+                })
+              : t("finance.walletSettingsUnavailable", {
+                  defaultValue: "Wallet settings unavailable.",
+                })}
           </p>
           <Action
             variant="secondary"
             disabled={settings.loading}
             onClick={settings.reload}
           >
-            Refresh settings
+            {t("finance.refreshSettings", { defaultValue: "Refresh settings" })}
           </Action>
         </>
       )}
@@ -205,6 +261,7 @@ function Takeover({
   reload: () => void;
   onBusyChange: (busy: boolean) => void;
 }) {
+  const { t } = useI18n("wallet");
   const [open, setOpen] = useState(false),
     [reason, setReason] = useState(""),
     [reviewed, setReviewed] = useState(false);
@@ -236,22 +293,35 @@ function Takeover({
   }
   return open ? (
     <fieldset disabled={busy}>
-      <legend>Take over this held request</legend>
+      <legend>
+        {t("finance.takeOverThisHeldRequest", {
+          defaultValue: "Take over this held request",
+        })}
+      </legend>
       <p>
-        Available only if the assigned staff member has lost access. Check for a
-        transfer already sent, including any pending transaction. The requested
-        funds stay held.
+        {t("finance.availableOnlyIfTheAssignedStaffMember", {
+          defaultValue:
+            "Available only if the assigned staff member has lost access. Check for a transfer already sent, including any pending transaction. The requested funds stay held.",
+        })}
       </p>
       <Text
-        label="Reason for takeover"
+        label={t("finance.reasonForTakeover", {
+          defaultValue: "Reason for takeover",
+        })}
         multiline
         value={reason}
         change={setReason}
         maxLength={2000}
-        help="Enter at least 10 characters. This reason is recorded for staff."
+        help={t("finance.enterAtLeast10CharactersThisReason", {
+          defaultValue:
+            "Enter at least 10 characters. This reason is recorded for staff.",
+        })}
       />
       <Check
-        label="I checked the previous staff member’s transfer records and outstanding sends"
+        label={t("finance.iCheckedThePreviousStaffMemberSTransfer", {
+          defaultValue:
+            "I checked the previous staff member’s transfer records and outstanding sends",
+        })}
         value={reviewed}
         change={setReviewed}
       />
@@ -263,13 +333,13 @@ function Takeover({
             setOpen(false);
           }}
         >
-          Cancel takeover
+          {t("finance.cancelTakeover", { defaultValue: "Cancel takeover" })}
         </Action>
         <Action
           disabled={busy || !reviewed || reason.trim().length < 10}
           onClick={() => void takeover()}
         >
-          Confirm takeover
+          {t("finance.confirmTakeover", { defaultValue: "Confirm takeover" })}
         </Action>
       </div>
     </fieldset>
@@ -280,7 +350,9 @@ function Takeover({
         setOpen(true);
       }}
     >
-      Review owner takeover
+      {t("finance.reviewOwnerTakeover", {
+        defaultValue: "Review owner takeover",
+      })}
     </Action>
   );
 }
@@ -295,6 +367,7 @@ function WithdrawalReview({
   reload: () => void;
   selected: boolean;
 }) {
+  const { t, locale, i18n, formatMinor } = useI18n("wallet");
   const [open, setOpen] = useState(selected);
   const [takeoverBusy, setTakeoverBusy] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -302,7 +375,7 @@ function WithdrawalReview({
   const [hash, setHash] = useState("");
   const [sentAt, setSentAt] = useState("");
   const [reason, setReason] = useState("");
-  const [problem, setProblem] = useState("");
+  const [problem, setProblem] = useState<LocalizedText>("");
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
@@ -313,7 +386,10 @@ function WithdrawalReview({
     if (lock.current) return;
     if (decision === "completed" && !/^0x[\da-fA-F]{64}$/.test(hash)) {
       setProblem(
-        "Enter the full BNB Smart Chain transaction hash, starting with 0x and followed by 64 hexadecimal characters.",
+        localizedText("wallet:finance.enterTheFullBNBSmartChainTransaction", {
+          defaultValue:
+            "Enter the full BNB Smart Chain transaction hash, starting with 0x and followed by 64 hexadecimal characters.",
+        }),
       );
       return;
     }
@@ -325,12 +401,19 @@ function WithdrawalReview({
         sentTime > Date.now())
     ) {
       setProblem(
-        "Enter the time you sent the transfer. It must be after the request was made and cannot be in the future.",
+        localizedText("wallet:finance.enterTheTimeYouSentTheTransfer", {
+          defaultValue:
+            "Enter the time you sent the transfer. It must be after the request was made and cannot be in the future.",
+        }),
       );
       return;
     }
     if (decision === "failed" && !reason.trim()) {
-      setProblem("Enter the reason the customer should see.");
+      setProblem(
+        localizedText("wallet:finance.enterTheReasonTheCustomerShouldSee", {
+          defaultValue: "Enter the reason the customer should see.",
+        }),
+      );
       return;
     }
     lock.current = true;
@@ -374,26 +457,39 @@ function WithdrawalReview({
     >
       <div>
         <h3>
-          {item.person?.display_name || item.person?.email || "Wallet holder"}
+          {item.person?.display_name ||
+            item.person?.email ||
+            t("finance.walletHolder", { defaultValue: "Wallet holder" })}
         </h3>
         <p>
-          Requested <LocalTime value={item.created_at} />
+          <Trans
+            i18n={i18n}
+            t={t}
+            i18nKey="finance.requested"
+            defaults="Requested <time/>"
+            values={{}}
+            components={{ time: <LocalTime value={item.created_at} /> }}
+          />
         </p>
       </div>
       <div>
-        <strong>{usd(item.amount_minor)}</strong>
-        <p>BNB Smart Chain</p>
+        <strong>{usd(item.amount_minor, locale)}</strong>
+        <p>{t("finance.bNBSmartChain", { defaultValue: "BNB Smart Chain" })}</p>
       </div>
       <div className="wallet-row-status">
         {item.state === "pending"
-          ? "Awaiting staff"
+          ? t("finance.awaitingStaff", { defaultValue: "Awaiting staff" })
           : item.state === "processing"
             ? mine
-              ? "Assigned to you"
-              : "Claimed / processing"
+              ? t("finance.assignedToYou", { defaultValue: "Assigned to you" })
+              : t("finance.claimedProcessing", {
+                  defaultValue: "Claimed / processing",
+                })
             : item.state === "completed"
-              ? "Transfer sent"
-              : "Failed · hold released"}
+              ? t("finance.transferSent", { defaultValue: "Transfer sent" })
+              : t("finance.failedHoldReleased", {
+                  defaultValue: "Failed · hold released",
+                })}
       </div>
       <button
         ref={trigger}
@@ -404,11 +500,14 @@ function WithdrawalReview({
           setOpen(true);
         }}
       >
-        Review withdrawal
+        {t("finance.reviewWithdrawal", { defaultValue: "Review withdrawal" })}
       </button>
       <WorkspaceDialog
         open={open}
-        title={`Review ${usd(item.amount_minor)} withdrawal`}
+        title={t("finance.reviewWithdrawal2", {
+          defaultValue: "Review {{amount}} withdrawal",
+          amount: usd(item.amount_minor, locale),
+        })}
         busy={busy || takeoverBusy}
         fallbackFocus={trigger}
         onClose={() => {
@@ -416,63 +515,160 @@ function WithdrawalReview({
         }}
       >
         <p>
-          {item.person ? (
-            <PersonLink person={item.person} />
-          ) : (
-            <Link to={`/admin/finance/wallets/${item.user_id}`}>
-              Wallet {item.user_id}
-            </Link>
-          )}{" "}
-          · Requested <LocalTime value={item.created_at} />
+          <Trans
+            i18n={i18n}
+            t={t}
+            i18nKey="finance.requested2"
+            defaults="<content/> · Requested <time/>"
+            values={{}}
+            components={{
+              content: (
+                <>
+                  {" "}
+                  {item.person ? (
+                    <PersonLink person={item.person} />
+                  ) : (
+                    <Link to={`/admin/finance/wallets/${item.user_id}`}>
+                      {t("finance.wallet", {
+                        defaultValue: "Wallet {{userId}}",
+                        userId: item.user_id,
+                      })}
+                    </Link>
+                  )}{" "}
+                </>
+              ),
+              time: <LocalTime value={item.created_at} />,
+            }}
+          />
         </p>
         <p>
-          Request {item.id} · {item.state}
-          {item.claimed_by && (
-            <> · Assigned to {mine ? "you" : item.claimed_by}</>
-          )}
+          <Trans
+            i18n={i18n}
+            t={t}
+            i18nKey="finance.request"
+            defaults="Request {{id}} · {{state}} <content/>"
+            values={{ id: item.id, state: withdrawalLabel(item.state, t) }}
+            components={{
+              content: (
+                <>
+                  {" "}
+                  {item.claimed_by && (
+                    <>
+                      {t("finance.assignedTo", {
+                        defaultValue: " \u00b7 Assigned to {{person}}",
+                        person: mine
+                          ? t("finance.you", { defaultValue: "you" })
+                          : item.claimed_by,
+                      })}
+                    </>
+                  )}{" "}
+                </>
+              ),
+            }}
+          />
         </p>
         {pending && (
           <p>
-            <strong>{minorAmount(item.amount_minor)} USDT</strong> · BNB Smart
-            Chain · {usd(item.amount_minor)} cash held
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey="finance.bNBSmartChainCash"
+              defaults="<amount/> · BNB Smart Chain · {{amount1}} cash held"
+              values={{ amount1: usd(item.amount_minor, locale) }}
+              components={{
+                amount: (
+                  <strong>
+                    {t("finance.uSDT", {
+                      defaultValue: "{{value}} USDT",
+                      value: formatMinor(item.amount_minor),
+                    })}
+                  </strong>
+                ),
+              }}
+            />
           </p>
         )}
         {mine && (
           <>
             <p>
-              Send exactly{" "}
-              <strong>
-                {minorAmount(item.amount_minor)} USDT on BNB Smart Chain
-              </strong>
-              . PLAYORA covers the network fee. Check your transfer history
-              before sending.
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="finance.sendExactlyPLAYORACoversTheNetwork"
+                defaults="Send exactly <amount/>. PLAYORA covers the network fee. Check your transfer history before sending."
+                values={{}}
+                components={{
+                  amount: (
+                    <strong>
+                      {t("finance.uSDTOnBNBSmartChain", {
+                        defaultValue: "{{value}} USDT on BNB Smart Chain",
+                        value: formatMinor(item.amount_minor),
+                      })}
+                    </strong>
+                  ),
+                }}
+              />
             </p>
             <p>
-              Receiving address <code>{item.address}</code>
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="finance.receivingAddress"
+                defaults="Receiving address <code/>"
+                values={{}}
+                components={{ code: <code dir="ltr">{item.address}</code> }}
+              />
             </p>
           </>
         )}
         {item.transaction_hash && (
           <p>
-            Recorded transfer <code>{item.transaction_hash}</code>
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey="finance.recordedTransfer"
+              defaults="Recorded transfer <code/>"
+              values={{}}
+              components={{
+                code: <code dir="ltr">{item.transaction_hash}</code>,
+              }}
+            />
           </p>
         )}
         {item.sent_at && (
           <p>
-            Transfer sent{" "}
-            <time dateTime={item.sent_at}>
-              <LocalTime value={item.sent_at} />
-            </time>
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey="finance.transferSent2"
+              defaults="Transfer sent <content/>"
+              values={{}}
+              components={{
+                content: (
+                  <time dateTime={item.sent_at}>
+                    <LocalTime value={item.sent_at} />
+                  </time>
+                ),
+              }}
+            />
           </p>
         )}
         {item.reason && (
-          <p>Reason shown to the wallet holder · {item.reason}</p>
+          <p>
+            {t("finance.reasonShownToTheWalletHolder2", {
+              defaultValue: "Reason shown to the wallet holder · {{reason}}",
+              reason: item.reason,
+            })}
+          </p>
         )}
         <ErrorNotice
           error={error}
           message={
             error instanceof APIError && error.code === "payment_conflict"
-              ? "This request changed. Review the current status before acting."
+              ? t("finance.thisRequestChangedReviewTheCurrentStatus", {
+                  defaultValue:
+                    "This request changed. Review the current status before acting.",
+                })
               : undefined
           }
         />
@@ -485,7 +681,9 @@ function WithdrawalReview({
         )}
         {pending && (
           <Action disabled={busy} onClick={() => void update("claim")}>
-            Claim for manual transfer
+            {t("finance.claimForManualTransfer", {
+              defaultValue: "Claim for manual transfer",
+            })}
           </Action>
         )}
         {(mine || pending) && !mode && (
@@ -498,7 +696,9 @@ function WithdrawalReview({
                   setProblem("");
                 }}
               >
-                Record completed transfer
+                {t("finance.recordCompletedTransfer", {
+                  defaultValue: "Record completed transfer",
+                })}
               </Action>
             )}
             <Action
@@ -509,7 +709,9 @@ function WithdrawalReview({
                 setProblem("");
               }}
             >
-              Fail and release hold
+              {t("finance.failAndReleaseHold", {
+                defaultValue: "Fail and release hold",
+              })}
             </Action>
           </div>
         )}
@@ -517,14 +719,21 @@ function WithdrawalReview({
           <fieldset disabled={busy}>
             <legend>
               {mode === "completed"
-                ? "Record a transfer already sent"
-                : "Release held funds"}
+                ? t("finance.recordATransferAlreadySent", {
+                    defaultValue: "Record a transfer already sent",
+                  })
+                : t("finance.releaseHeldFunds", {
+                    defaultValue: "Release held funds",
+                  })}
             </legend>
             {mode === "completed" ? (
               <>
                 <Text
-                  label="BNB Smart Chain transaction hash"
+                  label={t("finance.bNBSmartChainTransactionHash", {
+                    defaultValue: "BNB Smart Chain transaction hash",
+                  })}
                   name="transaction_hash"
+                  dir="ltr"
                   value={hash}
                   change={(v) => {
                     setHash(v);
@@ -533,7 +742,9 @@ function WithdrawalReview({
                   autoComplete="off"
                 />
                 <Text
-                  label="Time the transfer was sent"
+                  label={t("finance.timeTheTransferWasSent", {
+                    defaultValue: "Time the transfer was sent",
+                  })}
                   name="sent_at"
                   type="datetime-local"
                   step={1}
@@ -542,17 +753,28 @@ function WithdrawalReview({
                     setSentAt(v);
                     setProblem("");
                   }}
-                  help={`Enter local time in ${Intl.DateTimeFormat().resolvedOptions().timeZone}.`}
+                  help={t("finance.enterLocalTimeIn", {
+                    defaultValue: "Enter local time in {{timeZone}}.",
+                    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                  })}
                 />
                 <p>
-                  Completing records your external transfer and consumes the{" "}
-                  {usd(item.amount_minor)} hold.
+                  {t(
+                    "finance.completingRecordsYourExternalTransferAndConsumes",
+                    {
+                      defaultValue:
+                        "Completing records your external transfer and consumes the {{amount}} hold.",
+                      amount: usd(item.amount_minor, locale),
+                    },
+                  )}
                 </p>
               </>
             ) : (
               <>
                 <Text
-                  label="Reason shown to the wallet holder"
+                  label={t("finance.reasonShownToTheWalletHolder", {
+                    defaultValue: "Reason shown to the wallet holder",
+                  })}
                   name="reason"
                   value={reason}
                   multiline
@@ -563,12 +785,17 @@ function WithdrawalReview({
                   maxLength={2000}
                 />
                 <p>
-                  Confirm only if no funds were sent. This makes{" "}
-                  {usd(item.amount_minor)} available to the wallet holder again.
+                  {t("finance.confirmOnlyIfNoFundsWereSent", {
+                    defaultValue:
+                      "Confirm only if no funds were sent. This makes {{amount}} available to the wallet holder again.",
+                    amount: usd(item.amount_minor, locale),
+                  })}
                 </p>
               </>
             )}
-            {problem && <p role="alert">{problem}</p>}
+            {problem && (
+              <p role="alert">{resolveLocalizedText(problem, t, locale)}</p>
+            )}
             <div className="wallet-actions">
               <Action
                 variant="secondary"
@@ -576,7 +803,7 @@ function WithdrawalReview({
                   setMode(null);
                 }}
               >
-                Back
+                {t("finance.back", { defaultValue: "Back" })}
               </Action>
               <Action
                 disabled={busy}
@@ -584,8 +811,12 @@ function WithdrawalReview({
                 onClick={() => void update(mode)}
               >
                 {mode === "completed"
-                  ? "Confirm completed transfer"
-                  : "Confirm failure and release"}
+                  ? t("finance.confirmCompletedTransfer", {
+                      defaultValue: "Confirm completed transfer",
+                    })
+                  : t("finance.confirmFailureAndRelease", {
+                      defaultValue: "Confirm failure and release",
+                    })}
               </Action>
             </div>
           </fieldset>
@@ -599,6 +830,7 @@ export function WithdrawalQueue() {
   return <WithdrawalQueueView key={params.toString()} />;
 }
 function WithdrawalQueueView() {
+  const { t, locale, i18n } = useI18n("wallet");
   const staff = useContext(AuthorizedIdentity)?.session.user?.id ?? "";
   const [params, setParams] = useSearchParams();
   const cursor = params.get("after") ?? "";
@@ -627,7 +859,7 @@ function WithdrawalQueueView() {
     "/admin/finance/withdrawals?" +
       new URLSearchParams({
         after: cursor,
-        person_portal: portal,
+        person_portal: portal === "booster" ? "booster" : "customer",
         state,
         user_id: params.get("user_id") ?? "",
         withdrawal: params.get("withdrawal") ?? "",
@@ -636,16 +868,41 @@ function WithdrawalQueueView() {
   );
   return (
     <section className="catalog-section wallet-admin">
-      <h2>Manual withdrawals</h2>
+      <h2>
+        {t("finance.manualWithdrawals", { defaultValue: "Manual withdrawals" })}
+      </h2>
       {params.get("withdrawal") && (
         <p>
-          Showing the selected withdrawal.{" "}
-          <Link to={`${financeViewPath("withdrawals")}?portal=${portal}`}>
-            View all {portal} withdrawals
-          </Link>
+          <Trans
+            i18n={i18n}
+            t={t}
+            i18nKey="finance.showingTheSelectedWithdrawal"
+            defaults="Showing the selected withdrawal. <link/>"
+            values={{}}
+            components={{
+              link: (
+                <Link to={`${financeViewPath("withdrawals")}?portal=${portal}`}>
+                  {t("finance.viewAllWithdrawals", {
+                    defaultValue: "View all {{portal}} withdrawals",
+                    portal:
+                      portal === "booster"
+                        ? t("finance.booster", { defaultValue: "booster" })
+                        : t("finance.customerNoun", {
+                            defaultValue: "customer",
+                          }),
+                  })}
+                </Link>
+              ),
+            }}
+          />
         </p>
       )}
-      <nav className="admin-view-nav" aria-label="Withdrawal wallets">
+      <nav
+        className="admin-view-nav"
+        aria-label={t("finance.withdrawalWallets", {
+          defaultValue: "Withdrawal wallets",
+        })}
+      >
         {(["customer", "booster"] as const).map((value) => (
           <button
             key={value}
@@ -656,19 +913,34 @@ function WithdrawalQueueView() {
             }}
           >
             {value === "customer"
-              ? "Customer withdrawals"
-              : "Booster withdrawals"}
+              ? t("finance.customerWithdrawals", {
+                  defaultValue: "Customer withdrawals",
+                })
+              : t("finance.boosterWithdrawals", {
+                  defaultValue: "Booster withdrawals",
+                })}
           </button>
         ))}
       </nav>
       <p>
-        Claim a request before sending funds. One staff member handles the
-        transfer and records its proof.
+        {t("finance.claimARequestBeforeSendingFundsOne", {
+          defaultValue:
+            "Claim a request before sending funds. One staff member handles the transfer and records its proof.",
+        })}
       </p>
       {queue.data && !queue.error && (
-        <dl className="wallet-queue-summary" aria-label="Requests on this page">
+        <dl
+          className="wallet-queue-summary"
+          aria-label={t("finance.requestsOnThisPage", {
+            defaultValue: "Requests on this page",
+          })}
+        >
           <div>
-            <dt>Awaiting staff on this page</dt>
+            <dt>
+              {t("finance.awaitingStaffOnThisPage", {
+                defaultValue: "Awaiting staff on this page",
+              })}
+            </dt>
             <dd>
               {
                 queue.data.withdrawals.filter(
@@ -678,7 +950,11 @@ function WithdrawalQueueView() {
             </dd>
           </div>
           <div>
-            <dt>Cash held on this page</dt>
+            <dt>
+              {t("finance.cashHeldOnThisPage", {
+                defaultValue: "Cash held on this page",
+              })}
+            </dt>
             <dd>
               {usd(
                 queue.data.withdrawals
@@ -691,11 +967,16 @@ function WithdrawalQueueView() {
                     0n,
                   )
                   .toString(),
+                locale,
               )}
             </dd>
           </div>
           <div>
-            <dt>Requests on this page</dt>
+            <dt>
+              {t("finance.requestsOnThisPage", {
+                defaultValue: "Requests on this page",
+              })}
+            </dt>
             <dd>{queue.data.withdrawals.length}</dd>
           </div>
         </dl>
@@ -703,24 +984,44 @@ function WithdrawalQueueView() {
       {/* ListFilters (§6.9): the person ID is the search, the status a
           grouped filter; Refresh is one secondary action. */}
       <ListFilters
-        title="Filter withdrawals"
+        title={t("finance.filterWithdrawals", {
+          defaultValue: "Filter withdrawals",
+        })}
         values={Object.fromEntries(
           (["user_id", "state"] as const).flatMap((key) => {
             const value = params.get(key);
             return value ? [[key, value]] : [];
           }),
         )}
-        search={{ key: "user_id", label: "Person ID" }}
+        search={{
+          key: "user_id",
+          label: t("finance.personID", { defaultValue: "Person ID" }),
+        }}
         fields={[
           {
             key: "state",
-            label: "Withdrawal status",
+            label: t("finance.withdrawalStatus", {
+              defaultValue: "Withdrawal status",
+            }),
             options: [
-              ["", "All statuses"],
-              ["pending", "Awaiting staff"],
-              ["processing", "Claimed / processing"],
-              ["completed", "Sent"],
-              ["failed", "Failed / hold released"],
+              ["", t("finance.allStatuses", { defaultValue: "All statuses" })],
+              [
+                "pending",
+                t("finance.awaitingStaff", { defaultValue: "Awaiting staff" }),
+              ],
+              [
+                "processing",
+                t("finance.claimedProcessing", {
+                  defaultValue: "Claimed / processing",
+                }),
+              ],
+              ["completed", t("finance.sent", { defaultValue: "Sent" })],
+              [
+                "failed",
+                t("finance.failedHoldReleased2", {
+                  defaultValue: "Failed / hold released",
+                }),
+              ],
             ],
           },
         ]}
@@ -734,12 +1035,26 @@ function WithdrawalQueueView() {
           disabled={queue.loading}
           onClick={queue.reload}
         >
-          Refresh withdrawal queue
+          {t("finance.refreshWithdrawalQueue", {
+            defaultValue: "Refresh withdrawal queue",
+          })}
         </Action>
       </div>
       <ErrorNotice error={queue.error} />
-      {queue.loading && <p role="status">Checking withdrawal requests…</p>}
-      {queue.data?.withdrawals.length === 0 && <p>No withdrawal requests.</p>}
+      {queue.loading && (
+        <p role="status">
+          {t("finance.checkingWithdrawalRequests", {
+            defaultValue: "Checking withdrawal requests…",
+          })}
+        </p>
+      )}
+      {queue.data?.withdrawals.length === 0 && (
+        <p>
+          {t("finance.noWithdrawalRequests", {
+            defaultValue: "No withdrawal requests.",
+          })}
+        </p>
+      )}
       {!queue.error &&
         queue.data?.withdrawals.map((item) => (
           <WithdrawalReview
@@ -758,7 +1073,7 @@ function WithdrawalQueueView() {
               setCursor("");
             }}
           >
-            Latest requests
+            {t("finance.latestRequests", { defaultValue: "Latest requests" })}
           </Action>
         )}
         {queue.data?.next && (
@@ -768,7 +1083,7 @@ function WithdrawalQueueView() {
               setCursor(queue.data?.next ?? "");
             }}
           >
-            Next requests
+            {t("finance.nextRequests", { defaultValue: "Next requests" })}
           </Action>
         )}
       </div>
@@ -790,33 +1105,58 @@ const exceptionSchema = z.object({
   ),
 });
 export function TopupExceptions() {
+  const { t, locale } = useI18n("wallet");
   const queue = useResource("/admin/finance/wallet-topups", exceptionSchema);
   return (
-    <section aria-label="Wallet top-ups requiring attention">
-      <h3>Wallet top-ups requiring attention</h3>
+    <section
+      aria-label={t("finance.walletTopUpsRequiringAttention", {
+        defaultValue: "Wallet top-ups requiring attention",
+      })}
+    >
+      <h3>
+        {t("finance.walletTopUpsRequiringAttention", {
+          defaultValue: "Wallet top-ups requiring attention",
+        })}
+      </h3>
       <p>
-        Check these requests against incoming provider evidence. An uncertain
-        invoice may already exist.
+        {t("finance.checkTheseRequestsAgainstIncomingProviderEvidence", {
+          defaultValue:
+            "Check these requests against incoming provider evidence. An uncertain invoice may already exist.",
+        })}
       </p>
       <Action
         variant="secondary"
         disabled={queue.loading}
         onClick={queue.reload}
       >
-        Refresh top-up exceptions
+        {t("finance.refreshTopUpExceptions", {
+          defaultValue: "Refresh top-up exceptions",
+        })}
       </Action>
       <ErrorNotice error={queue.error} />
-      {queue.data?.topups.length === 0 && <p>No top-up exceptions.</p>}
+      {queue.data?.topups.length === 0 && (
+        <p>
+          {t("finance.noTopUpExceptions", {
+            defaultValue: "No top-up exceptions.",
+          })}
+        </p>
+      )}
       {queue.data?.topups.map((item) => (
         <article className="wallet-record" key={item.id}>
           <strong>
-            {usd(item.amount_minor)} ·{" "}
+            {usd(item.amount_minor, locale)} ·{" "}
             {item.state === "uncertain"
-              ? "Invoice creation uncertain"
-              : "Payment review"}
+              ? t("finance.invoiceCreationUncertain", {
+                  defaultValue: "Invoice creation uncertain",
+                })
+              : t("finance.paymentReview", { defaultValue: "Payment review" })}
           </strong>
           <p>
-            Customer {item.user_id} · Top-up {item.id}
+            {t("finance.customerTopUp", {
+              defaultValue: "Customer {{userId}} · Top-up {{id}}",
+              userId: item.user_id,
+              id: item.id,
+            })}
           </p>
           <small>
             <LocalTime value={item.created_at} />

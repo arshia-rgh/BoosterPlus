@@ -1,6 +1,10 @@
+import { createTranslator, type Translator } from "../i18n/runtime";
 import type { FieldIssue } from "../ui/form-validation";
 import type { LocalTime, CalendarProfile } from "./calendar-model";
-export function profileIssues(profile: CalendarProfile): FieldIssue[] {
+export function profileIssues(
+  profile: CalendarProfile,
+  t: Translator = createTranslator("en"),
+): FieldIssue[] {
   const issues: FieldIssue[] = [];
   if (
     !validZone(profile.timezone) ||
@@ -9,8 +13,13 @@ export function profileIssues(profile: CalendarProfile): FieldIssue[] {
   )
     issues.push({
       path: "timezone",
-      message:
-        "Enter an IANA time zone such as UTC, Europe/London or Asia/Tehran.",
+      message: t(
+        "fulfillment:copy.enterAnIANATimeZoneSuchAsUTCEuropeLondonOrAsiaTehran",
+        {
+          defaultValue:
+            "Enter an IANA time zone such as UTC, Europe/London or Asia/Tehran.",
+        },
+      ),
     });
   for (const [path, tags] of [
     ["game_tags", profile.game_tags],
@@ -29,7 +38,13 @@ export function profileIssues(profile: CalendarProfile): FieldIssue[] {
     )
       issues.push({
         path,
-        message: "Use up to 12 different tags, each 1–48 characters long.",
+        message: t(
+          "fulfillment:copy.useUpTo12DifferentTagsEach148CharactersLong",
+          {
+            defaultValue:
+              "Use up to 12 different tags, each 1–48 characters long.",
+          },
+        ),
       });
   }
   return issues;
@@ -46,6 +61,7 @@ export function localTimeIssues(
   value: LocalTime,
   path: string,
   split = false,
+  t: Translator = createTranslator("en"),
 ): FieldIssue[] {
   const issues: FieldIssue[] = [];
   const [date = "", time = ""] = value.local.split("T");
@@ -57,7 +73,9 @@ export function localTimeIssues(
   )
     issues.push({
       path: `${path}.${split ? "date" : "local"}`,
-      message: "Choose a valid calendar date.",
+      message: t("fulfillment:copy.chooseAValidCalendarDate", {
+        defaultValue: "Choose a valid calendar date.",
+      }),
     });
   if (
     !/^\d{2}:\d{2}$/.test(time) ||
@@ -66,7 +84,9 @@ export function localTimeIssues(
   )
     issues.push({
       path: `${path}.${split ? "time" : "local"}`,
-      message: "Choose a valid local time.",
+      message: t("fulfillment:copy.chooseAValidLocalTime", {
+        defaultValue: "Choose a valid local time.",
+      }),
     });
   return issues;
 }
@@ -76,10 +96,11 @@ export function windowIssues(
   end: LocalTime,
   prefix = "",
   split = false,
+  t: Translator = createTranslator("en"),
 ): FieldIssue[] {
   const issues = [
-    ...localTimeIssues(start, `${prefix}start`, split),
-    ...localTimeIssues(end, `${prefix}end`, split),
+    ...localTimeIssues(start, `${prefix}start`, split, t),
+    ...localTimeIssues(end, `${prefix}end`, split, t),
   ];
   if (!issues.length && start.zone === "UTC" && end.zone === "UTC") {
     const duration =
@@ -87,12 +108,22 @@ export function windowIssues(
     if (duration < 15 * 60 * 1000 || duration > 12 * 60 * 60 * 1000)
       issues.push({
         path: `${prefix}end.${split ? "time" : "local"}`,
-        message: "End the window 15 minutes to 12 hours after its start.",
+        message: t(
+          "fulfillment:copy.endTheWindow15MinutesTo12HoursAfterItsStart",
+          {
+            defaultValue:
+              "End the window 15 minutes to 12 hours after its start.",
+          },
+        ),
       });
   }
   return issues;
 }
-export function noteIssues(note: string, path = "note"): FieldIssue[] {
+export function noteIssues(
+  note: string,
+  path = "note",
+  t: Translator = createTranslator("en"),
+): FieldIssue[] {
   return note.trim().length > 0 &&
     Array.from(note).length <= 2000 &&
     !note.includes("\0")
@@ -100,8 +131,13 @@ export function noteIssues(note: string, path = "note"): FieldIssue[] {
     : [
         {
           path,
-          message:
-            "Enter a reason of 1–2,000 characters without account credentials.",
+          message: t(
+            "fulfillment:copy.enterAReasonOf12000CharactersWithoutAccountCredentials",
+            {
+              defaultValue:
+                "Enter a reason of 1–2,000 characters without account credentials.",
+            },
+          ),
         },
       ];
 }

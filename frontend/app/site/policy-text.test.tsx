@@ -52,6 +52,10 @@ it("makes every published clause reachable and renders tables and bullets withou
   const contents = screen.getByRole("navigation", {
     name: "Jump to a policy section",
   });
+  expect(within(contents).getByText("Contents")).toHaveAttribute(
+    "aria-hidden",
+    "true",
+  );
   for (const link of within(contents).getAllByRole("link")) {
     const href = link.getAttribute("href");
     expect(href).toBeTruthy();

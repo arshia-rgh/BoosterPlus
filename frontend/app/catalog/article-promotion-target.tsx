@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { Anchor } from "../portal-router";
 import { articlePath } from "../news/model";
 import { useState } from "react";
@@ -14,6 +15,7 @@ export default function ArticlePromotionTarget({
   value: Promotion;
   change: (patch: Partial<Promotion>) => void;
 }) {
+  const { t } = useI18n("catalogAdmin");
   const [after, setAfter] = useState("");
   const r = useResource(
     `/games/${encodeURIComponent(slug)}/news?after=${encodeURIComponent(after)}`,
@@ -23,20 +25,44 @@ export default function ArticlePromotionTarget({
   return (
     <>
       <p>
-        Feature an exact published article revision. There is no price, coupon
-        or stock for editorial content. A correction requires reviewing the
-        featured revision again.
+        {t(
+          "articlePromotionTarget.featureAnExactPublishedArticleRevisionThere",
+          {
+            defaultValue:
+              "Feature an exact published article revision. There is no price, coupon or stock for editorial content. A correction requires reviewing the featured revision again.",
+          },
+        )}
       </p>
       <ErrorNotice error={r.error} />
-      {r.loading && <p role="status">Loading published articles…</p>}
+      {r.loading && (
+        <p role="status">
+          {t("articlePromotionTarget.loadingPublishedArticles", {
+            defaultValue: "Loading published articles…",
+          })}
+        </p>
+      )}
       <Select
-        label="Published article"
+        label={t("articlePromotionTarget.publishedArticle", {
+          defaultValue: "Published article",
+        })}
         value={value.article_id ?? ""}
         disabled={r.loading || !!r.error}
         options={[
-          ["", "Choose a published article"],
+          [
+            "",
+            t("articlePromotionTarget.chooseAPublishedArticle", {
+              defaultValue: "Choose a published article",
+            }),
+          ],
           ...(value.article_id && !items.some((v) => v.id === value.article_id)
-            ? [[value.article_id, "Selected article — details below"] as const]
+            ? [
+                [
+                  value.article_id,
+                  t("articlePromotionTarget.selectedArticleDetailsBelow", {
+                    defaultValue: "Selected article — details below",
+                  }),
+                ] as const,
+              ]
             : []),
           ...items.map((v) => [v.id, v.definition.title] as const),
         ]}
@@ -54,7 +80,11 @@ export default function ArticlePromotionTarget({
         <Selected slug={slug} value={value} change={change} />
       )}
       {items.length === 0 && !r.loading && !r.error && (
-        <p>No published articles on this page.</p>
+        <p>
+          {t("articlePromotionTarget.noPublishedArticlesOnThisPage", {
+            defaultValue: "No published articles on this page.",
+          })}
+        </p>
       )}
       <div className="catalog-actions">
         {r.data?.next && (
@@ -64,7 +94,9 @@ export default function ArticlePromotionTarget({
               setAfter(r.data?.next ?? "");
             }}
           >
-            More articles
+            {t("articlePromotionTarget.moreArticles", {
+              defaultValue: "More articles",
+            })}
           </Action>
         )}
         {after && (
@@ -73,10 +105,18 @@ export default function ArticlePromotionTarget({
               setAfter("");
             }}
           >
-            First articles
+            {t("articlePromotionTarget.firstArticles", {
+              defaultValue: "First articles",
+            })}
           </Action>
         )}
-        {!!r.error && <Action onClick={r.reload}>Retry articles</Action>}
+        {!!r.error && (
+          <Action onClick={r.reload}>
+            {t("articlePromotionTarget.retryArticles", {
+              defaultValue: "Retry articles",
+            })}
+          </Action>
+        )}
       </div>
     </>
   );
@@ -90,6 +130,7 @@ function Selected({
   value: Promotion;
   change: (patch: Partial<Promotion>) => void;
 }) {
+  const { t } = useI18n("catalogAdmin");
   const r = useResource(
     `/games/${encodeURIComponent(slug)}/news/${encodeURIComponent(value.article_slug ?? "")}`,
     publicSchema,
@@ -98,13 +139,28 @@ function Selected({
     r.data &&
     (r.data.revision_id !== value.release_id || r.data.id !== value.article_id);
   return (
-    <section aria-label="Selected article">
+    <section
+      aria-label={t("articlePromotionTarget.selectedArticle", {
+        defaultValue: "Selected article",
+      })}
+    >
       <ErrorNotice error={r.error} />
-      {r.loading && <p role="status">Checking selected article…</p>}
+      {r.loading && (
+        <p role="status">
+          {t("articlePromotionTarget.checkingSelectedArticle", {
+            defaultValue: "Checking selected article…",
+          })}
+        </p>
+      )}
       {!!r.error && (
         <p>
-          The saved article is unavailable. Its selection remains in this draft;
-          retry or choose another published article.
+          {t(
+            "articlePromotionTarget.theSavedArticleIsUnavailableItsSelection",
+            {
+              defaultValue:
+                "The saved article is unavailable. Its selection remains in this draft; retry or choose another published article.",
+            },
+          )}
         </p>
       )}
       {r.data && (
@@ -117,7 +173,9 @@ function Selected({
             target="_blank"
             rel="noopener noreferrer"
           >
-            Read current published article (opens a new tab)
+            {t("articlePromotionTarget.readCurrentPublishedArticleOpensANew", {
+              defaultValue: "Read current published article (opens a new tab)",
+            })}
           </Anchor>
           <p>
             {r.data.definition.author} · {r.data.definition.kind}
@@ -125,8 +183,13 @@ function Selected({
           {revised && (
             <section role="alert">
               <p>
-                This article has changed. The old featured revision is no longer
-                shown. Review the current article before replacing it.
+                {t(
+                  "articlePromotionTarget.thisArticleHasChangedTheOldFeatured",
+                  {
+                    defaultValue:
+                      "This article has changed. The old featured revision is no longer shown. Review the current article before replacing it.",
+                  },
+                )}
               </p>
               <Action
                 disabled={r.loading || !!r.error}
@@ -139,14 +202,18 @@ function Selected({
                     });
                 }}
               >
-                Use current published article
+                {t("articlePromotionTarget.useCurrentPublishedArticle", {
+                  defaultValue: "Use current published article",
+                })}
               </Action>
             </section>
           )}
         </>
       )}
       <Action variant="secondary" disabled={r.loading} onClick={r.reload}>
-        Refresh selected article
+        {t("articlePromotionTarget.refreshSelectedArticle", {
+          defaultValue: "Refresh selected article",
+        })}
       </Action>
     </section>
   );

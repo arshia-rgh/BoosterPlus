@@ -1,3 +1,6 @@
+import type { Locale } from "../i18n/locale";
+import { createTranslator, type Translator } from "../i18n/runtime";
+import { useI18n } from "../i18n/provider";
 import "./consent-checkbox.css";
 import {
   useCallback,
@@ -17,10 +20,20 @@ export const priceChangedMessage =
   "Price changed. Please review and accept again.";
 
 /** "(version 2026-11-03, Nov 3, 2026)", from whichever parts the data has. */
-export function termsStamp(version?: string, date?: string) {
+export function termsStamp(
+  version?: string,
+  date?: string,
+  locale: Locale = "en",
+  t: Translator = createTranslator(locale),
+) {
   const parts = [
-    version ? `version ${version}` : "",
-    date ? formatDate(date) : "",
+    version
+      ? t("ui:consentCheckbox.version", {
+          defaultValue: "version {{version}}",
+          version,
+        })
+      : "",
+    date ? formatDate(date, { locale }) : "",
   ].filter(Boolean);
   return parts.length ? `(${parts.join(", ")})` : "";
 }
@@ -43,12 +56,12 @@ export function ConsentCheckbox({
   onChange,
   disabled = false,
   terms,
-  termsTitle = "Terms",
+  termsTitle: suppliedTermsTitle,
   version,
   date,
   termsUrl,
   binding,
-  changedMessage = priceChangedMessage,
+  changedMessage: suppliedChangedMessage,
 }: {
   name: string;
   label: string;
@@ -66,6 +79,15 @@ export function ConsentCheckbox({
   binding?: string | undefined;
   changedMessage?: string;
 }) {
+  const { t, locale } = useI18n("ui");
+  const termsTitle =
+    suppliedTermsTitle ??
+    t("ui:consentCheckbox.terms", { defaultValue: "Terms" });
+  const changedMessage =
+    suppliedChangedMessage ??
+    t("ui:consentCheckbox.priceChanged", {
+      defaultValue: "Price changed. Please review and accept again.",
+    });
   const id = useId();
   const validation = useContext(FieldValidation);
   const register = validation?.register;
@@ -75,7 +97,7 @@ export function ConsentCheckbox({
     },
     [name, id, label, register],
   );
-  const error = fieldError(validation, name);
+  const error = fieldError(validation, name, t, locale);
   const [seen, setSeen] = useState({ binding, checked });
   const [changed, setChanged] = useState(false);
   if (seen.binding !== binding) {
@@ -92,7 +114,7 @@ export function ConsentCheckbox({
     // Through the polite live region, which exists before the message.
     if (changed) announce(changedMessage);
   }, [changed, changedMessage]);
-  const stamp = termsStamp(version, date);
+  const stamp = termsStamp(version, date, locale, t);
   return (
     <div className="consent" data-invalid={error ? "true" : undefined}>
       {terms && (
@@ -110,7 +132,11 @@ export function ConsentCheckbox({
       )}
       {terms && !termsUrl && (
         // No separate document: say that the box is the whole agreement.
-        <p className="consent-complete">This box is the complete agreement.</p>
+        <p className="consent-complete">
+          {t("consentCheckbox.thisBoxIsTheCompleteAgreement", {
+            defaultValue: "This box is the complete agreement.",
+          })}
+        </p>
       )}
       <label className="catalog-check consent-check" htmlFor={id}>
         <input
@@ -153,7 +179,9 @@ export function ConsentCheckbox({
       {termsUrl && (
         <p className="consent-link">
           <Link to={termsUrl} target="_blank" rel="noopener noreferrer">
-            Open full terms in a new tab
+            {t("consentCheckbox.openFullTermsInANewTab", {
+              defaultValue: "Open full terms in a new tab",
+            })}
             <Icon name="arrow-square-out" size="sm" />
           </Link>
         </p>

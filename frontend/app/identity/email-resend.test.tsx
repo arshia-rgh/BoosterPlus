@@ -17,7 +17,11 @@ afterEach(() => {
   window.history.replaceState({}, "", "/");
   delete document.body.dataset.portal;
 });
-async function open(portal: Portal, next?: () => Promise<Response>) {
+async function open(
+  portal: Portal,
+  next?: () => Promise<Response>,
+  search = "",
+) {
   let requests = 0;
   const bodies: unknown[] = [];
   const fetcher = vi.fn((path: string, options?: RequestInit) => {
@@ -35,7 +39,9 @@ async function open(portal: Portal, next?: () => Promise<Response>) {
           terms_url: "/terms",
         }),
       );
-    if (path.endsWith("/email/request")) {
+    if (
+      new URL(path, window.location.href).pathname.endsWith("/email/request")
+    ) {
       requests++;
       if (typeof options?.body !== "string")
         throw new Error("Missing JSON request");
@@ -52,7 +58,7 @@ async function open(portal: Portal, next?: () => Promise<Response>) {
   });
   vi.stubGlobal("fetch", fetcher);
   const path = portal === "customer" ? "/login" : `/${portal}/login`;
-  window.history.replaceState({}, "", path);
+  window.history.replaceState({}, "", path + search);
   render(
     <MemoryRouter initialEntries={[path]}>
       <Login />
@@ -261,4 +267,19 @@ it("does not replace a working challenge when resend timing is missing", async (
     "123456",
   );
   expect(screen.queryByText(/New code requested/)).not.toBeInTheDocument();
+});
+
+it("uses the explicit page language for the verification email when the saved preference differs", async () => {
+  document.cookie = "playora_locale=ar; Path=/";
+  try {
+    const { fetcher } = await open("customer", undefined, "?lang=fr-CA");
+    expect(
+      fetcher.mock.calls.some(([url]) =>
+        url.endsWith("/email/request?lang=fr"),
+      ),
+    ).toBe(true);
+    expect(document.cookie).toContain("playora_locale=ar");
+  } finally {
+    document.cookie = "playora_locale=; Path=/; Max-Age=0";
+  }
 });

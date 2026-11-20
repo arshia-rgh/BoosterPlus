@@ -1,3 +1,4 @@
+import type { Locale } from "../i18n/locale";
 /** Interpret provider/server Retry-After; absence or invalid input never invents a cooldown. */
 export function retryTime(
   value: string | null,
@@ -19,7 +20,19 @@ export function retryTime(
     ? target
     : undefined;
 }
-export function retryLabel(time: number) {
+export function retryLabel(time: number, locale: Locale = "en") {
+  if (locale !== "en")
+    return new Intl.DateTimeFormat(locale, {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+      timeZone: "UTC",
+      timeZoneName: "short",
+    }).format(time);
   return new Date(time)
     .toISOString()
     .replace("T", " ")

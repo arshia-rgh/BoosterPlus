@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import "./form-rhythm.css";
 import {
   useId,
@@ -8,6 +9,7 @@ import {
 } from "react";
 import {
   FieldValidation,
+  type FieldIssue,
   FlaggedLabel,
   fieldError,
   ValidationSummary,
@@ -16,7 +18,7 @@ import { APIError, errorMessage } from "../identity/api";
 import { VerificationLink } from "../account/return-path";
 import { SelectedValueContext } from "../ui/selected-value-context";
 import { Icon } from "../ui/icon";
-import type { Issue, Option, Condition, Field } from "./model";
+import type { Option, Condition, Field } from "./model";
 
 export function Text({
   name,
@@ -31,6 +33,7 @@ export function Text({
   step,
   maxLength,
   autoComplete,
+  dir,
 }: {
   name?: string | undefined;
   label: string;
@@ -44,7 +47,9 @@ export function Text({
   step?: number;
   maxLength?: number;
   autoComplete?: string;
+  dir?: "ltr" | "rtl" | "auto";
 }) {
+  const { t, locale } = useI18n("ui");
   const id = useId();
   const helpID = id + "-help";
   const validation = useContext(FieldValidation);
@@ -55,7 +60,7 @@ export function Text({
     },
     [name, id, label, register],
   );
-  const error = localError || fieldError(validation, name);
+  const error = localError || fieldError(validation, name, t, locale);
   const described =
     [help ? helpID : "", error ? id + "-error" : ""]
       .filter(Boolean)
@@ -67,6 +72,7 @@ export function Text({
       </label>
       {multiline ? (
         <textarea
+          dir={dir}
           ref={fieldRef}
           name={name}
           maxLength={maxLength}
@@ -82,6 +88,7 @@ export function Text({
         />
       ) : (
         <input
+          dir={dir}
           ref={fieldRef}
           name={name}
           maxLength={maxLength}
@@ -125,6 +132,7 @@ export function NumberInput({
   value: number;
   change: (value: number) => void;
 }) {
+  const { t } = useI18n("catalog");
   const [draft, setDraft] = useState({
     value,
     text: Number.isFinite(value) ? String(value) : "",
@@ -138,7 +146,13 @@ export function NumberInput({
       label={label}
       inputMode="numeric"
       value={draft.text}
-      error={invalid ? "Enter a whole number before continuing." : undefined}
+      error={
+        invalid
+          ? t("controls.enterAWholeNumberBeforeContinuing", {
+              defaultValue: "Enter a whole number before continuing.",
+            })
+          : undefined
+      }
       change={(text) => {
         const parsed =
           /^-?\d+$/.test(text) && Number.isSafeInteger(Number(text))
@@ -166,6 +180,7 @@ export function Check({
   disabled?: boolean;
   hint?: string | undefined;
 }) {
+  const { t, locale } = useI18n("ui");
   const id = useId();
   const validation = useContext(FieldValidation);
   const register = validation?.register;
@@ -175,7 +190,7 @@ export function Check({
     },
     [name, id, label, register],
   );
-  const error = fieldError(validation, name);
+  const error = fieldError(validation, name, t, locale);
   return (
     <div>
       <label className="catalog-check" htmlFor={id}>
@@ -231,6 +246,7 @@ export function Select({
   disabled?: boolean;
   selectedValueContext?: boolean;
 }) {
+  const { t, locale } = useI18n("ui");
   const id = useId();
   const validation = useContext(FieldValidation);
   const register = validation?.register;
@@ -240,7 +256,7 @@ export function Select({
     },
     [name, id, label, register],
   );
-  const error = fieldError(validation, name);
+  const error = fieldError(validation, name, t, locale);
   return (
     <div className="catalog-label">
       <label htmlFor={id}>
@@ -293,17 +309,21 @@ export function Action({
   /** "lg" (52 px) for purchase-step primaries (DESIGN §6.1). */
   size?: "lg";
 }) {
+  const { t, locale } = useI18n("catalog");
   const id = useId();
   const validation = useContext(FieldValidation);
   const register = validation?.register;
-  const label = typeof children === "string" ? children : "Configuration";
+  const label =
+    typeof children === "string"
+      ? children
+      : t("controls.configuration", { defaultValue: "Configuration" });
   const fieldRef = useCallback(
     (button: HTMLButtonElement | null) => {
       if (name && register && button) return register({ name, id, label });
     },
     [name, register, id, label],
   );
-  const error = fieldError(validation, name);
+  const error = fieldError(validation, name, t, locale);
   return (
     <>
       <button
@@ -330,18 +350,24 @@ export function Action({
 }
 export function Issues({
   issues,
-  message = "Check the highlighted details before continuing:",
+  message,
 }: {
-  issues: readonly Issue[];
+  issues: readonly FieldIssue[];
   /** The summary's one sentence; the error's own message when it has one. */
   message?: string;
 }) {
   const validation = useContext(FieldValidation);
+  const { t } = useI18n("catalog");
   return issues.length > 0 ? (
     <div role="alert" className="catalog-issues">
       <p className="catalog-issues-title">
         <Icon name="warning-circle" size="sm" />
-        <span>{message}</span>
+        <span>
+          {message ??
+            t("controls.checkHighlighted", {
+              defaultValue: "Check the highlighted details before continuing:",
+            })}
+        </span>
       </p>
       <ValidationSummary
         issues={issues}
@@ -369,7 +395,8 @@ export function ErrorNotice({
       : error instanceof APIError
         ? error.issues
         : [];
-  const text = message ?? errorMessage(error);
+  const { t, locale } = useI18n("catalog");
+  const text = message ?? errorMessage(error, t, locale);
   // With field issues the summary carries the message once, with its links
   // (§8.1); otherwise the message stands alone.
   return error ? (
@@ -415,6 +442,7 @@ export function Ordering({
   change: (direction: number) => void;
   remove: () => void;
 }) {
+  const { t } = useI18n("catalog");
   return (
     <div className="catalog-actions">
       <Action
@@ -423,7 +451,7 @@ export function Ordering({
           change(-1);
         }}
       >
-        Move up
+        {t("controls.moveUp", { defaultValue: "Move up" })}
       </Action>
       <Action
         disabled={index === count - 1}
@@ -431,9 +459,11 @@ export function Ordering({
           change(1);
         }}
       >
-        Move down
+        {t("controls.moveDown", { defaultValue: "Move down" })}
       </Action>
-      <Action onClick={remove}>Remove</Action>
+      <Action onClick={remove}>
+        {t("controls.remove", { defaultValue: "Remove" })}
+      </Action>
     </div>
   );
 }
@@ -448,17 +478,24 @@ export function OptionsEditor({
   options: Option[];
   change: (options: Option[]) => void;
 }) {
+  const { t, locale } = useI18n("catalog");
   const id = useId();
   const validation = useContext(FieldValidation);
   const register = validation?.register;
   const groupRef = useCallback(
     (group: HTMLDivElement | null) => {
       if (group && register)
-        return register({ name: path, id, label: "Available options" });
+        return register({
+          name: path,
+          id,
+          label: t("controls.availableOptions", {
+            defaultValue: "Available options",
+          }),
+        });
     },
-    [path, id, register],
+    [path, id, register, t],
   );
-  const error = fieldError(validation, path);
+  const error = fieldError(validation, path, t, locale);
   const update = (i: number, patch: Partial<Option>) => {
     change(
       options.map((option, index) =>
@@ -470,24 +507,30 @@ export function OptionsEditor({
     <div ref={groupRef} id={id}>
       {ranks && (
         <p className="quiet">
-          Option order defines rank progression. Represent each division as an
-          entry; units are the stars/points needed to cross that interval. An
-          absolute starting value lets customers enter total stars (for example,
-          Honor starts at 25 and spans 25 stars, so customers enter 25–49).
+          {t("controls.optionOrderDefinesRankProgressionRepresentEach", {
+            defaultValue:
+              "Option order defines rank progression. Represent each division as an entry; units are the stars/points needed to cross that interval. An absolute starting value lets customers enter total stars (for example, Honor starts at 25 and spans 25 stars, so customers enter 25–49).",
+          })}
         </p>
       )}
       <p className="quiet">
-        Keys may match labels, including spaces and capital letters. Keep an
-        existing key when changing its label so saved rules and mappings still
-        refer to the same option.
+        {t("controls.keysMayMatchLabelsIncludingSpacesAnd", {
+          defaultValue:
+            "Keys may match labels, including spaces and capital letters. Keep an existing key when changing its label so saved rules and mappings still refer to the same option.",
+        })}
       </p>
       {options.map((option, i) => (
         <fieldset className="catalog-item" key={i}>
-          <legend>Option {i + 1}</legend>
+          <legend>
+            {t("controls.optionNumber", {
+              defaultValue: "Option {{number}}",
+              number: i + 1,
+            })}
+          </legend>
           <div className="catalog-grid">
             <Text
               name={`${path}.${String(i)}.key`}
-              label="Option key"
+              label={t("controls.optionKey", { defaultValue: "Option key" })}
               value={option.key}
               change={(key) => {
                 update(i, { key });
@@ -495,7 +538,9 @@ export function OptionsEditor({
             />
             <Text
               name={`${path}.${String(i)}.label`}
-              label="Option label"
+              label={t("controls.optionLabel", {
+                defaultValue: "Option label",
+              })}
               value={option.label}
               change={(label) => {
                 update(i, { label });
@@ -503,7 +548,9 @@ export function OptionsEditor({
             />
             <NumberInput
               name={`${path}.${String(i)}.units`}
-              label="Maximum rank units"
+              label={t("controls.maximumRankUnits", {
+                defaultValue: "Maximum rank units",
+              })}
               value={option.units}
               change={(units) => {
                 update(i, { units });
@@ -512,7 +559,9 @@ export function OptionsEditor({
             {ranks && (
               <Text
                 name={`${path}.${String(i)}.unit_start`}
-                label="Absolute starting stars (optional)"
+                label={t("controls.absoluteStartingStarsOptional", {
+                  defaultValue: "Absolute starting stars (optional)",
+                })}
                 value={
                   option.unit_start === undefined
                     ? ""
@@ -543,14 +592,18 @@ export function OptionsEditor({
               update(i, { key: option.label });
             }}
           >
-            Use label as option key
+            {t("controls.useLabelAsOptionKey", {
+              defaultValue: "Use label as option key",
+            })}
           </Action>
           {options.some(
             (other, index) => index !== i && other.key === option.label,
           ) && (
             <p className="field-error">
-              Another option already uses this label as its key. Choose a unique
-              value.
+              {t("controls.anotherOptionAlreadyUsesThisLabelAs", {
+                defaultValue:
+                  "Another option already uses this label as its key. Choose a unique value.",
+              })}
             </p>
           )}
           <Ordering
@@ -571,11 +624,15 @@ export function OptionsEditor({
         onClick={() => {
           change([
             ...options,
-            { key: nextKey("option", options), label: "New option", units: 0 },
+            {
+              key: nextKey("option", options),
+              label: t("controls.newOption", { defaultValue: "New option" }),
+              units: 0,
+            },
           ]);
         }}
       >
-        Add option
+        {t("controls.addOption", { defaultValue: "Add option" })}
       </Action>
     </div>
   );
@@ -595,6 +652,7 @@ export function ConditionEditor({
   fields: Field[];
   depth?: number;
 }) {
+  const { t } = useI18n("catalog");
   const blank = (): Condition => ({
     op: "eq",
     field: fields[0]?.key ?? "",
@@ -606,7 +664,9 @@ export function ConditionEditor({
       <legend>{label}</legend>
       <Check
         name={path}
-        label="Enable condition"
+        label={t("controls.enableCondition", {
+          defaultValue: "Enable condition",
+        })}
         value={!!value}
         change={(enabled) => {
           change(enabled ? blank() : undefined);
@@ -616,7 +676,9 @@ export function ConditionEditor({
         <>
           <Select
             name={path ? `${path}.op` : undefined}
-            label="Condition operator"
+            label={t("controls.conditionOperator", {
+              defaultValue: "Condition operator",
+            })}
             value={value.op}
             change={(op) => {
               change(
@@ -631,14 +693,28 @@ export function ConditionEditor({
               );
             }}
             options={[
-              ["eq", "Equals"],
-              ["in", "Is one of / contains any"],
-              ["gt", "Greater than"],
-              ["gte", "At least"],
-              ["lt", "Less than"],
-              ["lte", "At most"],
-              ["all", "All conditions"],
-              ["any", "Any condition"],
+              ["eq", t("controls.equals", { defaultValue: "Equals" })],
+              [
+                "in",
+                t("controls.isOneOfContainsAny", {
+                  defaultValue: "Is one of / contains any",
+                }),
+              ],
+              [
+                "gt",
+                t("controls.greaterThan", { defaultValue: "Greater than" }),
+              ],
+              ["gte", t("controls.atLeast", { defaultValue: "At least" })],
+              ["lt", t("controls.lessThan", { defaultValue: "Less than" })],
+              ["lte", t("controls.atMost", { defaultValue: "At most" })],
+              [
+                "all",
+                t("controls.allConditions", { defaultValue: "All conditions" }),
+              ],
+              [
+                "any",
+                t("controls.anyCondition", { defaultValue: "Any condition" }),
+              ],
             ]}
           />
           {value.op === "all" || value.op === "any" ? (
@@ -647,7 +723,10 @@ export function ConditionEditor({
                 <ConditionEditor
                   key={i}
                   path={path ? `${path}.children.${String(i)}` : undefined}
-                  label={`Condition ${String(i + 1)}`}
+                  label={t("controls.conditionNumber", {
+                    defaultValue: "Condition {{number}}",
+                    number: i + 1,
+                  })}
                   value={child}
                   depth={depth + 1}
                   fields={fields}
@@ -669,20 +748,25 @@ export function ConditionEditor({
                   change({ ...value, children: [...value.children, blank()] });
                 }}
               >
-                Add condition
+                {t("controls.addCondition", { defaultValue: "Add condition" })}
               </Action>
             </>
           ) : (
             <div className="catalog-grid">
               <Select
                 name={path ? `${path}.field` : undefined}
-                label="Condition field"
+                label={t("controls.conditionField", {
+                  defaultValue: "Condition field",
+                })}
                 value={value.field}
                 change={(field) => {
                   change({ ...value, field });
                 }}
                 options={[
-                  ["", "Select field"],
+                  [
+                    "",
+                    t("controls.selectField", { defaultValue: "Select field" }),
+                  ],
                   ...fields.map(
                     (field) =>
                       [field.key, `${field.label} (${field.key})`] as const,
@@ -699,8 +783,13 @@ export function ConditionEditor({
                         }
                         label={
                           index === 0
-                            ? "Condition values"
-                            : `Condition value ${String(index + 1)}`
+                            ? t("controls.conditionValues", {
+                                defaultValue: "Condition values",
+                              })
+                            : t("controls.conditionValueNumber", {
+                                defaultValue: "Condition value {{number}}",
+                                number: index + 1,
+                              })
                         }
                         value={entry}
                         change={(text) => {
@@ -714,7 +803,13 @@ export function ConditionEditor({
                             ),
                           });
                         }}
-                        help="One exact option value, true/false, or number per input. Spaces, case and commas are preserved."
+                        help={t(
+                          "controls.oneExactOptionValueTrueFalseOrNumber",
+                          {
+                            defaultValue:
+                              "One exact option value, true/false, or number per input. Spaces, case and commas are preserved.",
+                          },
+                        )}
                       />
                       {value.op === "in" && value.values.length > 1 && (
                         <Action
@@ -727,7 +822,10 @@ export function ConditionEditor({
                             });
                           }}
                         >
-                          Remove condition value {index + 1}
+                          {t("controls.removeConditionValue", {
+                            defaultValue: "Remove condition value {{number}}",
+                            number: index + 1,
+                          })}
                         </Action>
                       )}
                     </div>
@@ -740,7 +838,9 @@ export function ConditionEditor({
                       change({ ...value, values: [...value.values, ""] });
                     }}
                   >
-                    Add condition value
+                    {t("controls.addConditionValue", {
+                      defaultValue: "Add condition value",
+                    })}
                   </Action>
                 )}
               </div>

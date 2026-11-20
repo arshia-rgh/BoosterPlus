@@ -1,3 +1,4 @@
+import type { Translator } from "../i18n/runtime";
 import { supplierFieldSchema } from "./contracts";
 import { z } from "../validation";
 
@@ -131,11 +132,29 @@ const issueLabels = new Map([
     "Confirm the supplier's delivery requirements.",
   ],
 ]);
-export function issueLabel(code: string) {
-  return (
-    issueLabels.get(code) ??
-    "This supplier detail needs review before publication."
-  );
+export function issueLabel(code: string, t?: Translator) {
+  const value = issueLabels.get(code);
+  const key = value ? code : "unknown";
+  const text = value ?? "This supplier detail needs review before publication.";
+  return t ? t(`suppliers:issues.${key}`, { defaultValue: text }) : text;
+}
+export function connectionLabel(id: string, t?: Translator) {
+  const label = connections.find(([key]) => key === id)?.[1];
+  return label && t
+    ? t(`suppliers:connections.${id}`, { defaultValue: label })
+    : (label ?? id);
+}
+export function connectionOptions(t?: Translator): [string, string][] {
+  return connections.map(([key]) => [key, connectionLabel(key, t)]);
+}
+export function deliveryMethodLabel(method: string, t?: Translator) {
+  const key = deliveryLabels.has(method) ? method : "review";
+  const label = deliveryLabels.get(key);
+  return label && t
+    ? t(`suppliers:delivery.${key || "not_reviewed"}`, {
+        defaultValue: label,
+      })
+    : (label ?? "Needs method review");
 }
 
 /** Currency input stays decimal text; no floating-point conversion of money. */

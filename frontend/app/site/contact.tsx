@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { Anchor, Link } from "../portal-router";
 import {
   contactEmail,
@@ -23,6 +24,7 @@ export default function Contact({
   email?: string | undefined;
   hours?: string | undefined;
 }) {
+  const { t } = useI18n("site");
   const address = email || contactEmail;
   const at = address.indexOf("@") + 1;
   const channels = [
@@ -37,43 +39,66 @@ export default function Contact({
       data-register="ledger"
     >
       <Link className="contact-back" to="/">
-        <Icon name="arrow-left" size="sm" />
-        Back to PLAYORA
+        <Icon name="arrow-left" size="sm" directional />
+        {t("contact.backToPLAYORA", { defaultValue: "Back to PLAYORA" })}
       </Link>
       <header className="info-header">
-        <h1>Contact PLAYORA</h1>
+        <h1>
+          {t("contact.contactPLAYORA", { defaultValue: "Contact PLAYORA" })}
+        </h1>
         <p className="reading-lead">
-          A question before you start, help with an order, or trouble signing
-          in.
+          {t("contact.aQuestionBeforeYouStartHelpWith", {
+            defaultValue:
+              "A question before you start, help with an order, or trouble signing in.",
+          })}
         </p>
-        {hours && <p className="contact-hours">Support hours: {hours}</p>}
+        {hours && (
+          <p className="contact-hours">
+            {t("contact.supportHours", {
+              defaultValue: "Support hours: {{hours}}",
+              hours,
+            })}
+          </p>
+        )}
       </header>
 
       <div className="contact-panels">
         <section className="contact-panel" aria-labelledby="contact-message">
-          <h2 id="contact-message">Message us</h2>
+          <h2 id="contact-message">
+            {t("contact.messageUs", { defaultValue: "Message us" })}
+          </h2>
           <p>
-            Order questions, shared proof and replies from the team stay
-            together in your private messages.
+            {t("contact.orderQuestionsSharedProofAndRepliesFrom", {
+              defaultValue:
+                "Order questions, shared proof and replies from the team stay together in your private messages.",
+            })}
           </p>
           <Link className="btn" data-variant="primary" to="/support">
-            Go to your messages
+            {t("contact.goToYourMessages", {
+              defaultValue: "Go to your messages",
+            })}
           </Link>
           <p className="contact-detail">
-            If you’re not signed in, you’ll sign in first and come straight
-            back.
+            {t("contact.ifYouReNotSignedInYouLlSign", {
+              defaultValue:
+                "If you’re not signed in, you’ll sign in first and come straight back.",
+            })}
           </p>
         </section>
 
         <section className="contact-panel" aria-labelledby="contact-other">
-          <h2 id="contact-other">Other ways</h2>
+          <h2 id="contact-other">
+            {t("contact.otherWays", { defaultValue: "Other ways" })}
+          </h2>
           <ul className="contact-channels">
             <li>
               <Anchor className="contact-channel" href={`mailto:${address}`}>
                 <Icon name="envelope-simple" />
                 <span className="contact-channel-copy">
-                  <span className="contact-channel-name">Email</span>{" "}
-                  <span className="contact-email-address">
+                  <span className="contact-channel-name">
+                    {t("contact.email", { defaultValue: "Email" })}
+                  </span>{" "}
+                  <span className="contact-email-address" dir="ltr">
                     {address.slice(0, at)}
                     <wbr />
                     {address.slice(at)}
@@ -89,12 +114,20 @@ export default function Contact({
                     href={href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`Open PLAYORA on ${name} (opens in a new tab)`}
+                    aria-label={t("contact.openChannel", {
+                      defaultValue:
+                        "Open PLAYORA on {{name}} (opens in a new tab)",
+                      name,
+                    })}
                   >
                     <Icon name="arrow-square-out" />
                     <span className="contact-channel-copy">
                       <span className="contact-channel-name">{name}</span>
-                      <span>Opens in a new tab</span>
+                      <span>
+                        {t("contact.opensInANewTab", {
+                          defaultValue: "Opens in a new tab",
+                        })}
+                      </span>
                     </span>
                   </Anchor>
                 ) : (
@@ -102,7 +135,11 @@ export default function Contact({
                     <Icon name="minus-circle" />
                     <span className="contact-channel-copy">
                       <span className="contact-channel-name">{name}</span>
-                      <span>Link not available yet</span>
+                      <span>
+                        {t("contact.linkNotAvailableYet", {
+                          defaultValue: "Link not available yet",
+                        })}
+                      </span>
                     </span>
                   </div>
                 )}
@@ -113,14 +150,19 @@ export default function Contact({
       </div>
 
       <aside className="contact-access" aria-labelledby="contact-access-title">
-        <h2 id="contact-access-title">Can’t sign in?</h2>
+        <h2 id="contact-access-title">
+          {t("contact.canTSignIn", { defaultValue: "Can’t sign in?" })}
+        </h2>
         <p>
-          Email us with a short description of the problem, from your account
-          email if you can. Never include passwords, authenticator codes or
-          recovery codes.
+          {t("contact.emailUsWithAShortDescriptionOf", {
+            defaultValue:
+              "Email us with a short description of the problem, from your account email if you can. Never include passwords, authenticator codes or recovery codes.",
+          })}
         </p>
         <Anchor className="contact-access-link" href={`mailto:${address}`}>
-          Email for account access
+          {t("contact.emailForAccountAccess", {
+            defaultValue: "Email for account access",
+          })}
         </Anchor>
       </aside>
     </main>

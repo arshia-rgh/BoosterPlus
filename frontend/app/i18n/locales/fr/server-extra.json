@@ -1,0 +1,38 @@
+{
+  "labels": {
+    "title": "Titre",
+    "summary": "Résumé",
+    "author": "Attribution de l’auteur",
+    "source": "Sources et droits",
+    "assetAlt": "Description de l’image de couverture",
+    "assetSource": "Crédit / droits de l’image de couverture"
+  },
+  "dynamic": {
+    "integer": "Saisissez un nombre entier avant de continuer.",
+    "newsControls": "Le champ « {{label}} » contient des caractères non pris en charge. Retirez les caractères de contrôle masqués et réessayez.",
+    "newsLength": "Le champ « {{label}} » doit contenir au maximum {{maximum}} caractères (actuellement {{current}}).",
+    "newsRequired": "Renseignez le champ « {{label}} » avant publication.",
+    "discountOwner": "Les remises supérieures à {{maximum}} % nécessitent le propriétaire. Saisissez {{maximum}} ou moins.",
+    "chooseItems": "Choisissez au maximum {{maximum}} articles.",
+    "excludeItems": "Excluez au maximum {{maximum}} articles.",
+    "chooseGames": "Choisissez au maximum {{maximum}} jeux.",
+    "skinTotal": "Le total ne peut pas être inférieur aux {{count}} apparences nommées ci-dessous.",
+    "payMaximum": "Saisissez au maximum {{amount}}, la rémunération convenue."
+  },
+  "values": {
+    "fieldValueType": "Choisissez une valeur du bon type.",
+    "evidenceUpload": "Utilisez le dépôt de preuves dédié à cette étape.",
+    "singleOptionalImage": "Joignez une image vérifiée ou retirez l’image facultative.",
+    "privateImageControl": "Choisissez une image via le contrôle de dépôt privé.",
+    "booleanChoice": "Choisissez oui ou non.",
+    "optionCount": "Sélectionnez un nombre valide d’options.",
+    "availableDistinctOptions": "Choisissez des options disponibles sans doublon.",
+    "textOrDecimal": "Utilisez du texte ou une valeur décimale exacte.",
+    "winRateRange": "Choisissez une option de taux de victoire et saisissez des pourcentages valides de 0 à 100. Une plage doit aller de la valeur la plus basse à la plus haute.",
+    "availableOption": "Choisissez une option disponible.",
+    "configuredTextLength": "Le texte ne respecte pas les limites de longueur configurées.",
+    "configuredNumericBounds": "Utilisez un nombre dans les limites configurées.",
+    "configuredNumericStep": "Utilisez le pas numérique configuré.",
+    "unsupportedInput": "Type de saisie non pris en charge."
+  }
+}

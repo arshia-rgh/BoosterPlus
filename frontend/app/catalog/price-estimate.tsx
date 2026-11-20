@@ -1,12 +1,7 @@
-import {
-  DiscountedPrice,
-  minorDisplay,
-  PriceLines,
-  SettlingAmount,
-} from "../ui/price";
+import { useI18n } from "../i18n/provider";
+import { DiscountedPrice, PriceLines, SettlingAmount } from "../ui/price";
 import type { Estimate } from "./model";
 import { Disclosure } from "../ui/primitives/disclosure";
-import { formatDate } from "../ui/format";
 
 // "Money settles" lives with the price unit so a discounted estimate can
 // settle too (DESIGN §10.3); these names stay importable from here.
@@ -29,8 +24,14 @@ export default function PriceEstimate({
   /** Read before the price in the live region ("From X to Y."). */
   context?: string;
 }) {
+  const { t, formatMoney, formatDate } = useI18n("catalog");
   return (
-    <section className="configuration-price" aria-label="Price estimate">
+    <section
+      className="configuration-price"
+      aria-label={t("priceEstimate.priceEstimate", {
+        defaultValue: "Price estimate",
+      })}
+    >
       <div
         className="configuration-price-status"
         aria-live="polite"
@@ -40,7 +41,9 @@ export default function PriceEstimate({
         {estimate?.outcome === "estimated" && estimate.sale ? (
           <div className="configuration-price-amount">
             <h3>
-              <span>Estimate</span>
+              <span>
+                {t("priceEstimate.estimate", { defaultValue: "Estimate" })}
+              </span>
             </h3>
             <DiscountedPrice
               size="summary"
@@ -58,9 +61,13 @@ export default function PriceEstimate({
           <h3 className="configuration-price-amount">
             {/* Phones' bottom bar shows the short label; the note it stands
                 for is in the details sheet (configurator.css). */}
-            <span className="price-label-long">Estimate</span>
+            <span className="price-label-long">
+              {t("priceEstimate.estimate", { defaultValue: "Estimate" })}
+            </span>
             <span className="price-label-short" aria-hidden="true">
-              Estimate · staff confirm
+              {t("priceEstimate.estimateStaffConfirm", {
+                defaultValue: "Estimate · staff confirm",
+              })}
             </span>{" "}
             <SettlingAmount
               currency={estimate.currency}
@@ -68,32 +75,57 @@ export default function PriceEstimate({
             />
           </h3>
         ) : estimate?.outcome === "manual_review" ? (
-          <p>Your selections need a manual price review.</p>
+          <p>
+            {t("priceEstimate.yourSelectionsNeedAManualPriceReview", {
+              defaultValue: "Your selections need a manual price review.",
+            })}
+          </p>
         ) : (
           <p>
             {state === "unavailable" ? (
-              "This offering is currently unavailable."
+              t("priceEstimate.thisOfferingIsCurrentlyUnavailable", {
+                defaultValue: "This offering is currently unavailable.",
+              })
             ) : state === "checking" ? (
               // 04 §5.2 states: a two-line skeleton holds the figure's place.
               <>
-                <span className="sr-only">Updating your estimate…</span>
+                <span className="sr-only">
+                  {t("priceEstimate.updatingYourEstimate", {
+                    defaultValue: "Updating your estimate…",
+                  })}
+                </span>
                 <span className="estimate-skeleton" aria-hidden="true">
                   <span />
                   <span />
                 </span>
               </>
             ) : state === "invalid" ? (
-              "Check your selections to update the estimate."
+              t("priceEstimate.checkYourSelectionsToUpdateTheEstimate", {
+                defaultValue: "Check your selections to update the estimate.",
+              })
             ) : state === "error" ? (
-              "We couldn’t calculate an estimate. You can still continue; staff will quote."
+              t("priceEstimate.weCouldnTCalculateAnEstimateYouCan", {
+                defaultValue:
+                  "We couldn’t calculate an estimate. You can still continue; staff will quote.",
+              })
             ) : state === "expired" ? (
-              "This estimate has expired. Refresh it for the current price."
+              t("priceEstimate.thisEstimateHasExpiredRefreshItFor", {
+                defaultValue:
+                  "This estimate has expired. Refresh it for the current price.",
+              })
             ) : (
               <>
                 <span className="price-label-long">
-                  Choose your goal and required preferences to see an estimate.
+                  {t("priceEstimate.chooseYourGoalAndRequiredPreferencesTo", {
+                    defaultValue:
+                      "Choose your goal and required preferences to see an estimate.",
+                  })}
                 </span>
-                <span className="price-label-short">No estimate yet</span>
+                <span className="price-label-short">
+                  {t("priceEstimate.noEstimateYet", {
+                    defaultValue: "No estimate yet",
+                  })}
+                </span>
               </>
             )}
           </p>
@@ -101,11 +133,21 @@ export default function PriceEstimate({
       </div>
       <p className="configuration-price-note">
         {fixed
-          ? "Package discount is provisional until checkout."
-          : "Staff confirm the final price."}
-        {!fixed &&
-          estimate?.sale &&
-          " Request your quote while this discount runs and we keep it on any quote we send within 30 days."}
+          ? t("priceEstimate.packageDiscountIsProvisionalUntilCheckout", {
+              defaultValue: "Package discount is provisional until checkout.",
+            })
+          : t("priceEstimate.staffConfirmTheFinalPrice", {
+              defaultValue: "Staff confirm the final price.",
+            })}
+        {!fixed && estimate?.sale && (
+          <>
+            {" "}
+            {t("priceEstimate.discountQuoteWindow", {
+              defaultValue:
+                "Request your quote while this discount runs and we keep it on any quote we send within 30 days.",
+            })}
+          </>
+        )}
       </p>
       {!compact && retry && ["error", "expired"].includes(state ?? "") && (
         <button
@@ -113,13 +155,15 @@ export default function PriceEstimate({
           className="button secondary compact"
           onClick={retry}
         >
-          Try again
+          {t("priceEstimate.tryAgain", { defaultValue: "Try again" })}
         </button>
       )}
       {!compact && estimate?.outcome === "estimated" && (
         <Disclosure
           className="configuration-price-details"
-          summary="Price breakdown"
+          summary={t("priceEstimate.priceBreakdown", {
+            defaultValue: "Price breakdown",
+          })}
         >
           {estimate.sale && estimate.original_minor ? (
             <PriceLines
@@ -128,12 +172,16 @@ export default function PriceEstimate({
                 ...estimate.lines.filter((line) => line.key !== "discount"),
                 {
                   key: "subtotal",
-                  label: "Subtotal",
+                  label: t("priceEstimate.subtotal", {
+                    defaultValue: "Subtotal",
+                  }),
                   amount_minor: estimate.original_minor,
                 },
                 ...estimate.lines.filter((line) => line.key === "discount"),
               ]}
-              totalLabel="Estimated price"
+              totalLabel={t("priceEstimate.estimatedPrice", {
+                defaultValue: "Estimated price",
+              })}
               total={estimate.amount_minor}
               percent={estimate.sale.percent_off}
             />
@@ -141,26 +189,29 @@ export default function PriceEstimate({
             <ul>
               {estimate.lines.map((line) => (
                 <li key={line.key}>
-                  {line.label}: {estimate.currency}{" "}
-                  {minorDisplay(line.amount_minor)}
+                  {line.label}:{" "}
+                  {formatMoney(line.amount_minor, estimate.currency)}
                 </li>
               ))}
             </ul>
           )}
           <p>
-            This estimate expires{" "}
-            {formatDate(estimate.expires_at, {
-              style: "time",
-              // Shown only after the browser fetched the estimate.
-              timeZone: Intl.DateTimeFormat("en-US").resolvedOptions().timeZone,
+            {t("priceEstimate.expires", {
+              defaultValue: "This estimate expires {{time}}.",
+              time: formatDate(estimate.expires_at, {
+                hour: "numeric",
+                minute: "2-digit",
+                // Shown only after the browser fetched the estimate.
+                timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+              }),
             })}
-            .
           </p>
           {estimate.discount && (
             <p>
-              Coupon checks do not reserve a use. Personal limits apply when
-              signed in; eligibility is checked again when the order becomes
-              payable.
+              {t("priceEstimate.couponChecksDoNotReserveAUse", {
+                defaultValue:
+                  "Coupon checks do not reserve a use. Personal limits apply when signed in; eligibility is checked again when the order becomes payable.",
+              })}
             </p>
           )}
         </Disclosure>

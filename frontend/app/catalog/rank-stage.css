@@ -68,7 +68,7 @@
   .rank-stage-plate[data-side="target"] {
     transform: translateX(
         calc(
-          (var(--steps, 3) - 10) / 10 *
+          var(--inline-direction) * (var(--steps, 3) - 10) / 10 *
             (100cqi - 2 * var(--plate) - 2 * var(--stage-gap))
         )
       )

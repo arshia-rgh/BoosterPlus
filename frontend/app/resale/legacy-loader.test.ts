@@ -44,11 +44,11 @@ it("resolves only public data and retains bounded review recovery", async () => 
   const result = await load(
     "?step=review&request=" +
       reference +
-      "&returnTo=https://attacker.invalid&token=private",
+      "&returnTo=https://attacker.invalid&token=private&lang=zh-CN",
   );
   expect(result.status).toBe(302);
   expect(result.headers.get("Location")).toBe(
-    `/games/game/accounts/${listing.id}?step=review&request=${reference}`,
+    `/games/game/accounts/${listing.id}?step=review&request=${reference}&lang=zh-Hans`,
   );
   expect(result.headers.get("Cache-Control")).toBe("no-store");
   expect(fetcher.mock.calls[0]?.[1]).toMatchObject({

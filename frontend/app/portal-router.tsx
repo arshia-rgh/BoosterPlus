@@ -14,6 +14,7 @@ import {
   useLocation as useRouterLocation,
   useNavigate as useRouterNavigate,
   useNavigation as useRouterNavigation,
+  useInRouterContext,
   type LinkProps,
   type NavLinkProps,
   type NavigateProps,
@@ -27,6 +28,7 @@ import {
   portalDestination,
   type PortalRouting,
 } from "./portal/routing";
+import { explicitLocale, localizeDestination } from "./i18n/locale";
 
 export * from "react-router";
 const RoutingContext = createContext<PortalRouting | null>(null);
@@ -41,7 +43,12 @@ export function PortalRoutingProvider({
 }
 export function usePortalDestination() {
   const routing = useContext(RoutingContext);
-  return useCallback((to: To) => portalDestination(to, routing), [routing]);
+  const location = useRouterLocation();
+  const locale = explicitLocale(new URLSearchParams(location.search));
+  return useCallback(
+    (to: To) => portalDestination(localizeDestination(to, locale), routing),
+    [routing, locale],
+  );
 }
 export const Link = forwardRef<HTMLAnchorElement, LinkProps>(
   function PortalLink({ to, ...props }, ref) {
@@ -70,11 +77,35 @@ export const NavLink = forwardRef<HTMLAnchorElement, NavLinkProps>(
   },
 );
 /** Ordinary anchors keep download/new-tab semantics, with the same explicit host mapping. */
+const RouterAnchor = forwardRef<
+  HTMLAnchorElement,
+  AnchorHTMLAttributes<HTMLAnchorElement>
+>(function RouterAnchor({ href, children, ...props }, ref) {
+  const destination = usePortalDestination()(href ?? "");
+  return (
+    <a
+      {...props}
+      ref={ref}
+      href={typeof destination === "string" ? destination : undefined}
+    >
+      {children}
+    </a>
+  );
+});
+/** Isolated editors/previews may render ordinary links without a router. */
 export const Anchor = forwardRef<
   HTMLAnchorElement,
   AnchorHTMLAttributes<HTMLAnchorElement>
 >(function PortalAnchor({ href, children, ...props }, ref) {
-  const destination = usePortalDestination()(href ?? "");
+  const inRouter = useInRouterContext();
+  const routing = useContext(RoutingContext);
+  if (inRouter)
+    return (
+      <RouterAnchor {...props} href={href} ref={ref}>
+        {children}
+      </RouterAnchor>
+    );
+  const destination = portalDestination(href ?? "", routing);
   return (
     <a
       {...props}

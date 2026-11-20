@@ -1,14 +1,18 @@
+import { OwnedTerm } from "../i18n/owned-term";
+import { useI18n } from "../i18n/provider";
 import { DiscountedPrice, PriceLines } from "../ui/price";
 import { LocalTime } from "../ui/local-time";
 import { ActionFields, requireText } from "../ui/action-fields";
-import { agreedDeliveryClock } from "../catalog/delivery-hours";
 import { supplierContractDelivery } from "../shop/delivery-method";
 import "../ui/secondary.css";
 import { DownloadImage } from "../media/attachment";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "../portal-router";
 import { Action, ErrorNotice, Issues, Text } from "../catalog/controls";
-import DynamicForm, { minorDisplay } from "../catalog/dynamic-form";
+import DynamicForm from "../catalog/dynamic-form";
+import { Trans } from "react-i18next";
+import { createTranslator, type Translator } from "../i18n/runtime";
+import type { Locale } from "../i18n/locale";
 import { formatWinRate, isWinRateField } from "../catalog/win-rate";
 import {
   optionsFor,
@@ -36,12 +40,19 @@ function selectionLabel(
   field: Field | undefined,
   value: unknown,
   config: Configuration,
+  t: Translator = createTranslator(),
+  locale: Locale = "en",
 ): string {
   if (Array.isArray(value))
-    return value.map((item) => selectionLabel(field, item, config)).join(", ");
-  if (typeof value === "boolean") return value ? "Yes" : "No";
+    return new Intl.ListFormat(locale, { type: "unit" }).format(
+      value.map((item) => selectionLabel(field, item, config, t, locale)),
+    );
+  if (typeof value === "boolean")
+    return value
+      ? t("orders:parts.yes", { defaultValue: "Yes" })
+      : t("orders:parts.no", { defaultValue: "No" });
   if (field && isWinRateField(field) && typeof value === "string")
-    return formatWinRate(value);
+    return formatWinRate(value, t, locale);
   return (
     (field
       ? optionsFor(field, config).find((option) => option.key === String(value))
@@ -59,9 +70,10 @@ export function Agreement({
   accepted?: boolean;
   staff?: boolean;
 }) {
+  const { t, i18n, formatMoney, formatNumber } = useI18n("orders");
   // Parsing here also protects shared displays when a future caller adds a source.
   const price = commercialSchema.parse(data);
-  const supplierDelivery = supplierContractDelivery(price.delivery_basis);
+  const supplierDelivery = supplierContractDelivery(price.delivery_basis, t);
   return (
     <div className="order-agreement">
       {price.price_adjustment ? (
@@ -86,29 +98,43 @@ export function Agreement({
           <PriceLines
             currency={price.currency}
             lines={price.lines}
-            totalLabel={accepted ? "Agreed price" : "Quoted price"}
+            totalLabel={
+              accepted
+                ? t("parts.agreedPrice", { defaultValue: "Agreed price" })
+                : t("parts.quotedPrice", { defaultValue: "Quoted price" })
+            }
             total={price.amount_minor}
             percent={price.price_adjustment.percent_off}
           />
           <p className="quiet">
             {accepted
               ? staff
-                ? "Accepted price. Later price or discount changes don’t affect it."
-                : "This is the price you accepted. Later price or discount changes don’t affect it."
-              : "Discount changes don’t affect this quote before it expires."}
+                ? t("parts.acceptedPriceLaterPriceOrDiscountChangesDonT", {
+                    defaultValue:
+                      "Accepted price. Later price or discount changes don’t affect it.",
+                  })
+                : t("parts.thisIsThePriceYouAcceptedLaterPrice", {
+                    defaultValue:
+                      "This is the price you accepted. Later price or discount changes don’t affect it.",
+                  })
+              : t("parts.discountChangesDonTAffectThisQuoteBeforeIt", {
+                  defaultValue:
+                    "Discount changes don’t affect this quote before it expires.",
+                })}
           </p>
         </>
       ) : (
         <>
           <p className="package-price">
-            {price.currency} {minorDisplay(price.amount_minor)}
+            {formatMoney(price.amount_minor, price.currency)}
           </p>
           <p>{price.scope}</p>
           <p>{price.reason}</p>
           <ul>
             {price.lines.map((line) => (
               <li key={line.key}>
-                {line.label}: {price.currency} {minorDisplay(line.amount_minor)}
+                <bdi>{line.label}</bdi>:{" "}
+                {formatMoney(line.amount_minor, price.currency)}
               </li>
             ))}
           </ul>
@@ -117,34 +143,60 @@ export function Agreement({
       <p>
         {supplierDelivery ? (
           <>
-            {supplierDelivery} after verified payment and complete required
-            details. Follow the order status for confirmed delivery.
+            {t("parts.supplierDelivery", {
+              defaultValue:
+                "{{delivery}} after verified payment and complete required details. Follow the order status for confirmed delivery.",
+              delivery: supplierDelivery,
+            })}
           </>
         ) : (
           <>
             {price.delivery_basis === "payment_and_access_v1"
-              ? "Agreed delivery: "
-              : "Delivery estimate: "}
-            {price.delivery_min_hours}–{price.delivery_max_hours}{" "}
-            {price.delivery_basis === "payment_and_access_v1"
-              ? "hours. " + agreedDeliveryClock
-              : "hours after work can start."}
+              ? t("parts.agreedDeliveryRange", {
+                  defaultValue:
+                    "Agreed delivery: {{minimum}}–{{maximum}} hours. Elapsed calendar hours after payment is verified and the required delivery information and access are ready.",
+                  minimum: formatNumber(price.delivery_min_hours),
+                  maximum: formatNumber(price.delivery_max_hours),
+                })
+              : t("parts.deliveryEstimateRange", {
+                  defaultValue:
+                    "Delivery estimate: {{minimum}}–{{maximum}} hours after work can start.",
+                  minimum: formatNumber(price.delivery_min_hours),
+                  maximum: formatNumber(price.delivery_max_hours),
+                })}
           </>
         )}
       </p>
       <p>
-        Quote acceptance deadline <LocalTime value={price.expires_at} /> ·{" "}
+        <Trans
+          i18n={i18n}
+          t={t}
+          i18nKey="parts.acceptanceDeadline"
+          defaults="Quote acceptance deadline <time/>"
+          components={{ time: <LocalTime value={price.expires_at} /> }}
+        />{" "}
+        ·{" "}
         <Link to={"/terms?version=" + encodeURIComponent(price.terms_version)}>
-          Terms {price.terms_version}
+          {t("parts.termsVersion", {
+            defaultValue: "Terms {{version}}",
+            version: price.terms_version,
+          })}
         </Link>
       </p>
       {price.discount && (
         <p>
-          Coupon {price.discount.code} · policy version {price.discount.version}
-          .{" "}
+          {t("parts.couponVersion", {
+            defaultValue: "Coupon {{code}} · policy version {{version}}.",
+            code: price.discount.code,
+            version: price.discount.version,
+          })}{" "}
           {price.discount.indicative
-            ? "Eligibility is rechecked on acceptance."
-            : "Reserved for this contract."}
+            ? t("parts.eligibilityIsRecheckedOnAcceptance", {
+                defaultValue: "Eligibility is rechecked on acceptance.",
+              })
+            : t("parts.reservedForThisContract", {
+                defaultValue: "Reserved for this contract.",
+              })}
         </p>
       )}
     </div>
@@ -157,6 +209,7 @@ export function QuoteHistory({
   base: string;
   revision: number;
 }) {
+  const { t, formatMoney, formatNumber } = useI18n("orders");
   const [before, setBefore] = useState(0);
   const quotes = useResource(
     `${base}/quotes?before=${String(before)}&revision=${String(revision)}`,
@@ -166,19 +219,36 @@ export function QuoteHistory({
   if (quotes.data?.quotes.length === 0 && !quotes.error && !before) return null;
   return (
     <section className="catalog-section order-quote-history">
-      <h2>Quote history</h2>
+      <h2>{t("parts.quoteHistory", { defaultValue: "Quote history" })}</h2>
       <ErrorNotice error={quotes.error} />
-      {quotes.loading && <p role="status">Loading quote history…</p>}
+      {quotes.loading && (
+        <p role="status">
+          {t("parts.loadingQuoteHistory", {
+            defaultValue: "Loading quote history…",
+          })}
+        </p>
+      )}
       {!!quotes.error && (
-        <Action onClick={quotes.reload}>Retry quote history</Action>
+        <Action onClick={quotes.reload}>
+          {t("parts.retryQuoteHistory", {
+            defaultValue: "Retry quote history",
+          })}
+        </Action>
       )}
       {quotes.data?.quotes.map((quote) => (
         <Disclosure
           key={quote.id}
           summary={
             <>
-              Revision {quote.data.revision} · {stateOption(quote.state)} ·{" "}
-              {quote.data.currency} {minorDisplay(quote.data.amount_minor)}
+              {t("parts.quoteRevision", {
+                defaultValue: "Revision {{revision}} · {{state}} · {{price}}",
+                revision: formatNumber(quote.data.revision),
+                state: stateOption(quote.state, t),
+                price: formatMoney(
+                  quote.data.amount_minor,
+                  quote.data.currency,
+                ),
+              })}
             </>
           }
         >
@@ -191,7 +261,7 @@ export function QuoteHistory({
             setBefore(0);
           }}
         >
-          Latest quotes
+          {t("parts.latestQuotes", { defaultValue: "Latest quotes" })}
         </Action>
       )}
       {quotes.data?.quotes.length === 20 && (
@@ -200,7 +270,7 @@ export function QuoteHistory({
             setBefore(quotes.data?.quotes.at(-1)?.data.revision ?? 0);
           }}
         >
-          Older quotes
+          {t("parts.olderQuotes", { defaultValue: "Older quotes" })}
         </Action>
       )}
     </section>
@@ -217,6 +287,7 @@ export function Decisions({
   done: () => void;
   termsValid?: boolean;
 }) {
+  const { t } = useI18n("orders");
   const navigate = useNavigate();
   const location = useLocation();
   const [accepted, setAccepted] = useState(false),
@@ -269,7 +340,10 @@ export function Decisions({
         setConsentMissing(
           consentIssue(
             "accept_terms",
-            "Accept this price and its terms to continue to payment.",
+            t("parts.acceptThisPriceAndItsTermsToContinue", {
+              defaultValue:
+                "Accept this price and its terms to continue to payment.",
+            }),
           ),
         );
         return;
@@ -281,7 +355,7 @@ export function Decisions({
     setError(null);
     try {
       if (admin && ["clarify", "reject", "cancel"].includes(action))
-        requireText("message", message);
+        requireText("message", message, undefined, undefined, t);
       await post(
         base + "/" + action,
         {
@@ -325,24 +399,43 @@ export function Decisions({
   if (!admin && !cancellable && state !== "needs_information") return null;
   return (
     <ActionFields error={consentMissing ?? error} busy={busy}>
-      <section className="catalog-section" aria-label="Order actions">
-        <h2>{admin ? "Next steps" : "Order options"}</h2>
+      <section
+        className="catalog-section"
+        aria-label={t("parts.orderActions", { defaultValue: "Order actions" })}
+      >
+        <h2>
+          {admin
+            ? t("parts.nextSteps", { defaultValue: "Next steps" })
+            : t("parts.orderOptions", { defaultValue: "Order options" })}
+        </h2>
         <fieldset className="order-task-controls" disabled={busy}>
           <legend className="sr-only">
-            {admin ? "Manage request" : "Your decision"}
+            {admin
+              ? t("parts.manageRequest", { defaultValue: "Manage request" })
+              : t("parts.yourDecision", { defaultValue: "Your decision" })}
           </legend>
           {!admin && state === "quoted" && detail.quote && (
             <>
-              <p>You’ll pay separately on the next screen.</p>
+              <p>
+                {t("parts.youLlPaySeparatelyOnTheNextScreen", {
+                  defaultValue: "You’ll pay separately on the next screen.",
+                })}
+              </p>
               <ConsentCheckbox
                 name="accept_terms"
-                label="I accept this quote and its terms"
+                label={t("parts.iAcceptThisQuoteAndItsTerms", {
+                  defaultValue: "I accept this quote and its terms",
+                })}
                 terms={
                   termsDocument ? (
-                    <p className="consent-terms-text">{termsDocument.text}</p>
+                    <p className="consent-terms-text">
+                      <OwnedTerm value={termsDocument.text} />
+                    </p>
                   ) : undefined
                 }
-                termsTitle="Order terms"
+                termsTitle={t("parts.orderTerms", {
+                  defaultValue: "Order terms",
+                })}
                 version={detail.quote.data.terms_version}
                 date={termsDocument?.date}
                 termsUrl={termsPage(detail.quote.data.terms_version)}
@@ -362,20 +455,29 @@ export function Decisions({
                 disabled={!termsValid || expired}
                 onClick={() => void act("accept")}
               >
-                Accept quote
+                {t("parts.acceptQuote", { defaultValue: "Accept quote" })}
               </Action>
               {expired && (
                 <p role="status">
-                  This quote has expired. Ask support for an updated quote.
+                  {t("parts.thisQuoteHasExpiredAskSupportFor", {
+                    defaultValue:
+                      "This quote has expired. Ask support for an updated quote.",
+                  })}
                 </p>
               )}
-              <Disclosure summary="Decline this quote">
+              <Disclosure
+                summary={t("parts.declineThisQuote", {
+                  defaultValue: "Decline this quote",
+                })}
+              >
                 <p>
-                  This returns the request for review without accepting a
-                  contract.
+                  {t("parts.thisReturnsTheRequestForReviewWithout", {
+                    defaultValue:
+                      "This returns the request for review without accepting a contract.",
+                  })}
                 </p>
                 <Action onClick={() => void act("decline")}>
-                  Decline quote
+                  {t("parts.declineQuote", { defaultValue: "Decline quote" })}
                 </Action>
               </Disclosure>
             </>
@@ -383,7 +485,9 @@ export function Decisions({
           {admin && (unaccepted || cancellable) && (
             <Text
               name="message"
-              label="Customer-visible explanation"
+              label={t("parts.customerVisibleExplanation", {
+                defaultValue: "Customer-visible explanation",
+              })}
               value={message}
               change={setMessage}
               multiline
@@ -392,37 +496,57 @@ export function Decisions({
           {admin && unaccepted && (
             <div className="ui-state-actions">
               <Action disabled={busy} onClick={() => void act("clarify")}>
-                Request clarification
+                {t("parts.requestClarification", {
+                  defaultValue: "Request clarification",
+                })}
               </Action>
               <Action disabled={busy} onClick={() => void act("reject")}>
-                Reject request
+                {t("parts.rejectRequest", { defaultValue: "Reject request" })}
               </Action>
             </div>
           )}
           {cancellable && (
-            <Disclosure summary="Cancel this unpaid order">
+            <Disclosure
+              summary={t("parts.cancelThisUnpaidOrder", {
+                defaultValue: "Cancel this unpaid order",
+              })}
+            >
               <p>
-                This closes the unpaid order. A new order uses the current
-                catalog and prices.
+                {t("parts.thisClosesTheUnpaidOrderANew", {
+                  defaultValue:
+                    "This closes the unpaid order. A new order uses the current catalog and prices.",
+                })}
               </p>
               <Action disabled={busy} onClick={() => void act("cancel")}>
-                Cancel unpaid order
+                {t("parts.cancelUnpaidOrder", {
+                  defaultValue: "Cancel unpaid order",
+                })}
               </Action>
             </Disclosure>
           )}
           {state === "needs_information" && !admin && (
             <p>
-              Read what we need in the update above, then revise your selections
-              below.
+              {t("parts.readWhatWeNeedInTheUpdate", {
+                defaultValue:
+                  "Read what we need in the update above, then revise your selections below.",
+              })}
             </p>
           )}
           {detail.contract && (
             <p>
               {detail.contract.payment_state === "settled"
-                ? "Payment is verified. Follow the updates above."
+                ? t("parts.paymentIsVerifiedFollowTheUpdatesAbove", {
+                    defaultValue:
+                      "Payment is verified. Follow the updates above.",
+                  })
                 : detail.contract.payment_state === "retired"
-                  ? "This unpaid contract was retired."
-                  : "No payment has been verified for this order. See payment details below."}
+                  ? t("parts.thisUnpaidContractWasRetired", {
+                      defaultValue: "This unpaid contract was retired.",
+                    })
+                  : t("parts.noPaymentHasBeenVerifiedForThisOrder", {
+                      defaultValue:
+                        "No payment has been verified for this order. See payment details below.",
+                    })}
             </p>
           )}
         </fieldset>
@@ -432,6 +556,7 @@ export function Decisions({
   );
 }
 function ReorderForm({ draft }: { draft: Reorder }) {
+  const { t } = useI18n("orders");
   const service = draft.offer.configuration.services.find(
       (v) => v.key === draft.service,
     ),
@@ -439,11 +564,26 @@ function ReorderForm({ draft }: { draft: Reorder }) {
       .find((v) => v.key === draft.package)
       ?.variants.find((v) => v.key === draft.variant);
   if (!service || (draft.kind === "package" && !variant))
-    return <p>This offering is unavailable.</p>;
+    return (
+      <p>
+        {t("parts.thisOfferingIsUnavailable", {
+          defaultValue: "This offering is unavailable.",
+        })}
+      </p>
+    );
   return (
     <section className="catalog-section">
-      <h2>New order from current catalog</h2>
-      <p>Text fields and coupons aren’t copied — enter them again.</p>
+      <h2>
+        {t("parts.newOrderFromCurrentCatalog", {
+          defaultValue: "New order from current catalog",
+        })}
+      </h2>
+      <p>
+        {t("parts.textFieldsAndCouponsArenTCopied", {
+          defaultValue:
+            "Text fields and coupons aren’t copied — enter them again.",
+        })}
+      </p>
       <Issues issues={draft.issues} />
       <DynamicForm
         key={draft.offer.id}
@@ -468,6 +608,7 @@ export function RequestDetails({
   admin: boolean;
   done: () => void;
 }) {
+  const { t, locale } = useI18n("orders");
   const [editing, setEditing] = useState(false),
     [editedFrom, setEditedFrom] = useState(detail.order.version),
     [refused, setRefused] = useState(false),
@@ -517,9 +658,16 @@ export function RequestDetails({
     <>
       <section className="catalog-section">
         <h2 id="order-request" tabIndex={-1}>
-          Requested selections
+          {t("parts.requestedSelections", {
+            defaultValue: "Requested selections",
+          })}
         </h2>
-        <p>Catalog release {detail.offer.version}</p>
+        <p>
+          {t("parts.catalogRelease", {
+            defaultValue: "Catalog release {{version}}",
+            version: detail.offer.version,
+          })}
+        </p>
         <dl>
           {Object.entries(detail.answers).map(([key, value]) => (
             <div key={key}>
@@ -537,16 +685,27 @@ export function RequestDetails({
                       service?.fields.find((field) => field.key === key),
                       value,
                       detail.offer.configuration,
+                      t,
+                      locale,
                     )}
               </dd>
             </div>
           ))}
         </dl>
-        {detail.coupon_code && <p>Requested coupon: {detail.coupon_code}</p>}
+        {detail.coupon_code && (
+          <p>
+            {t("parts.requestedCoupon", {
+              defaultValue: "Requested coupon: {{code}}",
+              code: detail.coupon_code,
+            })}
+          </p>
+        )}
         {!admin && (
           <div className="ui-state-actions">
             <Action disabled={busy} onClick={() => void prepare()}>
-              Reorder with current catalog
+              {t("parts.reorderWithCurrentCatalog", {
+                defaultValue: "Reorder with current catalog",
+              })}
             </Action>
             {detail.order.kind === "custom" &&
               !detail.contract &&
@@ -561,7 +720,13 @@ export function RequestDetails({
                     setEditing((v) => !v);
                   }}
                 >
-                  {editing ? "Close revision form" : "Revise request"}
+                  {editing
+                    ? t("parts.closeRevisionForm", {
+                        defaultValue: "Close revision form",
+                      })
+                    : t("parts.reviseRequest", {
+                        defaultValue: "Revise request",
+                      })}
                 </Action>
               )}
           </div>
@@ -572,8 +737,10 @@ export function RequestDetails({
             {editedFrom !== detail.order.version && (
               <div className="order-changed-notice" role="status">
                 <p>
-                  This order changed while you were editing. Your changes are
-                  still here. Check the latest above before you save.
+                  {t("parts.thisOrderChangedWhileYouWereEditing", {
+                    defaultValue:
+                      "This order changed while you were editing. Your changes are still here. Check the latest above before you save.",
+                  })}
                 </p>
                 {refused && (
                   <Action
@@ -587,20 +754,26 @@ export function RequestDetails({
                       setReplacing(true);
                     }}
                   >
-                    Replace the latest with my changes
+                    {t("parts.replaceTheLatestWithMyChanges", {
+                      defaultValue: "Replace the latest with my changes",
+                    })}
                   </Action>
                 )}
               </div>
             )}
             {replacing && editedFrom === detail.order.version && (
               <p className="order-changed-notice" role="status">
-                Save when you're ready. Your changes will replace the latest
-                version.
+                {t("parts.saveWhenYouReReadyYourChangesWill", {
+                  defaultValue:
+                    "Save when you're ready. Your changes will replace the latest version.",
+                })}
               </p>
             )}
             <p>
-              Saving revised choices withdraws the existing quote and returns
-              this request for review.
+              {t("parts.savingRevisedChoicesWithdrawsTheExistingQuote", {
+                defaultValue:
+                  "Saving revised choices withdraws the existing quote and returns this request for review.",
+              })}
             </p>
             <DynamicForm
               config={detail.offer.configuration}

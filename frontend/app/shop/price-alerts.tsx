@@ -1,3 +1,8 @@
+import { makeMessage, resolveMessage, type Message } from "./messages";
+import { Trans } from "react-i18next";
+import { productStateLabel } from "./labels";
+import { Icon } from "../ui/icon";
+import { useI18n } from "../i18n/provider";
 import { WorkspaceDialog } from "../ui/detail-dialog";
 import { AutomationStatus } from "./automation-status";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -34,20 +39,31 @@ import {
 } from "./price-format";
 
 const recentWindow = 7 * 24 * 60 * 60 * 1000;
-const refreshHint =
+const refreshHintDefault =
   "To change a fixed price or refresh a product: open it in the supplier catalog, save any change, choose Refresh draft from supplier settings, then publish the new draft.";
 
-function Hidden({ children }: { children: ReactNode }) {
+function Hidden({ children }: { children?: ReactNode }) {
   return <span className="ui-visually-hidden">{children}</span>;
 }
 function When({ iso, date = false }: { iso: string; date?: boolean }) {
-  return <time dateTime={iso}>{date ? shortDate(iso) : shortTime(iso)}</time>;
+  const { locale } = useI18n("shop");
+  return (
+    <time dateTime={iso}>
+      {date
+        ? shortDate(iso, undefined, locale)
+        : shortTime(iso, undefined, locale)}
+    </time>
+  );
 }
 function Arrow() {
+  const { t } = useI18n("shop");
   return (
     <>
-      <span aria-hidden="true"> → </span>
-      <Hidden> to </Hidden>
+      <span aria-hidden="true">
+        {" "}
+        <Icon name="arrow-right" directional />{" "}
+      </span>
+      <Hidden> {t("priceAlerts.to", { defaultValue: "to" })}</Hidden>
     </>
   );
 }
@@ -68,26 +84,29 @@ function conflict(error: unknown) {
 }
 
 function Amounts({ review }: { review: PriceReview }) {
+  const { t, locale } = useI18n("shop");
   if (!showAmounts(review)) return null;
   return (
     <>
       <dl className="price-amounts">
         <div>
-          <dt>{costLabel(review.quantity)}</dt>
+          <dt>{costLabel(review.quantity, t, locale)}</dt>
           <dd>
-            {usdDecimal(review.baseline_total)}
+            {usdDecimal(review.baseline_total, t, locale)}
             <Arrow />
-            {usdDecimal(review.supplier_total)}
+            {usdDecimal(review.supplier_total, t, locale)}
           </dd>
         </div>
         <div>
-          <dt>Your price</dt>
-          <dd>{usdCents(review.selling_minor)}</dd>
+          <dt>{t("priceAlerts.yourPrice", { defaultValue: "Your price" })}</dt>
+          <dd>{usdCents(review.selling_minor, t, locale)}</dd>
         </div>
       </dl>
       {belowCost(review.selling_minor, review.supplier_total) && (
         <p className="price-below-cost">
-          Your price is below the new supplier cost.
+          {t("priceAlerts.yourPriceIsBelowTheNewSupplier", {
+            defaultValue: "Your price is below the new supplier cost.",
+          })}
         </p>
       )}
     </>
@@ -109,8 +128,20 @@ function Actions({
   search: string;
   product?: boolean;
 }) {
-  const title = review.title || "untitled product";
-  const suffix = <Hidden> for {title}</Hidden>;
+  const { t, i18n } = useI18n("shop");
+  const title =
+    review.title ||
+    t("priceAlerts.untitledProductLower", { defaultValue: "untitled product" });
+  const actionText = (action: string) => (
+    <Trans
+      i18n={i18n}
+      ns="shop"
+      i18nKey="priceAlerts.actionForProduct"
+      defaults="{{action}}<hidden> for {{title}}</hidden>"
+      values={{ action, title }}
+      components={{ hidden: <Hidden /> }}
+    />
+  );
   const supplier = (label: string, primary: boolean) => (
     <Link
       key="supplier"
@@ -118,8 +149,7 @@ function Actions({
       data-variant={primary ? undefined : "secondary"}
       to={supplierLink(review)}
     >
-      {label}
-      {suffix}
+      {actionText(label)}
     </Link>
   );
   const button = (kind: "keep" | "dismiss", primary: boolean) => (
@@ -133,25 +163,49 @@ function Actions({
         act(kind);
       }}
     >
-      {kind === "keep"
-        ? busy
-          ? "Keeping…"
-          : "Keep my price"
-        : busy
-          ? "Dismissing…"
-          : "Dismiss"}
-      {suffix}
+      {actionText(
+        kind === "keep"
+          ? busy
+            ? t("priceAlerts.keeping", { defaultValue: "Keeping…" })
+            : t("priceAlerts.keepMyPrice", { defaultValue: "Keep my price" })
+          : busy
+            ? t("priceAlerts.dismissing", { defaultValue: "Dismissing…" })
+            : t("priceAlerts.dismiss", { defaultValue: "Dismiss" }),
+      )}
     </button>
   );
   let items: ReactNode[];
   switch (review.status) {
     case "override_changed":
       items = belowCost(review.selling_minor, review.supplier_total)
-        ? [supplier("Change fixed price", true), button("keep", false)]
-        : [button("keep", true), supplier("Change fixed price", false)];
+        ? [
+            supplier(
+              t("priceAlerts.changeFixedPrice", {
+                defaultValue: "Change fixed price",
+              }),
+              true,
+            ),
+            button("keep", false),
+          ]
+        : [
+            button("keep", true),
+            supplier(
+              t("priceAlerts.changeFixedPrice", {
+                defaultValue: "Change fixed price",
+              }),
+              false,
+            ),
+          ];
       break;
     case "requirements_changed":
-      items = [supplier("Review requirements", true)];
+      items = [
+        supplier(
+          t("priceAlerts.reviewRequirements", {
+            defaultValue: "Review requirements",
+          }),
+          true,
+        ),
+      ];
       break;
     case "needs_refresh":
       items = [
@@ -161,13 +215,22 @@ function Actions({
           to={`/admin/shop/${review.product_id}?section=publication`}
           state={{ shopSearch: search }}
         >
-          Review publication{suffix}
+          {actionText(
+            t("priceAlerts.reviewPublication", {
+              defaultValue: "Review publication",
+            }),
+          )}
         </Link>,
       ];
       break;
     case "unavailable":
       items = [
-        supplier("Open in supplier catalog", true),
+        supplier(
+          t("priceAlerts.openInSupplierCatalog", {
+            defaultValue: "Open in supplier catalog",
+          }),
+          true,
+        ),
         button("dismiss", false),
       ];
       break;
@@ -178,7 +241,14 @@ function Actions({
     review.automation?.hold &&
     !["needs_refresh", "requirements_changed"].includes(review.automation.hold)
   )
-    items = [supplier("Open in supplier catalog", false)];
+    items = [
+      supplier(
+        t("priceAlerts.openInSupplierCatalog", {
+          defaultValue: "Open in supplier catalog",
+        }),
+        false,
+      ),
+    ];
   return (
     <div className="price-actions">
       {items}
@@ -189,54 +259,109 @@ function Actions({
           to={`/admin/shop/${review.product_id}`}
           state={{ shopSearch: search }}
         >
-          Open product
-          {suffix}
+          {actionText(
+            t("priceAlerts.openProduct", { defaultValue: "Open product" }),
+          )}
         </Link>
       )}
     </div>
   );
 }
 
-function statusLine(data: PriceSync, alerts: number): ReactNode {
+function StatusLine({
+  data,
+  alerts,
+}: {
+  data: PriceSync;
+  alerts: number;
+}): ReactNode {
+  const { t, i18n, locale, formatNumber } = useI18n("shop");
   const run = data.last_run;
   return (
     <div className="quiet">
       <p>
         {alerts
-          ? `${String(alerts)} need attention.`
-          : "No items need your attention."}{" "}
+          ? t("priceAlerts.attentionCount", {
+              defaultValue_one: "{{amount}} needs attention.",
+              defaultValue: "{{amount}} need attention.",
+              count: alerts,
+              amount: formatNumber(alerts),
+            })
+          : t("priceAlerts.noAttention", {
+              defaultValue: "No items need your attention.",
+            })}{" "}
         {data.configured
-          ? `Checks every ${intervalLabel(data.interval_minutes)}.`
-          : "Automatic supplier checks are off."}
+          ? t("priceAlerts.checksEvery", {
+              defaultValue: "Checks every {{interval}}.",
+              interval: intervalLabel(data.interval_minutes, t, locale),
+            })
+          : t("priceAlerts.automaticChecksOff", {
+              defaultValue: "Automatic supplier checks are off.",
+            })}
       </p>
       {run?.state === "running" && (
         <p role="status">
-          Syncing supplier offers (started{" "}
-          <time dateTime={run.started_at}>{clockTime(run.started_at)}</time>).
+          <Trans
+            i18n={i18n}
+            ns="shop"
+            i18nKey="priceAlerts.syncingSince"
+            defaults="Syncing supplier offers (started <time/>)."
+            components={{
+              time: (
+                <time dateTime={run.started_at}>
+                  {clockTime(run.started_at, locale)}
+                </time>
+              ),
+            }}
+          />
         </p>
       )}
       {(run?.state === "failed" || (run?.failed ?? 0) > 0) && (
         <p className="price-run-failed">
           {run?.state === "complete"
-            ? "Some supplier offers couldn’t be checked. They will be retried."
+            ? t("priceAlerts.someOffersUnchecked", {
+                defaultValue:
+                  "Some supplier offers couldn\u2019t be checked. They will be retried.",
+              })
             : run?.issue === "supplier_unavailable"
-              ? "Couldn’t check the supplier."
-              : "The last sync did not finish."}{" "}
-          Last confirmed prices and availability holds are kept.
+              ? t("priceAlerts.supplierUnchecked", {
+                  defaultValue: "Couldn\u2019t check the supplier.",
+                })
+              : t("priceAlerts.syncIncomplete", {
+                  defaultValue: "The last sync did not finish.",
+                })}{" "}
+          {t("priceAlerts.confirmedPricesKept", {
+            defaultValue:
+              "Last confirmed prices and availability holds are kept.",
+          })}
         </p>
       )}
       <p>
         {data.last_success_at ? (
           <>
-            Last successful sync: <When iso={data.last_success_at} />.
+            <Trans
+              i18n={i18n}
+              ns="shop"
+              i18nKey="priceAlerts.lastSuccessfulSync"
+              defaults="Last successful sync: <time/>."
+              components={{ time: <When iso={data.last_success_at} /> }}
+            />
           </>
         ) : (
-          "No successful sync recorded yet."
+          t("priceAlerts.noSuccessfulSync", {
+            defaultValue: "No successful sync recorded yet.",
+          })
         )}
         {data.next_check_at && (
           <>
             {" "}
-            Next check: <When iso={data.next_check_at} />.
+            <Trans
+              i18n={i18n}
+              ns="shop"
+              i18nKey="priceAlerts.nextCheck"
+              defaults="Next check: <time/>."
+              components={{ time: <When iso={data.next_check_at} /> }}
+            />
           </>
         )}
       </p>
@@ -254,6 +379,7 @@ export function PriceChecks({
   onChanged?: () => void;
   children?: ReactNode;
 }) {
+  const { t, locale, i18n, formatNumber } = useI18n("shop");
   const resource = useResource("/admin/shop/price-sync", priceSyncSchema);
   const [section, setSection] = useState("products");
   const [selected, setSelected] = useState<string | null>(null);
@@ -277,7 +403,7 @@ export function PriceChecks({
       error: unknown;
       conflict: boolean;
     } | null>(null),
-    [message, setMessage] = useState(""),
+    [message, setMessage] = useState<Message>(""),
     [reloading, setReloading] = useState(false),
     [syncing, setSyncing] = useState(false),
     [syncError, setSyncError] = useState<unknown>(null);
@@ -308,7 +434,11 @@ export function PriceChecks({
     setReloading(false);
     setFailure(null);
     setRemoved([]);
-    setMessage("Alerts reloaded.");
+    setMessage(
+      makeMessage("shop:priceAlerts.alertsReloaded", {
+        defaultValue: "Alerts reloaded.",
+      }),
+    );
     focusOn("heading");
   }
   async function act(review: PriceReview, kind: "keep" | "dismiss") {
@@ -321,11 +451,21 @@ export function PriceChecks({
       const index = shown.indexOf(review);
       const next = shown[index + 1] ?? shown[index - 1];
       setRemoved((values) => [...values, review.product_id]);
-      const title = review.title || "untitled product";
+      const title =
+        review.title ||
+        makeMessage("shop:priceAlerts.untitledProductLower", {
+          defaultValue: "untitled product",
+        });
       setMessage(
         kind === "keep"
-          ? `Kept your price for ${title}.`
-          : `Alert dismissed for ${title}.`,
+          ? makeMessage("shop:priceAlerts.keptProductPrice", {
+              defaultValue: "Kept your price for {{title}}.",
+              title: title,
+            })
+          : makeMessage("shop:priceAlerts.dismissedProductAlert", {
+              defaultValue: "Alert dismissed for {{title}}.",
+              title: title,
+            }),
       );
       focusOn(next ? next.product_id : "heading");
       resource.reload();
@@ -345,7 +485,12 @@ export function PriceChecks({
     setMessage("");
     try {
       await post("/admin/shop/price-sync", {}, queuedSyncSchema);
-      setMessage("Supplier sync queued. Reload status to see the results.");
+      setMessage(
+        makeMessage("shop:priceAlerts.supplierSyncQueuedReloadStatusToSee", {
+          defaultValue:
+            "Supplier sync queued. Reload status to see the results.",
+        }),
+      );
       resource.reload();
       onChanged?.();
     } catch (error) {
@@ -367,20 +512,30 @@ export function PriceChecks({
         <>
           <section
             className="shop-attention-summary"
-            aria-label="Supplier check summary"
+            aria-label={t("priceAlerts.supplierCheckSummary", {
+              defaultValue: "Supplier check summary",
+            })}
           >
-            {data && statusLine(data, count)}
+            {data && <StatusLine data={data} alerts={count} />}
             {!data && resource.loading && (
-              <p role="status">Loading supplier checks…</p>
+              <p role="status">
+                {t("priceAlerts.loadingSupplierChecks", {
+                  defaultValue: "Loading supplier checks…",
+                })}
+              </p>
             )}
             {!data && !!resource.error && (
               <>
                 <ErrorNotice
                   error={resource.error}
-                  message="Supplier checks couldn't be loaded."
+                  message={t("priceAlerts.checksLoadFailed", {
+                    defaultValue: "Supplier checks couldn't be loaded.",
+                  })}
                 />
                 <Action variant="secondary" onClick={resource.reload}>
-                  Retry supplier checks
+                  {t("priceAlerts.retrySupplierChecks", {
+                    defaultValue: "Retry supplier checks",
+                  })}
                 </Action>
               </>
             )}
@@ -388,13 +543,21 @@ export function PriceChecks({
               belowCost(review.selling_minor, review.supplier_total),
             ) && (
               <p className="price-below-cost">
-                Some listed selling prices are below supplier cost. Review the
-                affected products before keeping those prices.
+                {t("priceAlerts.someListedSellingPricesAreBelowSupplier", {
+                  defaultValue:
+                    "Some listed selling prices are below supplier cost. Review the affected products before keeping those prices.",
+                })}
               </p>
             )}
             {shown.some(
               (review) => review.status === "requirements_changed",
-            ) && <p>Supplier delivery requirements need review.</p>}
+            ) && (
+              <p>
+                {t("priceAlerts.supplierDeliveryRequirementsNeedReview", {
+                  defaultValue: "Supplier delivery requirements need review.",
+                })}
+              </p>
+            )}
             {count > 0 && (
               <Action
                 variant="secondary"
@@ -402,7 +565,12 @@ export function PriceChecks({
                   setSection("attention");
                 }}
               >
-                Review {count} {count === 1 ? "issue" : "issues"}
+                {t("priceAlerts.reviewIssues", {
+                  defaultValue_one: "Review {{amount}} issue",
+                  defaultValue: "Review {{amount}} issues",
+                  count,
+                  amount: formatNumber(count),
+                })}
               </Action>
             )}
           </section>
@@ -410,18 +578,23 @@ export function PriceChecks({
               place; not navigation. */}
           <SegmentedControl
             className="shop-product-sections"
-            label="Shop product sections"
+            label={t("priceAlerts.shopProductSections", {
+              defaultValue: "Shop product sections",
+            })}
             value={section}
             onChange={setSection}
             options={[
               {
                 value: "products",
-                label: "Products",
+                label: t("priceAlerts.products", { defaultValue: "Products" }),
                 controls: tabsId + "-products",
               },
               {
                 value: "attention",
-                label: `Needs attention (${String(count)})`,
+                label: t("priceAlerts.needsAttentionCount", {
+                  defaultValue: "Needs attention ({{amount}})",
+                  amount: formatNumber(count),
+                }),
                 controls: tabsId + "-attention",
               },
             ]}
@@ -439,9 +612,9 @@ export function PriceChecks({
         aria-labelledby={headingId}
       >
         <h2 id={headingId} ref={heading} tabIndex={-1}>
-          Supplier checks
+          {t("priceAlerts.supplierChecks", { defaultValue: "Supplier checks" })}
         </h2>
-        {!children && data && statusLine(data, count)}
+        {!children && data && <StatusLine data={data} alerts={count} />}
         {data?.configured && (
           <>
             <div className="price-actions">
@@ -451,7 +624,9 @@ export function PriceChecks({
                 disabled={syncing}
                 onClick={() => void syncNow()}
               >
-                {syncing ? "Queueing…" : "Sync now"}
+                {syncing
+                  ? t("priceAlerts.queueing", { defaultValue: "Queueing…" })
+                  : t("priceAlerts.syncNow", { defaultValue: "Sync now" })}
               </button>
               <button
                 type="button"
@@ -463,46 +638,72 @@ export function PriceChecks({
                   onChanged?.();
                 }}
               >
-                Reload status
+                {t("priceAlerts.reloadStatus", {
+                  defaultValue: "Reload status",
+                })}
               </button>
             </div>
             <p className="quiet">
-              Applies automatic updates to eligible markup listings. Fixed
-              prices stay unchanged.
+              {t(
+                "priceAlerts.appliesAutomaticUpdatesToEligibleMarkupListings",
+                {
+                  defaultValue:
+                    "Applies automatic updates to eligible markup listings. Fixed prices stay unchanged.",
+                },
+              )}
             </p>
           </>
         )}
         {!!syncError && (
           <ErrorNotice
             error={syncError}
-            message="Supplier sync could not be started."
+            message={t("priceAlerts.syncStartFailed", {
+              defaultValue: "Supplier sync could not be started.",
+            })}
           />
         )}
-        {count > 0 && <h3>Needs attention ({String(count)})</h3>}
+        {count > 0 && (
+          <h3>
+            {t("priceAlerts.needsAttentionCount", {
+              defaultValue: "Needs attention ({{amount}})",
+              amount: formatNumber(count),
+            })}
+          </h3>
+        )}
         {!data && resource.loading && (
           <p role="status" className="quiet">
-            Loading supplier checks…
+            {t("priceAlerts.loadingSupplierChecks", {
+              defaultValue: "Loading supplier checks…",
+            })}
           </p>
         )}
         {!data && !!resource.error && (
           <>
             <ErrorNotice
               error={resource.error}
-              message="Supplier checks couldn't be loaded."
+              message={t("priceAlerts.checksLoadFailed", {
+                defaultValue: "Supplier checks couldn't be loaded.",
+              })}
             />
             <Action variant="secondary" onClick={resource.reload}>
-              Retry supplier checks
+              {t("priceAlerts.retrySupplierChecks", {
+                defaultValue: "Retry supplier checks",
+              })}
             </Action>
           </>
         )}
         <p role="status" className="ui-feedback price-feedback">
-          {message}
+          {resolveMessage(message, t, locale)}
         </p>
         {shown.length > 0 && (
           <ul className="price-alerts">
             {shown.map((review) => {
-              const badge = priceBadge(review.status);
-              const title = review.title || "Untitled product";
+              const badge = priceBadge(review.status, t);
+              const title =
+                review.title ||
+                t("priceAlerts.untitledProduct", {
+                  defaultValue: "Untitled product",
+                });
               const own = failure?.id === review.product_id ? failure : null;
               return (
                 <li key={review.product_id}>
@@ -519,8 +720,21 @@ export function PriceChecks({
                     {title}
                   </h3>
                   <p className="quiet">
-                    {review.game} · {review.state} · since{" "}
-                    <When iso={review.detected_at ?? review.checked_at} />
+                    <Trans
+                      i18n={i18n}
+                      ns="shop"
+                      i18nKey="priceAlerts.stateSince"
+                      defaults="{{game}} · {{state}} · since <time/>"
+                      values={{
+                        game: review.game,
+                        state: productStateLabel(review.state, t),
+                      }}
+                      components={{
+                        time: (
+                          <When iso={review.detected_at ?? review.checked_at} />
+                        ),
+                      }}
+                    />
                   </p>
                   {children ? (
                     <>
@@ -528,12 +742,22 @@ export function PriceChecks({
                         type="button"
                         className="ui-button"
                         aria-haspopup="dialog"
-                        aria-label={`Review ${title}`}
+                        aria-label={t("priceAlerts.reviewTitle", {
+                          defaultValue: "Review {{title}}",
+                          title: title,
+                        })}
                         onClick={() => {
                           setSelected(review.product_id);
                         }}
                       >
-                        Review<Hidden> {title}</Hidden>
+                        <Trans
+                          i18n={i18n}
+                          ns="shop"
+                          i18nKey="priceAlerts.reviewProduct"
+                          defaults="Review<hidden> {{title}}</hidden>"
+                          values={{ title }}
+                          components={{ hidden: <Hidden /> }}
+                        />
                       </button>
                       <WorkspaceDialog
                         open={selected === review.product_id}
@@ -546,7 +770,7 @@ export function PriceChecks({
                       >
                         {selected === review.product_id && (
                           <>
-                            <p>{alertBody(review)}</p>
+                            <p>{alertBody(review, t, locale)}</p>
                             <AutomationStatus review={review} body={false} />
                             <Amounts review={review} />
                             {own && (
@@ -563,7 +787,13 @@ export function PriceChecks({
                                   error={own.error}
                                   message={
                                     own.conflict
-                                      ? "This alert changed since you loaded it."
+                                      ? t(
+                                          "priceAlerts.thisAlertChangedSinceYouLoadedIt",
+                                          {
+                                            defaultValue:
+                                              "This alert changed since you loaded it.",
+                                          },
+                                        )
                                       : undefined
                                   }
                                 />
@@ -577,7 +807,9 @@ export function PriceChecks({
                                       resource.reload();
                                     }}
                                   >
-                                    Reload alerts
+                                    {t("priceAlerts.reloadAlerts", {
+                                      defaultValue: "Reload alerts",
+                                    })}
                                   </button>
                                 )}
                               </div>
@@ -595,7 +827,7 @@ export function PriceChecks({
                     </>
                   ) : (
                     <>
-                      <p>{alertBody(review)}</p>
+                      <p>{alertBody(review, t, locale)}</p>
                       <AutomationStatus review={review} body={false} />
                       <Amounts review={review} />
                       {own && (
@@ -612,7 +844,13 @@ export function PriceChecks({
                             error={own.error}
                             message={
                               own.conflict
-                                ? "This alert changed since you loaded it."
+                                ? t(
+                                    "priceAlerts.thisAlertChangedSinceYouLoadedIt",
+                                    {
+                                      defaultValue:
+                                        "This alert changed since you loaded it.",
+                                    },
+                                  )
                                 : undefined
                             }
                           />
@@ -626,7 +864,9 @@ export function PriceChecks({
                                 resource.reload();
                               }}
                             >
-                              Reload alerts
+                              {t("priceAlerts.reloadAlerts", {
+                                defaultValue: "Reload alerts",
+                              })}
                             </button>
                           )}
                         </div>
@@ -647,14 +887,29 @@ export function PriceChecks({
         )}
         {count > shown.length && shown.length > 0 && (
           <p className="quiet">
-            Showing the {String(shown.length)} oldest of {String(count)} alerts.
+            {t("priceAlerts.oldestAlerts", {
+              defaultValue: "Showing the {{shown}} oldest of {{total}} alerts.",
+              shown: formatNumber(shown.length),
+              total: formatNumber(count),
+            })}
           </p>
         )}
-        {hint && <p className="quiet price-hint">{refreshHint}</p>}
+        {hint && (
+          <p className="quiet price-hint">
+            {t("priceAlerts.refreshHint", { defaultValue: refreshHintDefault })}
+          </p>
+        )}
         {!!data?.automatic.length && (
           <Disclosure
             className="price-recent"
-            summary={<>Automatic updates ({String(data.automatic_count)})</>}
+            summary={
+              <>
+                {t("priceAlerts.automaticUpdateCount", {
+                  defaultValue: "Automatic updates ({{amount}})",
+                  amount: formatNumber(data.automatic_count),
+                })}
+              </>
+            }
           >
             <ul>
               {data.automatic.map((review) => (
@@ -663,13 +918,18 @@ export function PriceChecks({
                     to={`/admin/shop/${review.product_id}`}
                     state={{ shopSearch: search }}
                   >
-                    {review.title || "Untitled product"}
+                    {review.title ||
+                      t("priceAlerts.untitledProduct", {
+                        defaultValue: "Untitled product",
+                      })}
                   </Link>
                   <p className="quiet">
                     {review.game} ·{" "}
                     {review.state === "paused"
-                      ? "Paused by staff"
-                      : review.state}
+                      ? t("priceAlerts.pausedByStaff", {
+                          defaultValue: "Paused by staff",
+                        })
+                      : productStateLabel(review.state, t)}
                   </p>
                   <AutomationStatus review={review} />
                 </li>
@@ -677,8 +937,11 @@ export function PriceChecks({
             </ul>
             {data.automatic_count > data.automatic.length && (
               <p className="quiet">
-                Showing {String(data.automatic.length)} of{" "}
-                {String(data.automatic_count)} offers.
+                {t("priceAlerts.showingOffers", {
+                  defaultValue: "Showing {{shown}} of {{total}} offers.",
+                  shown: formatNumber(data.automatic.length),
+                  total: formatNumber(data.automatic_count),
+                })}
               </p>
             )}
           </Disclosure>
@@ -688,7 +951,11 @@ export function PriceChecks({
             className="price-recent"
             summary={
               <>
-                Recent automatic updates · last 7 days ({String(recent.length)})
+                {t("priceAlerts.recentUpdateCount", {
+                  defaultValue:
+                    "Recent automatic updates \u00b7 last 7 days ({{amount}})",
+                  amount: formatNumber(recent.length),
+                })}
               </>
             }
           >
@@ -699,7 +966,10 @@ export function PriceChecks({
                     to={`/admin/shop/${review.product_id}`}
                     state={{ shopSearch: search }}
                   >
-                    {review.title || "Untitled product"}
+                    {review.title ||
+                      t("priceAlerts.untitledProduct", {
+                        defaultValue: "Untitled product",
+                      })}
                   </Link>
                   <p className="quiet">
                     {review.game}
@@ -719,26 +989,48 @@ export function PriceChecks({
                   </p>
                   {review.automation?.last_action &&
                   review.automation.last_action !== "price_updated" ? (
-                    <p>{automaticAction(review.automation.last_action)}</p>
+                    <p>{automaticAction(review.automation.last_action, t)}</p>
                   ) : (
                     <>
                       <p>
-                        Customer price {usdCents(review.repriced_from_minor)}
-                        <Arrow />
-                        {usdCents(review.repriced_to_minor)}
+                        <Trans
+                          i18n={i18n}
+                          ns="shop"
+                          i18nKey="priceAlerts.customerPriceChanged"
+                          defaults="Customer price {{before}}<arrow/>{{after}}"
+                          values={{
+                            before: usdCents(
+                              review.repriced_from_minor,
+                              t,
+                              locale,
+                            ),
+                            after: usdCents(
+                              review.repriced_to_minor,
+                              t,
+                              locale,
+                            ),
+                          }}
+                          components={{ arrow: <Arrow /> }}
+                        />
                       </p>
                       <p className="quiet">
-                        {costLabel(review.quantity)}{" "}
-                        {usdDecimal(review.repriced_from_total)}
+                        {costLabel(review.quantity, t, locale)}{" "}
+                        {usdDecimal(review.repriced_from_total, t, locale)}
                         <Arrow />
-                        {usdDecimal(review.repriced_to_total)}
+                        {usdDecimal(review.repriced_to_total, t, locale)}
                       </p>
                     </>
                   )}
                 </li>
               ))}
             </ul>
-            {recent.length >= 20 && <p className="quiet">Latest 20 shown.</p>}
+            {recent.length >= 20 && (
+              <p className="quiet">
+                {t("priceAlerts.latest20Shown", {
+                  defaultValue: "Latest 20 shown.",
+                })}
+              </p>
+            )}
           </Disclosure>
         )}
       </section>
@@ -758,14 +1050,19 @@ export function PriceBadges({
   repricedAt?: string | undefined;
   supplierHold?: string | undefined;
 }) {
-  const badge = attention === "open" && status ? priceBadge(status) : null;
+  const { t, i18n } = useI18n("shop");
+  const badge = attention === "open" && status ? priceBadge(status, t) : null;
   const holdLabel =
     supplierHold === "recovering"
-      ? "Confirming availability"
+      ? t("priceAlerts.confirmingAvailability", {
+          defaultValue: "Confirming availability",
+        })
       : supplierHold === "unreleased" || supplierHold === "availability_pending"
-        ? "Availability check pending"
+        ? t("priceAlerts.availabilityCheckPending", {
+            defaultValue: "Availability check pending",
+          })
         : supplierHold === "unavailable"
-          ? "Supplier hold"
+          ? t("priceAlerts.supplierHold", { defaultValue: "Supplier hold" })
           : "";
   if (!badge && !repricedAt && !holdLabel) return null;
   return (
@@ -777,7 +1074,13 @@ export function PriceBadges({
       {repricedAt && (
         <StatusBadge tone="info">
           <span>
-            Price updated <When iso={repricedAt} date />
+            <Trans
+              i18n={i18n}
+              ns="shop"
+              i18nKey="priceAlerts.priceUpdatedAt"
+              defaults="Price updated <time/>"
+              components={{ time: <When iso={repricedAt} date /> }}
+            />
           </span>
         </StatusBadge>
       )}
@@ -793,6 +1096,7 @@ export function EditorPriceNotice({
   review: PriceReview | undefined;
   onChanged: () => void;
 }) {
+  const { t, locale, i18n } = useI18n("shop");
   const headingId = useId();
   const [now] = useState(() => Date.now());
   const [done, setDone] = useState(""),
@@ -810,7 +1114,13 @@ export function EditorPriceNotice({
   if (done)
     return (
       <Feedback feedbackRef={feedback}>
-        {done === "keep" ? "Your price was kept." : "Alert dismissed."}
+        {done === "keep"
+          ? t("priceAlerts.yourPriceWasKept", {
+              defaultValue: "Your price was kept.",
+            })
+          : t("priceAlerts.alertDismissed", {
+              defaultValue: "Alert dismissed.",
+            })}
       </Feedback>
     );
   if (!review) return null;
@@ -821,7 +1131,11 @@ export function EditorPriceNotice({
           className="price-checks price-editor"
           aria-labelledby={headingId}
         >
-          <h3 id={headingId}>Supplier status</h3>
+          <h3 id={headingId}>
+            {t("priceAlerts.supplierStatus", {
+              defaultValue: "Supplier status",
+            })}
+          </h3>
           <AutomationStatus review={review} />
         </section>
       );
@@ -832,14 +1146,24 @@ export function EditorPriceNotice({
       return null;
     return (
       <p className="quiet price-editor-recent">
-        Price updated automatically on <When iso={review.repriced_at} /> (
-        {usdCents(review.repriced_from_minor)}
-        <Arrow />
-        {usdCents(review.repriced_to_minor)}).
+        <Trans
+          i18n={i18n}
+          ns="shop"
+          i18nKey="priceAlerts.priceUpdatedAutomatically"
+          defaults="Price updated automatically on <time/> ({{before}}<arrow/>{{after}})."
+          values={{
+            before: usdCents(review.repriced_from_minor, t, locale),
+            after: usdCents(review.repriced_to_minor, t, locale),
+          }}
+          components={{
+            time: <When iso={review.repriced_at} />,
+            arrow: <Arrow />,
+          }}
+        />
       </p>
     );
   }
-  const badge = priceBadge(review.status);
+  const badge = priceBadge(review.status, t);
   async function act(kind: "keep" | "dismiss") {
     if (busy || !review) return;
     setBusy(true);
@@ -867,10 +1191,18 @@ export function EditorPriceNotice({
       data-prominent="true"
       aria-labelledby={headingId}
     >
-      <h3 id={headingId}>{badge?.label ?? "Supplier price"}</h3>
+      <h3 id={headingId}>
+        {badge?.label ??
+          t("priceAlerts.supplierPrice", { defaultValue: "Supplier price" })}
+      </h3>
       <p>
-        {alertBody(review)}
-        {hint && <> {refreshHint}</>}
+        {alertBody(review, t, locale)}
+        {hint && (
+          <>
+            {" "}
+            {t("priceAlerts.refreshHint", { defaultValue: refreshHintDefault })}
+          </>
+        )}
       </p>
       <AutomationStatus review={review} body={false} />
       <Amounts review={review} />
@@ -880,7 +1212,10 @@ export function EditorPriceNotice({
             error={failure}
             message={
               conflict(failure)
-                ? "This alert changed since you loaded it. Refresh the product."
+                ? t("priceAlerts.thisAlertChangedSinceYouLoadedIt2", {
+                    defaultValue:
+                      "This alert changed since you loaded it. Refresh the product.",
+                  })
                 : undefined
             }
           />

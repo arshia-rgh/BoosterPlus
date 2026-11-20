@@ -1,0 +1,38 @@
+{
+  "labels": {
+    "title": "标题",
+    "summary": "摘要",
+    "author": "作者署名",
+    "source": "来源与权利",
+    "assetAlt": "封面图片描述",
+    "assetSource": "封面图片署名／权利"
+  },
+  "dynamic": {
+    "integer": "继续前请输入整数。",
+    "newsControls": "{{label}}包含不支持的字符。请移除隐藏的控制字符后重试。",
+    "newsLength": "{{label}}不得超过{{maximum}}个字符（当前为{{current}}个）。",
+    "newsRequired": "发布前请输入{{label}}。",
+    "discountOwner": "超过{{maximum}}%的折扣需要所有者处理。请输入{{maximum}}或更低。",
+    "chooseItems": "最多选择{{maximum}}个商品。",
+    "excludeItems": "最多排除{{maximum}}个商品。",
+    "chooseGames": "最多选择{{maximum}}个游戏。",
+    "skinTotal": "总数不能低于下方列出的{{count}}款皮肤。",
+    "payMaximum": "输入金额不得超过约定报酬{{amount}}。"
+  },
+  "values": {
+    "fieldValueType": "请选择正确类型的值。",
+    "evidenceUpload": "请使用此阶段专用的证据上传功能。",
+    "singleOptionalImage": "请附上一张已检查的图片，或移除可选图片。",
+    "privateImageControl": "请通过私密上传控件选择图片。",
+    "booleanChoice": "请选择是或否。",
+    "optionCount": "请选择有效数量的选项。",
+    "availableDistinctOptions": "请选择可用且不重复的选项。",
+    "textOrDecimal": "请使用文本或精确的小数值。",
+    "winRateRange": "请选择胜率选项，并输入0到100之间的有效百分比。范围必须从低到高。",
+    "availableOption": "请选择可用的选项。",
+    "configuredTextLength": "文本不符合已配置的长度限制。",
+    "configuredNumericBounds": "请使用配置范围内的数字。",
+    "configuredNumericStep": "请使用配置的数值步长。",
+    "unsupportedInput": "不支持的输入类型。"
+  }
+}

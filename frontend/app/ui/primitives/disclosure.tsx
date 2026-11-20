@@ -1,3 +1,4 @@
+import { useI18n } from "../../i18n/provider";
 import {
   useId,
   useState,
@@ -35,7 +36,7 @@ export function Disclosure({
   triggerRef,
   actions,
   locked = false,
-  lockedReason = "Kept open while it shows something you need.",
+  lockedReason: suppliedLockedReason,
   ...root
 }: {
   summary: ReactNode;
@@ -61,6 +62,12 @@ export function Disclosure({
   /** Spoken with a locked trigger, so "dimmed" comes with a reason. */
   lockedReason?: string;
 } & RootAttributes) {
+  const { t } = useI18n("ui");
+  const lockedReason =
+    suppliedLockedReason ??
+    t("ui:disclosure.keptOpen", {
+      defaultValue: "Kept open while it shows something you need.",
+    });
   const [own, setOwn] = useState(defaultOpen);
   const open = locked || (controlled ?? own);
   const id = useId();

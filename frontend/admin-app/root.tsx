@@ -26,19 +26,24 @@ import "../app/ui/design-system.css";
 import "../app/ui/champagne.css";
 import { SiteFooter } from "../app/ui/site-chrome";
 import { routingContext } from "../app/portal/routing.server";
-export function loader({ request }: LoaderFunctionArgs) {
+import { I18nProvider } from "../app/i18n/provider";
+import { createTranslator } from "../app/i18n/runtime";
+import { localeDirection, shouldRevalidateLocale } from "../app/i18n/locale";
+import { loadRequestI18n } from "../app/i18n/request.server";
+export async function loader({ request }: LoaderFunctionArgs) {
   return {
+    ...(await loadRequestI18n(request, "admin")),
     nonce: request.headers.get("x-csp-nonce") ?? undefined,
     routing: routingContext(request),
   };
 }
-export function shouldRevalidate() {
-  return false;
-}
+export const shouldRevalidate = shouldRevalidateLocale;
 export function Layout({ children }: { children: ReactNode }) {
   const data = useRouteLoaderData<typeof loader>("root");
+  const locale = data?.locale ?? "en";
+  const t = createTranslator(locale, data?.resources);
   return (
-    <html lang="en" data-motion="reduce">
+    <html lang={locale} dir={localeDirection(locale)} data-motion="reduce">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -53,18 +58,20 @@ export function Layout({ children }: { children: ReactNode }) {
         <Links />
       </head>
       <body className="admin-app" data-portal={data?.routing?.portal}>
-        <PortalRoutingProvider routing={data?.routing ?? null}>
-          <a className="skip-link" href="#main">
-            Skip to content
-          </a>
-          <MotionRoot />
-          {children}
-          <SiteFooter />
-          <ActionVerificationDialog />
-          <ToastRegion />
-          <ScrollRestoration nonce={data?.nonce} />
-          <Scripts nonce={data?.nonce} />
-        </PortalRoutingProvider>
+        <I18nProvider locale={locale} resources={data?.resources ?? {}}>
+          <PortalRoutingProvider routing={data?.routing ?? null}>
+            <a className="skip-link" href="#main">
+              {t("skipToContent")}
+            </a>
+            <MotionRoot />
+            {children}
+            <SiteFooter />
+            <ActionVerificationDialog />
+            <ToastRegion />
+            <ScrollRestoration nonce={data?.nonce} />
+            <Scripts nonce={data?.nonce} />
+          </PortalRoutingProvider>
+        </I18nProvider>
       </body>
     </html>
   );

@@ -68,7 +68,7 @@ it("uses only a validated configured origin and omits canonical links on errors"
     publicPageMetadata(
       {},
       { origin: "https://playora.example", path: "/contact" },
-    ),
+    ).filter((item) => "rel" in item && item.rel === "canonical"),
   ).toEqual([
     {
       tagName: "link",

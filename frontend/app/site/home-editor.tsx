@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import {
   useCallback,
   useEffect,
@@ -68,10 +69,11 @@ export function HomeSectionNavigation({
 }: {
   navigation: HomeNavigation;
 }) {
+  const { t } = useI18n("site");
   return (
     <div className="home-section-navigation" data-content-navigation>
       <label className="home-section-select">
-        Homepage section
+        {t("homeEditor.homepageSection", { defaultValue: "Homepage section" })}
         <select
           value={navigation.section}
           onChange={(event) => {
@@ -83,12 +85,16 @@ export function HomeSectionNavigation({
         >
           {homeSections.map(([key, label]) => (
             <option key={key} value={key}>
-              {label}
+              {t(`homeEditor.sections.${key}`, { defaultValue: label })}
             </option>
           ))}
         </select>
       </label>
-      <nav aria-label="Homepage editing sections">
+      <nav
+        aria-label={t("homeEditor.homepageEditingSections", {
+          defaultValue: "Homepage editing sections",
+        })}
+      >
         {homeSections.map(([key, label]) => (
           <button
             key={key}
@@ -99,7 +105,7 @@ export function HomeSectionNavigation({
               navigation.choose(key);
             }}
           >
-            {label}
+            {t(`homeEditor.sections.${key}`, { defaultValue: label })}
           </button>
         ))}
       </nav>
@@ -118,7 +124,10 @@ export function HomeSectionPanel({
   children: ReactNode;
   heading?: boolean;
 }) {
-  const title = homeSections.find(([key]) => key === section)?.[1] ?? section;
+  const { t } = useI18n("site");
+  const title = t(`homeEditor.sections.${section}`, {
+    defaultValue: homeSections.find(([key]) => key === section)?.[1] ?? section,
+  });
   return (
     <section
       id={`${navigation.id}-${section}`}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { TFunction } from "i18next";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -41,7 +42,23 @@ function plural(count: number, unit: string) {
 }
 
 /** "Ends in 2 days" for offers, "Featured for 2 more days" for articles. */
-export function endLabel(left: RelativeEnd, news: boolean) {
+export function endLabel(left: RelativeEnd, news: boolean, t?: TFunction) {
+  if (t) {
+    if (left.unit === "under_minute")
+      return news
+        ? t("featuredTime.newsUnderMinute", {
+            defaultValue: "Featured for under a minute more",
+          })
+        : t("featuredTime.offerUnderMinute", {
+            defaultValue: "Ends in under a minute",
+          });
+    return t(`featuredTime.${news ? "news" : "offer"}.${left.unit}`, {
+      count: left.count,
+      defaultValue: news
+        ? `Featured for {{count}} more ${left.unit}${left.count === 1 ? "" : "s"}`
+        : `Ends in {{count}} ${left.unit}${left.count === 1 ? "" : "s"}`,
+    });
+  }
   if (left.unit === "under_minute")
     return news ? "Featured for under a minute more" : "Ends in under a minute";
   return news

@@ -1,5 +1,6 @@
 import {
   publicPageMetadata,
+  metadataTranslator,
   type PublicMetaArgs,
 } from "../brand/public-metadata";
 import type { Release } from "./model";
@@ -11,7 +12,11 @@ export function gameMetadata({
 } = {}) {
   if (!data)
     return [
-      { title: "Game services — PLAYORA" },
+      {
+        title: metadataTranslator(args)("pages.gameServices", {
+          defaultValue: "Game services — PLAYORA",
+        }),
+      },
       { name: "robots", content: "noindex" },
     ];
   return [

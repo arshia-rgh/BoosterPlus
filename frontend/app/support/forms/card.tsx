@@ -1,3 +1,8 @@
+import type { FieldIssue } from "../../ui/form-validation";
+import type { Locale } from "../../i18n/locale";
+import { useTimeZone } from "../../ui/format";
+import { type Translator } from "../../i18n/runtime";
+import { useI18n } from "../../i18n/provider";
 import { focusValidationTarget } from "../../ui/form-validation";
 import { useEffect, useRef, useState } from "react";
 import { Action, ErrorNotice } from "../../catalog/controls";
@@ -27,26 +32,39 @@ function addressedToViewer(row: ChatForm, viewer: ChatViewer) {
     : viewer === "customer" && !addressedToBooster(row);
 }
 /** Who it is for and who sees it, in the words of whoever is reading. */
-function audienceWording(row: ChatForm, viewer: ChatViewer) {
+function audienceWording(row: ChatForm, viewer: ChatViewer, t: Translator) {
   const mine = addressedToViewer(row, viewer);
-  const recipient = `the ${row.recipient.replace(/^Assigned /, "assigned ").toLowerCase()}`;
+  const recipient = recipientLabel(row.recipient, t, true);
   if (viewer === "customer") {
     if (!mine)
       return {
-        card: "For your booster.",
-        dialog: "your booster and PLAYORA support",
+        card: t("support:copy.forYourBooster", {
+          defaultValue: "For your booster.",
+        }),
+        dialog: t("support:card.yourboosterandPLAYORAsupport", {
+          defaultValue: "your booster and PLAYORA support",
+        }),
       };
     const also = boosterSees(row)
-      ? "Your booster and PLAYORA support"
-      : "PLAYORA support";
+      ? t("support:copy.yourBoosterAndPLAYORASupport", {
+          defaultValue: "Your booster and PLAYORA support",
+        })
+      : t("support:copy.pLAYORASupport", { defaultValue: "PLAYORA support" });
     return {
       card:
         row.mode === "share"
-          ? "For you."
-          : `For you. ${also} can see your answers.`,
+          ? t("support:copy.forYou", { defaultValue: "For you." })
+          : t("support:card.forYouAudience", {
+              defaultValue: "For you. {{audience}} can see your answers.",
+              audience: also,
+            }),
       dialog: boosterSees(row)
-        ? "you, your booster and PLAYORA support"
-        : "you and PLAYORA support",
+        ? t("support:card.youyourboosterandPLAYORAsupport", {
+            defaultValue: "you, your booster and PLAYORA support",
+          })
+        : t("support:card.youandPLAYORAsupport", {
+            defaultValue: "you and PLAYORA support",
+          }),
     };
   }
   if (viewer === "booster") {
@@ -54,44 +72,92 @@ function audienceWording(row: ChatForm, viewer: ChatViewer) {
       return {
         card:
           row.mode === "share"
-            ? "For you."
-            : "For you. PLAYORA support can see your answers.",
-        dialog: "you and PLAYORA support",
+            ? t("support:copy.forYou", { defaultValue: "For you." })
+            : t("support:copy.forYouPLAYORASupportCanSeeYourAnswers", {
+                defaultValue: "For you. PLAYORA support can see your answers.",
+              }),
+        dialog: t("support:card.youandPLAYORAsupport", {
+          defaultValue: "you and PLAYORA support",
+        }),
       };
     return boosterSees(row)
       ? {
-          card: `For ${recipient}. You and PLAYORA support can see the answers.`,
-          dialog: `${recipient}, you and PLAYORA support`,
+          card: t("support:card.forRecipientYou", {
+            defaultValue:
+              "For {{recipient}}. You and PLAYORA support can see the answers.",
+            recipient: recipient,
+          }),
+          dialog: t("support:card.recipientYou", {
+            defaultValue: "{{recipient}}, you and PLAYORA support",
+            recipient: recipient,
+          }),
         }
       : {
-          card: `For ${recipient}.`,
-          dialog: `${recipient} and PLAYORA support`,
+          card: t("support:card.forRecipient", {
+            defaultValue: "For {{recipient}}.",
+            recipient: recipient,
+          }),
+          dialog: t("support:card.recipientSupport", {
+            defaultValue: "{{recipient}} and PLAYORA support",
+            recipient: recipient,
+          }),
         };
   }
   return boosterSees(row)
     ? {
-        card: `For ${recipient}. The assigned booster and PLAYORA support can see the answers.`,
-        dialog: `${recipient}, the assigned booster and PLAYORA support`,
+        card: t("support:card.forRecipientBooster", {
+          defaultValue:
+            "For {{recipient}}. The assigned booster and PLAYORA support can see the answers.",
+          recipient: recipient,
+        }),
+        dialog: t("support:card.recipientBooster", {
+          defaultValue:
+            "{{recipient}}, the assigned booster and PLAYORA support",
+          recipient: recipient,
+        }),
       }
     : {
-        card: `For ${recipient}. PLAYORA support can see the answers.`,
-        dialog: `${recipient} and PLAYORA support`,
+        card: t("support:card.forRecipientSupport", {
+          defaultValue:
+            "For {{recipient}}. PLAYORA support can see the answers.",
+          recipient: recipient,
+        }),
+        dialog: t("support:card.recipientSupport", {
+          defaultValue: "{{recipient}} and PLAYORA support",
+          recipient: recipient,
+        }),
       };
 }
-function stateWording(row: ChatForm, viewer: ChatViewer) {
+function stateWording(row: ChatForm, viewer: ChatViewer, t: Translator) {
   const mine = addressedToViewer(row, viewer);
   if (row.state === "open")
     return row.mode === "share"
-      ? "Details sent"
+      ? t("support:copy.detailsSent", { defaultValue: "Details sent" })
       : mine
-        ? "Waiting for your answer"
-        : `Waiting for the ${row.recipient.replace(/^Assigned /, "").toLowerCase()}`;
+        ? t("support:copy.waitingForYourAnswer", {
+            defaultValue: "Waiting for your answer",
+          })
+        : t("support:card.waitingRecipient", {
+            defaultValue: "Waiting for {{recipient}}",
+            recipient: recipientLabel(
+              row.recipient.replace(/^Assigned /, ""),
+              t,
+              true,
+            ),
+          });
   if (row.state === "answered")
-    return mine ? "Answer sent" : "Response received";
-  return row.state === "cancelled" ? "Form cancelled" : "Form expired";
+    return mine
+      ? t("support:copy.answerSent", { defaultValue: "Answer sent" })
+      : t("support:copy.responseReceived", {
+          defaultValue: "Response received",
+        });
+  return row.state === "cancelled"
+    ? t("support:copy.formCancelled", { defaultValue: "Form cancelled" })
+    : t("support:copy.formExpired", { defaultValue: "Form expired" });
 }
-const shortDate = (value: string) =>
-  new Date(value).toLocaleString("en-GB", {
+const shortDate = (value: string, locale: Locale, timeZone: string) =>
+  new Date(value).toLocaleString(locale === "en" ? "en-GB" : locale, {
+    timeZone,
     day: "numeric",
     month: "short",
     hour: "2-digit",
@@ -110,6 +176,7 @@ export function ChatFormCard({
   changed: () => void;
   viewer?: ChatViewer;
 }) {
+  const { t } = useI18n("support");
   const [open, setOpen] = useState(false);
   const resource = useResource(`${base}/forms/${id}`, chatFormSchema);
   const reload = resource.reload;
@@ -136,16 +203,20 @@ export function ChatFormCard({
         <>
           <div>
             <strong>{row.title}</strong>
-            <span className="form-state">{stateWording(row, viewer)}</span>
+            <span className="form-state">{stateWording(row, viewer, t)}</span>
           </div>
-          <p>{audienceWording(row, viewer).card}</p>
+          <p>{audienceWording(row, viewer, t).card}</p>
           <button
             className="button compact secondary"
             onClick={() => {
               setOpen(true);
             }}
           >
-            {row.can_respond ? "Complete form" : "View form"}
+            {row.can_respond
+              ? t("support:copy.completeForm", {
+                  defaultValue: "Complete form",
+                })
+              : t("support:copy.viewForm", { defaultValue: "View form" })}
           </button>
           {open && (
             <FormDialog
@@ -171,13 +242,21 @@ export function ChatFormCard({
           <span>
             {resource.error
               ? denied(resource.error)
-                ? "This form is not available to your account."
-                : "Unable to load this form. Please retry."
-              : "Loading form…"}
+                ? t("support:copy.thisFormIsNotAvailableToYourAccount", {
+                    defaultValue: "This form is not available to your account.",
+                  })
+                : t("support:copy.unableToLoadThisFormPleaseRetry", {
+                    defaultValue: "Unable to load this form. Please retry.",
+                  })
+              : t("support:copy.loadingForm", {
+                  defaultValue: "Loading form…",
+                })}
           </span>
           {!!resource.error && (
             <button className="chat-text-button" onClick={reload}>
-              Check access again
+              {t("card.checkAccessAgain", {
+                defaultValue: "Check access again",
+              })}
             </button>
           )}
         </>
@@ -196,6 +275,8 @@ function FormContent({
   viewer: ChatViewer;
   changed: () => void;
 }) {
+  const { t, locale } = useI18n("support");
+  const timeZone = useTimeZone();
   const path = `${base}/forms/${row.id}`;
   const [answers, setAnswers] = useState<Record<string, string>>({}),
     [error, setError] = useState<unknown>(null),
@@ -239,9 +320,7 @@ function FormContent({
   useEffect(() => {
     if (notice && !busy) outcome.current?.focus();
   }, [notice, busy]);
-  const [localIssues, setLocalIssues] = useState<
-    { path: string; message: string }[]
-  >([]);
+  const [localIssues, setLocalIssues] = useState<FieldIssue[]>([]);
   const issues = error instanceof APIError ? error.issues : localIssues;
   const focusPending = useRef(false);
   useEffect(() => {
@@ -266,7 +345,7 @@ function FormContent({
   async function submit(cancel = false) {
     if (lock.current) return;
     if (!cancel) {
-      const invalid = answerIssues(row.fields, answers);
+      const invalid = answerIssues(row.fields, answers, t);
       setLocalIssues(invalid);
       if (invalid.length) {
         focusPending.current = true;
@@ -293,8 +372,13 @@ function FormContent({
       setUnknown(false);
       setNotice(
         cancel
-          ? "Form cancelled. Protected answers have been removed."
-          : "Response sent. Continue the conversation below.",
+          ? t("support:copy.formCancelledProtectedAnswersHaveBeenRemoved", {
+              defaultValue:
+                "Form cancelled. Protected answers have been removed.",
+            })
+          : t("support:copy.responseSentContinueTheConversationBelow", {
+              defaultValue: "Response sent. Continue the conversation below.",
+            }),
       );
       reveal.hide();
       changed();
@@ -313,28 +397,41 @@ function FormContent({
   return (
     <>
       <p className="form-audience">
-        Who can see this: {audienceWording(row, viewer).dialog}.
+        {t("support:card.whoCanSee", {
+          defaultValue: "Who can see this: {{audience}}.",
+          audience: audienceWording(row, viewer, t).dialog,
+        })}
       </p>
       <p ref={outcome} tabIndex={-1} role="status">
-        {notice || `${stateWording(row, viewer)}.`}
+        {notice || `${stateWording(row, viewer, t)}.`}
       </p>
       {unknown && (
         <p role="alert">
-          Delivery is uncertain. Retry this same action to check it safely.
+          {t("support:card.uncertain", {
+            defaultValue:
+              "Delivery is uncertain. Retry this same action to check it safely.",
+          })}
           <button
             type="button"
             className="chat-text-button"
             disabled={busy}
             onClick={() => void submit(cancelAction.current)}
           >
-            Retry same action
+            {t("card.retrySameAction", { defaultValue: "Retry same action" })}
           </button>
         </p>
       )}
       {row.description && <p>{row.description}</p>}
       <p className="quiet">
-        {row.can_respond ? "Answer by" : "Available until"}{" "}
-        {shortDate(row.expires_at)}.
+        {row.can_respond
+          ? t("support:card.answerByTime", {
+              defaultValue: "Answer by {{time}}.",
+              time: shortDate(row.expires_at, locale, timeZone),
+            })
+          : t("support:card.availableUntilTime", {
+              defaultValue: "Available until {{time}}.",
+              time: shortDate(row.expires_at, locale, timeZone),
+            })}
       </p>
       <ErrorNotice error={error} />
       {row.can_respond ? (
@@ -348,7 +445,9 @@ function FormContent({
           }}
         >
           <fieldset disabled={busy}>
-            <legend className="sr-only">Your response</legend>
+            <legend className="sr-only">
+              {t("card.yourResponse", { defaultValue: "Your response" })}
+            </legend>
             {row.fields.map((field) => (
               <AnswerInput
                 key={field.key}
@@ -372,10 +471,14 @@ function FormContent({
             ))}
             <button className="button" type="submit">
               {busy
-                ? "Sending…"
+                ? t("support:copy.sending", { defaultValue: "Sending…" })
                 : unknown
-                  ? "Retry same response"
-                  : "Send response"}
+                  ? t("support:copy.retrySameResponse", {
+                      defaultValue: "Retry same response",
+                    })
+                  : t("support:copy.sendResponse", {
+                      defaultValue: "Send response",
+                    })}
             </button>
           </fieldset>
         </form>
@@ -383,7 +486,9 @@ function FormContent({
         <>
           {reveal.value && row.can_reveal && (
             <h3 ref={resultRef} tabIndex={-1}>
-              Protected details · hide after use
+              {t("card.protectedDetailsHideAfterUse", {
+                defaultValue: "Protected details · hide after use",
+              })}
             </h3>
           )}
           <dl className="chat-form-answers">
@@ -392,13 +497,19 @@ function FormContent({
                 <dt>
                   {field.label}
                   {field.secure && (
-                    <span className="form-secure-badge">Protected</span>
+                    <span className="form-secure-badge">
+                      {t("card.protected", { defaultValue: "Protected" })}
+                    </span>
                   )}
                 </dt>
                 <dd>
                   {field.secure
-                    ? (secure[field.key] ?? "Hidden")
-                    : (row.answers[field.key] ?? "Not provided")}
+                    ? (secure[field.key] ??
+                      t("support:copy.hidden", { defaultValue: "Hidden" }))
+                    : (row.answers[field.key] ??
+                      t("support:copy.notProvided", {
+                        defaultValue: "Not provided",
+                      }))}
                 </dd>
               </div>
             ))}
@@ -418,7 +529,9 @@ function FormContent({
                           hideExplicitly(reveal.hide);
                         }}
                       >
-                        Hide details now
+                        {t("card.hideDetailsNow", {
+                          defaultValue: "Hide details now",
+                        })}
                       </button>
                     </>
                   ) : (
@@ -428,21 +541,42 @@ function FormContent({
                         onClick={() => void reveal.reveal()}
                       >
                         {reveal.busy
-                          ? "Verifying…"
-                          : "Reveal protected details"}
+                          ? t("support:copy.verifying", {
+                              defaultValue: "Verifying…",
+                            })
+                          : t("support:copy.revealProtectedDetails", {
+                              defaultValue: "Reveal protected details",
+                            })}
                       </Action>
                     </div>
                   )}
                   <p className="quiet">
-                    Details hide after 30 seconds or when you leave this window.
+                    {t("card.detailsHideAfter30SecondsOrWhen", {
+                      defaultValue:
+                        "Details hide after 30 seconds or when you leave this window.",
+                    })}
                   </p>
                 </>
               ) : (
                 <p>
                   {row.purpose === "buyer_access"
-                    ? "Account access is unavailable while payment, delivery or case checks are unresolved."
-                    : "Protected details are unavailable until delivery and access requirements are met."}{" "}
-                  Ask support in this conversation.
+                    ? t(
+                        "support:copy.accountAccessIsUnavailableWhilePaymentDeliveryOrCaseChecksAreUnresolved",
+                        {
+                          defaultValue:
+                            "Account access is unavailable while payment, delivery or case checks are unresolved.",
+                        },
+                      )
+                    : t(
+                        "support:copy.protectedDetailsAreUnavailableUntilDeliveryAndAccessRequirementsAreMet",
+                        {
+                          defaultValue:
+                            "Protected details are unavailable until delivery and access requirements are met.",
+                        },
+                      )}{" "}
+                  {t("support:card.askSupport", {
+                    defaultValue: "Ask support in this conversation.",
+                  })}
                 </p>
               )}
             </>
@@ -454,11 +588,14 @@ function FormContent({
           {confirmCancel ? (
             <>
               <p ref={cancelHeading} tabIndex={-1}>
-                Cancel this form and remove its protected answers?
+                {t("card.cancelThisFormAndRemoveItsProtected", {
+                  defaultValue:
+                    "Cancel this form and remove its protected answers?",
+                })}
               </p>
               <div className="form-actions">
                 <Action disabled={busy} onClick={() => void submit(true)}>
-                  Cancel form
+                  {t("card.cancelForm", { defaultValue: "Cancel form" })}
                 </Action>
                 <button
                   className="chat-text-button"
@@ -466,7 +603,7 @@ function FormContent({
                     setConfirmCancel(false);
                   }}
                 >
-                  Keep form
+                  {t("card.keepForm", { defaultValue: "Keep form" })}
                 </button>
               </div>
             </>
@@ -477,11 +614,44 @@ function FormContent({
                 setConfirmCancel(true);
               }}
             >
-              Cancel this form
+              {t("card.cancelThisForm", { defaultValue: "Cancel this form" })}
             </button>
           )}
         </div>
       )}
     </>
   );
+}
+
+export function recipientLabel(
+  value: string,
+  t: Translator,
+  article = false,
+): string {
+  switch (value.toLowerCase()) {
+    case "customer":
+      return article
+        ? t("support:recipient.customerArticle", {
+            defaultValue: "the customer",
+          })
+        : t("support:recipient.customer", { defaultValue: "Customer" });
+    case "seller":
+      return article
+        ? t("support:recipient.sellerArticle", { defaultValue: "the seller" })
+        : t("support:recipient.seller", { defaultValue: "Seller" });
+    case "booster":
+      return article
+        ? t("support:recipient.boosterArticle", { defaultValue: "the booster" })
+        : t("support:recipient.booster", { defaultValue: "Booster" });
+    case "assigned booster":
+      return article
+        ? t("support:recipient.assignedboosterArticle", {
+            defaultValue: "the assigned booster",
+          })
+        : t("support:recipient.assignedbooster", {
+            defaultValue: "Assigned booster",
+          });
+    default:
+      return value;
+  }
 }

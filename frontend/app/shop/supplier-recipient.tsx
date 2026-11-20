@@ -1,3 +1,6 @@
+import { ownError, makeMessage } from "./messages";
+import { Trans } from "react-i18next";
+import { useI18n } from "../i18n/provider";
 import {
   useCallback,
   useEffect,
@@ -31,6 +34,7 @@ export function SupplierRecipient({
   orderID: string;
   disabled: boolean;
 }) {
+  const { t, i18n } = useI18n("shop");
   const [data, setData] = useState<z.infer<typeof recipientSchema> | null>(
       null,
     ),
@@ -100,8 +104,17 @@ export function SupplierRecipient({
       );
       if (epoch !== generation.current) return;
       if (result.order_id !== orderID)
-        throw new APIError(
-          "Delivery details could not be verified for this order.",
+        throw ownError(
+          new APIError(
+            "Delivery details could not be verified for this order.",
+          ),
+          makeMessage(
+            "shop:supplierRecipient.deliveryDetailsCouldNotBeVerifiedFor",
+            {
+              defaultValue:
+                "Delivery details could not be verified for this order.",
+            },
+          ),
         );
       setData(result);
     } catch (cause) {
@@ -123,16 +136,26 @@ export function SupplierRecipient({
         aria-haspopup="dialog"
         onClick={() => void reveal()}
       >
-        {busy ? "Verifying access…" : "View delivery details"}
+        {busy
+          ? t("supplierRecipient.verifyingAccess", {
+              defaultValue: "Verifying access…",
+            })
+          : t("supplierRecipient.viewDeliveryDetails", {
+              defaultValue: "View delivery details",
+            })}
       </button>
       <ErrorNotice error={error} />
       {!!error && (
         <p className="quiet">
-          If the saved details have expired, request them using a secure form in{" "}
-          <Link to={`/admin/orders/${orderID}?section=messages`}>
-            order messages
-          </Link>
-          .
+          <Trans
+            i18n={i18n}
+            ns="shop"
+            i18nKey="supplierRecipient.expiredDetails"
+            defaults="If the saved details have expired, request them using a secure form in <link>order messages</link>."
+            components={{
+              link: <Link to={`/admin/orders/${orderID}?section=messages`} />,
+            }}
+          />
         </p>
       )}
       {data && (
@@ -146,19 +169,25 @@ export function SupplierRecipient({
           }}
         >
           <header>
-            <h4 id={id}>Private delivery details</h4>
+            <h4 id={id}>
+              {t("supplierRecipient.privateDeliveryDetails", {
+                defaultValue: "Private delivery details",
+              })}
+            </h4>
             <Action
               variant="secondary"
               onClick={() => {
                 dialog.current?.close();
               }}
             >
-              Close
+              {t("supplierRecipient.close", { defaultValue: "Close" })}
             </Action>
           </header>
           <p className="quiet">
-            Hidden after one minute or when you switch windows. Do not paste
-            these details into delivery notes.
+            {t("supplierRecipient.hiddenAfterOneMinuteOrWhenYou", {
+              defaultValue:
+                "Hidden after one minute or when you switch windows. Do not paste these details into delivery notes.",
+            })}
           </p>
           <dl>
             {data.fields.map((field) => (
@@ -183,8 +212,14 @@ export function SupplierRecipient({
                       }}
                     >
                       {revealed.has(field.id)
-                        ? `Hide ${field.label}`
-                        : `Show ${field.label}`}
+                        ? t("supplierRecipient.hideField", {
+                            defaultValue: "Hide {{label}}",
+                            label: field.label,
+                          })
+                        : t("supplierRecipient.showField", {
+                            defaultValue: "Show {{label}}",
+                            label: field.label,
+                          })}
                     </Action>
                   )}
                 </dd>

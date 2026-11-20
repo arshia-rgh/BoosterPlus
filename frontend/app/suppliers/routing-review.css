@@ -207,7 +207,7 @@
     padding-block: 1.5rem;
   }
   .routing-review-actions > :first-child {
-    margin-right: auto;
+    margin-inline-end: auto;
   }
   @media (max-width: 40rem) {
     .routing-review-steps {

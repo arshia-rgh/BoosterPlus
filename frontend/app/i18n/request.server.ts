@@ -1,0 +1,206 @@
+import { availableNamespaces, loadResources } from "./runtime";
+import { resolveLocale } from "./locale";
+import type { Portal } from "../identity/portal";
+
+// Shared navigation, verification, field controls and metadata appear in every app.
+const base = ["common", "ui", "identity", "metadata", "account", "catalog"];
+const media = ["artwork", "media"];
+const transaction = [
+  "orders",
+  "fulfillment",
+  "payments",
+  "wallet",
+  "support",
+  "reviews",
+  "shop",
+  "resale",
+  "submissions",
+  "availability",
+  "experience",
+  ...media,
+  "server",
+];
+
+/** Explicit route families keep unrelated catalogs out of initial HTML and hydration. */
+export function routeNamespaces(pathname: string, portal: Portal): string[] {
+  let path = pathname.replace(/\.data$/, "").replace(/\/$/, "") || "/";
+  if (path === "/_root") path = "/";
+  const mirroredBooster =
+    portal === "customer" && /^\/booster(?:\/|$)/.test(path);
+  const workspace = mirroredBooster ? "booster" : portal;
+  if (workspace !== "customer")
+    path =
+      path.replace(
+        workspace === "admin" ? /^\/admin(?=\/|$)/ : /^\/booster(?=\/|$)/,
+        "",
+      ) || "/";
+  const parts = path.split("/").filter(Boolean),
+    first = parts[0] ?? "";
+  let selected: string[] = [];
+  if (workspace === "admin") {
+    const areas: Record<string, string[]> = {
+      "": [],
+      login: ["server"],
+      account: ["server"],
+      customers: ["wallet", "payments", "server"],
+      team: ["fulfillment", "earnings", "server"],
+      media,
+      alerts: ["availability", "server"],
+      content: ["site", ...media, "server"],
+      privacy: ["privacy", "server"],
+      accounts: [
+        "resale",
+        "submissions",
+        "discounts",
+        "shop",
+        ...media,
+        "server",
+      ],
+      "wanted-accounts": ["resale", "submissions", "server"],
+      finance: [
+        "wallet",
+        "payments",
+        "earnings",
+        "orders",
+        "fulfillment",
+        "support",
+        ...media,
+        "server",
+      ],
+      reports: ["reports", "server"],
+      jobs: ["operations"],
+      reviews: ["reviews", "server"],
+      news: ["news", ...media, "server"],
+      shop: [
+        "shop",
+        "suppliers",
+        "discounts",
+        "orders",
+        "payments",
+        "support",
+        ...media,
+        "server",
+      ],
+      catalog: ["catalogAdmin", "discounts", ...media, "server"],
+      coupons: ["catalogAdmin", "server"],
+      discounts: ["discounts", "server"],
+      submissions: ["submissions", "resale", "shop", ...media, "server"],
+      orders: [...transaction, "earnings", "catalogAdmin"],
+      notifications: ["support"],
+      support: ["support", ...media, "server"],
+      calendar: ["fulfillment", "earnings", "server"],
+    };
+    selected = ["admin", ...(new Map(Object.entries(areas)).get(first) ?? [])];
+  } else if (workspace === "booster") {
+    const areas: Record<string, string[]> = {
+      "": ["fulfillment", "earnings"],
+      login: ["server"],
+      account: ["server"],
+      calendar: ["fulfillment", "earnings", "server"],
+      wallet: ["wallet", "payments", "earnings", "server"],
+      earnings: ["earnings", "fulfillment", "payments", "server"],
+      orders: [
+        "orders",
+        "fulfillment",
+        "earnings",
+        "support",
+        "reviews",
+        ...media,
+        "server",
+      ],
+      notifications: ["support"],
+      support: ["support", ...media, "server"],
+    };
+    selected = new Map(Object.entries(areas)).get(first) ?? [];
+  } else if (!first) {
+    selected = ["home", "reviews", "experience", "artwork"];
+  } else if (["terms", "policies", "contact", "how-it-works"].includes(first)) {
+    selected = ["site"];
+  } else if (first === "games") {
+    const section = parts[2];
+    if (section === "news")
+      selected = ["news", ...media, "experience", "availability"];
+    else if (section === "reviews")
+      selected = ["reviews", "availability", "experience"];
+    else if (!section)
+      selected = ["shop", "resale", "availability", "experience", "artwork"];
+    else selected = transaction;
+  } else {
+    const areas: Record<string, string[]> = {
+      accounts: transaction,
+      availability: ["availability", "server"],
+      reviews: ["reviews", "server"],
+      login: ["server"],
+      sell: [
+        "submissions",
+        "resale",
+        "wallet",
+        "payments",
+        "support",
+        ...media,
+        "server",
+      ],
+      orders: transaction,
+      favorites: ["shop", "resale", "availability", "artwork"],
+      support: ["support", ...media, "server"],
+      notifications: ["support"],
+      privacy: ["privacy", "server"],
+      account: !parts[1]
+        ? ["orders", "wallet", "payments", "submissions", "server"]
+        : parts[1] === "wallet"
+          ? ["wallet", "payments", "server"]
+          : ["server"],
+    };
+    selected = new Map(Object.entries(areas)).get(first) ?? [];
+  }
+  return [
+    ...new Set([
+      ...base,
+      ...selected,
+      ...(selected.some((ns) =>
+        ["orders", "earnings", "fulfillment"].includes(ns),
+      )
+        ? ["eventNotes"]
+        : []),
+      ...(selected.includes("server") ? ["server-extra"] : []),
+      ...(selected.some((ns) => ["shop", "reviews", "orders"].includes(ns))
+        ? ["terms"]
+        : []),
+      ...(selected.some((ns) =>
+        ["resale", "submissions", "discounts"].includes(ns),
+      )
+        ? ["seller-buyer-terms"]
+        : []),
+    ]),
+  ];
+}
+
+/** Kept for callers that inspect an entire portal, not used for page hydration. */
+export function portalNamespaces(
+  portal: Portal,
+  available = availableNamespaces(),
+) {
+  const excluded =
+    portal === "customer"
+      ? ["admin", "operations", "reports", "suppliers", "catalogAdmin"]
+      : portal === "booster"
+        ? [
+            "admin",
+            "home",
+            "operations",
+            "reports",
+            "suppliers",
+            "catalogAdmin",
+          ]
+        : [];
+  return available.filter((namespace) => !excluded.includes(namespace));
+}
+
+export async function loadRequestI18n(
+  request: Request,
+  portal: Portal = "customer",
+) {
+  const locale = resolveLocale(request);
+  const namespaces = routeNamespaces(new URL(request.url).pathname, portal);
+  return { locale, resources: await loadResources(locale, namespaces) };
+}

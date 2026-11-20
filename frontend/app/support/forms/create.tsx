@@ -1,3 +1,5 @@
+import { type Translator } from "../../i18n/runtime";
+import { useI18n } from "../../i18n/provider";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   Check,
@@ -43,30 +45,55 @@ type Choice = {
   hint: string;
   blocked: boolean;
 };
-const wording: Record<string, { label: string; hint: string }> = {
-  game_access: {
-    label: "Game sign-in (private)",
-    hint: "The customer shares their sign-in in a protected form. The assigned booster sees it.",
-  },
-  "information:request": {
-    label: "Ask a question",
-    hint: "They answer here in the chat.",
-  },
-  "information:share": {
-    label: "Send details",
-    hint: "You fill it in and they read it here.",
-  },
-  seller_access: {
-    label: "Seller account access",
-    hint: "The seller shares account access in a protected form.",
-  },
-  buyer_access: {
-    label: "Buyer account delivery",
-    hint: "You send the buyer their account access.",
-  },
-};
+function formWording(
+  t: Translator,
+): Record<string, { label: string; hint: string }> {
+  return {
+    game_access: {
+      label: t("support:copy.gameSignInPrivate", {
+        defaultValue: "Game sign-in (private)",
+      }),
+      hint: t(
+        "support:copy.theCustomerSharesTheirSignInInAProtectedFormTheAssignedBoosterSeesIt",
+        {
+          defaultValue:
+            "The customer shares their sign-in in a protected form. The assigned booster sees it.",
+        },
+      ),
+    },
+    "information:request": {
+      label: t("support:copy.askAQuestion", { defaultValue: "Ask a question" }),
+      hint: t("support:copy.theyAnswerHereInTheChat", {
+        defaultValue: "They answer here in the chat.",
+      }),
+    },
+    "information:share": {
+      label: t("support:copy.sendDetails", { defaultValue: "Send details" }),
+      hint: t("support:copy.youFillItInAndTheyReadItHere", {
+        defaultValue: "You fill it in and they read it here.",
+      }),
+    },
+    seller_access: {
+      label: t("support:copy.sellerAccountAccess", {
+        defaultValue: "Seller account access",
+      }),
+      hint: t("support:copy.theSellerSharesAccountAccessInAProtectedForm", {
+        defaultValue: "The seller shares account access in a protected form.",
+      }),
+    },
+    buyer_access: {
+      label: t("support:copy.buyerAccountDelivery", {
+        defaultValue: "Buyer account delivery",
+      }),
+      hint: t("support:copy.youSendTheBuyerTheirAccountAccess", {
+        defaultValue: "You send the buyer their account access.",
+      }),
+    },
+  };
+}
 /** Everything a staff member might expect, including what this chat can't offer and why. */
-function choicesFor(options: FormOptions): Choice[] {
+function choicesFor(options: FormOptions, t: Translator): Choice[] {
+  const wording = formWording(t);
   const offered = options.purposes.flatMap((purpose) =>
     purpose.modes.map((mode): Choice => {
       const text = wording[`${purpose.key}:${mode}`] ?? wording[purpose.key];
@@ -84,8 +111,10 @@ function choicesFor(options: FormOptions): Choice[] {
     key: `${item.key}:unavailable`,
     purpose: item.key,
     mode: "",
-    label: wording[item.key]?.label ?? "This form",
-    hint: item.message,
+    label:
+      wording[item.key]?.label ??
+      t("support:copy.thisForm", { defaultValue: "This form" }),
+    hint: unavailableMessage(item.message, t),
     blocked: true,
   }));
   return [...offered, ...missing].sort(
@@ -104,6 +133,7 @@ export function CreateChatForm({
   suspended?: boolean;
   customer?: string;
 }) {
+  const { t } = useI18n("support");
   const location = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false),
@@ -152,7 +182,7 @@ export function CreateChatForm({
           setOpen(true);
         }}
       >
-        ＋ Send a form
+        {t("create.sendAForm", { defaultValue: "＋ Send a form" })}
       </button>
       <span role="status" className="form-sent">
         {sent}
@@ -168,7 +198,21 @@ export function CreateChatForm({
           }}
           done={(recipient) => {
             setOpen(false);
-            setSent(`Form sent to ${recipient}`);
+            setSent(
+              t("support:create.sentTo", {
+                defaultValue: "Form sent to {{recipient}}",
+                recipient:
+                  recipient === "booster"
+                    ? t("support:create.boosterLower", {
+                        defaultValue: "booster",
+                      })
+                    : recipient === "customer"
+                      ? t("support:create.customerFallback", {
+                          defaultValue: "customer",
+                        })
+                      : recipient,
+              }),
+            );
             changed();
           }}
         />
@@ -204,6 +248,7 @@ function FormEditor({
   close: () => void;
   done: (recipient: string) => void;
 }) {
+  const { t, formatNumber } = useI18n("support");
   const options = useResource(`${base}/forms/options`, formOptionsSchema);
   // Reloads and failed reloads keep these choices, so the form never leaves the screen.
   const [good, setGood] = useState<FormOptions | null>(null);
@@ -251,24 +296,44 @@ function FormEditor({
       p === "information"
         ? ""
         : p === "buyer_access"
-          ? "Your account access"
+          ? t("support:copy.yourAccountAccess", {
+              defaultValue: "Your account access",
+            })
           : p === "seller_access"
-            ? "Account access request"
-            : "Share your game sign-in",
+            ? t("support:copy.accountAccessRequest", {
+                defaultValue: "Account access request",
+              })
+            : t("support:copy.shareYourGameSignIn", {
+                defaultValue: "Share your game sign-in",
+              }),
     );
     setDescription(
       p === gameAccess
-        ? "Your assigned booster will see your answers and uses them only to work on your order. Never send these details as a normal message."
+        ? t(
+            "support:copy.yourAssignedBoosterWillSeeYourAnswersAndUsesThemOnlyToWorkOnYourOrderNeverSendTheseDetailsAsANormalM",
+            {
+              defaultValue:
+                "Your assigned booster will see your answers and uses them only to work on your order. Never send these details as a normal message.",
+            },
+          )
         : "",
     );
     setFields(
       p === "information"
         ? [blank("field_1")]
         : [
-            { ...blank("field_1"), label: "Login / account ID", secure: true },
+            {
+              ...blank("field_1"),
+              label: t("support:copy.loginAccountID", {
+                defaultValue: "Login / account ID",
+              }),
+              secure: true,
+            },
             {
               ...blank("field_2"),
-              label: "Password / access details",
+              label: t("support:copy.passwordAccessDetails", {
+                defaultValue: "Password / access details",
+              }),
               secure: true,
             },
           ],
@@ -297,12 +362,16 @@ function FormEditor({
     if (!title.trim() || title.length > 120)
       issues.push({
         path: "title",
-        message: "Enter a title (up to 120 characters).",
+        message: t("support:copy.enterATitleUpTo120Characters", {
+          defaultValue: "Enter a title (up to 120 characters).",
+        }),
       });
     if (description.length > 500)
       issues.push({
         path: "description",
-        message: "Keep the introduction within 500 characters.",
+        message: t("support:copy.keepTheIntroductionWithin500Characters", {
+          defaultValue: "Keep the introduction within 500 characters.",
+        }),
       });
     if (
       !Number.isInteger(Number(hours)) ||
@@ -311,13 +380,19 @@ function FormEditor({
     )
       issues.push({
         path: "hours",
-        message: `Choose ${String(min)}–${String(max)} hours.`,
+        message: t("support:create.chooseHours", {
+          defaultValue: "Choose {{min}}–{{max}} hours.",
+          min: formatNumber(min),
+          max: formatNumber(max),
+        }),
       });
     fields.forEach((f, i) => {
       if (!f.label.trim())
         issues.push({
           path: `fields.${String(i)}.label`,
-          message: "Name this field.",
+          message: t("support:copy.nameThisField", {
+            defaultValue: "Name this field.",
+          }),
         });
       if (
         f.kind === "select" &&
@@ -327,15 +402,19 @@ function FormEditor({
       )
         issues.push({
           path: `fields.${String(i)}.options`,
-          message: "Enter 2–20 different choices, one per line.",
+          message: t("support:copy.enter220DifferentChoicesOnePerLine", {
+            defaultValue: "Enter 2–20 different choices, one per line.",
+          }),
         });
     });
     if (purpose !== "information" && !fields.some((f) => f.secure))
       issues.push({
         path: "fields.0.label",
-        message: "Access forms need a protected field.",
+        message: t("support:copy.accessFormsNeedAProtectedField", {
+          defaultValue: "Access forms need a protected field.",
+        }),
       });
-    if (mode === "share") issues.push(...answerIssues(fields, answers));
+    if (mode === "share") issues.push(...answerIssues(fields, answers, t));
     const valid = validation.check(issues);
     // Opens "More options" first when the wrong field is inside it.
     if (!valid)
@@ -400,14 +479,21 @@ function FormEditor({
   const ready = !!good?.open;
   return (
     <FormDialog
-      title="Send a form"
+      title={t("create.sendAForm2", { defaultValue: "Send a form" })}
       close={close}
       suspended={suspended}
       focusTitle
       header={
-        <ol className="form-steps" aria-label="Steps">
-          <li aria-current={preview ? undefined : "step"}>1. Write</li>
-          <li aria-current={preview ? "step" : undefined}>2. Check and send</li>
+        <ol
+          className="form-steps"
+          aria-label={t("create.steps", { defaultValue: "Steps" })}
+        >
+          <li aria-current={preview ? undefined : "step"}>
+            {t("create.1Write", { defaultValue: "1. Write" })}
+          </li>
+          <li aria-current={preview ? "step" : undefined}>
+            {t("create.2CheckAndSend", { defaultValue: "2. Check and send" })}
+          </li>
         </ol>
       }
       footer={
@@ -415,29 +501,36 @@ function FormEditor({
           <FieldValidation value={validation.validation}>
             {connectionLost ? (
               <p role="alert">
-                Connection lost. Your draft is safe. Send it again to check;
-                this won’t create a second copy.
+                {t("create.connectionLostYourDraftIsSafeSend", {
+                  defaultValue:
+                    "Connection lost. Your draft is safe. Send it again to check; this won’t create a second copy.",
+                })}
               </p>
             ) : (
               <>
                 <ErrorNotice error={error} />
                 {unknown && (
                   <p>
-                    Your draft is safe. Send it again to check; this won’t
-                    create a second copy.
+                    {t("create.yourDraftIsSafeSendItAgain", {
+                      defaultValue:
+                        "Your draft is safe. Send it again to check; this won’t create a second copy.",
+                    })}
                   </p>
                 )}
               </>
             )}
             {!!options.error && (
               <p className="form-quiet-retry">
-                Couldn’t refresh the form choices. Your draft is safe.{" "}
+                {t("support:create.refreshFailed", {
+                  defaultValue:
+                    "Couldn’t refresh the form choices. Your draft is safe.",
+                })}{" "}
                 <button
                   type="button"
                   className="chat-text-button"
                   onClick={options.reload}
                 >
-                  Try again
+                  {t("create.tryAgain", { defaultValue: "Try again" })}
                 </button>
               </p>
             )}
@@ -451,10 +544,14 @@ function FormEditor({
                     disabled={busy}
                   >
                     {busy
-                      ? "Sending…"
+                      ? t("support:copy.sending", { defaultValue: "Sending…" })
                       : unknown
-                        ? "Retry same form"
-                        : "Send form"}
+                        ? t("support:copy.retrySameForm", {
+                            defaultValue: "Retry same form",
+                          })
+                        : t("support:copy.sendForm", {
+                            defaultValue: "Send form",
+                          })}
                   </button>
                   <button
                     className="chat-text-button"
@@ -471,12 +568,12 @@ function FormEditor({
                       expires.current = "";
                     }}
                   >
-                    Edit form
+                    {t("create.editForm", { defaultValue: "Edit form" })}
                   </button>
                 </>
               ) : (
                 <button className="button" type="submit" form={formID}>
-                  Check and send
+                  {t("create.checkAndSend", { defaultValue: "Check and send" })}
                 </button>
               )}
             </div>
@@ -499,14 +596,24 @@ function FormEditor({
                 className="chat-text-button"
                 onClick={options.reload}
               >
-                Retry form options
+                {t("create.retryFormOptions", {
+                  defaultValue: "Retry form options",
+                })}
               </button>
             </>
           ) : (
-            <p role="status">Checking available forms…</p>
+            <p role="status">
+              {t("create.checkingAvailableForms", {
+                defaultValue: "Checking available forms…",
+              })}
+            </p>
           )
         ) : !good.open ? (
-          <p>Reopen the conversation before sending a form.</p>
+          <p>
+            {t("create.reopenTheConversationBeforeSendingAForm", {
+              defaultValue: "Reopen the conversation before sending a form.",
+            })}
+          </p>
         ) : (
           <form
             ref={editorForm}
@@ -524,7 +631,9 @@ function FormEditor({
               {preview ? (
                 <>
                   <h3 ref={previewHeading} tabIndex={-1}>
-                    What they’ll see
+                    {t("create.whatTheyLlSee", {
+                      defaultValue: "What they’ll see",
+                    })}
                   </h3>
                   <p>
                     <strong>{title}</strong>
@@ -532,26 +641,50 @@ function FormEditor({
                   {description && <p>{description}</p>}
                   <dl className="form-facts">
                     <div>
-                      <dt>Goes to</dt>
+                      <dt>{t("create.goesTo", { defaultValue: "Goes to" })}</dt>
                       <dd>
                         {recipient === "booster"
-                          ? "Assigned booster"
+                          ? t("support:copy.assignedBooster", {
+                              defaultValue: "Assigned booster",
+                            })
                           : customer === "seller"
-                            ? "Seller"
-                            : "Customer"}
+                            ? t("support:copy.seller", {
+                                defaultValue: "Seller",
+                              })
+                            : t("support:copy.customer", {
+                                defaultValue: "Customer",
+                              })}
                       </dd>
                     </div>
                     <div>
-                      <dt>Who else sees it</dt>
+                      <dt>
+                        {t("create.whoElseSeesIt", {
+                          defaultValue: "Who else sees it",
+                        })}
+                      </dt>
                       <dd>
                         {bound || share
-                          ? "Assigned booster and PLAYORA staff"
-                          : "PLAYORA staff"}
+                          ? t("support:copy.assignedBoosterAndPLAYORAStaff", {
+                              defaultValue:
+                                "Assigned booster and PLAYORA staff",
+                            })
+                          : t("support:copy.pLAYORAStaff", {
+                              defaultValue: "PLAYORA staff",
+                            })}
                       </dd>
                     </div>
                     <div>
-                      <dt>Expires after</dt>
-                      <dd>{hours} hours</dd>
+                      <dt>
+                        {t("create.expiresAfter", {
+                          defaultValue: "Expires after",
+                        })}
+                      </dt>
+                      <dd>
+                        {t("support:create.hours", {
+                          defaultValue: "{{hours}} hours",
+                          hours: formatNumber(Number(hours)),
+                        })}
+                      </dd>
                     </div>
                   </dl>
                   {fields.map((f) => (
@@ -561,26 +694,80 @@ function FormEditor({
                         {mode === "share"
                           ? answers[f.key]
                             ? f.secure
-                              ? "Protected value entered"
+                              ? t("support:copy.protectedValueEntered", {
+                                  defaultValue: "Protected value entered",
+                                })
                               : answers[f.key]
-                            : "Not provided"
-                          : `${f.secure ? "Protected field" : f.kind === "select" ? "Choose an option" : "Ordinary text"}, ${f.required ? "required" : "optional"}`}
+                            : t("support:copy.notProvided", {
+                                defaultValue: "Not provided",
+                              })
+                          : f.required
+                            ? t("support:create.requiredField", {
+                                defaultValue: "{{field}}, required",
+                                field: f.secure
+                                  ? t("support:copy.protectedField", {
+                                      defaultValue: "Protected field",
+                                    })
+                                  : f.kind === "select"
+                                    ? t("support:copy.chooseAnOption", {
+                                        defaultValue: "Choose an option",
+                                      })
+                                    : t("support:copy.ordinaryText", {
+                                        defaultValue: "Ordinary text",
+                                      }),
+                              })
+                            : t("support:create.optionalField", {
+                                defaultValue: "{{field}}, optional",
+                                field: f.secure
+                                  ? t("support:copy.protectedField", {
+                                      defaultValue: "Protected field",
+                                    })
+                                  : f.kind === "select"
+                                    ? t("support:copy.chooseAnOption", {
+                                        defaultValue: "Choose an option",
+                                      })
+                                    : t("support:copy.ordinaryText", {
+                                        defaultValue: "Ordinary text",
+                                      }),
+                              })}
                       </span>
                     </div>
                   ))}
                   <p>
                     {mode === "request"
-                      ? "The recipient completes this form in the conversation."
+                      ? t(
+                          "support:copy.theRecipientCompletesThisFormInTheConversation",
+                          {
+                            defaultValue:
+                              "The recipient completes this form in the conversation.",
+                          },
+                        )
                       : purpose === "buyer_access"
-                        ? "Buyer access becomes available after delivery is confirmed."
-                        : "The recipient can view these details in this conversation."}
+                        ? t(
+                            "support:copy.buyerAccessBecomesAvailableAfterDeliveryIsConfirmed",
+                            {
+                              defaultValue:
+                                "Buyer access becomes available after delivery is confirmed.",
+                            },
+                          )
+                        : t(
+                            "support:copy.theRecipientCanViewTheseDetailsInThisConversation",
+                            {
+                              defaultValue:
+                                "The recipient can view these details in this conversation.",
+                            },
+                          )}
                   </p>
                 </>
               ) : (
                 <>
                   <fieldset className="form-choices">
-                    <legend>What do you need?</legend>
-                    {choicesFor(good).map((choice) => (
+                    <legend>
+                      {t("create.whatDoYouNeed", {
+                        defaultValue: "What do you need?",
+                      })}
+                    </legend>
+                    {choicesFor(good, t).map((choice) => (
                       <label
                         key={choice.key}
                         className={
@@ -608,11 +795,23 @@ function FormEditor({
                   {good.booster && purpose === "information" && (
                     <Select
                       name="recipient"
-                      label="Recipient"
+                      label={t("create.recipient", {
+                        defaultValue: "Recipient",
+                      })}
                       value={recipient}
                       options={[
-                        ["customer", "Customer"],
-                        ["booster", "Assigned booster"],
+                        [
+                          "customer",
+                          t("support:copy.customer", {
+                            defaultValue: "Customer",
+                          }),
+                        ],
+                        [
+                          "booster",
+                          t("support:copy.assignedBooster", {
+                            defaultValue: "Assigned booster",
+                          }),
+                        ],
                       ]}
                       change={(value) => {
                         setTouched(true);
@@ -626,7 +825,13 @@ function FormEditor({
                     purpose !== "buyer_access" &&
                     purpose !== "seller_access" && (
                       <Check
-                        label="Also allow the currently assigned booster to view answers"
+                        label={t(
+                          "create.alsoAllowTheCurrentlyAssignedBoosterTo",
+                          {
+                            defaultValue:
+                              "Also allow the currently assigned booster to view answers",
+                          },
+                        )}
                         value={share}
                         change={(value) => {
                           setTouched(true);
@@ -635,7 +840,7 @@ function FormEditor({
                       />
                     )}
                   <Text
-                    label="Title"
+                    label={t("create.title", { defaultValue: "Title" })}
                     name="title"
                     value={title}
                     change={(value) => {
@@ -644,7 +849,9 @@ function FormEditor({
                     }}
                   />
                   <Text
-                    label="Short introduction (optional)"
+                    label={t("create.shortIntroductionOptional", {
+                      defaultValue: "Short introduction (optional)",
+                    })}
                     name="description"
                     multiline
                     value={description}
@@ -653,15 +860,22 @@ function FormEditor({
                       setDescription(value);
                     }}
                   />
-                  <h3>Fields</h3>
+                  <h3>{t("create.fields", { defaultValue: "Fields" })}</h3>
                   <p className="quiet">
-                    Mark passwords and other credentials as protected. Never put
-                    credentials in labels or choices.
+                    {t("create.markPasswordsAndOtherCredentialsAsProtected", {
+                      defaultValue:
+                        "Mark passwords and other credentials as protected. Never put credentials in labels or choices.",
+                    })}
                   </p>
                   {fields.map((f, i) => (
                     <section className="form-field-editor" key={f.key}>
                       <div className="form-field-heading">
-                        <strong>Field {i + 1}</strong>
+                        <strong>
+                          {t("support:create.fieldNumber", {
+                            defaultValue: "Field {{number}}",
+                            number: formatNumber(i + 1),
+                          })}
+                        </strong>
                         {fields.length > 1 && (
                           <button
                             type="button"
@@ -678,12 +892,17 @@ function FormEditor({
                               );
                             }}
                           >
-                            Remove field {i + 1}
+                            {t("support:create.removeFieldNumber", {
+                              defaultValue: "Remove field {{number}}",
+                              number: formatNumber(i + 1),
+                            })}
                           </button>
                         )}
                       </div>
                       <Text
-                        label="Field label"
+                        label={t("create.fieldLabel", {
+                          defaultValue: "Field label",
+                        })}
                         name={`fields.${String(i)}.label`}
                         value={f.label}
                         change={(label) => {
@@ -692,12 +911,27 @@ function FormEditor({
                       />
                       <Select
                         name={`fields.${String(i)}.kind`}
-                        label="Input"
+                        label={t("create.input", { defaultValue: "Input" })}
                         value={f.kind}
                         options={[
-                          ["text", "Short text"],
-                          ["multiline", "Long text"],
-                          ["select", "Choice"],
+                          [
+                            "text",
+                            t("support:copy.shortText", {
+                              defaultValue: "Short text",
+                            }),
+                          ],
+                          [
+                            "multiline",
+                            t("support:copy.longText", {
+                              defaultValue: "Long text",
+                            }),
+                          ],
+                          [
+                            "select",
+                            t("support:copy.choice", {
+                              defaultValue: "Choice",
+                            }),
+                          ],
                         ]}
                         change={(kind) => {
                           update(i, {
@@ -708,7 +942,9 @@ function FormEditor({
                       />
                       {f.kind === "select" && (
                         <Text
-                          label="Choices (one per line)"
+                          label={t("create.choicesOnePerLine", {
+                            defaultValue: "Choices (one per line)",
+                          })}
                           name={`fields.${String(i)}.options`}
                           multiline
                           value={f.options?.join("\n") ?? ""}
@@ -719,14 +955,18 @@ function FormEditor({
                       )}
                       <div className="form-actions">
                         <Check
-                          label="Required"
+                          label={t("create.requiredLabel", {
+                            defaultValue: "Required",
+                          })}
                           value={f.required}
                           change={(required) => {
                             update(i, { required });
                           }}
                         />
                         <Check
-                          label="Protected / sensitive"
+                          label={t("create.protectedSensitive", {
+                            defaultValue: "Protected / sensitive",
+                          })}
                           value={f.secure}
                           change={(secure) => {
                             update(i, { secure });
@@ -759,12 +999,19 @@ function FormEditor({
                         setFields([...fields, blank(nextKey("field", fields))]);
                       }}
                     >
-                      ＋ Add field
+                      {t("create.addField", { defaultValue: "＋ Add field" })}
                     </button>
                   </div>
-                  <Disclosure className="form-more" summary="More options">
+                  <Disclosure
+                    className="form-more"
+                    summary={t("support:copy.moreOptions", {
+                      defaultValue: "More options",
+                    })}
+                  >
                     <Text
-                      label="Expires after (hours)"
+                      label={t("create.expiresAfterHours", {
+                        defaultValue: "Expires after (hours)",
+                      })}
                       name="hours"
                       type="number"
                       value={hours}
@@ -772,7 +1019,12 @@ function FormEditor({
                         setTouched(true);
                         setHours(value);
                       }}
-                      help={`${String(min)}–${String(max)} hours; protected answers expire with the form.`}
+                      help={t("support:create.hoursHelp", {
+                        defaultValue:
+                          "{{min}}–{{max}} hours; protected answers expire with the form.",
+                        min: formatNumber(min),
+                        max: formatNumber(max),
+                      })}
                     />
                   </Disclosure>
                 </>
@@ -783,4 +1035,45 @@ function FormEditor({
       </FieldValidation>
     </FormDialog>
   );
+}
+
+function unavailableMessage(value: string, t: Translator): string {
+  switch (value) {
+    case "Paused by an open service case.":
+      return t("support:unavailable.reason0", {
+        defaultValue: "Paused by an open service case.",
+      });
+    case "This order isn't active, so it can't take a sign-in form.":
+      return t("support:unavailable.reason1", {
+        defaultValue:
+          "This order isn't active, so it can't take a sign-in form.",
+      });
+    case "No booster is assigned yet.":
+      return t("support:unavailable.reason2", {
+        defaultValue: "No booster is assigned yet.",
+      });
+    case "This is a play-together order, so the booster doesn't need game sign-in.":
+      return t("support:unavailable.reason3", {
+        defaultValue:
+          "This is a play-together order, so the booster doesn't need game sign-in.",
+      });
+    case "Send sign-in forms from this order's shared chat.":
+      return t("support:unavailable.reason4", {
+        defaultValue: "Send sign-in forms from this order's shared chat.",
+      });
+    case "The booster's access to this chat is paused.":
+      return t("support:unavailable.reason5", {
+        defaultValue: "The booster's access to this chat is paused.",
+      });
+    case "That booster is no longer eligible; choose another.":
+      return t("support:unavailable.reason6", {
+        defaultValue: "That booster is no longer eligible; choose another.",
+      });
+    case "This order's service doesn't allow game sign-in.":
+      return t("support:unavailable.reason7", {
+        defaultValue: "This order's service doesn't allow game sign-in.",
+      });
+    default:
+      return value;
+  }
 }

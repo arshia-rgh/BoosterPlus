@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { RegionBadge } from "./region-badge";
 import { ArtworkImage } from "../artwork/image";
 import { validArtwork } from "../artwork/model";
@@ -57,6 +58,7 @@ export default function ShopArtwork({
   /** On a card: the item title, used when the art is the shared game art. */
   amountTile?: string;
 }) {
+  const { t } = useI18n("shop");
   const [failed, setFailed] = useState<string | null>(null);
   const content =
     amountTile !== undefined &&
@@ -68,10 +70,19 @@ export default function ShopArtwork({
         data-placement={placement}
         role="img"
         aria-label={
-          alt ? `${alt} — artwork unavailable` : "Artwork unavailable"
+          alt
+            ? t("artwork.unavailableAlt", {
+                defaultValue: "{{alt}} \u2014 artwork unavailable",
+                alt: alt,
+              })
+            : t("artwork.artworkUnavailable", {
+                defaultValue: "Artwork unavailable",
+              })
         }
       >
-        Artwork unavailable
+        {t("artwork.artworkUnavailable", {
+          defaultValue: "Artwork unavailable",
+        })}
       </div>
     ) : (
       <ArtworkImage

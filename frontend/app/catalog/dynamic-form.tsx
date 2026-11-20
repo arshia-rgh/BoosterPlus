@@ -1,3 +1,12 @@
+import {
+  localizedText,
+  resolveLocalizedText,
+  type LocalizedText,
+} from "../i18n/message";
+import type { FieldIssue } from "../ui/form-validation";
+import { useI18n } from "../i18n/provider";
+import type { TFunction } from "i18next";
+import type { Locale } from "../i18n/locale";
 import ChoiceInput from "./choice-input";
 import { BoostConfigurationFields } from "./boost-preferences";
 import PriceEstimate from "./price-estimate";
@@ -11,7 +20,6 @@ import {
 import { percentLabel, type PriceView } from "../ui/price";
 import { useLiveEstimate } from "./live-estimate";
 export { minorDisplay } from "./price-estimate";
-import { minorDisplay } from "./price-estimate";
 import { rankUnitsField, rankUnitsError, isRankGoalField } from "./rank-units";
 import CosmeticsInput from "./cosmetics-input";
 import {
@@ -31,6 +39,7 @@ import { goalLine } from "../fulfillment/order-details-card";
 import {
   FieldValidation,
   fieldError,
+  fieldIssueMessage,
   useFormValidation,
 } from "../ui/form-validation";
 import { sessionEventMatches } from "../identity/portal";
@@ -72,7 +81,6 @@ import {
   type Answers,
   type Configuration,
   type Field,
-  type Issue,
   type Service,
   type Variant,
 } from "./model";
@@ -83,14 +91,20 @@ function answerText(
   field: Field,
   value: Answers[string] | undefined,
   config: Configuration,
+  t: TFunction,
+  locale: Locale,
 ) {
   if (field.type === "attachment") {
     const count = Array.isArray(value) ? value.length : 1;
-    return `${String(count)} ${count === 1 ? "image" : "images"} attached`;
+    return t("dynamicForm.imagesAttached", {
+      defaultValue: "{{count}} images attached",
+      defaultValue_one: "{{count}} image attached",
+      count,
+    });
   }
   if (isWinRateField(field) && typeof value === "string")
-    return formatWinRate(value);
-  const text = selectedLabel(value, optionsFor(field, config));
+    return formatWinRate(value, t, locale);
+  const text = selectedLabel(value, optionsFor(field, config), t, locale);
   return field.unit ? `${text} ${field.unit}` : text;
 }
 function answerFacts(
@@ -98,6 +112,8 @@ function answerFacts(
   values: Answers,
   config: Configuration,
   service: Service,
+  t: TFunction,
+  locale: Locale,
 ) {
   const answered = fields.filter((field) => {
     const value = values[field.key];
@@ -114,7 +130,7 @@ function answerFacts(
     ...(merged
       ? [
           {
-            label: "Goal",
+            label: t("dynamicForm.goal", { defaultValue: "Goal" }),
             wide: true,
             lead: true,
             value: goalLine(
@@ -124,7 +140,13 @@ function answerFacts(
                 type: field.type,
                 group: "goal" as const,
                 value: values[field.key] ?? "",
-                display: answerText(field, values[field.key], config),
+                display: answerText(
+                  field,
+                  values[field.key],
+                  config,
+                  t,
+                  locale,
+                ),
               })),
             ),
           },
@@ -134,7 +156,7 @@ function answerFacts(
       .filter((field) => !merged || !goal.includes(field))
       .map((field) => ({
         label: field.label,
-        value: answerText(field, values[field.key], config),
+        value: answerText(field, values[field.key], config, t, locale),
         wide: field.type === "long_text",
       })),
   ];
@@ -172,6 +194,7 @@ export function Input({
     | { scope: string; pending: (busy: boolean) => void; onSignIn: () => void }
     | undefined;
 }) {
+  const { t, locale } = useI18n("catalog");
   const validation = useContext(FieldValidation);
   const name = validationName ?? field.key;
   const change = (next: Answers[string] | undefined) => {
@@ -183,7 +206,7 @@ export function Input({
   const [attachmentBusy, setAttachmentBusy] = useState(false);
   const error =
     suppliedError ||
-    fieldError(validation, name) ||
+    fieldError(validation, name, t, locale) ||
     (!editing ? rangeError : undefined);
   const id = useId(),
     helpId = id + "-help",
@@ -206,7 +229,12 @@ export function Input({
   ]
     .filter(Boolean)
     .join(" ");
-  const label = field.label + (required ? " (required)" : "");
+  const label = required
+    ? t("dynamicForm.requiredField", {
+        defaultValue: "{{field}} (required)",
+        field: field.label,
+      })
+    : field.label;
   // One convention per form (DESIGN §6.3): optional fields are marked;
   // "required" stays in the accessible name without being drawn.
   const labelContent = (
@@ -215,10 +243,17 @@ export function Input({
       {required ? (
         <span className="field-flag" data-flag="required">
           {" "}
-          (required)
+          {t("dynamicForm.requiredMarker", { defaultValue: "(required)" })}
         </span>
       ) : (
-        <span className="field-flag" data-flag="optional" aria-hidden="true" />
+        <span
+          className="field-flag"
+          data-flag="optional"
+          data-optional-marker={t("dynamicForm.optionalMarker", {
+            defaultValue: "(optional)",
+          })}
+          aria-hidden="true"
+        />
       )}
     </>
   );
@@ -287,9 +322,15 @@ export function Input({
             );
           }}
         >
-          <option value="">Choose…</option>
-          <option value="true">Yes</option>
-          <option value="false">No</option>
+          <option value="">
+            {t("dynamicForm.choose", { defaultValue: "Choose…" })}
+          </option>
+          <option value="true">
+            {t("dynamicForm.yes", { defaultValue: "Yes" })}
+          </option>
+          <option value="false">
+            {t("dynamicForm.no", { defaultValue: "No" })}
+          </option>
         </select>
       </>
     );
@@ -319,7 +360,9 @@ export function Input({
             change(e.target.value || undefined);
           }}
         >
-          <option value="">Choose…</option>
+          <option value="">
+            {t("dynamicForm.choose", { defaultValue: "Choose…" })}
+          </option>
           {options.map((option) => (
             <option key={option.key} value={option.key}>
               {option.label}
@@ -353,8 +396,14 @@ export function Input({
             <p>{label}</p>
             <p className="quiet">
               {field.stage === "order"
-                ? "Private screenshot upload is available in the customer request form."
-                : "Share optional evidence in the order’s messages after submission."}
+                ? t("dynamicForm.privateScreenshotUploadIsAvailableInThe", {
+                    defaultValue:
+                      "Private screenshot upload is available in the customer request form.",
+                  })
+                : t("dynamicForm.shareOptionalEvidenceInTheOrderSMessages", {
+                    defaultValue:
+                      "Share optional evidence in the order’s messages after submission.",
+                  })}
             </p>
           </>
         )}
@@ -450,7 +499,10 @@ export function Input({
           ref={fieldRef}
           id={id + "-field"}
           role="group"
-          aria-label={field.label + " feedback"}
+          aria-label={t("dynamicForm.fieldFeedback", {
+            defaultValue: "{{field}} feedback",
+            field: field.label,
+          })}
           aria-describedby={error ? errorId : undefined}
           tabIndex={-1}
           hidden={!error}
@@ -499,13 +551,22 @@ export function Input({
         }
         lockedReason={
           attachmentBusy
-            ? "Kept open while your file uploads."
+            ? t("dynamicForm.keptOpenWhileYourFileUploads", {
+                defaultValue: "Kept open while your file uploads.",
+              })
             : error
-              ? "Kept open while it shows an error."
-              : "Kept open while it shows your file."
+              ? t("dynamicForm.keptOpenWhileItShowsAnError", {
+                  defaultValue: "Kept open while it shows an error.",
+                })
+              : t("dynamicForm.keptOpenWhileItShowsYourFile", {
+                  defaultValue: "Kept open while it shows your file.",
+                })
         }
         onToggle={setAttachmentOpen}
-        summary={<>{field.label} (optional)</>}
+        summary={t("dynamicForm.optionalField", {
+          defaultValue: "{{field}} (optional)",
+          field: field.label,
+        })}
       >
         {fieldContent}
       </Disclosure>
@@ -528,11 +589,38 @@ export function couponOutcome(
   estimate: Estimate,
   code: string,
   salePercent: number | undefined,
+  t?: TFunction,
+  locale: Locale = "en",
 ): string {
   if (estimate.coupon_outcome === "discount_better") {
     const actual = estimate.sale?.percent_off ?? salePercent;
+    if (t)
+      return actual === undefined
+        ? t("dynamicForm.discountBetter", {
+            defaultValue:
+              "Your discount gives you the same or a lower price, so {{code}} wasn’t used. You can keep the code for another order.",
+            code,
+          })
+        : t("dynamicForm.discountPercentBetter", {
+            defaultValue:
+              "Your {{percent}} discount gives you the same or a lower price, so {{code}} wasn’t used. You can keep the code for another order.",
+            percent: percentLabel(actual, locale),
+            code,
+          });
     return `Your ${actual === undefined ? "" : `${percentLabel(actual)} `}discount gives you the same or a lower price, so ${code} wasn’t used. You can keep the code for another order.`;
   }
+  if (t)
+    return salePercent !== undefined
+      ? t("dynamicForm.couponBetter", {
+          defaultValue:
+            "{{code}} gives a better price than the {{percent}} discount, so we used the code.",
+          code,
+          percent: percentLabel(salePercent, locale),
+        })
+      : t("dynamicForm.couponApplied", {
+          defaultValue: "{{code}} is applied.",
+          code,
+        });
   return salePercent !== undefined
     ? `${code} gives a better price than the ${percentLabel(salePercent)} discount, so we used the code.`
     : `${code} is applied.`;
@@ -580,6 +668,7 @@ function ConfigurationForm({
   /** Percent of a running discount, so coupon copy can explain best-of. */
   salePercent?: number | undefined;
 }) {
+  const { t, locale, formatMoney, formatNumber } = useI18n("catalog");
   // Server-rendered controls must not accept input before React can retain it.
   const hydrated = useSyncExternalStore(
     subscribeHydration,
@@ -593,7 +682,7 @@ function ConfigurationForm({
   const [uploads, setUploads] = useState<Record<string, boolean>>({});
   const [uploadEpoch, setUploadEpoch] = useState(0);
   const [raw, setRaw] = useState<Answers>(initialAnswers),
-    [issues, setIssues] = useState<Issue[]>([]),
+    [issues, setIssues] = useState<FieldIssue[]>([]),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null),
     [valid, setValid] = useState(false),
@@ -606,11 +695,13 @@ function ConfigurationForm({
   const customerReview = !previewPath && !onCommit && stage === "order";
   const submitLabel =
     journey && stage === "estimate"
-      ? "Continue"
+      ? t("dynamicForm.continue", { defaultValue: "Continue" })
       : customerReview
         ? // One label per step (DESIGN §8.4).
-          "Review order"
-        : "Check selections";
+          t("dynamicForm.reviewOrder", { defaultValue: "Review order" })
+        : t("dynamicForm.checkSelections", {
+            defaultValue: "Check selections",
+          });
   const continueButton = useRef<HTMLButtonElement>(null);
   const [packageRefreshed, setPackageRefreshed] = useState(false);
   useEffect(() => {
@@ -623,10 +714,16 @@ function ConfigurationForm({
       initialAutomaticParents ??
       restoredAutomaticParents(service, initialAnswers),
   );
-  const [choiceNotice, setChoiceNotice] = useState(() =>
+  const [choiceNotice, setChoiceNotice] = useState<LocalizedText>(() =>
     initialAutomaticParents === undefined &&
     restoredAutomaticParents(service, initialAnswers).size
-      ? "Saved categories match your choices. All choices remain available; use the limit button to narrow them."
+      ? localizedText(
+          "catalog:dynamicForm.savedCategoriesMatchYourChoicesAllChoices",
+          {
+            defaultValue:
+              "Saved categories match your choices. All choices remain available; use the limit button to narrow them.",
+          },
+        )
       : "",
   );
   useEffect(() => {
@@ -731,7 +828,7 @@ function ConfigurationForm({
         ["invalid", "legacy"].includes(parseWinRate(value).kind)
       )
         return false;
-      return !rankUnitsError(service, config, field, estimateAnswers);
+      return !rankUnitsError(service, config, field, estimateAnswers, t);
     });
   const live = useLiveEstimate({
     enabled:
@@ -749,11 +846,11 @@ function ConfigurationForm({
     coupon,
   });
   const couponIssue =
-    live.couponError ||
+    live.couponIdentity ||
     issues.find((issue) => issue.path === "coupon")?.message;
   // A coupon problem (new, or seen again at the next stage) opens the coupon
   // disclosure so the message is visible.
-  const couponReveal = couponIssue ? `${couponIssue}\u0000${stage}` : "";
+  const couponReveal = couponIssue ? JSON.stringify([couponIssue, stage]) : "";
   const [couponRevealed, setCouponRevealed] = useState("");
   if (couponReveal !== couponRevealed) {
     setCouponRevealed(couponReveal);
@@ -780,7 +877,7 @@ function ConfigurationForm({
       estimate={shownEstimate}
       fixed={!!variant}
       compact={liveSummary}
-      context={climbWords(service, config, values)}
+      context={climbWords(service, config, values, t)}
       state={priceState}
       message={live.message}
       retry={retryEstimate}
@@ -815,8 +912,13 @@ function ConfigurationForm({
       )
       .map((field) => ({
         path: field.key,
-        message:
-          "Choose a win-rate preference and enter valid percentages before continuing.",
+        message: localizedText(
+          "catalog:dynamicForm.chooseAWinRatePreferenceAndEnterValid",
+          {
+            defaultValue:
+              "Choose a win-rate preference and enter valid percentages before continuing.",
+          },
+        ),
       }));
     if (preferenceIssues.length) {
       if (!quiet) setIssues(preferenceIssues);
@@ -936,27 +1038,47 @@ function ConfigurationForm({
         }
         noValidate
       >
-        {!hydrated && <p role="status">Preparing your form…</p>}
+        {!hydrated && (
+          <p role="status">
+            {t("dynamicForm.preparingYourForm", {
+              defaultValue: "Preparing your form…",
+            })}
+          </p>
+        )}
         <noscript>
-          JavaScript is needed to configure and submit an order.
+          {t("dynamicForm.javaScriptIsNeededToConfigureAndSubmit", {
+            defaultValue:
+              "JavaScript is needed to configure and submit an order.",
+          })}
         </noscript>
         <div className="configuration-layout">
           <fieldset disabled={!hydrated || busy || unavailable}>
             <legend className="sr-only">
               {variant
-                ? "Your delivery information"
-                : `${service.name} selections`}
+                ? t("dynamicForm.yourDeliveryInformation", {
+                    defaultValue: "Your delivery information",
+                  })
+                : t("dynamicForm.serviceSelections", {
+                    defaultValue: "{{service}} selections",
+                    service: service.name,
+                  })}
             </legend>
-            {choiceNotice && <p role="status">{choiceNotice}</p>}
+            {choiceNotice && (
+              <p role="status">
+                {resolveLocalizedText(choiceNotice, t, locale)}
+              </p>
+            )}
             {[
               {
-                title: "Your goal",
+                id: "goal",
+                title: t("dynamicForm.yourGoal", { defaultValue: "Your goal" }),
                 fields: service.fields.filter((field) =>
                   isRankGoalField(service, field),
                 ),
               },
               {
-                title: "Play mode",
+                id: "play-mode",
+                title: t("dynamicForm.playMode", { defaultValue: "Play mode" }),
                 fields: service.fields.filter(
                   (field) =>
                     !isRankGoalField(service, field) &&
@@ -964,7 +1086,10 @@ function ConfigurationForm({
                 ),
               },
               {
-                title: "Your preferences",
+                id: "preferences",
+                title: t("dynamicForm.yourPreferences", {
+                  defaultValue: "Your preferences",
+                }),
                 fields: service.fields.filter(
                   (field) =>
                     !isRankGoalField(service, field) &&
@@ -973,7 +1098,10 @@ function ConfigurationForm({
                 ),
               },
               {
-                title: "Order details",
+                id: "details",
+                title: t("dynamicForm.orderDetails", {
+                  defaultValue: "Order details",
+                }),
                 fields: service.fields.filter(
                   (field) =>
                     !isRankGoalField(service, field) &&
@@ -998,7 +1126,7 @@ function ConfigurationForm({
               .map((group) => (
                 <section
                   className="configuration-group"
-                  key={group.title}
+                  key={group.id}
                   aria-label={group.title}
                 >
                   <h2>{group.title}</h2>
@@ -1008,12 +1136,10 @@ function ConfigurationForm({
                     preferences={
                       stage === "estimate" &&
                       !variant &&
-                      group.title === "Your preferences"
+                      group.id === "preferences"
                     }
                     countingHelp={
-                      stage === "estimate" &&
-                      !variant &&
-                      group.title === "Your goal"
+                      stage === "estimate" && !variant && group.id === "goal"
                     }
                     issues={issues}
                     fields={group.fields}
@@ -1022,9 +1148,7 @@ function ConfigurationForm({
                     values={values}
                     slug={slug}
                     enhanced={
-                      group.title === "Your goal" &&
-                      stage === "estimate" &&
-                      !variant
+                      group.id === "goal" && stage === "estimate" && !variant
                     }
                     renderField={(field, presentation) => (
                       <Input
@@ -1056,6 +1180,7 @@ function ConfigurationForm({
                               ? { ...field, help: "" }
                               : field,
                           values,
+                          t,
                         )}
                         intake={
                           !previewPath &&
@@ -1092,6 +1217,7 @@ function ConfigurationForm({
                           values,
                           automaticParents,
                           variant,
+                          t,
                         )}
                         value={values[field.key]}
                         required={
@@ -1112,10 +1238,11 @@ function ConfigurationForm({
                             field.key,
                             value,
                             automaticParents,
+                            t,
                           );
                           const next = linked.answers;
                           setAutomaticParents(linked.automatic);
-                          setChoiceNotice(linked.notice);
+                          setChoiceNotice(linked.noticeMessage);
                           setRaw(
                             retainOrderDetails(
                               visibleAnswers(service, next, stage),
@@ -1151,10 +1278,15 @@ function ConfigurationForm({
                           config,
                           field,
                           values,
+                          t,
                         )}
                         error={
-                          issues.find((issue) => issue.path === field.key)
-                            ?.message
+                          fieldIssueMessage(
+                            issues.find((issue) => issue.path === field.key)
+                              ?.message ?? "",
+                            t,
+                            locale,
+                          ) || undefined
                         }
                       />
                     )}
@@ -1169,19 +1301,33 @@ function ConfigurationForm({
                   open={couponOpen}
                   onToggle={setCouponOpen}
                   summary={
-                    coupon.trim() ? `Coupon · ${coupon.trim()}` : "Add a coupon"
+                    coupon.trim()
+                      ? t("dynamicForm.couponSummary", {
+                          defaultValue: "Coupon · {{code}}",
+                          code: coupon.trim(),
+                        })
+                      : t("dynamicForm.addACoupon", {
+                          defaultValue: "Add a coupon",
+                        })
                   }
                 >
                   <Text
                     name="coupon"
-                    label="Coupon code (optional)"
+                    label={t("dynamicForm.couponCodeOptional", {
+                      defaultValue: "Coupon code (optional)",
+                    })}
                     value={coupon}
                     maxLength={40}
                     error={live.couponError}
                     help={
                       salePercent !== undefined
-                        ? "Codes don’t combine with discounts. We use whichever gives the lower price."
-                        : "One code per order."
+                        ? t("dynamicForm.codesDonTCombineWithDiscountsWeUse", {
+                            defaultValue:
+                              "Codes don’t combine with discounts. We use whichever gives the lower price.",
+                          })
+                        : t("dynamicForm.oneCodePerOrder", {
+                            defaultValue: "One code per order.",
+                          })
                     }
                     change={(code) => {
                       setCoupon(code);
@@ -1196,7 +1342,13 @@ function ConfigurationForm({
               )}
             {shownEstimate?.coupon_outcome && coupon.trim() && (
               <p role="status" className="coupon-outcome">
-                {couponOutcome(shownEstimate, coupon.trim(), salePercent)}
+                {couponOutcome(
+                  shownEstimate,
+                  coupon.trim(),
+                  salePercent,
+                  t,
+                  locale,
+                )}
               </p>
             )}
             {journey && stage === "order" && (
@@ -1207,7 +1359,9 @@ function ConfigurationForm({
                   disabled={uploadPending}
                   onClick={journey.edit}
                 >
-                  Edit choices
+                  {t("dynamicForm.editChoices", {
+                    defaultValue: "Edit choices",
+                  })}
                 </button>
               </p>
             )}
@@ -1222,7 +1376,10 @@ function ConfigurationForm({
                 matches(field.visible_when, values, service.fields),
             ) && (
               <p className="quiet">
-                Keep game passwords and recovery codes out of this form.
+                {t("dynamicForm.keepGamePasswordsAndRecoveryCodesOut", {
+                  defaultValue:
+                    "Keep game passwords and recovery codes out of this form.",
+                })}
               </p>
             )}
             <div className="configuration-actions">
@@ -1232,30 +1389,39 @@ function ConfigurationForm({
                 type="submit"
                 disabled={uploadPending}
               >
-                {busy ? "Checking…" : submitLabel}
+                {busy
+                  ? t("dynamicForm.checking", { defaultValue: "Checking…" })
+                  : submitLabel}
               </button>
             </div>
             {packageRefreshed && (
               <p role="status">
-                Package refreshed. Check the current details and price again.
+                {t("dynamicForm.packageRefreshedCheckTheCurrentDetailsAnd", {
+                  defaultValue:
+                    "Package refreshed. Check the current details and price again.",
+                })}
               </p>
             )}
             {service.fulfillment && (
               <Disclosure
                 className="configuration-privacy quiet"
-                summary="How your information is shared"
+                summary={t("dynamicForm.howYourInformationIsShared", {
+                  defaultValue: "How your information is shared",
+                })}
               >
                 <p>
-                  After payment, your assigned booster can see these selected
-                  fields:{" "}
-                  {service.fields
-                    .filter((field) =>
-                      service.fulfillment?.share_fields.includes(field.key),
-                    )
-                    .map((field) => field.label)
-                    .join(", ") || "none"}
-                  . Temporary game access is collected separately only for
-                  play-on-account work.
+                  {t("dynamicForm.sharedFields", {
+                    defaultValue:
+                      "After payment, your assigned booster can see these selected fields: {{fields}}. Temporary game access is collected separately only for play-on-account work.",
+                    fields:
+                      service.fields
+                        .filter((field) =>
+                          service.fulfillment?.share_fields.includes(field.key),
+                        )
+                        .map((field) => field.label)
+                        .join(", ") ||
+                      t("dynamicForm.none", { defaultValue: "none" }),
+                  })}
                 </p>
               </Disclosure>
             )}
@@ -1292,17 +1458,26 @@ function ConfigurationForm({
               barEstimate={
                 liveSummary
                   ? shownEstimate?.outcome === "estimated"
-                    ? `${shownEstimate.currency} ${minorDisplay(shownEstimate.amount_minor)}`
+                    ? formatMoney(
+                        shownEstimate.amount_minor,
+                        shownEstimate.currency,
+                      )
                     : shownEstimate?.outcome === "manual_review"
-                      ? "Staff will quote"
-                      : "No estimate yet"
+                      ? t("dynamicForm.staffWillQuote", {
+                          defaultValue: "Staff will quote",
+                        })
+                      : t("dynamicForm.noEstimateYet", {
+                          defaultValue: "No estimate yet",
+                        })
                   : undefined
               }
               barAction={
                 liveSummary
                   ? stage === "estimate"
-                    ? "Continue"
-                    : "Review order"
+                    ? t("dynamicForm.continue", { defaultValue: "Continue" })
+                    : t("dynamicForm.reviewOrder", {
+                        defaultValue: "Review order",
+                      })
                   : undefined
               }
               state={
@@ -1337,12 +1512,18 @@ function ConfigurationForm({
         <ErrorNotice error={error} hideIssues />
         {uploadPending && (
           <p role="status">
-            Finish checking or remove the selected image before continuing.
+            {t("dynamicForm.finishCheckingOrRemoveTheSelectedImage", {
+              defaultValue:
+                "Finish checking or remove the selected image before continuing.",
+            })}
           </p>
         )}
         {valid && !uploadPending && (
           <p role="status">
-            Selections checked. No order has been created yet.
+            {t("dynamicForm.selectionsCheckedNoOrderHasBeenCreated", {
+              defaultValue:
+                "Selections checked. No order has been created yet.",
+            })}
           </p>
         )}
         {(previewPath || onCommit || simplePackage) && priceView}
@@ -1366,7 +1547,9 @@ function ConfigurationForm({
                   });
               }}
             >
-              Save revised request
+              {t("dynamicForm.saveRevisedRequest", {
+                defaultValue: "Save revised request",
+              })}
             </Action>
           ) : (
             <SubmitOrder
@@ -1438,21 +1621,48 @@ function ConfigurationForm({
                         variant.preset_answers ?? {},
                         config,
                         service,
+                        t,
+                        locale,
                       ),
                       ...(variant.delivery_max_hours > 0
                         ? [
                             {
-                              label: "Estimated delivery",
-                              value: `${String(variant.delivery_min_hours)}–${String(variant.delivery_max_hours)} hours after payment and any needed access`,
+                              label: t("dynamicForm.estimatedDelivery", {
+                                defaultValue: "Estimated delivery",
+                              }),
+                              value: t("dynamicForm.deliveryAfterPayment", {
+                                defaultValue:
+                                  "{{minimum}}–{{maximum}} hours after payment and any needed access",
+                                minimum: formatNumber(
+                                  variant.delivery_min_hours,
+                                ),
+                                maximum: formatNumber(
+                                  variant.delivery_max_hours,
+                                ),
+                              }),
                             },
                           ]
                         : []),
                       ...(coupon.trim()
-                        ? [{ label: "Coupon", value: coupon.trim() }]
+                        ? [
+                            {
+                              label: t("dynamicForm.coupon", {
+                                defaultValue: "Coupon",
+                              }),
+                              value: coupon.trim(),
+                            },
+                          ]
                         : []),
                     ]
                   : coupon.trim()
-                    ? [{ label: "Coupon", value: coupon.trim() }]
+                    ? [
+                        {
+                          label: t("dynamicForm.coupon", {
+                            defaultValue: "Coupon",
+                          }),
+                          value: coupon.trim(),
+                        },
+                      ]
                     : []
               }
               details={answerFacts(
@@ -1465,6 +1675,8 @@ function ConfigurationForm({
                 values,
                 config,
                 service,
+                t,
+                locale,
               )}
               intakeKey={uploadScope}
               onSignIn={() => {
@@ -1491,7 +1703,11 @@ function ConfigurationForm({
             />
           ))}
         {unavailable && (
-          <p role="status">This offering is currently unavailable.</p>
+          <p role="status">
+            {t("dynamicForm.thisOfferingIsCurrentlyUnavailable", {
+              defaultValue: "This offering is currently unavailable.",
+            })}
+          </p>
         )}
       </form>
     </FieldValidation>
@@ -1501,6 +1717,7 @@ function ConfigurationForm({
 export default function DynamicForm(
   props: ComponentProps<typeof ConfigurationForm>,
 ) {
+  const { t } = useI18n("catalog");
   const raw = useSyncExternalStore(subscribeDraft, draftSnapshot, () => null);
   const [startedOver, setStartedOver] = useState(false);
   const restored =
@@ -1525,8 +1742,10 @@ export default function DynamicForm(
         // 04 §5.2 states: a quiet notice with "Start over".
         <div className="configuration-resumed">
           <p role="status">
-            We restored your last choices. Re-enter private details and consent
-            before submitting.
+            {t("dynamicForm.weRestoredYourLastChoicesReEnterPrivate", {
+              defaultValue:
+                "We restored your last choices. Re-enter private details and consent before submitting.",
+            })}
           </p>
           <button
             type="button"
@@ -1538,7 +1757,7 @@ export default function DynamicForm(
               setStartedOver(true);
             }}
           >
-            Start over
+            {t("dynamicForm.startOver", { defaultValue: "Start over" })}
           </button>
         </div>
       )}

@@ -1,4 +1,6 @@
+import { useI18n } from "../i18n/provider";
 import type { MouseEvent } from "react";
+import { Trans } from "react-i18next";
 import { Link } from "../portal-router";
 import { defaultHome } from "../site/content";
 import type { HomeContent } from "../site/model";
@@ -22,7 +24,10 @@ import "./home.css";
 import sellScene from "./scenes/accounts-v1-800.webp";
 import sellSceneSmall from "./scenes/accounts-v1-480.webp";
 
-export type HomeData = HomeContent & { catalog?: Listing | null };
+export type HomeData = HomeContent & {
+  catalog?: Listing | null;
+  defaultContent?: boolean;
+};
 type Game = Listing["games"][number];
 
 const order: ServiceKind[] = ["boost", "shop", "accounts", "news"];
@@ -96,6 +101,7 @@ function chooseService(event: MouseEvent<HTMLAnchorElement>) {
 export function HomePage({
   loaderData = defaultHome,
 }: { loaderData?: HomeData } = {}) {
+  const { t, i18n, locale } = useI18n("home");
   const content = loaderData;
   const figures = useLiveFigures(useCatalogFigures());
   // Published customer activity earns the numbers band (STATS234).
@@ -114,13 +120,34 @@ export function HomePage({
   const services = lead ? activeServices(lead) : [];
   const accountsOpen =
     !!lead && services.includes("accounts") && (lead.intake_enabled ?? true);
-  const faqs = content.faqs.slice(0, 8);
+  const defaultContent =
+    content === defaultHome || content.defaultContent === true;
+  const faqKeys = [
+    "customBoost",
+    "playTogether",
+    "fixedPackages",
+    "followOrder",
+    "sellAccount",
+  ];
+  const faqs = content.faqs.slice(0, 8).map((faq, index) => {
+    const key = faqKeys.at(index);
+    return defaultContent && key
+      ? {
+          question: t(`page.defaultFaq.${key}.question`, {
+            defaultValue: faq.question,
+          }),
+          answer: t(`page.defaultFaq.${key}.answer`, {
+            defaultValue: faq.answer,
+          }),
+        }
+      : faq;
+  });
   // The hero art is the first live game's key art, unless the owner turns
   // hero artwork off in site content.
   const art = content.artwork !== "none" && lead?.asset ? lead : undefined;
   const sell = (
     <Link className="btn" data-variant="secondary" to="/sell/new">
-      Sell your account
+      {t("page.sellYourAccount", { defaultValue: "Sell your account" })}
     </Link>
   );
   return (
@@ -151,16 +178,29 @@ export function HomePage({
           )}
           <div className="home-hero-text">
             <h1 id="home-title" className="display">
-              Boosting, accounts and{" "}
-              <span className="home-nowrap">top-ups</span> for{" "}
-              {lead ? (
-                <>
-                  {lead.name}
-                  {others.length > 0 && " and more"}
-                </>
-              ) : (
-                "your games"
-              )}
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey={
+                  lead
+                    ? others.length
+                      ? "page.headlineMore"
+                      : "page.headlineGame"
+                    : "page.headlineGames"
+                }
+                defaults={
+                  lead
+                    ? others.length
+                      ? "Boosting, accounts and <topups>top-ups</topups> for <game>{{game}}</game> and more"
+                      : "Boosting, accounts and <topups>top-ups</topups> for <game>{{game}}</game>"
+                    : "Boosting, accounts and <topups>top-ups</topups> for your games"
+                }
+                values={{ game: lead?.name }}
+                components={{
+                  topups: <span className="home-nowrap" />,
+                  game: <bdi />,
+                }}
+              />
             </h1>
             <HeroFigures figures={band ? null : figures} />
             {lead ? (
@@ -172,7 +212,9 @@ export function HomePage({
                     href="#home-services"
                     onClick={chooseService}
                   >
-                    Choose a service
+                    {t("page.chooseAService", {
+                      defaultValue: "Choose a service",
+                    })}
                   </a>
                   {accountsOpen && (
                     <span className="home-sell-wide">{sell}</span>
@@ -181,7 +223,10 @@ export function HomePage({
                 <nav
                   id="home-services"
                   className="home-services"
-                  aria-label={`${lead.name} services`}
+                  aria-label={t("page.gameServices", {
+                    game: lead.name,
+                    defaultValue: "{{game}} services",
+                  })}
                   tabIndex={-1}
                 >
                   <ul>
@@ -197,14 +242,19 @@ export function HomePage({
                             <Icon name={copy.icon} size="lg" />
                             <span className="home-service-text">
                               <span className="home-service-name">
-                                {copy.label}
+                                {t(`page.serviceLabels.${service}`, {
+                                  defaultValue: copy.label,
+                                })}
                               </span>
                               <span className="home-service-line">
-                                {copy.line(lead.name)}
+                                {t(`page.serviceDescriptions.${service}`, {
+                                  defaultValue: copy.line(lead.name),
+                                })}
                               </span>
                             </span>
                             <Icon
                               name="arrow-right"
+                              directional
                               className="home-service-go"
                             />
                           </Link>
@@ -214,7 +264,12 @@ export function HomePage({
                   </ul>
                 </nav>
                 {others.length > 0 && (
-                  <ul className="home-also" aria-label="More live games">
+                  <ul
+                    className="home-also"
+                    aria-label={t("page.moreLiveGames", {
+                      defaultValue: "More live games",
+                    })}
+                  >
                     {others.map((game) => (
                       <li key={game.id}>
                         <Link
@@ -243,10 +298,14 @@ export function HomePage({
             ) : (
               <p className="home-empty">
                 {content.catalog
-                  ? "No games are open yet."
-                  : "Games could not load."}{" "}
+                  ? t("page.noGames", {
+                      defaultValue: "No games are open yet.",
+                    })
+                  : t("page.gamesFailed", {
+                      defaultValue: "Games could not load.",
+                    })}{" "}
                 <Link className="standalone-link" to="/games">
-                  See all games
+                  {t("page.seeAllGames", { defaultValue: "See all games" })}
                 </Link>
               </p>
             )}
@@ -261,49 +320,74 @@ export function HomePage({
       {/* 04 §2.1: "How buying works" is always shown. */}
       <section className="home-section" aria-labelledby="home-buying">
         <div className="wrap">
-          <h2 id="home-buying">How buying works</h2>
+          <h2 id="home-buying">
+            {t("page.howBuyingWorks", { defaultValue: "How buying works" })}
+          </h2>
           <ol className="home-steps">
             <li>
               <span className="home-step-number" aria-hidden="true">
                 1
               </span>
-              <h3>Choose</h3>
-              <p>Pick a package, an item, an account or a custom climb.</p>
+              <h3>{t("page.choose", { defaultValue: "Choose" })}</h3>
+              <p>
+                {t("page.pickAPackageAnItemAnAccount", {
+                  defaultValue:
+                    "Pick a package, an item, an account or a custom climb.",
+                })}
+              </p>
             </li>
             <li>
               <span className="home-step-number" aria-hidden="true">
                 2
               </span>
-              <h3>Details</h3>
-              <p>Add your game ID and the choices that shape the order.</p>
+              <h3>{t("page.details", { defaultValue: "Details" })}</h3>
+              <p>
+                {t("page.addYourGameIDAndTheChoices", {
+                  defaultValue:
+                    "Add your game ID and the choices that shape the order.",
+                })}
+              </p>
             </li>
             <li>
               <span className="home-step-number" aria-hidden="true">
                 3
               </span>
-              <h3>Review</h3>
-              <p>See the exact price and terms before anything is charged.</p>
+              <h3>{t("page.review", { defaultValue: "Review" })}</h3>
+              <p>
+                {t("page.seeTheExactPriceAndTermsBefore", {
+                  defaultValue:
+                    "See the exact price and terms before anything is charged.",
+                })}
+              </p>
             </li>
             <li>
               <span className="home-step-number" aria-hidden="true">
                 4
               </span>
-              <h3>Pay</h3>
-              <p>Pay from your PLAYORA wallet and follow the order live.</p>
+              <h3>{t("page.pay", { defaultValue: "Pay" })}</h3>
+              <p>
+                {t("page.payFromYourPLAYORAWalletAndFollow", {
+                  defaultValue:
+                    "Pay from your PLAYORA wallet and follow the order live.",
+                })}
+              </p>
             </li>
           </ol>
           <div className="home-payment" data-register="ledger">
             <p>
-              Pay from your PLAYORA wallet. Top up with crypto on
-              NOWPayments&rsquo; secure page. Withdrawals are paid in USDT on
-              BNB Smart Chain.
+              {t("page.payFromYourPLAYORAWalletTopUp", {
+                defaultValue:
+                  "Pay from your PLAYORA wallet. Top up with crypto on NOWPayments’ secure page. Withdrawals are paid in USDT on BNB Smart Chain.",
+              })}
             </p>
             <p className="home-payment-links">
               <Link className="standalone-link" to="/terms">
-                Payment terms
+                {t("page.paymentTerms", { defaultValue: "Payment terms" })}
               </Link>
               <Link className="standalone-link" to="/how-it-works">
-                How PLAYORA works
+                {t("page.howPLAYORAWorks", {
+                  defaultValue: "How PLAYORA works",
+                })}
               </Link>
             </p>
           </div>
@@ -314,11 +398,30 @@ export function HomePage({
         <section className="home-section" aria-labelledby="home-sell">
           <div className="wrap home-sell">
             <div>
-              <h2 id="home-sell">Sell your {lead.name} account</h2>
+              <h2 id="home-sell">
+                {t("page.sellGameAccount", {
+                  game: lead.name,
+                  defaultValue: "Sell your {{game}} account",
+                })}
+              </h2>
               <ol className="home-sell-steps">
-                <li>Submit it with screenshots and a skins video.</li>
-                <li>Get an offer with the price, timing and fees.</li>
-                <li>Get paid when it sells.</li>
+                <li>
+                  {t("page.submitItWithScreenshotsAndASkins", {
+                    defaultValue:
+                      "Submit it with screenshots and a skins video.",
+                  })}
+                </li>
+                <li>
+                  {t("page.getAnOfferWithThePriceTiming", {
+                    defaultValue:
+                      "Get an offer with the price, timing and fees.",
+                  })}
+                </li>
+                <li>
+                  {t("page.getPaidWhenItSells", {
+                    defaultValue: "Get paid when it sells.",
+                  })}
+                </li>
               </ol>
               <Link
                 className="btn"
@@ -326,7 +429,7 @@ export function HomePage({
                 data-size="lg"
                 to="/sell/new"
               >
-                Start selling
+                {t("page.startSelling", { defaultValue: "Start selling" })}
               </Link>
             </div>
             <Aperture
@@ -352,11 +455,15 @@ export function HomePage({
       <section className="home-section" aria-labelledby="home-questions">
         <div className="wrap home-questions">
           <div>
-            <h2 id="home-questions">Questions</h2>
+            <h2 id="home-questions">
+              {t("page.questions", { defaultValue: "Questions" })}
+            </h2>
             <p>
               <Link className="standalone-link" to="/how-it-works">
-                More answers in How it works{" "}
-                <Icon name="arrow-right" size="sm" />
+                {t("page.moreAnswers", {
+                  defaultValue: "More answers in How it works",
+                })}{" "}
+                <Icon name="arrow-right" directional size="sm" />
               </Link>
             </p>
             {content.support_hours && (
@@ -377,13 +484,24 @@ export function HomePage({
         </div>
         {later.length > 0 && (
           <p className="wrap home-later">
-            More games coming: {later.map((game) => game.name).join(", ")}.{" "}
+            {t("page.moreGames", {
+              games: new Intl.ListFormat(locale, { type: "unit" }).format(
+                later.map((game) => game.name),
+              ),
+              defaultValue: "More games coming: {{games}}.",
+            })}{" "}
             <Link className="standalone-link" to="/games">
-              See all games
+              {t("page.seeAllGames", { defaultValue: "See all games" })}
             </Link>
           </p>
         )}
-        {content.notice && <p className="wrap home-notice">{content.notice}</p>}
+        {content.notice && (
+          <p className="wrap home-notice">
+            {defaultContent
+              ? t("page.defaultNotice", { defaultValue: content.notice })
+              : content.notice}
+          </p>
+        )}
       </section>
     </main>
   );

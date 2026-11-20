@@ -1,3 +1,5 @@
+import type { Translator } from "../../i18n/runtime";
+import { useI18n } from "../../i18n/provider";
 import {
   createContext,
   useCallback,
@@ -52,20 +54,38 @@ export type DialogConfirmCopy = {
   leave: string;
 };
 type Reason = "dirty" | "uncertain" | "busy";
-const defaults: Record<"dirty" | "uncertain", DialogConfirmCopy> = {
-  dirty: {
-    title: "Discard this draft?",
-    body: "Your unsent entries will be cleared.",
-    stay: "Return to form",
-    leave: "Discard draft",
-  },
-  uncertain: {
-    title: "Delivery is still uncertain",
-    body: "The form may already have been saved. Return to retry the same request safely; closing does not cancel a saved form.",
-    stay: "Return to form",
-    leave: "Close and check conversation",
-  },
-};
+function defaultCopy(
+  t: Translator,
+): Record<"dirty" | "uncertain", DialogConfirmCopy> {
+  return {
+    dirty: {
+      title: t("support:copy.discardThisDraft", {
+        defaultValue: "Discard this draft?",
+      }),
+      body: t("support:copy.yourUnsentEntriesWillBeCleared", {
+        defaultValue: "Your unsent entries will be cleared.",
+      }),
+      stay: t("support:copy.returnToForm", { defaultValue: "Return to form" }),
+      leave: t("support:copy.discardDraft", { defaultValue: "Discard draft" }),
+    },
+    uncertain: {
+      title: t("support:copy.deliveryIsStillUncertain", {
+        defaultValue: "Delivery is still uncertain",
+      }),
+      body: t(
+        "support:copy.theFormMayAlreadyHaveBeenSavedReturnToRetryTheSameRequestSafelyClosingDoesNotCancelASavedForm",
+        {
+          defaultValue:
+            "The form may already have been saved. Return to retry the same request safely; closing does not cancel a saved form.",
+        },
+      ),
+      stay: t("support:copy.returnToForm", { defaultValue: "Return to form" }),
+      leave: t("support:copy.closeAndCheckConversation", {
+        defaultValue: "Close and check conversation",
+      }),
+    },
+  };
+}
 
 /**
  * Native modal form dialog. Optional props keep existing chat-form behavior
@@ -101,6 +121,8 @@ export function FormDialog({
   focusTitle?: boolean | undefined;
   suspended?: boolean | undefined;
 }) {
+  const { t } = useI18n("support");
+  const defaults = defaultCopy(t);
   const navigationBlocked = useRecordNavigationBlocked();
   const titleElement = useRef<HTMLHeadingElement>(null),
     label = useId();
@@ -183,7 +205,7 @@ export function FormDialog({
   // The one close IconButton in every dialog header (§6.4).
   const closeButton = (
     <DialogClose
-      label="Close form"
+      label={t("dialog.closeForm", { defaultValue: "Close form" })}
       onClick={requestClose}
       disabled={guard.busy && !busyPrompts}
     />

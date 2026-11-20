@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import "./product-notices.css";
 
 /** Server-derived product restrictions; never infer a supplier from a title. */
@@ -6,14 +7,21 @@ export function ProductNotices({
 }: {
   notices?: string[] | undefined;
 }) {
+  const { t } = useI18n("shop");
   if (!notices?.length) return null;
   return (
     <div
       className="shop-product-notices"
       role="note"
-      aria-label="Account restrictions"
+      aria-label={t("productNotices.accountRestrictions", {
+        defaultValue: "Account restrictions",
+      })}
     >
-      <strong>Account restrictions</strong>
+      <strong>
+        {t("productNotices.accountRestrictions", {
+          defaultValue: "Account restrictions",
+        })}
+      </strong>
       {notices.map((notice) => (
         <p key={notice}>{notice}</p>
       ))}

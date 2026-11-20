@@ -1,3 +1,5 @@
+import { createTranslator, type Translator } from "../i18n/runtime";
+import { useI18n } from "../i18n/provider";
 import { ActionFields, rejectInvalidFields } from "../ui/action-fields";
 import { useState } from "react";
 import { Action, ErrorNotice } from "../catalog/controls";
@@ -7,24 +9,49 @@ import { APIError, post } from "../identity/api";
 import type { Detail } from "../orders/model";
 import { workSchema, type Work } from "./model";
 
-const lockedLine =
-  "Locked now that work has started. Ask support to pause the order if you need to change them.";
+const lockedLine = (t: Translator) =>
+  t(
+    "fulfillment:copy.lockedNowThatWorkHasStartedAskSupportToPauseTheOrderIfYouNeedToChangeThem",
+    {
+      defaultValue:
+        "Locked now that work has started. Ask support to pause the order if you need to change them.",
+    },
+  );
 
 /** What comes after saving, in the same words as the order banner. */
-export function nextAfterSaving(work: Work) {
+export function nextAfterSaving(
+  work: Work,
+  t: Translator = createTranslator("en"),
+) {
   switch (work.next?.code) {
     case "add_details":
-      return "Still needed: the highlighted details.";
+      return t("fulfillment:copy.stillNeededTheHighlightedDetails", {
+        defaultValue: "Still needed: the highlighted details.",
+      });
     case "complete_access_form":
-      return "Next, share your game sign-in using the private form in Messages.";
+      return t(
+        "fulfillment:copy.nextShareYourGameSignInUsingThePrivateFormInMessages",
+        {
+          defaultValue:
+            "Next, share your game sign-in using the private form in Messages.",
+        },
+      );
     case "await_access_form":
-      return "Next, we'll ask for your game sign-in.";
+      return t("fulfillment:copy.nextWeLlAskForYourGameSignIn", {
+        defaultValue: "Next, we'll ask for your game sign-in.",
+      });
     case "propose_session":
-      return "Next, suggest a time to play.";
+      return t("fulfillment:copy.nextSuggestATimeToPlay", {
+        defaultValue: "Next, suggest a time to play.",
+      });
     case "session_proposed":
-      return "Next, we'll confirm your suggested time.";
+      return t("fulfillment:copy.nextWeLlConfirmYourSuggestedTime", {
+        defaultValue: "Next, we'll confirm your suggested time.",
+      });
     default:
-      return "Nothing else is needed from you for now.";
+      return t("fulfillment:copy.nothingElseIsNeededFromYouForNow", {
+        defaultValue: "Nothing else is needed from you for now.",
+      });
   }
 }
 
@@ -51,6 +78,7 @@ export default function Handoff({
   work: Work;
   reload: () => void;
 }) {
+  const { t } = useI18n("fulfillment");
   const [answers, setAnswers] = useState<Answers>(work.handoff ?? {}),
     [saved, setSaved] = useState(JSON.stringify(work.handoff ?? {})),
     [busy, setBusy] = useState(false),
@@ -91,8 +119,12 @@ export default function Handoff({
           .filter((field) => required(field) && unanswered(values[field.key]))
           .map((field) => ({
             path: field.key,
-            message: `Enter your ${field.label}.`,
+            message: t("fulfillment:sentences.enterYour", {
+              defaultValue: "Enter your {{label}}.",
+              label: field.label,
+            }),
           })),
+        t,
       );
       await post(
         `/fulfillment/${work.order_id}/handoff`,
@@ -115,9 +147,9 @@ export default function Handoff({
       <section
         className="order-game-id-saved"
         id="order-game-id"
-        aria-label="Your game ID"
+        aria-label={t("handoff.yourGameID", { defaultValue: "Your game ID" })}
       >
-        <h3>Your game ID</h3>
+        <h3>{t("handoff.yourGameID", { defaultValue: "Your game ID" })}</h3>
         <dl className="order-fact-grid">
           {fields
             .filter((field) => !unanswered(values[field.key]))
@@ -128,7 +160,7 @@ export default function Handoff({
               </div>
             ))}
         </dl>
-        <p className="order-game-id-locked">{lockedLine}</p>
+        <p className="order-game-id-locked">{lockedLine(t)}</p>
       </section>
     );
   return (
@@ -138,14 +170,17 @@ export default function Handoff({
         id="order-game-id"
         tabIndex={-1}
       >
-        <h3>Your game ID</h3>
+        <h3>{t("handoff.yourGameID", { defaultValue: "Your game ID" })}</h3>
         <p>
-          Staff use these to confirm the exact account. Never enter a password
-          here; if login access is needed, we'll ask through a protected form in
-          chat.
+          {t("handoff.staffUseTheseToConfirmTheExact", {
+            defaultValue:
+              "Staff use these to confirm the exact account. Never enter a password here; if login access is needed, we'll ask through a protected form in chat.",
+          })}
         </p>
         <fieldset disabled={busy}>
-          <legend className="sr-only">Your game ID</legend>
+          <legend className="sr-only">
+            {t("handoff.yourGameID", { defaultValue: "Your game ID" })}
+          </legend>
           {fields.map((field) => (
             <Input
               key={field.key}
@@ -173,7 +208,8 @@ export default function Handoff({
           <ErrorNotice error={error} />
           {done && (
             <p role="status">
-              <strong>Saved.</strong> {nextAfterSaving(work)}
+              <strong>{t("handoff.saved", { defaultValue: "Saved." })}</strong>{" "}
+              {nextAfterSaving(work, t)}
             </p>
           )}
           <Action
@@ -182,7 +218,7 @@ export default function Handoff({
               void save();
             }}
           >
-            Save your game ID
+            {t("handoff.saveYourGameID", { defaultValue: "Save your game ID" })}
           </Action>
         </div>
       </section>

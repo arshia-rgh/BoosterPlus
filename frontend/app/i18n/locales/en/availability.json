@@ -1,0 +1,57 @@
+{
+  "accounts": {
+    "accountAvailabilityAlerts": "Account availability alerts",
+    "getAnEmailWhenAMatchingAccount": "Get an email when a matching account is listed. Alerts don’t reserve accounts or prices.",
+    "followAccountAvailability": "Follow account availability",
+    "saveAccountAlert": "Save account alert",
+    "selectAGame": "Select a game",
+    "regionOptional": "Region (optional)",
+    "rankOptional": "Rank (optional)",
+    "currencyOptional": "Currency (optional)",
+    "eGUSD": "e.g. USD",
+    "maxPriceOptional": "Max price (optional)",
+    "needsACurrency": "Needs a currency.",
+    "emailMeAboutMatchingAccountAvailabilityI": "Email me about matching account availability. I can unsubscribe at any time.",
+    "saved": "Account alert saved. <manage>Manage your alerts</manage>",
+    "game": "Game"
+  },
+  "pages": {
+    "packageAvailabilityEmails": "Package availability emails",
+    "followAvailability": "Follow availability",
+    "getAnEmailWhenThisPackageReopens": "Get an email when this package reopens.",
+    "availabilityAlertsEnabled": "Availability alerts enabled.",
+    "enableAvailabilityEmails": "Enable availability emails",
+    "manageAvailabilityAlerts": "Manage availability alerts",
+    "yourAvailabilityAlerts": "Your availability alerts",
+    "alertsDonTReserveAPackageOrPrice": "Alerts don’t reserve a package or price. Up to 50 active.",
+    "refreshAlerts": "Refresh alerts",
+    "nextAvailabilityAlerts": "Next availability alerts",
+    "newestAvailabilityAlerts": "Newest availability alerts",
+    "stopFor": "Stop emails for {{label}}",
+    "reactivateFor": "Reactivate emails for {{label}}",
+    "empty": "No subscriptions yet. <games>Explore games</games>."
+  },
+  "unsubscribe": {
+    "stopPackageAvailabilityEmails": "Stop package availability emails",
+    "checkingThisUnsubscribeLink": "Checking this unsubscribe link…",
+    "confirmToStopEmailsForThePackage": "Confirm to stop emails for the package subscription attached to this link. Your order update preferences stay as configured in your account.",
+    "stopTheseAvailabilityEmails": "Stop these availability emails",
+    "theseAvailabilityEmailsAreStoppedAnEmail": "These availability emails are stopped. An email already being sent may still arrive.",
+    "thisLinkIsNoLongerCurrentOr": "This link is no longer current or has already been used.",
+    "retryLinkCheck": "Retry link check",
+    "signInToManageAllPackageAlerts": "Sign in to manage all package alerts"
+  },
+  "copy": {
+    "useAPriceWithUpToTwoDecimalPlaces": "Use a price with up to two decimal places.",
+    "capacityIsCurrentlyAvailableCheckTheOfferBeforeOrdering": "Capacity is currently available; check the offer before ordering.",
+    "currentlyUnavailable": "Currently unavailable.",
+    "emailAlertsOn": "Email alerts on",
+    "emailAlertsPaused": "Email alerts paused",
+    "emailAlertsOff": "Email alerts off",
+    "loadingAvailabilityAlerts": "Loading availability alerts…",
+    "couldNotLoadAvailabilityAlertsUseRefreshAlertsToTryAgain": "Could not load availability alerts. Use Refresh alerts to try again."
+  },
+  "consent": {
+    "variant": "Email me when this variant becomes available again. I understand this does not reserve a place or guarantee a price."
+  }
+}

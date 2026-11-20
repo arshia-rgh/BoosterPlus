@@ -1,3 +1,5 @@
+import { formatQuantity } from "./price-format";
+import { useI18n } from "../i18n/provider";
 import { Link } from "../portal-router";
 import { AgreementTemplate } from "../resale/agreement-template";
 import ArtworkUpload from "../artwork/upload";
@@ -10,7 +12,7 @@ import {
   nextKey,
 } from "../catalog/controls";
 import type { Definition, RecipientField, Variant } from "./model";
-import { instantDeliveryNames } from "./delivery-method";
+import { instantDeliveryLabel } from "./delivery-method";
 
 export function ProductFields({
   section,
@@ -21,6 +23,7 @@ export function ProductFields({
   value: Definition;
   change: (value: Definition) => void;
 }) {
+  const { t, locale } = useI18n("shop");
   const patch = (part: Partial<Definition>) => {
     change({ ...value, ...part, reviewed: false });
   };
@@ -31,14 +34,18 @@ export function ProductFields({
     <>
       {section === "basics" && (
         <>
-          <h3>Product details</h3>
+          <h3>
+            {t("fields.productDetails", { defaultValue: "Product details" })}
+          </h3>
           <p>
-            Describe exactly what the customer receives. These details become
-            public after an approved revision is published.
+            {t("fields.describeExactlyWhatTheCustomerReceivesThese", {
+              defaultValue:
+                "Describe exactly what the customer receives. These details become public after an approved revision is published.",
+            })}
           </p>
           <Text
             name="title"
-            label="Product title"
+            label={t("fields.productTitle", { defaultValue: "Product title" })}
             value={value.title}
             change={(title) => {
               patch({ title });
@@ -46,7 +53,9 @@ export function ProductFields({
           />
           <Text
             name="description"
-            label="Product description"
+            label={t("fields.productDescription", {
+              defaultValue: "Product description",
+            })}
             multiline
             value={value.description}
             change={(description) => {
@@ -55,7 +64,7 @@ export function ProductFields({
           />
           <Text
             name="category"
-            label="Category"
+            label={t("fields.category", { defaultValue: "Category" })}
             value={value.category}
             change={(category) => {
               patch({ category });
@@ -63,7 +72,9 @@ export function ProductFields({
           />
           <ArtworkUpload
             purpose="product"
-            pathLabel="Approved artwork path"
+            pathLabel={t("fields.approvedArtworkPath", {
+              defaultValue: "Approved artwork path",
+            })}
             value={value.asset}
             change={(asset) => {
               patch({ asset });
@@ -71,7 +82,9 @@ export function ProductFields({
           />
           <Text
             name="asset_alt"
-            label="Artwork alternative text"
+            label={t("fields.artworkAlternativeText", {
+              defaultValue: "Artwork alternative text",
+            })}
             value={value.asset_alt}
             change={(asset_alt) => {
               patch({ asset_alt });
@@ -79,7 +92,9 @@ export function ProductFields({
           />
           <Text
             name="asset_source"
-            label="Artwork source and permission"
+            label={t("fields.artworkSourceAndPermission", {
+              defaultValue: "Artwork source and permission",
+            })}
             multiline
             value={value.asset_source}
             change={(asset_source) => {
@@ -93,46 +108,83 @@ export function ProductFields({
           <section>
             <h3>
               {section === "variants"
-                ? "Reviewed supplier offer"
-                : "Required delivery details"}
+                ? t("fields.reviewedSupplierOffer", {
+                    defaultValue: "Reviewed supplier offer",
+                  })
+                : t("fields.requiredDeliveryDetails", {
+                    defaultValue: "Required delivery details",
+                  })}
             </h3>
-            <p>{instantDeliveryNames[value.supplier.method]}</p>
+            <p>{instantDeliveryLabel(value.supplier.method, t)}</p>
             <p>
-              Quantity:{" "}
               {value.supplier.quantity.kind === "one"
-                ? "One item"
-                : `${value.supplier.quantity.min} minimum · ${value.supplier.quantity.step} steps`}
+                ? t("fields.quantityOne", {
+                    defaultValue: "Quantity: One item",
+                  })
+                : t("fields.quantityRange", {
+                    defaultValue:
+                      "Quantity: {{minimum}} minimum \u00b7 {{step}} steps",
+                    minimum: formatQuantity(
+                      value.supplier.quantity.min,
+                      locale,
+                    ),
+                    step: formatQuantity(value.supplier.quantity.step, locale),
+                  })}
             </p>
             <ul>
               {value.supplier.fields.map((field) => (
                 <li key={field.id}>
-                  {field.label}
-                  {field.required ? " (required)" : " (optional)"}
-                  {field.secret ? " · protected" : ""}
+                  {field.secret
+                    ? field.required
+                      ? t("fields.protectedRequiredField", {
+                          defaultValue: "{{label}} (required) · protected",
+                          label: field.label,
+                        })
+                      : t("fields.protectedOptionalField", {
+                          defaultValue: "{{label}} (optional) · protected",
+                          label: field.label,
+                        })
+                    : field.required
+                      ? t("fields.requiredField", {
+                          defaultValue: "{{label}} (required)",
+                          label: field.label,
+                        })
+                      : t("fields.optionalField", {
+                          defaultValue: "{{label}} (optional)",
+                          label: field.label,
+                        })}
                 </li>
               ))}
             </ul>
             <p>
-              Supplier requirements are locked to the reviewed offer. Customer
-              prices refresh before acceptance. Changes in the supplier library
-              require a refreshed draft and publication.
+              {t("fields.supplierRequirementsAreLockedToTheReviewed", {
+                defaultValue:
+                  "Supplier requirements are locked to the reviewed offer. Customer prices refresh before acceptance. Changes in the supplier library require a refreshed draft and publication.",
+              })}
             </p>
             <Link
               className="ui-button"
               data-variant="secondary"
               to="/admin/shop/suppliers"
             >
-              Open supplier library
+              {t("fields.openSupplierLibrary", {
+                defaultValue: "Open supplier library",
+              })}
             </Link>
           </section>
         )}
       {section === "variants" && !value.supplier && (
         <>
-          <h3>Variants and prices</h3>
+          <h3>
+            {t("fields.variantsAndPrices", {
+              defaultValue: "Variants and prices",
+            })}
+          </h3>
           <p>
-            Each variant has its own compatibility, quantity limits and stock.
-            Keep its key stable once published. Prices are exact minor units:
-            1234 means 12.34 in the selected currency.
+            {t("fields.eachVariantHasItsOwnCompatibilityQuantity", {
+              defaultValue:
+                "Each variant has its own compatibility, quantity limits and stock. Keep its key stable once published. Prices are exact minor units: 1234 means 12.34 in the selected currency.",
+            })}
           </p>
           {value.variants.map((variant, i) => (
             <VariantFields
@@ -175,23 +227,29 @@ export function ProductFields({
               });
             }}
           >
-            Add variant
+            {t("fields.addVariant", { defaultValue: "Add variant" })}
           </Action>
         </>
       )}
       {section === "recipient" && !value.supplier && (
         <>
-          <h3>Delivery information</h3>
+          <h3>
+            {t("fields.deliveryInformation", {
+              defaultValue: "Delivery information",
+            })}
+          </h3>
           <p>
-            Request only identifiers staff need to deliver the item. Never
-            request passwords, verification codes or recovery information.
+            {t("fields.requestOnlyIdentifiersStaffNeedToDeliver", {
+              defaultValue:
+                "Request only identifiers staff need to deliver the item. Never request passwords, verification codes or recovery information.",
+            })}
           </p>
           {value.recipient.map((field, i) => (
             <fieldset className="catalog-item" key={field.key}>
               <legend>{field.label}</legend>
               <Text
                 name={`recipient.${String(i)}.label`}
-                label="Field label"
+                label={t("fields.fieldLabel", { defaultValue: "Field label" })}
                 value={field.label}
                 change={(label) => {
                   patch({
@@ -203,7 +261,9 @@ export function ProductFields({
               />
               <Text
                 name={`recipient.${String(i)}.help`}
-                label="Customer guidance"
+                label={t("fields.customerGuidance", {
+                  defaultValue: "Customer guidance",
+                })}
                 value={field.help}
                 change={(help) => {
                   patch({
@@ -215,7 +275,9 @@ export function ProductFields({
               />
               <NumberInput
                 name={`recipient.${String(i)}.max_length`}
-                label="Maximum characters"
+                label={t("fields.maximumCharacters", {
+                  defaultValue: "Maximum characters",
+                })}
                 value={field.max_length}
                 change={(max_length) => {
                   patch({
@@ -226,7 +288,9 @@ export function ProductFields({
                 }}
               />
               <Check
-                label="Required for delivery"
+                label={t("fields.requiredForDelivery", {
+                  defaultValue: "Required for delivery",
+                })}
                 value={field.required}
                 change={(required) => {
                   patch({
@@ -245,7 +309,10 @@ export function ProductFields({
                   });
                 }}
               >
-                Remove {field.label}
+                {t("fields.removeField", {
+                  defaultValue: "Remove {{label}}",
+                  label: field.label,
+                })}
               </Action>
             </fieldset>
           ))}
@@ -263,7 +330,9 @@ export function ProductFields({
                         ...value.recipient,
                         {
                           key,
-                          label,
+                          label: t(`fields.recipient.${key}`, {
+                            defaultValue: label,
+                          }),
                           help: "",
                           required: false,
                           max_length: 80,
@@ -272,7 +341,12 @@ export function ProductFields({
                     });
                   }}
                 >
-                  Add {label.toLowerCase()}
+                  {t("fields.addField", {
+                    defaultValue: "Add {{label}}",
+                    label: t(`fields.recipient.${key}`, {
+                      defaultValue: label.toLowerCase(),
+                    }),
+                  })}
                 </Action>
               ))}
           </div>
@@ -280,26 +354,40 @@ export function ProductFields({
       )}
       {section === "terms" && (
         <>
-          <h3>Delivery and commercial terms</h3>
+          <h3>
+            {t("fields.deliveryAndCommercialTerms", {
+              defaultValue: "Delivery and commercial terms",
+            })}
+          </h3>
           <p>
-            Review the delivery method and approved commercial terms before
-            saving.
+            {t("fields.reviewTheDeliveryMethodAndApprovedCommercial", {
+              defaultValue:
+                "Review the delivery method and approved commercial terms before saving.",
+            })}
           </p>
           <div className="catalog-grid">
             {value.supplier ? (
               <div>
-                <strong>Delivery method</strong>
-                <p>{instantDeliveryNames[value.supplier.method]}</p>
+                <strong>
+                  {t("fields.deliveryMethod", {
+                    defaultValue: "Delivery method",
+                  })}
+                </strong>
+                <p>{instantDeliveryLabel(value.supplier.method, t)}</p>
                 <p>
-                  Set by the reviewed supplier offer. Delivery starts after
-                  verified payment and complete required details.
+                  {t("fields.setByTheReviewedSupplierOfferDelivery", {
+                    defaultValue:
+                      "Set by the reviewed supplier offer. Delivery starts after verified payment and complete required details.",
+                  })}
                 </p>
               </div>
             ) : (
               <>
                 <NumberInput
                   name="policy.delivery_min_hours"
-                  label="Minimum delivery hours"
+                  label={t("fields.minimumDeliveryHours", {
+                    defaultValue: "Minimum delivery hours",
+                  })}
                   value={value.policy.delivery_min_hours}
                   change={(delivery_min_hours) => {
                     policy({ delivery_min_hours });
@@ -307,7 +395,9 @@ export function ProductFields({
                 />
                 <NumberInput
                   name="policy.delivery_max_hours"
-                  label="Maximum delivery hours"
+                  label={t("fields.maximumDeliveryHours", {
+                    defaultValue: "Maximum delivery hours",
+                  })}
                   value={value.policy.delivery_max_hours}
                   change={(delivery_max_hours) => {
                     policy({ delivery_max_hours });
@@ -317,7 +407,9 @@ export function ProductFields({
             )}
             <NumberInput
               name="policy.reservation_minutes"
-              label="Reservation minutes"
+              label={t("fields.reservationMinutes", {
+                defaultValue: "Reservation minutes",
+              })}
               value={value.policy.reservation_minutes}
               change={(reservation_minutes) => {
                 policy({ reservation_minutes });
@@ -325,7 +417,9 @@ export function ProductFields({
             />
           </div>
           <AgreementTemplate
-            label="Replace policy text with approved shop terms"
+            label={t("fields.replacePolicyTextWithApprovedShopTerms", {
+              defaultValue: "Replace policy text with approved shop terms",
+            })}
             apply={(defaults) => {
               policy({
                 delivery_terms: defaults.shop.delivery_terms ?? "",
@@ -337,12 +431,16 @@ export function ProductFields({
             }}
           />
           <p>
-            Confirm this product’s actual availability, delivery method and
-            recipient requirements before publishing.
+            {t("fields.confirmThisProductSActualAvailabilityDeliveryMethod", {
+              defaultValue:
+                "Confirm this product’s actual availability, delivery method and recipient requirements before publishing.",
+            })}
           </p>
           <Text
             name="policy.delivery_terms"
-            label="Delivery terms"
+            label={t("fields.deliveryTerms", {
+              defaultValue: "Delivery terms",
+            })}
             multiline
             value={value.policy.delivery_terms}
             change={(delivery_terms) => {
@@ -351,7 +449,9 @@ export function ProductFields({
           />
           <Text
             name="policy.cancellation_terms"
-            label="Cancellation terms"
+            label={t("fields.cancellationTerms", {
+              defaultValue: "Cancellation terms",
+            })}
             multiline
             value={value.policy.cancellation_terms}
             change={(cancellation_terms) => {
@@ -360,7 +460,7 @@ export function ProductFields({
           />
           <Text
             name="policy.refund_terms"
-            label="Refund terms"
+            label={t("fields.refundTerms", { defaultValue: "Refund terms" })}
             multiline
             value={value.policy.refund_terms}
             change={(refund_terms) => {
@@ -369,7 +469,9 @@ export function ProductFields({
           />
           <Text
             name="policy.fees"
-            label="Fees and included charges"
+            label={t("fields.feesAndIncludedCharges", {
+              defaultValue: "Fees and included charges",
+            })}
             multiline
             value={value.policy.fees}
             change={(fees) => {
@@ -378,11 +480,19 @@ export function ProductFields({
           />
           <p>
             {value.supplier
-              ? "Delivery follows verified supplier status. Partial or uncertain delivery requires support review."
-              : "Staff must submit delivery evidence for review before completion."}
+              ? t("fields.deliveryFollowsVerifiedSupplierStatusPartialOr", {
+                  defaultValue:
+                    "Delivery follows verified supplier status. Partial or uncertain delivery requires support review.",
+                })
+              : t("fields.staffMustSubmitDeliveryEvidenceForReview", {
+                  defaultValue:
+                    "Staff must submit delivery evidence for review before completion.",
+                })}
           </p>
           <Check
-            label="Allow verified customer reviews for this product"
+            label={t("fields.allowVerifiedCustomerReviewsForThisProduct", {
+              defaultValue: "Allow verified customer reviews for this product",
+            })}
             value={value.policy.review_enabled}
             change={(review_enabled) => {
               policy({ review_enabled });
@@ -391,7 +501,9 @@ export function ProductFields({
           {value.policy.review_enabled && (
             <Text
               name="policy.review_terms"
-              label="Customer review terms"
+              label={t("fields.customerReviewTerms", {
+                defaultValue: "Customer review terms",
+              })}
               multiline
               value={value.policy.review_terms}
               change={(review_terms) => {
@@ -422,19 +534,25 @@ function VariantFields({
   change: (value: Variant) => void;
   remove: () => void;
 }) {
+  const { t, formatNumber } = useI18n("shop");
   const patch = (part: Partial<Variant>) => {
     change({ ...value, ...part });
   };
   return (
     <fieldset className="catalog-item">
       <legend>
-        Variant {index + 1}
+        {t("fields.variantNumber", {
+          defaultValue: "Variant {{number}}",
+          number: formatNumber(index + 1),
+        })}
         {value.label ? ` · ${value.label}` : ""}
       </legend>
       <div className="catalog-grid">
         <Text
           name={`variants.${String(index)}.key`}
-          label="Stable variant key"
+          label={t("fields.stableVariantKey", {
+            defaultValue: "Stable variant key",
+          })}
           value={value.key}
           change={(key) => {
             patch({ key });
@@ -442,7 +560,7 @@ function VariantFields({
         />
         <Text
           name={`variants.${String(index)}.label`}
-          label="Variant label"
+          label={t("fields.variantLabel", { defaultValue: "Variant label" })}
           value={value.label}
           change={(label) => {
             patch({ label });
@@ -450,7 +568,9 @@ function VariantFields({
         />
         <Text
           name={`variants.${String(index)}.region`}
-          label="Supported region"
+          label={t("fields.supportedRegion", {
+            defaultValue: "Supported region",
+          })}
           value={value.region}
           change={(region) => {
             patch({ region });
@@ -458,7 +578,9 @@ function VariantFields({
         />
         <Text
           name={`variants.${String(index)}.platform`}
-          label="Supported platform"
+          label={t("fields.supportedPlatform", {
+            defaultValue: "Supported platform",
+          })}
           value={value.platform}
           change={(platform) => {
             patch({ platform });
@@ -466,7 +588,9 @@ function VariantFields({
         />
         <Text
           name={`variants.${String(index)}.server`}
-          label="Supported server"
+          label={t("fields.supportedServer", {
+            defaultValue: "Supported server",
+          })}
           value={value.server}
           change={(server) => {
             patch({ server });
@@ -474,10 +598,13 @@ function VariantFields({
         />
         <Select
           name={`variants.${String(index)}.currency`}
-          label="Price currency"
+          label={t("fields.priceCurrency", { defaultValue: "Price currency" })}
           value={value.currency}
           options={[
-            ["", "Choose currency"],
+            [
+              "",
+              t("fields.chooseCurrency", { defaultValue: "Choose currency" }),
+            ],
             ["USD", "USD"],
             ["EUR", "EUR"],
             ["GBP", "GBP"],
@@ -488,7 +615,9 @@ function VariantFields({
         />
         <Text
           name={`variants.${String(index)}.unit_amount_minor`}
-          label="Unit price in minor units"
+          label={t("fields.unitPriceInMinorUnits", {
+            defaultValue: "Unit price in minor units",
+          })}
           value={value.unit_amount_minor}
           change={(unit_amount_minor) => {
             patch({ unit_amount_minor });
@@ -496,7 +625,9 @@ function VariantFields({
         />
         <NumberInput
           name={`variants.${String(index)}.min_quantity`}
-          label="Minimum quantity"
+          label={t("fields.minimumQuantity", {
+            defaultValue: "Minimum quantity",
+          })}
           value={value.min_quantity}
           change={(min_quantity) => {
             patch({ min_quantity });
@@ -504,7 +635,9 @@ function VariantFields({
         />
         <NumberInput
           name={`variants.${String(index)}.max_quantity`}
-          label="Maximum quantity"
+          label={t("fields.maximumQuantity", {
+            defaultValue: "Maximum quantity",
+          })}
           value={value.max_quantity}
           change={(max_quantity) => {
             patch({ max_quantity });
@@ -512,13 +645,20 @@ function VariantFields({
         />
       </div>
       <Check
-        label="Offer this variant when published"
+        label={t("fields.offerThisVariantWhenPublished", {
+          defaultValue: "Offer this variant when published",
+        })}
         value={value.enabled}
         change={(enabled) => {
           patch({ enabled });
         }}
       />
-      <Action onClick={remove}>Remove variant {index + 1}</Action>
+      <Action onClick={remove}>
+        {t("fields.removeVariant", {
+          defaultValue: "Remove variant {{number}}",
+          number: formatNumber(index + 1),
+        })}
+      </Action>
     </fieldset>
   );
 }

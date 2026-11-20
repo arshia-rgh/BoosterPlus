@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { useEffect, useRef } from "react";
 import { Link } from "../portal-router";
@@ -16,6 +17,7 @@ export default function OverviewWallet({
   wallet: ReturnType<typeof useWalletBalance>;
   retry: boolean;
 }) {
+  const { t, locale } = useI18n("wallet");
   const { data, error, loading, reload } = wallet;
   const failed = !data && !!error;
   const refreshing = failed && loading;
@@ -42,76 +44,124 @@ export default function OverviewWallet({
   return (
     <section className="account-panel overview-wallet" ref={card} tabIndex={-1}>
       <div className="account-panel-heading overview-panel-heading">
-        <h2>Your wallet</h2>
-        <Link to="/account/wallet">View wallet</Link>
+        <h2>
+          {t("overviewWallet.yourWallet", { defaultValue: "Your wallet" })}
+        </h2>
+        <Link to="/account/wallet">
+          {t("overviewWallet.viewWallet", { defaultValue: "View wallet" })}
+        </Link>
       </div>
       {data ? (
         <>
-          <p className="overview-wallet-caption">Available cash</p>
+          <p className="overview-wallet-caption">
+            {t("overviewWallet.availableCash", {
+              defaultValue: "Available cash",
+            })}
+          </p>
           <strong
             className={`overview-wallet-figure${data.available_minor === "0" ? " is-zero" : ""}`}
           >
-            {usd(data.available_minor)}
+            {usd(data.available_minor, locale)}
           </strong>
           {data.held_minor !== "0" && (
             <p className="overview-wallet-caption">
-              {usd(data.held_minor)} held for withdrawals
+              {t("overviewWallet.heldForWithdrawals", {
+                defaultValue: "{{amount}} held for withdrawals",
+                amount: usd(data.held_minor, locale),
+              })}
             </p>
           )}
         </>
       ) : failed ? (
-        <p className="overview-wallet-state">Balance unavailable</p>
+        <p className="overview-wallet-state">
+          {t("overviewWallet.balanceUnavailable", {
+            defaultValue: "Balance unavailable",
+          })}
+        </p>
       ) : (
         <p className="overview-wallet-state is-loading" role="status">
-          Loading balance…
+          {t("overviewWallet.loadingBalance", {
+            defaultValue: "Loading balance…",
+          })}
         </p>
       )}
       {data && (
         <div className="overview-wallet-credit">
           <dl>
             <div>
-              <dt>Spending credit</dt>
+              <dt>
+                {t("overviewWallet.spendingCredit", {
+                  defaultValue: "Spending credit",
+                })}
+              </dt>
               <dd
                 className={
                   data.promo_available_minor === "0" ? "is-zero" : undefined
                 }
               >
-                {usd(data.promo_available_minor)}
+                {usd(data.promo_available_minor, locale)}
               </dd>
             </div>
           </dl>
-          <p className="overview-wallet-caption">Cannot be withdrawn</p>
+          <p className="overview-wallet-caption">
+            {t("overviewWallet.cannotBeWithdrawn", {
+              defaultValue: "Cannot be withdrawn",
+            })}
+          </p>
         </div>
       )}
       {credit && (
         <div className="overview-wallet-credit-terms">
           <Disclosure
             className="wallet-credit-details"
-            summary="Credit details"
+            summary={t("overviewWallet.creditDetails", {
+              defaultValue: "Credit details",
+            })}
           >
             <dl className="wallet-credit-categories">
               {(
                 [
-                  ["Shop", data.eligible_promo_by_category.shop],
-                  ["Accounts", data.eligible_promo_by_category.accounts],
-                  ["Boosting", data.eligible_promo_by_category.boosting],
+                  [
+                    "shop",
+                    t("overviewWallet.shop", { defaultValue: "Shop" }),
+                    data.eligible_promo_by_category.shop,
+                  ],
+                  [
+                    "accounts",
+                    t("overviewWallet.accounts", { defaultValue: "Accounts" }),
+                    data.eligible_promo_by_category.accounts,
+                  ],
+                  [
+                    "boosting",
+                    t("overviewWallet.boosting", { defaultValue: "Boosting" }),
+                    data.eligible_promo_by_category.boosting,
+                  ],
                 ] as const
               )
-                .filter(([, amount]) => amount !== "0")
-                .map(([label, amount]) => (
-                  <div key={label}>
+                .filter(([, , amount]) => amount !== "0")
+                .map(([key, label, amount]) => (
+                  <div key={key}>
                     <dt>{label}</dt>
-                    <dd>Up to {usd(amount)}</dd>
+                    <dd>
+                      {t("overviewWallet.upTo", {
+                        defaultValue: "Up to {{amount}}",
+                        amount: usd(amount, locale),
+                      })}
+                    </dd>
                   </div>
                 ))}
             </dl>
             <p>
-              Categories may share the same credit. These limits are not
-              separate balances.
+              {t("overviewWallet.categoriesMayShareTheSameCreditThese", {
+                defaultValue:
+                  "Categories may share the same credit. These limits are not separate balances.",
+              })}
             </p>
             <p>
-              Used before cash for eligible purchases. Spending credit cannot be
-              withdrawn and has no expiry.
+              {t("overviewWallet.usedBeforeCashForEligiblePurchasesSpending", {
+                defaultValue:
+                  "Used before cash for eligible purchases. Spending credit cannot be withdrawn and has no expiry.",
+              })}
             </p>
           </Disclosure>
         </div>
@@ -127,12 +177,22 @@ export default function OverviewWallet({
             reload();
           }}
         >
-          {refreshing ? "Refreshing balance…" : "Refresh balance"}
+          {refreshing
+            ? t("overviewWallet.refreshingBalance", {
+                defaultValue: "Refreshing balance…",
+              })
+            : t("overviewWallet.refreshBalance", {
+                defaultValue: "Refresh balance",
+              })}
         </button>
       )}
       {failed && retry && (
         <span className="ui-visually-hidden" aria-live="polite">
-          {refreshing ? "Refreshing balance…" : ""}
+          {refreshing
+            ? t("overviewWallet.refreshingBalance", {
+                defaultValue: "Refreshing balance…",
+              })
+            : ""}
         </span>
       )}
       {/* The overview leads with what needs the customer, so Top up is
@@ -147,19 +207,27 @@ export default function OverviewWallet({
         !withdrawable &&
         (minimum !== undefined ? (
           <p className="overview-wallet-caption">
-            You can withdraw once your cash is above {usd(minimum)}.
+            {t("overviewWallet.youCanWithdrawOnceYourCashIs", {
+              defaultValue:
+                "You can withdraw once your cash is above {{amount}}.",
+              amount: usd(minimum, locale),
+            })}
           </p>
         ) : (
           !!settings.error && (
             <p className="overview-wallet-caption">
-              We couldn’t check the minimum withdrawal. You can withdraw from
-              your wallet page.
+              {t("overviewWallet.weCouldnTCheckTheMinimumWithdrawalYou", {
+                defaultValue:
+                  "We couldn’t check the minimum withdrawal. You can withdraw from your wallet page.",
+              })}
             </p>
           )
         ))}
       {data?.frozen && withdrawable && (
         <p className="overview-wallet-caption overview-wallet-paused">
-          Withdrawals are paused for a payment review.
+          {t("overviewWallet.withdrawalsArePausedForAPaymentReview", {
+            defaultValue: "Withdrawals are paused for a payment review.",
+          })}
         </p>
       )}
     </section>

@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { useContext, useRef, useState } from "react";
 import ArtworkUpload from "../artwork/upload";
 import { Action, Text, move } from "../catalog/controls";
@@ -13,11 +14,12 @@ export default function ImageRowEditor({
   path: string;
   change: (images: NonNullable<Block["images"]>) => void;
 }) {
+  const { t, locale, formatNumber } = useI18n("news");
   const [keys, setKeys] = useState(() => images.map((_, i) => String(i)));
   const next = useRef(images.length);
   const container = useRef<HTMLFieldSetElement>(null);
   const validation = useContext(FieldValidation);
-  const message = fieldError(validation, path);
+  const message = fieldError(validation, path, t, locale);
   function focus(index: number) {
     requestAnimationFrame(() => {
       (
@@ -42,11 +44,16 @@ export default function ImageRowEditor({
       name={path}
       tabIndex={-1}
     >
-      <legend>Images in this row</legend>
+      <legend>
+        {t("imageRowEditor.imagesInThisRow", {
+          defaultValue: "Images in this row",
+        })}
+      </legend>
       <p>
-        Upload up to four images, each no larger than 4 MB (4,194,304 bytes).
-        They stay side by side when space allows and stack on phones. Each image
-        keeps its full proportions.
+        {t("imageRowEditor.uploadUpToFourImagesEachNo", {
+          defaultValue:
+            "Upload up to four images, each no larger than 4 MB (4,194,304 bytes). They stay side by side when space allows and stack on phones. Each image keeps its full proportions.",
+        })}
       </p>
       {message && <p className="field-error">{message}</p>}
       {images.map((image, i) => (
@@ -55,12 +62,23 @@ export default function ImageRowEditor({
           key={keys.at(i) ?? `external-${String(i)}`}
           data-image-index={i}
         >
-          <legend>Image {i + 1}</legend>
+          <legend>
+            {t("news:messages.imageNumber", {
+              defaultValue: "Image {{number}}",
+              number: formatNumber(i + 1),
+            })}
+          </legend>
           <ArtworkUpload
             purpose="inline"
             name={`${path}.${String(i)}.url`}
-            label={`Upload image ${String(i + 1)}`}
-            pathLabel={`Image ${String(i + 1)} path`}
+            label={t("news:messages.uploadImageNumber", {
+              defaultValue: "Upload image {{number}}",
+              number: formatNumber(i + 1),
+            })}
+            pathLabel={t("news:messages.imagePath", {
+              defaultValue: "Image {{number}} path",
+              number: formatNumber(i + 1),
+            })}
             value={image.url}
             change={(url) => {
               update(i, { url });
@@ -68,7 +86,10 @@ export default function ImageRowEditor({
           />
           <Text
             name={`${path}.${String(i)}.alt`}
-            label={`Image ${String(i + 1)} description`}
+            label={t("news:messages.imageDescription", {
+              defaultValue: "Image {{number}} description",
+              number: formatNumber(i + 1),
+            })}
             value={image.alt}
             change={(alt) => {
               update(i, { alt });
@@ -76,7 +97,10 @@ export default function ImageRowEditor({
           />
           <Text
             name={`${path}.${String(i)}.source`}
-            label={`Image ${String(i + 1)} attribution / rights`}
+            label={t("news:messages.imageRights", {
+              defaultValue: "Image {{number}} attribution / rights",
+              number: formatNumber(i + 1),
+            })}
             value={image.source}
             change={(source) => {
               update(i, { source });
@@ -84,7 +108,10 @@ export default function ImageRowEditor({
           />
           <Text
             name={`${path}.${String(i)}.caption`}
-            label={`Image ${String(i + 1)} caption (optional)`}
+            label={t("news:messages.imageCaption", {
+              defaultValue: "Image {{number}} caption (optional)",
+              number: formatNumber(i + 1),
+            })}
             value={image.caption}
             change={(caption) => {
               update(i, { caption });
@@ -101,7 +128,15 @@ export default function ImageRowEditor({
                   focus(i + direction);
                 }}
               >
-                Move image {i + 1} {direction === -1 ? "earlier" : "later"}
+                {direction === -1
+                  ? t("news:messages.imageEarlier", {
+                      defaultValue: "Move image {{number}} earlier",
+                      number: formatNumber(i + 1),
+                    })
+                  : t("news:messages.imageLater", {
+                      defaultValue: "Move image {{number}} later",
+                      number: formatNumber(i + 1),
+                    })}
               </Action>
             ))}
             <Action
@@ -111,7 +146,10 @@ export default function ImageRowEditor({
                 focus(Math.min(i, images.length - 2));
               }}
             >
-              Remove image {i + 1}
+              {t("news:messages.removeImage", {
+                defaultValue: "Remove image {{number}}",
+                number: formatNumber(i + 1),
+              })}
             </Action>
           </div>
         </fieldset>
@@ -128,7 +166,9 @@ export default function ImageRowEditor({
           focus(images.length);
         }}
       >
-        Add image to row
+        {t("imageRowEditor.addImageToRow", {
+          defaultValue: "Add image to row",
+        })}
       </button>
     </fieldset>
   );

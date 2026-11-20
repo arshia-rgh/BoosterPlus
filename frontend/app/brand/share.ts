@@ -21,14 +21,25 @@ export function publicOrigin(value: string | undefined): string | null {
     return null;
   }
 }
-export function shareMetadata(origin: string | null) {
+export function shareMetadata(
+  origin: string | null,
+  copy: {
+    title?: string;
+    description?: string;
+    url?: string;
+    imageAlt?: string;
+  } = {},
+) {
   if (!origin) return [];
   return [
-    { property: "og:title", content: homeTitle },
-    { property: "og:description", content: homeDescription },
+    { property: "og:title", content: copy.title ?? homeTitle },
+    {
+      property: "og:description",
+      content: copy.description ?? homeDescription,
+    },
     { property: "og:type", content: "website" },
     { property: "og:site_name", content: siteName },
-    { property: "og:url", content: origin + "/" },
+    { property: "og:url", content: copy.url ?? origin + "/" },
     { property: "og:image", content: origin + "/brand/playora-share.jpg" },
     { property: "og:image:type", content: "image/jpeg" },
     { property: "og:image:width", content: "1200" },
@@ -36,6 +47,7 @@ export function shareMetadata(origin: string | null) {
     {
       property: "og:image:alt",
       content:
+        copy.imageAlt ??
         "Miya, Illidan and Ahri in PLAYORA’s green fantasy temple artwork",
     },
   ];

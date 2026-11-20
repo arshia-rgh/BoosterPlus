@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { NavigationType, useNavigationType } from "../portal-router";
 import { Text } from "../catalog/controls";
@@ -42,6 +43,7 @@ export function ListFilters({
   normalize,
   extra,
 }: Props) {
+  const { t, locale, formatNumber } = useI18n("ui");
   const id = useId();
   const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null),
@@ -144,7 +146,8 @@ export function ListFilters({
               error={searchError || undefined}
             />
             <button type="submit" className="btn" data-variant="secondary">
-              {search.submit ?? "Search"}
+              {search.submit ??
+                t("ui:listFilters.search", { defaultValue: "Search" })}
             </button>
           </form>
         )}
@@ -173,9 +176,11 @@ export function ListFilters({
             <circle cx="9" cy="7" r="2.5" />
             <circle cx="15" cy="17" r="2.5" />
           </svg>
-          Filters
+          {t("ui:listFilters.filters", { defaultValue: "Filters" })}
           {chips.length > 0 && (
-            <span className="list-filter-count">{chips.length}</span>
+            <span className="list-filter-count">
+              {formatNumber(chips.length)}
+            </span>
           )}
         </button>
       </div>
@@ -183,7 +188,9 @@ export function ListFilters({
         <div
           ref={chipsRoot}
           className="list-filter-chips"
-          aria-label="Applied filters"
+          aria-label={t("listFilters.appliedFilters", {
+            defaultValue: "Applied filters",
+          })}
         >
           {search && !!currentSearch && (
             <button
@@ -192,9 +199,17 @@ export function ListFilters({
               onClick={() => {
                 remove(search.key);
               }}
-              aria-label={`Remove search filter: ${currentSearch}`}
+              aria-label={t("ui:listFilters.removeSearch", {
+                defaultValue: "Remove search filter: {{search}}",
+                search: currentSearch,
+              })}
             >
-              <span>Search: {currentSearch}</span>
+              <span>
+                {t("ui:listFilters.searchValue", {
+                  defaultValue: "Search: {{search}}",
+                  search: currentSearch,
+                })}
+              </span>
               <span aria-hidden="true">×</span>
             </button>
           )}
@@ -211,7 +226,11 @@ export function ListFilters({
                 onClick={() => {
                   remove(f.key);
                 }}
-                aria-label={`Remove ${f.label.toLowerCase()} filter: ${value}`}
+                aria-label={t("ui:listFilters.removeFilter", {
+                  defaultValue: "Remove {{label}} filter: {{value}}",
+                  label: f.label.toLocaleLowerCase(locale),
+                  value,
+                })}
               >
                 <span>
                   {f.label}: {value}
@@ -230,7 +249,7 @@ export function ListFilters({
               requestAnimationFrame(() => trigger.current?.focus());
             }}
           >
-            Clear all
+            {t("listFilters.clearAll", { defaultValue: "Clear all" })}
           </button>
         </div>
       )}
@@ -278,7 +297,9 @@ export function ListFilters({
             <button
               type="button"
               className="list-filter-close"
-              aria-label="Close filters"
+              aria-label={t("listFilters.closeFilters", {
+                defaultValue: "Close filters",
+              })}
               onClick={() => dialog.current?.close()}
             >
               ×
@@ -367,7 +388,7 @@ export function ListFilters({
                 setErrors({});
               }}
             >
-              Reset filters
+              {t("listFilters.resetFilters", { defaultValue: "Reset filters" })}
             </button>
             <button
               type="button"
@@ -375,10 +396,10 @@ export function ListFilters({
               data-variant="secondary"
               onClick={() => dialog.current?.close()}
             >
-              Cancel
+              {t("listFilters.cancel", { defaultValue: "Cancel" })}
             </button>
             <button type="submit" className="btn" data-variant="primary">
-              Apply filters
+              {t("listFilters.applyFilters", { defaultValue: "Apply filters" })}
             </button>
           </footer>
         </form>

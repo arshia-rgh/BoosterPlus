@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { formatDate, useTimeZone } from "../ui/format";
 import { mediaReturn } from "../admin/directory-filters";
 import {
@@ -44,6 +45,7 @@ function ConversationRail({
   admin: boolean;
   active: Conversation | null;
 }) {
+  const { t, formatNumber } = useI18n("support");
   const prefix = admin ? "/admin" : "";
   const location = useLocation();
   const origin = z
@@ -57,14 +59,29 @@ function ConversationRail({
       : "");
   const resource = useResource(prefix + "/conversations", conversationsSchema);
   return (
-    <aside className="chat-rail" aria-label="Conversation switcher">
+    <aside
+      className="chat-rail"
+      aria-label={t("thread.conversationSwitcher", {
+        defaultValue: "Conversation switcher",
+      })}
+    >
       <div className="chat-rail-heading">
-        <strong>Inbox</strong>
-        <Link to={inbox}>All conversations</Link>
+        <strong>{t("thread.inbox", { defaultValue: "Inbox" })}</strong>
+        <Link to={inbox}>
+          {t("thread.allConversations", { defaultValue: "All conversations" })}
+        </Link>
       </div>
       <ErrorNotice error={resource.error} />
-      {resource.loading && <p role="status">Loading inbox…</p>}
-      <nav aria-label="Recent conversations">
+      {resource.loading && (
+        <p role="status">
+          {t("thread.loadingInbox", { defaultValue: "Loading inbox…" })}
+        </p>
+      )}
+      <nav
+        aria-label={t("thread.recentConversations", {
+          defaultValue: "Recent conversations",
+        })}
+      >
         {resource.data?.conversations.map((item) => {
           const thread = item.id === current && active ? active : item;
           return (
@@ -76,17 +93,28 @@ function ConversationRail({
             >
               <strong>{thread.subject}</strong>
               <small>
-                {viewerStateLabel(thread.state, admin ? "admin" : "customer")}
+                {viewerStateLabel(
+                  thread.state,
+                  admin ? "admin" : "customer",
+                  t,
+                )}
               </small>
               {!!thread.unread && (
-                <span className="chat-unread">{thread.unread} unread</span>
+                <span className="chat-unread">
+                  {t("support:thread.unreadCount", {
+                    defaultValue: "{{countLabel}} unread",
+                    countLabel: formatNumber(thread.unread),
+                  })}
+                </span>
               )}
             </Link>
           );
         })}
       </nav>
       <Action variant="secondary" onClick={resource.reload}>
-        Refresh recent conversations
+        {t("thread.refreshRecentConversations", {
+          defaultValue: "Refresh recent conversations",
+        })}
       </Action>
     </aside>
   );
@@ -102,6 +130,7 @@ function ContextLinks({
   booster: boolean;
   refresh: () => void;
 }) {
+  const { t, formatNumber } = useI18n("support");
   const location = useLocation();
   const source = z
     .object({ orderListSearch: z.string().max(2048) })
@@ -109,33 +138,38 @@ function ContextLinks({
   const status = viewerStateLabel(
     thread.state,
     admin ? "admin" : booster ? "booster" : "customer",
+    t,
   );
   return (
     <>
       <dl className="chat-details-facts">
         <div>
-          <dt>Chat</dt>
-          <dd>{kindLabel(thread.kind)}</dd>
+          <dt>{t("thread.chat", { defaultValue: "Chat" })}</dt>
+          <dd>{kindLabel(thread.kind, t)}</dd>
         </div>
         {!!status && (
           <div>
-            <dt>Status</dt>
+            <dt>{t("thread.status", { defaultValue: "Status" })}</dt>
             <dd>{status}</dd>
           </div>
         )}
         <div>
-          <dt>Unread</dt>
-          <dd>{thread.unread}</dd>
+          <dt>{t("thread.unread", { defaultValue: "Unread" })}</dt>
+          <dd>{formatNumber(thread.unread)}</dd>
         </div>
       </dl>
       <button className="chat-text-button" onClick={refresh}>
-        Refresh conversation
+        {t("thread.refreshConversation", {
+          defaultValue: "Refresh conversation",
+        })}
       </button>
       {thread.submission_id && (
         <Link
           to={(admin ? "/admin/submissions/" : "/sell/") + thread.submission_id}
         >
-          View account submission
+          {t("thread.viewAccountSubmission", {
+            defaultValue: "View account submission",
+          })}
         </Link>
       )}
       {(thread.order_id || thread.linked_order_id) && (
@@ -147,14 +181,26 @@ function ContextLinks({
             (thread.order_id || thread.linked_order_id)
           }
         >
-          View linked order
+          {t("thread.viewLinkedOrder", { defaultValue: "View linked order" })}
         </Link>
       )}
       {thread.kind === "fulfillment" && (
         <p>
           {thread.booster_shared
-            ? "The currently assigned booster can read shared messages and proof. Internal notes stay restricted to administrators."
-            : "Booster sharing is paused. Customer and administrator history is retained."}
+            ? t(
+                "support:copy.theCurrentlyAssignedBoosterCanReadSharedMessagesAndProofInternalNotesStayRestrictedToAdministrators",
+                {
+                  defaultValue:
+                    "The currently assigned booster can read shared messages and proof. Internal notes stay restricted to administrators.",
+                },
+              )
+            : t(
+                "support:copy.boosterSharingIsPausedCustomerAndAdministratorHistoryIsRetained",
+                {
+                  defaultValue:
+                    "Booster sharing is paused. Customer and administrator history is retained.",
+                },
+              )}
         </p>
       )}
     </>
@@ -175,9 +221,11 @@ function ThreadSession({
   embedded: boolean;
   visible: boolean;
 }) {
+  const { t, formatNumber } = useI18n("support");
+  const { locale } = useI18n("support");
   const timeZone = useTimeZone();
   const stamp = (date: Date) =>
-    formatDate(date, { style: "date-time", timeZone });
+    formatDate(date, { style: "date-time", timeZone, locale });
   const base =
     (admin ? "/admin" : "") + "/conversations/" + encodeURIComponent(id);
   const identity = useContext(AuthorizedIdentity);
@@ -339,7 +387,10 @@ function ThreadSession({
       setNewCount((current) => (readingOn ? current + arrivals : 0));
       setAnnouncement(
         readingOn && arrivals
-          ? `${String(arrivals)} new messages in this conversation.`
+          ? t("support:thread.arrivals", {
+              defaultValue: "{{countLabel}} new messages in this conversation.",
+              countLabel: formatNumber(arrivals),
+            })
           : "",
       );
       const saved = readingPosition(user, id) ?? savedPosition;
@@ -389,12 +440,20 @@ function ThreadSession({
       if (pinned.current) toBottom(true);
       else setNewCount((current) => current + added);
       setAnnouncement(
-        `${String(added)} new ${added === 1 ? "message" : "messages"} in this conversation.`,
+        t("support:thread.added", {
+          defaultValue: "{{countLabel}} new message in this conversation.",
+          defaultValue_other:
+            "{{countLabel}} new messages in this conversation.",
+          count: added,
+          countLabel: formatNumber(added),
+        }),
       );
     }
     last.current = latest;
     atBottom();
   }, [
+    t,
+    formatNumber,
     visible,
     chat.messages,
     chat.thread,
@@ -540,7 +599,9 @@ function ThreadSession({
     : "";
   const mediaBack = admin ? mediaReturn(location.state) : null;
   const viewer = admin ? "admin" : booster ? "booster" : "customer";
-  const status = chat.thread ? viewerStateLabel(chat.thread.state, viewer) : "";
+  const status = chat.thread
+    ? viewerStateLabel(chat.thread.state, viewer, t)
+    : "";
   const back = booster
     ? "/booster/orders"
     : (mediaBack ?? (admin ? "/admin" : "") + "/support" + inboxSearch);
@@ -561,17 +622,27 @@ function ThreadSession({
             <Link to={back}>
               ←{" "}
               {booster
-                ? "Assigned work"
+                ? t("support:copy.assignedWork", {
+                    defaultValue: "Assigned work",
+                  })
                 : mediaBack
-                  ? "Media directory"
-                  : "Conversations"}
+                  ? t("support:copy.mediaDirectory", {
+                      defaultValue: "Media directory",
+                    })
+                  : t("support:copy.conversations", {
+                      defaultValue: "Conversations",
+                    })}
             </Link>
           )}
           <ErrorNotice error={chat.error} />
           <p role="status">
             {chat.error
-              ? "Conversation access is unavailable."
-              : "Loading conversation…"}
+              ? t("support:copy.conversationAccessIsUnavailable", {
+                  defaultValue: "Conversation access is unavailable.",
+                })
+              : t("support:copy.loadingConversation", {
+                  defaultValue: "Loading conversation…",
+                })}
           </p>
           {!!chat.error && (
             <Action
@@ -579,7 +650,9 @@ function ThreadSession({
                 void refresh(true);
               }}
             >
-              Retry conversation access
+              {t("thread.retryConversationAccess", {
+                defaultValue: "Retry conversation access",
+              })}
             </Action>
           )}
         </section>
@@ -590,22 +663,32 @@ function ThreadSession({
               <Link className="chat-back" to={back}>
                 ←{" "}
                 {booster
-                  ? "Assigned work"
+                  ? t("support:copy.assignedWork", {
+                      defaultValue: "Assigned work",
+                    })
                   : mediaBack
-                    ? "Media directory"
-                    : "Inbox"}
+                    ? t("support:copy.mediaDirectory", {
+                        defaultValue: "Media directory",
+                      })
+                    : t("support:copy.inbox", { defaultValue: "Inbox" })}
               </Link>
             )}
             <div className="chat-title">
               <h2>{chat.thread.subject}</h2>
               <span className="chat-participants">
-                {participantsLabel(chat.thread, chat.messages, viewer)}
+                {participantsLabel(chat.thread, chat.messages, viewer, t)}
               </span>
               {!!status && <span className="chat-state">{status}</span>}
             </div>
             <Disclosure
               className="chat-details"
-              summary={admin ? "Details & actions" : "Details"}
+              summary={
+                admin
+                  ? t("support:copy.detailsActions", {
+                      defaultValue: "Details & actions",
+                    })
+                  : t("support:copy.details", { defaultValue: "Details" })
+              }
               open={detailsOpen}
               onToggle={setDetailsOpen}
               triggerRef={detailsTrigger}
@@ -633,9 +716,13 @@ function ThreadSession({
           <div className="chat-history-frame">
             {troubled && showTrouble && (
               <div className="chat-connection">
-                <span role="status">Connection lost. Your draft is safe.</span>
+                <span role="status">
+                  {t("thread.connectionLostYourDraftIsSafe", {
+                    defaultValue: "Connection lost. Your draft is safe.",
+                  })}
+                </span>
                 <button className="chat-text-button" onClick={retry}>
-                  Try again
+                  {t("thread.tryAgain", { defaultValue: "Try again" })}
                 </button>
               </div>
             )}
@@ -645,7 +732,9 @@ function ThreadSession({
               className="chat-history"
               tabIndex={0}
               role="region"
-              aria-label="Conversation messages"
+              aria-label={t("thread.conversationMessages", {
+                defaultValue: "Conversation messages",
+              })}
               onScroll={scrolled}
             >
               {!!chat.earlier && (
@@ -656,28 +745,42 @@ function ThreadSession({
                   }}
                 >
                   {chat.olderBusy
-                    ? "Loading earlier messages…"
-                    : "Earlier messages"}
+                    ? t("support:copy.loadingEarlierMessages", {
+                        defaultValue: "Loading earlier messages…",
+                      })
+                    : t("support:copy.earlierMessages", {
+                        defaultValue: "Earlier messages",
+                      })}
                 </Action>
               )}
               {chat.catchingUp && (
                 <p role="status">
-                  Catching up with recent messages…{" "}
+                  {t("support:thread.catchingUp", {
+                    defaultValue: "Catching up with recent messages…",
+                  })}{" "}
                   <Action
                     onClick={() => {
                       void refresh();
                     }}
                   >
-                    Continue updating
+                    {t("thread.continueUpdating", {
+                      defaultValue: "Continue updating",
+                    })}
                   </Action>
                 </p>
               )}
               {!chat.messages.length && (
                 <div className="chat-empty">
-                  <strong>Start the conversation</strong>
+                  <strong>
+                    {t("thread.startTheConversation", {
+                      defaultValue: "Start the conversation",
+                    })}
+                  </strong>
                   <p>
-                    Ask your question below. Replies and shared files will
-                    appear here.
+                    {t("thread.askYourQuestionBelowRepliesAndShared", {
+                      defaultValue:
+                        "Ask your question below. Replies and shared files will appear here.",
+                    })}
                   </p>
                 </div>
               )}
@@ -686,12 +789,17 @@ function ThreadSession({
                   const previous = chat.messages[index - 1];
                   const date = new Date(message.created_at);
                   // Day and time in the viewer's zone (§2.4).
-                  const day = formatDate(date, { style: "date", timeZone });
+                  const day = formatDate(date, {
+                    style: "date",
+                    timeZone,
+                    locale,
+                  });
                   const nextDay =
                     !previous ||
                     formatDate(previous.created_at, {
                       style: "date",
                       timeZone,
+                      locale,
                     }) !== day;
                   const unreadStart = message.sequence === chat.firstUnread;
                   // Proof always keeps its header: its label says who can see it.
@@ -704,8 +812,12 @@ function ThreadSession({
                     date.getTime() - new Date(previous.created_at).getTime() <
                       300000;
                   const internal = message.visibility === "internal";
-                  const sender = senderLabel(message);
-                  const time = formatDate(date, { style: "time", timeZone });
+                  const sender = senderLabel(message, t);
+                  const time = formatDate(date, {
+                    style: "time",
+                    timeZone,
+                    locale,
+                  });
                   return (
                     <li
                       key={message.id}
@@ -720,7 +832,9 @@ function ThreadSession({
                       {nextDay && <div className="chat-day">{day}</div>}
                       {unreadStart && (
                         <div className="chat-unread-divider">
-                          Unread messages
+                          {t("thread.unreadMessages", {
+                            defaultValue: "Unread messages",
+                          })}
                         </div>
                       )}
                       <article
@@ -736,7 +850,9 @@ function ThreadSession({
                             {internal && (
                               <div className="message-meta">
                                 <span className="message-tag">
-                                  Internal · staff only
+                                  {t("thread.internalStaffOnly", {
+                                    defaultValue: "Internal · staff only",
+                                  })}
                                 </span>
                               </div>
                             )}
@@ -751,14 +867,20 @@ function ThreadSession({
                             )}
                             {internal && (
                               <span className="message-tag">
-                                Internal · staff only
+                                {t("thread.internalStaffOnly", {
+                                  defaultValue: "Internal · staff only",
+                                })}
                               </span>
                             )}
                             {message.purpose === "proof" && (
                               <span className="message-tag">
                                 {internal
-                                  ? "Staff proof · internal"
-                                  : "Published proof"}
+                                  ? t("support:copy.staffProofInternal", {
+                                      defaultValue: "Staff proof · internal",
+                                    })
+                                  : t("support:copy.publishedProof", {
+                                      defaultValue: "Published proof",
+                                    })}
                               </span>
                             )}
                             <time
@@ -795,7 +917,11 @@ function ThreadSession({
             {/* eslint-enable jsx-a11y/no-noninteractive-tabindex */}
             {!!newCount && (
               <button className="chat-new-messages" onClick={newest}>
-                New messages ({newCount}) ↓
+                {t("support:thread.newMessagesCount", {
+                  defaultValue: "New messages ({{countLabel}})",
+                  countLabel: formatNumber(newCount),
+                })}{" "}
+                ↓
               </button>
             )}
           </div>
@@ -820,7 +946,7 @@ function ThreadSession({
           <Composer
             base={base}
             admin={admin}
-            audience={composerAudience(chat.thread, chat.messages, viewer)}
+            audience={composerAudience(chat.thread, chat.messages, viewer, t)}
             proofVisibility={
               admin && shopProof && chat.thread.kind === "order"
                 ? "internal"

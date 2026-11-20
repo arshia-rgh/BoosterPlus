@@ -1,3 +1,5 @@
+import { createTranslator, type Translator } from "../i18n/runtime";
+import { useI18n } from "../i18n/provider";
 import { FieldValidation, ValidationSummary } from "../ui/form-validation";
 import { useActionValidation } from "../ui/action-validation";
 import { windowIssues } from "./validation";
@@ -12,11 +14,19 @@ type Entry = { start: LocalTime; end: LocalTime };
 const resultSchema = z.object({ windows: z.array(windowSchema) });
 // Work in calendar dates, not the browser's timezone. The server resolves each
 // reviewed local instant and rejects nonexistent or ambiguous DST hours.
-export function weeklyDates(first: Entry, count: number): Entry[] {
+export function weeklyDates(
+  first: Entry,
+  count: number,
+  t: Translator = createTranslator("en"),
+): Entry[] {
   const shift = (value: LocalTime, days: number): LocalTime => {
     const date = new Date(value.local + ":00Z");
     if (!Number.isFinite(date.getTime()))
-      throw new Error("Choose valid start and end dates.");
+      throw new Error(
+        t("fulfillment:copy.chooseValidStartAndEndDates", {
+          defaultValue: "Choose valid start and end dates.",
+        }),
+      );
     date.setUTCDate(date.getUTCDate() + days);
     return {
       ...value,
@@ -25,7 +35,11 @@ export function weeklyDates(first: Entry, count: number): Entry[] {
     };
   };
   if (!Number.isInteger(count) || count < 1 || count > 12)
-    throw new Error("Choose between 1 and 12 weekly dates.");
+    throw new Error(
+      t("fulfillment:copy.chooseBetween1And12WeeklyDates", {
+        defaultValue: "Choose between 1 and 12 weekly dates.",
+      }),
+    );
   return Array.from({ length: count }, (_, i) => ({
     start: shift(first.start, i * 7),
     end: shift(first.end, i * 7),
@@ -48,6 +62,7 @@ export default function AvailabilityEditor({
   onDirtyChange?: ((dirty: boolean) => void) | undefined;
   onUncertainChange?: ((unknown: boolean) => void) | undefined;
 }) {
+  const { t, formatNumber } = useI18n("fulfillment");
   const [start, setStart] = useState<LocalTime>({
       local: "",
       zone,
@@ -84,18 +99,20 @@ export default function AvailabilityEditor({
   function review() {
     setError(null);
     setSuccess("");
-    const issues = windowIssues(start, end, "", true);
+    const issues = windowIssues(start, end, "", true, t);
     if (
       weekly &&
       (!/^\d+$/.test(count) || Number(count) < 1 || Number(count) > 12)
     )
       issues.push({
         path: "count",
-        message: "Choose between 1 and 12 weekly dates.",
+        message: t("fulfillment:copy.chooseBetween1And12WeeklyDates", {
+          defaultValue: "Choose between 1 and 12 weekly dates.",
+        }),
       });
     if (!validation.check(issues)) return;
     try {
-      setEntries(weeklyDates({ start, end }, weekly ? Number(count) : 1));
+      setEntries(weeklyDates({ start, end }, weekly ? Number(count) : 1, t));
       setKey(crypto.randomUUID());
     } catch (cause) {
       setError(cause);
@@ -118,6 +135,7 @@ export default function AvailabilityEditor({
             entry.end,
             `windows.${String(index)}.`,
             true,
+            t,
           ),
         ),
       )
@@ -137,7 +155,14 @@ export default function AvailabilityEditor({
         resultSchema,
       );
       setSuccess(
-        `${String(result.windows.length)} availability ${result.windows.length === 1 ? "window" : "windows"} published. This does not confirm any customer session.`,
+        t("fulfillment:availabilityEditor.published", {
+          defaultValue:
+            "{{countLabel}} availability window published. This does not confirm any customer session.",
+          count: result.windows.length,
+          countLabel: formatNumber(result.windows.length),
+          defaultValue_other:
+            "{{countLabel}} availability windows published. This does not confirm any customer session.",
+        }),
       );
       setSavedDraft(draft);
       setEntries(null);
@@ -155,12 +180,23 @@ export default function AvailabilityEditor({
   }
   return (
     <FieldValidation value={validation.validation}>
-      <section className="catalog-section" aria-label="Publish availability">
-        <h3>Publish availability</h3>
+      <section
+        className="catalog-section"
+        aria-label={t("availabilityEditor.publishAvailability", {
+          defaultValue: "Publish availability",
+        })}
+      >
+        <h3>
+          {t("availabilityEditor.publishAvailability", {
+            defaultValue: "Publish availability",
+          })}
+        </h3>
         <p>
-          Choose dates in {start.zone}: 15 minutes to 12 hours per window,
-          within the next 90 days. Availability does not confirm a customer
-          booking.
+          {t("fulfillment:availabilityEditor.dateGuidance", {
+            defaultValue:
+              "Choose dates in {{zone}}: 15 minutes to 12 hours per window, within the next 90 days. Availability does not confirm a customer booking.",
+            zone: start.zone,
+          })}
         </p>
         <ErrorNotice error={error} />
         <ValidationSummary
@@ -170,53 +206,93 @@ export default function AvailabilityEditor({
         {success && <p role="status">{success}</p>}
         {!entries ? (
           <fieldset disabled={busy}>
-            <legend>First availability window</legend>
+            <legend>
+              {t("availabilityEditor.firstAvailabilityWindow", {
+                defaultValue: "First availability window",
+              })}
+            </legend>
             <TimeInput
               split
               name="start"
-              label="Window start"
+              label={t("availabilityEditor.windowStart", {
+                defaultValue: "Window start",
+              })}
               value={start}
               change={setStart}
             />
             <TimeInput
               name="end"
               split
-              label="Window end"
+              label={t("availabilityEditor.windowEnd", {
+                defaultValue: "Window end",
+              })}
               value={end}
               change={setEnd}
             />
-            <Check label="Repeat weekly" value={weekly} change={setWeekly} />
+            <Check
+              label={t("availabilityEditor.repeatWeekly", {
+                defaultValue: "Repeat weekly",
+              })}
+              value={weekly}
+              change={setWeekly}
+            />
             {weekly && (
               <Text
                 name="count"
-                label="Number of weekly dates (1–12)"
+                label={t("availabilityEditor.numberOfWeeklyDates112", {
+                  defaultValue: "Number of weekly dates (1–12)",
+                })}
                 type="number"
                 value={count}
                 change={setCount}
               />
             )}
-            <Action onClick={review}>Review dates</Action>
+            <Action onClick={review}>
+              {t("availabilityEditor.reviewDates", {
+                defaultValue: "Review dates",
+              })}
+            </Action>
           </fieldset>
         ) : (
           <>
             <fieldset disabled={busy || unknown}>
-              <legend>Review dates and exceptions</legend>
+              <legend>
+                {t("availabilityEditor.reviewDatesAndExceptions", {
+                  defaultValue: "Review dates and exceptions",
+                })}
+              </legend>
               <p>
-                Remove any dates you cannot work. All dates must be valid and
-                free of overlaps before the series can be published.
+                {t("fulfillment:availabilityEditor.reviewDatesInstructions", {
+                  defaultValue:
+                    "Remove any dates you cannot work. All dates must be valid and free of overlaps before the series can be published.",
+                })}
                 {start.zone !== "UTC" &&
-                  " If a clock hour repeats, choose its first or second occurrence."}
+                  t("fulfillment:availabilityEditor.repeatedHour", {
+                    defaultValue:
+                      " If a clock hour repeats, choose its first or second occurrence.",
+                  })}
               </p>
               {entries.map((entry, index) => (
                 <section
                   key={index}
-                  aria-label={`Availability date ${String(index + 1)}`}
+                  aria-label={t("fulfillment:sentences.availabilityDate", {
+                    defaultValue: "Availability date {{number}}",
+                    number: formatNumber(index + 1),
+                  })}
                 >
-                  <h4>Date {String(index + 1)}</h4>
+                  <h4>
+                    {t("fulfillment:availabilityEditor.dateNumber", {
+                      defaultValue: "Date {{number}}",
+                      number: formatNumber(index + 1),
+                    })}
+                  </h4>
                   <TimeInput
                     split
                     name={`windows.${String(index)}.start`}
-                    label={`Date ${String(index + 1)} start`}
+                    label={t("fulfillment:sentences.dateStart", {
+                      defaultValue: "Date {{number}} start",
+                      number: formatNumber(index + 1),
+                    })}
                     value={entry.start}
                     change={(value) => {
                       change(index, { ...entry, start: value });
@@ -225,7 +301,10 @@ export default function AvailabilityEditor({
                   <TimeInput
                     split
                     name={`windows.${String(index)}.end`}
-                    label={`Date ${String(index + 1)} end`}
+                    label={t("fulfillment:sentences.dateEnd", {
+                      defaultValue: "Date {{number}} end",
+                      number: formatNumber(index + 1),
+                    })}
                     value={entry.end}
                     change={(value) => {
                       change(index, { ...entry, end: value });
@@ -238,7 +317,10 @@ export default function AvailabilityEditor({
                       setKey(crypto.randomUUID());
                     }}
                   >
-                    Remove date {String(index + 1)}
+                    {t("fulfillment:availabilityEditor.removeDate", {
+                      defaultValue: "Remove date {{number}}",
+                      number: formatNumber(index + 1),
+                    })}
                   </Action>
                 </section>
               ))}
@@ -249,14 +331,20 @@ export default function AvailabilityEditor({
                   setError(null);
                 }}
               >
-                Back to dates
+                {t("availabilityEditor.backToDates", {
+                  defaultValue: "Back to dates",
+                })}
               </Action>
             </fieldset>
             {unknown && (
               <p role="alert">
-                Publication could not be confirmed. Your reviewed dates are
-                locked. Retry this same publication safely before making
-                changes.
+                {t(
+                  "availabilityEditor.publicationCouldNotBeConfirmedYourReviewed",
+                  {
+                    defaultValue:
+                      "Publication could not be confirmed. Your reviewed dates are locked. Retry this same publication safely before making changes.",
+                  },
+                )}
               </p>
             )}
             <Action
@@ -264,10 +352,16 @@ export default function AvailabilityEditor({
               onClick={() => void publish()}
             >
               {busy
-                ? "Publishing…"
+                ? t("fulfillment:copy.publishing", {
+                    defaultValue: "Publishing…",
+                  })
                 : unknown
-                  ? "Retry same publication"
-                  : "Publish reviewed availability"}
+                  ? t("fulfillment:copy.retrySamePublication", {
+                      defaultValue: "Retry same publication",
+                    })
+                  : t("fulfillment:copy.publishReviewedAvailability", {
+                      defaultValue: "Publish reviewed availability",
+                    })}
             </Action>
           </>
         )}

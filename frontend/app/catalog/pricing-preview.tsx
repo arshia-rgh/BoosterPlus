@@ -1,14 +1,14 @@
+import type { FieldIssue } from "../ui/form-validation";
+import { useI18n } from "../i18n/provider";
 import { useEffect, useRef, useState } from "react";
 import { post, APIError } from "../identity/api";
 import { Action, ErrorNotice } from "./controls";
-import { minorDisplay } from "./dynamic-form";
 import {
   estimateSchema,
   type Configuration,
   type Estimate,
   type PriceCase,
   type Service,
-  type Issue,
 } from "./model";
 
 export interface PricingPreviewContext {
@@ -29,8 +29,9 @@ export default function PricingPreview({
   service: Service;
   example: PriceCase;
   path?: string;
-  onIssues?: ((issues: Issue[]) => void) | undefined;
+  onIssues?: ((issues: FieldIssue[]) => void) | undefined;
 }) {
+  const { t, formatMoney } = useI18n("catalogAdmin");
   const fingerprint = JSON.stringify([context, config, service.key, example]);
   const [receipt, setReceipt] = useState<{
     fingerprint: string;
@@ -82,10 +83,17 @@ export default function PricingPreview({
     }
   }
   return (
-    <section aria-label={`Price check for ${example.key}`}>
+    <section
+      aria-label={t("pricingPreview.priceCheckFor", {
+        defaultValue: "Price check for {{key}}",
+        key: example.key,
+      })}
+    >
       <p className="quiet">
-        Check these unsaved rules without saving or publishing. Your expected
-        result is kept separately.
+        {t("pricingPreview.checkTheseUnsavedRulesWithoutSavingOr", {
+          defaultValue:
+            "Check these unsaved rules without saving or publishing. Your expected result is kept separately.",
+        })}
       </p>
       <Action
         disabled={busy}
@@ -93,13 +101,19 @@ export default function PricingPreview({
           void calculate();
         }}
       >
-        {busy ? "Calculating…" : "Check this price example"}
+        {busy
+          ? t("pricingPreview.calculating", { defaultValue: "Calculating…" })
+          : t("pricingPreview.checkThisPriceExample", {
+              defaultValue: "Check this price example",
+            })}
       </Action>
       <div aria-live="polite">
         {receipt && !current && (
           <p>
-            The form or pricing changed. Check this example again for a current
-            result.
+            {t("pricingPreview.theFormOrPricingChangedCheckThis", {
+              defaultValue:
+                "The form or pricing changed. Check this example again for a current result.",
+            })}
           </p>
         )}
         {current?.error != null && (
@@ -108,8 +122,13 @@ export default function PricingPreview({
             {current.error instanceof APIError &&
               current.error.issues.length > 0 && (
                 <p>
-                  Correct the configuration issues before checking this example.
-                  The draft has not been saved or published.
+                  {t(
+                    "pricingPreview.correctTheConfigurationIssuesBeforeCheckingThis",
+                    {
+                      defaultValue:
+                        "Correct the configuration issues before checking this example. The draft has not been saved or published.",
+                    },
+                  )}
                 </p>
               )}
           </>
@@ -118,12 +137,19 @@ export default function PricingPreview({
           <>
             {result.outcome === "invalid" ? (
               <>
-                <p>Review the example’s selections:</p>
+                <p>
+                  {t("pricingPreview.reviewTheExampleSSelections", {
+                    defaultValue: "Review the example’s selections:",
+                  })}
+                </p>
                 <ul>
                   {result.issues.map((issue, i) => (
                     <li key={i}>
                       {service.fields.find((field) => field.key === issue.path)
-                        ?.label ?? "Example"}
+                        ?.label ??
+                        t("pricingPreview.example", {
+                          defaultValue: "Example",
+                        })}
                       : {issue.message}
                     </li>
                   ))}
@@ -133,23 +159,33 @@ export default function PricingPreview({
               <>
                 <p>
                   <strong>
-                    Actual result:{" "}
-                    {result.outcome === "estimated"
-                      ? `${result.currency} ${minorDisplay(result.amount_minor)}`
-                      : "Manual review"}
+                    {t("pricingPreview.actualResult", {
+                      defaultValue: "Actual result: {{result}}",
+                      result:
+                        result.outcome === "estimated"
+                          ? formatMoney(result.amount_minor, result.currency)
+                          : t("pricingPreview.manualReview", {
+                              defaultValue: "Manual review",
+                            }),
+                    })}
                   </strong>
                 </p>
                 <p>
                   {matched
-                    ? "Matches your expected result."
-                    : "Does not match your expected result. Review the rules or your independently calculated expectation."}
+                    ? t("pricingPreview.matchesYourExpectedResult", {
+                        defaultValue: "Matches your expected result.",
+                      })
+                    : t("pricingPreview.doesNotMatchYourExpectedResultReview", {
+                        defaultValue:
+                          "Does not match your expected result. Review the rules or your independently calculated expectation.",
+                      })}
                 </p>
                 {result.lines.length > 0 && (
                   <ul>
                     {result.lines.map((line) => (
                       <li key={line.key}>
-                        {line.label}: {result.currency}{" "}
-                        {minorDisplay(line.amount_minor)}
+                        {line.label}:{" "}
+                        {formatMoney(line.amount_minor, result.currency)}
                       </li>
                     ))}
                   </ul>

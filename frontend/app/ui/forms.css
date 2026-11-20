@@ -355,8 +355,9 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .field-flag[data-flag="optional"]:empty::after {
-    content: " (optional)";
+  .field-flag[data-optional-marker]::after {
+    margin-inline-start: 0.25em;
+    content: attr(data-optional-marker);
   }
 
   /* S-08: programmatic focus targets do not draw a pointer-focus box. */
@@ -464,20 +465,22 @@
     font-weight: 650;
   }
   .check-hint {
-    margin: 0.25rem 0 0 1.875rem;
+    margin-block: 0.25rem 0;
+    margin-inline: 1.875rem 0;
     font-size: var(--fs-small);
     color: var(--field-hint);
   }
   body.storefront-app .catalog-choice-control > legend {
-    float: left;
+    float: inline-start;
     padding: 0;
-    margin: 0 0.75rem 0.5rem 0;
+    margin-block: 0 0.5rem;
+    margin-inline: 0 0.75rem;
     font-size: var(--fs-small);
     font-weight: 600;
     line-height: 1.45;
   }
   body.storefront-app .catalog-choice-control > .catalog-choice-count {
-    float: left;
+    float: inline-start;
     margin: 0 0 0.5rem;
     line-height: 1.45;
     font-size: var(--fs-small);

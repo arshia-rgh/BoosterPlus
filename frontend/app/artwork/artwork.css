@@ -125,8 +125,8 @@
     object-position: var(--artwork-x, 50%) var(--artwork-y, 50%);
   }
   .artwork-warning {
-    border-left: 3px solid var(--warning);
-    padding-left: 0.75rem;
+    border-inline-start: 3px solid var(--warning);
+    padding-inline-start: 0.75rem;
     color: var(--warning);
   }
 
@@ -160,7 +160,7 @@
     margin: 0.5rem 0 0;
     padding: 0.55rem 0.75rem;
     border: 1px solid color-mix(in srgb, var(--warning) 50%, transparent);
-    border-left-width: 3px;
+    border-inline-start-width: 3px;
     border-radius: var(--radius-sm);
     background: var(--surface-2);
     color: var(--warning);

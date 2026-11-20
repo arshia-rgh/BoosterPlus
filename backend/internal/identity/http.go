@@ -15,6 +15,7 @@ import (
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/authidentity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/i18n"
 )
 
 // UserView deliberately excludes every stored credential, digest and provider subject.
@@ -113,7 +114,7 @@ func (s *Service) handleLimit(next endpoint, bodyLimit int64, publicRead bool) h
 func (s *Service) handleWith(next endpoint, bodyLimit int64, publicRead, mintBrowser bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
-		w.Header().Set("Vary", "Cookie, Origin, X-Playora-Portal")
+		w.Header().Set("Vary", "Cookie, Origin, X-Playora-Portal, Accept-Language")
 		portal, portalErr := requestPortal(r)
 		if portalErr != nil {
 			respondError(w, portalErr)
@@ -161,7 +162,7 @@ func (s *Service) handleWith(next endpoint, bodyLimit int64, publicRead, mintBro
 			}
 			r.Body = http.MaxBytesReader(w, r.Body, bodyLimit)
 		}
-		if err := next(w, r, state); err != nil {
+		if err := next(w, r.WithContext(i18n.WithLocale(r.Context(), i18n.Request(r))), state); err != nil {
 			respondError(w, err)
 		}
 	}
@@ -283,7 +284,7 @@ func (s *Service) requestEmail(w http.ResponseWriter, r *http.Request, state req
 	if err != nil {
 		return err
 	}
-	return respond(w, http.StatusAccepted, map[string]any{"challenge_id": id, "message": "If this request is eligible, a verification code will arrive shortly.", "retry_after_seconds": int(emailRequestCooldown / time.Second), "expires_in_seconds": int(emailChallengeTTL / time.Second)})
+	return respond(w, http.StatusAccepted, map[string]any{"challenge_id": id, "message": i18n.Text(i18n.Locale(r.Context()), "verification.acknowledgement"), "retry_after_seconds": int(emailRequestCooldown / time.Second), "expires_in_seconds": int(emailChallengeTTL / time.Second)})
 }
 func (s *Service) verifyEmail(w http.ResponseWriter, r *http.Request, state requestState) error {
 	var input struct {

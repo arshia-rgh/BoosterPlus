@@ -1,3 +1,5 @@
+import type { FieldIssue } from "../ui/form-validation";
+import { useI18n } from "../i18n/provider";
 import {
   Action,
   ConditionEditor,
@@ -8,7 +10,7 @@ import {
   nextKey,
 } from "./controls";
 import { Input } from "./dynamic-form";
-import MoneyInput, { minorToMajor } from "./money-input";
+import MoneyInput, { formatRuleAmount } from "./money-input";
 import PricingPreview, { type PricingPreviewContext } from "./pricing-preview";
 import SurchargeEditor from "./surcharge-editor";
 import { useContext, useState } from "react";
@@ -27,9 +29,17 @@ import {
   type PricePlan,
   type PriceRule,
   type Service,
-  type Issue,
 } from "./model";
 import { Disclosure } from "../ui/primitives/disclosure";
+
+function displayableRate(value: string) {
+  const [whole = "", fraction, ...extra] = value.split(".");
+  return (
+    /^-?\d{1,12}$/.test(whole) &&
+    extra.length === 0 &&
+    (fraction === undefined || /^\d{1,6}$/.test(fraction))
+  );
+}
 
 export function PricingEditor({
   path = "",
@@ -44,8 +54,9 @@ export function PricingEditor({
   config: Configuration;
   change: (patch: Partial<Service>) => void;
   preview?: PricingPreviewContext;
-  onIssues?: (issues: Issue[]) => void;
+  onIssues?: (issues: FieldIssue[]) => void;
 }) {
+  const { t, locale, formatNumber } = useI18n("catalogAdmin");
   const validation = useContext(FieldValidation);
   const [caseParents, setCaseParents] = useState(
     new Map<string, ReadonlySet<string>>(),
@@ -60,7 +71,7 @@ export function PricingEditor({
     reference?: string,
     exclude?: string,
   ): [string, string][] => [
-    ["", "Choose field"],
+    ["", t("pricingEditor.chooseField", { defaultValue: "Choose field" })],
     ...fields
       .filter(
         (f) =>
@@ -73,14 +84,20 @@ export function PricingEditor({
   ];
   return (
     <section className="catalog-item">
-      <h3>Price estimates</h3>
+      <h3>
+        {t("pricingEditor.priceEstimates", { defaultValue: "Price estimates" })}
+      </h3>
       <p>
-        Custom orders always need an administrator’s final quote. Price rules
-        and saved examples are published together with the form.
+        {t("pricingEditor.customOrdersAlwaysNeedAnAdministratorSFinal", {
+          defaultValue:
+            "Custom orders always need an administrator’s final quote. Price rules and saved examples are published together with the form.",
+        })}
       </p>
       <Select
         name={`${path}.evaluator`}
-        label="Price evaluator"
+        label={t("pricingEditor.priceEvaluator", {
+          defaultValue: "Price evaluator",
+        })}
         value={service.evaluator}
         change={(evaluator) => {
           change({
@@ -99,8 +116,18 @@ export function PricingEditor({
           });
         }}
         options={[
-          ["manual-review-v1", "Manual review only"],
-          ["pricing-v1", "Calculate estimate"],
+          [
+            "manual-review-v1",
+            t("pricingEditor.manualReviewOnly", {
+              defaultValue: "Manual review only",
+            }),
+          ],
+          [
+            "pricing-v1",
+            t("pricingEditor.calculateEstimate", {
+              defaultValue: "Calculate estimate",
+            }),
+          ],
         ]}
       />
       {plan && (
@@ -108,13 +135,20 @@ export function PricingEditor({
           <div className="catalog-grid">
             <Select
               name={`${path}.pricing.currency`}
-              label="Estimate currency"
+              label={t("pricingEditor.estimateCurrency", {
+                defaultValue: "Estimate currency",
+              })}
               value={plan.currency}
               change={(currency) => {
                 update({ currency });
               }}
               options={[
-                ["", "Select currency"],
+                [
+                  "",
+                  t("pricingEditor.selectCurrency", {
+                    defaultValue: "Select currency",
+                  }),
+                ],
                 ["USD", "USD"],
                 ["EUR", "EUR"],
                 ["GBP", "GBP"],
@@ -123,7 +157,9 @@ export function PricingEditor({
             <MoneyInput
               currency={plan.currency}
               name={`${path}.pricing.base_minor`}
-              label="Base price"
+              label={t("pricingEditor.basePrice", {
+                defaultValue: "Base price",
+              })}
               value={plan.base_minor}
               change={(base_minor) => {
                 update({ base_minor });
@@ -133,7 +169,9 @@ export function PricingEditor({
               currency={plan.currency}
               precision={2}
               name={`${path}.pricing.minimum_minor`}
-              label="Minimum estimate"
+              label={t("pricingEditor.minimumEstimate", {
+                defaultValue: "Minimum estimate",
+              })}
               value={plan.minimum_minor}
               change={(minimum_minor) => {
                 update({ minimum_minor });
@@ -143,7 +181,9 @@ export function PricingEditor({
               currency={plan.currency}
               precision={2}
               name={`${path}.pricing.maximum_minor`}
-              label="Maximum estimate"
+              label={t("pricingEditor.maximumEstimate", {
+                defaultValue: "Maximum estimate",
+              })}
               value={plan.maximum_minor}
               change={(maximum_minor) => {
                 update({ maximum_minor });
@@ -151,10 +191,10 @@ export function PricingEditor({
             />
           </div>
           <p className="quiet">
-            Start with the base price, then apply these rules in order. The
-            limits apply to the result, and the total rounds once to cents.
-            Changing currency changes its label, not the numeric prices; review
-            every amount.
+            {t("pricingEditor.startWithTheBasePriceThenApply", {
+              defaultValue:
+                "Start with the base price, then apply these rules in order. The limits apply to the result, and the total rounds once to cents. Changing currency changes its label, not the numeric prices; review every amount.",
+            })}
           </p>
           {plan.rules.map((rule, i) => {
             const patch = (value: Partial<PriceRule>) => {
@@ -176,26 +216,80 @@ export function PricingEditor({
                 key={i}
                 summary={
                   <>
-                    {rule.label} · {rule.kind}
+                    {rule.label} ·{" "}
+                    {t(`pricingEditor.kind.${rule.kind}`, {
+                      defaultValue: rule.kind,
+                    })}
                   </>
                 }
               >
                 <p className="quiet">
                   {rule.kind === "fixed"
-                    ? `Add ${plan.currency} ${minorToMajor(rule.value)}`
+                    ? t("pricingEditor.addAmount", {
+                        defaultValue: "Add {{amount}}",
+                        amount: formatRuleAmount(
+                          rule.value,
+                          plan.currency,
+                          locale,
+                        ),
+                      })
                     : rule.kind === "per_unit"
-                      ? `Add ${plan.currency} ${minorToMajor(rule.value)} for each unit of ${fields.find((f) => f.key === rule.field)?.label ?? "the selected quantity"}`
+                      ? t("pricingEditor.addPerUnit", {
+                          defaultValue:
+                            "Add {{amount}} for each unit of {{field}}",
+                          amount: formatRuleAmount(
+                            rule.value,
+                            plan.currency,
+                            locale,
+                          ),
+                          field:
+                            fields.find((f) => f.key === rule.field)?.label ??
+                            t("pricingEditor.selectedQuantity", {
+                              defaultValue: "the selected quantity",
+                            }),
+                        })
                       : rule.kind === "percentage"
-                        ? `Adjust the running subtotal by ${rule.value}%`
+                        ? t("pricingEditor.adjustPercent", {
+                            defaultValue:
+                              "Adjust the running subtotal by {{percent}}",
+                            percent: displayableRate(rule.value)
+                              ? formatNumber(Number(rule.value) / 100, {
+                                  style: "percent",
+                                  maximumFractionDigits: 6,
+                                })
+                              : rule.value + "%",
+                          })
                         : rule.kind === "multiplier"
-                          ? `Multiply the running subtotal by ${rule.value}`
+                          ? t("pricingEditor.multiplyAmount", {
+                              defaultValue:
+                                "Multiply the running subtotal by {{multiplier}}",
+                              multiplier: displayableRate(rule.value)
+                                ? formatNumber(Number(rule.value), {
+                                    maximumFractionDigits: 6,
+                                  })
+                                : rule.value,
+                            })
                           : rule.kind === "rank_interval"
-                            ? "Add the configured prices for the ranks crossed, including partial progress where configured."
-                            : "Stop the automatic estimate and ask for a staff quote when this condition matches."}
+                            ? t(
+                                "pricingEditor.addTheConfiguredPricesForTheRanks",
+                                {
+                                  defaultValue:
+                                    "Add the configured prices for the ranks crossed, including partial progress where configured.",
+                                },
+                              )
+                            : t(
+                                "pricingEditor.stopTheAutomaticEstimateAndAskFor",
+                                {
+                                  defaultValue:
+                                    "Stop the automatic estimate and ask for a staff quote when this condition matches.",
+                                },
+                              )}
                 </p>
                 <Text
                   name={`${path}.pricing.rules.${String(i)}.key`}
-                  label="Pricing rule key"
+                  label={t("pricingEditor.pricingRuleKey", {
+                    defaultValue: "Pricing rule key",
+                  })}
                   value={rule.key}
                   change={(key) => {
                     patch({ key });
@@ -203,7 +297,9 @@ export function PricingEditor({
                 />
                 <Text
                   name={`${path}.pricing.rules.${String(i)}.label`}
-                  label="Price breakdown label"
+                  label={t("pricingEditor.priceBreakdownLabel", {
+                    defaultValue: "Price breakdown label",
+                  })}
                   value={rule.label}
                   change={(label) => {
                     patch({ label });
@@ -211,7 +307,9 @@ export function PricingEditor({
                 />
                 <Select
                   name={`${path}.pricing.rules.${String(i)}.kind`}
-                  label="Price operation"
+                  label={t("pricingEditor.priceOperation", {
+                    defaultValue: "Price operation",
+                  })}
                   value={rule.kind}
                   change={(kind) => {
                     patch({
@@ -226,12 +324,40 @@ export function PricingEditor({
                     });
                   }}
                   options={[
-                    ["fixed", "Fixed surcharge"],
-                    ["per_unit", "Per unit"],
-                    ["percentage", "Percentage adjustment"],
-                    ["multiplier", "Multiply subtotal"],
-                    ["rank_interval", "Rank interval sum"],
-                    ["manual_review", "Require manual review"],
+                    [
+                      "fixed",
+                      t("pricingEditor.fixedSurcharge", {
+                        defaultValue: "Fixed surcharge",
+                      }),
+                    ],
+                    [
+                      "per_unit",
+                      t("pricingEditor.perUnit", { defaultValue: "Per unit" }),
+                    ],
+                    [
+                      "percentage",
+                      t("pricingEditor.percentageAdjustment", {
+                        defaultValue: "Percentage adjustment",
+                      }),
+                    ],
+                    [
+                      "multiplier",
+                      t("pricingEditor.multiplySubtotal", {
+                        defaultValue: "Multiply subtotal",
+                      }),
+                    ],
+                    [
+                      "rank_interval",
+                      t("pricingEditor.rankIntervalSum", {
+                        defaultValue: "Rank interval sum",
+                      }),
+                    ],
+                    [
+                      "manual_review",
+                      t("pricingEditor.requireManualReview", {
+                        defaultValue: "Require manual review",
+                      }),
+                    ],
                   ]}
                 />
                 {["fixed", "per_unit"].includes(rule.kind) && (
@@ -239,7 +365,13 @@ export function PricingEditor({
                     currency={plan.currency}
                     name={`${path}.pricing.rules.${String(i)}.value`}
                     label={
-                      rule.kind === "fixed" ? "Amount to add" : "Price per unit"
+                      rule.kind === "fixed"
+                        ? t("pricingEditor.amountToAdd", {
+                            defaultValue: "Amount to add",
+                          })
+                        : t("pricingEditor.pricePerUnit", {
+                            defaultValue: "Price per unit",
+                          })
                     }
                     value={rule.value}
                     change={(value) => {
@@ -250,24 +382,38 @@ export function PricingEditor({
                 {["percentage", "multiplier"].includes(rule.kind) && (
                   <Text
                     name={`${path}.pricing.rules.${String(i)}.value`}
-                    label="Operation value"
+                    label={t("pricingEditor.operationValue", {
+                      defaultValue: "Operation value",
+                    })}
                     value={rule.value}
                     change={(value) => {
                       patch({ value });
                     }}
                     help={
                       rule.kind === "percentage"
-                        ? "Percent, from −100 to 10,000."
+                        ? t("pricingEditor.percentFrom100To10000", {
+                            defaultValue: "Percent, from −100 to 10,000.",
+                          })
                         : rule.kind === "multiplier"
-                          ? "Positive factor, at most 100."
-                          : "Exact nonnegative amount in minor units."
+                          ? t("pricingEditor.positiveFactorAtMost100", {
+                              defaultValue: "Positive factor, at most 100.",
+                            })
+                          : t(
+                              "pricingEditor.exactNonnegativeAmountInMinorUnits",
+                              {
+                                defaultValue:
+                                  "Exact nonnegative amount in minor units.",
+                              },
+                            )
                     }
                   />
                 )}
                 {rule.kind === "per_unit" && (
                   <Select
                     name={`${path}.pricing.rules.${String(i)}.field`}
-                    label="Quantity field"
+                    label={t("pricingEditor.quantityField", {
+                      defaultValue: "Quantity field",
+                    })}
                     value={rule.field}
                     change={(field) => {
                       patch({ field });
@@ -279,7 +425,9 @@ export function PricingEditor({
                   <>
                     <Select
                       name={`${path}.pricing.rules.${String(i)}.from`}
-                      label="Price starting rank field"
+                      label={t("pricingEditor.priceStartingRankField", {
+                        defaultValue: "Price starting rank field",
+                      })}
                       value={rule.from}
                       change={(from) => {
                         patch({ from, to: "", intervals: [] });
@@ -288,7 +436,9 @@ export function PricingEditor({
                     />
                     <Select
                       name={`${path}.pricing.rules.${String(i)}.to`}
-                      label="Price target rank field"
+                      label={t("pricingEditor.priceTargetRankField", {
+                        defaultValue: "Price target rank field",
+                      })}
                       value={rule.to}
                       change={(to) => {
                         patch({ to });
@@ -302,7 +452,9 @@ export function PricingEditor({
                     />
                     <Select
                       name={`${path}.pricing.rules.${String(i)}.from_units`}
-                      label="Price starting units field"
+                      label={t("pricingEditor.priceStartingUnitsField", {
+                        defaultValue: "Price starting units field",
+                      })}
                       value={rule.from_units}
                       change={(from_units) => {
                         patch({ from_units });
@@ -311,7 +463,9 @@ export function PricingEditor({
                     />
                     <Select
                       name={`${path}.pricing.rules.${String(i)}.to_units`}
-                      label="Price target units field"
+                      label={t("pricingEditor.priceTargetUnitsField", {
+                        defaultValue: "Price target units field",
+                      })}
                       value={rule.to_units}
                       change={(to_units) => {
                         patch({ to_units });
@@ -319,9 +473,10 @@ export function PricingEditor({
                       options={choices(["integer"], undefined, rule.from_units)}
                     />
                     <p>
-                      Enter the full price to advance through each rank. With
-                      unit fields, the server prorates partial ranks using the
-                      catalog’s unit bounds.
+                      {t("pricingEditor.enterTheFullPriceToAdvanceThrough", {
+                        defaultValue:
+                          "Enter the full price to advance through each rank. With unit fields, the server prorates partial ranks using the catalog’s unit bounds.",
+                      })}
                     </p>
                     {rule.intervals.map(
                       (interval, index) =>
@@ -331,9 +486,11 @@ export function PricingEditor({
                           ) !== index) && (
                           <div key={index}>
                             <p>
-                              Unavailable or duplicate interval: {interval.rank}
-                              . Remove it and set the price on the current rank
-                              below.
+                              {t("pricingEditor.unavailableInterval", {
+                                defaultValue:
+                                  "Unavailable or duplicate interval: {{rank}}. Remove it and set the price on the current rank below.",
+                                rank: interval.rank,
+                              })}
                             </p>
                             <Action
                               name={`${path}.pricing.rules.${String(i)}.intervals.${String(index)}.rank`}
@@ -345,7 +502,11 @@ export function PricingEditor({
                                 });
                               }}
                             >
-                              Remove invalid interval {index + 1}
+                              {t("pricingEditor.removeInvalidIntervalNumber", {
+                                defaultValue:
+                                  "Remove invalid interval {{number}}",
+                                number: index + 1,
+                              })}
                             </Action>
                           </div>
                         ),
@@ -355,7 +516,10 @@ export function PricingEditor({
                         currency={plan.currency}
                         name={`${path}.pricing.rules.${String(i)}.${rule.intervals.some((r) => r.rank === rank.key) ? `intervals.${String(rule.intervals.findIndex((r) => r.rank === rank.key))}.amount_minor` : `missing_intervals.${String(rankIndex)}`}`}
                         key={rank.key}
-                        label={`${rank.label} interval price`}
+                        label={t("pricingEditor.rankIntervalPrice", {
+                          defaultValue: "{{rank}} interval price",
+                          rank: rank.label,
+                        })}
                         value={
                           rule.intervals.find((r) => r.rank === rank.key)
                             ?.amount_minor ?? ""
@@ -376,7 +540,9 @@ export function PricingEditor({
                 )}
                 <ConditionEditor
                   path={`${path}.pricing.rules.${String(i)}.when`}
-                  label="Apply price operation when"
+                  label={t("pricingEditor.applyPriceOperationWhen", {
+                    defaultValue: "Apply price operation when",
+                  })}
                   fields={fields}
                   value={rule.when}
                   change={(when) => {
@@ -404,7 +570,9 @@ export function PricingEditor({
                   ...plan.rules,
                   {
                     key: nextKey("price", plan.rules),
-                    label: "New adjustment",
+                    label: t("pricingEditor.newAdjustment", {
+                      defaultValue: "New adjustment",
+                    }),
                     kind: "fixed",
                     value: "",
                     field: "",
@@ -418,7 +586,9 @@ export function PricingEditor({
               });
             }}
           >
-            Add price operation
+            {t("pricingEditor.addPriceOperation", {
+              defaultValue: "Add price operation",
+            })}
           </Action>
           <SurchargeEditor
             path={`${path}.pricing.surcharges`}
@@ -427,10 +597,16 @@ export function PricingEditor({
               update({ surcharges });
             }}
           />
-          <h4>Saved price examples</h4>
+          <h4>
+            {t("pricingEditor.savedPriceExamples", {
+              defaultValue: "Saved price examples",
+            })}
+          </h4>
           <p>
-            Use synthetic selections only. Set the expected result yourself;
-            publication checks every example against the current form and rules.
+            {t("pricingEditor.useSyntheticSelectionsOnlySetTheExpected", {
+              defaultValue:
+                "Use synthetic selections only. Set the expected result yourself; publication checks every example against the current form and rules.",
+            })}
           </p>
           {plan.cases.map((example, i) => {
             const patch = (value: Partial<PriceCase>) => {
@@ -453,7 +629,9 @@ export function PricingEditor({
               >
                 <Text
                   name={`${path}.pricing.cases.${String(i)}.key`}
-                  label="Example key"
+                  label={t("pricingEditor.exampleKey", {
+                    defaultValue: "Example key",
+                  })}
                   value={example.key}
                   change={(key) => {
                     patch({ key });
@@ -461,14 +639,26 @@ export function PricingEditor({
                 />
                 <Select
                   name={`${path}.pricing.cases.${String(i)}.outcome`}
-                  label="Expected pricing outcome"
+                  label={t("pricingEditor.expectedPricingOutcome", {
+                    defaultValue: "Expected pricing outcome",
+                  })}
                   value={example.outcome}
                   change={(outcome) => {
                     patch({ outcome, amount_minor: "" });
                   }}
                   options={[
-                    ["estimated", "Estimated price"],
-                    ["manual_review", "Manual review"],
+                    [
+                      "estimated",
+                      t("pricingEditor.estimatedPrice", {
+                        defaultValue: "Estimated price",
+                      }),
+                    ],
+                    [
+                      "manual_review",
+                      t("pricingEditor.manualReview", {
+                        defaultValue: "Manual review",
+                      }),
+                    ],
                   ]}
                 />
                 {example.outcome === "estimated" && (
@@ -476,7 +666,9 @@ export function PricingEditor({
                     currency={plan.currency}
                     precision={2}
                     name={`${path}.pricing.cases.${String(i)}.amount_minor`}
-                    label="Expected total"
+                    label={t("pricingEditor.expectedTotal", {
+                      defaultValue: "Expected total",
+                    })}
                     value={example.amount_minor}
                     change={(amount_minor) => {
                       patch({ amount_minor });
@@ -502,6 +694,7 @@ export function PricingEditor({
                         field,
                         values,
                         parents,
+                        t,
                       )}
                       change={(value) => {
                         validation?.correct(
@@ -513,6 +706,7 @@ export function PricingEditor({
                           field.key,
                           value,
                           parents,
+                          t,
                         );
                         setCaseParents((old) =>
                           new Map(old).set(example.key, next.automatic),
@@ -542,7 +736,9 @@ export function PricingEditor({
                     update({ cases: plan.cases.filter((_, j) => i !== j) });
                   }}
                 >
-                  Remove example
+                  {t("pricingEditor.removeExample", {
+                    defaultValue: "Remove example",
+                  })}
                 </Action>
               </Disclosure>
             );
@@ -564,7 +760,9 @@ export function PricingEditor({
               });
             }}
           >
-            Add price example
+            {t("pricingEditor.addPriceExample", {
+              defaultValue: "Add price example",
+            })}
           </Action>
         </>
       )}

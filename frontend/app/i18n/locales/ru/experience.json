@@ -1,0 +1,41 @@
+{
+  "selectionSummary": {
+    "tryAgain": "Повторить",
+    "selectionSummary": "Сводка выбора",
+    "staffConfirm": "· подтвердит сотрудник",
+    "priceSelections": "Цена и выбранные параметры",
+    "closeDetails": "Закрыть подробности",
+    "detailsCount": "Добавлено сведений: {{chosen}} из {{total}}",
+    "answeredCount": "Заполнено: {{chosen}} из {{total}}",
+    "estimate": "Оценка"
+  },
+  "copy": {
+    "paid": "Оплачен",
+    "inProgress": "В работе",
+    "done": "Готово",
+    "ordered": "Заказано",
+    "requested": "Запрошено",
+    "priceAccepted": "Цена согласована",
+    "notSelected": "Не выбрано",
+    "yes": "Да",
+    "no": "Нет",
+    "detailsAdded": "Сведения добавлены",
+    "fieldsAnswered": "Поля заполнены",
+    "thisOfferingIsUnavailableYouCanReviewTheOptionsButCannotRequestAnOrder": "Это предложение недоступно. Можно просмотреть параметры, но оформить заказ нельзя.",
+    "checkingYourCurrentSelections": "Проверка выбранных параметров…",
+    "weCouldnTFinishCheckingTryAgainBeforeContinuing": "Не удалось завершить проверку. Повторите попытку, прежде чем продолжить.",
+    "someSelectionsNeedAttention": "Некоторые параметры требуют внимания.",
+    "selectionsChangedCheckAgainForAnUpdatedResult": "Параметры изменены. Проверьте снова, чтобы обновить результат.",
+    "theseSelectionsNeedAManualPriceReviewContinueToRequestAQuoteFromOurTeam": "Для этих параметров нужна ручная проверка цены. Продолжите, чтобы запросить предложение у нашей команды.",
+    "yourProvisionalPackageDiscountIsShownHereEligibilityIsCheckedAgainAtCheckout": "Здесь показана предварительная скидка на пакет. Право на неё проверяется повторно при оформлении оплаты.",
+    "yourProvisionalEstimateIsShownHereOurTeamConfirmsTheFinalQuoteBeforeYouPay": "Здесь показана предварительная оценка. Наша команда подтвердит окончательную цену до оплаты.",
+    "selectionsCheckedReviewAndConsentBelowToSubmit": "Параметры проверены. Ознакомьтесь с условиями и дайте согласие ниже для отправки.",
+    "addYourDetailsThenContinue": "Добавьте сведения и продолжите.",
+    "chooseYourGoalToSeeAnEstimate": "Выберите цель, чтобы увидеть оценку.",
+    "yourPackage": "Ваш пакет",
+    "yourBoost": "Ваш бустинг"
+  },
+  "orderProgress": {
+    "orderSteps": "Этапы заказа"
+  }
+}

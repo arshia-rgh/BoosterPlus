@@ -1,17 +1,17 @@
+import { useI18n } from "../i18n/provider";
+import { Trans } from "react-i18next";
 import { DiscountedPrice } from "../ui/price";
 import { isPlaceholderGame } from "./placeholder";
 import { useEffect, type ReactNode } from "react";
 import "../ui/primitives/badge.css";
 import { Link } from "../portal-router";
 import { useResource } from "../orders/resource";
-import { minorDisplay } from "./dynamic-form";
 import type { Release } from "./model";
 import {
   discoveryViewSchema,
   type ServiceKind,
   serviceLabel,
 } from "./public-discovery";
-import { publicTime } from "./public-metrics";
 import {
   endLabel,
   endsWithinDay,
@@ -48,6 +48,7 @@ function AvailableGameDiscovery({
   children,
   after,
 }: GameDiscoveryProps) {
+  const { t, i18n, formatNumber, formatMoney } = useI18n("catalog");
   const resource = useResource(
     `/catalog/games/${encodeURIComponent(release.slug)}/discovery?metrics=off`,
     discoveryViewSchema,
@@ -94,8 +95,13 @@ function AvailableGameDiscovery({
             >
               <h2 id="featured-offers-title">
                 {selected
-                  ? `${serviceLabel(selected)} highlights`
-                  : "Featured offers"}
+                  ? t("gameDiscovery.serviceHighlights", {
+                      defaultValue: "{{service}} highlights",
+                      service: serviceLabel(selected, t),
+                    })
+                  : t("gameDiscovery.featuredOffers", {
+                      defaultValue: "Featured offers",
+                    })}
               </h2>
               <div className="featured-offer-grid">
                 {offers.map((offer) => {
@@ -125,7 +131,13 @@ function AvailableGameDiscovery({
                       <h3>{offer.title}</h3>
                       <div className="featured-offer-head">
                         <span className="badge">
-                          {news ? "Featured reading" : "Featured"}
+                          {news
+                            ? t("gameDiscovery.featuredReading", {
+                                defaultValue: "Featured reading",
+                              })
+                            : t("gameDiscovery.featured", {
+                                defaultValue: "Featured",
+                              })}
                         </span>
                         <span className="featured-offer-chips">
                           {offer.ends_at && (
@@ -143,14 +155,22 @@ function AvailableGameDiscovery({
                                   : "featured-chip"
                               }
                             >
-                              {offer.remaining} remaining
+                              {t("gameDiscovery.remaining", {
+                                defaultValue: "{{amount}} remaining",
+                                count: offer.remaining,
+                                amount: formatNumber(offer.remaining),
+                              })}
                             </span>
                           )}
                         </span>
                       </div>
                       {offer.description && <p>{offer.description}</p>}
                       {expiredPrice(offer) && (
-                        <p className="featured-price">Updating price…</p>
+                        <p className="featured-price">
+                          {t("gameDiscovery.updatingPrice", {
+                            defaultValue: "Updating price…",
+                          })}
+                        </p>
                       )}
                       {!news && offer.discount && !expiredPrice(offer) && (
                         <div className="featured-price">
@@ -168,14 +188,20 @@ function AvailableGameDiscovery({
                       )}
                       {!news && !offer.discount && (
                         <p className="featured-price">
-                          {offer.currency} {minorDisplay(offer.amount_minor)}
+                          {formatMoney(offer.amount_minor, offer.currency)}
                           {offer.original_minor && (
                             <>
                               {" "}
                               <del>
-                                <span className="sr-only">Original price </span>
-                                {offer.currency}{" "}
-                                {minorDisplay(offer.original_minor)}
+                                <span className="sr-only">
+                                  {t("gameDiscovery.originalPrice", {
+                                    defaultValue: "Original price",
+                                  })}
+                                </span>{" "}
+                                {formatMoney(
+                                  offer.original_minor,
+                                  offer.currency,
+                                )}
                               </del>
                             </>
                           )}
@@ -183,23 +209,41 @@ function AvailableGameDiscovery({
                       )}
                       {offer.target === "shop" && (
                         <p>
-                          For {offer.quantity} item
-                          {offer.quantity === 1 ? "" : "s"} · Staff delivery
+                          {t("gameDiscovery.staffDelivery", {
+                            defaultValue:
+                              "For {{amount}} items · Staff delivery",
+                            defaultValue_one:
+                              "For {{amount}} item · Staff delivery",
+                            count: offer.quantity,
+                            amount: formatNumber(offer.quantity ?? 1),
+                          })}
                         </p>
                       )}
                       {offer.coupon_code && (
                         <p>
-                          Code{" "}
-                          <strong className="featured-code">
-                            {offer.coupon_code}
-                          </strong>{" "}
-                          is added when you continue.
+                          <Trans
+                            i18n={i18n}
+                            t={t}
+                            i18nKey="gameDiscovery.couponAdded"
+                            defaults="Code <code>{{code}}</code> is added when you continue."
+                            values={{ code: offer.coupon_code }}
+                            components={{
+                              code: (
+                                <strong className="featured-code bidi-ltr" />
+                              ),
+                            }}
+                          />
                         </p>
                       )}
                       {!news && (
                         <p className="quiet featured-footnote">
-                          Not reserved. Price and availability are confirmed
-                          when you continue.
+                          {t(
+                            "gameDiscovery.notReservedPriceAndAvailabilityAreConfirmed",
+                            {
+                              defaultValue:
+                                "Not reserved. Price and availability are confirmed when you continue.",
+                            },
+                          )}
                         </p>
                       )}
                       <Link
@@ -207,14 +251,21 @@ function AvailableGameDiscovery({
                         className="standalone-link featured-offer-action"
                         to={target}
                       >
-                        {news ? "Read" : "Review"}{" "}
                         {news
-                          ? "article"
+                          ? t("gameDiscovery.readArticle", {
+                              defaultValue: "Read article",
+                            })
                           : offer.target === "shop"
-                            ? "shop item"
+                            ? t("gameDiscovery.reviewShopItem", {
+                                defaultValue: "Review shop item",
+                              })
                             : offer.target === "package"
-                              ? "package"
-                              : "account"}
+                              ? t("gameDiscovery.reviewPackage", {
+                                  defaultValue: "Review package",
+                                })
+                              : t("gameDiscovery.reviewAccount", {
+                                  defaultValue: "Review account",
+                                })}
                       </Link>
                     </article>
                   );
@@ -238,9 +289,21 @@ function EndChip({
   now: number;
   news: boolean;
 }) {
+  const { t, locale, formatDate } = useI18n("catalog");
   const left = relativeEnd(endsAt, now);
   if (!left) return null;
-  const exact = publicTime(endsAt);
+  const exact =
+    (locale === "en"
+      ? new Intl.DateTimeFormat("en-GB", {
+          dateStyle: "medium",
+          timeStyle: "short",
+          timeZone: "UTC",
+        }).format(new Date(endsAt))
+      : formatDate(endsAt, {
+          dateStyle: "medium",
+          timeStyle: "short",
+          timeZone: "UTC",
+        })) + " UTC";
   return (
     <time
       className={
@@ -251,8 +314,13 @@ function EndChip({
       dateTime={new Date(endsAt).toISOString()}
       title={exact}
     >
-      {endLabel(left, news)}
-      <span className="sr-only">, until {exact}</span>
+      {endLabel(left, news, t)}
+      <span className="sr-only">
+        {t("gameDiscovery.until", {
+          defaultValue: ", until {{date}}",
+          date: exact,
+        })}
+      </span>
     </time>
   );
 }

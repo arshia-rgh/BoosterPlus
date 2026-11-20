@@ -180,7 +180,7 @@ it("keeps admin record identity, queue context and ordinary drafts across local 
   expect(screen.getByLabelText("Admin message draft")).toHaveValue(
     "Private staff reply",
   );
-  expect(screen.getByRole("link", { name: "← Orders" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Orders" })).toHaveAttribute(
     "href",
     "/admin/orders?state=submitted&search=game",
   );
@@ -353,10 +353,10 @@ it("unmounts protected access when hidden while keeping the ordinary assignment 
 it("retains intake media directory filters through local order sections", async () => {
   vi.mocked(get).mockResolvedValue(detail);
   mount("request", { mediaSearch: "state=ready&after=cursor&unknown=discard" });
-  const back = await screen.findByRole("link", { name: "← Media" });
+  const back = await screen.findByRole("link", { name: "Media" });
   expect(back).toHaveAttribute("href", "/admin/media?state=ready&after=cursor");
   fireEvent.click(screen.getByRole("link", { name: "Messages & proof" }));
-  expect(screen.getByRole("link", { name: "← Media" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Media" })).toHaveAttribute(
     "href",
     "/admin/media?state=ready&after=cursor",
   );

@@ -1,54 +1,120 @@
+import type { Translator } from "../i18n/runtime";
 import type { summarySchema } from "./model";
 import type { z } from "../validation";
 export type OrderSummary = z.infer<typeof summarySchema>;
-export function orderKind(kind: OrderSummary["kind"]) {
+export function orderKind(kind: OrderSummary["kind"], t?: Translator) {
   return kind === "shop"
-    ? "Shop purchase"
+    ? (t?.("orders:kind.shopPurchase", { defaultValue: "Shop purchase" }) ??
+        "Shop purchase")
     : kind === "account"
-      ? "Account purchase"
+      ? (t?.("orders:kind.accountPurchase", {
+          defaultValue: "Account purchase",
+        }) ?? "Account purchase")
       : kind === "package"
-        ? "Fixed package"
-        : "Custom boost";
+        ? (t?.("orders:kind.fixedPackage", { defaultValue: "Fixed package" }) ??
+          "Fixed package")
+        : (t?.("orders:kind.customBoost", { defaultValue: "Custom boost" }) ??
+          "Custom boost");
 }
 export function nextAction(
   order: Pick<OrderSummary, "state" | "kind"> & {
     shop_resolution?: string | undefined;
   },
+  t?: Translator,
 ) {
   if (order.kind === "shop" && order.shop_resolution === "failed")
-    return "Review the delivery decision and contact support";
+    return (
+      t?.("orders:nextAction.reviewTheDeliveryDecisionAndContactSupport", {
+        defaultValue: "Review the delivery decision and contact support",
+      }) ?? "Review the delivery decision and contact support"
+    );
   if (order.kind === "shop" && order.shop_resolution === "processing")
-    return "Follow delivery";
+    return (
+      t?.("orders:nextAction.followDelivery", {
+        defaultValue: "Follow delivery",
+      }) ?? "Follow delivery"
+    );
   switch (order.state) {
     case "submitted":
-      return "Waiting for staff review";
+      return (
+        t?.("orders:nextAction.waitingForStaffReview", {
+          defaultValue: "Waiting for staff review",
+        }) ?? "Waiting for staff review"
+      );
     case "needs_information":
-      return "Update your request";
+      return (
+        t?.("orders:nextAction.updateYourRequest", {
+          defaultValue: "Update your request",
+        }) ?? "Update your request"
+      );
     case "quoted":
-      return "Review your quote";
+      return (
+        t?.("orders:nextAction.reviewYourQuote", {
+          defaultValue: "Review your quote",
+        }) ?? "Review your quote"
+      );
     case "awaiting_payment":
-      return "Check payment instructions";
+      return (
+        t?.("orders:nextAction.checkPaymentInstructions", {
+          defaultValue: "Check payment instructions",
+        }) ?? "Check payment instructions"
+      );
     case "queued":
-      if (order.kind === "shop") return "Follow delivery";
+      if (order.kind === "shop")
+        return (
+          t?.("orders:nextAction.followDelivery", {
+            defaultValue: "Follow delivery",
+          }) ?? "Follow delivery"
+        );
       return order.kind === "account"
-        ? "Follow your account transfer"
-        : "Follow your booster and setup";
+        ? (t?.("orders:nextAction.followYourAccountTransfer", {
+            defaultValue: "Follow your account transfer",
+          }) ?? "Follow your account transfer")
+        : (t?.("orders:nextAction.followYourBoosterAndSetup", {
+            defaultValue: "Follow your booster and setup",
+          }) ?? "Follow your booster and setup");
     case "in_progress":
-      if (order.kind === "shop") return "Review shop delivery";
+      if (order.kind === "shop")
+        return (
+          t?.("orders:nextAction.reviewShopDelivery", {
+            defaultValue: "Review shop delivery",
+          }) ?? "Review shop delivery"
+        );
       return order.kind === "account"
-        ? "Review account delivery"
-        : "View progress and proof";
+        ? (t?.("orders:nextAction.reviewAccountDelivery", {
+            defaultValue: "Review account delivery",
+          }) ?? "Review account delivery")
+        : (t?.("orders:nextAction.viewProgressAndProof", {
+            defaultValue: "View progress and proof",
+          }) ?? "View progress and proof");
     case "on_hold":
-      return "Review the hold and contact support";
+      return (
+        t?.("orders:nextAction.reviewTheHoldAndContactSupport", {
+          defaultValue: "Review the hold and contact support",
+        }) ?? "Review the hold and contact support"
+      );
     case "completed":
-      if (order.kind === "shop") return "Review delivery and purchase feedback";
+      if (order.kind === "shop")
+        return (
+          t?.("orders:nextAction.reviewDeliveryAndPurchaseFeedback", {
+            defaultValue: "Review delivery and purchase feedback",
+          }) ?? "Review delivery and purchase feedback"
+        );
       return order.kind === "account"
-        ? "View delivered account"
-        : "View proof and purchase feedback";
+        ? (t?.("orders:nextAction.viewDeliveredAccount", {
+            defaultValue: "View delivered account",
+          }) ?? "View delivered account")
+        : (t?.("orders:nextAction.viewProofAndPurchaseFeedback", {
+            defaultValue: "View proof and purchase feedback",
+          }) ?? "View proof and purchase feedback");
     case "cancelled":
     case "rejected":
     case "expired":
-      return "Review history or start a new order";
+      return (
+        t?.("orders:nextAction.reviewHistoryOrStartANewOrder", {
+          defaultValue: "Review history or start a new order",
+        }) ?? "Review history or start a new order"
+      );
   }
 }
 

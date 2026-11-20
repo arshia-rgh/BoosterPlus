@@ -73,7 +73,11 @@ it("shows a count only on a service card whose shelf reaches ten, and support ho
   // The accessible name is the visible label; the arrow is decorative.
   const support = screen.getByRole("link", { name: "24/7 support" });
   expect(support).toHaveAttribute("href", "/support");
-  expect(support).toHaveTextContent("24/7 support →");
+  expect(support).toHaveTextContent("24/7 support");
+  expect(support.querySelector("svg[data-directional='true']")).toHaveAttribute(
+    "aria-hidden",
+    "true",
+  );
   expect(view.container.textContent).not.toMatch(
     /in one place|at a glance|offers to explore|region|snapshot/i,
   );

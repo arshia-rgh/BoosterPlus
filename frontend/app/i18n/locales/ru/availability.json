@@ -1,0 +1,57 @@
+{
+  "accounts": {
+    "accountAvailabilityAlerts": "Уведомления о наличии аккаунтов",
+    "getAnEmailWhenAMatchingAccount": "Получайте письмо при появлении подходящего аккаунта. Уведомления не резервируют аккаунт или цену.",
+    "followAccountAvailability": "Следить за наличием аккаунтов",
+    "saveAccountAlert": "Сохранить уведомление об аккаунте",
+    "selectAGame": "Выберите игру",
+    "regionOptional": "Регион (необязательно)",
+    "rankOptional": "Ранг (необязательно)",
+    "currencyOptional": "Валюта (необязательно)",
+    "eGUSD": "например USD",
+    "maxPriceOptional": "Максимальная цена (необязательно)",
+    "needsACurrency": "Нужно указать валюту.",
+    "emailMeAboutMatchingAccountAvailabilityI": "Присылайте письма о подходящих аккаунтах. Я могу отписаться в любой момент.",
+    "saved": "Уведомление сохранено. <manage>Управлять уведомлениями</manage>",
+    "game": "Игра"
+  },
+  "pages": {
+    "packageAvailabilityEmails": "Письма о доступности пакетов",
+    "followAvailability": "Следить за доступностью",
+    "getAnEmailWhenThisPackageReopens": "Получите письмо, когда этот пакет снова станет доступен.",
+    "availabilityAlertsEnabled": "Уведомления о доступности включены.",
+    "enableAvailabilityEmails": "Включить письма о доступности",
+    "manageAvailabilityAlerts": "Управлять уведомлениями о доступности",
+    "yourAvailabilityAlerts": "Ваши уведомления о доступности",
+    "alertsDonTReserveAPackageOrPrice": "Уведомления не резервируют пакет или цену. До 50 активных уведомлений.",
+    "refreshAlerts": "Обновить уведомления",
+    "nextAvailabilityAlerts": "Следующие уведомления о доступности",
+    "newestAvailabilityAlerts": "Новые уведомления о доступности",
+    "stopFor": "Отключить письма для {{label}}",
+    "reactivateFor": "Снова включить письма для {{label}}",
+    "empty": "Подписок пока нет. <games>Посмотреть игры</games>."
+  },
+  "unsubscribe": {
+    "stopPackageAvailabilityEmails": "Отключить письма о доступности пакетов",
+    "checkingThisUnsubscribeLink": "Проверка ссылки для отписки…",
+    "confirmToStopEmailsForThePackage": "Подтвердите отключение писем по подписке, связанной с этой ссылкой. Настройки уведомлений о заказах в аккаунте останутся прежними.",
+    "stopTheseAvailabilityEmails": "Отключить эти письма о доступности",
+    "theseAvailabilityEmailsAreStoppedAnEmail": "Эти письма о доступности отключены. Письмо, уже находящееся в отправке, ещё может прийти.",
+    "thisLinkIsNoLongerCurrentOr": "Ссылка устарела или уже была использована.",
+    "retryLinkCheck": "Повторить проверку ссылки",
+    "signInToManageAllPackageAlerts": "Войти для управления всеми уведомлениями о пакетах"
+  },
+  "copy": {
+    "useAPriceWithUpToTwoDecimalPlaces": "Укажите цену не более чем с двумя знаками после запятой.",
+    "capacityIsCurrentlyAvailableCheckTheOfferBeforeOrdering": "Сейчас есть свободная ёмкость; проверьте предложение перед заказом.",
+    "currentlyUnavailable": "Сейчас недоступно.",
+    "emailAlertsOn": "Почтовые уведомления включены",
+    "emailAlertsPaused": "Почтовые уведомления приостановлены",
+    "emailAlertsOff": "Почтовые уведомления отключены",
+    "loadingAvailabilityAlerts": "Загрузка уведомлений о доступности…",
+    "couldNotLoadAvailabilityAlertsUseRefreshAlertsToTryAgain": "Не удалось загрузить уведомления о доступности. Нажмите «Обновить уведомления» для повтора."
+  },
+  "consent": {
+    "variant": "Присылайте письмо, когда этот вариант снова станет доступен. Я понимаю, что это не резервирует место и не гарантирует цену."
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "upload": {
+    "preparing": "準備中…",
+    "keptOpenWhileItShowsAnError": "エラー表示中は開いたままになります。",
+    "guidanceAndLimits": "{{details}} JPEG、PNG、WebP · 4 MB（4,194,304バイト）以下、400万画素以下。",
+    "currentDraftArtwork": "現在の下書き画像",
+    "currentDefault": "現在の下書き画像 · 標準画像",
+    "currentImage": "現在の下書き画像",
+    "currentArtworkCouldNotLoadYourSaved": "現在の画像を読み込めませんでした。保存済みの選択は変更されていません。差し替えるか、既存のパスを確認してください。",
+    "chooseAnImage": "画像を選択",
+    "chooseAReplacementImage": "差し替え画像を選択",
+    "imageSize": "{{width}} × {{height}} px · {{size}} MiB",
+    "thisImageIsSmallerThanRecommendedWe": "この画像は推奨サイズより小さいため拡大は行いません。大きく表示する場所ではぼやける場合があります。",
+    "keepTheSubjectInView": "被写体を表示範囲に収める",
+    "horizontalFocalPoint": "横方向の焦点",
+    "left": "左",
+    "leftOfCentre": "中央より左",
+    "centre": "中央",
+    "rightOfCentre": "中央より右",
+    "right": "右",
+    "verticalFocalPoint": "縦方向の焦点",
+    "top": "上",
+    "aboveCentre": "中央より上",
+    "belowCentre": "中央より下",
+    "bottom": "下",
+    "checkTheCropPreviewsLeaveBreathingRoom": "トリミングのプレビューを確認し、顔や重要な部分の周囲に余白を残してください。",
+    "phonePreview": "スマートフォン用プレビュー",
+    "cardPreview": "カードのプレビュー",
+    "largePreview": "大きい画像のプレビュー",
+    "phoneCrop": "スマートフォン用トリミング",
+    "cardCrop": "カード用トリミング",
+    "linkPreviewCrop": "リンクプレビュー用トリミング",
+    "wideHero": "横長のメイン画像",
+    "fullImage": "画像全体",
+    "dimensions": " · {{width}} × {{height}} px",
+    "previewSuffix": " · プレビュー",
+    "oneOrMorePreviewsCouldNotLoad": "一部のプレビューを読み込めませんでした。現在の画像は変更されていません。",
+    "retryImagePreviews": "画像プレビューを再試行",
+    "preparingImageVersions": "画像の各サイズを準備中",
+    "retryImageUpload": "画像のアップロードを再試行",
+    "prepareImageVersions": "画像の各サイズを準備",
+    "useThisImage": "この画像を使用",
+    "cancelReplacement": "差し替えをキャンセル",
+    "adjustCrop": "トリミングを調整",
+    "versionsReadyReviewThemThenUseThisImage": "各サイズの準備ができました。確認して、この画像を下書きに使用してください。",
+    "imagesStayPrivateUntilTheListingIsPublished": "出品を公開するまで画像は非公開です。",
+    "uploadsStayPrivateUntilThePageIsPublished": "ページを公開するまでアップロードは非公開です。公開利用が許可された画像のみアップロードし、アカウントの認証情報や個人情報は絶対に含めないでください。",
+    "restoreDefaultGameArtwork": "ゲームの標準画像に戻す",
+    "existingArtworkPath": "既存の画像パス",
+    "keepTheBundledPathOrUseA": "同梱のパスを保持するか、確認済みのアップロードを使用してください。外部URLや非公開の注文画像には対応していません。"
+  },
+  "messages": {
+    "chooseAJPEGPNGOrWebPImage": "4 MB（4,194,304バイト）以下のJPEG、PNG、WebP画像を選択してください。SVGとアニメーション形式には対応していません。",
+    "thisImageCouldNotBeOpenedOr": "この画像を開けないか、400万画素または一辺4096 pxを超えています。小さい静止画を書き出して再試行してください。",
+    "checkingImageAndPreparingVersions": "画像を確認して各サイズを準備中…",
+    "yourAdminSessionEndedSignInAgain": "管理者セッションが終了しました。再度ログインして、この画像を再試行してください。",
+    "adminVerificationIsRequiredVerifyYourSession": "管理者の本人確認が必要です。セッションを確認して再試行してください。",
+    "thisUploadIsStillProcessingOrIts": "このアップロードは処理中か、状態が変わりました。少し待って同じ画像を再試行してください。",
+    "theSafetyCheckRejectedThisImageChoose": "安全性チェックでこの画像が拒否されました。別のJPEG、PNG、WebPファイルを選んでください。",
+    "theImageServiceIsBusyOrThe": "画像サービスが混雑しているか、アップロード上限に達しました。しばらく待って再試行してください。",
+    "imageProcessingIsUnavailableYourCurrentImage": "画像処理を利用できません。現在の画像は変更されていません。サービス復旧後に再試行してください。",
+    "safetyChecksPassedLoadingImagePreviews": "安全性チェックに合格しました。画像プレビューを読み込み中…",
+    "theConnectionTimedOutYourCurrentImage": "接続がタイムアウトしました。現在の画像は変更されていません。同じアップロードを再試行して結果を取得してください。",
+    "reloadingCheckedImagePreviews": "確認済み画像のプレビューを再読み込み中…",
+    "imageAddedSaveTheListingToKeep": "画像を追加しました。出品を保存して保持してください。",
+    "imageAddedToThisDraftCheckAlternative": "下書きに画像を追加しました。代替テキストと出典を確認し、準備ができたら保存して公開してください。",
+    "replacementCancelledYourCurrentDraftImageIs": "差し替えをキャンセルしました。現在の下書き画像は変更されていません。",
+    "adjustTheFocalPointThenPrepareNew": "焦点を調整してから、新しいサイズを準備してください。",
+    "defaultArtworkRestoredInThisDraftSave": "この下書きの画像を標準画像に戻しました。公開中のゲームを更新するには保存して公開してください。"
+  },
+  "guidance": {
+    "game": {
+      "label": "ゲーム画像",
+      "recommendation": "推奨：1920 × 1080 px以上。メインキャラクターの周囲に余白を残してください。",
+      "details": "横長のメイン画像、スマートフォン用トリミング、ゲームカード、小さい背景を作成します。文字やロゴは端から離してください。"
+    },
+    "cover": {
+      "label": "記事のカバー",
+      "recommendation": "推奨：1600 × 900 px（16:9）。",
+      "details": "記事ページとビューアーには画像全体を表示します。ニュースカードはトリミングされるため、被写体が見えるように焦点を選んでください。"
+    },
+    "product": {
+      "label": "商品画像",
+      "recommendation": "推奨：1600 × 1600 px（正方形）。",
+      "details": "画像全体を保持し、商品やカード用の小さい画像を作成します。商品名、数量、詳細は切り取られません。"
+    },
+    "account": {
+      "label": "アカウント画像を追加",
+      "recommendation": "公開出品用のスクリーンショットをアップロードします。先にメールアドレス、プレイヤーID、復旧情報、非公開チャットを隠してください。",
+      "details": "スクリーンショット全体を保持し、ギャラリー用の小さい画像を作成します。最大8枚です。"
+    },
+    "inline": {
+      "label": "記事画像",
+      "recommendation": "推奨：長辺1600 px。",
+      "details": "画像全体と縦横比を保持します。スクリーンショット、図表、説明画像を自動でトリミングすることはありません。"
+    }
+  },
+  "video": {
+    "codecWarning": "H.264ではないため、一部のブラウザーで再生できません。H.264のMP4をアップロードしてください。",
+    "unknownDuration": "動画の長さを読み取れず、お客様が再生できない可能性があります。標準のMP4として書き出し、再アップロードしてください。",
+    "tooHeavy": "ストリーミングには重すぎます（約{{mbps}} Mbit/s）。多くのお客様が再生できない可能性があります。720p、約2 Mbit/sで書き出して再アップロードしてください。",
+    "buffering": "約{{mbps}} Mbit/sのため、遅い回線では読み込み待ちが発生する可能性があります。720p、約2 Mbit/sの方が安定して再生できます。"
+  }
+}

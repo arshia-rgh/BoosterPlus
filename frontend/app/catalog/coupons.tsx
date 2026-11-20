@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { useEditorLock } from "../admin/editor-lock";
 import {
   FieldValidation,
@@ -115,6 +116,7 @@ function CSV({
 }
 
 export default function Coupons() {
+  const { t } = useI18n("catalogAdmin");
   // Below 768 coupons are for reading (DESIGN §7.4).
   const locked = useEditorLock();
   const [items, setItems] = useState<Coupon[]>([]),
@@ -126,7 +128,9 @@ export default function Coupons() {
     [dirty, setDirty] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null),
-    [notice, setNotice] = useState(""),
+    [notice, setNotice] = useState<
+      "" | "newer" | "latest" | "saved" | "loaded"
+    >(""),
     [history, setHistory] = useState<Coupon[]>([]);
   const [issues, setIssues] = useState<FieldIssue[]>([]);
   const validation = useFormValidation(
@@ -196,9 +200,7 @@ export default function Coupons() {
       );
       setNewer(current);
       setNotice(
-        current && current.version > selected.version
-          ? "A newer coupon revision is available. Your local draft is preserved until you explicitly load it."
-          : "Your draft is based on the latest saved revision.",
+        current && current.version > selected.version ? "newer" : "latest",
       );
     } catch (cause) {
       setError(cause);
@@ -213,7 +215,7 @@ export default function Coupons() {
       (newer && newer.id === selected.id && newer.version > selected.version)
     )
       return;
-    const invalid = couponIssues(selected.definition);
+    const invalid = couponIssues(selected.definition, t, true);
     setIssues(invalid);
     if (invalid.length) return;
     setBusy(true);
@@ -233,7 +235,7 @@ export default function Coupons() {
         result,
         ...current.filter((c) => c.id !== result.id),
       ]);
-      setNotice("Coupon saved.");
+      setNotice("saved");
     } catch (cause) {
       setError(cause);
       if (cause instanceof APIError) setIssues(cause.issues);
@@ -282,14 +284,36 @@ export default function Coupons() {
   return (
     <FieldValidation value={validation}>
       <section className="secondary-workspace coupon-workspace">
-        <h2>Coupon policies</h2>
+        <h2>
+          {t("coupons.couponPolicies", { defaultValue: "Coupon policies" })}
+        </h2>
         <p>
-          One code per order. Checks are provisional until a payable order
-          reserves its use. Discounts never create a wallet balance.
+          {t("coupons.oneCodePerOrderChecksAreProvisional", {
+            defaultValue:
+              "One code per order. Checks are provisional until a payable order reserves its use. Discounts never create a wallet balance.",
+          })}
         </p>
         <ErrorNotice error={error} hideIssues />
         <Issues issues={issues} />
-        {notice && <p role="status">{notice}</p>}
+        {notice && (
+          <p role="status">
+            {notice === "newer"
+              ? t("coupons.newerRevisionAvailable", {
+                  defaultValue:
+                    "A newer coupon revision is available. Your local draft is preserved until you explicitly load it.",
+                })
+              : notice === "latest"
+                ? t("coupons.yourDraftIsBasedOnTheLatest", {
+                    defaultValue:
+                      "Your draft is based on the latest saved revision.",
+                  })
+                : notice === "saved"
+                  ? t("coupons.couponSaved", { defaultValue: "Coupon saved." })
+                  : t("coupons.currentSavedCouponLoaded", {
+                      defaultValue: "Current saved coupon loaded.",
+                    })}
+          </p>
+        )}
         <Action
           variant="secondary"
           disabled={loading || busy}
@@ -299,9 +323,15 @@ export default function Coupons() {
             setLoadVersion((v) => v + 1);
           }}
         >
-          Refresh coupon list
+          {t("coupons.refreshCouponList", {
+            defaultValue: "Refresh coupon list",
+          })}
         </Action>
-        {loading && <p role="status">Loading coupons…</p>}
+        {loading && (
+          <p role="status">
+            {t("coupons.loadingCoupons", { defaultValue: "Loading coupons…" })}
+          </p>
+        )}
         {selected?.id && (
           <Action
             disabled={busy}
@@ -309,7 +339,9 @@ export default function Coupons() {
               void checkCurrent();
             }}
           >
-            Check current coupon revision
+            {t("coupons.checkCurrentCouponRevision", {
+              defaultValue: "Check current coupon revision",
+            })}
           </Action>
         )}
         {newer &&
@@ -318,12 +350,20 @@ export default function Coupons() {
           newer.version > selected.version && (
             <section
               className="catalog-section"
-              aria-label="Newer coupon revision"
+              aria-label={t("coupons.newerCouponRevision", {
+                defaultValue: "Newer coupon revision",
+              })}
             >
               <p>
-                Saved revision {newer.version}: {newer.definition.name} ·{" "}
-                {newer.definition.enabled ? "Enabled" : "Disabled"}. Loading it
-                discards local coupon changes.
+                {t("coupons.newerRevisionDetails", {
+                  defaultValue:
+                    "Saved revision {{revision}}: {{name}} · {{status}}. Loading it discards local coupon changes.",
+                  revision: newer.version,
+                  name: newer.definition.name,
+                  status: newer.definition.enabled
+                    ? t("coupons.enabled", { defaultValue: "Enabled" })
+                    : t("coupons.disabled", { defaultValue: "Disabled" }),
+                })}
               </p>
               <Action
                 disabled={busy}
@@ -333,10 +373,12 @@ export default function Coupons() {
                   setNewer(null);
                   setDirty(false);
                   setHistory([]);
-                  setNotice("Current saved coupon loaded.");
+                  setNotice("loaded");
                 }}
               >
-                Discard local changes and load current coupon
+                {t("coupons.discardLocalChangesAndLoadCurrentCoupon", {
+                  defaultValue: "Discard local changes and load current coupon",
+                })}
               </Action>
             </section>
           )}
@@ -347,26 +389,35 @@ export default function Coupons() {
             tabIndex={-1}
             className="catalog-section"
           >
-            <p>Leave this page and discard unsaved coupon changes?</p>
+            <p>
+              {t("coupons.leaveThisPageAndDiscardUnsavedCoupon", {
+                defaultValue:
+                  "Leave this page and discard unsaved coupon changes?",
+              })}
+            </p>
             <Action
               disabled={busy}
               onClick={() => {
                 blocker.proceed();
               }}
             >
-              Discard and leave
+              {t("coupons.discardAndLeave", {
+                defaultValue: "Discard and leave",
+              })}
             </Action>
             <Action
               onClick={() => {
                 blocker.reset();
               }}
             >
-              Keep editing
+              {t("coupons.keepEditing", { defaultValue: "Keep editing" })}
             </Action>
           </div>
         )}
         <fieldset disabled={busy || dirty}>
-          <legend>Manage coupons</legend>
+          <legend>
+            {t("coupons.manageCoupons", { defaultValue: "Manage coupons" })}
+          </legend>
           {/* The page has no header action: "New coupon" is its primary. */}
           <Action
             disabled={locked}
@@ -379,10 +430,14 @@ export default function Coupons() {
               setNotice("");
             }}
           >
-            New coupon
+            {t("coupons.newCoupon", { defaultValue: "New coupon" })}
           </Action>
           {!loading && !error && items.length === 0 && (
-            <p>No coupons have been configured.</p>
+            <p>
+              {t("coupons.noCouponsHaveBeenConfigured", {
+                defaultValue: "No coupons have been configured.",
+              })}
+            </p>
           )}
           <ul>
             {items.map((item) => (
@@ -397,39 +452,71 @@ export default function Coupons() {
                     setNotice("");
                   }}
                 >
-                  Edit {item.definition.code}
+                  {t("coupons.editCode", {
+                    defaultValue: "Edit {{code}}",
+                    code: item.definition.code,
+                  })}
                 </Action>{" "}
-                · {item.definition.enabled ? "Enabled" : "Disabled"} · revision{" "}
-                {item.version}
+                {t("coupons.statusRevision", {
+                  defaultValue: "· {{status}} · revision {{revision}}",
+                  status: item.definition.enabled
+                    ? t("coupons.enabled", { defaultValue: "Enabled" })
+                    : t("coupons.disabled", { defaultValue: "Disabled" }),
+                  revision: item.version,
+                })}
               </li>
             ))}
           </ul>
           {next && (
             <Action variant="secondary" onClick={() => void more()}>
-              More coupons
+              {t("coupons.moreCoupons", { defaultValue: "More coupons" })}
             </Action>
           )}
         </fieldset>
         {selected && c && (
           <section key={`${selected.id}:${String(selected.version)}`}>
-            <h3>{selected.id ? `Edit ${c.code}` : "Create coupon"}</h3>
+            <h3>
+              {selected.id
+                ? t("coupons.editCode", {
+                    defaultValue: "Edit {{code}}",
+                    code: c.code,
+                  })
+                : t("coupons.createCoupon", { defaultValue: "Create coupon" })}
+            </h3>
             <fieldset disabled={busy || locked}>
-              <legend>Coupon definition</legend>
+              <legend>
+                {t("coupons.couponDefinition", {
+                  defaultValue: "Coupon definition",
+                })}
+              </legend>
               {selected.id ? (
-                <p>Permanent code: {c.code}</p>
+                <p>
+                  {t("coupons.permanentCode", {
+                    defaultValue: "Permanent code: {{code}}",
+                    code: c.code,
+                  })}
+                </p>
               ) : (
                 <Text
-                  label="Coupon code"
+                  label={t("coupons.couponCode", {
+                    defaultValue: "Coupon code",
+                  })}
                   name="code"
                   value={c.code}
                   change={(code) => {
                     update({ code: code.toUpperCase() });
                   }}
-                  help="3–40 uppercase letters, digits, underscores or hyphens. Codes cannot be renamed or reused."
+                  help={t(
+                    "coupons.340UppercaseLettersDigitsUnderscoresOrHyphens",
+                    {
+                      defaultValue:
+                        "3–40 uppercase letters, digits, underscores or hyphens. Codes cannot be renamed or reused.",
+                    },
+                  )}
                 />
               )}
               <Text
-                label="Coupon name"
+                label={t("coupons.couponName", { defaultValue: "Coupon name" })}
                 name="name"
                 value={c.name}
                 change={(name) => {
@@ -437,7 +524,9 @@ export default function Coupons() {
                 }}
               />
               <Check
-                label="Enable coupon"
+                label={t("coupons.enableCoupon", {
+                  defaultValue: "Enable coupon",
+                })}
                 name="enabled"
                 value={c.enabled}
                 change={(enabled) => {
@@ -445,19 +534,31 @@ export default function Coupons() {
                 }}
               />
               <Select
-                label="Discount kind"
+                label={t("coupons.discountKind", {
+                  defaultValue: "Discount kind",
+                })}
                 name="kind"
                 value={c.kind}
                 change={(kind) => {
                   update({ kind });
                 }}
                 options={[
-                  ["percentage", "Percentage"],
-                  ["fixed", "Fixed minor-unit amount"],
+                  [
+                    "percentage",
+                    t("coupons.percentage", { defaultValue: "Percentage" }),
+                  ],
+                  [
+                    "fixed",
+                    t("coupons.fixedMinorUnitAmount", {
+                      defaultValue: "Fixed minor-unit amount",
+                    }),
+                  ],
                 ]}
               />
               <Text
-                label="Discount value"
+                label={t("coupons.discountValue", {
+                  defaultValue: "Discount value",
+                })}
                 name="value"
                 value={c.value}
                 change={(value) => {
@@ -465,44 +566,63 @@ export default function Coupons() {
                 }}
                 help={
                   c.kind === "percentage"
-                    ? "Above zero, at most 100 percent."
-                    : "Positive whole minor units."
+                    ? t("coupons.aboveZeroAtMost100Percent", {
+                        defaultValue: "Above zero, at most 100 percent.",
+                      })
+                    : t("coupons.positiveWholeMinorUnits", {
+                        defaultValue: "Positive whole minor units.",
+                      })
                 }
               />
               <Select
-                label="Coupon currency"
+                label={t("coupons.couponCurrency", {
+                  defaultValue: "Coupon currency",
+                })}
                 name="currency"
                 value={c.currency}
                 change={(currency) => {
                   update({ currency });
                 }}
                 options={[
-                  ["", "Select currency"],
+                  [
+                    "",
+                    t("coupons.selectCurrency", {
+                      defaultValue: "Select currency",
+                    }),
+                  ],
                   ["USD", "USD"],
                   ["EUR", "EUR"],
                   ["GBP", "GBP"],
                 ]}
               />
               <Text
-                label="Starts at"
+                label={t("coupons.startsAt", { defaultValue: "Starts at" })}
                 name="starts_at"
                 value={c.starts_at}
                 change={(starts_at) => {
                   update({ starts_at });
                 }}
-                help="ISO timestamp with explicit timezone, for example 2026-09-10T00:00:00Z."
+                help={t("coupons.iSOTimestampWithExplicitTimezoneForExample", {
+                  defaultValue:
+                    "ISO timestamp with explicit timezone, for example 2026-09-10T00:00:00Z.",
+                })}
               />
               <Text
-                label="Ends at"
+                label={t("coupons.endsAt", { defaultValue: "Ends at" })}
                 name="ends_at"
                 value={c.ends_at}
                 change={(ends_at) => {
                   update({ ends_at });
                 }}
-                help="The end instant is exclusive. Enter an ISO timestamp with a timezone."
+                help={t("coupons.theEndInstantIsExclusiveEnterAn", {
+                  defaultValue:
+                    "The end instant is exclusive. Enter an ISO timestamp with a timezone.",
+                })}
               />
               <Text
-                label="Minimum subtotal in minor units"
+                label={t("coupons.minimumSubtotalInMinorUnits", {
+                  defaultValue: "Minimum subtotal in minor units",
+                })}
                 name="minimum_subtotal"
                 value={c.minimum_subtotal}
                 change={(minimum_subtotal) => {
@@ -510,16 +630,23 @@ export default function Coupons() {
                 }}
               />
               <Text
-                label="Maximum discount in minor units"
+                label={t("coupons.maximumDiscountInMinorUnits", {
+                  defaultValue: "Maximum discount in minor units",
+                })}
                 name="maximum_discount"
                 value={c.maximum_discount}
                 change={(maximum_discount) => {
                   update({ maximum_discount });
                 }}
-                help="Leave empty for no additional cap. At least one minor unit remains payable."
+                help={t("coupons.leaveEmptyForNoAdditionalCapAt", {
+                  defaultValue:
+                    "Leave empty for no additional cap. At least one minor unit remains payable.",
+                })}
               />
               <NumberInput
-                label="Global usage limit"
+                label={t("coupons.globalUsageLimit", {
+                  defaultValue: "Global usage limit",
+                })}
                 name="global_limit"
                 value={c.global_limit}
                 change={(global_limit) => {
@@ -527,7 +654,9 @@ export default function Coupons() {
                 }}
               />
               <NumberInput
-                label="Per-customer usage limit"
+                label={t("coupons.perCustomerUsageLimit", {
+                  defaultValue: "Per-customer usage limit",
+                })}
                 name="customer_limit"
                 value={c.customer_limit}
                 change={(customer_limit) => {
@@ -535,43 +664,70 @@ export default function Coupons() {
                 }}
               />
               <p>
-                Zero means unlimited. Held and redeemed uses count across every
-                revision; editing or refunding a coupon does not reset its
-                usage.
+                {t("coupons.zeroMeansUnlimitedHeldAndRedeemedUses", {
+                  defaultValue:
+                    "Zero means unlimited. Held and redeemed uses count across every revision; editing or refunding a coupon does not reset its usage.",
+                })}
               </p>
               <CSV
                 key={`${selected.id}:${String(selected.version)}:games`}
-                label="Eligible game slugs"
+                label={t("coupons.eligibleGameSlugs", {
+                  defaultValue: "Eligible game slugs",
+                })}
                 name="games"
                 values={c.games}
                 change={(games) => {
                   update({ games });
                 }}
-                help="Comma-separated permanent game slugs. Empty means any game."
+                help={t(
+                  "coupons.commaSeparatedPermanentGameSlugsEmptyMeansAny",
+                  {
+                    defaultValue:
+                      "Comma-separated permanent game slugs. Empty means any game.",
+                  },
+                )}
               />
               <CSV
                 key={`${selected.id}:${String(selected.version)}:services`}
-                label="Eligible service keys"
+                label={t("coupons.eligibleServiceKeys", {
+                  defaultValue: "Eligible service keys",
+                })}
                 name="services"
                 values={c.services}
                 change={(services) => {
                   update({ services });
                 }}
-                help="Comma-separated keys; choose game slugs when restricting services."
+                help={t(
+                  "coupons.commaSeparatedKeysChooseGameSlugsWhenRestricting",
+                  {
+                    defaultValue:
+                      "Comma-separated keys; choose game slugs when restricting services.",
+                  },
+                )}
               />
               <CSV
                 key={`${selected.id}:${String(selected.version)}:packages`}
-                label="Eligible package keys"
+                label={t("coupons.eligiblePackageKeys", {
+                  defaultValue: "Eligible package keys",
+                })}
                 name="packages"
                 values={c.packages}
                 change={(packages) => {
                   update({ packages });
                 }}
-                help="Comma-separated keys; choose game slugs when restricting packages. Empty includes custom services."
+                help={t(
+                  "coupons.commaSeparatedKeysChooseGameSlugsWhenRestricting2",
+                  {
+                    defaultValue:
+                      "Comma-separated keys; choose game slugs when restricting packages. Empty includes custom services.",
+                  },
+                )}
               />
               <Check
                 name="categories"
-                label="Boosting category"
+                label={t("coupons.boostingCategory", {
+                  defaultValue: "Boosting category",
+                })}
                 value={c.categories.includes("boosting")}
                 change={(enabled) => {
                   update({
@@ -582,7 +738,9 @@ export default function Coupons() {
                 }}
               />
               <Check
-                label="Account resale category (platform funded)"
+                label={t("coupons.accountResaleCategoryPlatformFunded", {
+                  defaultValue: "Account resale category (platform funded)",
+                })}
                 value={c.categories.includes("account_resale")}
                 change={(enabled) => {
                   update({
@@ -593,8 +751,10 @@ export default function Coupons() {
                 }}
               />
               <p>
-                Resale discounts must not reduce accepted seller proceeds.
-                Resale checkout becomes available with account commerce.
+                {t("coupons.resaleDiscountsMustNotReduceAcceptedSeller", {
+                  defaultValue:
+                    "Resale discounts must not reduce accepted seller proceeds. Resale checkout becomes available with account commerce.",
+                })}
               </p>
               <Action
                 disabled={
@@ -607,7 +767,7 @@ export default function Coupons() {
                 }
                 onClick={() => void save()}
               >
-                Save coupon
+                {t("coupons.saveCoupon", { defaultValue: "Save coupon" })}
               </Action>
               <Action
                 onClick={() => {
@@ -619,25 +779,41 @@ export default function Coupons() {
                   setNotice("");
                 }}
               >
-                Discard changes / close
+                {t("coupons.discardChangesClose", {
+                  defaultValue: "Discard changes / close",
+                })}
               </Action>
               {selected.id && (
                 <Action disabled={dirty} onClick={() => void loadHistory()}>
-                  Coupon revision history
+                  {t("coupons.couponRevisionHistory", {
+                    defaultValue: "Coupon revision history",
+                  })}
                 </Action>
               )}
             </fieldset>
             {history.length > 0 && (
               <section>
-                <h3>Coupon revision history</h3>
+                <h3>
+                  {t("coupons.couponRevisionHistory", {
+                    defaultValue: "Coupon revision history",
+                  })}
+                </h3>
                 <p>
-                  Saved policy snapshots; existing accepted contracts retain
-                  their own snapshots.
+                  {t(
+                    "coupons.savedPolicySnapshotsExistingAcceptedContractsRetain",
+                    {
+                      defaultValue:
+                        "Saved policy snapshots; existing accepted contracts retain their own snapshots.",
+                    },
+                  )}
                 </p>
                 {history.map((item) => (
                   <Disclosure
                     key={item.version}
-                    summary={<>Revision {item.version}</>}
+                    summary={t("coupons.revision", {
+                      defaultValue: "Revision {{revision}}",
+                      revision: item.version,
+                    })}
                   >
                     <pre className="coupon-history">
                       {JSON.stringify(item.definition, null, 2)}
@@ -648,7 +824,9 @@ export default function Coupons() {
                   <Action
                     onClick={() => void loadHistory(history.at(-1)?.version)}
                   >
-                    Older coupon revisions
+                    {t("coupons.olderCouponRevisions", {
+                      defaultValue: "Older coupon revisions",
+                    })}
                   </Action>
                 )}
               </section>

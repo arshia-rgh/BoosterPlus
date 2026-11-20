@@ -1,5 +1,6 @@
 SHELL := /bin/sh
 .DEFAULT_GOAL := help
+GOVULNCHECK_DATABASE ?= https://vuln.go.dev
 .PHONY: help host-check validate preflight config-check pull up status logs smoke migrate-status migrate-plan migrate-up release rollback backup backup-verify restore-drill restore-point-drill pre-commit staging-test docker-build
 .PHONY: data-prepare artifact-sign artifact-verify release-resume rollback-resume backup-init backup-recover
 .PHONY: monitor monitor-notify monitor-status dashboard mail-prepare
@@ -44,7 +45,9 @@ preparation-check: webmail-template-test media-transfer-check
 .PHONY: media-transfer-check
 media-transfer-check:
 	cd media-transfer && go mod tidy -diff && go mod verify
-	cd media-transfer && go vet ./... && ../../.tools/gosec -quiet ./... && ../../.tools/govulncheck ./...
+	cd media-transfer && go vet ./... && ../../.tools/gosec -quiet ./...
+	@case "$(GOVULNCHECK_DATABASE)" in https://vuln.go.dev|https://storage.googleapis.com/go-vulndb) ;; *) printf '%s\n' 'Use an official live Go vulnerability database endpoint.' >&2; exit 1 ;; esac
+	cd media-transfer && ../../.tools/govulncheck -db "$(GOVULNCHECK_DATABASE)" ./...
 	cd media-transfer && go test -race -count=1 ./...
 	cd media-transfer && go build -trimpath -o ../.cache/media-transfer .
 pre-commit: webmail-template-test

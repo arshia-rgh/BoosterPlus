@@ -1,3 +1,6 @@
+import { useI18n } from "../i18n/provider";
+import { Trans } from "react-i18next";
+import { Icon } from "../ui/icon";
 import { Link } from "../portal-router";
 import { countOf, type LiveFigures } from "./live-figures";
 import rainSmall from "./artwork/moonlit-rain-480.webp";
@@ -6,10 +9,16 @@ import rainLarge from "./artwork/moonlit-rain-1200.webp";
 import "./catalog-snapshot.css";
 
 function Threshold({ value }: { value: number }) {
-  const number = value.toLocaleString("en-US");
+  const { t, formatNumber } = useI18n("catalog");
+  const number = formatNumber(value);
   return (
     <>
-      <span className="sr-only">At least {number}</span>
+      <span className="sr-only">
+        {t("catalogSnapshot.atLeast", {
+          defaultValue: "At least {{amount}}",
+          amount: number,
+        })}
+      </span>
       <span aria-hidden="true">
         {number}
         <span className="snapshot-plus">+</span>
@@ -34,13 +43,14 @@ function Ornament() {
 
 /** Offers and support hours, as large figures on the artwork band. */
 function Figures({ figures }: { figures: LiveFigures }) {
+  const { t } = useI18n("catalog");
   const products = countOf(figures.offer_floor);
   if (products == null && !figures.support_24_7) return null;
   return (
     <dl className="snapshot-figures">
       {products != null && (
         <div>
-          <dt>Products</dt>
+          <dt>{t("catalogSnapshot.products", { defaultValue: "Products" })}</dt>
           <dd>
             <Threshold value={products} />
           </dd>
@@ -48,10 +58,14 @@ function Figures({ figures }: { figures: LiveFigures }) {
       )}
       {figures.support_24_7 && (
         <div>
-          <dt>Support</dt>
+          <dt>{t("catalogSnapshot.support", { defaultValue: "Support" })}</dt>
           <dd>
             <span aria-hidden="true">24/7</span>
-            <span className="sr-only">24 hours a day, seven days a week</span>
+            <span className="sr-only">
+              {t("catalogSnapshot.24HoursADaySevenDaysA", {
+                defaultValue: "24 hours a day, seven days a week",
+              })}
+            </span>
           </dd>
         </div>
       )}
@@ -64,6 +78,7 @@ function Figures({ figures }: { figures: LiveFigures }) {
  * keeps its height while empty, so the hero never moves when figures arrive.
  */
 export function HeroFigures({ figures }: { figures: LiveFigures | null }) {
+  const { t, i18n, formatNumber } = useI18n("catalog");
   const products = countOf(figures?.offer_floor);
   const support = figures?.support_24_7 ?? false;
   return (
@@ -73,20 +88,38 @@ export function HeroFigures({ figures }: { figures: LiveFigures | null }) {
           {products != null && (
             <span>
               <span className="sr-only">
-                At least {products.toLocaleString("en-US")} products
+                {t("catalogSnapshot.atLeastProducts", {
+                  defaultValue: "At least {{amount}} products",
+                  amount: formatNumber(products),
+                })}
               </span>
               <span aria-hidden="true">
-                <b>{products.toLocaleString("en-US")}+</b> products
+                <Trans
+                  i18n={i18n}
+                  t={t}
+                  i18nKey="catalogSnapshot.productsFloor"
+                  defaults="<amount>{{amount}}+</amount> products"
+                  values={{ amount: formatNumber(products) }}
+                  components={{ amount: <b /> }}
+                />
               </span>
             </span>
           )}
           {support && (
             <span>
               <span className="sr-only">
-                Support 24 hours a day, seven days a week
+                {t("catalogSnapshot.support24HoursADaySevenDays", {
+                  defaultValue: "Support 24 hours a day, seven days a week",
+                })}
               </span>
               <span aria-hidden="true">
-                <b>24/7</b> support
+                <Trans
+                  i18n={i18n}
+                  t={t}
+                  i18nKey="catalogSnapshot.supportAlways"
+                  defaults="<hours>24/7</hours> support"
+                  components={{ hours: <b dir="ltr" /> }}
+                />
               </span>
             </span>
           )}
@@ -101,19 +134,32 @@ function CustomerActivity({
 }: {
   activity: NonNullable<LiveFigures["activity"]>;
 }) {
+  const { t, formatNumber } = useI18n("catalog");
   return (
     <div className="snapshot-activity">
       <div>
-        <h3>Customer activity</h3>
+        <h3>
+          {t("catalogSnapshot.customerActivity", {
+            defaultValue: "Customer activity",
+          })}
+        </h3>
         <p>
-          Across PLAYORA · Last {activity.window_days}{" "}
-          {activity.window_days === 1 ? "day" : "days"}
+          {t("catalogSnapshot.activityWindow", {
+            defaultValue: "Across PLAYORA · Last {{amount}} days",
+            defaultValue_one: "Across PLAYORA · Last {{amount}} day",
+            count: activity.window_days,
+            amount: formatNumber(activity.window_days),
+          })}
         </p>
       </div>
       <dl>
         {activity.orders_floor != null && (
           <div>
-            <dt>Orders completed</dt>
+            <dt>
+              {t("catalogSnapshot.ordersCompleted", {
+                defaultValue: "Orders completed",
+              })}
+            </dt>
             <dd>
               <Threshold value={activity.orders_floor} />
             </dd>
@@ -121,7 +167,11 @@ function CustomerActivity({
         )}
         {activity.customers_floor != null && (
           <div>
-            <dt>Customers served</dt>
+            <dt>
+              {t("catalogSnapshot.customersServed", {
+                defaultValue: "Customers served",
+              })}
+            </dt>
             <dd>
               <Threshold value={activity.customers_floor} />
             </dd>
@@ -137,6 +187,7 @@ function CustomerActivity({
  * published; with just offers and support hours the hero line is enough.
  */
 export function CatalogSnapshot({ figures }: { figures: LiveFigures }) {
+  const { t, i18n } = useI18n("catalog");
   const activity = figures.activity;
   if (!activity) return null;
   return (
@@ -146,10 +197,19 @@ export function CatalogSnapshot({ figures }: { figures: LiveFigures }) {
     >
       <header className="snapshot-head">
         <p className="snapshot-kicker">
-          <Ornament /> Across PLAYORA
+          <Ornament />{" "}
+          {t("catalogSnapshot.acrossPlayora", {
+            defaultValue: "Across PLAYORA",
+          })}
         </p>
         <h2 id="catalog-snapshot-title">
-          PLAYORA <em>in numbers.</em>
+          <Trans
+            i18n={i18n}
+            t={t}
+            i18nKey="catalogSnapshot.playoraInNumbers"
+            defaults="PLAYORA <em>in numbers.</em>"
+            components={{ em: <em /> }}
+          />
         </h2>
       </header>
       <div className="snapshot-band">
@@ -167,7 +227,10 @@ export function CatalogSnapshot({ figures }: { figures: LiveFigures }) {
         <div className="snapshot-band-body">
           <Figures figures={figures} />
           <Link className="snapshot-cta" to="/games">
-            Explore games <span aria-hidden="true">→</span>
+            {t("catalogSnapshot.exploreGames", {
+              defaultValue: "Explore games",
+            })}{" "}
+            <Icon name="arrow-right" directional />
           </Link>
         </div>
       </div>

@@ -137,6 +137,8 @@
   select,
   textarea {
     font-size: max(16px, 1em);
+    min-inline-size: 0;
+    max-inline-size: 100%;
   }
   /* stylelint-enable playora/token-values */
   [hidden] {
@@ -161,6 +163,67 @@
 
 /* Utilities — the only layer allowed !important (§14). */
 @layer overrides {
+  /* Local glyph fallbacks keep non-Latin shaping intact without fetching fonts.
+     Display compression/tracking is for Latin; Arabic and CJK need more leading. */
+  :where(:lang(ar), :lang(ja), :lang(zh)) :where(h1, h2, h3, .display) {
+    font-stretch: normal;
+    letter-spacing: 0;
+    line-height: 1.4;
+  }
+
+  /* Translation length must grow controls vertically, never hide their labels. */
+  .btn,
+  .button,
+  .ui-button {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    block-size: auto;
+    padding-block: var(--space-2);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+  }
+  :where(label, legend) {
+    overflow-wrap: anywhere;
+  }
+
+  /* Direction is about meaning, not the shape of every icon. This opt-in also
+     composes with hover transforms without reversing brands, charts or images. */
+  .icon[data-directional="true"]:dir(rtl),
+  .list-chevron:dir(rtl) {
+    scale: -1 1;
+  }
+
+  /* Technical values stay in their original byte order. Add bidi-ltr (or ltr)
+     to protected-value fields; use dir="auto" plus bidi-auto for authored text.
+     bidi-isolate separates a mixed-script token without changing its direction. */
+  .bidi-ltr,
+  .ltr,
+  .mono,
+  .secret-value,
+  :where(code, kbd, samp),
+  :where(
+    input[type="email"],
+    input[type="url"],
+    input[type="password"],
+    input[type="tel"],
+    input[inputmode="numeric"],
+    input[inputmode="decimal"],
+    input[autocomplete="one-time-code"]
+  ) {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+  .bidi-auto {
+    unicode-bidi: plaintext;
+  }
+  .bidi-isolate,
+  .money,
+  .ui-money-currency,
+  .ui-money-number {
+    unicode-bidi: isolate;
+  }
+
   .wrap {
     inline-size: min(100% - 2 * var(--wrap-margin), var(--wrap-max));
     margin-inline: auto;

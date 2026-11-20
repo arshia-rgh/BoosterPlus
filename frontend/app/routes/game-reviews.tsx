@@ -1,3 +1,4 @@
+import { metadataTranslator } from "../brand/public-metadata";
 import {
   publicPageMetadata,
   type PublicMetaArgs,
@@ -5,7 +6,14 @@ import {
 import { loadReviews } from "../reviews/loaders.server";
 import PublicReviews from "../reviews/public";
 export function meta(args: PublicMetaArgs = {}) {
-  return [...publicPageMetadata(args), { title: "Customer reviews — PLAYORA" }];
+  return [
+    ...publicPageMetadata(args),
+    {
+      title: metadataTranslator(args)("pages.gameReviews", {
+        defaultValue: "Customer reviews — PLAYORA",
+      }),
+    },
+  ];
 }
 export function loader({
   params,

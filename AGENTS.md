@@ -2,6 +2,33 @@
 
 These rules record the owner's instructions from 9 September 2026 and apply to every stage and future task in this repository.
 
+## Localization policy (13 November 2026)
+
+Follow [docs/internationalization.md](docs/internationalization.md) for every new
+or changed application-owned user-facing string. Include accessibility text,
+validation, errors, notifications, and loading/empty states. Use the established
+namespaces, stable keys, complete messages, named placeholders and locale-aware
+pluralization. Add or update **all seven** catalogs (`en`, `ar`, `fr`, `id`, `ja`,
+`zh-Hans`, `ru`) whenever wording changes; English is the source and fallback,
+and `zh-Hans` means Simplified Chinese. Do not substitute copied English for
+translations. Keep authored user/third-party content and identifiers unchanged.
+
+Use the shared locale-aware formatters for dates, times, numbers, percentages
+and money; preserve actual currencies, exact monetary values and intended time
+zones. Keep every component usable in Arabic RTL and with longer translations.
+Run the localization catalog and relevant behavior/layout checks documented in
+the guide before considering a feature complete. Update the guide whenever
+architecture or conventions change. Native-speaker review needs must be stated.
+Scheduled emails remain English by the owner's explicit current decision.
+
+For this internationalization task, the owner's explicit instruction supersedes
+the older main-only workflow: work exclusively in the isolated
+`feat/playora-i18n` worktree based on local main
+`d9a067d9d7d8559104064316f1cf89c402945361`, commit only there after verification,
+and never merge, rebase, cherry-pick, push, deploy or publish without a later
+explicit instruction. Preserve the original checkout and all its uncommitted
+work. Existing qualification and business/security rules remain in force.
+
 ## Repository and delivery
 
 - Owner REDESIGN238 design authority (12 November 2026): "do exactly whatever the design saying, dont care about my earlier talks, i want to let the design complete as it decides then at the end i decide all, so do the design specs and yes continue finish the roadmap". For the redesign's UI, layout, copy presentation and interaction, `DESIGN.md` (with its §15 provisional rules) now prevails over earlier owner design instructions that conflict with it, including CHECKOUT178's closed payment-policy disclosure, ACCOUNTS166's terms in disclosures, the earlier removal of motion pause controls and this session's multi-game homepage request. The owner reviews everything at the end. This does not release the audit §5 invariants, business, financial, security or privacy rules, the backend/schema/API boundary, or authorize commits, deployment or live tests.

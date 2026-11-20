@@ -26,7 +26,9 @@ export async function loader({
   const services = release.configuration.services;
   const query = request ? new URL(request.url).searchParams : null;
   if (params.service === "boosting" || params.service === "boost")
-    movedPermanently(boostingPath(release.slug));
+    movedPermanently(
+      boostingPath(release.slug) + (query ? carriedQuery(query, []) : ""),
+    );
   const key = customBoostKey(params.service, services);
   if (!key || params.service === "custom")
     // eslint-disable-next-line @typescript-eslint/only-throw-error -- React Router consumes thrown Responses to set the document HTTP status; this is its loader contract.

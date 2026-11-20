@@ -1,3 +1,7 @@
+import { OwnedTerm } from "../i18n/owned-term";
+import { Icon } from "../ui/icon";
+import { makeMessage } from "./messages";
+import { useI18n } from "../i18n/provider";
 import { PurchaseSteps } from "../orders/purchase-steps";
 import { ConsentCheckbox } from "../ui/consent-checkbox";
 import { termsPage } from "../orders/consent-terms";
@@ -13,7 +17,7 @@ import {
 import { PublishedPrice } from "./published-price";
 import { ListFilters } from "../ui/list-filters";
 import { SupplierPurchase } from "./supplier-purchase";
-import { instantDeliveryNames, productDeliveryLabel } from "./delivery-method";
+import { instantDeliveryLabel, productDeliveryLabel } from "./delivery-method";
 import { Loading } from "../ui/loading";
 import "../catalog/service-tiles.css";
 import ShopArtwork from "./artwork";
@@ -35,7 +39,7 @@ import {
 import type { Release } from "../catalog/model";
 import { serviceAvailable } from "../catalog/public-discovery";
 import { Action, ErrorNotice, Text } from "../catalog/controls";
-import { minorDisplay } from "../catalog/dynamic-form";
+
 import { APIError, post, sessionSchema } from "../identity/api";
 import { useResource, type ResourceSeed } from "../orders/resource";
 import {
@@ -65,6 +69,7 @@ import "../ui/immersive-card.css";
 import "./shop-direction.css";
 
 export function GameShop({ detail = false }: { detail?: boolean }) {
+  const { t } = useI18n("shop");
   const release = useLoaderData<
     Release & {
       initialShop?: Promise<ShopSeed | null>;
@@ -91,11 +96,22 @@ export function GameShop({ detail = false }: { detail?: boolean }) {
               slug={release.slug}
               game={release.configuration.name}
             >
-              <Link to={`/games/${release.slug}/shop`}>Shop</Link>
+              <Link to={`/games/${release.slug}/shop`}>
+                {t("public.shop", { defaultValue: "Shop" })}
+              </Link>
             </DetailBreadcrumb>
           )}
-          <Title>Shop is currently unavailable</Title>
-          <p>Existing purchases remain available in My account.</p>
+          <Title>
+            {t("public.shopIsCurrentlyUnavailable", {
+              defaultValue: "Shop is currently unavailable",
+            })}
+          </Title>
+          <p>
+            {t("public.existingPurchasesRemainAvailableInMyAccount", {
+              defaultValue:
+                "Existing purchases remain available in My account.",
+            })}
+          </p>
         </>
       )}
     </section>
@@ -113,6 +129,7 @@ function ShopBrowse({
   slug: string;
   initialShop?: Promise<ShopSeed | null> | undefined;
 }) {
+  const { t } = useI18n("shop");
   const [params, setParams] = useSearchParams();
   const navigation = useNavigation();
   const facets = useResource(`/games/${slug}/shop/filters`, shopFiltersSchema);
@@ -127,12 +144,17 @@ function ShopBrowse({
     <>
       {/* The game shell's h1 ("{Game} shop") names the page (04 §6.1);
           this h2 keeps the product cards' h3s in order. */}
-      <h2 className="sr-only">Products</h2>
+      <h2 className="sr-only">
+        {t("public.products", { defaultValue: "Products" })}
+      </h2>
       <ListFilters
-        title="Shop filters"
+        title={t("public.shopFilters", { defaultValue: "Shop filters" })}
         values={filterValues}
         defaults={{ sort: "diamonds_asc" }}
-        search={{ key: "q", label: "Search shop" }}
+        search={{
+          key: "q",
+          label: t("public.searchShop", { defaultValue: "Search shop" }),
+        }}
         apply={(values) => {
           setParams(
             {
@@ -147,9 +169,9 @@ function ShopBrowse({
         fields={[
           {
             key: "region",
-            label: "Region",
+            label: t("public.region", { defaultValue: "Region" }),
             options: [
-              ["", "All regions"],
+              ["", t("public.allRegions", { defaultValue: "All regions" })],
               ...Array.from(
                 new Set([
                   ...(facets.data?.regions ?? []),
@@ -160,9 +182,14 @@ function ShopBrowse({
           },
           {
             key: "category",
-            label: "Product type",
+            label: t("public.productType", { defaultValue: "Product type" }),
             options: [
-              ["", "All product types"],
+              [
+                "",
+                t("public.allProductTypes", {
+                  defaultValue: "All product types",
+                }),
+              ],
               ...Array.from(
                 new Set([
                   ...(facets.data?.categories ?? []),
@@ -173,39 +200,85 @@ function ShopBrowse({
           },
           {
             key: "method",
-            label: "Delivery method",
+            label: t("public.deliveryMethod", {
+              defaultValue: "Delivery method",
+            }),
             options: [
-              ["", "All delivery methods"],
-              ["id", instantDeliveryNames.id],
-              ["account", instantDeliveryNames.account],
-              ["code", instantDeliveryNames.code],
-              ["manual", "PLAYORA staff delivery"],
+              [
+                "",
+                t("public.allDeliveryMethods", {
+                  defaultValue: "All delivery methods",
+                }),
+              ],
+              ["id", instantDeliveryLabel("id", t)],
+              ["account", instantDeliveryLabel("account", t)],
+              ["code", instantDeliveryLabel("code", t)],
+              [
+                "manual",
+                t("public.staffDelivery", {
+                  defaultValue: "PLAYORA staff delivery",
+                }),
+              ],
             ],
           },
           {
             key: "sort",
-            label: "Sort by",
+            label: t("public.sortBy", { defaultValue: "Sort by" }),
             options: [
-              ["diamonds_asc", "Diamonds: low to high"],
-              ["diamonds_desc", "Diamonds: high to low"],
-              ["price_asc", "Price: low to high"],
-              ["price_desc", "Price: high to low"],
+              [
+                "diamonds_asc",
+                t("public.diamondsLowToHigh", {
+                  defaultValue: "Diamonds: low to high",
+                }),
+              ],
+              [
+                "diamonds_desc",
+                t("public.diamondsHighToLow", {
+                  defaultValue: "Diamonds: high to low",
+                }),
+              ],
+              [
+                "price_asc",
+                t("public.priceLowToHigh", {
+                  defaultValue: "Price: low to high",
+                }),
+              ],
+              [
+                "price_desc",
+                t("public.priceHighToLow", {
+                  defaultValue: "Price: high to low",
+                }),
+              ],
             ],
           },
         ]}
       />
       <ErrorNotice error={facets.error} />
       {!!facets.error && (
-        <Action onClick={facets.reload}>Retry filter options</Action>
+        <Action onClick={facets.reload}>
+          {t("public.retryFilterOptions", {
+            defaultValue: "Retry filter options",
+          })}
+        </Action>
       )}
       {navigation.state !== "idle" &&
         navigation.location.pathname === `/games/${slug}/shop` && (
-          <p role="status">Updating products…</p>
+          <p role="status">
+            {t("public.updatingProducts", {
+              defaultValue: "Updating products…",
+            })}
+          </p>
         )}
       {initialShop ? (
         <Suspense
           key={`${slug}?${params.toString()}`}
-          fallback={<p role="status">Loading available products…</p>}
+          fallback={
+            <p role="status">
+              {t("public.loadingAvailableProducts", {
+                defaultValue: "Loading available products…",
+              })}
+            </p>
+          }
         >
           <Await
             resolve={initialShop}
@@ -230,6 +303,7 @@ function ShopResults({
   slug: string;
   initial?: ShopSeed | null;
 }) {
+  const { t, locale } = useI18n("shop");
   const [params] = useSearchParams();
   const resource = useResource(
     `/games/${slug}/shop?${params.toString()}`,
@@ -245,9 +319,17 @@ function ShopResults({
   return (
     <>
       <ErrorNotice error={resource.error} />
-      {resource.error && <Action onClick={resource.reload}>Retry shop</Action>}
+      {resource.error && (
+        <Action onClick={resource.reload}>
+          {t("public.retryShop", { defaultValue: "Retry shop" })}
+        </Action>
+      )}
       {resource.loading ? (
-        <p role="status">Loading available products…</p>
+        <p role="status">
+          {t("public.loadingAvailableProducts", {
+            defaultValue: "Loading available products…",
+          })}
+        </p>
       ) : (
         resource.data && (
           <>
@@ -255,13 +337,23 @@ function ShopResults({
               <div className="empty-state">
                 <h3>
                   {query || region || category || method
-                    ? "No matching products"
-                    : "No products available yet"}
+                    ? t("public.noMatchingProducts", {
+                        defaultValue: "No matching products",
+                      })
+                    : t("public.noProductsAvailableYet", {
+                        defaultValue: "No products available yet",
+                      })}
                 </h3>
                 <p>
                   {query || region || category || method
-                    ? "Try a different filter or clear your search."
-                    : "Check back when staff publish products for this game."}
+                    ? t("public.tryADifferentFilterOrClearYour", {
+                        defaultValue:
+                          "Try a different filter or clear your search.",
+                      })
+                    : t("public.checkBackWhenStaffPublishProductsFor", {
+                        defaultValue:
+                          "Check back when staff publish products for this game.",
+                      })}
                 </p>
               </div>
             ) : (
@@ -286,7 +378,9 @@ function ShopResults({
                       </h3>
                       <PublishedPrice product={p} />
                       <div className="shop-card-meta immersive-meta">
-                        <span>{productDeliveryLabel(p.definition)}</span>
+                        <span>
+                          {productDeliveryLabel(p.definition, t, locale)}
+                        </span>
                         {Array.from(
                           new Set(
                             p.definition.variants
@@ -313,19 +407,29 @@ function ShopResults({
                         : !Object.values(p.available).some((v) => v > 0)) && (
                         <p className="shop-card-availability">
                           {p.definition.supplier
-                            ? "Ordering temporarily unavailable"
-                            : "Currently sold out"}
+                            ? t("public.orderingTemporarilyUnavailable", {
+                                defaultValue:
+                                  "Ordering temporarily unavailable",
+                              })
+                            : t("public.currentlySoldOut", {
+                                defaultValue: "Currently sold out",
+                              })}
                         </p>
                       )}
                       <Link
                         className="immersive-link"
-                        aria-label={`View details for ${p.definition.title}`}
+                        aria-label={t("public.viewDetailsFor", {
+                          defaultValue: "View details for {{title}}",
+                          title: p.definition.title,
+                        })}
                         to={`/games/${slug}/shop/${p.id}`}
                         state={{ shopSearch: params.toString() }}
                       >
-                        View details{" "}
+                        {t("public.viewDetails", {
+                          defaultValue: "View details",
+                        })}{" "}
                         <span className="immersive-arrow" aria-hidden="true">
-                          →
+                          <Icon name="arrow-right" directional />
                         </span>
                       </Link>
                     </div>
@@ -345,7 +449,7 @@ function ShopResults({
                     }).toString(),
                 }}
               >
-                Next products
+                {t("public.nextProducts", { defaultValue: "Next products" })}
               </Link>
             )}
           </>
@@ -363,6 +467,7 @@ function ShopProduct({
   game: string;
   initial?: ResourceSeed<PublicProduct> | undefined;
 }) {
+  const { t } = useI18n("shop");
   const { id = "" } = useParams();
   const location: Location<unknown> = useLocation();
   const source = z
@@ -382,15 +487,29 @@ function ShopProduct({
         <Link
           to={`/games/${slug}/shop${source.success ? "?" + new URLSearchParams(source.data.shopSearch).toString() : ""}`}
         >
-          Shop
+          {t("public.shop", { defaultValue: "Shop" })}
         </Link>
       </DetailBreadcrumb>
-      {!product && !!resource.error && <h1>Product details unavailable</h1>}
+      {!product && !!resource.error && (
+        <h1>
+          {t("public.productDetailsUnavailable", {
+            defaultValue: "Product details unavailable",
+          })}
+        </h1>
+      )}
       <ErrorNotice error={resource.error} />
       {resource.error && (
-        <Action onClick={resource.reload}>Retry product</Action>
+        <Action onClick={resource.reload}>
+          {t("public.retryProduct", { defaultValue: "Retry product" })}
+        </Action>
       )}
-      {resource.loading && <p role="status">Loading current product…</p>}
+      {resource.loading && (
+        <p role="status">
+          {t("public.loadingCurrentProduct", {
+            defaultValue: "Loading current product…",
+          })}
+        </p>
+      )}
       {product?.definition.supplier ? (
         <SupplierPurchase
           key={product.id}
@@ -423,6 +542,7 @@ function ProductFlow({
   product: PublicProduct;
   reload: () => void;
 }) {
+  const { t, formatNumber, formatMoney } = useI18n("shop");
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -549,19 +669,31 @@ function ProductFlow({
     )?.[1] ?? 0;
   const maximum = Math.min(variant?.max_quantity ?? 0, stock);
   const range = variant
-    ? `${String(variant.min_quantity)}–${String(maximum)}`
+    ? `${formatNumber(variant.min_quantity)}–${formatNumber(maximum)}`
     : "";
   const quantityIssue = !variant
-    ? "Choose an available variant."
+    ? t("public.chooseAnAvailableVariant2", {
+        defaultValue: "Choose an available variant.",
+      })
     : stock === 0
-      ? "This variant is sold out."
+      ? t("public.thisVariantIsSoldOut", {
+          defaultValue: "This variant is sold out.",
+        })
       : stock < variant.min_quantity
-        ? `Only ${String(stock)} in stock. This variant requires at least ${String(variant.min_quantity)}.`
+        ? t("public.insufficientStock", {
+            defaultValue:
+              "Only {{stock}} in stock. This variant requires at least {{minimum}}.",
+            stock: formatNumber(stock),
+            minimum: formatNumber(variant.min_quantity),
+          })
         : !/^[0-9]+$/.test(quantityInput) ||
             !Number.isSafeInteger(quantity) ||
             quantity < variant.min_quantity ||
             quantity > maximum
-          ? `Enter a whole quantity in the range ${range}.`
+          ? t("public.wholeQuantityRange", {
+              defaultValue: "Enter a whole quantity in the range {{range}}.",
+              range: range,
+            })
           : "";
   const valid = !quantityIssue;
   // The server prices each quantity, including any discount; the browser
@@ -626,12 +758,24 @@ function ProductFlow({
       const value = recipientValue(recipient, field.key);
       const message =
         field.required && !value.trim()
-          ? `Enter ${field.label}.`
+          ? makeMessage("shop:public.enterField", {
+              defaultValue: "Enter {{label}}.",
+              label: field.label,
+            })
           : // The API bounds Unicode code points (Go runes), not UTF-16 units.
             Array.from(value).length > field.max_length
-            ? `Use ${String(field.max_length)} characters or fewer for ${field.label}. Your entered value has been kept.`
+            ? makeMessage("shop:public.fieldCharacterLimit", {
+                defaultValue:
+                  "Use {{maximum}} characters or fewer for {{label}}. Your entered value has been kept.",
+                maximum: field.max_length,
+                label: field.label,
+              })
             : value.includes("\0")
-              ? `Remove the unsupported character from ${field.label}.`
+              ? makeMessage("shop:public.unsupportedFieldCharacter", {
+                  defaultValue:
+                    "Remove the unsupported character from {{label}}.",
+                  label: field.label,
+                })
               : "";
       return message ? [{ path: `recipient.${field.key}`, message }] : [];
     });
@@ -668,7 +812,10 @@ function ProductFlow({
       setRecipientIssues([
         {
           path: "accept_terms",
-          message: "Tick the box to accept these terms before you continue.",
+          message: t("public.tickTheBoxToAcceptTheseTerms", {
+            defaultValue:
+              "Tick the box to accept these terms before you continue.",
+          }),
         },
       ]);
       return;
@@ -732,43 +879,59 @@ function ProductFlow({
   const sessionProblem = !!session.error && (
     <>
       <ErrorNotice error={session.error} />
-      <Action onClick={refreshSession}>Retry sign-in check</Action>
+      <Action onClick={refreshSession}>
+        {t("public.retrySignInCheck", { defaultValue: "Retry sign-in check" })}
+      </Action>
     </>
   );
   const recovery = !!error && (
     <section
-      aria-label="Reservation recovery"
+      aria-label={t("public.reservationRecovery", {
+        defaultValue: "Reservation recovery",
+      })}
       className="purchase-review-recovery"
       ref={failurePanel}
       tabIndex={-1}
     >
       {conflict ? (
         <p role="alert">
-          We couldn’t confirm your order yet. Check again to see the current
-          price and availability before you confirm.
+          {t("public.weCouldnTConfirmYourOrderYetCheck", {
+            defaultValue:
+              "We couldn’t confirm your order yet. Check again to see the current price and availability before you confirm.",
+          })}
         </p>
       ) : (
         <ErrorNotice error={error} />
       )}
       {!pending && (
         <Action onClick={refreshOffer}>
-          {conflict ? "Check again" : "Reload price and availability"}
+          {conflict
+            ? t("public.checkAgain", { defaultValue: "Check again" })
+            : t("public.reloadPriceAndAvailability", {
+                defaultValue: "Reload price and availability",
+              })}
         </Action>
       )}
       {pending && (
         <div role="alert">
           <p>
-            The reservation result is uncertain. Your exact selection is locked
-            until it is recovered; retrying cannot create a second order.
+            {t("public.theReservationResultIsUncertainYourExact", {
+              defaultValue:
+                "The reservation result is uncertain. Your exact selection is locked until it is recovered; retrying cannot create a second order.",
+            })}
           </p>
           <div className="catalog-actions">
             <Action
               disabled={busy || session.loading || !!session.error || !signedIn}
               onClick={() => void reserve()}
             >
-              Retry reservation
+              {t("public.retryReservation", {
+                defaultValue: "Retry reservation",
+              })}
             </Action>
-            <Link to="/orders">Check my orders</Link>
+            <Link to="/orders">
+              {t("public.checkMyOrders", { defaultValue: "Check my orders" })}
+            </Link>
           </div>
         </div>
       )}
@@ -819,22 +982,33 @@ function ProductFlow({
               {step !== "review" && recovery}
               {changedTerms && (
                 <p role="alert">
-                  The published product changed. Your draft is retained; review
-                  the current options, recipient fields and terms before
-                  accepting again.
+                  {t("public.thePublishedProductChangedYourDraftIs", {
+                    defaultValue:
+                      "The published product changed. Your draft is retained; review the current options, recipient fields and terms before accepting again.",
+                  })}
                 </p>
               )}
               {blocker.state === "blocked" && (
                 <section role="alert" ref={leave} tabIndex={-1}>
-                  <h3>Keep this purchase draft?</h3>
-                  <p>Leaving clears private recipient details.</p>
+                  <h3>
+                    {t("public.keepThisPurchaseDraft", {
+                      defaultValue: "Keep this purchase draft?",
+                    })}
+                  </h3>
+                  <p>
+                    {t("public.leavingClearsPrivateRecipientDetails", {
+                      defaultValue: "Leaving clears private recipient details.",
+                    })}
+                  </p>
                   <div className="catalog-actions">
                     <Action
                       onClick={() => {
                         blocker.reset();
                       }}
                     >
-                      Stay with purchase
+                      {t("public.stayWithPurchase", {
+                        defaultValue: "Stay with purchase",
+                      })}
                     </Action>
                     <Action
                       disabled={busy}
@@ -842,7 +1016,9 @@ function ProductFlow({
                         blocker.proceed();
                       }}
                     >
-                      Discard draft and leave
+                      {t("public.discardDraftAndLeave", {
+                        defaultValue: "Discard draft and leave",
+                      })}
                     </Action>
                   </div>
                 </section>
@@ -857,14 +1033,20 @@ function ProductFlow({
                   !!session.error
                 }
               >
-                <legend className="ui-visually-hidden">Shop purchase</legend>
+                <legend className="ui-visually-hidden">
+                  {t("public.shopPurchase", { defaultValue: "Shop purchase" })}
+                </legend>
                 {step === "options" && (
                   <>
                     <h2 ref={stepHeading} tabIndex={-1}>
-                      Choose your options
+                      {t("public.chooseYourOptions", {
+                        defaultValue: "Choose your options",
+                      })}
                     </h2>
                     <div className="catalog-label">
-                      <label htmlFor="shop-variant">Variant</label>
+                      <label htmlFor="shop-variant">
+                        {t("public.variant", { defaultValue: "Variant" })}
+                      </label>
                       <select
                         id="shop-variant"
                         aria-describedby={
@@ -884,7 +1066,11 @@ function ProductFlow({
                         }}
                       >
                         {!variant && (
-                          <option value="">Choose an available variant</option>
+                          <option value="">
+                            {t("public.chooseAnAvailableVariant", {
+                              defaultValue: "Choose an available variant",
+                            })}
+                          </option>
                         )}
                         {variants.map((v) => {
                           const shown = product.prices?.[v.key];
@@ -892,7 +1078,7 @@ function ProductFlow({
                             <option key={v.key} value={v.key}>
                               {shown
                                 ? discountOptionLabel(v.label, shown)
-                                : `${v.label} · ${v.currency} ${minorDisplay(v.unit_amount_minor)}`}
+                                : `${v.label} · ${formatMoney(v.unit_amount_minor, v.currency)}`}
                             </option>
                           );
                         })}
@@ -904,13 +1090,17 @@ function ProductFlow({
                         </p>
                       ) : (
                         <p id="shop-quantity-guidance" className="quiet">
-                          Choose an available variant.
+                          {t("public.chooseAnAvailableVariant2", {
+                            defaultValue: "Choose an available variant.",
+                          })}
                         </p>
                       )}
                     </div>
                     {variant && (
                       <div className="catalog-label">
-                        <label htmlFor="shop-quantity">Quantity</label>
+                        <label htmlFor="shop-quantity">
+                          {t("public.quantity", { defaultValue: "Quantity" })}
+                        </label>
                         <input
                           id="shop-quantity"
                           type="number"
@@ -926,7 +1116,12 @@ function ProductFlow({
                         />
                         <p id="shop-quantity-guidance" className="quiet">
                           {quantityIssue ||
-                            `${range} units · ${String(stock)} in stock`}
+                            t("public.stockRange", {
+                              defaultValue:
+                                "{{range}} units \u00b7 {{stock}} in stock",
+                              range: range,
+                              stock: formatNumber(stock),
+                            })}
                         </p>
                       </div>
                     )}
@@ -938,21 +1133,30 @@ function ProductFlow({
                           setStep("recipient");
                         }}
                       >
-                        Continue
+                        {t("public.continue", { defaultValue: "Continue" })}
                       </Action>
                     ) : session.loading ? (
-                      <Loading compact label="Checking sign-in…" />
+                      <Loading
+                        compact
+                        label={t("public.checkingSignIn", {
+                          defaultValue: "Checking sign-in…",
+                        })}
+                      />
                     ) : (
                       <>
                         <p>
-                          Sign in to add recipient details. Your options are
-                          kept.
+                          {t("public.signInToAddRecipientDetailsYour", {
+                            defaultValue:
+                              "Sign in to add recipient details. Your options are kept.",
+                          })}
                         </p>
                         <Link
                           className="button"
                           to={`/login?returnTo=${encodeURIComponent(location.pathname + location.search)}`}
                         >
-                          Sign in to continue
+                          {t("public.signInToContinue", {
+                            defaultValue: "Sign in to continue",
+                          })}
                         </Link>
                       </>
                     )}
@@ -961,15 +1165,37 @@ function ProductFlow({
                 {step !== "options" && !session.error && !session.loading && (
                   <>
                     <h2 ref={stepHeading} tabIndex={-1}>
-                      Where should we deliver?
+                      {t("public.whereShouldWeDeliver", {
+                        defaultValue: "Where should we deliver?",
+                      })}
                     </h2>
-                    <p>Enter only the requested game IDs — never a password.</p>
+                    <p>
+                      {t("public.enterOnlyTheRequestedGameIDs", {
+                        defaultValue:
+                          "Enter only the requested game IDs — never a password.",
+                      })}
+                    </p>
                     {product.definition.recipient.map((field) => (
                       <Text
                         key={field.key}
                         name={`recipient.${field.key}`}
-                        label={`${field.label}${field.required ? " (required)" : " (optional)"}`}
-                        help={`${field.help} Maximum ${String(field.max_length)} characters.`}
+                        label={
+                          field.required
+                            ? t("public.requiredField", {
+                                defaultValue: "{{label}} (required)",
+                                label: field.label,
+                              })
+                            : t("public.optionalField", {
+                                defaultValue: "{{label}} (optional)",
+                                label: field.label,
+                              })
+                        }
+                        help={t("public.fieldHelpLimit", {
+                          defaultValue:
+                            "{{help}} Maximum {{maximum}} characters.",
+                          help: field.help,
+                          maximum: formatNumber(field.max_length),
+                        })}
                         value={
                           Object.entries(recipient).find(
                             ([name]) => name === field.key,
@@ -990,7 +1216,9 @@ function ProductFlow({
                         setStep("options");
                       }}
                     >
-                      Back to options
+                      {t("public.backToOptions", {
+                        defaultValue: "Back to options",
+                      })}
                     </Action>
                     <Action
                       size="lg"
@@ -1001,12 +1229,19 @@ function ProductFlow({
                         if (!issues.length) setStep("review");
                       }}
                     >
-                      Review order
+                      {t("public.reviewOrder", {
+                        defaultValue: "Review order",
+                      })}
                     </Action>
                   </>
                 )}
               </fieldset>
-              <aside className="shop-summary" aria-label="Purchase total">
+              <aside
+                className="shop-summary"
+                aria-label={t("public.purchaseTotal", {
+                  defaultValue: "Purchase total",
+                })}
+              >
                 <ShopTotal
                   quoted={quoted}
                   last={lastQuoted}
@@ -1014,7 +1249,11 @@ function ProductFlow({
                   quantityIssue={quantityIssue}
                   retry={priced.reload}
                 />
-                <p>Pay from your PLAYORA wallet.</p>
+                <p>
+                  {t("public.payFromYourPLAYORAWallet", {
+                    defaultValue: "Pay from your PLAYORA wallet.",
+                  })}
+                </p>
               </aside>
             </div>
           }
@@ -1031,7 +1270,7 @@ function ProductFlow({
                 <PublishedPrice product={product} />
               )
             }
-            label="Continue"
+            label={t("public.continue", { defaultValue: "Continue" })}
             target="shop-purchase-form"
             watch={["#shop-purchase-form > .button"]}
           />
@@ -1047,32 +1286,56 @@ function ProductFlow({
             busy={busy}
             uncertain={!!pending}
             uncertainCopy={{
-              title: "Your reservation result is uncertain",
-              body: "It may already have been saved. Return to retry the same request safely, or close and check My orders. Closing does not cancel a saved reservation.",
-              stay: "Return to review",
-              leave: "Close",
+              title: t("public.yourReservationResultIsUncertain", {
+                defaultValue: "Your reservation result is uncertain",
+              }),
+              body: t("public.itMayAlreadyHaveBeenSavedReturn", {
+                defaultValue:
+                  "It may already have been saved. Return to retry the same request safely, or close and check My orders. Closing does not cancel a saved reservation.",
+              }),
+              stay: t("public.returnToReview", {
+                defaultValue: "Return to review",
+              }),
+              leave: t("public.close", { defaultValue: "Close" }),
             }}
             suspended={blocker.state === "blocked" || loadFailed}
             buying={
               <ReviewFacts
                 facts={[
-                  { label: "Quantity", value: quantity },
+                  {
+                    label: t("public.quantity", { defaultValue: "Quantity" }),
+                    value: quantity,
+                  },
                   ...(namedByItem(reviewItem, variant?.region)
                     ? []
-                    : [{ label: "Region", value: variant?.region }]),
-                  { label: "Platform", value: variant?.platform },
-                  { label: "Server", value: variant?.server },
+                    : [
+                        {
+                          label: t("public.region", { defaultValue: "Region" }),
+                          value: variant?.region,
+                        },
+                      ]),
+                  {
+                    label: t("public.platform", { defaultValue: "Platform" }),
+                    value: variant?.platform,
+                  },
+                  {
+                    label: t("public.server", { defaultValue: "Server" }),
+                    value: variant?.server,
+                  },
                 ]}
               />
             }
             details={
               product.definition.recipient.length > 0 ? (
                 <ReviewFacts
-                  label="Delivery recipient"
+                  label={t("public.deliveryRecipient", {
+                    defaultValue: "Delivery recipient",
+                  })}
                   facts={product.definition.recipient.map((field) => ({
                     label: field.label,
                     value: maskedRecipient(
                       recipientValue(recipient, field.key),
+                      t,
                     ),
                   }))}
                 />
@@ -1086,25 +1349,48 @@ function ProductFlow({
                   setStep("recipient");
                 }}
               >
-                Edit recipient
+                {t("public.editRecipient", { defaultValue: "Edit recipient" })}
               </Action>
             }
             steps={[
-              `We reserve this product for ${String(policy.reservation_minutes)} minutes and create your order.`,
-              "You pay from your PLAYORA wallet on the next page, before the reservation ends. You are not charged until you pay. Add funds first if your balance is low.",
-              "After your payment is verified, our team delivers the product. You can follow it on your order page.",
+              t("public.reserveForMinutes", {
+                defaultValue:
+                  "We reserve this product for {{minutes}} minutes and create your order.",
+                minutes: formatNumber(policy.reservation_minutes),
+              }),
+              t("public.youPayFromYourPLAYORAWalletOn", {
+                defaultValue:
+                  "You pay from your PLAYORA wallet on the next page, before the reservation ends. You are not charged until you pay. Add funds first if your balance is low.",
+              }),
+              t("public.afterYourPaymentIsVerifiedOurTeam", {
+                defaultValue:
+                  "After your payment is verified, our team delivers the product. You can follow it on your order page.",
+              }),
             ]}
             terms={
               <>
                 <ReviewFacts
                   facts={[
                     {
-                      label: "Estimated delivery",
-                      value: `${String(policy.delivery_min_hours)}–${String(policy.delivery_max_hours)} hours after verified payment`,
+                      label: t("public.estimatedDelivery", {
+                        defaultValue: "Estimated delivery",
+                      }),
+                      value: t("public.deliveryRangeAfterPayment", {
+                        defaultValue:
+                          "{{minimum}}\u2013{{maximum}} hours after verified payment",
+                        minimum: formatNumber(policy.delivery_min_hours),
+                        maximum: formatNumber(policy.delivery_max_hours),
+                      }),
                     },
                     {
-                      label: "Reservation",
-                      value: `${String(policy.reservation_minutes)} minutes before payment. The deadline is on your order.`,
+                      label: t("public.reservation", {
+                        defaultValue: "Reservation",
+                      }),
+                      value: t("public.reservationDeadline", {
+                        defaultValue:
+                          "{{minutes}} minutes before payment. The deadline is on your order.",
+                        minutes: formatNumber(policy.reservation_minutes),
+                      }),
                     },
                   ]}
                 />
@@ -1117,12 +1403,17 @@ function ProductFlow({
                   lines={[
                     {
                       key: "subtotal",
-                      label: "Subtotal",
+                      label: t("public.subtotal", { defaultValue: "Subtotal" }),
                       amount_minor: quoted.price.original_minor,
                     },
                     {
                       key: "discount",
-                      label: `Discount (−${String(quoted.price.discount.percent_off)}%)`,
+                      label: t("public.discountPercent", {
+                        defaultValue: "Discount (\u2212{{percent}}%)",
+                        percent: formatNumber(
+                          quoted.price.discount.percent_off,
+                        ),
+                      }),
                       amount_minor:
                         "-" + quoted.price.discount.amount_off_minor,
                     },
@@ -1135,22 +1426,41 @@ function ProductFlow({
               // The product terms being accepted, never in disclosures (§6.9).
               <ConsentCheckbox
                 name="accept_terms"
-                label="I confirm the recipient, compatibility, price and delivery terms"
+                label={t("public.iConfirmTheRecipientCompatibilityPriceAnd", {
+                  defaultValue:
+                    "I confirm the recipient, compatibility, price and delivery terms",
+                })}
                 terms={
                   <>
-                    <h3>Delivery terms</h3>
-                    <p className="payment-policy">{policy.delivery_terms}</p>
-                    <h3>Cancellation</h3>
+                    <h3>
+                      {t("public.deliveryTerms", {
+                        defaultValue: "Delivery terms",
+                      })}
+                    </h3>
                     <p className="payment-policy">
-                      {policy.cancellation_terms}
+                      <OwnedTerm value={policy.delivery_terms} />
                     </p>
-                    <h3>Refunds</h3>
-                    <p className="payment-policy">{policy.refund_terms}</p>
-                    <h3>Fees</h3>
-                    <p className="payment-policy">{policy.fees}</p>
+                    <h3>
+                      {t("public.cancellation", {
+                        defaultValue: "Cancellation",
+                      })}
+                    </h3>
+                    <p className="payment-policy">
+                      <OwnedTerm value={policy.cancellation_terms} />
+                    </p>
+                    <h3>{t("public.refunds", { defaultValue: "Refunds" })}</h3>
+                    <p className="payment-policy">
+                      <OwnedTerm value={policy.refund_terms} />
+                    </p>
+                    <h3>{t("public.fees", { defaultValue: "Fees" })}</h3>
+                    <p className="payment-policy">
+                      <OwnedTerm value={policy.fees} />
+                    </p>
                   </>
                 }
-                termsTitle="Delivery, cancellation, refund and fee terms"
+                termsTitle={t("public.allCommercialTerms", {
+                  defaultValue: "Delivery, cancellation, refund and fee terms",
+                })}
                 version={session.data?.terms_version}
                 termsUrl={termsPage(session.data?.terms_version)}
                 binding={reviewKey}
@@ -1181,7 +1491,11 @@ function ProductFlow({
                 disabled={!valid || !signedIn || !quoted || locked}
                 onClick={() => void reserve()}
               >
-                {busy ? "Placing order…" : "Continue to payment"}
+                {busy
+                  ? t("public.placingOrder", { defaultValue: "Placing order…" })
+                  : t("public.continueToPayment", {
+                      defaultValue: "Continue to payment",
+                    })}
               </Action>
             )}
           </PurchaseReviewDialog>
@@ -1208,34 +1522,41 @@ function ShopTotal({
   state: string;
   retry: () => void;
 }) {
+  const { t } = useI18n("shop");
   if (quantityIssue) return <p role="status">{quantityIssue}</p>;
   const shown = quoted ?? last;
   if (!shown)
     return state === "error" ? (
       <p role="status">
-        Price unavailable.{" "}
+        {t("public.priceUnavailable", { defaultValue: "Price unavailable." })}{" "}
         <button
           type="button"
           className="button secondary compact"
           onClick={retry}
         >
-          Try again
+          {t("public.tryAgain", { defaultValue: "Try again" })}
         </button>
       </p>
     ) : (
-      <p role="status">Updating price…</p>
+      <p role="status">
+        {t("public.updatingPrice", { defaultValue: "Updating price…" })}
+      </p>
     );
   // While a new quantity is priced, the last server price stays visible but
   // dimmed so the layout does not jump; reserving waits for the new price.
   return (
     <div className="shop-total" data-updating={quoted ? undefined : "true"}>
-      {shown.lines.length === 0 && <span className="quiet">Total</span>}
+      {shown.lines.length === 0 && (
+        <span className="quiet">
+          {t("public.total", { defaultValue: "Total" })}
+        </span>
+      )}
       <DiscountedPrice price={shown.price} size="summary" />
       {shown.lines.length > 0 && (
         <PriceLines
           currency={shown.price.currency}
           lines={shown.lines}
-          totalLabel="Total"
+          totalLabel={t("public.total", { defaultValue: "Total" })}
           total={shown.price.amount_minor}
           percent={shown.price.discount?.percent_off}
         />
@@ -1243,17 +1564,21 @@ function ShopTotal({
       {!quoted &&
         (state === "error" ? (
           <p role="status">
-            Price unavailable.{" "}
+            {t("public.priceUnavailable", {
+              defaultValue: "Price unavailable.",
+            })}{" "}
             <button
               type="button"
               className="button secondary compact"
               onClick={retry}
             >
-              Try again
+              {t("public.tryAgain", { defaultValue: "Try again" })}
             </button>
           </p>
         ) : (
-          <p role="status">Updating price…</p>
+          <p role="status">
+            {t("public.updatingPrice", { defaultValue: "Updating price…" })}
+          </p>
         ))}
     </div>
   );

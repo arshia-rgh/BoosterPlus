@@ -1,8 +1,10 @@
+import type { FieldIssue } from "../ui/form-validation";
+import { useI18n } from "../i18n/provider";
 import { Fragment, useState, type ComponentProps } from "react";
 import { Disclosure } from "../ui/primitives/disclosure";
 import RankGoalFields from "./rank-goal-fields";
 import { selectedLabel } from "../experience/selection-summary";
-import { optionsFor, type Issue } from "./model";
+import { optionsFor } from "./model";
 import "./boost-preferences.css";
 
 export function BoostConfigurationFields({
@@ -13,8 +15,9 @@ export function BoostConfigurationFields({
 }: ComponentProps<typeof RankGoalFields> & {
   preferences: boolean;
   countingHelp: boolean;
-  issues: readonly Issue[];
+  issues: readonly FieldIssue[];
 }) {
+  const { t, locale } = useI18n("catalog");
   const { fields, service, config, values, renderField } = props;
   // Only the reviewed optional lane/hero pair is grouped. Required and unrelated fields stay in view.
   const pair = preferences
@@ -43,7 +46,7 @@ export function BoostConfigurationFields({
     : [];
   const problem = issues
     .filter((issue) => optional.some((field) => field.key === issue.path))
-    .map((issue) => issue.path + issue.message)
+    .map((issue) => JSON.stringify([issue.path, issue.message]))
     .join("|");
   // A new problem in the grouped fields opens the group so it is visible.
   const [open, setOpen] = useState(Boolean(problem));
@@ -85,19 +88,31 @@ export function BoostConfigurationFields({
                   onToggle={setOpen}
                   summary={
                     <>
-                      <strong>Lane &amp; heroes</strong>
+                      <strong>
+                        {t("boostPreferences.laneHeroes", {
+                          defaultValue: "Lane & heroes",
+                        })}
+                      </strong>
                       <span>
-                        {problem ? "Needs attention · " : ""}
+                        {problem
+                          ? t("boostPreferences.needsAttention", {
+                              defaultValue: "Needs attention · ",
+                            })
+                          : ""}
                         {selected.length
                           ? selected
                               .map((item) =>
                                 selectedLabel(
                                   values[item.key],
                                   optionsFor(item, config),
+                                  t,
+                                  locale,
                                 ),
                               )
                               .join(" · ")
-                          : "No preference"}
+                          : t("boostPreferences.noPreference", {
+                              defaultValue: "No preference",
+                            })}
                       </span>
                     </>
                   }
@@ -120,7 +135,9 @@ export function BoostConfigurationFields({
       {counting.length > 0 && (
         <Disclosure
           className="boost-counting-help"
-          summary="How to count stars"
+          summary={t("boostPreferences.howToCountStars", {
+            defaultValue: "How to count stars",
+          })}
         >
           {counting.map((field) => (
             <p key={field.key}>

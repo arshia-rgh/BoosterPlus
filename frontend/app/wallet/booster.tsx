@@ -1,3 +1,6 @@
+import { withdrawalLabel } from "./labels";
+import { Trans } from "react-i18next";
+import { useI18n } from "../i18n/provider";
 import { useContext, useEffect, useRef } from "react";
 import { LocalTime } from "../ui/local-time";
 import { Action, ErrorNotice } from "../catalog/controls";
@@ -6,7 +9,7 @@ import { Link, useSearchParams } from "../portal-router";
 import { useResource } from "../orders/resource";
 import WalletActivity from "./activity";
 import WalletActions from "./actions";
-import { WithdrawalRow, withdrawalStatus } from "./page";
+import { WithdrawalRow } from "./page";
 import { WorkspaceDialog } from "../ui/detail-dialog";
 import {
   WalletHistory,
@@ -18,6 +21,7 @@ import "./wallet.css";
 import { DataExport } from "../privacy/pages";
 
 export default function BoosterWallet() {
+  const { t, locale, i18n } = useI18n("wallet");
   const identity = useContext(AuthorizedIdentity);
   const [params, setParams] = useSearchParams();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -42,19 +46,25 @@ export default function BoosterWallet() {
       <section className="account-panel wallet-overview">
         <div className="account-panel-heading">
           <h2 ref={heading} tabIndex={-1}>
-            Your earnings wallet
+            {t("booster.yourEarningsWallet", {
+              defaultValue: "Your earnings wallet",
+            })}
           </h2>
           <Action
             variant="secondary"
             disabled={resource.loading}
             onClick={reload}
           >
-            Refresh wallet
+            {t("booster.refreshWallet", { defaultValue: "Refresh wallet" })}
           </Action>
         </div>
         <div className="wallet-balance-grid">
           <div>
-            <p className="wallet-caption">Available earnings</p>
+            <p className="wallet-caption">
+              {t("booster.availableEarnings", {
+                defaultValue: "Available earnings",
+              })}
+            </p>
             <strong
               className="wallet-figure"
               data-state={
@@ -62,20 +72,26 @@ export default function BoosterWallet() {
               }
             >
               {data
-                ? usd(data.available_minor)
+                ? usd(data.available_minor, locale)
                 : resource.loading
-                  ? "Loading…"
-                  : "Unavailable"}
+                  ? t("booster.loading", { defaultValue: "Loading…" })
+                  : t("booster.unavailable", { defaultValue: "Unavailable" })}
             </strong>
           </div>
           {data && (
             <div>
-              <p className="wallet-caption">Held for withdrawals</p>
+              <p className="wallet-caption">
+                {t("booster.heldForWithdrawals", {
+                  defaultValue: "Held for withdrawals",
+                })}
+              </p>
               <strong className="wallet-secondary-figure">
-                {usd(data.held_minor)}
+                {usd(data.held_minor, locale)}
               </strong>
               <p className="wallet-caption">
-                Already excluded from available earnings
+                {t("booster.alreadyExcludedFromAvailableEarnings", {
+                  defaultValue: "Already excluded from available earnings",
+                })}
               </p>
             </div>
           )}
@@ -83,26 +99,52 @@ export default function BoosterWallet() {
         {data && (
           <div className="wallet-pending-notice">
             <p>
-              <strong>
-                {usd(data.pending_earnings_minor)} agreed earnings awaiting
-                release
-              </strong>
-              <br />
-              Not yet withdrawable
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="booster.notYetWithdrawable"
+                defaults="<amount/> <content/> Not yet withdrawable"
+                values={{}}
+                components={{
+                  amount: (
+                    <strong>
+                      {t("booster.agreedEarningsAwaitingRelease", {
+                        defaultValue:
+                          "{{amount}} agreed earnings awaiting release",
+                        amount: usd(data.pending_earnings_minor, locale),
+                      })}
+                    </strong>
+                  ),
+                  content: <br />,
+                }}
+              />
             </p>
             <p>
-              Accepted work earnings enter your wallet after staff approve a
-              separate release.
+              {t("booster.acceptedWorkEarningsEnterYourWalletAfter", {
+                defaultValue:
+                  "Accepted work earnings enter your wallet after staff approve a separate release.",
+              })}
             </p>
-            <Link to="/booster/earnings">View earnings and agreements</Link>
+            <Link to="/booster/earnings">
+              {t("booster.viewEarningsAndAgreements", {
+                defaultValue: "View earnings and agreements",
+              })}
+            </Link>
           </div>
         )}
         {!data && (
-          <Link to="/booster/earnings">View earnings and agreements</Link>
+          <Link to="/booster/earnings">
+            {t("booster.viewEarningsAndAgreements", {
+              defaultValue: "View earnings and agreements",
+            })}
+          </Link>
         )}
         {data?.frozen && (
           <p role="status">
-            Withdrawals are paused while Finance reviews your wallet.
+            {t("booster.withdrawalsArePausedWhileFinanceReviewsYour", {
+              defaultValue:
+                "Withdrawals are paused while Finance reviews your wallet.",
+            })}
           </p>
         )}
         <WalletActions
@@ -117,7 +159,9 @@ export default function BoosterWallet() {
             !uuid.test(params.get("entry") ?? "") &&
             params.get("action") !== "withdraw"
           }
-          title="Your withdrawal"
+          title={t("booster.yourWithdrawal", {
+            defaultValue: "Your withdrawal",
+          })}
           fallbackFocus={withdrawalSummary}
           onClose={() => {
             const next = new URLSearchParams(params);
@@ -130,47 +174,72 @@ export default function BoosterWallet() {
           ) : (
             <p role="status">
               {resource.loading
-                ? "Checking this withdrawal…"
-                : "This withdrawal could not be found in your wallet."}
+                ? t("booster.checkingThisWithdrawal", {
+                    defaultValue: "Checking this withdrawal…",
+                  })
+                : t("booster.thisWithdrawalCouldNotBeFoundIn", {
+                    defaultValue:
+                      "This withdrawal could not be found in your wallet.",
+                  })}
             </p>
           )}
         </WorkspaceDialog>
       )}
       <WalletActivity endpoint="/booster/wallet/activity" />
-      <WalletHistory title="Download earnings and wallet records">
+      <WalletHistory
+        title={t("booster.downloadEarningsAndWalletRecords", {
+          defaultValue: "Download earnings and wallet records",
+        })}
+      >
         <DataExport booster />
       </WalletHistory>
       <WalletHistory
-        title="Withdrawal requests"
+        title={t("booster.withdrawalRequests", {
+          defaultValue: "Withdrawal requests",
+        })}
         {...(data ? { count: data.withdrawals.length } : {})}
-        description="Held funds, transfer status and proof"
+        description={t("booster.heldFundsTransferStatusAndProof", {
+          defaultValue: "Held funds, transfer status and proof",
+        })}
         triggerRef={withdrawalSummary}
       >
         {!data ? (
           <p role="status">
             {resource.loading
-              ? "Loading withdrawals…"
-              : "Refresh your wallet to check withdrawals."}
+              ? t("booster.loadingWithdrawals", {
+                  defaultValue: "Loading withdrawals…",
+                })
+              : t("booster.refreshYourWalletToCheckWithdrawals", {
+                  defaultValue: "Refresh your wallet to check withdrawals.",
+                })}
           </p>
         ) : data.withdrawals.length ? (
           data.withdrawals.map((row) => (
             <WalletRecordLink
               key={row.id}
-              title={`${usd(row.amount_minor)} withdrawal`}
+              title={t("booster.withdrawal", {
+                defaultValue: "{{amount}} withdrawal",
+                amount: usd(row.amount_minor, locale),
+              })}
               description={
                 <>
-                  <LocalTime value={row.created_at} /> · BNB Smart Chain
+                  <LocalTime value={row.created_at} /> {" · "}
+                  {"BNB Smart Chain"}
                 </>
               }
-              status={
-                withdrawalStatus[row.state] ?? row.state.replaceAll("_", " ")
-              }
+              status={withdrawalLabel(row.state, t)}
               href={walletReceiptHref(params, "withdrawal", row.id)}
-              action="View withdrawal"
+              action={t("booster.viewWithdrawal", {
+                defaultValue: "View withdrawal",
+              })}
             />
           ))
         ) : (
-          <p>No withdrawal requests yet.</p>
+          <p>
+            {t("booster.noWithdrawalRequestsYet", {
+              defaultValue: "No withdrawal requests yet.",
+            })}
+          </p>
         )}
       </WalletHistory>
     </div>

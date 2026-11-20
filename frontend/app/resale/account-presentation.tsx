@@ -1,3 +1,6 @@
+import { AccountTerm } from "./owned-terms";
+import { Trans } from "react-i18next";
+import { useI18n } from "../i18n/provider";
 import { CurrencyAmount, DiscountedPrice } from "../ui/price";
 import { useId, type ReactNode } from "react";
 import { Link } from "../portal-router";
@@ -26,24 +29,43 @@ export function AccountFacts({
   listing: PublicListing;
   accepted?: boolean;
 }) {
+  const { t } = useI18n("resale");
   return (
     <dl className="account-key-facts">
       <div>
-        <dt>Rank</dt>
-        <dd>{listing.product.rank || "Not specified"}</dd>
-      </div>
-      <div>
-        <dt>Region</dt>
-        <dd>{listing.product.region || "Not specified"}</dd>
-      </div>
-      <div>
-        <dt>Heroes</dt>
-        <dd>{accountCount(listing.product, "heroes") ?? "Not specified"}</dd>
-      </div>
-      <div>
-        <dt>Skins</dt>
+        <dt>{t("accountPresentation.rank", { defaultValue: "Rank" })}</dt>
         <dd>
-          {accountCount(listing.product, "skins", accepted) ?? "Not specified"}
+          {listing.product.rank ||
+            t("accountPresentation.notSpecified", {
+              defaultValue: "Not specified",
+            })}
+        </dd>
+      </div>
+      <div>
+        <dt>{t("accountPresentation.region", { defaultValue: "Region" })}</dt>
+        <dd>
+          {listing.product.region ||
+            t("accountPresentation.notSpecified", {
+              defaultValue: "Not specified",
+            })}
+        </dd>
+      </div>
+      <div>
+        <dt>{t("accountPresentation.heroes", { defaultValue: "Heroes" })}</dt>
+        <dd>
+          {accountCount(listing.product, "heroes") ??
+            t("accountPresentation.notSpecified", {
+              defaultValue: "Not specified",
+            })}
+        </dd>
+      </div>
+      <div>
+        <dt>{t("accountPresentation.skins", { defaultValue: "Skins" })}</dt>
+        <dd>
+          {accountCount(listing.product, "skins", accepted) ??
+            t("accountPresentation.notSpecified", {
+              defaultValue: "Not specified",
+            })}
         </dd>
       </div>
     </dl>
@@ -57,11 +79,18 @@ export function AccountPrice({
   listing: PublicListing;
   summary?: boolean;
 }) {
+  const { t } = useI18n("resale");
   const p = listing.product;
   return (
     <div className="account-total">
       <span className="account-price-label">
-        {summary ? "Purchase summary" : "Total price"}
+        {summary
+          ? t("accountPresentation.purchaseSummary", {
+              defaultValue: "Purchase summary",
+            })
+          : t("accountPresentation.totalPrice", {
+              defaultValue: "Total price",
+            })}
       </span>
       {listing.price?.discount ? (
         <DiscountedPrice price={listing.price} size="card" tone="champagne" />
@@ -70,11 +99,19 @@ export function AccountPrice({
           {/^[1-9][0-9]{0,11}$/.test(p.amount_minor) ? (
             <CurrencyAmount currency={p.currency} amount={p.amount_minor} />
           ) : (
-            "Price awaiting review"
+            t("accountPresentation.priceAwaitingReview", {
+              defaultValue: "Price awaiting review",
+            })
           )}
         </strong>
       )}
-      {p.commission && !summary && <small>Includes 5% buyer commission</small>}
+      {p.commission && !summary && (
+        <small>
+          {t("accountPresentation.includes5BuyerCommission", {
+            defaultValue: "Includes 5% buyer commission",
+          })}
+        </small>
+      )}
     </div>
   );
 }
@@ -95,6 +132,7 @@ export function AccountCard({
   preview?: boolean;
   previewImage?: string | undefined;
 }) {
+  const { t, i18n } = useI18n("resale");
   const titleID = useId();
   const image = preview ? previewImage : listing.images[0];
   return (
@@ -105,15 +143,31 @@ export function AccountCard({
       >
         {listing.video && (
           <span className="account-video-chip">
-            <MediaGlyph kind="play" />
-            Video
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey="accountPresentation.video"
+              defaults="<content/> Video"
+              values={{}}
+              components={{ content: <MediaGlyph kind="play" /> }}
+            />
           </span>
         )}
         {image ? (
           <AccountImage
             key={image}
             src={image}
-            title={`${listing.product.title} — ${preview ? "title image" : "listing preview"}`}
+            title={
+              preview
+                ? t("accountPresentation.titleImage", {
+                    defaultValue: "{{title}} — title image",
+                    title: listing.product.title,
+                  })
+                : t("accountPresentation.listingImage", {
+                    defaultValue: "{{title}} — listing preview",
+                    title: listing.product.title,
+                  })
+            }
           />
         ) : (
           <AccountImagePlaceholder
@@ -121,8 +175,12 @@ export function AccountCard({
             message={
               preview &&
               (listing.product.media_ids.length || listing.product.thumbnail_id)
-                ? "Preview image not loaded"
-                : "No account screenshot"
+                ? t("accountPresentation.previewImageNotLoaded", {
+                    defaultValue: "Preview image not loaded",
+                  })
+                : t("accountPresentation.noAccountScreenshot", {
+                    defaultValue: "No account screenshot",
+                  })
             }
           />
         )}
@@ -139,7 +197,9 @@ export function AccountCard({
         <AccountPrice listing={listing} />
         {preview ? (
           <span className="account-preview-label">
-            Account card preview · private
+            {t("accountPresentation.accountCardPreviewPrivate", {
+              defaultValue: "Account card preview · private",
+            })}
           </span>
         ) : (
           <Link
@@ -149,10 +209,20 @@ export function AccountCard({
             state={{ market, globalMarket }}
             aria-describedby={titleID}
           >
-            View account{" "}
-            <span className="immersive-arrow" aria-hidden="true">
-              →
-            </span>
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey="accountPresentation.viewAccount"
+              defaults="View account <detail/>"
+              values={{}}
+              components={{
+                detail: (
+                  <span className="immersive-arrow" aria-hidden="true">
+                    →
+                  </span>
+                ),
+              }}
+            />
           </Link>
         )}
       </div>
@@ -169,6 +239,7 @@ export function AccountDescription({
   heading?: "h2" | "h3";
   accepted?: boolean;
 }) {
+  const { t } = useI18n("resale");
   const CollectionLevel = Heading === "h2" ? 3 : 4;
   const attributes = listing.product.attributes.filter(
     (a) => !supersededCount(listing.product, a.label, accepted),
@@ -182,13 +253,26 @@ export function AccountDescription({
   const listedNote =
     accepted && listing.product.skin_count === undefined
       ? undefined
-      : listedSkinsNote(listing.product);
+      : listedSkinsNote(listing.product, t);
   return (
-    <section className="account-description" aria-label="About this account">
-      <Heading>About this account</Heading>
+    <section
+      className="account-description"
+      aria-label={t("accountPresentation.aboutThisAccount", {
+        defaultValue: "About this account",
+      })}
+    >
+      <Heading>
+        {t("accountPresentation.aboutThisAccount", {
+          defaultValue: "About this account",
+        })}
+      </Heading>
       {listing.product.selling_point && (
         <div className="account-selling-point">
-          <span>Seller’s description</span>
+          <span>
+            {t("accountPresentation.sellerSDescription", {
+              defaultValue: "Seller’s description",
+            })}
+          </span>
           <p>{listing.product.selling_point}</p>
         </div>
       )}
@@ -202,13 +286,19 @@ export function AccountDescription({
             headingLevel={CollectionLevel}
             summary={
               <>
-                Skin collection
+                {t("accountPresentation.skinCollection", {
+                  defaultValue: "Skin collection",
+                })}
                 {listedNote && <span> · {listedNote}</span>}
               </>
             }
           >
             {collection.groups.length === 0 ? (
-              <p>This account has no skins.</p>
+              <p>
+                {t("accountPresentation.thisAccountHasNoSkins", {
+                  defaultValue: "This account has no skins.",
+                })}
+              </p>
             ) : (
               collection.groups.map((g) => (
                 <Disclosure
@@ -217,7 +307,11 @@ export function AccountDescription({
                     <>
                       {g.category}{" "}
                       <span>
-                        · {g.count} {g.count === "1" ? "skin" : "skins"}
+                        ·{" "}
+                        {t("accountPresentation.skinCount", {
+                          defaultValue: "{{count, number}} skins",
+                          count: Number(g.count),
+                        })}
                       </span>
                     </>
                   }
@@ -248,41 +342,89 @@ export function AccountDescription({
 }
 
 export function AccountDeliveryFacts({ listing }: { listing: PublicListing }) {
+  const { t } = useI18n("resale");
   const p = listing.product;
   return (
     <dl className="account-delivery-facts">
       <div>
-        <dt>Estimated delivery</dt>
+        <dt>
+          {t("accountPresentation.estimatedDelivery", {
+            defaultValue: "Estimated delivery",
+          })}
+        </dt>
         <dd>
-          {p.delivery_min_hours}–{p.delivery_max_hours} hours after verified
-          payment
+          {t("accountPresentation.hoursAfterVerifiedPayment", {
+            defaultValue:
+              "{{deliveryMinHours}}–{{deliveryMaxHours}} hours after verified payment",
+            deliveryMinHours: p.delivery_min_hours,
+            deliveryMaxHours: p.delivery_max_hours,
+          })}
         </dd>
       </div>
       <div>
-        <dt>Initial inspection</dt>
-        <dd>{p.dispute_hours} hours after you acknowledge delivery</dd>
+        <dt>
+          {t("accountPresentation.initialInspection", {
+            defaultValue: "Initial inspection",
+          })}
+        </dt>
+        <dd>
+          {t("accountPresentation.hoursAfterYouAcknowledgeDelivery", {
+            defaultValue:
+              "{{disputeHours}} hours after you acknowledge delivery",
+            disputeHours: p.dispute_hours,
+          })}
+        </dd>
       </div>
     </dl>
   );
 }
 
-export function AccountAgreements({ listing }: { listing: PublicListing }) {
+export function AccountAgreements({
+  listing,
+  accepted = false,
+}: {
+  listing: PublicListing;
+  accepted?: boolean;
+}) {
+  const { t } = useI18n("resale");
   const p = listing.product;
   return (
     <>
       <p className="account-rights-note">
-        The inspection period does not end your protected refund or support
-        rights.
+        {t("accountPresentation.theInspectionPeriodDoesNotEndYour", {
+          defaultValue:
+            "The inspection period does not end your protected refund or support rights.",
+        })}
       </p>
-      <Disclosure summary="Sale agreement">
-        <p className="payment-policy">{p.sale_terms.trim()}</p>
+      <Disclosure
+        summary={t("accountPresentation.saleAgreement", {
+          defaultValue: "Sale agreement",
+        })}
+      >
+        <p className="payment-policy">
+          <AccountTerm value={p.sale_terms} original={accepted} />
+        </p>
       </Disclosure>
-      <Disclosure summary="Ownership transfer">
-        <p className="payment-policy">{p.transfer_requirements.trim()}</p>
+      <Disclosure
+        summary={t("accountPresentation.ownershipTransfer", {
+          defaultValue: "Ownership transfer",
+        })}
+      >
+        <p className="payment-policy">
+          <AccountTerm value={p.transfer_requirements} original={accepted} />
+        </p>
       </Disclosure>
-      <Disclosure summary="Disputes & acknowledgement">
-        <p className="payment-policy">{p.dispute_terms.trim()}</p>
-        <p className="payment-policy">{p.acknowledgement_terms.trim()}</p>
+      <Disclosure
+        summary={t("accountPresentation.disputesAcknowledgement", {
+          defaultValue: "Disputes & acknowledgement",
+        })}
+      >
+        <p className="payment-policy">
+          <AccountTerm value={p.dispute_terms} original={accepted} />
+        </p>
+        <p className="payment-policy">
+          <AccountTerm value={p.acknowledgement_terms} original={accepted} />
+        </p>
       </Disclosure>
     </>
   );
@@ -293,20 +435,43 @@ export function AccountAgreements({ listing }: { listing: PublicListing }) {
  * a buyer accepts them (DESIGN §6.9): never inside a disclosure.
  */
 export function AccountAgreementText({ listing }: { listing: PublicListing }) {
+  const { t } = useI18n("resale");
   const p = listing.product;
   return (
     <>
       <p>
-        The inspection period does not end your protected refund or support
-        rights.
+        {t("accountPresentation.theInspectionPeriodDoesNotEndYour", {
+          defaultValue:
+            "The inspection period does not end your protected refund or support rights.",
+        })}
       </p>
-      <h3>Sale agreement</h3>
-      <p className="payment-policy">{p.sale_terms.trim()}</p>
-      <h3>Ownership transfer</h3>
-      <p className="payment-policy">{p.transfer_requirements.trim()}</p>
-      <h3>Disputes &amp; acknowledgement</h3>
-      <p className="payment-policy">{p.dispute_terms.trim()}</p>
-      <p className="payment-policy">{p.acknowledgement_terms.trim()}</p>
+      <h3>
+        {t("accountPresentation.saleAgreement", {
+          defaultValue: "Sale agreement",
+        })}
+      </h3>
+      <p className="payment-policy">
+        <AccountTerm value={p.sale_terms} original />
+      </p>
+      <h3>
+        {t("accountPresentation.ownershipTransfer", {
+          defaultValue: "Ownership transfer",
+        })}
+      </h3>
+      <p className="payment-policy">
+        <AccountTerm value={p.transfer_requirements} original />
+      </p>
+      <h3>
+        {t("accountPresentation.disputesAcknowledgement", {
+          defaultValue: "Disputes & acknowledgement",
+        })}
+      </h3>
+      <p className="payment-policy">
+        <AccountTerm value={p.dispute_terms} original />
+      </p>
+      <p className="payment-policy">
+        <AccountTerm value={p.acknowledgement_terms} original />
+      </p>
     </>
   );
 }
@@ -315,15 +480,27 @@ export function AccountAgreementText({ listing }: { listing: PublicListing }) {
 export function AccountConditions({
   listing,
   heading: Heading = "h3",
+  accepted = false,
 }: {
   listing: PublicListing;
   heading?: "h2" | "h3";
+  accepted?: boolean;
 }) {
+  const { t } = useI18n("resale");
   return (
-    <section className="account-conditions" aria-label="Sale terms">
-      <Heading>Delivery &amp; buyer terms</Heading>
+    <section
+      className="account-conditions"
+      aria-label={t("accountPresentation.saleTerms", {
+        defaultValue: "Sale terms",
+      })}
+    >
+      <Heading>
+        {t("accountPresentation.deliveryBuyerTerms", {
+          defaultValue: "Delivery & buyer terms",
+        })}
+      </Heading>
       <AccountDeliveryFacts listing={listing} />
-      <AccountAgreements listing={listing} />
+      <AccountAgreements listing={listing} accepted={accepted} />
     </section>
   );
 }
@@ -362,6 +539,7 @@ export function ProductTerms({
   /** A buyer's accepted record keeps the facts shown when they agreed. */
   accepted?: boolean;
 }) {
+  const { t } = useI18n("resale");
   const Title = purchase ? "h1" : "h3";
   const SectionTitle = purchase ? "h2" : "h3";
   return (
@@ -373,7 +551,9 @@ export function ProductTerms({
           hidden={review}
           className="account-offer-gallery"
           role="region"
-          aria-label="Account gallery"
+          aria-label={t("accountPresentation.accountGallery", {
+            defaultValue: "Account gallery",
+          })}
         >
           {gallery ?? (
             <AccountGallery
@@ -386,7 +566,12 @@ export function ProductTerms({
         </div>
         <div className="account-detail-summary">
           <header hidden={review} className="account-detail-title">
-            <p className="account-section-label">{listing.game} account</p>
+            <p className="account-section-label">
+              {t("accountPresentation.account", {
+                defaultValue: "{{game}} account",
+                game: listing.game,
+              })}
+            </p>
             <Title>{listing.product.title}</Title>
           </header>
           <div hidden={review} className="account-profile">
@@ -415,7 +600,11 @@ export function ProductTerms({
             heading={SectionTitle}
             accepted={accepted}
           />
-          <AccountConditions listing={listing} heading={SectionTitle} />
+          <AccountConditions
+            listing={listing}
+            heading={SectionTitle}
+            accepted={accepted}
+          />
         </div>
       </div>
     </section>

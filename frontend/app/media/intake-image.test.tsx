@@ -361,3 +361,34 @@ it("keeps a reserved image after storage failure and retries without creating an
   expect(upload).toHaveBeenCalledTimes(2);
   expect(change).toHaveBeenLastCalledWith(id);
 });
+
+it("translates required and optional markers while preserving the supplied field label", async () => {
+  const { I18nProvider } = await import("../i18n/provider");
+  const { loadResources } = await import("../i18n/runtime");
+  const resources = await loadResources("ar", ["media"]);
+  vi.mocked(get).mockResolvedValue({ ...session, user: null });
+  const view = (required: boolean) => (
+    <MemoryRouter>
+      <I18nProvider locale="ar" resources={resources}>
+        <IntakeImage
+          scope={scope}
+          label="Authored screenshot label"
+          required={required}
+          value={undefined}
+          change={vi.fn()}
+          pending={vi.fn()}
+        />
+      </I18nProvider>
+    </MemoryRouter>
+  );
+  const { rerender } = render(view(true));
+  expect(
+    screen.getByRole("heading", { name: "Authored screenshot label (مطلوب)" }),
+  ).toBeInTheDocument();
+  rerender(view(false));
+  expect(
+    screen.getByRole("heading", {
+      name: "Authored screenshot label (اختياري)",
+    }),
+  ).toBeInTheDocument();
+});

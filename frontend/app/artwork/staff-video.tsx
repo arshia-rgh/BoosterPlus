@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import { useI18n } from "../i18n/provider";
+import { createTranslator, type Translator } from "../i18n/runtime";
+import type { Locale } from "../i18n/locale";
 import { get } from "../identity/api";
 import {
   averageBitrate,
@@ -83,42 +86,64 @@ export const CODEC_WARNING =
   "Not H.264 — some browsers can’t play it. Upload an H.264 MP4.";
 
 /** The codec note for a known non-H.264 video; undefined otherwise. */
-export function codecWarning(codec: string | undefined): string | undefined {
+export function codecWarning(
+  codec: string | undefined,
+  t: Translator = createTranslator(),
+): string | undefined {
   return codec === undefined || playsEverywhere(codec)
     ? undefined
-    : CODEC_WARNING;
+    : t("artwork:video.codecWarning", { defaultValue: CODEC_WARNING });
 }
 
 /** Streaming note for a public video's whole-file average, if any (MEDIA211). */
 export function bitrateWarning(
   info:
     Pick<StaffVideoInfo, "size" | "durationMs" | "state"> | null | undefined,
+  t: Translator = createTranslator(),
+  locale: Locale = "en",
 ): string | undefined {
   // A checked video whose length can’t be read can’t be judged at all.
   if (info?.state === "ready" && info.durationMs <= 0)
-    return "This video’s length can’t be read, so customers may not be able to play it. Export it as a standard MP4 and upload it again.";
+    return t("artwork:video.unknownDuration", {
+      defaultValue:
+        "This video’s length can’t be read, so customers may not be able to play it. Export it as a standard MP4 and upload it again.",
+    });
   const rate = info ? averageBitrate(info.size, info.durationMs) : 0;
-  const mbps = String(Math.max(1, Math.round(rate / 1_000_000)));
+  const mbps = new Intl.NumberFormat(locale, { useGrouping: false }).format(
+    Math.max(1, Math.round(rate / 1_000_000)),
+  );
   if (rate > PUBLIC_VIDEO_MAX_BPS)
-    return `Too heavy to stream (about ${mbps} Mbit/s) — many customers won’t be able to play it. Export it at 720p, about 2 Mbit/s, and upload it again.`;
+    return t("artwork:video.tooHeavy", {
+      defaultValue:
+        "Too heavy to stream (about {{mbps}} Mbit/s) — many customers won’t be able to play it. Export it at 720p, about 2 Mbit/s, and upload it again.",
+      mbps,
+    });
   if (rate > PUBLIC_VIDEO_ADVISED_BPS)
-    return `About ${mbps} Mbit/s — it may buffer on slower connections. 720p at about 2 Mbit/s plays more reliably.`;
+    return t("artwork:video.buffering", {
+      defaultValue:
+        "About {{mbps}} Mbit/s — it may buffer on slower connections. 720p at about 2 Mbit/s plays more reliably.",
+      mbps,
+    });
   return undefined;
 }
 
 /** Every staff note for a referenced public video, codec first. */
 export function videoWarning(
   info: StaffVideoInfo | null | undefined,
+  t: Translator = createTranslator(),
+  locale: Locale = "en",
 ): string | undefined {
-  const notes = [codecWarning(info?.codec), bitrateWarning(info)].filter(
-    (note): note is string => Boolean(note),
-  );
+  const notes = [
+    codecWarning(info?.codec, t),
+    bitrateWarning(info, t, locale),
+  ].filter((note): note is string => Boolean(note));
   return notes.length ? notes.join(" ") : undefined;
 }
 
 /** Standalone staff warning (MEDIA202 reconciliation 6). */
 export function VideoCodecWarning({ codec }: { codec: string | undefined }) {
-  const warning = codecWarning(codec);
+  const { t } = useI18n("artwork");
+  const warning = codecWarning(codec, t);
   if (!warning) return null;
   return <p className="media-codec-warning">{warning}</p>;
 }

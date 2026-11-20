@@ -1,0 +1,57 @@
+{
+  "accounts": {
+    "accountAvailabilityAlerts": "Notifikasi ketersediaan akun",
+    "getAnEmailWhenAMatchingAccount": "Terima email saat akun yang cocok terdaftar. Notifikasi tidak memesan akun atau menjamin harga.",
+    "followAccountAvailability": "Ikuti ketersediaan akun",
+    "saveAccountAlert": "Simpan notifikasi akun",
+    "selectAGame": "Pilih game",
+    "regionOptional": "Wilayah (opsional)",
+    "rankOptional": "Peringkat (opsional)",
+    "currencyOptional": "Mata uang (opsional)",
+    "eGUSD": "misalnya USD",
+    "maxPriceOptional": "Harga maksimum (opsional)",
+    "needsACurrency": "Memerlukan mata uang.",
+    "emailMeAboutMatchingAccountAvailabilityI": "Kirim email saat akun yang cocok tersedia. Saya dapat berhenti berlangganan kapan saja.",
+    "saved": "Notifikasi akun disimpan. <manage>Kelola notifikasi Anda</manage>",
+    "game": "Game"
+  },
+  "pages": {
+    "packageAvailabilityEmails": "Email ketersediaan paket",
+    "followAvailability": "Ikuti ketersediaan",
+    "getAnEmailWhenThisPackageReopens": "Terima email saat paket ini tersedia kembali.",
+    "availabilityAlertsEnabled": "Notifikasi ketersediaan diaktifkan.",
+    "enableAvailabilityEmails": "Aktifkan email ketersediaan",
+    "manageAvailabilityAlerts": "Kelola notifikasi ketersediaan",
+    "yourAvailabilityAlerts": "Notifikasi ketersediaan Anda",
+    "alertsDonTReserveAPackageOrPrice": "Notifikasi tidak memesan paket atau menjamin harga. Maksimal 50 notifikasi aktif.",
+    "refreshAlerts": "Perbarui notifikasi",
+    "nextAvailabilityAlerts": "Notifikasi ketersediaan berikutnya",
+    "newestAvailabilityAlerts": "Notifikasi ketersediaan terbaru",
+    "stopFor": "Hentikan email untuk {{label}}",
+    "reactivateFor": "Aktifkan kembali email untuk {{label}}",
+    "empty": "Belum ada langganan. <games>Jelajahi game</games>."
+  },
+  "unsubscribe": {
+    "stopPackageAvailabilityEmails": "Hentikan email ketersediaan paket",
+    "checkingThisUnsubscribeLink": "Memeriksa tautan berhenti berlangganan…",
+    "confirmToStopEmailsForThePackage": "Konfirmasikan untuk menghentikan email langganan paket yang terkait dengan tautan ini. Preferensi pembaruan pesanan tetap sesuai pengaturan akun Anda.",
+    "stopTheseAvailabilityEmails": "Hentikan email ketersediaan ini",
+    "theseAvailabilityEmailsAreStoppedAnEmail": "Email ketersediaan ini dihentikan. Email yang sudah dikirim mungkin masih tiba.",
+    "thisLinkIsNoLongerCurrentOr": "Tautan ini sudah tidak berlaku atau telah digunakan.",
+    "retryLinkCheck": "Ulangi pemeriksaan tautan",
+    "signInToManageAllPackageAlerts": "Masuk untuk mengelola semua notifikasi paket"
+  },
+  "copy": {
+    "useAPriceWithUpToTwoDecimalPlaces": "Gunakan harga dengan maksimal dua angka desimal.",
+    "capacityIsCurrentlyAvailableCheckTheOfferBeforeOrdering": "Kapasitas saat ini tersedia; periksa penawaran sebelum memesan.",
+    "currentlyUnavailable": "Saat ini tidak tersedia.",
+    "emailAlertsOn": "Notifikasi email aktif",
+    "emailAlertsPaused": "Notifikasi email dijeda",
+    "emailAlertsOff": "Notifikasi email nonaktif",
+    "loadingAvailabilityAlerts": "Memuat notifikasi ketersediaan…",
+    "couldNotLoadAvailabilityAlertsUseRefreshAlertsToTryAgain": "Tidak dapat memuat notifikasi ketersediaan. Gunakan Perbarui notifikasi untuk mencoba lagi."
+  },
+  "consent": {
+    "variant": "Kirim email saat varian ini tersedia kembali. Saya memahami bahwa ini tidak memesan tempat atau menjamin harga."
+  }
+}

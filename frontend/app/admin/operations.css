@@ -103,7 +103,7 @@
     margin-bottom: 1.5rem;
   }
   .catalog-save-bar span {
-    margin-right: auto;
+    margin-inline-end: auto;
     font-size: 0.85rem;
   }
   .catalog-edit-section {

@@ -1,3 +1,4 @@
+import { useI18n } from "../../i18n/provider";
 import { z } from "../../validation";
 import { useResource } from "../../orders/resource";
 import { SecretReveal } from "../../resale/secret";
@@ -15,12 +16,15 @@ const schema = z.object({
   ),
 });
 export function LegacyChatAccess({ base }: { base: string }) {
+  const { t } = useI18n("support");
   const resource = useResource(base + "/forms/legacy", schema);
   if (resource.error || !resource.data?.links.length) return null;
   return (
     <Disclosure
       className="chat-legacy-access"
-      summary="Previously shared access"
+      summary={t("support:copy.previouslySharedAccess", {
+        defaultValue: "Previously shared access",
+      })}
     >
       {resource.data.links.map((link) => (
         <section key={link.path}>

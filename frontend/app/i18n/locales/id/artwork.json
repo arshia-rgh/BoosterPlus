@@ -1,0 +1,104 @@
+{
+  "upload": {
+    "preparing": "Menyiapkan…",
+    "keptOpenWhileItShowsAnError": "Tetap terbuka saat menampilkan kesalahan.",
+    "guidanceAndLimits": "{{details}} JPEG, PNG, atau WebP · hingga 4 MB (4.194.304 byte) dan 4 megapiksel.",
+    "currentDraftArtwork": "Gambar draf saat ini",
+    "currentDefault": "Gambar draf saat ini · gambar default",
+    "currentImage": "Gambar draf saat ini",
+    "currentArtworkCouldNotLoadYourSaved": "Gambar saat ini tidak dapat dimuat. Pilihan tersimpan tidak berubah. Pilih pengganti atau periksa path yang ada.",
+    "chooseAnImage": "Pilih gambar",
+    "chooseAReplacementImage": "Pilih gambar pengganti",
+    "imageSize": "{{width}} × {{height}} px · {{size}} MiB",
+    "thisImageIsSmallerThanRecommendedWe": "Gambar ini lebih kecil dari yang disarankan. Kami tidak akan memperbesarnya; mungkin terlihat kurang tajam pada tampilan besar.",
+    "keepTheSubjectInView": "Jaga subjek tetap terlihat",
+    "horizontalFocalPoint": "Titik fokus horizontal",
+    "left": "Kiri",
+    "leftOfCentre": "Kiri dari tengah",
+    "centre": "Tengah",
+    "rightOfCentre": "Kanan dari tengah",
+    "right": "Kanan",
+    "verticalFocalPoint": "Titik fokus vertikal",
+    "top": "Atas",
+    "aboveCentre": "Di atas tengah",
+    "belowCentre": "Di bawah tengah",
+    "bottom": "Bawah",
+    "checkTheCropPreviewsLeaveBreathingRoom": "Periksa pratinjau potongan. Beri ruang di sekitar wajah dan detail penting.",
+    "phonePreview": "Pratinjau ponsel",
+    "cardPreview": "Pratinjau kartu",
+    "largePreview": "Pratinjau gambar besar",
+    "phoneCrop": "Potongan ponsel",
+    "cardCrop": "Potongan kartu",
+    "linkPreviewCrop": "Potongan pratinjau tautan",
+    "wideHero": "Gambar utama lebar",
+    "fullImage": "Gambar penuh",
+    "dimensions": " · {{width}} × {{height}} px",
+    "previewSuffix": " · pratinjau",
+    "oneOrMorePreviewsCouldNotLoad": "Satu atau beberapa pratinjau tidak dapat dimuat. Gambar saat ini tidak berubah.",
+    "retryImagePreviews": "Coba lagi pratinjau gambar",
+    "preparingImageVersions": "Menyiapkan versi gambar",
+    "retryImageUpload": "Coba unggah gambar lagi",
+    "prepareImageVersions": "Siapkan versi gambar",
+    "useThisImage": "Gunakan gambar ini",
+    "cancelReplacement": "Batalkan penggantian",
+    "adjustCrop": "Atur potongan",
+    "versionsReadyReviewThemThenUseThisImage": "Versi siap. Tinjau, lalu gunakan gambar ini dalam draf Anda.",
+    "imagesStayPrivateUntilTheListingIsPublished": "Gambar tetap privat hingga listing diterbitkan.",
+    "uploadsStayPrivateUntilThePageIsPublished": "Unggahan tetap privat hingga halaman diterbitkan. Unggah hanya gambar yang boleh Anda gunakan secara publik; jangan sertakan kredensial akun atau data pribadi.",
+    "restoreDefaultGameArtwork": "Pulihkan gambar game default",
+    "existingArtworkPath": "Path gambar yang ada",
+    "keepTheBundledPathOrUseA": "Pertahankan path bawaan atau gunakan unggahan yang diperiksa. URL eksternal dan gambar pesanan privat tidak didukung."
+  },
+  "messages": {
+    "chooseAJPEGPNGOrWebPImage": "Pilih gambar JPEG, PNG, atau WebP hingga 4 MB (4.194.304 byte). SVG dan format animasi tidak didukung.",
+    "thisImageCouldNotBeOpenedOr": "Gambar ini tidak dapat dibuka atau melebihi 4 megapiksel / 4096 px per sisi. Ekspor gambar diam yang lebih kecil lalu coba lagi.",
+    "checkingImageAndPreparingVersions": "Memeriksa gambar dan menyiapkan versi…",
+    "yourAdminSessionEndedSignInAgain": "Sesi admin Anda berakhir. Login lagi, lalu coba unggah gambar ini lagi.",
+    "adminVerificationIsRequiredVerifyYourSession": "Verifikasi admin diperlukan. Verifikasi sesi Anda, lalu coba lagi.",
+    "thisUploadIsStillProcessingOrIts": "Unggahan ini masih diproses atau statusnya berubah. Tunggu sebentar lalu coba lagi gambar yang sama.",
+    "theSafetyCheckRejectedThisImageChoose": "Pemeriksaan keamanan menolak gambar ini. Pilih file JPEG, PNG, atau WebP lain.",
+    "theImageServiceIsBusyOrThe": "Layanan gambar sibuk atau batas unggahan tercapai. Tunggu sebelum mencoba lagi.",
+    "imageProcessingIsUnavailableYourCurrentImage": "Pemrosesan gambar tidak tersedia. Gambar saat ini tidak berubah. Coba unggahan ini lagi saat layanan pulih.",
+    "safetyChecksPassedLoadingImagePreviews": "Pemeriksaan keamanan lulus. Memuat pratinjau gambar…",
+    "theConnectionTimedOutYourCurrentImage": "Koneksi habis waktu. Gambar saat ini tidak berubah. Ulangi unggahan yang sama untuk memulihkan hasilnya.",
+    "reloadingCheckedImagePreviews": "Memuat ulang pratinjau gambar yang diperiksa…",
+    "imageAddedSaveTheListingToKeep": "Gambar ditambahkan. Simpan listing untuk mempertahankannya.",
+    "imageAddedToThisDraftCheckAlternative": "Gambar ditambahkan ke draf. Periksa teks alternatif dan atribusi, lalu simpan dan terbitkan saat siap.",
+    "replacementCancelledYourCurrentDraftImageIs": "Penggantian dibatalkan. Gambar draf saat ini tidak berubah.",
+    "adjustTheFocalPointThenPrepareNew": "Atur titik fokus, lalu siapkan versi baru.",
+    "defaultArtworkRestoredInThisDraftSave": "Gambar default dipulihkan dalam draf. Simpan dan terbitkan untuk memperbarui game yang ditayangkan."
+  },
+  "guidance": {
+    "game": {
+      "label": "Gambar game",
+      "recommendation": "Disarankan: 1920 × 1080 px atau lebih besar, dengan ruang di sekitar karakter utama.",
+      "details": "Kami menyiapkan gambar utama lebar, potongan ponsel, kartu game, dan latar lebih kecil. Jauhkan teks dan logo dari tepi."
+    },
+    "cover": {
+      "label": "Sampul artikel",
+      "recommendation": "Disarankan: 1600 × 900 px (16:9).",
+      "details": "Halaman artikel dan penampilnya menampilkan gambar utuh. Kartu berita menggunakan potongan, jadi pilih titik fokus agar subjek tetap terlihat."
+    },
+    "product": {
+      "label": "Gambar produk",
+      "recommendation": "Disarankan: 1600 × 1600 px (persegi).",
+      "details": "Kami mempertahankan gambar utuh dan menyiapkan versi produk serta kartu yang lebih kecil. Nama produk, jumlah, dan detail tidak akan terpotong."
+    },
+    "account": {
+      "label": "Tambah gambar akun",
+      "recommendation": "Unggah tangkapan layar untuk listing publik. Sembunyikan alamat email, ID pemain, detail pemulihan, dan chat privat terlebih dahulu.",
+      "details": "Kami mempertahankan tangkapan layar utuh dan menyiapkan versi galeri yang lebih kecil. Maksimal 8 gambar."
+    },
+    "inline": {
+      "label": "Gambar artikel",
+      "recommendation": "Disarankan: 1600 px pada sisi terpanjang.",
+      "details": "Kami mempertahankan gambar utuh dan proporsinya. Tangkapan layar, grafik, dan petunjuk tidak pernah dipotong otomatis."
+    }
+  },
+  "video": {
+    "codecWarning": "Bukan H.264 — beberapa browser tidak dapat memutarnya. Unggah MP4 H.264.",
+    "unknownDuration": "Durasi video tidak dapat dibaca, sehingga pelanggan mungkin tidak dapat memutarnya. Ekspor sebagai MP4 standar lalu unggah lagi.",
+    "tooHeavy": "Terlalu berat untuk streaming (sekitar {{mbps}} Mbit/s) — banyak pelanggan tidak akan dapat memutarnya. Ekspor pada 720p, sekitar 2 Mbit/s, lalu unggah lagi.",
+    "buffering": "Sekitar {{mbps}} Mbit/s — mungkin tersendat pada koneksi lambat. 720p pada sekitar 2 Mbit/s lebih andal untuk diputar."
+  }
+}

@@ -1,4 +1,7 @@
-import { money, offLabel } from "../ui/price";
+import { useI18n } from "../i18n/provider";
+import { offLabel } from "../ui/price";
+import { Trans } from "react-i18next";
+import { Icon } from "../ui/icon";
 import { orderDestination } from "./presentation";
 import { activePortal, sessionEventMatches } from "../identity/portal";
 import { useContext, useEffect, useRef } from "react";
@@ -45,6 +48,7 @@ if (typeof window !== "undefined")
     listAnchors.clear();
   });
 function OrderListView() {
+  const { t, i18n, formatMoney, locale } = useI18n("orders");
   const [params, setParams] = useSearchParams();
   const base = "/orders",
     query = new URLSearchParams({
@@ -94,23 +98,25 @@ function OrderListView() {
   return (
     <section className="orders-workspace-list">
       <ListFilters
-        title="Filter orders"
+        title={t("list.filterOrders", { defaultValue: "Filter orders" })}
         values={{
           search: params.get("search") ?? "",
           state: params.get("state") ?? "",
         }}
         search={{
           key: "search",
-          label: "Search game or full order ID",
-          submit: "Search",
+          label: t("list.searchGameOrFullOrderID", {
+            defaultValue: "Search game or full order ID",
+          }),
+          submit: t("list.search", { defaultValue: "Search" }),
         }}
         fields={[
           {
             key: "state",
-            label: "Order status",
+            label: t("list.orderStatus", { defaultValue: "Order status" }),
             options: [
-              ["", "All statuses"],
-              ...states.map((v) => [v, stateOption(v)] as const),
+              ["", t("list.allStatuses", { defaultValue: "All statuses" })],
+              ...states.map((v) => [v, stateOption(v, t)] as const),
             ],
           },
         ]}
@@ -134,22 +140,35 @@ function OrderListView() {
         {!!resource.error && !!resource.data && (
           <RegionError
             error={resource.error}
-            message="We couldn’t refresh your orders."
+            message={t("list.weCouldnTRefreshYourOrders", {
+              defaultValue: "We couldn’t refresh your orders.",
+            })}
           />
         )}
         {!resource.data ? (
           resource.loading ? (
-            <ListSkeleton label="Loading orders…" variant="cards" />
+            <ListSkeleton
+              label={t("list.loadingOrders", {
+                defaultValue: "Loading orders…",
+              })}
+              variant="cards"
+            />
           ) : (
             <RegionError
               error={resource.error}
-              message="We couldn’t load your orders."
+              message={t("list.weCouldnTLoadYourOrders", {
+                defaultValue: "We couldn’t load your orders.",
+              })}
               retry={resource.reload}
             />
           )
         ) : resource.data.orders.length === 0 ? (
           query.get("search") || query.get("state") ? (
-            <EmptyPanel title="No orders match these filters">
+            <EmptyPanel
+              title={t("list.noOrdersMatchTheseFilters", {
+                defaultValue: "No orders match these filters",
+              })}
+            >
               <button
                 type="button"
                 className="list-text-button"
@@ -157,22 +176,32 @@ function OrderListView() {
                   setParams({});
                 }}
               >
-                Clear filters
+                {t("list.clearFilters", { defaultValue: "Clear filters" })}
               </button>
             </EmptyPanel>
           ) : (
-            <EmptyPanel title="No orders yet">
-              <p>Your boosts, purchases and accounts will appear here.</p>
+            <EmptyPanel
+              title={t("list.noOrdersYet", { defaultValue: "No orders yet" })}
+            >
+              <p>
+                {t("list.yourBoostsPurchasesAndAccountsWillAppear", {
+                  defaultValue:
+                    "Your boosts, purchases and accounts will appear here.",
+                })}
+              </p>
               {onlyGame ? (
                 <Link
                   className="button secondary compact"
                   to={`/games/${onlyGame.slug}`}
                 >
-                  Browse {onlyGame.name}
+                  {t("list.browseGame", {
+                    defaultValue: "Browse {{game}}",
+                    game: onlyGame.name,
+                  })}
                 </Link>
               ) : (
                 <Link className="button secondary compact" to="/games">
-                  Explore games
+                  {t("list.exploreGames", { defaultValue: "Explore games" })}
                 </Link>
               )}
             </EmptyPanel>
@@ -184,7 +213,23 @@ function OrderListView() {
                 <Link
                   className="order-card"
                   to={orderDestination(order)}
-                  aria-label={`View order ${order.id} · ${order.game_name} · ${orderStatus(order)}${order.unread ? " · unread messages" : ""}`}
+                  aria-label={
+                    order.unread
+                      ? t("list.viewUnreadOrder", {
+                          defaultValue:
+                            "View order {{id}} · {{game}} · {{status}} · unread messages",
+                          id: order.id,
+                          game: order.game_name,
+                          status: orderStatus(order, t),
+                        })
+                      : t("list.viewOrder", {
+                          defaultValue:
+                            "View order {{id}} · {{game}} · {{status}}",
+                          id: order.id,
+                          game: order.game_name,
+                          status: orderStatus(order, t),
+                        })
+                  }
                   state={{ orderListSearch: params.toString() }}
                   onClick={() => {
                     anchor.current = order.id;
@@ -197,31 +242,41 @@ function OrderListView() {
                       </strong>
                       <span className="order-card-badges">
                         <ListPill tone={orderTone(order)}>
-                          {orderStatusName(order)}
+                          {orderStatusName(order, t)}
                         </ListPill>
                         {order.unread && (
-                          <UnreadBadge>Unread messages</UnreadBadge>
+                          <UnreadBadge>
+                            {t("list.unreadMessages", {
+                              defaultValue: "Unread messages",
+                            })}
+                          </UnreadBadge>
                         )}
                       </span>
                     </span>
                     <span className="order-card-meta">
                       <Segments>
-                        <span>{orderKind(order.kind)}</span>
+                        <span>{orderKind(order.kind, t)}</span>
                         {/* The order ID in mono (04 §12.2). */}
                         <span>
-                          Ref{" "}
-                          <span className="order-card-id">
-                            {order.id.slice(0, 8)}
-                          </span>
+                          <Trans
+                            i18n={i18n}
+                            t={t}
+                            i18nKey="list.reference"
+                            defaults="Ref <id>{{id}}</id>"
+                            values={{ id: order.id.slice(0, 8) }}
+                            components={{
+                              id: <bdi className="order-card-id" />,
+                            }}
+                          />
                         </span>
                       </Segments>
                     </span>
                     <span className="order-card-next order-next-label">
-                      {nextAction(order)}
+                      {nextAction(order, t)}
                     </span>
-                    {shopRefundText(order) && (
+                    {shopRefundText(order, t, locale) && (
                       <span className="order-card-note">
-                        {shopRefundText(order)}
+                        {shopRefundText(order, t, locale)}
                       </span>
                     )}
                   </span>
@@ -229,13 +284,15 @@ function OrderListView() {
                     {order.accepted_price && (
                       <span className="order-list-price order-card-price">
                         <span className="order-card-price-label">
-                          Accepted total
+                          {t("list.acceptedTotal", {
+                            defaultValue: "Accepted total",
+                          })}
                         </span>{" "}
                         <span className="ui-price" data-size="inline">
                           <strong className="ui-price-now">
-                            {money(
-                              order.accepted_price.currency,
+                            {formatMoney(
                               order.accepted_price.amount_minor,
+                              order.accepted_price.currency,
                             )}
                           </strong>
                           {order.accepted_price.original_minor &&
@@ -243,11 +300,13 @@ function OrderListView() {
                               BigInt(order.accepted_price.amount_minor) && (
                               <s className="ui-price-was">
                                 <span className="ui-visually-hidden">
-                                  Original price{" "}
+                                  {t("list.originalPrice", {
+                                    defaultValue: "Original price",
+                                  })}{" "}
                                 </span>
-                                {money(
-                                  order.accepted_price.currency,
+                                {formatMoney(
                                   order.accepted_price.original_minor,
+                                  order.accepted_price.currency,
                                 )}
                               </s>
                             )}
@@ -256,6 +315,8 @@ function OrderListView() {
                             <span className="ui-price-off">
                               {offLabel(
                                 order.accepted_price.discount_percent_off,
+                                t,
+                                locale,
                               )}
                             </span>
                           )}
@@ -263,7 +324,15 @@ function OrderListView() {
                       </span>
                     )}
                     <span className="order-card-date">
-                      <ListTime iso={order.updated_at} prefix="Updated " />
+                      <Trans
+                        i18n={i18n}
+                        t={t}
+                        i18nKey="list.updated"
+                        defaults="Updated <time/>"
+                        components={{
+                          time: <ListTime iso={order.updated_at} />,
+                        }}
+                      />
                     </span>
                   </span>
                   <Chevron />
@@ -280,8 +349,8 @@ function OrderListView() {
               className="button secondary compact"
               to={`${base}?${new URLSearchParams({ ...Object.fromEntries(query), after: "" }).toString()}`}
             >
-              <span aria-hidden="true">←</span>
-              Newest orders
+              <Icon name="arrow-left" size="sm" directional />
+              {t("list.newestOrders", { defaultValue: "Newest orders" })}
             </Link>
           )}
           {resource.data.next && (
@@ -289,8 +358,8 @@ function OrderListView() {
               className="button secondary compact"
               to={`${base}?${new URLSearchParams({ ...Object.fromEntries(query), after: resource.data.next }).toString()}`}
             >
-              Next orders
-              <span aria-hidden="true">→</span>
+              {t("list.nextOrders", { defaultValue: "Next orders" })}
+              <Icon name="arrow-right" size="sm" directional />
             </Link>
           )}
         </ListPager>

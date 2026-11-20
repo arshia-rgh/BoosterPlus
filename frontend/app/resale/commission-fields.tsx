@@ -1,9 +1,10 @@
+import { Trans } from "react-i18next";
+import { useI18n } from "../i18n/provider";
 import { useState } from "react";
 import { LocalTime } from "../ui/local-time";
 import "../ui/price.css";
 import type { PublicListing } from "./model";
 import { Text } from "../catalog/controls";
-import { minorDisplay } from "../catalog/dynamic-form";
 import {
   buyerCommission,
   sellerCommission,
@@ -28,6 +29,7 @@ export function BuyerBreakdown({
   /** The public listing; its server breakdown adds any discount line. */
   listing?: PublicListing | undefined;
 }) {
+  const { t, formatMinor } = useI18n("resale");
   const discount = listing?.price?.discount;
   const sale = discount ? listing.price_breakdown : undefined;
   const adjusted = discountedBuyerAmounts(listing);
@@ -38,63 +40,106 @@ export function BuyerBreakdown({
   return (
     <dl
       className="account-price-breakdown"
-      aria-label="Account price breakdown"
+      aria-label={t("commissionFields.accountPriceBreakdown", {
+        defaultValue: "Account price breakdown",
+      })}
     >
       <div>
-        <dt>{discount && !adjusted ? "Base before discount" : "Base"}</dt>
+        <dt>
+          {discount && !adjusted
+            ? t("commissionFields.baseBeforeDiscount", {
+                defaultValue: "Base before discount",
+              })
+            : t("commissionFields.base", { defaultValue: "Base" })}
+        </dt>
         <dd>
           {adjusted && (
             <>
               <s className="ui-price-was">
-                <span className="ui-visually-hidden">Original base </span>
-                USD {minorDisplay(price.base_minor)}
+                <span className="ui-visually-hidden">
+                  {t("commissionFields.originalBase", {
+                    defaultValue: "Original base",
+                  })}{" "}
+                </span>
+                USD {formatMinor(price.base_minor)}
               </s>{" "}
             </>
           )}
-          USD {minorDisplay(adjusted?.base ?? price.base_minor)}
+          {t("commissionFields.uSD", {
+            defaultValue: "USD {{amount}}",
+            amount: formatMinor(adjusted?.base ?? price.base_minor),
+          })}
         </dd>
       </div>
       <div>
         <dt>
           {discount && !adjusted
-            ? "PLAYORA fee before discount (5%)"
-            : "PLAYORA fee (5%)"}
+            ? t("commissionFields.pLAYORAFeeBeforeDiscount5", {
+                defaultValue: "PLAYORA fee before discount (5%)",
+              })
+            : t("commissionFields.pLAYORAFee5", {
+                defaultValue: "PLAYORA fee (5%)",
+              })}
         </dt>
-        <dd>USD {minorDisplay(adjusted?.fee ?? price.fee_minor)}</dd>
+        <dd>
+          {t("commissionFields.uSD", {
+            defaultValue: "USD {{amount}}",
+            amount: formatMinor(adjusted?.fee ?? price.fee_minor),
+          })}
+        </dd>
       </div>
       {saving && discount && (
         <div className="account-discount-line">
           <dt>
-            {adjusted ? "Savings included" : "Discount"} (
-            {percentLabel(discount.percent_off)})
+            {adjusted
+              ? t("commissionFields.savingsIncluded", {
+                  defaultValue: "Savings included",
+                })
+              : t("commissionFields.discount", {
+                  defaultValue: "Discount",
+                })}{" "}
+            ({percentLabel(discount.percent_off)})
           </dt>
           <dd>
             <span className="account-money">
-              {adjusted ? "" : "−"}USD {minorDisplay(saving)}
+              {t("commissionFields.uSD2", {
+                defaultValue: "{{value}}USD {{amount}}",
+                value: adjusted ? "" : "−",
+                amount: formatMinor(saving),
+              })}
             </span>
           </dd>
         </div>
       )}
       <div>
-        <dt>Total</dt>
+        <dt>{t("commissionFields.total", { defaultValue: "Total" })}</dt>
         <dd>
           {originalTotal && (
             <>
               <s className="ui-price-was">
-                <span className="ui-visually-hidden">Original total </span>
+                <span className="ui-visually-hidden">
+                  {t("commissionFields.originalTotal", {
+                    defaultValue: "Original total",
+                  })}{" "}
+                </span>
                 <span className="account-money">
-                  USD {minorDisplay(originalTotal)}
+                  {t("commissionFields.uSD", {
+                    defaultValue: "USD {{amount}}",
+                    amount: formatMinor(originalTotal),
+                  })}
                 </span>
               </s>{" "}
             </>
           )}
           <strong className="account-money">
-            USD{" "}
-            {minorDisplay(
-              listing?.price?.amount_minor ??
-                sale?.total_minor ??
-                price.total_minor,
-            )}
+            {t("commissionFields.uSD", {
+              defaultValue: "USD {{amount}}",
+              amount: formatMinor(
+                listing?.price?.amount_minor ??
+                  sale?.total_minor ??
+                  price.total_minor,
+              ),
+            })}
           </strong>
         </dd>
       </div>
@@ -112,29 +157,65 @@ export function SellerBreakdown({
   /** The offer heading already shows the net wallet proceeds. */
   showNet?: boolean;
 }) {
+  const { t, i18n, formatMinor, formatDecimal } = useI18n("resale");
   return (
-    <section aria-label="Seller price breakdown">
+    <section
+      aria-label={t("commissionFields.sellerPriceBreakdown", {
+        defaultValue: "Seller price breakdown",
+      })}
+    >
       <dl className="account-price-breakdown">
         <div>
-          <dt>Account base price</dt>
-          <dd>USD {minorDisplay(price.base_minor)}</dd>
+          <dt>
+            {t("commissionFields.accountBasePrice", {
+              defaultValue: "Account base price",
+            })}
+          </dt>
+          <dd>
+            {t("commissionFields.uSD", {
+              defaultValue: "USD {{amount}}",
+              amount: formatMinor(price.base_minor),
+            })}
+          </dd>
         </div>
         <div>
-          <dt>Seller commission (10%)</dt>
-          <dd>− USD {minorDisplay(price.fee_minor)}</dd>
+          <dt>
+            {t("commissionFields.sellerCommission10", {
+              defaultValue: "Seller commission (10%)",
+            })}
+          </dt>
+          <dd>
+            {t("commissionFields.uSD3", {
+              defaultValue: "− USD {{amount}}",
+              amount: formatMinor(price.fee_minor),
+            })}
+          </dd>
         </div>
         {showNet && (
           <div>
-            <dt>Your net proceeds</dt>
-            <dd>USD {minorDisplay(price.net_minor)}</dd>
+            <dt>
+              {t("commissionFields.yourNetProceeds", {
+                defaultValue: "Your net proceeds",
+              })}
+            </dt>
+            <dd>
+              {t("commissionFields.uSD", {
+                defaultValue: "USD {{amount}}",
+                amount: formatMinor(price.net_minor),
+              })}
+            </dd>
           </div>
         )}
         {asset !== "usd" && (
           <div>
-            <dt>Exact crypto you receive</dt>
+            <dt>
+              {t("commissionFields.exactCryptoYouReceive", {
+                defaultValue: "Exact crypto you receive",
+              })}
+            </dt>
             <dd>
               <strong>
-                {price.net_amount} {asset.toUpperCase()}
+                {formatDecimal(price.net_amount)} {asset.toUpperCase()}
               </strong>
             </dd>
           </div>
@@ -143,19 +224,33 @@ export function SellerBreakdown({
       {asset === "usd" ? (
         showNet && (
           <p>
-            These proceeds are credited to your PLAYORA wallet once eligible and
-            approved.
+            {t("commissionFields.theseProceedsAreCreditedToYourPLAYORA", {
+              defaultValue:
+                "These proceeds are credited to your PLAYORA wallet once eligible and approved.",
+            })}
           </p>
         )
       ) : (
         <>
           <p>
-            Conversion: {price.rate} {asset.toUpperCase()} per USD. Source:{" "}
-            {price.rate_source}. Quoted <LocalTime value={price.quoted_at} />.
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey="commissionFields.conversionPerUSDSourceQuoted"
+              defaults="Conversion: {{rate}} {{value}} per USD. Source: {{rateSource}}. Quoted <time/>."
+              values={{
+                rate: formatDecimal(price.rate),
+                value: asset.toUpperCase(),
+                rateSource: price.rate_source,
+              }}
+              components={{ time: <LocalTime value={price.quoted_at} /> }}
+            />
           </p>
           <p>
-            Crypto is rounded upward to six decimal places. PLAYORA pays
-            outgoing fees; your accepted net stays fixed.
+            {t("commissionFields.cryptoIsRoundedUpwardToSixDecimal", {
+              defaultValue:
+                "Crypto is rounded upward to six decimal places. PLAYORA pays outgoing fees; your accepted net stays fixed.",
+            })}
           </p>
         </>
       )}
@@ -173,17 +268,26 @@ export function BuyerPriceInput({
   /** Only consignment bases are fixed by an accepted seller agreement. */
   consignment?: boolean;
 }) {
+  const { t } = useI18n("resale");
   const [base, setBase] = useState(maximumDisplay(price?.base_minor ?? ""));
   return (
     <>
       <Text
         name="product.commission.base_minor"
-        label="Account base price (USD)"
+        label={t("commissionFields.accountBasePriceUSD", {
+          defaultValue: "Account base price (USD)",
+        })}
         value={base}
         help={
           consignment
-            ? "Enter dollars, for example 100.00. The buyer pays 5% more. A consignment base must match the accepted seller agreement."
-            : "Enter dollars, for example 100.00. The buyer pays 5% more."
+            ? t("commissionFields.enterDollarsForExample10000TheBuyer", {
+                defaultValue:
+                  "Enter dollars, for example 100.00. The buyer pays 5% more. A consignment base must match the accepted seller agreement.",
+              })
+            : t("commissionFields.enterDollarsForExample10000TheBuyer2", {
+                defaultValue:
+                  "Enter dollars, for example 100.00. The buyer pays 5% more.",
+              })
         }
         change={(value) => {
           setBase(value);
@@ -214,17 +318,27 @@ export function SellerPriceInput({
   asset: string;
   change: (price: SellerCommission) => void;
 }) {
+  const { t } = useI18n("resale");
   const [base, setBase] = useState(maximumDisplay(price?.base_minor ?? ""));
   function updateBase(value: string) {
     setBase(value);
     const minor = maximumMinor(value) ?? "";
     const quoted = new Date().toISOString();
     change(
-      sellerCommission(minor, "1", "PLAYORA USD wallet", quoted) ?? {
+      sellerCommission(
+        minor,
+        "1",
+        t("commissionFields.pLAYORAUSDWallet", {
+          defaultValue: "PLAYORA USD wallet",
+        }),
+        quoted,
+      ) ?? {
         version: "account_commission_v1",
         base_minor: minor,
         rate: "1",
-        rate_source: "PLAYORA USD wallet",
+        rate_source: t("commissionFields.pLAYORAUSDWallet", {
+          defaultValue: "PLAYORA USD wallet",
+        }),
         quoted_at: quoted,
         fee_minor: "",
         net_minor: "",
@@ -234,12 +348,21 @@ export function SellerPriceInput({
   }
   return (
     <fieldset className="account-commission-editor">
-      <legend>Seller wallet proceeds</legend>
+      <legend>
+        {t("commissionFields.sellerWalletProceeds", {
+          defaultValue: "Seller wallet proceeds",
+        })}
+      </legend>
       <Text
         name="terms.commission.base_minor"
-        label="Agreed account base price (USD)"
+        label={t("commissionFields.agreedAccountBasePriceUSD", {
+          defaultValue: "Agreed account base price (USD)",
+        })}
         value={base}
-        help="The seller receives the base price less the 10% seller commission."
+        help={t("commissionFields.theSellerReceivesTheBasePriceLess", {
+          defaultValue:
+            "The seller receives the base price less the 10% seller commission.",
+        })}
         change={updateBase}
       />
       {price?.net_amount && <SellerBreakdown price={price} asset={asset} />}

@@ -1,0 +1,219 @@
+{
+  "navigation": {
+    "availableGames": "Доступные игры",
+    "allGames": "Все игры",
+    "menu": "Меню",
+    "closeMenu": "Закрыть меню",
+    "menuDestinations": "Ссылки меню",
+    "help": "Помощь",
+    "signIn": "Войти",
+    "yourAccount": "Ваш аккаунт",
+    "boosterBrand": "Рабочая область бустера PLAYORA",
+    "boosterWorkspace": "Рабочая область бустера",
+    "homeBrand": "Главная PLAYORA",
+    "mainNavigation": "Основная навигация",
+    "games": "Игры",
+    "administration": "Администрирование PLAYORA",
+    "helpPolicies": "Помощь и правила",
+    "messages": "Сообщения",
+    "siteContent": "Содержимое сайта",
+    "assignmentConversations": "Переписка по заданиям",
+    "termsPolicies": "Условия и правила",
+    "servicesHeading": "Услуги",
+    "contactSupport": "Связаться с нами и поддержка",
+    "howItWorks": "Как работает PLAYORA",
+    "yourMessages": "Ваши сообщения",
+    "policies": "Правила",
+    "dataPrivacy": "Ваши данные и конфиденциальность",
+    "sellAccount": "Продать аккаунт",
+    "payments": "Платежи",
+    "opensNewTab": "(открывается в новой вкладке)",
+    "footerDescription": "Бустинг, аккаунты и пополнение от команды PLAYORA.",
+    "operator": "Под управлением команды PLAYORA.",
+    "moreGames": "Скоро новые игры:",
+    "gameServices": "Услуги для {{game}}",
+    "chooseServiceGame": "{{service}} для какой игры?",
+    "emailContact": "Написать на {{email}}",
+    "services": {
+      "boost": "Бустинг",
+      "shop": "Магазин",
+      "accounts": "Аккаунты",
+      "news": "Новости"
+    }
+  },
+  "consentCheckbox": {
+    "thisBoxIsTheCompleteAgreement": "В этом блоке приведено полное соглашение.",
+    "openFullTermsInANewTab": "Открыть полные условия в новой вкладке",
+    "version": "версия {{version}}",
+    "terms": "Условия",
+    "priceChanged": "Цена изменилась. Проверьте её и подтвердите согласие заново."
+  },
+  "dataTable": {
+    "rows": "Строки",
+    "columns": "Столбцы",
+    "showColumns": "Показать столбцы",
+    "sortingAppliesToThisPage": "Сортировка действует на этой странице",
+    "selectedRows": "Выбранные строки",
+    "clearSelection": "Снять выделение",
+    "tryAgain": "Повторить",
+    "selectAllRowsOnThisPage": "Выбрать все строки на этой странице",
+    "actions": "Действия",
+    "previous": "Назад",
+    "next": "Далее",
+    "actionsFor": "Действия для {{name}}",
+    "display": "Отображение: {{label}}",
+    "comfortable": "Обычная",
+    "compact": "Компактная",
+    "loading": "Загрузка: {{label}}",
+    "couldNotLoad": "Не удалось загрузить: {{label}}",
+    "tryAgainSentence": "Повторите попытку.",
+    "select": "Выбрать {{name}}",
+    "row": "строка",
+    "rowsLower": "строки",
+    "noRows": "На этой странице нет элементов: {{noun}}",
+    "showingMore": "Показаны {{noun}} {{start}}–{{end}}; продолжение на следующей странице",
+    "showingTotal": "Показаны {{noun}} {{start}}–{{end}} из {{total}}",
+    "page": "Страница {{page}}",
+    "selected_one": "Выбрана {{count}} строка",
+    "selected_few": "Выбраны {{count}} строки",
+    "selected_many": "Выбрано {{count}} строк",
+    "selected_other": "Выбрано {{count}} строки",
+    "noResults": "На этой странице нет результатов",
+    "resultRange": "Результаты {{start}}–{{end}} из {{total}}",
+    "resultRangeMore": "Результаты {{start}}–{{end}}; продолжение на следующей странице"
+  },
+  "detailDialog": {
+    "close": "Закрыть",
+    "closeTitle": "Закрыть {{title}}"
+  },
+  "errorPage": {
+    "tryAgain": "Повторить",
+    "contactPLAYORA": "Связаться с PLAYORA",
+    "administration": "Администрирование",
+    "boosterWorkspace": "Рабочее пространство бустера",
+    "myAccount": "Мой аккаунт",
+    "goHome": "На главную",
+    "offline": "Нет подключения к интернету",
+    "notFound": "Страница не найдена",
+    "signIn": "Войдите, чтобы продолжить",
+    "forbidden": "Эта страница вам недоступна",
+    "wait": "Подождите немного",
+    "unavailable": "Этот раздел PLAYORA временно недоступен",
+    "failed": "Не удалось открыть эту страницу",
+    "reconnect": "Восстановите подключение и повторите попытку.",
+    "moved": "Возможно, страница перемещена или ссылка неверна.",
+    "sessionEnded": "Возможно, срок сеанса истёк.",
+    "checkAccess": "Проверьте права доступа в рабочем пространстве. Конфиденциальные сведения здесь не отображаются.",
+    "tooMany": "Слишком много запросов. Подождите перед повторной попыткой.",
+    "trySoon": "Повторите попытку чуть позже.",
+    "checkRecord": "Если предыдущее действие прервалось, проверьте его запись, прежде чем повторять.",
+    "adminWorkspace": "Рабочее пространство администратора",
+    "returnWorkspace": "Вернуться: {{workspace}}",
+    "signInWorkspace": "Вход · {{workspace}}",
+    "retryAfter": "Слишком много запросов. Повторите попытку после {{time}}.",
+    "errorCode": "Ошибка {{status}}",
+    "stillNotWorking": "Всё ещё не работает?"
+  },
+  "feedback": {
+    "tryAgain": "Повторить"
+  },
+  "filterDisclosure": {
+    "filterEditsAreNotAppliedYet": "Изменения фильтров ещё не применены.",
+    "appliedFilters": "Применённые фильтры"
+  },
+  "formValidation": {
+    "fieldsToCheck": "Поля для проверки",
+    "confirm": "Подтвердите это, прежде чем продолжить.",
+    "complete": "Заполните это поле.",
+    "email": "Введите действительный адрес электронной почты.",
+    "code": "Введите полный код подтверждения, используя только цифры.",
+    "format": "Используйте указанный формат.",
+    "confirmation": "Подтверждение",
+    "required": "обязательно",
+    "optional": "необязательно",
+    "characters": "Используйте от {{min}} до {{max, number}} символов.",
+    "wholeNumber": "Введите целое число, прежде чем продолжить.",
+    "highlighted": "Проверьте выделенные поля, прежде чем продолжить.",
+    "tooLong": "Сократите значение, прежде чем продолжить.",
+    "tooShort": "Введите полное значение, прежде чем продолжить.",
+    "minimum": "Введите значение не меньше {{minimum}}.",
+    "maximum": "Введите значение не больше {{maximum}}.",
+    "validValue": "Введите допустимое значение."
+  },
+  "listFilters": {
+    "appliedFilters": "Применённые фильтры",
+    "clearAll": "Очистить всё",
+    "closeFilters": "Закрыть фильтры",
+    "resetFilters": "Сбросить фильтры",
+    "cancel": "Отмена",
+    "applyFilters": "Применить фильтры",
+    "filtersCount": "Фильтры ({{count, number}})",
+    "filters": "Фильтры",
+    "search": "Поиск",
+    "removeSearch": "Удалить фильтр поиска: {{search}}",
+    "searchValue": "Поиск: {{search}}",
+    "removeFilter": "Удалить фильтр {{label}}: {{value}}"
+  },
+  "listNavigation": {
+    "firstPage": "Первая страница",
+    "loadingResults": "Загрузка результатов…",
+    "pagination": "Страницы результатов",
+    "nextResults": "Следующие результаты"
+  },
+  "listRows": {
+    "pages": "Страницы",
+    "resultsMore": "{{noun}}: {{value}} · продолжение на следующей странице",
+    "results": "{{noun}}: {{value}}",
+    "refreshing": "Обновление…",
+    "refresh": "Обновить",
+    "resultCount": "Результаты: {{value}}",
+    "resultCountMore": "Результаты: {{value}} · продолжение на следующей странице"
+  },
+  "loadingImage": {
+    "artworkUnavailable": "Изображение недоступно"
+  },
+  "priceRange": {
+    "discountVariesByOption": "Скидка зависит от варианта",
+    "lowestOption": "Самый дешёвый вариант",
+    "highestOption": "Самый дорогой вариант",
+    "discountedRange": "Диапазон цен со скидкой,",
+    "originalRange": "Исходный диапазон цен,"
+  },
+  "price": {
+    "discountedPrice": "Цена со скидкой,",
+    "originalPrice": "Исходная цена",
+    "originalTotal": "Исходная сумма",
+    "off": "Скидка {{percent}}",
+    "optionDiscount": "{{label}} · {{now}} ({{discount}}, было {{original}})",
+    "youSave": "Вы экономите {{amount}}",
+    "discountEnds": "Скидка заканчивается",
+    "discountSmall": "Скидка (<1%)"
+  },
+  "toast": {
+    "dismiss": "Закрыть"
+  },
+  "recordDrafts": {
+    "discardDraftsAndLeave": "Удалить черновики и уйти",
+    "order": "заказ",
+    "description": "В разделах заказа сохраняются неотправленные сообщения и обновления передачи. При выходе из заказа они будут удалены.",
+    "pending": "Действие ещё выполняется. Дождитесь результата или выполните инструкции по восстановлению, прежде чем уходить.",
+    "keepDrafts": "Сохранить черновики: {{record}}?",
+    "stay": "Остаться: {{record}}"
+  },
+  "loading": {
+    "page": "Загрузка страницы…"
+  },
+  "primitives": {
+    "pleaseWait": "Подождите…",
+    "loadingContent": "Загрузка содержимого…"
+  },
+  "disclosure": {
+    "keptOpen": "Остаётся открытым, пока содержит нужную вам информацию."
+  },
+  "recordShell": {
+    "sections": "Разделы: {{title}}"
+  },
+  "format": {
+    "atLeast": "Не менее {{value}}"
+  }
+}

@@ -1,5 +1,8 @@
+import { createTranslator, type Translator } from "../i18n/runtime";
+import type { Locale } from "../i18n/locale";
 import { discoverySchema, capabilitySchema } from "./discovery-model";
 import { z } from "../validation";
+import { createFormatters } from "../i18n/format";
 import {
   discountLockSchema,
   priceViewSchema,
@@ -51,16 +54,34 @@ export const answerSchema = z.union([
 export const answersSchema = z.record(z.string(), answerSchema);
 export type Answers = z.infer<typeof answersSchema>;
 /** Text-only fallback for immutable answers without a catalog label map. */
-export function answerText(value: Answers[string]): string {
-  if (Array.isArray(value)) return value.join(", ");
+export function answerText(
+  value: Answers[string],
+  t: Translator = createTranslator(),
+  locale: Locale = "en",
+): string {
+  const list = (items: string[]) =>
+    locale === "en"
+      ? items.join(", ")
+      : new Intl.ListFormat(locale, { type: "conjunction" }).format(items);
+  if (Array.isArray(value)) return list(value);
   if (typeof value === "object")
     return value.groups
-      .map(
-        (group) =>
-          `${group.category} · ${group.count}: ${group.names.join(", ")}`,
+      .map((group) =>
+        t("common:cosmeticsAnswer", {
+          defaultValue: "{{category}} · {{countLabel}}: {{names}}",
+          category: group.category,
+          countLabel: /^\d+$/.test(group.count)
+            ? createFormatters(locale).formatNumber(BigInt(group.count))
+            : group.count,
+          names: list(group.names),
+        }),
       )
-      .join("; ");
-  return String(value);
+      .join(locale === "ar" ? "؛ " : "; ");
+  if (typeof value === "boolean")
+    return value
+      ? t("common:answerTrue", { defaultValue: "true" })
+      : t("common:answerFalse", { defaultValue: "false" });
+  return value;
 }
 export const fieldSchema = z.object({
   key: z.string(),
@@ -259,9 +280,17 @@ export const reviewPolicySchema = z.object({
   rules: list(ruleSchema),
 });
 export type ReviewPolicy = z.infer<typeof reviewPolicySchema>;
-export function reviewService(policy: ReviewPolicy): Service {
+export function reviewService(
+  policy: ReviewPolicy,
+  t?: import("i18next").TFunction,
+): Service {
   return intakeService({
-    name: "Purchase feedback",
+    name: t
+      ? t("model.purchaseFeedback", {
+          ns: "catalog",
+          defaultValue: "Purchase feedback",
+        })
+      : "Purchase feedback",
     description: policy.content,
     fields: policy.fields,
     rules: policy.rules,
@@ -362,13 +391,21 @@ export type Variant = z.infer<typeof variantSchema>;
 export type Rule = z.infer<typeof ruleSchema>;
 export type Issue = z.infer<typeof issueSchema>;
 export type Listing = z.infer<typeof listingSchema>;
-export function emptyConfiguration(name: string): Configuration {
+export function emptyConfiguration(
+  name: string,
+  t?: import("i18next").TFunction,
+): Configuration {
   return {
     schema_version: 1,
     name,
     description: "",
     asset: "/catalog-assets/game-placeholder.svg",
-    asset_alt: "Abstract game controller",
+    asset_alt: t
+      ? t("model.abstractGameController", {
+          ns: "catalogAdmin",
+          defaultValue: "Abstract game controller",
+        })
+      : "Abstract game controller",
     reviewed: false,
     references: [],
     services: [],
@@ -376,10 +413,15 @@ export function emptyConfiguration(name: string): Configuration {
     faqs: [],
   };
 }
-export function emptyField(key: string): Field {
+export function emptyField(
+  key: string,
+  t?: import("i18next").TFunction,
+): Field {
   return {
     key,
-    label: "New field",
+    label: t
+      ? t("model.newField", { ns: "catalogAdmin", defaultValue: "New field" })
+      : "New field",
     help: "",
     type: "select",
     stage: "estimate",
@@ -396,10 +438,18 @@ export function emptyField(key: string): Field {
     max_selections: 10,
   };
 }
-export function emptyVariant(key: string): Variant {
+export function emptyVariant(
+  key: string,
+  t?: import("i18next").TFunction,
+): Variant {
   return {
     key,
-    name: "New variant",
+    name: t
+      ? t("model.newVariant", {
+          ns: "catalogAdmin",
+          defaultValue: "New variant",
+        })
+      : "New variant",
     currency: "",
     amount_minor: "",
     delivery_min_hours: 0,
@@ -526,9 +576,21 @@ export function visibleAnswers(
 }
 export function price(
   variant: Pick<Variant, "amount_minor" | "currency">,
+  t?: import("i18next").TFunction,
+  locale: import("../i18n/locale").Locale = "en",
 ): string {
   if (!/^[1-9][0-9]{0,11}$/.test(variant.amount_minor))
-    return "Price pending review";
+    return t
+      ? t("model.pricePending", {
+          ns: "catalog",
+          defaultValue: "Price pending review",
+        })
+      : "Price pending review";
+  if (locale !== "en")
+    return createFormatters(locale).formatMoney(
+      variant.amount_minor,
+      variant.currency,
+    );
   const amount = BigInt(variant.amount_minor);
   return `${variant.currency} ${String(amount / 100n)}.${(amount % 100n).toString().padStart(2, "0")}`;
 }

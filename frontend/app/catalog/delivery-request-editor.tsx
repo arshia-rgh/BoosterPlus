@@ -1,5 +1,6 @@
+import { useI18n } from "../i18n/provider";
 import { Action, Select } from "./controls";
-import { deliveryClock } from "./delivery-hours";
+import { deliveryClockText } from "./delivery-hours";
 import type { Service } from "./model";
 
 export default function DeliveryRequestEditor({
@@ -11,6 +12,7 @@ export default function DeliveryRequestEditor({
   path: string;
   change: (value: Partial<Service>) => void;
 }) {
+  const { t } = useI18n("catalogAdmin");
   const request = service.delivery_request;
   if (!request) return null;
   const fields = service.fields.filter(
@@ -18,10 +20,17 @@ export default function DeliveryRequestEditor({
   );
   return (
     <fieldset className="catalog-item">
-      <legend>Requested delivery timing</legend>
+      <legend>
+        {t("deliveryRequestEditor.requestedDeliveryTiming", {
+          defaultValue: "Requested delivery timing",
+        })}
+      </legend>
       <p>
-        {deliveryClock} These field references also identify the request in
-        quote review.
+        {t("deliveryRequestEditor.clockReferences", {
+          defaultValue:
+            "{{clock}} These field references also identify the request in quote review.",
+          clock: deliveryClockText(t),
+        })}
       </p>
       {(
         [
@@ -32,13 +41,34 @@ export default function DeliveryRequestEditor({
         <Select
           key={bound}
           name={`${path}.${bound}`}
-          label={`${bound === "minimum" ? "Minimum" : "Maximum"} requested hours field`}
+          label={
+            bound === "minimum"
+              ? t("deliveryRequestEditor.minimumRequestedHoursField", {
+                  defaultValue: "Minimum requested hours field",
+                })
+              : t("deliveryRequestEditor.maximumRequestedHoursField", {
+                  defaultValue: "Maximum requested hours field",
+                })
+          }
           value={value}
           options={[
-            ["", "Choose an integer hours field"],
+            [
+              "",
+              t("deliveryRequestEditor.chooseAnIntegerHoursField", {
+                defaultValue: "Choose an integer hours field",
+              }),
+            ],
             ...fields.map((field) => [field.key, field.label] as const),
             ...(value && !fields.some((field) => field.key === value)
-              ? [[value, `Unavailable field: ${value}`] as const]
+              ? [
+                  [
+                    value,
+                    t("deliveryRequestEditor.unavailableField", {
+                      defaultValue: "Unavailable field: {{field}}",
+                      field: value,
+                    }),
+                  ] as const,
+                ]
               : []),
           ]}
           change={(key) => {
@@ -51,11 +81,15 @@ export default function DeliveryRequestEditor({
           change({ delivery_request: undefined });
         }}
       >
-        Remove timing declaration
+        {t("deliveryRequestEditor.removeTimingDeclaration", {
+          defaultValue: "Remove timing declaration",
+        })}
       </Action>
       <p className="quiet">
-        Removing the declaration keeps its fields and rules for you to review
-        separately.
+        {t("deliveryRequestEditor.removingTheDeclarationKeepsItsFieldsAnd", {
+          defaultValue:
+            "Removing the declaration keeps its fields and rules for you to review separately.",
+        })}
       </p>
     </fieldset>
   );

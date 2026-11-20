@@ -1,3 +1,5 @@
+import { connectionLabel, deliveryMethodLabel } from "./model";
+import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { SupplierStatus } from "./status";
 import { ProductNotices } from "../shop/product-notices";
@@ -13,9 +15,7 @@ import { clearPriceIssues, SupplierErrorNotice } from "./feedback";
 import { useRecordDraft } from "../ui/record-drafts";
 import {
   centsText,
-  connections,
   decimalCents,
-  deliveryLabels,
   issueLabel,
   markupBPS,
   previewPrice,
@@ -40,6 +40,7 @@ export function OfferEditor({
   close: (saved: boolean) => void;
   accessLost: () => void;
 }) {
+  const { t, formatDecimal } = useI18n("suppliers");
   const original = offer.pricing;
   const initialMode = original.override_minor
     ? "fixed"
@@ -118,7 +119,10 @@ export function OfferEditor({
           ? [
               {
                 path: "markup",
-                message: "Enter 0–1,000%, with at most two decimal places.",
+                message: t("editor.enter01000WithAtMostTwoDecimal", {
+                  defaultValue:
+                    "Enter 0–1,000%, with at most two decimal places.",
+                }),
               },
             ]
           : []),
@@ -126,8 +130,10 @@ export function OfferEditor({
           ? [
               {
                 path: "amount",
-                message:
-                  "Enter a positive USD price with at most two decimal places.",
+                message: t("editor.enterAPositiveUSDPriceWithAt", {
+                  defaultValue:
+                    "Enter a positive USD price with at most two decimal places.",
+                }),
               },
             ]
           : []),
@@ -135,7 +141,10 @@ export function OfferEditor({
           ? [
               {
                 path: "region",
-                message: "Use a short region label, up to 80 characters.",
+                message: t("editor.useAShortRegionLabelUpTo", {
+                  defaultValue:
+                    "Use a short region label, up to 80 characters.",
+                }),
               },
             ]
           : []),
@@ -171,16 +180,15 @@ export function OfferEditor({
   return (
     <section className="supplier-offer-editor">
       <p className="eyebrow">
-        {connections.find(([id]) => id === connection.id)?.[1] ?? connection.id}
-        {" · Private offer"}
+        {connectionLabel(connection.id, t)}
+        {t("editor.privateOfferSuffix", { defaultValue: " · Private offer" })}
       </p>
       <h2 ref={heading} tabIndex={-1}>
         {product.name}
       </h2>
       <ProductNotices notices={product.notices} />
       <p>
-        {offer.name} ·{" "}
-        {deliveryLabels.get(offer.suggested_delivery) ?? "Needs method review"}
+        {offer.name} · {deliveryMethodLabel(offer.suggested_delivery, t)}
       </p>
       {discard && (
         <section
@@ -189,13 +197,17 @@ export function OfferEditor({
           ref={prompt}
           className="supplier-notice"
         >
-          <h3>Discard these offer changes?</h3>
+          <h3>
+            {t("editor.discardTheseOfferChanges", {
+              defaultValue: "Discard these offer changes?",
+            })}
+          </h3>
           <p>
-            Your saved settings will stay unchanged. Return to the latest saved
-            catalog for{" "}
-            {connections.find(([id]) => id === connection.id)?.[1] ??
-              connection.id}
-            .
+            {t("editor.yourSavedSettingsWillStayUnchangedReturn", {
+              defaultValue:
+                "Your saved settings will stay unchanged. Return to the latest saved catalog for {{value}} .",
+              value: connectionLabel(connection.id, t),
+            })}
           </p>
           <div className="supplier-actions">
             <Action
@@ -203,14 +215,14 @@ export function OfferEditor({
                 setDiscard(false);
               }}
             >
-              Keep editing
+              {t("editor.keepEditing", { defaultValue: "Keep editing" })}
             </Action>
             <Action
               onClick={() => {
                 close(false);
               }}
             >
-              Discard changes
+              {t("editor.discardChanges", { defaultValue: "Discard changes" })}
             </Action>
           </div>
         </section>
@@ -225,30 +237,57 @@ export function OfferEditor({
           }}
         >
           <fieldset disabled={busy}>
-            <legend>Customer price</legend>
+            <legend>
+              {t("editor.customerPrice", { defaultValue: "Customer price" })}
+            </legend>
             <div className="supplier-price-facts">
               <div>
-                <span>Supplier unit cost</span>
+                <span>
+                  {t("editor.supplierUnitCost", {
+                    defaultValue: "Supplier unit cost",
+                  })}
+                </span>
                 <strong>
                   {original.cost_usd
-                    ? `USD ${original.cost_usd}`
-                    : "Unavailable"}
+                    ? t("editor.uSD", {
+                        defaultValue: "USD {{costUsd}}",
+                        costUsd: formatDecimal(original.cost_usd),
+                      })
+                    : t("editor.unavailable", { defaultValue: "Unavailable" })}
                 </strong>
               </div>
               <div>
-                <span>Preview quantity</span>
-                <strong>{original.preview_quantity || "Needs review"}</strong>
+                <span>
+                  {t("editor.previewQuantity", {
+                    defaultValue: "Preview quantity",
+                  })}
+                </span>
+                <strong>
+                  {formatDecimal(original.preview_quantity) ||
+                    t("editor.needsReview", { defaultValue: "Needs review" })}
+                </strong>
               </div>
               <div className="supplier-price-result">
-                <span>Customer total · preview</span>
+                <span>
+                  {t("editor.customerTotalPreview", {
+                    defaultValue: "Customer total · preview",
+                  })}
+                </span>
                 <strong>
-                  {preview === null ? "Check the price" : `USD ${preview}`}
+                  {preview === null
+                    ? t("editor.checkThePrice", {
+                        defaultValue: "Check the price",
+                      })
+                    : t("editor.uSD2", {
+                        defaultValue: "USD {{preview}}",
+                        preview: formatDecimal(preview),
+                      })}
                 </strong>
               </div>
             </div>
             <Select
               name="mode"
-              label="Price rule"
+              label={t("editor.priceRule", { defaultValue: "Price rule" })}
               value={mode}
               change={(value) => {
                 setMode(value);
@@ -257,49 +296,87 @@ export function OfferEditor({
               options={[
                 [
                   "default",
-                  `Use default markup (${centsText(String(connection.markup_bps))}%)`,
+                  t("editor.useDefaultMarkup", {
+                    defaultValue: "Use default markup ({{value}}%)",
+                    value: centsText(String(connection.markup_bps)),
+                  }),
                 ],
-                ["markup", "Set offer markup"],
-                ["fixed", "Set fixed selling price"],
+                [
+                  "markup",
+                  t("editor.setOfferMarkup", {
+                    defaultValue: "Set offer markup",
+                  }),
+                ],
+                [
+                  "fixed",
+                  t("editor.setFixedSellingPrice", {
+                    defaultValue: "Set fixed selling price",
+                  }),
+                ],
               ]}
             />
             {mode === "markup" && (
               <Text
                 name="markup"
-                label="Offer markup (%)"
+                label={t("editor.offerMarkup", {
+                  defaultValue: "Offer markup (%)",
+                })}
                 value={markup}
                 change={setMarkup}
                 inputMode="decimal"
-                help="Added to supplier cost; this is not profit margin."
+                help={t("editor.addedToSupplierCostThisIsNot", {
+                  defaultValue:
+                    "Added to supplier cost; this is not profit margin.",
+                })}
               />
             )}
             {mode === "fixed" && (
               <Text
                 name="amount"
-                label="Fixed unit selling price (USD)"
+                label={t("editor.fixedUnitSellingPriceUSD", {
+                  defaultValue: "Fixed unit selling price (USD)",
+                })}
                 value={amount}
                 change={setAmount}
                 inputMode="decimal"
-                help="Replaces the markup rule. Catalog refreshes keep this override."
+                help={t("editor.replacesTheMarkupRuleCatalogRefreshesKeep", {
+                  defaultValue:
+                    "Replaces the markup rule. Catalog refreshes keep this override.",
+                })}
               />
             )}
             <p className="quiet">
-              Prices use this catalog snapshot. Quantities are multiplied before
-              rounding the final total. Saving changes neither published
-              products nor accepted orders.
+              {t("editor.pricesUseThisCatalogSnapshotQuantitiesAre", {
+                defaultValue:
+                  "Prices use this catalog snapshot. Quantities are multiplied before rounding the final total. Saving changes neither published products nor accepted orders.",
+              })}
             </p>
           </fieldset>
           <fieldset disabled={busy}>
-            <legend>Storefront mapping</legend>
+            <legend>
+              {t("editor.storefrontMapping", {
+                defaultValue: "Storefront mapping",
+              })}
+            </legend>
             <Select
               name="game"
-              label="PLAYORA game"
+              label={t("editor.pLAYORAGame", { defaultValue: "PLAYORA game" })}
               value={game}
               change={setGame}
               options={[
-                ["", "Not mapped yet"],
+                [
+                  "",
+                  t("editor.notMappedYet", { defaultValue: "Not mapped yet" }),
+                ],
                 ...(game && !knownGames.some(([id]) => id === game)
-                  ? [[game, "Currently assigned game"] as [string, string]]
+                  ? [
+                      [
+                        game,
+                        t("editor.currentlyAssignedGame", {
+                          defaultValue: "Currently assigned game",
+                        }),
+                      ] as [string, string],
+                    ]
                   : []),
                 ...knownGames,
               ]}
@@ -307,7 +384,7 @@ export function OfferEditor({
             {!!games.error && <ErrorNotice error={games.error} />}
             {!!games.error && (
               <Action disabled={games.loading} onClick={games.reload}>
-                Retry games
+                {t("editor.retryGames", { defaultValue: "Retry games" })}
               </Action>
             )}
             {!!games.data?.next && (
@@ -317,97 +394,180 @@ export function OfferEditor({
                   setGameAfter(games.data?.next ?? "");
                 }}
               >
-                Load more games
+                {t("editor.loadMoreGames", { defaultValue: "Load more games" })}
               </Action>
             )}
             <Text
               name="region"
-              label="Reviewed account region"
+              label={t("editor.reviewedAccountRegion", {
+                defaultValue: "Reviewed account region",
+              })}
               value={region}
               change={setRegion}
               maxLength={80}
-              help="For example Global or Türkiye, only when supported by this exact offer."
+              help={t("editor.forExampleGlobalOrTürkiyeOnlyWhen", {
+                defaultValue:
+                  "For example Global or Türkiye, only when supported by this exact offer.",
+              })}
             />
             <Select
               name="delivery"
-              label="Reviewed delivery method"
+              label={t("editor.reviewedDeliveryMethod", {
+                defaultValue: "Reviewed delivery method",
+              })}
               value={delivery}
               change={setDelivery}
               options={[
-                ["", "Not reviewed yet"],
-                ["id", "Player ID · automatic delivery"],
-                ["account", "Account sign-in · 24–72 hours"],
-                ["code", "Digital code"],
+                [
+                  "",
+                  t("editor.notReviewedYet", {
+                    defaultValue: "Not reviewed yet",
+                  }),
+                ],
+                [
+                  "id",
+                  t("editor.playerIDAutomaticDelivery", {
+                    defaultValue: "Player ID · automatic delivery",
+                  }),
+                ],
+                [
+                  "account",
+                  t("editor.accountSignIn2472Hours", {
+                    defaultValue: "Account sign-in · 24–72 hours",
+                  }),
+                ],
+                [
+                  "code",
+                  t("editor.digitalCode", { defaultValue: "Digital code" }),
+                ],
               ]}
             />
             <p className="quiet">
-              This label does not change supplier eligibility or promise instant
-              completion. Unfinished mappings can be saved privately.
+              {t("editor.thisLabelDoesNotChangeSupplierEligibility", {
+                defaultValue:
+                  "This label does not change supplier eligibility or promise instant completion. Unfinished mappings can be saved privately.",
+              })}
             </p>
           </fieldset>
-          <Disclosure summary="Supplier requirements and review notes">
+          <Disclosure
+            summary={t("editor.supplierRequirementsAndReviewNotes", {
+              defaultValue: "Supplier requirements and review notes",
+            })}
+          >
             {!offer.available && (
-              <p>Currently unavailable from the supplier.</p>
+              <p>
+                {t("editor.currentlyUnavailableFromTheSupplier", {
+                  defaultValue: "Currently unavailable from the supplier.",
+                })}
+              </p>
             )}
             <ul>
               {[...new Set([...product.review_issues, ...original.issues])].map(
                 (issue) => (
-                  <li key={issue}>{issueLabel(issue)}</li>
+                  <li key={issue}>{issueLabel(issue, t)}</li>
                 ),
               )}
             </ul>
             <dl>
-              <dt>Quantity</dt>
+              <dt>{t("editor.quantity", { defaultValue: "Quantity" })}</dt>
               <dd>
                 {offer.quantity.kind === "one"
-                  ? "One per order"
-                  : `Minimum ${offer.quantity.min}; ${offer.quantity.max === "0" ? "no supplier maximum provided" : `maximum ${offer.quantity.max}`}; step ${offer.quantity.step}`}
+                  ? t("editor.onePerOrder", { defaultValue: "One per order" })
+                  : t("editor.minimumStep", {
+                      defaultValue: "Minimum {{min}}; {{value}}; step {{step}}",
+                      min: offer.quantity.min,
+                      value:
+                        offer.quantity.max === "0"
+                          ? "no supplier maximum provided"
+                          : `maximum ${offer.quantity.max}`,
+                      step: offer.quantity.step,
+                    })}
               </dd>
-              <dt>Region information</dt>
+              <dt>
+                {t("editor.regionInformation", {
+                  defaultValue: "Region information",
+                })}
+              </dt>
               <dd>
                 {product.region.global
-                  ? "Global according to supplier"
+                  ? t("editor.globalAccordingToSupplier", {
+                      defaultValue: "Global according to supplier",
+                    })
                   : product.region.regions?.join(", ") ||
-                    "Requires supplier review"}
+                    t("editor.requiresSupplierReview", {
+                      defaultValue: "Requires supplier review",
+                    })}
               </dd>
-              <dt>Country policy</dt>
+              <dt>
+                {t("editor.countryPolicy", { defaultValue: "Country policy" })}
+              </dt>
               <dd>
-                {product.region.policy_kind || "Not provided"}
+                {product.region.policy_kind ||
+                  t("editor.notProvided", { defaultValue: "Not provided" })}
                 {product.region.policy_countries?.length
                   ? `: ${product.region.policy_countries.join(", ")}`
                   : ""}
               </dd>
-              <dt>Excluded countries</dt>
+              <dt>
+                {t("editor.excludedCountries", {
+                  defaultValue: "Excluded countries",
+                })}
+              </dt>
               <dd>
-                {product.region.excluded_countries?.join(", ") || "None listed"}
+                {product.region.excluded_countries?.join(", ") ||
+                  t("editor.noneListed", { defaultValue: "None listed" })}
               </dd>
             </dl>
             <SupplierStatus product={product} />
-            <h3>Required delivery information</h3>
+            <h3>
+              {t("editor.requiredDeliveryInformation", {
+                defaultValue: "Required delivery information",
+              })}
+            </h3>
             {offer.fields.length ? (
               <ul>
                 {offer.fields.map((field) => (
                   <li key={field.id}>
-                    {field.label} · {field.required ? "Required" : "Optional"}
-                    {field.secret ? " · Protected input" : ""}
-                    {field.transient ? " · Supplier verification page" : ""}
+                    {field.label} ·{" "}
+                    {field.required
+                      ? t("editor.required", { defaultValue: "Required" })
+                      : t("editor.optional", { defaultValue: "Optional" })}
+                    {field.secret
+                      ? t("editor.protectedInput", {
+                          defaultValue: " · Protected input",
+                        })
+                      : ""}
+                    {field.transient
+                      ? t("editor.verificationPage", {
+                          defaultValue: " · Supplier verification page",
+                        })
+                      : ""}
                   </li>
                 ))}
               </ul>
             ) : (
-              <p>No input fields supplied.</p>
+              <p>
+                {t("editor.noInputFieldsSupplied", {
+                  defaultValue: "No input fields supplied.",
+                })}
+              </p>
             )}
             {(offer.code_request || offer.google_prompt || offer.game_exit) && (
               <p>
-                Customer participation may be requested during delivery:{" "}
-                {[
-                  offer.code_request && "verification code",
-                  offer.google_prompt && "Google prompt",
-                  offer.game_exit && "leave the game",
-                ]
-                  .filter(Boolean)
-                  .join(", ")}
-                .
+                {t("editor.customerParticipationMayBeRequestedDuringDelivery", {
+                  defaultValue:
+                    "Customer participation may be requested during delivery: {{value}} .",
+                  value: [
+                    offer.code_request && "verification code",
+                    offer.google_prompt &&
+                      t("editor.googlePrompt", {
+                        defaultValue: "Google prompt",
+                      }),
+                    offer.game_exit && "leave the game",
+                  ]
+                    .filter(Boolean)
+                    .join(", "),
+                })}
               </p>
             )}
             {offer.instruction && (
@@ -416,7 +576,11 @@ export function OfferEditor({
           </Disclosure>
           <div className="supplier-actions">
             <button type="submit" className="button" disabled={busy}>
-              {busy ? "Saving…" : "Save private offer"}
+              {busy
+                ? t("editor.saving", { defaultValue: "Saving…" })
+                : t("editor.savePrivateOffer", {
+                    defaultValue: "Save private offer",
+                  })}
             </button>
             <Action
               disabled={busy}
@@ -425,14 +589,16 @@ export function OfferEditor({
                 else close(false);
               }}
             >
-              Back to products
+              {t("editor.backToProducts", { defaultValue: "Back to products" })}
             </Action>
           </div>
         </form>
       </ActionFields>
       <Feedback>
-        These settings stay private until applied to a draft. Existing
-        publications keep their saved pricing rule.
+        {t("editor.theseSettingsStayPrivateUntilAppliedTo", {
+          defaultValue:
+            "These settings stay private until applied to a draft. Existing publications keep their saved pricing rule.",
+        })}
       </Feedback>
     </section>
   );

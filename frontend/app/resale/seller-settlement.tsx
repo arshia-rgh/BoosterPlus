@@ -1,3 +1,5 @@
+import { Trans } from "react-i18next";
+import { useI18n } from "../i18n/provider";
 import { useEffect, useId, useRef, useState } from "react";
 import { LocalTime } from "../ui/local-time";
 import { z } from "../validation";
@@ -9,7 +11,6 @@ import {
   Select,
   Text,
 } from "../catalog/controls";
-import { minorDisplay } from "../catalog/dynamic-form";
 import { APIError, post } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { sellerSettlementSchema, type Transfer } from "../payments/cases-model";
@@ -57,6 +58,7 @@ export function SellerSettlementReview({
   visible?: boolean;
   onStateChange?: (state: { dirty: boolean; busy: boolean }) => void;
 }) {
+  const { t } = useI18n("resale");
   const [open, setOpen] = useState(false);
   const [visited, setVisited] = useState(false);
   const [state, setState] = useState({ dirty: false, busy: false });
@@ -66,11 +68,16 @@ export function SellerSettlementReview({
   }, [state, onStateChange]);
   return (
     <section className="catalog-section">
-      <h4>Seller settlement review</h4>
+      <h4>
+        {t("sellerSettlement.sellerSettlementReview", {
+          defaultValue: "Seller settlement review",
+        })}
+      </h4>
       <p>
-        Buyer refunds do not decide seller liability. Review the accepted
-        agreement and evidence separately. This review never debits already
-        released seller funds.
+        {t("sellerSettlement.buyerRefundsDoNotDecideSellerLiability", {
+          defaultValue:
+            "Buyer refunds do not decide seller liability. Review the accepted agreement and evidence separately. This review never debits already released seller funds.",
+        })}
       </p>
       <button
         className="button secondary"
@@ -83,7 +90,13 @@ export function SellerSettlementReview({
           setOpen(!open);
         }}
       >
-        {open ? "Close settlement review" : "Review seller settlement"}
+        {open
+          ? t("sellerSettlement.closeSettlementReview", {
+              defaultValue: "Close settlement review",
+            })
+          : t("sellerSettlement.reviewSellerSettlement", {
+              defaultValue: "Review seller settlement",
+            })}
       </button>
       <div id={panelID} hidden={!open}>
         {visited && (
@@ -113,6 +126,7 @@ function SettlementDetail({
   visible: boolean;
   onStateChange: (state: { dirty: boolean; busy: boolean }) => void;
 }) {
+  const { t, i18n, formatMinor } = useI18n("resale");
   const [state, setState] = useState({ dirty: false, busy: false });
   useEffect(() => {
     onStateChange(state);
@@ -160,13 +174,19 @@ function SettlementDetail({
   return (
     <>
       {resource.loading && (
-        <p role="status">Loading the current settlement evidence…</p>
+        <p role="status">
+          {t("sellerSettlement.loadingTheCurrentSettlementEvidence", {
+            defaultValue: "Loading the current settlement evidence…",
+          })}
+        </p>
       )}
       <ErrorNotice error={resource.error} />
       {!!resource.error && data && (
         <p role="status">
-          Your settlement draft is kept. Refresh the evidence before recording a
-          decision.
+          {t("sellerSettlement.yourSettlementDraftIsKeptRefreshThe", {
+            defaultValue:
+              "Your settlement draft is kept. Refresh the evidence before recording a decision.",
+          })}
         </p>
       )}
       <Action
@@ -174,21 +194,43 @@ function SettlementDetail({
         onClick={resource.reload}
         disabled={!visible || resource.loading || refreshing || state.busy}
       >
-        Refresh settlement evidence
+        {t("sellerSettlement.refreshSettlementEvidence", {
+          defaultValue: "Refresh settlement evidence",
+        })}
       </Action>
       {data && (
         <>
           <p>
-            Beneficiary:{" "}
-            <Link to={`/admin/finance/wallets/${data.beneficiary.id}`}>
-              {data.beneficiary.display_name || "Customer"} · Wallet{" "}
-              {data.beneficiary.id}
-            </Link>
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey="sellerSettlement.beneficiary"
+              defaults="Beneficiary: <link/>"
+              values={{}}
+              components={{
+                link: (
+                  <Link to={`/admin/finance/wallets/${data.beneficiary.id}`}>
+                    {t("sellerSettlement.wallet", {
+                      defaultValue: "{{value}} · Wallet {{id}}",
+                      value:
+                        data.beneficiary.display_name ||
+                        t("sellerSettlement.customer", {
+                          defaultValue: "Customer",
+                        }),
+                      id: data.beneficiary.id,
+                    })}
+                  </Link>
+                ),
+              }}
+            />
           </p>
           <p>
-            Accepted wallet amount: USD {minorDisplay(data.original_minor)} ·
-            Confirmed buyer wallet refunds: USD{" "}
-            {minorDisplay(data.refunded_minor)}.
+            {t("sellerSettlement.acceptedWalletAmountUSDConfirmedBuyer", {
+              defaultValue:
+                "Accepted wallet amount: USD {{amount}} · Confirmed buyer wallet refunds: USD {{amount1}}.",
+              amount: formatMinor(data.original_minor),
+              amount1: formatMinor(data.refunded_minor),
+            })}
           </p>
           {data.may_decide ? (
             <DecisionForm
@@ -210,30 +252,73 @@ function SettlementDetail({
           ) : (
             <p>
               {data.required
-                ? "This obligation cannot be changed in its current state. Review its payment evidence."
-                : "No outstanding seller settlement decision. Releasing eligible proceeds remains a separate action."}
+                ? t("sellerSettlement.thisObligationCannotBeChangedInIts", {
+                    defaultValue:
+                      "This obligation cannot be changed in its current state. Review its payment evidence.",
+                  })
+                : t(
+                    "sellerSettlement.noOutstandingSellerSettlementDecisionReleasingEligible",
+                    {
+                      defaultValue:
+                        "No outstanding seller settlement decision. Releasing eligible proceeds remains a separate action.",
+                    },
+                  )}
             </p>
           )}
           <Disclosure
-            summary={<>Previous settlement decisions ({data.history.length})</>}
+            summary={t("sellerSettlement.historyCount", {
+              defaultValue: "Previous settlement decisions ({{count, number}})",
+              count: data.history.length,
+            })}
           >
-            {!data.history.length && <p>No settlement decisions recorded.</p>}
+            {!data.history.length && (
+              <p>
+                {t("sellerSettlement.noSettlementDecisionsRecorded", {
+                  defaultValue: "No settlement decisions recorded.",
+                })}
+              </p>
+            )}
             {data.history.map((item) => (
               <article key={item.id}>
                 <h5>
-                  {item.decision === "cancel"
-                    ? "Cancelled"
-                    : item.decision === "reduce"
-                      ? "Reduced"
-                      : "Preserved"}{" "}
-                  · USD {minorDisplay(item.payable_minor)}
+                  {t("sellerSettlement.uSD", {
+                    defaultValue: "{{value}} · USD {{amount}}",
+                    value:
+                      item.decision === "cancel"
+                        ? t("sellerSettlement.cancelled", {
+                            defaultValue: "Cancelled",
+                          })
+                        : item.decision === "reduce"
+                          ? t("sellerSettlement.reduced", {
+                              defaultValue: "Reduced",
+                            })
+                          : t("sellerSettlement.preserved", {
+                              defaultValue: "Preserved",
+                            }),
+                    amount: formatMinor(item.payable_minor),
+                  })}
                 </h5>
                 <p>
                   <LocalTime value={item.created_at} /> · {item.reason}
                 </p>
-                <p>Accepted basis: {item.basis}</p>
-                <p>Evidence: {item.evidence}</p>
-                <p>Seller response: {item.seller_response}</p>
+                <p>
+                  {t("sellerSettlement.acceptedBasis", {
+                    defaultValue: "Accepted basis: {{basis}}",
+                    basis: item.basis,
+                  })}
+                </p>
+                <p>
+                  {t("sellerSettlement.evidence", {
+                    defaultValue: "Evidence: {{evidence}}",
+                    evidence: item.evidence,
+                  })}
+                </p>
+                <p>
+                  {t("sellerSettlement.sellerResponse", {
+                    defaultValue: "Seller response: {{sellerResponse}}",
+                    sellerResponse: item.seller_response,
+                  })}
+                </p>
               </article>
             ))}
           </Disclosure>
@@ -254,6 +339,7 @@ function DecisionForm({
   done: () => void;
   onStateChange: (state: { dirty: boolean; busy: boolean }) => void;
 }) {
+  const { t, formatMinor } = useI18n("resale");
   const [decision, setDecision] = useState("preserve");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
@@ -297,10 +383,10 @@ function DecisionForm({
   async function submit() {
     if (lock.current || disabled) return;
     const issues = [
-      ...boundedTextIssue("reason", reason, 10, 2000),
-      ...boundedTextIssue("basis", basis, 10, 2000),
-      ...boundedTextIssue("evidence", evidence, 10, 2000),
-      ...boundedTextIssue("seller_response", sellerResponse, 10, 2000),
+      ...boundedTextIssue("reason", reason, 10, 2000, t),
+      ...boundedTextIssue("basis", basis, 10, 2000, t),
+      ...boundedTextIssue("evidence", evidence, 10, 2000, t),
+      ...boundedTextIssue("seller_response", sellerResponse, 10, 2000, t),
     ];
     if (
       !payable ||
@@ -309,13 +395,17 @@ function DecisionForm({
     )
       issues.push({
         path: "amount",
-        message:
-          "Enter a positive amount below the original accepted net, with up to two decimal places.",
+        message: t("sellerSettlement.enterAPositiveAmountBelowTheOriginal", {
+          defaultValue:
+            "Enter a positive amount below the original accepted net, with up to two decimal places.",
+        }),
       });
     if (!confirmed)
       issues.push({
         path: "confirm",
-        message: "Review the exact decision and amount first.",
+        message: t("sellerSettlement.reviewTheExactDecisionAndAmountFirst", {
+          defaultValue: "Review the exact decision and amount first.",
+        }),
       });
     if (!validation.check(issues)) return;
     const input = {
@@ -352,10 +442,16 @@ function DecisionForm({
   return (
     <FieldValidation value={validation.validation}>
       <fieldset disabled={disabled || busy}>
-        <legend>Record a reviewed seller settlement</legend>
+        <legend>
+          {t("sellerSettlement.recordAReviewedSellerSettlement", {
+            defaultValue: "Record a reviewed seller settlement",
+          })}
+        </legend>
         <Select
           name="decision"
-          label="Settlement decision"
+          label={t("sellerSettlement.settlementDecision", {
+            defaultValue: "Settlement decision",
+          })}
           value={decision}
           change={(value) => {
             changed(() => {
@@ -363,15 +459,32 @@ function DecisionForm({
             });
           }}
           options={[
-            ["preserve", "Preserve the accepted seller net"],
-            ["reduce", "Reduce with accepted basis and evidence"],
-            ["cancel", "Cancel the unpaid obligation"],
+            [
+              "preserve",
+              t("sellerSettlement.preserveTheAcceptedSellerNet", {
+                defaultValue: "Preserve the accepted seller net",
+              }),
+            ],
+            [
+              "reduce",
+              t("sellerSettlement.reduceWithAcceptedBasisAndEvidence", {
+                defaultValue: "Reduce with accepted basis and evidence",
+              }),
+            ],
+            [
+              "cancel",
+              t("sellerSettlement.cancelTheUnpaidObligation", {
+                defaultValue: "Cancel the unpaid obligation",
+              }),
+            ],
           ]}
         />
         {decision === "reduce" && (
           <Text
             name="amount"
-            label="Reviewed payable amount (USD)"
+            label={t("sellerSettlement.reviewedPayableAmountUSD", {
+              defaultValue: "Reviewed payable amount (USD)",
+            })}
             inputMode="decimal"
             value={amount}
             change={(value) => {
@@ -383,7 +496,9 @@ function DecisionForm({
         )}
         <Text
           name="reason"
-          label="Decision reason (staff only)"
+          label={t("sellerSettlement.decisionReasonStaffOnly", {
+            defaultValue: "Decision reason (staff only)",
+          })}
           multiline
           value={reason}
           change={(value) => {
@@ -394,7 +509,9 @@ function DecisionForm({
         />
         <Text
           name="basis"
-          label="Accepted agreement basis (staff only)"
+          label={t("sellerSettlement.acceptedAgreementBasisStaffOnly", {
+            defaultValue: "Accepted agreement basis (staff only)",
+          })}
           multiline
           value={basis}
           change={(value) => {
@@ -402,11 +519,19 @@ function DecisionForm({
               setBasis(value);
             });
           }}
-          help="Identify the accepted clause or separate agreement supporting this decision. A buyer refund alone is not the basis."
+          help={t(
+            "sellerSettlement.identifyTheAcceptedClauseOrSeparateAgreement",
+            {
+              defaultValue:
+                "Identify the accepted clause or separate agreement supporting this decision. A buyer refund alone is not the basis.",
+            },
+          )}
         />
         <Text
           name="evidence"
-          label="Evidence and references (staff only)"
+          label={t("sellerSettlement.evidenceAndReferencesStaffOnly", {
+            defaultValue: "Evidence and references (staff only)",
+          })}
           multiline
           value={evidence}
           change={(value) => {
@@ -417,7 +542,13 @@ function DecisionForm({
         />
         <Text
           name="seller_response"
-          label="Seller response or opportunity to respond (staff only)"
+          label={t(
+            "sellerSettlement.sellerResponseOrOpportunityToRespondStaff",
+            {
+              defaultValue:
+                "Seller response or opportunity to respond (staff only)",
+            },
+          )}
           multiline
           value={sellerResponse}
           change={(value) => {
@@ -427,25 +558,49 @@ function DecisionForm({
           }}
         />
         <p>
-          Accepted wallet amount: USD {minorDisplay(review.original_minor)} →
-          Reviewed payable:{" "}
-          {payable ? `USD ${minorDisplay(payable)}` : "Enter an amount"}.
+          {t("sellerSettlement.acceptedWalletAmountUSDReviewedPayable", {
+            defaultValue:
+              "Accepted wallet amount: USD {{amount}} → Reviewed payable: {{value}}.",
+            amount: formatMinor(review.original_minor),
+            value: payable
+              ? `USD ${formatMinor(payable)}`
+              : t("sellerSettlement.enterAnAmount", {
+                  defaultValue: "Enter an amount",
+                }),
+          })}
         </p>
         <p>
           {decision === "cancel"
-            ? "Saving cancels this unpaid obligation. No funds are moved or recovered from the seller."
-            : "Saving records this decision only. Staff must separately release the proceeds once all sale conditions are met."}
+            ? t("sellerSettlement.savingCancelsThisUnpaidObligationNoFunds", {
+                defaultValue:
+                  "Saving cancels this unpaid obligation. No funds are moved or recovered from the seller.",
+              })
+            : t("sellerSettlement.savingRecordsThisDecisionOnlyStaffMust", {
+                defaultValue:
+                  "Saving records this decision only. Staff must separately release the proceeds once all sale conditions are met.",
+              })}
         </p>
         <Check
           name="confirm"
-          label={`I reviewed the accepted terms, evidence, seller response and exact payable amount for ${review.beneficiary.display_name || "this customer"} (wallet ${review.beneficiary.id})`}
+          label={t("sellerSettlement.iReviewedTheAcceptedTermsEvidenceSeller", {
+            defaultValue:
+              "I reviewed the accepted terms, evidence, seller response and exact payable amount for {{value}} (wallet {{id}})",
+            value: review.beneficiary.display_name || "this customer",
+            id: review.beneficiary.id,
+          })}
           value={confirmed}
           change={setConfirmed}
         />
         <Issues issues={validation.issues} />
         <ErrorNotice error={error} hideIssues />
         <Action onClick={() => void submit()} disabled={!confirmed}>
-          {busy ? "Recording decision…" : "Record settlement decision"}
+          {busy
+            ? t("sellerSettlement.recordingDecision", {
+                defaultValue: "Recording decision…",
+              })
+            : t("sellerSettlement.recordSettlementDecision", {
+                defaultValue: "Record settlement decision",
+              })}
         </Action>
       </fieldset>
     </FieldValidation>

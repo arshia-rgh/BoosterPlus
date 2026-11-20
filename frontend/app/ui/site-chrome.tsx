@@ -23,15 +23,27 @@ import { cardArtwork } from "../catalog/artwork";
 import { Icon, type IconName } from "./icon";
 import symbol from "./primitives/playora-symbol.svg";
 import "./site-chrome.css";
+import { useI18n } from "../i18n/provider";
+import { LanguageSelector } from "../i18n/selector";
 
-const services: { kind: ServiceKind; label: string; icon: IconName }[] = [
+const serviceEntries: { kind: ServiceKind; label: string; icon: IconName }[] = [
   { kind: "boost", label: "Boosting", icon: "lightning" },
   { kind: "shop", label: "Shop", icon: "storefront" },
   { kind: "accounts", label: "Accounts", icon: "user-square" },
   { kind: "news", label: "News", icon: "newspaper" },
 ];
 
-type ServiceLink = (typeof services)[number] & {
+function useServices() {
+  const { t } = useI18n("ui");
+  return serviceEntries.map((service) => ({
+    ...service,
+    label: t(`navigation.services.${service.kind}`, {
+      defaultValue: service.label,
+    }),
+  }));
+}
+
+type ServiceLink = (typeof serviceEntries)[number] & {
   to: string;
   /** Two or more live games offer it: ask which (03 §2.2). */
   choices: NavGame[] | null;
@@ -83,12 +95,19 @@ function GameThumb({ game }: { game: NavGame }) {
 }
 
 function GamesMenu({ games }: { games: readonly NavGame[] }) {
+  const services = useServices();
+  const { t } = useI18n("ui");
   const live = games.filter((game) => game.live);
   const later = games.filter((game) => !game.live);
   return (
     <div id="games-menu" className="games-menu" popover="auto">
       <div className="wrap games-menu-inner">
-        <ul className="games-menu-live" aria-label="Available games">
+        <ul
+          className="games-menu-live"
+          aria-label={t("navigation.availableGames", {
+            defaultValue: "Available games",
+          })}
+        >
           {live.map((game) => (
             <li key={game.slug} className="games-menu-row">
               <Link
@@ -101,7 +120,10 @@ function GamesMenu({ games }: { games: readonly NavGame[] }) {
               </Link>
               <ul
                 className="games-menu-services"
-                aria-label={`${game.name} services`}
+                aria-label={t("navigation.gameServices", {
+                  game: game.name,
+                  defaultValue: "{{game}} services",
+                })}
               >
                 {services
                   .filter((service) => game.services.includes(service.kind))
@@ -123,7 +145,11 @@ function GamesMenu({ games }: { games: readonly NavGame[] }) {
         <div className="games-menu-later">
           {later.length > 0 && (
             <p>
-              <span className="games-menu-later-label">More games coming:</span>{" "}
+              <span className="games-menu-later-label">
+                {t("navigation.moreGames", {
+                  defaultValue: "More games coming:",
+                })}
+              </span>{" "}
               {later.map((game) => game.name).join(", ")}
             </p>
           )}
@@ -132,7 +158,8 @@ function GamesMenu({ games }: { games: readonly NavGame[] }) {
             to="/games"
             onClick={closeContainingPopover}
           >
-            All games <Icon name="arrow-right" size="sm" />
+            {t("navigation.allGames", { defaultValue: "All games" })}{" "}
+            <Icon name="arrow-right" size="sm" directional />
           </Link>
         </div>
       </div>
@@ -146,6 +173,7 @@ function GamesMenu({ games }: { games: readonly NavGame[] }) {
  * session takes focus when it opens again.
  */
 function ServiceGamesMenu({ link }: { link: ServiceLink }) {
+  const { t } = useI18n("ui");
   const id = `service-games-${link.kind}`;
   useEffect(() => {
     const menu = document.getElementById(id);
@@ -178,7 +206,10 @@ function ServiceGamesMenu({ link }: { link: ServiceLink }) {
       aria-labelledby={`${id}-title`}
     >
       <p id={`${id}-title`} className="service-games-title">
-        {link.label} for which game?
+        {t("navigation.chooseServiceGame", {
+          service: link.label,
+          defaultValue: "{{service}} for which game?",
+        })}
       </p>
       <ul>
         {(link.choices ?? []).map((game) => (
@@ -291,6 +322,7 @@ function SiteMenu({
   serviceLinks: ServiceLink[];
   isCurrent: (kind: ServiceKind) => boolean;
 }) {
+  const { t } = useI18n("ui");
   useModalSheet("site-menu");
   const live = games.filter((game) => game.live);
   const row = (
@@ -316,23 +348,30 @@ function SiteMenu({
       id="site-menu"
       className="site-menu"
       popover="auto"
-      aria-label="Menu"
+      aria-label={t("navigation.menu", { defaultValue: "Menu" })}
       role="dialog"
       aria-modal="true"
     >
       <div className="site-menu-head">
-        <span className="site-menu-title">Menu</span>
+        <span className="site-menu-title">
+          {t("navigation.menu", { defaultValue: "Menu" })}
+        </span>
         <button
           type="button"
           className="icon-button site-menu-close"
           popoverTarget="site-menu"
           popoverTargetAction="hide"
-          aria-label="Close menu"
+          aria-label={t("navigation.closeMenu", { defaultValue: "Close menu" })}
         >
           <Icon name="x" />
         </button>
       </div>
-      <nav aria-label="Menu destinations" className="site-menu-body">
+      <nav
+        aria-label={t("navigation.menuDestinations", {
+          defaultValue: "Menu destinations",
+        })}
+        className="site-menu-body"
+      >
         <ul className="site-menu-rows">
           {live.map((game) => (
             <li key={game.slug}>
@@ -369,7 +408,9 @@ function SiteMenu({
               <span className="site-menu-slot" aria-hidden="true">
                 <Icon name="game-controller" size="lg" />
               </span>
-              <span>All games</span>
+              <span>
+                {t("navigation.allGames", { defaultValue: "All games" })}
+              </span>
             </NavLink>
           </li>
           <li>
@@ -381,17 +422,21 @@ function SiteMenu({
               <span className="site-menu-slot" aria-hidden="true">
                 <Icon name="question" size="lg" />
               </span>
-              <span>Help</span>
+              <span>{t("navigation.help", { defaultValue: "Help" })}</span>
             </NavLink>
           </li>
           <li className="site-menu-signed-out">
-            {row("/login", <Icon name="sign-in" size="lg" />, "Sign in")}
+            {row(
+              "/login",
+              <Icon name="sign-in" size="lg" />,
+              t("navigation.signIn", { defaultValue: "Sign in" }),
+            )}
           </li>
           <li className="site-menu-signed-in">
             {row(
               "/account",
               <Icon name="user-circle" size="lg" />,
-              "Your account",
+              t("navigation.yourAccount", { defaultValue: "Your account" }),
             )}
           </li>
         </ul>
@@ -417,17 +462,25 @@ function PortalMark() {
 }
 
 function BoosterHeader({ entry }: { entry: boolean }) {
+  const { t } = useI18n("ui");
   return (
     <header className="site-header" data-portal-header="booster">
       <div className="wrap site-header-inner">
         <Link
           className="brand"
           to="/booster"
-          aria-label="PLAYORA booster workspace"
+          aria-label={t("navigation.boosterBrand", {
+            defaultValue: "PLAYORA booster workspace",
+          })}
         >
           <PortalMark />
         </Link>
-        <span className="workspace-label">Booster workspace</span>
+        <LanguageSelector />
+        <span className="workspace-label">
+          {t("navigation.boosterWorkspace", {
+            defaultValue: "Booster workspace",
+          })}
+        </span>
         {/* §7.1: portal mark, wallet chip, bell and avatar menu; navigation
             lives in the rail, the top tabs or the bottom bar. */}
         {!entry && (
@@ -476,6 +529,8 @@ type ChromeProps = {
 };
 
 export function SiteHeader({ games: data }: ChromeProps = {}) {
+  const services = useServices();
+  const { t } = useI18n("ui");
   const { pathname } = useLocation();
   const games = data ?? [];
   if (pathname.startsWith("/booster"))
@@ -493,10 +548,21 @@ export function SiteHeader({ games: data }: ChromeProps = {}) {
   return (
     <header className="site-header" data-portal-header="customer">
       <div className="wrap site-header-inner">
-        <Link className="brand" to="/" aria-label="PLAYORA home">
+        <Link
+          className="brand"
+          to="/"
+          aria-label={t("navigation.homeBrand", {
+            defaultValue: "PLAYORA home",
+          })}
+        >
           <PortalMark />
         </Link>
-        <nav aria-label="Main navigation" className="primary-nav">
+        <nav
+          aria-label={t("navigation.mainNavigation", {
+            defaultValue: "Main navigation",
+          })}
+          className="primary-nav"
+        >
           <ul>
             <li>
               {games.length > 0 ? (
@@ -506,11 +572,12 @@ export function SiteHeader({ games: data }: ChromeProps = {}) {
                   popoverTarget="games-menu"
                   data-current={gamesCurrent || undefined}
                 >
-                  Games <Icon name="caret-down" size="sm" />
+                  {t("navigation.games", { defaultValue: "Games" })}{" "}
+                  <Icon name="caret-down" size="sm" />
                 </button>
               ) : (
                 <NavLink className="primary-nav-link" to="/games">
-                  Games
+                  {t("navigation.games", { defaultValue: "Games" })}
                 </NavLink>
               )}
             </li>
@@ -542,17 +609,18 @@ export function SiteHeader({ games: data }: ChromeProps = {}) {
           <NavLink
             className="header-link header-help"
             to="/contact"
-            data-tooltip="Help"
+            data-tooltip={t("navigation.help", { defaultValue: "Help" })}
             {...tooltipDismissal}
           >
             <Icon name="question" />
-            <span>Help</span>
+            <span>{t("navigation.help", { defaultValue: "Help" })}</span>
           </NavLink>
+          <LanguageSelector />
           <div id="customer-wallet-slot" />
           <div id="customer-activity-slot" />
           <Link className="header-link header-sign-in" to="/login">
             <Icon name="sign-in" />
-            <span>Sign in</span>
+            <span>{t("navigation.signIn", { defaultValue: "Sign in" })}</span>
           </Link>
           <button
             type="button"
@@ -561,7 +629,7 @@ export function SiteHeader({ games: data }: ChromeProps = {}) {
             aria-haspopup="dialog"
           >
             <Icon name="list" />
-            <span>Menu</span>
+            <span>{t("navigation.menu", { defaultValue: "Menu" })}</span>
           </button>
         </div>
       </div>
@@ -581,13 +649,26 @@ export function SiteHeader({ games: data }: ChromeProps = {}) {
 }
 
 function StaffFooter() {
+  const { t } = useI18n("ui");
   return (
     <footer className="site-footer site-footer-compact">
       <div className="wrap site-footer-bar">
-        <span>PLAYORA administration</span>
-        <nav aria-label="Help and policies">
-          <Link to="/admin/support">Messages</Link>
-          <Link to="/admin/content">Site content</Link>
+        <span>
+          {t("navigation.administration", {
+            defaultValue: "PLAYORA administration",
+          })}
+        </span>
+        <nav
+          aria-label={t("navigation.helpPolicies", {
+            defaultValue: "Help and policies",
+          })}
+        >
+          <Link to="/admin/support">
+            {t("navigation.messages", { defaultValue: "Messages" })}
+          </Link>
+          <Link to="/admin/content">
+            {t("navigation.siteContent", { defaultValue: "Site content" })}
+          </Link>
         </nav>
       </div>
     </footer>
@@ -595,13 +676,30 @@ function StaffFooter() {
 }
 
 function BoosterFooter() {
+  const { t } = useI18n("ui");
   return (
     <footer className="site-footer site-footer-compact">
       <div className="wrap site-footer-bar">
-        <span>PLAYORA booster workspace</span>
-        <nav aria-label="Help and policies">
-          <Link to="/booster/orders">Assignment conversations</Link>
-          <Link to="/terms">Terms & policies</Link>
+        <span>
+          {t("navigation.boosterBrand", {
+            defaultValue: "PLAYORA booster workspace",
+          })}
+        </span>
+        <nav
+          aria-label={t("navigation.helpPolicies", {
+            defaultValue: "Help and policies",
+          })}
+        >
+          <Link to="/booster/orders">
+            {t("navigation.assignmentConversations", {
+              defaultValue: "Assignment conversations",
+            })}
+          </Link>
+          <Link to="/terms">
+            {t("navigation.termsPolicies", {
+              defaultValue: "Terms & policies",
+            })}
+          </Link>
         </nav>
       </div>
     </footer>
@@ -646,6 +744,8 @@ function FooterGroup({
 }
 
 export function SiteFooter({ games: data }: ChromeProps = {}) {
+  const services = useServices();
+  const { t } = useI18n("ui");
   const { pathname } = useLocation();
   const games = data ?? [];
   if (isLoginPage(pathname)) return null;
@@ -665,11 +765,20 @@ export function SiteFooter({ games: data }: ChromeProps = {}) {
       <div className="wrap site-footer-grid">
         <div className="footer-brand">
           <BrandLogo />
-          <p>Boosting, accounts and top-ups, run by the PLAYORA team.</p>
+          <p>
+            {t("navigation.footerDescription", {
+              defaultValue:
+                "Boosting, accounts and top-ups, run by the PLAYORA team.",
+            })}
+          </p>
         </div>
-        <FooterGroup title="Services">
+        <FooterGroup
+          title={t("navigation.servicesHeading", { defaultValue: "Services" })}
+        >
           <li>
-            <Link to="/games">All games</Link>
+            <Link to="/games">
+              {t("navigation.allGames", { defaultValue: "All games" })}
+            </Link>
           </li>
           {serviceLinks.map((link) => (
             <li key={link.kind}>
@@ -677,54 +786,101 @@ export function SiteFooter({ games: data }: ChromeProps = {}) {
             </li>
           ))}
         </FooterGroup>
-        <FooterGroup title="Help" label="Help and policies">
+        <FooterGroup
+          title={t("navigation.help", { defaultValue: "Help" })}
+          label={t("navigation.helpPolicies", {
+            defaultValue: "Help and policies",
+          })}
+        >
           <li>
-            <Link to="/contact">Contact us & support</Link>
+            <Link to="/contact">
+              {t("navigation.contactSupport", {
+                defaultValue: "Contact us & support",
+              })}
+            </Link>
           </li>
           <li>
-            <Link to="/how-it-works">How PLAYORA works</Link>
+            <Link to="/how-it-works">
+              {t("navigation.howItWorks", {
+                defaultValue: "How PLAYORA works",
+              })}
+            </Link>
           </li>
           <li>
-            <Link to="/support">Your messages</Link>
+            <Link to="/support">
+              {t("navigation.yourMessages", { defaultValue: "Your messages" })}
+            </Link>
           </li>
           <li>
-            <a href={`mailto:${contactEmail}`}>Email {contactEmail}</a>
+            <a href={`mailto:${contactEmail}`}>
+              {t("navigation.emailContact", {
+                email: contactEmail,
+                defaultValue: "Email {{email}}",
+              })}
+            </a>
           </li>
           {channels.map((channel) => (
             <li key={channel.label}>
               <a href={channel.href} target="_blank" rel="noopener noreferrer">
                 {channel.label} <Icon name="arrow-square-out" size="sm" />
-                <span className="visually-hidden">(opens in a new tab)</span>
+                <span className="visually-hidden">
+                  {t("navigation.opensNewTab", {
+                    defaultValue: "(opens in a new tab)",
+                  })}
+                </span>
               </a>
             </li>
           ))}
         </FooterGroup>
-        <FooterGroup title="Policies">
+        <FooterGroup
+          title={t("navigation.policies", { defaultValue: "Policies" })}
+        >
           <li>
-            <Link to="/terms">Terms & policies</Link>
+            <Link to="/terms">
+              {t("navigation.termsPolicies", {
+                defaultValue: "Terms & policies",
+              })}
+            </Link>
           </li>
           <li>
-            <Link to="/privacy">Your data & privacy</Link>
+            <Link to="/privacy">
+              {t("navigation.dataPrivacy", {
+                defaultValue: "Your data & privacy",
+              })}
+            </Link>
           </li>
         </FooterGroup>
         <FooterGroup title="PLAYORA">
           <li>
-            <Link to="/sell">Sell your account</Link>
+            <Link to="/sell">
+              {t("navigation.sellAccount", {
+                defaultValue: "Sell your account",
+              })}
+            </Link>
           </li>
           <li>
-            <Link to="/account">Your account</Link>
+            <Link to="/account">
+              {t("navigation.yourAccount", { defaultValue: "Your account" })}
+            </Link>
           </li>
         </FooterGroup>
       </div>
       <div className="wrap site-footer-bar">
         {/* Official payment marks are not in the repository yet (§6.10):
             the providers are named in text until the assets are added. */}
-        <ul className="footer-payments" aria-label="Payments">
+        <ul
+          className="footer-payments"
+          aria-label={t("navigation.payments", { defaultValue: "Payments" })}
+        >
           <li>NOWPayments</li>
           <li>USDT</li>
           <li>BNB Smart Chain</li>
         </ul>
-        <p>Operated by the PLAYORA team.</p>
+        <p>
+          {t("navigation.operator", {
+            defaultValue: "Operated by the PLAYORA team.",
+          })}
+        </p>
       </div>
     </footer>
   );

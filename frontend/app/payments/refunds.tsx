@@ -1,3 +1,5 @@
+import { Trans } from "react-i18next";
+import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -22,7 +24,6 @@ import { historySchema } from "./model";
 import TransferHistory from "./transfer-history";
 import { ManualPayoutEvidence } from "./manual-payout";
 import { maximumMinor } from "../resale/market-price";
-import { minorDisplay } from "../catalog/dynamic-form";
 import "./workspace.css";
 import { FieldValidation } from "../ui/form-validation";
 import { boundedTextIssue, useEditorValidation } from "../ui/editor-validation";
@@ -56,6 +57,7 @@ export function TransferRecord({
   visible?: boolean;
   onReviewChange?: (state: TransferReviewState) => void;
 }) {
+  const { t, i18n, formatMinor, locale } = useI18n("payments");
   const [reason, setReason] = useState("");
   const [reviewed, setReviewed] = useState(false);
   const [usd, setUSD] = useState("");
@@ -88,17 +90,23 @@ export function TransferRecord({
   const converted = !!conversion?.accepted_at;
   const settlement = record.seller_settlement;
   const credit = record.wallet_credit
-    ? minorDisplay(record.wallet_credit.amount_minor)
+    ? formatMinor(record.wallet_credit.amount_minor)
     : (wallet || converted) && settlement?.decision_id
-      ? minorDisplay(settlement.payable_minor)
+      ? formatMinor(settlement.payable_minor)
       : wallet
-        ? walletAmount(record.amount)
+        ? walletAmount(record.amount, locale)
         : conversion
-          ? minorDisplay(conversion.amount_minor)
+          ? formatMinor(conversion.amount_minor)
           : "";
-  const noun = seller ? "Seller proceeds" : "Refund";
+  const noun = seller
+    ? t("refunds.sellerProceeds", { defaultValue: "Seller proceeds" })
+    : t("refunds.refund", { defaultValue: "Refund" });
   const destination =
-    wallet || converted ? "PLAYORA wallet" : "Historical agreement";
+    wallet || converted
+      ? t("refunds.pLAYORAWallet", { defaultValue: "PLAYORA wallet" })
+      : t("refunds.historicalAgreement", {
+          defaultValue: "Historical agreement",
+        });
   async function act(action: "offer" | "accept" | "approve" | "cancel") {
     if (lock.current || refreshing) return;
     const amount = maximumMinor(usd);
@@ -110,16 +118,22 @@ export function TransferRecord({
             reason,
             action === "offer" ? 20 : 10,
             2000,
+            t,
           );
     if (action === "offer" && (!amount || amount === "0"))
       issues.push({
         path: "usd",
-        message: "Enter a positive USD amount with up to two decimal places.",
+        message: t("refunds.enterAPositiveUSDAmountWithUp", {
+          defaultValue:
+            "Enter a positive USD amount with up to two decimal places.",
+        }),
       });
     if ((action === "accept" || action === "approve") && !reviewed)
       issues.push({
         path: "accept",
-        message: "Review and confirm the amount first.",
+        message: t("refunds.reviewAndConfirmTheAmountFirst", {
+          defaultValue: "Review and confirm the amount first.",
+        }),
       });
     if (!validation.check(issues)) return;
     lock.current = true;
@@ -174,8 +188,17 @@ export function TransferRecord({
     return (
       <article className="finance-review-summary finance-wallet-refund">
         <div className="order-section-heading">
-          <h3>Refund · USD {walletAmount(record.amount)}</h3>
-          <strong className="order-state-label">Awaiting approval</strong>
+          <h3>
+            {t("refunds.refundUSD", {
+              defaultValue: "Refund · USD {{value}}",
+              value: walletAmount(record.amount, locale),
+            })}
+          </h3>
+          <strong className="order-state-label">
+            {t("refunds.awaitingApproval", {
+              defaultValue: "Awaiting approval",
+            })}
+          </strong>
         </div>
         <WalletRefundApproval
           record={record}
@@ -188,16 +211,28 @@ export function TransferRecord({
         />
         <Disclosure
           className="order-detail-disclosure"
-          summary="Refund terms and transfer history"
+          summary={t("refunds.refundTermsAndTransferHistory", {
+            defaultValue: "Refund terms and transfer history",
+          })}
         >
           <p>{record.terms}</p>
-          <p>Awaiting staff approval for wallet credit.</p>
+          <p>
+            {t("refunds.awaitingStaffApprovalForWalletCredit", {
+              defaultValue: "Awaiting staff approval for wallet credit.",
+            })}
+          </p>
           <Action
             onClick={() => {
               setHistory(!history);
             }}
           >
-            {history ? "Hide transfer history" : "Review transfer history"}
+            {history
+              ? t("refunds.hideTransferHistory", {
+                  defaultValue: "Hide transfer history",
+                })
+              : t("refunds.reviewTransferHistory", {
+                  defaultValue: "Review transfer history",
+                })}
           </Action>
           {history && (
             <TransferHistory
@@ -216,13 +251,16 @@ export function TransferRecord({
     <FieldValidation value={validation.validation}>
       <article className="catalog-section transfer-record">
         <h3>
-          {noun} · {wallet ? walletAmount(record.amount) : record.amount}{" "}
+          {noun} ·{" "}
+          {wallet ? walletAmount(record.amount, locale) : record.amount}{" "}
           {record.currency.toUpperCase()} · {destination}
         </h3>
         {compactReview ? (
           <Disclosure
             className="order-detail-disclosure"
-            summary="Refund proposal terms"
+            summary={t("refunds.refundProposalTerms", {
+              defaultValue: "Refund proposal terms",
+            })}
           >
             <p>{record.terms}</p>
           </Disclosure>
@@ -231,30 +269,55 @@ export function TransferRecord({
         )}
         {admin && record.beneficiary_id && (
           <p>
-            Beneficiary:{" "}
-            <Link to={`/admin/finance/wallets/${record.beneficiary_id}`}>
-              Wallet {record.beneficiary_id}
-            </Link>
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey="refunds.beneficiary"
+              defaults="Beneficiary: <link/>"
+              values={{}}
+              components={{
+                link: (
+                  <Link to={`/admin/finance/wallets/${record.beneficiary_id}`}>
+                    {t("refunds.wallet", {
+                      defaultValue: "Wallet {{beneficiaryId}}",
+                      beneficiaryId: record.beneficiary_id,
+                    })}
+                  </Link>
+                ),
+              }}
+            />
           </p>
         )}
         {seller && settlement?.decision_id && (
           <p>
-            Accepted wallet amount: USD{" "}
-            {minorDisplay(settlement.original_minor)}. Reviewed settlement: USD{" "}
-            {minorDisplay(settlement.payable_minor)}
-            {settlement.decision === "cancel"
-              ? " · Cancelled after review."
-              : "."}
+            {t("refunds.acceptedWalletAmountUSDReviewedSettlement", {
+              defaultValue:
+                "Accepted wallet amount: USD {{amount}}. Reviewed settlement: USD {{amount1}} {{value}}",
+              amount: formatMinor(settlement.original_minor),
+              amount1: formatMinor(settlement.payable_minor),
+              value:
+                settlement.decision === "cancel"
+                  ? t("refunds.cancelledAfterReview", {
+                      defaultValue: " · Cancelled after review.",
+                    })
+                  : ".",
+            })}
           </p>
         )}
         {seller && settlement?.required && (
           <p role="status">
-            Seller settlement needs a separate staff review before proceeds can
-            be released. Buyer refunds are handled independently.
+            {t("refunds.sellerSettlementNeedsASeparateStaffReview", {
+              defaultValue:
+                "Seller settlement needs a separate staff review before proceeds can be released. Buyer refunds are handled independently.",
+            })}
           </p>
         )}
         {record.seller_agreement && (
-          <Disclosure summary="Accepted seller agreement">
+          <Disclosure
+            summary={t("refunds.acceptedSellerAgreement", {
+              defaultValue: "Accepted seller agreement",
+            })}
+          >
             <p>{record.seller_agreement.terms.proceeds_basis}</p>
             <p>{record.seller_agreement.terms.fees}</p>
             <p>{record.seller_agreement.terms.dispute_terms}</p>
@@ -264,14 +327,20 @@ export function TransferRecord({
         {record.state === "confirmed" ? (
           wallet || converted ? (
             <>
-              <p role="status">Credited to wallet · USD {credit}</p>
+              <p role="status">
+                {t("refunds.creditedToWalletUSD", {
+                  defaultValue: "Credited to wallet · USD {{credit}}",
+                  credit: credit,
+                })}
+              </p>
               {!seller && record.wallet_credit && (
                 <p>
-                  Cash restored: USD{" "}
-                  {minorDisplay(record.wallet_credit.cash_minor)} · Restricted
-                  spending credit restored: USD{" "}
-                  {minorDisplay(record.wallet_credit.promo_minor)}. Spending
-                  credit keeps its original category restrictions.
+                  {t("refunds.cashRestoredUSDRestrictedSpendingCredit", {
+                    defaultValue:
+                      "Cash restored: USD {{amount}} · Restricted spending credit restored: USD {{amount1}}. Spending credit keeps its original category restrictions.",
+                    amount: formatMinor(record.wallet_credit.cash_minor),
+                    amount1: formatMinor(record.wallet_credit.promo_minor),
+                  })}
                 </p>
               )}
               {!admin && (
@@ -282,35 +351,60 @@ export function TransferRecord({
                       : "/account/wallet"
                   }
                 >
-                  View wallet credit
+                  {t("refunds.viewWalletCredit", {
+                    defaultValue: "View wallet credit",
+                  })}
                 </Link>
               )}
             </>
           ) : (
-            <p role="status">Historical transfer completed.</p>
+            <p role="status">
+              {t("refunds.historicalTransferCompleted", {
+                defaultValue: "Historical transfer completed.",
+              })}
+            </p>
           )
         ) : record.state === "cancelled" ? (
-          <p role="status">This proposal was cancelled.</p>
+          <p role="status">
+            {t("refunds.thisProposalWasCancelled", {
+              defaultValue: "This proposal was cancelled.",
+            })}
+          </p>
         ) : (
           <p role="status">
             {pending
               ? wallet
-                ? "Awaiting staff approval for wallet credit."
-                : "Staff review this historical obligation under its accepted terms."
-              : "Staff are reviewing earlier external payment evidence."}
+                ? t("refunds.awaitingStaffApprovalForWalletCredit", {
+                    defaultValue: "Awaiting staff approval for wallet credit.",
+                  })
+                : t("refunds.staffReviewThisHistoricalObligationUnderIts", {
+                    defaultValue:
+                      "Staff review this historical obligation under its accepted terms.",
+                  })
+              : t("refunds.staffAreReviewingEarlierExternalPaymentEvidence", {
+                  defaultValue:
+                    "Staff are reviewing earlier external payment evidence.",
+                })}
           </p>
         )}
         {conversion && (
           <section>
             <h4>
-              Proposed wallet credit · USD{" "}
-              {minorDisplay(conversion.amount_minor)}
+              {t("refunds.proposedWalletCreditUSD2", {
+                defaultValue: "Proposed wallet credit · USD {{amount}}",
+                amount: formatMinor(conversion.amount_minor),
+              })}
             </h4>
             <p>{conversion.terms}</p>
             <p>
               {converted
-                ? "Beneficiary accepted this amount."
-                : "The beneficiary must accept this exact amount before staff can credit the wallet."}
+                ? t("refunds.beneficiaryAcceptedThisAmount", {
+                    defaultValue: "Beneficiary accepted this amount.",
+                  })
+                : t("refunds.theBeneficiaryMustAcceptThisExactAmount", {
+                    defaultValue:
+                      "The beneficiary must accept this exact amount before staff can credit the wallet.",
+                  })}
             </p>
           </section>
         )}
@@ -344,24 +438,37 @@ export function TransferRecord({
             <fieldset disabled={refreshing || busy}>
               <legend>
                 {wallet || converted
-                  ? "Review wallet credit"
-                  : "Review historical obligation"}
+                  ? t("refunds.reviewWalletCredit", {
+                      defaultValue: "Review wallet credit",
+                    })
+                  : t("refunds.reviewHistoricalObligation", {
+                      defaultValue: "Review historical obligation",
+                    })}
               </legend>
               {!wallet && !converted && record.may_convert && (
                 <Text
                   name="usd"
-                  label="Proposed wallet credit (USD)"
+                  label={t("refunds.proposedWalletCreditUSD", {
+                    defaultValue: "Proposed wallet credit (USD)",
+                  })}
                   value={usd}
                   change={setUSD}
-                  help="Quote the exact amount to credit in place of the original obligation."
+                  help={t("refunds.quoteTheExactAmountToCreditIn", {
+                    defaultValue:
+                      "Quote the exact amount to credit in place of the original obligation.",
+                  })}
                 />
               )}
               <Text
                 name="reason"
                 label={
                   wallet || converted
-                    ? "Approval reason"
-                    : "Terms and valuation"
+                    ? t("refunds.approvalReason", {
+                        defaultValue: "Approval reason",
+                      })
+                    : t("refunds.termsAndValuation", {
+                        defaultValue: "Terms and valuation",
+                      })
                 }
                 multiline
                 value={reason}
@@ -371,7 +478,16 @@ export function TransferRecord({
                 <>
                   <Check
                     name="accept"
-                    label={`I reviewed the eligibility and exact credit of USD ${credit} to wallet ${record.beneficiary_id ?? "shown in this record"}`}
+                    label={t("refunds.iReviewedTheEligibilityAndExactCredit", {
+                      defaultValue:
+                        "I reviewed the eligibility and exact credit of USD {{credit}} to wallet {{value}}",
+                      credit: credit,
+                      value:
+                        record.beneficiary_id ??
+                        t("refunds.walletShownInRecord", {
+                          defaultValue: "shown in this record",
+                        }),
+                    })}
                     value={reviewed}
                     change={setReviewed}
                   />
@@ -379,19 +495,29 @@ export function TransferRecord({
                     disabled={!reviewed}
                     onClick={() => void act("approve")}
                   >
-                    Credit {seller ? "seller" : "customer"} wallet
+                    {seller
+                      ? t("refunds.creditSellerWallet", {
+                          defaultValue: "Credit seller wallet",
+                        })
+                      : t("refunds.creditCustomerWallet", {
+                          defaultValue: "Credit customer wallet",
+                        })}
                   </Action>
                 </>
               ) : (
                 record.may_convert && (
                   <Action onClick={() => void act("offer")}>
-                    Offer USD wallet credit
+                    {t("refunds.offerUSDWalletCredit", {
+                      defaultValue: "Offer USD wallet credit",
+                    })}
                   </Action>
                 )
               )}
               {!seller && owner && (
                 <Action onClick={() => void act("cancel")}>
-                  Cancel refund proposal
+                  {t("refunds.cancelRefundProposal", {
+                    defaultValue: "Cancel refund proposal",
+                  })}
                 </Action>
               )}
             </fieldset>
@@ -402,19 +528,33 @@ export function TransferRecord({
           record.may_convert &&
           !converted && (
             <fieldset disabled={busy || refreshing}>
-              <legend>Review the proposed wallet credit</legend>
+              <legend>
+                {t("refunds.reviewTheProposedWalletCredit", {
+                  defaultValue: "Review the proposed wallet credit",
+                })}
+              </legend>
               <Check
                 name="accept"
-                label={`I agree to receive USD ${credit} in my PLAYORA wallet for the original ${record.amount} ${record.currency.toUpperCase()} obligation`}
+                label={t("refunds.iAgreeToReceiveUSDInMy", {
+                  defaultValue:
+                    "I agree to receive USD {{credit}} in my PLAYORA wallet for the original {{amount}} {{value}} obligation",
+                  credit: credit,
+                  amount: record.amount,
+                  value: record.currency.toUpperCase(),
+                })}
                 value={reviewed}
                 change={setReviewed}
               />
               <Action disabled={!reviewed} onClick={() => void act("accept")}>
-                Accept exact wallet credit
+                {t("refunds.acceptExactWalletCredit", {
+                  defaultValue: "Accept exact wallet credit",
+                })}
               </Action>
               <p>
-                You can leave this proposal unaccepted and contact support about
-                your original agreement.
+                {t("refunds.youCanLeaveThisProposalUnacceptedAnd", {
+                  defaultValue:
+                    "You can leave this proposal unaccepted and contact support about your original agreement.",
+                })}
               </p>
             </fieldset>
           )}
@@ -423,7 +563,13 @@ export function TransferRecord({
             setHistory(!history);
           }}
         >
-          {history ? "Hide transfer history" : "Review transfer history"}
+          {history
+            ? t("refunds.hideTransferHistory", {
+                defaultValue: "Hide transfer history",
+              })
+            : t("refunds.reviewTransferHistory", {
+                defaultValue: "Review transfer history",
+              })}
         </Action>
         {history && (
           <TransferHistory
@@ -456,6 +602,7 @@ function WalletRefundApproval({
   compact?: boolean;
   visible?: boolean;
 }) {
+  const { t, i18n, formatMinor } = useI18n("payments");
   const review = useResource(
     `/admin/refunds/${record.id}/wallet-review`,
     refundApprovalReviewSchema,
@@ -494,12 +641,14 @@ function WalletRefundApproval({
       accessDenied
     )
       return;
-    const issues = boundedTextIssue("reason", reason, 10, 2000);
+    const issues = boundedTextIssue("reason", reason, 10, 2000, t);
     if (action === "approve" && (!quote?.eligible || stale || !confirmed))
       issues.push({
         path: "accept",
-        message:
-          "Refresh and review the exact cash and spending-credit restoration first.",
+        message: t("refunds.refreshAndReviewTheExactCashAnd", {
+          defaultValue:
+            "Refresh and review the exact cash and spending-credit restoration first.",
+        }),
       });
     if (!validation.check(issues)) return;
     lock.current = true;
@@ -549,16 +698,22 @@ function WalletRefundApproval({
         refreshing || busy || review.loading || !visible || accessDenied
       }
     >
-      <legend>Approve the reviewed refund</legend>
+      <legend>
+        {t("refunds.approveTheReviewedRefund", {
+          defaultValue: "Approve the reviewed refund",
+        })}
+      </legend>
       {busy && (
         <p role="status">
-          Submitting the refund decision… Wait for the result before leaving
-          this review.
+          {t("refunds.submittingTheRefundDecisionWaitForThe", {
+            defaultValue:
+              "Submitting the refund decision… Wait for the result before leaving this review.",
+          })}
         </p>
       )}
       <Text
         name="reason"
-        label="Approval reason"
+        label={t("refunds.approvalReason", { defaultValue: "Approval reason" })}
         multiline
         value={reason}
         change={setReason}
@@ -566,7 +721,16 @@ function WalletRefundApproval({
       {quote && (
         <Check
           name="accept"
-          label={`I reviewed USD ${minorDisplay(quote.cash_minor)} cash and USD ${minorDisplay(quote.promo_minor)} spending credit for ${quote.beneficiary.display_name || "this customer"} (wallet ${quote.beneficiary.id})`}
+          label={t("refunds.iReviewedUSDCashAndUSDSpending", {
+            defaultValue:
+              "I reviewed USD {{value}} cash and USD {{value1}} spending credit for {{value2}} (wallet {{id}})",
+            value: formatMinor(quote.cash_minor),
+            value1: formatMinor(quote.promo_minor),
+            value2:
+              quote.beneficiary.display_name ||
+              t("refunds.thisCustomer", { defaultValue: "this customer" }),
+            id: quote.beneficiary.id,
+          })}
           value={confirmed}
           change={(value) => {
             setReviewedToken(value ? quote.review_token : "");
@@ -579,11 +743,15 @@ function WalletRefundApproval({
         disabled={!confirmed || !quote.eligible || stale}
         onClick={() => void act("approve")}
       >
-        Credit customer wallet
+        {t("refunds.creditCustomerWallet", {
+          defaultValue: "Credit customer wallet",
+        })}
       </Action>
       {owner && (
         <Action onClick={() => void act("cancel")}>
-          Cancel refund proposal
+          {t("refunds.cancelRefundProposal", {
+            defaultValue: "Cancel refund proposal",
+          })}
         </Action>
       )}
     </fieldset>
@@ -592,17 +760,27 @@ function WalletRefundApproval({
     <FieldValidation value={validation.validation}>
       <section
         className={compact ? "finance-refund-sources" : "catalog-section"}
-        aria-label="Review refund sources"
+        aria-label={t("refunds.reviewRefundSources", {
+          defaultValue: "Review refund sources",
+        })}
       >
         <h4
           ref={heading}
           tabIndex={-1}
           className={compact ? "sr-only" : undefined}
         >
-          {compact ? "Refund sources" : "Review wallet refund"}
+          {compact
+            ? t("refunds.refundSources", { defaultValue: "Refund sources" })
+            : t("refunds.reviewWalletRefund", {
+                defaultValue: "Review wallet refund",
+              })}
         </h4>
         {review.loading && (
-          <p role="status">Checking the exact refund sources…</p>
+          <p role="status">
+            {t("refunds.checkingTheExactRefundSources", {
+              defaultValue: "Checking the exact refund sources…",
+            })}
+          </p>
         )}
         <ErrorNotice error={review.error} />
         {compact && !open && <ErrorNotice error={error} hideIssues />}
@@ -616,37 +794,70 @@ function WalletRefundApproval({
             }}
             disabled={review.loading || busy || refreshing}
           >
-            Refresh refund review
+            {t("refunds.refreshRefundReview", {
+              defaultValue: "Refresh refund review",
+            })}
           </Action>
         )}
         {quote && (
           <>
             <p>
-              Beneficiary:{" "}
-              <Link to={`/admin/finance/wallets/${quote.beneficiary.id}`}>
-                {quote.beneficiary.display_name || "Customer"} · Wallet{" "}
-                {quote.beneficiary.id}
-              </Link>
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="refunds.beneficiary"
+                defaults="Beneficiary: <link/>"
+                values={{}}
+                components={{
+                  link: (
+                    <Link to={`/admin/finance/wallets/${quote.beneficiary.id}`}>
+                      {t("refunds.wallet2", {
+                        defaultValue: "{{value}} · Wallet {{id}}",
+                        value:
+                          quote.beneficiary.display_name ||
+                          t("refunds.customer", { defaultValue: "Customer" }),
+                        id: quote.beneficiary.id,
+                      })}
+                    </Link>
+                  ),
+                }}
+              />
             </p>
             <p>
-              Total refund: USD {minorDisplay(quote.amount_minor)} · Cash
-              restored: USD {minorDisplay(quote.cash_minor)} · Spending credit
-              restored: USD {minorDisplay(quote.promo_minor)}.
+              {t("refunds.totalRefundUSDCashRestoredUSD", {
+                defaultValue:
+                  "Total refund: USD {{amount}} · Cash restored: USD {{amount1}} · Spending credit restored: USD {{amount2}}.",
+                amount: formatMinor(quote.amount_minor),
+                amount1: formatMinor(quote.cash_minor),
+                amount2: formatMinor(quote.promo_minor),
+              })}
             </p>
             <p>
-              Spending credit keeps its original category restrictions and
-              cannot be withdrawn.
-              {!compact &&
-                " The amount and sources are checked again when you approve."}
+              {t(
+                "refunds.spendingCreditKeepsItsOriginalCategoryRestrictions2",
+                {
+                  defaultValue:
+                    "Spending credit keeps its original category restrictions and cannot be withdrawn. {{value}}",
+                  value:
+                    !compact &&
+                    " The amount and sources are checked again when you approve.",
+                },
+              )}
             </p>
             {!quote.eligible && (
               <p role="status">
-                Decide the active service case before approving this refund.
+                {t("refunds.decideTheActiveServiceCaseBeforeApproving", {
+                  defaultValue:
+                    "Decide the active service case before approving this refund.",
+                })}
               </p>
             )}
             {stale && (
               <p role="status">
-                This refund changed. Refresh the order before approving.
+                {t("refunds.thisRefundChangedRefreshTheOrderBefore", {
+                  defaultValue:
+                    "This refund changed. Refresh the order before approving.",
+                })}
               </p>
             )}
           </>
@@ -665,11 +876,15 @@ function WalletRefundApproval({
                 setOpen(true);
               }}
             >
-              Review wallet refund
+              {t("refunds.reviewWalletRefund", {
+                defaultValue: "Review wallet refund",
+              })}
             </button>
             <WorkspaceDialog
               open={open && visible && !accessDenied}
-              title="Approve wallet refund"
+              title={t("refunds.approveWalletRefund", {
+                defaultValue: "Approve wallet refund",
+              })}
               busy={busy}
               onClose={() => {
                 setOpen(false);
@@ -677,7 +892,11 @@ function WalletRefundApproval({
               fallbackFocus={heading}
             >
               {review.loading && (
-                <p role="status">Checking the exact refund sources…</p>
+                <p role="status">
+                  {t("refunds.checkingTheExactRefundSources", {
+                    defaultValue: "Checking the exact refund sources…",
+                  })}
+                </p>
               )}
               <ErrorNotice error={review.error} />
               <Action
@@ -689,42 +908,85 @@ function WalletRefundApproval({
                   review.reload();
                 }}
               >
-                Refresh refund review
+                {t("refunds.refreshRefundReview", {
+                  defaultValue: "Refresh refund review",
+                })}
               </Action>
               {quote && (
                 <>
                   <p>
-                    Beneficiary: {quote.beneficiary.display_name || "Customer"}{" "}
-                    · Wallet {quote.beneficiary.id}
+                    {t("refunds.beneficiaryWallet", {
+                      defaultValue: "Beneficiary: {{value}} · Wallet {{id}}",
+                      value:
+                        quote.beneficiary.display_name ||
+                        t("refunds.customer", { defaultValue: "Customer" }),
+                      id: quote.beneficiary.id,
+                    })}
                   </p>
                   <dl className="payment-facts">
                     <div>
-                      <dt>Total refund</dt>
-                      <dd>USD {minorDisplay(quote.amount_minor)}</dd>
+                      <dt>
+                        {t("refunds.totalRefund", {
+                          defaultValue: "Total refund",
+                        })}
+                      </dt>
+                      <dd>
+                        {t("refunds.uSD", {
+                          defaultValue: "USD {{amount}}",
+                          amount: formatMinor(quote.amount_minor),
+                        })}
+                      </dd>
                     </div>
                     <div>
-                      <dt>Cash restored</dt>
-                      <dd>USD {minorDisplay(quote.cash_minor)}</dd>
+                      <dt>
+                        {t("refunds.cashRestored", {
+                          defaultValue: "Cash restored",
+                        })}
+                      </dt>
+                      <dd>
+                        {t("refunds.uSD", {
+                          defaultValue: "USD {{amount}}",
+                          amount: formatMinor(quote.cash_minor),
+                        })}
+                      </dd>
                     </div>
                     <div>
-                      <dt>Spending credit restored</dt>
-                      <dd>USD {minorDisplay(quote.promo_minor)}</dd>
+                      <dt>
+                        {t("refunds.spendingCreditRestored", {
+                          defaultValue: "Spending credit restored",
+                        })}
+                      </dt>
+                      <dd>
+                        {t("refunds.uSD", {
+                          defaultValue: "USD {{amount}}",
+                          amount: formatMinor(quote.promo_minor),
+                        })}
+                      </dd>
                     </div>
                   </dl>
                   <p>
-                    Spending credit keeps its original category restrictions and
-                    cannot be withdrawn. The amount and sources are checked
-                    again when you approve.
+                    {t(
+                      "refunds.spendingCreditKeepsItsOriginalCategoryRestrictions",
+                      {
+                        defaultValue:
+                          "Spending credit keeps its original category restrictions and cannot be withdrawn. The amount and sources are checked again when you approve.",
+                      },
+                    )}
                   </p>
                   {!quote.eligible && (
                     <p role="status">
-                      Decide the active service case before approving this
-                      refund.
+                      {t("refunds.decideTheActiveServiceCaseBeforeApproving", {
+                        defaultValue:
+                          "Decide the active service case before approving this refund.",
+                      })}
                     </p>
                   )}
                   {stale && (
                     <p role="status">
-                      This refund changed. Refresh the order before approving.
+                      {t("refunds.thisRefundChangedRefreshTheOrderBefore", {
+                        defaultValue:
+                          "This refund changed. Refresh the order before approving.",
+                      })}
                     </p>
                   )}
                 </>
@@ -753,6 +1015,7 @@ function Proposal({
   reload: () => void;
   disabled?: boolean;
 }) {
+  const { t, i18n } = useI18n("payments");
   const history = useResource(
     `/admin/orders/${orderID}/payments`,
     historySchema,
@@ -793,6 +1056,7 @@ function Proposal({
           ),
           amount,
           terms,
+          t,
         ),
       )
     )
@@ -825,7 +1089,11 @@ function Proposal({
   }
   return (
     <FieldValidation value={fields.validation}>
-      <section aria-label="Refund proposal">
+      <section
+        aria-label={t("refunds.refundProposal", {
+          defaultValue: "Refund proposal",
+        })}
+      >
         <ErrorNotice error={history.error ?? error} hideIssues />
         <Issues issues={fields.issues} />
         <Action
@@ -833,19 +1101,46 @@ function Proposal({
           disabled={busy || history.loading}
           onClick={history.reload}
         >
-          Refresh refund source evidence
+          {t("refunds.refreshRefundSourceEvidence", {
+            defaultValue: "Refresh refund source evidence",
+          })}
         </Action>
-        {history.loading && <p role="status">Checking refundable receipts…</p>}
+        {history.loading && (
+          <p role="status">
+            {t("refunds.checkingRefundableReceipts", {
+              defaultValue: "Checking refundable receipts…",
+            })}
+          </p>
+        )}
         {caseChanged && (
           <p role="status">
-            This proposal belongs to case <code>{boundCase}</code>.{" "}
-            {pending
-              ? "Retry keeps that original case, receipt, amount and request identity."
-              : "The active case changed. Discard this draft before starting a proposal for another case."}
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey="refunds.thisProposalBelongsToCase"
+              defaults="This proposal belongs to case <code/>. {{value}}"
+              values={{
+                value: pending
+                  ? t("refunds.retryKeepsThatOriginalCaseReceiptAmount", {
+                      defaultValue:
+                        "Retry keeps that original case, receipt, amount and request identity.",
+                    })
+                  : t("refunds.theActiveCaseChangedDiscardThisDraft", {
+                      defaultValue:
+                        "The active case changed. Discard this draft before starting a proposal for another case.",
+                    }),
+              }}
+              components={{ code: <code dir="ltr">{boundCase}</code> }}
+            />
           </p>
         )}
         {!caseID && !pending && (
-          <p>No active service case is available for a new refund proposal.</p>
+          <p>
+            {t("refunds.noActiveServiceCaseIsAvailableFor", {
+              defaultValue:
+                "No active service case is available for a new refund proposal.",
+            })}
+          </p>
         )}
         {caseChanged && !pending && (
           <Action
@@ -860,7 +1155,9 @@ function Proposal({
               fields.check([]);
             }}
           >
-            Discard refund draft
+            {t("refunds.discardRefundDraft", {
+              defaultValue: "Discard refund draft",
+            })}
           </Action>
         )}
         <fieldset
@@ -872,32 +1169,48 @@ function Proposal({
             (!pending && (!boundCase || caseChanged))
           }
         >
-          <legend>Propose a refund from received funds</legend>
+          <legend>
+            {t("refunds.proposeARefundFromReceivedFunds", {
+              defaultValue: "Propose a refund from received funds",
+            })}
+          </legend>
           <p>
-            Select the paid receipt and enter the exact amount in its currency.
-            For wallet purchases, a separate staff approval credits the
-            customer’s USD wallet. The combined refunds cannot exceed the paid
-            amount.
+            {t("refunds.selectThePaidReceiptAndEnterThe", {
+              defaultValue:
+                "Select the paid receipt and enter the exact amount in its currency. For wallet purchases, a separate staff approval credits the customer’s USD wallet. The combined refunds cannot exceed the paid amount.",
+            })}
           </p>
           {pending && (
             <p role="status">
-              Checking this exact refund proposal. Its amount, receipt and terms
-              stay locked while the response is uncertain. Retry sends the same
-              request; refresh refund history to inspect a recorded proposal.
+              {t("refunds.checkingThisExactRefundProposalItsAmount", {
+                defaultValue:
+                  "Checking this exact refund proposal. Its amount, receipt and terms stay locked while the response is uncertain. Retry sends the same request; refresh refund history to inspect a recorded proposal.",
+              })}
             </p>
           )}
           <fieldset disabled={pending}>
-            <legend>Exact proposal details</legend>
+            <legend>
+              {t("refunds.exactProposalDetails", {
+                defaultValue: "Exact proposal details",
+              })}
+            </legend>
             <Select
               name="receipt_id"
-              label="Refund source receipt"
+              label={t("refunds.refundSourceReceipt", {
+                defaultValue: "Refund source receipt",
+              })}
               value={receipt}
               change={(value) => {
                 setReceipt(value);
                 setKey(crypto.randomUUID());
               }}
               options={[
-                ["", "Choose a confirmed receipt"],
+                [
+                  "",
+                  t("refunds.chooseAConfirmedReceipt", {
+                    defaultValue: "Choose a confirmed receipt",
+                  }),
+                ],
                 ...(history.data?.receipts
                   .filter((value) => value.state === "confirmed")
                   .map(
@@ -911,17 +1224,27 @@ function Proposal({
             />
             {receipt && (
               <p role="status">
-                Remaining refundable amount:{" "}
-                {history.data?.receipts.find((value) => value.id === receipt)
-                  ?.refundable_amount ??
-                  "Unavailable; refresh payment evidence before proceeding"}
-                . This read is a snapshot; the server checks current
-                reservations again when saving.
+                {t("refunds.remainingRefundableAmountThisReadIs", {
+                  defaultValue:
+                    "Remaining refundable amount: {{value}}. This read is a snapshot; the server checks current reservations again when saving.",
+                  value:
+                    history.data?.receipts.find((value) => value.id === receipt)
+                      ?.refundable_amount ??
+                    t(
+                      "refunds.unavailableRefreshPaymentEvidenceBeforeProceeding",
+                      {
+                        defaultValue:
+                          "Unavailable; refresh payment evidence before proceeding",
+                      },
+                    ),
+                })}
               </p>
             )}
             <Text
               name="amount"
-              label="Exact refund amount"
+              label={t("refunds.exactRefundAmount", {
+                defaultValue: "Exact refund amount",
+              })}
               value={amount}
               change={(value) => {
                 setAmount(value);
@@ -930,7 +1253,9 @@ function Proposal({
             />
             <Text
               name="terms"
-              label="Refund proposal terms"
+              label={t("refunds.refundProposalTerms", {
+                defaultValue: "Refund proposal terms",
+              })}
               multiline
               value={terms}
               change={(value) => {
@@ -940,7 +1265,11 @@ function Proposal({
             />
           </fieldset>
           <Action onClick={() => void propose()}>
-            {pending ? "Retry exact refund proposal" : "Propose refund"}
+            {pending
+              ? t("refunds.retryExactRefundProposal", {
+                  defaultValue: "Retry exact refund proposal",
+                })
+              : t("refunds.proposeRefund", { defaultValue: "Propose refund" })}
           </Action>
         </fieldset>
       </section>
@@ -968,6 +1297,7 @@ export default function Refunds({
   visible?: boolean;
   disabled?: boolean;
 }) {
+  const { t } = useI18n("payments");
   const [hadCase, setHadCase] = useState(!!caseID);
   if (caseID && !hadCase) setHadCase(true);
   const resource = useResource(
@@ -1009,11 +1339,15 @@ export default function Refunds({
     return (
       <section
         className="finance-refund-review"
-        aria-label="Refund history"
+        aria-label={t("refunds.refundHistory", {
+          defaultValue: "Refund history",
+        })}
         id={`order-refunds-${orderID}`}
       >
         <div className="order-section-heading">
-          <h3 tabIndex={-1}>Refunds</h3>
+          <h3 tabIndex={-1}>
+            {t("refunds.refunds", { defaultValue: "Refunds" })}
+          </h3>
           {/* The section's quiet Refresh reloads refunds; retry only on failure. */}
           {!!resource.error && (
             <Action
@@ -1021,21 +1355,35 @@ export default function Refunds({
               disabled={resource.loading || disabled}
               onClick={resource.reload}
             >
-              Refresh refunds
+              {t("refunds.refreshRefunds", { defaultValue: "Refresh refunds" })}
             </Action>
           )}
         </div>
         <ErrorNotice error={resource.error} />
-        {resource.loading && <p role="status">Checking refunds…</p>}
+        {resource.loading && (
+          <p role="status">
+            {t("refunds.checkingRefunds", {
+              defaultValue: "Checking refunds…",
+            })}
+          </p>
+        )}
         {!!resource.error && data && (
           <p role="status">
-            Your refund draft is kept. Refresh refunds before approving or
-            submitting.
+            {t("refunds.yourRefundDraftIsKeptRefreshRefunds", {
+              defaultValue:
+                "Your refund draft is kept. Refresh refunds before approving or submitting.",
+            })}
           </p>
         )}
         {data && (
           <>
-            {pending.length === 0 && <p>No pending refund proposals.</p>}
+            {pending.length === 0 && (
+              <p>
+                {t("refunds.noPendingRefundProposals", {
+                  defaultValue: "No pending refund proposals.",
+                })}
+              </p>
+            )}
             {pending.map((record) => (
               <TransferRecord
                 key={`${record.id}:${String(record.version)}`}
@@ -1053,7 +1401,9 @@ export default function Refunds({
               <Disclosure
                 className="order-detail-disclosure"
                 id={`refund-proposal-${orderID}`}
-                summary="Propose another refund"
+                summary={t("refunds.proposeAnotherRefund", {
+                  defaultValue: "Propose another refund",
+                })}
               >
                 <Proposal
                   orderID={orderID}
@@ -1066,15 +1416,19 @@ export default function Refunds({
             )}
             <Disclosure
               className="order-detail-disclosure"
-              summary={
-                <>
-                  Refund history · {past.length}{" "}
-                  {past.length === 1 ? "record" : "records"}
-                </>
-              }
+              summary={t("refunds.historyCount", {
+                defaultValue: "Refund history · {{count, number}} records",
+                defaultValue_one: "Refund history · {{count, number}} record",
+                count: past.length,
+              })}
             >
               {past.length === 0 && (
-                <p>No completed or cancelled refund proposals recorded.</p>
+                <p>
+                  {t("refunds.noCompletedOrCancelledRefundProposalsRecorded", {
+                    defaultValue:
+                      "No completed or cancelled refund proposals recorded.",
+                  })}
+                </p>
               )}
               {past.map((record) => (
                 <TransferRecord
@@ -1095,24 +1449,39 @@ export default function Refunds({
     );
   }
   const contents = (
-    <section aria-label="Refund history">
-      {!compact && <h3>Refund history</h3>}
+    <section
+      aria-label={t("refunds.refundHistory", {
+        defaultValue: "Refund history",
+      })}
+    >
+      {!compact && (
+        <h3>
+          {t("refunds.refundHistory", { defaultValue: "Refund history" })}
+        </h3>
+      )}
       <ErrorNotice error={resource.error} />
       <Action
         variant="secondary"
         disabled={resource.loading}
         onClick={resource.reload}
       >
-        Refresh refunds
+        {t("refunds.refreshRefunds", { defaultValue: "Refresh refunds" })}
       </Action>
       {!resource.data ? (
         resource.loading ? (
-          <p role="status">Loading refunds…</p>
+          <p role="status">
+            {t("refunds.loadingRefunds", { defaultValue: "Loading refunds…" })}
+          </p>
         ) : null
       ) : (
         <>
           {resource.data.transfers.length === 0 && (
-            <p>No refund proposals or outgoing payments recorded.</p>
+            <p>
+              {t("refunds.noRefundProposalsOrOutgoingPaymentsRecorded", {
+                defaultValue:
+                  "No refund proposals or outgoing payments recorded.",
+              })}
+            </p>
           )}
           {resource.data.transfers.map((record) => (
             <TransferRecord
@@ -1154,21 +1523,26 @@ export default function Refunds({
     <div className="order-refund-summary">
       {pending > 0 && (
         <p role="status">
-          {pending} refund {pending === 1 ? "record needs" : "records need"}{" "}
-          review. Open refund history for the current status and any proposed
-          wallet credit.
+          {t("refunds.pendingReview", {
+            defaultValue:
+              pending === 1
+                ? "{{count, number}} refund record needs review. Open refund history for the current status and any proposed wallet credit."
+                : "{{count, number}} refund records need review. Open refund history for the current status and any proposed wallet credit.",
+            count: pending,
+          })}
         </p>
       )}
       {!!resource.error && <ErrorNotice error={resource.error} />}
       <Disclosure
         className="order-detail-disclosure"
         summary={
-          <>
-            Refund history
-            {resource.data
-              ? ` · ${String(resource.data.transfers.length)} ${resource.data.transfers.length === 1 ? "record" : "records"}`
-              : ""}
-          </>
+          resource.data
+            ? t("refunds.historyCount", {
+                defaultValue: "Refund history · {{count, number}} records",
+                defaultValue_one: "Refund history · {{count, number}} record",
+                count: resource.data.transfers.length,
+              })
+            : t("refunds.historyTitle", { defaultValue: "Refund history" })
         }
       >
         {contents}

@@ -1,13 +1,18 @@
+import { useI18n } from "../i18n/provider";
 import "./loading.css";
 
 /** Presentation only: callers retain their existing access and error boundaries. */
 export function Loading({
-  label = "Loading your page…",
+  label: suppliedLabel,
   compact = false,
 }: {
   label?: string;
   compact?: boolean;
 }) {
+  const { t } = useI18n("ui");
+  const label =
+    suppliedLabel ??
+    t("ui:loading.page", { defaultValue: "Loading your page…" });
   return (
     <div className="playora-loading" data-compact={compact} role="status">
       <span className="ui-visually-hidden">{label}</span>

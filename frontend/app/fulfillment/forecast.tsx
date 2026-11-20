@@ -1,3 +1,6 @@
+import { createTranslator, type Translator } from "../i18n/runtime";
+import { Trans } from "react-i18next";
+import { useI18n } from "../i18n/provider";
 import { ActionFields, requireText } from "../ui/action-fields";
 import { LocalTime } from "../ui/local-time";
 import { useState } from "react";
@@ -12,26 +15,37 @@ import {
 } from "./model";
 
 export function ForecastRange({ forecast }: { forecast: Forecast }) {
+  const { t, locale, i18n } = useI18n("fulfillment");
   const date = (value: string) =>
-    new Date(value).toLocaleString("en-US", {
+    new Date(value).toLocaleString(locale === "en" ? "en-US" : locale, {
       timeZone: forecast.zone,
       timeZoneName: "short",
     });
   return (
     <div>
       <p>
-        Estimated start window: {date(forecast.start_earliest)} –{" "}
-        {date(forecast.start_latest)}
+        {t("fulfillment:forecast.startRange", {
+          defaultValue: "Estimated start window: {{start}} – {{end}}",
+          start: date(forecast.start_earliest),
+          end: date(forecast.start_latest),
+        })}
       </p>
       <p>
-        Estimated finish window: {date(forecast.finish_earliest)} –{" "}
-        {date(forecast.finish_latest)}
+        {t("fulfillment:forecast.finishRange", {
+          defaultValue: "Estimated finish window: {{start}} – {{end}}",
+          start: date(forecast.finish_earliest),
+          end: date(forecast.finish_latest),
+        })}
       </p>
       <p>
-        Operating zone: {forecast.zone}. Calculated{" "}
-        <LocalTime value={forecast.calculated_at} /> using rule {forecast.rule}.
-        Continued availability and required game access are necessary. Accepted
-        delivery terms remain unchanged.
+        <Trans
+          i18n={i18n}
+          t={t}
+          i18nKey="fulfillment:forecast.operatingZoneRich"
+          defaults="Operating zone: {{zone}}. Calculated <time/> using rule {{rule}}. Continued availability and required game access are necessary. Accepted delivery terms remain unchanged."
+          components={{ time: <LocalTime value={forecast.calculated_at} /> }}
+          values={{ zone: forecast.zone, rule: forecast.rule }}
+        />
       </p>
     </div>
   );
@@ -43,6 +57,7 @@ export default function ForecastControls({
   work: Work;
   reload: () => void;
 }) {
+  const { t } = useI18n("fulfillment");
   const [preview, setPreview] = useState<z.infer<
       typeof forecastPreviewSchema
     > | null>(null),
@@ -72,7 +87,7 @@ export default function ForecastControls({
     setBusy(true);
     setError(null);
     try {
-      requireText("note", note);
+      requireText("note", note, undefined, undefined, t);
       await post(
         `/admin/fulfillment/${work.order_id}/forecast/apply`,
         {
@@ -99,12 +114,16 @@ export default function ForecastControls({
   return (
     <ActionFields error={error} busy={busy}>
       <section className="catalog-section">
-        <h3>Calculate delivery range</h3>
+        <h3>
+          {t("forecast.calculateDeliveryRange", {
+            defaultValue: "Calculate delivery range",
+          })}
+        </h3>
         <p>
-          Review a range from the purchased rules, current assigned queue and
-          confirmed sessions. Apply within ten minutes. If confirmation is
-          needed, verify here with an authenticator or email code. Changes
-          require a fresh preview.
+          {t("forecast.reviewARangeFromThePurchasedRules", {
+            defaultValue:
+              "Review a range from the purchased rules, current assigned queue and confirmed sessions. Apply within ten minutes. If confirmation is needed, verify here with an authenticator or email code. Changes require a fresh preview.",
+          })}
         </p>
         <ErrorNotice error={error} />
         <Action
@@ -113,22 +132,30 @@ export default function ForecastControls({
             void calculate();
           }}
         >
-          Calculate delivery forecast
+          {t("forecast.calculateDeliveryForecast", {
+            defaultValue: "Calculate delivery forecast",
+          })}
         </Action>
         {preview && (
           <div role="status">
             <p>
               {preview.status === "needs_review"
-                ? "Needs review. "
-                : "Ready for review. "}
-              {preview.reason}
+                ? t("fulfillment:copy.needsReview", {
+                    defaultValue: "Needs review. ",
+                  })
+                : t("fulfillment:copy.readyForReview", {
+                    defaultValue: "Ready for review. ",
+                  })}
+              {forecastReason(preview.reason, t)}
             </p>
             {preview.forecast && (
               <>
                 <ForecastRange forecast={preview.forecast} />
                 <Text
                   name="note"
-                  label="Delivery estimate reason"
+                  label={t("forecast.deliveryEstimateReason", {
+                    defaultValue: "Delivery estimate reason",
+                  })}
                   value={note}
                   change={setNote}
                   multiline
@@ -139,7 +166,9 @@ export default function ForecastControls({
                     void apply();
                   }}
                 >
-                  Apply delivery forecast
+                  {t("forecast.applyDeliveryForecast", {
+                    defaultValue: "Apply delivery forecast",
+                  })}
                 </Action>
               </>
             )}
@@ -148,4 +177,44 @@ export default function ForecastControls({
       </section>
     </ActionFields>
   );
+}
+
+export function forecastReason(
+  value: string,
+  t: Translator = createTranslator("en"),
+): string {
+  switch (value) {
+    case "Automatic ranges apply to queued, unstarted work. Review remaining work and use a manual estimate.":
+      return t("fulfillment:forecastReason.reason0", {
+        defaultValue:
+          "Automatic ranges apply to queued, unstarted work. Review remaining work and use a manual estimate.",
+      });
+    case "The purchased release has no matching delivery rule. Review and enter a manual estimate.":
+      return t("fulfillment:forecastReason.reason1", {
+        defaultValue:
+          "The purchased release has no matching delivery rule. Review and enter a manual estimate.",
+      });
+    case "The customer has not added all the required order details yet.":
+      return t("fulfillment:forecastReason.reason2", {
+        defaultValue:
+          "The customer has not added all the required order details yet.",
+      });
+    case "The assigned queue exceeds the forecast limit; staff review is required.":
+      return t("fulfillment:forecastReason.reason3", {
+        defaultValue:
+          "The assigned queue exceeds the forecast limit; staff review is required.",
+      });
+    case "The declared calendar or confirmed sessions cannot support the range within 90 days. Review availability and clock changes.":
+      return t("fulfillment:forecastReason.reason4", {
+        defaultValue:
+          "The declared calendar or confirmed sessions cannot support the range within 90 days. Review availability and clock changes.",
+      });
+    case "Operational estimate, conditional on continued availability and required game access. Accepted delivery terms remain unchanged.":
+      return t("fulfillment:forecastReason.reason5", {
+        defaultValue:
+          "Operational estimate, conditional on continued availability and required game access. Accepted delivery terms remain unchanged.",
+      });
+    default:
+      return value;
+  }
 }

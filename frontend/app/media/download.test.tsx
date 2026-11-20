@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { post } from "../identity/api";
+import { I18nProvider } from "../i18n/provider";
+import { loadResources } from "../i18n/runtime";
 import {
   MediaDownload,
   PrivateVideo,
@@ -149,4 +151,30 @@ it("plays a private video and renews its grant after an error", async () => {
   fireEvent.error(screen.getByLabelText("Seller video"));
   expect(await screen.findByText("Video can’t play here.")).toBeInTheDocument();
   expect(vi.mocked(post)).toHaveBeenCalledTimes(3);
+});
+
+it("keeps the private video grant, element and playback position on language change", async () => {
+  const url = `/api/v1/admin/media/videos/${id}/content?signature=private-token`;
+  vi.mocked(post).mockResolvedValue({ url });
+  const en = await loadResources("en", ["media"]),
+    ar = await loadResources("ar", ["media"]);
+  const view = render(
+    <I18nProvider locale="en" resources={en}>
+      <PrivateVideo id={id} label="Authored video שלום" durationMs={161000} />
+    </I18nProvider>,
+  );
+  const player = await screen.findByLabelText<HTMLVideoElement>(
+    "Authored video שלום",
+  );
+  player.currentTime = 12;
+  view.rerender(
+    <I18nProvider locale="ar" resources={ar}>
+      <PrivateVideo id={id} label="Authored video שלום" durationMs={161000} />
+    </I18nProvider>,
+  );
+  expect(screen.getByLabelText("Authored video שלום")).toBe(player);
+  expect(player.currentTime).toBe(12);
+  expect(player).toHaveAttribute("src", url);
+  expect(post).toHaveBeenCalledTimes(1);
+  expect(view.container.textContent).not.toContain("private-token");
 });

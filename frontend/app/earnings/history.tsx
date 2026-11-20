@@ -1,9 +1,11 @@
+import { agreementState } from "./model";
+import { Trans } from "react-i18next";
+import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { LocalTime } from "../ui/local-time";
 import { useState } from "react";
 import { useResource } from "../orders/resource";
 import { Action, ErrorNotice } from "../catalog/controls";
-import { usd } from "../wallet/model";
 import { payAgreementsPageSchema, type PayAgreement } from "./model";
 function EarlierAgreements({
   endpoint,
@@ -12,6 +14,7 @@ function EarlierAgreements({
   endpoint: string;
   before: number;
 }) {
+  const { t } = useI18n("earnings");
   const resource = useResource(
     `${endpoint}/agreements?before=${String(before)}`,
     payAgreementsPageSchema,
@@ -20,10 +23,18 @@ function EarlierAgreements({
     <>
       <ErrorNotice error={resource.error} />
       {resource.loading && (
-        <p role="status">Loading earlier exact agreement terms…</p>
+        <p role="status">
+          {t("history.loadingEarlierExactAgreementTerms", {
+            defaultValue: "Loading earlier exact agreement terms…",
+          })}
+        </p>
       )}
       {!!resource.error && (
-        <Action onClick={resource.reload}>Retry agreement history</Action>
+        <Action onClick={resource.reload}>
+          {t("history.retryAgreementHistory", {
+            defaultValue: "Retry agreement history",
+          })}
+        </Action>
       )}
       {resource.data && !resource.error && (
         <AgreementHistory
@@ -44,6 +55,7 @@ export default function AgreementHistory({
   agreements: PayAgreement[];
   next: number;
 }) {
+  const { t, i18n, formatMoney, formatNumber } = useI18n("earnings");
   const [more, setMore] = useState(false);
   return (
     <>
@@ -53,23 +65,47 @@ export default function AgreementHistory({
           key={agreement.id}
           summary={
             <>
-              Revision {agreement.revision} · {usd(agreement.net_minor)} net ·{" "}
-              {agreement.state}
+              {t("earnings:history.revisionSummary", {
+                defaultValue:
+                  "Revision {{revision}} · {{amount}} net · {{state}}",
+                revision: formatNumber(agreement.revision),
+                amount: formatMoney(agreement.net_minor),
+                state: agreementState(agreement.state, t),
+              })}
             </>
           }
         >
           <p className="payment-policy">{agreement.terms}</p>
           {agreement.reason && <p>{agreement.reason}</p>}
           <p>
-            Proposed <LocalTime value={agreement.created_at} />
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey="earnings:history.proposedAt"
+              defaults="Proposed <time/>"
+              components={{ time: <LocalTime value={agreement.created_at} /> }}
+            />
             {agreement.accepted_at && (
               <>
                 {" "}
-                · Accepted <LocalTime value={agreement.accepted_at} />
+                <Trans
+                  i18n={i18n}
+                  t={t}
+                  i18nKey="earnings:history.acceptedAt"
+                  defaults="\u00b7 Accepted <time/>"
+                  components={{
+                    time: <LocalTime value={agreement.accepted_at} />,
+                  }}
+                />
               </>
             )}
           </p>
-          <small>Agreement {agreement.id}</small>
+          <small>
+            {t("earnings:history.agreement", {
+              defaultValue: "Agreement {{id}}",
+              id: agreement.id,
+            })}
+          </small>
         </Disclosure>
       ))}
       {next > 0 &&
@@ -81,7 +117,9 @@ export default function AgreementHistory({
               setMore(true);
             }}
           >
-            Load older agreements
+            {t("history.loadOlderAgreements", {
+              defaultValue: "Load older agreements",
+            })}
           </Action>
         ))}
     </>

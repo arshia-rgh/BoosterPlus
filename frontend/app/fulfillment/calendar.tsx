@@ -1,3 +1,6 @@
+import { type Translator } from "../i18n/runtime";
+import { Trans } from "react-i18next";
+import { useI18n } from "../i18n/provider";
 import "../ui/secondary.css";
 import Agenda from "./agenda";
 import { WorkspaceDialog } from "../ui/detail-dialog";
@@ -41,6 +44,7 @@ function ProfileEditor({
   onAttention?: (attention: boolean) => void;
   onDirtyChange?: ((dirty: boolean) => void) | undefined;
 }) {
+  const { t } = useI18n("fulfillment");
   const [value, setValue] = useState(profile),
     [games, setGames] = useState(profile.game_tags.join(", ")),
     [regions, setRegions] = useState(profile.region_tags.join(", ")),
@@ -81,7 +85,7 @@ function ProfileEditor({
         .filter(Boolean),
     };
     setError(null);
-    if (!validation.check(profileIssues(input))) return;
+    if (!validation.check(profileIssues(input, t))) return;
     const restoreFocus =
       editor.current?.contains(document.activeElement) ?? false;
     lock.current = true;
@@ -107,26 +111,40 @@ function ProfileEditor({
   return (
     <FieldValidation value={validation.validation}>
       <section className="catalog-section" ref={editor}>
-        <h3>Staffing profile</h3>
+        <h3>
+          {t("calendar.staffingProfile", { defaultValue: "Staffing profile" })}
+        </h3>
         <p>
-          Tags help manual assignment; they do not grant permissions. Resolve
-          confirmed future sessions before pausing the calendar.
+          {t("calendar.tagsHelpManualAssignmentTheyDoNot", {
+            defaultValue:
+              "Tags help manual assignment; they do not grant permissions. Resolve confirmed future sessions before pausing the calendar.",
+          })}
         </p>
         <ErrorNotice error={error} hideIssues />
         <ValidationSummary {...validation.validation} />
         <fieldset disabled={busy}>
-          <legend>Declared availability</legend>
+          <legend>
+            {t("calendar.declaredAvailability", {
+              defaultValue: "Declared availability",
+            })}
+          </legend>
           <Text
             name="timezone"
-            label="Calendar time zone (IANA)"
+            label={t("calendar.calendarTimeZoneIANA", {
+              defaultValue: "Calendar time zone (IANA)",
+            })}
             value={value.timezone}
             change={(timezone) => {
               setValue({ ...value, timezone });
             }}
-            help="For example UTC, Asia/Tehran or Europe/London."
+            help={t("calendar.forExampleUTCAsiaTehranOrEuropeLondon", {
+              defaultValue: "For example UTC, Asia/Tehran or Europe/London.",
+            })}
           />
           <Check
-            label="Accept new session bookings"
+            label={t("calendar.acceptNewSessionBookings", {
+              defaultValue: "Accept new session bookings",
+            })}
             value={value.enabled}
             change={(enabled) => {
               setValue({ ...value, enabled });
@@ -134,13 +152,17 @@ function ProfileEditor({
           />
           <Text
             name="game_tags"
-            label="Game capabilities (comma separated)"
+            label={t("calendar.gameCapabilitiesCommaSeparated", {
+              defaultValue: "Game capabilities (comma separated)",
+            })}
             value={games}
             change={setGames}
           />
           <Text
             name="region_tags"
-            label="Regions (comma separated)"
+            label={t("calendar.regionsCommaSeparated", {
+              defaultValue: "Regions (comma separated)",
+            })}
             value={regions}
             change={setRegions}
           />
@@ -154,7 +176,9 @@ function ProfileEditor({
             void save();
           }}
         >
-          Save calendar profile
+          {t("calendar.saveCalendarProfile", {
+            defaultValue: "Save calendar profile",
+          })}
         </button>
       </section>
     </FieldValidation>
@@ -177,6 +201,7 @@ function CalendarSetup({
   attention: boolean;
   children: ReactNode;
 }) {
+  const { t } = useI18n("fulfillment");
   return (
     <Disclosure
       className="calendar-setup"
@@ -190,8 +215,18 @@ function CalendarSetup({
         <>
           <strong>{title}</strong>
           <span>{summary}</span>
-          {busy && <span role="status">Saving…</span>}
-          {attention && <span>Review the highlighted issue below.</span>}
+          {busy && (
+            <span role="status">
+              {t("calendar.saving", { defaultValue: "Saving…" })}
+            </span>
+          )}
+          {attention && (
+            <span>
+              {t("calendar.reviewTheHighlightedIssueBelow", {
+                defaultValue: "Review the highlighted issue below.",
+              })}
+            </span>
+          )}
         </>
       }
     >
@@ -209,6 +244,7 @@ function Calendar({
   grouped?: boolean;
   onEditState?: (state: CalendarEditState) => void;
 }) {
+  const { t, i18n, locale } = useI18n("fulfillment");
   const [after, setAfter] = useState(""),
     [profileSaved, setProfileSaved] = useState(false),
     [error, setError] = useState<unknown>(null),
@@ -344,8 +380,12 @@ function Calendar({
     <section>
       <h2>
         {base === "/booster/calendar"
-          ? "Manage your availability"
-          : "Staff calendar"}
+          ? t("fulfillment:copy.manageYourAvailability", {
+              defaultValue: "Manage your availability",
+            })
+          : t("fulfillment:copy.staffCalendar", {
+              defaultValue: "Staff calendar",
+            })}
       </h2>
       <Action
         variant="secondary"
@@ -356,27 +396,43 @@ function Calendar({
         }
         onClick={resource.reload}
       >
-        Refresh calendar
+        {t("calendar.refreshCalendar", { defaultValue: "Refresh calendar" })}
       </Action>
-      {resource.loading && <p role="status">Checking calendar…</p>}
+      {resource.loading && (
+        <p role="status">
+          {t("calendar.checkingCalendar", {
+            defaultValue: "Checking calendar…",
+          })}
+        </p>
+      )}
       <ErrorNotice error={resource.error ?? error} />
       {!!onEditState && !!resource.error && data && (
         <p role="status">
-          Calendar refresh failed. The previously loaded details and your drafts
-          are retained. Refresh the calendar before making changes.
+          {t("calendar.calendarRefreshFailedThePreviouslyLoadedDetails", {
+            defaultValue:
+              "Calendar refresh failed. The previously loaded details and your drafts are retained. Refresh the calendar before making changes.",
+          })}
         </p>
       )}
       {profileSaved && (
         <section
           ref={saveResult}
           tabIndex={-1}
-          aria-label="Calendar profile result"
+          aria-label={t("calendar.calendarProfileResult", {
+            defaultValue: "Calendar profile result",
+          })}
         >
-          <p role="status">Calendar profile saved.</p>
+          <p role="status">
+            {t("calendar.calendarProfileSaved", {
+              defaultValue: "Calendar profile saved.",
+            })}
+          </p>
           {!!resource.error && (
             <p>
-              The save succeeded, but the refreshed calendar is unavailable.
-              Refresh the calendar to check its latest details.
+              {t("calendar.theSaveSucceededButTheRefreshedCalendar", {
+                defaultValue:
+                  "The save succeeded, but the refreshed calendar is unavailable. Refresh the calendar to check its latest details.",
+              })}
             </p>
           )}
         </section>
@@ -385,7 +441,9 @@ function Calendar({
         <fieldset
           className="calendar-controls"
           disabled={resource.loading || busy || !!resource.error}
-          aria-label="Calendar controls"
+          aria-label={t("calendar.calendarControls", {
+            defaultValue: "Calendar controls",
+          })}
         >
           {!grouped && (
             <>
@@ -393,24 +451,47 @@ function Calendar({
               {availabilityEditor}
             </>
           )}
-          <h3>Published availability</h3>
+          <h3>
+            {t("calendar.publishedAvailability", {
+              defaultValue: "Published availability",
+            })}
+          </h3>
           <p className="calendar-timezone">
-            Calendar timezone: <strong>{data.profile.timezone}</strong>.
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey="fulfillment:calendar.zoneRich"
+              defaults="Calendar timezone: <zone>{{zone}}</zone>."
+              components={{ zone: <strong /> }}
+              values={{ zone: data.profile.timezone }}
+            />
             {grouped && (
               <span>
                 {" "}
                 {data.profile.enabled
-                  ? "Accepting new session bookings"
-                  : "New session bookings are paused"}
+                  ? t("fulfillment:copy.acceptingNewSessionBookings", {
+                      defaultValue: "Accepting new session bookings",
+                    })
+                  : t("fulfillment:copy.newSessionBookingsArePaused", {
+                      defaultValue: "New session bookings are paused",
+                    })}
                 .
               </span>
             )}
           </p>
           <p>
-            A window with a future confirmed session cannot be removed until
-            that session is explicitly cancelled.
+            {t("calendar.aWindowWithAFutureConfirmedSession", {
+              defaultValue:
+                "A window with a future confirmed session cannot be removed until that session is explicitly cancelled.",
+            })}
           </p>
-          {!data.windows.length && <p>No dated windows yet.</p>}
+          {!data.windows.length && (
+            <p>
+              {t("calendar.noDatedWindowsYet", {
+                defaultValue: "No dated windows yet.",
+              })}
+            </p>
+          )}
           <ul className="availability-windows">
             {data.windows.map((window) => (
               <li key={window.id} data-active={window.active}>
@@ -420,14 +501,22 @@ function Calendar({
                       window.starts_at,
                       window.ends_at,
                       window.timezone,
+                      locale,
                     )
                   ) : (
                     <>
-                      {timeLabel(window.starts_at, window.timezone)} –{" "}
-                      {timeLabel(window.ends_at, window.timezone)}
+                      {timeLabel(window.starts_at, window.timezone, locale)} –{" "}
+                      {timeLabel(window.ends_at, window.timezone, locale)}
                     </>
                   )}{" "}
-                  · {window.active ? "Available" : "Removed"}
+                  ·{" "}
+                  {window.active
+                    ? t("fulfillment:copy.available", {
+                        defaultValue: "Available",
+                      })
+                    : t("fulfillment:copy.removed", {
+                        defaultValue: "Removed",
+                      })}
                 </span>
                 {window.active && (
                   <Action
@@ -436,7 +525,9 @@ function Calendar({
                       void remove(window.id, window.version);
                     }}
                   >
-                    Remove window
+                    {t("calendar.removeWindow", {
+                      defaultValue: "Remove window",
+                    })}
                   </Action>
                 )}
               </li>
@@ -449,7 +540,7 @@ function Calendar({
                 setAfter(data.next);
               }}
             >
-              More windows
+              {t("calendar.moreWindows", { defaultValue: "More windows" })}
             </Action>
           )}
           {after && (
@@ -459,14 +550,24 @@ function Calendar({
                 setAfter("");
               }}
             >
-              Earliest windows
+              {t("calendar.earliestWindows", {
+                defaultValue: "Earliest windows",
+              })}
             </Action>
           )}
           {grouped && (
             <div className="calendar-setup-groups">
               <CalendarSetup
-                title={onEditState ? "Edit profile" : "Profile settings"}
-                summary={`${data.profile.timezone} · ${data.profile.enabled ? "Accepting bookings" : "Bookings paused"}`}
+                title={
+                  onEditState
+                    ? t("fulfillment:copy.editProfile", {
+                        defaultValue: "Edit profile",
+                      })
+                    : t("fulfillment:copy.profileSettings", {
+                        defaultValue: "Profile settings",
+                      })
+                }
+                summary={`${data.profile.timezone} · ${data.profile.enabled ? t("fulfillment:copy.acceptingBookings", { defaultValue: "Accepting bookings" }) : t("fulfillment:copy.bookingsPaused", { defaultValue: "Bookings paused" })}`}
                 open={profileOpen}
                 setOpen={setProfileOpen}
                 busy={profileBusy}
@@ -477,7 +578,11 @@ function Calendar({
                     className="calendar-edit-guard"
                     disabled={availabilityBusy || publicationUncertain}
                   >
-                    <legend className="sr-only">Profile settings</legend>
+                    <legend className="sr-only">
+                      {t("calendar.profileSettings", {
+                        defaultValue: "Profile settings",
+                      })}
+                    </legend>
                     {profileEditor}
                   </fieldset>
                 ) : (
@@ -486,8 +591,16 @@ function Calendar({
               </CalendarSetup>
               {retainAvailability && (
                 <CalendarSetup
-                  title="Add availability"
-                  summary="Choose dates, then review the exact windows"
+                  title={t("calendar.addAvailability", {
+                    defaultValue: "Add availability",
+                  })}
+                  summary={t(
+                    "fulfillment:copy.chooseDatesThenReviewTheExactWindows",
+                    {
+                      defaultValue:
+                        "Choose dates, then review the exact windows",
+                    },
+                  )}
                   open={availabilityOpen}
                   setOpen={setAvailabilityOpen}
                   busy={availabilityBusy}
@@ -497,9 +610,10 @@ function Calendar({
                     <>
                       {!data.profile.enabled && (
                         <p>
-                          New bookings are paused. Your unsent dates are
-                          retained; enable bookings before publishing new
-                          availability.
+                          {t("calendar.newBookingsArePausedYourUnsentDates", {
+                            defaultValue:
+                              "New bookings are paused. Your unsent dates are retained; enable bookings before publishing new availability.",
+                          })}
                         </p>
                       )}
                       <fieldset
@@ -509,7 +623,11 @@ function Calendar({
                           (!data.profile.enabled && !publicationUncertain)
                         }
                       >
-                        <legend className="sr-only">Availability editor</legend>
+                        <legend className="sr-only">
+                          {t("calendar.availabilityEditor", {
+                            defaultValue: "Availability editor",
+                          })}
+                        </legend>
                         {availabilityEditor}
                       </fieldset>
                     </>
@@ -534,6 +652,7 @@ export function BoosterCalendar() {
   );
 }
 export function AdminCalendar() {
+  const { t } = useI18n("fulfillment");
   const staff = useResource("/admin/fulfillment/staff", staffSchema),
     [id, setID] = useState(""),
     [pendingID, setPendingID] = useState<string | null>(null),
@@ -559,20 +678,31 @@ export function AdminCalendar() {
   }
   return (
     <section>
-      <h2>Manage staff calendars</h2>
+      <h2>
+        {t("calendar.manageStaffCalendars", {
+          defaultValue: "Manage staff calendars",
+        })}
+      </h2>
       <ErrorNotice error={staff.error} />
       <div ref={selector} tabIndex={-1}>
         <fieldset disabled={staff.loading || switchLocked}>
           <Select
-            label="Staff calendar to manage"
+            label={t("calendar.staffCalendarToManage", {
+              defaultValue: "Staff calendar to manage",
+            })}
             value={id}
             options={[
-              ["", "Choose staff"],
+              [
+                "",
+                t("fulfillment:copy.chooseStaff", {
+                  defaultValue: "Choose staff",
+                }),
+              ],
               ...(staff.data?.staff.map(
                 (s) =>
                   [
                     s.id,
-                    `${s.alias} · ${s.role} · ${s.id.slice(0, 8)}`,
+                    `${s.alias} · ${staffRole(s.role, t)} · ${s.id.slice(0, 8)}`,
                   ] as const,
               ) ?? []),
             ]}
@@ -583,15 +713,37 @@ export function AdminCalendar() {
       {id && (
         <>
           <p className="calendar-selected-person">
-            <strong>{selected?.alias ?? "Selected staff member"}</strong>
-            {selected && <span>{selected.role}</span>}
-            <span>Staff reference: {id}</span>
+            <strong>
+              {selected?.alias ??
+                t("fulfillment:copy.selectedStaffMember", {
+                  defaultValue: "Selected staff member",
+                })}
+            </strong>
+            {selected && <span>{staffRole(selected.role, t)}</span>}
+            <span>
+              {t("fulfillment:calendar.staffReference", {
+                defaultValue: "Staff reference: {{id}}",
+                id: id,
+              })}
+            </span>
           </p>
           {switchLocked && (
             <p role="status">
               {editState.uncertain
-                ? "Resolve this person's uncertain publication with Retry same publication before switching calendars."
-                : "Wait for this person's calendar update to finish before switching calendars."}
+                ? t(
+                    "fulfillment:copy.resolveThisPersonSUncertainPublicationWithRetrySamePublicationBeforeSwitchingCalendars",
+                    {
+                      defaultValue:
+                        "Resolve this person's uncertain publication with Retry same publication before switching calendars.",
+                    },
+                  )
+                : t(
+                    "fulfillment:copy.waitForThisPersonSCalendarUpdateToFinishBeforeSwitchingCalendars",
+                    {
+                      defaultValue:
+                        "Wait for this person's calendar update to finish before switching calendars.",
+                    },
+                  )}
             </p>
           )}
           <Calendar
@@ -604,7 +756,9 @@ export function AdminCalendar() {
       )}
       <WorkspaceDialog
         open={pendingID !== null}
-        title="Switch staff calendar?"
+        title={t("calendar.switchStaffCalendar", {
+          defaultValue: "Switch staff calendar?",
+        })}
         onClose={() => {
           setPendingID(null);
         }}
@@ -613,9 +767,17 @@ export function AdminCalendar() {
         fallbackFocus={selector}
       >
         <p>
-          {selected?.alias ?? id} has unsaved calendar changes. Switching to{" "}
-          {pending?.alias ?? (pendingID || "Choose staff")} discards those
-          changes. They will not be copied to another person.
+          {t("fulfillment:calendar.unsavedSwitch", {
+            defaultValue:
+              "{{current}} has unsaved calendar changes. Switching to {{next}} discards those changes. They will not be copied to another person.",
+            current: selected?.alias ?? id,
+            next:
+              pending?.alias ??
+              (pendingID ||
+                t("fulfillment:copy.chooseStaff", {
+                  defaultValue: "Choose staff",
+                })),
+          })}
         </p>
         <div className="catalog-actions">
           <Action
@@ -624,7 +786,14 @@ export function AdminCalendar() {
               setPendingID(null);
             }}
           >
-            Stay with {selected?.alias ?? "this person"}
+            {t("fulfillment:calendar.stayWith", {
+              defaultValue: "Stay with {{name}}",
+              name:
+                selected?.alias ??
+                t("fulfillment:calendar.thisPerson", {
+                  defaultValue: "this person",
+                }),
+            })}
           </Action>
           <Action
             disabled={switchLocked}
@@ -636,10 +805,29 @@ export function AdminCalendar() {
               setEditState({ dirty: false, busy: false, uncertain: false });
             }}
           >
-            Discard changes and switch
+            {t("calendar.discardChangesAndSwitch", {
+              defaultValue: "Discard changes and switch",
+            })}
           </Action>
         </div>
       </WorkspaceDialog>
     </section>
+  );
+}
+
+function staffRole(role: string, t: Translator) {
+  return (
+    new Map([
+      [
+        "booster",
+        t("fulfillment:staffRole.booster", { defaultValue: "booster" }),
+      ],
+      ["admin", t("fulfillment:staffRole.admin", { defaultValue: "admin" })],
+      [
+        "support",
+        t("fulfillment:staffRole.support", { defaultValue: "support" }),
+      ],
+      ["media", t("fulfillment:staffRole.media", { defaultValue: "media" })],
+    ]).get(role) ?? role
   );
 }

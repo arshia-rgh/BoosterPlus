@@ -1,3 +1,5 @@
+import { localizedText } from "../i18n/message";
+import { createTranslator, type Translator } from "../i18n/runtime";
 import { useState } from "react";
 import { useFormValidation, type FieldIssue } from "./form-validation";
 
@@ -6,6 +8,8 @@ export function boundedTextIssue(
   value: string,
   min: number,
   max: number,
+  t: Translator = createTranslator(),
+  defer = false,
 ): FieldIssue[] {
   const valid =
     !value.includes("\0") &&
@@ -16,7 +20,11 @@ export function boundedTextIssue(
     : [
         {
           path,
-          message: `Use ${String(min)}–${max.toLocaleString("en-US")} characters.`,
+          message: (defer ? localizedText : t)("ui:formValidation.characters", {
+            defaultValue: "Use {{min}}–{{max, number}} characters.",
+            min,
+            max,
+          }),
         },
       ];
 }

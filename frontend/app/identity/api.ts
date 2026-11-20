@@ -1,3 +1,8 @@
+import { normalizeLocale } from "../i18n/locale";
+import type { FieldIssue } from "../ui/form-validation";
+import { resolveLocalizedText, type LocalizedMessage } from "../i18n/message";
+import type { Translator } from "../i18n/runtime";
+import type { Locale } from "../i18n/locale";
 import { actionLabel, actionRoute, verifyAction } from "./action-verification";
 import {
   activePortal,
@@ -90,8 +95,14 @@ const orderChangedMessage =
 const connectionMessage =
   "We couldn't reach PLAYORA. Check your connection and try again. Your text is still here.";
 /** Names a code support can look up, instead of a dead-end "try again". */
-export const unknownErrorMessage = (code: string) =>
-  `That didn't go through. Try again. If it happens again, send support this code: ${code}.`;
+export const unknownErrorMessage = (code: string, t?: Translator) =>
+  t
+    ? t("identity:errors.unknown", {
+        defaultValue:
+          "That didn't go through. Try again. If it happens again, send support this code: {{code}}.",
+        code,
+      })
+    : `That didn't go through. Try again. If it happens again, send support this code: ${code}.`;
 const messages = new Map([
   [
     "supplier_balance_low",
@@ -346,10 +357,12 @@ const messages = new Map([
   ],
 ]);
 export class APIError extends Error {
+  /** Presentation metadata for locally constructed errors; never read from API JSON. */
+  presentation?: LocalizedMessage;
   code = "";
   status = 0;
   retryAt?: number;
-  issues: { path: string; message: string }[] = [];
+  issues: FieldIssue[] = [];
 }
 async function read(
   path: string,
@@ -358,7 +371,22 @@ async function read(
   csrf?: string,
   signal?: AbortSignal,
 ): Promise<unknown> {
-  const response = await fetch("/api/v1" + portalAPIPath(path, portal), {
+  let url = "/api/v1" + portalAPIPath(path, portal);
+  // A localized link can override an older cookie without changing the saved
+  // preference. Carry that explicit choice when an identity action sends mail.
+  if (
+    body !== undefined &&
+    path.startsWith("/auth/") &&
+    typeof window !== "undefined"
+  ) {
+    const explicit = new URLSearchParams(window.location.search).get("lang");
+    if (explicit)
+      url +=
+        (url.includes("?") ? "&" : "?") +
+        "lang=" +
+        (normalizeLocale(explicit) ?? "en");
+  }
+  const response = await fetch(url, {
     credentials: "same-origin",
     cache: "no-store",
     signal: signal ?? AbortSignal.timeout(15000),
@@ -567,17 +595,99 @@ export async function command(
   await post(path, body, z.null(), portal);
 }
 /** The fixed message for a problem code, when this client has one. */
-export const problemMessage = (code: string) => messages.get(code);
+export const problemMessage = (code: string, t?: Translator) => {
+  const text = messages.get(code);
+  return text === undefined
+    ? undefined
+    : t
+      ? t(`identity:errors.${code}`, { defaultValue: text })
+      : text;
+};
 /** Failed fetches throw TypeError; the request timeout throws TimeoutError. */
 const connectionFailure = (error: unknown) =>
   error instanceof TypeError ||
   (error instanceof DOMException &&
     (error.name === "TimeoutError" || error.name === "AbortError"));
-export function errorMessage(error: unknown): string {
-  if (error instanceof APIError) return error.message;
-  return connectionFailure(error)
+const localErrorKeys = new Map([
+  [
+    "Sign-in context changed. Refresh this portal before continuing.",
+    "local_sign_in_context_changed_refresh_this",
+  ],
+  [
+    "Correct the highlighted number fields before continuing.",
+    "local_correct_the_highlighted_number_fields_before",
+  ],
+  [
+    "Your portal changed. Return to the action and review it again.",
+    "local_your_portal_changed_return_to_the",
+  ],
+  [
+    "Verification was cancelled. Your action was not submitted; your changes are still here.",
+    "local_verification_was_cancelled_your_action_was",
+  ],
+  [
+    "Your sign-in or page changed. Review the action again.",
+    "local_your_sign_in_or_page_changed",
+  ],
+  [
+    "Identity confirmed. Select Reveal again to view this information safely.",
+    "local_identity_confirmed_select_reveal_again_to",
+  ],
+  [
+    "Finish signing in to this workspace first.",
+    "local_finish_signing_in_to_this_workspace",
+  ],
+  [
+    "Verification cancelled. You can continue when you’re ready.",
+    "local_verification_cancelled_you_can_continue_when",
+  ],
+  [
+    "Your sign-in changed. Review this page again.",
+    "local_your_sign_in_changed_review_this",
+  ],
+]);
+export function errorMessage(
+  error: unknown,
+  t?: Translator,
+  locale: Locale = "en",
+): string {
+  if (error instanceof APIError) {
+    if (!t) return error.message;
+    if (error.presentation)
+      return resolveLocalizedText(error.presentation, t, locale);
+    if (error.retryAt !== undefined)
+      return t("identity:errors.retryAfter", {
+        defaultValue: "Too many attempts. Try again after {{time}}.",
+        time: retryLabel(error.retryAt, locale),
+      });
+    if (error.code)
+      return (
+        problemMessage(error.code, t) ??
+        (error.code === "verification_cancelled" ||
+        error.code === "invalid_request"
+          ? t(`identity:errors.${error.code}`, { defaultValue: error.message })
+          : unknownErrorMessage(error.code, t))
+      );
+    const key = localErrorKeys.get(error.message);
+    return key
+      ? t(`identity:errors.${key}`, { defaultValue: error.message })
+      : error.status > 0 &&
+          error.message === unknownErrorMessage(`http_${String(error.status)}`)
+        ? unknownErrorMessage(`http_${String(error.status)}`, t)
+        : error.message;
+  }
+  const disconnected = connectionFailure(error);
+  const fallback = disconnected
     ? connectionMessage
     : "The service is unavailable. Please try again.";
+  return t
+    ? t(
+        disconnected
+          ? "identity:errors.connection"
+          : "identity:errors.unavailable",
+        { defaultValue: fallback },
+      )
+    : fallback;
 }
 
 // Protected reads ask only when the user chooses to continue; background polling

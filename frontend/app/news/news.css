@@ -67,13 +67,13 @@
   }
   .news-table th,
   .news-table td {
-    text-align: left;
+    text-align: start;
     vertical-align: top;
     padding: 0.65rem;
     border-bottom: 1px solid var(--line);
   }
   .news-table caption {
-    text-align: left;
+    text-align: start;
     font-weight: 600;
     margin-bottom: 1rem;
   }
@@ -115,7 +115,7 @@
     gap: 1rem;
   }
   .news-history {
-    padding-left: 1.25rem;
+    padding-inline-start: 1.25rem;
     overflow-wrap: anywhere;
   }
   .news-index {
@@ -285,7 +285,7 @@
     display: inline-block;
     width: 0.4rem;
     height: 0.4rem;
-    margin-right: 0.5rem;
+    margin-inline-end: 0.5rem;
     border-radius: 50%;
     background: var(--action-hover);
   }
@@ -395,7 +395,7 @@
   .news-image-chip {
     position: absolute;
     top: 0.5rem;
-    right: 0.5rem;
+    inset-inline-end: 0.5rem;
     display: grid;
     place-items: center;
     width: 2.25rem;

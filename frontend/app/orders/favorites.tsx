@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import "../ui/secondary.css";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "../portal-router";
@@ -19,6 +20,7 @@ export function FavoriteButton({
   pack?: string;
   gameLabel?: boolean;
 }) {
+  const { t } = useI18n("orders");
   const [saved, setSaved] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null);
@@ -56,23 +58,35 @@ export function FavoriteButton({
       >
         {saved
           ? gameLabel
-            ? "Game saved to favorites"
-            : "Saved to favorites"
+            ? t("favorites.gameSavedToFavorites", {
+                defaultValue: "Game saved to favorites",
+              })
+            : t("favorites.savedToFavorites", {
+                defaultValue: "Saved to favorites",
+              })
           : gameLabel
-            ? "Save game to favorites"
-            : "Save to favorites"}
+            ? t("favorites.saveGameToFavorites", {
+                defaultValue: "Save game to favorites",
+              })
+            : t("favorites.saveToFavorites", {
+                defaultValue: "Save to favorites",
+              })}
       </button>
       <div
         ref={errorRef}
         tabIndex={-1}
         role="group"
-        aria-label="Favorite could not be saved"
+        aria-label={t("favorites.favoriteCouldNotBeSaved", {
+          defaultValue: "Favorite could not be saved",
+        })}
       >
         <ErrorNotice error={error} />
       </div>
       {saved && (
         <div ref={savedRef}>
-          <Link to="/favorites">View favorites</Link>
+          <Link to="/favorites">
+            {t("favorites.viewFavorites", { defaultValue: "View favorites" })}
+          </Link>
         </div>
       )}
     </div>
@@ -90,6 +104,7 @@ function destination(item: Favorite) {
       : base;
 }
 export default function Favorites() {
+  const { t } = useI18n("orders");
   const [params] = useSearchParams();
   const resource = useResource(
       `/me/favorites?after=${encodeURIComponent(params.get("after") ?? "")}`,
@@ -136,23 +151,31 @@ export default function Favorites() {
   return (
     <section>
       <h2 ref={headingRef} tabIndex={-1}>
-        Your saved offers
+        {t("favorites.yourSavedOffers", { defaultValue: "Your saved offers" })}
       </h2>
-      <p>Saved items do not reserve availability or prices.</p>
+      <p>
+        {t("favorites.savedItemsDoNotReserveAvailabilityOr", {
+          defaultValue: "Saved items do not reserve availability or prices.",
+        })}
+      </p>
       {resource.data && (
         <Action
           variant="secondary"
           disabled={resource.loading}
           onClick={reload}
         >
-          Refresh saved items
+          {t("favorites.refreshSavedItems", {
+            defaultValue: "Refresh saved items",
+          })}
         </Action>
       )}
       <div
         ref={errorRef}
         tabIndex={-1}
         role="group"
-        aria-label="Saved items could not be updated"
+        aria-label={t("favorites.savedItemsCouldNotBeUpdated", {
+          defaultValue: "Saved items could not be updated",
+        })}
       >
         {/* One PanelState per failure (§6.6): the load failure carries its
             own "Try again"; a failed removal keeps its own message. */}
@@ -161,8 +184,12 @@ export default function Favorites() {
             error={resource.error}
             message={
               resource.data
-                ? "We couldn’t refresh your saved items."
-                : "We couldn’t load your saved items."
+                ? t("favorites.weCouldnTRefreshYourSavedItems", {
+                    defaultValue: "We couldn’t refresh your saved items.",
+                  })
+                : t("favorites.weCouldnTLoadYourSavedItems", {
+                    defaultValue: "We couldn’t load your saved items.",
+                  })
             }
             retry={resource.data ? undefined : reload}
           />
@@ -171,12 +198,24 @@ export default function Favorites() {
         )}
       </div>
       {!resource.data ? (
-        resource.loading && <p role="status">Loading saved items…</p>
+        resource.loading && (
+          <p role="status">
+            {t("favorites.loadingSavedItems", {
+              defaultValue: "Loading saved items…",
+            })}
+          </p>
+        )
       ) : (
         <>
           {resource.data.favorites.length === 0 && (
             <p>
-              No saved offers yet. <Link to="/games">Explore games</Link>.
+              {t("favorites.noSavedOffers", {
+                defaultValue: "No saved offers yet.",
+              })}{" "}
+              <Link to="/games">
+                {t("favorites.exploreGames", { defaultValue: "Explore games" })}
+              </Link>
+              .
             </p>
           )}
           <ul className="secondary-list favorite-list">
@@ -185,16 +224,24 @@ export default function Favorites() {
                 {item.available ? (
                   <Link to={destination(item)}>{item.name}</Link>
                 ) : (
-                  <span>{item.name} · Currently unavailable</span>
+                  <span>
+                    {t("favorites.unavailableNamed", {
+                      defaultValue: "{{name}} · Currently unavailable",
+                      name: item.name,
+                    })}
+                  </span>
                 )}{" "}
                 <button
                   className="button compact secondary-action"
                   type="button"
-                  aria-label={`Remove ${item.name}`}
+                  aria-label={t("favorites.removeNamed", {
+                    defaultValue: "Remove {{name}}",
+                    name: item.name,
+                  })}
                   disabled={busy || resource.loading}
                   onClick={() => void remove(item.id)}
                 >
-                  Remove
+                  {t("favorites.remove", { defaultValue: "Remove" })}
                 </button>
               </li>
             ))}
@@ -203,12 +250,16 @@ export default function Favorites() {
             <Link
               to={`/favorites?after=${encodeURIComponent(resource.data.next)}`}
             >
-              Next favorites
+              {t("favorites.nextFavorites", { defaultValue: "Next favorites" })}
             </Link>
           )}
         </>
       )}
-      {params.get("after") && <Link to="/favorites">Newest favorites</Link>}
+      {params.get("after") && (
+        <Link to="/favorites">
+          {t("favorites.newestFavorites", { defaultValue: "Newest favorites" })}
+        </Link>
+      )}
     </section>
   );
 }

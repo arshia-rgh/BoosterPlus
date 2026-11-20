@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import type { ReactNode } from "react";
 import { ClarityLink } from "./clarity-link";
 import { LatestUpdate } from "./latest-update";
@@ -5,6 +6,7 @@ import type { OrderUpdate } from "./order-activity";
 import type { Clarity, Role } from "./order-clarity";
 import "./order-workspace.css";
 import { Icon } from "../ui/icon";
+import { turnLabel } from "./order-clarity-shared";
 
 /** Says whose turn it is, why, the one next action, and what just changed. */
 export function OrderStatusBanner({
@@ -22,10 +24,13 @@ export function OrderStatusBanner({
   progress?: number | undefined;
   steps?: ReactNode;
 }) {
+  const { t } = useI18n("orders");
   return (
     <section
       className="order-status-banner"
-      aria-label="Order status"
+      aria-label={t("orderStatusBanner.orderStatus", {
+        defaultValue: "Order status",
+      })}
       data-blocked={clarity.blocked || undefined}
     >
       <p
@@ -40,7 +45,7 @@ export function OrderStatusBanner({
         {clarity.chip === "Your turn" && (
           <Icon name="hand-pointing" size="sm" />
         )}
-        {clarity.chip}
+        {turnLabel(clarity.chip, t)}
       </p>
       <h2>{clarity.headline}</h2>
       {clarity.reason && (

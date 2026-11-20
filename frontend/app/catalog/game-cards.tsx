@@ -1,8 +1,9 @@
+import { useI18n } from "../i18n/provider";
 import { builtInGame, cardArtwork } from "./artwork";
 import { GameArtSources } from "./artwork-sources";
 import { Link } from "../portal-router";
 import { defaultHeroLayout, type Listing } from "./model";
-import { serviceNames } from "./public-discovery";
+import { serviceNames, serviceLabel } from "./public-discovery";
 import { serviceHref } from "../experience/navigation";
 import "./artwork-framing.css";
 import "./public-discovery.css";
@@ -49,6 +50,7 @@ function GameCard({
   headingLevel: 2 | 3;
   serviceLinks: boolean;
 }) {
+  const { t } = useI18n("catalog");
   const Heading = headingLevel === 2 ? "h2" : "h3";
   const framing = game.hero_layout ?? defaultHeroLayout;
   const offered = offeredServices(game);
@@ -73,7 +75,10 @@ function GameCard({
           // Home (owner, 12 Nov 2026): each open service is one tap away.
           <ul
             className="game-service-links"
-            aria-label={`Services for ${game.name}`}
+            aria-label={t("gameCards.servicesFor", {
+              defaultValue: "Services for {{game}}",
+              game: game.name,
+            })}
           >
             {offered.map((item) => (
               <li key={item.service}>
@@ -82,10 +87,15 @@ function GameCard({
                     className="standalone-link"
                     to={serviceHref(game.slug, item.service)}
                   >
-                    {serviceNames[item.service]}
+                    {serviceLabel(item.service, t)}
                   </Link>
                 ) : (
-                  <span>{serviceNames[item.service]} · paused</span>
+                  <span>
+                    {t("gameCards.servicePaused", {
+                      defaultValue: "{{service}} · paused",
+                      service: serviceLabel(item.service, t),
+                    })}
+                  </span>
                 )}
               </li>
             ))}
@@ -94,8 +104,12 @@ function GameCard({
           <p className="game-capabilities">
             {offered.map((item) => (
               <span key={item.service}>
-                {serviceNames[item.service]}
-                {item.state === "paused" ? " · paused" : ""}
+                {item.state === "paused"
+                  ? t("gameCards.servicePaused", {
+                      defaultValue: "{{service}} · paused",
+                      service: serviceLabel(item.service, t),
+                    })
+                  : serviceLabel(item.service, t)}
               </span>
             ))}
           </p>
@@ -141,6 +155,7 @@ export default function GameCards({
   /** Show each live game's open services as direct links (home). */
   serviceLinks?: boolean;
 }) {
+  const { t } = useI18n("catalog");
   // Preserve the catalog's order within each availability group without
   // mutating shared loader data used by the homepage and game directory.
   const orderedGames = [...games].sort(
@@ -164,9 +179,13 @@ export default function GameCards({
       {later.length > 0 && (
         <div className="discovery-later">
           {headingLevel === 2 ? (
-            <h2 className="discovery-later-label">Coming later</h2>
+            <h2 className="discovery-later-label">
+              {t("gameCards.comingLater", { defaultValue: "Coming later" })}
+            </h2>
           ) : (
-            <p className="discovery-later-label">Coming later</p>
+            <p className="discovery-later-label">
+              {t("gameCards.comingLater", { defaultValue: "Coming later" })}
+            </p>
           )}
           <div className="discovery-later-grid">
             {later.map((game) => (

@@ -1,8 +1,10 @@
+import { useI18n } from "../i18n/provider";
 import MetricPolicyEditor from "./metric-policy-editor";
 import PromotionEditor from "./promotion-editor";
 import { Select, Text } from "./controls";
 import type { Configuration } from "./model";
 import { Disclosure } from "../ui/primitives/disclosure";
+import { serviceLabel } from "./public-discovery";
 
 const services = [
   ["boost", "Boosting"],
@@ -46,6 +48,7 @@ export default function DiscoveryEditor({
   slug: string;
   change: (value: Discovery) => void;
 }) {
+  const { t } = useI18n("catalogAdmin");
   const value = initialDiscovery(config);
   const update = (patch: Partial<Discovery>) => {
     change({ ...value, ...patch });
@@ -63,7 +66,8 @@ export default function DiscoveryEditor({
   if (offersOnly) return offers;
   const serviceFields = (
     <div className="discovery-editor-grid">
-      {services.map(([service, label]) => {
+      {services.map(([service]) => {
+        const label = serviceLabel(service, t);
         const policy = value.capabilities.find(
           (item) => item.service === service,
         ) ?? {
@@ -90,37 +94,71 @@ export default function DiscoveryEditor({
           <fieldset className="catalog-item" key={service}>
             <legend>{label}</legend>
             <Select
-              label={`${label} availability`}
+              label={t("discoveryEditor.serviceAvailability", {
+                defaultValue: "{{service}} availability",
+                service: label,
+              })}
               name={`discovery.capabilities.${service}.state`}
               value={policy.state}
               change={(state) => {
                 patch({ state: state as typeof policy.state });
               }}
               options={[
-                ["off", "Not offered"],
-                ["active", "Available"],
-                ["paused", "Temporarily unavailable"],
+                [
+                  "off",
+                  t("discoveryEditor.notOffered", {
+                    defaultValue: "Not offered",
+                  }),
+                ],
+                [
+                  "active",
+                  t("discoveryEditor.available", { defaultValue: "Available" }),
+                ],
+                [
+                  "paused",
+                  t("discoveryEditor.temporarilyUnavailable", {
+                    defaultValue: "Temporarily unavailable",
+                  }),
+                ],
               ]}
             />
             <Text
-              label={`${label} description`}
+              label={t("discoveryEditor.serviceDescription", {
+                defaultValue: "{{service}} description",
+                service: label,
+              })}
               name={`discovery.capabilities.${service}.description`}
               value={policy.description}
               multiline
               change={(description) => {
                 patch({ description });
               }}
-              help="Short customer-facing introduction, up to 600 characters."
+              help={t(
+                "discoveryEditor.shortCustomerFacingIntroductionUpTo600Characters",
+                {
+                  defaultValue:
+                    "Short customer-facing introduction, up to 600 characters.",
+                },
+              )}
             />
             {policy.state === "paused" && (
               <Text
-                label={`${label} unavailable reason`}
+                label={t("discoveryEditor.serviceUnavailableReason", {
+                  defaultValue: "{{service}} unavailable reason",
+                  service: label,
+                })}
                 name={`discovery.capabilities.${service}.reason`}
                 value={policy.reason}
                 change={(reason) => {
                   patch({ reason });
                 }}
-                help="Explain what customers should expect. Do not promise a return date unless it is confirmed."
+                help={t(
+                  "discoveryEditor.explainWhatCustomersShouldExpectDoNot",
+                  {
+                    defaultValue:
+                      "Explain what customers should expect. Do not promise a return date unless it is confirmed.",
+                  },
+                )}
               />
             )}
           </fieldset>
@@ -137,20 +175,32 @@ export default function DiscoveryEditor({
     />
   );
   return (
-    <section aria-label="Service availability and public statistics">
-      <h3>Services on this game page</h3>
+    <section
+      aria-label={t("discoveryEditor.serviceAvailabilityAndPublicStatistics", {
+        defaultValue: "Service availability and public statistics",
+      })}
+    >
+      <h3>
+        {t("discoveryEditor.servicesOnThisGamePage", {
+          defaultValue: "Services on this game page",
+        })}
+      </h3>
       <p>
-        Choose what customers can explore. Pausing stops new orders; existing
-        orders remain available to their customers and assigned staff. Changes
-        take effect only when you publish this catalog.
+        {t("discoveryEditor.chooseWhatCustomersCanExplorePausingStops", {
+          defaultValue:
+            "Choose what customers can explore. Pausing stops new orders; existing orders remain available to their customers and assigned staff. Changes take effect only when you publish this catalog.",
+        })}
       </p>
       {grouped ? (
         <>
           <dl
             className="catalog-service-statuses"
-            aria-label="Draft service availability"
+            aria-label={t("discoveryEditor.draftServiceAvailability", {
+              defaultValue: "Draft service availability",
+            })}
           >
-            {services.map(([service, label]) => {
+            {services.map(([service]) => {
+              const label = serviceLabel(service, t);
               const policy = value.capabilities.find(
                 (item) => item.service === service,
               );
@@ -159,10 +209,16 @@ export default function DiscoveryEditor({
                   <dt>{label}</dt>
                   <dd>
                     {policy?.state === "active"
-                      ? "Available"
+                      ? t("discoveryEditor.available", {
+                          defaultValue: "Available",
+                        })
                       : policy?.state === "paused"
-                        ? "Temporarily unavailable"
-                        : "Not offered"}
+                        ? t("discoveryEditor.temporarilyUnavailable", {
+                            defaultValue: "Temporarily unavailable",
+                          })
+                        : t("discoveryEditor.notOffered", {
+                            defaultValue: "Not offered",
+                          })}
                   </dd>
                 </div>
               );
@@ -172,9 +228,19 @@ export default function DiscoveryEditor({
             className="catalog-disclosure"
             summary={
               <>
-                <strong>Service descriptions and availability</strong>
+                <strong>
+                  {t("discoveryEditor.serviceDescriptionsAndAvailability", {
+                    defaultValue: "Service descriptions and availability",
+                  })}
+                </strong>
                 <span className="quiet">
-                  Edit the four service introductions and availability states
+                  {t(
+                    "discoveryEditor.editTheFourServiceIntroductionsAndAvailability",
+                    {
+                      defaultValue:
+                        "Edit the four service introductions and availability states",
+                    },
+                  )}
                 </span>
               </>
             }
@@ -185,11 +251,21 @@ export default function DiscoveryEditor({
             className="catalog-disclosure"
             summary={
               <>
-                <strong>Public statistics</strong>
+                <strong>
+                  {t("discoveryEditor.publicStatistics", {
+                    defaultValue: "Public statistics",
+                  })}
+                </strong>
                 <span className="quiet">
-                  Source-based reporting in this draft{" "}
-                  {value.metrics ? "enabled" : "disabled"} · published catalog
-                  figures are separate
+                  {value.metrics
+                    ? t("discoveryEditor.reportingEnabled", {
+                        defaultValue:
+                          "Source-based reporting in this draft enabled · published catalog figures are separate",
+                      })
+                    : t("discoveryEditor.reportingDisabled", {
+                        defaultValue:
+                          "Source-based reporting in this draft disabled · published catalog figures are separate",
+                      })}
                 </span>
               </>
             }

@@ -51,7 +51,7 @@
   .fulfillment-review-note {
     margin: 0.5rem 0;
     padding: 0.75rem 1rem;
-    border-left: 3px solid var(--line);
+    border-inline-start: 3px solid var(--line);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
@@ -62,8 +62,8 @@
   /* Start and Resume stay visible; this says what stops them and how to fix it. */
   .work-blocked-line {
     margin-block: 0.75rem;
-    padding-left: 0.75rem;
-    border-left: 3px solid var(--money);
+    padding-inline-start: 0.75rem;
+    border-inline-start: 3px solid var(--money);
     overflow-wrap: anywhere;
   }
   .work-blocked-line > p {
@@ -83,7 +83,7 @@
     margin-block: 1rem;
     padding: 1rem;
     border: 1px solid var(--line);
-    border-left: 4px solid var(--warning);
+    border-inline-start: 4px solid var(--warning);
     border-radius: var(--radius-md);
     overflow-wrap: anywhere;
   }

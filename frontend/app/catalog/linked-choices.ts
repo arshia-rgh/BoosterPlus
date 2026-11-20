@@ -1,3 +1,9 @@
+import { createTranslator, type Translator } from "../i18n/runtime";
+import {
+  localizedText,
+  resolveLocalizedText,
+  type LocalizedText,
+} from "../i18n/message";
 import {
   matches,
   optionsFor,
@@ -60,6 +66,7 @@ export function linkedChoiceState(
   field: Field,
   values: Answers,
   automatic: ReadonlySet<string>,
+  t: Translator = createTranslator("en", undefined, "catalog"),
 ) {
   let options = optionsFor(field, config),
     disabled = false,
@@ -76,10 +83,22 @@ export function linkedChoiceState(
     ) {
       disabled = parents.length === 0;
       hint = disabled
-        ? "These selections have no shared role. Clear or change them to choose one role."
+        ? t("linkedChoices.noSharedRole", {
+            ns: "catalog",
+            defaultValue:
+              "These selections have no shared role. Clear or change them to choose one role.",
+          })
         : automatic.has(rule.from)
-          ? "Matched from your selections. Use the limit button to narrow the available choices."
-          : "Choose a compatible role or clear it to select heroes across roles.";
+          ? t("linkedChoices.matchedLimit", {
+              ns: "catalog",
+              defaultValue:
+                "Matched from your selections. Use the limit button to narrow the available choices.",
+            })
+          : t("linkedChoices.compatibleRole", {
+              ns: "catalog",
+              defaultValue:
+                "Choose a compatible role or clear it to select heroes across roles.",
+            });
       if (parents.length > 1)
         options = options.filter((option) => parents.includes(option.key));
     }
@@ -96,11 +115,23 @@ export function linkedChoiceState(
           ?.label ?? parent;
       const childrenLabel =
         service.fields.find((candidate) => candidate.key === rule.to)?.label ??
-        "choices";
+        t("linkedChoices.choices", { ns: "catalog", defaultValue: "choices" });
       restriction = automatic.has(rule.from)
-        ? { label: `Limit ${childrenLabel} to ${label}`, value: parent }
+        ? {
+            label: t("linkedChoices.limit", {
+              ns: "catalog",
+              defaultValue: "Limit {{choices}} to {{category}}",
+              choices: childrenLabel,
+              category: label,
+            }),
+            value: parent,
+          }
         : {
-            label: `Allow ${childrenLabel} across categories`,
+            label: t("linkedChoices.allowAcross", {
+              ns: "catalog",
+              defaultValue: "Allow {{choices}} across categories",
+              choices: childrenLabel,
+            }),
             value: undefined,
           };
     }
@@ -113,10 +144,16 @@ export function linkedChoiceState(
       const allowed =
         rule.links?.find((link) => link.parent === parent)?.children ?? [];
       options = options.filter((option) => allowed.includes(option.key));
-      hint =
-        "Filtered by " +
-        (service.fields.find((f) => f.key === rule.from)?.label ?? "category") +
-        ".";
+      hint = t("linkedChoices.filtered", {
+        ns: "catalog",
+        defaultValue: "Filtered by {{category}}.",
+        category:
+          service.fields.find((f) => f.key === rule.from)?.label ??
+          t("linkedChoices.category", {
+            ns: "catalog",
+            defaultValue: "category",
+          }),
+      });
     }
   }
   return { options, disabled, hint, restriction };
@@ -129,10 +166,19 @@ export function changeLinkedChoice(
   field: string,
   value: Answers[string] | undefined,
   automatic: ReadonlySet<string>,
+  t: Translator = createTranslator("en", undefined, "catalog"),
 ) {
   let answers = { ...previous };
   const inferred = new Set(automatic);
   let notice = "";
+  let noticeMessage: LocalizedText = "";
+  const copy = (
+    key: string,
+    options: { defaultValue: string } & Record<string, unknown>,
+  ) => {
+    noticeMessage = localizedText(`catalog:${key}`, options);
+    return resolveLocalizedText(noticeMessage, t);
+  };
   answers = Object.fromEntries(
     Object.entries(answers).filter(([key]) => key !== field),
   );
@@ -149,8 +195,16 @@ export function changeLinkedChoice(
           inferred.add(rule.from);
           notice =
             rule.link_mode === "shared_parent"
-              ? "Matched from your selections. You can now choose across categories."
-              : "Matched from your selection. Clear the child choice to remove its category.";
+              ? copy("linkedChoices.matchedAcross", {
+                  ns: "catalog",
+                  defaultValue:
+                    "Matched from your selections. You can now choose across categories.",
+                })
+              : copy("linkedChoices.clearChild", {
+                  ns: "catalog",
+                  defaultValue:
+                    "Matched from your selection. Clear the child choice to remove its category.",
+                });
         }
         continue;
       }
@@ -164,8 +218,11 @@ export function changeLinkedChoice(
           answers = Object.fromEntries(
             Object.entries(answers).filter(([key]) => key !== rule.to),
           );
-        notice =
-          "Incompatible selections were removed. Review the available choices below.";
+        notice = copy("linkedChoices.incompatibleRemoved", {
+          ns: "catalog",
+          defaultValue:
+            "Incompatible selections were removed. Review the available choices below.",
+        });
       }
     } else if (field === rule.to) {
       const children = choices(answers[rule.to]),
@@ -175,11 +232,16 @@ export function changeLinkedChoice(
         const wasInferred = inferred.has(rule.from) || !answers[rule.from];
         answers[rule.from] = parents[0] ?? "";
         if (wasInferred) inferred.add(rule.from);
-        notice =
-          "Matched " +
-          (service.fields.find((f) => f.key === rule.from)?.label ??
-            "category") +
-          " from your selections.";
+        notice = copy("linkedChoices.matchedCategory", {
+          ns: "catalog",
+          defaultValue: "Matched {{category}} from your selections.",
+          category:
+            service.fields.find((f) => f.key === rule.from)?.label ??
+            localizedText("catalog:linkedChoices.category", {
+              ns: "catalog",
+              defaultValue: "category",
+            }),
+        });
       } else if (
         (children.length &&
           !parents.includes(
@@ -193,10 +255,18 @@ export function changeLinkedChoice(
         inferred.delete(rule.from);
         notice =
           children.length && parents.length === 0
-            ? "Your selections span different roles. The role restriction is unavailable until they share a role."
-            : "Choose a shared role if you want to restrict your selections.";
+            ? copy("linkedChoices.differentRoles", {
+                ns: "catalog",
+                defaultValue:
+                  "Your selections span different roles. The role restriction is unavailable until they share a role.",
+              })
+            : copy("linkedChoices.chooseShared", {
+                ns: "catalog",
+                defaultValue:
+                  "Choose a shared role if you want to restrict your selections.",
+              });
       }
     }
   }
-  return { answers, automatic: inferred, notice };
+  return { answers, automatic: inferred, notice, noticeMessage };
 }

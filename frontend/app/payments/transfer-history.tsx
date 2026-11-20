@@ -1,10 +1,16 @@
+import {
+  paymentStateLabel,
+  paymentIssueLabel,
+  transferEventLabel,
+} from "./labels";
+import { Trans } from "react-i18next";
+import { useI18n } from "../i18n/provider";
 import { useEffect, useState } from "react";
 import { LocalTime } from "../ui/local-time";
 import { Link } from "../portal-router";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { useResource } from "../orders/resource";
 import { transferHistorySchema, type Transfer } from "./cases-model";
-import { minorDisplay } from "../catalog/dynamic-form";
 import { walletAmount } from "./amount";
 
 export default function TransferHistory({
@@ -20,6 +26,7 @@ export default function TransferHistory({
   refreshing?: boolean;
   visible?: boolean;
 }) {
+  const { t, i18n, formatMinor, locale } = useI18n("payments");
   const [after, setAfter] = useState(0);
   const noun = record.kind === "seller_payout" ? "payouts" : "refunds";
   const resource = useResource(
@@ -31,25 +38,50 @@ export default function TransferHistory({
     if (orderVersion !== undefined && visible && !refreshing) reloadHistory();
   }, [orderVersion, visible, refreshing, reloadHistory]);
   return (
-    <section aria-label="Transfer evidence and history">
-      <h4>Transfer evidence and history</h4>
-      <p>Transfer {record.id}.</p>
+    <section
+      aria-label={t("transferHistory.transferEvidenceAndHistory", {
+        defaultValue: "Transfer evidence and history",
+      })}
+    >
+      <h4>
+        {t("transferHistory.transferEvidenceAndHistory", {
+          defaultValue: "Transfer evidence and history",
+        })}
+      </h4>
+      <p>
+        {t("transferHistory.transfer", {
+          defaultValue: "Transfer {{id}}.",
+          id: record.id,
+        })}
+      </p>
       <ErrorNotice error={resource.error} />
       <Action
         variant="secondary"
         onClick={resource.reload}
         disabled={resource.loading}
       >
-        Refresh transfer evidence
+        {t("transferHistory.refreshTransferEvidence", {
+          defaultValue: "Refresh transfer evidence",
+        })}
       </Action>
-      {resource.loading && <p role="status">Checking transfer evidence…</p>}
+      {resource.loading && (
+        <p role="status">
+          {t("transferHistory.checkingTransferEvidence", {
+            defaultValue: "Checking transfer evidence…",
+          })}
+        </p>
+      )}
       {resource.data && (
         <>
           <ol className="case-timeline">
             {resource.data.events.map((event) => (
               <li key={event.version}>
                 <strong>
-                  Revision {event.version} · {event.action.replaceAll("_", " ")}
+                  {t("transferHistory.revision", {
+                    defaultValue: "Revision {{version}} · {{value}}",
+                    version: event.version,
+                    value: transferEventLabel(event.action, t),
+                  })}
                 </strong>
                 <time dateTime={event.created_at}>
                   <LocalTime value={event.created_at} />
@@ -58,64 +90,104 @@ export default function TransferHistory({
                   <>
                     <p>
                       {event.snapshot.network === "wallet"
-                        ? walletAmount(event.snapshot.amount)
+                        ? walletAmount(event.snapshot.amount, locale)
                         : event.snapshot.amount}{" "}
                       {event.snapshot.currency.toUpperCase()} ·{" "}
                       {event.snapshot.network} ·{" "}
-                      {event.snapshot.state.replaceAll("_", " ")}
+                      {paymentStateLabel(event.snapshot.state, t)}
                     </p>
                     {event.snapshot.wallet_credit && (
                       <p>
-                        Actual wallet credit: USD{" "}
-                        {minorDisplay(
-                          event.snapshot.wallet_credit.amount_minor,
-                        )}{" "}
-                        · Cash: USD{" "}
-                        {minorDisplay(event.snapshot.wallet_credit.cash_minor)}{" "}
-                        · Restricted credit: USD{" "}
-                        {minorDisplay(event.snapshot.wallet_credit.promo_minor)}
-                        .
+                        {t("transferHistory.actualWalletCreditUSDCashUSD", {
+                          defaultValue:
+                            "Actual wallet credit: USD {{amount}} · Cash: USD {{amount1}} · Restricted credit: USD {{amount2}}.",
+                          amount: formatMinor(
+                            event.snapshot.wallet_credit.amount_minor,
+                          ),
+                          amount1: formatMinor(
+                            event.snapshot.wallet_credit.cash_minor,
+                          ),
+                          amount2: formatMinor(
+                            event.snapshot.wallet_credit.promo_minor,
+                          ),
+                        })}
                       </p>
                     )}
                     {event.snapshot.seller_settlement?.decision_id && (
                       <p>
-                        Reviewed seller payable: USD{" "}
-                        {minorDisplay(
-                          event.snapshot.seller_settlement.payable_minor,
+                        {t(
+                          "transferHistory.reviewedSellerPayableUSDOriginalAccepted",
+                          {
+                            defaultValue:
+                              "Reviewed seller payable: USD {{amount}}. Original accepted net: USD {{amount1}}.",
+                            amount: formatMinor(
+                              event.snapshot.seller_settlement.payable_minor,
+                            ),
+                            amount1: formatMinor(
+                              event.snapshot.seller_settlement.original_minor,
+                            ),
+                          },
                         )}
-                        . Original accepted net: USD{" "}
-                        {minorDisplay(
-                          event.snapshot.seller_settlement.original_minor,
-                        )}
-                        .
                       </p>
                     )}
                     {event.snapshot.manual_receipt && (
                       <p className="payment-policy">
-                        Staff-recorded transaction:{" "}
-                        {event.snapshot.manual_receipt.transaction_hash} ·
-                        Completed{" "}
-                        <LocalTime
-                          value={event.snapshot.manual_receipt.completed_at}
+                        <Trans
+                          i18n={i18n}
+                          t={t}
+                          i18nKey="transferHistory.staffRecordedTransactionCompletedNotAutomatically"
+                          defaults="Staff-recorded transaction: {{transactionHash}} · Completed <time/>. Not automatically verified on-chain."
+                          values={{
+                            transactionHash:
+                              event.snapshot.manual_receipt.transaction_hash,
+                          }}
+                          components={{
+                            time: (
+                              <LocalTime
+                                value={
+                                  event.snapshot.manual_receipt.completed_at
+                                }
+                              />
+                            ),
+                          }}
                         />
-                        . Not automatically verified on-chain.
                       </p>
                     )}
                     <p className="payment-policy">
                       {event.snapshot.network === "wallet"
-                        ? "Destination: PLAYORA wallet"
+                        ? t("transferHistory.destinationPLAYORAWallet", {
+                            defaultValue: "Destination: PLAYORA wallet",
+                          })
                         : event.snapshot.recipient.address
-                          ? `Destination at this revision: ${event.snapshot.recipient.address}`
-                          : "No destination confirmed at this revision."}
+                          ? t("transferHistory.destinationAtThisRevision", {
+                              defaultValue:
+                                "Destination at this revision: {{address}}",
+                              address: event.snapshot.recipient.address,
+                            })
+                          : t(
+                              "transferHistory.noDestinationConfirmedAtThisRevision",
+                              {
+                                defaultValue:
+                                  "No destination confirmed at this revision.",
+                              },
+                            )}
                       {event.snapshot.recipient.memo
-                        ? ` · Memo: ${event.snapshot.recipient.memo}`
+                        ? t("transferHistory.memo", {
+                            defaultValue: " · Memo: {{memo}}",
+                            memo: event.snapshot.recipient.memo,
+                          })
                         : ""}
                     </p>
                   </>
                 ) : (
                   <p>
-                    No destination snapshot was recorded for this historical
-                    event.
+                    {t(
+                      "transferHistory.noDestinationSnapshotWasRecordedForThis",
+                      {
+                        defaultValue:
+                          "No destination snapshot was recorded for this historical event.",
+                      },
+                    )}
                   </p>
                 )}
               </li>
@@ -127,7 +199,9 @@ export default function TransferHistory({
                 setAfter(0);
               }}
             >
-              First transfer events
+              {t("transferHistory.firstTransferEvents", {
+                defaultValue: "First transfer events",
+              })}
             </Action>
           )}
           {resource.data.next > 0 && (
@@ -136,61 +210,104 @@ export default function TransferHistory({
                 setAfter(resource.data?.next ?? 0);
               }}
             >
-              More transfer events
+              {t("transferHistory.moreTransferEvents", {
+                defaultValue: "More transfer events",
+              })}
             </Action>
           )}
           {record.manual_receipt && (
             <p>
-              Manual completion is recorded by staff. No provider attempt is
-              created for that external transfer.
+              {t("transferHistory.manualCompletionIsRecordedByStaffNo", {
+                defaultValue:
+                  "Manual completion is recorded by staff. No provider attempt is created for that external transfer.",
+              })}
             </p>
           )}
           {record.network !== "wallet" &&
             (!record.manual_receipt || resource.data.attempts.length > 0) && (
-              <h4>Provider attempts</h4>
+              <h4>
+                {t("transferHistory.providerAttempts", {
+                  defaultValue: "Provider attempts",
+                })}
+              </h4>
             )}
           {record.network !== "wallet" &&
             !record.manual_receipt &&
             !resource.data.attempts.length && (
-              <p>No outgoing attempt recorded.</p>
+              <p>
+                {t("transferHistory.noOutgoingAttemptRecorded", {
+                  defaultValue: "No outgoing attempt recorded.",
+                })}
+              </p>
             )}
           {resource.data.attempts.map((attempt) => (
             <article key={attempt.id}>
               <p>
-                Attempt {attempt.id} · {attempt.state.replaceAll("_", " ")}
+                {t("transferHistory.attempt", {
+                  defaultValue: "Attempt {{id}} · {{value}}",
+                  id: attempt.id,
+                  value: paymentStateLabel(attempt.state, t),
+                })}
               </p>
               <p>
                 {attempt.provider_id
-                  ? `Provider reference ${attempt.provider_id}`
-                  : "No provider reference confirmed."}
+                  ? t("transferHistory.providerReference", {
+                      defaultValue: "Provider reference {{providerId}}",
+                      providerId: attempt.provider_id,
+                    })
+                  : t("transferHistory.noProviderReferenceConfirmed", {
+                      defaultValue: "No provider reference confirmed.",
+                    })}
               </p>
               <p>
-                Last matched provider check:{" "}
-                {attempt.checked_at ? (
-                  <LocalTime value={attempt.checked_at} />
-                ) : (
-                  "Not recorded"
-                )}
+                <Trans
+                  i18n={i18n}
+                  t={t}
+                  i18nKey="transferHistory.lastMatchedProviderCheck"
+                  defaults="Last matched provider check: <content/>"
+                  values={{}}
+                  components={{
+                    content: (
+                      <>
+                        {" "}
+                        {attempt.checked_at ? (
+                          <LocalTime value={attempt.checked_at} />
+                        ) : (
+                          t("transferHistory.notRecorded", {
+                            defaultValue: "Not recorded",
+                          })
+                        )}{" "}
+                      </>
+                    ),
+                  }}
+                />
               </p>
               {attempt.issue && (
                 <p>
-                  Evidence requires review: {attempt.issue.replaceAll("_", " ")}
-                  .
+                  {t("transferHistory.evidenceRequiresReview", {
+                    defaultValue: "Evidence requires review: {{value}}.",
+                    value: paymentIssueLabel(attempt.issue, t),
+                  })}
                 </p>
               )}
               {admin && attempt.provider_id && (
                 <Link
                   to={`/admin/finance/reconcile?direction=outgoing&reference=${encodeURIComponent(attempt.provider_id)}`}
                 >
-                  Inspect outgoing reference {attempt.provider_id}
+                  {t("transferHistory.inspectOutgoingReference", {
+                    defaultValue: "Inspect outgoing reference {{providerId}}",
+                    providerId: attempt.provider_id,
+                  })}
                 </Link>
               )}
             </article>
           ))}
           {resource.data.more_attempts && (
             <p>
-              Only the latest ten attempts are shown; earlier attempts remain in
-              retained records.
+              {t("transferHistory.onlyTheLatestTenAttemptsAreShown", {
+                defaultValue:
+                  "Only the latest ten attempts are shown; earlier attempts remain in retained records.",
+              })}
             </p>
           )}
         </>

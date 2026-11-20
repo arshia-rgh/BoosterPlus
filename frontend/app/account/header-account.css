@@ -58,7 +58,8 @@
 
   .avatar-menu-popover {
     position: fixed;
-    inset: calc(var(--header-h) - var(--space-1)) var(--wrap-margin) auto auto;
+    inset-block: calc(var(--header-h) - var(--space-1)) auto;
+    inset-inline: auto var(--wrap-margin);
     inline-size: min(280px, calc(100vw - 2 * var(--wrap-margin)));
     max-block-size: calc(100dvh - var(--header-h) - var(--space-4));
     margin: 0;

@@ -1,3 +1,5 @@
+import { paymentIssueLabel } from "./labels";
+import { useI18n } from "../i18n/provider";
 import { useViewNav } from "../admin/view-nav";
 import { EditorLock } from "../admin/editor-lock";
 import { RecordDraftBoundary } from "../ui/record-drafts";
@@ -21,12 +23,12 @@ import {
   defaultFinanceView,
   financeViewPath,
   financeViews,
+  financeViewLabel,
   isFinancePath,
   isFinanceView,
   type FinanceView,
 } from "./finance-views";
 import { Action, ErrorNotice, Select } from "../catalog/controls";
-import { minorDisplay } from "../catalog/dynamic-form";
 import { useResource } from "../orders/resource";
 import { financeSchema, paymentMessage } from "./model";
 import IncomingPaymentEvidence from "./incoming-evidence";
@@ -35,10 +37,14 @@ import PaymentPolicyWorkspace from "./policy-workspace";
 import { Deposits, FinanceWalletActivity } from "../wallet/staff-history";
 import { EarningsList } from "../earnings/page";
 export default function Finance() {
+  const { t } = useI18n("payments");
   return (
     <RecordDraftBoundary
-      record="Finance"
-      description="Finance sections keep unsaved policy, payout and settlement details. Leaving Finance or changing payout pages discards those drafts."
+      record={t("finance.finance", { defaultValue: "Finance" })}
+      description={t("finance.financeSectionsKeepUnsavedPolicyPayoutAnd", {
+        defaultValue:
+          "Finance sections keep unsaved policy, payout and settlement details. Leaving Finance or changing payout pages discards those drafts.",
+      })}
       queryKeys={["payoutAfter"]}
       scope={isFinancePath}
     >
@@ -47,6 +53,7 @@ export default function Finance() {
   );
 }
 function FinanceWorkspace() {
+  const { t, locale, formatMinor } = useI18n("payments");
   const owner = useContext(AuthorizedIdentity)?.session.user?.role === "owner";
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -127,7 +134,13 @@ function FinanceWorkspace() {
   }).toString();
   return (
     <>
-      <nav ref={viewNav} className="admin-view-nav" aria-label="Finance views">
+      <nav
+        ref={viewNav}
+        className="admin-view-nav"
+        aria-label={t("finance.financeViews", {
+          defaultValue: "Finance views",
+        })}
+      >
         {financeViews
           .filter((item) => owner || !("owner" in item))
           .map((item) => (
@@ -136,7 +149,7 @@ function FinanceWorkspace() {
               to={viewLink(item.key)}
               aria-current={view === item.key ? "page" : undefined}
             >
-              {item.label}
+              {financeViewLabel(item.key, t)}
             </Link>
           ))}
       </nav>
@@ -148,20 +161,31 @@ function FinanceWorkspace() {
       </div>
       <div hidden={view !== "payments"}>
         <p className="admin-intro">
-          Review received funds, payment exceptions and checkout policy. Order
-          prices and crypto receipts remain separate.
+          {t("finance.reviewReceivedFundsPaymentExceptionsAndCheckout", {
+            defaultValue:
+              "Review received funds, payment exceptions and checkout policy. Order prices and crypto receipts remain separate.",
+          })}
         </p>
         <section className="catalog-section">
-          <h2>Payment queue</h2>
+          <h2>
+            {t("finance.paymentQueue", { defaultValue: "Payment queue" })}
+          </h2>
           <Select
-            label="Payment filter"
+            label={t("finance.paymentFilter", {
+              defaultValue: "Payment filter",
+            })}
             value={filter}
             change={(value) => {
               setFilter(value);
             }}
             options={[
-              ["exceptions", "Needs attention"],
-              ["", "All attempts"],
+              [
+                "exceptions",
+                t("finance.needsAttention", {
+                  defaultValue: "Needs attention",
+                }),
+              ],
+              ["", t("finance.allAttempts", { defaultValue: "All attempts" })],
             ]}
           />
           <Action
@@ -169,12 +193,22 @@ function FinanceWorkspace() {
             disabled={queue.loading}
             onClick={queue.reload}
           >
-            Refresh finance
+            {t("finance.refreshFinance", { defaultValue: "Refresh finance" })}
           </Action>
-          {queue.loading && <p role="status">Loading payment queue…</p>}
+          {queue.loading && (
+            <p role="status">
+              {t("finance.loadingPaymentQueue", {
+                defaultValue: "Loading payment queue…",
+              })}
+            </p>
+          )}
           <ErrorNotice error={queue.error} />
           {queue.data?.attempts.length === 0 && (
-            <p>No matching payment attempts.</p>
+            <p>
+              {t("finance.noMatchingPaymentAttempts", {
+                defaultValue: "No matching payment attempts.",
+              })}
+            </p>
           )}
           <div className="admin-record-grid">
             {queue.data?.attempts.map((a) => (
@@ -184,17 +218,27 @@ function FinanceWorkspace() {
                     to={`/admin/orders/${a.order_id}?section=payment`}
                     state={{ financeSearch }}
                   >
-                    Order {a.order_id.slice(0, 8)}
+                    {t("finance.order", {
+                      defaultValue: "Order {{value}}",
+                      value: a.order_id.slice(0, 8),
+                    })}
                   </Link>
                 </h3>
                 <p>
-                  {a.currency} {minorDisplay(a.amount_minor)} ·{" "}
+                  {a.currency} {formatMinor(a.amount_minor)} ·{" "}
                   {a.route.selection === "provider"
-                    ? "Hosted checkout"
+                    ? t("finance.hostedCheckout", {
+                        defaultValue: "Hosted checkout",
+                      })
                     : a.route.label}
                 </p>
-                <p>{paymentMessage(a.state, a.issue)}</p>
-                <small>Attempt {a.id}</small>
+                <p>{paymentMessage(a.state, a.issue, t)}</p>
+                <small>
+                  {t("finance.attempt", {
+                    defaultValue: "Attempt {{id}}",
+                    id: a.id,
+                  })}
+                </small>
                 <IncomingPaymentEvidence
                   evidence={a.evidence}
                   more={a.more_evidence}
@@ -209,7 +253,7 @@ function FinanceWorkspace() {
                 setAfter("");
               }}
             >
-              Latest payments
+              {t("finance.latestPayments", { defaultValue: "Latest payments" })}
             </Action>
           )}
           {queue.data?.next && (
@@ -218,23 +262,40 @@ function FinanceWorkspace() {
                 setAfter(queue.data?.next ?? "");
               }}
             >
-              Older payments
+              {t("finance.olderPayments", { defaultValue: "Older payments" })}
             </Action>
           )}
           {view === "payments" && <TopupExceptions />}
-          <h3>Provider records requiring attention</h3>
+          <h3>
+            {t("finance.providerRecordsRequiringAttention", {
+              defaultValue: "Provider records requiring attention",
+            })}
+          </h3>
           {queue.data?.records.length === 0 && (
-            <p>No unresolved provider records.</p>
+            <p>
+              {t("finance.noUnresolvedProviderRecords", {
+                defaultValue: "No unresolved provider records.",
+              })}
+            </p>
           )}
           {queue.data?.records.map((r) => (
             <article key={r.id}>
-              <strong>Payment {r.payment_id}</strong>
+              <strong>
+                {t("finance.payment", {
+                  defaultValue: "Payment {{paymentId}}",
+                  paymentId: r.payment_id,
+                })}
+              </strong>
               <p>
-                {r.issue.replaceAll("_", " ")} · Checked{" "}
-                {formatDate(r.checked_at, {
-                  style: "date-time",
-                  timeZone:
-                    Intl.DateTimeFormat("en-US").resolvedOptions().timeZone,
+                {t("finance.checked", {
+                  defaultValue: "{{value}} · Checked {{value1}}",
+                  value: paymentIssueLabel(r.issue, t),
+                  value1: formatDate(r.checked_at, {
+                    style: "date-time",
+                    locale,
+                    timeZone:
+                      Intl.DateTimeFormat("en-US").resolvedOptions().timeZone,
+                  }),
                 })}
               </p>
             </article>
@@ -246,7 +307,9 @@ function FinanceWorkspace() {
         className="catalog-section"
         ref={reconciliationPanel}
         tabIndex={-1}
-        aria-label="Provider reconciliation"
+        aria-label={t("finance.providerReconciliation", {
+          defaultValue: "Provider reconciliation",
+        })}
       >
         <Reconciliation
           paymentID={paymentID}

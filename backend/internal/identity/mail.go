@@ -18,6 +18,7 @@ import (
 
 // Message exists in plaintext only in process memory and inside the delivery adapter.
 type Message struct {
+	Locale  string `json:"locale,omitempty"`
 	To      string
 	Subject string
 	Body    string
@@ -65,7 +66,7 @@ func (s *SMTP) Send(ctx context.Context, value Message) error {
 }
 
 func (s *SMTP) compose(value Message) (*mail.Msg, error) {
-	html, err := emailtemplate.Render(value.Subject, value.Body, value.View)
+	html, err := emailtemplate.RenderLocale(value.Locale, value.Subject, value.Body, value.View)
 	if err != nil {
 		return nil, err
 	}
@@ -77,7 +78,7 @@ func (s *SMTP) compose(value Message) (*mail.Msg, error) {
 		return nil, errors.New("mail recipient invalid")
 	}
 	message.Subject(value.Subject)
-	message.SetBodyString(mail.TypeTextPlain, value.Body+"\n\n"+emailtemplate.Footer)
+	message.SetBodyString(mail.TypeTextPlain, emailtemplate.PlainText(value.Locale, value.Body, value.View))
 	message.AddAlternativeString(mail.TypeTextHTML, html)
 	return message, nil
 }

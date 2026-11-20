@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { useEffect, useRef, useState } from "react";
 import { ErrorNotice } from "../catalog/controls";
 import { get } from "../identity/api";
@@ -14,6 +15,7 @@ export function AgreementTemplate({
   label: string;
   apply: (defaults: Defaults) => void;
 }) {
+  const { t } = useI18n("resale");
   const [busy, setBusy] = useState(false),
     [applied, setApplied] = useState(false),
     [error, setError] = useState<unknown>(null);
@@ -57,10 +59,18 @@ export function AgreementTemplate({
         aria-busy={busy}
         onClick={() => void load()}
       >
-        {busy ? "Loading approved wording…" : label}
+        {busy
+          ? t("agreementTemplate.loadingApprovedWording", {
+              defaultValue: "Loading approved wording…",
+            })
+          : label}
       </button>
       <p role="status">
-        {applied ? "Approved wording applied. Review before saving." : ""}
+        {applied
+          ? t("agreementTemplate.approvedWordingAppliedReviewBeforeSaving", {
+              defaultValue: "Approved wording applied. Review before saving.",
+            })
+          : ""}
       </p>
       <ErrorNotice error={error} />
     </div>

@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { useState } from "react";
 import {
   useProtectedReveal,
@@ -16,6 +17,7 @@ export function SecretUpload({
   version: number;
   changed: () => void;
 }) {
+  const { t } = useI18n("resale");
   const [value, setValue] = useState(""),
     [expires, setExpires] = useState(""),
     [error, setError] = useState<unknown>(null),
@@ -46,15 +48,22 @@ export function SecretUpload({
   }
   return (
     <fieldset disabled={busy}>
-      <legend>Protected account details</legend>
+      <legend>
+        {t("secret.protectedAccountDetails", {
+          defaultValue: "Protected account details",
+        })}
+      </legend>
       <p>
-        Use this protected field for login and recovery details. Ordinary
-        listing fields and chat must never contain them. If confirmation is
-        needed, verify here with an authenticator or email code.
+        {t("secret.useThisProtectedFieldForLoginAnd", {
+          defaultValue:
+            "Use this protected field for login and recovery details. Ordinary listing fields and chat must never contain them. If confirmation is needed, verify here with an authenticator or email code.",
+        })}
       </p>
       <ErrorNotice error={error} />
       <Text
-        label="Protected transfer details"
+        label={t("secret.protectedTransferDetails", {
+          defaultValue: "Protected transfer details",
+        })}
         type="password"
         value={value}
         change={(v) => {
@@ -62,18 +71,23 @@ export function SecretUpload({
         }}
       />
       <Text
-        label="Protected details expiry"
+        label={t("secret.protectedDetailsExpiry", {
+          defaultValue: "Protected details expiry",
+        })}
         type="datetime-local"
         value={expires}
         change={setExpires}
       />
       <Action disabled={!value || !expires} onClick={() => void save()}>
-        Store protected transfer
+        {t("secret.storeProtectedTransfer", {
+          defaultValue: "Store protected transfer",
+        })}
       </Action>
     </fieldset>
   );
 }
 export function SecretReveal({ path }: { path: string }) {
+  const { t } = useI18n("resale");
   const { value, busy, error, reveal, hide } = useProtectedReveal(path, 60000);
   const {
     result: resultRef,
@@ -83,29 +97,38 @@ export function SecretReveal({ path }: { path: string }) {
   } = useProtectedRevealFocus(Boolean(value), busy, error, path);
   return (
     <section className="catalog-section">
-      <h3>Protected access</h3>
+      <h3>
+        {t("secret.protectedAccess", { defaultValue: "Protected access" })}
+      </h3>
       <p>
-        Reveals are audited. If confirmation is needed, verify here with an
-        authenticator or email code. Details hide after one minute or when this
-        window loses focus.
+        {t("secret.revealsAreAuditedIfConfirmationIsNeeded", {
+          defaultValue:
+            "Reveals are audited. If confirmation is needed, verify here with an authenticator or email code. Details hide after one minute or when this window loses focus.",
+        })}
       </p>
       <div
         ref={problemRef}
         tabIndex={-1}
         role="group"
-        aria-label="Protected access notice"
+        aria-label={t("secret.protectedAccessNotice", {
+          defaultValue: "Protected access notice",
+        })}
       >
         <ErrorNotice error={error} />
       </div>
       <div ref={triggerRef}>
         <Action disabled={busy} onClick={() => void reveal()}>
-          Reveal protected details
+          {t("secret.revealProtectedDetails", {
+            defaultValue: "Reveal protected details",
+          })}
         </Action>
       </div>
       {value && (
         <>
           <h4 ref={resultRef} tabIndex={-1}>
-            Protected details ready
+            {t("secret.protectedDetailsReady", {
+              defaultValue: "Protected details ready",
+            })}
           </h4>
           <pre className="payment-policy">{value}</pre>
           <Action
@@ -113,7 +136,9 @@ export function SecretReveal({ path }: { path: string }) {
               hideExplicitly(hide);
             }}
           >
-            Hide protected details
+            {t("secret.hideProtectedDetails", {
+              defaultValue: "Hide protected details",
+            })}
           </Action>
         </>
       )}

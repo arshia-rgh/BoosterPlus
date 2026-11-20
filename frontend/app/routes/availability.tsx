@@ -1,11 +1,26 @@
+import { useI18n } from "../i18n/provider";
+import { metadataTranslator } from "../brand/public-metadata";
+import type { PublicMetaArgs } from "../brand/public-metadata";
 import Identity from "../identity/identity";
 import { Subscriptions } from "../availability/pages";
-export function meta() {
-  return [{ title: "Package alerts — PLAYORA" }];
+export function meta(args: PublicMetaArgs = {}) {
+  return [
+    {
+      title: metadataTranslator(args)("pages.availability", {
+        defaultValue: "Package alerts — PLAYORA",
+      }),
+    },
+  ];
 }
 export default function Page() {
+  const { t } = useI18n("metadata");
   return (
-    <Identity title="Package alerts" capability="account">
+    <Identity
+      title={t("availability.packageAlerts", {
+        defaultValue: "Package alerts",
+      })}
+      capability="account"
+    >
       <Subscriptions />
     </Identity>
   );

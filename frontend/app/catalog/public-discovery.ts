@@ -2,6 +2,7 @@ import { z } from "../validation";
 import { publicDiscountSchema } from "../discounts/price-model";
 import { capabilitySchema } from "./discovery-model";
 import type { Release } from "./model";
+import type { TFunction } from "i18next";
 
 export const serviceNames = {
   boost: "Boosting",
@@ -10,9 +11,12 @@ export const serviceNames = {
   news: "News",
 } as const;
 export type ServiceKind = keyof typeof serviceNames;
-export function serviceLabel(kind: ServiceKind) {
+export function serviceLabel(kind: ServiceKind, t?: TFunction) {
   // eslint-disable-next-line security/detect-object-injection -- Only the closed ServiceKind union can index this static label map.
-  return serviceNames[kind];
+  const label = serviceNames[kind];
+  return t
+    ? t(`services.${kind}`, { ns: "catalog", defaultValue: label })
+    : label;
 }
 export const promotionViewSchema = z.object({
   key: z.string(),
@@ -48,7 +52,7 @@ export const discoveryViewSchema = z.object({
   promotions: z.array(promotionViewSchema).max(12),
 });
 export type DiscoveryView = z.infer<typeof discoveryViewSchema>;
-export function capabilitiesFor(release: Release) {
+export function capabilitiesFor(release: Release, t?: TFunction) {
   return (Object.keys(serviceNames) as ServiceKind[]).map((service) => {
     const policy = release.configuration.discovery?.capabilities.find(
       (p) => p.service === service,
@@ -69,7 +73,12 @@ export function capabilitiesFor(release: Release) {
       ? {
           ...policy,
           state: "paused" as const,
-          reason: "Services for this game are temporarily unavailable.",
+          reason: t
+            ? t("services.temporarilyUnavailable", {
+                defaultValue:
+                  "Services for this game are temporarily unavailable.",
+              })
+            : "Services for this game are temporarily unavailable.",
         }
       : policy;
   });

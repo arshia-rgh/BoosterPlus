@@ -1,3 +1,5 @@
+import { mediaError } from "./messages";
+import { useI18n } from "../i18n/provider";
 import { activePortal, portalHeaders } from "../identity/portal";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { z } from "../validation";
@@ -32,7 +34,7 @@ export function UploadImage({
   change,
   compact = false,
   intakeKey = "",
-  label = "Image attachment",
+  label,
   describedBy,
   invalid,
   operationPending,
@@ -50,6 +52,8 @@ export function UploadImage({
   operationPending?: (pending: boolean) => void;
   guidance?: boolean;
 }) {
+  const { t, locale } = useI18n("media");
+  const defaultLabel = label === undefined || label === "Image attachment";
   const guidance = useId();
   const base = (admin ? "/admin" : "") + "/media";
   const mounted = useRef(true);
@@ -266,20 +270,39 @@ export function UploadImage({
   return (
     <section
       ref={rootRef}
-      aria-label={label === "Image attachment" ? label : `${label} upload`}
+      aria-label={
+        defaultLabel
+          ? t("media:attachment.imageAttachment", {
+              defaultValue: "Image attachment",
+            })
+          : t("media:attachment.namedUpload", {
+              defaultValue: "{{label}} upload",
+              label,
+            })
+      }
       className={compact ? "chat-attachment" : undefined}
     >
-      {!compact && label === "Image attachment" && <h3>Attach an image</h3>}
+      {!compact && defaultLabel && (
+        <h3>
+          {t("attachment.attachAnImage", { defaultValue: "Attach an image" })}
+        </h3>
+      )}
       {showGuidance && (
         <p id={guidance} className="quiet">
-          JPEG, PNG or WebP, up to 4 MB. Hide passwords and private details.
+          {t("attachment.jPEGPNGOrWebPUpTo4", {
+            defaultValue:
+              "JPEG, PNG or WebP, up to 4 MB. Hide passwords and private details.",
+          })}
         </p>
       )}
       {
         <label>
-          {label === "Image attachment"
-            ? "Choose image"
-            : `Choose ${label.toLowerCase()}`}
+          {defaultLabel
+            ? t("media:copy.chooseImage", { defaultValue: "Choose image" })
+            : t("media:attachment.chooseNamed", {
+                defaultValue: "Choose {{label}}",
+                label: locale === "en" ? label.toLowerCase() : label,
+              })}
           <input
             ref={inputRef}
             aria-describedby={
@@ -304,27 +327,45 @@ export function UploadImage({
       }
       {file && <p className="attachment-filename">{file.name}</p>}
       {admin && (
-        <Disclosure className="attachment-limits" summary="Image limits">
+        <Disclosure
+          className="attachment-limits"
+          summary={t("media:copy.imageLimits", {
+            defaultValue: "Image limits",
+          })}
+        >
           <p>
-            Maximum 4,194,304 bytes and 4 million pixels. Never upload passwords
-            or recovery codes.
+            {t("attachment.maximum4194304BytesAnd4MillionPixels", {
+              defaultValue:
+                "Maximum 4,194,304 bytes and 4 million pixels. Never upload passwords or recovery codes.",
+            })}
           </p>
         </Disclosure>
       )}
       {preview?.file === file && (
         <figure className="attachment-preview">
-          <img src={preview.url} alt="Selected attachment preview" />
+          <img
+            src={preview.url}
+            alt={t("attachment.selectedAttachmentPreview", {
+              defaultValue: "Selected attachment preview",
+            })}
+          />
           <figcaption>
             {item && item.state !== "pending"
-              ? "Local preview · uploaded privately"
-              : "Local preview · upload not yet confirmed"}
+              ? t("media:copy.localPreviewUploadedPrivately", {
+                  defaultValue: "Local preview · uploaded privately",
+                })
+              : t("media:copy.localPreviewUploadNotYetConfirmed", {
+                  defaultValue: "Local preview · upload not yet confirmed",
+                })}
           </figcaption>
         </figure>
       )}
       {busy && (
         <progress
           className="attachment-upload-progress"
-          aria-label="Image upload progress"
+          aria-label={t("attachment.imageUploadProgress", {
+            defaultValue: "Image upload progress",
+          })}
         />
       )}
       {file &&
@@ -340,31 +381,53 @@ export function UploadImage({
               void upload();
             }}
           >
-            {busy ? "Uploading…" : "Upload image"}
+            {busy
+              ? t("media:copy.uploading", { defaultValue: "Uploading…" })
+              : t("media:copy.uploadImage", { defaultValue: "Upload image" })}
           </button>
         )}
       <div ref={outcomeRef} tabIndex={-1}>
         {removalPending && !busy && (
           <p role="status">
-            Removal is not confirmed. Retry Remove attachment before sending
-            these screenshots or leaving this draft.
+            {t("attachment.removalIsNotConfirmedRetryRemoveAttachment", {
+              defaultValue:
+                "Removal is not confirmed. Retry Remove attachment before sending these screenshots or leaving this draft.",
+            })}
           </p>
         )}
         {item && !removalPending && (
           <p role="status">
             {item.state === "ready"
-              ? "Image checked and ready to send."
+              ? t("media:copy.imageCheckedAndReadyToSend", {
+                  defaultValue: "Image checked and ready to send.",
+                })
               : item.state === "queued"
-                ? "Checking image safety…"
+                ? t("media:copy.checkingImageSafety", {
+                    defaultValue: "Checking image safety…",
+                  })
                 : item.state === "rejected"
-                  ? "This image could not be accepted. Remove this attachment, then choose a different JPEG, PNG, or WebP."
+                  ? t(
+                      "media:copy.thisImageCouldNotBeAcceptedRemoveThisAttachmentThenChooseADifferentJPEGPNGOrWebP",
+                      {
+                        defaultValue:
+                          "This image could not be accepted. Remove this attachment, then choose a different JPEG, PNG, or WebP.",
+                      },
+                    )
                   : item.state === "scan_failed"
-                    ? "Safety checks are unavailable. Retry when the service recovers."
-                    : "Upload not yet ready."}
+                    ? t(
+                        "media:copy.safetyChecksAreUnavailableRetryWhenTheServiceRecovers",
+                        {
+                          defaultValue:
+                            "Safety checks are unavailable. Retry when the service recovers.",
+                        },
+                      )
+                    : t("media:copy.uploadNotYetReady", {
+                        defaultValue: "Upload not yet ready.",
+                      })}
           </p>
         )}
         <FieldValidation value={null}>
-          <ErrorNotice error={error} />
+          <ErrorNotice error={mediaError(error, t)} />
         </FieldValidation>
       </div>
       {item?.state === "scan_failed" && !removalPending && (
@@ -377,7 +440,9 @@ export function UploadImage({
             void retryScan();
           }}
         >
-          Retry safety check
+          {t("attachment.retrySafetyCheck", {
+            defaultValue: "Retry safety check",
+          })}
         </button>
       )}
       {file && (
@@ -390,7 +455,9 @@ export function UploadImage({
             void remove();
           }}
         >
-          Remove attachment
+          {t("attachment.removeAttachment", {
+            defaultValue: "Remove attachment",
+          })}
         </button>
       )}
     </section>
@@ -398,6 +465,7 @@ export function UploadImage({
 }
 
 export function DownloadImage({ id, admin }: { id: string; admin: boolean }) {
+  const { t } = useI18n("media");
   const [url, setURL] = useState("");
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
@@ -432,15 +500,17 @@ export function DownloadImage({ id, admin }: { id: string; admin: boolean }) {
     <div>
       {url ? (
         <a href={url} download rel="noreferrer">
-          Download image
+          {t("attachment.downloadImage", { defaultValue: "Download image" })}
         </a>
       ) : (
         <Action disabled={busy} onClick={() => void prepare()}>
-          Get image download
+          {t("attachment.getImageDownload", {
+            defaultValue: "Get image download",
+          })}
         </Action>
       )}
       <FieldValidation value={null}>
-        <ErrorNotice error={error} />
+        <ErrorNotice error={mediaError(error, t)} />
       </FieldValidation>
     </div>
   );

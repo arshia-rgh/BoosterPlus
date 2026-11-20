@@ -1,3 +1,4 @@
+import { metadataTranslator } from "../brand/public-metadata";
 import {
   publicPageMetadata,
   type PublicMetaArgs,
@@ -12,11 +13,17 @@ export const loader = loadHome;
 export function meta(args: PublicMetaArgs = {}) {
   return [
     ...publicPageMetadata(args),
-    { title: "Contact PLAYORA | PLAYORA" },
+    {
+      title: metadataTranslator(args)("pages.contact", {
+        defaultValue: "Contact PLAYORA | PLAYORA",
+      }),
+    },
     {
       name: "description",
-      content:
-        "Contact the PLAYORA team by email, find our social channels, or open your private messages.",
+      content: metadataTranslator(args)("contact.description", {
+        defaultValue:
+          "Contact the PLAYORA team by email, find our social channels, or open your private messages.",
+      }),
     },
   ];
 }

@@ -1,3 +1,10 @@
+import {
+  localizedText,
+  resolveLocalizedText,
+  type LocalizedText,
+} from "../i18n/message";
+import { Trans } from "react-i18next";
+import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
 import {
   useContext,
@@ -23,7 +30,8 @@ import { centsText, markupBPS } from "./model";
 import {
   automationRuleSchema,
   automationRulesSchema,
-  templateKinds,
+  getTemplateKinds,
+  templateKindLabel,
   type AutomationRule,
   type TemplateKind,
 } from "./automation-model";
@@ -37,6 +45,7 @@ export function ShopAutomation({
   accessLost: () => void;
   compact?: boolean;
 }) {
+  const { t } = useI18n("suppliers");
   const identity = useContext(AuthorizedIdentity);
   const resource = useResource("/admin/shop/automation", automationRulesSchema);
   const enabledGames =
@@ -69,28 +78,52 @@ export function ShopAutomation({
   )
     return null;
   const content = (
-    <section className="shop-automation" aria-label="Shop automation">
+    <section
+      className="shop-automation"
+      aria-label={t("automation.shopAutomation", {
+        defaultValue: "Shop automation",
+      })}
+    >
       <header>
         <div>
-          <p className="eyebrow">Publish less, manage exceptions</p>
-          <h2>Shop automation</h2>
+          <p className="eyebrow">
+            {t("automation.publishLessManageExceptions", {
+              defaultValue: "Publish less, manage exceptions",
+            })}
+          </p>
+          <h2>
+            {t("automation.shopAutomation", {
+              defaultValue: "Shop automation",
+            })}
+          </h2>
         </div>
         <Action
           variant="secondary"
           disabled={resource.loading || !!editing}
           onClick={resource.reload}
         >
-          Refresh automation
+          {t("automation.refreshAutomation", {
+            defaultValue: "Refresh automation",
+          })}
         </Action>
       </header>
       <p>
-        Publishes FazerCards products automatically with your artwork, terms and
-        markup. Nexus products are published by staff. Nexus listings at the
-        default markup are updated separately.
+        {t(
+          "automation.publishesFazerCardsProductsAutomaticallyWithYourArtwork",
+          {
+            defaultValue:
+              "Publishes FazerCards products automatically with your artwork, terms and markup. Nexus products are published by staff. Nexus listings at the default markup are updated separately.",
+          },
+        )}
       </p>
       <ErrorNotice error={resource.error} />
       {resource.loading && !resource.data && (
-        <Loading compact label="Loading automation settings…" />
+        <Loading
+          compact
+          label={t("automation.loadingAutomationSettings", {
+            defaultValue: "Loading automation settings…",
+          })}
+        />
       )}
       <div className="shop-automation-games">
         {resource.data?.rules
@@ -113,7 +146,10 @@ export function ShopAutomation({
           ))}
       </div>
       {!!resource.data?.rules.some((rule) => !rule.supported) && (
-        <Disclosure className="shop-automation-other" summary="Other games">
+        <Disclosure
+          className="shop-automation-other"
+          summary={t("automation.otherGames", { defaultValue: "Other games" })}
+        >
           <div className="shop-automation-games">
             {resource.data.rules
               .filter((rule) => !rule.supported)
@@ -141,13 +177,20 @@ export function ShopAutomation({
       onToggle={setOpen}
       summary={
         <>
-          Shop automation{" "}
+          {t("automation.shopAutomation", { defaultValue: "Shop automation" })}{" "}
           <span>
             {attention
-              ? "Needs attention"
+              ? t("automation.needsAttention", {
+                  defaultValue: "Needs attention",
+                })
               : resource.loading
-                ? "Checking settings…"
-                : `${String(enabledGames)} enabled ${enabledGames === 1 ? "game" : "games"}`}
+                ? t("automation.checkingSettings", {
+                    defaultValue: "Checking settings…",
+                  })
+                : t("automation.enabledGames", {
+                    defaultValue: "{{count, number}} enabled games",
+                    count: enabledGames,
+                  })}
           </span>
         </>
       }
@@ -175,9 +218,10 @@ function AutomationGame({
   changed: () => void;
   accessLost: () => void;
 }) {
+  const { t, i18n, locale } = useI18n("suppliers");
   const [error, setError] = useState<unknown>(null),
     [busy, setBusy] = useState(false),
-    [notice, setNotice] = useState("");
+    [notice, setNotice] = useState<LocalizedText>("");
   const manage = useRef<HTMLButtonElement>(null);
   const previousEditing = useRef(editing);
   useEffect(() => {
@@ -208,7 +252,13 @@ function AutomationGame({
       );
       if (alive.current) {
         setNotice(
-          "Catalog refresh requested. Check the latest result shortly.",
+          localizedText(
+            "suppliers:automation.catalogRefreshRequestedCheckTheLatestResult",
+            {
+              defaultValue:
+                "Catalog refresh requested. Check the latest result shortly.",
+            },
+          ),
         );
         changed();
       }
@@ -228,17 +278,36 @@ function AutomationGame({
         <h3>{rule.game}</h3>
         <span className="supplier-badge">
           {!rule.supported
-            ? "Not supported yet"
+            ? t("automation.notSupportedYet", {
+                defaultValue: "Not supported yet",
+              })
             : rule.enabled
-              ? "Automatic updates on"
-              : "Automation off"}
+              ? t("automation.automaticUpdatesOn", {
+                  defaultValue: "Automatic updates on",
+                })
+              : t("automation.automationOff", {
+                  defaultValue: "Automation off",
+                })}
         </span>
       </div>
       {!rule.supported ? (
         <p className="quiet">
-          Automatic matching is not available for this game yet. Manage its
-          products individually in{" "}
-          <Link to={`/admin/shop?game=${rule.game_id}`}>Shop products</Link>.
+          <Trans
+            i18n={i18n}
+            t={t}
+            i18nKey="automation.automaticMatchingIsNotAvailableForThis"
+            defaults="Automatic matching is not available for this game yet. Manage its products individually in <link/>."
+            values={{}}
+            components={{
+              link: (
+                <Link to={`/admin/shop?game=${rule.game_id}`}>
+                  {t("automation.shopProducts", {
+                    defaultValue: "Shop products",
+                  })}
+                </Link>
+              ),
+            }}
+          />
         </p>
       ) : editing ? (
         <AutomationEditor
@@ -248,7 +317,13 @@ function AutomationGame({
           close={(saved) => {
             if (saved)
               setNotice(
-                "Automation settings saved. Purchasing controls are unchanged.",
+                localizedText(
+                  "suppliers:automation.automationSettingsSavedPurchasingControlsAreUnchanged",
+                  {
+                    defaultValue:
+                      "Automation settings saved. Purchasing controls are unchanged.",
+                  },
+                ),
               );
             close();
           }}
@@ -257,34 +332,63 @@ function AutomationGame({
       ) : (
         <>
           <p className="quiet">
-            {centsText(String(rule.markup_bps))}% markup · Fixed prices and
-            staff pauses stay unchanged.
+            {t("automation.markupFixedPricesAndStaff", {
+              defaultValue:
+                "{{value}}% markup · Fixed prices and staff pauses stay unchanged.",
+              value: centsText(String(rule.markup_bps)),
+            })}
           </p>
           {rule.last_run_at && (
             <p className="quiet">
-              Last run{" "}
-              <time dateTime={rule.last_run_at}>
-                {shortTime(rule.last_run_at)}
-              </time>
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="automation.lastRun"
+                defaults="Last run <content/>"
+                values={{}}
+                components={{
+                  content: (
+                    <time dateTime={rule.last_run_at}>
+                      {shortTime(rule.last_run_at, undefined, locale)}
+                    </time>
+                  ),
+                }}
+              />
             </p>
           )}
           {rule.summary && (
             <dl className="shop-automation-counts">
               <div>
-                <dt>FazerCards published</dt>
+                <dt>
+                  {t("automation.fazerCardsPublished", {
+                    defaultValue: "FazerCards published",
+                  })}
+                </dt>
                 <dd>{rule.summary.published}</dd>
               </div>
               <div>
-                <dt>FazerCards updated</dt>
+                <dt>
+                  {t("automation.fazerCardsUpdated", {
+                    defaultValue: "FazerCards updated",
+                  })}
+                </dt>
                 <dd>{rule.summary.updated}</dd>
               </div>
               <div>
-                <dt>Needs attention</dt>
+                <dt>
+                  {t("automation.needsAttention", {
+                    defaultValue: "Needs attention",
+                  })}
+                </dt>
                 <dd>{rule.summary.exceptions}</dd>
               </div>
               {rule.summary.nexus_updated !== undefined && (
                 <div>
-                  <dt>Nexus listings updated</dt>
+                  <dt>
+                    {t("automation.nexusListingsUpdated", {
+                      defaultValue: "Nexus listings updated",
+                    })}
+                  </dt>
                   <dd>{rule.summary.nexus_updated}</dd>
                 </div>
               )}
@@ -292,12 +396,16 @@ function AutomationGame({
           )}
           {!!rule.issue && (
             <p role="status">
-              Some products need attention. Open the product list to review
-              their latest checks.
+              {t("automation.someProductsNeedAttentionOpenTheProduct", {
+                defaultValue:
+                  "Some products need attention. Open the product list to review their latest checks.",
+              })}
             </p>
           )}
           <ErrorNotice error={error} />
-          {notice && <p role="status">{notice}</p>}
+          {notice && (
+            <p role="status">{resolveLocalizedText(notice, t, locale)}</p>
+          )}
           <div className="button-row">
             <button
               ref={manage}
@@ -309,19 +417,27 @@ function AutomationGame({
                 edit();
               }}
             >
-              Manage automation
+              {t("automation.manageAutomation", {
+                defaultValue: "Manage automation",
+              })}
             </button>
             <Action
               disabled={busy || otherEditing || !rule.enabled}
               onClick={() => void run()}
             >
-              {busy ? "Requesting refresh…" : "Refresh catalog now"}
+              {busy
+                ? t("automation.requestingRefresh", {
+                    defaultValue: "Requesting refresh…",
+                  })
+                : t("automation.refreshCatalogNow", {
+                    defaultValue: "Refresh catalog now",
+                  })}
             </Action>
             <Link
               className="button secondary"
               to={`/admin/shop?game=${rule.game_id}`}
             >
-              View products
+              {t("automation.viewProducts", { defaultValue: "View products" })}
             </Link>
           </div>
         </>
@@ -340,6 +456,7 @@ function AutomationEditor({
   close: (saved?: boolean) => void;
   accessLost: () => void;
 }) {
+  const { t } = useI18n("suppliers");
   const [savedVersion] = useState(rule.version);
   const stale = savedVersion !== rule.version;
   const [enabled, setEnabled] = useState(rule.enabled),
@@ -380,7 +497,9 @@ function AutomationEditor({
           ? [
               {
                 path: "markup_bps",
-                message: "Enter a markup from 0 to 1,000%.",
+                message: t("automation.enterAMarkupFrom0To1000", {
+                  defaultValue: "Enter a markup from 0 to 1,000%.",
+                }),
               },
             ]
           : [],
@@ -390,8 +509,13 @@ function AutomationEditor({
           ? [
               {
                 path: "templates",
-                message:
-                  "Choose at least one published product template before enabling automation.",
+                message: t(
+                  "automation.chooseAtLeastOnePublishedProductTemplate",
+                  {
+                    defaultValue:
+                      "Choose at least one published product template before enabling automation.",
+                  },
+                ),
               },
             ]
           : [],
@@ -427,31 +551,49 @@ function AutomationEditor({
       >
         {stale && (
           <p role="alert">
-            Automation settings changed. Cancel this edit and reopen the latest
-            settings before saving.
+            {t("automation.automationSettingsChangedCancelThisEditAnd", {
+              defaultValue:
+                "Automation settings changed. Cancel this edit and reopen the latest settings before saving.",
+            })}
           </p>
         )}
         <fieldset disabled={busy || stale}>
           <Check
             name="enabled"
-            label="Automatically publish matching products and update their prices"
+            label={t(
+              "automation.automaticallyPublishMatchingProductsAndUpdateTheir",
+              {
+                defaultValue:
+                  "Automatically publish matching products and update their prices",
+              },
+            )}
             value={enabled}
             change={setEnabled}
           />
           <Text
             name="markup_bps"
-            label="Default markup (%)"
+            label={t("automation.defaultMarkup", {
+              defaultValue: "Default markup (%)",
+            })}
             value={markup}
             change={setMarkup}
             inputMode="decimal"
-            help="Applied to the highest eligible supplier cost. Individual fixed prices stay unchanged."
+            help={t("automation.appliedToTheHighestEligibleSupplierCost", {
+              defaultValue:
+                "Applied to the highest eligible supplier cost. Individual fixed prices stay unchanged.",
+            })}
           />
           <TemplateGroup>
             <p className="quiet">
-              Only selected product kinds publish automatically. Unknown
-              requirements stay private for review.
+              {t(
+                "automation.onlySelectedProductKindsPublishAutomaticallyUnknown",
+                {
+                  defaultValue:
+                    "Only selected product kinds publish automatically. Unknown requirements stay private for review.",
+                },
+              )}
             </p>
-            {templateKinds.map(([kind, label]) => {
+            {getTemplateKinds(t).map(([kind, label]) => {
               const selectedID = Object.entries(templates).find(
                 ([key]) => key === kind,
               )?.[1];
@@ -464,10 +606,17 @@ function AutomationEditor({
                     <strong>{label}</strong>
                     {selectedID ? (
                       <Link to={`/admin/shop/${selectedID}`}>
-                        {selectedTitle ?? "View saved published template"}
+                        {selectedTitle ??
+                          t("automation.viewSavedPublishedTemplate", {
+                            defaultValue: "View saved published template",
+                          })}
                       </Link>
                     ) : (
-                      <span className="quiet">Not configured</span>
+                      <span className="quiet">
+                        {t("automation.notConfigured", {
+                          defaultValue: "Not configured",
+                        })}
+                      </span>
                     )}
                   </div>
                   <button
@@ -481,13 +630,19 @@ function AutomationEditor({
                       setChooser(kind);
                     }}
                   >
-                    Choose {label.toLowerCase()} template
+                    {t("automation.chooseTemplate", {
+                      defaultValue: "Choose {{value}} template",
+                      value: label.toLowerCase(),
+                    })}
                   </button>
                   {selectedID && (
                     <button
                       type="button"
                       className="button secondary shop-automation-remove"
-                      aria-label={`Remove ${label.toLowerCase()} template`}
+                      aria-label={t("automation.removeTemplate", {
+                        defaultValue: "Remove {{value}} template",
+                        value: label.toLowerCase(),
+                      })}
                       onClick={() => {
                         setTemplates((old) =>
                           Object.fromEntries(
@@ -496,7 +651,7 @@ function AutomationEditor({
                         );
                       }}
                     >
-                      Remove
+                      {t("automation.remove", { defaultValue: "Remove" })}
                     </button>
                   )}
                 </div>
@@ -505,13 +660,21 @@ function AutomationEditor({
           </TemplateGroup>
         </fieldset>
         <p className="quiet">
-          Saving enabled rules allows matching new products to publish.
-          Purchasing controls remain separate.
+          {t("automation.savingEnabledRulesAllowsMatchingNewProducts", {
+            defaultValue:
+              "Saving enabled rules allows matching new products to publish. Purchasing controls remain separate.",
+          })}
         </p>
         <ErrorNotice error={error} />
         <div className="button-row">
           <button type="submit" className="button" disabled={busy || stale}>
-            {busy ? "Saving automation…" : "Save automation"}
+            {busy
+              ? t("automation.savingAutomation", {
+                  defaultValue: "Saving automation…",
+                })
+              : t("automation.saveAutomation", {
+                  defaultValue: "Save automation",
+                })}
           </button>
           <Action
             disabled={busy}
@@ -520,14 +683,14 @@ function AutomationEditor({
             }}
             variant="secondary"
           >
-            Cancel
+            {t("automation.cancel", { defaultValue: "Cancel" })}
           </Action>
         </div>
       </form>
       {chooser && (
         <AutomationTemplate
           gameID={rule.game_id}
-          label={templateKinds.find(([key]) => key === chooser)?.[1] ?? chooser}
+          label={templateKindLabel(chooser, t)}
           close={closeChooser}
           select={(id, title) => {
             setTemplates((old) => ({ ...old, [chooser]: id }));
@@ -541,6 +704,7 @@ function AutomationEditor({
 }
 
 function TemplateGroup({ children }: { children: ReactNode }) {
+  const { t, locale } = useI18n("suppliers");
   const id = useId();
   const validation = useContext(FieldValidation);
   const register = validation?.register;
@@ -549,11 +713,13 @@ function TemplateGroup({ children }: { children: ReactNode }) {
       register?.({
         name: "templates",
         id,
-        label: "Artwork and terms templates",
+        label: t("automation.artworkAndTermsTemplates", {
+          defaultValue: "Artwork and terms templates",
+        }),
       }),
-    [register, id],
+    [register, id, t],
   );
-  const error = fieldError(validation, "templates");
+  const error = fieldError(validation, "templates", t, locale);
   return (
     <fieldset
       id={id}
@@ -561,7 +727,11 @@ function TemplateGroup({ children }: { children: ReactNode }) {
       tabIndex={-1}
       aria-describedby={error ? `${id}-error` : undefined}
     >
-      <legend>Artwork and terms templates</legend>
+      <legend>
+        {t("automation.artworkAndTermsTemplates", {
+          defaultValue: "Artwork and terms templates",
+        })}
+      </legend>
       {children}
       {error && (
         <p className="field-error" id={`${id}-error`}>

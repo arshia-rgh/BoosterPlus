@@ -1,0 +1,104 @@
+{
+  "upload": {
+    "preparing": "正在准备…",
+    "keptOpenWhileItShowsAnError": "显示错误时保持展开。",
+    "guidanceAndLimits": "{{details}} JPEG、PNG或WebP · 不超过4 MB（4,194,304字节）及400万像素。",
+    "currentDraftArtwork": "当前草稿图像",
+    "currentDefault": "当前草稿图片 · 默认图像",
+    "currentImage": "当前草稿图片",
+    "currentArtworkCouldNotLoadYourSaved": "无法加载当前图像。已保存选择未改变。请选择替换图片或检查现有路径。",
+    "chooseAnImage": "选择图片",
+    "chooseAReplacementImage": "选择替换图片",
+    "imageSize": "{{width}} × {{height}} px · {{size}} MiB",
+    "thisImageIsSmallerThanRecommendedWe": "此图片小于建议尺寸。我们不会放大；在大尺寸位置可能显得模糊。",
+    "keepTheSubjectInView": "保持主体可见",
+    "horizontalFocalPoint": "水平焦点",
+    "left": "左",
+    "leftOfCentre": "中间偏左",
+    "centre": "中间",
+    "rightOfCentre": "中间偏右",
+    "right": "右",
+    "verticalFocalPoint": "垂直焦点",
+    "top": "上",
+    "aboveCentre": "中间偏上",
+    "belowCentre": "中间偏下",
+    "bottom": "下",
+    "checkTheCropPreviewsLeaveBreathingRoom": "请检查裁剪预览。面部及重要细节周围应留有空间。",
+    "phonePreview": "手机预览",
+    "cardPreview": "卡片预览",
+    "largePreview": "大图预览",
+    "phoneCrop": "手机裁剪版",
+    "cardCrop": "卡片裁剪版",
+    "linkPreviewCrop": "链接预览裁剪版",
+    "wideHero": "宽幅主视觉",
+    "fullImage": "完整图片",
+    "dimensions": " · {{width}} × {{height}} px",
+    "previewSuffix": " · 预览",
+    "oneOrMorePreviewsCouldNotLoad": "一个或多个预览无法加载。当前图片未改变。",
+    "retryImagePreviews": "重试图片预览",
+    "preparingImageVersions": "正在准备图片版本",
+    "retryImageUpload": "重试上传图片",
+    "prepareImageVersions": "准备图片版本",
+    "useThisImage": "使用此图片",
+    "cancelReplacement": "取消替换",
+    "adjustCrop": "调整裁剪",
+    "versionsReadyReviewThemThenUseThisImage": "各版本已就绪。请检查后在草稿中使用此图片。",
+    "imagesStayPrivateUntilTheListingIsPublished": "商品信息发布前，图片保持私密。",
+    "uploadsStayPrivateUntilThePageIsPublished": "页面发布前，上传内容保持私密。仅上传您有权公开使用的图像；切勿包含账号凭据或个人信息。",
+    "restoreDefaultGameArtwork": "恢复默认游戏图像",
+    "existingArtworkPath": "现有图像路径",
+    "keepTheBundledPathOrUseA": "请保留内置路径或使用已检查的上传文件。不支持外部URL和私密订单图片。"
+  },
+  "messages": {
+    "chooseAJPEGPNGOrWebPImage": "请选择不超过4 MB（4,194,304字节）的JPEG、PNG或WebP图片。不支持SVG及动画格式。",
+    "thisImageCouldNotBeOpenedOr": "无法打开此图片，或其超过400万像素／每边4096 px。请导出较小的静态图片后重试。",
+    "checkingImageAndPreparingVersions": "正在检查图片并准备各版本…",
+    "yourAdminSessionEndedSignInAgain": "管理员会话已结束。请重新登录后重试此图片。",
+    "adminVerificationIsRequiredVerifyYourSession": "需要管理员验证。请验证会话后重试。",
+    "thisUploadIsStillProcessingOrIts": "此上传仍在处理中或状态已变更。请稍候，再重试同一图片。",
+    "theSafetyCheckRejectedThisImageChoose": "安全检查拒绝了此图片。请选择其他JPEG、PNG或WebP文件。",
+    "theImageServiceIsBusyOrThe": "图片服务繁忙或已达到上传限制。请等待后重试。",
+    "imageProcessingIsUnavailableYourCurrentImage": "图片处理不可用。当前图片未改变。服务恢复后请重试上传。",
+    "safetyChecksPassedLoadingImagePreviews": "安全检查已通过。正在加载图片预览…",
+    "theConnectionTimedOutYourCurrentImage": "连接超时。当前图片未改变。请重试同一上传以恢复结果。",
+    "reloadingCheckedImagePreviews": "正在重新加载已检查图片的预览…",
+    "imageAddedSaveTheListingToKeep": "图片已添加。请保存商品信息以保留。",
+    "imageAddedToThisDraftCheckAlternative": "图片已添加到此草稿。请检查替代文本及署名，准备就绪后保存并发布。",
+    "replacementCancelledYourCurrentDraftImageIs": "已取消替换。当前草稿图片未改变。",
+    "adjustTheFocalPointThenPrepareNew": "调整焦点后，再准备新版本。",
+    "defaultArtworkRestoredInThisDraftSave": "此草稿已恢复默认图像。保存并发布以更新线上游戏页面。"
+  },
+  "guidance": {
+    "game": {
+      "label": "游戏图像",
+      "recommendation": "建议：1920 × 1080 px或更大，主角周围留有空间。",
+      "details": "我们会准备宽幅主视觉、手机裁剪版、游戏卡片及较小背景。请将文字和标志放在远离边缘的位置。"
+    },
+    "cover": {
+      "label": "文章封面",
+      "recommendation": "建议：1600 × 900 px（16:9）。",
+      "details": "文章页面及查看器显示完整图片。新闻卡片会裁剪，请选择焦点以保持主体可见。"
+    },
+    "product": {
+      "label": "商品图像",
+      "recommendation": "建议：1600 × 1600 px（正方形）。",
+      "details": "我们保留完整图片并准备较小的商品及卡片版本。商品名称、数量和详情不会被裁掉。"
+    },
+    "account": {
+      "label": "添加账号图片",
+      "recommendation": "请上传用于公开商品信息的截图。先隐藏邮箱地址、玩家ID、恢复信息及私密聊天。",
+      "details": "我们保留完整截图并准备较小的相册版本。最多8张图片。"
+    },
+    "inline": {
+      "label": "文章图片",
+      "recommendation": "建议：最长边1600 px。",
+      "details": "我们保留完整图片及其比例。截图、图表和说明不会自动裁剪。"
+    }
+  },
+  "video": {
+    "codecWarning": "不是H.264编码，某些浏览器无法播放。请上传H.264 MP4。",
+    "unknownDuration": "无法读取此视频时长，客户可能无法播放。请导出为标准MP4并重新上传。",
+    "tooHeavy": "码率过高，难以流畅播放（约{{mbps}} Mbit/s），许多客户可能无法播放。请以720p、约2 Mbit/s导出并重新上传。",
+    "buffering": "约{{mbps}} Mbit/s，较慢网络可能出现缓冲。720p、约2 Mbit/s可更稳定地播放。"
+  }
+}

@@ -1,3 +1,9 @@
+import {
+  localizedText,
+  resolveLocalizedText,
+  type LocalizedText,
+} from "../i18n/message";
+import { useI18n } from "../i18n/provider";
 import { useState } from "react";
 import { Button } from "../ui/primitives";
 
@@ -11,7 +17,8 @@ export function PrivateCopy({
   label: string;
   subject: string;
 }) {
-  const [message, setMessage] = useState("");
+  const { t, locale } = useI18n("identity");
+  const [message, setMessage] = useState<LocalizedText>("");
   return (
     <div className="mfa-copy">
       <Button
@@ -20,10 +27,22 @@ export function PrivateCopy({
           void (async () => {
             try {
               await navigator.clipboard.writeText(value);
-              setMessage("Copied.");
+              setMessage(
+                localizedText("identity:privateCopy.copied", {
+                  defaultValue: "Copied.",
+                }),
+              );
             } catch {
               setMessage(
-                `Couldn’t copy. Select the ${subject} and copy ${subject === "codes" ? "them" : "it"}.`,
+                subject === "codes"
+                  ? localizedText("identity:privateCopy.copyCodesFailed", {
+                      defaultValue:
+                        "Couldn’t copy. Select the codes and copy them.",
+                    })
+                  : localizedText("identity:privateCopy.copyKeyFailed", {
+                      defaultValue:
+                        "Couldn’t copy. Select the setup key and copy it.",
+                    }),
               );
             }
           })();
@@ -32,7 +51,7 @@ export function PrivateCopy({
         {label}
       </Button>
       <p role="status" className="quiet">
-        {message}
+        {resolveLocalizedText(message, t, locale)}
       </p>
     </div>
   );

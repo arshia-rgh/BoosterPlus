@@ -1,3 +1,10 @@
+import { Trans } from "react-i18next";
+import {
+  productStateLabel,
+  productActionLabel,
+  productActionVerb,
+} from "./labels";
+import { useI18n } from "../i18n/provider";
 import { useEditorLock } from "../admin/editor-lock";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { LocalTime } from "../ui/local-time";
@@ -43,7 +50,7 @@ import { EditorPriceNotice } from "./price-alerts";
 import { RoutingWorkspace } from "../suppliers/routing-workspace";
 import "./shop.css";
 
-const sections = [
+const sectionDefaults = [
   { id: "basics", label: "Details" },
   { id: "variants", label: "Variants" },
   { id: "recipient", label: "Delivery information" },
@@ -61,6 +68,7 @@ export function ShopProductEditor() {
   return <ProductSession key={id} id={id} />;
 }
 function ProductSession({ id }: { id: string }) {
+  const { t } = useI18n("shop");
   const resource = useResource(endpoint(id), draftSchema),
     identity = useContext(AuthorizedIdentity);
   const [saved, setSaved] = useState<Draft | null>(null),
@@ -92,18 +100,31 @@ function ProductSession({ id }: { id: string }) {
     };
   }, []);
   if (checking && resource.loading)
-    return <Loading compact label="Checking product access…" />;
+    return (
+      <Loading
+        compact
+        label={t("editor.checkingProductAccess", {
+          defaultValue: "Checking product access…",
+        })}
+      />
+    );
   if (checking && !resource.loading) setChecking(false);
   if (lost)
     return (
       <section role="alert">
         <p>
-          Product access changed. Private details and unsaved drafts have been
-          cleared.
+          {t("editor.productAccessChangedPrivateDetailsAndUnsaved", {
+            defaultValue:
+              "Product access changed. Private details and unsaved drafts have been cleared.",
+          })}
         </p>
-        <Link to="/admin/login">Admin sign-in</Link>
+        <Link to="/admin/login">
+          {t("editor.adminSignIn", { defaultValue: "Admin sign-in" })}
+        </Link>
         <Action disabled={resource.loading} onClick={reload}>
-          Check product access
+          {t("editor.checkProductAccess", {
+            defaultValue: "Check product access",
+          })}
         </Action>
       </section>
     );
@@ -111,15 +132,23 @@ function ProductSession({ id }: { id: string }) {
   return (
     <>
       <ErrorNotice error={resource.error} />
-      {resource.loading && <p role="status">Checking current product…</p>}
+      {resource.loading && (
+        <p role="status">
+          {t("editor.checkingCurrentProduct", {
+            defaultValue: "Checking current product…",
+          })}
+        </p>
+      )}
       {!!resource.error && (
         <section>
           <p>
-            Product details are hidden while the connection is unavailable. Your
-            ordinary draft stays in this tab.
+            {t("editor.productDetailsAreHiddenWhileTheConnection", {
+              defaultValue:
+                "Product details are hidden while the connection is unavailable. Your ordinary draft stays in this tab.",
+            })}
           </p>
           <Action disabled={resource.loading} onClick={reload}>
-            Retry product
+            {t("editor.retryProduct", { defaultValue: "Retry product" })}
           </Action>
         </section>
       )}
@@ -150,6 +179,7 @@ function Editor({
   suspended: boolean;
   accessLost: () => void;
 }) {
+  const { t, formatNumber } = useI18n("shop");
   const [value, setValue] = useState(row.draft),
     [revision, setRevision] = useState(row.version),
     [dirty, setDirty] = useState(false),
@@ -282,6 +312,10 @@ function Editor({
     state.shopSearch.length < 2048
       ? "/admin/shop?" + new URLSearchParams(state.shopSearch).toString()
       : "/admin/shop";
+  const sections = sectionDefaults.map((item) => ({
+    ...item,
+    label: t(`editor.section.${item.id}`, { defaultValue: item.label }),
+  }));
   const actions =
     row.state === "archived"
       ? ["restore"]
@@ -294,9 +328,16 @@ function Editor({
     <div className="admin-order-workspace shop-editor">
       {blocker.state === "blocked" && (
         <section role="alert" ref={leave} tabIndex={-1}>
-          <h2>Keep your product draft?</h2>
+          <h2>
+            {t("editor.keepYourProductDraft", {
+              defaultValue: "Keep your product draft?",
+            })}
+          </h2>
           <p>
-            Leaving discards unsaved edits. Product sections keep your draft.
+            {t("editor.leavingDiscardsUnsavedEditsProductSectionsKeep", {
+              defaultValue:
+                "Leaving discards unsaved edits. Product sections keep your draft.",
+            })}
           </p>
           <div className="catalog-actions">
             <Action
@@ -304,7 +345,9 @@ function Editor({
                 blocker.reset();
               }}
             >
-              Stay with this draft
+              {t("editor.stayWithThisDraft", {
+                defaultValue: "Stay with this draft",
+              })}
             </Action>
             <Action
               disabled={busy || stockBusy}
@@ -312,7 +355,9 @@ function Editor({
                 blocker.proceed();
               }}
             >
-              Discard edits and leave
+              {t("editor.discardEditsAndLeave", {
+                defaultValue: "Discard edits and leave",
+              })}
             </Action>
           </div>
         </section>
@@ -324,28 +369,44 @@ function Editor({
         />
         <RecordShell
           id={row.id}
-          title="Product"
+          title={t("editor.product", { defaultValue: "Product" })}
           workspace="Admin workspace"
           headingLevel={2}
           compactReference
           status={
             <>
               <strong>
-                {row.game} · {value.title || "Untitled product"}
+                {row.game} ·{" "}
+                {value.title ||
+                  t("editor.untitledProduct", {
+                    defaultValue: "Untitled product",
+                  })}
               </strong>
               <span>
-                {row.state} · Revision {revision}
+                {t("editor.stateRevision", {
+                  defaultValue: "{{state}} \u00b7 Revision {{revision}}",
+                  state: productStateLabel(row.state, t),
+                  revision: formatNumber(revision),
+                })}
               </span>
             </>
           }
-          back={{ to: back, label: "Shop products" }}
+          back={{
+            to: back,
+            label: t("editor.shopProducts", { defaultValue: "Shop products" }),
+          }}
           sections={
             value.supplier
               ? sections
                   .filter((section) => section.id !== "stock")
                   .map((section) =>
                     section.id === "variants"
-                      ? { ...section, label: "Supplier offer" }
+                      ? {
+                          ...section,
+                          label: t("editor.supplierOffer", {
+                            defaultValue: "Supplier offer",
+                          }),
+                        }
                       : section,
                   )
               : sections
@@ -374,10 +435,16 @@ function Editor({
                   />
                   {stale && (
                     <section role="alert">
-                      <h3>A newer revision is available</h3>
+                      <h3>
+                        {t("editor.aNewerRevisionIsAvailable", {
+                          defaultValue: "A newer revision is available",
+                        })}
+                      </h3>
                       <p>
-                        Your draft has not been overwritten. Review the current
-                        saved product before replacing your edits.
+                        {t("editor.yourDraftHasNotBeenOverwrittenReview", {
+                          defaultValue:
+                            "Your draft has not been overwritten. Review the current saved product before replacing your edits.",
+                        })}
                       </p>
                       <ProductPreview value={row.draft} notices={row.notices} />
                       <Action
@@ -385,7 +452,11 @@ function Editor({
                           reset(row);
                         }}
                       >
-                        Discard my edits and use revision {row.version}
+                        {t("editor.discardUseRevision", {
+                          defaultValue:
+                            "Discard my edits and use revision {{revision}}",
+                          revision: formatNumber(row.version),
+                        })}
                       </Action>
                     </section>
                   )}
@@ -396,8 +467,13 @@ function Editor({
                   <div className="shop-toolbar">
                     <span role="status">
                       {dirty
-                        ? "Unsaved changes"
-                        : `Saved revision ${String(revision)}`}
+                        ? t("editor.unsavedChanges", {
+                            defaultValue: "Unsaved changes",
+                          })
+                        : t("editor.savedRevision", {
+                            defaultValue: "Saved revision {{revision}}",
+                            revision: formatNumber(revision),
+                          })}
                     </span>
                     <Action
                       disabled={
@@ -408,14 +484,18 @@ function Editor({
                       }
                       onClick={() => void act("draft")}
                     >
-                      Save product draft
+                      {t("editor.saveProductDraft", {
+                        defaultValue: "Save product draft",
+                      })}
                     </Action>
                     <Action
                       variant="secondary"
                       disabled={busy || loading}
                       onClick={changed}
                     >
-                      Refresh product
+                      {t("editor.refreshProduct", {
+                        defaultValue: "Refresh product",
+                      })}
                     </Action>
                   </div>
                 </>
@@ -471,26 +551,41 @@ function Editor({
                   <DiscountRow
                     kind="shop_product"
                     itemRef={row.id}
-                    label="the product"
+                    label={t("editor.theProduct", {
+                      defaultValue: "the product",
+                    })}
                   />
                 )}
                 {section === "publication" && (
                   <>
-                    <h3>Review and publish</h3>
+                    <h3>
+                      {t("editor.reviewAndPublish", {
+                        defaultValue: "Review and publish",
+                      })}
+                    </h3>
                     <p>
-                      Save your review, then preview that saved revision.
-                      Publishing creates a separate immutable version. Later
-                      draft edits do not change it.
+                      {t("editor.saveYourReviewThenPreviewThatSaved", {
+                        defaultValue:
+                          "Save your review, then preview that saved revision. Publishing creates a separate immutable version. Later draft edits do not change it.",
+                      })}
                     </p>
                     <Check
-                      label="I reviewed artwork rights, public details, compatibility, prices and terms"
+                      label={t(
+                        "editor.iReviewedArtworkRightsPublicDetailsCompatibility",
+                        {
+                          defaultValue:
+                            "I reviewed artwork rights, public details, compatibility, prices and terms",
+                        },
+                      )}
                       value={value.reviewed}
                       change={(reviewed) => {
                         change({ ...value, reviewed });
                       }}
                     />
                     <Action disabled={dirty} onClick={() => void inspect()}>
-                      Preview saved revision
+                      {t("editor.previewSavedRevision", {
+                        defaultValue: "Preview saved revision",
+                      })}
                     </Action>
                     {preview && (
                       <>
@@ -509,7 +604,9 @@ function Editor({
                             setConfirmation("publish");
                           }}
                         >
-                          Publish reviewed revision
+                          {t("editor.publishReviewedRevision", {
+                            defaultValue: "Publish reviewed revision",
+                          })}
                         </Action>
                       </>
                     )}
@@ -518,11 +615,14 @@ function Editor({
               </fieldset>
               {section === "publication" && (
                 <>
-                  <h3>Availability</h3>
+                  <h3>
+                    {t("editor.availability", { defaultValue: "Availability" })}
+                  </h3>
                   <p>
-                    Pausing blocks new purchases. Archiving hides the product.
-                    Existing orders keep their agreed terms. Restoring a
-                    previously published product leaves it paused.
+                    {t("editor.pausingBlocksNewPurchasesArchivingHidesThe", {
+                      defaultValue:
+                        "Pausing blocks new purchases. Archiving hides the product. Existing orders keep their agreed terms. Restoring a previously published product leaves it paused.",
+                    })}
                   </p>
                   <div className="catalog-actions">
                     {actions.map((action) => (
@@ -537,23 +637,39 @@ function Editor({
                           setConfirmation(action);
                         }}
                       >
-                        {action.charAt(0).toUpperCase() + action.slice(1)}{" "}
-                        product
+                        {productActionLabel(action, t)}
                       </Action>
                     ))}
                   </div>
                   {confirmation && (
                     <section role="alert">
-                      <h3>Confirm {confirmation}</h3>
+                      <h3>
+                        {t("editor.confirmAction", {
+                          defaultValue: "Confirm {{action}}",
+                          action: productActionVerb(confirmation, t),
+                        })}
+                      </h3>
                       <p>
-                        Apply {confirmation} to {value.title || "this product"},
-                        revision {revision}?
+                        {t("editor.applyAction", {
+                          defaultValue:
+                            "Apply {{action}} to {{title}}, revision {{revision}}?",
+                          action: productActionVerb(confirmation, t),
+                          title:
+                            value.title ||
+                            t("editor.thisProduct", {
+                              defaultValue: "this product",
+                            }),
+                          revision: formatNumber(revision),
+                        })}
                       </p>
                       <Action
                         disabled={locked || dirty}
                         onClick={() => void act(confirmation)}
                       >
-                        Confirm {confirmation}
+                        {t("editor.confirmAction", {
+                          defaultValue: "Confirm {{action}}",
+                          action: productActionVerb(confirmation, t),
+                        })}
                       </Action>
                       <Action
                         disabled={busy}
@@ -561,7 +677,9 @@ function Editor({
                           setConfirmation("");
                         }}
                       >
-                        Keep current state
+                        {t("editor.keepCurrentState", {
+                          defaultValue: "Keep current state",
+                        })}
                       </Action>
                     </section>
                   )}
@@ -569,18 +687,22 @@ function Editor({
               )}
               {section === "promotion" && (
                 <section className="catalog-section">
-                  <h3>Feature this product in its game</h3>
+                  <h3>
+                    {t("editor.featureThisProductInItsGame", {
+                      defaultValue: "Feature this product in its game",
+                    })}
+                  </h3>
                   <p>
-                    Choose a published product revision and variant. Set a start
-                    time and either an end time, a purchase limit, or both. The
-                    offer uses the product’s price. You can also show its
-                    remaining stock.
+                    {t("editor.chooseAPublishedProductRevisionAndVariant", {
+                      defaultValue:
+                        "Choose a published product revision and variant. Set a start time and either an end time, a purchase limit, or both. The offer uses the product’s price. You can also show its remaining stock.",
+                    })}
                   </p>
                   <p>
-                    Publish this product and enable the game’s Shop service
-                    first. Save or discard any product edits before moving to
-                    the game catalog. Publish the reviewed game catalog
-                    separately to activate its offers.
+                    {t("editor.publishThisProductAndEnableTheGameS", {
+                      defaultValue:
+                        "Publish this product and enable the game’s Shop service first. Save or discard any product edits before moving to the game catalog. Publish the reviewed game catalog separately to activate its offers.",
+                    })}
                   </p>
                   <Link
                     className="button"
@@ -595,21 +717,35 @@ function Editor({
                     }
                     to={`/admin/catalog?${new URLSearchParams({ game: row.game_id, section: "catalog-offers", returnProduct: row.id }).toString()}`}
                   >
-                    Manage featured offers for {row.game}
+                    {t("editor.manageFeaturedGame", {
+                      defaultValue: "Manage featured offers for {{game}}",
+                      game: row.game,
+                    })}
                   </Link>
                 </section>
               )}
               {section === "stock" && !value.supplier && (
                 <>
-                  <h3>Stock capacity</h3>
+                  <h3>
+                    {t("editor.stockCapacity", {
+                      defaultValue: "Stock capacity",
+                    })}
+                  </h3>
                   <p>
-                    Capacity includes reserved and committed units. Publication
-                    starts new variants at zero. Refunds never add stock
-                    automatically.
+                    {t(
+                      "editor.capacityIncludesReservedAndCommittedUnitsPublication",
+                      {
+                        defaultValue:
+                          "Capacity includes reserved and committed units. Publication starts new variants at zero. Refunds never add stock automatically.",
+                      },
+                    )}
                   </p>
                   {!row.stocks.length && (
                     <p>
-                      Publish a reviewed variant before setting its capacity.
+                      {t("editor.publishAReviewedVariantBeforeSettingIts", {
+                        defaultValue:
+                          "Publish a reviewed variant before setting its capacity.",
+                      })}
                     </p>
                   )}
                   {row.stocks.map((stock) => (
@@ -657,6 +793,7 @@ function StockEditor({
   changed: () => void;
   accessLost: () => void;
 }) {
+  const { t } = useI18n("shop");
   const [total, setTotal] = useState(stock.total),
     [reason, setReason] = useState(""),
     [base, setBase] = useState(stock.version),
@@ -709,19 +846,19 @@ function StockEditor({
       <legend>{stock.variant_key}</legend>
       <dl className="shop-stock-summary">
         <div>
-          <dt>Total</dt>
+          <dt>{t("editor.total", { defaultValue: "Total" })}</dt>
           <dd>{stock.total}</dd>
         </div>
         <div>
-          <dt>Reserved</dt>
+          <dt>{t("editor.reserved", { defaultValue: "Reserved" })}</dt>
           <dd>{stock.reserved}</dd>
         </div>
         <div>
-          <dt>Committed</dt>
+          <dt>{t("editor.committed", { defaultValue: "Committed" })}</dt>
           <dd>{stock.committed}</dd>
         </div>
         <div>
-          <dt>Available</dt>
+          <dt>{t("editor.available", { defaultValue: "Available" })}</dt>
           <dd>{stock.available}</dd>
         </div>
       </dl>
@@ -729,7 +866,10 @@ function StockEditor({
       {stale && (
         <>
           <p role="alert">
-            Stock changed. Review the current counts before editing again.
+            {t("editor.stockChangedReviewTheCurrentCountsBefore", {
+              defaultValue:
+                "Stock changed. Review the current counts before editing again.",
+            })}
           </p>
           <Action
             onClick={() => {
@@ -739,12 +879,17 @@ function StockEditor({
               setConfirmed(false);
             }}
           >
-            Use current stock counts
+            {t("editor.useCurrentStockCounts", {
+              defaultValue: "Use current stock counts",
+            })}
           </Action>
         </>
       )}
       <NumberInput
-        label={`Total capacity for ${stock.variant_key}`}
+        label={t("editor.totalCapacityFor", {
+          defaultValue: "Total capacity for {{variant}}",
+          variant: stock.variant_key,
+        })}
         value={total}
         change={(next) => {
           setTotal(next);
@@ -752,7 +897,10 @@ function StockEditor({
         }}
       />
       <Text
-        label={`Capacity change reason for ${stock.variant_key}`}
+        label={t("editor.capacityChangeReasonFor", {
+          defaultValue: "Capacity change reason for {{variant}}",
+          variant: stock.variant_key,
+        })}
         value={reason}
         change={(next) => {
           setReason(next);
@@ -760,7 +908,10 @@ function StockEditor({
         }}
       />
       <Check
-        label={`I reviewed the stock commitments for ${stock.variant_key}`}
+        label={t("editor.reviewedCommitmentsFor", {
+          defaultValue: "I reviewed the stock commitments for {{variant}}",
+          variant: stock.variant_key,
+        })}
         value={confirmed}
         change={setConfirmed}
       />
@@ -774,7 +925,10 @@ function StockEditor({
         }
         onClick={() => void save()}
       >
-        Update {stock.variant_key} capacity
+        {t("editor.updateCapacity", {
+          defaultValue: "Update {{variant}} capacity",
+          variant: stock.variant_key,
+        })}
       </Action>
     </fieldset>
   );
@@ -801,6 +955,7 @@ function HistoryPage({
   id: string;
   accessLost: () => void;
 }) {
+  const { t, i18n, formatNumber } = useI18n("shop");
   const [after, setAfter] = useState(0);
   const resource = useResource(
     endpoint(id) + `/releases?after=${String(after)}`,
@@ -811,21 +966,52 @@ function HistoryPage({
   }, [resource.error, accessLost]);
   return (
     <>
-      <h3>Published revisions</h3>
-      <p>These snapshots preserve the details agreed at publication.</p>
+      <h3>
+        {t("editor.publishedRevisions", {
+          defaultValue: "Published revisions",
+        })}
+      </h3>
+      <p>
+        {t("editor.theseSnapshotsPreserveTheDetailsAgreedAt", {
+          defaultValue:
+            "These snapshots preserve the details agreed at publication.",
+        })}
+      </p>
       <ErrorNotice error={resource.error} />
       {!!resource.error && (
-        <Action onClick={resource.reload}>Retry publication history</Action>
+        <Action onClick={resource.reload}>
+          {t("editor.retryPublicationHistory", {
+            defaultValue: "Retry publication history",
+          })}
+        </Action>
       )}
-      {resource.loading && <p role="status">Loading publications…</p>}
-      {resource.data?.items.length === 0 && <p>No published revisions yet.</p>}
+      {resource.loading && (
+        <p role="status">
+          {t("editor.loadingPublications", {
+            defaultValue: "Loading publications…",
+          })}
+        </p>
+      )}
+      {resource.data?.items.length === 0 && (
+        <p>
+          {t("editor.noPublishedRevisionsYet", {
+            defaultValue: "No published revisions yet.",
+          })}
+        </p>
+      )}
       {resource.data?.items.map((release) => (
         <Disclosure
           key={release.id}
           summary={
             <>
-              Revision {release.version} ·{" "}
-              <LocalTime value={release.created_at} />
+              <Trans
+                i18n={i18n}
+                ns="shop"
+                i18nKey="editor.revisionAt"
+                defaults="Revision {{revision}} · <time/>"
+                values={{ revision: formatNumber(release.version) }}
+                components={{ time: <LocalTime value={release.created_at} /> }}
+              />
             </>
           }
         >
@@ -838,7 +1024,9 @@ function HistoryPage({
             setAfter(resource.data?.next ?? 0);
           }}
         >
-          Older publications
+          {t("editor.olderPublications", {
+            defaultValue: "Older publications",
+          })}
         </Action>
       )}
       {after > 0 && (
@@ -847,7 +1035,9 @@ function HistoryPage({
             setAfter(0);
           }}
         >
-          Latest publications
+          {t("editor.latestPublications", {
+            defaultValue: "Latest publications",
+          })}
         </Action>
       )}
     </>

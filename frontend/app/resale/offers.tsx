@@ -1,3 +1,7 @@
+import { AccountTerm } from "./owned-terms";
+import { resaleState } from "./labels";
+import { Trans } from "react-i18next";
+import { useI18n } from "../i18n/provider";
 import { type useSellingProgress } from "../submissions/selling-progress";
 import { LocalTime } from "../ui/local-time";
 import { Loading } from "../ui/loading";
@@ -49,18 +53,25 @@ function SellerOfferError({
   hideIssues?: boolean;
   proposal?: boolean;
 }) {
+  const { t } = useI18n("resale");
   return (
     <ErrorNotice
       error={error}
       hideIssues={hideIssues}
       message={
         error instanceof APIError && error.code === "resale_conflict"
-          ? "This seller agreement or submission changed. Refresh seller agreements and review the current offer before deciding again."
+          ? t("offers.thisSellerAgreementOrSubmissionChangedRefresh", {
+              defaultValue:
+                "This seller agreement or submission changed. Refresh seller agreements and review the current offer before deciding again.",
+            })
           : proposal &&
               error instanceof APIError &&
               error.code === "resale_invalid" &&
               error.issues.length === 0
-            ? "The seller offer was not sent. Review the amount and commercial terms, then try again. Your entries are preserved."
+            ? t("offers.theSellerOfferWasNotSentReview", {
+                defaultValue:
+                  "The seller offer was not sent. Review the amount and commercial terms, then try again. Your entries are preserved.",
+              })
             : undefined
       }
     />
@@ -96,6 +107,7 @@ function Proposal({
   version: number;
   changed: () => void;
 }) {
+  const { t, formatDecimal } = useI18n("resale");
   const [terms, setTerms] = useState<SellerTerms>({
       model: "consignment",
       currency: "usd",
@@ -165,12 +177,14 @@ function Proposal({
     setKey(crypto.randomUUID());
   }
   async function propose() {
-    const issues = sellerIssues(terms, expires);
+    const issues = sellerIssues(terms, expires, undefined, t);
     if (!arrangementReviewed)
       issues.unshift({
         path: "arrangement_reviewed",
-        message:
-          "Review the edited wording for this arrangement, or apply its approved terms.",
+        message: t("offers.reviewTheEditedWordingForThisArrangement", {
+          defaultValue:
+            "Review the edited wording for this arrangement, or apply its approved terms.",
+        }),
       });
     if (busy || !validation.check(issues)) return;
     setBusy(true);
@@ -197,11 +211,16 @@ function Proposal({
   return (
     <FieldValidation value={validation.validation}>
       <fieldset disabled={busy}>
-        <legend>Propose seller agreement</legend>
+        <legend>
+          {t("offers.proposeSellerAgreement", {
+            defaultValue: "Propose seller agreement",
+          })}
+        </legend>
         <p>
-          Choose when the seller earns their proceeds and enter the USD base
-          price. The seller reviews the net wallet credit and terms before
-          accepting.
+          {t("offers.chooseWhenTheSellerEarnsTheirProceeds", {
+            defaultValue:
+              "Choose when the seller earns their proceeds and enter the USD base price. The seller reviews the net wallet credit and terms before accepting.",
+          })}
         </p>
         <ValidationSummary
           issues={validation.validation.issues}
@@ -209,14 +228,26 @@ function Proposal({
         />
         <Select
           name="terms.model"
-          label="Seller payment arrangement"
+          label={t("offers.sellerPaymentArrangement", {
+            defaultValue: "Seller payment arrangement",
+          })}
           value={terms.model}
           change={(v) => {
             changeArrangement(v === "buy_first" ? "buy_first" : "consignment");
           }}
           options={[
-            ["consignment", "Pay after buyer delivery and initial inspection"],
-            ["buy_first", "Pay seller before publishing for resale"],
+            [
+              "consignment",
+              t("offers.payAfterBuyerDeliveryAndInitialInspection", {
+                defaultValue: "Pay after buyer delivery and initial inspection",
+              }),
+            ],
+            [
+              "buy_first",
+              t("offers.paySellerBeforePublishingForResale", {
+                defaultValue: "Pay seller before publishing for resale",
+              }),
+            ],
           ]}
         />
         <SellerPriceInput
@@ -227,7 +258,7 @@ function Proposal({
             setTerms((v) => ({
               ...v,
               commission,
-              amount: commission.net_amount,
+              amount: formatDecimal(commission.net_amount),
             }));
             setKey(crypto.randomUUID());
           }}
@@ -257,14 +288,19 @@ function Proposal({
             setKey(crypto.randomUUID());
           }}
         >
-          Use approved{" "}
-          {terms.model === "buy_first" ? "buy-first" : "consignment"} terms
+          {t("offers.useApprovedTerms", {
+            defaultValue: "Use approved {{value}} terms",
+            value: terms.model === "buy_first" ? "buy-first" : "consignment",
+          })}
         </Action>
         <ErrorNotice error={defaults.error} />
         {arrangementNeedsReview && (
           <Check
             name="arrangement_reviewed"
-            label="I reviewed the custom wording for the selected payment arrangement"
+            label={t("offers.iReviewedTheCustomWordingForThe", {
+              defaultValue:
+                "I reviewed the custom wording for the selected payment arrangement",
+            })}
             value={arrangementReviewed}
             change={setArrangementReviewed}
           />
@@ -273,7 +309,7 @@ function Proposal({
           <Text
             key={key}
             name={`terms.${key}`}
-            label={label}
+            label={t(`sellerTermFields.${key}`, { defaultValue: label })}
             multiline
             value={sellerTerm(terms, key)}
             change={(v) => {
@@ -283,7 +319,9 @@ function Proposal({
         ))}
         <NumberInput
           name="terms.payout_delay_hours"
-          label="Payout delay hours after eligibility"
+          label={t("offers.payoutDelayHoursAfterEligibility", {
+            defaultValue: "Payout delay hours after eligibility",
+          })}
           value={terms.payout_delay_hours}
           change={(v) => {
             edit("payout_delay_hours", v);
@@ -291,7 +329,9 @@ function Proposal({
         />
         <NumberInput
           name="terms.payout_deadline_hours"
-          label="Payout initiation target (hours after eligibility)"
+          label={t("offers.payoutInitiationTargetHoursAfterEligibility", {
+            defaultValue: "Payout initiation target (hours after eligibility)",
+          })}
           value={terms.payout_deadline_hours}
           change={(v) => {
             edit("payout_deadline_hours", v);
@@ -299,7 +339,9 @@ function Proposal({
         />
         <Text
           name="expires_at"
-          label="Seller offer expires"
+          label={t("offers.sellerOfferExpires", {
+            defaultValue: "Seller offer expires",
+          })}
           type="datetime-local"
           value={expires}
           change={(v) => {
@@ -308,14 +350,18 @@ function Proposal({
           }}
         />
         <p>
-          Staff can credit the agreed net proceeds to the seller’s wallet when
-          the handover and eligibility conditions are met.
+          {t("offers.staffCanCreditTheAgreedNetProceeds", {
+            defaultValue:
+              "Staff can credit the agreed net proceeds to the seller’s wallet when the handover and eligibility conditions are met.",
+          })}
         </p>
         <div ref={feedback} tabIndex={-1}>
           <SellerOfferError error={error} hideIssues proposal />
         </div>
         <Action disabled={busy} onClick={() => void propose()}>
-          Propose exact seller terms
+          {t("offers.proposeExactSellerTerms", {
+            defaultValue: "Propose exact seller terms",
+          })}
         </Action>
       </fieldset>
     </FieldValidation>
@@ -332,7 +378,21 @@ const offerHistorySchema = z.object({
     }),
   ),
 });
+const historyActions = new Map([
+  ["offer_proposed", "Offer proposed"],
+  ["offer_accept", "Offer accepted"],
+  ["offer_decline", "Offer declined"],
+  ["offer_withdraw", "Offer withdrawn"],
+]);
+const historyRoles = new Map([
+  ["staff", "Staff"],
+  ["seller", "Seller"],
+]);
+const proposalNote =
+  "Review and explicitly accept or decline these exact commercial terms.";
+
 function OfferHistory({ id, admin }: { id: string; admin: boolean }) {
+  const { t } = useI18n("resale");
   const [after, setAfter] = useState(0),
     resource = useResource(
       `${admin ? "/admin" : ""}/seller-offers/${id}/events?after=${String(after)}`,
@@ -340,16 +400,35 @@ function OfferHistory({ id, admin }: { id: string; admin: boolean }) {
     );
   return (
     <section>
-      <h4>Agreement decision history</h4>
+      <h4>
+        {t("offers.agreementDecisionHistory", {
+          defaultValue: "Agreement decision history",
+        })}
+      </h4>
       <ErrorNotice error={resource.error} />
       <ol>
         {resource.data?.events.map((event) => (
           <li key={event.version}>
             <p>
-              {event.action.replaceAll("_", " ")} · {event.role} ·{" "}
-              <LocalTime value={event.created_at} />
+              {historyActions.has(event.action)
+                ? t(`offerHistory.${event.action}`, {
+                    defaultValue:
+                      historyActions.get(event.action) ?? event.action,
+                  })
+                : event.action}{" "}
+              ·{" "}
+              {historyRoles.has(event.role)
+                ? t(`offerHistory.${event.role}`, {
+                    defaultValue: historyRoles.get(event.role) ?? event.role,
+                  })
+                : event.role}{" "}
+              · <LocalTime value={event.created_at} />
             </p>
-            <p className="payment-policy">{event.note}</p>
+            <p className="payment-policy" dir="auto">
+              {event.action === "offer_proposed" && event.note === proposalNote
+                ? t("offerHistory.proposalNote", { defaultValue: proposalNote })
+                : event.note}
+            </p>
           </li>
         ))}
       </ol>
@@ -359,7 +438,9 @@ function OfferHistory({ id, admin }: { id: string; admin: boolean }) {
             setAfter(resource.data?.events.at(-1)?.version ?? 0);
           }}
         >
-          Later agreement decisions
+          {t("offers.laterAgreementDecisions", {
+            defaultValue: "Later agreement decisions",
+          })}
         </Action>
       )}
       {after > 0 && (
@@ -368,7 +449,9 @@ function OfferHistory({ id, admin }: { id: string; admin: boolean }) {
             setAfter(0);
           }}
         >
-          First agreement decisions
+          {t("offers.firstAgreementDecisions", {
+            defaultValue: "First agreement decisions",
+          })}
         </Action>
       )}
     </section>
@@ -389,6 +472,7 @@ function OfferRecord({
   owner: boolean;
   changed: () => void;
 }) {
+  const { t, i18n } = useI18n("resale");
   const [note, setNote] = useState(""),
     [accept, setAccept] = useState(false),
     [error, setError] = useState<unknown>(null),
@@ -413,14 +497,19 @@ function OfferRecord({
   const currentOfferStatus =
     offer.state === "offered"
       ? expired
-        ? "Expired"
-        : "Awaiting your decision"
-      : offer.state.charAt(0).toUpperCase() +
-        offer.state.slice(1).replaceAll("_", " ");
+        ? t("offers.expired", { defaultValue: "Expired" })
+        : t("offers.awaitingYourDecision", {
+            defaultValue: "Awaiting your decision",
+          })
+      : resaleState(offer.state, t);
   const walletHeading =
     offer.state === "accepted"
-      ? "Agreed wallet proceeds"
-      : "Proposed wallet proceeds";
+      ? t("offers.agreedWalletProceeds", {
+          defaultValue: "Agreed wallet proceeds",
+        })
+      : t("offers.proposedWalletProceeds", {
+          defaultValue: "Proposed wallet proceeds",
+        });
   const [conflictedOffer, setConflictedOffer] = useState<Offer | null>(null);
   const needsRefresh = conflictedOffer === offer;
   // The seller's own decision form shows the terms in its consent box.
@@ -429,8 +518,10 @@ function OfferRecord({
     <dl className="seller-term-list">
       {termFields.map(([key, label]) => (
         <div key={key}>
-          <dt>{label}</dt>
-          <dd className="payment-policy">{sellerTerm(offer.terms, key)}</dd>
+          <dt>{t(`sellerTermFields.${key}`, { defaultValue: label })}</dt>
+          <dd className="payment-policy">
+            <AccountTerm value={sellerTerm(offer.terms, key)} original />
+          </dd>
         </div>
       ))}
     </dl>
@@ -443,11 +534,13 @@ function OfferRecord({
         (Date.now() >= deadline || expired || !walletOffer))
     )
       return;
-    const issues = boundedTextIssue("note", note, 10, 2000);
+    const issues = boundedTextIssue("note", note, 10, 2000, t);
     if (!accept) {
       issues.push({
         path: "accept",
-        message: "Confirm the terms and your decision.",
+        message: t("offers.confirmTheTermsAndYourDecision", {
+          defaultValue: "Confirm the terms and your decision.",
+        }),
       });
     }
     if (!decision.check(issues)) return;
@@ -478,24 +571,46 @@ function OfferRecord({
     <article className="catalog-section seller-offer">
       <h3>
         {offer.terms.model === "buy_first"
-          ? "Buy before resale"
-          : "Consignment after buyer delivery"}
+          ? t("offers.buyBeforeResale", { defaultValue: "Buy before resale" })
+          : t("offers.consignmentAfterBuyerDelivery", {
+              defaultValue: "Consignment after buyer delivery",
+            })}
       </h3>
       <p role="status">
-        {admin ? `Offer: ${offer.state}` : currentOfferStatus}
+        {admin
+          ? t("offers.offerStatus", {
+              defaultValue: "Offer: {{state}}",
+              state: resaleState(offer.state, t),
+            })
+          : currentOfferStatus}
       </p>
       {view !== "handover" &&
         (admin || expired || !walletOffer || offer.state !== "offered") && (
           <p className="seller-next-step">
             {offer.state === "offered"
               ? expired
-                ? "This offer has expired. Ask the team for updated terms before accepting."
+                ? t("offers.thisOfferHasExpiredAskTheTeam", {
+                    defaultValue:
+                      "This offer has expired. Ask the team for updated terms before accepting.",
+                  })
                 : !walletOffer
-                  ? "Ask staff for a new USD wallet offer before accepting."
-                  : "Review the exact amount, fees and timing below before making your decision."
+                  ? t("offers.askStaffForANewUSDWallet", {
+                      defaultValue:
+                        "Ask staff for a new USD wallet offer before accepting.",
+                    })
+                  : t("offers.reviewTheExactAmountFeesAndTiming", {
+                      defaultValue:
+                        "Review the exact amount, fees and timing below before making your decision.",
+                    })
               : offer.state === "accepted"
-                ? "Agreement accepted. Follow Overview for the current next step and publication status."
-                : "This offer is no longer open for acceptance. Its terms remain available for your records."}
+                ? t("offers.agreementAcceptedFollowOverviewForTheCurrent", {
+                    defaultValue:
+                      "Agreement accepted. Follow Overview for the current next step and publication status.",
+                  })
+                : t("offers.thisOfferIsNoLongerOpenFor", {
+                    defaultValue:
+                      "This offer is no longer open for acceptance. Its terms remain available for your records.",
+                  })}
           </p>
         )}
       {view !== "handover" && (
@@ -503,7 +618,10 @@ function OfferRecord({
           <p className="package-price">
             {walletOffer && offer.terms.commission
               ? admin
-                ? `Wallet proceeds · ${money("USD", offer.terms.commission.net_minor)}`
+                ? t("offers.walletProceeds", {
+                    defaultValue: "Wallet proceeds · {{value}}",
+                    value: money("USD", offer.terms.commission.net_minor),
+                  })
                 : `${walletHeading} · ${money("USD", offer.terms.commission.net_minor)}`
               : `${offer.terms.amount} ${offer.terms.currency.toUpperCase()} · ${offer.terms.network}`}
           </p>
@@ -521,27 +639,59 @@ function OfferRecord({
               defaultOpen={admin && offer.state === "offered"}
               summary={
                 offer.state === "accepted"
-                  ? "Read the accepted terms"
-                  : "Read full offer terms"
+                  ? t("offers.readTheAcceptedTerms", {
+                      defaultValue: "Read the accepted terms",
+                    })
+                  : t("offers.readFullOfferTerms", {
+                      defaultValue: "Read full offer terms",
+                    })
               }
             >
               {termList}
             </Disclosure>
           )}
           <p>
-            {offer.terms.payout_delay_hours > 0 && (
-              <>Payout delay: {offer.terms.payout_delay_hours} hours. </>
-            )}
-            Payout target: {offer.terms.payout_deadline_hours} hours after{" "}
-            {offer.terms.model === "buy_first"
-              ? offer.control_verified_at
-                ? "the previously recorded handover milestone"
-                : "receipt of secure account details and satisfaction of the accepted payout conditions"
-              : "buyer acknowledgement and inspection, once the sale is complete and any disputes are resolved"}
-            .
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey="offers.payoutTargetHoursAfter"
+              defaults="<content/> Payout target: {{payoutDeadlineHours}} hours after {{value}} ."
+              values={{
+                payoutDeadlineHours: offer.terms.payout_deadline_hours,
+                value:
+                  offer.terms.model === "buy_first"
+                    ? offer.control_verified_at
+                      ? "the previously recorded handover milestone"
+                      : "receipt of secure account details and satisfaction of the accepted payout conditions"
+                    : "buyer acknowledgement and inspection, once the sale is complete and any disputes are resolved",
+              }}
+              components={{
+                content: (
+                  <>
+                    {" "}
+                    {offer.terms.payout_delay_hours > 0 && (
+                      <>
+                        {t("offers.payoutDelay", {
+                          defaultValue:
+                            "Payout delay: {{count, number}} hours.",
+                          count: offer.terms.payout_delay_hours,
+                        })}{" "}
+                      </>
+                    )}{" "}
+                  </>
+                ),
+              }}
+            />
           </p>
           <p>
-            Offer expires: <LocalTime value={offer.expires_at} />
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey="offers.offerExpires"
+              defaults="Offer expires: <time/>"
+              values={{}}
+              components={{ time: <LocalTime value={offer.expires_at} /> }}
+            />
           </p>
         </>
       )}
@@ -553,22 +703,40 @@ function OfferRecord({
         (!admin || owner) && (
           <FieldValidation value={decision.validation}>
             <fieldset disabled={busy || needsRefresh}>
-              <legend>{admin ? "Commercial decision" : "Your decision"}</legend>
+              <legend>
+                {admin
+                  ? t("offers.commercialDecision", {
+                      defaultValue: "Commercial decision",
+                    })
+                  : t("offers.yourDecision", { defaultValue: "Your decision" })}
+              </legend>
               <Text
                 name="note"
                 label={
-                  admin ? "Seller agreement decision note" : "Decision note"
+                  admin
+                    ? t("offers.sellerAgreementDecisionNote", {
+                        defaultValue: "Seller agreement decision note",
+                      })
+                    : t("offers.decisionNote", {
+                        defaultValue: "Decision note",
+                      })
                 }
-                help="Explain your decision in 10–2,000 characters."
+                help={t("offers.explainYourDecisionIn102000Characters", {
+                  defaultValue: "Explain your decision in 10–2,000 characters.",
+                })}
                 value={note}
                 change={setNote}
                 multiline
               />
               <ConsentCheckbox
                 name="accept"
-                label="I confirm these exact terms and this decision"
+                label={t("offers.iConfirmTheseExactTermsAndThis", {
+                  defaultValue: "I confirm these exact terms and this decision",
+                })}
                 terms={admin ? undefined : termList}
-                termsTitle="Offer terms"
+                termsTitle={t("offers.offerTerms", {
+                  defaultValue: "Offer terms",
+                })}
                 version={String(offer.version)}
                 date={offer.created_at}
                 binding={JSON.stringify([offer.id, offer.version])}
@@ -581,7 +749,7 @@ function OfferRecord({
                     disabled={expired || !walletOffer}
                     onClick={() => void act("accept")}
                   >
-                    Accept offer
+                    {t("offers.acceptOffer", { defaultValue: "Accept offer" })}
                   </Action>
                 )}
                 {/* Enabled: a missing tick or note shows on its field and
@@ -591,7 +759,13 @@ function OfferRecord({
                   className="button compact"
                   onClick={() => void act(admin ? "withdraw" : "decline")}
                 >
-                  {admin ? "Withdraw unaccepted offer" : "Decline offer"}
+                  {admin
+                    ? t("offers.withdrawUnacceptedOffer", {
+                        defaultValue: "Withdraw unaccepted offer",
+                      })
+                    : t("offers.declineOffer", {
+                        defaultValue: "Decline offer",
+                      })}
                 </Button>
               </div>
             </fieldset>
@@ -603,7 +777,12 @@ function OfferRecord({
           setHistory((v) => !v);
         }}
       >
-        {history ? "Hide" : "Show"} agreement decision history
+        {t("offers.agreementDecisionHistory2", {
+          defaultValue: "{{value}} agreement decision history",
+          value: history
+            ? t("offers.hide", { defaultValue: "Hide" })
+            : t("offers.show", { defaultValue: "Show" }),
+        })}
       </Action>
       {history && <OfferHistory id={offer.id} admin={admin} />}
     </article>
@@ -620,21 +799,30 @@ export function SellerPayouts({
   owner: boolean;
   changed?: (() => void) | undefined;
 }) {
+  const { t } = useI18n("resale");
   const resource = useResource(
     `${admin ? "/admin" : ""}/submissions/${id}/payouts`,
     transfersSchema,
   );
   return (
     <section>
-      <h3>Seller proceeds</h3>
+      <h3>{t("offers.sellerProceeds", { defaultValue: "Seller proceeds" })}</h3>
       <Action
         variant="secondary"
         disabled={resource.loading}
         onClick={resource.reload}
       >
-        Refresh seller payouts
+        {t("offers.refreshSellerPayouts", {
+          defaultValue: "Refresh seller payouts",
+        })}
       </Action>
-      {resource.loading && <p role="status">Checking seller payouts…</p>}
+      {resource.loading && (
+        <p role="status">
+          {t("offers.checkingSellerPayouts", {
+            defaultValue: "Checking seller payouts…",
+          })}
+        </p>
+      )}
       <ErrorNotice error={resource.error} />
       {resource.data?.transfers.map((row) => (
         <TransferRecord
@@ -650,7 +838,11 @@ export function SellerPayouts({
         />
       ))}
       {resource.data?.transfers.length === 0 && (
-        <p>No seller payout obligation is recorded yet.</p>
+        <p>
+          {t("offers.noSellerPayoutObligationIsRecordedYet", {
+            defaultValue: "No seller payout obligation is recorded yet.",
+          })}
+        </p>
       )}
     </section>
   );
@@ -674,6 +866,7 @@ export default function SellerOffers({
   admin: boolean;
   changed: () => void;
 }) {
+  const { t, i18n } = useI18n("resale");
   const location: Location<unknown> = useLocation();
   const resource = useResource(
       `${admin ? "/admin" : ""}/submissions/${id}/offers`,
@@ -699,12 +892,21 @@ export default function SellerOffers({
   };
   if (view === "payout")
     return (
-      <section aria-label="Seller payout">
-        <h3>{admin ? "Seller payout" : "Your seller proceeds"}</h3>
+      <section
+        aria-label={t("offers.sellerPayout", { defaultValue: "Seller payout" })}
+      >
+        <h3>
+          {admin
+            ? t("offers.sellerPayout", { defaultValue: "Seller payout" })
+            : t("offers.yourSellerProceeds", {
+                defaultValue: "Your seller proceeds",
+              })}
+        </h3>
         <p>
-          Staff credit eligible proceeds to your USD wallet under your accepted
-          agreement. You can follow the credit here and request a withdrawal in
-          your profile.
+          {t("offers.staffCreditEligibleProceedsToYourUSD", {
+            defaultValue:
+              "Staff credit eligible proceeds to your USD wallet under your accepted agreement. You can follow the credit here and request a withdrawal in your profile.",
+          })}
         </p>
         <SellerPayouts
           id={id}
@@ -722,14 +924,26 @@ export default function SellerOffers({
     resource.data?.offers.length === 0
   )
     return (
-      <section aria-label="Seller agreements">
+      <section
+        aria-label={t("offers.sellerAgreements", {
+          defaultValue: "Seller agreements",
+        })}
+      >
         <p>
-          No commercial offer yet. Review approval alone does not create a
-          payout.
+          {t("offers.noCommercialOfferYetReviewApprovalAlone", {
+            defaultValue:
+              "No commercial offer yet. Review approval alone does not create a payout.",
+          })}
         </p>
-        <Disclosure summary="Agreement and payout history">
+        <Disclosure
+          summary={t("offers.agreementAndPayoutHistory", {
+            defaultValue: "Agreement and payout history",
+          })}
+        >
           <Action variant="secondary" onClick={resource.reload}>
-            Refresh seller agreements
+            {t("offers.refreshSellerAgreements", {
+              defaultValue: "Refresh seller agreements",
+            })}
           </Action>
           <SellerPayouts
             id={id}
@@ -741,8 +955,14 @@ export default function SellerOffers({
       </section>
     );
   return (
-    <section aria-label="Seller agreements">
-      <h2>Seller agreements</h2>
+    <section
+      aria-label={t("offers.sellerAgreements", {
+        defaultValue: "Seller agreements",
+      })}
+    >
+      <h2>
+        {t("offers.sellerAgreements", { defaultValue: "Seller agreements" })}
+      </h2>
       {view !== "all" &&
         current?.offers.some((offer) => offer.state === "accepted") && (
           <p>
@@ -751,7 +971,9 @@ export default function SellerOffers({
               state={location.state}
               preventScrollReset
             >
-              Track this agreement’s proceeds
+              {t("offers.trackThisAgreementSProceeds", {
+                defaultValue: "Track this agreement’s proceeds",
+              })}
             </Link>
             {view === "agreement" && (
               <>
@@ -762,7 +984,9 @@ export default function SellerOffers({
                   state={location.state}
                   preventScrollReset
                 >
-                  Open sale conversation
+                  {t("offers.openSaleConversation", {
+                    defaultValue: "Open sale conversation",
+                  })}
                 </Link>
               </>
             )}
@@ -773,10 +997,17 @@ export default function SellerOffers({
         disabled={resource.loading}
         onClick={resource.reload}
       >
-        Refresh seller agreements
+        {t("offers.refreshSellerAgreements", {
+          defaultValue: "Refresh seller agreements",
+        })}
       </Action>
       {resource.loading && (
-        <Loading compact label="Loading seller agreements" />
+        <Loading
+          compact
+          label={t("offers.loadingSellerAgreements", {
+            defaultValue: "Loading seller agreements",
+          })}
+        />
       )}
       <ErrorNotice error={resource.error} />
       {current && (
@@ -787,40 +1018,75 @@ export default function SellerOffers({
           {view === "handover" &&
             !current.offers.some((offer) => offer.state === "accepted") && (
               <p>
-                No accepted agreement is ready for handover.{" "}
-                <Link
-                  to="?section=agreement"
-                  state={location.state}
-                  preventScrollReset
-                >
-                  Review Sale agreement
-                </Link>{" "}
-                for the next step.
+                <Trans
+                  i18n={i18n}
+                  t={t}
+                  i18nKey="offers.noAcceptedAgreementIsReadyForHandover"
+                  defaults="No accepted agreement is ready for handover. <link/> for the next step."
+                  values={{}}
+                  components={{
+                    link: (
+                      <Link
+                        to="?section=agreement"
+                        state={location.state}
+                        preventScrollReset
+                      >
+                        {t("offers.reviewSaleAgreement", {
+                          defaultValue: "Review Sale agreement",
+                        })}
+                      </Link>
+                    ),
+                  }}
+                />
               </p>
             )}
           {view !== "handover" && current.offers.length === 0 && (
             <p>
-              No offer yet. Review approval does not set a price or create a
-              payout obligation.
+              {t("offers.noOfferYetReviewApprovalDoesNot", {
+                defaultValue:
+                  "No offer yet. Review approval does not set a price or create a payout obligation.",
+              })}
             </p>
           )}
           {view !== "handover" && current.offers.length > 1 && (
-            <Disclosure summary="Compare offer amounts and timing">
+            <Disclosure
+              summary={t("offers.compareOfferAmountsAndTiming", {
+                defaultValue: "Compare offer amounts and timing",
+              })}
+            >
               {/* eslint-disable jsx-a11y/no-noninteractive-tabindex -- Focus permits native keyboard scrolling of this bounded comparison table. */}
               <div
                 className="offer-comparison"
                 role="region"
-                aria-label="Seller offer comparison"
+                aria-label={t("offers.sellerOfferComparison", {
+                  defaultValue: "Seller offer comparison",
+                })}
                 tabIndex={0}
               >
                 <table>
                   <thead>
                     <tr>
-                      <th scope="col">Arrangement</th>
-                      <th scope="col">Net payout</th>
-                      <th scope="col">Payment method</th>
-                      <th scope="col">Delay / deadline</th>
-                      <th scope="col">Status</th>
+                      <th scope="col">
+                        {t("offers.arrangement", {
+                          defaultValue: "Arrangement",
+                        })}
+                      </th>
+                      <th scope="col">
+                        {t("offers.netPayout", { defaultValue: "Net payout" })}
+                      </th>
+                      <th scope="col">
+                        {t("offers.paymentMethod", {
+                          defaultValue: "Payment method",
+                        })}
+                      </th>
+                      <th scope="col">
+                        {t("offers.delayDeadline", {
+                          defaultValue: "Delay / deadline",
+                        })}
+                      </th>
+                      <th scope="col">
+                        {t("offers.status", { defaultValue: "Status" })}
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -828,8 +1094,12 @@ export default function SellerOffers({
                       <tr key={offer.id}>
                         <td>
                           {offer.terms.model === "buy_first"
-                            ? "Buy before resale"
-                            : "After buyer delivery"}
+                            ? t("offers.buyBeforeResale", {
+                                defaultValue: "Buy before resale",
+                              })
+                            : t("offers.afterBuyerDelivery", {
+                                defaultValue: "After buyer delivery",
+                              })}
                         </td>
                         <td>
                           {offer.terms.network === "wallet" &&
@@ -839,13 +1109,19 @@ export default function SellerOffers({
                         </td>
                         <td>
                           {offer.terms.network === "wallet"
-                            ? "PLAYORA wallet"
+                            ? t("offers.pLAYORAWallet", {
+                                defaultValue: "PLAYORA wallet",
+                              })
                             : offer.terms.network}
                         </td>
                         <td>
-                          {offer.terms.payout_delay_hours} /{" "}
-                          {offer.terms.payout_deadline_hours} hours after
-                          eligibility
+                          {t("offers.hoursAfterEligibility", {
+                            defaultValue:
+                              "{{payoutDelayHours}} / {{payoutDeadlineHours}} hours after eligibility",
+                            payoutDelayHours: offer.terms.payout_delay_hours,
+                            payoutDeadlineHours:
+                              offer.terms.payout_deadline_hours,
+                          })}
                         </td>
                         <td>{offer.state.replaceAll("_", " ")}</td>
                       </tr>
@@ -878,7 +1154,11 @@ export default function SellerOffers({
             current.offers.some(
               (offer) => !["offered", "accepted"].includes(offer.state),
             ) && (
-              <Disclosure summary="Previous offers">
+              <Disclosure
+                summary={t("offers.previousOffers", {
+                  defaultValue: "Previous offers",
+                })}
+              >
                 {current.offers
                   .filter(
                     (offer) => !["offered", "accepted"].includes(offer.state),
@@ -913,7 +1193,11 @@ export default function SellerOffers({
             changed={progress?.reload}
           />
         ) : (
-          <Disclosure summary="Payout history">
+          <Disclosure
+            summary={t("offers.payoutHistory", {
+              defaultValue: "Payout history",
+            })}
+          >
             <SellerPayouts
               id={id}
               admin={admin}
@@ -922,7 +1206,11 @@ export default function SellerOffers({
             />
           </Disclosure>
         ))}
-      {admin && <Link to="/admin/accounts">Account inventory</Link>}
+      {admin && (
+        <Link to="/admin/accounts">
+          {t("offers.accountInventory", { defaultValue: "Account inventory" })}
+        </Link>
+      )}
     </section>
   );
 }

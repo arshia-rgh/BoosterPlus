@@ -1,0 +1,84 @@
+{
+  "page": {
+    "sellYourAccount": "Vendre votre compte",
+    "chooseAService": "Choisir un service",
+    "moreLiveGames": "Autres jeux disponibles",
+    "seeAllGames": "Voir tous les jeux",
+    "howBuyingWorks": "Comment acheter",
+    "choose": "Choisir",
+    "pickAPackageAnItemAnAccount": "Choisissez un forfait, un article, un compte ou une progression sur mesure.",
+    "details": "Détails",
+    "addYourGameIDAndTheChoices": "Ajoutez votre identifiant de jeu et les options de votre commande.",
+    "review": "Vérifier",
+    "seeTheExactPriceAndTermsBefore": "Consultez le prix exact et les conditions avant tout débit.",
+    "pay": "Payer",
+    "payFromYourPLAYORAWalletAndFollow": "Payez avec votre portefeuille PLAYORA et suivez votre commande en direct.",
+    "payFromYourPLAYORAWalletTopUp": "Payez avec votre portefeuille PLAYORA. Rechargez-le en crypto sur la page sécurisée de NOWPayments. Les retraits sont versés en USDT sur BNB Smart Chain.",
+    "paymentTerms": "Conditions de paiement",
+    "howPLAYORAWorks": "Comment fonctionne PLAYORA",
+    "submitItWithScreenshotsAndASkins": "Soumettez-le avec des captures d’écran et une vidéo des skins.",
+    "getAnOfferWithThePriceTiming": "Recevez une offre précisant le prix, les délais et les frais.",
+    "getPaidWhenItSells": "Recevez votre paiement après la vente.",
+    "startSelling": "Commencer à vendre",
+    "questions": "Questions",
+    "headlineGame": "Boosting, comptes et <topups>recharges</topups> pour <game>{{game}}</game>",
+    "headlineMore": "Boosting, comptes et <topups>recharges</topups> pour <game>{{game}}</game> et d’autres jeux",
+    "headlineGames": "Boosting, comptes et <topups>recharges</topups> pour vos jeux",
+    "gameServices": "Services pour {{game}}",
+    "noGames": "Aucun jeu n’est encore disponible.",
+    "gamesFailed": "Impossible de charger les jeux.",
+    "sellGameAccount": "Vendez votre compte {{game}}",
+    "moreAnswers": "Plus de réponses dans le guide de fonctionnement",
+    "moreGames": "D’autres jeux à venir : {{games}}.",
+    "serviceLabels": {
+      "boost": "Boosting",
+      "shop": "Boutique",
+      "accounts": "Comptes",
+      "news": "Actualités"
+    },
+    "serviceDescriptions": {
+      "boost": "Forfaits ou progression sur mesure.",
+      "shop": "Diamants et passes.",
+      "accounts": "Vérifiés, avec tous les détails.",
+      "news": "Notes de mise à jour et guides."
+    },
+    "defaultNotice": "Vérifiez la portée et les conditions de chaque offre publiée avant de payer.",
+    "defaultFaq": {
+      "customBoost": {
+        "question": "Comment fonctionne le boosting sur mesure ?",
+        "answer": "Choisissez un jeu publié et indiquez votre rang actuel, votre objectif et vos préférences. Le formulaire fournit une estimation ; un administrateur examine la demande et vous envoie un devis définitif à accepter avant de payer."
+      },
+      "playTogether": {
+        "question": "Puis-je jouer avec mon booster ?",
+        "answer": "Le jeu en duo et le jeu sur votre compte sont tous deux pris en charge. Les modes disponibles et les conditions sont indiqués pour chaque service ou forfait publié."
+      },
+      "fixedPackages": {
+        "question": "Qu’est-ce qui distingue les forfaits fixes ?",
+        "answer": "Les forfaits fixes publiés ont une portée et un prix définis. Ils ne nécessitent pas de devis séparé de l’administrateur. Le paiement est requis avant l’exécution."
+      },
+      "followOrder": {
+        "question": "Comment suivre ma commande ?",
+        "answer": "Votre compte regroupe l’historique des commandes, les conversations privées, la portée convenue, les mises à jour de statut, le planning et les justificatifs photo partagés."
+      },
+      "sellAccount": {
+        "question": "Puis-je vendre un compte de jeu ?",
+        "answer": "Soumettez votre compte de manière privée pour examen. La vente nécessite votre acceptation d’une offre explicite précisant le prix, les délais, les frais et les conditions de propriété."
+      }
+    }
+  },
+  "featured": {
+    "featuredOffers": "Offres à la une",
+    "featured": "À la une",
+    "originalPrice": "Prix initial",
+    "notReservedPriceAndAvailabilityAreConfirmed": "Non réservé. Le prix et la disponibilité sont confirmés à l’étape suivante.",
+    "allGameOffers": "Toutes les offres {{game}}",
+    "remaining_one": "{{count}} restant",
+    "remaining_many": "{{count}} restants",
+    "remaining_other": "{{count}} restants"
+  },
+  "reviews": {
+    "whatBuyersSay": "L’avis des acheteurs",
+    "allReviews": "Tous les avis",
+    "verifiedBuyer": "Acheteur vérifié ·"
+  }
+}

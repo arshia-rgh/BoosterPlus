@@ -87,13 +87,13 @@
   .quote-comparison th,
   .quote-comparison td {
     padding: 0.8rem;
-    text-align: left;
+    text-align: start;
     vertical-align: top;
     border-bottom: 1px solid var(--line);
     overflow-wrap: anywhere;
   }
   .quote-comparison caption {
-    text-align: left;
+    text-align: start;
     padding: 1rem 0;
     color: var(--text-muted);
   }
@@ -313,7 +313,7 @@
     overflow-wrap: anywhere;
   }
   .order-status-banner[data-blocked] {
-    border-left: 4px solid var(--warning);
+    border-inline-start: 4px solid var(--warning);
   }
   .order-status-banner > * {
     margin: 0;
@@ -426,8 +426,8 @@
     color: var(--text);
   }
   .latest-update-note {
-    padding-left: 0.75rem;
-    border-left: 3px solid var(--line-control);
+    padding-inline-start: 0.75rem;
+    border-inline-start: 3px solid var(--line-control);
     font-size: 1rem;
     line-height: 1.6;
     max-width: 70ch;
@@ -562,12 +562,12 @@
     display: grid;
     gap: 0.2rem;
     min-width: 0;
-    padding-left: 0.75rem;
-    border-left: 2px solid var(--line);
+    padding-inline-start: 0.75rem;
+    border-inline-start: 2px solid var(--line);
     overflow-wrap: anywhere;
   }
   .order-timeline li[data-status] {
-    border-left-color: var(--action);
+    border-inline-start-color: var(--action);
   }
   .order-timeline p {
     margin: 0;
@@ -613,8 +613,8 @@
   }
   .order-changed-notice {
     margin-block: 0.75rem;
-    padding-left: 0.75rem;
-    border-left: 3px solid var(--warning);
+    padding-inline-start: 0.75rem;
+    border-inline-start: 3px solid var(--warning);
   }
   .order-changed-notice > p {
     margin-block: 0 0.5rem;
@@ -717,7 +717,7 @@
     .customer-order-list
     .order-card:is(:hover, :focus-visible)
     .list-chevron {
-    transform: translateX(2px);
+    transform: translateX(calc(2px * var(--inline-direction)));
   }
   .orders-workspace-list .customer-order-list .order-card-main {
     grid-area: main;
@@ -764,7 +764,7 @@
     justify-items: end;
     align-content: start;
     gap: 0.35rem;
-    text-align: right;
+    text-align: end;
     min-width: 0;
   }
   .orders-workspace-list .customer-order-list .order-card-price {
@@ -804,7 +804,7 @@
     }
     .orders-workspace-list .customer-order-list .order-card-aside {
       justify-items: start;
-      text-align: left;
+      text-align: start;
     }
     .orders-workspace-list .customer-order-list .order-card-price {
       justify-content: flex-start;

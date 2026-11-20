@@ -1,3 +1,6 @@
+import { useI18n } from "../i18n/provider";
+import { metadataTranslator } from "../brand/public-metadata";
+import type { PublicMetaArgs } from "../brand/public-metadata";
 import Identity from "../identity/identity";
 import OrderDetail from "../orders/detail";
 import {
@@ -5,8 +8,14 @@ import {
   readSection,
   sectionLocation,
 } from "../ui/record-section";
-export function meta() {
-  return [{ title: "Order details — PLAYORA" }];
+export function meta(args: PublicMetaArgs = {}) {
+  return [
+    {
+      title: metadataTranslator(args)("pages.order", {
+        defaultValue: "Order details — PLAYORA",
+      }),
+    },
+  ];
 }
 /**
  * Customer order sections are paths (03 §3.1): `/orders/:id?section=x`
@@ -40,8 +49,12 @@ export function loader({ request }: { request?: Request } = {}) {
   });
 }
 export default function Page() {
+  const { t } = useI18n("metadata");
   return (
-    <Identity title="Order details" capability="account">
+    <Identity
+      title={t("order.orderDetails", { defaultValue: "Order details" })}
+      capability="account"
+    >
       <OrderDetail />
     </Identity>
   );

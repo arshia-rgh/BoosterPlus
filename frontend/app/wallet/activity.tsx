@@ -1,3 +1,11 @@
+import type { Locale } from "../i18n/locale";
+import {
+  activityKindLabel,
+  walletDescription,
+  walletSourceTitle,
+} from "./labels";
+import { Trans } from "react-i18next";
+import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { LocalTime } from "../ui/local-time";
 import { useEffect, useRef } from "react";
@@ -20,20 +28,8 @@ import {
   type WalletEntry,
 } from "./model";
 
-const labels: Record<string, string> = {
-  purchase: "Purchase",
-  refund: "Refund",
-  topup: "Wallet top-up",
-  seller_proceeds: "Account sale proceeds",
-  booster_earnings: "Boost earnings",
-  grant: "Spending credit",
-  withdrawal_hold: "Withdrawal requested",
-  withdrawal_capture: "Withdrawal sent",
-  withdrawal_completed: "Withdrawal sent",
-  withdrawal_release: "Withdrawal hold released",
-};
-const signedUSD = (value: string) =>
-  (BigInt(value) > 0n ? "+" : "") + usd(value);
+const signedUSD = (value: string, locale: Locale = "en") =>
+  (BigInt(value) > 0n ? "+" : "") + usd(value, locale);
 const safeSource = (href: string) =>
   href.startsWith("/") &&
   !href.startsWith("//") &&
@@ -49,19 +45,25 @@ export function WalletEntryReceipt({
   entry: WalletEntry;
   receiptHref?: string | undefined;
 }) {
+  const { t, locale, i18n } = useI18n("wallet");
   return (
     <article className="wallet-record wallet-entry">
       <div className="wallet-entry-heading">
         <div>
-          <p className="eyebrow">{labels[entry.kind] ?? "Wallet activity"}</p>
+          <p className="eyebrow">{activityKindLabel(entry.kind, t)}</p>
           <h3>
             {safeSource(entry.source.href) ? (
-              <Link to={entry.source.href}>{entry.source.title}</Link>
+              <Link to={entry.source.href}>
+                {walletSourceTitle(entry.source, t)}
+              </Link>
             ) : (
-              entry.source.title || "Historical wallet activity"
+              walletSourceTitle(entry.source, t) ||
+              t("activity.historicalWalletActivity", {
+                defaultValue: "Historical wallet activity",
+              })
             )}
           </h3>
-          <p>{entry.description}</p>
+          <p>{walletDescription(entry.description, t)}</p>
           <time dateTime={entry.created_at}>
             <LocalTime value={entry.created_at} />
           </time>
@@ -69,39 +71,75 @@ export function WalletEntryReceipt({
         <dl className="wallet-entry-amounts">
           {entry.cash_delta !== "0" && (
             <div>
-              <dt>Cash</dt>
-              <dd>{signedUSD(entry.cash_delta)}</dd>
+              <dt>{t("activity.cash", { defaultValue: "Cash" })}</dt>
+              <dd>{signedUSD(entry.cash_delta, locale)}</dd>
             </div>
           )}
           {entry.promo_delta !== "0" && (
             <div>
-              <dt>Spending credit</dt>
-              <dd>{signedUSD(entry.promo_delta)}</dd>
+              <dt>
+                {t("activity.spendingCredit", {
+                  defaultValue: "Spending credit",
+                })}
+              </dt>
+              <dd>{signedUSD(entry.promo_delta, locale)}</dd>
             </div>
           )}
           {entry.held_delta !== "0" && (
             <div>
-              <dt>Withdrawal hold</dt>
-              <dd>{signedUSD(entry.held_delta)}</dd>
+              <dt>
+                {t("activity.withdrawalHold", {
+                  defaultValue: "Withdrawal hold",
+                })}
+              </dt>
+              <dd>{signedUSD(entry.held_delta, locale)}</dd>
             </div>
           )}
         </dl>
       </div>
       {entry.sources && entry.sources.length > 0 && (
-        <section aria-label="Original spending credit sources">
-          <h4>Original spending credit sources</h4>
+        <section
+          aria-label={t("activity.originalSpendingCreditSources", {
+            defaultValue: "Original spending credit sources",
+          })}
+        >
+          <h4>
+            {t("activity.originalSpendingCreditSources", {
+              defaultValue: "Original spending credit sources",
+            })}
+          </h4>
           <p>
-            These amounts are included in the spending credit change above. Each
-            keeps its original restrictions.
+            {t("activity.theseAmountsAreIncludedInTheSpending", {
+              defaultValue:
+                "These amounts are included in the spending credit change above. Each keeps its original restrictions.",
+            })}
           </p>
           <ul>
             {entry.sources.map((source) => (
               <li key={source.grant_id}>
-                <strong>{signedUSD(source.amount_minor)}</strong> · For{" "}
-                {source.categories.map(creditCategoryLabel).join(", ")}
+                <Trans
+                  i18n={i18n}
+                  t={t}
+                  i18nKey="activity.forCategories"
+                  defaults="<amount/> · For {{categories}}"
+                  components={{
+                    amount: (
+                      <strong>{signedUSD(source.amount_minor, locale)}</strong>
+                    ),
+                  }}
+                  values={{
+                    categories: source.categories
+                      .map((category) => creditCategoryLabel(category, t))
+                      .join(", "),
+                  }}
+                />
                 {source.customer_message && <p>{source.customer_message}</p>}
                 {safeSource(source.href) && (
-                  <Link to={source.href}>View this credit grant</Link>
+                  <Link to={source.href}>
+                    {t("activity.viewThisCreditGrant", {
+                      defaultValue: "View this credit grant",
+                    })}
+                  </Link>
                 )}
               </li>
             ))}
@@ -111,36 +149,74 @@ export function WalletEntryReceipt({
       {receiptHref && (
         <Link
           to={receiptHref}
-          aria-label={`View full receipt for ${entry.source.title || "wallet activity"}`}
+          aria-label={t("activity.viewFullReceiptFor", {
+            defaultValue: "View full receipt for {{value}}",
+            value:
+              walletSourceTitle(entry.source, t) ||
+              t("activity.walletActivity", { defaultValue: "wallet activity" }),
+          })}
         >
-          View full receipt
+          {t("activity.viewFullReceipt", { defaultValue: "View full receipt" })}
         </Link>
       )}
-      <Disclosure summary="Balance and reference">
+      <Disclosure
+        summary={t("activity.balanceAndReference", {
+          defaultValue: "Balance and reference",
+        })}
+      >
         {entry.balance_after ? (
           <dl className="wallet-facts">
             <div>
-              <dt>Cash after this activity</dt>
-              <dd>{usd(entry.balance_after.cash_minor)}</dd>
+              <dt>
+                {t("activity.cashAfterThisActivity", {
+                  defaultValue: "Cash after this activity",
+                })}
+              </dt>
+              <dd>{usd(entry.balance_after.cash_minor, locale)}</dd>
             </div>
             <div>
-              <dt>Spending credit after this activity</dt>
-              <dd>{usd(entry.balance_after.promo_minor)}</dd>
+              <dt>
+                {t("activity.spendingCreditAfterThisActivity", {
+                  defaultValue: "Spending credit after this activity",
+                })}
+              </dt>
+              <dd>{usd(entry.balance_after.promo_minor, locale)}</dd>
             </div>
             <div>
-              <dt>Held after this activity</dt>
-              <dd>{usd(entry.balance_after.held_minor)}</dd>
+              <dt>
+                {t("activity.heldAfterThisActivity", {
+                  defaultValue: "Held after this activity",
+                })}
+              </dt>
+              <dd>{usd(entry.balance_after.held_minor, locale)}</dd>
             </div>
           </dl>
         ) : (
-          <p>The balance after this older entry was not recorded.</p>
+          <p>
+            {t("activity.theBalanceAfterThisOlderEntryWas", {
+              defaultValue:
+                "The balance after this older entry was not recorded.",
+            })}
+          </p>
         )}
         {entry.source.id && (
           <p>
-            Source reference: <code>{entry.source.id}</code>
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey="activity.sourceReference"
+              defaults="Source reference: <code/>"
+              values={{}}
+              components={{ code: <code dir="ltr">{entry.source.id}</code> }}
+            />
           </p>
         )}
-        <small>Wallet reference: {entry.id}</small>
+        <small>
+          {t("activity.walletReference", {
+            defaultValue: "Wallet reference: {{id}}",
+            id: entry.id,
+          })}
+        </small>
       </Disclosure>
     </article>
   );
@@ -157,21 +233,32 @@ function SelectedEntry({
   onClose: () => void;
   fallbackFocus: React.RefObject<HTMLElement | null>;
 }) {
+  const { t } = useI18n("wallet");
   const resource = useResource(`${endpoint}/${id}`, walletEntrySchema);
   return (
     <WorkspaceDialog
       open
-      title="Wallet receipt"
+      title={t("activity.walletReceipt", { defaultValue: "Wallet receipt" })}
       onClose={onClose}
       fallbackFocus={fallbackFocus}
     >
       <ErrorNotice error={resource.error} />
-      {resource.loading && <p role="status">Loading this wallet receipt…</p>}
+      {resource.loading && (
+        <p role="status">
+          {t("activity.loadingThisWalletReceipt", {
+            defaultValue: "Loading this wallet receipt…",
+          })}
+        </p>
+      )}
       {resource.data && !resource.error && (
         <WalletEntryReceipt entry={resource.data} />
       )}
       {!!resource.error && (
-        <Action onClick={resource.reload}>Check this receipt again</Action>
+        <Action onClick={resource.reload}>
+          {t("activity.checkThisReceiptAgain", {
+            defaultValue: "Check this receipt again",
+          })}
+        </Action>
       )}
     </WorkspaceDialog>
   );
@@ -182,6 +269,7 @@ export default function WalletActivity({
 }: {
   endpoint?: string;
 }) {
+  const { t, locale } = useI18n("wallet");
   const [params, setParams] = useSearchParams();
   const after = params.get("activity_after") ?? "";
   const selected = params.get("entry") ?? "";
@@ -223,9 +311,13 @@ export default function WalletActivity({
           />
         )}
       <WalletHistory
-        title="Recent balance activity"
+        title={t("activity.recentBalanceActivity", {
+          defaultValue: "Recent balance activity",
+        })}
         count={resource.data?.entries.length}
-        description="Purchases, refunds and wallet changes"
+        description={t("activity.purchasesRefundsAndWalletChanges", {
+          defaultValue: "Purchases, refunds and wallet changes",
+        })}
         triggerRef={summary}
       >
         <div className="account-panel-heading">
@@ -234,56 +326,93 @@ export default function WalletActivity({
             disabled={resource.loading}
             onClick={reload}
           >
-            Refresh activity
+            {t("activity.refreshActivity", {
+              defaultValue: "Refresh activity",
+            })}
           </Action>
         </div>
         <ErrorNotice error={resource.error} />
-        {resource.loading && <p role="status">Loading wallet activity…</p>}
+        {resource.loading && (
+          <p role="status">
+            {t("activity.loadingWalletActivity", {
+              defaultValue: "Loading wallet activity…",
+            })}
+          </p>
+        )}
         {resource.data && !resource.error && (
           <>
             {resource.data.entries.length ? (
               resource.data.entries.map((entry) => (
                 <WalletRecordLink
                   key={entry.id}
-                  title={entry.source.title || "Historical wallet activity"}
+                  title={
+                    walletSourceTitle(entry.source, t) ||
+                    t("activity.historicalWalletActivity", {
+                      defaultValue: "Historical wallet activity",
+                    })
+                  }
                   description={
                     <>
-                      {labels[entry.kind] ?? "Wallet activity"} ·{" "}
+                      {activityKindLabel(entry.kind, t)} ·{" "}
                       <LocalTime value={entry.created_at} />
                     </>
                   }
                   status={
                     <span className="wallet-row-amounts">
                       {entry.cash_delta !== "0" && (
-                        <span>{signedUSD(entry.cash_delta)} cash</span>
+                        <span>
+                          {t("activity.cash2", {
+                            defaultValue: "{{value}} cash",
+                            value: signedUSD(entry.cash_delta, locale),
+                          })}
+                        </span>
                       )}
                       {entry.promo_delta !== "0" && (
                         <span>
-                          {signedUSD(entry.promo_delta)} spending credit
+                          {t("activity.spendingCredit2", {
+                            defaultValue: "{{value}} spending credit",
+                            value: signedUSD(entry.promo_delta, locale),
+                          })}
                         </span>
                       )}
                       {entry.held_delta !== "0" && (
                         <span>
-                          {signedUSD(entry.held_delta)} withdrawal hold
+                          {t("activity.withdrawalHold2", {
+                            defaultValue: "{{value}} withdrawal hold",
+                            value: signedUSD(entry.held_delta, locale),
+                          })}
                         </span>
                       )}
                     </span>
                   }
                   href={walletReceiptHref(params, "entry", entry.id)}
-                  action="View receipt"
+                  action={t("activity.viewReceipt", {
+                    defaultValue: "View receipt",
+                  })}
                 />
               ))
             ) : (
-              <p>No wallet activity in this page.</p>
+              <p>
+                {t("activity.noWalletActivityInThisPage", {
+                  defaultValue: "No wallet activity in this page.",
+                })}
+              </p>
             )}
-            <nav className="catalog-actions" aria-label="Wallet activity pages">
+            <nav
+              className="catalog-actions"
+              aria-label={t("activity.walletActivityPages", {
+                defaultValue: "Wallet activity pages",
+              })}
+            >
               {after && (
                 <Action
                   onClick={() => {
                     page("");
                   }}
                 >
-                  Newest activity
+                  {t("activity.newestActivity", {
+                    defaultValue: "Newest activity",
+                  })}
                 </Action>
               )}
               {resource.data.next && (
@@ -292,7 +421,9 @@ export default function WalletActivity({
                     page(resource.data?.next ?? "");
                   }}
                 >
-                  Older activity
+                  {t("activity.olderActivity", {
+                    defaultValue: "Older activity",
+                  })}
                 </Action>
               )}
             </nav>

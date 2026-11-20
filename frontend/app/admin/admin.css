@@ -92,14 +92,14 @@
   }
   .report-scroll caption {
     padding: 1rem;
-    text-align: left;
+    text-align: start;
     font-weight: 700;
   }
   .report-scroll th,
   .report-scroll td {
     padding: 0.75rem;
     border-top: 1px solid var(--line);
-    text-align: left;
+    text-align: start;
     vertical-align: top;
     overflow-wrap: anywhere;
     min-width: 8rem;

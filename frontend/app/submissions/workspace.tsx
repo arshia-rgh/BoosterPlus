@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { SaleProgress, useSellingProgress } from "./selling-progress";
 import SellerDiscount from "./seller-discount";
 import { Loading } from "../ui/loading";
@@ -24,15 +25,11 @@ import SellerOffers from "../resale/offers";
 import { useResource } from "../orders/resource";
 import { submissionSchema, stateLabel, type Submission } from "./model";
 import { History, ReviewActions } from "./record-parts";
-import {
-  SellAccountDialog,
-  draftStep,
-  sellPendingMessage,
-} from "./sell-dialog";
+import { SellAccountDialog, draftStep, sellPendingText } from "./sell-dialog";
 import { AdminSellerMedia, SellerMediaSummary } from "./sell-media";
 import "../orders/admin-workspace.css";
 import "./sell.css";
-const sections = [
+const sectionDefaults = [
   { id: "overview", label: "Overview" },
   { id: "details", label: "Account details" },
   { id: "messages", label: "Messages" },
@@ -42,6 +39,7 @@ const sections = [
 ];
 /** Focused once the overview shows after a successful submission. */
 function SubmittedNotice() {
+  const { t } = useI18n("submissions");
   const notice = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     // After the section change and dialog focus return have settled.
@@ -54,7 +52,9 @@ function SubmittedNotice() {
   }, []);
   return (
     <p ref={notice} tabIndex={-1} role="status" className="sell-submitted">
-      Submitted for review.
+      {t("workspace.submittedForReview", {
+        defaultValue: "Submitted for review.",
+      })}
     </p>
   );
 }
@@ -75,7 +75,12 @@ function Workspace({
   suspended: boolean;
   reload: () => void;
 }) {
+  const { t } = useI18n("submissions");
   const row = value.submission;
+  const sections = sectionDefaults.map((item) => ({
+    ...item,
+    label: t(`workspace.section.${item.id}`, { defaultValue: item.label }),
+  }));
   const navigate = useNavigate();
   const location: Location<unknown> = useLocation();
   const identity = useContext(AuthorizedIdentity);
@@ -122,25 +127,29 @@ function Workspace({
     <div className="sale-workspace admin-order-workspace">
       <RecordShell
         id={row.id}
-        title="Account sale"
+        title={t("workspace.accountSale", { defaultValue: "Account sale" })}
         headingLevel={2}
         compactReference
         stickyStatus={
           progress.data?.listing_state === "published"
-            ? "Live for sale"
-            : stateLabel(row.state)
+            ? t("workspace.liveForSale", { defaultValue: "Live for sale" })
+            : stateLabel(row.state, t)
         }
         workspace={admin ? "Admin workspace" : "My account"}
         back={{
           to: back,
           state: location.state,
           label: back.startsWith("/admin/accounts/")
-            ? "Account listing"
+            ? t("workspace.accountListing", { defaultValue: "Account listing" })
             : back.startsWith("/admin/finance?")
-              ? "Finance workspace"
+              ? t("workspace.financeWorkspace", {
+                  defaultValue: "Finance workspace",
+                })
               : admin
-                ? "Submission queue"
-                : "Selling",
+                ? t("workspace.submissionQueue", {
+                    defaultValue: "Submission queue",
+                  })
+                : t("workspace.selling", { defaultValue: "Selling" }),
         }}
         sections={sections}
         keepMounted={["overview", "details", "messages", "agreement", "payout"]}
@@ -148,13 +157,19 @@ function Workspace({
           <>
             <strong>{row.title}</strong>
             <span>{row.game}</span>
-            <span className="status">{stateLabel(row.state)}</span>
+            <span className="status">{stateLabel(row.state, t)}</span>
             <Action
               {...(admin ? {} : { variant: "secondary" as const })}
               disabled={loading || (!admin && progress.loading)}
               onClick={admin ? reload : refresh}
             >
-              {admin ? "Refresh submission" : "Refresh account sale"}
+              {admin
+                ? t("workspace.refreshSubmission", {
+                    defaultValue: "Refresh submission",
+                  })
+                : t("workspace.refreshAccountSale", {
+                    defaultValue: "Refresh account sale",
+                  })}
             </Action>
           </>
         }
@@ -172,7 +187,11 @@ function Workspace({
                 {submittedNotice && visible && <SubmittedNotice />}
                 {row.state === "needs_information" && value.note && (
                   <section className="catalog-section">
-                    <h3>Requested changes</h3>
+                    <h3>
+                      {t("workspace.requestedChanges", {
+                        defaultValue: "Requested changes",
+                      })}
+                    </h3>
                     <p>{value.note}</p>
                   </section>
                 )}
@@ -198,10 +217,18 @@ function Workspace({
             {section === "details" && (
               <>
                 {admin && <AdminSellerMedia value={value} />}
-                <h3>Private account details</h3>
+                <h3>
+                  {t("workspace.privateAccountDetails", {
+                    defaultValue: "Private account details",
+                  })}
+                </h3>
                 {row.state === "needs_information" && value.note && (
                   <section className="catalog-section">
-                    <h3>Requested changes</h3>
+                    <h3>
+                      {t("workspace.requestedChanges", {
+                        defaultValue: "Requested changes",
+                      })}
+                    </h3>
                     <p>{value.note}</p>
                   </section>
                 )}
@@ -215,8 +242,12 @@ function Workspace({
                       }}
                     >
                       {row.state === "needs_information"
-                        ? "Edit and resubmit"
-                        : "Continue selling"}
+                        ? t("workspace.editAndResubmit", {
+                            defaultValue: "Edit and resubmit",
+                          })
+                        : t("workspace.continueSelling", {
+                            defaultValue: "Continue selling",
+                          })}
                     </button>
                   </div>
                 )}
@@ -238,15 +269,32 @@ function Workspace({
                         );
                       })}
                     </dl>
-                    <h4>Seller notes</h4>
-                    <p>{value.ownership_notes || "Not provided"}</p>
+                    <h4>
+                      {t("workspace.sellerNotes", {
+                        defaultValue: "Seller notes",
+                      })}
+                    </h4>
+                    <p>
+                      {value.ownership_notes ||
+                        t("workspace.notProvided", {
+                          defaultValue: "Not provided",
+                        })}
+                    </p>
                     {/* R1-13: a seller filling a draft is not told about
                         authority before the confirmation step. */}
                     {(admin || row.state !== "draft") && (
                       <p>
                         {value.ownership_declared
-                          ? "Seller declared authority to submit this account."
-                          : "Authority has not been declared."}
+                          ? t(
+                              "workspace.sellerDeclaredAuthorityToSubmitThisAccount",
+                              {
+                                defaultValue:
+                                  "Seller declared authority to submit this account.",
+                              },
+                            )
+                          : t("workspace.authorityHasNotBeenDeclared", {
+                              defaultValue: "Authority has not been declared.",
+                            })}
                       </p>
                     )}
                   </section>
@@ -260,9 +308,15 @@ function Workspace({
             {section === "messages" && (
               <>
                 <p>
-                  Private between {admin ? "the seller" : "you"} and PLAYORA
-                  staff. Use protected fields in a requested form for account
-                  access; never send credentials as a normal message.
+                  {admin
+                    ? t("workspace.privateSellerMessages", {
+                        defaultValue:
+                          "Private between the seller and PLAYORA staff. Use protected fields in a requested form for account access; never send credentials as a normal message.",
+                      })
+                    : t("workspace.privateCustomerMessages", {
+                        defaultValue:
+                          "Private between you and PLAYORA staff. Use protected fields in a requested form for account access; never send credentials as a normal message.",
+                      })}
                 </p>
                 <Thread
                   conversationID={value.conversation_id}
@@ -307,6 +361,7 @@ function Workspace({
   );
 }
 function Session({ admin }: { admin: boolean }) {
+  const { t } = useI18n("submissions");
   const { id = "" } = useParams();
   const portal = admin ? "admin" : "customer";
   const identity = useContext(AuthorizedIdentity);
@@ -356,27 +411,49 @@ function Session({ admin }: { admin: boolean }) {
     };
   }, [portal]);
   if (checking && resource.loading)
-    return <Loading compact label="Checking submission access…" />;
+    return (
+      <Loading
+        compact
+        label={t("workspace.checkingSubmissionAccess", {
+          defaultValue: "Checking submission access…",
+        })}
+      />
+    );
   if (checking && !resource.loading) setChecking(false);
   if (lost)
     return (
-      <section aria-label="Submission access removed">
+      <section
+        aria-label={t("workspace.submissionAccessRemoved", {
+          defaultValue: "Submission access removed",
+        })}
+      >
         <p role="alert">
-          Access changed. Private details and unsent drafts have been cleared.
+          {t("workspace.accessChangedPrivateDetailsAndUnsentDrafts", {
+            defaultValue:
+              "Access changed. Private details and unsent drafts have been cleared.",
+          })}
         </p>
         {/* R2-07: stacked, Sign in first as the primary action. */}
         <div className="sell-recovery-actions">
           <Link className="button" to={admin ? "/admin/login" : "/login"}>
-            Sign in to this workspace
+            {t("workspace.signInToThisWorkspace", {
+              defaultValue: "Sign in to this workspace",
+            })}
           </Link>
           <Action
             variant="secondary"
             disabled={resource.loading}
             onClick={reload}
           >
-            Check submission access
+            {t("workspace.checkSubmissionAccess", {
+              defaultValue: "Check submission access",
+            })}
           </Action>
-          <Link to={back}>Return to submissions</Link>
+          <Link to={back}>
+            {t("workspace.returnToSubmissions", {
+              defaultValue: "Return to submissions",
+            })}
+          </Link>
         </div>
       </section>
     );
@@ -385,15 +462,29 @@ function Session({ admin }: { admin: boolean }) {
   return (
     <>
       <ErrorNotice error={resource.error} />
-      {resource.loading && <p role="status">Refreshing submission…</p>}
+      {resource.loading && (
+        <p role="status">
+          {t("workspace.refreshingSubmission", {
+            defaultValue: "Refreshing submission…",
+          })}
+        </p>
+      )}
       {suspended && (
-        <section aria-label="Submission connection recovery">
+        <section
+          aria-label={t("workspace.submissionConnectionRecovery", {
+            defaultValue: "Submission connection recovery",
+          })}
+        >
           <p>
-            Details are hidden until the connection recovers. Ordinary drafts
-            stay in this tab.
+            {t("workspace.detailsAreHiddenUntilTheConnectionRecovers", {
+              defaultValue:
+                "Details are hidden until the connection recovers. Ordinary drafts stay in this tab.",
+            })}
           </p>
           <Action disabled={resource.loading} onClick={reload}>
-            Retry submission
+            {t("workspace.retrySubmission", {
+              defaultValue: "Retry submission",
+            })}
           </Action>
         </section>
       )}
@@ -418,13 +509,20 @@ export default function SubmissionWorkspace({
 }: {
   admin?: boolean;
 }) {
+  const { t } = useI18n("submissions");
   const { id } = useParams();
   return (
     <RecordDraftBoundary
-      pendingDescription={sellPendingMessage}
+      pendingDescription={sellPendingText(t)}
       key={(admin ? "admin:" : "customer:") + (id ?? "")}
       record="submission"
-      description="Submission sections keep unsent messages and account details. Leaving discards unsaved work."
+      description={t(
+        "workspace.submissionSectionsKeepUnsentMessagesAndAccount",
+        {
+          defaultValue:
+            "Submission sections keep unsent messages and account details. Leaving discards unsaved work.",
+        },
+      )}
     >
       <Session admin={admin} />
     </RecordDraftBoundary>

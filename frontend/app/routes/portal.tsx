@@ -1,7 +1,9 @@
+import { useI18n } from "../i18n/provider";
 import { portalFromPath } from "../identity/portal";
 import { useLocation } from "../portal-router";
 import Identity from "../identity/identity";
 export default function Portal() {
+  const { t } = useI18n("metadata");
   const { pathname } = useLocation();
   const view = pathname.endsWith("/settings")
     ? "profile"
@@ -16,21 +18,21 @@ export default function Portal() {
             : "overview";
   const title =
     pathname === "/booster"
-      ? "Booster portal"
+      ? t("portal.booster", { defaultValue: "Booster portal" })
       : view === "profile"
         ? portalFromPath(pathname) === "customer"
           ? // 04 §12.7: the customer's nav says Settings, so does the h1.
-            "Settings"
-          : "Your profile"
+            t("portal.settings", { defaultValue: "Settings" })
+          : t("portal.profile", { defaultValue: "Your profile" })
         : view === "security"
-          ? "Account security"
+          ? t("portal.security", { defaultValue: "Account security" })
           : view === "sessions"
-            ? "Your sessions"
+            ? t("portal.sessions", { defaultValue: "Your sessions" })
             : view === "recovery"
-              ? "Recovery codes"
+              ? t("portal.recovery", { defaultValue: "Recovery codes" })
               : view === "preferences"
-                ? "Your preferences"
-                : "Your account";
+                ? t("portal.preferences", { defaultValue: "Your preferences" })
+                : t("portal.account", { defaultValue: "Your account" });
   return (
     <Identity
       title={title}

@@ -159,7 +159,7 @@ it("keeps unquoted requests minimal and restores only local list filters", async
       />
     </MemoryRouter>,
   );
-  expect(screen.getByRole("link", { name: "← Order list" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Order list" })).toHaveAttribute(
     "href",
     "/orders?state=submitted&search=Game",
   );
@@ -432,7 +432,7 @@ it("retains order identity, list context and a local message draft through secti
   expect(screen.getByRole("heading", { name: "Order owned-order" })).toBe(
     heading,
   );
-  expect(screen.getByRole("link", { name: "← Order list" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Order list" })).toHaveAttribute(
     "href",
     "/orders?state=quoted&search=Game",
   );

@@ -1,3 +1,9 @@
+import { eventNote } from "../i18n/event-note";
+import { Icon } from "../ui/icon";
+import { createFormatters } from "../i18n/format";
+import type { Locale } from "../i18n/locale";
+import { createTranslator, type Translator } from "../i18n/runtime";
+import { useI18n } from "../i18n/provider";
 import { ListFilters } from "../ui/list-filters";
 import { formatDate, useTimeZone } from "../ui/format";
 import { financeViewPath } from "../payments/finance-views";
@@ -9,7 +15,7 @@ import { useResource } from "../orders/resource";
 import { Action, ErrorNotice, Text } from "../catalog/controls";
 import MoneyInput from "../catalog/money-input";
 import { post } from "../identity/api";
-import { usd, refreshWallet } from "../wallet/model";
+import { refreshWallet } from "../wallet/model";
 import {
   earningsPageSchema,
   earningsSchema,
@@ -40,6 +46,7 @@ export function EarningsList({ admin = false }: { admin?: boolean }) {
   return <EarningsListView admin={admin} key={params.toString()} />;
 }
 function EarningsListView({ admin }: { admin: boolean }) {
+  const { t, locale, formatMoney, formatNumber } = useI18n("earnings");
   const [params, setParams] = useSearchParams();
   const order = admin ? (params.get("order_id") ?? "") : "";
   const query = new URLSearchParams({
@@ -62,33 +69,78 @@ function EarningsListView({ admin }: { admin: boolean }) {
   };
   return (
     <section className="catalog-section wallet-admin">
-      <h2>{admin ? "Booster earnings" : "Your earnings"}</h2>
+      <h2>
+        {admin
+          ? t("earnings:copy.boosterEarnings", {
+              defaultValue: "Booster earnings",
+            })
+          : t("earnings:copy.yourEarnings", { defaultValue: "Your earnings" })}
+      </h2>
       <p>
-        Each agreement records the net USD for{" "}
-        {admin ? "the booster’s" : "your"} share of the work. Approved
-        completion and wallet release are separate steps.
+        {admin
+          ? t("earnings:page.agreementStaff", {
+              defaultValue:
+                "Each agreement records the net USD for the booster’s share of the work. Approved completion and wallet release are separate steps.",
+            })
+          : t("earnings:page.agreementBooster", {
+              defaultValue:
+                "Each agreement records the net USD for your share of the work. Approved completion and wallet release are separate steps.",
+            })}
       </p>
-      {!admin && <Link to="/booster/wallet">Open earnings wallet</Link>}
+      {!admin && (
+        <Link to="/booster/wallet">
+          {t("page.openEarningsWallet", {
+            defaultValue: "Open earnings wallet",
+          })}
+        </Link>
+      )}
       {admin && !order && (
         // ListFilters (§6.9): booster ID search and status filter.
         <ListFilters
-          title="Filter booster earnings"
+          title={t("page.filterBoosterEarnings", {
+            defaultValue: "Filter booster earnings",
+          })}
           values={Object.fromEntries(
             (["user_id", "state"] as const).flatMap((key) => {
               const value = params.get(key);
               return value ? [[key, value]] : [];
             }),
           )}
-          search={{ key: "user_id", label: "Booster ID" }}
+          search={{
+            key: "user_id",
+            label: t("earnings:copy.boosterID", { defaultValue: "Booster ID" }),
+          }}
           fields={[
             {
               key: "state",
-              label: "Earnings status",
+              label: t("earnings:copy.earningsStatus", {
+                defaultValue: "Earnings status",
+              }),
               options: [
-                ["", "All agreements"],
-                ["proposed", "Awaiting acceptance"],
-                ["unreleased", "Agreed, not yet released"],
-                ["released", "Released / closed"],
+                [
+                  "",
+                  t("earnings:copy.allAgreements", {
+                    defaultValue: "All agreements",
+                  }),
+                ],
+                [
+                  "proposed",
+                  t("earnings:copy.awaitingAcceptance", {
+                    defaultValue: "Awaiting acceptance",
+                  }),
+                ],
+                [
+                  "unreleased",
+                  t("earnings:copy.agreedNotYetReleased", {
+                    defaultValue: "Agreed, not yet released",
+                  }),
+                ],
+                [
+                  "released",
+                  t("earnings:copy.releasedClosed", {
+                    defaultValue: "Released / closed",
+                  }),
+                ],
               ],
             },
           ]}
@@ -105,58 +157,98 @@ function EarningsListView({ admin }: { admin: boolean }) {
           disabled={resource.loading}
           onClick={resource.reload}
         >
-          Refresh earnings
+          {t("page.refreshEarnings", { defaultValue: "Refresh earnings" })}
         </Action>
       </div>
       <ErrorNotice error={resource.error} />
-      {resource.loading && <p role="status">Loading earnings…</p>}
+      {resource.loading && (
+        <p role="status">
+          {t("page.loadingEarnings", { defaultValue: "Loading earnings…" })}
+        </p>
+      )}
       {resource.data && !resource.error && (
         <>
           {admin && order && (
             <section
               className="catalog-section"
-              aria-label="Whole-order booster pay"
+              aria-label={t("page.wholeOrderBoosterPay", {
+                defaultValue: "Whole-order booster pay",
+              })}
             >
-              <h3>All booster shares for this order</h3>
+              <h3>
+                {t("page.allBoosterSharesForThisOrder", {
+                  defaultValue: "All booster shares for this order",
+                })}
+              </h3>
               <p>
-                <Link to={`/admin/orders/${order}`}>Open source order</Link> ·{" "}
+                <Link to={`/admin/orders/${order}`}>
+                  {t("page.openSourceOrder", {
+                    defaultValue: "Open source order",
+                  })}
+                </Link>{" "}
+                ·{" "}
                 <Link to={financeViewPath("booster-earnings")}>
-                  View all earnings
+                  {t("page.viewAllEarnings", {
+                    defaultValue: "View all earnings",
+                  })}
                 </Link>
               </p>
               {resource.data.totals ? (
                 <>
                   <p>
-                    {resource.data.totals.assignments} assignment shares ·
-                    Totals cover the whole order, including shares on other
-                    pages. Unaccepted proposals are excluded.
+                    {t("earnings:page.assignmentTotals", {
+                      defaultValue:
+                        "{{countLabel}} assignment shares · Totals cover the whole order, including shares on other pages. Unaccepted proposals are excluded.",
+                      countLabel: formatNumber(
+                        resource.data.totals.assignments,
+                      ),
+                    })}
                   </p>
                   <dl className="wallet-facts">
                     <div>
-                      <dt>Accepted net across all shares</dt>
-                      <dd>{usd(resource.data.totals.agreed_minor)}</dd>
+                      <dt>
+                        {t("page.acceptedNetAcrossAllShares", {
+                          defaultValue: "Accepted net across all shares",
+                        })}
+                      </dt>
+                      <dd>{formatMoney(resource.data.totals.agreed_minor)}</dd>
                     </div>
                     <div>
-                      <dt>Released to wallets</dt>
-                      <dd>{usd(resource.data.totals.released_minor)}</dd>
+                      <dt>
+                        {t("page.releasedToWallets", {
+                          defaultValue: "Released to wallets",
+                        })}
+                      </dt>
+                      <dd>
+                        {formatMoney(resource.data.totals.released_minor)}
+                      </dd>
                     </div>
                     <div>
-                      <dt>Agreed, not yet released</dt>
-                      <dd>{usd(resource.data.totals.pending_minor)}</dd>
+                      <dt>
+                        {t("page.agreedNotYetReleased", {
+                          defaultValue: "Agreed, not yet released",
+                        })}
+                      </dt>
+                      <dd>{formatMoney(resource.data.totals.pending_minor)}</dd>
                     </div>
                   </dl>
                 </>
               ) : (
                 <p role="status">
-                  Order totals are unavailable. Refresh the earnings review.
+                  {t("page.orderTotalsAreUnavailableRefreshTheEarnings", {
+                    defaultValue:
+                      "Order totals are unavailable. Refresh the earnings review.",
+                  })}
                 </p>
               )}
             </section>
           )}
           {!resource.data.earnings.length && (
             <p>
-              No pay agreements in this view. Work assigned before earnings
-              agreements were introduced does not create an inferred balance.
+              {t("page.noPayAgreementsInThisViewWork", {
+                defaultValue:
+                  "No pay agreements in this view. Work assigned before earnings agreements were introduced does not create an inferred balance.",
+              })}
             </p>
           )}
           {resource.data.earnings.map((item) => (
@@ -167,46 +259,75 @@ function EarningsListView({ admin }: { admin: boolean }) {
                 </Link>
               </h3>
               <strong>
-                {usd(
-                  item.released?.net_minor ??
-                    item.accepted_agreement?.net_minor ??
-                    item.agreement.net_minor,
-                )}{" "}
                 {item.released ||
                 item.accepted_agreement ||
                 item.agreement.state === "accepted"
-                  ? "agreed net"
-                  : "proposed net"}
+                  ? t("earnings:page.agreedNet", {
+                      defaultValue: "{{amount}} agreed net",
+                      amount: formatMoney(
+                        item.released?.net_minor ??
+                          item.accepted_agreement?.net_minor ??
+                          item.agreement.net_minor,
+                      ),
+                    })
+                  : t("earnings:page.proposedNet", {
+                      defaultValue: "{{amount}} proposed net",
+                      amount: formatMoney(item.agreement.net_minor),
+                    })}
               </strong>
               {item.accepted_agreement &&
                 item.agreement.state === "proposed" && (
-                  <p>Proposed revision: {usd(item.agreement.net_minor)} net</p>
+                  <p>
+                    {t("earnings:page.proposedRevision", {
+                      defaultValue: "Proposed revision: {{amount}} net",
+                      amount: formatMoney(item.agreement.net_minor),
+                    })}
+                  </p>
                 )}
-              <p>{earningsStatus(item)}</p>
+              <p>{earningsStatus(item, t, locale)}</p>
               {admin && (
                 <p>
-                  {item.booster_name || "Booster"} ·{" "}
+                  {item.booster_name ||
+                    t("earnings:copy.booster", {
+                      defaultValue: "Booster",
+                    })}{" "}
+                  ·{" "}
                   <Link to={`/admin/finance/wallets/${item.booster_id ?? ""}`}>
-                    Wallet
+                    {t("page.wallet", { defaultValue: "Wallet" })}
                   </Link>
                 </p>
               )}
               <small>
-                Agreement {item.id.slice(0, 8)} ·{" "}
+                {t("earnings:page.agreementReference", {
+                  defaultValue: "Agreement {{id}}",
+                  id: item.id.slice(0, 8),
+                })}{" "}
+                ·{" "}
                 {item.current
-                  ? "Current assignment"
-                  : "Previous assignment share"}
+                  ? t("earnings:copy.currentAssignment", {
+                      defaultValue: "Current assignment",
+                    })
+                  : t("earnings:copy.previousAssignmentShare", {
+                      defaultValue: "Previous assignment share",
+                    })}
               </small>
             </article>
           ))}
-          <nav className="catalog-actions" aria-label="Earnings pages">
+          <nav
+            className="catalog-actions"
+            aria-label={t("page.earningsPages", {
+              defaultValue: "Earnings pages",
+            })}
+          >
             {query.get("after") && (
               <Action
                 onClick={() => {
                   changePage("");
                 }}
               >
-                First agreements
+                {t("page.firstAgreements", {
+                  defaultValue: "First agreements",
+                })}
               </Action>
             )}
             {resource.data.next && (
@@ -215,7 +336,7 @@ function EarningsListView({ admin }: { admin: boolean }) {
                   changePage(resource.data?.next ?? "");
                 }}
               >
-                More agreements
+                {t("page.moreAgreements", { defaultValue: "More agreements" })}
               </Action>
             )}
           </nav>
@@ -226,45 +347,83 @@ function EarningsListView({ admin }: { admin: boolean }) {
 }
 
 const activeOrder = new Set(["queued", "in_progress", "on_hold"]);
-const orderStateLabel = (state: string) =>
+const orderStateLabel = (
+  state: string,
+  t: Translator = createTranslator("en"),
+) =>
   new Map([
-    ["queued", "Waiting to start"],
-    ["in_progress", "In progress"],
-    ["on_hold", "On hold"],
-    ["completed", "Completed"],
-    ["cancelled", "Cancelled"],
-    ["rejected", "Rejected"],
-    ["expired", "Expired"],
-  ]).get(state) ?? "Updated";
+    [
+      "queued",
+      t("earnings:copy.waitingToStart", { defaultValue: "Waiting to start" }),
+    ],
+    [
+      "in_progress",
+      t("earnings:copy.inProgress", { defaultValue: "In progress" }),
+    ],
+    ["on_hold", t("earnings:copy.onHold", { defaultValue: "On hold" })],
+    ["completed", t("earnings:copy.completed", { defaultValue: "Completed" })],
+    ["cancelled", t("earnings:copy.cancelled", { defaultValue: "Cancelled" })],
+    ["rejected", t("earnings:copy.rejected", { defaultValue: "Rejected" })],
+    ["expired", t("earnings:copy.expired", { defaultValue: "Expired" })],
+  ]).get(state) ?? t("earnings:copy.updated", { defaultValue: "Updated" });
 
 /** One chip and one line: whose turn it is and why. */
-export function payStatus(item: Earnings, admin: boolean, timeZone = "UTC") {
-  const name = alias(item);
-  const amount = usd(item.agreement.net_minor);
+export function payStatus(
+  item: Earnings,
+  admin: boolean,
+  timeZone = "UTC",
+  t: Translator = createTranslator("en"),
+  locale: Locale = "en",
+) {
+  const { formatMoney } = createFormatters(locale);
+  const name = alias(item, t);
+  const amount = formatMoney(item.agreement.net_minor);
   // In the viewer's zone (from useTimeZone, §2.4).
-  const day = (value: string) => formatDate(value, { style: "date", timeZone });
+  const day = (value: string) =>
+    formatDate(value, { style: "date", timeZone, locale });
   if (item.released)
     return item.released.net_minor === "0"
       ? {
           chip: "Done",
-          line: `Closed with no pay on ${day(item.released.released_at)}.`,
+          line: t("earnings:sentences.closedWithNoPayOn", {
+            defaultValue: "Closed with no pay on {{time}}.",
+            time: day(item.released.released_at),
+          }),
         }
       : {
           chip: "Done",
           line: admin
-            ? `${name} was paid ${usd(item.released.net_minor)} on ${day(item.released.released_at)}.`
-            : `Paid ${usd(item.released.net_minor)} on ${day(item.released.released_at)}.`,
+            ? t("earnings:sentences.wasPaidOn", {
+                defaultValue: "{{name}} was paid {{amount}} on {{time}}.",
+                name: name,
+                amount: formatMoney(item.released.net_minor),
+                time: day(item.released.released_at),
+              })
+            : t("earnings:sentences.paidOn", {
+                defaultValue: "Paid {{amount}} on {{time}}.",
+                amount: formatMoney(item.released.net_minor),
+                time: day(item.released.released_at),
+              }),
         };
   if (item.final)
     return {
       chip: "Waiting",
-      line: `Final pay is set to ${amount}. It's paid once the customer's refund finishes.`,
+      line: t(
+        "earnings:sentences.finalPayIsSetToItSPaidOnceTheCustomerSRefundFinishes",
+        {
+          defaultValue:
+            "Final pay is set to {{amount}}. It's paid once the customer's refund finishes.",
+          amount: amount,
+        },
+      ),
     };
   const cause = finalPayCause(item);
   if (cause && item.release_blocks.includes("service_review_open"))
     return {
       chip: "Waiting",
-      line: "An open case on this order must close first.",
+      line: t("earnings:copy.anOpenCaseOnThisOrderMustCloseFirst", {
+        defaultValue: "An open case on this order must close first.",
+      }),
     };
   if (cause)
     return admin
@@ -272,47 +431,100 @@ export function payStatus(item: Earnings, admin: boolean, timeZone = "UTC") {
           chip: "Your turn",
           line:
             cause === "refunded"
-              ? `The customer was refunded. Decide what ${name} gets for the work done.`
+              ? t(
+                  "earnings:sentences.theCustomerWasRefundedDecideWhatGetsForTheWorkDone",
+                  {
+                    defaultValue:
+                      "The customer was refunded. Decide what {{name}} gets for the work done.",
+                    name: name,
+                  },
+                )
               : cause === "replaced"
-                ? `${name} was replaced. Decide what ${name} gets for the work done.`
-                : `This order was cancelled. Decide what ${name} gets for the work done.`,
+                ? t(
+                    "earnings:sentences.wasReplacedDecideWhatGetsForTheWorkDone",
+                    {
+                      defaultValue:
+                        "{{name}} was replaced. Decide what {{name2}} gets for the work done.",
+                      name: name,
+                      name2: name,
+                    },
+                  )
+                : t(
+                    "earnings:sentences.thisOrderWasCancelledDecideWhatGetsForTheWorkDone",
+                    {
+                      defaultValue:
+                        "This order was cancelled. Decide what {{name}} gets for the work done.",
+                      name: name,
+                    },
+                  ),
         }
       : {
           chip: "Waiting",
-          line: "Staff are deciding your final pay for this order.",
+          line: t("earnings:copy.staffAreDecidingYourFinalPayForThisOrder", {
+            defaultValue: "Staff are deciding your final pay for this order.",
+          }),
         };
   if (item.agreement.state === "proposed") {
     const kept = item.accepted_agreement
-      ? usd(item.accepted_agreement.net_minor)
+      ? formatMoney(item.accepted_agreement.net_minor)
       : "";
     return admin
       ? {
           chip: "Booster's turn",
           line: kept
-            ? `Waiting for ${name} to accept ${amount}. Until then the agreed ${kept} stays.`
-            : `Waiting for ${name} to accept ${amount}.`,
+            ? t(
+                "earnings:sentences.waitingForToAcceptUntilThenTheAgreedStays",
+                {
+                  defaultValue:
+                    "Waiting for {{name}} to accept {{amount}}. Until then the agreed {{kept}} stays.",
+                  name: name,
+                  amount: amount,
+                  kept: kept,
+                },
+              )
+            : t("earnings:sentences.waitingForToAccept", {
+                defaultValue: "Waiting for {{name}} to accept {{amount}}.",
+                name: name,
+                amount: amount,
+              }),
         }
       : {
           chip: "Your turn",
           line: kept
-            ? `Accept ${amount}, or decline to keep ${kept}.`
-            : `Accept or decline ${amount}.`,
+            ? t("earnings:sentences.acceptOrDeclineToKeep", {
+                defaultValue: "Accept {{amount}}, or decline to keep {{kept}}.",
+                amount: amount,
+                kept: kept,
+              })
+            : t("earnings:sentences.acceptOrDecline", {
+                defaultValue: "Accept or decline {{amount}}.",
+                amount: amount,
+              }),
         };
   }
   if (item.agreement.state === "declined")
     return admin
-      ? { chip: "Your turn", line: declinedLine(item, true) }
-      : { chip: "Waiting", line: declinedLine(item, false) };
+      ? { chip: "Your turn", line: declinedLine(item, true, t) }
+      : { chip: "Waiting", line: declinedLine(item, false, t) };
   if (item.release_eligible)
     return admin
-      ? { chip: "Your turn", line: `Work approved. Pay ${name} ${amount}.` }
+      ? {
+          chip: "Your turn",
+          line: t("earnings:sentences.workApprovedPay", {
+            defaultValue: "Work approved. Pay {{name}} {{amount}}.",
+            name: name,
+            amount: amount,
+          }),
+        }
       : {
           chip: "Waiting",
-          line: "Work approved. Waiting for staff to pay you.",
+          line: t("earnings:copy.workApprovedWaitingForStaffToPayYou", {
+            defaultValue: "Work approved. Waiting for staff to pay you.",
+          }),
         };
   return {
     chip: "Waiting",
-    line: releaseBlockLabel(item.release_blocks[0] ?? "", admin),
+    line: releaseBlockLabel(item.release_blocks[0] ?? "", admin, t),
   };
 }
 
@@ -325,18 +537,27 @@ function ReleaseDialog({
   reload: () => void;
   close: () => void;
 }) {
+  const { t, formatMoney } = useI18n("earnings");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const lock = useRef(false);
-  const name = alias(item);
+  const name = alias(item, t);
   async function pay() {
     if (lock.current) return;
     try {
       rejectInvalidFields(
         note.trim().length < 10
-          ? [{ path: "reason", message: "Write at least 10 characters." }]
+          ? [
+              {
+                path: "reason",
+                message: t("earnings:copy.writeAtLeast10Characters", {
+                  defaultValue: "Write at least 10 characters.",
+                }),
+              },
+            ]
           : [],
+        t,
       );
     } catch (cause) {
       setError(cause);
@@ -370,29 +591,43 @@ function ReleaseDialog({
   }
   return (
     <FormDialog
-      title={`Pay ${name} ${usd(item.agreement.net_minor)}?`}
+      title={t("earnings:sentences.pay2", {
+        defaultValue: "Pay {{name}} {{amount}}?",
+        name: name,
+        amount: formatMoney(item.agreement.net_minor),
+      })}
       close={() => {
         if (!busy) close();
       }}
     >
       <ActionFields error={error} busy={busy}>
-        <p>This can't be undone. The money goes to {name}'s wallet.</p>
+        <p>
+          {t("earnings:page.irreversibleWallet", {
+            defaultValue:
+              "This can't be undone. The money goes to {{name}}'s wallet.",
+            name: name,
+          })}
+        </p>
         <Text
           name="reason"
-          label="Staff note"
+          label={t("page.staffNote", { defaultValue: "Staff note" })}
           multiline
           value={note}
           change={setNote}
-          help="Only staff see this. At least 10 characters."
+          help={t("page.onlyStaffSeeThisAtLeast10", {
+            defaultValue: "Only staff see this. At least 10 characters.",
+          })}
           maxLength={2000}
         />
         <ErrorNotice error={error} />
         <div className="catalog-actions">
           <Action disabled={busy} onClick={() => void pay()}>
-            {busy ? "Paying…" : "Pay now"}
+            {busy
+              ? t("earnings:copy.paying", { defaultValue: "Paying…" })
+              : t("earnings:copy.payNow", { defaultValue: "Pay now" })}
           </Action>
           <Action variant="secondary" disabled={busy} onClick={close}>
-            Back
+            {t("page.back", { defaultValue: "Back" })}
           </Action>
         </div>
       </ActionFields>
@@ -409,6 +644,7 @@ function AgreementActions({
   admin: boolean;
   reload: () => void;
 }) {
+  const { t, formatMoney } = useI18n("earnings");
   const [mode, setMode] = useState("");
   const [reason, setReason] = useState("");
   const [evidence, setEvidence] = useState("");
@@ -432,31 +668,64 @@ function AgreementActions({
   async function submit() {
     if (lock.current || stale) return;
     try {
-      rejectInvalidFields([
-        // Accepting pay is the booster's own consent, so it stays explicit.
-        ...(mode === "accept" && !agree
-          ? [
-              {
-                path: "confirm_pay",
-                message: "Tick this to accept the pay.",
-              },
-            ]
-          : []),
-        ...(mode === "proposals" && !/^\d+$/.test(net)
-          ? [{ path: "net_minor", message: "Enter an amount, such as 12.50." }]
-          : []),
-        ...(mode === "proposals" && terms.trim().length < 10
-          ? [{ path: "terms", message: "Write at least 10 characters." }]
-          : []),
-        ...(admin && mode !== "accept" && reason.trim().length < 10
-          ? [{ path: "reason", message: "Write at least 10 characters." }]
-          : []),
-        ...(mode === "proposals" &&
-        replacesAccepted &&
-        evidence.trim().length < 10
-          ? [{ path: "evidence", message: "Write at least 10 characters." }]
-          : []),
-      ]);
+      rejectInvalidFields(
+        [
+          // Accepting pay is the booster's own consent, so it stays explicit.
+          ...(mode === "accept" && !agree
+            ? [
+                {
+                  path: "confirm_pay",
+                  message: t("earnings:copy.tickThisToAcceptThePay", {
+                    defaultValue: "Tick this to accept the pay.",
+                  }),
+                },
+              ]
+            : []),
+          ...(mode === "proposals" && !/^\d+$/.test(net)
+            ? [
+                {
+                  path: "net_minor",
+                  message: t("earnings:copy.enterAnAmountSuchAs1250", {
+                    defaultValue: "Enter an amount, such as 12.50.",
+                  }),
+                },
+              ]
+            : []),
+          ...(mode === "proposals" && terms.trim().length < 10
+            ? [
+                {
+                  path: "terms",
+                  message: t("earnings:copy.writeAtLeast10Characters", {
+                    defaultValue: "Write at least 10 characters.",
+                  }),
+                },
+              ]
+            : []),
+          ...(admin && mode !== "accept" && reason.trim().length < 10
+            ? [
+                {
+                  path: "reason",
+                  message: t("earnings:copy.writeAtLeast10Characters", {
+                    defaultValue: "Write at least 10 characters.",
+                  }),
+                },
+              ]
+            : []),
+          ...(mode === "proposals" &&
+          replacesAccepted &&
+          evidence.trim().length < 10
+            ? [
+                {
+                  path: "evidence",
+                  message: t("earnings:copy.writeAtLeast10Characters", {
+                    defaultValue: "Write at least 10 characters.",
+                  }),
+                },
+              ]
+            : []),
+        ],
+        t,
+      );
     } catch (cause) {
       setError(cause);
       return;
@@ -490,7 +759,7 @@ function AgreementActions({
       setReason("");
       setEvidence("");
       setRequestKey(crypto.randomUUID());
-      setNotice("Saved.");
+      setNotice(t("earnings:copy.saved", { defaultValue: "Saved." }));
       refreshWallet();
       reload();
     } catch (cause) {
@@ -504,14 +773,20 @@ function AgreementActions({
   if (item.released) return null;
   if (admin && item.final)
     return (
-      <section className="wallet-admin" aria-label="Pay actions">
+      <section
+        className="wallet-admin"
+        aria-label={t("page.payActions", { defaultValue: "Pay actions" })}
+      >
         <Action
           disabled={!item.release_eligible}
           onClick={() => {
             setPaying(true);
           }}
         >
-          Pay {usd(item.agreement.net_minor)}
+          {t("earnings:page.payAmount", {
+            defaultValue: "Pay {{amount}}",
+            amount: formatMoney(item.agreement.net_minor),
+          })}
         </Action>
         {paying && (
           <ReleaseDialog
@@ -535,19 +810,39 @@ function AgreementActions({
           )}
       </>
     );
-  const name = alias(item);
+  const name = alias(item, t);
   const labels = new Map([
-    ["accept", "Accept this pay"],
-    ["decline", "Decline this pay"],
-    ["proposals", "Change pay offer"],
-    ["cancel", "Withdraw the offer"],
+    [
+      "accept",
+      t("earnings:copy.acceptThisPay", { defaultValue: "Accept this pay" }),
+    ],
+    [
+      "decline",
+      t("earnings:copy.declineThisPay", { defaultValue: "Decline this pay" }),
+    ],
+    [
+      "proposals",
+      t("earnings:copy.changePayOffer", { defaultValue: "Change pay offer" }),
+    ],
+    [
+      "cancel",
+      t("earnings:copy.withdrawTheOffer", {
+        defaultValue: "Withdraw the offer",
+      }),
+    ],
   ]);
   return (
-    <section className="wallet-admin" aria-label="Pay actions">
+    <section
+      className="wallet-admin"
+      aria-label={t("page.payActions", { defaultValue: "Pay actions" })}
+    >
       {notice && <p role="status">{notice}</p>}
       {stale && (
         <p role="alert">
-          This pay changed. Refresh to see the latest before deciding.
+          {t("page.thisPayChangedRefreshToSeeThe", {
+            defaultValue:
+              "This pay changed. Refresh to see the latest before deciding.",
+          })}
         </p>
       )}
       {!mode ? (
@@ -559,7 +854,10 @@ function AgreementActions({
                   select("accept");
                 }}
               >
-                Accept {usd(item.agreement.net_minor)}
+                {t("earnings:page.acceptAmount", {
+                  defaultValue: "Accept {{amount}}",
+                  amount: formatMoney(item.agreement.net_minor),
+                })}
               </Action>
               <Action
                 onClick={() => {
@@ -567,7 +865,7 @@ function AgreementActions({
                 }}
                 variant="secondary"
               >
-                Decline
+                {t("page.decline", { defaultValue: "Decline" })}
               </Action>
             </>
           )}
@@ -577,7 +875,11 @@ function AgreementActions({
                 setPaying(true);
               }}
             >
-              Pay {name} {usd(item.agreement.net_minor)}
+              {t("earnings:page.payBooster", {
+                defaultValue: "Pay {{name}} {{amount}}",
+                name: name,
+                amount: formatMoney(item.agreement.net_minor),
+              })}
             </Action>
           )}
           {admin && activeOrder.has(item.order_state) && (
@@ -587,7 +889,7 @@ function AgreementActions({
                 select("proposals");
               }}
             >
-              Change pay offer
+              {t("page.changePayOffer", { defaultValue: "Change pay offer" })}
             </Action>
           )}
           {admin &&
@@ -599,7 +901,7 @@ function AgreementActions({
                   select("cancel");
                 }}
               >
-                Withdraw offer
+                {t("page.withdrawOffer", { defaultValue: "Withdraw offer" })}
               </Action>
             )}
         </div>
@@ -611,7 +913,7 @@ function AgreementActions({
               <>
                 <MoneyInput
                   name="net_minor"
-                  label="New pay"
+                  label={t("page.newPay", { defaultValue: "New pay" })}
                   currency="USD"
                   precision={2}
                   value={net}
@@ -619,15 +921,24 @@ function AgreementActions({
                 />
                 <Text
                   name="terms"
-                  label="Work and pay terms"
+                  label={t("page.workAndPayTerms", {
+                    defaultValue: "Work and pay terms",
+                  })}
                   multiline
                   value={terms}
                   change={setTerms}
-                  help="The booster sees this. At least 10 characters."
+                  help={t("page.theBoosterSeesThisAtLeast10", {
+                    defaultValue:
+                      "The booster sees this. At least 10 characters.",
+                  })}
                   maxLength={4000}
                 />
                 <p className="quiet">
-                  {name} must accept the new pay. Until then the old pay stays.
+                  {t("earnings:page.acceptNewPay", {
+                    defaultValue:
+                      "{{name}} must accept the new pay. Until then the old pay stays.",
+                    name: name,
+                  })}
                 </p>
               </>
             )}
@@ -637,9 +948,14 @@ function AgreementActions({
                 name="confirm_pay"
                 checked={agree}
                 onChange={setAgree}
-                label={`I accept ${usd(item.agreement.net_minor)} for this work.`}
+                label={t("earnings:sentences.iAcceptForThisWork", {
+                  defaultValue: "I accept {{amount}} for this work.",
+                  amount: formatMoney(item.agreement.net_minor),
+                })}
                 terms={<p className="payment-policy">{item.agreement.terms}</p>}
-                termsTitle="Terms for this pay"
+                termsTitle={t("earnings:page.termsTitle", {
+                  defaultValue: "Terms for this pay",
+                })}
                 version={String(item.agreement.revision)}
                 date={item.agreement.created_at}
                 binding={JSON.stringify([
@@ -656,36 +972,56 @@ function AgreementActions({
                 label={
                   admin
                     ? mode === "proposals"
-                      ? "Why (the booster sees this)"
-                      : "Why"
-                    : "Why (optional, staff see this)"
+                      ? t("earnings:copy.whyTheBoosterSeesThis", {
+                          defaultValue: "Why (the booster sees this)",
+                        })
+                      : t("earnings:copy.why", { defaultValue: "Why" })
+                    : t("earnings:copy.whyOptionalStaffSeeThis", {
+                        defaultValue: "Why (optional, staff see this)",
+                      })
                 }
                 multiline
                 value={reason}
                 change={setReason}
-                help={admin ? "At least 10 characters." : ""}
+                help={
+                  admin
+                    ? t("earnings:copy.atLeast10Characters", {
+                        defaultValue: "At least 10 characters.",
+                      })
+                    : ""
+                }
                 maxLength={2000}
               />
             )}
             {mode === "proposals" && (
               <Text
                 name="evidence"
-                label="Staff note"
+                label={t("page.staffNote", { defaultValue: "Staff note" })}
                 multiline
                 value={evidence}
                 change={setEvidence}
                 maxLength={2000}
                 help={
                   replacesAccepted
-                    ? "Required when changing accepted pay. At least 10 characters. Only staff see this."
-                    : "Optional. Only staff see this."
+                    ? t(
+                        "earnings:copy.requiredWhenChangingAcceptedPayAtLeast10CharactersOnlyStaffSeeThis",
+                        {
+                          defaultValue:
+                            "Required when changing accepted pay. At least 10 characters. Only staff see this.",
+                        },
+                      )
+                    : t("earnings:copy.optionalOnlyStaffSeeThis", {
+                        defaultValue: "Optional. Only staff see this.",
+                      })
                 }
               />
             )}
             <ErrorNotice error={error} />
             <div className="catalog-actions">
               <Action disabled={busy || stale} onClick={() => void submit()}>
-                {busy ? "Saving…" : labels.get(mode)}
+                {busy
+                  ? t("earnings:copy.saving", { defaultValue: "Saving…" })
+                  : labels.get(mode)}
               </Action>
               <Action
                 variant="secondary"
@@ -693,7 +1029,7 @@ function AgreementActions({
                   setMode("");
                 }}
               >
-                Back
+                {t("page.back", { defaultValue: "Back" })}
               </Action>
             </div>
           </fieldset>
@@ -719,6 +1055,7 @@ function WithdrawOffer({
   item: Earnings;
   reload: () => void;
 }) {
+  const { t } = useI18n("earnings");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   return (
@@ -735,7 +1072,13 @@ function WithdrawOffer({
             {
               version: item.version,
               agreement_id: item.agreement.id,
-              reason: "The order ended before the booster accepted pay.",
+              reason: t(
+                "earnings:copy.theOrderEndedBeforeTheBoosterAcceptedPay",
+                {
+                  defaultValue:
+                    "The order ended before the booster accepted pay.",
+                },
+              ),
             },
             earningsSchema,
           )
@@ -748,27 +1091,33 @@ function WithdrawOffer({
             });
         }}
       >
-        Withdraw offer
+        {t("page.withdrawOffer", { defaultValue: "Withdraw offer" })}
       </Action>
     </div>
   );
 }
 
 export function EarningsDetail({ admin = false }: { admin?: boolean }) {
+  const { t, locale, formatMoney } = useI18n("earnings");
   const id = useParams().id ?? "";
   const resource = useResource(prefix(admin) + "/" + id, earningsSchema);
   const item = resource.data;
   const timeZone = useTimeZone();
-  const status = item ? payStatus(item, admin, timeZone) : null;
+  const status = item ? payStatus(item, admin, timeZone, t, locale) : null;
   const when = (value: string | null | undefined) =>
-    value ? formatDate(value, { style: "date", timeZone }) : "Not yet";
+    value
+      ? formatDate(value, { style: "date", timeZone, locale })
+      : t("earnings:copy.notYet", { defaultValue: "Not yet" });
   return (
     <section className="catalog-section wallet-admin earnings-detail">
       <div className="earnings-utilities">
         <Link
           to={admin ? financeViewPath("booster-earnings") : "/booster/earnings"}
         >
-          {admin ? "← Booster pay" : "← Your earnings"}
+          <Icon name="arrow-left" directional />
+          {admin
+            ? t("earnings:page.backStaff", { defaultValue: "Booster pay" })
+            : t("earnings:page.backBooster", { defaultValue: "Your earnings" })}
         </Link>
         <button
           type="button"
@@ -776,11 +1125,15 @@ export function EarningsDetail({ admin = false }: { admin?: boolean }) {
           disabled={resource.loading}
           onClick={resource.reload}
         >
-          Refresh
+          {t("page.refresh", { defaultValue: "Refresh" })}
         </button>
       </div>
       <ErrorNotice error={resource.error} />
-      {resource.loading && !item && <p role="status">Loading pay…</p>}
+      {resource.loading && !item && (
+        <p role="status">
+          {t("page.loadingPay", { defaultValue: "Loading pay…" })}
+        </p>
+      )}
       {item && status && !resource.error && (
         <>
           <h2>
@@ -789,13 +1142,23 @@ export function EarningsDetail({ admin = false }: { admin?: boolean }) {
           <p className="earnings-sub">
             {admin ? (
               <>
-                {item.booster_name || "Booster"} ·{" "}
+                {item.booster_name ||
+                  t("earnings:copy.booster", { defaultValue: "Booster" })}{" "}
+                ·{" "}
                 <Link to={`/admin/orders/${item.order_id}`}>
-                  Order {item.order_id.slice(0, 8)}
+                  {t("earnings:page.orderReference", {
+                    defaultValue: "Order {{id}}",
+                    id: item.order_id.slice(0, 8),
+                  })}
                 </Link>
               </>
             ) : (
-              <>Order {item.order_id.slice(0, 8)}</>
+              <>
+                {t("earnings:page.orderReference", {
+                  defaultValue: "Order {{id}}",
+                  id: item.order_id.slice(0, 8),
+                })}
+              </>
             )}
           </p>
           {!admin && item.final ? (
@@ -806,7 +1169,7 @@ export function EarningsDetail({ admin = false }: { admin?: boolean }) {
                 className="order-turn-chip"
                 data-mine={status.chip === "Your turn" || undefined}
               >
-                {status.chip}
+                {payChip(status.chip, t)}
               </p>
               <p role="status">{status.line}</p>
             </div>
@@ -819,26 +1182,39 @@ export function EarningsDetail({ admin = false }: { admin?: boolean }) {
           />
           <dl className="earnings-status-facts">
             <div>
-              <dt>{item.final ? "Final pay" : "Agreed pay"}</dt>
+              <dt>
+                {item.final
+                  ? t("earnings:copy.finalPay", { defaultValue: "Final pay" })
+                  : t("earnings:copy.agreedPay", {
+                      defaultValue: "Agreed pay",
+                    })}
+              </dt>
               <dd>
-                {usd(agreedPay(item) || item.agreement.net_minor)}
+                {formatMoney(agreedPay(item) || item.agreement.net_minor)}
                 {item.final && item.final_from_minor && (
-                  <small> (agreed {usd(item.final_from_minor)})</small>
+                  <small>
+                    {t("earnings:page.agreedParenthesis", {
+                      defaultValue: " (agreed {{amount}})",
+                      amount: formatMoney(item.final_from_minor),
+                    })}
+                  </small>
                 )}
               </dd>
             </div>
             <div>
-              <dt>Paid out</dt>
+              <dt>{t("page.paidOut", { defaultValue: "Paid out" })}</dt>
               <dd>
-                {item.released ? usd(item.released.net_minor) : "Not yet"}
+                {item.released
+                  ? formatMoney(item.released.net_minor)
+                  : t("earnings:copy.notYet", { defaultValue: "Not yet" })}
               </dd>
             </div>
             <div>
-              <dt>Order status</dt>
-              <dd>{orderStateLabel(item.order_state)}</dd>
+              <dt>{t("page.orderStatus", { defaultValue: "Order status" })}</dt>
+              <dd>{orderStateLabel(item.order_state, t)}</dd>
             </div>
             <div>
-              <dt>Accepted on</dt>
+              <dt>{t("page.acceptedOn", { defaultValue: "Accepted on" })}</dt>
               <dd>
                 {when(
                   item.accepted_agreement?.accepted_at ??
@@ -848,13 +1224,15 @@ export function EarningsDetail({ admin = false }: { admin?: boolean }) {
             </div>
           </dl>
           {item.agreement.state === "declined" && (
-            <p className="earnings-declined">{declinedLine(item, admin)}</p>
+            <p className="earnings-declined">{declinedLine(item, admin, t)}</p>
           )}
           <Disclosure
             key={`terms:${String(!admin && item.agreement.state === "proposed")}`}
             className="earnings-disclosure"
             defaultOpen={!admin && item.agreement.state === "proposed"}
-            summary="Work and pay terms"
+            summary={t("earnings:copy.workAndPayTerms", {
+              defaultValue: "Work and pay terms",
+            })}
           >
             <p className="payment-policy">
               {(item.accepted_agreement ?? item.agreement).terms}
@@ -862,7 +1240,12 @@ export function EarningsDetail({ admin = false }: { admin?: boolean }) {
             {item.accepted_agreement &&
               item.agreement.id !== item.accepted_agreement.id && (
                 <>
-                  <h3>New offer · {usd(item.agreement.net_minor)}</h3>
+                  <h3>
+                    {t("earnings:page.newOffer", {
+                      defaultValue: "New offer · {{amount}}",
+                      amount: formatMoney(item.agreement.net_minor),
+                    })}
+                  </h3>
                   <p className="payment-policy">{item.agreement.terms}</p>
                 </>
               )}
@@ -870,18 +1253,31 @@ export function EarningsDetail({ admin = false }: { admin?: boolean }) {
           {admin && (
             <p className="quiet">
               <Link to={`/admin/finance/wallets/${item.booster_id ?? ""}`}>
-                {item.booster_name || "Booster"}'s wallet
+                {t("earnings:page.boosterWallet", {
+                  defaultValue: "{{name}}'s wallet",
+                  name: alias(item, t),
+                })}
               </Link>
               {" · "}
               <Link
                 to={`${financeViewPath("booster-earnings")}?order_id=${item.order_id}`}
               >
-                All booster pay for this order
+                {t("page.allBoosterPayForThisOrder", {
+                  defaultValue: "All booster pay for this order",
+                })}
               </Link>
             </p>
           )}
-          <Disclosure className="earnings-disclosure" summary="History">
-            <p className="quiet">Reference {item.id}</p>
+          <Disclosure
+            className="earnings-disclosure"
+            summary={t("earnings:copy.history", { defaultValue: "History" })}
+          >
+            <p className="quiet">
+              {t("earnings:page.reference", {
+                defaultValue: "Reference {{id}}",
+                id: item.id,
+              })}
+            </p>
             <AgreementHistory
               key={item.id + ":" + String(item.version)}
               endpoint={prefix(admin) + "/" + item.id}
@@ -890,8 +1286,10 @@ export function EarningsDetail({ admin = false }: { admin?: boolean }) {
             />
             {item.history.map((event) => (
               <article className="wallet-record" key={event.id}>
-                <strong>{historyLabel(event.action, admin)}</strong>
-                <p>{event.detail}</p>
+                <strong>{historyLabel(event.action, admin, t)}</strong>
+                <p dir="auto">
+                  {eventNote("pay", event.action, event.detail, t, locale)}
+                </p>
                 <time dateTime={event.created_at}>
                   <LocalTime value={event.created_at} />
                 </time>
@@ -901,5 +1299,22 @@ export function EarningsDetail({ admin = false }: { admin?: boolean }) {
         </>
       )}
     </section>
+  );
+}
+
+function payChip(chip: string, t: Translator): string {
+  return (
+    new Map([
+      ["Done", t("earnings:payChip.done", { defaultValue: "Done" })],
+      ["Waiting", t("earnings:payChip.waiting", { defaultValue: "Waiting" })],
+      [
+        "Your turn",
+        t("earnings:payChip.yourTurn", { defaultValue: "Your turn" }),
+      ],
+      [
+        "Booster's turn",
+        t("earnings:payChip.boosterTurn", { defaultValue: "Booster's turn" }),
+      ],
+    ]).get(chip) ?? chip
   );
 }

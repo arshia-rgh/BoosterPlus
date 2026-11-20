@@ -1,0 +1,289 @@
+{
+  "pages": {
+    "boosterWallet": "您的收益钱包 — PLAYORA",
+    "discountsAdmin": "折扣 — PLAYORA",
+    "conversationAdmin": "管理对话 — PLAYORA",
+    "package": "固定套餐 — PLAYORA",
+    "submissionAdmin": "审核账号提交 — PLAYORA",
+    "order": "订单详情 — PLAYORA",
+    "boosterHome": "今日 — PLAYORA",
+    "reportsAdmin": "报表 — PLAYORA",
+    "gameBoosting": "代练 — PLAYORA",
+    "gameShop": "游戏商店 — PLAYORA",
+    "shopAdmin": "商店商品 — PLAYORA",
+    "notificationsBooster": "动态 — PLAYORA",
+    "wallet": "钱包 — PLAYORA",
+    "jobsAdmin": "后台任务 — PLAYORA",
+    "support": "消息 — PLAYORA",
+    "boosterEarning": "报酬协议 — PLAYORA",
+    "discountsAdminNew": "新建折扣 — PLAYORA",
+    "gameNews": "资讯与攻略 — PLAYORA",
+    "accountProduct": "账号详情 — PLAYORA",
+    "contact": "联系PLAYORA | PLAYORA",
+    "boosterEarnings": "您的收益 — PLAYORA",
+    "newsAdmin": "资讯 — PLAYORA",
+    "games": "游戏 — PLAYORA",
+    "review": "购买评价历史 — PLAYORA",
+    "service": "自定义代练 — PLAYORA",
+    "availability": "套餐提醒 — PLAYORA",
+    "gameReviews": "客户评价 — PLAYORA",
+    "availabilityUnsubscribe": "停止库存通知邮件 — PLAYORA",
+    "discountsAdminRecord": "折扣 — PLAYORA",
+    "newsEditorAdmin": "文章编辑器 — PLAYORA",
+    "suppliersAdmin": "供应商 — PLAYORA",
+    "submissions": "出售 — PLAYORA",
+    "boosterCalendar": "您的员工日历 — PLAYORA",
+    "supportAdmin": "消息 — PLAYORA",
+    "notifications": "账户动态 — PLAYORA",
+    "reviewsAdmin": "评价 — PLAYORA",
+    "conversationBooster": "订单聊天 — PLAYORA",
+    "reviewAdmin": "审核购买评价 — PLAYORA",
+    "catalogAdmin": "目录编辑器 — PLAYORA",
+    "conversation": "对话 — PLAYORA",
+    "submission": "账号提交 — PLAYORA",
+    "boosterOrder": "已分配订单 — PLAYORA",
+    "accounts": "账号市场 — PLAYORA",
+    "shopProductAdmin": "商店商品编辑器 — PLAYORA",
+    "shopOrdersAdmin": "商店交付 — PLAYORA",
+    "couponAdmin": "优惠券 — PLAYORA",
+    "adminCalendar": "日历 — PLAYORA",
+    "orders": "订单 — PLAYORA",
+    "accountsAdmin": "账号库存 — PLAYORA",
+    "accountListingAdmin": "账号挂牌 — PLAYORA",
+    "wantedAccountsAdmin": "求购账号 — PLAYORA",
+    "boosterOrders": "已分配任务 — PLAYORA",
+    "reviews": "您的购买评价 — PLAYORA",
+    "submissionNew": "提交账号 — PLAYORA",
+    "gameAccounts": "游戏账号 — PLAYORA",
+    "discountsAdminRequest": "卖家折扣申请 — PLAYORA",
+    "favorites": "收藏的项目 — PLAYORA",
+    "notificationsAdmin": "动态 — PLAYORA",
+    "ordersAdmin": "订单 — PLAYORA",
+    "submissionsAdmin": "提交记录 — PLAYORA",
+    "gameServices": "游戏服务 — PLAYORA",
+    "articleUnavailable": "文章不可用 — PLAYORA",
+    "shopProduct": "商店商品",
+    "gameAccountDetails": "游戏账号详情"
+  },
+  "alertsAdmin": {
+    "alerts": "提醒"
+  },
+  "privacyAdmin": {
+    "privacy": "隐私"
+  },
+  "boosterWallet": {
+    "yourEarningsWallet": "您的收益钱包"
+  },
+  "discountsAdmin": {
+    "discounts": "折扣"
+  },
+  "mediaAdmin": {
+    "media": "媒体"
+  },
+  "conversationAdmin": {
+    "manageConversation": "管理对话"
+  },
+  "submissionAdmin": {
+    "reviewAccountSubmission": "审核账号提交"
+  },
+  "order": {
+    "orderDetails": "订单详情"
+  },
+  "boosterHome": {
+    "today": "今日"
+  },
+  "reportsAdmin": {
+    "reports": "报表"
+  },
+  "customersAdmin": {
+    "customers": "客户"
+  },
+  "shopAdmin": {
+    "shopProducts": "商店商品"
+  },
+  "login": {
+    "signIn": "登录"
+  },
+  "notificationsBooster": {
+    "activity": "动态"
+  },
+  "wallet": {
+    "wallet": "钱包"
+  },
+  "jobsAdmin": {
+    "jobs": "后台任务"
+  },
+  "support": {
+    "messages": "消息"
+  },
+  "boosterEarning": {
+    "payAgreement": "报酬协议"
+  },
+  "discountsAdminNew": {
+    "newDiscount": "新建折扣"
+  },
+  "boosterEarnings": {
+    "yourEarnings": "您的收益"
+  },
+  "newsAdmin": {
+    "news": "资讯"
+  },
+  "review": {
+    "purchaseReviewHistory": "购买评价历史"
+  },
+  "availability": {
+    "packageAlerts": "套餐提醒"
+  },
+  "discountsAdminRecord": {
+    "discount": "折扣"
+  },
+  "newsEditorAdmin": {
+    "articleEditor": "文章编辑器"
+  },
+  "suppliersAdmin": {
+    "suppliers": "供应商"
+  },
+  "submissions": {
+    "selling": "出售"
+  },
+  "boosterCalendar": {
+    "yourStaffCalendar": "您的员工日历"
+  },
+  "supportAdmin": {
+    "messages": "消息"
+  },
+  "notifications": {
+    "accountActivity": "账户动态"
+  },
+  "reviewsAdmin": {
+    "reviews": "评价"
+  },
+  "conversationBooster": {
+    "assignmentConversationAccess": "任务对话访问",
+    "checkConversationAccess": "检查对话访问权限",
+    "returnToAssignedWork": "返回已分配任务",
+    "orderChat": "订单聊天",
+    "findingAssignment": "正在查找此对话对应的任务…",
+    "unavailable": "当前代练会话无法访问此对话。"
+  },
+  "reviewAdmin": {
+    "moderatePurchaseReview": "审核购买评价"
+  },
+  "catalogAdmin": {
+    "catalogEditor": "目录编辑器"
+  },
+  "conversation": {
+    "conversation": "对话"
+  },
+  "earningsAdmin": {
+    "boosterPayAgreement": "代练报酬协议"
+  },
+  "submission": {
+    "accountSubmission": "账号提交"
+  },
+  "privacy": {
+    "yourDataAndPrivacy": "您的数据与隐私"
+  },
+  "boosterOrder": {
+    "assignedOrder": "已分配订单"
+  },
+  "contentAdmin": {
+    "siteContent": "网站内容"
+  },
+  "shopProductAdmin": {
+    "shopProductEditor": "商店商品编辑器"
+  },
+  "shopOrdersAdmin": {
+    "shopDeliveries": "商店交付"
+  },
+  "couponAdmin": {
+    "coupons": "优惠券"
+  },
+  "adminCalendar": {
+    "calendar": "日历"
+  },
+  "orders": {
+    "orders": "订单"
+  },
+  "accountsAdmin": {
+    "accountsInventory": "账号库存"
+  },
+  "personWalletAdmin": {
+    "walletDetail": "钱包详情"
+  },
+  "accountListingAdmin": {
+    "accountListing": "账号挂牌"
+  },
+  "wantedAccountsAdmin": {
+    "wantedAccounts": "求购账号"
+  },
+  "boosterOrders": {
+    "assignedWork": "已分配任务"
+  },
+  "reviews": {
+    "yourPurchaseReviews": "您的购买评价"
+  },
+  "submissionNew": {
+    "submitAnAccount": "提交账号"
+  },
+  "discountsAdminRequest": {
+    "sellerDiscountRequest": "卖家折扣申请"
+  },
+  "favorites": {
+    "savedItems": "收藏的项目"
+  },
+  "notificationsAdmin": {
+    "activity": "动态"
+  },
+  "admin": {
+    "overview": "概览"
+  },
+  "ordersAdmin": {
+    "orders": "订单"
+  },
+  "submissionsAdmin": {
+    "submissions": "提交记录"
+  },
+  "home": {
+    "title": "PLAYORA Games | 游戏充值、代练及账号",
+    "description": "在PLAYORA Games购买游戏充值、探索代练服务并浏览游戏账号。查看可用游戏、价格和交付详情。",
+    "imageAlt": "米娅、伊利丹和阿狸置身于PLAYORA绿色奇幻神殿插画中"
+  },
+  "contact": {
+    "description": "通过电子邮件联系PLAYORA团队，查看我们的社交渠道，或打开您的私信。"
+  },
+  "boosting": {
+    "title": "{{game}}代练 — PLAYORA",
+    "description": "{{game}}固定段位套餐及自定义代练，付款前即可确认价格。"
+  },
+  "finance": {
+    "title": "财务",
+    "sectionTitle": "{{section}} · 财务",
+    "views": {
+      "withdrawals": "提现",
+      "deposits": "充值记录",
+      "wallet-activity": "钱包动态",
+      "cases": "退款",
+      "payouts": "卖家收益",
+      "booster-earnings": "代练收益",
+      "payments": "订单付款",
+      "wallet-settings": "钱包设置",
+      "policy": "付款政策",
+      "reconcile": "对账"
+    }
+  },
+  "orderAdmin": {
+    "namedOrder": "订单 {{id}}",
+    "order": "订单"
+  },
+  "portal": {
+    "booster": "代练门户",
+    "settings": "设置",
+    "profile": "您的个人资料",
+    "security": "账号安全",
+    "sessions": "您的登录会话",
+    "recovery": "恢复码",
+    "preferences": "您的偏好设置",
+    "account": "您的账号"
+  }
+}

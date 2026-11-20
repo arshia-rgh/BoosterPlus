@@ -1,5 +1,7 @@
+import { createFormatters } from "../i18n/format";
+import type { Locale } from "../i18n/locale";
+import { createTranslator, type Translator } from "../i18n/runtime";
 import { z } from "../validation";
-import { money } from "../ui/money";
 const minor = z.string().regex(/^\d+$/);
 export const payAgreementSchema = z.object({
   id: z.string(),
@@ -66,40 +68,91 @@ export const earningsPageSchema = z.object({
   next: z.string(),
 });
 export type Earnings = z.infer<typeof earningsSchema>;
-export function releaseBlockLabel(block: string, admin = false) {
+export function releaseBlockLabel(
+  block: string,
+  admin = false,
+  t: Translator = createTranslator("en"),
+) {
   const labels: Record<string, string> = {
-    already_released: "Already paid out.",
+    already_released: t("earnings:copy.alreadyPaidOut", {
+      defaultValue: "Already paid out.",
+    }),
     agreement_not_accepted: admin
-      ? "Waiting for the booster to accept the pay."
-      : "Waiting for you to accept the pay.",
-    work_not_approved: "Pay is released after the work is approved.",
-    service_review_open: "A case on this order is open.",
+      ? t("earnings:copy.waitingForTheBoosterToAcceptThePay", {
+          defaultValue: "Waiting for the booster to accept the pay.",
+        })
+      : t("earnings:copy.waitingForYouToAcceptThePay", {
+          defaultValue: "Waiting for you to accept the pay.",
+        }),
+    work_not_approved: t("earnings:copy.payIsReleasedAfterTheWorkIsApproved", {
+      defaultValue: "Pay is released after the work is approved.",
+    }),
+    service_review_open: t("earnings:model.caseOpen", {
+      defaultValue: "A case on this order is open.",
+    }),
     settlement_review_required: admin
-      ? "Decide the final pay for this order."
-      : "Waiting for staff to decide the final pay.",
-    financial_review_pending: "The customer's refund is still processing.",
+      ? t("earnings:copy.decideTheFinalPayForThisOrder", {
+          defaultValue: "Decide the final pay for this order.",
+        })
+      : t("earnings:copy.waitingForStaffToDecideTheFinalPay", {
+          defaultValue: "Waiting for staff to decide the final pay.",
+        }),
+    financial_review_pending: t(
+      "earnings:copy.theCustomerSRefundIsStillProcessing",
+      { defaultValue: "The customer's refund is still processing." },
+    ),
   };
   return (
     new Map(Object.entries(labels)).get(block) ??
-    "Waiting for a staff review before pay."
+    t("earnings:copy.waitingForAStaffReviewBeforePay", {
+      defaultValue: "Waiting for a staff review before pay.",
+    })
   );
 }
-const historyLabels = new Map([
-  ["proposed", "Offer sent"],
-  ["accepted", "Accepted"],
-  ["declined", "Declined"],
-  ["cancelled", "Offer withdrawn"],
-  ["final_set", "Final pay set"],
-  ["released", "Paid out"],
-  ["reassigned", "Booster changed"],
-  ["settlement_reviewed", "Pay kept after review"],
-  ["work_approved", "Work approved"],
-]);
+function historyLabels(t: Translator) {
+  return new Map([
+    ["proposed", t("earnings:copy.offerSent", { defaultValue: "Offer sent" })],
+    ["accepted", t("earnings:copy.accepted", { defaultValue: "Accepted" })],
+    ["declined", t("earnings:copy.declined", { defaultValue: "Declined" })],
+    [
+      "cancelled",
+      t("earnings:copy.offerWithdrawn", { defaultValue: "Offer withdrawn" }),
+    ],
+    [
+      "final_set",
+      t("earnings:copy.finalPaySet", { defaultValue: "Final pay set" }),
+    ],
+    ["released", t("earnings:copy.paidOut", { defaultValue: "Paid out" })],
+    [
+      "reassigned",
+      t("earnings:copy.boosterChanged", { defaultValue: "Booster changed" }),
+    ],
+    [
+      "settlement_reviewed",
+      t("earnings:copy.payKeptAfterReview", {
+        defaultValue: "Pay kept after review",
+      }),
+    ],
+    [
+      "work_approved",
+      t("earnings:copy.workApproved", { defaultValue: "Work approved" }),
+    ],
+  ]);
+}
 /** Plain names for pay history events; never raw action keys. */
-export function historyLabel(action: string, admin: boolean) {
+export function historyLabel(
+  action: string,
+  admin: boolean,
+  t: Translator = createTranslator("en"),
+) {
   if (action === "final_set" && !admin)
-    return "Final pay set by PLAYORA support";
-  return historyLabels.get(action) ?? "Pay updated";
+    return t("earnings:copy.finalPaySetByPLAYORASupport", {
+      defaultValue: "Final pay set by PLAYORA support",
+    });
+  return (
+    historyLabels(t).get(action) ??
+    t("earnings:copy.payUpdated", { defaultValue: "Pay updated" })
+  );
 }
 /** Stored when a booster declines without giving a reason. */
 const declinedWithoutReason = "The named booster declined this pay revision.";
@@ -111,25 +164,97 @@ export function declineReason(value: Earnings) {
   )?.detail;
   return detail && detail !== declinedWithoutReason ? detail : "";
 }
-export function declinedLine(value: Earnings, admin: boolean) {
+export function declinedLine(
+  value: Earnings,
+  admin: boolean,
+  t: Translator = createTranslator("en"),
+) {
   const reason = declineReason(value).replace(/\.+$/, "");
-  if (!admin) return "You declined this pay. We'll follow up.";
-  return `${reason ? `Declined: ${reason}.` : "Declined."} Propose again or reassign.`;
+  if (!admin)
+    return t("earnings:copy.youDeclinedThisPayWeLlFollowUp", {
+      defaultValue: "You declined this pay. We'll follow up.",
+    });
+  return reason
+    ? t("earnings:model.declinedReason", {
+        defaultValue: "Declined: {{reason}}. Propose again or reassign.",
+        reason: reason,
+      })
+    : t("earnings:model.declined", {
+        defaultValue: "Declined. Propose again or reassign.",
+      });
 }
-export function earningsStatus(value: Earnings) {
+export function earningsStatus(
+  value: Earnings,
+  t: Translator = createTranslator("en"),
+  locale: Locale = "en",
+) {
   if (value.final)
-    return `Final pay · ${money("USD", value.agreement.net_minor)}`;
+    return t("earnings:sentences.finalPay", {
+      defaultValue: "Final pay · {{value}}",
+      value: createFormatters(locale).formatMoney(
+        value.agreement.net_minor,
+        "USD",
+      ),
+    });
   if (value.released)
     return value.released.net_minor === "0"
-      ? "Agreement closed"
-      : "Credited to wallet";
+      ? t("earnings:copy.agreementClosed", { defaultValue: "Agreement closed" })
+      : t("earnings:copy.creditedToWallet", {
+          defaultValue: "Credited to wallet",
+        });
   if (value.agreement.state === "proposed")
     return value.accepted_agreement
-      ? "Amendment awaiting acceptance · work paused"
-      : "Awaiting agreement acceptance";
-  if (value.agreement.state === "declined") return "Agreement declined";
-  if (value.agreement.state === "cancelled") return "Proposal cancelled";
-  if (value.settlement_required) return "Settlement review";
-  if (value.release_eligible) return "Awaiting staff release";
-  return "Agreed · awaiting work review";
+      ? t("earnings:copy.amendmentAwaitingAcceptanceWorkPaused", {
+          defaultValue: "Amendment awaiting acceptance · work paused",
+        })
+      : t("earnings:copy.awaitingAgreementAcceptance", {
+          defaultValue: "Awaiting agreement acceptance",
+        });
+  if (value.agreement.state === "declined")
+    return t("earnings:copy.agreementDeclined", {
+      defaultValue: "Agreement declined",
+    });
+  if (value.agreement.state === "cancelled")
+    return t("earnings:copy.proposalCancelled", {
+      defaultValue: "Proposal cancelled",
+    });
+  if (value.settlement_required)
+    return t("earnings:copy.settlementReview", {
+      defaultValue: "Settlement review",
+    });
+  if (value.release_eligible)
+    return t("earnings:copy.awaitingStaffRelease", {
+      defaultValue: "Awaiting staff release",
+    });
+  return t("earnings:copy.agreedAwaitingWorkReview", {
+    defaultValue: "Agreed · awaiting work review",
+  });
+}
+
+export function agreementState(
+  state: string,
+  t: Translator = createTranslator("en"),
+): string {
+  const labels = new Map([
+    [
+      "proposed",
+      t("earnings:agreementState.proposed", { defaultValue: "proposed" }),
+    ],
+    [
+      "accepted",
+      t("earnings:agreementState.accepted", { defaultValue: "accepted" }),
+    ],
+    [
+      "declined",
+      t("earnings:agreementState.declined", { defaultValue: "declined" }),
+    ],
+    [
+      "cancelled",
+      t("earnings:agreementState.cancelled", { defaultValue: "cancelled" }),
+    ],
+  ]);
+  return (
+    labels.get(state) ??
+    t("earnings:agreementState.updated", { defaultValue: "updated" })
+  );
 }

@@ -1,0 +1,289 @@
+{
+  "pages": {
+    "boosterWallet": "Your earnings wallet — PLAYORA",
+    "discountsAdmin": "Discounts — PLAYORA",
+    "conversationAdmin": "Manage conversation — PLAYORA",
+    "package": "Fixed package — PLAYORA",
+    "submissionAdmin": "Review account submission — PLAYORA",
+    "order": "Order details — PLAYORA",
+    "boosterHome": "Today — PLAYORA",
+    "reportsAdmin": "Reports — PLAYORA",
+    "gameBoosting": "Boosting — PLAYORA",
+    "gameShop": "Game shop — PLAYORA",
+    "shopAdmin": "Shop products — PLAYORA",
+    "notificationsBooster": "Activity — PLAYORA",
+    "wallet": "Wallet — PLAYORA",
+    "jobsAdmin": "Jobs — PLAYORA",
+    "support": "Messages — PLAYORA",
+    "boosterEarning": "Pay agreement — PLAYORA",
+    "discountsAdminNew": "New discount — PLAYORA",
+    "gameNews": "News & guides — PLAYORA",
+    "accountProduct": "Account details — PLAYORA",
+    "contact": "Contact PLAYORA | PLAYORA",
+    "boosterEarnings": "Your earnings — PLAYORA",
+    "newsAdmin": "News — PLAYORA",
+    "games": "Games — PLAYORA",
+    "review": "Purchase review history — PLAYORA",
+    "service": "Custom boost — PLAYORA",
+    "availability": "Package alerts — PLAYORA",
+    "gameReviews": "Customer reviews — PLAYORA",
+    "availabilityUnsubscribe": "Stop availability emails — PLAYORA",
+    "discountsAdminRecord": "Discount — PLAYORA",
+    "newsEditorAdmin": "Article editor — PLAYORA",
+    "suppliersAdmin": "Suppliers — PLAYORA",
+    "submissions": "Selling — PLAYORA",
+    "boosterCalendar": "Your staff calendar — PLAYORA",
+    "supportAdmin": "Messages — PLAYORA",
+    "notifications": "Account activity — PLAYORA",
+    "reviewsAdmin": "Reviews — PLAYORA",
+    "conversationBooster": "Order chat — PLAYORA",
+    "reviewAdmin": "Moderate purchase review — PLAYORA",
+    "catalogAdmin": "Catalog editor — PLAYORA",
+    "conversation": "Conversation — PLAYORA",
+    "submission": "Account submission — PLAYORA",
+    "boosterOrder": "Assigned order — PLAYORA",
+    "accounts": "Account marketplace — PLAYORA",
+    "shopProductAdmin": "Shop product editor — PLAYORA",
+    "shopOrdersAdmin": "Shop deliveries — PLAYORA",
+    "couponAdmin": "Coupons — PLAYORA",
+    "adminCalendar": "Calendar — PLAYORA",
+    "orders": "Orders — PLAYORA",
+    "accountsAdmin": "Accounts inventory — PLAYORA",
+    "accountListingAdmin": "Account listing — PLAYORA",
+    "wantedAccountsAdmin": "Wanted accounts — PLAYORA",
+    "boosterOrders": "Assigned work — PLAYORA",
+    "reviews": "Your purchase reviews — PLAYORA",
+    "submissionNew": "Submit an account — PLAYORA",
+    "gameAccounts": "Game accounts — PLAYORA",
+    "discountsAdminRequest": "Seller discount request — PLAYORA",
+    "favorites": "Saved items — PLAYORA",
+    "notificationsAdmin": "Activity — PLAYORA",
+    "ordersAdmin": "Orders — PLAYORA",
+    "submissionsAdmin": "Submissions — PLAYORA",
+    "gameServices": "Game services — PLAYORA",
+    "articleUnavailable": "Article unavailable — PLAYORA",
+    "shopProduct": "Shop product",
+    "gameAccountDetails": "Game account details"
+  },
+  "alertsAdmin": {
+    "alerts": "Alerts"
+  },
+  "privacyAdmin": {
+    "privacy": "Privacy"
+  },
+  "boosterWallet": {
+    "yourEarningsWallet": "Your earnings wallet"
+  },
+  "discountsAdmin": {
+    "discounts": "Discounts"
+  },
+  "mediaAdmin": {
+    "media": "Media"
+  },
+  "conversationAdmin": {
+    "manageConversation": "Manage conversation"
+  },
+  "submissionAdmin": {
+    "reviewAccountSubmission": "Review account submission"
+  },
+  "order": {
+    "orderDetails": "Order details"
+  },
+  "boosterHome": {
+    "today": "Today"
+  },
+  "reportsAdmin": {
+    "reports": "Reports"
+  },
+  "customersAdmin": {
+    "customers": "Customers"
+  },
+  "shopAdmin": {
+    "shopProducts": "Shop products"
+  },
+  "login": {
+    "signIn": "Sign in"
+  },
+  "notificationsBooster": {
+    "activity": "Activity"
+  },
+  "wallet": {
+    "wallet": "Wallet"
+  },
+  "jobsAdmin": {
+    "jobs": "Jobs"
+  },
+  "support": {
+    "messages": "Messages"
+  },
+  "boosterEarning": {
+    "payAgreement": "Pay agreement"
+  },
+  "discountsAdminNew": {
+    "newDiscount": "New discount"
+  },
+  "boosterEarnings": {
+    "yourEarnings": "Your earnings"
+  },
+  "newsAdmin": {
+    "news": "News"
+  },
+  "review": {
+    "purchaseReviewHistory": "Purchase review history"
+  },
+  "availability": {
+    "packageAlerts": "Package alerts"
+  },
+  "discountsAdminRecord": {
+    "discount": "Discount"
+  },
+  "newsEditorAdmin": {
+    "articleEditor": "Article editor"
+  },
+  "suppliersAdmin": {
+    "suppliers": "Suppliers"
+  },
+  "submissions": {
+    "selling": "Selling"
+  },
+  "boosterCalendar": {
+    "yourStaffCalendar": "Your staff calendar"
+  },
+  "supportAdmin": {
+    "messages": "Messages"
+  },
+  "notifications": {
+    "accountActivity": "Account activity"
+  },
+  "reviewsAdmin": {
+    "reviews": "Reviews"
+  },
+  "conversationBooster": {
+    "assignmentConversationAccess": "Assignment conversation access",
+    "checkConversationAccess": "Check conversation access",
+    "returnToAssignedWork": "Return to assigned work",
+    "orderChat": "Order chat",
+    "findingAssignment": "Finding the assignment for this conversation…",
+    "unavailable": "This conversation is unavailable to your current booster session."
+  },
+  "reviewAdmin": {
+    "moderatePurchaseReview": "Moderate purchase review"
+  },
+  "catalogAdmin": {
+    "catalogEditor": "Catalog editor"
+  },
+  "conversation": {
+    "conversation": "Conversation"
+  },
+  "earningsAdmin": {
+    "boosterPayAgreement": "Booster pay agreement"
+  },
+  "submission": {
+    "accountSubmission": "Account submission"
+  },
+  "privacy": {
+    "yourDataAndPrivacy": "Your data and privacy"
+  },
+  "boosterOrder": {
+    "assignedOrder": "Assigned order"
+  },
+  "contentAdmin": {
+    "siteContent": "Site content"
+  },
+  "shopProductAdmin": {
+    "shopProductEditor": "Shop product editor"
+  },
+  "shopOrdersAdmin": {
+    "shopDeliveries": "Shop deliveries"
+  },
+  "couponAdmin": {
+    "coupons": "Coupons"
+  },
+  "adminCalendar": {
+    "calendar": "Calendar"
+  },
+  "orders": {
+    "orders": "Orders"
+  },
+  "accountsAdmin": {
+    "accountsInventory": "Accounts inventory"
+  },
+  "personWalletAdmin": {
+    "walletDetail": "Wallet detail"
+  },
+  "accountListingAdmin": {
+    "accountListing": "Account listing"
+  },
+  "wantedAccountsAdmin": {
+    "wantedAccounts": "Wanted accounts"
+  },
+  "boosterOrders": {
+    "assignedWork": "Assigned work"
+  },
+  "reviews": {
+    "yourPurchaseReviews": "Your purchase reviews"
+  },
+  "submissionNew": {
+    "submitAnAccount": "Submit an account"
+  },
+  "discountsAdminRequest": {
+    "sellerDiscountRequest": "Seller discount request"
+  },
+  "favorites": {
+    "savedItems": "Saved items"
+  },
+  "notificationsAdmin": {
+    "activity": "Activity"
+  },
+  "admin": {
+    "overview": "Overview"
+  },
+  "ordersAdmin": {
+    "orders": "Orders"
+  },
+  "submissionsAdmin": {
+    "submissions": "Submissions"
+  },
+  "home": {
+    "title": "PLAYORA Games | Game Top-Ups, Boosting & Accounts",
+    "description": "Shop game top-ups, explore boosting services and browse game accounts at PLAYORA Games. See available games, prices and delivery details.",
+    "imageAlt": "Miya, Illidan and Ahri in PLAYORA’s green fantasy temple artwork"
+  },
+  "contact": {
+    "description": "Contact the PLAYORA team by email, find our social channels, or open your private messages."
+  },
+  "boosting": {
+    "title": "{{game}} boosting — PLAYORA",
+    "description": "Fixed rank packages and custom boosts for {{game}}, priced before you pay."
+  },
+  "finance": {
+    "title": "Finance",
+    "sectionTitle": "{{section}} · Finance",
+    "views": {
+      "withdrawals": "Withdrawals",
+      "deposits": "Deposits",
+      "wallet-activity": "Wallet activity",
+      "cases": "Refunds",
+      "payouts": "Seller earnings",
+      "booster-earnings": "Booster earnings",
+      "payments": "Order payments",
+      "wallet-settings": "Wallet settings",
+      "policy": "Payment policy",
+      "reconcile": "Reconciliation"
+    }
+  },
+  "orderAdmin": {
+    "namedOrder": "Order {{id}}",
+    "order": "Order"
+  },
+  "portal": {
+    "booster": "Booster portal",
+    "settings": "Settings",
+    "profile": "Your profile",
+    "security": "Account security",
+    "sessions": "Your sessions",
+    "recovery": "Recovery codes",
+    "preferences": "Your preferences",
+    "account": "Your account"
+  }
+}

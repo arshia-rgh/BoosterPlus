@@ -1,3 +1,5 @@
+import { formatQuantity } from "./price-format";
+import { useI18n } from "../i18n/provider";
 import { PriceRange } from "../ui/price-range";
 import type { PriceView } from "../ui/price";
 import type { PublicProduct } from "./model";
@@ -10,6 +12,7 @@ export function PublishedPrice({
   product: PublicProduct;
   detail?: boolean;
 }) {
+  const { t, formatNumber, locale } = useI18n("shop");
   const variants = product.definition.variants.filter((v) => v.enabled);
   const supplier = product.definition.supplier;
   const shown: PriceView[] = [];
@@ -35,13 +38,23 @@ export function PublishedPrice({
   const minimum = variants[0]?.min_quantity ?? 1;
   const note =
     supplier && supplier.quantity.kind !== "one"
-      ? `For quantity ${supplier.quantity.min}`
+      ? t("publishedPrice.forQuantity", {
+          defaultValue: "For quantity {{quantity}}",
+          quantity: formatQuantity(supplier.quantity.min, locale),
+        })
       : !supplier && quantities.size === 1 && minimum > 1
-        ? `For ${String(minimum)} items`
+        ? t("publishedPrice.forItems", {
+            defaultValue_one: "For {{amount}} item",
+            defaultValue: "For {{amount}} items",
+            count: minimum,
+            amount: formatNumber(minimum),
+          })
         : !supplier && quantities.size > 1
-          ? "At each option’s minimum quantity"
+          ? t("publishedPrice.atEachOptionSMinimumQuantity", {
+              defaultValue: "At each option’s minimum quantity",
+            })
           : [...prices.values()].some(({ low, high }) => low !== high)
-            ? "By option"
+            ? t("publishedPrice.byOption", { defaultValue: "By option" })
             : "";
   return (
     <div className="shop-published-price" data-detail={detail}>

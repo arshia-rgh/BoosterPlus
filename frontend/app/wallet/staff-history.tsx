@@ -1,3 +1,6 @@
+import { depositLabel } from "./labels";
+import { Trans } from "react-i18next";
+import { useI18n } from "../i18n/provider";
 import { financeViewPath } from "../payments/finance-views";
 import { LocalTime } from "../ui/local-time";
 import { Link, useSearchParams } from "../portal-router";
@@ -49,10 +52,13 @@ export function PersonLink({
 }: {
   person: z.infer<typeof walletPersonSchema>;
 }) {
+  const { t } = useI18n("wallet");
   return (
     <Link to={`/admin/finance/wallets/${person.id}`}>
       {person.display_name || person.email || person.id} ·{" "}
-      {person.portal === "booster" ? "Booster" : "Customer"}
+      {person.portal === "booster"
+        ? t("staffHistory.booster", { defaultValue: "Booster" })
+        : t("staffHistory.customer", { defaultValue: "Customer" })}
     </Link>
   );
 }
@@ -61,6 +67,7 @@ export function Deposits() {
   return <DepositsView key={params.toString()} />;
 }
 function DepositsView() {
+  const { t, locale, i18n } = useI18n("wallet");
   const [params, setParams] = useSearchParams();
   const query = new URLSearchParams({
     state: params.get("state") ?? "",
@@ -74,34 +81,66 @@ function DepositsView() {
   );
   return (
     <section className="catalog-section wallet-admin">
-      <h2>Wallet deposits</h2>
+      <h2>
+        {t("staffHistory.walletDeposits", { defaultValue: "Wallet deposits" })}
+      </h2>
       <p>
-        All wallet top-up requests, including waiting, credited and review
-        states. A requested deposit is not available wallet cash until
-        confirmed.
+        {t("staffHistory.allWalletTopUpRequestsIncludingWaitingCredited", {
+          defaultValue:
+            "All wallet top-up requests, including waiting, credited and review states. A requested deposit is not available wallet cash until confirmed.",
+        })}
       </p>
       {params.get("topup") && (
         <p>
-          Showing the selected deposit.{" "}
-          <Link to={financeViewPath("deposits")}>View all deposits</Link>
+          <Trans
+            i18n={i18n}
+            t={t}
+            i18nKey="staffHistory.showingTheSelectedDeposit"
+            defaults="Showing the selected deposit. <link/>"
+            values={{}}
+            components={{
+              link: (
+                <Link to={financeViewPath("deposits")}>
+                  {t("staffHistory.viewAllDeposits", {
+                    defaultValue: "View all deposits",
+                  })}
+                </Link>
+              ),
+            }}
+          />
         </p>
       )}
       {/* ListFilters (§6.9): customer ID search, status filter, chips and
           Clear all; Refresh is one secondary action. */}
       <ListFilters
-        title="Filter deposits"
+        title={t("staffHistory.filterDeposits", {
+          defaultValue: "Filter deposits",
+        })}
         values={Object.fromEntries(
           (["user_id", "state"] as const).flatMap((key) => {
             const value = params.get(key);
             return value ? [[key, value]] : [];
           }),
         )}
-        search={{ key: "user_id", label: "Customer ID" }}
+        search={{
+          key: "user_id",
+          label: t("staffHistory.customerID", { defaultValue: "Customer ID" }),
+        }}
         fields={[
           {
             key: "state",
-            label: "Deposit status",
-            options: [["", "All statuses"], ...Object.entries(statusLabels)],
+            label: t("staffHistory.depositStatus", {
+              defaultValue: "Deposit status",
+            }),
+            options: [
+              [
+                "",
+                t("staffHistory.allStatuses", { defaultValue: "All statuses" }),
+              ],
+              ...Object.entries(statusLabels).map(
+                ([key]) => [key, depositLabel(key, t)] as const,
+              ),
+            ],
           },
         ]}
         apply={(next) => {
@@ -114,15 +153,27 @@ function DepositsView() {
           onClick={resource.reload}
           disabled={resource.loading}
         >
-          Refresh deposits
+          {t("staffHistory.refreshDeposits", {
+            defaultValue: "Refresh deposits",
+          })}
         </Action>
       </div>
       <ErrorNotice error={resource.error} />
-      {resource.loading && <p role="status">Loading deposits…</p>}
+      {resource.loading && (
+        <p role="status">
+          {t("staffHistory.loadingDeposits", {
+            defaultValue: "Loading deposits…",
+          })}
+        </p>
+      )}
       {resource.data && !resource.error && (
         <>
           {!resource.data.topups.length && (
-            <p>No deposits match these filters.</p>
+            <p>
+              {t("staffHistory.noDepositsMatchTheseFilters", {
+                defaultValue: "No deposits match these filters.",
+              })}
+            </p>
           )}
           {resource.data.topups.map((item) => (
             <article
@@ -131,24 +182,41 @@ function DepositsView() {
               id={`topup-${item.id}`}
             >
               <h3>
-                {usd(item.amount_minor)} ·{" "}
-                {statusLabels[item.state] ?? item.state.replaceAll("_", " ")}
+                {usd(item.amount_minor, locale)} · {depositLabel(item.state, t)}
               </h3>
               <PersonLink person={item.person} />
               <p>
                 <LocalTime value={item.created_at} />
               </p>
               <p>
-                {item.rate_mode === "fixed" ? "Fixed" : "Floating"} rate ·{" "}
-                {item.fee_mode === "customer" ? "Customer" : "PLAYORA"} pays
-                processing fee
+                {t("staffHistory.ratePaysProcessingFee", {
+                  defaultValue:
+                    "{{value}} rate · {{value1}} pays processing fee",
+                  value:
+                    item.rate_mode === "fixed"
+                      ? t("staffHistory.fixed", { defaultValue: "Fixed" })
+                      : t("staffHistory.floating", {
+                          defaultValue: "Floating",
+                        }),
+                  value1:
+                    item.fee_mode === "customer"
+                      ? t("staffHistory.customer", { defaultValue: "Customer" })
+                      : "PLAYORA",
+                })}
               </p>
               <small>
-                Top-up {item.id} · Accepted settings {item.settings_version}
+                {t("staffHistory.topUpAcceptedSettings", {
+                  defaultValue:
+                    "Top-up {{id}} · Accepted settings {{settingsVersion}}",
+                  id: item.id,
+                  settingsVersion: item.settings_version,
+                })}
               </small>
               {["review", "uncertain", "terms_review"].includes(item.state) && (
                 <Link to={financeViewPath("reconcile")}>
-                  Open reconciliation
+                  {t("staffHistory.openReconciliation", {
+                    defaultValue: "Open reconciliation",
+                  })}
                 </Link>
               )}
             </article>
@@ -172,20 +240,26 @@ function HistoryPages({
   params: URLSearchParams;
   change: (params: URLSearchParams) => void;
 }) {
+  const { t } = useI18n("wallet");
   function page(after: string) {
     const value = new URLSearchParams(params);
     value.set("after", after);
     change(value);
   }
   return (
-    <nav className="catalog-actions" aria-label="Finance history pages">
+    <nav
+      className="catalog-actions"
+      aria-label={t("staffHistory.financeHistoryPages", {
+        defaultValue: "Finance history pages",
+      })}
+    >
       {params.get("after") && (
         <Action
           onClick={() => {
             page("");
           }}
         >
-          Newest records
+          {t("staffHistory.newestRecords", { defaultValue: "Newest records" })}
         </Action>
       )}
       {next && (
@@ -194,7 +268,7 @@ function HistoryPages({
             page(next);
           }}
         >
-          Older records
+          {t("staffHistory.olderRecords", { defaultValue: "Older records" })}
         </Action>
       )}
     </nav>
@@ -205,6 +279,7 @@ export function FinanceWalletActivity() {
   return <FinanceWalletActivityView key={params.toString()} />;
 }
 function FinanceWalletActivityView() {
+  const { t } = useI18n("wallet");
   const [params, setParams] = useSearchParams();
   const portal = params.get("portal") ?? "";
   const query = new URLSearchParams({
@@ -219,11 +294,15 @@ function FinanceWalletActivityView() {
   );
   return (
     <section className="catalog-section wallet-admin">
-      <h2>Wallet activity</h2>
+      <h2>
+        {t("staffHistory.walletActivity", { defaultValue: "Wallet activity" })}
+      </h2>
       {/* Which wallets: a segmented view switch that applies at once
           (§6.3); person and type are ListFilters (§6.9). */}
       <SegmentedControl
-        label="Wallet identity"
+        label={t("staffHistory.walletIdentity", {
+          defaultValue: "Wallet identity",
+        })}
         value={portal}
         onChange={(value) => {
           setParams(
@@ -237,35 +316,95 @@ function FinanceWalletActivityView() {
           );
         }}
         options={[
-          { value: "", label: "Customers and boosters" },
-          { value: "customer", label: "Customers" },
-          { value: "booster", label: "Boosters" },
+          {
+            value: "",
+            label: t("staffHistory.customersAndBoosters", {
+              defaultValue: "Customers and boosters",
+            }),
+          },
+          {
+            value: "customer",
+            label: t("staffHistory.customers", { defaultValue: "Customers" }),
+          },
+          {
+            value: "booster",
+            label: t("staffHistory.boosters", { defaultValue: "Boosters" }),
+          },
         ]}
       />
       <ListFilters
-        title="Filter wallet activity"
+        title={t("staffHistory.filterWalletActivity", {
+          defaultValue: "Filter wallet activity",
+        })}
         values={Object.fromEntries(
           (["user_id", "kind"] as const).flatMap((key) => {
             const value = params.get(key);
             return value ? [[key, value]] : [];
           }),
         )}
-        search={{ key: "user_id", label: "Person ID" }}
+        search={{
+          key: "user_id",
+          label: t("staffHistory.personID", { defaultValue: "Person ID" }),
+        }}
         fields={[
           {
             key: "kind",
-            label: "Activity type",
+            label: t("staffHistory.activityType", {
+              defaultValue: "Activity type",
+            }),
             options: [
-              ["", "All activity"],
-              ["purchase", "Purchases"],
-              ["refund", "Refunds"],
-              ["topup", "Deposits"],
-              ["grant", "Spending credit"],
-              ["seller_proceeds", "Seller proceeds"],
-              ["booster_earnings", "Booster earnings"],
-              ["withdrawal_hold", "Withdrawal holds"],
-              ["withdrawal_completed", "Completed withdrawals"],
-              ["withdrawal_release", "Released holds"],
+              [
+                "",
+                t("staffHistory.allActivity", { defaultValue: "All activity" }),
+              ],
+              [
+                "purchase",
+                t("staffHistory.purchases", { defaultValue: "Purchases" }),
+              ],
+              [
+                "refund",
+                t("staffHistory.refunds", { defaultValue: "Refunds" }),
+              ],
+              [
+                "topup",
+                t("staffHistory.deposits", { defaultValue: "Deposits" }),
+              ],
+              [
+                "grant",
+                t("staffHistory.spendingCredit", {
+                  defaultValue: "Spending credit",
+                }),
+              ],
+              [
+                "seller_proceeds",
+                t("staffHistory.sellerProceeds", {
+                  defaultValue: "Seller proceeds",
+                }),
+              ],
+              [
+                "booster_earnings",
+                t("staffHistory.boosterEarnings", {
+                  defaultValue: "Booster earnings",
+                }),
+              ],
+              [
+                "withdrawal_hold",
+                t("staffHistory.withdrawalHolds", {
+                  defaultValue: "Withdrawal holds",
+                }),
+              ],
+              [
+                "withdrawal_completed",
+                t("staffHistory.completedWithdrawals", {
+                  defaultValue: "Completed withdrawals",
+                }),
+              ],
+              [
+                "withdrawal_release",
+                t("staffHistory.releasedHolds", {
+                  defaultValue: "Released holds",
+                }),
+              ],
             ],
           },
         ]}
@@ -279,15 +418,27 @@ function FinanceWalletActivityView() {
           disabled={resource.loading}
           onClick={resource.reload}
         >
-          Refresh activity
+          {t("staffHistory.refreshActivity", {
+            defaultValue: "Refresh activity",
+          })}
         </Action>
       </div>
       <ErrorNotice error={resource.error} />
-      {resource.loading && <p role="status">Loading wallet activity…</p>}
+      {resource.loading && (
+        <p role="status">
+          {t("staffHistory.loadingWalletActivity", {
+            defaultValue: "Loading wallet activity…",
+          })}
+        </p>
+      )}
       {resource.data && !resource.error && (
         <>
           {!resource.data.entries.length && (
-            <p>No wallet activity matches these filters.</p>
+            <p>
+              {t("staffHistory.noWalletActivityMatchesTheseFilters", {
+                defaultValue: "No wallet activity matches these filters.",
+              })}
+            </p>
           )}
           {resource.data.entries.map((item) => (
             <section key={item.id}>
@@ -296,8 +447,22 @@ function FinanceWalletActivityView() {
                 entry={item}
                 receiptHref={`/admin/finance/wallets/${item.person.id}?entry=${encodeURIComponent(item.id)}`}
               />
-              {item.reason && <p>Internal reason: {item.reason}</p>}
-              {item.actor_id && <small>Recorded by {item.actor_id}</small>}
+              {item.reason && (
+                <p>
+                  {t("staffHistory.internalReason", {
+                    defaultValue: "Internal reason: {{reason}}",
+                    reason: item.reason,
+                  })}
+                </p>
+              )}
+              {item.actor_id && (
+                <small>
+                  {t("staffHistory.recordedBy", {
+                    defaultValue: "Recorded by {{actorId}}",
+                    actorId: item.actor_id,
+                  })}
+                </small>
+              )}
             </section>
           ))}
           <HistoryPages

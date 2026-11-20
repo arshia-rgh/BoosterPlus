@@ -1,0 +1,18 @@
+{
+  "language": "Bahasa",
+  "skipToContent": "Lewati ke konten",
+  "unavailable": "Tidak tersedia",
+  "loading": "Memuat…",
+  "save": "Simpan",
+  "cancel": "Batal",
+  "close": "Tutup",
+  "back": "Kembali",
+  "next": "Berikutnya",
+  "retry": "Coba lagi",
+  "search": "Cari",
+  "viewAll": "Lihat semua",
+  "item_other": "{{count}} item",
+  "answerTrue": "benar",
+  "answerFalse": "salah",
+  "cosmeticsAnswer": "{{category}} · {{countLabel}}: {{names}}"
+}

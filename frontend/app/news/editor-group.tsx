@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { useState, type ReactNode } from "react";
 import { Disclosure } from "../ui/primitives/disclosure";
 
@@ -13,6 +14,7 @@ export function ArticleGroup({
   problems?: string;
   children: ReactNode;
 }) {
+  const { t } = useI18n("news");
   const [open, setOpen] = useState(Boolean(problems));
   // New problems open the group (again); fixing them leaves it as it is.
   const [seenProblems, setSeenProblems] = useState(problems);
@@ -29,8 +31,12 @@ export function ArticleGroup({
         <>
           <strong>{title}</strong>
           <span>
-            {problems ? "Needs attention · " : ""}
-            {summary}
+            {problems
+              ? t("news:messages.needsAttention", {
+                  defaultValue: "Needs attention · {{summary}}",
+                  summary,
+                })
+              : summary}
           </span>
         </>
       }

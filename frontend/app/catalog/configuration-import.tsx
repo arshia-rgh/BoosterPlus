@@ -1,7 +1,9 @@
+import { useI18n } from "../i18n/provider";
 import { useRef, useState } from "react";
 import { configurationSchema, type Configuration } from "./model";
 import { z } from "../validation";
 import { Disclosure } from "../ui/primitives/disclosure";
+import type { Translator } from "../i18n/runtime";
 
 const maximumBytes = 256 * 1024;
 
@@ -31,21 +33,40 @@ const importSchema = z.object({
 });
 type PreparedImport = z.infer<typeof importSchema>;
 
-export function readConfigurationImport(text: string): PreparedImport {
+export function readConfigurationImport(
+  text: string,
+  t?: Translator,
+): PreparedImport {
   if (new TextEncoder().encode(text).length > maximumBytes)
-    throw new Error("Use a configuration smaller than 256 KB.");
+    throw new Error(
+      t
+        ? t("configurationImport.tooLarge", {
+            defaultValue: "Use a configuration smaller than 256 KB.",
+          })
+        : "Use a configuration smaller than 256 KB.",
+    );
   let input: unknown;
   try {
     input = JSON.parse(text);
   } catch {
     throw new Error(
-      "This is not valid JSON. Paste the complete configuration and try again.",
+      t
+        ? t("configurationImport.invalidJSON", {
+            defaultValue:
+              "This is not valid JSON. Paste the complete configuration and try again.",
+          })
+        : "This is not valid JSON. Paste the complete configuration and try again.",
     );
   }
   const result = importSchema.safeParse(input);
   if (!result.success || !knownKeys(input, result.data))
     throw new Error(
-      "Use a prepared configuration with game_slug, base_revision and configuration. Missing, unsupported or invalid fields cannot be imported.",
+      t
+        ? t("configurationImport.invalidConfiguration", {
+            defaultValue:
+              "Use a prepared configuration with game_slug, base_revision and configuration. Missing, unsupported or invalid fields cannot be imported.",
+          })
+        : "Use a prepared configuration with game_slug, base_revision and configuration. Missing, unsupported or invalid fields cannot be imported.",
     );
   return {
     ...result.data,
@@ -67,6 +88,7 @@ export default function ConfigurationImport({
   revision: number;
   change: (configuration: Configuration) => void;
 }) {
+  const { t } = useI18n("catalogAdmin");
   const [text, setText] = useState("");
   const [candidate, setCandidate] = useState<PreparedImport | null>(null);
   const [message, setMessage] = useState("");
@@ -76,16 +98,23 @@ export default function ConfigurationImport({
   return (
     <Disclosure
       className="catalog-section"
-      summary="Import or export a prepared configuration"
+      summary={t("configurationImport.importOrExportAPreparedConfiguration", {
+        defaultValue: "Import or export a prepared configuration",
+      })}
     >
       <p>
-        Import replaces this draft's configuration. It does not publish changes
-        or modify existing orders. Save any current edits first.
+        {t("configurationImport.importReplacesThisDraftSConfigurationItDoes", {
+          defaultValue:
+            "Import replaces this draft's configuration. It does not publish changes or modify existing orders. Save any current edits first.",
+        })}
       </p>
       <p>
-        Prepare the import from /{slug}, draft revision {revision}. Its
-        game_slug and base_revision must match; review and merge newer edits
-        before importing an older configuration.
+        {t("configurationImport.prepareRevision", {
+          defaultValue:
+            "Prepare the import from /{{slug}}, draft revision {{revision}}. Its game_slug and base_revision must match; review and merge newer edits before importing an older configuration.",
+          slug,
+          revision,
+        })}
       </p>
       <div className="catalog-import-controls">
         <button
@@ -120,10 +149,14 @@ export default function ConfigurationImport({
             }, 1000);
           }}
         >
-          Export saved configuration
+          {t("configurationImport.exportSavedConfiguration", {
+            defaultValue: "Export saved configuration",
+          })}
         </button>
         <label htmlFor="catalog-import">
-          Catalog configuration (JSON, up to 256 KB)
+          {t("configurationImport.catalogConfigurationJSONUpTo256KB", {
+            defaultValue: "Catalog configuration (JSON, up to 256 KB)",
+          })}
         </label>
         <textarea
           id="catalog-import"
@@ -148,17 +181,23 @@ export default function ConfigurationImport({
             setCandidate(null);
             setMessage("");
             try {
-              const next = readConfigurationImport(text);
+              const next = readConfigurationImport(text, t);
               if (
                 next.game_slug !== slug ||
                 next.configuration.name !== current.name
               )
                 throw new Error(
-                  "The game name does not match this draft. Import into the matching game.",
+                  t("configurationImport.gameMismatch", {
+                    defaultValue:
+                      "The game name does not match this draft. Import into the matching game.",
+                  }),
                 );
               if (next.base_revision !== revision)
                 throw new Error(
-                  "The source draft revision is outdated. Compare with the latest saved draft and merge newer edits before preparing this import again.",
+                  t("configurationImport.outdatedRevision", {
+                    defaultValue:
+                      "The source draft revision is outdated. Compare with the latest saved draft and merge newer edits before preparing this import again.",
+                  }),
                 );
               setCandidate(next);
               setError("");
@@ -167,54 +206,82 @@ export default function ConfigurationImport({
               setError(
                 cause instanceof Error && cause.name !== "RangeError"
                   ? cause.message
-                  : "This configuration is too complex. Use a compatible catalog export.",
+                  : t("configurationImport.thisConfigurationIsTooComplexUseA", {
+                      defaultValue:
+                        "This configuration is too complex. Use a compatible catalog export.",
+                    }),
               );
               source.current?.focus();
             }
           }}
         >
-          Review import
+          {t("configurationImport.reviewImport", {
+            defaultValue: "Review import",
+          })}
         </button>
         <div id="catalog-import-result" ref={result} tabIndex={-1}>
           {dirty && !message && (
-            <p>Save your current edits before preparing another import.</p>
+            <p>
+              {t(
+                "configurationImport.saveYourCurrentEditsBeforePreparingAnother",
+                {
+                  defaultValue:
+                    "Save your current edits before preparing another import.",
+                },
+              )}
+            </p>
           )}
           {error && <p role="alert">{error}</p>}
           {candidate && (
             <>
               <h4>
-                Replace the draft configuration for{" "}
-                {candidate.configuration.name}
+                {t("configurationImport.replaceNamedDraft", {
+                  defaultValue: "Replace the draft configuration for {{name}}",
+                  name: candidate.configuration.name,
+                })}
               </h4>
               <p>
-                Prepared from draft revision {candidate.base_revision}.{" "}
-                {candidate.configuration.references.length} reference catalogs,{" "}
-                {candidate.configuration.services.length} services,{" "}
-                {candidate.configuration.packages.length} packages and{" "}
-                {candidate.configuration.faqs.length} FAQs.
+                {t("configurationImport.preparedSummary", {
+                  defaultValue:
+                    "Prepared from draft revision {{revision}}. Reference catalogs: {{references}}; services: {{services}}; packages: {{packages}}; FAQs: {{faqs}}.",
+                  revision: candidate.base_revision,
+                  references: candidate.configuration.references.length,
+                  services: candidate.configuration.services.length,
+                  packages: candidate.configuration.packages.length,
+                  faqs: candidate.configuration.faqs.length,
+                })}
               </p>
               <p>
-                Services:{" "}
-                {candidate.configuration.services
-                  .map((service) => service.name)
-                  .join(", ") || "None"}
-                .
+                {t("configurationImport.namedServices", {
+                  defaultValue: "Services: {{names}}.",
+                  names:
+                    candidate.configuration.services
+                      .map((service) => service.name)
+                      .join(", ") ||
+                    t("configurationImport.none", { defaultValue: "None" }),
+                })}
               </p>
               <p>
-                Packages:{" "}
-                {candidate.configuration.packages
-                  .map((pack) => pack.name)
-                  .join(", ") || "None"}
-                .
+                {t("configurationImport.namedPackages", {
+                  defaultValue: "Packages: {{names}}.",
+                  names:
+                    candidate.configuration.packages
+                      .map((pack) => pack.name)
+                      .join(", ") ||
+                    t("configurationImport.none", { defaultValue: "None" }),
+                })}
               </p>
               <p>
-                All game text, artwork, forms, price rules, seller intake and
-                featured offers will use the imported values. Review each
-                section before saving and publishing.
+                {t("configurationImport.allGameTextArtworkFormsPriceRules", {
+                  defaultValue:
+                    "All game text, artwork, forms, price rules, seller intake and featured offers will use the imported values. Review each section before saving and publishing.",
+                })}
               </p>
               <p>
-                Before saving, use Discard unsaved edits in Review &amp; publish
-                to restore the saved draft.
+                {t("configurationImport.beforeSavingUseDiscardUnsavedEditsIn", {
+                  defaultValue:
+                    "Before saving, use Discard unsaved edits in Review & publish to restore the saved draft.",
+                })}
               </p>
               <div className="catalog-import-actions">
                 <button
@@ -230,12 +297,20 @@ export default function ConfigurationImport({
                     setCandidate(null);
                     setText("");
                     setMessage(
-                      "Configuration loaded into the unsaved draft. Review its sections, save, then preview before publishing.",
+                      t(
+                        "configurationImport.configurationLoadedIntoTheUnsavedDraftReview",
+                        {
+                          defaultValue:
+                            "Configuration loaded into the unsaved draft. Review its sections, save, then preview before publishing.",
+                        },
+                      ),
                     );
                     requestAnimationFrame(() => result.current?.focus());
                   }}
                 >
-                  Use in unsaved draft
+                  {t("configurationImport.useInUnsavedDraft", {
+                    defaultValue: "Use in unsaved draft",
+                  })}
                 </button>
                 <button
                   type="button"
@@ -245,7 +320,9 @@ export default function ConfigurationImport({
                     source.current?.focus();
                   }}
                 >
-                  Cancel import
+                  {t("configurationImport.cancelImport", {
+                    defaultValue: "Cancel import",
+                  })}
                 </button>
               </div>
             </>

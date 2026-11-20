@@ -2,6 +2,45 @@
    every portal; the native element keeps its semantics, keyboard and form
    behaviour. Minimum sizes guard against legacy width overrides. */
 @layer primitives {
+  .language-selector {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-inline-size: 100%;
+  }
+  .language-selector select {
+    appearance: none;
+    min-block-size: 44px;
+    min-inline-size: 44px;
+    max-inline-size: 100%;
+    padding-inline: var(--space-2);
+    padding-inline-end: 1.75rem;
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-xs);
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+  }
+  .language-selector::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    inset-inline-end: 0.7rem;
+    width: 0.45rem;
+    height: 0.45rem;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: translateY(-20%) rotate(45deg);
+  }
+  /* The selected native name stays visible even in the compact header. */
+  .language-selector > span {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
   input:is([type="checkbox"], [type="radio"]) {
     appearance: none;
     position: relative;
@@ -36,7 +75,8 @@
     inline-size: 10px;
     block-size: 5px;
     margin-block-start: -2px;
-    border-inline-start: 2px solid currentColor;
+    /* A checkmark is physical geometry, not reading-direction navigation. */
+    border-left: 2px solid currentColor;
     border-block-end: 2px solid currentColor;
     transform: rotate(-45deg) scale(0);
     transition: transform var(--dur-instant) var(--ease-standard);
@@ -213,7 +253,8 @@
     align-items: flex-start;
     gap: var(--space-3);
     max-inline-size: 420px;
-    padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+    padding-block: var(--space-3);
+    padding-inline: var(--space-4) var(--space-3);
     border-radius: var(--radius-md);
     background: var(--surface-2);
     box-shadow: var(--shadow-float);

@@ -140,6 +140,9 @@
   .policy-jump {
     border-block: 1px solid var(--line);
   }
+  .policy-jump-title {
+    display: none;
+  }
   .policy-jump ul {
     display: grid;
     margin: 0;
@@ -268,8 +271,7 @@
     .policy-jump > .disclosure-panel[hidden] {
       display: block;
     }
-    .policy-jump > .disclosure-panel::before {
-      content: "Contents";
+    .policy-jump-title {
       display: block;
       margin-block-end: var(--space-2);
       color: var(--text);

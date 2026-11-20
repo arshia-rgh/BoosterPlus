@@ -1,3 +1,5 @@
+import { localizedText } from "../i18n/message";
+import { createTranslator, type Translator } from "../i18n/runtime";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { APIError } from "../identity/api";
 import {
@@ -8,15 +10,31 @@ import {
 } from "./form-validation";
 import { boundedTextIssue } from "./editor-validation";
 
-export function rejectInvalidFields(issues: FieldIssue[]) {
+export function rejectInvalidFields(
+  issues: FieldIssue[],
+  t: Translator = createTranslator(),
+) {
   if (!issues.length) return;
-  const error = new APIError("Check the highlighted fields before continuing.");
+  const error = new APIError(
+    t("ui:formValidation.highlighted", {
+      defaultValue: "Check the highlighted fields before continuing.",
+    }),
+  );
+  error.presentation = localizedText("ui:formValidation.highlighted", {
+    defaultValue: "Check the highlighted fields before continuing.",
+  });
   error.issues = issues;
   throw error;
 }
 
-export function requireText(path: string, value: string, min = 1, max = 2000) {
-  rejectInvalidFields(boundedTextIssue(path, value, min, max));
+export function requireText(
+  path: string,
+  value: string,
+  min = 1,
+  max = 2000,
+  t: Translator = createTranslator(),
+) {
+  rejectInvalidFields(boundedTextIssue(path, value, min, max, t, true), t);
 }
 
 /** Connect server rejection to named controls without losing an action's draft. */

@@ -1,3 +1,5 @@
+import { I18nProvider } from "../i18n/provider";
+import { loadResources } from "../i18n/runtime";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vitest";
@@ -471,3 +473,36 @@ it.each([
     }
   },
 );
+
+it("keeps the focused module and breadcrumb mounted when language changes", async () => {
+  const resources = await loadResources("ar", ["admin", "ui"]);
+  const view = (locale: "en" | "ar") => (
+    <MemoryRouter initialEntries={["/admin/orders/synthetic"]}>
+      <I18nProvider locale={locale} resources={resources}>
+        <AdminShell
+          session={sessionSchema.parse(base)}
+          title={locale === "en" ? "Manage order" : "إدارة الطلب"}
+        >
+          <main>Record</main>
+        </AdminShell>
+      </I18nProvider>
+    </MemoryRouter>
+  );
+  const { rerender, container } = render(view("en"));
+  const module = container.querySelector<HTMLAnchorElement>(
+    '.admin-rail-nav a[href="/admin/orders"]',
+  );
+  if (!module) throw new Error("Missing orders module");
+  const current = container.querySelector(
+    '.admin-breadcrumbs [aria-current="page"]',
+  );
+  module.focus();
+  rerender(view("ar"));
+  expect(
+    container.querySelector('.admin-rail-nav a[href^="/admin/orders"]'),
+  ).toBe(module);
+  expect(module).toHaveFocus();
+  expect(
+    container.querySelector('.admin-breadcrumbs [aria-current="page"]'),
+  ).toBe(current);
+});

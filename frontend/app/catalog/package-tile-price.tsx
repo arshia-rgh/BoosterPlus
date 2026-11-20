@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import type { Package } from "./model";
 import { PriceRange } from "../ui/price-range";
 import type { PriceView } from "../ui/price";
@@ -10,6 +11,7 @@ export function PackageTilePrice({
   pack: Package;
   prices?: Record<string, PriceView> | undefined;
 }) {
+  const { t, formatNumber } = useI18n("catalog");
   const ready = pack.variants.filter(
     (v) => v.preset_answers !== undefined && v.capacity !== 0,
   );
@@ -21,31 +23,51 @@ export function PackageTilePrice({
       shown.push({ currency: v.currency, amount_minor: v.amount_minor });
   }
   const deliveries = new Set(
-    ready.map(
-      (v) =>
-        `Estimated ${String(v.delivery_min_hours)}–${String(v.delivery_max_hours)}h`,
+    ready.map((v) =>
+      t("packageTilePrice.estimatedHours", {
+        defaultValue: "Estimated {{minimum}}–{{maximum}}h",
+        minimum: formatNumber(v.delivery_min_hours),
+        maximum: formatNumber(v.delivery_max_hours),
+      }),
     ),
   );
   return (
     <>
       <div className="package-tile-prices">
-        {!shown.length && <strong>Price awaiting review</strong>}
+        {!shown.length && (
+          <strong>
+            {t("packageTilePrice.priceAwaitingReview", {
+              defaultValue: "Price awaiting review",
+            })}
+          </strong>
+        )}
         <PriceRange prices={shown} />
       </div>
       {ready.length > 0 && (
         <p className="immersive-meta">
           {deliveries.size === 1
             ? [...deliveries][0]
-            : "Delivery varies by option"}
+            : t("packageTilePrice.deliveryVariesByOption", {
+                defaultValue: "Delivery varies by option",
+              })}
         </p>
       )}
       {ready.length !== 1 && (
         <p className="immersive-meta">
           {!ready.length
             ? pack.variants.some((v) => v.preset_answers !== undefined)
-              ? "Currently unavailable"
-              : "Being reviewed"
-            : `${String(ready.length)} available options`}
+              ? t("packageTilePrice.currentlyUnavailable", {
+                  defaultValue: "Currently unavailable",
+                })
+              : t("packageTilePrice.beingReviewed", {
+                  defaultValue: "Being reviewed",
+                })
+            : t("packageTilePrice.availableOptions", {
+                defaultValue: "{{amount}} available options",
+                defaultValue_one: "{{amount}} available option",
+                count: ready.length,
+                amount: formatNumber(ready.length),
+              })}
         </p>
       )}
     </>

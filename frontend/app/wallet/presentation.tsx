@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { type ReactNode, type RefObject } from "react";
 import { Link } from "../portal-router";
 import { Disclosure } from "../ui/primitives/disclosure";
@@ -15,6 +16,7 @@ export function WalletHistory({
   children: ReactNode;
   triggerRef?: RefObject<HTMLButtonElement | null>;
 }) {
+  const { formatNumber } = useI18n("wallet");
   return (
     <Disclosure
       className="account-panel wallet-disclosure"
@@ -22,7 +24,9 @@ export function WalletHistory({
       summary={
         <>
           <span className="wallet-disclosure-title">{title}</span>
-          {count !== undefined && <span className="wallet-count">{count}</span>}
+          {count !== undefined && (
+            <span className="wallet-count">{formatNumber(count)}</span>
+          )}
           {description && (
             <span className="wallet-disclosure-description">{description}</span>
           )}

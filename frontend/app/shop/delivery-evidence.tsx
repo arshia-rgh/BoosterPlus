@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { useEffect, useState } from "react";
 import { formatDate, useTimeZone } from "../ui/format";
 import { Action, ErrorNotice, Select } from "../catalog/controls";
@@ -17,10 +18,17 @@ export function EvidenceChoice({
   choose: (id: string) => void;
   user: string;
 }) {
+  const { t } = useI18n("shop");
   const [thread, setThread] = useState("");
   const [error, setError] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
   const [key] = useState(() => crypto.randomUUID());
+  // A support request keeps the subject chosen when this dialog opened.
+  const [subject] = useState(() =>
+    t("deliveryEvidence.shopDeliverySupport", {
+      defaultValue: "Shop delivery support",
+    }),
+  );
   useEffect(() => {
     let active = true;
     void post(
@@ -29,7 +37,7 @@ export function EvidenceChoice({
         request_key: key,
         kind: "order",
         order_id: id,
-        subject: "Shop delivery support",
+        subject,
         slug: "",
       },
       conversationSchema,
@@ -43,7 +51,7 @@ export function EvidenceChoice({
     return () => {
       active = false;
     };
-  }, [id, key, attempt]);
+  }, [id, key, attempt, subject]);
   return (
     <>
       <ErrorNotice error={error} />
@@ -54,7 +62,9 @@ export function EvidenceChoice({
             setAttempt((v) => v + 1);
           }}
         >
-          Retry evidence list
+          {t("deliveryEvidence.retryEvidenceList", {
+            defaultValue: "Retry evidence list",
+          })}
         </Action>
       )}
       {thread ? (
@@ -65,7 +75,11 @@ export function EvidenceChoice({
           user={user}
         />
       ) : !error ? (
-        <p role="status">Loading delivery evidence…</p>
+        <p role="status">
+          {t("deliveryEvidence.loadingDeliveryEvidence", {
+            defaultValue: "Loading delivery evidence…",
+          })}
+        </p>
       ) : null}
     </>
   );
@@ -81,6 +95,7 @@ function ProofList({
   choose: (id: string) => void;
   user: string;
 }) {
+  const { t, locale } = useI18n("shop");
   const [before, setBefore] = useState(0);
   const timeZone = useTimeZone();
   const records = useResource(
@@ -99,7 +114,11 @@ function ProofList({
   return (
     <div>
       {selected && (
-        <section aria-label="Selected proof">
+        <section
+          aria-label={t("deliveryEvidence.selectedProof", {
+            defaultValue: "Selected proof",
+          })}
+        >
           <p>{selected.body}</p>
           {selected.attachments?.map((id) => (
             <DownloadImage key={id} id={id} admin />
@@ -108,23 +127,36 @@ function ProofList({
       )}
       <ErrorNotice error={records.error} />
       <Action variant="secondary" onClick={records.reload}>
-        Refresh staff evidence
+        {t("deliveryEvidence.refreshStaffEvidence", {
+          defaultValue: "Refresh staff evidence",
+        })}
       </Action>
       {records.loading ? (
-        <p role="status">Loading proof…</p>
+        <p role="status">
+          {t("deliveryEvidence.loadingProof", {
+            defaultValue: "Loading proof…",
+          })}
+        </p>
       ) : (
         <Select
           name="proof_message_id"
-          label="Delivery evidence"
+          label={t("deliveryEvidence.deliveryEvidence", {
+            defaultValue: "Delivery evidence",
+          })}
           value={chosen}
           change={choose}
           options={[
-            ["", "Choose internal staff proof"],
+            [
+              "",
+              t("deliveryEvidence.chooseInternalStaffProof", {
+                defaultValue: "Choose internal staff proof",
+              }),
+            ],
             ...proofs.map(
               (m) =>
                 [
                   m.id,
-                  `${formatDate(m.created_at, { style: "date-time", timeZone })} · ${m.body.slice(0, 100)}`,
+                  `${formatDate(m.created_at, { style: "date-time", timeZone, locale })} · ${m.body.slice(0, 100)}`,
                 ] as const,
             ),
           ]}
@@ -132,8 +164,10 @@ function ProofList({
       )}
       {!records.loading && !proofs.length && (
         <p>
-          Save a scanned proof image as an internal staff proof in Messages,
-          then refresh this list.
+          {t("deliveryEvidence.saveAScannedProofImageAsAn", {
+            defaultValue:
+              "Save a scanned proof image as an internal staff proof in Messages, then refresh this list.",
+          })}
         </p>
       )}
       {!!records.data?.next && (
@@ -143,7 +177,9 @@ function ProofList({
             setBefore(records.data?.next ?? 0);
           }}
         >
-          Earlier evidence
+          {t("deliveryEvidence.earlierEvidence", {
+            defaultValue: "Earlier evidence",
+          })}
         </Action>
       )}
       {before > 0 && (
@@ -153,7 +189,9 @@ function ProofList({
             setBefore(0);
           }}
         >
-          Latest evidence
+          {t("deliveryEvidence.latestEvidence", {
+            defaultValue: "Latest evidence",
+          })}
         </Action>
       )}
     </div>

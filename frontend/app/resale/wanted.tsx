@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { useRef, type RefObject } from "react";
 import { Link } from "../portal-router";
 import { useResource } from "../orders/resource";
@@ -36,15 +37,24 @@ function requestPath(slug: string) {
 
 // Buyers ask staff for an account; staff may later publish it as wanted.
 export function AccountRequest({ slug }: { slug: string }) {
+  const { t } = useI18n("resale");
   return (
     <section
       className="account-request"
       aria-labelledby="account-request-title"
     >
-      <h2 id="account-request-title">Looking for a specific account?</h2>
-      <p>Message our team with what you want to buy.</p>
+      <h2 id="account-request-title">
+        {t("wanted.lookingForASpecificAccount", {
+          defaultValue: "Looking for a specific account?",
+        })}
+      </h2>
+      <p>
+        {t("wanted.messageOurTeamWithWhatYouWant", {
+          defaultValue: "Message our team with what you want to buy.",
+        })}
+      </p>
       <Link className="button secondary" to={requestPath(slug)}>
-        Request an account
+        {t("wanted.requestAnAccount", { defaultValue: "Request an account" })}
       </Link>
     </section>
   );
@@ -59,6 +69,7 @@ export function WantedTeaser({
 }: {
   section: RefObject<HTMLElement | null>;
 }) {
+  const { t } = useI18n("resale");
   return (
     <a
       href="#wanted-accounts"
@@ -76,7 +87,7 @@ export function WantedTeaser({
         target.focus({ preventScroll: true });
       }}
     >
-      Wanted accounts ↓
+      {t("wanted.wantedAccounts", { defaultValue: "Wanted accounts ↓" })}
     </a>
   );
 }
@@ -90,6 +101,7 @@ export function WantedAccounts({
   items: WantedPublic["items"];
   section: RefObject<HTMLElement | null>;
 }) {
+  const { t } = useI18n("resale");
   if (!items.length) return null;
   return (
     <section
@@ -99,10 +111,17 @@ export function WantedAccounts({
       aria-labelledby="wanted-accounts-title"
       tabIndex={-1}
     >
-      <p className="eyebrow">Sell to PLAYORA</p>
-      <h2 id="wanted-accounts-title">Wanted accounts</h2>
+      <p className="eyebrow">
+        {t("wanted.sellToPLAYORA", { defaultValue: "Sell to PLAYORA" })}
+      </p>
+      <h2 id="wanted-accounts-title">
+        {t("wanted.wantedAccounts2", { defaultValue: "Wanted accounts" })}
+      </h2>
       <p className="wanted-intro">
-        Own a matching account? Start a sale and we&apos;ll review it.
+        {t("wanted.ownAMatchingAccountStartASale", {
+          defaultValue:
+            "Own a matching account? Start a sale and we'll review it.",
+        })}
       </p>
       <ul className="wanted-list">
         {items.map((item) => (
@@ -119,16 +138,18 @@ export function WantedAccounts({
           className="button"
           to={`/sell/new?slug=${encodeURIComponent(slug)}`}
         >
-          Sell your account
+          {t("wanted.sellYourAccount", { defaultValue: "Sell your account" })}
         </Link>
       </div>
       <div className="account-request-row">
         <p>
-          Looking for a different account? Message our team with what you want
-          to buy.
+          {t("wanted.lookingForADifferentAccountMessageOur", {
+            defaultValue:
+              "Looking for a different account? Message our team with what you want to buy.",
+          })}
         </p>
         <Link className="button secondary" to={requestPath(slug)}>
-          Request an account
+          {t("wanted.requestAnAccount", { defaultValue: "Request an account" })}
         </Link>
       </div>
     </section>

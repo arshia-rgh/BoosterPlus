@@ -75,3 +75,30 @@ it("fails private or unpublished reader routes closed", async () => {
     }),
   ).rejects.toMatchObject({ status: 404 });
 });
+it("preserves an explicit language when redirecting a renamed article without passing unrelated query values", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(Response.json({ ...value, redirect: true })),
+  );
+  try {
+    await loadArticle({
+      request: new Request(
+        "https://playora.example/games/fixture-game/news/old?lang=ar&kind=guide&next=https://evil.test",
+      ),
+      params: { slug: "fixture-game", article: "old" },
+    });
+    expect.fail("Redirect required");
+  } catch (error) {
+    expect(error).toBeInstanceOf(Response);
+    if (error instanceof Response) {
+      const target = new URL(
+        error.headers.get("Location") ?? "",
+        "https://playora.example",
+      );
+      expect(target.pathname).toBe("/games/fixture-game/news/published-title");
+      expect(target.searchParams.get("lang")).toBe("ar");
+      expect(target.searchParams.get("kind")).toBe("guide");
+      expect(target.searchParams.has("next")).toBe(false);
+    }
+  }
+});

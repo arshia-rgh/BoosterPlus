@@ -1,0 +1,216 @@
+{
+  "navigation": {
+    "availableGames": "Game tersedia",
+    "allGames": "Semua game",
+    "menu": "Menu",
+    "closeMenu": "Tutup menu",
+    "menuDestinations": "Tujuan menu",
+    "help": "Bantuan",
+    "signIn": "Masuk",
+    "yourAccount": "Akun Anda",
+    "boosterBrand": "Ruang kerja booster PLAYORA",
+    "boosterWorkspace": "Ruang kerja booster",
+    "homeBrand": "Beranda PLAYORA",
+    "mainNavigation": "Navigasi utama",
+    "games": "Game",
+    "administration": "Administrasi PLAYORA",
+    "helpPolicies": "Bantuan dan kebijakan",
+    "messages": "Pesan",
+    "siteContent": "Konten situs",
+    "assignmentConversations": "Percakapan penugasan",
+    "termsPolicies": "Ketentuan dan kebijakan",
+    "servicesHeading": "Layanan",
+    "contactSupport": "Hubungi kami dan dukungan",
+    "howItWorks": "Cara kerja PLAYORA",
+    "yourMessages": "Pesan Anda",
+    "policies": "Kebijakan",
+    "dataPrivacy": "Data dan privasi Anda",
+    "sellAccount": "Jual akun Anda",
+    "payments": "Pembayaran",
+    "opensNewTab": "(terbuka di tab baru)",
+    "footerDescription": "Boosting, akun, dan isi ulang, dikelola oleh tim PLAYORA.",
+    "operator": "Dikelola oleh tim PLAYORA.",
+    "moreGames": "Game lain segera hadir:",
+    "gameServices": "Layanan {{game}}",
+    "chooseServiceGame": "{{service}} untuk game apa?",
+    "emailContact": "Kirim email ke {{email}}",
+    "services": {
+      "boost": "Boosting",
+      "shop": "Toko",
+      "accounts": "Akun",
+      "news": "Berita"
+    }
+  },
+  "consentCheckbox": {
+    "thisBoxIsTheCompleteAgreement": "Kotak ini berisi seluruh perjanjian.",
+    "openFullTermsInANewTab": "Buka ketentuan lengkap di tab baru",
+    "version": "versi {{version}}",
+    "terms": "Ketentuan",
+    "priceChanged": "Harga berubah. Tinjau dan setujui kembali."
+  },
+  "dataTable": {
+    "rows": "Baris",
+    "columns": "Kolom",
+    "showColumns": "Tampilkan kolom",
+    "sortingAppliesToThisPage": "Pengurutan berlaku untuk halaman ini",
+    "selectedRows": "Baris terpilih",
+    "clearSelection": "Hapus pilihan",
+    "tryAgain": "Coba lagi",
+    "selectAllRowsOnThisPage": "Pilih semua baris di halaman ini",
+    "actions": "Tindakan",
+    "previous": "Sebelumnya",
+    "next": "Berikutnya",
+    "actionsFor": "Tindakan untuk {{name}}",
+    "display": "Tampilan {{label}}",
+    "comfortable": "Nyaman",
+    "compact": "Ringkas",
+    "loading": "Memuat {{label}}",
+    "couldNotLoad": "Tidak dapat memuat {{label}}",
+    "tryAgainSentence": "Coba lagi.",
+    "select": "Pilih {{name}}",
+    "row": "baris",
+    "rowsLower": "baris",
+    "noRows": "Tidak ada {{noun}} di halaman ini",
+    "showingMore": "Menampilkan {{noun}} {{start}}–{{end}}; lainnya di halaman berikutnya",
+    "showingTotal": "Menampilkan {{noun}} {{start}}–{{end}} dari {{total}}",
+    "page": "Halaman {{page}}",
+    "selected_other": "{{count}} baris dipilih",
+    "noResults": "Tidak ada hasil di halaman ini",
+    "resultRange": "Hasil {{start}}–{{end}} dari {{total}}",
+    "resultRangeMore": "Hasil {{start}}–{{end}}; lainnya di halaman berikutnya"
+  },
+  "detailDialog": {
+    "close": "Tutup",
+    "closeTitle": "Tutup {{title}}"
+  },
+  "errorPage": {
+    "tryAgain": "Coba lagi",
+    "contactPLAYORA": "Hubungi PLAYORA",
+    "administration": "Administrasi",
+    "boosterWorkspace": "Ruang kerja booster",
+    "myAccount": "Akun saya",
+    "goHome": "Ke beranda",
+    "offline": "Anda sedang offline",
+    "notFound": "Halaman tidak ditemukan",
+    "signIn": "Masuk untuk melanjutkan",
+    "forbidden": "Anda tidak dapat mengakses halaman ini",
+    "wait": "Mohon tunggu sebentar",
+    "unavailable": "Bagian PLAYORA ini sementara tidak tersedia",
+    "failed": "Halaman ini tidak dapat dibuka",
+    "reconnect": "Sambungkan kembali, lalu coba lagi.",
+    "moved": "Halaman mungkin dipindahkan atau tautannya salah.",
+    "sessionEnded": "Sesi Anda mungkin telah berakhir.",
+    "checkAccess": "Periksa akses di ruang kerja Anda. Informasi pribadi tidak ditampilkan di sini.",
+    "tooMany": "Terlalu banyak permintaan. Tunggu sebelum mencoba lagi.",
+    "trySoon": "Silakan coba lagi sebentar lagi.",
+    "checkRecord": "Jika tindakan sebelumnya terputus, periksa catatannya sebelum mengulanginya.",
+    "adminWorkspace": "Ruang kerja admin",
+    "returnWorkspace": "Kembali ke {{workspace}}",
+    "signInWorkspace": "Masuk · {{workspace}}",
+    "retryAfter": "Terlalu banyak permintaan. Anda dapat mencoba lagi setelah {{time}}.",
+    "errorCode": "Kesalahan {{status}}",
+    "stillNotWorking": "Masih belum berfungsi?"
+  },
+  "feedback": {
+    "tryAgain": "Coba lagi"
+  },
+  "filterDisclosure": {
+    "filterEditsAreNotAppliedYet": "Perubahan filter belum diterapkan.",
+    "appliedFilters": "Filter yang diterapkan"
+  },
+  "formValidation": {
+    "fieldsToCheck": "Kolom yang perlu diperiksa",
+    "confirm": "Konfirmasikan sebelum melanjutkan.",
+    "complete": "Lengkapi kolom ini.",
+    "email": "Masukkan alamat email yang valid.",
+    "code": "Masukkan kode verifikasi lengkap dengan angka saja.",
+    "format": "Gunakan format yang diminta.",
+    "confirmation": "Konfirmasi",
+    "required": "wajib",
+    "optional": "opsional",
+    "characters": "Gunakan {{min}}–{{max, number}} karakter.",
+    "wholeNumber": "Masukkan bilangan bulat sebelum melanjutkan.",
+    "highlighted": "Periksa kolom yang ditandai sebelum melanjutkan.",
+    "tooLong": "Persingkat nilai ini sebelum melanjutkan.",
+    "tooShort": "Masukkan nilai lengkap sebelum melanjutkan.",
+    "minimum": "Masukkan nilai minimal {{minimum}}.",
+    "maximum": "Masukkan nilai tidak lebih dari {{maximum}}.",
+    "validValue": "Masukkan nilai yang valid."
+  },
+  "listFilters": {
+    "appliedFilters": "Filter yang diterapkan",
+    "clearAll": "Hapus semua",
+    "closeFilters": "Tutup filter",
+    "resetFilters": "Atur ulang filter",
+    "cancel": "Batal",
+    "applyFilters": "Terapkan filter",
+    "filtersCount": "Filter ({{count, number}})",
+    "filters": "Filter",
+    "search": "Cari",
+    "removeSearch": "Hapus filter pencarian: {{search}}",
+    "searchValue": "Pencarian: {{search}}",
+    "removeFilter": "Hapus filter {{label}}: {{value}}"
+  },
+  "listNavigation": {
+    "firstPage": "Halaman pertama",
+    "loadingResults": "Memuat hasil…",
+    "pagination": "Navigasi halaman hasil",
+    "nextResults": "Hasil berikutnya"
+  },
+  "listRows": {
+    "pages": "Halaman",
+    "resultsMore": "{{value}} {{noun}} · lainnya di halaman berikutnya",
+    "results": "{{value}} {{noun}}",
+    "refreshing": "Memperbarui…",
+    "refresh": "Perbarui",
+    "resultCount": "Hasil: {{value}}",
+    "resultCountMore": "Hasil: {{value}} · lainnya di halaman berikutnya"
+  },
+  "loadingImage": {
+    "artworkUnavailable": "Gambar tidak tersedia"
+  },
+  "priceRange": {
+    "discountVariesByOption": "Diskon berbeda menurut opsi",
+    "lowestOption": "Opsi termurah",
+    "highestOption": "Opsi termahal",
+    "discountedRange": "Kisaran harga diskon,",
+    "originalRange": "Kisaran harga awal,"
+  },
+  "price": {
+    "discountedPrice": "Harga diskon,",
+    "originalPrice": "Harga awal",
+    "originalTotal": "Total awal",
+    "off": "Diskon {{percent}}",
+    "optionDiscount": "{{label}} · {{now}} ({{discount}}, sebelumnya {{original}})",
+    "youSave": "Anda hemat {{amount}}",
+    "discountEnds": "Diskon berakhir",
+    "discountSmall": "Diskon (<1%)"
+  },
+  "toast": {
+    "dismiss": "Tutup"
+  },
+  "recordDrafts": {
+    "discardDraftsAndLeave": "Buang draf dan keluar",
+    "order": "pesanan",
+    "description": "Bagian pesanan menyimpan pesan yang belum dikirim dan pembaruan pengiriman. Meninggalkan pesanan akan membuangnya.",
+    "pending": "Tindakan masih diproses. Tunggu hasilnya atau ikuti petunjuk pemulihan sebelum keluar.",
+    "keepDrafts": "Simpan draf {{record}} Anda?",
+    "stay": "Tetap di {{record}}"
+  },
+  "loading": {
+    "page": "Memuat halaman Anda…"
+  },
+  "primitives": {
+    "pleaseWait": "Mohon tunggu…",
+    "loadingContent": "Memuat konten…"
+  },
+  "disclosure": {
+    "keptOpen": "Tetap terbuka selama menampilkan informasi yang Anda perlukan."
+  },
+  "recordShell": {
+    "sections": "Bagian {{title}}"
+  },
+  "format": {
+    "atLeast": "Setidaknya {{value}}"
+  }
+}

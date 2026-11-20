@@ -1,0 +1,82 @@
+{
+  "page": {
+    "sellYourAccount": "Jual akun Anda",
+    "chooseAService": "Pilih layanan",
+    "moreLiveGames": "Game tersedia lainnya",
+    "seeAllGames": "Lihat semua game",
+    "howBuyingWorks": "Cara membeli",
+    "choose": "Pilih",
+    "pickAPackageAnItemAnAccount": "Pilih paket, item, akun, atau peningkatan peringkat khusus.",
+    "details": "Detail",
+    "addYourGameIDAndTheChoices": "Masukkan ID game dan pilihan untuk pesanan Anda.",
+    "review": "Tinjau",
+    "seeTheExactPriceAndTermsBefore": "Lihat harga pasti dan ketentuan sebelum dana ditagih.",
+    "pay": "Bayar",
+    "payFromYourPLAYORAWalletAndFollow": "Bayar dari dompet PLAYORA dan pantau pesanan secara langsung.",
+    "payFromYourPLAYORAWalletTopUp": "Bayar dari dompet PLAYORA. Isi saldo dengan kripto melalui halaman aman NOWPayments. Penarikan dibayarkan dalam USDT di BNB Smart Chain.",
+    "paymentTerms": "Ketentuan pembayaran",
+    "howPLAYORAWorks": "Cara kerja PLAYORA",
+    "submitItWithScreenshotsAndASkins": "Kirim akun beserta tangkapan layar dan video skin.",
+    "getAnOfferWithThePriceTiming": "Terima penawaran yang mencantumkan harga, waktu, dan biaya.",
+    "getPaidWhenItSells": "Terima pembayaran saat akun terjual.",
+    "startSelling": "Mulai menjual",
+    "questions": "Pertanyaan",
+    "headlineGame": "Boosting, akun, dan <topups>isi ulang</topups> untuk <game>{{game}}</game>",
+    "headlineMore": "Boosting, akun, dan <topups>isi ulang</topups> untuk <game>{{game}}</game> dan lainnya",
+    "headlineGames": "Boosting, akun, dan <topups>isi ulang</topups> untuk game Anda",
+    "gameServices": "Layanan {{game}}",
+    "noGames": "Belum ada game yang tersedia.",
+    "gamesFailed": "Game tidak dapat dimuat.",
+    "sellGameAccount": "Jual akun {{game}} Anda",
+    "moreAnswers": "Jawaban lainnya di Cara kerja",
+    "moreGames": "Game lain segera hadir: {{games}}.",
+    "serviceLabels": {
+      "boost": "Boosting",
+      "shop": "Toko",
+      "accounts": "Akun",
+      "news": "Berita"
+    },
+    "serviceDescriptions": {
+      "boost": "Paket atau peningkatan peringkat khusus.",
+      "shop": "Diamond dan pass.",
+      "accounts": "Ditinjau, dengan detail lengkap.",
+      "news": "Catatan patch dan panduan."
+    },
+    "defaultNotice": "Tinjau cakupan dan ketentuan setiap penawaran yang dipublikasikan sebelum pembayaran.",
+    "defaultFaq": {
+      "customBoost": {
+        "question": "Bagaimana cara kerja boosting khusus?",
+        "answer": "Pilih game yang dipublikasikan, lalu beri tahu kami peringkat awal, target, dan opsi pilihan Anda. Formulir memberikan estimasi; admin meninjau permintaan dan mengirim penawaran harga akhir untuk Anda setujui sebelum pembayaran."
+      },
+      "playTogether": {
+        "question": "Bisakah saya bermain bersama booster?",
+        "answer": "Bermain bersama maupun bermain di akun Anda sama-sama didukung. Mode dan persyaratan yang tersedia ditampilkan pada setiap layanan atau paket yang dipublikasikan."
+      },
+      "fixedPackages": {
+        "question": "Apa perbedaan paket tetap?",
+        "answer": "Paket tetap yang dipublikasikan memiliki cakupan dan harga yang jelas. Paket ini tidak memerlukan penawaran harga terpisah dari admin. Pembayaran diperlukan sebelum pelaksanaan."
+      },
+      "followOrder": {
+        "question": "Bagaimana cara memantau pesanan saya?",
+        "answer": "Akun Anda menyatukan riwayat pesanan, percakapan pribadi, cakupan yang disepakati, pembaruan status, penjadwalan, dan bukti foto yang dibagikan."
+      },
+      "sellAccount": {
+        "question": "Bisakah saya menjual akun game?",
+        "answer": "Kirim akun Anda secara pribadi untuk ditinjau. Penjualan memerlukan persetujuan Anda atas penawaran yang jelas, termasuk harga, waktu, biaya, dan ketentuan kepemilikan."
+      }
+    }
+  },
+  "featured": {
+    "featuredOffers": "Penawaran unggulan",
+    "featured": "Unggulan",
+    "originalPrice": "Harga awal",
+    "notReservedPriceAndAvailabilityAreConfirmed": "Belum dipesan. Harga dan ketersediaan dikonfirmasi saat Anda melanjutkan.",
+    "allGameOffers": "Semua penawaran {{game}}",
+    "remaining_other": "{{count}} tersisa"
+  },
+  "reviews": {
+    "whatBuyersSay": "Kata pembeli",
+    "allReviews": "Semua ulasan",
+    "verifiedBuyer": "Pembeli terverifikasi ·"
+  }
+}

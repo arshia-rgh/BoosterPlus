@@ -1,4 +1,6 @@
 import { z } from "../validation";
+import { createTranslator, type Translator } from "../i18n/runtime";
+import type { Locale } from "../i18n/locale";
 
 /** MEDIA202 shared limits. The server enforces the same values independently. */
 export const PIC_MB = 4;
@@ -93,11 +95,25 @@ const rejectMessages = new Map<string, string>([
   ["rejected", "Failed the safety check."],
   ["expired", "Upload didn't finish in time."],
 ]);
-export function rejectMessage(code: string | undefined): string {
-  return (
-    (code ? rejectMessages.get(code) : undefined) ??
-    "Unsupported or damaged file."
-  );
+export function rejectMessage(
+  code: string | undefined,
+  t: Translator = createTranslator(),
+): string {
+  const key =
+    code === "size" || code === "too_large"
+      ? "size"
+      : code === "duration"
+        ? "duration"
+        : code === "rejected"
+          ? "rejected"
+          : code === "expired"
+            ? "expired"
+            : "format";
+  return t(`media:reject.${key}`, {
+    defaultValue:
+      (code ? rejectMessages.get(code) : undefined) ??
+      "Unsupported or damaged file.",
+  });
 }
 
 /**
@@ -121,8 +137,14 @@ export function playsEverywhere(codec: string): boolean {
 }
 
 /** "182 MB" style sizes (decimal places only below 10 MB). */
-export function formatMB(bytes: number): string {
+export function formatMB(bytes: number, locale: Locale = "en"): string {
   const value = Math.max(0, bytes) / (1024 * 1024);
+  if (locale !== "en")
+    return new Intl.NumberFormat(locale, {
+      style: "unit",
+      unit: "megabyte",
+      maximumFractionDigits: value < 10 ? 1 : 0,
+    }).format(value > 0 && value < 0.1 ? 0.1 : value);
   if (value > 0 && value < 0.1) return "0.1 MB";
   return `${value < 10 ? value.toFixed(1).replace(/\.0$/, "") : String(Math.round(value))} MB`;
 }
@@ -131,23 +153,46 @@ export function formatMB(bytes: number): string {
  * Upload progress, "76 of 182 MB" / "5.3 of 12.5 MB" (UX §3): one unit, and a
  * decimal below 100 MB so the sent amount visibly moves.
  */
-export function formatProgressMB(sent: number, total: number): string {
+export function formatProgressMB(
+  sent: number,
+  total: number,
+  t: Translator = createTranslator(),
+  locale: Locale = "en",
+): string {
   const amount = (bytes: number) => {
     const value = Math.max(0, bytes) / (1024 * 1024);
+    if (locale !== "en")
+      return new Intl.NumberFormat(locale, {
+        maximumFractionDigits: value < 100 ? 1 : 0,
+      }).format(value > 0 && value < 0.1 ? 0.1 : value);
     if (value > 0 && value < 0.1) return "0.1";
     return value < 100
       ? value.toFixed(1).replace(/\.0$/, "")
       : String(Math.round(value));
   };
-  return `${amount(sent)} of ${amount(total)} MB`;
+  return t("media:progressMB", {
+    defaultValue: "{{sent}} of {{total}} MB",
+    sent: amount(sent),
+    total: amount(total),
+  });
 }
 
 /** "2:41" or "1:02:03" from milliseconds. */
-export function formatDuration(ms: number): string {
+export function formatDuration(ms: number, locale: Locale = "en"): string {
   const total = Math.max(0, Math.round(ms / 1000));
   const hours = Math.floor(total / 3600);
   const minutes = Math.floor((total % 3600) / 60);
   const seconds = String(total % 60).padStart(2, "0");
+  if (locale !== "en") {
+    const number = (value: number, digits = 1) =>
+      new Intl.NumberFormat(locale, {
+        useGrouping: false,
+        minimumIntegerDigits: digits,
+      }).format(value);
+    return hours > 0
+      ? `${number(hours)}:${number(minutes, 2)}:${number(total % 60, 2)}`
+      : `${number(minutes)}:${number(total % 60, 2)}`;
+  }
   return hours > 0
     ? `${String(hours)}:${String(minutes).padStart(2, "0")}:${seconds}`
     : `${String(minutes)}:${seconds}`;

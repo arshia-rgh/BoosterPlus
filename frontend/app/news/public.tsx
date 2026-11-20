@@ -1,3 +1,6 @@
+import { Icon } from "../ui/icon";
+import { articleKinds } from "./labels";
+import { useI18n } from "../i18n/provider";
 import { useEffect, useRef, useState } from "react";
 import { ListFilters } from "../ui/list-filters";
 import {
@@ -13,7 +16,7 @@ import { DetailBreadcrumb } from "../catalog/detail-breadcrumb";
 import type { Release } from "../catalog/model";
 import { capabilitiesFor } from "../catalog/public-discovery";
 import { serviceHref } from "../experience/navigation";
-import { kinds, articlePath } from "./model";
+import { articlePath } from "./model";
 import { ArticleContent } from "./content";
 import { NewsCard } from "./news-card";
 import type { loadArticle, loadNews } from "./loaders.server";
@@ -33,31 +36,48 @@ function readingQuery(params: URLSearchParams) {
 }
 
 export function NewsIndex() {
+  const { t } = useI18n("news");
   const { page, slug } = useLoaderData<typeof loadNews>();
   const [params, setParams] = useSearchParams();
   return (
     <section className="news-index" aria-labelledby="news-articles-title">
       <ListFilters
-        title="News filters"
+        title={t("public.newsFilters", { defaultValue: "News filters" })}
         values={{ q: params.get("q") ?? "", kind: params.get("kind") ?? "" }}
         search={{
           key: "q",
-          label: "Search news and guides",
-          submit: "Search articles",
+          label: t("news:copy.searchNewsAndGuides", {
+            defaultValue: "Search news and guides",
+          }),
+          submit: t("news:copy.searchArticles", {
+            defaultValue: "Search articles",
+          }),
         }}
         fields={[
           {
             key: "kind",
-            label: "Reading type",
-            options: [["", "All articles"], ...kinds],
+            label: t("news:copy.readingType", { defaultValue: "Reading type" }),
+            options: [
+              [
+                "",
+                t("news:copy.allArticles", { defaultValue: "All articles" }),
+              ],
+              ...articleKinds(t),
+            ],
           },
         ]}
         apply={(values) => {
-          setParams(values, { preventScrollReset: true });
+          setParams(
+            {
+              ...values,
+              ...(params.has("lang") ? { lang: params.get("lang") ?? "" } : {}),
+            },
+            { preventScrollReset: true },
+          );
         }}
       />
       <h2 id="news-articles-title" className="sr-only">
-        Articles
+        {t("public.articles", { defaultValue: "Articles" })}
       </h2>
       {/* A new search or filter starts a fresh list (keyed on the query). */}
       <NewsResults
@@ -66,7 +86,9 @@ export function NewsIndex() {
         slug={slug}
         params={params}
         clear={() => {
-          setParams({});
+          setParams(
+            params.has("lang") ? { lang: params.get("lang") ?? "" } : {},
+          );
         }}
       />
     </section>
@@ -89,6 +111,7 @@ function NewsResults({
   params: URLSearchParams;
   clear: () => void;
 }) {
+  const { t, formatNumber } = useI18n("news");
   const fetcher = useFetcher<NewsData>();
   // Pages already appended; the page in flight shows from fetcher.data.
   const [appended, setAppended] = useState<Page[]>([]);
@@ -108,6 +131,8 @@ function NewsResults({
   const items = [...byId.values()];
   const next = pages.at(-1)?.next ?? "";
   const query = readingQuery(params);
+  const explicitLocale = params.get("lang");
+  if (explicitLocale) query.set("lang", explicitLocale);
   const linkQuery = new URLSearchParams(query);
   linkQuery.delete("after");
   const href = (articleSlug: string) =>
@@ -125,14 +150,19 @@ function NewsResults({
   if (items.length === 0)
     return (
       <div className="news-empty">
-        <p>No articles match. Try another search or come back later.</p>
+        <p>
+          {t("public.noArticlesMatchTryAnotherSearchOr", {
+            defaultValue:
+              "No articles match. Try another search or come back later.",
+          })}
+        </p>
         <button
           className="btn"
           data-variant="secondary"
           type="button"
           onClick={clear}
         >
-          Clear news filters
+          {t("public.clearNewsFilters", { defaultValue: "Clear news filters" })}
         </button>
       </div>
     );
@@ -151,7 +181,12 @@ function NewsResults({
         ))}
       </div>
       <p className="news-count" role="status">
-        Showing {items.length} {items.length === 1 ? "article" : "articles"}
+        {t("news:messages.showingArticles", {
+          defaultValue: "Showing {{countLabel}} articles",
+          count: items.length,
+          countLabel: formatNumber(items.length),
+          defaultValue_one: "Showing {{countLabel}} article",
+        })}
       </p>
       {(next || query.has("after")) && (
         <div className="news-more">
@@ -175,7 +210,9 @@ function NewsResults({
                 );
               }}
             >
-              {loading ? "Loading…" : "Load more"}
+              {loading
+                ? t("news:copy.loading", { defaultValue: "Loading…" })
+                : t("news:copy.loadMore", { defaultValue: "Load more" })}
             </Link>
           )}
           {query.has("after") && (
@@ -184,7 +221,9 @@ function NewsResults({
               to={`?${linkQuery.toString()}`}
               preventScrollReset
             >
-              Back to the newest articles
+              {t("public.backToTheNewestArticles", {
+                defaultValue: "Back to the newest articles",
+              })}
             </Link>
           )}
         </div>
@@ -193,13 +232,21 @@ function NewsResults({
   );
 }
 
-const articleServices = [
-  { kind: "boost", label: "Boosting" },
-  { kind: "shop", label: "Shop" },
-  { kind: "accounts", label: "Accounts" },
-] as const;
+const articleServices = (t: import("../i18n/runtime").Translator) =>
+  [
+    {
+      kind: "boost",
+      label: t("news:messages.boosting", { defaultValue: "Boosting" }),
+    },
+    { kind: "shop", label: t("news:messages.shop", { defaultValue: "Shop" }) },
+    {
+      kind: "accounts",
+      label: t("news:messages.accounts", { defaultValue: "Accounts" }),
+    },
+  ] as const;
 
 export function NewsArticle() {
+  const { t } = useI18n("news");
   const { article, related, relatedUnavailable } =
     useLoaderData<typeof loadArticle>();
   const [params] = useSearchParams();
@@ -207,17 +254,30 @@ export function NewsArticle() {
   const revalidator = useRevalidator();
   const game = useRouteLoaderData<Release>("routes/game-shell");
   const query = readingQuery(params);
+  const explicitLocale = params.get("lang");
+  if (explicitLocale) query.set("lang", explicitLocale);
   const back = (
     <Link
-      aria-label="Back to news & guides"
+      aria-label={t("public.backToNewsGuides", {
+        defaultValue: "Back to news & guides",
+      })}
       preventScrollReset
       to={`/games/${slug}/news${query.size ? `?${query.toString()}` : ""}`}
     >
-      {game ? "News & guides" : "← Back to news & guides"}
+      {game ? (
+        t("news:copy.newsGuides", { defaultValue: "News & guides" })
+      ) : (
+        <>
+          <Icon name="arrow-left" directional />
+          {t("news:messages.backToNews", {
+            defaultValue: "Back to news & guides",
+          })}
+        </>
+      )}
     </Link>
   );
   const capabilities = game ? capabilitiesFor(game) : [];
-  const services = articleServices.filter(
+  const services = articleServices(t).filter(
     ({ kind }) =>
       capabilities.find((item) => item.service === kind)?.state === "active",
   );
@@ -238,8 +298,15 @@ export function NewsArticle() {
       />
       {relatedUnavailable && (
         <section className="news-related" aria-labelledby="news-related-title">
-          <h2 id="news-related-title">More news</h2>
-          <p>More news couldn’t load. This article is still here.</p>
+          <h2 id="news-related-title">
+            {t("public.moreNews", { defaultValue: "More news" })}
+          </h2>
+          <p>
+            {t("public.moreNewsCouldnTLoadThisArticleIs", {
+              defaultValue:
+                "More news couldn’t load. This article is still here.",
+            })}
+          </p>
           <button
             className="btn"
             data-variant="secondary"
@@ -249,13 +316,15 @@ export function NewsArticle() {
               void revalidator.revalidate();
             }}
           >
-            Try again
+            {t("public.tryAgain", { defaultValue: "Try again" })}
           </button>
         </section>
       )}
       {related.length > 0 && (
         <section className="news-related" aria-labelledby="news-related-title">
-          <h2 id="news-related-title">More news</h2>
+          <h2 id="news-related-title">
+            {t("public.moreNews", { defaultValue: "More news" })}
+          </h2>
           <div className="news-grid">
             {related.map((v) => (
               <NewsCard
@@ -271,7 +340,10 @@ export function NewsArticle() {
       {game && services.length > 0 && (
         <nav
           className="news-services"
-          aria-label={`${game.configuration.name} services`}
+          aria-label={t("news:messages.gameServices", {
+            defaultValue: "{{game}} services",
+            game: game.configuration.name,
+          })}
         >
           {services.map(({ kind, label }) => (
             <Link key={kind} className="news-link" to={serviceHref(slug, kind)}>

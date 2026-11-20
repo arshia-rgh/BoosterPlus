@@ -107,7 +107,7 @@
   }
   .payment-route-note,
   .case-next-step {
-    border-left: 3px solid var(--action);
+    border-inline-start: 3px solid var(--action);
     padding: 0.8rem 1rem;
     background: var(--surface-3);
     line-height: 1.6;
@@ -125,9 +125,12 @@
   }
   .case-timeline li {
     padding: 1rem 1.2rem;
-    border-left: 2px solid var(--line-control);
+    border-inline-start: 2px solid var(--line-control);
     background: var(--surface-2);
-    border-radius: 0 0.65rem 0.65rem 0;
+    border-start-start-radius: 0;
+    border-start-end-radius: 0.65rem;
+    border-end-end-radius: 0.65rem;
+    border-end-start-radius: 0;
   }
   .case-timeline time {
     display: block;

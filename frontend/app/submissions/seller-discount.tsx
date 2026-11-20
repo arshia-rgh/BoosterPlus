@@ -1,3 +1,9 @@
+import { sellerConsentText } from "../resale/owned-terms";
+import { makeMessage, resolveMessage, type Message } from "../shop/messages";
+import { useI18n } from "../i18n/provider";
+import type { Locale } from "../i18n/locale";
+import { createFormatters } from "../i18n/format";
+import { formatQuantity } from "../shop/price-format";
 import { formatDate, useTimeZone } from "../ui/format";
 import "../ui/price.css";
 import "./seller-discount.css";
@@ -11,7 +17,7 @@ import { ActionFields } from "../ui/action-fields";
 import { consentIssue } from "../orders/consent-issue";
 import { Button, Skeleton, StatusBadge } from "../ui/primitives";
 import "../ui/forms.css";
-import { DiscountedPrice, OfferTag, minorAmount, offLabel } from "../ui/price";
+import { DiscountedPrice, OfferTag, offLabel } from "../ui/price";
 
 const figuresSchema = z.object({
   buyer_total_minor: z.string(),
@@ -71,18 +77,30 @@ export const sellerDiscountStateSchema = z.object({
 type Request = z.infer<typeof requestSchema>;
 type Preview = z.infer<typeof previewSchema>;
 
-const usd = (minor: string | undefined) =>
-  minor ? `USD ${minorAmount(minor)}` : "—";
+const usd = (minor: string | undefined, locale: Locale = "en") =>
+  minor ? createFormatters(locale).formatMoney(minor, "USD") : "—";
 /** Dates in the viewer's zone from useTimeZone (§2.4); UTC until hydrated. */
-const day = (value: string | undefined, timeZone: string) =>
-  value ? formatDate(value, { style: "date", timeZone }) : "";
-const moment = (value: string | undefined, timeZone: string) =>
-  value ? formatDate(value, { style: "date-time", timeZone }) : "";
+const day = (
+  value: string | undefined,
+  timeZone: string,
+  locale: Locale = "en",
+) => (value ? formatDate(value, { style: "date", timeZone, locale }) : "");
+const moment = (
+  value: string | undefined,
+  timeZone: string,
+  locale: Locale = "en",
+) => (value ? formatDate(value, { style: "date-time", timeZone, locale }) : "");
 /** "162.000000 USDT on BNB Smart Chain (BEP20)" — the server names the asset. */
-const coin = (amount: string, asset: string) => `${amount} ${asset}`;
+const coin = (amount: string, asset: string, locale: Locale = "en") =>
+  `${formatQuantity(amount, locale)} ${asset}`;
 /** One money string that never wraps between the currency and the amount. */
 function Money({ minor }: { minor: string | undefined }) {
-  return <span className="seller-money">{usd(minor)}</span>;
+  const { locale } = useI18n("submissions");
+  return (
+    <bdi dir="ltr" className="seller-money">
+      {usd(minor, locale)}
+    </bdi>
+  );
 }
 
 /**
@@ -91,13 +109,14 @@ function Money({ minor }: { minor: string | undefined }) {
  * restores the already-accepted price at once.
  */
 export default function SellerDiscount({ id }: { id: string }) {
+  const { t, locale } = useI18n("submissions");
   const resource = useResource(
     `/submissions/${id}/discount`,
     sellerDiscountStateSchema,
   );
   const data = resource.data;
   const [open, setOpen] = useState(false);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState<Message>("");
   const opener = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
   useEffect(() => {
@@ -106,16 +125,30 @@ export default function SellerDiscount({ id }: { id: string }) {
   }, [open]);
   if (resource.error)
     return (
-      <section className="catalog-section seller-discount" aria-label="Price">
+      <section
+        className="catalog-section seller-discount"
+        aria-label={t("sellerDiscount.price", { defaultValue: "Price" })}
+      >
         <p role="alert">
-          Your price details didn’t load. {errorMessage(resource.error)}
+          {t("sellerDiscount.loadFailed", {
+            defaultValue: "Your price details didn’t load. {{error}}",
+            error: errorMessage(resource.error, t, locale),
+          })}
         </p>
         <Button variant="secondary" onClick={resource.reload}>
-          Try again
+          {t("sellerDiscount.tryAgain", { defaultValue: "Try again" })}
         </Button>
       </section>
     );
-  if (!data) return <Skeleton label="Loading price details…" lines={2} />;
+  if (!data)
+    return (
+      <Skeleton
+        label={t("sellerDiscount.loadingPriceDetails", {
+          defaultValue: "Loading price details…",
+        })}
+        lines={2}
+      />
+    );
   if (data.reason === "not_listed" || data.reason === "playora_owned")
     return null;
   const latest = !data.live && !data.pending ? data.history[0] : undefined;
@@ -128,11 +161,17 @@ export default function SellerDiscount({ id }: { id: string }) {
       className="catalog-section seller-discount"
       aria-labelledby={`price-${id}`}
     >
-      <h3 id={`price-${id}`}>Price and discount</h3>
-      {message && <p role="status">{message}</p>}
+      <h3 id={`price-${id}`}>
+        {t("sellerDiscount.priceAndDiscount", {
+          defaultValue: "Price and discount",
+        })}
+      </h3>
+      {message && <p role="status">{resolveMessage(message, t, locale)}</p>}
       <dl className="seller-discount-facts">
         <div>
-          <dt>Buyer price</dt>
+          <dt>
+            {t("sellerDiscount.buyerPrice", { defaultValue: "Buyer price" })}
+          </dt>
           <dd>
             {data.live && data.original_buyer_total_minor ? (
               <DiscountedPrice
@@ -158,12 +197,16 @@ export default function SellerDiscount({ id }: { id: string }) {
           </dd>
         </div>
         <div>
-          <dt>Your payout</dt>
+          <dt>
+            {t("sellerDiscount.yourPayout", { defaultValue: "Your payout" })}
+          </dt>
           <dd>
             {data.live && data.original_net_minor && (
               <s className="seller-was">
                 <span className="ui-visually-hidden">
-                  Before your discount{" "}
+                  {t("sellerDiscount.beforeYourDiscount", {
+                    defaultValue: "Before your discount",
+                  })}{" "}
                 </span>
                 <Money minor={data.original_net_minor} />
               </s>
@@ -171,7 +214,7 @@ export default function SellerDiscount({ id }: { id: string }) {
             <Money minor={data.net_minor} />
             {data.net_amount && data.asset_label && (
               <small className="seller-coin">
-                {coin(data.net_amount, data.asset_label)}
+                {coin(data.net_amount, data.asset_label, locale)}
               </small>
             )}
           </dd>
@@ -205,8 +248,12 @@ export default function SellerDiscount({ id }: { id: string }) {
           }}
         >
           {latest || data.live
-            ? "Request a new discount"
-            : "Request a discount"}
+            ? t("sellerDiscount.requestANewDiscount", {
+                defaultValue: "Request a new discount",
+              })
+            : t("sellerDiscount.requestADiscount", {
+                defaultValue: "Request a discount",
+              })}
         </button>
       )}
       {!data.live &&
@@ -214,8 +261,10 @@ export default function SellerDiscount({ id }: { id: string }) {
         !data.eligible &&
         data.reason === "legacy_terms" && (
           <p className="quiet">
-            This sale’s agreement predates commissions, so a discount can’t be
-            calculated. Message PLAYORA if you want a lower price.
+            {t("sellerDiscount.thisSaleSAgreementPredatesCommissionsSoA", {
+              defaultValue:
+                "This sale’s agreement predates commissions, so a discount can’t be calculated. Message PLAYORA if you want a lower price.",
+            })}
           </p>
         )}
       {open && !data.pending && (
@@ -226,7 +275,11 @@ export default function SellerDiscount({ id }: { id: string }) {
           close={close}
           sent={() => {
             setOpen(false);
-            setMessage("Request sent for review.");
+            setMessage(
+              makeMessage("submissions:sellerDiscount.requestSentForReview", {
+                defaultValue: "Request sent for review.",
+              }),
+            );
             resource.reload();
           }}
         />
@@ -244,6 +297,7 @@ function RequestCard({
   reload: () => void;
   listingReserved: boolean;
 }) {
+  const { t, locale } = useI18n("submissions");
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -276,8 +330,11 @@ function RequestCard({
     }
   }
   const ends = request.ends_at
-    ? `until ${day(request.ends_at, timeZone)}`
-    : "until it sells";
+    ? t("sellerDiscount.untilDate", {
+        defaultValue: "until {{date}}",
+        date: day(request.ends_at, timeZone, locale),
+      })
+    : t("sellerDiscount.untilSale", { defaultValue: "until it sells" });
   if (request.view === "live")
     return (
       <section
@@ -285,50 +342,78 @@ function RequestCard({
         data-state="live"
         aria-labelledby={`live-${request.id}`}
       >
-        <h4 id={`live-${request.id}`}>Current discount</h4>
+        <h4 id={`live-${request.id}`}>
+          {t("sellerDiscount.currentDiscount", {
+            defaultValue: "Current discount",
+          })}
+        </h4>
         <p>
-          <OfferTag>{offLabel(f.percent_off)}</OfferTag>{" "}
-          <StatusBadge tone="positive">Live</StatusBadge>
+          <OfferTag>{offLabel(f.percent_off, t, locale)}</OfferTag>{" "}
+          <StatusBadge tone="positive">
+            {t("sellerDiscount.live", { defaultValue: "Live" })}
+          </StatusBadge>
         </p>
         <p>
-          Approved {day(request.decided_at, timeZone)}, {ends}.
+          {t("sellerDiscount.approvedTiming", {
+            defaultValue: "Approved {{date}}, {{ending}}.",
+            date: day(request.decided_at, timeZone, locale),
+            ending: ends,
+          })}
         </p>
         {listingReserved && (
           <p role="status" id={`reserved-${request.id}`}>
-            A buyer reserved this account at{" "}
-            {usd(f.if_approved.buyer_total_minor)}.
+            {t("sellerDiscount.reservedAt", {
+              defaultValue: "A buyer reserved this account at {{price}}.",
+              price: usd(f.if_approved.buyer_total_minor, locale),
+            })}
           </p>
         )}
         {!confirming && <ErrorNotice error={error} />}
         {confirming && (
           <DiscountConfirmation
-            title="Remove discount?"
+            title={t("sellerDiscount.removeDiscount", {
+              defaultValue: "Remove discount?",
+            })}
             busy={busy}
             close={() => {
               setConfirming(false);
             }}
           >
             <p>
-              This restores your original price of{" "}
-              {usd(f.now.buyer_total_minor)} for future buyers, with a payout of{" "}
-              {usd(f.now.net_minor)} after a sale.
+              {t("sellerDiscount.restoreOriginal", {
+                defaultValue:
+                  "This restores your original price of {{price}} for future buyers, with a payout of {{payout}} after a sale.",
+                price: usd(f.now.buyer_total_minor, locale),
+                payout: usd(f.now.net_minor, locale),
+              })}
             </p>
             <p>
-              {coin(f.now.net_amount, f.asset_label)} at your original agreement
-              rate.
+              {t("sellerDiscount.originalRate", {
+                defaultValue: "{{amount}} at your original agreement rate.",
+                amount: coin(f.now.net_amount, f.asset_label, locale),
+              })}
             </p>
             {listingReserved && (
-              <p>The current reservation keeps its agreed price and payout.</p>
+              <p>
+                {t("sellerDiscount.theCurrentReservationKeepsItsAgreedPrice", {
+                  defaultValue:
+                    "The current reservation keeps its agreed price and payout.",
+                })}
+              </p>
             )}
             <ErrorNotice error={error} />
             <div className="form-actions">
               <Button
                 variant="destructive"
                 busy={busy}
-                busyLabel="Removing…"
+                busyLabel={t("sellerDiscount.removing", {
+                  defaultValue: "Removing…",
+                })}
                 onClick={() => void change("remove")}
               >
-                Remove discount
+                {t("sellerDiscount.removeDiscount2", {
+                  defaultValue: "Remove discount",
+                })}
               </Button>
               <Button
                 variant="secondary"
@@ -337,7 +422,9 @@ function RequestCard({
                   setConfirming(false);
                 }}
               >
-                Keep discount
+                {t("sellerDiscount.keepDiscount", {
+                  defaultValue: "Keep discount",
+                })}
               </Button>
             </div>
           </DiscountConfirmation>
@@ -354,7 +441,9 @@ function RequestCard({
             setConfirming(true);
           }}
         >
-          Remove discount
+          {t("sellerDiscount.removeDiscount2", {
+            defaultValue: "Remove discount",
+          })}
         </Button>
       </section>
     );
@@ -365,30 +454,51 @@ function RequestCard({
       data-state={request.view}
       aria-labelledby={`request-${request.id}`}
     >
-      <h4 id={`request-${request.id}`}>Request awaiting review</h4>
+      <h4 id={`request-${request.id}`}>
+        {t("sellerDiscount.requestAwaitingReview", {
+          defaultValue: "Request awaiting review",
+        })}
+      </h4>
       <p>
         <StatusBadge tone={onHold ? "info" : "warning"}>
-          {onHold ? "On hold" : "Waiting for review"}
+          {onHold
+            ? t("sellerDiscount.onHold", { defaultValue: "On hold" })
+            : t("sellerDiscount.waitingForReview", {
+                defaultValue: "Waiting for review",
+              })}
         </StatusBadge>
       </p>
       {onHold ? (
         <p>
-          A buyer has reserved the account. Review resumes if the reservation
-          ends.
+          {t("sellerDiscount.aBuyerHasReservedTheAccountReview", {
+            defaultValue:
+              "A buyer has reserved the account. Review resumes if the reservation ends.",
+          })}
         </p>
       ) : (
         <p>
-          {offLabel(request.percent)} {ends}. Proposed buyer price:{" "}
-          {usd(f.if_approved.buyer_total_minor)}; your payout would be{" "}
-          {usd(f.if_approved.net_minor)}. Sent{" "}
-          {day(request.created_at, timeZone)}.
+          {t("sellerDiscount.proposalSummary", {
+            defaultValue:
+              "{{discount}} {{ending}}. Proposed buyer price: {{price}}; your payout would be {{payout}}. Sent {{date}}.",
+            discount: offLabel(request.percent, t, locale),
+            ending: ends,
+            price: usd(f.if_approved.buyer_total_minor, locale),
+            payout: usd(f.if_approved.net_minor, locale),
+            date: day(request.created_at, timeZone, locale),
+          })}
           {request.expires_at &&
-            ` Review by ${moment(request.expires_at, timeZone)}.`}
+            t("sellerDiscount.reviewDeadline", {
+              defaultValue: " Review by {{date}}.",
+              date: moment(request.expires_at, timeZone, locale),
+            })}
         </p>
       )}
       {!onHold && (
         <p className="quiet">
-          Review time pauses while a buyer has reserved the account.
+          {t("sellerDiscount.reviewTimePausesWhileABuyerHas", {
+            defaultValue:
+              "Review time pauses while a buyer has reserved the account.",
+          })}
         </p>
       )}
       <ErrorNotice error={error} />
@@ -396,10 +506,14 @@ function RequestCard({
         id={`seller-action-${request.id}`}
         variant="secondary"
         busy={busy}
-        busyLabel="Withdrawing…"
+        busyLabel={t("sellerDiscount.withdrawing", {
+          defaultValue: "Withdrawing…",
+        })}
         onClick={() => void change("withdraw")}
       >
-        Withdraw request
+        {t("sellerDiscount.withdrawRequest", {
+          defaultValue: "Withdraw request",
+        })}
       </Button>
     </section>
   );
@@ -407,37 +521,55 @@ function RequestCard({
 
 /** Finished history never substitutes old figures for the current top facts. */
 function EndedCard({ request }: { request: Request }) {
+  const { t, locale, formatNumber } = useI18n("submissions");
   const timeZone = useTimeZone();
   const copy: Record<string, [string, "danger" | "neutral", string]> = {
     rejected: [
-      "Not approved",
+      t("sellerDiscount.notApproved", { defaultValue: "Not approved" }),
       "danger",
       `PLAYORA: “${request.decision_note ?? ""}”`,
     ],
     closed: [
-      "Closed",
+      t("sellerDiscount.closed", { defaultValue: "Closed" }),
       "neutral",
-      "This request is closed because the account sold or its listing changed.",
+      t("sellerDiscount.thisRequestIsClosedBecauseTheAccount", {
+        defaultValue:
+          "This request is closed because the account sold or its listing changed.",
+      }),
     ],
     ended: [
-      "Ended",
+      t("sellerDiscount.ended", { defaultValue: "Ended" }),
       "neutral",
-      `Your ${offLabel(request.percent)} discount ended on ${day(request.ends_at, timeZone)}.`,
+      t("sellerDiscount.discountEnded", {
+        defaultValue: "Your {{discount}} discount ended on {{date}}.",
+        discount: offLabel(request.percent, t, locale),
+        date: day(request.ends_at, timeZone, locale),
+      }),
     ],
     removed: [
-      "Ended",
+      t("sellerDiscount.ended", { defaultValue: "Ended" }),
       "neutral",
-      `You removed your ${offLabel(request.percent)} discount on ${day(request.removed_at, timeZone)}.`,
+      t("sellerDiscount.discountRemoved", {
+        defaultValue: "You removed your {{discount}} discount on {{date}}.",
+        discount: offLabel(request.percent, t, locale),
+        date: day(request.removed_at, timeZone, locale),
+      }),
     ],
     expired: [
-      "Expired",
+      t("sellerDiscount.expired", { defaultValue: "Expired" }),
       "neutral",
-      "This request was not approved within 72 hours of review time.",
+      t("sellerDiscount.thisRequestWasNotApprovedWithin72", {
+        defaultValue:
+          "This request was not approved within 72 hours of review time.",
+      }),
     ],
     withdrawn: [
-      "Withdrawn",
+      t("sellerDiscount.withdrawn", { defaultValue: "Withdrawn" }),
       "neutral",
-      `You withdrew your ${String(request.percent)}% request.`,
+      t("sellerDiscount.requestWithdrawn", {
+        defaultValue: "You withdrew your {{percent}} request.",
+        percent: formatNumber(request.percent / 100, { style: "percent" }),
+      }),
     ],
   };
   const entry = copy[request.view];
@@ -467,6 +599,7 @@ function DiscountPanel({
   close: () => void;
   sent: () => void;
 }) {
+  const { t, locale } = useI18n("submissions");
   const heading = useRef<HTMLHeadingElement>(null);
   const field = useId();
   const [percent, setPercent] = useState("");
@@ -511,6 +644,7 @@ function DiscountPanel({
   const inputKey = `${String(value)}|${endsAt ?? ""}`;
   const preview = previewed?.key === inputKey ? previewed.preview : null;
   const consent = !!preview && consentKey === inputKey;
+  const consentLabel = preview ? sellerConsentText(preview, t, locale) : "";
   useEffect(() => {
     if (!validPercent || !validEnd) return;
     let active = true;
@@ -547,7 +681,12 @@ function DiscountPanel({
     if (!preview || !validPercent || !validEnd || lock.current) return;
     if (!consent) {
       setConsentError(
-        consentIssue("consent", "Confirm the updated payout before sending."),
+        consentIssue(
+          "consent",
+          t("sellerDiscount.confirmTheUpdatedPayoutBeforeSending", {
+            defaultValue: "Confirm the updated payout before sending.",
+          }),
+        ),
       );
       return;
     }
@@ -594,16 +733,29 @@ function DiscountPanel({
   return (
     <div className="seller-discount-panel form-panel">
       <h4 ref={heading} tabIndex={-1}>
-        Request a discount
+        {t("sellerDiscount.requestADiscount", {
+          defaultValue: "Request a discount",
+        })}
       </h4>
-      <p>Your price changes only after PLAYORA approves.</p>
+      <p>
+        {t("sellerDiscount.yourPriceChangesOnlyAfterPLAYORAApproves", {
+          defaultValue: "Your price changes only after PLAYORA approves.",
+        })}
+      </p>
       {replacing && (
         <p className="quiet">
-          Your live discount stays in place while this request is reviewed.
+          {t("sellerDiscount.yourLiveDiscountStaysInPlaceWhile", {
+            defaultValue:
+              "Your live discount stays in place while this request is reviewed.",
+          })}
         </p>
       )}
       <fieldset disabled={busy} className="seller-discount-group">
-        <legend className="ui-visually-hidden">Discount percentage</legend>
+        <legend className="ui-visually-hidden">
+          {t("sellerDiscount.discountPercentage", {
+            defaultValue: "Discount percentage",
+          })}
+        </legend>
         <div className="seller-discount-chips">
           {presets.map((preset) => (
             <button
@@ -624,7 +776,9 @@ function DiscountPanel({
           ))}
         </div>
         <div className="catalog-label">
-          <label htmlFor={field}>Discount</label>
+          <label htmlFor={field}>
+            {t("sellerDiscount.discount", { defaultValue: "Discount" })}
+          </label>
           <div className="seller-discount-percent">
             <input
               id={field}
@@ -648,13 +802,23 @@ function DiscountPanel({
           </div>
           <p id={`${field}-hint`} className="quiet">
             {percent !== "" && !validPercent
-              ? "Enter a whole number from 1 to 50."
-              : `1–50% off your original agreed price${baseMinor ? ` of ${usd(baseMinor)}` : ""}.`}
+              ? t("sellerDiscount.enterAWholeNumberFrom1To", {
+                  defaultValue: "Enter a whole number from 1 to 50.",
+                })
+              : baseMinor
+                ? t("sellerDiscount.discountRangeWithPrice", {
+                    defaultValue:
+                      "1–50% off your original agreed price of {{price}}.",
+                    price: usd(baseMinor, locale),
+                  })
+                : t("sellerDiscount.discountRange", {
+                    defaultValue: "1–50% off your original agreed price.",
+                  })}
           </p>
         </div>
       </fieldset>
       <fieldset disabled={busy} className="seller-discount-group">
-        <legend>Ends</legend>
+        <legend>{t("sellerDiscount.ends", { defaultValue: "Ends" })}</legend>
         <label className="catalog-check">
           <input
             type="radio"
@@ -668,7 +832,11 @@ function DiscountPanel({
               setError(null);
             }}
           />
-          <span>Until it sells</span>
+          <span>
+            {t("sellerDiscount.untilItSells", {
+              defaultValue: "Until it sells",
+            })}
+          </span>
         </label>
         <label className="catalog-check">
           <input
@@ -683,11 +851,17 @@ function DiscountPanel({
               setError(null);
             }}
           />
-          <span>On a date</span>
+          <span>
+            {t("sellerDiscount.onADate", { defaultValue: "On a date" })}
+          </span>
         </label>
         {ending === "date" && (
           <div className="catalog-label">
-            <label htmlFor={`${field}-date`}>End date and time</label>
+            <label htmlFor={`${field}-date`}>
+              {t("sellerDiscount.endDateAndTime", {
+                defaultValue: "End date and time",
+              })}
+            </label>
             <input
               id={`${field}-date`}
               type="datetime-local"
@@ -709,70 +883,122 @@ function DiscountPanel({
               id={`${field}-date-help`}
               className={date && !validEnd ? "field-error" : "quiet"}
             >
-              Choose a time between one hour and 30 days away. Times use{" "}
-              {Intl.DateTimeFormat().resolvedOptions().timeZone}.
+              {t("sellerDiscount.timeRange", {
+                defaultValue:
+                  "Choose a time between one hour and 30 days away. Times use {{zone}}.",
+                zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+              })}
             </p>
           </div>
         )}
-        <p className="quiet">You can remove the discount later.</p>
+        <p className="quiet">
+          {t("sellerDiscount.youCanRemoveTheDiscountLater", {
+            defaultValue: "You can remove the discount later.",
+          })}
+        </p>
       </fieldset>
       {validPercent && validEnd && !preview && !error && (
-        <p role="status">Calculating your new price…</p>
+        <p role="status">
+          {t("sellerDiscount.calculatingYourNewPrice", {
+            defaultValue: "Calculating your new price…",
+          })}
+        </p>
       )}
       {preview && (
-        <section aria-label="If approved" className="seller-discount-preview">
-          <h5>If approved</h5>
+        <section
+          aria-label={t("sellerDiscount.ifApproved", {
+            defaultValue: "If approved",
+          })}
+          className="seller-discount-preview"
+        >
+          <h5>
+            {t("sellerDiscount.ifApproved", { defaultValue: "If approved" })}
+          </h5>
           <p className="quiet">
-            Compared with your original agreement. Your current price is shown
-            above.
+            {t("sellerDiscount.comparedWithYourOriginalAgreementYourCurrent", {
+              defaultValue:
+                "Compared with your original agreement. Your current price is shown above.",
+            })}
           </p>
           <dl className="ui-price-lines">
             <div>
-              <dt>Buyers pay</dt>
+              <dt>
+                {t("sellerDiscount.buyersPay", { defaultValue: "Buyers pay" })}
+              </dt>
               <dd>
                 <s>
                   <span className="ui-visually-hidden">
-                    Original agreement{" "}
+                    {t("sellerDiscount.originalAgreement", {
+                      defaultValue: "Original agreement",
+                    })}{" "}
                   </span>
                   <Money minor={preview.now.buyer_total_minor} />
                 </s>
-                <span className="ui-visually-hidden">If approved </span>
+                <span className="ui-visually-hidden">
+                  {t("sellerDiscount.ifApproved", {
+                    defaultValue: "If approved",
+                  })}{" "}
+                </span>
                 <Money minor={preview.if_approved.buyer_total_minor} />
               </dd>
             </div>
             <div>
-              <dt>Your listing price</dt>
+              <dt>
+                {t("sellerDiscount.yourListingPrice", {
+                  defaultValue: "Your listing price",
+                })}
+              </dt>
               <dd>
                 <Money minor={preview.if_approved.base_minor} />
               </dd>
             </div>
             <div>
-              <dt>Seller commission (10%)</dt>
+              <dt>
+                {t("sellerDiscount.sellerCommission10", {
+                  defaultValue: "Seller commission (10%)",
+                })}
+              </dt>
               <dd>
                 <span className="seller-money">
-                  −{usd(preview.if_approved.seller_fee_minor)}
+                  −{usd(preview.if_approved.seller_fee_minor, locale)}
                 </span>
               </dd>
             </div>
             <div data-kind="total">
-              <dt>Your payout</dt>
+              <dt>
+                {t("sellerDiscount.yourPayout", {
+                  defaultValue: "Your payout",
+                })}
+              </dt>
               <dd>
                 <s>
                   <span className="ui-visually-hidden">
-                    Original agreement{" "}
+                    {t("sellerDiscount.originalAgreement", {
+                      defaultValue: "Original agreement",
+                    })}{" "}
                   </span>
                   <Money minor={preview.now.net_minor} />
                 </s>
-                <span className="ui-visually-hidden">If approved </span>
+                <span className="ui-visually-hidden">
+                  {t("sellerDiscount.ifApproved", {
+                    defaultValue: "If approved",
+                  })}{" "}
+                </span>
                 <Money minor={preview.if_approved.net_minor} />
               </dd>
             </div>
           </dl>
           <p className="quiet">
-            You receive{" "}
-            {coin(preview.if_approved.net_amount, preview.asset_label)} at your
-            agreement’s exchange rate. Buyers see “
-            {offLabel(preview.percent_off)}” while the discount runs.
+            {t("sellerDiscount.receiveAtAgreedRate", {
+              defaultValue:
+                "You receive {{amount}} at your agreement’s exchange rate. Buyers see “{{discount}}” while the discount runs.",
+              amount: coin(
+                preview.if_approved.net_amount,
+                preview.asset_label,
+                locale,
+              ),
+              discount: offLabel(preview.percent_off, t, locale),
+            })}
           </p>
           <ActionFields error={consentError} busy={busy}>
             <Check
@@ -782,7 +1008,7 @@ function DiscountPanel({
               change={(checked) => {
                 setConsentKey(checked ? inputKey : "");
               }}
-              label={preview.consent_text}
+              label={consentLabel}
             />
           </ActionFields>
         </section>
@@ -797,20 +1023,24 @@ function DiscountPanel({
             setAttempt((value) => value + 1);
           }}
         >
-          Retry price preview
+          {t("sellerDiscount.retryPricePreview", {
+            defaultValue: "Retry price preview",
+          })}
         </Button>
       )}
       <div className="form-actions">
         <Button
           disabled={!preview || !validPercent || !validEnd}
           busy={busy}
-          busyLabel="Sending…"
+          busyLabel={t("sellerDiscount.sending", { defaultValue: "Sending…" })}
           onClick={() => void send()}
         >
-          Send for approval
+          {t("sellerDiscount.sendForApproval", {
+            defaultValue: "Send for approval",
+          })}
         </Button>
         <Button variant="secondary" disabled={busy} onClick={close}>
-          Cancel
+          {t("sellerDiscount.cancel", { defaultValue: "Cancel" })}
         </Button>
       </div>
     </div>

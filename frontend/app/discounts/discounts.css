@@ -44,7 +44,7 @@
     margin: 0;
     padding: 0.75rem 1rem;
     border: 1px solid var(--danger);
-    border-left-width: 4px;
+    border-inline-start-width: 4px;
     border-radius: var(--radius-md);
     background: var(--surface-1);
     color: var(--text);
@@ -128,7 +128,7 @@
   .discount-table {
     width: 100%;
     border-collapse: collapse;
-    text-align: left;
+    text-align: start;
     font-size: 0.875rem;
     font-variant-numeric: tabular-nums;
   }
@@ -171,7 +171,7 @@
     gap: 0.35rem;
   }
   .discount-open {
-    text-align: right;
+    text-align: end;
   }
   .discount-open a {
     display: inline-flex;
@@ -237,7 +237,7 @@
       display: none;
     }
     .discount-open {
-      text-align: left;
+      text-align: start;
     }
     .discount-rules td[data-label]::before {
       display: none;
@@ -307,18 +307,18 @@
     margin: 0;
     padding: 0.75rem 1rem;
     border: 1px solid var(--line);
-    border-left: 4px solid var(--line-control);
+    border-inline-start: 4px solid var(--line-control);
     border-radius: var(--radius-md);
     background: var(--surface-2);
     font-size: 0.875rem;
     line-height: 1.5;
   }
   .discount-callout[data-tone="warning"] {
-    border-left-color: var(--warning);
+    border-inline-start-color: var(--warning);
     background: var(--surface-2);
   }
   .discount-callout[data-tone="danger"] {
-    border-left-color: var(--danger);
+    border-inline-start-color: var(--danger);
     background: var(--surface-1);
   }
 
@@ -377,12 +377,12 @@
     position: relative;
   }
   .discount-suffix input {
-    padding-right: 2.4rem;
+    padding-inline-end: 2.4rem;
   }
   .discount-suffix span {
     position: absolute;
     top: 50%;
-    right: 0.9rem;
+    inset-inline-end: 0.9rem;
     transform: translateY(-50%);
     color: var(--text-muted);
     font-weight: 700;
@@ -525,7 +525,7 @@
     align-items: center;
     gap: 0.25rem;
     max-width: 100%;
-    padding-left: 0.75rem;
+    padding-inline-start: 0.75rem;
     border: 1px solid var(--line-control);
     border-radius: 999px;
     background: var(--surface-3);
@@ -570,7 +570,7 @@
   }
   .discount-tiles div {
     padding: 0.7rem 0.8rem;
-    border-right: 1px solid var(--line);
+    border-inline-end: 1px solid var(--line);
   }
   .discount-tiles dt {
     color: var(--muted);
@@ -614,7 +614,7 @@
     justify-content: flex-start;
   }
   .discount-actions .discount-hint {
-    text-align: left;
+    text-align: start;
   }
   .discount-live-note {
     margin: 0;
@@ -629,7 +629,7 @@
       flex: 1 1 auto;
     }
     .discount-actions .discount-hint {
-      text-align: left;
+      text-align: start;
     }
   }
 
@@ -674,15 +674,15 @@
     list-style: none;
   }
   .discount-timeline > li {
-    padding-left: 1rem;
-    border-left: 2px solid var(--line);
+    padding-inline-start: 1rem;
+    border-inline-start: 2px solid var(--line);
   }
   .discount-timeline p {
     margin: 0;
   }
   .discount-timeline ul {
     margin: 0.3rem 0 0;
-    padding-left: 1.1rem;
+    padding-inline-start: 1.1rem;
     color: var(--text-muted);
     font-size: 0.875rem;
   }
@@ -701,11 +701,11 @@
   }
   .seller-figures td,
   .seller-figures th[scope="col"]:not(:first-child) {
-    text-align: right;
+    text-align: end;
   }
   @media (max-width: 1100px) {
     .seller-figures td {
-      text-align: left;
+      text-align: start;
     }
   }
   .seller-customer-card {
@@ -811,11 +811,11 @@
     display: block;
   }
   .discount-tiles div:last-child {
-    border-right: 0;
+    border-inline-end: 0;
   }
   @media (max-width: 760px) {
     .discount-tiles div:nth-child(2) {
-      border-right: 0;
+      border-inline-end: 0;
     }
     .discount-tiles div:nth-child(-n + 2) {
       border-bottom: 1px solid var(--line);

@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { useState } from "react";
 import { LocalTime } from "../ui/local-time";
 import { z } from "../validation";
@@ -16,6 +17,7 @@ const schema = z.object({
   ),
 });
 export default function Deliveries() {
+  const { t, formatNumber } = useI18n("support");
   const resource = useResource("/admin/notifications/deliveries", schema),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null);
@@ -33,33 +35,57 @@ export default function Deliveries() {
   }
   return (
     <section className="catalog-section">
-      <h2>Activity email delivery</h2>
+      <h2>
+        {t("deliveries.activityEmailDelivery", {
+          defaultValue: "Activity email delivery",
+        })}
+      </h2>
       <p>
-        Up to 50 recent pending or failed deliveries. If a retry needs
-        confirmation, verify here with an authenticator or email code. An email
-        provider may have accepted a delivery before a timeout; retries can
-        produce duplicate emails.
+        {t("deliveries.upTo50RecentPendingOrFailed", {
+          defaultValue:
+            "Up to 50 recent pending or failed deliveries. If a retry needs confirmation, verify here with an authenticator or email code. An email provider may have accepted a delivery before a timeout; retries can produce duplicate emails.",
+        })}
       </p>
       <Action variant="secondary" onClick={resource.reload}>
-        Refresh deliveries
+        {t("deliveries.refreshDeliveries", {
+          defaultValue: "Refresh deliveries",
+        })}
       </Action>
       <ErrorNotice error={resource.error ?? error} />
       {resource.data?.deliveries.length === 0 && (
-        <p>No pending or failed activity emails.</p>
+        <p>
+          {t("deliveries.noPendingOrFailedActivityEmails", {
+            defaultValue: "No pending or failed activity emails.",
+          })}
+        </p>
       )}
       <ul className="order-list">
         {resource.data?.deliveries.map((delivery) => (
           <li key={delivery.id}>
             <span>
-              {delivery.state} · {delivery.attempts} attempts ·{" "}
-              {delivery.last_error || "No recorded failure"}
+              {t("support:deliveries.state", {
+                defaultValue: "{{state}} · {{attempts}} attempts · ",
+                state:
+                  delivery.state === "failed"
+                    ? t("support:deliveries.failed", { defaultValue: "Failed" })
+                    : t("support:deliveries.pending", {
+                        defaultValue: "Pending",
+                      }),
+                attempts: formatNumber(delivery.attempts),
+              })}
+              {delivery.last_error ||
+                t("support:copy.noRecordedFailure", {
+                  defaultValue: "No recorded failure",
+                })}
             </span>
             <time dateTime={delivery.created_at}>
               <LocalTime value={delivery.created_at} />
             </time>
             {delivery.state === "failed" && (
               <Action disabled={busy} onClick={() => void retry(delivery.id)}>
-                Retry delivery
+                {t("deliveries.retryDelivery", {
+                  defaultValue: "Retry delivery",
+                })}
               </Action>
             )}
           </li>

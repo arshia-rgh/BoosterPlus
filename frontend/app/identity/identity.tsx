@@ -1,3 +1,10 @@
+import {
+  localizedText,
+  resolveLocalizedText,
+  type LocalizedText,
+} from "../i18n/message";
+import { Trans } from "react-i18next";
+import { useI18n } from "../i18n/provider";
 import { Text as EditableText } from "../catalog/controls";
 import { Confirmation } from "../ui/form-validation";
 import { SignInLayout } from "./sign-in-layout";
@@ -95,6 +102,7 @@ function AuthEntryProgress({
   children: ReactNode;
   requireConsent?: boolean;
 }) {
+  const { t, i18n } = useI18n("identity");
   const [consent, setConsent] = useState(false);
   const [consentError, setConsentError] = useState(false);
   const consentRef = useRef<HTMLInputElement>(null);
@@ -153,16 +161,22 @@ function AuthEntryProgress({
               }}
             />
             <span>
-              I accept the{" "}
-              <Link to="/terms" target="_blank" rel="noreferrer">
-                account terms
-              </Link>
-              .
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="identity.acceptAccountTerms"
+                defaults="I accept the <terms>account terms</terms>."
+                components={{
+                  terms: <Link to="/terms" target="_blank" rel="noreferrer" />,
+                }}
+              />
             </span>
           </label>
           {consentError && (
             <p className="field-error" id="sign-in-terms-error">
-              Accept the account terms to continue.
+              {t("identity.acceptTheAccountTermsToContinue", {
+                defaultValue: "Accept the account terms to continue.",
+              })}
             </p>
           )}
         </div>
@@ -176,7 +190,7 @@ export function Form({
   submit,
   label = title,
   compact = false,
-  success = "Request completed.",
+  success,
   disabled = false,
   google = false,
   entryMethod = false,
@@ -205,9 +219,10 @@ export function Form({
   revealField?: (target: HTMLElement) => void;
   submitPosition?: "start" | "end";
 }) {
+  const { t, locale } = useI18n("identity");
   const entry = useContext(EntryProgress);
   const [busy, setBusy] = useState(false),
-    [message, setMessage] = useState(""),
+    [message, setMessage] = useState<LocalizedText>(""),
     [failed, setFailed] = useState(false),
     [problem, setProblem] = useState<unknown>(null);
   const cooling = useRetryPending(
@@ -231,6 +246,7 @@ export function Form({
       if (remaining.length === 0) {
         setFailed(false);
         setMessage("");
+        setProblem(null);
       }
     },
     [issues],
@@ -261,10 +277,14 @@ export function Form({
   async function send(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (lock.current || cooling || disabled) return;
-    const invalid = nativeFieldIssues(event.currentTarget);
+    const invalid = nativeFieldIssues(event.currentTarget, t, true);
     if (invalid.length) {
       setIssues(invalid);
-      setMessage("Check the highlighted fields.");
+      setMessage(
+        localizedText("identity:identity.checkTheHighlightedFields", {
+          defaultValue: "Check the highlighted fields.",
+        }),
+      );
       setFailed(true);
       return;
     }
@@ -279,9 +299,14 @@ export function Form({
     setIssues([]);
     try {
       await submit(data);
-      setMessage(success);
+      setMessage(
+        success ??
+          localizedText("identity:identity.requestCompleted", {
+            defaultValue: "Request completed.",
+          }),
+      );
     } catch (error) {
-      setMessage(errorMessage(error));
+      setMessage("");
       setFailed(true);
       setProblem(error);
       if (error instanceof APIError && error.retryAt !== undefined)
@@ -292,7 +317,7 @@ export function Form({
           returnedIssues.length === 0 &&
           error instanceof APIError &&
           error.status === 400
-          ? [{ path: failureField, message: errorMessage(error) }]
+          ? [{ path: failureField, message: errorMessage(error, t, locale) }]
           : returnedIssues,
       );
     } finally {
@@ -313,7 +338,11 @@ export function Form({
       {google && !cooling && (
         <img src="/brand/google-signin.png" alt="" width="20" height="20" />
       )}
-      {cooling ? "Wait before trying again" : label}
+      {cooling
+        ? t("identity.waitBeforeTryingAgain", {
+            defaultValue: "Wait before trying again",
+          })
+        : label}
     </Button>
   );
   return (
@@ -341,11 +370,18 @@ export function Form({
         {footer}
         {cooling && (
           <p role="timer" aria-live="off">
-            Try again in {countdownLabel(retrySeconds)}.
+            {t("identity.tryAgainIn", {
+              defaultValue: "Try again in {{time}}.",
+              time: countdownLabel(retrySeconds, locale),
+            })}
           </p>
         )}
         <Feedback feedbackRef={feedback} kind={failed ? "error" : "status"}>
-          {inlineFailure ? "" : message}
+          {inlineFailure
+            ? ""
+            : problem
+              ? errorMessage(problem, t, locale)
+              : resolveLocalizedText(message, t, locale)}
         </Feedback>
         {!inlineFailure && (
           <ValidationSummary
@@ -398,6 +434,7 @@ function EmailFormFields({
   email = "",
   refresh,
 }: EmailFormProps) {
+  const { t, locale, i18n } = useI18n("identity");
   const portal = portalFromPath(useLocation().pathname);
   const entry = useContext(EntryProgress);
   const [challenge, setChallenge] = useState("");
@@ -461,28 +498,60 @@ function EmailFormFields({
   }
   const title =
     new Map([
-      ["login", "Continue with email"],
-      ["reauth", "Verify your email again"],
-      ["email_change", "Change email"],
-      ["recovery", "Request account recovery"],
-    ]).get(purpose) ?? "Verify email";
+      [
+        "login",
+        t("identity.continueWithEmail", {
+          defaultValue: "Continue with email",
+        }),
+      ],
+      [
+        "reauth",
+        t("identity.verifyYourEmailAgain", {
+          defaultValue: "Verify your email again",
+        }),
+      ],
+      [
+        "email_change",
+        t("identity.changeEmail", { defaultValue: "Change email" }),
+      ],
+      [
+        "recovery",
+        t("identity.requestAccountRecovery", {
+          defaultValue: "Request account recovery",
+        }),
+      ],
+    ]).get(purpose) ??
+    t("identity.verifyEmail", { defaultValue: "Verify email" });
   return (
-    <section className="identity-section">
+    <section
+      className="identity-section"
+      data-method-divider={
+        purpose === "login"
+          ? t("identity.methodDivider", { defaultValue: "or" })
+          : undefined
+      }
+    >
       {!challenge && resendProblem !== null && (
         <p role="alert" ref={entryFeedback} tabIndex={-1}>
-          {errorMessage(resendProblem)}
+          {errorMessage(resendProblem, t, locale)}
         </p>
       )}
       {!challenge && (
         <Form
           title={title}
           entryMethod={purpose === "login"}
-          success="Check your inbox for the verification code."
+          success={t("identity.checkYourInboxForTheVerificationCode", {
+            defaultValue: "Check your inbox for the verification code.",
+          })}
           disabled={retrySeconds > 0}
           label={
             purpose === "recovery"
-              ? "Send recovery verification code"
-              : "Send verification code"
+              ? t("identity.sendRecoveryVerificationCode", {
+                  defaultValue: "Send recovery verification code",
+                })
+              : t("identity.sendVerificationCode", {
+                  defaultValue: "Send verification code",
+                })
           }
           submit={async (data) => {
             setResendProblem(null);
@@ -499,29 +568,53 @@ function EmailFormFields({
           {purpose === "recovery" && (
             <>
               <p>
-                An owner reviews every recovery request.{" "}
+                {t("identity.ownerReviewsRecovery", {
+                  defaultValue: "An owner reviews every recovery request.",
+                })}{" "}
                 {portal === "customer"
-                  ? "Your authenticator stays required if you set one up."
-                  : "Your authenticator stays required."}
+                  ? t("identity.yourAuthenticatorStaysRequiredIfYouSet", {
+                      defaultValue:
+                        "Your authenticator stays required if you set one up.",
+                    })
+                  : t("identity.yourAuthenticatorStaysRequired", {
+                      defaultValue: "Your authenticator stays required.",
+                    })}
               </p>
               <Text
                 name="account_email"
-                label="Current account email"
+                label={t("identity.currentAccountEmail", {
+                  defaultValue: "Current account email",
+                })}
                 type="email"
               />
             </>
           )}
           {email ? (
-            <p>Send a code to {email}.</p>
+            <p>
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="identity.sendCodeTo"
+                defaults="Send a code to <email>{{email}}</email>."
+                values={{ email }}
+                components={{ email: <bdi dir="ltr" /> }}
+              />
+            </p>
           ) : (
             <Text
               name="email"
               label={
                 purpose === "recovery" || purpose === "email_change"
-                  ? "New email address"
+                  ? t("identity.newEmailAddress", {
+                      defaultValue: "New email address",
+                    })
                   : portal === "customer"
-                    ? "Email address"
-                    : "Work email address"
+                    ? t("identity.emailAddress", {
+                        defaultValue: "Email address",
+                      })
+                    : t("identity.workEmailAddress", {
+                        defaultValue: "Work email address",
+                      })
               }
               type="email"
               autoComplete="email"
@@ -530,16 +623,23 @@ function EmailFormFields({
           )}
           {purpose === "login" && entry?.consent === undefined && (
             <Confirmation name="terms">
-              I accept the{" "}
-              <Link to="/terms" target="_blank" rel="noreferrer">
-                account terms
-              </Link>
-              .
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="identity.acceptAccountTerms"
+                defaults="I accept the <terms>account terms</terms>."
+                components={{
+                  terms: <Link to="/terms" target="_blank" rel="noreferrer" />,
+                }}
+              />
             </Confirmation>
           )}
           {retrySeconds > 0 && (
             <p role="timer" aria-live="off">
-              Request another code in {countdownLabel(retrySeconds)}.
+              {t("identity.requestAnotherCodeIn", {
+                defaultValue: "Request another code in {{time}}.",
+                time: countdownLabel(retrySeconds, locale),
+              })}
             </p>
           )}
         </Form>
@@ -548,9 +648,15 @@ function EmailFormFields({
         <div ref={codeContainer}>
           <Form
             key={challenge}
-            title="Check your inbox"
-            success="Email verified."
-            label="Verify email code"
+            title={t("identity.checkYourInbox", {
+              defaultValue: "Check your inbox",
+            })}
+            success={t("identity.emailVerified", {
+              defaultValue: "Email verified.",
+            })}
+            label={t("identity.verifyEmailCode", {
+              defaultValue: "Verify email code",
+            })}
             disabled={expired || sending}
             submit={async (data) => {
               await post(
@@ -562,10 +668,21 @@ function EmailFormFields({
               await refresh();
             }}
           >
-            <p>If eligible, a code is on its way to {request?.email}.</p>
+            <p>
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="identity.codeOnItsWay"
+                defaults="If eligible, a code is on its way to <email>{{email}}</email>."
+                values={{ email: request?.email }}
+                components={{ email: <bdi dir="ltr" /> }}
+              />
+            </p>
             <Text
               name="code"
-              label="Email verification code"
+              label={t("identity.emailVerificationCode", {
+                defaultValue: "Email verification code",
+              })}
               autoComplete="one-time-code"
               maxLength={6}
               inputMode="numeric"
@@ -573,11 +690,17 @@ function EmailFormFields({
             />
             {expired ? (
               <p role="status">
-                This code has expired. Request a new code below.
+                {t("identity.thisCodeHasExpiredRequestANew", {
+                  defaultValue:
+                    "This code has expired. Request a new code below.",
+                })}
               </p>
             ) : (
               <p role="timer" aria-live="off">
-                Code expires in {countdownLabel(expiresSeconds)}.
+                {t("identity.codeExpiresIn", {
+                  defaultValue: "Code expires in {{time}}.",
+                  time: countdownLabel(expiresSeconds, locale),
+                })}
               </p>
             )}
           </Form>
@@ -592,19 +715,30 @@ function EmailFormFields({
               }}
             >
               {retrySeconds > 0
-                ? `Resend code in ${countdownLabel(retrySeconds)}`
-                : "Resend code"}
+                ? t("identity.resendCodeIn", {
+                    defaultValue: "Resend code in {{time}}",
+                    time: countdownLabel(retrySeconds, locale),
+                  })
+                : t("identity.resendCode", { defaultValue: "Resend code" })}
             </Button>
             {resent && (
-              <p role="status">New code requested. Use the newest email.</p>
+              <p role="status">
+                {t("identity.newCodeRequestedUseTheNewestEmail", {
+                  defaultValue: "New code requested. Use the newest email.",
+                })}
+              </p>
             )}
             {resendProblem !== null && (
               <>
-                <p role="alert">{errorMessage(resendProblem)}</p>
+                <p role="alert">{errorMessage(resendProblem, t, locale)}</p>
                 <VerificationLink error={resendProblem} />
               </>
             )}
-            <p className="quiet">Not there? Check spam.</p>
+            <p className="quiet">
+              {t("identity.notThereCheckSpam", {
+                defaultValue: "Not there? Check spam.",
+              })}
+            </p>
             {!email && (
               <button
                 className="account-text-action"
@@ -617,7 +751,9 @@ function EmailFormFields({
                   setResent(false);
                 }}
               >
-                Change email address
+                {t("identity.changeEmailAddress", {
+                  defaultValue: "Change email address",
+                })}
               </button>
             )}
           </div>
@@ -626,10 +762,18 @@ function EmailFormFields({
       {done && (
         <p role="status">
           {purpose === "recovery"
-            ? "Email verified. An owner will review your request; no access has been granted yet."
+            ? t("identity.emailVerifiedAnOwnerWillReviewYour", {
+                defaultValue:
+                  "Email verified. An owner will review your request; no access has been granted yet.",
+              })
             : purpose === "email_change"
-              ? "Email changed. Sign in again with your new email address."
-              : "Email verified."}
+              ? t("identity.emailChangedSignInAgainWithYour", {
+                  defaultValue:
+                    "Email changed. Sign in again with your new email address.",
+                })
+              : t("identity.emailVerified", {
+                  defaultValue: "Email verified.",
+                })}
           {purpose === "reauth" && (
             <button
               className="account-text-action"
@@ -639,7 +783,7 @@ function EmailFormFields({
                 setDone(false);
               }}
             >
-              Verify again
+              {t("identity.verifyAgain", { defaultValue: "Verify again" })}
             </button>
           )}
         </p>
@@ -657,6 +801,7 @@ function Google({
   purpose: "login" | "link" | "reauth";
   refresh: Refresh;
 }) {
+  const { t, i18n } = useI18n("identity");
   const location = useLocation();
   const entry = useContext(EntryProgress);
   return (
@@ -665,10 +810,14 @@ function Google({
       entryMethod={purpose === "login"}
       title={
         purpose === "login"
-          ? "Continue with Google"
+          ? t("identity.continueWithGoogle", {
+              defaultValue: "Continue with Google",
+            })
           : purpose === "link"
-            ? "Link Google"
-            : "Verify Google again"
+            ? t("identity.linkGoogle", { defaultValue: "Link Google" })
+            : t("identity.verifyGoogleAgain", {
+                defaultValue: "Verify Google again",
+              })
       }
       submit={async (data) => {
         const result = await post(
@@ -700,11 +849,15 @@ function Google({
     >
       {purpose === "login" && entry?.consent === undefined && (
         <Confirmation name="terms">
-          I accept the{" "}
-          <Link to="/terms" target="_blank" rel="noreferrer">
-            account terms
-          </Link>
-          .
+          <Trans
+            i18n={i18n}
+            t={t}
+            i18nKey="identity.acceptAccountTerms"
+            defaults="I accept the <terms>account terms</terms>."
+            components={{
+              terms: <Link to="/terms" target="_blank" rel="noreferrer" />,
+            }}
+          />
         </Confirmation>
       )}
     </Form>
@@ -721,6 +874,7 @@ function Security({
   onCodes: (codes: string[]) => void;
   showRecoveryTools?: boolean;
 }) {
+  const { t, i18n } = useI18n("identity");
   const [enrollment, setEnrollment] = useState<{
     value: MFAEnrollment;
     expiresAt: number;
@@ -806,21 +960,36 @@ function Security({
     <section className="identity-section">
       {!pending && (
         <>
-          <h2>Authenticator security</h2>
+          <h2>
+            {t("identity.authenticatorSecurity", {
+              defaultValue: "Authenticator security",
+            })}
+          </h2>
           <p>
             {session.portal === "customer"
-              ? "Adds a code from your authenticator app at sign-in."
-              : "Required at every sign-in."}
+              ? t("identity.addsACodeFromYourAuthenticatorApp", {
+                  defaultValue:
+                    "Adds a code from your authenticator app at sign-in.",
+                })
+              : t("identity.requiredAtEverySignIn", {
+                  defaultValue: "Required at every sign-in.",
+                })}
           </p>
         </>
       )}
       {user.mfa_enabled && !pending && (
-        <p role="status">Authenticator enabled for this account.</p>
+        <p role="status">
+          {t("identity.authenticatorEnabledForThisAccount", {
+            defaultValue: "Authenticator enabled for this account.",
+          })}
+        </p>
       )}
       {!user.mfa_enabled && (
         <div ref={setupTrigger}>
           <Form
-            title="Set up authenticator"
+            title={t("identity.setUpAuthenticator", {
+              defaultValue: "Set up authenticator",
+            })}
             success=""
             disabled={!!enrollment || setupExpired || starting}
             submit={begin}
@@ -830,23 +999,40 @@ function Security({
       {(enrollment || setupExpired) && (
         <MFADialog
           open={!starting}
-          title={setupExpired ? "Setup expired" : "Set up your authenticator"}
-          closeLabel="Close"
+          title={
+            setupExpired
+              ? t("identity.setupExpired", { defaultValue: "Setup expired" })
+              : t("identity.setUpYourAuthenticator", {
+                  defaultValue: "Set up your authenticator",
+                })
+          }
+          closeLabel={t("identity.close", { defaultValue: "Close" })}
           busy={verifying}
           dismiss={cancelSetup}
         >
           {setupExpired ? (
             <>
               <p role="status">
-                Your setup code expired. Start setup again to get a new QR code.
+                {t("identity.yourSetupCodeExpiredStartSetupAgain", {
+                  defaultValue:
+                    "Your setup code expired. Start setup again to get a new QR code.",
+                })}
               </p>
               {verifying ? (
-                <p role="status">Verifying your code…</p>
+                <p role="status">
+                  {t("identity.verifyingYourCode", {
+                    defaultValue: "Verifying your code…",
+                  })}
+                </p>
               ) : (
                 <Form
                   compact
-                  title="Start setup again"
-                  busyLabel="Preparing…"
+                  title={t("identity.startSetupAgain", {
+                    defaultValue: "Start setup again",
+                  })}
+                  busyLabel={t("identity.preparing", {
+                    defaultValue: "Preparing…",
+                  })}
                   success=""
                   submit={begin}
                 />
@@ -861,8 +1047,12 @@ function Security({
                 />
                 <Form
                   compact
-                  title="Enable authenticator"
-                  busyLabel="Verifying…"
+                  title={t("identity.enableAuthenticator", {
+                    defaultValue: "Enable authenticator",
+                  })}
+                  busyLabel={t("identity.verifying", {
+                    defaultValue: "Verifying…",
+                  })}
                   failureField="code"
                   submit={async (data) => {
                     const current = presentation.current.revision;
@@ -886,7 +1076,9 @@ function Security({
                 >
                   <Text
                     name="code"
-                    label="Six-digit authenticator code"
+                    label={t("identity.sixDigitAuthenticatorCode", {
+                      defaultValue: "Six-digit authenticator code",
+                    })}
                     autoComplete="one-time-code"
                     maxLength={6}
                     inputMode="numeric"
@@ -898,14 +1090,16 @@ function Security({
           )}
           <div className="mfa-dialog-actions">
             <Button variant="text" disabled={verifying} onClick={cancelSetup}>
-              Cancel setup
+              {t("identity.cancelSetup", { defaultValue: "Cancel setup" })}
             </Button>
           </div>
         </MFADialog>
       )}
       {pending && user.mfa_enabled && (
         <Form
-          title="Verify authenticator"
+          title={t("identity.verifyAuthenticator", {
+            defaultValue: "Verify authenticator",
+          })}
           titleRef={heading}
           submit={async (data) => {
             const result = await post(
@@ -919,7 +1113,9 @@ function Security({
         >
           <Text
             name="code"
-            label="Authenticator or recovery code"
+            label={t("identity.authenticatorOrRecoveryCode", {
+              defaultValue: "Authenticator or recovery code",
+            })}
             autoComplete="one-time-code"
             maxLength={26}
             inputMode="text"
@@ -929,26 +1125,37 @@ function Security({
       {session.mfa_required && user.mfa_enabled && (
         <Disclosure
           className="auth-recovery-help"
-          summary="Can’t use your authenticator?"
+          summary={t("identity.canTUseYourAuthenticator", {
+            defaultValue: "Can’t use your authenticator?",
+          })}
         >
           <p>
-            Use one of your unused recovery codes in the field above. Each code
-            works once, after your email or Google verification.
+            {t("identity.useOneOfYourUnusedRecoveryCodes", {
+              defaultValue:
+                "Use one of your unused recovery codes in the field above. Each code works once, after your email or Google verification.",
+            })}
           </p>
           <p>
             {session.portal === "customer" ? (
               <>
-                If you have no remaining codes, recovery requires a PLAYORA
-                support review. Consult the{" "}
-                <Link to="/terms">public account terms</Link> or your existing
-                PLAYORA correspondence for recovery assistance.
+                <Trans
+                  i18n={i18n}
+                  t={t}
+                  i18nKey="identity.customerRecoveryAssistance"
+                  defaults="If you have no remaining codes, recovery requires a PLAYORA support review. Consult the <terms>public account terms</terms> or your existing PLAYORA correspondence for recovery assistance."
+                  components={{ terms: <Link to="/terms" /> }}
+                />
               </>
             ) : (
-              "If you have no remaining codes, contact your PLAYORA administrator through your established staff contact channel for an access review."
+              t("identity.ifYouHaveNoRemainingCodesContact", {
+                defaultValue:
+                  "If you have no remaining codes, contact your PLAYORA administrator through your established staff contact channel for an access review.",
+              })
             )}{" "}
-            Do not send your setup key, verification codes or recovery codes.
-            Email verification alone cannot remove the authenticator
-            requirement.
+            {t("identity.keepRecoverySecretsPrivate", {
+              defaultValue:
+                "Do not send your setup key, verification codes or recovery codes. Email verification alone cannot remove the authenticator requirement.",
+            })}
           </p>
         </Disclosure>
       )}
@@ -959,15 +1166,25 @@ function Security({
           )}
           {session.portal === "customer" && (
             <Form
-              title="Disable authenticator"
+              title={t("identity.disableAuthenticator", {
+                defaultValue: "Disable authenticator",
+              })}
               variant="destructive"
               submit={async () => {
                 await command("/auth/mfa/disable");
                 await refresh();
               }}
             >
-              <p>This signs out all your sessions.</p>
-              <Confirmation>Disable my second factor</Confirmation>
+              <p>
+                {t("identity.thisSignsOutAllYourSessions", {
+                  defaultValue: "This signs out all your sessions.",
+                })}
+              </p>
+              <Confirmation>
+                {t("identity.disableMySecondFactor", {
+                  defaultValue: "Disable my second factor",
+                })}
+              </Confirmation>
             </Form>
           )}
         </>
@@ -982,6 +1199,7 @@ function RecoveryCodes({
   session: Session;
   onCodes: (codes: string[]) => void;
 }) {
+  const { t } = useI18n("identity");
   const request = useRef({ revision: 0 });
   useEffect(() => {
     const state = request.current;
@@ -997,7 +1215,9 @@ function RecoveryCodes({
   if (!session.user?.mfa_enabled || session.mfa_required) return null;
   return (
     <Form
-      title="Replace recovery codes"
+      title={t("identity.replaceRecoveryCodes", {
+        defaultValue: "Replace recovery codes",
+      })}
       submit={async () => {
         const revision = request.current.revision;
         const result = await post("/auth/mfa/recovery-codes", {}, codesSchema);
@@ -1005,8 +1225,17 @@ function RecoveryCodes({
           onCodes(result.recovery_codes);
       }}
     >
-      <p>Your old codes stop working and your other sessions are signed out.</p>
-      <Confirmation>Replace my existing recovery codes</Confirmation>
+      <p>
+        {t("identity.yourOldCodesStopWorkingAndYour", {
+          defaultValue:
+            "Your old codes stop working and your other sessions are signed out.",
+        })}
+      </p>
+      <Confirmation>
+        {t("identity.replaceMyExistingRecoveryCodes", {
+          defaultValue: "Replace my existing recovery codes",
+        })}
+      </Confirmation>
     </Form>
   );
 }
@@ -1017,18 +1246,25 @@ function SessionList({
   session: Session;
   refresh: Refresh;
 }) {
+  const { t } = useI18n("identity");
   const resource = useResource("/me/sessions", sessionsSchema);
   const wrongPortal =
     resource.data?.sessions.some((item) => item.portal !== session.portal) ??
     false;
   return (
     <section className="identity-section">
-      <h2>Active sessions</h2>
+      <h2>
+        {t("identity.activeSessions", { defaultValue: "Active sessions" })}
+      </h2>
       {session.portal !== "customer" && (
         <p>
-          These sessions belong only to your{" "}
-          {session.portal === "admin" ? "admin" : "booster"} account. Separate
-          PLAYORA accounts have their own sessions.
+          {t("identity.workspaceSessions", {
+            defaultValue:
+              "These sessions belong only to your {{portal}} account. Separate PLAYORA accounts have their own sessions.",
+            portal: t(`portal.${session.portal}`, {
+              defaultValue: session.portal,
+            }),
+          })}
         </p>
       )}
       {/* One PanelState when the list fails (§6.6); Refresh only beside a
@@ -1036,7 +1272,9 @@ function SessionList({
       {resource.error != null && !resource.loading ? (
         <RegionError
           error={resource.error}
-          message="We couldn’t load your sessions."
+          message={t("identity.weCouldnTLoadYourSessions", {
+            defaultValue: "We couldn’t load your sessions.",
+          })}
           retry={resource.reload}
         />
       ) : (
@@ -1046,28 +1284,51 @@ function SessionList({
           onRetry={resource.reload}
           secondary
         >
-          {resource.loading ? "Loading sessions…" : "Refresh sessions"}
+          {resource.loading
+            ? t("identity.loadingSessions", {
+                defaultValue: "Loading sessions…",
+              })
+            : t("identity.refreshSessions", {
+                defaultValue: "Refresh sessions",
+              })}
         </RetryButton>
       )}
       {wrongPortal && (
         <p role="alert">
-          Session information did not match this workspace. Refresh this page
-          before trying again.
+          {t("identity.sessionInformationDidNotMatchThisWorkspace", {
+            defaultValue:
+              "Session information did not match this workspace. Refresh this page before trying again.",
+          })}
         </p>
       )}
       {resource.data && !wrongPortal && (
         <>
           {resource.data.sessions.length === 0 && (
             <p role="status">
-              No active sessions were returned. Refresh to check your sign-in.
+              {t("identity.noActiveSessionsWereReturnedRefreshTo", {
+                defaultValue:
+                  "No active sessions were returned. Refresh to check your sign-in.",
+              })}
             </p>
           )}
           {resource.data.sessions.map((item) => (
             <Form
               key={item.id}
-              title={item.current ? "This device" : "Other session"}
+              title={
+                item.current
+                  ? t("identity.thisDevice", { defaultValue: "This device" })
+                  : t("identity.otherSession", {
+                      defaultValue: "Other session",
+                    })
+              }
               label={
-                item.current ? "Sign out this device" : "Sign out this session"
+                item.current
+                  ? t("identity.signOutThisDevice", {
+                      defaultValue: "Sign out this device",
+                    })
+                  : t("identity.signOutThisSession", {
+                      defaultValue: "Sign out this session",
+                    })
               }
               variant="secondary"
               submit={async () => {
@@ -1080,8 +1341,11 @@ function SessionList({
               }}
             >
               <p>
-                Last active <LocalTime value={item.last_seen_at} /> · Started{" "}
-                <LocalTime value={item.created_at} /> · Expires{" "}
+                {t("identity.lastActive", { defaultValue: "Last active" })}{" "}
+                <LocalTime value={item.last_seen_at} /> ·{" "}
+                {t("identity.started", { defaultValue: "Started" })}{" "}
+                <LocalTime value={item.created_at} /> ·{" "}
+                {t("identity.expires", { defaultValue: "Expires" })}{" "}
                 <LocalTime value={item.expires_at} />
               </p>
             </Form>
@@ -1089,8 +1353,12 @@ function SessionList({
         </>
       )}
       <Form
-        title="Sign out everywhere"
-        label="Sign out this account everywhere"
+        title={t("identity.signOutEverywhere", {
+          defaultValue: "Sign out everywhere",
+        })}
+        label={t("identity.signOutThisAccountEverywhere", {
+          defaultValue: "Sign out this account everywhere",
+        })}
         variant="destructive"
         submit={async () => {
           await command("/auth/sessions/revoke", { id: "", all: true });
@@ -1098,8 +1366,13 @@ function SessionList({
         }}
       >
         <Confirmation>
-          End every session for this {session.portal} account, including this
-          device
+          {t("identity.endWorkspaceSessions", {
+            defaultValue:
+              "End every session for this {{portal}} account, including this device",
+            portal: t(`portal.${session.portal}`, {
+              defaultValue: session.portal,
+            }),
+          })}
         </Confirmation>
       </Form>
     </section>
@@ -1117,6 +1390,7 @@ function Account({
   onCodes: (codes: string[]) => void;
   section?: "profile" | "security" | "preferences" | "sessions" | "recovery";
 }) {
+  const { t } = useI18n("identity");
   const portal = session.portal;
   const base = portal === "customer" ? "/account" : `/${portal}/account`;
   const user = session.user;
@@ -1126,19 +1400,40 @@ function Account({
   return (
     <div className="account-settings">
       {section === "security" && <VerificationReturn />}
-      <nav className="settings-navigation" aria-label="Account settings">
-        <NavLink to={`${base}/settings`}>Profile</NavLink>
-        <NavLink to={`${base}/security`}>Security</NavLink>
-        <NavLink to={`${base}/sessions`}>Sessions</NavLink>
-        <NavLink to={`${base}/recovery`}>Recovery codes</NavLink>
-        <NavLink to={`${base}/preferences`}>Preferences</NavLink>
-        {portal === "customer" && <Link to="/privacy">Privacy</Link>}
+      <nav
+        className="settings-navigation"
+        aria-label={t("identity.accountSettings", {
+          defaultValue: "Account settings",
+        })}
+      >
+        <NavLink to={`${base}/settings`}>
+          {t("identity.profile", { defaultValue: "Profile" })}
+        </NavLink>
+        <NavLink to={`${base}/security`}>
+          {t("identity.security", { defaultValue: "Security" })}
+        </NavLink>
+        <NavLink to={`${base}/sessions`}>
+          {t("identity.sessions", { defaultValue: "Sessions" })}
+        </NavLink>
+        <NavLink to={`${base}/recovery`}>
+          {t("identity.recoveryCodes", { defaultValue: "Recovery codes" })}
+        </NavLink>
+        <NavLink to={`${base}/preferences`}>
+          {t("identity.preferences", { defaultValue: "Preferences" })}
+        </NavLink>
+        {portal === "customer" && (
+          <Link to="/privacy">
+            {t("identity.privacy", { defaultValue: "Privacy" })}
+          </Link>
+        )}
       </nav>
       {portal !== "customer" && (
         <p className="quiet">
-          Your {portal === "admin" ? "admin" : "booster"} profile, sign-in
-          methods, authenticator and sessions belong to this workspace only,
-          even if you use the same email for another PLAYORA account.
+          {t("identity.workspaceIsolation", {
+            defaultValue:
+              "Your {{portal}} profile, sign-in methods, authenticator and sessions belong to this workspace only, even if you use the same email for another PLAYORA account.",
+            portal: t(`portal.${portal}`, { defaultValue: portal }),
+          })}
         </p>
       )}
       {section === "sessions" && (
@@ -1146,31 +1441,59 @@ function Account({
       )}
       {section === "recovery" && (
         <section className="identity-section">
-          <h2>Recovery for this account</h2>
+          <h2>
+            {t("identity.recoveryForThisAccount", {
+              defaultValue: "Recovery for this account",
+            })}
+          </h2>
           {!user.mfa_enabled ? (
             <>
               <p>
-                You haven’t set up an authenticator for this account, so there
-                are no recovery codes yet.
+                {t("identity.youHavenTSetUpAnAuthenticatorFor", {
+                  defaultValue:
+                    "You haven’t set up an authenticator for this account, so there are no recovery codes yet.",
+                })}
               </p>
               <Link className="button" to={`${base}/security`}>
-                Set up an authenticator
+                {t("identity.setUpAnAuthenticator", {
+                  defaultValue: "Set up an authenticator",
+                })}
               </Link>
             </>
           ) : (
             <>
               <p>
-                Each recovery code replaces one authenticator check, once. Keep
-                them private.
+                {t("identity.eachRecoveryCodeReplacesOneAuthenticatorCheck", {
+                  defaultValue:
+                    "Each recovery code replaces one authenticator check, once. Keep them private.",
+                })}
               </p>
               <RecoveryCodes session={session} onCodes={onCodes} />
-              <Disclosure summary="Lost your authenticator and recovery codes?">
+              <Disclosure
+                summary={t("identity.lostYourAuthenticatorAndRecoveryCodes", {
+                  defaultValue: "Lost your authenticator and recovery codes?",
+                })}
+              >
                 <p>
                   {portal === "customer"
-                    ? "Contact PLAYORA support for an independent ownership review."
-                    : "Contact your PLAYORA administrator through your established staff channel for an independent ownership review."}{" "}
-                  Email verification alone does not remove the second factor.
-                  Never send a setup key, password or recovery code.
+                    ? t(
+                        "identity.contactPLAYORASupportForAnIndependentOwnership",
+                        {
+                          defaultValue:
+                            "Contact PLAYORA support for an independent ownership review.",
+                        },
+                      )
+                    : t(
+                        "identity.contactYourPLAYORAAdministratorThroughYourEstablished",
+                        {
+                          defaultValue:
+                            "Contact your PLAYORA administrator through your established staff channel for an independent ownership review.",
+                        },
+                      )}{" "}
+                  {t("identity.emailDoesNotRemoveMfa", {
+                    defaultValue:
+                      "Email verification alone does not remove the second factor. Never send a setup key, password or recovery code.",
+                  })}
                 </p>
               </Disclosure>
             </>
@@ -1179,25 +1502,40 @@ function Account({
       )}
       {section === "profile" && (
         <Form
-          title="Profile"
-          label="Save profile"
-          success="Profile saved."
+          title={t("identity.profile", { defaultValue: "Profile" })}
+          label={t("identity.saveProfile", { defaultValue: "Save profile" })}
+          success={t("identity.profileSaved", {
+            defaultValue: "Profile saved.",
+          })}
           footer={
             <dl className="profile-facts">
               <div>
-                <dt>Email</dt>
+                <dt>{t("identity.email", { defaultValue: "Email" })}</dt>
                 <dd>
-                  {user.email} · Verified ·{" "}
+                  <bdi dir="ltr">{user.email}</bdi> ·{" "}
+                  {t("identity.verified", { defaultValue: "Verified" })} ·{" "}
                   <Link to={`${base}/security`}>
-                    Manage email and sign-in methods
+                    {t("identity.manageEmailAndSignInMethods", {
+                      defaultValue: "Manage email and sign-in methods",
+                    })}
                   </Link>
                 </dd>
               </div>
               <div>
-                <dt>Account reference</dt>
+                <dt>
+                  {t("identity.accountReference", {
+                    defaultValue: "Account reference",
+                  })}
+                </dt>
                 <dd>
-                  <Disclosure summary="Show reference">
-                    <p className="quiet">{user.id}</p>
+                  <Disclosure
+                    summary={t("identity.showReference", {
+                      defaultValue: "Show reference",
+                    })}
+                  >
+                    <p className="quiet" dir="ltr">
+                      {user.id}
+                    </p>
                   </Disclosure>
                 </dd>
               </div>
@@ -1223,7 +1561,7 @@ function Account({
         >
           <EditableText
             name="display_name"
-            label="Display name"
+            label={t("identity.displayName", { defaultValue: "Display name" })}
             value={name}
             change={setName}
             maxLength={100}
@@ -1232,7 +1570,9 @@ function Account({
           {portal !== "customer" && (
             <EditableText
               name="staff_alias"
-              label="Customer-facing staff alias"
+              label={t("identity.customerFacingStaffAlias", {
+                defaultValue: "Customer-facing staff alias",
+              })}
               value={alias}
               change={setAlias}
               maxLength={80}
@@ -1244,9 +1584,15 @@ function Account({
         <>
           <DisplayPreferences />
           <Form
-            title="Email preferences"
-            label="Save preferences"
-            success="Email preferences saved."
+            title={t("identity.emailPreferences", {
+              defaultValue: "Email preferences",
+            })}
+            label={t("identity.savePreferences", {
+              defaultValue: "Save preferences",
+            })}
+            success={t("identity.emailPreferencesSaved", {
+              defaultValue: "Email preferences saved.",
+            })}
             submit={async (data) => {
               await command("/me/profile", {
                 display_name: user.display_name,
@@ -1264,15 +1610,23 @@ function Account({
                   aria-describedby="notify-updates-hint"
                   defaultChecked={user.notify_updates}
                 />
-                Email me order updates
+                {t("identity.emailOrderUpdates", {
+                  defaultValue: "Email me order updates",
+                })}
               </label>
               <p id="notify-updates-hint" className="check-hint">
-                Security emails are always sent.
+                {t("identity.securityEmailsAreAlwaysSent", {
+                  defaultValue: "Security emails are always sent.",
+                })}
               </p>
             </div>
             {portal === "customer" && (
               <p>
-                <Link to="/availability">Manage package alerts</Link>
+                <Link to="/availability">
+                  {t("identity.managePackageAlerts", {
+                    defaultValue: "Manage package alerts",
+                  })}
+                </Link>
               </p>
             )}
           </Form>
@@ -1288,34 +1642,58 @@ function Account({
             showRecoveryTools={false}
           />
           {portal === "customer" ? (
-            <Disclosure summary="Active sessions and sign-out options">
+            <Disclosure
+              summary={t("identity.activeSessionsAndSignOutOptions", {
+                defaultValue: "Active sessions and sign-out options",
+              })}
+            >
               <SessionList session={session} refresh={refresh} />
             </Disclosure>
           ) : (
             <p>
               <Link to={`${base}/sessions`}>
-                Manage this workspace’s sessions
+                {t("identity.manageThisWorkspaceSSessions", {
+                  defaultValue: "Manage this workspace’s sessions",
+                })}
               </Link>{" "}
-              · <Link to={`${base}/recovery`}>Manage recovery codes</Link>
+              ·{" "}
+              <Link to={`${base}/recovery`}>
+                {t("identity.manageRecoveryCodes", {
+                  defaultValue: "Manage recovery codes",
+                })}
+              </Link>
             </p>
           )}
-          <Disclosure summary="Email and linked Google account">
+          <Disclosure
+            summary={t("identity.emailAndLinkedGoogleAccount", {
+              defaultValue: "Email and linked Google account",
+            })}
+          >
             <EmailForm purpose="email_change" refresh={refresh} />
             {session.google_enabled && !session.google_linked && (
               <Google session={session} purpose="link" refresh={refresh} />
             )}
             {session.google_linked && (
               <Form
-                title="Disconnect Google"
+                title={t("identity.disconnectGoogle", {
+                  defaultValue: "Disconnect Google",
+                })}
                 submit={async () => {
                   await command("/me/google/unlink");
                   await refresh();
                 }}
               >
                 <p>
-                  Your verified email remains available. All sessions will end.
+                  {t("identity.yourVerifiedEmailRemainsAvailableAllSessions", {
+                    defaultValue:
+                      "Your verified email remains available. All sessions will end.",
+                  })}
                 </p>
-                <Confirmation>Disconnect Google and sign out</Confirmation>
+                <Confirmation>
+                  {t("identity.disconnectGoogleAndSignOut", {
+                    defaultValue: "Disconnect Google and sign out",
+                  })}
+                </Confirmation>
               </Form>
             )}
           </Disclosure>
@@ -1359,34 +1737,56 @@ function PortalIdentity({
   view = "profile",
   portal,
 }: IdentityProps & { portal: Portal }) {
+  const { t, locale, i18n } = useI18n("identity");
   const location = useLocation();
   const entry = location.pathname === portalLogin(portal);
   if (entry)
     title =
       portal === "admin"
-        ? "Sign in to PLAYORA Admin"
+        ? t("identity.signInToPLAYORAAdmin", {
+            defaultValue: "Sign in to PLAYORA Admin",
+          })
         : portal === "booster"
-          ? "Sign in to PLAYORA Pro"
-          : "Sign in to PLAYORA";
+          ? t("identity.signInToPLAYORAPro", {
+              defaultValue: "Sign in to PLAYORA Pro",
+            })
+          : t("identity.signInToPLAYORA", {
+              defaultValue: "Sign in to PLAYORA",
+            });
   const Frame = useContext(IdentityFrame);
   const [search] = useSearchParams();
   const googleError = new Map([
-    ["verification", "Google verification failed. Start again or use email."],
+    [
+      "verification",
+      t("identity.googleVerificationFailedStartAgainOrUse", {
+        defaultValue: "Google verification failed. Start again or use email.",
+      }),
+    ],
     [
       "staff_access",
-      `${portal === "booster" ? "Booster" : "Admin"} access is not available for this Google account. Ask the owner to add or restore your account in this workspace.`,
+      t("identity.googleWorkspaceUnavailable", {
+        defaultValue:
+          "{{portal}} access is not available for this Google account. Ask the owner to add or restore your account in this workspace.",
+        portal: t(`portal.${portal}`, { defaultValue: portal }),
+      }),
     ],
     [
       "link_conflict",
-      "Sign in to your existing account with email, then link Google from account security.",
+      t("identity.signInToYourExistingAccountWith", {
+        defaultValue:
+          "Sign in to your existing account with email, then link Google from account security.",
+      }),
     ],
     [
       "terms",
-      "Accept the current account terms before continuing with Google.",
+      t("identity.acceptTheCurrentAccountTermsBeforeContinuing", {
+        defaultValue:
+          "Accept the current account terms before continuing with Google.",
+      }),
     ],
   ]).get(search.get("error") ?? "");
   const [session, setSession] = useState<Session | null>(null),
-    [failure, setFailure] = useState(""),
+    [failure, setFailure] = useState<unknown>(null),
     [failureStatus, setFailureStatus] = useState<number | undefined>(undefined),
     [retryAt, setRetryAt] = useState<number | undefined>(undefined),
     [refreshing, setRefreshing] = useState(false),
@@ -1420,14 +1820,14 @@ function PortalIdentity({
         setSession(result);
         if ((result.user?.id ?? null) !== currentUser.current) setCodes([]);
         currentUser.current = result.user?.id ?? null;
-        setFailure("");
+        setFailure(null);
         setFailureStatus(undefined);
         cooldown.current = undefined;
         setRetryAt(undefined);
       } catch (error) {
         if (requestRevision !== revision.current) return;
         setSession(null);
-        setFailure(errorMessage(error));
+        setFailure(error);
         setFailureStatus(error instanceof APIError ? error.status : undefined);
         cooldown.current =
           error instanceof APIError ? error.retryAt : undefined;
@@ -1489,7 +1889,7 @@ function PortalIdentity({
           action={
             <Form
               compact
-              title="Sign out"
+              title={t("identity.signOut", { defaultValue: "Sign out" })}
               submit={async () => {
                 await command("/auth/logout");
                 clearGoogleReturn(portal);
@@ -1503,7 +1903,7 @@ function PortalIdentity({
       ) : session?.user && !entry && portal === "admin" ? (
         <Form
           compact
-          title="Sign out"
+          title={t("identity.signOut", { defaultValue: "Sign out" })}
           submit={async () => {
             await command("/auth/logout");
             clearGoogleReturn(portal);
@@ -1553,13 +1953,22 @@ function PortalIdentity({
               action}
           </PageHeader>
           {entry && (portal !== "customer" || session?.mfa_required) && (
-            <ol className="portal-sign-in-steps" aria-label="Sign-in steps">
+            <ol
+              className="portal-sign-in-steps"
+              aria-label={t("identity.signInSteps", {
+                defaultValue: "Sign-in steps",
+              })}
+            >
               <li aria-current={!session?.user ? "step" : undefined}>
-                1 · Verify email or Google
+                {t("identity.1VerifyEmailOrGoogle", {
+                  defaultValue: "1 · Verify email or Google",
+                })}
               </li>
               {(portal !== "customer" || session?.mfa_required) && (
                 <li aria-current={session?.mfa_required ? "step" : undefined}>
-                  2 · Verify authenticator
+                  {t("identity.2VerifyAuthenticator", {
+                    defaultValue: "2 · Verify authenticator",
+                  })}
                 </li>
               )}
             </ol>
@@ -1570,10 +1979,14 @@ function PortalIdentity({
               kind="error"
               title={
                 failureStatus === 429
-                  ? "Please wait before trying again"
-                  : "Connection unavailable"
+                  ? t("identity.pleaseWaitBeforeTryingAgain", {
+                      defaultValue: "Please wait before trying again",
+                    })
+                  : t("identity.connectionUnavailable", {
+                      defaultValue: "Connection unavailable",
+                    })
               }
-              description={failure}
+              description={errorMessage(failure, t, locale)}
             >
               <RetryButton
                 deadline={retryAt}
@@ -1582,19 +1995,37 @@ function PortalIdentity({
                   void refresh(false);
                 }}
               >
-                {refreshing ? "Checking connection…" : "Retry connection"}
+                {refreshing
+                  ? t("identity.checkingConnection", {
+                      defaultValue: "Checking connection…",
+                    })
+                  : t("identity.retryConnection", {
+                      defaultValue: "Retry connection",
+                    })}
               </RetryButton>
             </PanelState>
           ) : !session ? (
-            <Loading label="Loading your workspace…" />
+            <Loading
+              label={t("identity.loadingYourWorkspace", {
+                defaultValue: "Loading your workspace…",
+              })}
+            />
           ) : (
             <>
               {!session.user ? (
                 <>
                   <p>
                     {portal === "customer"
-                      ? "Sign in or create your account"
-                      : `Use your invited ${portal} account. Email or Google verification is followed by your authenticator.`}
+                      ? t("identity.signInOrCreateYourAccount", {
+                          defaultValue: "Sign in or create your account",
+                        })
+                      : t("identity.staffSignInInstructions", {
+                          defaultValue:
+                            "Use your invited {{portal}} account. Email or Google verification is followed by your authenticator.",
+                          portal: t(`portal.${portal}`, {
+                            defaultValue: portal,
+                          }),
+                        })}
                   </p>
                   <AuthEntryProgress requireConsent>
                     <div className="identity-grid">
@@ -1606,8 +2037,13 @@ function PortalIdentity({
                         />
                       ) : (
                         <p>
-                          Google sign-in is currently unavailable. Continue with
-                          email.
+                          {t(
+                            "identity.googleSignInIsCurrentlyUnavailableContinueWith",
+                            {
+                              defaultValue:
+                                "Google sign-in is currently unavailable. Continue with email.",
+                            },
+                          )}
                         </p>
                       )}
                       <EmailForm
@@ -1618,14 +2054,30 @@ function PortalIdentity({
                     </div>
                   </AuthEntryProgress>
                   {portal !== "customer" && (
-                    <Disclosure summary="Need access to this workspace?">
+                    <Disclosure
+                      summary={t("identity.needAccessToThisWorkspace", {
+                        defaultValue: "Need access to this workspace?",
+                      })}
+                    >
                       <p>
-                        Ask the owner to add your email through Team →{" "}
-                        {portal === "booster" ? "Boosters" : "Staff access"},
-                        selecting the{" "}
-                        {portal === "booster" ? "Booster" : "Admin"} workspace.
-                        An account in another workspace does not give access
-                        here.
+                        {t("identity.askWorkspaceAccess", {
+                          defaultValue:
+                            "Ask the owner to add your email through Team → {{section}}, selecting the {{portal}} workspace. An account in another workspace does not give access here.",
+                          section:
+                            portal === "booster"
+                              ? t("identity.boosters", {
+                                  defaultValue: "Boosters",
+                                })
+                              : t("identity.staffAccess", {
+                                  defaultValue: "Staff access",
+                                }),
+                          portal:
+                            portal === "booster"
+                              ? t("identity.booster", {
+                                  defaultValue: "Booster",
+                                })
+                              : t("identity.admin", { defaultValue: "Admin" }),
+                        })}
                       </p>
                     </Disclosure>
                   )}
@@ -1638,7 +2090,9 @@ function PortalIdentity({
                   {entry && (
                     <Form
                       compact
-                      title="Sign out"
+                      title={t("identity.signOut", {
+                        defaultValue: "Sign out",
+                      })}
                       submit={async () => {
                         await command("/auth/logout");
                         clearGoogleReturn(portal);
@@ -1651,7 +2105,13 @@ function PortalIdentity({
                   {session.mfa_required ? (
                     <>
                       <p role="status">
-                        Enter your authenticator code to finish signing in.
+                        {t(
+                          "identity.enterYourAuthenticatorCodeToFinishSigning",
+                          {
+                            defaultValue:
+                              "Enter your authenticator code to finish signing in.",
+                          },
+                        )}
                       </p>
                       <Security
                         key={`${session.portal}:${session.user.id}:${session.user.email}:${String(session.user.mfa_enabled)}`}
@@ -1661,12 +2121,21 @@ function PortalIdentity({
                       />
                     </>
                   ) : !session.capabilities.includes(capability) ? (
-                    <p role="alert">You do not have access to this portal.</p>
+                    <p role="alert">
+                      {t("identity.youDoNotHaveAccessToThis", {
+                        defaultValue: "You do not have access to this portal.",
+                      })}
+                    </p>
                   ) : entry ? (
                     <p role="status">
                       {codes.length
-                        ? "Save your recovery codes to finish signing in."
-                        : "Opening your workspace…"}
+                        ? t("identity.saveYourRecoveryCodesToFinishSigning", {
+                            defaultValue:
+                              "Save your recovery codes to finish signing in.",
+                          })
+                        : t("identity.openingYourWorkspace", {
+                            defaultValue: "Opening your workspace…",
+                          })}
                     </p>
                   ) : children ? (
                     <AuthorizedIdentity
@@ -1678,41 +2147,74 @@ function PortalIdentity({
                   ) : capability === "booster" && view === "overview" ? (
                     <section
                       className="booster-start"
-                      aria-label="Booster workspace shortcuts"
+                      aria-label={t("identity.boosterWorkspaceShortcuts", {
+                        defaultValue: "Booster workspace shortcuts",
+                      })}
                     >
-                      <h2>Your work, in focus.</h2>
+                      <h2>
+                        {t("identity.yourWorkInFocus", {
+                          defaultValue: "Your work, in focus.",
+                        })}
+                      </h2>
                       <p>
-                        Open your{" "}
-                        <Link to="/booster/orders">
-                          assigned-order workspace
-                        </Link>{" "}
-                        or your{" "}
-                        <Link to="/booster/calendar">
-                          availability calendar
-                        </Link>
-                        .
+                        <Trans
+                          i18n={i18n}
+                          t={t}
+                          i18nKey="identity.boosterDestinations"
+                          defaults="Open your <orders>assigned-order workspace</orders> or your <calendar>availability calendar</calendar>."
+                          components={{
+                            orders: <Link to="/booster/orders" />,
+                            calendar: <Link to="/booster/calendar" />,
+                          }}
+                        />
                       </p>
                       <div className="catalog-cards">
                         <Link
                           className="workspace-shortcut"
                           to="/booster/orders"
                         >
-                          <span className="eyebrow">01 · Assigned work</span>
-                          <h3>Pick up where you left off ↗</h3>
+                          <span className="eyebrow">
+                            {t("identity.01AssignedWork", {
+                              defaultValue: "01 · Assigned work",
+                            })}
+                          </span>
+                          <h3>
+                            {t("identity.pickUpWhereYouLeftOff", {
+                              defaultValue: "Pick up where you left off ↗",
+                            })}
+                          </h3>
                           <p>
-                            Review the agreed scope, update progress and
-                            coordinate in the fulfillment conversation.
+                            {t(
+                              "identity.reviewTheAgreedScopeUpdateProgressAnd",
+                              {
+                                defaultValue:
+                                  "Review the agreed scope, update progress and coordinate in the fulfillment conversation.",
+                              },
+                            )}
                           </p>
                         </Link>
                         <Link
                           className="workspace-shortcut"
                           to="/booster/calendar"
                         >
-                          <span className="eyebrow">02 · Your schedule</span>
-                          <h3>Make room for good work ↗</h3>
+                          <span className="eyebrow">
+                            {t("identity.02YourSchedule", {
+                              defaultValue: "02 · Your schedule",
+                            })}
+                          </span>
+                          <h3>
+                            {t("identity.makeRoomForGoodWork", {
+                              defaultValue: "Make room for good work ↗",
+                            })}
+                          </h3>
                           <p>
-                            Manage availability and proposed sessions with an
-                            explicit time zone.
+                            {t(
+                              "identity.manageAvailabilityAndProposedSessionsWithAn",
+                              {
+                                defaultValue:
+                                  "Manage availability and proposed sessions with an explicit time zone.",
+                              },
+                            )}
                           </p>
                         </Link>
                       </div>
@@ -1739,7 +2241,11 @@ function PortalIdentity({
           )}
           {entry && portal !== "customer" && (
             <p className="portal-entry-help">
-              <Anchor href="/">Visit the PLAYORA website ↗</Anchor>
+              <Anchor href="/">
+                {t("identity.visitThePLAYORAWebsite", {
+                  defaultValue: "Visit the PLAYORA website ↗",
+                })}
+              </Anchor>
             </p>
           )}
         </SignInLayout>

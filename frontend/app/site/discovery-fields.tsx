@@ -1,3 +1,5 @@
+import { serviceLabel } from "./content-labels";
+import { useI18n } from "../i18n/provider";
 import { useState, type ReactNode } from "react";
 import { Action, Check, Select, Text } from "../catalog/controls";
 import MetricPolicyEditor from "../catalog/metric-policy-editor";
@@ -14,13 +16,18 @@ function IntroductionGroup({
   collapsed: boolean;
   children: ReactNode;
 }) {
+  const { t } = useI18n("site");
   return collapsed ? (
     <Disclosure
       className="home-item-disclosure home-service-disclosure"
       summary={
         <>
           {label}
-          <small>Section title and introduction</small>
+          <small>
+            {t("discoveryFields.sectionTitleAndIntroduction", {
+              defaultValue: "Section title and introduction",
+            })}
+          </small>
         </>
       }
     >
@@ -45,6 +52,7 @@ export function HomeDiscoveryFields({
   ) => ReactNode;
   collapseIntroductions?: boolean;
 }) {
+  const { t, locale } = useI18n("site");
   const parsed = homeSchema.safeParse(data);
   const [savedIntroductions, setIntroductions] = useState(
     (parsed.success ? parsed.data.introductions : undefined) ??
@@ -63,15 +71,26 @@ export function HomeDiscoveryFields({
     <>
       {group(
         "services",
-        <section aria-label="Homepage service introductions">
-          <h3>Service introductions</h3>
+        <section
+          aria-label={t("discoveryFields.homepageServiceIntroductions", {
+            defaultValue: "Homepage service introductions",
+          })}
+        >
+          <h3>
+            {t("discoveryFields.serviceIntroductions", {
+              defaultValue: "Service introductions",
+            })}
+          </h3>
           <p>
-            Homepage sections appear in this order: Boost, Accounts, Shop,
-            Payment, News. Every section leads to the game picker. Copy stays
-            private until publication.
+            {t("discoveryFields.homepageSectionsAppearInThisOrderBoost", {
+              defaultValue:
+                "Homepage sections appear in this order: Boost, Accounts, Shop, Payment, News. Every section leads to the game picker. Copy stays private until publication.",
+            })}
           </p>
           <Check
-            label="Use reviewed service introductions"
+            label={t("discoveryFields.useReviewedServiceIntroductions", {
+              defaultValue: "Use reviewed service introductions",
+            })}
             value={introductions != null}
             change={setIncludeIntroductions}
           />
@@ -79,17 +98,19 @@ export function HomeDiscoveryFields({
             <IntroductionGroup
               key={item.kind}
               collapsed={collapseIntroductions}
-              label={
-                item.kind === "boost"
-                  ? "Boosting"
-                  : item.kind.charAt(0).toUpperCase() + item.kind.slice(1)
-              }
+              label={serviceLabel(item.kind, t)}
             >
               <Text
                 name={`introductions.${String(index)}.title`}
-                label={`${item.kind} section title`}
+                label={t("discoveryFields.sectionTitle", {
+                  defaultValue: "{{section}} section title",
+                  section:
+                    locale === "en" ? item.kind : serviceLabel(item.kind, t),
+                })}
                 value={item.title}
-                help="Up to 100 characters."
+                help={t("discoveryFields.upTo100Characters", {
+                  defaultValue: "Up to 100 characters.",
+                })}
                 change={(title) => {
                   setIntroductions(
                     introductions.map((row) =>
@@ -100,10 +121,17 @@ export function HomeDiscoveryFields({
               />
               <Text
                 name={`introductions.${String(index)}.description`}
-                label={`${item.kind} section description`}
+                label={t("discoveryFields.sectionDescription", {
+                  defaultValue: "{{section}} section description",
+                  section:
+                    locale === "en" ? item.kind : serviceLabel(item.kind, t),
+                })}
                 multiline
                 value={item.description}
-                help="Up to 1,200 characters. Use reviewed claims only."
+                help={t("discoveryFields.upTo1200CharactersUseReviewedClaims", {
+                  defaultValue:
+                    "Up to 1,200 characters. Use reviewed claims only.",
+                })}
                 change={(description) => {
                   setIntroductions(
                     introductions.map((row) =>
@@ -134,6 +162,7 @@ export function HomeDiscoveryFields({
 }
 
 export function PolicyFields({ data }: { data: Content["data"] }) {
+  const { t, formatNumber } = useI18n("site");
   const parsed = legalSchema.safeParse(data);
   const [sections, setSections] = useState(() =>
     (parsed.success ? (parsed.data.sections ?? []) : []).map((item) => ({
@@ -142,30 +171,51 @@ export function PolicyFields({ data }: { data: Content["data"] }) {
     })),
   );
   const options = [
-    ["terms", "Terms"],
-    ["privacy", "Privacy"],
-    ["refunds", "Refunds"],
-    ["account_sales", "Account sales"],
-    ["contact", "Contact"],
-    ["delivery", "Delivery"],
-    ["cookies", "Cookies"],
-    ["complaints", "Complaints"],
+    ["terms", t("discoveryFields.terms", { defaultValue: "Terms" })],
+    ["privacy", t("discoveryFields.privacy", { defaultValue: "Privacy" })],
+    ["refunds", t("discoveryFields.refunds", { defaultValue: "Refunds" })],
+    [
+      "account_sales",
+      t("discoveryFields.accountSales", { defaultValue: "Account sales" }),
+    ],
+    ["contact", t("discoveryFields.contact", { defaultValue: "Contact" })],
+    ["delivery", t("discoveryFields.delivery", { defaultValue: "Delivery" })],
+    ["cookies", t("discoveryFields.cookies", { defaultValue: "Cookies" })],
+    [
+      "complaints",
+      t("discoveryFields.complaints", { defaultValue: "Complaints" }),
+    ],
   ] as const;
   return (
-    <section aria-label="Policy sections">
-      <h3>Policy sections</h3>
+    <section
+      aria-label={t("discoveryFields.policySections", {
+        defaultValue: "Policy sections",
+      })}
+    >
+      <h3>
+        {t("discoveryFields.policySections", {
+          defaultValue: "Policy sections",
+        })}
+      </h3>
       <p>
-        Optional structured sections are part of this immutable legal revision.
-        Keep the complete agreement above. Publishing does not rewrite a
-        customer's previously accepted version. Enter approved policy; no legal
-        text is generated here.
+        {t("discoveryFields.optionalStructuredSectionsArePartOfThis", {
+          defaultValue:
+            "Optional structured sections are part of this immutable legal revision. Keep the complete agreement above. Publishing does not rewrite a customer's previously accepted version. Enter approved policy; no legal text is generated here.",
+        })}
       </p>
       {sections.map((item, index) => (
         <fieldset key={item.editor_id}>
-          <legend>Policy section {index + 1}</legend>
+          <legend>
+            {t("discoveryFields.sectionNumber", {
+              defaultValue: "Policy section {{index}}",
+              index: formatNumber(index + 1),
+            })}
+          </legend>
           <Select
             name={`sections.${String(index)}.kind`}
-            label="Policy kind"
+            label={t("discoveryFields.policyKind", {
+              defaultValue: "Policy kind",
+            })}
             value={item.kind}
             options={options.filter(
               ([kind]) =>
@@ -183,7 +233,9 @@ export function PolicyFields({ data }: { data: Content["data"] }) {
           />
           <Text
             name={`sections.${String(index)}.title`}
-            label="Policy section title"
+            label={t("discoveryFields.policySectionTitle", {
+              defaultValue: "Policy section title",
+            })}
             value={item.title}
             change={(title) => {
               setSections(
@@ -195,10 +247,14 @@ export function PolicyFields({ data }: { data: Content["data"] }) {
           />
           <Text
             name={`sections.${String(index)}.text`}
-            label="Policy section text"
+            label={t("discoveryFields.policySectionText", {
+              defaultValue: "Policy section text",
+            })}
             value={item.text}
             multiline
-            help="20–10,000 characters of approved plain text."
+            help={t("discoveryFields.2010000CharactersOfApprovedPlainText", {
+              defaultValue: "20–10,000 characters of approved plain text.",
+            })}
             change={(text) => {
               setSections(
                 sections.map((row, i) =>
@@ -212,7 +268,10 @@ export function PolicyFields({ data }: { data: Content["data"] }) {
               setSections(sections.filter((_, i) => i !== index));
             }}
           >
-            Remove policy section {index + 1}
+            {t("discoveryFields.removeSection", {
+              defaultValue: "Remove policy section {{index}}",
+              index: formatNumber(index + 1),
+            })}
           </Action>
         </fieldset>
       ))}
@@ -234,7 +293,9 @@ export function PolicyFields({ data }: { data: Content["data"] }) {
             ]);
         }}
       >
-        Add policy section
+        {t("discoveryFields.addPolicySection", {
+          defaultValue: "Add policy section",
+        })}
       </Action>
       <input
         type="hidden"

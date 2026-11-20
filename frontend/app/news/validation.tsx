@@ -1,3 +1,5 @@
+import { fieldIssueMessage } from "../ui/form-validation";
+import { useI18n } from "../i18n/provider";
 import { useEffect, useRef } from "react";
 import {
   Link,
@@ -13,6 +15,7 @@ export function ArticleIssues({
   issues: readonly FieldIssue[];
   attempt?: number;
 }) {
+  const { t, locale, formatNumber } = useI18n("news");
   const location: Location<unknown> = useLocation(),
     summary = useRef<HTMLElement>(null);
   const navigate = useNavigate();
@@ -60,34 +63,58 @@ export function ArticleIssues({
   if (!issues.length) return null;
   return (
     <section role="alert" tabIndex={-1} ref={summary}>
-      <h3>Check these article details</h3>
+      <h3>
+        {t("validation.checkTheseArticleDetails", {
+          defaultValue: "Check these article details",
+        })}
+      </h3>
       <ul>
         {issues.map((issue, index) => {
           const q = new URLSearchParams(location.search);
           q.set("section", issue.path === "at" ? "publication" : "editor");
           q.set("field", issue.path);
           const labels: Record<string, string> = {
-            title: "Title",
-            slug: "Article URL slug",
-            summary: "Summary",
-            author: "Author attribution",
-            source: "Sources and rights",
-            source_url: "Source URL",
-            asset: "Cover image",
-            asset_alt: "Cover image description",
-            asset_source: "Cover image attribution / rights",
-            reviewed: "Accuracy and rights review",
+            title: t("news:copy.title", { defaultValue: "Title" }),
+            slug: t("news:copy.articleURLSlug", {
+              defaultValue: "Article URL slug",
+            }),
+            summary: t("news:copy.summary", { defaultValue: "Summary" }),
+            author: t("news:copy.authorAttribution", {
+              defaultValue: "Author attribution",
+            }),
+            source: t("news:copy.sourcesAndRights", {
+              defaultValue: "Sources and rights",
+            }),
+            source_url: t("news:copy.sourceURL", {
+              defaultValue: "Source URL",
+            }),
+            asset: t("news:copy.coverImage", { defaultValue: "Cover image" }),
+            asset_alt: t("news:copy.coverImageDescription", {
+              defaultValue: "Cover image description",
+            }),
+            asset_source: t("news:copy.coverImageAttributionRights", {
+              defaultValue: "Cover image attribution / rights",
+            }),
+            reviewed: t("news:copy.accuracyAndRightsReview", {
+              defaultValue: "Accuracy and rights review",
+            }),
           };
           const label = issue.path.startsWith("blocks.")
-            ? `Body block ${String(Number(issue.path.split(".")[1]) + 1)}`
-            : (labels[issue.path] ?? issue.path.replaceAll("_", " "));
+            ? t("news:messages.bodyBlock", {
+                defaultValue: "Body block {{number}}",
+                number: formatNumber(Number(issue.path.split(".")[1]) + 1),
+              })
+            : (labels[issue.path] ??
+              t("news:messages.articleDetails", {
+                defaultValue: "Article details",
+              }));
           return (
             <li key={index}>
               <Link
                 to={{ pathname: location.pathname, search: q.toString() }}
                 state={location.state}
               >
-                {label}: {issue.message}
+                {label}: {fieldIssueMessage(issue.message, t, locale)}
               </Link>
             </li>
           );

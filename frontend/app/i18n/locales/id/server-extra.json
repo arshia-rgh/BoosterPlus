@@ -1,0 +1,38 @@
+{
+  "labels": {
+    "title": "Judul",
+    "summary": "Ringkasan",
+    "author": "Atribusi penulis",
+    "source": "Sumber dan hak",
+    "assetAlt": "Deskripsi gambar sampul",
+    "assetSource": "Atribusi / hak gambar sampul"
+  },
+  "dynamic": {
+    "integer": "Masukkan bilangan bulat sebelum melanjutkan.",
+    "newsControls": "{{label}} berisi karakter yang tidak didukung. Hapus karakter kontrol tersembunyi lalu coba lagi.",
+    "newsLength": "{{label}} harus berisi paling banyak {{maximum}} karakter (saat ini {{current}}).",
+    "newsRequired": "Masukkan {{label}} sebelum diterbitkan.",
+    "discountOwner": "Diskon di atas {{maximum}}% memerlukan pemilik. Masukkan {{maximum}} atau kurang.",
+    "chooseItems": "Pilih paling banyak {{maximum}} item.",
+    "excludeItems": "Kecualikan paling banyak {{maximum}} item.",
+    "chooseGames": "Pilih paling banyak {{maximum}} game.",
+    "skinTotal": "Total tidak boleh kurang dari {{count}} skin yang disebutkan di bawah.",
+    "payMaximum": "Masukkan paling banyak {{amount}}, yaitu bayaran yang disepakati."
+  },
+  "values": {
+    "fieldValueType": "Pilih nilai dengan jenis yang benar.",
+    "evidenceUpload": "Gunakan unggahan bukti khusus untuk tahap ini.",
+    "singleOptionalImage": "Lampirkan satu gambar yang sudah diperiksa atau hapus gambar opsional.",
+    "privateImageControl": "Pilih gambar melalui kontrol unggahan pribadi.",
+    "booleanChoice": "Pilih ya atau tidak.",
+    "optionCount": "Pilih jumlah opsi yang valid.",
+    "availableDistinctOptions": "Pilih opsi yang tersedia tanpa duplikat.",
+    "textOrDecimal": "Gunakan teks atau nilai desimal yang tepat.",
+    "winRateRange": "Pilih opsi tingkat kemenangan dan masukkan persentase valid dari 0 hingga 100. Rentang harus dari nilai lebih rendah ke lebih tinggi.",
+    "availableOption": "Pilih opsi yang tersedia.",
+    "configuredTextLength": "Teks tidak memenuhi batas panjang yang ditetapkan.",
+    "configuredNumericBounds": "Gunakan angka dalam batas yang ditetapkan.",
+    "configuredNumericStep": "Gunakan kelipatan angka yang ditetapkan.",
+    "unsupportedInput": "Jenis masukan tidak didukung."
+  }
+}

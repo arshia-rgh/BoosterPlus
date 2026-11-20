@@ -1,3 +1,12 @@
+import {
+  localizedText,
+  resolveLocalizedText,
+  isLocalizedText,
+  type LocalizedText,
+} from "../i18n/message";
+import { createTranslator, type Translator } from "../i18n/runtime";
+import { Icon } from "../ui/icon";
+import { useI18n } from "../i18n/provider";
 import { EditorLock } from "../admin/editor-lock";
 import { useContext, useMemo, useRef, useState } from "react";
 import { APIError, errorMessage } from "../identity/api";
@@ -10,7 +19,7 @@ import {
   useParams,
   useSearchParams,
 } from "../portal-router";
-import { OfferTag } from "../ui/price";
+import { OfferTag, offLabel } from "../ui/price";
 import { Button, Skeleton, StatusBadge } from "../ui/primitives";
 import { RecordDraftBoundary } from "../ui/record-drafts";
 import {
@@ -40,6 +49,7 @@ import "./discounts.css";
 
 /** Return to the product editor or filtered list that opened this page. */
 export function useDiscountBack() {
+  const { t, locale } = useI18n("discounts");
   const location = useLocation();
   const state: unknown = location.state;
   if (typeof state === "object" && state !== null) {
@@ -53,9 +63,9 @@ export function useDiscountBack() {
       return {
         to: state.discountReturn,
         label:
-          "label" in state && typeof state.label === "string"
-            ? state.label
-            : "Back",
+          "label" in state && isLocalizedText(state.label)
+            ? resolveLocalizedText(state.label, t, locale)
+            : t("record.back", { defaultValue: "Back" }),
       };
     if (
       "discountSearch" in state &&
@@ -64,33 +74,69 @@ export function useDiscountBack() {
     )
       return {
         to: `/admin/discounts?${new URLSearchParams(state.discountSearch).toString()}`,
-        label: "Discounts",
+        label: t("record.discounts", { defaultValue: "Discounts" }),
       };
   }
-  return { to: "/admin/discounts", label: "Discounts" };
+  return {
+    to: "/admin/discounts",
+    label: t("record.discounts", { defaultValue: "Discounts" }),
+  };
 }
 function useOwner() {
   return useContext(AuthorizedIdentity)?.session.user?.role === "owner";
 }
-const leaveCopy = {
-  record: "discount",
-  description: "Leaving discards your unsaved discount changes.",
-  pendingDescription:
-    "A discount change is still being saved. Stay here to see its result.",
-};
-
-function actionCopy(action: RuleAction): [string, string] {
+function leaveCopy(t: Translator) {
+  return {
+    record: t("record.discountNoun", { defaultValue: "discount" }),
+    description: t("record.leaveDescription", {
+      defaultValue: "Leaving discards your unsaved discount changes.",
+    }),
+    pendingDescription: t("record.leavePending", {
+      defaultValue:
+        "A discount change is still being saved. Stay here to see its result.",
+    }),
+  };
+}
+function actionCopy(
+  action: RuleAction,
+  t: Translator,
+): [string, LocalizedText] {
   switch (action) {
     case "activate":
-      return ["Start now", "Discount started."];
+      return [
+        t("record.startNow", { defaultValue: "Start now" }),
+        localizedText("discounts:record.started", {
+          defaultValue: "Discount started.",
+        }),
+      ];
     case "pause":
-      return ["Pause", "Discount paused."];
+      return [
+        t("record.pause", { defaultValue: "Pause" }),
+        localizedText("discounts:record.paused", {
+          defaultValue: "Discount paused.",
+        }),
+      ];
     case "resume":
-      return ["Resume", "Discount resumed."];
+      return [
+        t("record.resume", { defaultValue: "Resume" }),
+        localizedText("discounts:record.resumed", {
+          defaultValue: "Discount resumed.",
+        }),
+      ];
     case "end":
-      return ["End now", "Discount ended."];
+      return [
+        t("record.endNow", { defaultValue: "End now" }),
+        localizedText("discounts:record.ended", {
+          defaultValue: "Discount ended.",
+        }),
+      ];
     default:
-      return ["Archive", "Discount archived."];
+      return [
+        t("record.archive", { defaultValue: "Archive" }),
+        localizedText("discounts:record.archived", {
+          defaultValue: "Discount archived.",
+        }),
+      ];
   }
 }
 function available(rule: Discount): RuleAction[] {
@@ -113,9 +159,10 @@ function RecordActions({
 }: {
   rule: Discount;
   dirty: boolean;
-  changed: (rule: Discount, message: string) => void;
+  changed: (rule: Discount, message: LocalizedText) => void;
   reload: () => void;
 }) {
+  const { t, locale } = useI18n("discounts");
   const [busy, setBusy] = useState<RuleAction | "">("");
   const [error, setError] = useState<unknown>(null);
   const [confirming, setConfirming] = useState(false);
@@ -144,7 +191,7 @@ function RecordActions({
         ...(hash ? { preview_hash: hash } : {}),
       });
       setConfirming(false);
-      changed(next, actionCopy(action)[1]);
+      changed(next, actionCopy(action, t)[1]);
     } catch (cause) {
       setError(cause);
     } finally {
@@ -158,7 +205,9 @@ function RecordActions({
       <div
         className="discount-action-row"
         role="group"
-        aria-label="Discount status actions"
+        aria-label={t("record.discountStatusActions", {
+          defaultValue: "Discount status actions",
+        })}
       >
         {actions.map((action) =>
           action === "end" ? (
@@ -172,7 +221,7 @@ function RecordActions({
                 setConfirming(true);
               }}
             >
-              End now
+              {t("record.endNow", { defaultValue: "End now" })}
             </Button>
           ) : (
             <Button
@@ -186,14 +235,16 @@ function RecordActions({
               busy={busy === action}
               busyLabel={
                 action === "activate" || action === "resume"
-                  ? "Checking prices…"
-                  : "Please wait…"
+                  ? t("record.checkingPrices", {
+                      defaultValue: "Checking prices…",
+                    })
+                  : t("record.pleaseWait", { defaultValue: "Please wait…" })
               }
               onClick={() => {
                 void run(action);
               }}
             >
-              {actionCopy(action)[0]}
+              {actionCopy(action, t)[0]}
             </Button>
           ),
         )}
@@ -203,43 +254,54 @@ function RecordActions({
           to={`/admin/discounts/new?duplicate=${encodeURIComponent(rule.id)}`}
           state={location.state as unknown}
         >
-          Duplicate
+          {t("record.duplicate", { defaultValue: "Duplicate" })}
         </Link>
       </div>
       {dirty && actions.length > 0 && (
         <p className="discount-hint">
-          Save or cancel your edits before changing the status.
+          {t("record.saveOrCancelYourEditsBeforeChanging", {
+            defaultValue:
+              "Save or cancel your edits before changing the status.",
+          })}
         </p>
       )}
       {confirming && (
         <DiscountConfirmation
-          title={`End ${rule.definition.name} now?`}
+          title={t("record.endNamed", {
+            defaultValue: "End {{name}} now?",
+            name: rule.definition.name,
+          })}
           busy={busy === "end"}
           close={() => {
             setConfirming(false);
           }}
         >
           <p>
-            This discount stops applying to new purchases. Other eligible
-            discounts still apply. Orders already placed keep their price.
+            {t("record.thisDiscountStopsApplyingToNewPurchases", {
+              defaultValue:
+                "This discount stops applying to new purchases. Other eligible discounts still apply. Orders already placed keep their price.",
+            })}
           </p>
           {!!error && (
             <p role="alert" className="discount-inline-error">
               {isConflict(error)
-                ? "This discount changed since you opened it. Close this dialog and load the latest version."
-                : (discountError(error) ?? errorMessage(error))}
+                ? t("record.thisDiscountChangedSinceYouOpenedItClose", {
+                    defaultValue:
+                      "This discount changed since you opened it. Close this dialog and load the latest version.",
+                  })
+                : (discountError(error, t) ?? errorMessage(error, t, locale))}
             </p>
           )}
           <div className="discount-action-row">
             <Button
               variant="destructive"
               busy={busy === "end"}
-              busyLabel="Ending…"
+              busyLabel={t("record.ending", { defaultValue: "Ending…" })}
               onClick={() => {
                 void run("end");
               }}
             >
-              End now
+              {t("record.endNow", { defaultValue: "End now" })}
             </Button>
             <Button
               variant="secondary"
@@ -248,7 +310,7 @@ function RecordActions({
                 setConfirming(false);
               }}
             >
-              Keep it running
+              {t("record.keepItRunning", { defaultValue: "Keep it running" })}
             </Button>
           </div>
         </DiscountConfirmation>
@@ -257,12 +319,15 @@ function RecordActions({
         <div role="alert" className="discount-inline-error">
           <p>
             {isConflict(error)
-              ? "This discount changed since you opened it. Review the latest version."
-              : (discountError(error) ?? errorMessage(error))}
+              ? t("record.thisDiscountChangedSinceYouOpenedItReview", {
+                  defaultValue:
+                    "This discount changed since you opened it. Review the latest version.",
+                })
+              : (discountError(error, t) ?? errorMessage(error, t, locale))}
           </p>
           {isConflict(error) && (
             <Button variant="secondary" onClick={reload}>
-              Load latest
+              {t("record.loadLatest", { defaultValue: "Load latest" })}
             </Button>
           )}
         </div>
@@ -272,6 +337,7 @@ function RecordActions({
 }
 
 export function DiscountRecord() {
+  const { t, locale, formatNumber } = useI18n("discounts");
   const { id = "" } = useParams();
   const owner = useOwner();
   const back = useDiscountBack();
@@ -286,11 +352,11 @@ export function DiscountRecord() {
   const [epoch, setEpoch] = useState(0);
   const [dirty, setDirty] = useState(false);
   const arrived: unknown = location.state;
-  const [message, setMessage] = useState(
+  const [message, setMessage] = useState<LocalizedText>(
     typeof arrived === "object" &&
       arrived !== null &&
       "discountMessage" in arrived &&
-      typeof arrived.discountMessage === "string"
+      isLocalizedText(arrived.discountMessage)
       ? arrived.discountMessage
       : "",
   );
@@ -311,50 +377,79 @@ export function DiscountRecord() {
         <section className="discount-panel" role="alert">
           <h2>
             {resource.error instanceof APIError && resource.error.status === 404
-              ? "This discount no longer exists."
-              : "This discount didn’t load."}
+              ? t("record.thisDiscountNoLongerExists", {
+                  defaultValue: "This discount no longer exists.",
+                })
+              : t("record.thisDiscountDidnTLoad", {
+                  defaultValue: "This discount didn’t load.",
+                })}
           </h2>
-          <p>{discountError(resource.error) ?? errorMessage(resource.error)}</p>
+          <p>
+            {discountError(resource.error, t) ??
+              errorMessage(resource.error, t, locale)}
+          </p>
           <div className="discount-action-row">
-            <Button onClick={resource.reload}>Try again</Button>
+            <Button onClick={resource.reload}>
+              {t("record.tryAgain", { defaultValue: "Try again" })}
+            </Button>
             <Link className="ui-button" data-variant="secondary" to={back.to}>
-              Back to discounts
+              {t("record.backToDiscounts", {
+                defaultValue: "Back to discounts",
+              })}
             </Link>
           </div>
         </section>
       );
-    return <Skeleton label="Loading discount…" lines={5} />;
+    return (
+      <Skeleton
+        label={t("record.loadingDiscount", {
+          defaultValue: "Loading discount…",
+        })}
+        lines={5}
+      />
+    );
   }
-  const status = ruleStatus(rule);
-  const [applies, detail] = scopeSummary(rule.definition);
-  const update = (next: Discount, text: string) => {
+  const status = ruleStatus(rule, t);
+  const [applies, detail] = scopeSummary(rule.definition, t, locale);
+  const update = (next: Discount, text: LocalizedText) => {
     setRule(next);
     setMessage(text);
   };
   return (
-    <RecordDraftBoundary {...leaveCopy}>
+    <RecordDraftBoundary {...leaveCopy(t)}>
       <section
         className="record-shell discount-record"
-        aria-label={`Discount ${rule.definition.name}`}
+        aria-label={t("record.namedDiscount", {
+          defaultValue: "Discount {{name}}",
+          name: rule.definition.name,
+        })}
       >
         <header className="record-heading discount-record-heading">
           <Link className="context-back" to={back.to}>
-            ← {back.label}
+            <Icon name="arrow-left" directional /> {back.label}
           </Link>
-          <p className="eyebrow">Discount</p>
+          <p className="eyebrow">
+            {t("record.discount", { defaultValue: "Discount" })}
+          </p>
           <h2 className="discount-record-title">{rule.definition.name}</h2>
           <div className="discount-badges">
             <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
-            <OfferTag>{rule.definition.percent}% off</OfferTag>
+            <OfferTag>{offLabel(rule.definition.percent, t, locale)}</OfferTag>
             <span>
               {applies}
               {detail ? ` · ${detail}` : ""}
             </span>
           </div>
           <p className="discount-hint">
-            Revision {rule.version} · Edited by{" "}
-            {rule.updated_by_name || "a staff member"} ·{" "}
-            {dateTime(rule.updated_at)}
+            {t("record.revisionDetails", {
+              defaultValue:
+                "Revision {{version}} · Edited by {{actor}} · {{date}}",
+              version: formatNumber(rule.version),
+              actor:
+                rule.updated_by_name ||
+                t("record.staffMember", { defaultValue: "a staff member" }),
+              date: dateTime(rule.updated_at, locale),
+            })}
           </p>
           <EditorLock>
             <RecordActions
@@ -370,7 +465,7 @@ export function DiscountRecord() {
           className="discount-message"
           data-empty={!message || undefined}
         >
-          {message}
+          {resolveLocalizedText(message, t, locale)}
         </p>
         <EditorLock>
           <DiscountEditor
@@ -392,14 +487,21 @@ export function DiscountRecord() {
   );
 }
 
-function duplicateForm(rule: Discount, now = Date.now()): Form {
+function duplicateForm(
+  rule: Discount,
+  now = Date.now(),
+  t: Translator = createTranslator("en", undefined, "discounts"),
+): Form {
   const form = formFrom(rule.definition, new Map(), now);
   const future =
     !!rule.definition.ends_at &&
     new Date(rule.definition.ends_at).getTime() > now;
   return {
     ...form,
-    name: `${rule.definition.name} (copy)`.slice(0, 100),
+    name: t("record.copyName", {
+      defaultValue: "{{name}} (copy)",
+      name: rule.definition.name,
+    }).slice(0, 100),
     startMode: "now",
     startsAt: "",
     startedAt: "",
@@ -408,6 +510,7 @@ function duplicateForm(rule: Discount, now = Date.now()): Form {
 }
 
 function NewEditor({ initial }: { initial: Form }) {
+  const { t } = useI18n("discounts");
   const owner = useOwner();
   const back = useDiscountBack();
   const location = useLocation();
@@ -427,13 +530,13 @@ function NewEditor({ initial }: { initial: Form }) {
       />
     );
   return (
-    <RecordDraftBoundary {...leaveCopy}>
+    <RecordDraftBoundary {...leaveCopy(t)}>
       <div className="discount-new">
         {/* The breadcrumb already leads back to Discounts; a separate link
             only when the editor was opened from another page. */}
         {!back.to.startsWith("/admin/discounts") && (
           <Link className="context-back" to={back.to}>
-            ← {back.label}
+            <Icon name="arrow-left" directional /> {back.label}
           </Link>
         )}
         <EditorLock>
@@ -450,25 +553,45 @@ function NewEditor({ initial }: { initial: Form }) {
   );
 }
 function DuplicateLoader({ id }: { id: string }) {
+  const { t } = useI18n("discounts");
   const resource = useResource(
     `/admin/discounts/${encodeURIComponent(id)}`,
     discountSchema,
   );
+  const [initialTranslator] = useState(() => t);
   const initial = useMemo(
-    () => (resource.data ? duplicateForm(resource.data) : null),
-    [resource.data],
+    () =>
+      resource.data
+        ? duplicateForm(resource.data, undefined, initialTranslator)
+        : null,
+    [resource.data, initialTranslator],
   );
   if (resource.error)
     return (
       <section className="discount-panel" role="alert">
-        <p>The discount to duplicate didn’t load.</p>
-        <Button onClick={resource.reload}>Try again</Button>
+        <p>
+          {t("record.theDiscountToDuplicateDidnTLoad", {
+            defaultValue: "The discount to duplicate didn’t load.",
+          })}
+        </p>
+        <Button onClick={resource.reload}>
+          {t("record.tryAgain", { defaultValue: "Try again" })}
+        </Button>
       </section>
     );
-  if (!initial) return <Skeleton label="Loading discount…" lines={4} />;
+  if (!initial)
+    return (
+      <Skeleton
+        label={t("record.loadingDiscount", {
+          defaultValue: "Loading discount…",
+        })}
+        lines={4}
+      />
+    );
   return <NewEditor initial={initial} />;
 }
 function ItemLoader({ kind, itemRef }: { kind: TargetKind; itemRef: string }) {
+  const { t } = useI18n("discounts");
   const target = targetFromRef(kind, itemRef);
   const resource = useResource(effectivePath(kind, itemRef), effectiveSchema);
   const initial = useMemo<Form | null>(() => {
@@ -487,7 +610,13 @@ function ItemLoader({ kind, itemRef }: { kind: TargetKind; itemRef: string }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resource.data, resource.error, kind, itemRef]);
-  if (!initial) return <Skeleton label="Loading item…" lines={4} />;
+  if (!initial)
+    return (
+      <Skeleton
+        label={t("record.loadingItem", { defaultValue: "Loading item…" })}
+        lines={4}
+      />
+    );
   return <NewEditor initial={initial} />;
 }
 export function NewDiscount() {

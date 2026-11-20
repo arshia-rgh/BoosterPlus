@@ -1,7 +1,9 @@
+import { useI18n } from "../i18n/provider";
 import type { Detail } from "./model";
 
 // Confirmation follows the owned server record, never a redirect flag or estimate.
 export default function RequestConfirmation({ detail }: { detail: Detail }) {
+  const { t } = useI18n("orders");
   const state = detail.order.state;
   if (
     detail.order.kind !== "custom" ||
@@ -10,11 +12,27 @@ export default function RequestConfirmation({ detail }: { detail: Detail }) {
   )
     return null;
   return (
-    <section className="request-confirmation" aria-label="Request confirmation">
+    <section
+      className="request-confirmation"
+      aria-label={t("requestConfirmation.requestConfirmation", {
+        defaultValue: "Request confirmation",
+      })}
+    >
       <p>
-        <strong>No payment is due for this request.</strong>
-        {state !== "rejected" &&
-          " You choose whether to accept the final quote before paying."}
+        <strong>
+          {t("requestConfirmation.noPaymentIsDueForThisRequest", {
+            defaultValue: "No payment is due for this request.",
+          })}
+        </strong>
+        {state !== "rejected" && (
+          <>
+            {" "}
+            {t("requestConfirmation.chooseBeforePaying", {
+              defaultValue:
+                "You choose whether to accept the final quote before paying.",
+            })}
+          </>
+        )}
       </p>
     </section>
   );

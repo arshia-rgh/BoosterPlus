@@ -1,3 +1,4 @@
+import { createTranslator, type Translator } from "../i18n/runtime";
 import { z } from "../validation";
 import {
   answersSchema,
@@ -100,37 +101,71 @@ export type Review = z.infer<typeof reviewSchema>;
 export type OrderReview = z.infer<typeof orderReviewSchema>;
 export type Policy = z.infer<typeof policySchema>;
 export type Feed = z.infer<typeof feedSchema>;
-export function stateLabel(state: z.infer<typeof stateSchema>) {
+export function stateLabel(
+  state: z.infer<typeof stateSchema>,
+  t: Translator = createTranslator(),
+) {
   switch (state) {
     case "pending":
-      return "Pending moderation";
+      return t("reviews:states.pending", {
+        defaultValue: "Pending moderation",
+      });
     case "published":
-      return "Published";
+      return t("reviews:states.published", { defaultValue: "Published" });
     case "hidden":
-      return "Hidden after moderation";
+      return t("reviews:states.hidden", {
+        defaultValue: "Hidden after moderation",
+      });
     case "rejected":
-      return "Rejected after moderation";
+      return t("reviews:states.rejected", {
+        defaultValue: "Rejected after moderation",
+      });
     case "withdrawn":
-      return "Withdrawn";
+      return t("reviews:states.withdrawn", { defaultValue: "Withdrawn" });
   }
 }
-export function actionLabel(action: string) {
+export function actionLabel(
+  action: string,
+  t: Translator = createTranslator(),
+) {
   switch (action) {
     case "submitted":
-      return "Feedback submitted";
+      return t("reviews:actions.submitted", {
+        defaultValue: "Feedback submitted",
+      });
     case "edited":
-      return "Feedback edited";
+      return t("reviews:actions.edited", { defaultValue: "Feedback edited" });
     case "publish":
-      return "Review published";
+      return t("reviews:actions.publish", { defaultValue: "Review published" });
     case "hide":
-      return "Review hidden";
+      return t("reviews:actions.hide", { defaultValue: "Review hidden" });
     case "reject":
-      return "Review rejected";
+      return t("reviews:actions.reject", { defaultValue: "Review rejected" });
     case "respond":
-      return "Staff response updated";
+      return t("reviews:actions.respond", {
+        defaultValue: "Staff response updated",
+      });
     case "withdrawn":
-      return "Review withdrawn";
+      return t("reviews:actions.withdrawn", {
+        defaultValue: "Review withdrawn",
+      });
     default:
-      return "Review updated";
+      return t("reviews:actions.updated", { defaultValue: "Review updated" });
   }
+}
+
+const actorRoles = new Map<string, string>(
+  Object.entries({
+    customer: "Customer",
+    staff: "Staff member",
+    admin: "Administrator",
+    owner: "Owner",
+    booster: "Booster",
+    system: "System",
+  }),
+);
+/** Unknown audit actors remain literal evidence. */
+export function actorRole(role: string, t: Translator = createTranslator()) {
+  const label = actorRoles.get(role);
+  return label ? t(`reviews:roles.${role}`, { defaultValue: label }) : role;
 }

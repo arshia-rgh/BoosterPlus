@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { useId, useState } from "react";
 import { Action, ErrorNotice, Text } from "../catalog/controls";
 import { useResource } from "../orders/resource";
@@ -16,6 +17,7 @@ export function AutomationTemplate({
   select: (id: string, title: string) => void;
   close: () => void;
 }) {
+  const { t } = useI18n("suppliers");
   const titleID = useId();
   const [text, setText] = useState(""),
     [query, setQuery] = useState(""),
@@ -41,14 +43,21 @@ export function AutomationTemplate({
       onClose={close}
     >
       <header>
-        <h3 id={titleID}>Choose a template for {label.toLowerCase()}</h3>
+        <h3 id={titleID}>
+          {t("automationTemplate.chooseATemplateFor", {
+            defaultValue: "Choose a template for {{value}}",
+            value: label.toLowerCase(),
+          })}
+        </h3>
         <Action onClick={close} variant="secondary">
-          Close
+          {t("automationTemplate.close", { defaultValue: "Close" })}
         </Action>
       </header>
       <p>
-        Choose a published product from this game. Its artwork and terms will be
-        reused for matching new products.
+        {t("automationTemplate.chooseAPublishedProductFromThisGame", {
+          defaultValue:
+            "Choose a published product from this game. Its artwork and terms will be reused for matching new products.",
+        })}
       </p>
       <form
         onSubmit={(event) => {
@@ -59,22 +68,35 @@ export function AutomationTemplate({
       >
         <div>
           <Text
-            label="Find a published product"
+            label={t("automationTemplate.findAPublishedProduct", {
+              defaultValue: "Find a published product",
+            })}
             value={text}
             change={setText}
             maxLength={120}
           />
         </div>
         <button className="button secondary" type="submit">
-          Search templates
+          {t("automationTemplate.searchTemplates", {
+            defaultValue: "Search templates",
+          })}
         </button>
       </form>
       <ErrorNotice error={resource.error} />
       {!!resource.error && (
-        <Action onClick={resource.reload}>Retry templates</Action>
+        <Action onClick={resource.reload}>
+          {t("automationTemplate.retryTemplates", {
+            defaultValue: "Retry templates",
+          })}
+        </Action>
       )}
       {resource.loading ? (
-        <Loading compact label="Loading published products…" />
+        <Loading
+          compact
+          label={t("automationTemplate.loadingPublishedProducts", {
+            defaultValue: "Loading published products…",
+          })}
+        />
       ) : (
         <ul className="supplier-template-results">
           {candidates?.map((item) => (
@@ -86,16 +108,25 @@ export function AutomationTemplate({
                 onClick={() => {
                   select(item.id, item.title);
                 }}
-                aria-label={`Use ${item.title} as template`}
+                aria-label={t("automationTemplate.useAsTemplate", {
+                  defaultValue: "Use {{title}} as template",
+                  title: item.title,
+                })}
               >
-                Use template
+                {t("automationTemplate.useTemplate", {
+                  defaultValue: "Use template",
+                })}
               </button>
             </li>
           ))}
         </ul>
       )}
       {!resource.loading && candidates?.length === 0 && (
-        <p>No published products match this search.</p>
+        <p>
+          {t("automationTemplate.noPublishedProductsMatchThisSearch", {
+            defaultValue: "No published products match this search.",
+          })}
+        </p>
       )}
       <div className="button-row">
         {after && (
@@ -105,7 +136,9 @@ export function AutomationTemplate({
               setAfter("");
             }}
           >
-            First results
+            {t("automationTemplate.firstResults", {
+              defaultValue: "First results",
+            })}
           </Action>
         )}
         {resource.data?.next && (
@@ -115,7 +148,9 @@ export function AutomationTemplate({
               setAfter(resource.data?.next ?? "");
             }}
           >
-            More templates
+            {t("automationTemplate.moreTemplates", {
+              defaultValue: "More templates",
+            })}
           </Action>
         )}
       </div>

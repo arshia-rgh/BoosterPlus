@@ -1,3 +1,4 @@
+import { createTranslator, type Translator } from "../i18n/runtime";
 import type { IconName } from "../ui/icon";
 
 /** One workspace destination (03 §2.5, DESIGN §7.3). */
@@ -82,13 +83,41 @@ export function currentItem(items: readonly WorkspaceItem[], pathname: string) {
 export function otherWorkspaces(
   value: { capabilities: readonly string[] },
   booster: boolean,
+  t: Translator = createTranslator("en"),
 ) {
   return [
     ...(!booster && value.capabilities.includes("booster")
-      ? [{ href: "/booster", label: "Booster workspace" }]
+      ? [
+          {
+            href: "/booster",
+            label: t("account:navigation.Boosterworkspace", {
+              defaultValue: "Booster workspace",
+            }),
+          },
+        ]
       : []),
     ...(value.capabilities.includes("admin")
-      ? [{ href: "/admin/", label: "Administration" }]
+      ? [
+          {
+            href: "/admin/",
+            label: t("account:navigation.Administration", {
+              defaultValue: "Administration",
+            }),
+          },
+        ]
       : []),
   ];
+}
+
+/** Localized presentation only; destinations and capabilities remain unchanged. */
+export function localizedItems(
+  items: readonly WorkspaceItem[],
+  t: Translator,
+): WorkspaceItem[] {
+  return items.map((item) => ({
+    ...item,
+    label: t(`account:navigation.${item.label.replaceAll(" ", "")}`, {
+      defaultValue: item.label,
+    }),
+  }));
 }

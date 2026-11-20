@@ -1,3 +1,10 @@
+import {
+  localizedText,
+  resolveLocalizedText,
+  type LocalizedText,
+} from "../i18n/message";
+import { connectionLabel, connectionOptions } from "./model";
+import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Action, Check, ErrorNotice, Select, Text } from "../catalog/controls";
@@ -6,7 +13,7 @@ import { AuthorizedIdentity } from "../identity/frame";
 import { denied } from "../support/chat-state";
 import { draftSchema } from "../shop/model";
 import { Loading } from "../ui/loading";
-import { connections, librarySchema, type Library } from "./model";
+import { librarySchema, type Library } from "./model";
 import {
   RoutingReview,
   type RoutingInput,
@@ -69,6 +76,7 @@ function PrivateWorkspace({
   draftChange,
   viewer,
 }: Props & { viewer: { identityKey: string; portal: string; role: string } }) {
+  const { t, locale } = useI18n("suppliers");
   const [catalog, setCatalog] = useState<RoutingCatalog | null>(null),
     [sources, setSources] = useState<RoutingSource[]>([]);
   const [identity, setIdentity] = useState<RoutingIdentity | null>(null),
@@ -82,7 +90,7 @@ function PrivateWorkspace({
   const [dirty, setDirty] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null);
-  const [message, setMessage] = useState(""),
+  const [message, setMessage] = useState<LocalizedText>(""),
     [adoptConsent, setAdoptConsent] = useState(false),
     [reload, setReload] = useState(0);
   const alive = useRef(true),
@@ -177,7 +185,14 @@ function PrivateWorkspace({
   async function save() {
     if (!catalog || !identity || lock.current || disabled || stale) return;
     if (sources.length !== 1) {
-      setError(new Error("Keep exactly one supplier offer before saving."));
+      const issue = new APIError(
+        "Keep exactly one supplier offer before saving.",
+      );
+      issue.presentation = localizedText(
+        "suppliers:routingWorkspace.keepOneOffer",
+        { defaultValue: "Keep exactly one supplier offer before saving." },
+      );
+      setError(issue);
       return;
     }
     if (
@@ -185,7 +200,14 @@ function PrivateWorkspace({
         (source) => !reviewed.has(sourceKey(source)) || source.blocked,
       )
     ) {
-      setError(new Error("Review every source before saving these links."));
+      const issue = new APIError(
+        "Review every source before saving these links.",
+      );
+      issue.presentation = localizedText(
+        "suppliers:routingWorkspace.reviewSources",
+        { defaultValue: "Review every source before saving these links." },
+      );
+      setError(issue);
       return;
     }
     lock.current = true;
@@ -212,7 +234,13 @@ function PrivateWorkspace({
       setDirty(false);
       setReviewed(new Set());
       setMessage(
-        "Private source review saved. The published product has not changed.",
+        localizedText(
+          "suppliers:routingWorkspace.privateSourceReviewSavedThePublishedProduct",
+          {
+            defaultValue:
+              "Private source review saved. The published product has not changed.",
+          },
+        ),
       );
       changed();
     } catch (cause) {
@@ -249,7 +277,13 @@ function PrivateWorkspace({
       reset();
       changed();
       setMessage(
-        "The private product draft now uses the reviewed requirements. Preview and publish it when its publication checks pass.",
+        localizedText(
+          "suppliers:routingWorkspace.thePrivateProductDraftNowUsesThe",
+          {
+            defaultValue:
+              "The private product draft now uses the reviewed requirements. Preview and publish it when its publication checks pass.",
+          },
+        ),
       );
     } catch (cause) {
       if (alive.current) {
@@ -327,11 +361,22 @@ function PrivateWorkspace({
   }
   const locked = pending || disabled || stale;
   return (
-    <section className="routing-workspace" aria-label="Private supplier offers">
-      <h3>Supplier offers</h3>
+    <section
+      className="routing-workspace"
+      aria-label={t("routingWorkspace.privateSupplierOffers", {
+        defaultValue: "Private supplier offers",
+      })}
+    >
+      <h3>
+        {t("routingWorkspace.supplierOffers", {
+          defaultValue: "Supplier offers",
+        })}
+      </h3>
       <p>
-        Review this product’s supplier offer. These controls prepare a private
-        draft; they do not publish it or enable purchases.
+        {t("routingWorkspace.reviewThisProductSSupplierOfferTheseControls", {
+          defaultValue:
+            "Review this product’s supplier offer. These controls prepare a private draft; they do not publish it or enable purchases.",
+        })}
       </p>
       {!!error && (
         <div
@@ -344,7 +389,10 @@ function PrivateWorkspace({
             error={error}
             message={
               error instanceof APIError && error.status === 409
-                ? "The product or import changed. Reload and review the current sources before saving again."
+                ? t("routingWorkspace.theProductOrImportChangedReloadAnd", {
+                    defaultValue:
+                      "The product or import changed. Reload and review the current sources before saving again.",
+                  })
                 : undefined
             }
           />
@@ -355,26 +403,49 @@ function PrivateWorkspace({
               changed();
             }}
           >
-            Reload current source review
+            {t("routingWorkspace.reloadCurrentSourceReview", {
+              defaultValue: "Reload current source review",
+            })}
           </Action>
         </div>
       )}
-      {pending && <Loading compact label="Loading private source review…" />}
-      {message && <p role="status">{message}</p>}
+      {pending && (
+        <Loading
+          compact
+          label={t("routingWorkspace.loadingPrivateSourceReview", {
+            defaultValue: "Loading private source review…",
+          })}
+        />
+      )}
+      {message && (
+        <p role="status">{resolveLocalizedText(message, t, locale)}</p>
+      )}
       {stale && (
         <p role="alert">
-          The product revision changed. Reload the current source review before
-          saving.
+          {t("routingWorkspace.theProductRevisionChangedReloadTheCurrent", {
+            defaultValue:
+              "The product revision changed. Reload the current source review before saving.",
+          })}
         </p>
       )}
       {catalog && identity && (
         <div
           className="routing-workspace-setup"
           role="group"
-          aria-label="Private sourcing setup"
+          aria-label={t("routingWorkspace.privateSourcingSetup", {
+            defaultValue: "Private sourcing setup",
+          })}
         >
           {disabled && (
-            <p>Save other product edits before reviewing supplier offers.</p>
+            <p>
+              {t(
+                "routingWorkspace.saveOtherProductEditsBeforeReviewingSupplier",
+                {
+                  defaultValue:
+                    "Save other product edits before reviewing supplier offers.",
+                },
+              )}
+            </p>
           )}
           <Disclosure
             key={catalog.saved ? "saved" : "draft"}
@@ -382,21 +453,36 @@ function PrivateWorkspace({
             className="routing-workspace-identity"
             summary={
               catalog.saved
-                ? "Reviewed product identity"
-                : "1. Define the exact product"
+                ? t("routingWorkspace.reviewedProductIdentity", {
+                    defaultValue: "Reviewed product identity",
+                  })
+                : t("routingWorkspace.defineProduct", {
+                    defaultValue: "1. Define the exact product",
+                  })
             }
           >
             <p>
               {catalog.saved
-                ? "The saved benefit and conditions are locked. A different benefit requires another product."
-                : "Use confirmed product facts. Titles or diamond counts alone do not establish the same edition, bonus or region."}
+                ? t("routingWorkspace.theSavedBenefitAndConditionsAreLocked", {
+                    defaultValue:
+                      "The saved benefit and conditions are locked. A different benefit requires another product.",
+                  })
+                : t(
+                    "routingWorkspace.useConfirmedProductFactsTitlesOrDiamond",
+                    {
+                      defaultValue:
+                        "Use confirmed product facts. Titles or diamond counts alone do not establish the same edition, bonus or region.",
+                    },
+                  )}
             </p>
             <fieldset
               disabled={catalog.saved || locked}
               className="routing-workspace-grid"
             >
               <Text
-                label="Edition"
+                label={t("routingWorkspace.edition", {
+                  defaultValue: "Edition",
+                })}
                 value={identity.edition}
                 maxLength={120}
                 change={(edition) => {
@@ -404,7 +490,9 @@ function PrivateWorkspace({
                 }}
               />
               <Text
-                label="Benefit"
+                label={t("routingWorkspace.benefit", {
+                  defaultValue: "Benefit",
+                })}
                 value={identity.benefit}
                 maxLength={120}
                 change={(benefit) => {
@@ -412,7 +500,9 @@ function PrivateWorkspace({
                 }}
               />
               <Text
-                label="Guaranteed units per pack"
+                label={t("routingWorkspace.guaranteedUnitsPerPack", {
+                  defaultValue: "Guaranteed units per pack",
+                })}
                 value={identity.units}
                 maxLength={32}
                 inputMode="decimal"
@@ -421,7 +511,7 @@ function PrivateWorkspace({
                 }}
               />
               <Text
-                label="Region"
+                label={t("routingWorkspace.region", { defaultValue: "Region" })}
                 value={identity.region}
                 maxLength={120}
                 change={(region) => {
@@ -429,37 +519,78 @@ function PrivateWorkspace({
                 }}
               />
               <Select
-                label="Delivery method"
+                label={t("routingWorkspace.deliveryMethod", {
+                  defaultValue: "Delivery method",
+                })}
                 value={identity.delivery}
                 change={(delivery) => {
                   editIdentity({ ...identity, delivery });
                 }}
                 options={[
-                  ["", "Choose delivery"],
-                  ["id", "Instant top-up"],
-                  ["code", "Digital code"],
-                  ["account", "Account sign-in"],
+                  [
+                    "",
+                    t("routingWorkspace.chooseDelivery", {
+                      defaultValue: "Choose delivery",
+                    }),
+                  ],
+                  [
+                    "id",
+                    t("routingWorkspace.instantTopUp", {
+                      defaultValue: "Instant top-up",
+                    }),
+                  ],
+                  [
+                    "code",
+                    t("routingWorkspace.digitalCode", {
+                      defaultValue: "Digital code",
+                    }),
+                  ],
+                  [
+                    "account",
+                    t("routingWorkspace.accountSignIn", {
+                      defaultValue: "Account sign-in",
+                    }),
+                  ],
                 ]}
               />
               <Text
-                label="Exact purchase conditions"
+                label={t("routingWorkspace.exactPurchaseConditions", {
+                  defaultValue: "Exact purchase conditions",
+                })}
                 multiline
                 value={identity.conditions.join("\n")}
                 maxLength={32000}
                 change={(text) => {
                   editIdentity({ ...identity, conditions: text.split("\n") });
                 }}
-                help="One condition per line, including bonus eligibility and exclusions. State when there are no additional conditions."
+                help={t(
+                  "routingWorkspace.oneConditionPerLineIncludingBonusEligibility",
+                  {
+                    defaultValue:
+                      "One condition per line, including bonus eligibility and exclusions. State when there are no additional conditions.",
+                  },
+                )}
               />
             </fieldset>
             {!catalog.saved && fields.length > 0 && (
-              <Disclosure summary="Customer field labels">
+              <Disclosure
+                summary={t("routingWorkspace.customerFieldLabels", {
+                  defaultValue: "Customer field labels",
+                })}
+              >
                 <fieldset disabled={locked}>
-                  <legend className="sr-only">Customer field labels</legend>
+                  <legend className="sr-only">
+                    {t("routingWorkspace.customerFieldLabels", {
+                      defaultValue: "Customer field labels",
+                    })}
+                  </legend>
                   {fields.map((field, index) => (
                     <Text
                       key={field.id}
-                      label={`Customer label · ${field.id}`}
+                      label={t("routingWorkspace.customerLabel", {
+                        defaultValue: "Customer label · {{id}}",
+                        id: field.id,
+                      })}
                       value={field.label}
                       maxLength={120}
                       change={(label) => {
@@ -479,11 +610,22 @@ function PrivateWorkspace({
           {/* The identity stays readable while the form is locked: a disabled
               fieldset would also disable its disclosure trigger. */}
           <fieldset disabled={locked}>
-            <legend className="sr-only">Supplier offer review</legend>
+            <legend className="sr-only">
+              {t("routingWorkspace.supplierOfferReview", {
+                defaultValue: "Supplier offer review",
+              })}
+            </legend>
             <section>
-              <h4>2. Review the supplier offer</h4>
+              <h4>
+                {t("routingWorkspace.2ReviewTheSupplierOffer", {
+                  defaultValue: "2. Review the supplier offer",
+                })}
+              </h4>
               <p>
-                Each product has one supplier offer. Review it before saving.
+                {t("routingWorkspace.eachProductHasOneSupplierOfferReview", {
+                  defaultValue:
+                    "Each product has one supplier offer. Review it before saving.",
+                })}
               </p>
               <ul className="routing-workspace-sources">
                 {sources.map((item) => (
@@ -493,30 +635,55 @@ function PrivateWorkspace({
                         {item.name} · {item.offer.name}
                       </strong>
                       <span>
-                        {connections.find(
-                          ([key]) => key === item.reference.connection,
-                        )?.[1] ?? item.reference.connection}
+                        {connectionLabel(item.reference.connection, t)}
                       </span>
                       {item.reference.connection ===
                         "fazercards-production" && (
                         <span>
-                          Purchasing is managed in Supplier catalog. Digital
-                          codes are not enabled for purchase.
+                          {t(
+                            "routingWorkspace.purchasingIsManagedInSupplierCatalogDigital",
+                            {
+                              defaultValue:
+                                "Purchasing is managed in Supplier catalog. Digital codes are not enabled for purchase.",
+                            },
+                          )}
                         </span>
                       )}
                       <span>
                         {item.blocked
-                          ? "Source requirements need attention"
+                          ? t(
+                              "routingWorkspace.sourceRequirementsNeedAttention",
+                              {
+                                defaultValue:
+                                  "Source requirements need attention",
+                              },
+                            )
                           : reviewed.has(sourceKey(item))
-                            ? "Reviewed in this tab"
+                            ? t("routingWorkspace.reviewedInThisTab", {
+                                defaultValue: "Reviewed in this tab",
+                              })
                             : item.changed
-                              ? "Import changed · review required"
+                              ? t(
+                                  "routingWorkspace.importChangedReviewRequired",
+                                  {
+                                    defaultValue:
+                                      "Import changed · review required",
+                                  },
+                                )
                               : catalog.saved && !dirty && !stale
-                                ? "Saved review"
-                                : "Needs review"}
+                                ? t("routingWorkspace.savedReview", {
+                                    defaultValue: "Saved review",
+                                  })
+                                : t("routingWorkspace.needsReview", {
+                                    defaultValue: "Needs review",
+                                  })}
                       </span>
                       {item.issues.length > 0 && (
-                        <Disclosure summary="Source review notes">
+                        <Disclosure
+                          summary={t("routingWorkspace.sourceReviewNotes", {
+                            defaultValue: "Source review notes",
+                          })}
+                        >
                           <ul>
                             {item.issues.map((issue, index) => (
                               <li key={issue + String(index)}>
@@ -527,9 +694,13 @@ function PrivateWorkspace({
                           {item.reference.connection ===
                             "fazercards-production" && (
                             <p>
-                              Missing required-field metadata is proposed as
-                              required. Confirm these fields during review;
-                              unsupported requirements stay blocked.
+                              {t(
+                                "routingWorkspace.missingRequiredFieldMetadataIsProposedAsRequired",
+                                {
+                                  defaultValue:
+                                    "Missing required-field metadata is proposed as required. Confirm these fields during review; unsupported requirements stay blocked.",
+                                },
+                              )}
                             </p>
                           )}
                         </Disclosure>
@@ -548,7 +719,9 @@ function PrivateWorkspace({
                         setReviewing(sourceKey(item));
                       }}
                     >
-                      Review source
+                      {t("routingWorkspace.reviewSource", {
+                        defaultValue: "Review source",
+                      })}
                     </Action>
                     <Action
                       disabled={
@@ -566,22 +739,41 @@ function PrivateWorkspace({
                         invalidate();
                       }}
                     >
-                      Remove offer
+                      {t("routingWorkspace.removeOffer", {
+                        defaultValue: "Remove offer",
+                      })}
                     </Action>
                   </li>
                 ))}
               </ul>
               {!evidence && sources.length === 1 && (
                 <p role="status">
-                  This offer needs supported quantity rules and an available
-                  imported price before review.
+                  {t(
+                    "routingWorkspace.thisOfferNeedsSupportedQuantityRulesAnd",
+                    {
+                      defaultValue:
+                        "This offer needs supported quantity rules and an available imported price before review.",
+                    },
+                  )}
                 </p>
               )}
               {sources.length > 1 && (
                 <p role="status">
                   {catalog.mode === "legacy" && !catalog.saved
-                    ? "This product links more than one supplier offer. Keep the original offer (listed first) and remove the others before saving."
-                    : "This product links more than one supplier offer. Keep one and remove the others before saving."}
+                    ? t(
+                        "routingWorkspace.thisProductLinksMoreThanOneSupplier",
+                        {
+                          defaultValue:
+                            "This product links more than one supplier offer. Keep the original offer (listed first) and remove the others before saving.",
+                        },
+                      )
+                    : t(
+                        "routingWorkspace.thisProductLinksMoreThanOneSupplier2",
+                        {
+                          defaultValue:
+                            "This product links more than one supplier offer. Keep one and remove the others before saving.",
+                        },
+                      )}
                 </p>
               )}
               {sources.length === 0 && (
@@ -623,6 +815,7 @@ function PrivateWorkspace({
                       game,
                       source,
                       first,
+                      t,
                     ),
                     pricing: {
                       mode: pricing.override_minor ? "fixed" : "markup",
@@ -634,8 +827,16 @@ function PrivateWorkspace({
                     },
                   },
                 ]}
-                saveLabel="Confirm source in this draft"
-                saveDescription="This confirmation stays in the current tab. Use Save private supplier offer after review."
+                saveLabel={t("routingWorkspace.confirmSourceInThisDraft", {
+                  defaultValue: "Confirm source in this draft",
+                })}
+                saveDescription={t(
+                  "routingWorkspace.thisConfirmationStaysInTheCurrentTab",
+                  {
+                    defaultValue:
+                      "This confirmation stays in the current tab. Use Save private supplier offer after review.",
+                  },
+                )}
                 onCancel={() => {
                   setReviewing(null);
                 }}
@@ -653,7 +854,9 @@ function PrivateWorkspace({
                 }
                 onClick={() => void save()}
               >
-                Save private supplier offer
+                {t("routingWorkspace.savePrivateSupplierOffer", {
+                  defaultValue: "Save private supplier offer",
+                })}
               </Action>
               <Action
                 onClick={() => {
@@ -661,25 +864,46 @@ function PrivateWorkspace({
                   changed();
                 }}
               >
-                Discard local review and reload
+                {t("routingWorkspace.discardLocalReviewAndReload", {
+                  defaultValue: "Discard local review and reload",
+                })}
               </Action>
             </div>
             {catalog.saved && (
               <section className="routing-review-notice">
-                <h4>Saved imported reference</h4>
+                <h4>
+                  {t("routingWorkspace.savedImportedReference", {
+                    defaultValue: "Saved imported reference",
+                  })}
+                </h4>
                 <p>
-                  {catalog.catalog_amount_minor
-                    ? `USD ${(BigInt(catalog.catalog_amount_minor) / 100n).toString()}.${(BigInt(catalog.catalog_amount_minor) % 100n).toString().padStart(2, "0")} at quantity ${catalog.catalog_quantity}`
-                    : "Current price needs review"}
-                  . This is an imported reference, not a fresh checkout quote.
+                  {t("routingWorkspace.thisIsAnImportedReference", {
+                    defaultValue:
+                      "{{value}} . This is an imported reference, not a fresh checkout quote.",
+                    value: catalog.catalog_amount_minor
+                      ? `USD ${(BigInt(catalog.catalog_amount_minor) / 100n).toString()}.${(BigInt(catalog.catalog_amount_minor) % 100n).toString().padStart(2, "0")} at quantity ${catalog.catalog_quantity}`
+                      : t("routingWorkspace.currentPriceNeedsReview", {
+                          defaultValue: "Current price needs review",
+                        }),
+                  })}
                 </p>
                 <p>
-                  Applying requirements changes only the private editor draft.
-                  The current publication stays unchanged. Review and publish
-                  the private draft through the normal publication controls.
+                  {t(
+                    "routingWorkspace.applyingRequirementsChangesOnlyThePrivateEditor",
+                    {
+                      defaultValue:
+                        "Applying requirements changes only the private editor draft. The current publication stays unchanged. Review and publish the private draft through the normal publication controls.",
+                    },
+                  )}
                 </p>
                 <Check
-                  label="Apply these reviewed requirements and price to the private draft"
+                  label={t(
+                    "routingWorkspace.applyTheseReviewedRequirementsAndPriceTo",
+                    {
+                      defaultValue:
+                        "Apply these reviewed requirements and price to the private draft",
+                    },
+                  )}
                   value={adoptConsent}
                   change={setAdoptConsent}
                 />
@@ -693,7 +917,9 @@ function PrivateWorkspace({
                   }
                   onClick={() => void adopt()}
                 >
-                  Apply to private product draft
+                  {t("routingWorkspace.applyToPrivateProductDraft", {
+                    defaultValue: "Apply to private product draft",
+                  })}
                 </Action>
               </section>
             )}
@@ -715,6 +941,7 @@ function SourceFinder({
   add: (source: RoutingSource) => void;
   accessLost: () => void;
 }) {
+  const { t } = useI18n("suppliers");
   const [connection, setConnection] = useState("nexus-production"),
     [query, setQuery] = useState(""),
     [library, setLibrary] = useState<Library | null>(null);
@@ -778,14 +1005,18 @@ function SourceFinder({
   return (
     <Disclosure
       className="routing-workspace-finder"
-      summary="Choose an offer from the private catalog"
+      summary={t("routingWorkspace.chooseAnOfferFromThePrivateCatalog", {
+        defaultValue: "Choose an offer from the private catalog",
+      })}
     >
       <ErrorNotice error={error} />
       <fieldset disabled={busy}>
         <Select
-          label="Supplier catalog"
+          label={t("routingWorkspace.supplierCatalog", {
+            defaultValue: "Supplier catalog",
+          })}
           value={connection}
-          options={connections}
+          options={connectionOptions(t)}
           change={(value) => {
             setConnection(value);
             setLibrary(null);
@@ -793,13 +1024,25 @@ function SourceFinder({
           }}
         />
         <Text
-          label="Search imported products"
+          label={t("routingWorkspace.searchImportedProducts", {
+            defaultValue: "Search imported products",
+          })}
           value={query}
           maxLength={160}
           change={setQuery}
         />
-        <Action onClick={() => void search()}>Search catalog</Action>
-        {busy && <p role="status">Checking imported offers…</p>}
+        <Action onClick={() => void search()}>
+          {t("routingWorkspace.searchCatalog", {
+            defaultValue: "Search catalog",
+          })}
+        </Action>
+        {busy && (
+          <p role="status">
+            {t("routingWorkspace.checkingImportedOffers", {
+              defaultValue: "Checking imported offers…",
+            })}
+          </p>
+        )}
         {library && (
           <ul className="routing-workspace-results">
             {library.items.flatMap((product) =>
@@ -821,16 +1064,30 @@ function SourceFinder({
                       </strong>
                       <span>
                         {offer.available
-                          ? "Available in this import"
-                          : "Unavailable in this import"}
-                        {claimed ? " · Linked to another product" : ""}
+                          ? t("routingWorkspace.availableInThisImport", {
+                              defaultValue: "Available in this import",
+                            })
+                          : t("routingWorkspace.unavailableInThisImport", {
+                              defaultValue: "Unavailable in this import",
+                            })}
+                        {claimed
+                          ? t("routingWorkspace.linkedElsewhere", {
+                              defaultValue: " \u00b7 Linked to another product",
+                            })
+                          : ""}
                       </span>
                     </div>
                     <Action
                       disabled={exists || claimed}
                       onClick={() => void select(product.id, offer.id)}
                     >
-                      {exists ? "Already added" : "Add for review"}
+                      {exists
+                        ? t("routingWorkspace.alreadyAdded", {
+                            defaultValue: "Already added",
+                          })
+                        : t("routingWorkspace.addForReview", {
+                            defaultValue: "Add for review",
+                          })}
                     </Action>
                   </li>
                 );
@@ -840,11 +1097,17 @@ function SourceFinder({
         )}
         {library?.next && (
           <Action onClick={() => void search(library.next)}>
-            Next catalog page
+            {t("routingWorkspace.nextCatalogPage", {
+              defaultValue: "Next catalog page",
+            })}
           </Action>
         )}
         {library && !library.items.length && (
-          <p>No matching imported offers.</p>
+          <p>
+            {t("routingWorkspace.noMatchingImportedOffers", {
+              defaultValue: "No matching imported offers.",
+            })}
+          </p>
         )}
       </fieldset>
     </Disclosure>

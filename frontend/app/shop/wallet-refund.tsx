@@ -1,3 +1,6 @@
+import { makeMessage, resolveMessage, type Message } from "./messages";
+import { Trans } from "react-i18next";
+import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { LocalTime } from "../ui/local-time";
 import { useRef, useState } from "react";
@@ -21,52 +24,95 @@ export function CustomerFinancialOutcome({
   order: string;
   failed: boolean;
 }) {
+  const { t, locale, i18n } = useI18n("shop");
   if (
     !quote?.financial_status ||
     (!failed && quote.financial_status === "none")
   )
     return null;
   return (
-    <section className="order-financial-outcome" aria-label="Refund outcome">
-      <h4>Financial outcome</h4>
+    <section
+      className="order-financial-outcome"
+      aria-label={t("walletRefund.refundOutcome", {
+        defaultValue: "Refund outcome",
+      })}
+    >
+      <h4>
+        {t("walletRefund.financialOutcome", {
+          defaultValue: "Financial outcome",
+        })}
+      </h4>
       <p>
         <strong>
           {quote.financial_status === "none"
-            ? "No refund issued"
-            : `${quote.financial_status === "partial" ? "Partially refunded" : "Refunded"} ${usd(quote.total_refunded_minor ?? "0")} to your wallet`}
+            ? t("walletRefund.noRefundIssued", {
+                defaultValue: "No refund issued",
+              })
+            : quote.financial_status === "partial"
+              ? t("walletRefund.partialWalletRefund", {
+                  defaultValue: "Partially refunded {{amount}} to your wallet",
+                  amount: usd(quote.total_refunded_minor ?? "0", locale),
+                })
+              : t("walletRefund.fullWalletRefund", {
+                  defaultValue: "Refunded {{amount}} to your wallet",
+                  amount: usd(quote.total_refunded_minor ?? "0", locale),
+                })}
         </strong>
       </p>
       {quote.financial_status !== "none" && (
         <>
           <dl className="order-fact-grid">
             <div>
-              <dt>Cash returned</dt>
-              <dd>{usd(quote.refunded_cash_minor ?? "0")}</dd>
+              <dt>
+                {t("walletRefund.cashReturned", {
+                  defaultValue: "Cash returned",
+                })}
+              </dt>
+              <dd>{usd(quote.refunded_cash_minor ?? "0", locale)}</dd>
             </div>
             <div>
-              <dt>Spending credit restored</dt>
-              <dd>{usd(quote.refunded_promo_minor ?? "0")}</dd>
+              <dt>
+                {t("walletRefund.spendingCreditRestored", {
+                  defaultValue: "Spending credit restored",
+                })}
+              </dt>
+              <dd>{usd(quote.refunded_promo_minor ?? "0", locale)}</dd>
             </div>
           </dl>
           <p className="quiet">
-            Spending credit keeps its original category restrictions and cannot
-            be withdrawn.
+            {t(
+              "walletRefund.spendingCreditKeepsItsOriginalCategoryRestrictions",
+              {
+                defaultValue:
+                  "Spending credit keeps its original category restrictions and cannot be withdrawn.",
+              },
+            )}
           </p>
         </>
       )}
       {quote.last_refund_at && (
-        <Disclosure className="order-detail-disclosure" summary="Refund record">
+        <Disclosure
+          className="order-detail-disclosure"
+          summary={t("walletRefund.refundRecord", {
+            defaultValue: "Refund record",
+          })}
+        >
           <p>
-            Latest credit{" "}
-            <time dateTime={quote.last_refund_at}>
-              <LocalTime value={quote.last_refund_at} />
-            </time>
+            <Trans
+              i18n={i18n}
+              ns="shop"
+              i18nKey="walletRefund.latestCredit"
+              defaults="Latest credit <time/>"
+              components={{ time: <LocalTime value={quote.last_refund_at} /> }}
+            />
           </p>
         </Disclosure>
       )}
       <p>
         <Link to={`/orders/${order}?section=help`}>
-          View refund history or request a review
+          {t("walletRefund.viewRefundHistoryOrRequestAReview", {
+            defaultValue: "View refund history or request a review",
+          })}
         </Link>
         {quote.financial_status !== "none" && (
           <>
@@ -81,8 +127,12 @@ export function CustomerFinancialOutcome({
               }
             >
               {quote.last_refund_entry_id
-                ? "View the latest wallet credit"
-                : "Wallet activity"}
+                ? t("walletRefund.viewTheLatestWalletCredit", {
+                    defaultValue: "View the latest wallet credit",
+                  })
+                : t("walletRefund.walletActivity", {
+                    defaultValue: "Wallet activity",
+                  })}
             </Link>
           </>
         )}
@@ -122,6 +172,7 @@ export function LaterShopRefund({
   order: string;
   changed: () => void;
 }) {
+  const { t, locale } = useI18n("shop");
   const resource = useResource(
     `/admin/orders/${order}/wallet-refund`,
     reviewSchema,
@@ -131,7 +182,7 @@ export function LaterShopRefund({
   const [accepted, setAccepted] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<Message>("");
   const [saved, setSaved] = useState<Input | null>(null);
   const lock = useRef(false);
   const quote = resource.data?.quote;
@@ -140,7 +191,11 @@ export function LaterShopRefund({
     if (lock.current || (!saved && (!reviewed || !resource.data?.eligible)))
       return;
     if (reason.trim().length < 10) {
-      setNotice("Give the customer a reason of at least 10 characters.");
+      setNotice(
+        makeMessage("shop:walletRefund.giveTheCustomerAReasonOfAt", {
+          defaultValue: "Give the customer a reason of at least 10 characters.",
+        }),
+      );
       return;
     }
     const input = saved ?? {
@@ -163,7 +218,10 @@ export function LaterShopRefund({
       setAccepted("");
       setReason("");
       setNotice(
-        "The reviewed refund was credited to the original wallet funding sources.",
+        makeMessage("shop:walletRefund.theReviewedRefundWasCreditedToThe", {
+          defaultValue:
+            "The reviewed refund was credited to the original wallet funding sources.",
+        }),
       );
       refreshWallet();
       resource.reload();
@@ -187,23 +245,45 @@ export function LaterShopRefund({
   return (
     <section
       className="catalog-section wallet-financial-review"
-      aria-label="Later refund review"
+      aria-label={t("walletRefund.laterRefundReview", {
+        defaultValue: "Later refund review",
+      })}
     >
-      <h3>Review a later refund</h3>
+      <h3>
+        {t("walletRefund.reviewALaterRefund", {
+          defaultValue: "Review a later refund",
+        })}
+      </h3>
       <p>
-        Failing delivery does not issue another credit. This action deliberately
-        returns only the reviewed remaining amount.
+        {t("walletRefund.failingDeliveryDoesNotIssueAnotherCredit", {
+          defaultValue:
+            "Failing delivery does not issue another credit. This action deliberately returns only the reviewed remaining amount.",
+        })}
       </p>
       <ErrorNotice error={resource.error ?? error} />
-      {notice && <p role="status">{notice}</p>}
-      {resource.loading && <p role="status">Checking the remaining refund…</p>}
+      {notice && <p role="status">{resolveMessage(notice, t, locale)}</p>}
+      {resource.loading && (
+        <p role="status">
+          {t("walletRefund.checkingTheRemainingRefund", {
+            defaultValue: "Checking the remaining refund…",
+          })}
+        </p>
+      )}
       {resource.data && !resource.data.eligible && (
         <p>
-          {blocked[resource.data.blocked_reason] ??
-            "This refund needs a separate Finance review."}{" "}
+          {(blocked[resource.data.blocked_reason]
+            ? t(`walletRefund.blocked.${resource.data.blocked_reason}`, {
+                defaultValue: blocked[resource.data.blocked_reason],
+              })
+            : undefined) ??
+            t("walletRefund.thisRefundNeedsASeparateFinanceReview", {
+              defaultValue: "This refund needs a separate Finance review.",
+            })}{" "}
           {resource.data.active_case_id && (
             <Link to={`/admin/orders/${order}?section=payment`}>
-              Open the order’s service case
+              {t("walletRefund.openTheOrderSServiceCase", {
+                defaultValue: "Open the order’s service case",
+              })}
             </Link>
           )}
         </p>
@@ -213,7 +293,9 @@ export function LaterShopRefund({
         disabled={resource.loading || busy}
         onClick={resource.reload}
       >
-        Refresh refund review
+        {t("walletRefund.refreshRefundReview", {
+          defaultValue: "Refresh refund review",
+        })}
       </Action>
       {!open && !saved && resource.data?.eligible && (
         <Action
@@ -221,30 +303,50 @@ export function LaterShopRefund({
             setOpen(true);
           }}
         >
-          Review remaining {usd(quote?.remaining_minor ?? "0")}
+          {t("walletRefund.reviewRemaining", {
+            defaultValue: "Review remaining {{amount}}",
+            amount: usd(quote?.remaining_minor ?? "0", locale),
+          })}
         </Action>
       )}
       {(open || saved) && (
         <fieldset disabled={busy}>
-          <legend>Confirm the remaining wallet refund</legend>
+          <legend>
+            {t("walletRefund.confirmTheRemainingWalletRefund", {
+              defaultValue: "Confirm the remaining wallet refund",
+            })}
+          </legend>
           <p>
-            Beneficiary wallet {quote?.user_id} ·{" "}
-            {usd(saved?.remaining_minor ?? quote?.remaining_minor ?? "0")}
+            {t("walletRefund.beneficiaryWallet", {
+              defaultValue: "Beneficiary wallet {{id}} \u00b7 {{amount}}",
+              id: quote?.user_id,
+              amount: usd(
+                saved?.remaining_minor ?? quote?.remaining_minor ?? "0",
+                locale,
+              ),
+            })}
           </p>
           <p>
-            {usd(quote?.remaining_cash_minor ?? "0")} cash and{" "}
-            {usd(quote?.remaining_promo_minor ?? "0")} spending credit. Credit
-            keeps its original category restrictions.
+            {t("walletRefund.remainingCreditSplit", {
+              defaultValue:
+                "{{cash}} cash and {{credit}} spending credit. Credit keeps its original category restrictions.",
+              cash: usd(quote?.remaining_cash_minor ?? "0", locale),
+              credit: usd(quote?.remaining_promo_minor ?? "0", locale),
+            })}
           </p>
           {saved && (
             <p role="status">
-              The previous submission is being checked with the same request. Do
-              not create a second refund.
+              {t("walletRefund.thePreviousSubmissionIsBeingCheckedWith", {
+                defaultValue:
+                  "The previous submission is being checked with the same request. Do not create a second refund.",
+              })}
             </p>
           )}
           <fieldset disabled={!!saved}>
             <Text
-              label="Reason shown to the customer"
+              label={t("walletRefund.reasonShownToTheCustomer", {
+                defaultValue: "Reason shown to the customer",
+              })}
               multiline
               value={reason}
               change={setReason}
@@ -258,7 +360,10 @@ export function LaterShopRefund({
               setAccepted(value ? (quote?.review_token ?? "") : "");
             }}
             disabled={!!saved}
-            label="I reviewed the beneficiary, remaining amount and original funding split"
+            label={t("walletRefund.iReviewedTheBeneficiaryRemainingAmountAnd", {
+              defaultValue:
+                "I reviewed the beneficiary, remaining amount and original funding split",
+            })}
           />
           <div className="catalog-actions">
             {!saved && (
@@ -269,7 +374,7 @@ export function LaterShopRefund({
                   setAccepted("");
                 }}
               >
-                Back
+                {t("walletRefund.back", { defaultValue: "Back" })}
               </Action>
             )}
             <Action
@@ -279,10 +384,16 @@ export function LaterShopRefund({
               onClick={() => void submit()}
             >
               {busy
-                ? "Recording refund…"
+                ? t("walletRefund.recordingRefund", {
+                    defaultValue: "Recording refund…",
+                  })
                 : saved
-                  ? "Check this refund request"
-                  : "Confirm wallet refund"}
+                  ? t("walletRefund.checkThisRefundRequest", {
+                      defaultValue: "Check this refund request",
+                    })
+                  : t("walletRefund.confirmWalletRefund", {
+                      defaultValue: "Confirm wallet refund",
+                    })}
             </Action>
           </div>
         </fieldset>

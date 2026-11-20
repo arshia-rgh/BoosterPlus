@@ -4,6 +4,7 @@ export { gameMetadata as meta } from "../catalog/metadata";
 import { loadGame } from "../catalog/loaders.server";
 import {
   boostingPath,
+  carriedQuery,
   customBoostPath,
   movedPermanently,
 } from "../catalog/boost-urls";
@@ -29,11 +30,11 @@ export async function loader({
   ) {
     const services = release.configuration.services;
     const only = services.length === 1 ? services[0] : undefined;
-    movedPermanently(
+    const destination =
       path === "custom" && only
         ? customBoostPath(release.slug, only.key, services)
-        : boostingPath(release.slug),
-    );
+        : boostingPath(release.slug);
+    movedPermanently(destination + carriedQuery(query, []));
   }
   return { ...release, public_origin: configuredPublicOrigin() };
 }

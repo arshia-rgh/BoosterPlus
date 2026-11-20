@@ -1,3 +1,12 @@
+import { localizeServerMessage } from "../i18n/server-messages";
+import {
+  localizedText,
+  resolveLocalizedText,
+  type LocalizedText,
+} from "../i18n/message";
+import type { Locale } from "../i18n/locale";
+import { createTranslator, type Translator } from "../i18n/runtime";
+import { useI18n } from "../i18n/provider";
 import { Icon } from "./icon";
 import "./primitives.css";
 import {
@@ -14,7 +23,7 @@ import "./forms.css";
 
 export interface FieldIssue {
   path: string;
-  message: string;
+  message: LocalizedText;
 }
 export interface RegisteredField {
   name: string;
@@ -191,9 +200,22 @@ export function useFormValidation(
   };
 }
 
+/** Resolve field errors at render time so an existing error follows the form locale. */
+export function fieldIssueMessage(
+  message: LocalizedText,
+  t: Translator,
+  locale: Locale,
+): string {
+  return typeof message === "string"
+    ? localizeServerMessage(message, t, locale)
+    : resolveLocalizedText(message, t, locale);
+}
+
 export function fieldError(
   validation: React.ContextType<typeof FieldValidation>,
   name: string | undefined,
+  t: Translator = createTranslator(),
+  locale: Locale = "en",
 ) {
   if (!validation || !name) return undefined;
   return (
@@ -204,7 +226,7 @@ export function fieldError(
           (validation.fields &&
             issueField(issue.path, validation.fields)?.name === name),
       )
-      .map((issue) => issue.message)
+      .map((issue) => fieldIssueMessage(issue.message, t, locale))
       .join(" ") || undefined
   );
 }
@@ -216,13 +238,31 @@ export function fieldError(
  * "(required)" stays in the name for assistive technology but is not drawn.
  */
 export function FlaggedLabel({ text }: { text: string }) {
-  const flag = / \((required|optional)\)$/.exec(text);
+  const { t } = useI18n("ui");
+  const labels = [
+    {
+      name: "required",
+      label: t("ui:formValidation.required", { defaultValue: "required" }),
+    },
+    {
+      name: "optional",
+      label: t("ui:formValidation.optional", { defaultValue: "optional" }),
+    },
+  ];
+  const flag = labels
+    .flatMap((entry) =>
+      [...new Set([entry.label, entry.name])].flatMap((label) => [
+        { ...entry, suffix: `(${label})` },
+        { ...entry, suffix: `（${label}）` },
+      ]),
+    )
+    .find((entry) => text.endsWith(entry.suffix));
   if (!flag) return <>{text}</>;
   return (
     <>
-      {text.slice(0, flag.index)}{" "}
-      <span className="field-flag" data-flag={flag[1]}>
-        ({flag[1]})
+      {text.slice(0, -flag.suffix.length).trimEnd()}{" "}
+      <span className="field-flag" data-flag={flag.name}>
+        ({flag.label})
       </span>
     </>
   );
@@ -251,6 +291,7 @@ export function TextField({
   help?: ReactNode;
   defaultValue?: string | undefined;
 }) {
+  const { t, locale } = useI18n("ui");
   const id = useId();
   const validation = useContext(FieldValidation);
   const register = validation?.register;
@@ -260,7 +301,7 @@ export function TextField({
     },
     [name, id, label, register],
   );
-  const error = fieldError(validation, name);
+  const error = fieldError(validation, name, t, locale);
   const described =
     [help ? `${id}-help` : null, error ? `${id}-error` : null]
       .filter(Boolean)
@@ -313,6 +354,7 @@ export function ValidationSummary({
   focus?: ((field: RegisteredField) => void) | undefined;
   autoFocusUnknown?: boolean;
 }) {
+  const { t, locale } = useI18n("ui");
   const summary = useRef<HTMLUListElement>(null);
   const previousIssues = useRef<readonly FieldIssue[]>([]);
   useEffect(() => {
@@ -343,7 +385,9 @@ export function ValidationSummary({
       ref={summary}
       tabIndex={-1}
       className="ui-validation-summary"
-      aria-label="Fields to check"
+      aria-label={t("formValidation.fieldsToCheck", {
+        defaultValue: "Fields to check",
+      })}
     >
       {issues.map((issue, index) => {
         const field = issueField(issue.path, fields);
@@ -358,10 +402,10 @@ export function ValidationSummary({
                   else focusValidationTarget(document.getElementById(field.id));
                 }}
               >
-                {field.label}: {issue.message}
+                {field.label}: {fieldIssueMessage(issue.message, t, locale)}
               </a>
             ) : (
-              issue.message
+              fieldIssueMessage(issue.message, t, locale)
             )}
           </li>
         );
@@ -371,7 +415,12 @@ export function ValidationSummary({
 }
 
 /** Read native constraints without showing a transient browser tooltip. */
-export function nativeFieldIssues(form: HTMLFormElement): FieldIssue[] {
+export function nativeFieldIssues(
+  form: HTMLFormElement,
+  t: Translator = createTranslator(),
+  defer = false,
+): FieldIssue[] {
+  const copy = defer ? localizedText : t;
   return Array.from(form.elements).flatMap((element) => {
     if (
       !(
@@ -385,15 +434,51 @@ export function nativeFieldIssues(form: HTMLFormElement): FieldIssue[] {
       return [];
     const message = element.validity.valueMissing
       ? element instanceof HTMLInputElement && element.type === "checkbox"
-        ? "Confirm this before continuing."
-        : "Complete this field."
+        ? copy("ui:formValidation.confirm", {
+            defaultValue: "Confirm this before continuing.",
+          })
+        : copy("ui:formValidation.complete", {
+            defaultValue: "Complete this field.",
+          })
       : element.validity.typeMismatch
-        ? "Enter a valid email address."
+        ? copy("ui:formValidation.email", {
+            defaultValue: "Enter a valid email address.",
+          })
         : element.validity.patternMismatch
           ? element.inputMode === "numeric"
-            ? "Enter the complete verification code using numbers only."
-            : "Use the requested format."
-          : element.validationMessage;
+            ? copy("ui:formValidation.code", {
+                defaultValue:
+                  "Enter the complete verification code using numbers only.",
+              })
+            : copy("ui:formValidation.format", {
+                defaultValue: "Use the requested format.",
+              })
+          : element.validity.customError
+            ? element.validationMessage
+            : element.validity.tooLong
+              ? copy("ui:formValidation.tooLong", {
+                  defaultValue: "Shorten this value before continuing.",
+                })
+              : element.validity.tooShort
+                ? copy("ui:formValidation.tooShort", {
+                    defaultValue: "Enter the complete value before continuing.",
+                  })
+                : element instanceof HTMLInputElement &&
+                    element.validity.rangeUnderflow
+                  ? copy("ui:formValidation.minimum", {
+                      defaultValue: "Enter a value of at least {{minimum}}.",
+                      minimum: element.min,
+                    })
+                  : element instanceof HTMLInputElement &&
+                      element.validity.rangeOverflow
+                    ? copy("ui:formValidation.maximum", {
+                        defaultValue:
+                          "Enter a value no greater than {{maximum}}.",
+                        maximum: element.max,
+                      })
+                    : copy("ui:formValidation.validValue", {
+                        defaultValue: "Enter a valid value.",
+                      });
     return [{ path: element.name || element.id, message }];
   });
 }
@@ -409,17 +494,24 @@ export function Confirmation({
   children: ReactNode;
 }) {
   const id = useId();
+  const { t, locale } = useI18n("ui");
   const fieldName = name ?? `confirmation-${id}`;
   const validation = useContext(FieldValidation);
   const register = validation?.register;
   const ref = useCallback(
     (node: HTMLInputElement | null) => {
       if (node && register)
-        return register({ name: fieldName, id, label: "Confirmation" });
+        return register({
+          name: fieldName,
+          id,
+          label: t("ui:formValidation.confirmation", {
+            defaultValue: "Confirmation",
+          }),
+        });
     },
-    [register, fieldName, id],
+    [register, fieldName, id, t],
   );
-  const error = fieldError(validation, fieldName);
+  const error = fieldError(validation, fieldName, t, locale);
   return (
     <div className="ui-confirmation">
       <label className="check">

@@ -1,4 +1,8 @@
+import type { Resource } from "i18next";
+import { I18nProvider } from "../i18n/provider";
+import { loadResources } from "../i18n/runtime";
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -32,7 +36,7 @@ const pages = new Map([
   ["", { items: [1, 2, 3, 4].map(article), next: "cursor-2" }],
   ["cursor-2", { items: [4, 5, 6].map(article), next: "" }],
 ]);
-function show(path = "/games/fixture-game/news") {
+function show(path = "/games/fixture-game/news", resources?: Resource) {
   const loads: string[] = [];
   const router = createMemoryRouter(
     [
@@ -52,8 +56,16 @@ function show(path = "/games/fixture-game/news") {
     ],
     { initialEntries: [path] },
   );
-  render(<RouterProvider router={router} />);
-  return { router, loads };
+  const view = render(
+    resources ? (
+      <I18nProvider locale="en" resources={resources}>
+        <RouterProvider router={router} />
+      </I18nProvider>
+    ) : (
+      <RouterProvider router={router} />
+    ),
+  );
+  return { router, loads, view };
 }
 
 it("renders one overlay NewsCard per article, with the first as the lead card (04 §8.1)", async () => {
@@ -110,4 +122,28 @@ it("keeps a no-script next page reachable and offers the newest articles from it
   expect(
     screen.getByRole("link", { name: "Back to the newest articles" }),
   ).toHaveAttribute("href", "/games/fixture-game/news");
+});
+
+it("retains appended articles while changing interface language", async () => {
+  const resources = await loadResources("ar", ["news", "ui"]);
+  const { router, view } = show("/games/fixture-game/news?lang=en", resources);
+  fireEvent.click(await screen.findByRole("link", { name: "Load more" }));
+  await waitFor(() => {
+    expect(screen.getAllByRole("article")).toHaveLength(6);
+  });
+  const first = screen.getByRole("link", { name: "Fixture article 1" });
+  await act(async () => {
+    await router.navigate("?lang=ar");
+  });
+  view.rerender(
+    <I18nProvider locale="ar" resources={resources}>
+      <RouterProvider router={router} />
+    </I18nProvider>,
+  );
+  expect(screen.getAllByRole("article")).toHaveLength(6);
+  expect(screen.getByRole("link", { name: "Fixture article 1" })).toBe(first);
+  expect(
+    screen.getByRole("link", { name: "Fixture article 6" }),
+  ).toBeInTheDocument();
+  expect(router.state.location.search).toBe("?lang=ar");
 });

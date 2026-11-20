@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { Link, useSearchParams } from "../portal-router";
 import { useContext } from "react";
 import { AuthorizedIdentity } from "../identity/frame";
@@ -5,6 +6,7 @@ import OperationsOverview from "../operations/overview";
 import Directory from "./directory";
 import Governance from "./governance";
 export default function AdministrationEntry() {
+  const { t } = useI18n("admin");
   const identity = useContext(AuthorizedIdentity);
   const [params] = useSearchParams();
   if (!identity) return null;
@@ -15,15 +17,24 @@ export default function AdministrationEntry() {
   return (
     <>
       {owner && (
-        <nav className="admin-view-nav" aria-label="Overview views">
+        <nav
+          className="admin-view-nav"
+          aria-label={t("administration.overviewViews", {
+            defaultValue: "Overview views",
+          })}
+        >
           <Link to="/admin" aria-current={audit ? undefined : "page"}>
-            Operations overview
+            {t("administration.operationsOverview", {
+              defaultValue: "Operations overview",
+            })}
           </Link>
           <Link
             to="/admin?view=audit"
             aria-current={audit ? "page" : undefined}
           >
-            Audit & recovery review
+            {t("administration.auditRecoveryReview", {
+              defaultValue: "Audit & recovery review",
+            })}
           </Link>
         </nav>
       )}

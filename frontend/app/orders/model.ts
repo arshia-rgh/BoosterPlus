@@ -1,4 +1,5 @@
 import { buyerCommissionSchema } from "../resale/commissions";
+import type { Translator } from "../i18n/runtime";
 import { z } from "../validation";
 import { priceAdjustmentSchema } from "../discounts/price-model";
 import {
@@ -172,17 +173,26 @@ const stateNames = new Map<string, string>([
   ["rejected", "Rejected"],
   ["cancelled", "Cancelled"],
   ["expired", "Expired"],
+  ["issued", "Issued"],
+  ["accepted", "Accepted"],
+  ["superseded", "Superseded"],
+  ["declined", "Declined"],
 ]);
 /** Sentence case, for chips and option lists where the label starts the line. */
-export const stateOption = (state: string) => {
+export const stateOption = (state: string, t?: Translator) => {
   const name = stateNames.get(state) ?? deliveryLabels.get(state);
-  if (name) return name;
+  if (name) return t?.(`orders:state.${state}`, { defaultValue: name }) ?? name;
   const text = state.replaceAll("_", " ");
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 /** Lower case, for labels that follow other text on a line. */
-export const stateLabel = (state: string) =>
-  deliveryLabels.get(state) ?? stateOption(state).toLowerCase();
+export const stateLabel = (state: string, t?: Translator) => {
+  const fallback =
+    deliveryLabels.get(state) ?? stateOption(state).toLowerCase();
+  return t && (stateNames.has(state) || deliveryLabels.has(state))
+    ? t(`orders:state.${state}`, { defaultValue: fallback })
+    : fallback;
+};
 
 const paymentNames = new Map<string, string>([
   ["no_agreement", "No agreement"],
@@ -193,26 +203,52 @@ const paymentNames = new Map<string, string>([
   ["settled", "Paid"],
   ["retired", "Closed without payment"],
 ]);
-export const paymentStateName = (state: string | undefined) =>
-  state === undefined
-    ? "No accepted price yet"
-    : (paymentNames.get(state) ?? "Being checked");
+export const paymentStateName = (state: string | undefined, t?: Translator) => {
+  const fallback =
+    state === undefined
+      ? "No accepted price yet"
+      : (paymentNames.get(state) ?? "Being checked");
+  const key =
+    state === undefined
+      ? "no_price"
+      : paymentNames.has(state)
+        ? state
+        : "checking";
+  return (
+    t?.(`orders:paymentState.${key}`, { defaultValue: fallback }) ?? fallback
+  );
+};
 
 /** Status at the start of a label, such as the record's status pill. */
-export function orderStatusName(order: Parameters<typeof orderStatus>[0]) {
-  const text = orderStatus(order);
+export function orderStatusName(
+  order: Parameters<typeof orderStatus>[0],
+  t?: Translator,
+) {
+  const text = orderStatus(order, t);
+  if (t) return text;
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** Staff resolution is separate from payment/refund eligibility in order state. */
-export function orderStatus(order: {
-  state: string;
-  kind: string;
-  shop_resolution?: string | undefined;
-}) {
+export function orderStatus(
+  order: {
+    state: string;
+    kind: string;
+    shop_resolution?: string | undefined;
+  },
+  t?: Translator,
+) {
   if (order.kind === "shop" && order.shop_resolution === "failed")
-    return "Delivery failed";
+    return (
+      t?.("orders:state.delivery_failed", {
+        defaultValue: "Delivery failed",
+      }) ?? "Delivery failed"
+    );
   if (order.kind === "shop" && order.shop_resolution === "processing")
-    return "Delivery processing";
-  return stateLabel(order.state);
+    return (
+      t?.("orders:state.delivery_processing", {
+        defaultValue: "Delivery processing",
+      }) ?? "Delivery processing"
+    );
+  return stateLabel(order.state, t);
 }

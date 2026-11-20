@@ -1,0 +1,289 @@
+{
+  "pages": {
+    "boosterWallet": "Votre portefeuille de revenus — PLAYORA",
+    "discountsAdmin": "Réductions — PLAYORA",
+    "conversationAdmin": "Gérer la conversation — PLAYORA",
+    "package": "Forfait fixe — PLAYORA",
+    "submissionAdmin": "Examiner le compte soumis — PLAYORA",
+    "order": "Détails de la commande — PLAYORA",
+    "boosterHome": "Aujourd’hui — PLAYORA",
+    "reportsAdmin": "Rapports — PLAYORA",
+    "gameBoosting": "Boosting — PLAYORA",
+    "gameShop": "Boutique du jeu — PLAYORA",
+    "shopAdmin": "Produits de la boutique — PLAYORA",
+    "notificationsBooster": "Activité — PLAYORA",
+    "wallet": "Portefeuille — PLAYORA",
+    "jobsAdmin": "Tâches — PLAYORA",
+    "support": "Messages — PLAYORA",
+    "boosterEarning": "Accord de rémunération — PLAYORA",
+    "discountsAdminNew": "Nouvelle réduction — PLAYORA",
+    "gameNews": "Actualités et guides — PLAYORA",
+    "accountProduct": "Détails du compte — PLAYORA",
+    "contact": "Contacter PLAYORA | PLAYORA",
+    "boosterEarnings": "Vos revenus — PLAYORA",
+    "newsAdmin": "Actualités — PLAYORA",
+    "games": "Jeux — PLAYORA",
+    "review": "Historique de l’avis d’achat — PLAYORA",
+    "service": "Boosting sur mesure — PLAYORA",
+    "availability": "Alertes de forfaits — PLAYORA",
+    "gameReviews": "Avis des clients — PLAYORA",
+    "availabilityUnsubscribe": "Arrêter les emails de disponibilité — PLAYORA",
+    "discountsAdminRecord": "Réduction — PLAYORA",
+    "newsEditorAdmin": "Éditeur d’articles — PLAYORA",
+    "suppliersAdmin": "Fournisseurs — PLAYORA",
+    "submissions": "Ventes — PLAYORA",
+    "boosterCalendar": "Votre calendrier d’équipe — PLAYORA",
+    "supportAdmin": "Messages — PLAYORA",
+    "notifications": "Activité du compte — PLAYORA",
+    "reviewsAdmin": "Avis — PLAYORA",
+    "conversationBooster": "Discussion de la commande — PLAYORA",
+    "reviewAdmin": "Modérer l’avis d’achat — PLAYORA",
+    "catalogAdmin": "Éditeur du catalogue — PLAYORA",
+    "conversation": "Conversation — PLAYORA",
+    "submission": "Compte soumis — PLAYORA",
+    "boosterOrder": "Commande attribuée — PLAYORA",
+    "accounts": "Marché des comptes — PLAYORA",
+    "shopProductAdmin": "Éditeur de produits — PLAYORA",
+    "shopOrdersAdmin": "Livraisons de la boutique — PLAYORA",
+    "couponAdmin": "Codes promo — PLAYORA",
+    "adminCalendar": "Calendrier — PLAYORA",
+    "orders": "Commandes — PLAYORA",
+    "accountsAdmin": "Stock de comptes — PLAYORA",
+    "accountListingAdmin": "Annonce de compte — PLAYORA",
+    "wantedAccountsAdmin": "Comptes recherchés — PLAYORA",
+    "boosterOrders": "Missions attribuées — PLAYORA",
+    "reviews": "Vos avis d’achat — PLAYORA",
+    "submissionNew": "Soumettre un compte — PLAYORA",
+    "gameAccounts": "Comptes de jeu — PLAYORA",
+    "discountsAdminRequest": "Demande de réduction du vendeur — PLAYORA",
+    "favorites": "Éléments enregistrés — PLAYORA",
+    "notificationsAdmin": "Activité — PLAYORA",
+    "ordersAdmin": "Commandes — PLAYORA",
+    "submissionsAdmin": "Soumissions — PLAYORA",
+    "gameServices": "Services de jeu — PLAYORA",
+    "articleUnavailable": "Article indisponible — PLAYORA",
+    "shopProduct": "Produit de la boutique",
+    "gameAccountDetails": "Détails du compte de jeu"
+  },
+  "alertsAdmin": {
+    "alerts": "Alertes"
+  },
+  "privacyAdmin": {
+    "privacy": "Confidentialité"
+  },
+  "boosterWallet": {
+    "yourEarningsWallet": "Votre portefeuille de revenus"
+  },
+  "discountsAdmin": {
+    "discounts": "Réductions"
+  },
+  "mediaAdmin": {
+    "media": "Médias"
+  },
+  "conversationAdmin": {
+    "manageConversation": "Gérer la conversation"
+  },
+  "submissionAdmin": {
+    "reviewAccountSubmission": "Examiner le compte soumis"
+  },
+  "order": {
+    "orderDetails": "Détails de la commande"
+  },
+  "boosterHome": {
+    "today": "Aujourd’hui"
+  },
+  "reportsAdmin": {
+    "reports": "Rapports"
+  },
+  "customersAdmin": {
+    "customers": "Clients"
+  },
+  "shopAdmin": {
+    "shopProducts": "Produits de la boutique"
+  },
+  "login": {
+    "signIn": "Se connecter"
+  },
+  "notificationsBooster": {
+    "activity": "Activité"
+  },
+  "wallet": {
+    "wallet": "Portefeuille"
+  },
+  "jobsAdmin": {
+    "jobs": "Tâches"
+  },
+  "support": {
+    "messages": "Messages"
+  },
+  "boosterEarning": {
+    "payAgreement": "Accord de rémunération"
+  },
+  "discountsAdminNew": {
+    "newDiscount": "Nouvelle réduction"
+  },
+  "boosterEarnings": {
+    "yourEarnings": "Vos revenus"
+  },
+  "newsAdmin": {
+    "news": "Actualités"
+  },
+  "review": {
+    "purchaseReviewHistory": "Historique de l’avis d’achat"
+  },
+  "availability": {
+    "packageAlerts": "Alertes de forfaits"
+  },
+  "discountsAdminRecord": {
+    "discount": "Réduction"
+  },
+  "newsEditorAdmin": {
+    "articleEditor": "Éditeur d’articles"
+  },
+  "suppliersAdmin": {
+    "suppliers": "Fournisseurs"
+  },
+  "submissions": {
+    "selling": "Ventes"
+  },
+  "boosterCalendar": {
+    "yourStaffCalendar": "Votre calendrier d’équipe"
+  },
+  "supportAdmin": {
+    "messages": "Messages"
+  },
+  "notifications": {
+    "accountActivity": "Activité du compte"
+  },
+  "reviewsAdmin": {
+    "reviews": "Avis"
+  },
+  "conversationBooster": {
+    "assignmentConversationAccess": "Accès à la conversation de mission",
+    "checkConversationAccess": "Vérifier l’accès à la conversation",
+    "returnToAssignedWork": "Retour aux missions attribuées",
+    "orderChat": "Discussion de la commande",
+    "findingAssignment": "Recherche de la mission liée à cette conversation…",
+    "unavailable": "Cette conversation n’est pas accessible depuis votre session de booster actuelle."
+  },
+  "reviewAdmin": {
+    "moderatePurchaseReview": "Modérer l’avis d’achat"
+  },
+  "catalogAdmin": {
+    "catalogEditor": "Éditeur du catalogue"
+  },
+  "conversation": {
+    "conversation": "Conversation"
+  },
+  "earningsAdmin": {
+    "boosterPayAgreement": "Accord de rémunération du booster"
+  },
+  "submission": {
+    "accountSubmission": "Compte soumis"
+  },
+  "privacy": {
+    "yourDataAndPrivacy": "Vos données et votre confidentialité"
+  },
+  "boosterOrder": {
+    "assignedOrder": "Commande attribuée"
+  },
+  "contentAdmin": {
+    "siteContent": "Contenu du site"
+  },
+  "shopProductAdmin": {
+    "shopProductEditor": "Éditeur de produits"
+  },
+  "shopOrdersAdmin": {
+    "shopDeliveries": "Livraisons de la boutique"
+  },
+  "couponAdmin": {
+    "coupons": "Codes promo"
+  },
+  "adminCalendar": {
+    "calendar": "Calendrier"
+  },
+  "orders": {
+    "orders": "Commandes"
+  },
+  "accountsAdmin": {
+    "accountsInventory": "Stock de comptes"
+  },
+  "personWalletAdmin": {
+    "walletDetail": "Détails du portefeuille"
+  },
+  "accountListingAdmin": {
+    "accountListing": "Annonce de compte"
+  },
+  "wantedAccountsAdmin": {
+    "wantedAccounts": "Comptes recherchés"
+  },
+  "boosterOrders": {
+    "assignedWork": "Missions attribuées"
+  },
+  "reviews": {
+    "yourPurchaseReviews": "Vos avis d’achat"
+  },
+  "submissionNew": {
+    "submitAnAccount": "Soumettre un compte"
+  },
+  "discountsAdminRequest": {
+    "sellerDiscountRequest": "Demande de réduction du vendeur"
+  },
+  "favorites": {
+    "savedItems": "Éléments enregistrés"
+  },
+  "notificationsAdmin": {
+    "activity": "Activité"
+  },
+  "admin": {
+    "overview": "Vue d’ensemble"
+  },
+  "ordersAdmin": {
+    "orders": "Commandes"
+  },
+  "submissionsAdmin": {
+    "submissions": "Soumissions"
+  },
+  "home": {
+    "title": "PLAYORA Games | Recharges, boosting et comptes de jeu",
+    "description": "Achetez des recharges, découvrez les services de boosting et parcourez les comptes de jeu sur PLAYORA Games. Consultez les jeux disponibles, les prix et les modalités de livraison.",
+    "imageAlt": "Miya, Illidan et Ahri dans le temple fantastique vert de PLAYORA"
+  },
+  "contact": {
+    "description": "Contactez l’équipe PLAYORA par email, retrouvez nos réseaux sociaux ou ouvrez vos messages privés."
+  },
+  "boosting": {
+    "title": "Boosting {{game}} — PLAYORA",
+    "description": "Forfaits de rang fixes et boosting sur mesure pour {{game}}, avec un prix connu avant de payer."
+  },
+  "finance": {
+    "title": "Finances",
+    "sectionTitle": "{{section}} · Finances",
+    "views": {
+      "withdrawals": "Retraits",
+      "deposits": "Dépôts",
+      "wallet-activity": "Activité du portefeuille",
+      "cases": "Remboursements",
+      "payouts": "Gains des vendeurs",
+      "booster-earnings": "Gains des boosters",
+      "payments": "Paiements des commandes",
+      "wallet-settings": "Paramètres du portefeuille",
+      "policy": "Politique de paiement",
+      "reconcile": "Rapprochement"
+    }
+  },
+  "orderAdmin": {
+    "namedOrder": "Commande {{id}}",
+    "order": "Commande"
+  },
+  "portal": {
+    "booster": "Portail booster",
+    "settings": "Paramètres",
+    "profile": "Votre profil",
+    "security": "Sécurité du compte",
+    "sessions": "Vos sessions",
+    "recovery": "Codes de récupération",
+    "preferences": "Vos préférences",
+    "account": "Votre compte"
+  }
+}

@@ -4,7 +4,7 @@
     margin-block: 1rem;
     padding: 1rem 1.125rem;
     border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent);
-    border-left: 3px solid var(--warning);
+    border-inline-start: 3px solid var(--warning);
     border-radius: var(--radius-md);
     background: color-mix(in srgb, var(--warning) 3%, transparent);
     color: var(--text);

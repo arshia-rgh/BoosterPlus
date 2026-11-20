@@ -1,3 +1,4 @@
+import type { Translator } from "../i18n/runtime";
 import registry from "../../contracts/payment-routes.json" with { type: "json" };
 import type { Policy } from "./model";
 
@@ -39,4 +40,16 @@ export function routeMatches(route: Policy["routes"][number], search: string) {
 }
 export function manualPayoutNetwork(network: string) {
   return ["bsc", "eth", "trx", "sol"].includes(network);
+}
+
+const groupKeys = new Map([
+  ["Popular coins", "popular"],
+  ["Other stablecoins", "stablecoins"],
+  ["Other options", "other"],
+]);
+export function routeGroupLabel(group: string, t?: Translator) {
+  const key = groupKeys.get(group);
+  return key && t
+    ? t(`payments:routeGroups.${key}`, { defaultValue: group })
+    : group;
 }

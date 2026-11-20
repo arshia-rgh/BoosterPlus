@@ -1,3 +1,7 @@
+import { articleKinds, kindLabel, stateLabel } from "./labels";
+import { useI18n } from "../i18n/provider";
+import type { Translator } from "../i18n/runtime";
+import type { Locale } from "../i18n/locale";
 import "./news-list.css";
 import { ListFilters } from "../ui/list-filters";
 import { ActionFields, requireText } from "../ui/action-fields";
@@ -19,11 +23,12 @@ import {
   type Column,
 } from "../ui/data-table";
 import { useResource } from "../orders/resource";
-import { draftSchema, emptyDefinition, kinds, listSchema } from "./model";
+import { draftSchema, emptyDefinition, listSchema } from "./model";
 import "../shop/shop.css";
 import "./news.css";
 /** The page's primary action (page header): opens the create panel. */
 export function NewArticleLink() {
+  const { t } = useI18n("news");
   const [params] = useSearchParams();
   const next = new URLSearchParams(params);
   next.set("new", "1");
@@ -34,7 +39,7 @@ export function NewArticleLink() {
       preventScrollReset
       aria-disabled={params.get("new") === "1" || undefined}
     >
-      New article draft
+      {t("list.newArticleDraft", { defaultValue: "New article draft" })}
     </Link>
   );
 }
@@ -44,6 +49,7 @@ export function NewArticleLink() {
  * Discard closes it.
  */
 function CreateArticle({ search }: { search: string }) {
+  const { t } = useI18n("news");
   const [params, setParams] = useSearchParams();
   const requested = params.get("new") === "1";
   const [open, setOpen] = useState(requested);
@@ -58,14 +64,21 @@ function CreateArticle({ search }: { search: string }) {
   }, [open]);
   if (!open) return null;
   return (
-    <section className="news-create" aria-label="Create an article">
+    <section
+      className="news-create"
+      aria-label={t("list.createAnArticle", {
+        defaultValue: "Create an article",
+      })}
+    >
       <div className="news-create-panel">
         <h2 ref={heading} tabIndex={-1}>
-          Create an article
+          {t("list.createAnArticle", { defaultValue: "Create an article" })}
         </h2>
         <p>
-          Choose an existing game, then define its editorial content and
-          publication details.
+          {t("list.chooseAnExistingGameThenDefineIts", {
+            defaultValue:
+              "Choose an existing game, then define its editorial content and publication details.",
+          })}
         </p>
         <CreateForm
           search={search}
@@ -81,6 +94,7 @@ function CreateArticle({ search }: { search: string }) {
   );
 }
 function CreateForm({ search, close }: { search: string; close: () => void }) {
+  const { t } = useI18n("news");
   const [after, setAfter] = useState(""),
     [game, setGame] = useState(""),
     [title, setTitle] = useState(""),
@@ -121,8 +135,8 @@ function CreateForm({ search, close }: { search: string; close: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      requireText("game_id", game, 1, 100);
-      requireText("title", title, 1, 160);
+      requireText("game_id", game, 1, 100, t);
+      requireText("title", title, 1, 160, t);
       const row = await post(
         "/admin/news",
         { game_id: game, definition: { ...emptyDefinition, title } },
@@ -149,8 +163,16 @@ function CreateForm({ search, close }: { search: string; close: () => void }) {
       >
         {(cancel || blocker.state === "blocked") && (
           <section role="alert" ref={prompt} tabIndex={-1}>
-            <h3>Discard this new article?</h3>
-            <p>The game choice and title have not been saved.</p>
+            <h3>
+              {t("list.discardThisNewArticle", {
+                defaultValue: "Discard this new article?",
+              })}
+            </h3>
+            <p>
+              {t("list.theGameChoiceAndTitleHaveNot", {
+                defaultValue: "The game choice and title have not been saved.",
+              })}
+            </p>
             <div className="catalog-actions">
               <Action
                 onClick={() => {
@@ -158,7 +180,7 @@ function CreateForm({ search, close }: { search: string; close: () => void }) {
                   if (blocker.state === "blocked") blocker.reset();
                 }}
               >
-                Keep new article
+                {t("list.keepNewArticle", { defaultValue: "Keep new article" })}
               </Action>
               <Action
                 disabled={busy}
@@ -167,7 +189,9 @@ function CreateForm({ search, close }: { search: string; close: () => void }) {
                   else close();
                 }}
               >
-                Discard new article
+                {t("list.discardNewArticle", {
+                  defaultValue: "Discard new article",
+                })}
               </Action>
             </div>
           </section>
@@ -179,21 +203,25 @@ function CreateForm({ search, close }: { search: string; close: () => void }) {
             else close();
           }}
         >
-          Cancel new article
+          {t("list.cancelNewArticle", { defaultValue: "Cancel new article" })}
         </Action>
         <ErrorNotice error={resource.error ?? error} />
         {!!resource.error && (
-          <Action onClick={resource.reload}>Retry game choices</Action>
+          <Action onClick={resource.reload}>
+            {t("list.retryGameChoices", { defaultValue: "Retry game choices" })}
+          </Action>
         )}
         <fieldset disabled={busy || resource.loading || !!resource.error}>
-          <legend>New private draft</legend>
+          <legend>
+            {t("list.newPrivateDraft", { defaultValue: "New private draft" })}
+          </legend>
           <Select
             name="game_id"
-            label="Article game"
+            label={t("list.articleGame", { defaultValue: "Article game" })}
             value={game}
             change={setGame}
             options={[
-              ["", "Choose game"],
+              ["", t("news:copy.chooseGame", { defaultValue: "Choose game" })],
               ...(resource.data?.games
                 .filter((row) => !row.archived)
                 .map((row) => [row.id, row.name] as const) ?? []),
@@ -206,7 +234,7 @@ function CreateForm({ search, close }: { search: string; close: () => void }) {
                 setGame("");
               }}
             >
-              More games
+              {t("list.moreGames", { defaultValue: "More games" })}
             </Action>
           )}
           {after && (
@@ -216,17 +244,25 @@ function CreateForm({ search, close }: { search: string; close: () => void }) {
                 setGame("");
               }}
             >
-              First games
+              {t("list.firstGames", { defaultValue: "First games" })}
             </Action>
           )}
           <Text
             name="title"
-            label="New article title"
+            label={t("list.newArticleTitle", {
+              defaultValue: "New article title",
+            })}
             value={title}
             change={setTitle}
           />
           <button type="submit" className="button compact" disabled={busy}>
-            {busy ? "Creating draft…" : "Create article draft"}
+            {busy
+              ? t("news:copy.creatingDraft", {
+                  defaultValue: "Creating draft…",
+                })
+              : t("news:copy.createArticleDraft", {
+                  defaultValue: "Create article draft",
+                })}
           </button>
         </fieldset>
       </form>
@@ -243,6 +279,7 @@ function GameFilter({
   change: (value: string) => void;
   reportChoice: (value: { id: string; name: string }) => void;
 }) {
+  const { t } = useI18n("news");
   const [after, setAfter] = useState("");
   const resource = useResource(
     `/admin/catalog/games?after=${encodeURIComponent(after)}`,
@@ -255,25 +292,40 @@ function GameFilter({
   useEffect(() => {
     reportChoice({
       id: selected,
-      name: selectedName ?? "Selected game from another page",
+      name:
+        selectedName ??
+        t("news:copy.selectedGameFromAnotherPage", {
+          defaultValue: "Selected game from another page",
+        }),
     });
-  }, [selected, selectedName, reportChoice]);
+  }, [selected, selectedName, reportChoice, t]);
   return (
     <fieldset className="catalog-item">
-      <legend>Filter by game</legend>
+      <legend>
+        {t("list.filterByGame", { defaultValue: "Filter by game" })}
+      </legend>
       <ErrorNotice error={resource.error} />
       {!!resource.error && (
-        <Action onClick={resource.reload}>Retry game filters</Action>
+        <Action onClick={resource.reload}>
+          {t("list.retryGameFilters", { defaultValue: "Retry game filters" })}
+        </Action>
       )}
       <Select
-        label="Game filter"
+        label={t("list.gameFilter", { defaultValue: "Game filter" })}
         value={selected}
         change={change}
         disabled={resource.loading || !!resource.error}
         options={[
-          ["", "All games"],
+          ["", t("news:copy.allGames", { defaultValue: "All games" })],
           ...(selected && !current
-            ? [[selected, "Selected game from another page"] as const]
+            ? [
+                [
+                  selected,
+                  t("news:copy.selectedGameFromAnotherPage", {
+                    defaultValue: "Selected game from another page",
+                  }),
+                ] as const,
+              ]
             : []),
           ...(resource.data?.games.map(
             (game) => [game.id, game.name] as const,
@@ -287,7 +339,7 @@ function GameFilter({
             setAfter(resource.data?.next ?? "");
           }}
         >
-          More filter games
+          {t("list.moreFilterGames", { defaultValue: "More filter games" })}
         </Action>
       )}
       {after && (
@@ -296,7 +348,7 @@ function GameFilter({
             setAfter("");
           }}
         >
-          First filter games
+          {t("list.firstFilterGames", { defaultValue: "First filter games" })}
         </Action>
       )}
     </fieldset>
@@ -309,53 +361,70 @@ const stateTone = (state: string): ListTone =>
     : state === "archived" || state === "unpublished"
       ? "closed"
       : "working";
-const articleColumns: Column<Article>[] = [
-  { key: "title", header: "Article", cell: (v) => v.title },
-  {
-    key: "game",
-    header: "Game",
-    cell: (v) => v.game_name,
-    sortValue: (v) => v.game_name,
-  },
-  {
-    key: "kind",
-    header: "Type",
-    cell: (v) => kinds.find(([key]) => key === v.kind)?.[1] ?? v.kind,
-  },
-  {
-    key: "state",
-    header: "State",
-    cell: (v) => <ListPill tone={stateTone(v.state)}>{v.state}</ListPill>,
-    sortValue: (v) => v.state,
-  },
-  {
-    key: "author",
-    header: "Author",
-    cell: (v) =>
-      v.author || <span className="data-table-quiet">Author not set</span>,
-  },
-  {
-    key: "updated",
-    header: "Updated",
-    cell: (v) => (
-      <time dateTime={v.updated_at}>{localDateTime(v.updated_at)}</time>
-    ),
-    sortValue: (v) => v.updated_at,
-  },
-  {
-    key: "scheduled",
-    header: "Scheduled",
-    defaultHidden: true,
-    cell: (v) =>
-      v.scheduled_at ? (
-        <time dateTime={v.scheduled_at}>{localDateTime(v.scheduled_at)}</time>
-      ) : (
-        ""
+function articleColumns(t: Translator, locale: Locale): Column<Article>[] {
+  return [
+    {
+      key: "title",
+      header: t("news:copy.article", { defaultValue: "Article" }),
+      cell: (v) => v.title,
+    },
+    {
+      key: "game",
+      header: t("news:copy.game", { defaultValue: "Game" }),
+      cell: (v) => v.game_name,
+      sortValue: (v) => v.game_name,
+    },
+    {
+      key: "kind",
+      header: t("news:copy.type", { defaultValue: "Type" }),
+      cell: (v) => kindLabel(v.kind, t),
+    },
+    {
+      key: "state",
+      header: t("news:copy.state", { defaultValue: "State" }),
+      cell: (v) => (
+        <ListPill tone={stateTone(v.state)}>{stateLabel(v.state, t)}</ListPill>
       ),
-  },
-];
+      sortValue: (v) => v.state,
+    },
+    {
+      key: "author",
+      header: t("news:copy.author", { defaultValue: "Author" }),
+      cell: (v) =>
+        v.author || (
+          <span className="data-table-quiet">
+            {t("news:copy.authorNotSet", { defaultValue: "Author not set" })}
+          </span>
+        ),
+    },
+    {
+      key: "updated",
+      header: t("news:copy.updated", { defaultValue: "Updated" }),
+      cell: (v) => (
+        <time dateTime={v.updated_at}>
+          {localDateTime(v.updated_at, locale)}
+        </time>
+      ),
+      sortValue: (v) => v.updated_at,
+    },
+    {
+      key: "scheduled",
+      header: t("news:copy.scheduled", { defaultValue: "Scheduled" }),
+      defaultHidden: true,
+      cell: (v) =>
+        v.scheduled_at ? (
+          <time dateTime={v.scheduled_at}>
+            {localDateTime(v.scheduled_at, locale)}
+          </time>
+        ) : (
+          ""
+        ),
+    },
+  ];
+}
 const noChoice = () => undefined;
 export function Articles() {
+  const { t, locale } = useI18n("news");
   const [params, setParams] = useSearchParams();
   const query = new URLSearchParams();
   for (const k of ["q", "game", "state", "kind", "author", "after"]) {
@@ -366,27 +435,43 @@ export function Articles() {
   return (
     <div className="news-editor news-directory">
       <p>
-        Create game updates, patch notes and guides. Drafts stay private until
-        you publish.
+        {t("list.createGameUpdatesPatchNotesAndGuides", {
+          defaultValue:
+            "Create game updates, patch notes and guides. Drafts stay private until you publish.",
+        })}
       </p>
-      <CreateArticle search={query.toString()} />
-      <section aria-label="Find articles">
-        <h2>Articles</h2>
+      <CreateArticle
+        search={new URLSearchParams([
+          ...query,
+          ...(params.has("lang")
+            ? [["lang", params.get("lang") ?? ""] as [string, string]]
+            : []),
+        ]).toString()}
+      />
+      <section
+        aria-label={t("list.findArticles", { defaultValue: "Find articles" })}
+      >
+        <h2>{t("list.articles", { defaultValue: "Articles" })}</h2>
         {/* ListFilters (§6.9): search, grouped filters in a dialog, applied
             chips with Clear all; state in the URL. */}
         <ListFilters
-          title="Filter articles"
+          title={t("list.filterArticles", { defaultValue: "Filter articles" })}
           values={Object.fromEntries(
             ["q", "game", "state", "kind", "author"].flatMap((key) => {
               const value = params.get(key);
               return value ? [[key, value]] : [];
             }),
           )}
-          search={{ key: "q", label: "Search article title or reference" }}
+          search={{
+            key: "q",
+            label: t("news:copy.searchArticleTitleOrReference", {
+              defaultValue: "Search article title or reference",
+            }),
+          }}
           fields={[
             {
               key: "game",
-              label: "Game",
+              label: t("news:copy.game", { defaultValue: "Game" }),
               render: (value, change) => (
                 <GameFilter
                   selected={value}
@@ -395,39 +480,68 @@ export function Articles() {
                 />
               ),
             },
-            { key: "author", label: "Author", maxLength: 120 },
+            {
+              key: "author",
+              label: t("news:copy.author", { defaultValue: "Author" }),
+              maxLength: 120,
+            },
             {
               key: "state",
-              label: "Article state",
+              label: t("news:copy.articleState", {
+                defaultValue: "Article state",
+              }),
               options: [
-                ["", "Any state"],
-                ["draft", "Draft"],
-                ["scheduled", "Scheduled"],
-                ["published", "Published"],
-                ["unpublished", "Unpublished"],
-                ["archived", "Archived"],
+                ["", t("news:copy.anyState", { defaultValue: "Any state" })],
+                ["draft", t("news:copy.draft", { defaultValue: "Draft" })],
+                [
+                  "scheduled",
+                  t("news:copy.scheduled", { defaultValue: "Scheduled" }),
+                ],
+                [
+                  "published",
+                  t("news:copy.published", { defaultValue: "Published" }),
+                ],
+                [
+                  "unpublished",
+                  t("news:copy.unpublished", { defaultValue: "Unpublished" }),
+                ],
+                [
+                  "archived",
+                  t("news:copy.archived", { defaultValue: "Archived" }),
+                ],
               ],
             },
             {
               key: "kind",
-              label: "Article type",
-              options: [["", "All types"], ...kinds],
+              label: t("news:copy.articleType", {
+                defaultValue: "Article type",
+              }),
+              options: [
+                ["", t("news:copy.allTypes", { defaultValue: "All types" })],
+                ...articleKinds(t),
+              ],
             },
           ]}
           apply={(next) => {
-            setParams(next);
+            setParams({
+              ...next,
+              ...(params.has("lang") ? { lang: params.get("lang") ?? "" } : {}),
+            });
           }}
         />
         <DataTable<Article>
           id="admin-news"
-          label="Articles"
-          columns={articleColumns}
+          label={t("list.articles", { defaultValue: "Articles" })}
+          columns={articleColumns(t, locale)}
           rows={r.data?.items ?? null}
           loading={r.loading}
-          error={r.error ? errorMessage(r.error) : null}
+          error={r.error ? errorMessage(r.error, t, locale) : null}
           onRetry={r.reload}
           rowKey={(v) => v.id}
-          rowName={(v) => v.title || "Untitled article"}
+          rowName={(v) =>
+            v.title ||
+            t("news:copy.untitledArticle", { defaultValue: "Untitled article" })
+          }
           toolbar={
             <button
               type="button"
@@ -436,18 +550,29 @@ export function Articles() {
               disabled={r.loading}
               onClick={r.reload}
             >
-              Refresh articles
+              {t("list.refreshArticles", { defaultValue: "Refresh articles" })}
             </button>
           }
           rowLink={(v) => ({
             to: `/admin/news/${v.id}`,
             state: { newsSearch: query.toString() },
-            label: v.title || "Untitled article",
+            label:
+              v.title ||
+              t("news:copy.untitledArticle", {
+                defaultValue: "Untitled article",
+              }),
           })}
           empty={{
-            title: "No articles found",
-            description:
-              "No articles match these filters. Clear the filters or create a private draft.",
+            title: t("news:copy.noArticlesFound", {
+              defaultValue: "No articles found",
+            }),
+            description: t(
+              "news:copy.noArticlesMatchTheseFiltersClearTheFiltersOrCreateAPrivateDraft",
+              {
+                defaultValue:
+                  "No articles match these filters. Clear the filters or create a private draft.",
+              },
+            ),
           }}
         />
         {r.data && (
@@ -455,7 +580,7 @@ export function Articles() {
             count={r.data.items.length}
             next={r.data.next}
             noun={["article", "articles"]}
-            label="Article pages"
+            label={t("list.articlePages", { defaultValue: "Article pages" })}
           />
         )}
       </section>

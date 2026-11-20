@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { rendition } from "../artwork/model";
 import { useId, useState } from "react";
 import { Check, Select } from "./controls";
@@ -12,26 +13,58 @@ export default function HeroLayoutEditor({
   config: Configuration;
   change: (layout: HeroLayout | undefined) => void;
 }) {
+  const { t } = useI18n("catalogAdmin");
   const id = useId();
   const [failedSource, setFailedSource] = useState("");
   const [previewAttempt, setPreviewAttempt] = useState(0);
   const layout = config.hero_layout;
   const fields = [
-    ["desktop_x", "Desktop horizontal focus", layout?.desktop_x],
-    ["desktop_y", "Desktop vertical focus", layout?.desktop_y],
-    ["mobile_x", "Mobile horizontal focus", layout?.mobile_x],
-    ["mobile_y", "Mobile vertical focus", layout?.mobile_y],
+    [
+      "desktop_x",
+      t("heroLayoutEditor.desktopHorizontalFocus", {
+        defaultValue: "Desktop horizontal focus",
+      }),
+      layout?.desktop_x,
+    ],
+    [
+      "desktop_y",
+      t("heroLayoutEditor.desktopVerticalFocus", {
+        defaultValue: "Desktop vertical focus",
+      }),
+      layout?.desktop_y,
+    ],
+    [
+      "mobile_x",
+      t("heroLayoutEditor.mobileHorizontalFocus", {
+        defaultValue: "Mobile horizontal focus",
+      }),
+      layout?.mobile_x,
+    ],
+    [
+      "mobile_y",
+      t("heroLayoutEditor.mobileVerticalFocus", {
+        defaultValue: "Mobile vertical focus",
+      }),
+      layout?.mobile_y,
+    ],
   ] as const;
   return (
     <fieldset className="catalog-section">
-      <legend>Game artwork framing</legend>
+      <legend>
+        {t("heroLayoutEditor.gameArtworkFraming", {
+          defaultValue: "Game artwork framing",
+        })}
+      </legend>
       <p>
-        Keep the character visible and the text away from its face. These
-        settings are saved with this catalog version and take effect only when
-        you publish it.
+        {t("heroLayoutEditor.keepTheCharacterVisibleAndTheText", {
+          defaultValue:
+            "Keep the character visible and the text away from its face. These settings are saved with this catalog version and take effect only when you publish it.",
+        })}
       </p>
       <Check
-        label="Customize game artwork framing"
+        label={t("heroLayoutEditor.customizeGameArtworkFraming", {
+          defaultValue: "Customize game artwork framing",
+        })}
         name="hero_layout"
         value={!!layout}
         change={(enabled) => {
@@ -41,12 +74,20 @@ export default function HeroLayoutEditor({
       {layout && (
         <>
           <Select
-            label="Desktop text placement"
+            label={t("heroLayoutEditor.desktopTextPlacement", {
+              defaultValue: "Desktop text placement",
+            })}
             name="hero_layout.copy_side"
             value={layout.copy_side}
             options={[
-              ["left", "Left side"],
-              ["right", "Right side"],
+              [
+                "left",
+                t("heroLayoutEditor.leftSide", { defaultValue: "Left side" }),
+              ],
+              [
+                "right",
+                t("heroLayoutEditor.rightSide", { defaultValue: "Right side" }),
+              ],
             ]}
             change={(side) => {
               if (side === "left" || side === "right")
@@ -54,8 +95,10 @@ export default function HeroLayoutEditor({
             }}
           />
           <p id={id + "-help"}>
-            Horizontal: 0 is left, 100 is right. Vertical: 0 is top, 100 is
-            bottom. On phones, text sits over the lower shaded area.
+            {t("heroLayoutEditor.horizontal0IsLeft100IsRight", {
+              defaultValue:
+                "Horizontal: 0 is left, 100 is right. Vertical: 0 is top, 100 is bottom. On phones, text sits over the lower shaded area.",
+            })}
           </p>
           <div className="catalog-grid">
             {fields.map(([key, label, value]) => (
@@ -83,8 +126,17 @@ export default function HeroLayoutEditor({
             <div className="artwork-preview-status">
               <p role="status">
                 {failedSource === config.asset
-                  ? "Artwork could not load. Check the approved asset path before publishing."
-                  : "Framing preview uses the current draft artwork."}
+                  ? t("heroLayoutEditor.artworkCouldNotLoadCheckTheApproved", {
+                      defaultValue:
+                        "Artwork could not load. Check the approved asset path before publishing.",
+                    })
+                  : t(
+                      "heroLayoutEditor.framingPreviewUsesTheCurrentDraftArtwork",
+                      {
+                        defaultValue:
+                          "Framing preview uses the current draft artwork.",
+                      },
+                    )}
               </p>
               <button
                 className="button compact"
@@ -95,8 +147,12 @@ export default function HeroLayoutEditor({
                 }}
               >
                 {failedSource === config.asset
-                  ? "Retry artwork"
-                  : "Reload artwork preview"}
+                  ? t("heroLayoutEditor.retryArtwork", {
+                      defaultValue: "Retry artwork",
+                    })
+                  : t("heroLayoutEditor.reloadArtworkPreview", {
+                      defaultValue: "Reload artwork preview",
+                    })}
               </button>
             </div>
           )}
@@ -105,8 +161,13 @@ export default function HeroLayoutEditor({
               {["desktop", "mobile"].map((size) => (
                 <figure key={size}>
                   <figcaption>
-                    {size === "desktop" ? "Desktop framing" : "Phone framing"} ·
-                    draft preview
+                    {size === "desktop"
+                      ? t("heroLayoutEditor.desktopDraftPreview", {
+                          defaultValue: "Desktop framing · draft preview",
+                        })
+                      : t("heroLayoutEditor.phoneDraftPreview", {
+                          defaultValue: "Phone framing · draft preview",
+                        })}
                   </figcaption>
                   <div
                     className={`artwork-framing-image ${size}`}
@@ -130,7 +191,11 @@ export default function HeroLayoutEditor({
                         size === "desktop" ? layout.desktop_y : layout.mobile_y
                       }
                     />
-                    <span>Text area</span>
+                    <span>
+                      {t("heroLayoutEditor.textArea", {
+                        defaultValue: "Text area",
+                      })}
+                    </span>
                   </div>
                 </figure>
               ))}

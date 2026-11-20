@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { useState } from "react";
 import { Action, Check, Text } from "../catalog/controls";
 import type { Policy } from "./model";
@@ -7,6 +8,7 @@ import {
   maximumRoutes,
   paymentRoutes,
   routeGroups,
+  routeGroupLabel,
   routeMatches,
 } from "./routes";
 
@@ -17,6 +19,7 @@ export default function PolicyRoutes({
   routes: Policy["routes"];
   change: (routes: Policy["routes"]) => void;
 }) {
+  const { t } = useI18n("payments");
   const [search, setSearch] = useState("");
   const [selectedOnly, setSelectedOnly] = useState(false);
   const selected = (choice: Policy["routes"][number]) =>
@@ -40,32 +43,48 @@ export default function PolicyRoutes({
   );
   return (
     <fieldset className="payment-route-editor">
-      <legend>Seller payout assets and networks</legend>
+      <legend>
+        {t("policyRoutes.sellerPayoutAssetsAndNetworks", {
+          defaultValue: "Seller payout assets and networks",
+        })}
+      </legend>
       <p>
-        Choose the networks staff can use for manual seller payouts. These
-        choices do not limit customer checkout coins. Existing agreements keep
-        their original asset and network.
+        {t("policyRoutes.chooseTheNetworksStaffCanUseFor", {
+          defaultValue:
+            "Choose the networks staff can use for manual seller payouts. These choices do not limit customer checkout coins. Existing agreements keep their original asset and network.",
+        })}
       </p>
       <Text
         name="routes"
-        label="Find a coin or network"
+        label={t("policyRoutes.findACoinOrNetwork", {
+          defaultValue: "Find a coin or network",
+        })}
         value={search}
         change={setSearch}
       />
       <div className="payment-route-toolbar">
         <Check
-          label="Selected only"
+          label={t("policyRoutes.selectedOnly", {
+            defaultValue: "Selected only",
+          })}
           value={selectedOnly}
           change={setSelectedOnly}
         />
         <p role="status">
-          {routes.length} selected · {visible.length} shown
+          {t("policyRoutes.selectedShown", {
+            defaultValue:
+              "{{length, number}} selected · {{length1, number}} shown",
+            length: routes.length,
+            length1: visible.length,
+          })}
         </p>
       </div>
       <div
         className="payment-route-scroll"
         role="region"
-        aria-label="Seller payout assets and networks list"
+        aria-label={t("policyRoutes.sellerPayoutAssetsAndNetworksList", {
+          defaultValue: "Seller payout assets and networks list",
+        })}
         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- The named bounded list needs keyboard scrolling independently of checkbox selection.
         tabIndex={0}
       >
@@ -75,9 +94,9 @@ export default function PolicyRoutes({
             <section
               key={group}
               className="payment-route-group"
-              aria-label={group}
+              aria-label={routeGroupLabel(group, t)}
             >
-              <h3>{group}</h3>
+              <h3>{routeGroupLabel(group, t)}</h3>
               <div className="payment-choice-list">
                 {options.map((route) => (
                   <label
@@ -128,10 +147,17 @@ export default function PolicyRoutes({
                       <span className="payment-choice-network">
                         {route.network_label}
                       </span>
-                      <small>Asset code: {route.code}</small>
+                      <small>
+                        {t("policyRoutes.assetCode", {
+                          defaultValue: "Asset code: {{code}}",
+                          code: route.code,
+                        })}
+                      </small>
                       {collision(route) && (
                         <small id={`review-route-${route.code}`}>
-                          Review the saved option below.
+                          {t("policyRoutes.reviewTheSavedOptionBelow", {
+                            defaultValue: "Review the saved option below.",
+                          })}
                         </small>
                       )}
                     </span>
@@ -141,7 +167,13 @@ export default function PolicyRoutes({
             </section>
           ) : null;
         })}
-        {!visible.length && <p>No matching coin or network.</p>}
+        {!visible.length && (
+          <p>
+            {t("policyRoutes.noMatchingCoinOrNetwork", {
+              defaultValue: "No matching coin or network.",
+            })}
+          </p>
+        )}
       </div>
       {search && (
         <Action
@@ -150,15 +182,25 @@ export default function PolicyRoutes({
             setSearch("");
           }}
         >
-          Clear search
+          {t("policyRoutes.clearSearch", { defaultValue: "Clear search" })}
         </Action>
       )}
       {!!legacy.length && (
-        <section aria-label="Saved options needing review">
-          <h3>Saved options needing review</h3>
+        <section
+          aria-label={t("policyRoutes.savedOptionsNeedingReview", {
+            defaultValue: "Saved options needing review",
+          })}
+        >
+          <h3>
+            {t("policyRoutes.savedOptionsNeedingReview", {
+              defaultValue: "Saved options needing review",
+            })}
+          </h3>
           <p>
-            Review these saved options. Remove one and choose its replacement
-            from the list if needed.
+            {t("policyRoutes.reviewTheseSavedOptionsRemoveOneAnd", {
+              defaultValue:
+                "Review these saved options. Remove one and choose its replacement from the list if needed.",
+            })}
           </p>
           {legacy.map((route) => (
             <div key={route.code} className="payment-route-legacy">
@@ -177,7 +219,10 @@ export default function PolicyRoutes({
                   );
                 }}
               >
-                Remove {route.label}
+                {t("policyRoutes.remove", {
+                  defaultValue: "Remove {{label}}",
+                  label: route.label,
+                })}
               </Action>
             </div>
           ))}

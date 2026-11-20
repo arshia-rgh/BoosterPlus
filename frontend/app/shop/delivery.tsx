@@ -1,3 +1,5 @@
+import { OwnedTerm } from "../i18n/owned-term";
+import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
 import {
   SupplierDelivery,
@@ -23,7 +25,8 @@ import {
 import { deliverySchema, recipientSchema, type ShopDelivery } from "./model";
 import { EvidenceChoice } from "./delivery-evidence";
 import { sessionEventMatches } from "../identity/portal";
-import { minorDisplay } from "../catalog/dynamic-form";
+import { stateLabel } from "../orders/model";
+import { deliveryStateLabel } from "./labels";
 import { CustomerFinancialOutcome, LaterShopRefund } from "./wallet-refund";
 
 function DeliveryWork({
@@ -41,6 +44,7 @@ function DeliveryWork({
   owner: boolean;
   user: string;
 }) {
+  const { t } = useI18n("shop");
   const [note, setNote] = useState("");
   const [proof, setProof] = useState("");
   const [refund, setRefund] = useState("");
@@ -73,14 +77,26 @@ function DeliveryWork({
             ? ["hold", "fail", ...(assigned ? ["submit"] : [])]
             : [];
   const labels: Record<string, string> = {
-    claim: "Claim delivery",
-    hold: "Place delivery on hold",
-    fail: "Mark delivery failed",
-    resume: "Resume delivery",
-    submit: "Submit delivery for review",
-    approve: "Approve completed delivery",
-    return: "Return for correction",
-    take_over: "Take over delivery",
+    claim: t("delivery.claimDelivery", { defaultValue: "Claim delivery" }),
+    hold: t("delivery.placeDeliveryOnHold", {
+      defaultValue: "Place delivery on hold",
+    }),
+    fail: t("delivery.markDeliveryFailed", {
+      defaultValue: "Mark delivery failed",
+    }),
+    resume: t("delivery.resumeDelivery", { defaultValue: "Resume delivery" }),
+    submit: t("delivery.submitDeliveryForReview", {
+      defaultValue: "Submit delivery for review",
+    }),
+    approve: t("delivery.approveCompletedDelivery", {
+      defaultValue: "Approve completed delivery",
+    }),
+    return: t("delivery.returnForCorrection", {
+      defaultValue: "Return for correction",
+    }),
+    take_over: t("delivery.takeOverDelivery", {
+      defaultValue: "Take over delivery",
+    }),
   };
   const label = (key: string) =>
     Object.entries(labels).find(([name]) => name === key)?.[1] ?? key;
@@ -99,16 +115,25 @@ function DeliveryWork({
     setBusy(true);
     setError(null);
     try {
-      requireText("note", note, 10, 2000);
+      requireText("note", note, 10, 2000, t);
       if (action === "fail" && !refund && !noRefundReviewed)
-        rejectInvalidFields([
-          {
-            path: "no_refund_review",
-            message:
-              "Review the customer-facing explanation for issuing no refund.",
-          },
-        ]);
-      if (action === "submit") requireText("proof_message_id", proof, 1, 100);
+        rejectInvalidFields(
+          [
+            {
+              path: "no_refund_review",
+              message: t(
+                "delivery.reviewTheCustomerFacingExplanationForIssuingNo",
+                {
+                  defaultValue:
+                    "Review the customer-facing explanation for issuing no refund.",
+                },
+              ),
+            },
+          ],
+          t,
+        );
+      if (action === "submit")
+        requireText("proof_message_id", proof, 1, 100, t);
       await post(
         `/admin/orders/${id}/shop/${action}`,
         {
@@ -136,13 +161,23 @@ function DeliveryWork({
   }
   return (
     <ActionFields error={error} busy={busy}>
-      <section aria-label="Staff delivery actions">
-        <h4>Next delivery action</h4>
+      <section
+        aria-label={t("delivery.staffDeliveryActions", {
+          defaultValue: "Staff delivery actions",
+        })}
+      >
+        <h4>
+          {t("delivery.nextDeliveryAction", {
+            defaultValue: "Next delivery action",
+          })}
+        </h4>
         {stale && (
           <div role="alert">
             <p>
-              Delivery changed. Your update is retained; review the current
-              status before choosing an action again.
+              {t("delivery.deliveryChangedYourUpdateIsRetainedReview", {
+                defaultValue:
+                  "Delivery changed. Your update is retained; review the current status before choosing an action again.",
+              })}
             </p>
             <Action
               disabled={unavailable}
@@ -154,17 +189,23 @@ function DeliveryWork({
                 setProof("");
               }}
             >
-              Review current delivery
+              {t("delivery.reviewCurrentDelivery", {
+                defaultValue: "Review current delivery",
+              })}
             </Action>
           </div>
         )}
 
         <p>
           {assigned
-            ? "Assigned to you."
+            ? t("delivery.assignedToYou", { defaultValue: "Assigned to you." })
             : data.assigned_id
-              ? "Claimed by another staff member."
-              : "Unclaimed delivery."}
+              ? t("delivery.claimedByAnotherStaffMember", {
+                  defaultValue: "Claimed by another staff member.",
+                })
+              : t("delivery.unclaimedDelivery", {
+                  defaultValue: "Unclaimed delivery.",
+                })}
         </p>
         <ErrorNotice error={error} />
         {active ? (
@@ -172,9 +213,13 @@ function DeliveryWork({
             className="catalog-item"
             disabled={busy || unavailable || stale}
           >
-            <legend className="ui-visually-hidden">Delivery action</legend>
+            <legend className="ui-visually-hidden">
+              {t("delivery.deliveryAction", {
+                defaultValue: "Delivery action",
+              })}
+            </legend>
             <label className="catalog-label">
-              Action
+              {t("delivery.action", { defaultValue: "Action" })}
               <select
                 value={action}
                 onChange={(e) => {
@@ -183,7 +228,11 @@ function DeliveryWork({
                   setNoRefundReviewed(false);
                 }}
               >
-                <option value="">Choose an action</option>
+                <option value="">
+                  {t("delivery.chooseAnAction", {
+                    defaultValue: "Choose an action",
+                  })}
+                </option>
                 {actions
                   .filter(
                     (a) =>
@@ -200,7 +249,11 @@ function DeliveryWork({
                 {owner &&
                   !assigned &&
                   ["processing", "held"].includes(data.state) && (
-                    <option value="take_over">Take over delivery</option>
+                    <option value="take_over">
+                      {t("delivery.takeOverDelivery", {
+                        defaultValue: "Take over delivery",
+                      })}
+                    </option>
                   )}
               </select>
             </label>
@@ -208,14 +261,19 @@ function DeliveryWork({
               <>
                 <Text
                   name="note"
-                  label="Customer-visible update"
+                  label={t("delivery.customerVisibleUpdate", {
+                    defaultValue: "Customer-visible update",
+                  })}
                   value={note}
                   change={(value) => {
                     setNote(value);
                     setNoRefundReviewed(false);
                   }}
                   multiline
-                  help="Use 10–2,000 characters. Explain the outcome and next step, without private identifiers or credentials."
+                  help={t("delivery.use102000CharactersExplainTheOutcomeAnd", {
+                    defaultValue:
+                      "Use 10–2,000 characters. Explain the outcome and next step, without private identifiers or credentials.",
+                  })}
                 />
                 {action === "fail" && (
                   <RefundDecision
@@ -246,17 +304,36 @@ function DeliveryWork({
                 )}
                 <p>
                   {action === "approve"
-                    ? "Approval completes this delivery and notifies the customer. Verify the internal staff proof in Messages before confirming."
-                    : "This change is recorded in order history and sent to the customer."}
+                    ? t(
+                        "delivery.approvalCompletesThisDeliveryAndNotifiesThe",
+                        {
+                          defaultValue:
+                            "Approval completes this delivery and notifies the customer. Verify the internal staff proof in Messages before confirming.",
+                        },
+                      )
+                    : t("delivery.thisChangeIsRecordedInOrderHistory", {
+                        defaultValue:
+                          "This change is recorded in order history and sent to the customer.",
+                      })}
                 </p>
                 <Action disabled={busy} onClick={() => void save()}>
-                  {busy ? "Saving…" : `Confirm: ${label(action)}`}
+                  {busy
+                    ? t("delivery.saving", { defaultValue: "Saving…" })
+                    : t("delivery.confirmAction", {
+                        defaultValue: "Confirm: {{action}}",
+                        action: label(action),
+                      })}
                 </Action>
               </>
             )}
           </fieldset>
         ) : (
-          <p>Delivery actions are unavailable for the current order state.</p>
+          <p>
+            {t("delivery.deliveryActionsAreUnavailableForTheCurrent", {
+              defaultValue:
+                "Delivery actions are unavailable for the current order state.",
+            })}
+          </p>
         )}
       </section>
     </ActionFields>
@@ -273,6 +350,7 @@ export default function ShopDeliveryPanel({
   visible?: boolean;
   changed: () => void;
 }) {
+  const { t, formatNumber, formatMoney } = useI18n("shop");
   const [accessChanged, setAccessChanged] = useState(false);
   const [notice, setNotice] = useState<
     (NonNullable<SupplierNotice> & { orderID: string; userID: string }) | null
@@ -411,12 +489,24 @@ export default function ShopDeliveryPanel({
   return (
     <>
       {feedback}
-      <section className="catalog-section" aria-label="Shop delivery">
-        <h3>Shop delivery</h3>
+      <section
+        className="catalog-section"
+        aria-label={t("delivery.shopDelivery", {
+          defaultValue: "Shop delivery",
+        })}
+      >
+        <h3>{t("delivery.shopDelivery", { defaultValue: "Shop delivery" })}</h3>
         {accessChanged && (
           <p role="alert">
-            Delivery access changed. Check access again or sign in to{" "}
-            {admin ? "an administrator or owner" : "your customer"} account.
+            {admin
+              ? t("delivery.staffAccessChanged", {
+                  defaultValue:
+                    "Delivery access changed. Check access again or sign in to an administrator or owner account.",
+                })
+              : t("delivery.customerAccessChanged", {
+                  defaultValue:
+                    "Delivery access changed. Check access again or sign in to your customer account.",
+                })}
           </p>
         )}
         <ErrorNotice error={resource.error} />
@@ -431,30 +521,45 @@ export default function ShopDeliveryPanel({
             changed();
           }}
         >
-          Refresh delivery
+          {t("delivery.refreshDelivery", { defaultValue: "Refresh delivery" })}
         </Action>
-        {resource.loading && <p role="status">Loading delivery…</p>}
+        {resource.loading && (
+          <p role="status">
+            {t("delivery.loadingDelivery", {
+              defaultValue: "Loading delivery…",
+            })}
+          </p>
+        )}
         {data && !data.supplier && (
           <>
             <h4>{data.purchase.product.title}</h4>
             <p>
-              {data.purchase.variant.label} · Quantity {data.purchase.quantity}{" "}
-              · {data.purchase.variant.currency}{" "}
-              {minorDisplay(
-                data.purchase.payable_minor ?? data.purchase.amount_minor,
-              )}
+              {t("delivery.purchaseSummary", {
+                defaultValue:
+                  "{{variant}} \u00b7 Quantity {{quantity}} \u00b7 {{amount}}",
+                variant: data.purchase.variant.label,
+                quantity: formatNumber(data.purchase.quantity),
+                amount: formatMoney(
+                  data.purchase.payable_minor ?? data.purchase.amount_minor,
+                  data.purchase.variant.currency,
+                ),
+              })}
             </p>
             <dl className="account-attributes">
               <div>
-                <dt>Order</dt>
-                <dd>{data.order_state.replaceAll("_", " ")}</dd>
+                <dt>{t("delivery.order", { defaultValue: "Order" })}</dt>
+                <dd>{stateLabel(data.order_state, t)}</dd>
               </div>
               <div>
-                <dt>Delivery</dt>
-                <dd>{data.state.replaceAll("_", " ")}</dd>
+                <dt>{t("delivery.delivery", { defaultValue: "Delivery" })}</dt>
+                <dd>{deliveryStateLabel(data.state, t)}</dd>
               </div>
               <div>
-                <dt>Compatibility</dt>
+                <dt>
+                  {t("delivery.compatibility", {
+                    defaultValue: "Compatibility",
+                  })}
+                </dt>
                 <dd>
                   {data.purchase.variant.region} ·{" "}
                   {data.purchase.variant.platform} ·{" "}
@@ -483,25 +588,67 @@ export default function ShopDeliveryPanel({
             )}
             {data.note && <p className="payment-policy">{data.note}</p>}
             <p>
-              Estimated delivery:{" "}
-              {data.purchase.product.policy.delivery_min_hours}–
-              {data.purchase.product.policy.delivery_max_hours} hours after
-              verified payment.
+              {t("delivery.estimatedDelivery", {
+                defaultValue:
+                  "Estimated delivery: {{minimum}}\u2013{{maximum}} hours after verified payment.",
+                minimum: formatNumber(
+                  data.purchase.product.policy.delivery_min_hours,
+                ),
+                maximum: formatNumber(
+                  data.purchase.product.policy.delivery_max_hours,
+                ),
+              })}
             </p>
             <p className="payment-policy">
-              {data.purchase.product.policy.delivery_terms}
+              <OwnedTerm
+                value={data.purchase.product.policy.delivery_terms}
+                accepted
+              />
             </p>
-            <Disclosure summary="Accepted cancellation and refund terms">
-              <p>{data.purchase.product.policy.cancellation_terms}</p>
-              <p>{data.purchase.product.policy.refund_terms}</p>
-              <p>{data.purchase.product.policy.fees}</p>
+            <Disclosure
+              summary={t("delivery.acceptedCancellationAndRefundTerms", {
+                defaultValue: "Accepted cancellation and refund terms",
+              })}
+            >
+              <p>
+                <OwnedTerm
+                  value={data.purchase.product.policy.cancellation_terms}
+                  accepted
+                />
+              </p>
+              <p>
+                <OwnedTerm
+                  value={data.purchase.product.policy.refund_terms}
+                  accepted
+                />
+              </p>
+              <p>
+                <OwnedTerm value={data.purchase.product.policy.fees} accepted />
+              </p>
             </Disclosure>
-            <section aria-label="Private recipient">
-              <h4>Delivery recipient</h4>
+            <section
+              aria-label={t("delivery.privateRecipient", {
+                defaultValue: "Private recipient",
+              })}
+            >
+              <h4>
+                {t("delivery.deliveryRecipient", {
+                  defaultValue: "Delivery recipient",
+                })}
+              </h4>
               <p>
                 {data.recipient_provided
-                  ? "Recipient details are on file and hidden here."
-                  : "Recipient details need review. Contact support before delivery."}
+                  ? t("delivery.recipientDetailsAreOnFileAndHidden", {
+                      defaultValue:
+                        "Recipient details are on file and hidden here.",
+                    })
+                  : t(
+                      "delivery.recipientDetailsNeedReviewContactSupportBefore",
+                      {
+                        defaultValue:
+                          "Recipient details need review. Contact support before delivery.",
+                      },
+                    )}
               </p>
               {values && visible ? (
                 <>
@@ -517,7 +664,11 @@ export default function ShopDeliveryPanel({
                       </div>
                     ))}
                   </dl>
-                  <Action onClick={clear}>Hide recipient details</Action>
+                  <Action onClick={clear}>
+                    {t("delivery.hideRecipientDetails", {
+                      defaultValue: "Hide recipient details",
+                    })}
+                  </Action>
                 </>
               ) : (
                 <Action
@@ -530,20 +681,30 @@ export default function ShopDeliveryPanel({
                   onClick={() => void reveal()}
                 >
                   {revealing
-                    ? "Verifying access…"
-                    : "View my authorized recipient details"}
+                    ? t("delivery.verifyingAccess", {
+                        defaultValue: "Verifying access…",
+                      })
+                    : t("delivery.viewMyAuthorizedRecipientDetails", {
+                        defaultValue: "View my authorized recipient details",
+                      })}
                 </Action>
               )}
               {admin && !mayReveal && (
                 <p>
-                  Recipient access requires paid active delivery assigned to
-                  you, or an owner account. Claim or take over eligible work
-                  first.
+                  {t(
+                    "delivery.recipientAccessRequiresPaidActiveDeliveryAssigned",
+                    {
+                      defaultValue:
+                        "Recipient access requires paid active delivery assigned to you, or an owner account. Claim or take over eligible work first.",
+                    },
+                  )}
                 </p>
               )}
               <p className="quiet">
-                Recent verification is required. Details hide when you leave
-                this section, switch windows, or after one minute.
+                {t("delivery.recentVerificationIsRequiredDetailsHideWhen", {
+                  defaultValue:
+                    "Recent verification is required. Details hide when you leave this section, switch windows, or after one minute.",
+                })}
               </p>
             </section>
             <Link
@@ -556,8 +717,12 @@ export default function ShopDeliveryPanel({
               }}
             >
               {data.proof_message_id
-                ? "View delivery proof in Messages"
-                : "Open order Messages"}
+                ? t("delivery.viewDeliveryProofInMessages", {
+                    defaultValue: "View delivery proof in Messages",
+                  })
+                : t("delivery.openOrderMessages", {
+                    defaultValue: "Open order Messages",
+                  })}
             </Link>
             {admin && session.data?.user && (
               <DeliveryWork

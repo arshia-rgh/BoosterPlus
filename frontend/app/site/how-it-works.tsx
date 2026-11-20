@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { Anchor } from "../portal-router";
 import type { HomeContent } from "./model";
 import "./public-info.css";
@@ -50,14 +51,25 @@ const sections = [
 ] as const;
 
 export default function HowItWorks({ content }: { content: HomeContent }) {
+  const { t } = useI18n("site");
   return (
     <main id="main" className="page public-info" data-register="ledger">
-      <title>How PLAYORA works | PLAYORA</title>
+      <title>
+        {t("howItWorks.howPLAYORAWorksPLAYORA", {
+          defaultValue: "How PLAYORA works | PLAYORA",
+        })}
+      </title>
       <header className="info-header">
-        <h1>How PLAYORA works.</h1>
+        <h1>
+          {t("howItWorks.howPLAYORAWorks", {
+            defaultValue: "How PLAYORA works.",
+          })}
+        </h1>
         <p className="reading-lead">
-          Choose your game, review the details and keep every decision with your
-          order. Services and their terms are shown before you commit.
+          {t("howItWorks.chooseYourGameReviewTheDetailsAnd", {
+            defaultValue:
+              "Choose your game, review the details and keep every decision with your order. Services and their terms are shown before you commit.",
+          })}
         </p>
       </header>
       {sections.map((section) => (
@@ -66,37 +78,73 @@ export default function HowItWorks({ content }: { content: HomeContent }) {
           className="info-section"
           aria-labelledby={`info-${section.id}`}
         >
-          <h2 id={`info-${section.id}`}>{section.title}</h2>
-          <p>{section.lead}</p>
+          <h2 id={`info-${section.id}`}>
+            {t(`howItWorks.sections.${section.id}.title`, {
+              defaultValue: section.title,
+            })}
+          </h2>
+          <p>
+            {t(`howItWorks.sections.${section.id}.lead`, {
+              defaultValue: section.lead,
+            })}
+          </p>
           <ul>
-            {section.points.map((point) => (
-              <li key={point}>{point}</li>
+            {section.points.map((point, index) => (
+              <li key={point}>
+                {t(
+                  `howItWorks.sections.${section.id}.point${String(index + 1)}`,
+                  {
+                    defaultValue: point,
+                  },
+                )}
+              </li>
             ))}
           </ul>
         </section>
       ))}
       <section className="info-section" aria-labelledby="info-contact">
-        <h2 id="info-contact">Questions</h2>
+        <h2 id="info-contact">
+          {t("howItWorks.questions", { defaultValue: "Questions" })}
+        </h2>
         <p>
-          Use your account’s messages for private order questions.
+          {t("howItWorks.privateQuestions", {
+            defaultValue:
+              "Use your account’s messages for private order questions.",
+          })}
           {content.support_hours && (
-            <> Support hours: {content.support_hours}</>
+            <>
+              {" "}
+              {t("contact.supportHours", {
+                defaultValue: "Support hours: {{hours}}",
+                hours: content.support_hours,
+              })}
+            </>
           )}
         </p>
         {content.contact_email && (
           <p>
-            Email:{" "}
-            <Anchor href={`mailto:${content.contact_email}`}>
+            {t("howItWorks.emailLabel", { defaultValue: "Email:" })}{" "}
+            <Anchor dir="ltr" href={`mailto:${content.contact_email}`}>
               {content.contact_email}
             </Anchor>
           </p>
         )}
         <div className="info-actions">
           <Anchor className="btn" data-variant="primary" href="/games">
-            Choose your game
+            {t("howItWorks.chooseYourGame", {
+              defaultValue: "Choose your game",
+            })}
           </Anchor>
-          <Anchor href="/contact">Contact PLAYORA</Anchor>
-          <Anchor href="/terms">Terms and policies</Anchor>
+          <Anchor href="/contact">
+            {t("howItWorks.contactPLAYORA", {
+              defaultValue: "Contact PLAYORA",
+            })}
+          </Anchor>
+          <Anchor href="/terms">
+            {t("howItWorks.termsAndPolicies", {
+              defaultValue: "Terms and policies",
+            })}
+          </Anchor>
         </div>
       </section>
     </main>

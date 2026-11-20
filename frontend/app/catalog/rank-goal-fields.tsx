@@ -1,3 +1,5 @@
+import { useI18n } from "../i18n/provider";
+import type { TFunction } from "i18next";
 import { Fragment, useState, type ReactNode } from "react";
 import { ServiceIcon } from "../ui/service-icon";
 import { Icon } from "../ui/icon";
@@ -116,20 +118,38 @@ export function rankUnitsMessage(
   config: Configuration,
   field: Field,
   answers: Answers,
+  t?: TFunction,
 ): string | undefined {
-  const problem = rankUnitsError(service, config, field, answers);
+  const problem = rankUnitsError(service, config, field, answers, t);
   if (!problem) return;
   const option = unitsRank(service, config, field, answers);
   const bounded = rankUnitsField(service, config, field, answers);
   if (!option) return problem;
-  return `${option.label} has ${bounded.min} to ${bounded.max} ${field.unit || "stars"}.`;
+  return t
+    ? t("rankGoalFields.rankBounds", {
+        defaultValue: "{{rank}} has {{minimum}} to {{maximum}} {{unit}}.",
+        rank: option.label,
+        minimum: bounded.min,
+        maximum: bounded.max,
+        unit:
+          !field.unit || field.unit === "stars"
+            ? t("rankGoalFields.stars", { defaultValue: "stars" })
+            : field.unit,
+      })
+    : `${option.label} has ${bounded.min} to ${bounded.max} ${field.unit || "stars"}.`;
 }
 
-function unitsWords(field: Field | undefined, answers: Answers) {
+function unitsWords(field: Field | undefined, answers: Answers, t?: TFunction) {
   const value = field ? answers[field.key] : undefined;
   if (!field || typeof value !== "string" || !/^\d+$/.test(value)) return "";
   const unit =
     field.unit === "stars" && value === "1" ? "star" : field.unit || "";
+  if (t && field.unit === "stars")
+    return t("rankGoalFields.starSuffix", {
+      defaultValue: ", {{count}} stars",
+      defaultValue_one: ", {{count}} star",
+      count: Number(value),
+    });
   return unit ? `, ${value} ${unit}` : "";
 }
 
@@ -142,6 +162,7 @@ export function climbWords(
   service: Service,
   config: Configuration,
   values: Answers,
+  t?: TFunction,
 ) {
   for (const rule of service.rules) {
     if (rule.kind !== "progression") continue;
@@ -159,11 +180,20 @@ export function climbWords(
       unitsWords(
         service.fields.find((item) => item.key === key),
         values,
+        t,
       );
     const from = label(rule.from),
       to = label(rule.to);
     if (from && to)
-      return `From ${from}${units(rule.from_units)} to ${to}${units(rule.to_units)}.`;
+      return t
+        ? t("rankGoalFields.climb", {
+            defaultValue: "From {{from}}{{fromUnits}} to {{to}}{{toUnits}}.",
+            from,
+            to,
+            fromUnits: units(rule.from_units),
+            toUnits: units(rule.to_units),
+          })
+        : `From ${from}${units(rule.from_units)} to ${to}${units(rule.to_units)}.`;
   }
   return "";
 }
@@ -236,6 +266,7 @@ export function NumberStepper({
   onFocus?: () => void;
   onBlur?: () => void;
 }) {
+  const { t } = useI18n("catalog");
   const parsed = /^\d+$/.test(value) ? Number(value) : undefined;
   const inside = parsed !== undefined && parsed >= min && parsed <= max;
   const move = (direction: 1 | -1) => {
@@ -250,7 +281,10 @@ export function NumberStepper({
       <button
         type="button"
         className="number-stepper-button"
-        aria-label={`Decrease ${label}`}
+        aria-label={t("rankGoalFields.decrease", {
+          defaultValue: "Decrease {{label}}",
+          label,
+        })}
         aria-controls={id}
         disabled={disabled || (inside && parsed <= min)}
         onClick={() => {
@@ -287,7 +321,10 @@ export function NumberStepper({
       <button
         type="button"
         className="number-stepper-button"
-        aria-label={`Increase ${label}`}
+        aria-label={t("rankGoalFields.increase", {
+          defaultValue: "Increase {{label}}",
+          label,
+        })}
         aria-controls={id}
         disabled={disabled || (inside && parsed >= max)}
         onClick={() => {
@@ -311,8 +348,6 @@ export type FieldPresentation =
   | { kind: "stepper" }
   /** A short choice drawn as radio cards (Play mode, 04 §5.2). */
   | { kind: "choice-cards" };
-
-const belowCurrent = "Pick a rank above your current one";
 
 /**
  * Rank picker (04 §5.2 "Rank inputs"; DESIGN §6.3 radio card): one native
@@ -343,6 +378,7 @@ export function RankPicker({
   slug: string;
   floor?: number | undefined;
 }) {
+  const { t } = useI18n("catalog");
   const groups = rankFamilyGroups(options);
   const isBelow = (item: RankFamilyGroup) => {
     const last = item.entries.at(-1);
@@ -397,7 +433,13 @@ export function RankPicker({
       .map((item) => item.division);
     setDraft(undefined);
     setDivisionProblem(
-      `${group.name} divisions here are ${allowed.join(", ")}. We kept ${entry?.option.label ?? group.name}.`,
+      t("rankGoalFields.allowedDivisions", {
+        defaultValue:
+          "{{rank}} divisions here are {{divisions}}. We kept {{selected}}.",
+        rank: group.name,
+        divisions: allowed.join(", "),
+        selected: entry?.option.label ?? group.name,
+      }),
     );
   };
   return (
@@ -450,7 +492,11 @@ export function RankPicker({
               {below && (
                 <>
                   {" "}
-                  <span className="rank-card-reason">{belowCurrent}</span>
+                  <span className="rank-card-reason">
+                    {t("rankGoalFields.pickHigherRank", {
+                      defaultValue: "Pick a rank above your current one",
+                    })}
+                  </span>
                 </>
               )}
             </label>
@@ -459,12 +505,16 @@ export function RankPicker({
       </div>
       {divisions && entry && (
         <div className="rank-division">
-          <label htmlFor={divisionId}>Division</label>
+          <label htmlFor={divisionId}>
+            {t("rankGoalFields.division", { defaultValue: "Division" })}
+          </label>
           <div className="number-stepper">
             <button
               type="button"
               className="number-stepper-button"
-              aria-label="Lower division"
+              aria-label={t("rankGoalFields.lowerDivision", {
+                defaultValue: "Lower division",
+              })}
               aria-controls={divisionId}
               disabled={position <= Math.max(0, lowest)}
               onClick={() => {
@@ -502,7 +552,9 @@ export function RankPicker({
             <button
               type="button"
               className="number-stepper-button"
-              aria-label="Higher division"
+              aria-label={t("rankGoalFields.higherDivision", {
+                defaultValue: "Higher division",
+              })}
               aria-controls={divisionId}
               disabled={position >= divisions.length - 1}
               onClick={() => {
@@ -563,6 +615,7 @@ export function RankStage({
   /** A still example on the boosting list (04 §5.1); no hidden summary. */
   preview?: boolean;
 }) {
+  const { t } = useI18n("catalog");
   const steps = from && to ? stageDistance(slug, from, to) : 0;
   return (
     <>
@@ -574,7 +627,10 @@ export function RankStage({
       >
         <span className="rank-stage-plate" data-side="current">
           <RankEmblem source={rankArtwork(slug, from?.label ?? "")} />
-          <span className="rank-stage-name">{from?.label ?? "Current"}</span>
+          <span className="rank-stage-name">
+            {from?.label ??
+              t("rankGoalFields.current", { defaultValue: "Current" })}
+          </span>
         </span>
         {/* Ten fixed slots: steps light up by opacity and the target plate
             rides the path end by translate (§10.2: transform and opacity
@@ -594,7 +650,10 @@ export function RankStage({
           data-empty={!to || undefined}
         >
           <RankEmblem source={rankArtwork(slug, to?.label ?? "")} />
-          <span className="rank-stage-name">{to?.label ?? "Target"}</span>
+          <span className="rank-stage-name">
+            {to?.label ??
+              t("rankGoalFields.target", { defaultValue: "Target" })}
+          </span>
         </span>
       </div>
       {/* No hidden copy of the climb: the estimate's live region says
@@ -640,6 +699,7 @@ export default function RankGoalFields({
   enhanced: boolean;
   renderField: (field: Field, presentation?: FieldPresentation) => ReactNode;
 }) {
+  const { t } = useI18n("catalog");
   const used = new Set<string>();
   const pairs = enhanced
     ? service.rules.flatMap((rule) => {
@@ -699,7 +759,14 @@ export default function RankGoalFields({
               {[pair.current, pair.target].map((side, index) => {
                 const rank = side[0];
                 if (!rank) return null;
-                const title = index === 0 ? "Current rank" : "Target rank";
+                const title =
+                  index === 0
+                    ? t("rankGoalFields.currentRank", {
+                        defaultValue: "Current rank",
+                      })
+                    : t("rankGoalFields.targetRank", {
+                        defaultValue: "Target rank",
+                      });
                 return (
                   <section
                     key={rank.key}
@@ -708,15 +775,17 @@ export default function RankGoalFields({
                     aria-label={title}
                   >
                     <div className="configuration-fields rank-goal-controls">
-                      {side.map((field) =>
-                        field === rank
-                          ? renderField(field, {
-                              kind: "rank-cards",
-                              slug,
-                              floor: index === 1 ? from?.index : undefined,
-                            })
-                          : renderField(field, { kind: "stepper" }),
-                      )}
+                      {side.map((field) => (
+                        <Fragment key={field.key}>
+                          {field === rank
+                            ? renderField(field, {
+                                kind: "rank-cards",
+                                slug,
+                                floor: index === 1 ? from?.index : undefined,
+                              })
+                            : renderField(field, { kind: "stepper" })}
+                        </Fragment>
+                      ))}
                     </div>
                   </section>
                 );
@@ -727,7 +796,9 @@ export default function RankGoalFields({
       })}
       {other.length > 0 && (
         <div className="configuration-fields">
-          {other.map((field) => renderField(field))}
+          {other.map((field) => (
+            <Fragment key={field.key}>{renderField(field)}</Fragment>
+          ))}
         </div>
       )}
     </>

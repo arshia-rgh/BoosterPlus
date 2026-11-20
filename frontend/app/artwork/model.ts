@@ -1,4 +1,5 @@
 import { z } from "../validation";
+import { createTranslator, type Translator } from "../i18n/runtime";
 export type Purpose = "game" | "cover" | "product" | "inline" | "account";
 export const uploadSchema = z.object({
   id: z.uuid(),
@@ -88,6 +89,23 @@ export const guidance: Record<
       "We preserve the full image and its proportions. Screenshots, charts and instructions are never automatically cropped.",
   },
 };
+export function artworkGuidance(
+  purpose: Purpose,
+  t: Translator = createTranslator(),
+) {
+  const info =
+    Object.entries(guidance).find(([key]) => key === purpose)?.[1] ??
+    guidance.game;
+  return {
+    label: t(`artwork:guidance.${purpose}.label`, { defaultValue: info.label }),
+    recommendation: t(`artwork:guidance.${purpose}.recommendation`, {
+      defaultValue: info.recommendation,
+    }),
+    details: t(`artwork:guidance.${purpose}.details`, {
+      defaultValue: info.details,
+    }),
+  };
+}
 export function defaultGameArtwork(slug: string): string | undefined {
   const map: Record<string, string> = {
     "mobile-legends": "mlbb",

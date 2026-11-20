@@ -122,10 +122,10 @@ it("moves the old boosting addresses to /boosting with a 301 (D8)", async () => 
     await moved(() =>
       gameLoader({
         params: { slug: "test" },
-        request: at("/games/test?path=custom"),
+        request: at("/games/test?path=custom&lang=fr-CA"),
       }),
     ),
-  ).toBe("/games/test/boosting/custom");
+  ).toBe("/games/test/boosting/custom?lang=fr");
   expect(
     await moved(() =>
       gameLoader({ params: { slug: "test" }, request: at("/games/test") }),
@@ -172,19 +172,21 @@ it("moves the old boosting addresses to /boosting with a 301 (D8)", async () => 
     await moved(() =>
       legacyLoader({
         params: { slug: "test", service: "rank" },
-        request: at("/games/test/services/rank?coupon=SAVE&step=review"),
+        request: at(
+          "/games/test/services/rank?coupon=SAVE&step=review&lang=ar",
+        ),
       }),
     ),
-  ).toBe("/games/test/boosting/custom?step=review&coupon=SAVE");
+  ).toBe("/games/test/boosting/custom?step=review&coupon=SAVE&lang=ar");
   // The guessed address that used to 404 now reaches the list.
   expect(
     await moved(() =>
       legacyLoader({
         params: { slug: "test", service: "boosting" },
-        request: at("/games/test/services/boosting"),
+        request: at("/games/test/services/boosting?lang=unsupported"),
       }),
     ),
-  ).toBe("/games/test/boosting");
+  ).toBe("/games/test/boosting?lang=en");
 });
 
 it("keeps one address per service when a game has several", async () => {
@@ -292,6 +294,11 @@ it("covers the remaining boosting addresses and the list page", async () => {
         params: { slug: "test" },
         request: at("/games/test?path=custom"),
       }),
+    ),
+  ).toBe("/games/test/boosting");
+  expect(
+    await moved(() =>
+      legacyLoader({ params: { slug: "test", service: "boost" } }),
     ),
   ).toBe("/games/test/boosting");
   // An unknown service, or the bare custom form, is not a legacy address.

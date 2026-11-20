@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { useContext, useEffect, useRef, useState } from "react";
 import { FieldValidation, focusValidationTarget } from "../ui/form-validation";
 import { Action, Ordering, Text, move } from "./controls";
@@ -29,6 +30,7 @@ function FAQRow({
   reorder: (direction: number) => void;
   remove: () => void;
 }) {
+  const { t } = useI18n("catalogAdmin");
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(entry.added);
   const validation = useContext(FieldValidation);
@@ -61,24 +63,35 @@ function FAQRow({
       summary={
         <>
           <strong>
-            {index + 1}. {value.question.trim() || "New question"}
+            {index + 1}.{" "}
+            {value.question.trim() ||
+              t("faqEditor.newQuestion", { defaultValue: "New question" })}
           </strong>
           <span className="quiet">
             {invalid
-              ? "Needs attention"
+              ? t("faqEditor.needsAttention", {
+                  defaultValue: "Needs attention",
+                })
               : edited
-                ? "Unsaved edit"
-                : "Question and answer"}
+                ? t("faqEditor.unsavedEdit", { defaultValue: "Unsaved edit" })
+                : t("faqEditor.questionAndAnswer", {
+                    defaultValue: "Question and answer",
+                  })}
           </span>
         </>
       }
     >
       <div className="catalog-disclosure-body">
         <fieldset className="catalog-faq-fields">
-          <legend className="sr-only">FAQ {index + 1}</legend>
+          <legend className="sr-only">
+            {t("faqEditor.questionNumber", {
+              defaultValue: "FAQ {{number}}",
+              number: index + 1,
+            })}
+          </legend>
           <Text
             name={`${prefix}.question`}
-            label="Question"
+            label={t("faqEditor.question", { defaultValue: "Question" })}
             value={value.question}
             change={(question) => {
               change({ ...value, question });
@@ -86,7 +99,7 @@ function FAQRow({
           />
           <Text
             name={`${prefix}.answer`}
-            label="Answer"
+            label={t("faqEditor.answer", { defaultValue: "Answer" })}
             multiline
             value={value.answer}
             change={(answer) => {
@@ -113,6 +126,7 @@ export default function FAQEditor({
   value: Configuration["faqs"];
   change: (value: Configuration["faqs"]) => void;
 }) {
+  const { t } = useI18n("catalogAdmin");
   const [rows, setRows] = useState(() => value.map((entry) => row(entry)));
   const root = useRef<HTMLDivElement>(null);
   const pendingFocus = useRef<string | null>(null);
@@ -132,9 +146,16 @@ export default function FAQEditor({
   }, [rows]);
   return (
     <div ref={root} className="catalog-faq-editor">
-      <h2>Frequently asked questions</h2>
+      <h2>
+        {t("faqEditor.frequentlyAskedQuestions", {
+          defaultValue: "Frequently asked questions",
+        })}
+      </h2>
       <p className="quiet">
-        Open the questions you want to edit. Closing a row keeps its draft text.
+        {t("faqEditor.openTheQuestionsYouWantToEdit", {
+          defaultValue:
+            "Open the questions you want to edit. Closing a row keeps its draft text.",
+        })}
       </p>
       {value.map((faq, index) => {
         const entry = rows.at(index);
@@ -167,12 +188,17 @@ export default function FAQEditor({
         <Action
           disabled={value.length >= 20}
           onClick={() => {
-            const next = { question: "New question", answer: "" };
+            const next = {
+              question: t("faqEditor.newQuestion", {
+                defaultValue: "New question",
+              }),
+              answer: "",
+            };
             setRows([...rows, row(next, true)]);
             change([...value, next]);
           }}
         >
-          Add FAQ
+          {t("faqEditor.addFAQ", { defaultValue: "Add FAQ" })}
         </Action>
       </div>
     </div>

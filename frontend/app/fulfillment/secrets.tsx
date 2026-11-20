@@ -1,3 +1,6 @@
+import { type Translator } from "../i18n/runtime";
+import { Trans } from "react-i18next";
+import { useI18n } from "../i18n/provider";
 import { useEffect, useId, useRef, useState } from "react";
 import { LocalTime } from "../ui/local-time";
 import { z } from "../validation";
@@ -10,6 +13,7 @@ import {
 import { useResource } from "../orders/resource";
 import { active, secretSchema, type Work } from "./model";
 export function CustomerSecret({ work }: { work: Work }) {
+  const { t, i18n } = useI18n("fulfillment");
   const base = `/fulfillment/${work.order_id}/secret`,
     status = useResource(
       base + `?revision=${String(work.version)}`,
@@ -33,7 +37,11 @@ export function CustomerSecret({ work }: { work: Work }) {
     try {
       const bytes = new TextEncoder().encode(value);
       if (!bytes.length || bytes.length > 8192)
-        throw new Error("Game access must fit within 8 KiB.");
+        throw new Error(
+          t("fulfillment:copy.gameAccessMustFitWithin8KiB", {
+            defaultValue: "Game access must fit within 8 KiB.",
+          }),
+        );
       const prepared = retry.current ?? {
         key: crypto.randomUUID(),
         expiry: new Date(
@@ -86,19 +94,36 @@ export function CustomerSecret({ work }: { work: Work }) {
   }
   return (
     <section className="catalog-section">
-      <h3>Temporary game access</h3>
+      <h3>
+        {t("secrets.temporaryGameAccess", {
+          defaultValue: "Temporary game access",
+        })}
+      </h3>
       <p>
-        Use a temporary game password — never your Google/email password or
-        recovery codes. Change it when the work is done.
+        {t("secrets.useATemporaryGamePasswordNever", {
+          defaultValue:
+            "Use a temporary game password — never your Google/email password or recovery codes. Change it when the work is done.",
+        })}
       </p>
       <ErrorNotice error={error ?? status.error} />
       {status.data && (
         <p>
-          Status: {status.data.state}
+          {t("fulfillment:secrets.stateLabel", {
+            defaultValue: "Status: {{state}}",
+            state: secretStateLabel(status.data.state, t),
+          })}
           {status.data.state === "active" && status.data.expires_at && (
             <>
               {" "}
-              · expires <LocalTime value={status.data.expires_at} />
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="fulfillment:secrets.expiresAt"
+                defaults="\u00b7 expires <time/>"
+                components={{
+                  time: <LocalTime value={status.data.expires_at} />,
+                }}
+              />
             </>
           )}
         </p>
@@ -106,7 +131,11 @@ export function CustomerSecret({ work }: { work: Work }) {
       {active(work) && (
         <>
           <div className="catalog-label">
-            <label htmlFor={id}>Temporary game login instructions</label>
+            <label htmlFor={id}>
+              {t("secrets.temporaryGameLoginInstructions", {
+                defaultValue: "Temporary game login instructions",
+              })}
+            </label>
             <textarea
               id={id}
               aria-describedby={id + "-help"}
@@ -121,8 +150,10 @@ export function CustomerSecret({ work }: { work: Work }) {
               }}
             />
             <p className="quiet" id={id + "-help"}>
-              Only authorized staff can view this. You can’t view it after
-              saving.
+              {t("secrets.onlyAuthorizedStaffCanViewThisYou", {
+                defaultValue:
+                  "Only authorized staff can view this. You can’t view it after saving.",
+              })}
             </p>
           </div>
           <Action
@@ -131,7 +162,9 @@ export function CustomerSecret({ work }: { work: Work }) {
               void submit();
             }}
           >
-            Save temporary game access
+            {t("secrets.saveTemporaryGameAccess", {
+              defaultValue: "Save temporary game access",
+            })}
           </Action>
         </>
       )}
@@ -143,13 +176,16 @@ export function CustomerSecret({ work }: { work: Work }) {
             void revoke();
           }}
         >
-          Revoke game access
+          {t("secrets.revokeGameAccess", {
+            defaultValue: "Revoke game access",
+          })}
         </Action>
       )}
     </section>
   );
 }
 export function StaffSecret({ work, admin }: { work: Work; admin: boolean }) {
+  const { t } = useI18n("fulfillment");
   const { value, busy, error, reveal, hide } = useProtectedReveal(
     `/${admin ? "admin" : "booster"}/fulfillment/${work.order_id}/secret/reveal`,
     30000,
@@ -163,24 +199,29 @@ export function StaffSecret({ work, admin }: { work: Work; admin: boolean }) {
   if (work.mode !== "account" || !active(work)) return null;
   return (
     <section className="catalog-section">
-      <h3>Game access</h3>
+      <h3>{t("secrets.gameAccess", { defaultValue: "Game access" })}</h3>
       <p>
-        Access is audited and requires recent authenticator or email
-        verification. The value hides after 30 seconds or when this page loses
-        focus.
+        {t("secrets.accessIsAuditedAndRequiresRecentAuthenticator", {
+          defaultValue:
+            "Access is audited and requires recent authenticator or email verification. The value hides after 30 seconds or when this page loses focus.",
+        })}
       </p>
       <div
         ref={problemRef}
         tabIndex={-1}
         role="group"
-        aria-label="Game access notice"
+        aria-label={t("secrets.gameAccessNotice", {
+          defaultValue: "Game access notice",
+        })}
       >
         <ErrorNotice error={error} />
       </div>
       {value ? (
         <>
           <h4 ref={resultRef} tabIndex={-1}>
-            Game access ready
+            {t("secrets.gameAccessReady", {
+              defaultValue: "Game access ready",
+            })}
           </h4>
           <pre className="secret-value">{value}</pre>
           <Action
@@ -188,7 +229,7 @@ export function StaffSecret({ work, admin }: { work: Work; admin: boolean }) {
               hideExplicitly(hide);
             }}
           >
-            Hide game access
+            {t("secrets.hideGameAccess", { defaultValue: "Hide game access" })}
           </Action>
         </>
       ) : (
@@ -199,10 +240,36 @@ export function StaffSecret({ work, admin }: { work: Work; admin: boolean }) {
               void reveal();
             }}
           >
-            Reveal game access
+            {t("secrets.revealGameAccess", {
+              defaultValue: "Reveal game access",
+            })}
           </Action>
         </div>
       )}
     </section>
+  );
+}
+
+function secretStateLabel(state: string, t: Translator): string {
+  return (
+    new Map([
+      [
+        "active",
+        t("fulfillment:secretState.active", { defaultValue: "active" }),
+      ],
+      [
+        "expired",
+        t("fulfillment:secretState.expired", { defaultValue: "expired" }),
+      ],
+      [
+        "deleted",
+        t("fulfillment:secretState.deleted", { defaultValue: "deleted" }),
+      ],
+      [
+        "missing",
+        t("fulfillment:secretState.missing", { defaultValue: "missing" }),
+      ],
+    ]).get(state) ??
+    t("fulfillment:secretState.unavailable", { defaultValue: "unavailable" })
   );
 }

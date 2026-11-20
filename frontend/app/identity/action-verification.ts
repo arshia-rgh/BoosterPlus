@@ -1,3 +1,4 @@
+import type { Translator } from "../i18n/runtime";
 import type { Portal } from "./portal";
 
 export type VerificationRequest = {
@@ -36,7 +37,7 @@ export function actionRoute() {
     ? ""
     : window.location.pathname + window.location.search + window.location.hash;
 }
-export function actionLabel(path: string, body?: unknown) {
+function englishActionLabel(path: string, body?: unknown) {
   const action =
     typeof body === "object" && body !== null && "action" in body
       ? body.action
@@ -121,4 +122,99 @@ export function actionLabel(path: string, body?: unknown) {
   if (path.includes("/submissions")) return "Review this account submission";
   if (path.includes("/publish")) return "Publish the reviewed changes";
   return "Confirm your requested action";
+}
+
+const actionKeys = new Map([
+  [
+    "Verification is unavailable or already open.",
+    "verification_is_unavailable_or_already_open",
+  ],
+  ["Change discounted prices", "change_discounted_prices"],
+  ["Approve this seller discount", "approve_this_seller_discount"],
+  ["Reject this seller discount", "reject_this_seller_discount"],
+  ["Send your discount for review", "send_your_discount_for_review"],
+  ["Remove your discount", "remove_your_discount"],
+  [
+    "Check this payment with the provider",
+    "check_this_payment_with_the_provider",
+  ],
+  ["Request this wallet withdrawal", "request_this_wallet_withdrawal"],
+  ["Change wallet settings", "change_wallet_settings"],
+  ["Take over an assigned withdrawal", "take_over_an_assigned_withdrawal"],
+  ["Claim this manual withdrawal", "claim_this_manual_withdrawal"],
+  [
+    "Fail this withdrawal and release held funds",
+    "fail_this_withdrawal_and_release_held",
+  ],
+  [
+    "Record the completed manual withdrawal",
+    "record_the_completed_manual_withdrawal",
+  ],
+  ["Publish the payment policy", "publish_the_payment_policy"],
+  ["Save the payment policy draft", "save_the_payment_policy_draft"],
+  ["Change this staff account’s role", "change_this_staff_account_s_role"],
+  ["Change this account’s access", "change_this_account_s_access"],
+  ["Invite a staff account", "invite_a_staff_account"],
+  ["Revoke the selected sessions", "revoke_the_selected_sessions"],
+  ["Set up your authenticator", "set_up_your_authenticator"],
+  ["Remove your authenticator", "remove_your_authenticator"],
+  ["Replace your recovery codes", "replace_your_recovery_codes"],
+  ["Review account recovery", "review_account_recovery"],
+  ["Update your email address", "update_your_email_address"],
+  ["Update your Google connection", "update_your_google_connection"],
+  ["View protected account information", "view_protected_account_information"],
+  [
+    "Record this completed external seller payout",
+    "record_this_completed_external_seller_payout",
+  ],
+  ["Continue this privacy request", "continue_this_privacy_request"],
+  ["Update this game article", "update_this_game_article"],
+  ["Update this game catalog", "update_this_game_catalog"],
+  ["Reveal your purchased codes", "reveal_your_purchased_codes"],
+  [
+    "Open your protected delivery action",
+    "open_your_protected_delivery_action",
+  ],
+  ["Change Sandbox purchasing", "change_sandbox_purchasing"],
+  ["Retry this paid shop delivery", "retry_this_paid_shop_delivery"],
+  [
+    "View protected delivery diagnostics",
+    "view_protected_delivery_diagnostics",
+  ],
+  ["Update this shop record", "update_this_shop_record"],
+  ["Update this order’s quote", "update_this_order_s_quote"],
+  ["Download the reviewed report", "download_the_reviewed_report"],
+  ["Retry the reviewed background task", "retry_the_reviewed_background_task"],
+  ["Update this uploaded image", "update_this_uploaded_image"],
+  ["Moderate this customer review", "moderate_this_customer_review"],
+  [
+    "Update this order’s shared conversation",
+    "update_this_order_s_shared_conversation",
+  ],
+  ["Update this fulfillment record", "update_this_fulfillment_record"],
+  ["Review this account submission", "review_this_account_submission"],
+  ["Publish the reviewed changes", "publish_the_reviewed_changes"],
+  ["Confirm your requested action", "confirm_your_requested_action"],
+  ["Approve this refund", "approve_this_refund"],
+  ["Verify this refund transfer", "verify_this_refund_transfer"],
+  ["Cancel this refund", "cancel_this_refund"],
+  ["Update this refund", "update_this_refund"],
+  ["Approve this seller payout", "approve_this_seller_payout"],
+  ["Verify this seller payout transfer", "verify_this_seller_payout_transfer"],
+  ["Cancel this seller payout", "cancel_this_seller_payout"],
+  ["Update this seller payout", "update_this_seller_payout"],
+  [
+    "Continue viewing protected information",
+    "continue_viewing_protected_information",
+  ],
+]);
+/** Translates only repository-owned action labels; custom action descriptions stay intact. */
+export function localizeActionLabel(action: string, t?: Translator) {
+  const key = actionKeys.get(action);
+  return t && key
+    ? t(`identity:actions.${key}`, { defaultValue: action })
+    : action;
+}
+export function actionLabel(path: string, body?: unknown, t?: Translator) {
+  return localizeActionLabel(englishActionLabel(path, body), t);
 }

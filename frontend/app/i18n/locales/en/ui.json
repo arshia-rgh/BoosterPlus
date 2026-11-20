@@ -1,0 +1,217 @@
+{
+  "navigation": {
+    "availableGames": "Available games",
+    "allGames": "All games",
+    "menu": "Menu",
+    "closeMenu": "Close menu",
+    "menuDestinations": "Menu destinations",
+    "help": "Help",
+    "signIn": "Sign in",
+    "yourAccount": "Your account",
+    "boosterBrand": "PLAYORA booster workspace",
+    "boosterWorkspace": "Booster workspace",
+    "homeBrand": "PLAYORA home",
+    "mainNavigation": "Main navigation",
+    "games": "Games",
+    "administration": "PLAYORA administration",
+    "helpPolicies": "Help and policies",
+    "messages": "Messages",
+    "siteContent": "Site content",
+    "assignmentConversations": "Assignment conversations",
+    "termsPolicies": "Terms & policies",
+    "servicesHeading": "Services",
+    "contactSupport": "Contact us & support",
+    "howItWorks": "How PLAYORA works",
+    "yourMessages": "Your messages",
+    "policies": "Policies",
+    "dataPrivacy": "Your data & privacy",
+    "sellAccount": "Sell your account",
+    "payments": "Payments",
+    "opensNewTab": "(opens in a new tab)",
+    "footerDescription": "Boosting, accounts and top-ups, run by the PLAYORA team.",
+    "operator": "Operated by the PLAYORA team.",
+    "moreGames": "More games coming:",
+    "gameServices": "{{game}} services",
+    "chooseServiceGame": "{{service}} for which game?",
+    "emailContact": "Email {{email}}",
+    "services": {
+      "boost": "Boosting",
+      "shop": "Shop",
+      "accounts": "Accounts",
+      "news": "News"
+    }
+  },
+  "consentCheckbox": {
+    "thisBoxIsTheCompleteAgreement": "This box is the complete agreement.",
+    "openFullTermsInANewTab": "Open full terms in a new tab",
+    "version": "version {{version}}",
+    "terms": "Terms",
+    "priceChanged": "Price changed. Please review and accept again."
+  },
+  "dataTable": {
+    "rows": "Rows",
+    "columns": "Columns",
+    "showColumns": "Show columns",
+    "sortingAppliesToThisPage": "Sorting applies to this page",
+    "selectedRows": "Selected rows",
+    "clearSelection": "Clear selection",
+    "tryAgain": "Try again",
+    "selectAllRowsOnThisPage": "Select all rows on this page",
+    "actions": "Actions",
+    "previous": "Previous",
+    "next": "Next",
+    "actionsFor": "Actions for {{name}}",
+    "display": "{{label}} display",
+    "comfortable": "Comfortable",
+    "compact": "Compact",
+    "loading": "Loading {{label}}",
+    "couldNotLoad": "{{label}} could not be loaded",
+    "tryAgainSentence": "Try again.",
+    "select": "Select {{name}}",
+    "row": "row",
+    "rowsLower": "rows",
+    "noRows": "No {{noun}} on this page",
+    "showingMore": "Showing {{start}}–{{end}} {{noun}}; more on the next page",
+    "showingTotal": "Showing {{start}}–{{end}} of {{total}} {{noun}}",
+    "page": "Page {{page}}",
+    "selected_one": "{{count}} row selected",
+    "selected_other": "{{count}} rows selected",
+    "noResults": "No results on this page",
+    "resultRange": "Results {{start}}–{{end}} of {{total}}",
+    "resultRangeMore": "Results {{start}}–{{end}}; more on the next page"
+  },
+  "detailDialog": {
+    "close": "Close",
+    "closeTitle": "Close {{title}}"
+  },
+  "errorPage": {
+    "tryAgain": "Try again",
+    "contactPLAYORA": "Contact PLAYORA",
+    "administration": "Administration",
+    "boosterWorkspace": "Booster workspace",
+    "myAccount": "My account",
+    "goHome": "Go to home",
+    "offline": "You’re offline",
+    "notFound": "We can’t find that page",
+    "signIn": "Sign in to continue",
+    "forbidden": "This page isn’t available to you",
+    "wait": "Please wait a moment",
+    "unavailable": "This part of PLAYORA is unavailable for a moment",
+    "failed": "We couldn’t open this page",
+    "reconnect": "Reconnect, then try again.",
+    "moved": "It may have moved, or the link may be wrong.",
+    "sessionEnded": "Your session may have ended.",
+    "checkAccess": "Check your access in your workspace. Private information is not shown here.",
+    "tooMany": "Too many requests. Wait before trying again.",
+    "trySoon": "Please try again shortly.",
+    "checkRecord": "If an earlier action was interrupted, check its record before repeating it.",
+    "adminWorkspace": "Admin workspace",
+    "returnWorkspace": "Return to {{workspace}}",
+    "signInWorkspace": "Sign in · {{workspace}}",
+    "retryAfter": "Too many requests. You can try again after {{time}}.",
+    "errorCode": "Error {{status}}",
+    "stillNotWorking": "Still not working?"
+  },
+  "feedback": {
+    "tryAgain": "Try again"
+  },
+  "filterDisclosure": {
+    "filterEditsAreNotAppliedYet": "Filter edits are not applied yet.",
+    "appliedFilters": "Applied filters"
+  },
+  "formValidation": {
+    "fieldsToCheck": "Fields to check",
+    "confirm": "Confirm this before continuing.",
+    "complete": "Complete this field.",
+    "email": "Enter a valid email address.",
+    "code": "Enter the complete verification code using numbers only.",
+    "format": "Use the requested format.",
+    "confirmation": "Confirmation",
+    "required": "required",
+    "optional": "optional",
+    "characters": "Use {{min}}–{{max, number}} characters.",
+    "wholeNumber": "Enter a whole number before continuing.",
+    "highlighted": "Check the highlighted fields before continuing.",
+    "tooLong": "Shorten this value before continuing.",
+    "tooShort": "Enter the complete value before continuing.",
+    "minimum": "Enter a value of at least {{minimum}}.",
+    "maximum": "Enter a value no greater than {{maximum}}.",
+    "validValue": "Enter a valid value."
+  },
+  "listFilters": {
+    "appliedFilters": "Applied filters",
+    "clearAll": "Clear all",
+    "closeFilters": "Close filters",
+    "resetFilters": "Reset filters",
+    "cancel": "Cancel",
+    "applyFilters": "Apply filters",
+    "filtersCount": "Filters ({{count, number}})",
+    "filters": "Filters",
+    "search": "Search",
+    "removeSearch": "Remove search filter: {{search}}",
+    "searchValue": "Search: {{search}}",
+    "removeFilter": "Remove {{label}} filter: {{value}}"
+  },
+  "listNavigation": {
+    "firstPage": "First page",
+    "loadingResults": "Loading results…",
+    "pagination": "Results pagination",
+    "nextResults": "Next results"
+  },
+  "listRows": {
+    "pages": "Pages",
+    "resultsMore": "{{value}} {{noun}} · more on the next page",
+    "results": "{{value}} {{noun}}",
+    "refreshing": "Refreshing…",
+    "refresh": "Refresh",
+    "resultCount": "Results: {{value}}",
+    "resultCountMore": "Results: {{value}} · more on the next page"
+  },
+  "loadingImage": {
+    "artworkUnavailable": "Artwork unavailable"
+  },
+  "priceRange": {
+    "discountVariesByOption": "Discount varies by option",
+    "lowestOption": "Lowest option",
+    "highestOption": "Highest option",
+    "discountedRange": "Discounted price range,",
+    "originalRange": "Original price range,"
+  },
+  "price": {
+    "discountedPrice": "Discounted price,",
+    "originalPrice": "Original price",
+    "originalTotal": "Original total",
+    "off": "{{percent}} off",
+    "optionDiscount": "{{label}} · {{now}} ({{discount}}, was {{original}})",
+    "youSave": "You save {{amount}}",
+    "discountEnds": "Discount ends",
+    "discountSmall": "Discount (<1%)"
+  },
+  "toast": {
+    "dismiss": "Dismiss"
+  },
+  "recordDrafts": {
+    "discardDraftsAndLeave": "Discard drafts and leave",
+    "order": "order",
+    "description": "Order sections keep unsent messages and delivery updates. Leaving this order discards them.",
+    "pending": "An action is still pending. Stay here to wait for its result or follow its recovery instructions before leaving.",
+    "keepDrafts": "Keep your {{record}} drafts?",
+    "stay": "Stay on {{record}}"
+  },
+  "loading": {
+    "page": "Loading your page…"
+  },
+  "primitives": {
+    "pleaseWait": "Please wait…",
+    "loadingContent": "Loading content…"
+  },
+  "disclosure": {
+    "keptOpen": "Kept open while it shows something you need."
+  },
+  "recordShell": {
+    "sections": "{{title}} sections"
+  },
+  "format": {
+    "atLeast": "At least {{value}}"
+  }
+}

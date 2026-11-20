@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import {
   createContext,
   useEffect,
@@ -28,6 +29,7 @@ export function requestReference(params: URLSearchParams) {
 }
 // Only an opaque owner-scoped reference survives reload, never answers or consent.
 export default function RequestJourney({ children }: { children: ReactNode }) {
+  const { t } = useI18n("orders");
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const reference = requestReference(params);
@@ -100,28 +102,54 @@ export default function RequestJourney({ children }: { children: ReactNode }) {
   return (
     <RequestSubmission value={setPending}>
       {!!reference && !pending && (
-        <section className="catalog-section" aria-label="Interrupted request">
+        <section
+          className="catalog-section"
+          aria-label={t("requestRecovery.interruptedRequest", {
+            defaultValue: "Interrupted request",
+          })}
+        >
           <h2 ref={recoveryHeading} tabIndex={-1}>
-            {current?.order ? "Your request was saved" : "Resume your request"}
+            {current?.order
+              ? t("requestRecovery.yourRequestWasSaved", {
+                  defaultValue: "Your request was saved",
+                })
+              : t("requestRecovery.resumeYourRequest", {
+                  defaultValue: "Resume your request",
+                })}
           </h2>
           <ErrorNotice error={error} />
           {!current && !error && (
-            <p role="status">Checking whether your request was saved…</p>
+            <p role="status">
+              {t("requestRecovery.checkingWhetherYourRequestWasSaved", {
+                defaultValue: "Checking whether your request was saved…",
+              })}
+            </p>
           )}
           {current && (
             <p>
               {current.order
-                ? "Your saved order is ready in My account. Its original choices are unchanged."
+                ? t("requestRecovery.yourSavedOrderIsReadyInMyAccount", {
+                    defaultValue:
+                      "Your saved order is ready in My account. Its original choices are unchanged.",
+                  })
                 : current.authenticated
-                  ? "No saved order was found for this reference yet. Review and submit below with the same reference. If another tab is still submitting, check again before changing your choices."
-                  : "Sign in to recover a saved order. Private answers and acceptance have not been stored."}
+                  ? t("requestRecovery.noSavedOrderWasFoundForThisReference", {
+                      defaultValue:
+                        "No saved order was found for this reference yet. Review and submit below with the same reference. If another tab is still submitting, check again before changing your choices.",
+                    })
+                  : t("requestRecovery.signInToRecoverASavedOrderPrivate", {
+                      defaultValue:
+                        "Sign in to recover a saved order. Private answers and acceptance have not been stored.",
+                    })}
             </p>
           )}
           <div className="configuration-actions">
             {current?.order ? (
               <>
                 <Link className="button" to={`/orders/${current.order}`}>
-                  View your saved order
+                  {t("requestRecovery.viewYourSavedOrder", {
+                    defaultValue: "View your saved order",
+                  })}
                 </Link>
                 <button
                   className="button secondary"
@@ -140,7 +168,9 @@ export default function RequestJourney({ children }: { children: ReactNode }) {
                     setNewRequest((v) => v + 1);
                   }}
                 >
-                  Start a separate new request
+                  {t("requestRecovery.startASeparateNewRequest", {
+                    defaultValue: "Start a separate new request",
+                  })}
                 </button>
               </>
             ) : (
@@ -153,7 +183,9 @@ export default function RequestJourney({ children }: { children: ReactNode }) {
                       encodeURIComponent(location.pathname + location.search)
                     }
                   >
-                    Sign in to recover your request
+                    {t("requestRecovery.signInToRecoverYourRequest", {
+                      defaultValue: "Sign in to recover your request",
+                    })}
                   </Link>
                 )}
                 <button
@@ -165,7 +197,9 @@ export default function RequestJourney({ children }: { children: ReactNode }) {
                     setRevision((v) => v + 1);
                   }}
                 >
-                  Check saved request
+                  {t("requestRecovery.checkSavedRequest", {
+                    defaultValue: "Check saved request",
+                  })}
                 </button>
               </>
             )}

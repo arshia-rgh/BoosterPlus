@@ -1,0 +1,104 @@
+{
+  "messages": {
+    "chooseAJPEGPNGOrWebPImage": "Choose a JPEG, PNG or WebP image up to 4 MB (4,194,304 bytes). SVG and animated formats are not supported.",
+    "thisImageCouldNotBeOpenedOr": "This image could not be opened or exceeds 4 megapixels / 4096 px per edge. Export a smaller still image and try again.",
+    "checkingImageAndPreparingVersions": "Checking image and preparing versions…",
+    "yourAdminSessionEndedSignInAgain": "Your admin session ended. Sign in again, then retry this image.",
+    "adminVerificationIsRequiredVerifyYourSession": "Admin verification is required. Verify your session, then retry.",
+    "thisUploadIsStillProcessingOrIts": "This upload is still processing or its state changed. Wait a moment, then retry the same image.",
+    "theSafetyCheckRejectedThisImageChoose": "The safety check rejected this image. Choose a different JPEG, PNG or WebP file.",
+    "theImageServiceIsBusyOrThe": "The image service is busy or the upload limit was reached. Wait before retrying.",
+    "imageProcessingIsUnavailableYourCurrentImage": "Image processing is unavailable. Your current image is unchanged. Retry this upload when the service recovers.",
+    "safetyChecksPassedLoadingImagePreviews": "Safety checks passed. Loading image previews…",
+    "theConnectionTimedOutYourCurrentImage": "The connection timed out. Your current image is unchanged. Retry the same upload to recover its result.",
+    "reloadingCheckedImagePreviews": "Reloading checked image previews…",
+    "imageAddedSaveTheListingToKeep": "Image added. Save the listing to keep it.",
+    "imageAddedToThisDraftCheckAlternative": "Image added to this draft. Check alternative text and attribution, then save and publish when ready.",
+    "replacementCancelledYourCurrentDraftImageIs": "Replacement cancelled. Your current draft image is unchanged.",
+    "adjustTheFocalPointThenPrepareNew": "Adjust the focal point, then prepare new versions.",
+    "defaultArtworkRestoredInThisDraftSave": "Default artwork restored in this draft. Save and publish to update the live game."
+  },
+  "guidance": {
+    "game": {
+      "label": "Game artwork",
+      "recommendation": "Recommended: 1920 × 1080 px or larger, with room around the main character.",
+      "details": "We prepare a wide hero, a phone crop, game cards and smaller backgrounds. Keep text and logos away from the edges."
+    },
+    "cover": {
+      "label": "Article cover",
+      "recommendation": "Recommended: 1600 × 900 px (16:9).",
+      "details": "The article page and its viewer show your complete image. News cards use a crop, so choose the focal point to keep the subject visible."
+    },
+    "product": {
+      "label": "Product artwork",
+      "recommendation": "Recommended: 1600 × 1600 px (square).",
+      "details": "We keep the full image and prepare smaller product and card versions. Product names, quantities and details will not be cropped out."
+    },
+    "account": {
+      "label": "Add an account image",
+      "recommendation": "Upload screenshots for the public listing. Hide email addresses, player IDs, recovery details and private chat first.",
+      "details": "We keep the full screenshot and prepare smaller gallery versions. At most 8 images."
+    },
+    "inline": {
+      "label": "Article image",
+      "recommendation": "Recommended: 1600 px on the longest edge.",
+      "details": "We preserve the full image and its proportions. Screenshots, charts and instructions are never automatically cropped."
+    }
+  },
+  "video": {
+    "codecWarning": "Not H.264 — some browsers can’t play it. Upload an H.264 MP4.",
+    "unknownDuration": "This video’s length can’t be read, so customers may not be able to play it. Export it as a standard MP4 and upload it again.",
+    "tooHeavy": "Too heavy to stream (about {{mbps}} Mbit/s) — many customers won’t be able to play it. Export it at 720p, about 2 Mbit/s, and upload it again.",
+    "buffering": "About {{mbps}} Mbit/s — it may buffer on slower connections. 720p at about 2 Mbit/s plays more reliably."
+  },
+  "upload": {
+    "guidanceAndLimits": "{{details}} JPEG, PNG or WebP · up to 4 MB (4,194,304 bytes) and 4 megapixels.",
+    "currentDraftArtwork": "Current draft artwork",
+    "currentDefault": "Current draft image · default artwork",
+    "currentImage": "Current draft image",
+    "currentArtworkCouldNotLoadYourSaved": "Current artwork could not load. Your saved choice is unchanged. Choose a replacement or check the existing path.",
+    "chooseAnImage": "Choose an image",
+    "chooseAReplacementImage": "Choose a replacement image",
+    "imageSize": "{{width}} × {{height}} px · {{size}} MiB",
+    "thisImageIsSmallerThanRecommendedWe": "This image is smaller than recommended. We will not enlarge it; it may look soft in large placements.",
+    "keepTheSubjectInView": "Keep the subject in view",
+    "horizontalFocalPoint": "Horizontal focal point",
+    "left": "Left",
+    "leftOfCentre": "Left of centre",
+    "centre": "Centre",
+    "rightOfCentre": "Right of centre",
+    "right": "Right",
+    "verticalFocalPoint": "Vertical focal point",
+    "top": "Top",
+    "aboveCentre": "Above centre",
+    "belowCentre": "Below centre",
+    "bottom": "Bottom",
+    "checkTheCropPreviewsLeaveBreathingRoom": "Check the crop previews. Leave breathing room around faces and important details.",
+    "phonePreview": "Phone preview",
+    "cardPreview": "Card preview",
+    "largePreview": "Large image preview",
+    "phoneCrop": "Phone crop",
+    "cardCrop": "Card crop",
+    "linkPreviewCrop": "Link preview crop",
+    "wideHero": "Wide hero",
+    "fullImage": "Full image",
+    "dimensions": " · {{width}} × {{height}} px",
+    "previewSuffix": " · preview",
+    "oneOrMorePreviewsCouldNotLoad": "One or more previews could not load. Your current image is unchanged.",
+    "retryImagePreviews": "Retry image previews",
+    "preparingImageVersions": "Preparing image versions",
+    "preparing": "Preparing…",
+    "retryImageUpload": "Retry image upload",
+    "prepareImageVersions": "Prepare image versions",
+    "useThisImage": "Use this image",
+    "cancelReplacement": "Cancel replacement",
+    "adjustCrop": "Adjust crop",
+    "versionsReadyReviewThemThenUseThisImage": "Versions ready. Review them, then use this image in your draft.",
+    "imagesStayPrivateUntilTheListingIsPublished": "Images stay private until the listing is published.",
+    "uploadsStayPrivateUntilThePageIsPublished": "Uploads stay private until the page is published. Only upload artwork you may use publicly; never include account credentials or personal details.",
+    "restoreDefaultGameArtwork": "Restore default game artwork",
+    "keptOpenWhileItShowsAnError": "Kept open while it shows an error.",
+    "existingArtworkPath": "Existing artwork path",
+    "keepTheBundledPathOrUseA": "Keep the bundled path or use a checked upload. External URLs and private order images are not supported."
+  }
+}

@@ -1,3 +1,5 @@
+import { createTranslator, type Translator } from "../i18n/runtime";
+import { useI18n } from "../i18n/provider";
 import { useCallback, useContext, useEffect, useId, useState } from "react";
 import { Text } from "../catalog/controls";
 import { FieldValidation, fieldError } from "../ui/form-validation";
@@ -29,6 +31,7 @@ function sendingPhase(phase: SlotPhase | ""): boolean {
 export function videoBlockIssue(
   phase: SlotPhase | "",
   state: string | undefined,
+  t: Translator = createTranslator("en"),
 ): string {
   switch (phase) {
     case "preparing":
@@ -36,19 +39,29 @@ export function videoBlockIssue(
     case "paused":
     case "waiting":
     case "stopped":
-      return WAIT_FOR_VIDEO;
+      return t("news:messages.waitForVideo", {
+        defaultValue: "Wait for the video to finish, then save.",
+      });
     case "checking":
     case "delayed":
-      return "Video is still being checked.";
+      return t("news:copy.videoIsStillBeingChecked", {
+        defaultValue: "Video is still being checked.",
+      });
     case "rejected":
-      return "Video wasn’t accepted. Replace it.";
+      return t("news:copy.videoWasnTAcceptedReplaceIt", {
+        defaultValue: "Video wasn’t accepted. Replace it.",
+      });
     default:
       break;
   }
   if (!state || state === "ready") return "";
   return state === "rejected" || state === "missing"
-    ? "Video wasn’t accepted. Replace it."
-    : "Video is still being checked.";
+    ? t("news:copy.videoWasnTAcceptedReplaceIt", {
+        defaultValue: "Video wasn’t accepted. Replace it.",
+      })
+    : t("news:copy.videoIsStillBeingChecked", {
+        defaultValue: "Video is still being checked.",
+      });
 }
 
 /** Editor fields for one article video block (MEDIA202 news). */
@@ -67,14 +80,19 @@ export function VideoBlockFields({
   slot: string;
   update: (patch: Partial<Block>) => void;
 }) {
+  const { t, locale, formatNumber } = useI18n("news");
   const path = `blocks.${String(index)}`;
   const inputId = useId();
   const validation = useContext(FieldValidation);
   const register = validation?.register;
   useEffect(() => {
     if (register)
-      return register({ name: `${path}.url`, id: inputId, label: "Video" });
-  }, [register, path, inputId]);
+      return register({
+        name: `${path}.url`,
+        id: inputId,
+        label: t("news:copy.video", { defaultValue: "Video" }),
+      });
+  }, [register, path, inputId, t]);
   const id = videoBlockID(block.url);
   const info = useStaffVideo(id);
   const [phase, setPhase] = useState<SlotPhase | "">("");
@@ -82,13 +100,13 @@ export function VideoBlockFields({
     setPhase(next);
   }, []);
   const resolve = useCallback(() => videoGrant(id, "preview", "admin"), [id]);
-  const issue = videoBlockIssue(phase, id ? info?.state : undefined);
+  const issue = videoBlockIssue(phase, id ? info?.state : undefined, t);
   const state = info?.state;
   // A refused save names the empty video field; while the upload is still
   // sending, the block issue above says what to do instead.
   const fieldIssue = sendingPhase(phase)
     ? undefined
-    : fieldError(validation, `${path}.url`);
+    : fieldError(validation, `${path}.url`, t, locale);
   return (
     <>
       {issue && <p className="field-error">{issue}</p>}
@@ -98,9 +116,13 @@ export function VideoBlockFields({
         tabIndex={-1}
       >
         <MediaSlot
-          title="Video"
+          title={t("videoBlock.video", { defaultValue: "Video" })}
           aspect="16:9"
-          help={`MP4 or MOV, up to ${String(VID_MB)} MB and ${String(VID_MIN)} min.`}
+          help={t("news:messages.videoLimits", {
+            defaultValue: "MP4 or MOV, up to {{size}} MB and {{minutes}} min.",
+            size: formatNumber(VID_MB),
+            minutes: formatNumber(VID_MIN),
+          })}
           adapter={{
             kind: "video",
             purpose: "news",
@@ -109,7 +131,7 @@ export function VideoBlockFields({
           }}
           inputId={inputId}
           error={fieldIssue}
-          warning={videoWarning(info)}
+          warning={videoWarning(info, t, locale)}
           onActivity={onActivity}
           value={
             id
@@ -135,8 +157,12 @@ export function VideoBlockFields({
       </div>
       <Text
         name={`${path}.alt`}
-        label="Video description"
-        help="What the video shows, for people who can’t watch it."
+        label={t("videoBlock.videoDescription", {
+          defaultValue: "Video description",
+        })}
+        help={t("videoBlock.whatTheVideoShowsForPeopleWho", {
+          defaultValue: "What the video shows, for people who can’t watch it.",
+        })}
         value={block.alt}
         change={(alt) => {
           update({ alt });
@@ -144,7 +170,9 @@ export function VideoBlockFields({
       />
       <Text
         name={`${path}.source`}
-        label="Video attribution / rights"
+        label={t("videoBlock.videoAttributionRights", {
+          defaultValue: "Video attribution / rights",
+        })}
         value={block.source}
         change={(source) => {
           update({ source });
@@ -152,7 +180,9 @@ export function VideoBlockFields({
       />
       <Text
         name={`${path}.text`}
-        label="Caption (optional)"
+        label={t("videoBlock.captionOptional", {
+          defaultValue: "Caption (optional)",
+        })}
         value={block.text}
         change={(text) => {
           update({ text });

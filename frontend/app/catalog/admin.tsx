@@ -1,3 +1,6 @@
+import type { FieldIssue } from "../ui/form-validation";
+import { useI18n } from "../i18n/provider";
+import { Icon } from "../ui/icon";
 import {
   FieldValidation,
   focusValidationTarget,
@@ -52,6 +55,7 @@ import { useEditorLock } from "../admin/editor-lock";
 import { ListFilters } from "../ui/list-filters";
 
 function Preview({ draft, issues }: { draft: Draft; issues: Issue[] }) {
+  const { t, locale, formatNumber } = useI18n("catalogAdmin");
   const [serviceKey, setServiceKey] = useState(
       draft.configuration.services[0]?.key ?? "",
     ),
@@ -61,27 +65,46 @@ function Preview({ draft, issues }: { draft: Draft; issues: Issue[] }) {
   );
   return (
     <section className="catalog-preview">
-      <h2>Saved draft preview</h2>
+      <h2>
+        {t("admin.savedDraftPreview", { defaultValue: "Saved draft preview" })}
+      </h2>
       <p>
-        This preview is private. Publication checks use this saved revision.
+        {t("admin.thisPreviewIsPrivatePublicationChecksUse", {
+          defaultValue:
+            "This preview is private. Publication checks use this saved revision.",
+        })}
       </p>
-      {issues.length === 0 && <p role="status">Publication checks passed.</p>}
+      {issues.length === 0 && (
+        <p role="status">
+          {t("admin.publicationChecksPassed", {
+            defaultValue: "Publication checks passed.",
+          })}
+        </p>
+      )}
       <h3>{draft.configuration.name}</h3>
       <p>{draft.configuration.description}</p>
       <Select
-        label="Preview service"
+        label={t("admin.previewService", { defaultValue: "Preview service" })}
         value={serviceKey}
         change={setServiceKey}
         options={draft.configuration.services.map((s) => [s.key, s.name])}
       />
       <Select
-        label="Preview collection stage"
+        label={t("admin.previewCollectionStage", {
+          defaultValue: "Preview collection stage",
+        })}
         value={stage}
         change={setStage}
         options={[
-          ["estimate", "Estimate"],
-          ["order", "Order submission"],
-          ["fulfillment", "After payment"],
+          ["estimate", t("admin.estimate", { defaultValue: "Estimate" })],
+          [
+            "order",
+            t("admin.orderSubmission", { defaultValue: "Order submission" }),
+          ],
+          [
+            "fulfillment",
+            t("admin.afterPayment", { defaultValue: "After payment" }),
+          ],
         ]}
       />
       {service && (
@@ -95,7 +118,7 @@ function Preview({ draft, issues }: { draft: Draft; issues: Issue[] }) {
           previewPath={`/admin/catalog/games/${draft.id}/validate-preview`}
         />
       )}
-      <h3>Package preview</h3>
+      <h3>{t("admin.packagePreview", { defaultValue: "Package preview" })}</h3>
       {draft.configuration.packages.map((pack) => (
         <article key={pack.key}>
           <h4>{pack.name}</h4>
@@ -103,8 +126,14 @@ function Preview({ draft, issues }: { draft: Draft; issues: Issue[] }) {
           <ul>
             {pack.variants.map((variant) => (
               <li key={variant.key}>
-                {variant.name} · {price(variant)} · {variant.delivery_min_hours}
-                –{variant.delivery_max_hours} hours
+                {t("admin.variantSummary", {
+                  defaultValue:
+                    "{{name}} · {{price}} · {{minimum}}–{{maximum}} hours",
+                  name: variant.name,
+                  price: price(variant, t, locale),
+                  minimum: formatNumber(variant.delivery_min_hours),
+                  maximum: formatNumber(variant.delivery_max_hours),
+                })}
               </li>
             ))}
           </ul>
@@ -114,28 +143,52 @@ function Preview({ draft, issues }: { draft: Draft; issues: Issue[] }) {
   );
 }
 function History({ entries, more }: { entries: Release[]; more: () => void }) {
+  const { t, formatDate, formatNumber } = useI18n("catalogAdmin");
   return (
     <section>
-      <h2>Published history</h2>
+      <h2>
+        {t("admin.publishedHistory", { defaultValue: "Published history" })}
+      </h2>
       <p>
-        These snapshots remain available after edits or archiving. They cannot
-        be overwritten.
+        {t("admin.theseSnapshotsRemainAvailableAfterEditsOr", {
+          defaultValue:
+            "These snapshots remain available after edits or archiving. They cannot be overwritten.",
+        })}
       </p>
-      {entries.length === 0 && <p>No published versions.</p>}
+      {entries.length === 0 && (
+        <p>
+          {t("admin.noPublishedVersions", {
+            defaultValue: "No published versions.",
+          })}
+        </p>
+      )}
       {entries.map((release) => (
         <Disclosure
           key={release.id}
           className="catalog-section"
           summary={
             <>
-              Release {release.version} · {release.created_at}
+              {t("admin.releaseSummary", {
+                defaultValue: "Release {{version}} · {{date}}",
+                version: formatNumber(release.version),
+                date:
+                  formatDate(release.created_at, {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                    timeZone: "UTC",
+                  }) + " UTC",
+              })}
             </>
           }
         >
           <p>
-            {release.configuration.name} ·{" "}
-            {release.configuration.services.length} services ·{" "}
-            {release.configuration.packages.length} packages
+            {t("admin.releaseContents", {
+              defaultValue:
+                "{{name}} · Services: {{services}} · Packages: {{packages}}",
+              name: release.configuration.name,
+              services: formatNumber(release.configuration.services.length),
+              packages: formatNumber(release.configuration.packages.length),
+            })}
           </p>
           <pre className="catalog-json">
             {JSON.stringify(release.configuration, null, 2)}
@@ -143,7 +196,9 @@ function History({ entries, more }: { entries: Release[]; more: () => void }) {
         </Disclosure>
       ))}
       {entries.length > 0 && entries.length % 20 === 0 && (
-        <Action onClick={more}>Earlier releases</Action>
+        <Action onClick={more}>
+          {t("admin.earlierReleases", { defaultValue: "Earlier releases" })}
+        </Action>
       )}
     </section>
   );
@@ -157,11 +212,12 @@ function Editor({
   onBack: () => void;
   onSaved: () => void;
 }) {
+  const { t } = useI18n("catalogAdmin");
   const [draft, setDraft] = useState<Draft | null>(null),
     [dirty, setDirty] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null),
-    [status, setStatus] = useState(""),
+    [status, setStatus] = useState<"" | "published" | "saved">(""),
     [preview, setPreview] = useState<{ draft: Draft; issues: Issue[] } | null>(
       null,
     ),
@@ -174,14 +230,29 @@ function Editor({
   const [params, setParams] = useSearchParams();
   const location: Location<unknown> = useLocation();
   const tabs = [
-    ["catalog-basics", "Game & ranks"],
-    ["catalog-offers", "Featured offers"],
-    ["catalog-intake", "Seller intake"],
-    ["catalog-services", "Boosting forms"],
-    ["catalog-pricing", "Price estimation"],
-    ["catalog-packages", "Packages"],
-    ["catalog-faq", "FAQ"],
-    ["catalog-publish", "Review & publish"],
+    ["catalog-basics", t("admin.gameRanks", { defaultValue: "Game & ranks" })],
+    [
+      "catalog-offers",
+      t("admin.featuredOffers", { defaultValue: "Featured offers" }),
+    ],
+    [
+      "catalog-intake",
+      t("admin.sellerIntake", { defaultValue: "Seller intake" }),
+    ],
+    [
+      "catalog-services",
+      t("admin.boostingForms", { defaultValue: "Boosting forms" }),
+    ],
+    [
+      "catalog-pricing",
+      t("admin.priceEstimation", { defaultValue: "Price estimation" }),
+    ],
+    ["catalog-packages", t("admin.packages", { defaultValue: "Packages" })],
+    ["catalog-faq", t("admin.fAQ", { defaultValue: "FAQ" })],
+    [
+      "catalog-publish",
+      t("admin.reviewPublish", { defaultValue: "Review & publish" }),
+    ],
   ] as const;
   const section =
     tabs.find(([key]) => key === params.get("section"))?.[0] ??
@@ -227,7 +298,7 @@ function Editor({
     )
       target.scrollIntoView({ block: "nearest" });
   }, [section, draft?.id]);
-  const [fieldIssues, setFieldIssues] = useState<Issue[]>([]);
+  const [fieldIssues, setFieldIssues] = useState<FieldIssue[]>([]);
   const validation = useFormValidation(
     fieldIssues,
     (name) => {
@@ -368,9 +439,7 @@ function Editor({
           setDirty(false);
           setPreview(null);
           setHistory(null);
-          setStatus(
-            action === "publish" ? "Catalog published." : "Changes saved.",
-          );
+          setStatus(action === "publish" ? "published" : "saved");
           onSaved();
         }
       }
@@ -388,15 +457,20 @@ function Editor({
           <div className="catalog-issues" role="alert">
             <p>
               {busy
-                ? "Wait for the current action to finish before leaving."
-                : "You have unsaved catalog edits."}
+                ? t("admin.waitForTheCurrentActionToFinish", {
+                    defaultValue:
+                      "Wait for the current action to finish before leaving.",
+                  })
+                : t("admin.youHaveUnsavedCatalogEdits", {
+                    defaultValue: "You have unsaved catalog edits.",
+                  })}
             </p>
             <Action
               onClick={() => {
                 blocker.reset();
               }}
             >
-              Stay in editor
+              {t("admin.stayInEditor", { defaultValue: "Stay in editor" })}
             </Action>
             <Action
               disabled={busy}
@@ -404,60 +478,91 @@ function Editor({
                 blocker.proceed();
               }}
             >
-              Discard edits and leave
+              {t("admin.discardEditsAndLeave", {
+                defaultValue: "Discard edits and leave",
+              })}
             </Action>
           </div>
         )}
 
         <Action onClick={onBack} disabled={busy || dirty}>
-          ← All catalog drafts
+          <Icon name="arrow-left" directional />{" "}
+          {t("admin.allCatalogDrafts", { defaultValue: "All catalog drafts" })}
         </Action>
         <div
           ref={actionFeedback}
           tabIndex={-1}
           role="group"
-          aria-label="Catalog action result"
+          aria-label={t("admin.catalogActionResult", {
+            defaultValue: "Catalog action result",
+          })}
         >
           <ErrorNotice error={error} hideIssues />
           <Issues issues={fieldIssues} />
         </div>
         {!draft ? (
           <>
-            {!error && <p role="status">Loading draft…</p>}
+            {!error && (
+              <p role="status">
+                {t("admin.loadingDraft", { defaultValue: "Loading draft…" })}
+              </p>
+            )}
             <Action
               onClick={() => {
                 setReload((v) => v + 1);
               }}
             >
-              Retry draft
+              {t("admin.retryDraft", { defaultValue: "Retry draft" })}
             </Action>
           </>
         ) : (
           <>
             <header className="catalog-heading catalog-record-heading">
               <div>
-                <p className="eyebrow">Catalog editor · private draft</p>
+                <p className="eyebrow">
+                  {t("admin.catalogEditorPrivateDraft", {
+                    defaultValue: "Catalog editor · private draft",
+                  })}
+                </p>
                 <h1>{draft.configuration.name}</h1>
                 <p className="quiet">
-                  /{draft.slug} · Draft revision {draft.revision} ·{" "}
+                  {t("admin.draftRevision", {
+                    defaultValue: "/{{slug}} · Draft revision {{revision}}",
+                    slug: draft.slug,
+                    revision: draft.revision,
+                  })}{" "}
+                  ·{" "}
                   {draft.archived
-                    ? "Archived"
+                    ? t("admin.archived", { defaultValue: "Archived" })
                     : draft.published
-                      ? "Published"
-                      : "Unpublished"}
-                  {draft.paused ? " · Ordering paused" : ""}
+                      ? t("admin.published", { defaultValue: "Published" })
+                      : t("admin.unpublished", { defaultValue: "Unpublished" })}
+                  {draft.paused
+                    ? t("admin.orderingPausedSuffix", {
+                        defaultValue: " · Ordering paused",
+                      })
+                    : ""}
                 </p>
               </div>
             </header>
             <div className="catalog-save-bar">
               <div>
                 <span role="status">
-                  {dirty ? "Unsaved draft changes" : "Draft saved"}
+                  {dirty
+                    ? t("admin.unsavedDraftChanges", {
+                        defaultValue: "Unsaved draft changes",
+                      })
+                    : t("admin.draftSaved", { defaultValue: "Draft saved" })}
                 </span>
                 <p className="quiet">
                   {dirty
-                    ? "Save or discard edits before leaving."
-                    : "Editing does not change published offerings."}
+                    ? t("admin.saveOrDiscardEditsBeforeLeaving", {
+                        defaultValue: "Save or discard edits before leaving.",
+                      })
+                    : t("admin.editingDoesNotChangePublishedOfferings", {
+                        defaultValue:
+                          "Editing does not change published offerings.",
+                      })}
                 </p>
               </div>
               <div className="catalog-actions">
@@ -467,7 +572,7 @@ function Editor({
                     void run("save");
                   }}
                 >
-                  Save changes
+                  {t("admin.saveChanges", { defaultValue: "Save changes" })}
                 </Action>
                 <Action
                   disabled={busy || dirty}
@@ -475,13 +580,17 @@ function Editor({
                     void run("preview");
                   }}
                 >
-                  Preview saved draft
+                  {t("admin.previewSavedDraft", {
+                    defaultValue: "Preview saved draft",
+                  })}
                 </Action>
               </div>
             </div>
             <nav
               className="admin-view-nav catalog-section-nav"
-              aria-label="Catalog sections"
+              aria-label={t("admin.catalogSections", {
+                defaultValue: "Catalog sections",
+              })}
             >
               {tabs.map(([target, label]) => (
                 <Link
@@ -497,31 +606,49 @@ function Editor({
             </nav>
             <div className="catalog-section-select">
               <Select
-                label="Catalog section"
+                label={t("admin.catalogSection", {
+                  defaultValue: "Catalog section",
+                })}
                 value={section}
                 options={[...tabs]}
                 change={choose}
               />
             </div>
-            {status && <p role="status">{status}</p>}
+            {status && (
+              <p role="status">
+                {status === "published"
+                  ? t("admin.catalogPublished", {
+                      defaultValue: "Catalog published.",
+                    })
+                  : t("admin.changesSaved", { defaultValue: "Changes saved." })}
+              </p>
+            )}
             <fieldset
               disabled={busy || locked}
               className="catalog-editor-fields"
             >
-              <legend className="sr-only">Catalog configuration</legend>
+              <legend className="sr-only">
+                {t("admin.catalogConfiguration", {
+                  defaultValue: "Catalog configuration",
+                })}
+              </legend>
               <section
                 id="catalog-basics"
                 hidden={section !== "catalog-basics"}
                 tabIndex={-1}
                 className="catalog-edit-section"
-                aria-label="Game and rank references"
+                aria-label={t("admin.gameAndRankReferences", {
+                  defaultValue: "Game and rank references",
+                })}
               >
                 <h2 className="catalog-section-title">
-                  Game and rank references
+                  {t("admin.gameAndRankReferences", {
+                    defaultValue: "Game and rank references",
+                  })}
                 </h2>
                 <Text
                   name="name"
-                  label="Game name"
+                  label={t("admin.gameName", { defaultValue: "Game name" })}
                   value={draft.configuration.name}
                   change={(name) => {
                     update({ name });
@@ -529,7 +656,9 @@ function Editor({
                 />
                 <Text
                   name="description"
-                  label="Game description"
+                  label={t("admin.gameDescription", {
+                    defaultValue: "Game description",
+                  })}
                   multiline
                   value={draft.configuration.description}
                   change={(description) => {
@@ -540,11 +669,19 @@ function Editor({
                   className="catalog-disclosure catalog-artwork-group"
                   summary={
                     <>
-                      <strong>Game artwork and framing</strong>
+                      <strong>
+                        {t("admin.gameArtworkAndFraming", {
+                          defaultValue: "Game artwork and framing",
+                        })}
+                      </strong>
                       <span className="quiet">
                         {draft.configuration.hero_layout
-                          ? "Custom desktop and phone framing"
-                          : "Default artwork framing"}
+                          ? t("admin.customDesktopAndPhoneFraming", {
+                              defaultValue: "Custom desktop and phone framing",
+                            })
+                          : t("admin.defaultArtworkFraming", {
+                              defaultValue: "Default artwork framing",
+                            })}
                       </span>
                     </>
                   }
@@ -553,7 +690,9 @@ function Editor({
                     <div className="catalog-grid">
                       <ArtworkUpload
                         purpose="game"
-                        pathLabel="Public asset path"
+                        pathLabel={t("admin.publicAssetPath", {
+                          defaultValue: "Public asset path",
+                        })}
                         value={draft.configuration.asset}
                         defaultAsset={defaultGameArtwork(draft.slug)}
                         change={(asset) => {
@@ -581,7 +720,9 @@ function Editor({
                       />
                       <Text
                         name="asset_alt"
-                        label="Image alternative text"
+                        label={t("admin.imageAlternativeText", {
+                          defaultValue: "Image alternative text",
+                        })}
                         value={draft.configuration.asset_alt}
                         change={(asset_alt) => {
                           update({ asset_alt });
@@ -624,7 +765,9 @@ function Editor({
                 hidden={section !== "catalog-offers"}
                 tabIndex={-1}
                 className="catalog-edit-section"
-                aria-label="Featured offers editor"
+                aria-label={t("admin.featuredOffersEditor", {
+                  defaultValue: "Featured offers editor",
+                })}
               >
                 <DiscoveryEditor
                   offersOnly
@@ -640,10 +783,14 @@ function Editor({
                 hidden={section !== "catalog-intake"}
                 tabIndex={-1}
                 className="catalog-edit-section"
-                aria-label="Seller intake and review policy"
+                aria-label={t("admin.sellerIntakeAndReviewPolicy", {
+                  defaultValue: "Seller intake and review policy",
+                })}
               >
                 <h2 className="catalog-section-title">
-                  Seller intake and review policy
+                  {t("admin.sellerIntakeAndReviewPolicy", {
+                    defaultValue: "Seller intake and review policy",
+                  })}
                 </h2>
                 <IntakeEditor
                   config={draft.configuration}
@@ -663,7 +810,9 @@ function Editor({
                 hidden={section !== "catalog-services"}
                 tabIndex={-1}
                 className="catalog-edit-section"
-                aria-label="Boosting form editor"
+                aria-label={t("admin.boostingFormEditor", {
+                  defaultValue: "Boosting form editor",
+                })}
               >
                 <ServicesEditor
                   showPricing={false}
@@ -678,18 +827,27 @@ function Editor({
                 hidden={section !== "catalog-pricing"}
                 tabIndex={-1}
                 className="catalog-edit-section"
-                aria-label="Price estimation rules"
+                aria-label={t("admin.priceEstimationRules", {
+                  defaultValue: "Price estimation rules",
+                })}
               >
-                <h2>Price estimation rules</h2>
+                <h2>
+                  {t("admin.priceEstimationRules", {
+                    defaultValue: "Price estimation rules",
+                  })}
+                </h2>
                 <p>
-                  Estimates are provisional. Customers accept a staff quote for
-                  custom services; package prices use their own configured
-                  variants.
+                  {t("admin.estimatesAreProvisionalCustomersAcceptAStaff", {
+                    defaultValue:
+                      "Estimates are provisional. Customers accept a staff quote for custom services; package prices use their own configured variants.",
+                  })}
                 </p>
                 {draft.configuration.services.length === 0 && (
                   <p>
-                    Add a service in Boosting forms before configuring its
-                    estimate.
+                    {t("admin.addAServiceInBoostingFormsBefore", {
+                      defaultValue:
+                        "Add a service in Boosting forms before configuring its estimate.",
+                    })}
                   </p>
                 )}
                 {draft.configuration.services.map((service, index) => (
@@ -725,7 +883,9 @@ function Editor({
                 hidden={section !== "catalog-packages"}
                 tabIndex={-1}
                 className="catalog-edit-section"
-                aria-label="Fixed packages editor"
+                aria-label={t("admin.fixedPackagesEditor", {
+                  defaultValue: "Fixed packages editor",
+                })}
               >
                 <PackagesEditor
                   gameID={draft.id}
@@ -755,23 +915,43 @@ function Editor({
                 tabIndex={-1}
                 className="catalog-publication catalog-edit-section"
               >
-                <h2>Review and publication</h2>
+                <h2>
+                  {t("admin.reviewAndPublication", {
+                    defaultValue: "Review and publication",
+                  })}
+                </h2>
                 <p>
-                  <strong>Saved revision {draft.revision}</strong> · Review the
-                  saved draft and its publication checks before publishing.
+                  <strong>
+                    {t("admin.savedRevisionNumber", {
+                      defaultValue: "Saved revision {{revision}}",
+                      revision: draft.revision,
+                    })}
+                  </strong>
+                  {" · "}
+                  {t("admin.reviewSavedDraft", {
+                    defaultValue:
+                      "Review the saved draft and its publication checks before publishing.",
+                  })}
                 </p>
                 <Check
                   name="reviewed"
-                  label="I verified the actual rank/option data, availability, prices and customer promises, including any win-rate terms."
+                  label={t(
+                    "admin.iVerifiedTheActualRankOptionDataAvailability",
+                    {
+                      defaultValue:
+                        "I verified the actual rank/option data, availability, prices and customer promises, including any win-rate terms.",
+                    },
+                  )}
                   value={draft.configuration.reviewed}
                   change={(reviewed) => {
                     update({ reviewed });
                   }}
                 />
                 <p>
-                  If publishing needs confirmation, a dialog opens here. Use an
-                  authenticator or email code to continue without leaving this
-                  review.
+                  {t("admin.ifPublishingNeedsConfirmationADialogOpens", {
+                    defaultValue:
+                      "If publishing needs confirmation, a dialog opens here. Use an authenticator or email code to continue without leaving this review.",
+                  })}
                 </p>
                 <div className="catalog-actions">
                   <Action
@@ -785,23 +965,41 @@ function Editor({
                     }
                     onClick={() => void run("publish")}
                   >
-                    Publish catalog
+                    {t("admin.publishCatalog", {
+                      defaultValue: "Publish catalog",
+                    })}
                   </Action>
                   <Action disabled={dirty} onClick={() => void run("history")}>
-                    View release history
+                    {t("admin.viewReleaseHistory", {
+                      defaultValue: "View release history",
+                    })}
                   </Action>
                 </div>
                 <Disclosure
                   className="catalog-disclosure catalog-maintenance"
                   summary={
                     <>
-                      <strong>Maintenance</strong>
+                      <strong>
+                        {t("admin.maintenance", {
+                          defaultValue: "Maintenance",
+                        })}
+                      </strong>
                       <span className="quiet">
                         {draft.archived
-                          ? "Archived game"
+                          ? t("admin.archivedGame", {
+                              defaultValue: "Archived game",
+                            })
                           : draft.paused
-                            ? "Ordering paused"
-                            : "Ordering, archive and unpublished-draft controls"}
+                            ? t("admin.orderingPaused", {
+                                defaultValue: "Ordering paused",
+                              })
+                            : t(
+                                "admin.orderingArchiveAndUnpublishedDraftControls",
+                                {
+                                  defaultValue:
+                                    "Ordering, archive and unpublished-draft controls",
+                                },
+                              )}
                       </span>
                     </>
                   }
@@ -814,7 +1012,13 @@ function Editor({
                           void run(draft.paused ? "resume" : "pause")
                         }
                       >
-                        {draft.paused ? "Resume ordering" : "Pause ordering"}
+                        {draft.paused
+                          ? t("admin.resumeOrdering", {
+                              defaultValue: "Resume ordering",
+                            })
+                          : t("admin.pauseOrdering", {
+                              defaultValue: "Pause ordering",
+                            })}
                       </Action>
                       <Action
                         disabled={dirty}
@@ -822,13 +1026,25 @@ function Editor({
                           void run(draft.archived ? "restore" : "archive")
                         }
                       >
-                        {draft.archived ? "Restore as paused" : "Archive game"}
+                        {draft.archived
+                          ? t("admin.restoreAsPaused", {
+                              defaultValue: "Restore as paused",
+                            })
+                          : t("admin.archiveGame", {
+                              defaultValue: "Archive game",
+                            })}
                       </Action>
                     </div>
                     {!draft.current_release && (
                       <>
                         <Check
-                          label="Delete this unpublished draft permanently"
+                          label={t(
+                            "admin.deleteThisUnpublishedDraftPermanently",
+                            {
+                              defaultValue:
+                                "Delete this unpublished draft permanently",
+                            },
+                          )}
                           value={deleteConfirmed}
                           change={setDeleteConfirmed}
                         />
@@ -836,7 +1052,9 @@ function Editor({
                           disabled={!deleteConfirmed || dirty}
                           onClick={() => void run("delete")}
                         >
-                          Delete unpublished draft
+                          {t("admin.deleteUnpublishedDraft", {
+                            defaultValue: "Delete unpublished draft",
+                          })}
                         </Action>
                       </>
                     )}
@@ -849,7 +1067,9 @@ function Editor({
                           setStatus("");
                         }}
                       >
-                        Discard unsaved edits
+                        {t("admin.discardUnsavedEdits", {
+                          defaultValue: "Discard unsaved edits",
+                        })}
                       </Action>
                     </div>
                   </div>
@@ -876,6 +1096,7 @@ function Editor({
   );
 }
 export default function CatalogAdmin() {
+  const { t } = useI18n("catalogAdmin");
   const locked = useEditorLock();
   const [params, setParams] = useSearchParams();
   const location: Location<unknown> = useLocation();
@@ -907,7 +1128,7 @@ export default function CatalogAdmin() {
     try {
       const draft = await post(
         "/admin/catalog/games",
-        { slug, configuration: emptyConfiguration(name) },
+        { slug, configuration: emptyConfiguration(name, t) },
         draftSchema,
       );
       setSelected(draft.id);
@@ -933,7 +1154,10 @@ export default function CatalogAdmin() {
             }
             to={`/admin/shop/${encodeURIComponent(params.get("returnProduct") ?? "")}?section=promotion`}
           >
-            ← Back to shop product
+            <Icon name="arrow-left" directional />{" "}
+            {t("admin.backToShopProduct", {
+              defaultValue: "Back to shop product",
+            })}
           </Link>
         )}
         <Editor
@@ -954,24 +1178,32 @@ export default function CatalogAdmin() {
       {/* ListFilters (§6.9): name/slug search and the state filter; Reload
           is one secondary action. */}
       <ListFilters
-        title="Filter catalogs"
+        title={t("admin.filterCatalogs", { defaultValue: "Filter catalogs" })}
         values={Object.fromEntries(
           (["search", "state"] as const).flatMap((key) => {
             const value = params.get(key);
             return value ? [[key, value]] : [];
           }),
         )}
-        search={{ key: "search", label: "Search catalog name or slug" }}
+        search={{
+          key: "search",
+          label: t("admin.searchCatalogNameOrSlug", {
+            defaultValue: "Search catalog name or slug",
+          }),
+        }}
         fields={[
           {
             key: "state",
-            label: "Catalog state",
+            label: t("admin.catalogState", { defaultValue: "Catalog state" }),
             options: [
-              ["", "All states"],
-              ["draft", "Draft"],
-              ["published", "Published"],
-              ["paused", "Paused"],
-              ["archived", "Archived"],
+              ["", t("admin.allStates", { defaultValue: "All states" })],
+              ["draft", t("admin.draft", { defaultValue: "Draft" })],
+              [
+                "published",
+                t("admin.published", { defaultValue: "Published" }),
+              ],
+              ["paused", t("admin.paused", { defaultValue: "Paused" })],
+              ["archived", t("admin.archived", { defaultValue: "Archived" })],
             ],
           },
         ]}
@@ -987,19 +1219,27 @@ export default function CatalogAdmin() {
           }}
           disabled={busy}
         >
-          Reload catalogs
+          {t("admin.reloadCatalogs", { defaultValue: "Reload catalogs" })}
         </Action>
       </div>
       {!listing ? (
         <p role="status">
           {resource.error
-            ? "Catalog unavailable. Retry loading drafts."
-            : "Loading catalog drafts…"}
+            ? t("admin.catalogUnavailableRetryLoadingDrafts", {
+                defaultValue: "Catalog unavailable. Retry loading drafts.",
+              })
+            : t("admin.loadingCatalogDrafts", {
+                defaultValue: "Loading catalog drafts…",
+              })}
         </p>
       ) : (
         <div className="catalog-cards">
           {!listing.games.length && (
-            <p>No catalog drafts match these filters.</p>
+            <p>
+              {t("admin.noCatalogDraftsMatchTheseFilters", {
+                defaultValue: "No catalog drafts match these filters.",
+              })}
+            </p>
           )}
           {listing.games.map((game) => (
             <article className="game-card" key={game.id}>
@@ -1007,18 +1247,24 @@ export default function CatalogAdmin() {
               <p className="quiet">{game.slug}</p>
               <p>
                 {game.archived
-                  ? "Archived"
+                  ? t("admin.archived", { defaultValue: "Archived" })
                   : game.published
-                    ? "Published"
-                    : "Draft"}{" "}
-                · revision {game.revision}
+                    ? t("admin.published", { defaultValue: "Published" })
+                    : t("admin.draft", { defaultValue: "Draft" })}{" "}
+                {t("admin.revisionSuffix", {
+                  defaultValue: "· revision {{revision}}",
+                  revision: game.revision,
+                })}
               </p>
               <Action
                 onClick={() => {
                   setSelected(game.id);
                 }}
               >
-                Edit {game.name}
+                {t("admin.editGame", {
+                  defaultValue: "Edit {{game}}",
+                  game: game.name,
+                })}
               </Action>
             </article>
           ))}
@@ -1028,14 +1274,14 @@ export default function CatalogAdmin() {
         <Link
           to={`?${new URLSearchParams({ ...Object.fromEntries(query), after: "" }).toString()}`}
         >
-          First catalog page
+          {t("admin.firstCatalogPage", { defaultValue: "First catalog page" })}
         </Link>
       )}
       {listing?.next && (
         <Link
           to={`?${new URLSearchParams({ ...Object.fromEntries(query), after: listing.next }).toString()}`}
         >
-          More drafts
+          {t("admin.moreDrafts", { defaultValue: "More drafts" })}
         </Link>
       )}
       <form
@@ -1046,20 +1292,31 @@ export default function CatalogAdmin() {
         }}
       >
         <fieldset disabled={busy || locked}>
-          <legend>Create a game draft</legend>
+          <legend>
+            {t("admin.createAGameDraft", {
+              defaultValue: "Create a game draft",
+            })}
+          </legend>
           <div className="catalog-grid">
-            <Text label="New game name" value={name} change={setName} />
             <Text
-              label="New game slug"
+              label={t("admin.newGameName", { defaultValue: "New game name" })}
+              value={name}
+              change={setName}
+            />
+            <Text
+              label={t("admin.newGameSlug", { defaultValue: "New game slug" })}
               value={slug}
               change={setSlug}
-              help="Permanent lowercase URL slug; letters, numbers and hyphens."
+              help={t("admin.permanentLowercaseURLSlugLettersNumbersAnd", {
+                defaultValue:
+                  "Permanent lowercase URL slug; letters, numbers and hyphens.",
+              })}
             />
           </div>
           {/* The page has no header action, so creating a draft is its one
               primary (§6.1, §13.3). */}
           <button className="btn" data-variant="primary" type="submit">
-            Create draft
+            {t("admin.createDraft", { defaultValue: "Create draft" })}
           </button>
         </fieldset>
       </form>

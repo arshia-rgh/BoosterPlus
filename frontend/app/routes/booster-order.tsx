@@ -1,11 +1,26 @@
+import { useI18n } from "../i18n/provider";
+import { metadataTranslator } from "../brand/public-metadata";
+import type { PublicMetaArgs } from "../brand/public-metadata";
 import Identity from "../identity/identity";
 import { BoosterOrder } from "../fulfillment/panel";
-export function meta() {
-  return [{ title: "Assigned order — PLAYORA" }];
+export function meta(args: PublicMetaArgs = {}) {
+  return [
+    {
+      title: metadataTranslator(args)("pages.boosterOrder", {
+        defaultValue: "Assigned order — PLAYORA",
+      }),
+    },
+  ];
 }
 export default function Page() {
+  const { t } = useI18n("metadata");
   return (
-    <Identity title="Assigned order" capability="booster">
+    <Identity
+      title={t("boosterOrder.assignedOrder", {
+        defaultValue: "Assigned order",
+      })}
+      capability="booster"
+    >
       <BoosterOrder />
     </Identity>
   );

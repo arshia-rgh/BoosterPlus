@@ -221,6 +221,7 @@ app.use("/api", (req, res) => {
     ? ["accept", "content-type", "content-encoding", supplierSignatureHeader]
     : [
         "accept",
+        "accept-language",
         "content-type",
         "cookie",
         "origin",
@@ -448,6 +449,9 @@ app.use(
   ),
 );
 app.use((req, res, next) => {
+  // The same document or route-data URL can select a different language.
+  res.vary("Cookie");
+  res.vary("Accept-Language");
   if (origins) {
     const handler = handlers[req.headers["x-playora-frontend-portal"]];
     return handler ? handler(req, res, next) : next();

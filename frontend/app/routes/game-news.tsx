@@ -1,3 +1,4 @@
+import { metadataTranslator } from "../brand/public-metadata";
 import {
   publicPageMetadata,
   type PublicMetaArgs,
@@ -15,7 +16,11 @@ export function meta({
   loaderData: Awaited<ReturnType<typeof loadNews>> | undefined;
 }) {
   return [
-    { title: "News & guides — PLAYORA" },
+    {
+      title: metadataTranslator(args)("pages.gameNews", {
+        defaultValue: "News & guides — PLAYORA",
+      }),
+    },
     ...(!data
       ? [{ name: "robots", content: "noindex" }]
       : publicPageMetadata(args, {

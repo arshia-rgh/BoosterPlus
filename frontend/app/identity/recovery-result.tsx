@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { useId, useRef, useState } from "react";
 import { MFADialog } from "./mfa-dialog";
 import { PrivateCopy } from "./private-copy";
@@ -16,6 +17,7 @@ export function RecoveryResult({
   codes: string[];
   acknowledge: () => void;
 }) {
+  const { t } = useI18n("identity");
   const id = useId();
   const [open, setOpen] = useState(true);
   const [saved, setSaved] = useState(false);
@@ -43,11 +45,15 @@ export function RecoveryResult({
     <>
       <section
         className="mfa-recovery-reminder"
-        aria-label="Recovery codes ready"
+        aria-label={t("recoveryResult.recoveryCodesReady", {
+          defaultValue: "Recovery codes ready",
+        })}
       >
         <p>
-          Your recovery codes are available only on this page. Save them before
-          leaving.
+          {t("recoveryResult.yourRecoveryCodesAreAvailableOnlyOn", {
+            defaultValue:
+              "Your recovery codes are available only on this page. Save them before leaving.",
+          })}
         </p>
         <button
           ref={trigger}
@@ -59,30 +65,40 @@ export function RecoveryResult({
             setOpen(true);
           }}
         >
-          Save recovery codes
+          {t("recoveryResult.saveRecoveryCodes", {
+            defaultValue: "Save recovery codes",
+          })}
         </button>
       </section>
       {open && (
         <MFADialog
-          title="Save your recovery codes"
-          closeLabel="Close for now"
+          title={t("recoveryResult.saveYourRecoveryCodes", {
+            defaultValue: "Save your recovery codes",
+          })}
+          closeLabel={t("recoveryResult.closeRecoveryCodesForNow", {
+            defaultValue: "Close recovery codes for now",
+          })}
           dismiss={dismiss}
         >
           <p>
-            Each code works once, after email or Google verification. Keep them
-            private and save them before leaving this page.
+            {t("recoveryResult.eachCodeWorksOnceAfterEmailOr", {
+              defaultValue:
+                "Each code works once, after email or Google verification. Keep them private and save them before leaving this page.",
+            })}
           </p>
           <ul className="mfa-recovery-codes">
             {codes.map((code) => (
               <li key={code}>
-                <code>{code}</code>
+                <code dir="ltr">{code}</code>
               </li>
             ))}
           </ul>
           <div className="mfa-recovery-tools">
             <PrivateCopy
               value={codes.join("\n")}
-              label="Copy codes"
+              label={t("recoveryResult.copyCodes", {
+                defaultValue: "Copy codes",
+              })}
               subject="codes"
             />
             <button
@@ -92,7 +108,9 @@ export function RecoveryResult({
               onClick={download}
             >
               <Icon name="tray-arrow-down" />
-              Download .txt
+              {t("recoveryResult.downloadTxt", {
+                defaultValue: "Download .txt",
+              })}
             </button>
           </div>
           <div className="mfa-recovery-ack">
@@ -110,12 +128,17 @@ export function RecoveryResult({
                   if (event.target.checked) setMissing(false);
                 }}
               />
-              I saved my recovery codes
+              {t("recoveryResult.savedCodes", {
+                defaultValue: "I saved my recovery codes",
+              })}
             </label>
             {missing && (
               <p id={`${id}-saved-error`} className="mfa-recovery-error">
                 <Icon name="warning-circle" size="sm" />
-                Tick the box once your codes are saved somewhere safe.
+                {t("recoveryResult.tickTheBoxOnceYourCodesAre", {
+                  defaultValue:
+                    "Tick the box once your codes are saved somewhere safe.",
+                })}
               </p>
             )}
           </div>
@@ -138,7 +161,7 @@ export function RecoveryResult({
                 });
               }}
             >
-              Done
+              {t("recoveryResult.done", { defaultValue: "Done" })}
             </Button>
           </div>
         </MFADialog>

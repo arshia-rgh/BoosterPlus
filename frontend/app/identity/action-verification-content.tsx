@@ -1,3 +1,11 @@
+import {
+  localizedText,
+  resolveLocalizedText,
+  type LocalizedText,
+} from "../i18n/message";
+import { Trans } from "react-i18next";
+import { countdownLabel } from "./countdown";
+import { useI18n } from "../i18n/provider";
 import { useEffect, useRef, useState } from "react";
 import { z } from "../validation";
 import {
@@ -9,7 +17,11 @@ import {
   sessionSchema,
 } from "./api";
 import { activePortal } from "./portal";
-import { actionRoute, type VerificationRequest } from "./action-verification";
+import {
+  actionRoute,
+  localizeActionLabel,
+  type VerificationRequest,
+} from "./action-verification";
 import { Icon } from "../ui/icon";
 import { Dialog, DialogClose } from "../ui/primitives/dialog";
 import "./action-verification.css";
@@ -28,6 +40,7 @@ export default function VerificationDialog({
   prompt: Prompt;
   finish: (verified: boolean) => void;
 }) {
+  const { t, locale, i18n, formatNumber } = useI18n("identity");
   const input = useRef<HTMLInputElement>(null);
   const lock = useRef(false);
   const alive = useRef(true);
@@ -43,7 +56,8 @@ export default function VerificationDialog({
   const [verifyRetryAt, setVerifyRetryAt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState("");
+  const [problem, setProblem] = useState<LocalizedText>("");
+  const [requestError, setRequestError] = useState<unknown>(null);
   const [code, setCode] = useState("");
   useEffect(() => {
     alive.current = true;
@@ -73,8 +87,8 @@ export default function VerificationDialog({
     if (method === "authenticator" || challenge) input.current?.focus();
   }, [method, challenge]);
   useEffect(() => {
-    if (!busy && problem) input.current?.focus();
-  }, [busy, problem]);
+    if (!busy && (problem || requestError)) input.current?.focus();
+  }, [busy, problem, requestError]);
   const remaining = Math.max(0, Math.ceil((retryAt - now) / 1000));
   const expired = Boolean(challenge) && now >= expiresAt;
   const verifyRemaining = Math.max(0, Math.ceil((verifyRetryAt - now) / 1000));
@@ -99,12 +113,13 @@ export default function VerificationDialog({
     lock.current = true;
     setBusy(true);
     setProblem("");
+    setRequestError(null);
     try {
       await assertIdentity();
       await work();
     } catch (error) {
       if (alive.current) {
-        setProblem(errorMessage(error));
+        setRequestError(error);
         if (error instanceof APIError && error.retryAt) {
           if (phase === "send") setRetryAt(error.retryAt);
           else setVerifyRetryAt(error.retryAt);
@@ -133,8 +148,16 @@ export default function VerificationDialog({
     input.current?.focus();
   }
   const methods = [
-    ["authenticator", "Authenticator"],
-    ["email", "Email code"],
+    [
+      "authenticator",
+      t("actionVerificationContent.authenticator", {
+        defaultValue: "Authenticator",
+      }),
+    ],
+    [
+      "email",
+      t("actionVerificationContent.emailCode", { defaultValue: "Email code" }),
+    ],
   ] as const;
   return (
     <Dialog
@@ -165,10 +188,16 @@ export default function VerificationDialog({
       }}
     >
       <header className="action-verification-header">
-        <h2 id="action-verification-title">Confirm it’s you</h2>
+        <h2 id="action-verification-title">
+          {t("actionVerificationContent.confirmItSYou", {
+            defaultValue: "Confirm it’s you",
+          })}
+        </h2>
         <DialogClose
           className="action-verification-close"
-          label="Close"
+          label={t("actionVerificationContent.close", {
+            defaultValue: "Close",
+          })}
           onClick={() => {
             finish(false);
           }}
@@ -177,11 +206,18 @@ export default function VerificationDialog({
       <div className="action-verification-body">
         {/* The body names the protected action (DESIGN §6.9). */}
         <p id="action-verification-description">
-          To {sentenceCase(prompt.action)}, enter a verification code.
+          {t("actionVerificationContent.verifyAction", {
+            defaultValue: "To {{action}}, enter a verification code.",
+            action: sentenceCase(localizeActionLabel(prompt.action, t)),
+          })}
         </p>
         {prompt.authenticator && (
           <fieldset className="action-verification-methods" disabled={busy}>
-            <legend className="sr-only">Verification method</legend>
+            <legend className="sr-only">
+              {t("actionVerificationContent.verificationMethod", {
+                defaultValue: "Verification method",
+              })}
+            </legend>
             {methods.map(([value, label]) => (
               <label key={value}>
                 <input
@@ -193,6 +229,7 @@ export default function VerificationDialog({
                     setMethod(value);
                     setCode("");
                     setProblem("");
+                    setRequestError(null);
                   }}
                 />
                 {label}
@@ -202,8 +239,22 @@ export default function VerificationDialog({
         )}
         {method === "email" && (
           <p className="action-verification-address">
-            {challenge ? "Sent to" : "We’ll send a code to"}{" "}
-            <strong>{prompt.email}</strong>
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey={
+                challenge
+                  ? "actionVerificationContent.sentToEmail"
+                  : "actionVerificationContent.sendToEmail"
+              }
+              defaults={
+                challenge
+                  ? "Sent to <email>{{email}}</email>"
+                  : "We’ll send a code to <email>{{email}}</email>"
+              }
+              values={{ email: prompt.email }}
+              components={{ email: <strong dir="ltr" /> }}
+            />
           </p>
         )}
         {method === "email" && !challenge ? (
@@ -219,10 +270,17 @@ export default function VerificationDialog({
             }}
           >
             {busy
-              ? "Requesting code…"
+              ? t("actionVerificationContent.requestingCode", {
+                  defaultValue: "Requesting code…",
+                })
               : remaining > 0
-                ? `Request code in ${String(remaining)}s`
-                : "Send email code"}
+                ? t("actionVerificationContent.requestCodeIn", {
+                    defaultValue: "Request code in {{seconds}}s",
+                    seconds: formatNumber(remaining),
+                  })
+                : t("actionVerificationContent.sendEmailCode", {
+                    defaultValue: "Send email code",
+                  })}
           </button>
         ) : (
           <form
@@ -232,7 +290,12 @@ export default function VerificationDialog({
               if (verifyRemaining > 0 || (expired && method === "email"))
                 return;
               if (!/^[0-9]{6}$/.test(code)) {
-                setProblem("Enter the six-digit code to continue.");
+                setProblem(
+                  localizedText(
+                    "identity:actionVerificationContent.enterTheSixDigitCodeToContinue",
+                    { defaultValue: "Enter the six-digit code to continue." },
+                  ),
+                );
                 input.current?.focus();
                 return;
               }
@@ -259,13 +322,18 @@ export default function VerificationDialog({
           >
             <label htmlFor="action-verification-code">
               {method === "authenticator"
-                ? "Six-digit authenticator code"
-                : "Email verification code"}
+                ? t("actionVerificationContent.sixDigitAuthenticatorCode", {
+                    defaultValue: "Six-digit authenticator code",
+                  })
+                : t("actionVerificationContent.emailVerificationCode", {
+                    defaultValue: "Email verification code",
+                  })}
             </label>
             <input
               ref={input}
               id="action-verification-code"
               className="action-verification-code"
+              dir="ltr"
               name="code"
               value={code}
               onChange={(event) => {
@@ -283,22 +351,36 @@ export default function VerificationDialog({
                 problem ? "action-verification-error" : undefined
               }
             />
-            {problem && (
+            {Boolean(problem || requestError) && (
               <p
                 id="action-verification-error"
                 className="action-verification-error"
                 role="alert"
               >
                 <Icon name="warning-circle" size="sm" />
-                {problem}
+                {requestError
+                  ? errorMessage(requestError, t, locale)
+                  : resolveLocalizedText(problem, t, locale)}
               </p>
             )}
             {method === "email" && (
               <>
                 <p className="action-verification-help" role="status">
                   {expired
-                    ? "Code expired. Request a new one below."
-                    : "Code requested. Check your spam folder if it hasn’t arrived."}
+                    ? t(
+                        "actionVerificationContent.codeExpiredRequestANewOneBelow",
+                        {
+                          defaultValue:
+                            "Code expired. Request a new one below.",
+                        },
+                      )
+                    : t(
+                        "actionVerificationContent.codeRequestedCheckYourSpamFolderIf",
+                        {
+                          defaultValue:
+                            "Code requested. Check your spam folder if it hasn’t arrived.",
+                        },
+                      )}
                 </p>
                 {!expired && (
                   <p
@@ -306,8 +388,10 @@ export default function VerificationDialog({
                     role="timer"
                     aria-live="off"
                   >
-                    Code expires in {String(Math.floor(expiresRemaining / 60))}:
-                    {String(expiresRemaining % 60).padStart(2, "0")}.
+                    {t("actionVerificationContent.codeExpiresIn", {
+                      defaultValue: "Code expires in {{time}}.",
+                      time: countdownLabel(expiresRemaining, locale),
+                    })}
                   </p>
                 )}
               </>
@@ -323,10 +407,17 @@ export default function VerificationDialog({
               }
             >
               {busy
-                ? "Verifying…"
+                ? t("actionVerificationContent.verifying", {
+                    defaultValue: "Verifying…",
+                  })
                 : verifyRemaining > 0
-                  ? `Try again in ${String(verifyRemaining)}s`
-                  : "Verify and continue"}
+                  ? t("actionVerificationContent.tryAgainIn", {
+                      defaultValue: "Try again in {{seconds}}s",
+                      seconds: formatNumber(verifyRemaining),
+                    })
+                  : t("actionVerificationContent.verifyAndContinue", {
+                      defaultValue: "Verify and continue",
+                    })}
             </button>
           </form>
         )}
@@ -341,8 +432,13 @@ export default function VerificationDialog({
             }}
           >
             {remaining > 0
-              ? `Resend code in ${String(remaining)}s`
-              : "Resend code"}
+              ? t("actionVerificationContent.resendCodeIn", {
+                  defaultValue: "Resend code in {{seconds}}s",
+                  seconds: formatNumber(remaining),
+                })
+              : t("actionVerificationContent.resendCode", {
+                  defaultValue: "Resend code",
+                })}
           </button>
         )}
         {problem && !(method === "authenticator" || challenge) && (
@@ -352,13 +448,18 @@ export default function VerificationDialog({
             role="alert"
           >
             <Icon name="warning-circle" size="sm" />
-            {problem}
+            {requestError
+              ? errorMessage(requestError, t, locale)
+              : resolveLocalizedText(problem, t, locale)}
           </p>
         )}
       </div>
       <footer className="action-verification-footer">
         <p className="action-verification-note">
-          Your draft stays on this page. Never share a code with support.
+          {t("actionVerificationContent.yourDraftStaysOnThisPageNever", {
+            defaultValue:
+              "Your draft stays on this page. Never share a code with support.",
+          })}
         </p>
         <button
           className="btn"
@@ -368,7 +469,9 @@ export default function VerificationDialog({
             finish(false);
           }}
         >
-          Cancel and keep editing
+          {t("actionVerificationContent.cancelAndKeepEditing", {
+            defaultValue: "Cancel and keep editing",
+          })}
         </button>
       </footer>
     </Dialog>

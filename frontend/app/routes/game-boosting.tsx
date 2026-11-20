@@ -1,3 +1,4 @@
+import { metadataTranslator } from "../brand/public-metadata";
 import type { RouterContextProvider } from "../portal-router";
 import { configuredPublicOrigin } from "../brand/origin.server";
 import {
@@ -19,7 +20,11 @@ export function meta({
 } = {}) {
   if (!data)
     return [
-      { title: "Boosting — PLAYORA" },
+      {
+        title: metadataTranslator(args)("pages.gameBoosting", {
+          defaultValue: "Boosting — PLAYORA",
+        }),
+      },
       { name: "robots", content: "noindex" },
     ];
   const name = data.configuration.name;
@@ -29,10 +34,19 @@ export function meta({
     "paused";
   return [
     ...(paused ? [{ name: "robots", content: "noindex,follow" }] : []),
-    { title: `${name} boosting — PLAYORA` },
+    {
+      title: metadataTranslator(args)("boosting.title", {
+        game: name,
+        defaultValue: "{{game}} boosting — PLAYORA",
+      }),
+    },
     {
       name: "description",
-      content: `Fixed rank packages and custom boosts for ${name}, priced before you pay.`,
+      content: metadataTranslator(args)("boosting.description", {
+        game: name,
+        defaultValue:
+          "Fixed rank packages and custom boosts for {{game}}, priced before you pay.",
+      }),
     },
     ...publicPageMetadata(args, {
       origin: data.public_origin,

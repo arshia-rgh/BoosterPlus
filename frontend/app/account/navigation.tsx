@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { Anchor, Link, useLocation } from "../portal-router";
 import type { Session } from "../identity/api";
@@ -8,6 +9,7 @@ import {
   workspaceCounts,
 } from "./activity-count";
 import {
+  localizedItems,
   boosterPrimary,
   boosterSecondary,
   currentItem,
@@ -19,9 +21,10 @@ import {
 import "./account.css";
 
 function Count({ value }: { value: string }) {
+  const { formatNumber } = useI18n("account");
   return value ? (
     <span className="workspace-nav-count" aria-hidden="true">
-      {value}
+      {value.replace(/\d+/, (count) => formatNumber(Number(count)))}
     </span>
   ) : null;
 }
@@ -39,6 +42,7 @@ export default function AccountNavigation({
   session: Session;
   action: ReactNode;
 }) {
+  const { t, formatNumber } = useI18n("account");
   const { pathname } = useLocation();
   const booster = pathname.startsWith("/booster");
   const counts = useSyncExternalStore(
@@ -53,26 +57,57 @@ export default function AccountNavigation({
     !session.mfa_required &&
     session.capabilities.includes(booster ? "booster" : "account");
   if (!verified) return <div className="account-entry-action">{action}</div>;
-  const primary = booster ? boosterPrimary : customerPrimary;
-  const secondary = booster ? boosterSecondary : customerSecondary;
+  const primary = localizedItems(booster ? boosterPrimary : customerPrimary, t);
+  const secondary = localizedItems(
+    booster ? boosterSecondary : customerSecondary,
+    t,
+  );
   const current = currentItem(primary, pathname);
   const label = (item: WorkspaceItem) => {
     const count = item.count ? counts[item.count] : "";
     if (!count) return undefined;
     return item.count === "orders"
-      ? `${item.label}, ${count} waiting for you`
-      : `${item.label}, ${count} unread`;
+      ? t("account:navigation.waitingCount", {
+          defaultValue: "{{label}}, {{countLabel}} waiting for you",
+          label: item.label,
+          countLabel: count.replace(/\d+/, (value) =>
+            formatNumber(Number(value)),
+          ),
+        })
+      : t("account:navigation.unreadCount", {
+          defaultValue: "{{label}}, {{countLabel}} unread",
+          label: item.label,
+          countLabel: count.replace(/\d+/, (value) =>
+            formatNumber(Number(value)),
+          ),
+        });
   };
-  const workspaces = otherWorkspaces(session, booster);
+  const workspaces = otherWorkspaces(session, booster, t);
   return (
     <aside
       className="workspace-rail"
-      aria-label={booster ? "Booster workspace" : "Account workspace"}
+      aria-label={
+        booster
+          ? t("account:copy.boosterWorkspace", {
+              defaultValue: "Booster workspace",
+            })
+          : t("account:copy.accountWorkspace", {
+              defaultValue: "Account workspace",
+            })
+      }
     >
       <div className="workspace-rail-inner">
         <nav
           className="workspace-nav"
-          aria-label={booster ? "Booster navigation" : "Account navigation"}
+          aria-label={
+            booster
+              ? t("account:copy.boosterNavigation", {
+                  defaultValue: "Booster navigation",
+                })
+              : t("account:copy.accountNavigation", {
+                  defaultValue: "Account navigation",
+                })
+          }
         >
           <ul>
             {primary.map((item) => (
@@ -93,7 +128,15 @@ export default function AccountNavigation({
         </nav>
         <div className="workspace-rail-foot">
           <nav
-            aria-label={booster ? "More booster pages" : "More account pages"}
+            aria-label={
+              booster
+                ? t("account:copy.moreBoosterPages", {
+                    defaultValue: "More booster pages",
+                  })
+                : t("account:copy.moreAccountPages", {
+                    defaultValue: "More account pages",
+                  })
+            }
           >
             <ul>
               {secondary.map((item) => (
@@ -121,7 +164,10 @@ export default function AccountNavigation({
             </ul>
           </nav>
           <div className="account-person">
-            <strong>{session.user?.display_name || "Your account"}</strong>
+            <strong>
+              {session.user?.display_name ||
+                t("account:copy.yourAccount", { defaultValue: "Your account" })}
+            </strong>
             {action}
           </div>
         </div>

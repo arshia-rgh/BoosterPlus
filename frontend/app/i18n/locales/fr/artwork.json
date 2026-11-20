@@ -1,0 +1,104 @@
+{
+  "upload": {
+    "preparing": "Préparation…",
+    "keptOpenWhileItShowsAnError": "Reste ouvert tant qu’une erreur est affichée.",
+    "guidanceAndLimits": "{{details}} JPEG, PNG ou WebP · 4 Mo maximum (4 194 304 octets) et 4 mégapixels.",
+    "currentDraftArtwork": "Visuel du brouillon actuel",
+    "currentDefault": "Image du brouillon actuel · visuel par défaut",
+    "currentImage": "Image du brouillon actuel",
+    "currentArtworkCouldNotLoadYourSaved": "Impossible de charger le visuel actuel. Votre choix enregistré est inchangé. Choisissez un remplacement ou vérifiez le chemin existant.",
+    "chooseAnImage": "Choisir une image",
+    "chooseAReplacementImage": "Choisir une image de remplacement",
+    "imageSize": "{{width}} × {{height}} px · {{size}} Mio",
+    "thisImageIsSmallerThanRecommendedWe": "Cette image est plus petite que recommandé. Nous ne l’agrandirons pas ; elle peut paraître floue dans les grands emplacements.",
+    "keepTheSubjectInView": "Garder le sujet visible",
+    "horizontalFocalPoint": "Point focal horizontal",
+    "left": "Gauche",
+    "leftOfCentre": "À gauche du centre",
+    "centre": "Centre",
+    "rightOfCentre": "À droite du centre",
+    "right": "Droite",
+    "verticalFocalPoint": "Point focal vertical",
+    "top": "Haut",
+    "aboveCentre": "Au-dessus du centre",
+    "belowCentre": "En dessous du centre",
+    "bottom": "Bas",
+    "checkTheCropPreviewsLeaveBreathingRoom": "Vérifiez les aperçus de recadrage. Laissez de l’espace autour des visages et des détails importants.",
+    "phonePreview": "Aperçu mobile",
+    "cardPreview": "Aperçu de carte",
+    "largePreview": "Aperçu de grande image",
+    "phoneCrop": "Recadrage mobile",
+    "cardCrop": "Recadrage de carte",
+    "linkPreviewCrop": "Recadrage d’aperçu du lien",
+    "wideHero": "Visuel principal large",
+    "fullImage": "Image complète",
+    "dimensions": " · {{width}} × {{height}} px",
+    "previewSuffix": " · aperçu",
+    "oneOrMorePreviewsCouldNotLoad": "Un ou plusieurs aperçus n’ont pas pu être chargés. Votre image actuelle est inchangée.",
+    "retryImagePreviews": "Réessayer les aperçus",
+    "preparingImageVersions": "Préparation des versions de l’image",
+    "retryImageUpload": "Réessayer l’envoi de l’image",
+    "prepareImageVersions": "Préparer les versions de l’image",
+    "useThisImage": "Utiliser cette image",
+    "cancelReplacement": "Annuler le remplacement",
+    "adjustCrop": "Ajuster le recadrage",
+    "versionsReadyReviewThemThenUseThisImage": "Les versions sont prêtes. Vérifiez-les, puis utilisez cette image dans votre brouillon.",
+    "imagesStayPrivateUntilTheListingIsPublished": "Les images restent privées jusqu’à la publication de l’annonce.",
+    "uploadsStayPrivateUntilThePageIsPublished": "Les fichiers restent privés jusqu’à la publication de la page. N’envoyez que des visuels que vous pouvez utiliser publiquement ; n’incluez jamais d’identifiants de compte ni de données personnelles.",
+    "restoreDefaultGameArtwork": "Restaurer le visuel de jeu par défaut",
+    "existingArtworkPath": "Chemin du visuel existant",
+    "keepTheBundledPathOrUseA": "Conservez le chemin fourni ou utilisez un fichier vérifié. Les URL externes et les images privées de commandes ne sont pas prises en charge."
+  },
+  "messages": {
+    "chooseAJPEGPNGOrWebPImage": "Choisissez une image JPEG, PNG ou WebP de 4 Mo maximum (4 194 304 octets). Les formats SVG et animés ne sont pas pris en charge.",
+    "thisImageCouldNotBeOpenedOr": "Impossible d’ouvrir cette image, ou elle dépasse 4 mégapixels / 4096 px par côté. Exportez une image fixe plus petite et réessayez.",
+    "checkingImageAndPreparingVersions": "Vérification de l’image et préparation des versions…",
+    "yourAdminSessionEndedSignInAgain": "Votre session d’administration a expiré. Reconnectez-vous, puis réessayez cette image.",
+    "adminVerificationIsRequiredVerifyYourSession": "Une vérification administrateur est nécessaire. Vérifiez votre session, puis réessayez.",
+    "thisUploadIsStillProcessingOrIts": "Cet envoi est encore en cours de traitement ou son état a changé. Patientez un instant, puis réessayez la même image.",
+    "theSafetyCheckRejectedThisImageChoose": "Le contrôle de sécurité a rejeté cette image. Choisissez un autre fichier JPEG, PNG ou WebP.",
+    "theImageServiceIsBusyOrThe": "Le service d’images est occupé ou la limite d’envoi est atteinte. Patientez avant de réessayer.",
+    "imageProcessingIsUnavailableYourCurrentImage": "Le traitement des images est indisponible. Votre image actuelle est inchangée. Réessayez cet envoi au rétablissement du service.",
+    "safetyChecksPassedLoadingImagePreviews": "Contrôles de sécurité réussis. Chargement des aperçus…",
+    "theConnectionTimedOutYourCurrentImage": "La connexion a expiré. Votre image actuelle est inchangée. Relancez le même envoi pour en récupérer le résultat.",
+    "reloadingCheckedImagePreviews": "Rechargement des aperçus de l’image vérifiée…",
+    "imageAddedSaveTheListingToKeep": "Image ajoutée. Enregistrez l’annonce pour la conserver.",
+    "imageAddedToThisDraftCheckAlternative": "Image ajoutée au brouillon. Vérifiez le texte alternatif et l’attribution, puis enregistrez et publiez quand vous êtes prêt.",
+    "replacementCancelledYourCurrentDraftImageIs": "Remplacement annulé. L’image actuelle du brouillon est inchangée.",
+    "adjustTheFocalPointThenPrepareNew": "Ajustez le point focal, puis préparez de nouvelles versions.",
+    "defaultArtworkRestoredInThisDraftSave": "Visuel par défaut restauré dans ce brouillon. Enregistrez et publiez pour mettre à jour le jeu en ligne."
+  },
+  "guidance": {
+    "game": {
+      "label": "Visuel du jeu",
+      "recommendation": "Recommandé : 1920 × 1080 px ou plus, avec de l’espace autour du personnage principal.",
+      "details": "Nous préparons un visuel principal large, un recadrage mobile, des cartes de jeu et des arrière-plans réduits. Éloignez les textes et logos des bords."
+    },
+    "cover": {
+      "label": "Couverture de l’article",
+      "recommendation": "Recommandé : 1600 × 900 px (16:9).",
+      "details": "La page de l’article et sa visionneuse affichent l’image entière. Les cartes d’actualités sont recadrées : choisissez le point focal pour garder le sujet visible."
+    },
+    "product": {
+      "label": "Visuel du produit",
+      "recommendation": "Recommandé : 1600 × 1600 px (carré).",
+      "details": "Nous conservons l’image entière et préparons des versions réduites pour les produits et cartes. Les noms, quantités et détails ne seront pas coupés."
+    },
+    "account": {
+      "label": "Ajouter une image du compte",
+      "recommendation": "Envoyez des captures pour l’annonce publique. Masquez d’abord les adresses e-mail, identifiants de joueurs, informations de récupération et conversations privées.",
+      "details": "Nous conservons la capture entière et préparons des versions réduites pour la galerie. 8 images maximum."
+    },
+    "inline": {
+      "label": "Image de l’article",
+      "recommendation": "Recommandé : 1600 px sur le côté le plus long.",
+      "details": "Nous préservons l’image entière et ses proportions. Les captures, graphiques et instructions ne sont jamais recadrés automatiquement."
+    }
+  },
+  "video": {
+    "codecWarning": "Ce n’est pas du H.264 : certains navigateurs ne peuvent pas le lire. Envoyez un MP4 H.264.",
+    "unknownDuration": "La durée de cette vidéo est illisible ; les clients risquent de ne pas pouvoir la lire. Exportez-la en MP4 standard et renvoyez-la.",
+    "tooHeavy": "Trop lourd à diffuser (environ {{mbps}} Mbit/s) : de nombreux clients ne pourront pas le lire. Exportez-le en 720p, à environ 2 Mbit/s, puis renvoyez-le.",
+    "buffering": "Environ {{mbps}} Mbit/s : des pauses de chargement sont possibles sur les connexions lentes. Le 720p à environ 2 Mbit/s est plus fiable."
+  }
+}

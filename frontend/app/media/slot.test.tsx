@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { I18nProvider } from "../i18n/provider";
+import { loadResources } from "../i18n/runtime";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MediaSlot, useMediaActivity, type MediaSlotProps } from "./slot";
@@ -110,6 +112,50 @@ async function choose(input: HTMLElement, file: File) {
     await Promise.resolve();
   });
 }
+
+it("keeps a running upload and its private file intact when the language changes", async () => {
+  const en = await loadResources("en", ["media"]);
+  const ar = await loadResources("ar", ["media"]);
+  const props: MediaSlotProps = {
+    title: "Authored video שלום",
+    adapter: {
+      kind: "video",
+      purpose: "seller",
+      submissionId: "private-reference",
+    },
+    value: null,
+    bind: vi.fn(async () => {}),
+  };
+  const view = render(
+    <I18nProvider locale="en" resources={en}>
+      <MediaSlot {...props} />
+    </I18nProvider>,
+  );
+  const input =
+    view.container.querySelector<HTMLInputElement>('input[type="file"]');
+  if (!input) throw new Error("Missing file input");
+  const file = new File(["mp4"], "private-name-שלום.mp4", {
+    type: "video/mp4",
+  });
+  await choose(input, file);
+  const job = latest();
+  expect(job.start).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole("button", { name: "Pause" })).toBeVisible();
+  view.rerender(
+    <I18nProvider locale="ar" resources={ar}>
+      <MediaSlot {...props} />
+    </I18nProvider>,
+  );
+  expect(jobs.list).toHaveLength(1);
+  expect(job.file).toBe(file);
+  expect(job.dispose).not.toHaveBeenCalled();
+  expect(job.start).toHaveBeenCalledTimes(1);
+  expect(
+    screen.queryByRole("button", { name: "Pause" }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByText("Authored video שלום")).toBeVisible();
+  expect(props.bind).not.toHaveBeenCalled();
+});
 
 // Local previews only need stable object URL identifiers in JSDOM.
 const objectURLs = (["createObjectURL", "revokeObjectURL"] as const).map(

@@ -1,3 +1,5 @@
+import { localizedText, type LocalizedText } from "../i18n/message";
+import { useI18n } from "../i18n/provider";
 import {
   useCallback,
   useContext,
@@ -94,6 +96,7 @@ export function useGames() {
 }
 
 function useRegistered(name: string, label: string) {
+  const { t, locale } = useI18n("discounts");
   const id = useId();
   const validation = useContext(FieldValidation);
   const register = validation?.register;
@@ -103,7 +106,12 @@ function useRegistered(name: string, label: string) {
     },
     [register, name, id, label],
   );
-  return { id, ref, error: fieldError(validation, name), validation };
+  return {
+    id,
+    ref,
+    error: fieldError(validation, name, t, locale),
+    validation,
+  };
 }
 
 function PercentField({
@@ -115,15 +123,22 @@ function PercentField({
   change: (value: string) => void;
   owner: boolean;
 }) {
-  const { id, ref, error, validation } = useRegistered("percent", "Discount");
+  const { t } = useI18n("discounts");
+  const { id, ref, error, validation } = useRegistered(
+    "percent",
+    t("editor.discount", { defaultValue: "Discount" }),
+  );
   return (
     <div className="ui-field">
-      <label htmlFor={id}>Discount</label>
+      <label htmlFor={id}>
+        {t("editor.discount", { defaultValue: "Discount" })}
+      </label>
       <div className="discount-suffix">
         <input
           ref={ref}
           id={id}
           inputMode="numeric"
+          dir="ltr"
           autoComplete="off"
           maxLength={3}
           value={value}
@@ -137,7 +152,11 @@ function PercentField({
         <span aria-hidden="true">%</span>
       </div>
       <p className="ui-field-help" id={`${id}-help`}>
-        {owner ? "1–90%." : "1–50%. Above 50% needs the owner."}
+        {owner
+          ? t("editor.ownerRange", { defaultValue: "1–90%." })
+          : t("editor.adminRange", {
+              defaultValue: "1–50%. Above 50% needs the owner.",
+            })}
       </p>
       {error && (
         <p className="field-error" id={`${id}-error`}>
@@ -276,7 +295,7 @@ type Settled = {
   definition: Definition;
   data: Preview;
 };
-export type EditorResult = { rule: Discount; message: string };
+export type EditorResult = { rule: Discount; message: LocalizedText };
 
 export function DiscountEditor({
   rule,
@@ -298,6 +317,7 @@ export function DiscountEditor({
   onDirty?: ((dirty: boolean) => void) | undefined;
   cancelTo: string;
 }) {
+  const { t, locale, formatNumber } = useI18n("discounts");
   const { games, error: gamesError, reload: reloadGames } = useGames();
   const [form, setForm] = useState(initial);
   const [scheduleOpen, setScheduleOpen] = useState(
@@ -395,7 +415,7 @@ export function DiscountEditor({
       throw cause;
     }
   }, [rule, version, learn]);
-  const localCount = formIssues(form, owner).length;
+  const localCount = formIssues(form, owner, undefined, t, locale).length;
   useEffect(() => {
     if (readOnly) return;
     if (!form.scope || localCount) {
@@ -469,7 +489,7 @@ export function DiscountEditor({
   const scheduled = form.startMode === "later";
   async function act(kind: "draft" | "start" | "save") {
     if (lock.current || readOnly) return;
-    const local = formIssues(latest.current, owner);
+    const local = formIssues(latest.current, owner, undefined, t, locale, true);
     if (local.length) {
       setIssues(local);
       setError(null);
@@ -492,7 +512,12 @@ export function DiscountEditor({
             definition: request.definition,
             activate: false,
           });
-          onSaved({ rule: created, message: "Draft saved." });
+          onSaved({
+            rule: created,
+            message: localizedText("discounts:editor.draftSaved", {
+              defaultValue: "Draft saved.",
+            }),
+          });
         } else {
           const settledPreview = await ensurePreview();
           const request = requestFor(true, settledPreview.definition);
@@ -506,8 +531,12 @@ export function DiscountEditor({
             rule: created,
             message:
               created.phase === "scheduled"
-                ? "Discount scheduled."
-                : "Discount started.",
+                ? localizedText("discounts:editor.discountScheduled", {
+                    defaultValue: "Discount scheduled.",
+                  })
+                : localizedText("discounts:editor.discountStarted", {
+                    defaultValue: "Discount started.",
+                  }),
           });
         }
       } else if (kind === "start") {
@@ -532,8 +561,12 @@ export function DiscountEditor({
           rule: started,
           message:
             started.phase === "scheduled"
-              ? "Discount scheduled."
-              : "Discount started.",
+              ? localizedText("discounts:editor.discountScheduled", {
+                  defaultValue: "Discount scheduled.",
+                })
+              : localizedText("discounts:editor.discountStarted", {
+                  defaultValue: "Discount started.",
+                }),
         });
       } else if (rule.status === "active") {
         const settledPreview = await ensurePreview();
@@ -542,19 +575,43 @@ export function DiscountEditor({
           definition: settledPreview.definition,
           preview_hash: settledPreview.data.preview_hash,
         });
-        onSaved({ rule: saved, message: "Changes saved." });
+        onSaved({
+          rule: saved,
+          message: localizedText("discounts:editor.changesSaved", {
+            defaultValue: "Changes saved.",
+          }),
+        });
       } else {
         const saved = await saveDiscount(rule.id, {
           version: rule.version,
           definition: buildDefinition(latest.current, Date.now()),
         });
-        onSaved({ rule: saved, message: "Changes saved." });
+        onSaved({
+          rule: saved,
+          message: localizedText("discounts:editor.changesSaved", {
+            defaultValue: "Changes saved.",
+          }),
+        });
       }
     } catch (cause) {
       if (intermediate) {
         onSaved({
           rule: intermediate,
-          message: `Changes saved, but the discount didn't start. ${discountError(cause) ?? errorMessage(cause)}`,
+          message: localizedText("discounts:editor.savedStartFailed", {
+            defaultValue:
+              "Changes saved, but the discount didn’t start. {{error}}",
+            error:
+              cause instanceof APIError && cause.presentation
+                ? cause.presentation
+                : localizedText(
+                    `identity:errors.${cause instanceof APIError ? cause.code : "unknown"}`,
+                    {
+                      defaultValue:
+                        discountError(cause, t) ??
+                        errorMessage(cause, t, locale),
+                    },
+                  ),
+          }),
         });
         return;
       }
@@ -565,7 +622,10 @@ export function DiscountEditor({
           setSettledView(null);
           setError(
             new APIError(
-              "Prices changed while you were editing. Check the preview and try again.",
+              t("editor.pricesChangedWhileYouWereEditingCheckThe", {
+                defaultValue:
+                  "Prices changed while you were editing. Check the preview and try again.",
+              }),
             ),
           );
           runPreview().catch(() => undefined);
@@ -587,15 +647,22 @@ export function DiscountEditor({
     list.map((item) => ({
       ...item,
       title: labels.get(targetRef(item.target)) ?? item.title,
+      generatedTitle:
+        !labels.has(targetRef(item.target)) && !!item.generatedTitle,
     }));
   const gameOptions: [string, string][] = [
-    ["", "All games"],
+    ["", t("editor.allGames", { defaultValue: "All games" })],
     ...(form.game === "keep"
       ? [
-          ["keep", `${String(form.keptGames.length)} games (unchanged)`] as [
-            string,
-            string,
-          ],
+          [
+            "keep",
+            t("editor.keptGames", {
+              count: form.keptGames.length,
+              countLabel: formatNumber(form.keptGames.length),
+              defaultValue_one: "{{countLabel}} game (unchanged)",
+              defaultValue_other: "{{countLabel}} games (unchanged)",
+            }),
+          ] as [string, string],
         ]
       : []),
     ...(games ?? []).map((game) => [game.id, game.name] as [string, string]),
@@ -603,11 +670,18 @@ export function DiscountEditor({
     form.game !== "keep" &&
     games &&
     !games.some((game) => game.id === form.game)
-      ? [[form.game, "Unavailable game"] as [string, string]]
+      ? [
+          [
+            form.game,
+            t("editor.unavailableGame", { defaultValue: "Unavailable game" }),
+          ] as [string, string],
+        ]
       : []),
   ];
   const live = rule?.status === "active" && rule.phase === "live";
-  const errorText = error ? (discountError(error) ?? errorMessage(error)) : "";
+  const errorText = error
+    ? (discountError(error, t) ?? errorMessage(error, t, locale))
+    : "";
   return (
     <FieldValidation value={validation}>
       <form
@@ -619,13 +693,15 @@ export function DiscountEditor({
         }}
       >
         <fieldset className="discount-panel" disabled={readOnly || !!busy}>
-          <legend className="ui-visually-hidden">Discount details</legend>
-          <h2>Discount</h2>
+          <legend className="ui-visually-hidden">
+            {t("editor.discountDetails", { defaultValue: "Discount details" })}
+          </legend>
+          <h2>{t("editor.discount", { defaultValue: "Discount" })}</h2>
           <div className="discount-grid">
             <TextInput
               name="name"
-              label="Name"
-              help="Staff only."
+              label={t("editor.name", { defaultValue: "Name" })}
+              help={t("editor.staffOnly", { defaultValue: "Staff only." })}
               maxLength={100}
               value={form.name}
               change={(name) => {
@@ -642,21 +718,27 @@ export function DiscountEditor({
           </div>
           <Choices
             name="scope"
-            legend="Applies to"
+            legend={t("editor.appliesTo", { defaultValue: "Applies to" })}
             value={form.scope}
             change={(scope) => {
               update({ scope });
             }}
             options={[
-              ["items", "Specific items"],
-              ["category", "A category"],
-              ["all", "Everything"],
+              [
+                "items",
+                t("editor.specificItems", { defaultValue: "Specific items" }),
+              ],
+              [
+                "category",
+                t("editor.aCategory", { defaultValue: "A category" }),
+              ],
+              ["all", t("editor.everything", { defaultValue: "Everything" })],
             ]}
           />
           {form.scope === "items" && (
             <TargetPicker
               name="items"
-              legend="Items"
+              legend={t("editor.items", { defaultValue: "Items" })}
               kinds={kindsFor("items", "")}
               kind={form.itemKind}
               lockKind
@@ -677,21 +759,23 @@ export function DiscountEditor({
                 {form.scope === "category" && (
                   <Choices
                     name="category"
-                    legend="Category"
+                    legend={t("editor.category", { defaultValue: "Category" })}
                     value={form.category}
                     change={(category) => {
                       update({ category, exclusions: [] });
                     }}
                     options={[
-                      ["boost", categoryLabel("boost")],
-                      ["shop", categoryLabel("shop")],
-                      ["accounts", categoryLabel("accounts")],
+                      ["boost", categoryLabel("boost", t)],
+                      ["shop", categoryLabel("shop", t)],
+                      ["accounts", categoryLabel("accounts", t)],
                     ]}
-                    hint={categoryHint(form.category)}
+                    hint={categoryHint(form.category, t)}
                   />
                 )}
                 <div className="ui-field">
-                  <label htmlFor="discount-game">Game</label>
+                  <label htmlFor="discount-game">
+                    {t("editor.game", { defaultValue: "Game" })}
+                  </label>
                   <select
                     id="discount-game"
                     value={form.game}
@@ -707,14 +791,18 @@ export function DiscountEditor({
                   </select>
                   {games === null && !gamesError && (
                     <p className="ui-field-help" role="status">
-                      Loading games…
+                      {t("editor.loadingGames", {
+                        defaultValue: "Loading games…",
+                      })}
                     </p>
                   )}
                   {!!gamesError && (
                     <p role="alert" className="discount-hint">
-                      Games didn’t load.{" "}
+                      {t("editor.gamesDidntLoad", {
+                        defaultValue: "Games didn’t load.",
+                      })}{" "}
                       <Button variant="text" onClick={reloadGames}>
-                        Try again
+                        {t("editor.tryAgain", { defaultValue: "Try again" })}
                       </Button>
                     </p>
                   )}
@@ -727,10 +815,16 @@ export function DiscountEditor({
                   onToggle={setExclusionsOpen}
                   summary={
                     <>
-                      Exclude items (optional){" "}
+                      {t("editor.excludeOptional", {
+                        defaultValue: "Exclude items (optional)",
+                      })}{" "}
                       <span className="discount-hint">
                         {form.exclusions.length
-                          ? `${String(form.exclusions.length)} chosen`
+                          ? t("editor.exclusionsChosen", {
+                              count: form.exclusions.length,
+                              countLabel: formatNumber(form.exclusions.length),
+                              defaultValue: "{{countLabel}} chosen",
+                            })
                           : ""}
                       </span>
                     </>
@@ -738,11 +832,16 @@ export function DiscountEditor({
                 >
                   <div className="discount-disclosure-body">
                     <p className="discount-hint">
-                      Excluded items may still receive another discount.
+                      {t("editor.excludedItemsMayStillReceiveAnotherDiscount", {
+                        defaultValue:
+                          "Excluded items may still receive another discount.",
+                      })}
                     </p>
                     <TargetPicker
                       name="exclusions"
-                      legend="Exclude items"
+                      legend={t("editor.excludeItems", {
+                        defaultValue: "Exclude items",
+                      })}
                       kinds={kinds}
                       kind={exclusionKind}
                       changeKind={(itemKind) => {
@@ -769,14 +868,21 @@ export function DiscountEditor({
           onToggle={setScheduleOpen}
           summary={
             <>
-              Change schedule{" "}
+              {t("editor.changeSchedule", { defaultValue: "Change schedule" })}{" "}
               <span className="discount-hint">
                 {scheduled
-                  ? "Starts later"
+                  ? t("editor.startsLater", { defaultValue: "Starts later" })
                   : form.startedAt
-                    ? "Already started"
-                    : "Starts now"}{" "}
-                · {form.endMode === "date" ? "Ends on a date" : "No end date"}
+                    ? t("editor.alreadyStarted", {
+                        defaultValue: "Already started",
+                      })
+                    : t("editor.startsNow", {
+                        defaultValue: "Starts now",
+                      })}{" "}
+                ·{" "}
+                {form.endMode === "date"
+                  ? t("editor.endsOnADate", { defaultValue: "Ends on a date" })
+                  : t("editor.noEndDate", { defaultValue: "No end date" })}
               </span>
             </>
           }
@@ -785,27 +891,40 @@ export function DiscountEditor({
             className="discount-schedule discount-disclosure-body"
             disabled={readOnly || !!busy}
           >
-            <legend className="ui-visually-hidden">Schedule options</legend>
+            <legend className="ui-visually-hidden">
+              {t("editor.scheduleOptions", {
+                defaultValue: "Schedule options",
+              })}
+            </legend>
             <div className="discount-grid">
               <div className="discount-stack">
                 <Choices
                   name="start_mode"
-                  legend="Starts"
+                  legend={t("editor.starts", { defaultValue: "Starts" })}
                   value={form.startMode}
                   change={(startMode) => {
                     update({ startMode });
                   }}
                   options={[
-                    ["now", form.startedAt ? "Already started" : "Now"],
-                    ["later", "Later"],
+                    [
+                      "now",
+                      form.startedAt
+                        ? t("editor.alreadyStarted", {
+                            defaultValue: "Already started",
+                          })
+                        : t("editor.now", { defaultValue: "Now" }),
+                    ],
+                    ["later", t("editor.later", { defaultValue: "Later" })],
                   ]}
                 />
                 {form.startMode === "later" && (
                   <TextInput
                     name="starts_at"
-                    label="Start date and time"
+                    label={t("editor.startDateAndTime", {
+                      defaultValue: "Start date and time",
+                    })}
                     type="datetime-local"
-                    help={timeZoneHint()}
+                    help={timeZoneHint(undefined, t)}
                     value={form.startsAt}
                     change={(startsAt) => {
                       update({ startsAt });
@@ -816,7 +935,7 @@ export function DiscountEditor({
               <div className="discount-stack">
                 <Choices
                   name="end_mode"
-                  legend="Ends"
+                  legend={t("editor.ends", { defaultValue: "Ends" })}
                   value={form.endMode}
                   change={(endMode) => {
                     update({
@@ -825,16 +944,24 @@ export function DiscountEditor({
                     });
                   }}
                   options={[
-                    ["none", "No end date"],
-                    ["date", "On a date"],
+                    [
+                      "none",
+                      t("editor.noEndDate", { defaultValue: "No end date" }),
+                    ],
+                    [
+                      "date",
+                      t("editor.onADate", { defaultValue: "On a date" }),
+                    ],
                   ]}
                 />
                 {form.endMode === "date" && (
                   <TextInput
                     name="ends_at"
-                    label="End date and time"
+                    label={t("editor.endDateAndTime", {
+                      defaultValue: "End date and time",
+                    })}
                     type="datetime-local"
-                    help={timeZoneHint()}
+                    help={timeZoneHint(undefined, t)}
                     value={form.endsAt}
                     change={(endsAt) => {
                       update({ endsAt });
@@ -844,7 +971,9 @@ export function DiscountEditor({
               </div>
             </div>
             <p className="discount-hint">
-              An end date within 30 days is recommended.
+              {t("editor.anEndDateWithin30DaysIs", {
+                defaultValue: "An end date within 30 days is recommended.",
+              })}
             </p>
             {form.endMode === "date" && (
               <label className="discount-check">
@@ -856,12 +985,16 @@ export function DiscountEditor({
                     update({ showEndDate: event.target.checked });
                   }}
                 />
-                Show the end date to customers
+                {t("editor.showEndDate", {
+                  defaultValue: "Show the end date to customers",
+                })}
               </label>
             )}
             {form.endMode === "date" && (
               <p className="discount-hint" id="discount-show-end-hint">
-                Shown on product details.
+                {t("editor.shownOnProductDetails", {
+                  defaultValue: "Shown on product details.",
+                })}
               </p>
             )}
           </fieldset>
@@ -888,7 +1021,9 @@ export function DiscountEditor({
         {!readOnly && (
           <div
             className="discount-actions"
-            aria-label="Discount actions"
+            aria-label={t("editor.discountActions", {
+              defaultValue: "Discount actions",
+            })}
             role="group"
           >
             {conflict && (
@@ -898,13 +1033,17 @@ export function DiscountEditor({
                 role="alert"
               >
                 <strong>
-                  This discount changed since you opened it. Review the latest
-                  version.
+                  {t("editor.thisDiscountChangedSinceYouOpenedIt", {
+                    defaultValue:
+                      "This discount changed since you opened it. Review the latest version.",
+                  })}
                 </strong>
-                Your changes stay here until you load it.
+                {t("editor.changesKept", {
+                  defaultValue: "Your changes stay here until you load it.",
+                })}
                 {reloadLatest && (
                   <Button variant="secondary" onClick={reloadLatest}>
-                    Load latest
+                    {t("editor.loadLatest", { defaultValue: "Load latest" })}
                   </Button>
                 )}
               </div>
@@ -923,15 +1062,23 @@ export function DiscountEditor({
             )}
             {live && dirty && (
               <p className="discount-live-note">
-                New purchases use these prices. Existing orders keep their
-                agreed price.
+                {t("editor.newPurchasesUseThesePricesExistingOrders", {
+                  defaultValue:
+                    "New purchases use these prices. Existing orders keep their agreed price.",
+                })}
               </p>
             )}
             <div className="discount-action-row">
               <Button
                 type="submit"
                 busy={busy === "start" || busy === "save"}
-                busyLabel={busy === "save" ? "Saving…" : "Checking prices…"}
+                busyLabel={
+                  busy === "save"
+                    ? t("editor.saving", { defaultValue: "Saving…" })
+                    : t("editor.checkingPrices", {
+                        defaultValue: "Checking prices…",
+                      })
+                }
                 disabled={
                   (!!busy && busy !== "start" && busy !== "save") ||
                   (!!rule && rule.status !== "draft" && !dirty) ||
@@ -944,25 +1091,29 @@ export function DiscountEditor({
               >
                 {!rule || rule.status === "draft"
                   ? scheduled
-                    ? "Schedule discount"
-                    : "Start discount"
-                  : "Save changes"}
+                    ? t("editor.scheduleDiscount", {
+                        defaultValue: "Schedule discount",
+                      })
+                    : t("editor.startDiscount", {
+                        defaultValue: "Start discount",
+                      })
+                  : t("editor.saveChanges", { defaultValue: "Save changes" })}
               </Button>
               {(!rule || rule.status === "draft") && (
                 <Button
                   variant="secondary"
                   busy={busy === "draft"}
-                  busyLabel="Saving…"
+                  busyLabel={t("editor.saving", { defaultValue: "Saving…" })}
                   disabled={!!busy && busy !== "draft"}
                   onClick={() => {
                     void act("draft");
                   }}
                 >
-                  Save draft
+                  {t("editor.saveDraft", { defaultValue: "Save draft" })}
                 </Button>
               )}
               <Link className="ui-button" data-variant="text" to={cancelTo}>
-                Cancel
+                {t("editor.cancel", { defaultValue: "Cancel" })}
               </Link>
             </div>
           </div>

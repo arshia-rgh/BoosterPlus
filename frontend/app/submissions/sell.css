@@ -25,7 +25,7 @@
     color: var(--text, var(--text));
     font: inherit;
     font-weight: 700;
-    text-align: left;
+    text-align: start;
     cursor: pointer;
   }
   .sell-game:hover {
@@ -89,7 +89,8 @@
   }
   .sell-dialog .form-dialog-title > .chat-text-button {
     flex: none;
-    margin: -0.35rem -0.5rem 0 auto;
+    margin-block: -0.35rem 0;
+    margin-inline: auto -0.5rem;
     white-space: nowrap;
   }
   @media (max-width: 600px) {
@@ -211,7 +212,7 @@
     font: inherit;
     font-size: 0.9rem;
     font-weight: 700;
-    text-align: left;
+    text-align: start;
   }
   button.sell-step {
     cursor: pointer;

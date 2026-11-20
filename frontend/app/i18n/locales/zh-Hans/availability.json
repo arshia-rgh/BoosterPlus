@@ -1,0 +1,57 @@
+{
+  "accounts": {
+    "accountAvailabilityAlerts": "账号上架通知",
+    "getAnEmailWhenAMatchingAccount": "匹配的账号上架时接收邮件。通知不预留账号或锁定价格。",
+    "followAccountAvailability": "关注账号上架",
+    "saveAccountAlert": "保存账号通知",
+    "selectAGame": "选择游戏",
+    "regionOptional": "地区（选填）",
+    "rankOptional": "段位（选填）",
+    "currencyOptional": "货币（选填）",
+    "eGUSD": "例如 USD",
+    "maxPriceOptional": "最高价格（选填）",
+    "needsACurrency": "需要填写货币。",
+    "emailMeAboutMatchingAccountAvailabilityI": "匹配账号可用时请通过邮件通知我。我可随时取消订阅。",
+    "saved": "账号通知已保存。<manage>管理您的通知</manage>",
+    "game": "游戏"
+  },
+  "pages": {
+    "packageAvailabilityEmails": "套餐可用邮件通知",
+    "followAvailability": "关注可用状态",
+    "getAnEmailWhenThisPackageReopens": "此套餐重新开放时接收邮件。",
+    "availabilityAlertsEnabled": "已启用可用通知。",
+    "enableAvailabilityEmails": "启用可用邮件通知",
+    "manageAvailabilityAlerts": "管理可用通知",
+    "yourAvailabilityAlerts": "您的可用通知",
+    "alertsDonTReserveAPackageOrPrice": "通知不预留套餐或锁定价格。最多可启用50项。",
+    "refreshAlerts": "刷新通知",
+    "nextAvailabilityAlerts": "下一页可用通知",
+    "newestAvailabilityAlerts": "最新可用通知",
+    "stopFor": "停止 {{label}} 的邮件",
+    "reactivateFor": "重新启用 {{label}} 的邮件",
+    "empty": "暂无订阅。<games>探索游戏</games>。"
+  },
+  "unsubscribe": {
+    "stopPackageAvailabilityEmails": "停止套餐可用邮件通知",
+    "checkingThisUnsubscribeLink": "正在检查退订链接…",
+    "confirmToStopEmailsForThePackage": "确认后将停止此链接对应的套餐订阅邮件。订单更新偏好将保留账户中的现有设置。",
+    "stopTheseAvailabilityEmails": "停止这些可用邮件通知",
+    "theseAvailabilityEmailsAreStoppedAnEmail": "这些可用邮件通知已停止。已在发送中的邮件仍可能送达。",
+    "thisLinkIsNoLongerCurrentOr": "此链接已失效或已使用。",
+    "retryLinkCheck": "重试链接检查",
+    "signInToManageAllPackageAlerts": "登录以管理所有套餐通知"
+  },
+  "copy": {
+    "useAPriceWithUpToTwoDecimalPlaces": "价格最多保留两位小数。",
+    "capacityIsCurrentlyAvailableCheckTheOfferBeforeOrdering": "目前有可用名额；下单前请核对报价。",
+    "currentlyUnavailable": "当前不可用。",
+    "emailAlertsOn": "邮件通知已启用",
+    "emailAlertsPaused": "邮件通知已暂停",
+    "emailAlertsOff": "邮件通知已关闭",
+    "loadingAvailabilityAlerts": "正在加载可用通知…",
+    "couldNotLoadAvailabilityAlertsUseRefreshAlertsToTryAgain": "无法加载可用通知。请使用“刷新通知”重试。"
+  },
+  "consent": {
+    "variant": "此规格重新可用时请邮件通知我。我理解这不会预留名额或保证价格。"
+  }
+}

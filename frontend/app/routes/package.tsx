@@ -1,3 +1,4 @@
+import { metadataTranslator } from "../brand/public-metadata";
 import {
   publicPageMetadata,
   type PublicMetaArgs,
@@ -6,7 +7,14 @@ import type { RouterContextProvider } from "../portal-router";
 import { loadOffering } from "../catalog/loaders.server";
 import { PackagePage } from "../catalog/public";
 export function meta(args: PublicMetaArgs = {}) {
-  return [...publicPageMetadata(args), { title: "Fixed package — PLAYORA" }];
+  return [
+    ...publicPageMetadata(args),
+    {
+      title: metadataTranslator(args)("pages.package", {
+        defaultValue: "Fixed package — PLAYORA",
+      }),
+    },
+  ];
 }
 export function loader({
   params,

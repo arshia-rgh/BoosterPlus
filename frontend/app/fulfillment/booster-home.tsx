@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { Link } from "../portal-router";
 import { RegionError } from "../ui/feedback";
 import { Skeleton } from "../ui/primitives";
@@ -6,7 +7,6 @@ import { listingSchema, type Work } from "./model";
 import { workNextStep, workStatus } from "./work-presentation";
 import Agenda from "./agenda";
 import { useWalletBalance } from "../wallet/balance";
-import { usd } from "../wallet/model";
 import { Icon } from "../ui/icon";
 import "../account/overview.css";
 
@@ -15,19 +15,27 @@ const needsBooster = (item: Work) =>
   !item.completion_pending && ["queued", "on_hold"].includes(item.state);
 
 function WorkRow({ item, action }: { item: Work; action?: string }) {
+  const { t } = useI18n("fulfillment");
   return (
     <li>
       <Link
         className="overview-row"
         to={`/booster/orders/${item.order_id}`}
         state={{ assignmentOrigin: "overview" }}
-        aria-label={`View assignment ${item.order_id} · ${item.game}`}
+        aria-label={t("fulfillment:sentences.viewAssignment", {
+          defaultValue: "View assignment {{order_id}} · {{game}}",
+          order_id: item.order_id,
+          game: item.game,
+        })}
       >
         <span className="overview-row-text">
-          <strong>{action ? workNextStep(item) : item.game}</strong>
+          <strong>{action ? workNextStep(item, t) : item.game}</strong>
           <small>
-            {action ? item.game : workStatus(item)} · Assignment{" "}
-            {item.order_id.slice(0, 8)}
+            {action ? item.game : workStatus(item, t)}{" "}
+            {t("fulfillment:boosterHome.assignment", {
+              defaultValue: "· Assignment {{id}}",
+              id: item.order_id.slice(0, 8),
+            })}
           </small>
         </span>
         {action ? (
@@ -55,6 +63,7 @@ function WorkRow({ item, action }: { item: Work; action?: string }) {
  * card on this page; the wallet has its own destination.
  */
 export default function BoosterHome() {
+  const { t, formatMoney } = useI18n("fulfillment");
   const work = useResource("/booster/fulfillment?state=active", listingSchema);
   const wallet = useWalletBalance(true);
   const items = work.data?.items ?? [];
@@ -67,43 +76,72 @@ export default function BoosterHome() {
         {!!needs.length && (
           <section className="account-panel attention-panel">
             <div className="account-panel-heading overview-panel-heading">
-              <h2>Needs you</h2>
+              <h2>
+                {t("boosterHome.needsYou", { defaultValue: "Needs you" })}
+              </h2>
             </div>
             <ul className="overview-list">
               {needs.map((item) => (
-                <WorkRow key={item.order_id} item={item} action="Open order" />
+                <WorkRow
+                  key={item.order_id}
+                  item={item}
+                  action={t("fulfillment:copy.openOrder", {
+                    defaultValue: "Open order",
+                  })}
+                />
               ))}
             </ul>
           </section>
         )}
         <section className="account-panel">
           <div className="account-panel-heading overview-panel-heading">
-            <h2>Assigned orders</h2>
-            <Link to="/booster/orders">All orders</Link>
+            <h2>
+              {t("boosterHome.assignedOrders", {
+                defaultValue: "Assigned orders",
+              })}
+            </h2>
+            <Link to="/booster/orders">
+              {t("boosterHome.allOrders", { defaultValue: "All orders" })}
+            </Link>
           </div>
           {/* Skeleton while loading (§8.5); one PanelState if it fails. */}
           {!work.data &&
             (work.loading ? (
-              <Skeleton label="Loading your assigned orders…" lines={3} />
+              <Skeleton
+                label={t("boosterHome.loadingYourAssignedOrders", {
+                  defaultValue: "Loading your assigned orders…",
+                })}
+                lines={3}
+              />
             ) : (
               <RegionError
                 error={work.error}
-                message="We couldn’t load your assigned orders."
+                message={t("fulfillment:boosterHome.loadOrders", {
+                  defaultValue: "We couldn’t load your assigned orders.",
+                })}
                 retry={work.reload}
               />
             ))}
           {!!work.data && !!work.error && (
             <RegionError
               error={work.error}
-              message="We couldn’t refresh your assigned orders."
+              message={t("fulfillment:boosterHome.refreshOrders", {
+                defaultValue: "We couldn’t refresh your assigned orders.",
+              })}
               retry={work.reload}
               busy={work.loading}
             />
           )}
           {work.data && !items.length && (
             <p>
-              No active assignments.{" "}
-              <Link to="/booster/calendar">Keep your availability current</Link>
+              {t("fulfillment:boosterHome.noneActive", {
+                defaultValue: "No active assignments.",
+              })}{" "}
+              <Link to="/booster/calendar">
+                {t("boosterHome.keepYourAvailabilityCurrent", {
+                  defaultValue: "Keep your availability current",
+                })}
+              </Link>
               .
             </p>
           )}
@@ -117,27 +155,37 @@ export default function BoosterHome() {
         </section>
         <section className="account-panel booster-pay">
           <div className="account-panel-heading overview-panel-heading">
-            <h2>Pay</h2>
+            <h2>{t("boosterHome.pay", { defaultValue: "Pay" })}</h2>
             <Link to="/booster/earnings">
-              Earnings <Icon name="arrow-right" size="sm" />
+              {t("boosterHome.earnings", { defaultValue: "Earnings" })}
+              <Icon name="arrow-right" size="sm" />
             </Link>
           </div>
           {/* Agreed pay awaiting release: the API has no monthly figure. */}
           {wallet.data ? (
             <p className="booster-pay-figure">
               <span className="booster-pay-amount">
-                {usd(wallet.data.pending_earnings_minor)}
+                {formatMoney(wallet.data.pending_earnings_minor)}
               </span>{" "}
-              agreed, awaiting release
+              {t("fulfillment:boosterHome.awaitingRelease", {
+                defaultValue: "agreed, awaiting release",
+              })}
             </p>
           ) : wallet.error && !wallet.loading ? (
             <RegionError
               error={wallet.error}
-              message="We couldn’t load your pay."
+              message={t("fulfillment:boosterHome.loadPay", {
+                defaultValue: "We couldn’t load your pay.",
+              })}
               retry={wallet.reload}
             />
           ) : (
-            <Skeleton label="Loading pay…" lines={1} />
+            <Skeleton
+              label={t("boosterHome.loadingPay", {
+                defaultValue: "Loading pay…",
+              })}
+              lines={1}
+            />
           )}
         </section>
       </div>

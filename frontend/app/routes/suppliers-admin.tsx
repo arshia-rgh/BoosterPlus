@@ -1,11 +1,24 @@
+import { useI18n } from "../i18n/provider";
+import { metadataTranslator } from "../brand/public-metadata";
+import type { PublicMetaArgs } from "../brand/public-metadata";
 import Identity from "../identity/identity";
 import { SupplierLibrary } from "../suppliers/library";
-export function meta() {
-  return [{ title: "Suppliers — PLAYORA" }];
+export function meta(args: PublicMetaArgs = {}) {
+  return [
+    {
+      title: metadataTranslator(args)("pages.suppliersAdmin", {
+        defaultValue: "Suppliers — PLAYORA",
+      }),
+    },
+  ];
 }
 export default function Page() {
+  const { t } = useI18n("metadata");
   return (
-    <Identity title="Suppliers" capability="admin">
+    <Identity
+      title={t("suppliersAdmin.suppliers", { defaultValue: "Suppliers" })}
+      capability="admin"
+    >
       <SupplierLibrary />
     </Identity>
   );

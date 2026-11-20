@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import type { ReactNode } from "react";
 import { Link } from "../portal-router";
 import "./detail-breadcrumb.css";
@@ -15,8 +16,14 @@ export function DetailBreadcrumb({
   slug: string;
   children: ReactNode;
 }) {
+  const { t } = useI18n("catalog");
   return (
-    <nav className="detail-breadcrumb" aria-label="Breadcrumb">
+    <nav
+      className="detail-breadcrumb"
+      aria-label={t("detailBreadcrumb.breadcrumb", {
+        defaultValue: "Breadcrumb",
+      })}
+    >
       <ol>
         <li className="detail-breadcrumb-game">
           <Link to={`/games/${encodeURIComponent(slug)}`}>{game}</Link>

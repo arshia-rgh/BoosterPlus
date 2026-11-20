@@ -1,3 +1,4 @@
+import { metadataTranslator } from "../brand/public-metadata";
 import {
   publicPageMetadata,
   type PublicMetaArgs,
@@ -14,7 +15,14 @@ import {
 import { ServicePage } from "../catalog/public";
 import { capabilitiesFor } from "../catalog/public-discovery";
 export function meta(args: PublicMetaArgs = {}) {
-  return [...publicPageMetadata(args), { title: "Custom boost — PLAYORA" }];
+  return [
+    ...publicPageMetadata(args),
+    {
+      title: metadataTranslator(args)("pages.service", {
+        defaultValue: "Custom boost — PLAYORA",
+      }),
+    },
+  ];
 }
 /** `/games/:slug/boosting/custom` or `/boosting/:service` (D8; 04 §5.2). */
 export async function loader({

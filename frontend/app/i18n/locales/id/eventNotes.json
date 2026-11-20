@@ -1,0 +1,60 @@
+{
+  "order": {
+    "accountExpired": "Reservasi akun yang belum dibayar telah kedaluwarsa. Dana yang masuk kemudian perlu ditinjau oleh bagian keuangan.",
+    "accountReserved": "Akun ini dipesan sesuai perjanjian yang Anda setujui. Pembayaran diperlukan sebelum penyerahan aman.",
+    "supplierReserved": "Harga Anda telah dikonfirmasi. Pengiriman baru dimulai setelah pembayaran diverifikasi. Ketersediaan di pemasok diperiksa kembali sebelum pembelian.",
+    "priceConfirmed": "Harga Anda telah dikonfirmasi. Pengiriman dimulai setelah pembayaran diverifikasi.",
+    "shopReserved": "Pilihan toko Anda telah dipesan. Pembayaran harus diverifikasi sebelum staf melakukan pengiriman.",
+    "processing": "Pengiriman Anda sedang diproses. Anda tidak perlu membayar atau memesan lagi.",
+    "complete": "Pengiriman Anda telah selesai.",
+    "delayReview": "Pembayaran Anda dikonfirmasi. Tim kami sedang meninjau keterlambatan pengiriman. Anda tidak perlu membayar atau memesan lagi.",
+    "started": "Pembayaran dikonfirmasi dan pengiriman Anda berlangsung. Periksa bagian Pengiriman untuk melihat tindakan yang diperlukan.",
+    "paidProcessing": "Pembayaran Anda dikonfirmasi dan pengiriman sedang diproses. Anda tidak perlu membayar atau memesan lagi.",
+    "caseOpened": "Kasus layanan telah dibuka. Pekerjaan aktif ditunda selama peninjauan.",
+    "caseUpdated": "Ada pembaruan pada kasus layanan. Periksa percakapan pribadi kasus dan keputusannya.",
+    "caseResolved": "Kasus layanan telah diselesaikan. Lihat keputusan dan riwayat pengembalian dana untuk hasil yang disepakati.",
+    "checkoutExpired": "Batas waktu pembayaran di situs telah berakhir. Dana yang diterima setelahnya harus ditinjau. Jangan gunakan tautan pembayaran lama.",
+    "paymentQueued": "Penyedia mengonfirmasi pembayaran dan dana dialokasikan ke perjanjian ini. Pesanan Anda sekarang berada dalam antrean untuk mulai dikerjakan.",
+    "paymentHeld": "Penyedia mengonfirmasi pembayaran dan dana dialokasikan ke perjanjian ini. Pekerjaan masih ditunda karena ada kasus layanan aktif.",
+    "walletPaid": "Pesanan ini dibayar dari dompet PLAYORA Anda.",
+    "walletPaidHeld": "Pesanan ini dibayar dari dompet PLAYORA Anda. Pekerjaan masih ditunda karena ada kasus layanan aktif.",
+    "paymentReversed": "Penyedia melaporkan pembalikan pembayaran. Peninjauan keuangan diperlukan sebelum pekerjaan dapat dilanjutkan.",
+    "refundUpdated": "Catatan pengembalian dana Anda diperbarui. Periksa statusnya dan tindakan yang diperlukan.",
+    "supplierExpired": "Checkout toko yang belum dibayar telah kedaluwarsa. Mulai pesanan baru untuk mendapatkan harga terkini. Dana yang masuk kemudian perlu ditinjau oleh bagian keuangan.",
+    "shopExpired": "Reservasi toko yang belum dibayar telah kedaluwarsa. Dana yang masuk kemudian perlu ditinjau oleh bagian keuangan.",
+    "outgoingRetry": "Setelah percobaan ulang, percobaan pembayaran keluar sebelumnya dilaporkan telah dibayar. Diperlukan peninjauan keuangan.",
+    "outgoingChanged": "Bukti pembayaran keluar berubah setelah konfirmasi. Diperlukan peninjauan keuangan.",
+    "revised": "Pelanggan merevisi permintaan. Diperlukan peninjauan baru.",
+    "proofPublished": "Bukti baru diterbitkan di obrolan pesanan.",
+    "reviewHold": "Pekerjaan ditunda sementara PLAYORA meninjau pesanan ini.",
+    "reviewFinished": "PLAYORA telah selesai meninjau pesanan ini.",
+    "accept": "Tindakan pelanggan: menerima harga.",
+    "decline": "Tindakan pelanggan: menolak harga.",
+    "cancel": "Tindakan pelanggan: membatalkan pesanan.",
+    "clarify": "Tindakan pelanggan: meminta penjelasan.",
+    "reject": "Tindakan pelanggan: menolak permintaan."
+  },
+  "pay": {
+    "reassigned": "Pekerjaan dialihkan. Ketentuan upah yang tercatat tetap berlaku. Staf harus meninjau bagian Anda sebelum pencairan.",
+    "proposed": "Tinjau dan setujui jumlah upah bersih dalam USD serta lingkup pekerjaan sebelum memulai tugas ini.",
+    "workApproved": "Staf menyetujui pekerjaan yang telah selesai. Penghasilan belum dicairkan.",
+    "revised": "Revisi upah baru siap ditinjau. Jumlah yang sudah disetujui tetap berlaku sampai Anda menyetujui revisi ini.",
+    "settlementReviewed": "Staf telah meninjau masalah dan mempertahankan upah bersih yang Anda setujui. Pencairan memerlukan keputusan tersendiri.",
+    "shareVerified": "Staf memverifikasi penyelesaian bagian yang disepakati. Penghasilan belum dicairkan.",
+    "cancelled": "Staf menarik penawaran yang belum diterima. Tidak ada penghasilan atau transaksi dompet yang dicatat.",
+    "accepted": "Booster yang ditunjuk menerima revisi upah ini.",
+    "declined": "Booster yang ditunjuk menolak revisi upah ini.",
+    "released": "Staf mencairkan upah bersih yang disetujui ke dompet booster Anda.",
+    "zeroClosed": "Penyelesaian dengan nilai nol yang disetujui telah ditutup. Tidak ada pengkreditan dompet."
+  },
+  "booking": {
+    "replaced": "Digantikan oleh usulan sesi baru.",
+    "reassigned": "Penugasan staf berubah. Usulkan sesi baru.",
+    "orderComplete": "Pesanan selesai dan sesi mendatang ditutup."
+  },
+  "dynamic": {
+    "finalPay": "Staf menetapkan upah akhir Anda untuk pesanan ini menjadi {{amount}}, dari sebelumnya {{previous}}. Alasan: {{reason}}",
+    "handoff": "Detail diperbarui: {{fields}}.",
+    "forecast": "{{note}}\nPerkiraan operasional ({{zone}}, aturan {{rule}}): mulai antara {{startEarly}} dan {{startLate}}, selesai antara {{endEarly}} dan {{endLate}}. Ketentuan pengiriman yang disetujui tetap berlaku."
+  }
+}

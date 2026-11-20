@@ -1,6 +1,6 @@
+import { useI18n } from "../i18n/provider";
 import {
   DiscountedPrice,
-  money,
   minorAmount,
   offLabel,
   priceSaving,
@@ -12,8 +12,6 @@ const original = (p: PriceView) =>
   priceSaving(p) ? (p.original_minor ?? p.amount_minor) : p.amount_minor;
 const compare = (a: string, b: string) =>
   BigInt(a) < BigInt(b) ? -1 : BigInt(a) > BigInt(b) ? 1 : 0;
-const range = (currency: string, low: string, high: string) =>
-  `${money(currency, low)}${low === high ? "" : ` – ${minorAmount(high)}`}`;
 
 /** Summarize exact server prices without inventing a common original price.
  * Mixed discounts retain the original belonging to each displayed endpoint. */
@@ -24,6 +22,9 @@ export function PriceRange({
   prices: PriceView[];
   detail?: boolean;
 }) {
+  const { t, locale, formatMoney } = useI18n("ui");
+  const range = (currency: string, low: string, high: string) =>
+    `${formatMoney(low, currency)}${low === high ? "" : ` – ${locale === "en" ? minorAmount(high) : formatMoney(high, currency)}`}`;
   const groups = new Map<string, PriceView[]>();
   for (const p of prices) {
     if (!/^[1-9][0-9]*$/.test(p.amount_minor)) continue;
@@ -75,19 +76,23 @@ export function PriceRange({
             <div key={currency} className="ui-price-range-uniform">
               <strong>
                 <span className="ui-visually-hidden">
-                  Discounted price range,{" "}
+                  {t("ui:priceRange.discountedRange", {
+                    defaultValue: "Discounted price range,",
+                  })}{" "}
                 </span>
                 {current}
               </strong>
               <span className="ui-price-range-reference">
                 <s>
                   <span className="ui-visually-hidden">
-                    Original price range,{" "}
+                    {t("ui:priceRange.originalRange", {
+                      defaultValue: "Original price range,",
+                    })}{" "}
                   </span>
                   {range(currency, original(low), original(high))}
                 </s>
                 <span className="ui-price-off">
-                  {offLabel(low.discount.percent_off)}
+                  {offLabel(low.discount.percent_off, t, locale)}
                 </span>
               </span>
             </div>
@@ -96,17 +101,29 @@ export function PriceRange({
           return (
             <div key={currency}>
               <strong>{current}</strong>
-              <small>Discount varies by option</small>
+              <small>
+                {t("priceRange.discountVariesByOption", {
+                  defaultValue: "Discount varies by option",
+                })}
+              </small>
             </div>
           );
         return (
           <div key={currency} className="ui-price-range-endpoints">
             <div>
-              <small>Lowest option</small>
+              <small>
+                {t("priceRange.lowestOption", {
+                  defaultValue: "Lowest option",
+                })}
+              </small>
               <DiscountedPrice price={low} size="card" tone="champagne" />
             </div>
             <div>
-              <small>Highest option</small>
+              <small>
+                {t("priceRange.highestOption", {
+                  defaultValue: "Highest option",
+                })}
+              </small>
               <DiscountedPrice price={high} size="card" tone="champagne" />
             </div>
           </div>

@@ -1,3 +1,6 @@
+import type { Translator } from "../i18n/runtime";
+import { percentLabel } from "../ui/price";
+import { useI18n } from "../i18n/provider";
 import { useState } from "react";
 import { errorMessage } from "../identity/api";
 import { useResource } from "../orders/resource";
@@ -27,8 +30,20 @@ const statuses = [
   ["archived", "Archived"],
 ] as const;
 type Tab = (typeof statuses)[number][0] | "requests";
-function empty(tab: Exclude<Tab, "requests">) {
-  return `No ${tab === "draft" ? "draft" : tab} discounts`;
+const emptyLabels = new Map(
+  Object.entries({
+    active: "No active discounts",
+    scheduled: "No scheduled discounts",
+    paused: "No paused discounts",
+    ended: "No ended discounts",
+    draft: "No draft discounts",
+    archived: "No archived discounts",
+  }),
+);
+function empty(tab: Exclude<Tab, "requests">, t: Translator) {
+  return t(`adminList.empty.${tab}`, {
+    defaultValue: emptyLabels.get(tab) ?? "",
+  });
 }
 
 /** The page's primary action (page header) and the empty state's offer. */
@@ -37,6 +52,7 @@ export function NewDiscountLink({
 }: {
   secondary?: boolean;
 }) {
+  const { t } = useI18n("discounts");
   const location = useLocation();
   return (
     <Link
@@ -45,7 +61,7 @@ export function NewDiscountLink({
       to="/admin/discounts/new"
       state={{ discountSearch: location.search.slice(1) }}
     >
-      New discount
+      {t("adminList.newDiscount", { defaultValue: "New discount" })}
     </Link>
   );
 }
@@ -59,6 +75,7 @@ function Rules({
   category: string;
   after: string;
 }) {
+  const { t, locale } = useI18n("discounts");
   const location = useLocation();
   const query = new URLSearchParams({ tab });
   if (category) query.set("category", category);
@@ -70,12 +87,16 @@ function Rules({
   );
   type Rule = NonNullable<typeof resource.data>["items"][number];
   const columns: Column<Rule>[] = [
-    { key: "name", header: "Discount", cell: (rule) => rule.definition.name },
+    {
+      key: "name",
+      header: t("adminList.discount", { defaultValue: "Discount" }),
+      cell: (rule) => rule.definition.name,
+    },
     {
       key: "scope",
-      header: "Applies to",
+      header: t("adminList.appliesTo", { defaultValue: "Applies to" }),
       cell: (rule) => {
-        const [applies, detail] = scopeSummary(rule.definition);
+        const [applies, detail] = scopeSummary(rule.definition, t, locale);
         return (
           <>
             {applies}
@@ -86,20 +107,29 @@ function Rules({
     },
     {
       key: "percent",
-      header: "Reduction",
+      header: t("adminList.reduction", { defaultValue: "Reduction" }),
       numeric: true,
       cell: (rule) => (
         <span className="discount-percent">
-          Up to {rule.definition.percent}%
+          {t("adminList.upTo", {
+            defaultValue: "Up to {{percent}}",
+            percent: percentLabel(rule.definition.percent, locale),
+          })}
         </span>
       ),
       sortValue: (rule) => rule.definition.percent,
     },
     {
       key: "schedule",
-      header: "Schedule",
+      header: t("adminList.schedule", { defaultValue: "Schedule" }),
       cell: (rule) => {
-        const [range, note] = runsSummary(rule.definition, rule, now);
+        const [range, note] = runsSummary(
+          rule.definition,
+          rule,
+          now,
+          t,
+          locale,
+        );
         return (
           <>
             {range}
@@ -110,20 +140,25 @@ function Rules({
     },
     {
       key: "status",
-      header: "Status",
+      header: t("adminList.status", { defaultValue: "Status" }),
       cell: (rule) => {
-        const status = ruleStatus(rule);
+        const status = ruleStatus(rule, t);
         return <StatusBadge tone={status.tone}>{status.label}</StatusBadge>;
       },
     },
     {
       key: "edited",
-      header: "Edited",
+      header: t("adminList.edited", { defaultValue: "Edited" }),
       cell: (rule) => (
         <>
-          {rule.updated_by_name || "a staff member"} ·{" "}
-          <time dateTime={rule.updated_at} title={dateTime(rule.updated_at)}>
-            {shortDate(rule.updated_at)}
+          {rule.updated_by_name ||
+            t("adminList.staffMember", { defaultValue: "a staff member" })}{" "}
+          ·{" "}
+          <time
+            dateTime={rule.updated_at}
+            title={dateTime(rule.updated_at, locale)}
+          >
+            {shortDate(rule.updated_at, locale)}
           </time>
         </>
       ),
@@ -135,13 +170,16 @@ function Rules({
     <div className="discount-rules">
       <DataTable<Rule>
         id="admin-discounts"
-        label="Discount rules"
+        label={t("adminList.discountRules", { defaultValue: "Discount rules" })}
         columns={columns}
         rows={resource.data?.items ?? null}
         loading={resource.loading}
         error={
           resource.error
-            ? `Your filters are kept. ${errorMessage(resource.error)}`
+            ? t("adminList.filtersKept", {
+                defaultValue: "Your filters are kept. {{error}}",
+                error: errorMessage(resource.error, t, locale),
+              })
             : null
         }
         onRetry={resource.reload}
@@ -154,15 +192,17 @@ function Rules({
         })}
         rowActions={(rule) => [
           {
-            label: "Duplicate",
+            label: t("adminList.duplicate", { defaultValue: "Duplicate" }),
             to: `/admin/discounts/new?duplicate=${encodeURIComponent(rule.id)}`,
             state,
           },
         ]}
         empty={{
-          title: empty(tab),
-          description:
-            "Create one to lower prices for one item, a category or everything.",
+          title: empty(tab, t),
+          description: t("adminList.createOneToLowerPricesForOneItem", {
+            defaultValue:
+              "Create one to lower prices for one item, a category or everything.",
+          }),
           action: <NewDiscountLink secondary />,
         }}
       />
@@ -171,7 +211,9 @@ function Rules({
           count={resource.data.items.length}
           next={resource.data.next}
           noun={["discount", "discounts"]}
-          label="Discount pages"
+          label={t("adminList.discountPages", {
+            defaultValue: "Discount pages",
+          })}
         />
       )}
     </div>
@@ -179,6 +221,7 @@ function Rules({
 }
 
 export function DiscountsList() {
+  const { t, formatNumber } = useI18n("discounts");
   const [params, setParams] = useSearchParams();
   const raw = params.get("tab") ?? "active";
   const tab: Tab =
@@ -207,13 +250,27 @@ export function DiscountsList() {
   return (
     <div className="discount-list">
       <div className="discount-list-intro">
-        <p>Automatic offers and seller requests.</p>
+        <p>
+          {t("adminList.automaticOffersAndSellerRequests", {
+            defaultValue: "Automatic offers and seller requests.",
+          })}
+        </p>
       </div>
-      <nav className="admin-view-nav discount-tabs" aria-label="Discount views">
+      <nav
+        className="admin-view-nav discount-tabs"
+        aria-label={t("adminList.discountViews", {
+          defaultValue: "Discount views",
+        })}
+      >
         {(
           [
-            ["active", "Discounts"],
-            ["requests", "Seller requests"],
+            ["active", t("adminList.discounts", { defaultValue: "Discounts" })],
+            [
+              "requests",
+              t("adminList.sellerRequests", {
+                defaultValue: "Seller requests",
+              }),
+            ],
           ] as const
         ).map(([key, label]) => (
           <Link
@@ -226,14 +283,19 @@ export function DiscountsList() {
             }
             aria-label={
               key === "requests" && requests > 0
-                ? `${label}, ${String(requests)} waiting`
+                ? t("adminList.waiting", {
+                    defaultValue: "{{label}}, {{countLabel}} waiting",
+                    label,
+                    count: requests,
+                    countLabel: formatNumber(requests),
+                  })
                 : undefined
             }
           >
             {label}
             {key === "requests" && requests > 0 && (
               <span className="discount-tab-count" aria-hidden="true">
-                {requests}
+                {formatNumber(requests)}
               </span>
             )}
           </Link>
@@ -243,19 +305,44 @@ export function DiscountsList() {
         // ListFilters (§6.9): status and category as grouped filters with
         // removable chips; Active is the default view.
         <ListFilters
-          title="Filter discounts"
+          title={t("adminList.filterDiscounts", {
+            defaultValue: "Filter discounts",
+          })}
           values={{ tab, ...(category ? { category } : {}) }}
           defaults={{ tab: "active" }}
           fields={[
-            { key: "tab", label: "Status", options: statuses },
+            {
+              key: "tab",
+              label: t("adminList.status", { defaultValue: "Status" }),
+              options: statuses.map(
+                ([key, label]) =>
+                  [
+                    key,
+                    t(`adminList.statuses.${key}`, { defaultValue: label }),
+                  ] as const,
+              ),
+            },
             {
               key: "category",
-              label: "Category",
+              label: t("adminList.category", { defaultValue: "Category" }),
               options: [
-                ["", "All categories"],
-                ["boost", "Boost services"],
-                ["shop", "Shop"],
-                ["accounts", "Accounts"],
+                [
+                  "",
+                  t("adminList.allCategories", {
+                    defaultValue: "All categories",
+                  }),
+                ],
+                [
+                  "boost",
+                  t("adminList.boostServices", {
+                    defaultValue: "Boost services",
+                  }),
+                ],
+                ["shop", t("adminList.shop", { defaultValue: "Shop" })],
+                [
+                  "accounts",
+                  t("adminList.accounts", { defaultValue: "Accounts" }),
+                ],
               ],
             },
           ]}

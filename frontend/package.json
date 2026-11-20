@@ -19,7 +19,7 @@
     "test:watch": "vitest",
     "test:e2e": "python3 ../scripts/browser-tests.py",
     "security": "node scripts/audit.mjs",
-    "pre-commit": "npm run contract:check && npm run format:check && npm run typecheck && npm run lint && npm run test && npm run security && npm run build && npm run test:server && npm run test:portals && npm run test:e2e",
+    "pre-commit": "npm run contract:check && npm run i18n:check && npm run format:check && npm run typecheck && npm run lint && npm run test && npm run security && npm run build && npm run test:server && npm run test:portals && npm run test:e2e",
     "contract:generate": "node scripts/contract.mjs --write",
     "contract:check": "node scripts/contract.mjs",
     "test:server": "node --test tests/server.test.mjs tests/dev.test.mjs tests/portal-hosts.test.mjs tests/audit.test.mjs",
@@ -35,13 +35,16 @@
     "budget:experience": "node scripts/check-experience-budget.mjs",
     "postbuild:booster": "node scripts/precompress.mjs build/booster/client/assets",
     "build:booster": "FRONTEND_APP=booster react-router build",
-    "test:portals": "node --test tests/portals/browser.test.mjs"
+    "test:portals": "node --test tests/portals/browser.test.mjs",
+    "i18n:check": "node scripts/check-i18n.mjs && node --test tests/i18n-catalogs.test.mjs tests/i18n-source.test.mjs && npm run i18n:audit",
+    "i18n:audit": "node scripts/audit-i18n.mjs --check"
   },
   "dependencies": {
     "@react-router/express": "8.3.1",
     "@react-router/node": "8.3.1",
     "@react-router/serve": "8.3.1",
     "express": "5.2.1",
+    "i18next": "27.1.1",
     "isbot": "5.2.2",
     "mediabunny": "1.61.5",
     "negotiator": "1.1.0",
@@ -49,6 +52,7 @@
     "qr": "0.7.2",
     "react": "19.2.8",
     "react-dom": "19.2.8",
+    "react-i18next": "18.0.1",
     "react-router": "8.3.1",
     "zod": "4.6.6"
   },
@@ -68,6 +72,8 @@
     "eslint-plugin-security": "4.0.1",
     "jsdom": "30.0.1",
     "openapi-typescript": "7.13.0",
+    "postcss": "8.5.28",
+    "postcss-value-parser": "4.2.0",
     "prettier": "3.9.6",
     "stylelint": "17.16.0",
     "typescript": "5.9.3",

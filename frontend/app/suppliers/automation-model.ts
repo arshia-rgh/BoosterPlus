@@ -1,3 +1,4 @@
+import type { Translator } from "../i18n/runtime";
 import { z } from "../validation";
 export const templateKinds = [
   ["diamonds", "Diamonds"],
@@ -37,3 +38,13 @@ export const automationRulesSchema = z.object({
   rules: z.array(automationRuleSchema),
 });
 export type AutomationRule = z.infer<typeof automationRuleSchema>;
+
+export function templateKindLabel(kind: string, t?: Translator) {
+  const label = templateKinds.find(([key]) => key === kind)?.[1];
+  return label && t
+    ? t(`suppliers:templateKinds.${kind}`, { defaultValue: label })
+    : (label ?? kind);
+}
+export function getTemplateKinds(t?: Translator): [TemplateKind, string][] {
+  return templateKinds.map(([kind]) => [kind, templateKindLabel(kind, t)]);
+}

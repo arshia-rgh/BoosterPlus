@@ -1,3 +1,4 @@
+import { metadataTranslator } from "../brand/public-metadata";
 import {
   publicPageMetadata,
   type PublicMetaArgs,
@@ -6,7 +7,11 @@ import { AccountMarket } from "../resale/market";
 export function meta(args: PublicMetaArgs = {}) {
   return [
     ...publicPageMetadata(args),
-    { title: "Account marketplace — PLAYORA" },
+    {
+      title: metadataTranslator(args)("pages.accounts", {
+        defaultValue: "Account marketplace — PLAYORA",
+      }),
+    },
   ];
 }
 export default function Page() {

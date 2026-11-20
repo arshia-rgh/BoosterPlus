@@ -1,3 +1,6 @@
+import type { Translator } from "../i18n/runtime";
+import type { Locale } from "../i18n/locale";
+import { createFormatters } from "../i18n/format";
 /** Exact strings keep a request separate from measured results or a guarantee. */
 export type WinRatePreference =
   | { kind: "any" | "invalid" }
@@ -73,22 +76,73 @@ export function parseWinRate(value: string | undefined): WinRatePreference {
   return { kind: "invalid" };
 }
 
-export function formatWinRate(value: string): string {
+export function formatWinRate(
+  value: string,
+  t?: Translator,
+  locale: Locale = "en",
+): string {
   const preference = parseWinRate(value);
+  const percent = (number: string) =>
+    createFormatters(locale).formatNumber(Number(number) / 100, {
+      style: "percent",
+      maximumFractionDigits: 6,
+    });
   switch (preference.kind) {
     case "any":
-      return "No win-rate preference";
+      return t
+        ? t("winRate.any", {
+            ns: "catalog",
+            defaultValue: "No win-rate preference",
+          })
+        : "No win-rate preference";
     case "range":
-      return `Between ${preference.lower}–${preference.upper}%`;
+      return t
+        ? t("winRate.range", {
+            ns: "catalog",
+            defaultValue: "Between {{lower}}–{{upper}}",
+            lower:
+              locale === "en" ? preference.lower : percent(preference.lower),
+            upper: percent(preference.upper),
+          })
+        : `Between ${preference.lower}–${preference.upper}%`;
     case "below":
-      return `Below ${preference.percent}%`;
+      return t
+        ? t("winRate.below", {
+            ns: "catalog",
+            defaultValue: "Below {{percent}}",
+            percent: percent(preference.percent),
+          })
+        : `Below ${preference.percent}%`;
     case "above":
-      return `Above ${preference.percent}%`;
+      return t
+        ? t("winRate.above", {
+            ns: "catalog",
+            defaultValue: "Above {{percent}}",
+            percent: percent(preference.percent),
+          })
+        : `Above ${preference.percent}%`;
     case "exact":
-      return "Exactly 100%";
+      return t
+        ? t("winRate.exact", {
+            ns: "catalog",
+            defaultValue: "Exactly {{percent}}",
+            percent: percent("100"),
+          })
+        : "Exactly 100%";
     case "legacy":
-      return `${preference.percent}% (previous request)`;
+      return t
+        ? t("winRate.legacy", {
+            ns: "catalog",
+            defaultValue: "{{percent}} (previous request)",
+            percent: percent(preference.percent),
+          })
+        : `${preference.percent}% (previous request)`;
     case "invalid":
-      return "Choose a win-rate preference";
+      return t
+        ? t("winRate.invalid", {
+            ns: "catalog",
+            defaultValue: "Choose a win-rate preference",
+          })
+        : "Choose a win-rate preference";
   }
 }

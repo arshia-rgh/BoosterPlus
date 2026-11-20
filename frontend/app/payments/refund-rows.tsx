@@ -1,3 +1,5 @@
+import type { Translator } from "../i18n/runtime";
+import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { useId } from "react";
 import { Link } from "../portal-router";
@@ -37,10 +39,22 @@ export function caseRefundMinor(records: readonly Transfer[], caseID: string) {
   return found ? total.toString() : "";
 }
 
-export function refundChip(state: string) {
-  if (state === "confirmed") return "Sent to your wallet";
-  if (state === "cancelled") return "Cancelled";
-  return "Waiting for approval";
+export function refundChip(state: string, t?: Translator) {
+  if (state === "confirmed")
+    return t
+      ? t("payments:refundRows.sentToWallet", {
+          defaultValue: "Sent to your wallet",
+        })
+      : "Sent to your wallet";
+  if (state === "cancelled")
+    return t
+      ? t("payments:refundRows.cancelled", { defaultValue: "Cancelled" })
+      : "Cancelled";
+  return t
+    ? t("payments:refundRows.waitingForApproval", {
+        defaultValue: "Waiting for approval",
+      })
+    : "Waiting for approval";
 }
 
 function walletLink(record: Transfer) {
@@ -50,6 +64,7 @@ function walletLink(record: Transfer) {
 }
 
 function WalletRefundRow({ record }: { record: Transfer }) {
+  const { t, locale } = useI18n("payments");
   const minor = refundMinor(record);
   const credit = record.wallet_credit;
   const sent = record.state === "confirmed";
@@ -57,30 +72,45 @@ function WalletRefundRow({ record }: { record: Transfer }) {
     <li className="case-refund-row">
       <div className="case-refund-head">
         <strong>
-          {minor ? usd(minor) : `USD ${record.amount}`} to your wallet
+          {t("refundRows.toYourWallet", {
+            defaultValue: "{{value}} to your wallet",
+            value: minor ? usd(minor, locale) : `USD ${record.amount}`,
+          })}
         </strong>
         <span
           className="order-turn-chip"
           data-neutral={record.state === "cancelled" || undefined}
         >
-          {refundChip(record.state)}
+          {refundChip(record.state, t)}
         </span>
       </div>
       {sent && (
         <>
           {credit && (
             <p>
-              {usd(credit.cash_minor)} cash
               {credit.promo_minor !== "0"
-                ? ` and ${usd(credit.promo_minor)} credit`
-                : ""}{" "}
-              back.
+                ? t("refundRows.cashAndCreditBack", {
+                    defaultValue: "{{cash}} cash and {{credit}} credit back.",
+                    cash: usd(credit.cash_minor, locale),
+                    credit: usd(credit.promo_minor, locale),
+                  })
+                : t("refundRows.cashBackOnly", {
+                    defaultValue: "{{cash}} cash back.",
+                    cash: usd(credit.cash_minor, locale),
+                  })}
             </p>
           )}
-          <Link to={walletLink(record)}>See it in your wallet</Link>
+          <Link to={walletLink(record)}>
+            {t("refundRows.seeItInYourWallet", {
+              defaultValue: "See it in your wallet",
+            })}
+          </Link>
         </>
       )}
-      <Disclosure className="order-detail-disclosure" summary="Refund terms">
+      <Disclosure
+        className="order-detail-disclosure"
+        summary={t("refundRows.refundTerms", { defaultValue: "Refund terms" })}
+      >
         <p className="payment-policy">{record.terms}</p>
       </Disclosure>
     </li>
@@ -104,11 +134,14 @@ export function CustomerRefunds({
   refreshing: boolean;
   visible: boolean;
 }) {
+  const { t } = useI18n("payments");
   const heading = useId();
   if (!records.length) return null;
   return (
     <section className="case-refunds" aria-labelledby={heading}>
-      <h3 id={heading}>Refunds</h3>
+      <h3 id={heading}>
+        {t("refundRows.refunds", { defaultValue: "Refunds" })}
+      </h3>
       <ul className="case-refund-list">
         {records.map((record) =>
           walletRefund(record) ? (

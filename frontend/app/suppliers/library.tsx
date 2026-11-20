@@ -1,3 +1,15 @@
+import {
+  localizedText,
+  resolveLocalizedText,
+  type LocalizedText,
+} from "../i18n/message";
+import {
+  connectionLabel,
+  deliveryMethodLabel,
+  connectionOptions,
+} from "./model";
+import { Trans } from "react-i18next";
+import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { LocalTime } from "../ui/local-time";
 import { ShopAutomation } from "./automation";
@@ -24,9 +36,7 @@ import { SupplierErrorNotice } from "./feedback";
 import {
   centsText,
   connectionSchema,
-  connections,
   connectionsSchema,
-  deliveryLabels,
   importSchema,
   librarySchema,
   markupBPS,
@@ -38,6 +48,7 @@ import {
 import "./suppliers.css";
 
 export function SupplierLibrary() {
+  const { t } = useI18n("suppliers");
   const identity = useContext(AuthorizedIdentity),
     [lost, setLost] = useState(false);
   const accessLost = useCallback(() => {
@@ -61,26 +72,36 @@ export function SupplierLibrary() {
   if (lost || wrong)
     return (
       <section role="alert">
-        <h2>Admin access changed</h2>
+        <h2>
+          {t("library.adminAccessChanged", {
+            defaultValue: "Admin access changed",
+          })}
+        </h2>
         <p>
-          Private supplier details and drafts have been cleared. Sign in again
-          to continue.
+          {t("library.privateSupplierDetailsAndDraftsHaveBeen", {
+            defaultValue:
+              "Private supplier details and drafts have been cleared. Sign in again to continue.",
+          })}
         </p>
         <Link className="button" to="/admin/login">
-          Admin sign-in
+          {t("library.adminSignIn", { defaultValue: "Admin sign-in" })}
         </Link>
       </section>
     );
   return (
     <RecordDraftBoundary
       record="supplier catalog"
-      description="Save your private pricing changes or discard them before leaving this catalog."
+      description={t("library.saveYourPrivatePricingChangesOrDiscard", {
+        defaultValue:
+          "Save your private pricing changes or discard them before leaving this catalog.",
+      })}
     >
       <LibrarySession accessLost={accessLost} />
     </RecordDraftBoundary>
   );
 }
 function LibrarySession({ accessLost }: { accessLost: () => void }) {
+  const { t } = useI18n("suppliers");
   const resource = useResource("/admin/shop/suppliers", connectionsSchema);
   const [knownConnections, setKnownConnections] = useState(resource.data);
   if (resource.data && resource.data !== knownConnections)
@@ -103,23 +124,33 @@ function LibrarySession({ accessLost }: { accessLost: () => void }) {
     <div className="supplier-library">
       <div className="supplier-actions">
         <Link className="button secondary" to="/admin/shop">
-          Shop products
+          {t("library.shopProducts", { defaultValue: "Shop products" })}
         </Link>
         <Link className="button secondary" to="/admin/shop/orders">
-          Delivery queue
+          {t("library.deliveryQueue", { defaultValue: "Delivery queue" })}
         </Link>
       </div>
       <p className="supplier-intro">
-        Browse supplier offers and manage individual exceptions below.
+        {t("library.browseSupplierOffersAndManageIndividualExceptions", {
+          defaultValue:
+            "Browse supplier offers and manage individual exceptions below.",
+        })}
       </p>
       <ErrorNotice error={resource.error} />
       {!!resource.error && (
         <Action disabled={resource.loading} onClick={resource.reload}>
-          Retry supplier connections
+          {t("library.retrySupplierConnections", {
+            defaultValue: "Retry supplier connections",
+          })}
         </Action>
       )}
       {resource.loading && !resource.data && (
-        <Loading compact label="Loading supplier connections…" />
+        <Loading
+          compact
+          label={t("library.loadingSupplierConnections", {
+            defaultValue: "Loading supplier connections…",
+          })}
+        />
       )}
       {availableConnections && (
         <ConnectionLibrary
@@ -143,6 +174,7 @@ function ConnectionLibrary({
   select: (id: string) => void;
   accessLost: () => void;
 }) {
+  const { t, i18n, formatDecimal, locale } = useI18n("suppliers");
   const [query, setQuery] = useState(initialQuery),
     [search, setSearch] = useState(
       new URLSearchParams(initialQuery).get("q") ?? "",
@@ -156,7 +188,7 @@ function ConnectionLibrary({
     [ruleOpen, setRuleOpen] = useState(false),
     [filtersOpen, setFiltersOpen] = useState(false),
     [settingsOpen, setSettingsOpen] = useState(false),
-    [notice, setNotice] = useState("");
+    [notice, setNotice] = useState<LocalizedText>("");
   const [previousConnection, setPreviousConnection] = useState(id);
   if (previousConnection !== id) {
     setPreviousConnection(id);
@@ -209,7 +241,14 @@ function ConnectionLibrary({
       close={(changed) => {
         setEdit(null);
         if (changed) {
-          setNotice("Private offer saved. Nothing was published.");
+          setNotice(
+            localizedText(
+              "suppliers:library.privateOfferSavedNothingWasPublished",
+              {
+                defaultValue: "Private offer saved. Nothing was published.",
+              },
+            ),
+          );
         }
         latestSaved();
       }}
@@ -219,42 +258,79 @@ function ConnectionLibrary({
     <>
       <fieldset className="supplier-source" disabled={ruleOpen || !!edit}>
         <Select
-          label="Supplier environment"
+          label={t("library.supplierEnvironment", {
+            defaultValue: "Supplier environment",
+          })}
           value={id}
           change={select}
-          options={connections}
+          options={connectionOptions(t)}
         />
       </fieldset>
       <ErrorNotice error={resource.error} />
       {!!resource.error && (
         <Action disabled={resource.loading} onClick={refresh}>
-          Retry supplier library
+          {t("library.retrySupplierLibrary", {
+            defaultValue: "Retry supplier library",
+          })}
         </Action>
       )}
       {resource.loading && !data && (
-        <Loading compact label="Loading private supplier catalog…" />
+        <Loading
+          compact
+          label={t("library.loadingPrivateSupplierCatalog", {
+            defaultValue: "Loading private supplier catalog…",
+          })}
+        />
       )}
       {data && (
-        <section className="supplier-summary" aria-label="Catalog status">
+        <section
+          className="supplier-summary"
+          aria-label={t("library.catalogStatus", {
+            defaultValue: "Catalog status",
+          })}
+        >
           <div>
             <span className="supplier-badge">
-              {data.connection.testing
-                ? "Test environment"
-                : "Production catalog"}{" "}
-              · Private
+              {t("library.private", {
+                defaultValue: "{{value}} · Private",
+                value: data.connection.testing
+                  ? t("library.testEnvironment", {
+                      defaultValue: "Test environment",
+                    })
+                  : t("library.productionCatalog", {
+                      defaultValue: "Production catalog",
+                    }),
+              })}
             </span>
-            <h2>{connections.find(([key]) => key === id)?.[1]}</h2>
+            <h2>{connectionLabel(id, t)}</h2>
             <p>
               {data.import
-                ? `${String(data.import.product_count)} imported products · ${String(data.import.offer_count)} offers`
-                : "No catalog imported yet"}
+                ? t("library.importedProductsOffers", {
+                    defaultValue:
+                      "{{value}} imported products · {{value1}} offers",
+                    value: String(data.import.product_count),
+                    value1: String(data.import.offer_count),
+                  })
+                : t("library.noCatalogImportedYet", {
+                    defaultValue: "No catalog imported yet",
+                  })}
             </p>
             {data.import && (
               <p className="quiet">
-                Catalog read{" "}
-                <time dateTime={data.import.updated_at}>
-                  <LocalTime value={data.import.updated_at} />
-                </time>
+                <Trans
+                  i18n={i18n}
+                  t={t}
+                  i18nKey="library.catalogRead"
+                  defaults="Catalog read <content/>"
+                  values={{}}
+                  components={{
+                    content: (
+                      <time dateTime={data.import.updated_at}>
+                        <LocalTime value={data.import.updated_at} />
+                      </time>
+                    ),
+                  }}
+                />
               </p>
             )}
           </div>
@@ -263,20 +339,37 @@ function ConnectionLibrary({
               {data.connection.id === "fazercards-production" &&
               !data.connection.purchase_allowed &&
               !data.connection.purchases_enabled
-                ? "Live purchasing disabled"
+                ? t("library.livePurchasingDisabled", {
+                    defaultValue: "Live purchasing disabled",
+                  })
                 : data.connection.purchases_enabled
                   ? data.connection.testing
-                    ? "Sandbox purchasing enabled"
-                    : "Live purchasing enabled"
+                    ? t("library.sandboxPurchasingEnabled", {
+                        defaultValue: "Sandbox purchasing enabled",
+                      })
+                    : t("library.livePurchasingEnabled", {
+                        defaultValue: "Live purchasing enabled",
+                      })
                   : data.connection.testing
-                    ? "New Sandbox purchases paused"
-                    : "New live purchases paused"}
+                    ? t("library.newSandboxPurchasesPaused", {
+                        defaultValue: "New Sandbox purchases paused",
+                      })
+                    : t("library.newLivePurchasesPaused", {
+                        defaultValue: "New live purchases paused",
+                      })}
             </strong>
             <p className="quiet">
-              {data.connection.testing
-                ? "Test funds only."
-                : "Live purchases use your supplier balance."}{" "}
-              Existing deliveries continue while paused.
+              {t("library.existingDeliveriesContinueWhilePaused", {
+                defaultValue:
+                  "{{value}} Existing deliveries continue while paused.",
+                value: data.connection.testing
+                  ? t("library.testFundsOnly", {
+                      defaultValue: "Test funds only.",
+                    })
+                  : t("library.livePurchasesUseYourSupplierBalance", {
+                      defaultValue: "Live purchases use your supplier balance.",
+                    }),
+              })}
             </p>
           </div>
         </section>
@@ -293,10 +386,14 @@ function ConnectionLibrary({
                   onToggle={setSettingsOpen}
                   summary={
                     <>
-                      Connection settings{" "}
+                      {t("library.connectionSettings", {
+                        defaultValue: "Connection settings",
+                      })}{" "}
                       <span>
-                        {centsText(String(data.connection.markup_bps))}% default
-                        markup
+                        {t("library.defaultMarkup3", {
+                          defaultValue: "{{value}}% default markup",
+                          value: centsText(String(data.connection.markup_bps)),
+                        })}
                       </span>
                     </>
                   }
@@ -313,11 +410,15 @@ function ConnectionLibrary({
                         setRuleOpen(true);
                       }}
                     >
-                      Default markup:{" "}
-                      {centsText(String(data.connection.markup_bps))}%
+                      {t("library.defaultMarkup4", {
+                        defaultValue: "Default markup: {{value}}%",
+                        value: centsText(String(data.connection.markup_bps)),
+                      })}
                     </Action>
                     <Action disabled={resource.loading} onClick={latestSaved}>
-                      Reload saved settings
+                      {t("library.reloadSavedSettings", {
+                        defaultValue: "Reload saved settings",
+                      })}
                     </Action>
                   </div>
                 </Disclosure>
@@ -329,7 +430,9 @@ function ConnectionLibrary({
               </div>
               {ruleOpen && (
                 <FormDialog
-                  title="Default markup"
+                  title={t("library.defaultMarkup", {
+                    defaultValue: "Default markup",
+                  })}
                   header={<></>}
                   close={() => {
                     setRuleOpen(false);
@@ -343,19 +446,31 @@ function ConnectionLibrary({
                       setRuleOpen(false);
                       if (changed)
                         setNotice(
-                          "Default markup saved. Fixed prices and individual overrides were preserved.",
+                          localizedText(
+                            "suppliers:library.defaultMarkupSavedFixedPricesAndIndividual",
+                            {
+                              defaultValue:
+                                "Default markup saved. Fixed prices and individual overrides were preserved.",
+                            },
+                          ),
                         );
                       latestSaved();
                     }}
                   />
                 </FormDialog>
               )}
-              {notice && <Feedback>{notice}</Feedback>}
+              {notice && (
+                <Feedback>{resolveLocalizedText(notice, t, locale)}</Feedback>
+              )}
               <fieldset
                 disabled={ruleOpen || resource.loading}
                 className="supplier-filter-fields"
               >
-                <legend>Find imported products</legend>
+                <legend>
+                  {t("library.findImportedProducts", {
+                    defaultValue: "Find imported products",
+                  })}
+                </legend>
                 <form
                   onSubmit={(event) => {
                     event.preventDefault();
@@ -363,13 +478,15 @@ function ConnectionLibrary({
                   }}
                 >
                   <Text
-                    label="Search supplier products"
+                    label={t("library.searchSupplierProducts", {
+                      defaultValue: "Search supplier products",
+                    })}
                     value={search}
                     change={setSearch}
                     maxLength={120}
                   />
                   <button type="submit" className="button secondary">
-                    Search
+                    {t("library.search", { defaultValue: "Search" })}
                   </button>
                 </form>
                 <Disclosure
@@ -378,14 +495,20 @@ function ConnectionLibrary({
                   onToggle={setFiltersOpen}
                   summary={
                     <>
-                      More filters{" "}
+                      {t("library.moreFilters", {
+                        defaultValue: "More filters",
+                      })}{" "}
                       <span>
                         {[
                           new URLSearchParams(query).get("listing") === "added"
-                            ? "Already added"
+                            ? t("library.alreadyAdded", {
+                                defaultValue: "Already added",
+                              })
                             : new URLSearchParams(query).get("listing") ===
                                 "not_added"
-                              ? "Not added to drafts"
+                              ? t("library.notAddedToDrafts", {
+                                  defaultValue: "Not added to drafts",
+                                })
                               : "",
                           new URLSearchParams(query).get("game")
                             ? (data.games.find(
@@ -405,32 +528,59 @@ function ConnectionLibrary({
                         ]
                           .filter(Boolean)
                           .join(" · ") ||
-                          "All offers · All games · All categories"}
+                          t("library.allOffersAllGamesAll", {
+                            defaultValue:
+                              "All offers · All games · All categories",
+                          })}
                       </span>
                     </>
                   }
                 >
                   <div className="supplier-filter-grid">
                     <Select
-                      label="PLAYORA drafts"
+                      label={t("library.pLAYORADrafts", {
+                        defaultValue: "PLAYORA drafts",
+                      })}
                       value={new URLSearchParams(query).get("listing") ?? ""}
                       change={(value) => {
                         update("listing", value);
                       }}
                       options={[
-                        ["", "All offers"],
-                        ["not_added", "Not added to drafts"],
-                        ["added", "Already added"],
+                        [
+                          "",
+                          t("library.allOffers", {
+                            defaultValue: "All offers",
+                          }),
+                        ],
+                        [
+                          "not_added",
+                          t("library.notAddedToDrafts", {
+                            defaultValue: "Not added to drafts",
+                          }),
+                        ],
+                        [
+                          "added",
+                          t("library.alreadyAdded", {
+                            defaultValue: "Already added",
+                          }),
+                        ],
                       ]}
                     />
                     <Select
-                      label="Supplier game"
+                      label={t("library.supplierGame", {
+                        defaultValue: "Supplier game",
+                      })}
                       value={new URLSearchParams(query).get("game") ?? ""}
                       change={(value) => {
                         update("game", value);
                       }}
                       options={[
-                        ["", "All supplier games"],
+                        [
+                          "",
+                          t("library.allSupplierGames", {
+                            defaultValue: "All supplier games",
+                          }),
+                        ],
                         ...data.games.map((game): [string, string] => [
                           game.id,
                           `${game.name}${game.closed ? " · unavailable" : ""}`,
@@ -438,13 +588,20 @@ function ConnectionLibrary({
                       ]}
                     />
                     <Select
-                      label="Supplier category"
+                      label={t("library.supplierCategory", {
+                        defaultValue: "Supplier category",
+                      })}
                       value={new URLSearchParams(query).get("category") ?? ""}
                       change={(value) => {
                         update("category", value);
                       }}
                       options={[
-                        ["", "All categories"],
+                        [
+                          "",
+                          t("library.allCategories", {
+                            defaultValue: "All categories",
+                          }),
+                        ],
                         ...data.categories
                           .filter(
                             (category) =>
@@ -460,8 +617,13 @@ function ConnectionLibrary({
                     />
                   </div>
                   <p className="quiet">
-                    “Already added” includes private and published listings.
-                    Only matching offers appear when a draft filter is selected.
+                    {t(
+                      "library.alreadyAddedIncludesPrivateAndPublishedListings",
+                      {
+                        defaultValue:
+                          "“Already added” includes private and published listings. Only matching offers appear when a draft filter is selected.",
+                      },
+                    )}
                   </p>
                 </Disclosure>
               </fieldset>
@@ -469,13 +631,26 @@ function ConnectionLibrary({
                 <div className="supplier-empty">
                   <h3>
                     {data.import
-                      ? "No matching products"
-                      : "Start with a private import"}
+                      ? t("library.noMatchingProducts", {
+                          defaultValue: "No matching products",
+                        })
+                      : t("library.startWithAPrivateImport", {
+                          defaultValue: "Start with a private import",
+                        })}
                   </h3>
                   <p>
                     {data.import
-                      ? "Try another draft status, game, category or search."
-                      : "The catalog will include unavailable products and items that need review. Your own manual products stay unchanged."}
+                      ? t("library.tryAnotherDraftStatusGameCategoryOr", {
+                          defaultValue:
+                            "Try another draft status, game, category or search.",
+                        })
+                      : t(
+                          "library.theCatalogWillIncludeUnavailableProductsAnd",
+                          {
+                            defaultValue:
+                              "The catalog will include unavailable products and items that need review. Your own manual products stay unchanged.",
+                          },
+                        )}
                   </p>
                   {query && (
                     <Action
@@ -483,31 +658,49 @@ function ConnectionLibrary({
                         setQuery("");
                       }}
                     >
-                      Clear filters
+                      {t("library.clearFilters", {
+                        defaultValue: "Clear filters",
+                      })}
                     </Action>
                   )}
                 </div>
               )}
-              <ul className="supplier-products" aria-label="Imported products">
+              <ul
+                className="supplier-products"
+                aria-label={t("library.importedProducts", {
+                  defaultValue: "Imported products",
+                })}
+              >
                 {data.items.map((product) => (
                   <li key={product.id}>
                     <div className="supplier-product-heading">
                       <h3>{product.name}</h3>
                       <p>
                         {data.games.find((game) => game.id === product.game_id)
-                          ?.name ?? "Game needs review"}{" "}
+                          ?.name ??
+                          t("library.gameNeedsReview", {
+                            defaultValue: "Game needs review",
+                          })}{" "}
                         ·{" "}
                         {data.categories.find(
                           (category) => category.id === product.category_id,
-                        )?.name ?? "Category needs review"}
+                        )?.name ??
+                          t("library.categoryNeedsReview", {
+                            defaultValue: "Category needs review",
+                          })}
                       </p>
                     </div>
                     <SupplierStatus product={product} />
                     <ProductNotices notices={product.notices} />
                     {!product.offers.length && (
                       <p>
-                        No available pricing methods. This product stays
-                        private.
+                        {t(
+                          "library.noAvailablePricingMethodsThisProductStays",
+                          {
+                            defaultValue:
+                              "No available pricing methods. This product stays private.",
+                          },
+                        )}
                       </p>
                     )}
                     <ul className="supplier-offers">
@@ -516,52 +709,103 @@ function ConnectionLibrary({
                           <div>
                             <strong>{offer.name}</strong>
                             <span>
-                              {deliveryLabels.get(
+                              {deliveryMethodLabel(
                                 offer.pricing.delivery_method ||
                                   offer.suggested_delivery,
-                              ) ?? "Needs method review"}
+                                t,
+                              )}
                             </span>
                             <span className="quiet">
                               {offer.available
-                                ? "Supplier price available"
-                                : "Supplier unavailable"}{" "}
+                                ? t("library.supplierPriceAvailable", {
+                                    defaultValue: "Supplier price available",
+                                  })
+                                : t("library.supplierUnavailable", {
+                                    defaultValue: "Supplier unavailable",
+                                  })}{" "}
                               ·{" "}
                               {offer.pricing.issues.length
-                                ? "Needs review"
-                                : "Mapping saved"}
+                                ? t("library.needsReview", {
+                                    defaultValue: "Needs review",
+                                  })
+                                : t("library.mappingSaved", {
+                                    defaultValue: "Mapping saved",
+                                  })}
                             </span>
                             <span>
                               {offer.pricing.shop_product_id
-                                ? "Added to PLAYORA"
-                                : "Not added to drafts"}
+                                ? t("library.addedToPLAYORA", {
+                                    defaultValue: "Added to PLAYORA",
+                                  })
+                                : t("library.notAddedToDrafts", {
+                                    defaultValue: "Not added to drafts",
+                                  })}
                             </span>
                           </div>
                           <dl>
                             <div>
-                              <dt>Supplier unit cost</dt>
+                              <dt>
+                                {t("library.supplierUnitCost", {
+                                  defaultValue: "Supplier unit cost",
+                                })}
+                              </dt>
                               <dd>
                                 {offer.pricing.cost_usd
-                                  ? `USD ${offer.pricing.cost_usd}`
-                                  : "Unavailable"}
+                                  ? t("library.uSD", {
+                                      defaultValue: "USD {{costUsd}}",
+                                      costUsd: formatDecimal(
+                                        offer.pricing.cost_usd,
+                                      ),
+                                    })
+                                  : t("library.unavailable", {
+                                      defaultValue: "Unavailable",
+                                    })}
                               </dd>
                             </div>
                             <div>
                               <dt>
-                                Customer preview · ×
-                                {offer.pricing.preview_quantity || "?"}
+                                {t("library.customerPreview", {
+                                  defaultValue:
+                                    "Customer preview · × {{value}}",
+                                  value:
+                                    formatDecimal(
+                                      offer.pricing.preview_quantity,
+                                    ) || "?",
+                                })}
                               </dt>
                               <dd>
                                 {offer.pricing.preview_amount_minor
-                                  ? `USD ${centsText(offer.pricing.preview_amount_minor)}`
-                                  : "Needs review"}
+                                  ? t("library.uSD2", {
+                                      defaultValue: "USD {{value}}",
+                                      value: centsText(
+                                        offer.pricing.preview_amount_minor,
+                                      ),
+                                    })
+                                  : t("library.needsReview", {
+                                      defaultValue: "Needs review",
+                                    })}
                               </dd>
                             </div>
                           </dl>
                           <div>
                             <span className="supplier-price-rule">
                               {offer.pricing.override_minor
-                                ? "Fixed price"
-                                : `${centsText(String(offer.pricing.effective_markup_bps))}% ${offer.pricing.markup_bps === null ? "default" : "offer"} markup`}
+                                ? t("library.fixedPrice", {
+                                    defaultValue: "Fixed price",
+                                  })
+                                : t("library.markup", {
+                                    defaultValue:
+                                      "{{value}}% {{value1}} markup",
+                                    value: centsText(
+                                      String(
+                                        offer.pricing.effective_markup_bps,
+                                      ),
+                                    ),
+                                    value1:
+                                      offer.pricing.markup_bps === null
+                                        ? "default"
+                                        : "offer",
+                                  })}
                             </span>
                             <Action
                               disabled={ruleOpen || resource.loading}
@@ -575,7 +819,10 @@ function ConnectionLibrary({
                                 });
                               }}
                             >
-                              Review {offer.name}
+                              {t("library.review", {
+                                defaultValue: "Review {{name}}",
+                                name: offer.name,
+                              })}
                             </Action>
                             <PrepareListing
                               connection={data.connection}
@@ -602,7 +849,9 @@ function ConnectionLibrary({
                       setQuery(next.toString());
                     }}
                   >
-                    Next products
+                    {t("library.nextProducts", {
+                      defaultValue: "Next products",
+                    })}
                   </Action>
                 )}
                 {new URLSearchParams(query).has("after") && (
@@ -612,11 +861,16 @@ function ConnectionLibrary({
                       update("after", "");
                     }}
                   >
-                    First products
+                    {t("library.firstProducts", {
+                      defaultValue: "First products",
+                    })}
                   </Action>
                 )}
                 <span className="quiet">
-                  {String(data.items.length)} products on this page
+                  {t("library.productsOnThisPage", {
+                    defaultValue: "{{value}} products on this page",
+                    value: String(data.items.length),
+                  })}
                 </span>
               </div>
             </div>
@@ -634,6 +888,7 @@ function DefaultMarkup({
   accessLost: () => void;
   close: (changed: boolean) => void;
 }) {
+  const { t } = useI18n("suppliers");
   const [connection] = useState(incomingConnection);
   const [value, setValue] = useState(centsText(String(connection.markup_bps))),
     [busy, setBusy] = useState(false),
@@ -660,7 +915,10 @@ function DefaultMarkup({
           ? [
               {
                 path: "markup",
-                message: "Enter 0–1,000%, with at most two decimal places.",
+                message: t("library.enter01000WithAtMostTwoDecimal", {
+                  defaultValue:
+                    "Enter 0–1,000%, with at most two decimal places.",
+                }),
               },
             ]
           : [],
@@ -684,8 +942,10 @@ function DefaultMarkup({
   return (
     <section className="supplier-notice">
       <p>
-        Applies to private offers using the default rule. Fixed prices,
-        offer-specific markup and accepted orders stay unchanged.
+        {t("library.appliesToPrivateOffersUsingTheDefault", {
+          defaultValue:
+            "Applies to private offers using the default rule. Fixed prices, offer-specific markup and accepted orders stay unchanged.",
+        })}
       </p>
       <ActionFields error={error} busy={busy}>
         <SupplierErrorNotice error={error} />
@@ -699,21 +959,33 @@ function DefaultMarkup({
           <fieldset disabled={busy}>
             <Text
               name="markup"
-              label="Default markup (%)"
+              label={t("library.defaultMarkup2", {
+                defaultValue: "Default markup (%)",
+              })}
               inputMode="decimal"
               value={value}
               change={setValue}
             />
             <div className="supplier-actions">
               <button type="submit" className="button">
-                {busy ? "Saving…" : "Save default markup"}
+                {busy
+                  ? t("library.saving", { defaultValue: "Saving…" })
+                  : t("library.saveDefaultMarkup", {
+                      defaultValue: "Save default markup",
+                    })}
               </button>
               <Action
                 onClick={() => {
                   close(false);
                 }}
               >
-                {dirty ? "Discard markup change" : "Close markup settings"}
+                {dirty
+                  ? t("library.discardMarkupChange", {
+                      defaultValue: "Discard markup change",
+                    })
+                  : t("library.closeMarkupSettings", {
+                      defaultValue: "Close markup settings",
+                    })}
               </Action>
             </div>
           </fieldset>
@@ -732,6 +1004,7 @@ function ImportControl({
   changed: () => void;
   accessLost: () => void;
 }) {
+  const { t } = useI18n("suppliers");
   const [run, setRun] = useState<Import | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null);
@@ -840,43 +1113,93 @@ function ImportControl({
       onToggle={setOpen}
       summary={
         <>
-          Refresh supplier catalog{" "}
+          {t("library.refreshSupplierCatalog", {
+            defaultValue: "Refresh supplier catalog",
+          })}{" "}
           <span>
             {pending
-              ? "Import in progress"
+              ? t("library.importInProgress", {
+                  defaultValue: "Import in progress",
+                })
               : error || run?.state === "failed"
-                ? "Needs attention"
+                ? t("library.needsAttention", {
+                    defaultValue: "Needs attention",
+                  })
                 : run?.state === "complete"
-                  ? "Import complete"
+                  ? t("library.importComplete", {
+                      defaultValue: "Import complete",
+                    })
                   : !connection.configured
-                    ? "Not configured"
-                    : "Private import"}
+                    ? t("library.notConfigured", {
+                        defaultValue: "Not configured",
+                      })
+                    : t("library.privateImport", {
+                        defaultValue: "Private import",
+                      })}
           </span>
         </>
       }
     >
-      <section className="supplier-import" aria-label="Import supplier catalog">
+      <section
+        className="supplier-import"
+        aria-label={t("library.importSupplierCatalog", {
+          defaultValue: "Import supplier catalog",
+        })}
+      >
         <div>
-          <h3>{pending ? "Import in progress" : "Refresh supplier catalog"}</h3>
+          <h3>
+            {pending
+              ? t("library.importInProgress", {
+                  defaultValue: "Import in progress",
+                })
+              : t("library.refreshSupplierCatalog", {
+                  defaultValue: "Refresh supplier catalog",
+                })}
+          </h3>
           <p>
-            Imports the full catalog privately. Saved price overrides and manual
-            products are preserved.
+            {t("library.importsTheFullCatalogPrivatelySavedPrice", {
+              defaultValue:
+                "Imports the full catalog privately. Saved price overrides and manual products are preserved.",
+            })}
           </p>
           {!connection.configured && (
             <p>
-              Connection is not configured in this environment. No credentials
-              are entered in this screen.
+              {t("library.connectionIsNotConfiguredInThisEnvironment", {
+                defaultValue:
+                  "Connection is not configured in this environment. No credentials are entered in this screen.",
+              })}
             </p>
           )}
           {run && (
             <Feedback>
               {run.state === "complete"
-                ? `Import complete: ${String(run.product_count)} products and ${String(run.offer_count)} offers. Nothing was published.`
+                ? t("library.importCompleteProductsAndOffersNothingWas", {
+                    defaultValue:
+                      "Import complete: {{value}} products and {{value1}} offers. Nothing was published.",
+                    value: String(run.product_count),
+                    value1: String(run.offer_count),
+                  })
                 : run.state === "failed"
-                  ? "Import failed. The previous complete catalog is still available. Retry when the supplier connection is restored."
+                  ? t("library.importFailedThePreviousCompleteCatalogIs", {
+                      defaultValue:
+                        "Import failed. The previous complete catalog is still available. Retry when the supplier connection is restored.",
+                    })
                   : run.state === "cancelled"
-                    ? "Import cancelled. The previous complete catalog is unchanged."
-                    : `${run.state === "queued" ? "Queued" : "Importing"} · ${String(run.product_count)} products processed`}
+                    ? t("library.importCancelledThePreviousCompleteCatalogIs", {
+                        defaultValue:
+                          "Import cancelled. The previous complete catalog is unchanged.",
+                      })
+                    : t("library.productsProcessed", {
+                        defaultValue:
+                          "{{value}} · {{value1}} products processed",
+                        value:
+                          run.state === "queued"
+                            ? t("library.queued", { defaultValue: "Queued" })
+                            : t("library.importing", {
+                                defaultValue: "Importing",
+                              }),
+                        value1: String(run.product_count),
+                      })}
             </Feedback>
           )}
           <ErrorNotice error={error} />
@@ -889,10 +1212,14 @@ function ImportControl({
             }}
           >
             {busy
-              ? "Updating…"
+              ? t("library.updating", { defaultValue: "Updating…" })
               : retrying
-                ? "Retry same import request"
-                : "Import private catalog"}
+                ? t("library.retrySameImportRequest", {
+                    defaultValue: "Retry same import request",
+                  })
+                : t("library.importPrivateCatalog", {
+                    defaultValue: "Import private catalog",
+                  })}
           </Action>
           {pending && (
             <Action
@@ -901,7 +1228,7 @@ function ImportControl({
                 void act(true);
               }}
             >
-              Cancel import
+              {t("library.cancelImport", { defaultValue: "Cancel import" })}
             </Action>
           )}
         </div>

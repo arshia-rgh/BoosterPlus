@@ -1,3 +1,4 @@
+import type { Locale } from "../i18n/locale";
 import { useEffect, useState } from "react";
 
 /** A deadline comes from server response timing, never a client-side rate limit. */
@@ -23,6 +24,6 @@ export function useCountdown(deadline: number | undefined): number {
     : Math.max(0, Math.ceil((deadline - now) / 1000));
 }
 
-export function countdownLabel(seconds: number): string {
-  return `${String(Math.floor(seconds / 60))}:${String(seconds % 60).padStart(2, "0")}`;
+export function countdownLabel(seconds: number, locale: Locale = "en"): string {
+  return `${new Intl.NumberFormat(locale, { useGrouping: false }).format(Math.floor(seconds / 60))}:${new Intl.NumberFormat(locale, { useGrouping: false, minimumIntegerDigits: 2 }).format(seconds % 60)}`;
 }

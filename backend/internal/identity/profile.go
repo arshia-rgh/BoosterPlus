@@ -11,6 +11,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/authidentity"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/authrecovery"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/user"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/i18n"
 )
 
 // UpdateProfile allows only self-owned display and notification fields.
@@ -191,6 +192,15 @@ func (s *Service) BootstrapOwner(ctx context.Context, id, operator string) error
 	})
 }
 
+// A staff-approved recovery cannot infer the recipient's preferred language.
+func emailChangeMessage(locale, action string) Message {
+	if action != "email.changed" {
+		locale = "en"
+	}
+	locale = i18n.Normalize(locale)
+	return Message{Locale: locale, Subject: i18n.Text(locale, "security.subject"), Body: i18n.Text(locale, "security.body")}
+}
+
 func (s *Service) changeEmail(ctx context.Context, tx *ent.Tx, id, email, actor, action string, disconnectGoogle bool) error {
 	account, accountErr := tx.User.Get(ctx, id)
 	if accountErr != nil {
@@ -218,7 +228,9 @@ func (s *Service) changeEmail(ctx context.Context, tx *ent.Tx, id, email, actor,
 		return err
 	}
 	for _, destination := range []string{account.Email, email} {
-		if messageErr := s.queueMessage(ctx, tx, "", destination, "PLAYORA account email changed", "Your account email was changed. If you did not request this, contact support through the PLAYORA website. No passwords or verification codes will be requested by support.", 24*time.Hour); messageErr != nil {
+		message := emailChangeMessage(i18n.Locale(ctx), action)
+		message.To = destination
+		if messageErr := s.queueMessage(ctx, tx, "", message, 24*time.Hour); messageErr != nil {
 			return messageErr
 		}
 	}

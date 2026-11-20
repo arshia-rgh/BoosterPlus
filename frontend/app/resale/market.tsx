@@ -1,3 +1,5 @@
+import { resaleState } from "./labels";
+import { useI18n } from "../i18n/provider";
 import { Loading } from "../ui/loading";
 import { consentIssue } from "../orders/consent-issue";
 import { paymentPage, PurchaseSteps } from "../orders/purchase-steps";
@@ -93,6 +95,7 @@ function MarketResults({
   teaser?: ReactNode;
   footer?: ReactNode;
 }) {
+  const { t } = useI18n("resale");
   const Container = gameSlug ? "section" : "main";
   const Heading = gameSlug ? "h2" : "h1";
   const CardHeading = gameSlug ? "h3" : "h2";
@@ -139,7 +142,13 @@ function MarketResults({
     >
       <div className="market-browse-heading">
         {/* Inside a game the shell's h1 names the list (04 §7.1). */}
-        {!gameSlug && <Heading>Find your next account</Heading>}
+        {!gameSlug && (
+          <Heading>
+            {t("market.findYourNextAccount", {
+              defaultValue: "Find your next account",
+            })}
+          </Heading>
+        )}
         <p className="market-sell-links">
           <Link
             to={
@@ -148,7 +157,7 @@ function MarketResults({
                 : "/sell/new"
             }
           >
-            Sell an account →
+            {t("market.sellAnAccount", { defaultValue: "Sell an account →" })}
           </Link>
           {teaser}
         </p>
@@ -166,25 +175,40 @@ function MarketResults({
         }}
       />
       <ErrorNotice error={resource.error} />
-      {resource.loading && <p role="status">Loading available accounts…</p>}
+      {resource.loading && (
+        <p role="status">
+          {t("market.loadingAvailableAccounts", {
+            defaultValue: "Loading available accounts…",
+          })}
+        </p>
+      )}
       {!!resource.error && (
-        <Action onClick={resource.reload}>Try accounts again</Action>
+        <Action onClick={resource.reload}>
+          {t("market.tryAccountsAgain", { defaultValue: "Try accounts again" })}
+        </Action>
       )}
       {resource.data && !resource.error && (
         <>
           {/* Card titles are h3 under a section h2 (§2.3), like the
               shop's "Products"; the game shell's h1 names the page. */}
-          {gameSlug && <h2 className="sr-only">Listings</h2>}
+          {gameSlug && (
+            <h2 className="sr-only">
+              {t("market.listings", { defaultValue: "Listings" })}
+            </h2>
+          )}
           <p
             ref={resultSummary}
             tabIndex={-1}
             className="market-result-count"
             role="status"
           >
-            {resource.data.items.length}{" "}
-            {resource.data.items.length === 1 ? "account" : "accounts"} in this
-            view
-            {resource.data.next ? " · More available" : ""}
+            {t("market.accountResults", {
+              defaultValue: "{{count, number}} accounts in this view",
+              count: resource.data.items.length,
+            })}
+            {resource.data.next
+              ? t("market.moreAvailable", { defaultValue: " · More available" })
+              : ""}
           </p>
           <div className="account-card-grid">
             {resource.data.items.map((row) => (
@@ -207,10 +231,16 @@ function MarketResults({
                 "currency",
                 "max_minor",
               ].some((key) => params.get(key)?.trim())
-                ? "No available accounts match these filters."
+                ? t("market.noAvailableAccountsMatchTheseFilters", {
+                    defaultValue: "No available accounts match these filters.",
+                  })
                 : after
-                  ? "There are no more accounts in this view."
-                  : "No accounts are available right now."}
+                  ? t("market.thereAreNoMoreAccountsInThis", {
+                      defaultValue: "There are no more accounts in this view.",
+                    })
+                  : t("market.noAccountsAreAvailableRightNow", {
+                      defaultValue: "No accounts are available right now.",
+                    })}
             </p>
           )}
           {resource.data.next && (
@@ -219,7 +249,7 @@ function MarketResults({
                 pageAfter(resource.data?.next ?? "");
               }}
             >
-              More accounts
+              {t("market.moreAccounts", { defaultValue: "More accounts" })}
             </Action>
           )}
         </>
@@ -230,12 +260,14 @@ function MarketResults({
             pageAfter("");
           }}
         >
-          First accounts
+          {t("market.firstAccounts", { defaultValue: "First accounts" })}
         </Action>
       )}
       <Disclosure
         className="market-alerts"
-        summary="Get notified about accounts"
+        summary={t("market.getNotifiedAboutAccounts", {
+          defaultValue: "Get notified about accounts",
+        })}
       >
         <AccountAlerts {...(gameSlug ? { slug: gameSlug } : {})} />
       </Disclosure>
@@ -254,6 +286,7 @@ function Purchase({
   refreshListing: () => void;
   base?: string;
 }) {
+  const { t } = useI18n("resale");
   const [params, setParams] = useSearchParams();
   const location: Location<unknown> = useLocation();
   const submitting = useContext(RequestSubmission);
@@ -336,7 +369,9 @@ function Purchase({
       setConsentMissing(
         consentIssue(
           "accept_terms",
-          "Accept the price and terms to reserve this account.",
+          t("market.acceptThePriceAndTermsToReserve", {
+            defaultValue: "Accept the price and terms to reserve this account.",
+          }),
         ),
       );
       return;
@@ -403,14 +438,22 @@ function Purchase({
     return (
       <section
         className="account-purchase account-unavailable"
-        aria-label="Account availability"
+        aria-label={t("market.accountAvailability", {
+          defaultValue: "Account availability",
+        })}
       >
         <AccountPrice listing={listing} />
         <p role="status">
-          This account is {listing.state}. It cannot be reserved right now.
+          {t("market.thisAccountIsItCannotBe", {
+            defaultValue:
+              "This account is {{state}}. It cannot be reserved right now.",
+            state: resaleState(listing.state, t),
+          })}
         </p>
         <Link preventScrollReset to={base}>
-          Browse available accounts
+          {t("market.browseAvailableAccounts", {
+            defaultValue: "Browse available accounts",
+          })}
         </Link>
       </section>
     );
@@ -420,13 +463,19 @@ function Purchase({
         ref={inspectionPanel}
         id="account-purchase"
         className="account-purchase"
-        aria-label="Purchase this account"
+        aria-label={t("market.purchaseThisAccount", {
+          defaultValue: "Purchase this account",
+        })}
       >
         {listing.product.commission ? (
           // One total (04 §7.2): the breakdown's Total is the key figure,
           // after Base · PLAYORA fee 5% (§6.8).
           <div className="account-total account-price-details">
-            <span className="account-price-label">Purchase summary</span>
+            <span className="account-price-label">
+              {t("market.purchaseSummary", {
+                defaultValue: "Purchase summary",
+              })}
+            </span>
             <BuyerBreakdown
               price={listing.product.commission}
               listing={listing}
@@ -437,10 +486,18 @@ function Purchase({
         )}
         <p className="account-delivery-note">
           <strong>
-            Delivery in {listing.product.delivery_min_hours}–
-            {listing.product.delivery_max_hours} hours
+            {t("market.deliveryInHours", {
+              defaultValue:
+                "Delivery in {{deliveryMinHours}}–{{deliveryMaxHours}} hours",
+              deliveryMinHours: listing.product.delivery_min_hours,
+              deliveryMaxHours: listing.product.delivery_max_hours,
+            })}
           </strong>
-          <span>After verified payment</span>
+          <span>
+            {t("market.afterVerifiedPayment", {
+              defaultValue: "After verified payment",
+            })}
+          </span>
         </p>
         <Action
           size="lg"
@@ -448,17 +505,19 @@ function Purchase({
             step("review");
           }}
         >
-          Continue
+          {t("market.continue", { defaultValue: "Continue" })}
         </Action>
         <p className="account-purchase-note">
-          Nothing is reserved or charged yet.
+          {t("market.nothingIsReservedOrChargedYet", {
+            defaultValue: "Nothing is reserved or charged yet.",
+          })}
         </p>
       </section>
       {!review && (
         // Phones and tablets: price and the step's primary (§7.5, 04 §7.2).
         <MobileActionBar
           price={money(listing.product.currency, total)}
-          label="Continue"
+          label={t("market.continue", { defaultValue: "Continue" })}
           target="account-purchase"
           watch={["#account-purchase > .button"]}
           onClick={() => {
@@ -492,7 +551,9 @@ function Purchase({
             />
           }
           item={`${listing.game} · ${listing.product.title}`}
-          buyingTitle="Delivery & inspection"
+          buyingTitle={t("market.deliveryInspection", {
+            defaultValue: "Delivery & inspection",
+          })}
           close={() => {
             step("");
           }}
@@ -517,14 +578,19 @@ function Purchase({
               )}
               <Disclosure
                 className="account-review-description"
-                summary="Account details"
+                summary={t("market.accountDetails", {
+                  defaultValue: "Account details",
+                })}
               >
                 <AccountFacts listing={listing} />
                 <AccountDescription listing={listing} />
               </Disclosure>
             </>
           }
-          nextStep="After reserving, pay from your PLAYORA wallet before the deadline shown on your order."
+          nextStep={t("market.afterReservingPayFromYourPLAYORAWallet", {
+            defaultValue:
+              "After reserving, pay from your PLAYORA wallet before the deadline shown on your order.",
+          })}
           consent={
             !session.loading &&
             !session.error &&
@@ -533,9 +599,14 @@ function Purchase({
               <ActionFields error={consentMissing} busy={busy || refreshing}>
                 <ConsentCheckbox
                   name="accept_terms"
-                  label="I accept the price, buyer terms and site terms."
+                  label={t("market.iAcceptThePriceBuyerTermsAnd", {
+                    defaultValue:
+                      "I accept the price, buyer terms and site terms.",
+                  })}
                   terms={<AccountAgreementText listing={listing} />}
-                  termsTitle="Sale agreement and buyer terms"
+                  termsTitle={t("market.saleAgreementAndBuyerTerms", {
+                    defaultValue: "Sale agreement and buyer terms",
+                  })}
                   version={session.data.terms_version}
                   termsUrl={termsPage(session.data.terms_version)}
                   binding={reviewKey}
@@ -553,39 +624,59 @@ function Purchase({
         >
           <ErrorNotice error={session.error} />
           {!!session.error && (
-            <Action onClick={session.reload}>Check sign-in again</Action>
+            <Action onClick={session.reload}>
+              {t("market.checkSignInAgain", {
+                defaultValue: "Check sign-in again",
+              })}
+            </Action>
           )}
           {session.loading ? (
-            <Loading compact label="Checking sign-in…" />
+            <Loading
+              compact
+              label={t("market.checkingSignIn", {
+                defaultValue: "Checking sign-in…",
+              })}
+            />
           ) : session.error ? null : !session.data?.user ||
             session.data.mfa_required ? (
             <Link
               className="button"
               to={`/login?returnTo=${encodeURIComponent(`${base}/${listing.id}?${reviewSearch.toString()}`)}`}
             >
-              Sign in to reserve this account
+              {t("market.signInToReserveThisAccount", {
+                defaultValue: "Sign in to reserve this account",
+              })}
             </Link>
           ) : (
             <fieldset disabled={busy || refreshing || session.loading}>
               <legend className="ui-visually-hidden">
-                Reserve this exact account
+                {t("market.reserveThisExactAccount", {
+                  defaultValue: "Reserve this exact account",
+                })}
               </legend>
               {conflict ? (
                 <>
                   <p role="alert">
-                    We couldn’t reserve this account with the details you
-                    reviewed. Check its current price and availability before
-                    confirming again.
+                    {t("market.weCouldnTReserveThisAccountWithThe", {
+                      defaultValue:
+                        "We couldn’t reserve this account with the details you reviewed. Check its current price and availability before confirming again.",
+                    })}
                   </p>
                   <Action variant="secondary" onClick={refreshListing}>
-                    Refresh price and availability
+                    {t("market.refreshPriceAndAvailability", {
+                      defaultValue: "Refresh price and availability",
+                    })}
                   </Action>
                 </>
               ) : (
                 <ErrorNotice error={error} />
               )}
               <Action onClick={() => void reserve()}>
-                {busy ? "Placing order…" : "Continue to payment"}
+                {busy
+                  ? t("market.placingOrder", { defaultValue: "Placing order…" })
+                  : t("market.continueToPayment", {
+                      defaultValue: "Continue to payment",
+                    })}
               </Action>
             </fieldset>
           )}
@@ -601,6 +692,7 @@ export function AccountProduct({
   gameSlug?: string | undefined;
   initial?: ResourceSeed<PublicListing> | undefined;
 }) {
+  const { t, locale } = useI18n("resale");
   const Container = gameSlug ? "section" : "main";
   const base = gameSlug
     ? `/games/${encodeURIComponent(gameSlug)}/accounts`
@@ -638,14 +730,23 @@ export function AccountProduct({
   const back = (
     <Link
       aria-label={
-        listing && gameSlug ? "Back to account marketplace" : undefined
+        listing && gameSlug
+          ? t("market.backToAccountMarketplace", {
+              defaultValue: "Back to account marketplace",
+            })
+          : undefined
       }
       to={
         returnBase +
         (market ? "?" + new URLSearchParams(market).toString() : "")
       }
     >
-      {listing && gameSlug ? "Accounts" : "← Account marketplace"}
+      {listing && gameSlug
+        ? t("market.accounts", { defaultValue: "Accounts" })
+        : (locale === "ar" ? "→ " : "← ") +
+          t("market.accountMarketplace", {
+            defaultValue: "Account marketplace",
+          })}
     </Link>
   );
   const refresh = (
@@ -655,7 +756,9 @@ export function AccountProduct({
       disabled={resource.loading}
       onClick={resource.reload}
     >
-      Refresh availability &amp; terms
+      {t("market.refreshAvailabilityTerms", {
+        defaultValue: "Refresh availability & terms",
+      })}
     </button>
   );
   return (
@@ -677,19 +780,27 @@ export function AccountProduct({
       {!listing && (
         <div className="account-page-toolbar">
           <h1 data-detail-loading={resource.loading ? true : undefined}>
-            Account details
+            {t("market.accountDetails", { defaultValue: "Account details" })}
           </h1>
         </div>
       )}
       <ErrorNotice error={resource.error} />
-      {resource.loading && <p role="status">Loading account…</p>}
+      {resource.loading && (
+        <p role="status">
+          {t("market.loadingAccount", { defaultValue: "Loading account…" })}
+        </p>
+      )}
       {!!resource.error && (
-        <Action onClick={resource.reload}>Try account again</Action>
+        <Action onClick={resource.reload}>
+          {t("market.tryAccountAgain", { defaultValue: "Try account again" })}
+        </Action>
       )}
       {resource.data && gameSlug && resource.data.slug !== gameSlug && (
         <p role="status">
-          This account is not available for this game. Choose an account from
-          this game’s marketplace.
+          {t("market.thisAccountIsNotAvailableForThis", {
+            defaultValue:
+              "This account is not available for this game. Choose an account from this game’s marketplace.",
+          })}
         </p>
       )}
       {listing && (
@@ -716,12 +827,16 @@ export function AccountProduct({
                   pack={listing.id}
                 />
                 <Link to={`/support?listing=${encodeURIComponent(listing.id)}`}>
-                  Ask about this account
+                  {t("market.askAboutThisAccount", {
+                    defaultValue: "Ask about this account",
+                  })}
                 </Link>
               </div>
               <Disclosure
                 className="market-alerts"
-                summary="Availability notifications"
+                summary={t("market.availabilityNotifications", {
+                  defaultValue: "Availability notifications",
+                })}
               >
                 <AccountAlerts slug={listing.slug} listingID={listing.id} />
               </Disclosure>
@@ -729,7 +844,10 @@ export function AccountProduct({
                 className="standalone-link"
                 to={`/games/${listing.slug}/reviews?service=account_sale`}
               >
-                Account purchase reviews <Icon name="arrow-right" size="sm" />
+                {t("market.accountPurchaseReviews", {
+                  defaultValue: "Account purchase reviews",
+                })}
+                <Icon name="arrow-right" size="sm" />
               </Link>
             </>
           }

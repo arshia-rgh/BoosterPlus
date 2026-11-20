@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { useCallback, useContext, useId, useState } from "react";
 import { FieldValidation, fieldError } from "../ui/form-validation";
 import { listingSkinCollection, namedSkins } from "./account-summary";
@@ -75,6 +76,7 @@ function CountField({
   error?: string | undefined;
   change: (value: number | undefined) => void;
 }) {
+  const { t } = useI18n("resale");
   const [draft, setDraft] = useState({
     value,
     text: value === undefined ? "" : String(value),
@@ -90,7 +92,9 @@ function CountField({
       error={
         value !== undefined &&
         (!Number.isInteger(value) || value < 0 || value > 10000)
-          ? "Enter a whole number from 0 to 10,000."
+          ? t("summaryFields.enterAWholeNumberFrom0To", {
+              defaultValue: "Enter a whole number from 0 to 10,000.",
+            })
           : error
       }
       change={(text) => {
@@ -120,6 +124,7 @@ export default function SummaryFields({
   /** PLAYORA-created listings have no seller claims to check. */
   staff?: boolean;
 }) {
+  const { t, locale } = useI18n("resale");
   const claimed = submission ? sellerSummary(submission) : {};
   const config = submission?.offer.configuration ?? emptyConfiguration("");
   const validation = useContext(FieldValidation),
@@ -131,12 +136,19 @@ export default function SummaryFields({
         return register({
           name: "product.skin_collection",
           id: skinsID,
-          label: "Public skin collection",
+          label: t("summaryFields.publicSkinCollection", {
+            defaultValue: "Public skin collection",
+          }),
         });
     },
-    [register, skinsID],
+    [register, skinsID, t],
   );
-  const skinsError = fieldError(validation, "product.skin_collection");
+  const skinsError = fieldError(
+    validation,
+    "product.skin_collection",
+    t,
+    locale,
+  );
   // A saved “lower than the named skins” error goes stale when the groups
   // change. The live check below re-evaluates it from the current values.
   const correctTotal = () => {
@@ -148,17 +160,31 @@ export default function SummaryFields({
   const named = namedSkins(skinGroups);
   const namedOfTotal =
     named === undefined
-      ? "check quantities"
+      ? t("summaryFields.checkQuantities", { defaultValue: "check quantities" })
       : product.skin_count === undefined || Number.isNaN(product.skin_count)
         ? String(named)
-        : `${String(named)} of ${String(product.skin_count)}`;
+        : t("summaryFields.of", {
+            defaultValue: "{{value}} of {{value1}}",
+            value: String(named),
+            value1: String(product.skin_count),
+          });
   return (
     <section className="catalog-section">
-      <h3>Account card summary</h3>
+      <h3>
+        {t("summaryFields.accountCardSummary", {
+          defaultValue: "Account card summary",
+        })}
+      </h3>
       <p>
         {staff
-          ? "Customers see these facts before opening the listing. Check each fact against the account before publication."
-          : "Customers see these facts before opening the listing. Check the seller’s claims before publication."}
+          ? t("summaryFields.customersSeeTheseFactsBeforeOpeningThe", {
+              defaultValue:
+                "Customers see these facts before opening the listing. Check each fact against the account before publication.",
+            })
+          : t("summaryFields.customersSeeTheseFactsBeforeOpeningThe2", {
+              defaultValue:
+                "Customers see these facts before opening the listing. Check the seller’s claims before publication.",
+            })}
       </p>
       {Object.keys(claimed).length > 0 && (
         <Action
@@ -167,13 +193,17 @@ export default function SummaryFields({
             correctTotal();
           }}
         >
-          Use seller’s summary for review
+          {t("summaryFields.useSellerSSummaryForReview", {
+            defaultValue: "Use seller’s summary for review",
+          })}
         </Action>
       )}
       <CountField
         name="product.hero_count"
-        label="Hero count"
-        help="0–10,000. Leave blank only when not known."
+        label={t("summaryFields.heroCount", { defaultValue: "Hero count" })}
+        help={t("summaryFields.010000LeaveBlankOnlyWhenNotKnown", {
+          defaultValue: "0–10,000. Leave blank only when not known.",
+        })}
         value={product.hero_count}
         change={(value) => {
           const next = { ...product };
@@ -184,14 +214,17 @@ export default function SummaryFields({
       />
       <CountField
         name="product.skin_count"
-        label="Total skins"
-        help="0–10,000, including skins not listed below. Leave blank only when not known."
+        label={t("summaryFields.totalSkins", { defaultValue: "Total skins" })}
+        help={t("summaryFields.010000IncludingSkinsNotListedBelowLeave", {
+          defaultValue:
+            "0–10,000, including skins not listed below. Leave blank only when not known.",
+        })}
         value={product.skin_count}
         error={
           named !== undefined &&
           product.skin_count !== undefined &&
           product.skin_count < named
-            ? lowerSkinTotal(named)
+            ? lowerSkinTotal(named, t)
             : undefined
         }
         change={(value) => {
@@ -203,19 +236,26 @@ export default function SummaryFields({
       />
       <Text
         name="product.selling_point"
-        label="Why choose this account?"
+        label={t("summaryFields.whyChooseThisAccount", {
+          defaultValue: "Why choose this account?",
+        })}
         value={product.selling_point ?? ""}
         change={(selling_point) => {
           change({ ...product, selling_point });
         }}
-        help="One specific reason, up to 180 characters. Keep credentials and contact details private."
+        help={t("summaryFields.oneSpecificReasonUpTo180Characters", {
+          defaultValue:
+            "One specific reason, up to 180 characters. Keep credentials and contact details private.",
+        })}
       />
       <div>
         <div
           ref={skinsRef}
           id={skinsID}
           role="group"
-          aria-label="Skin collection feedback"
+          aria-label={t("summaryFields.skinCollectionFeedback", {
+            defaultValue: "Skin collection feedback",
+          })}
           hidden={!skinsError}
           tabIndex={-1}
           aria-describedby={skinsError ? skinsID + "-error" : undefined}
@@ -229,11 +269,18 @@ export default function SummaryFields({
         {product.skin_collection ? (
           <>
             {product.skin_collection.groups.length > 0 && (
-              <p>Skins named below: {namedOfTotal}</p>
+              <p>
+                {t("summaryFields.skinsNamedBelow", {
+                  defaultValue: "Skins named below: {{namedOfTotal}}",
+                  namedOfTotal: namedOfTotal,
+                })}
+              </p>
             )}
             <CosmeticsInput
               name="product.skin_collection"
-              label="Public skin collection"
+              label={t("summaryFields.publicSkinCollection", {
+                defaultValue: "Public skin collection",
+              })}
               field={{ ...emptyField("skins"), type: "cosmetics" }}
               config={config}
               value={product.skin_collection}
@@ -258,7 +305,9 @@ export default function SummaryFields({
                 correctTotal();
               }}
             >
-              Mark skin details as not known
+              {t("summaryFields.markSkinDetailsAsNotKnown", {
+                defaultValue: "Mark skin details as not known",
+              })}
             </Action>
           </>
         ) : (
@@ -273,7 +322,9 @@ export default function SummaryFields({
                 });
               }}
             >
-              Add skin details
+              {t("summaryFields.addSkinDetails", {
+                defaultValue: "Add skin details",
+              })}
             </Action>
             <Action
               onClick={() => {
@@ -285,7 +336,9 @@ export default function SummaryFields({
                 correctTotal();
               }}
             >
-              Confirm this account has no skins
+              {t("summaryFields.confirmThisAccountHasNoSkins", {
+                defaultValue: "Confirm this account has no skins",
+              })}
             </Action>
           </div>
         )}

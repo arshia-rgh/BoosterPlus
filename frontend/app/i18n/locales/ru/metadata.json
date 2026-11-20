@@ -1,0 +1,289 @@
+{
+  "pages": {
+    "boosterWallet": "Кошелёк заработка — PLAYORA",
+    "discountsAdmin": "Скидки — PLAYORA",
+    "conversationAdmin": "Управление перепиской — PLAYORA",
+    "package": "Готовый пакет — PLAYORA",
+    "submissionAdmin": "Проверка заявки на аккаунт — PLAYORA",
+    "order": "Детали заказа — PLAYORA",
+    "boosterHome": "Сегодня — PLAYORA",
+    "reportsAdmin": "Отчёты — PLAYORA",
+    "gameBoosting": "Бустинг — PLAYORA",
+    "gameShop": "Игровой магазин — PLAYORA",
+    "shopAdmin": "Товары магазина — PLAYORA",
+    "notificationsBooster": "События — PLAYORA",
+    "wallet": "Кошелёк — PLAYORA",
+    "jobsAdmin": "Фоновые задания — PLAYORA",
+    "support": "Сообщения — PLAYORA",
+    "boosterEarning": "Соглашение об оплате — PLAYORA",
+    "discountsAdminNew": "Новая скидка — PLAYORA",
+    "gameNews": "Новости и руководства — PLAYORA",
+    "accountProduct": "Данные аккаунта — PLAYORA",
+    "contact": "Связаться с PLAYORA | PLAYORA",
+    "boosterEarnings": "Ваш заработок — PLAYORA",
+    "newsAdmin": "Новости — PLAYORA",
+    "games": "Игры — PLAYORA",
+    "review": "История отзыва о покупке — PLAYORA",
+    "service": "Индивидуальный бустинг — PLAYORA",
+    "availability": "Уведомления о пакетах — PLAYORA",
+    "gameReviews": "Отзывы клиентов — PLAYORA",
+    "availabilityUnsubscribe": "Отключить письма о доступности — PLAYORA",
+    "discountsAdminRecord": "Скидка — PLAYORA",
+    "newsEditorAdmin": "Редактор статей — PLAYORA",
+    "suppliersAdmin": "Поставщики — PLAYORA",
+    "submissions": "Продажи — PLAYORA",
+    "boosterCalendar": "Ваш рабочий календарь — PLAYORA",
+    "supportAdmin": "Сообщения — PLAYORA",
+    "notifications": "События аккаунта — PLAYORA",
+    "reviewsAdmin": "Отзывы — PLAYORA",
+    "conversationBooster": "Чат заказа — PLAYORA",
+    "reviewAdmin": "Модерация отзыва о покупке — PLAYORA",
+    "catalogAdmin": "Редактор каталога — PLAYORA",
+    "conversation": "Переписка — PLAYORA",
+    "submission": "Заявка на аккаунт — PLAYORA",
+    "boosterOrder": "Назначенный заказ — PLAYORA",
+    "accounts": "Магазин аккаунтов — PLAYORA",
+    "shopProductAdmin": "Редактор товаров магазина — PLAYORA",
+    "shopOrdersAdmin": "Выдача товаров — PLAYORA",
+    "couponAdmin": "Купоны — PLAYORA",
+    "adminCalendar": "Календарь — PLAYORA",
+    "orders": "Заказы — PLAYORA",
+    "accountsAdmin": "Запас аккаунтов — PLAYORA",
+    "accountListingAdmin": "Объявление об аккаунте — PLAYORA",
+    "wantedAccountsAdmin": "Запросы на аккаунты — PLAYORA",
+    "boosterOrders": "Назначенные задания — PLAYORA",
+    "reviews": "Ваши отзывы о покупках — PLAYORA",
+    "submissionNew": "Подать заявку на аккаунт — PLAYORA",
+    "gameAccounts": "Игровые аккаунты — PLAYORA",
+    "discountsAdminRequest": "Запрос продавца на скидку — PLAYORA",
+    "favorites": "Сохранённое — PLAYORA",
+    "notificationsAdmin": "События — PLAYORA",
+    "ordersAdmin": "Заказы — PLAYORA",
+    "submissionsAdmin": "Заявки — PLAYORA",
+    "gameServices": "Игровые услуги — PLAYORA",
+    "articleUnavailable": "Статья недоступна — PLAYORA",
+    "shopProduct": "Товар магазина",
+    "gameAccountDetails": "Данные игрового аккаунта"
+  },
+  "alertsAdmin": {
+    "alerts": "Оповещения"
+  },
+  "privacyAdmin": {
+    "privacy": "Конфиденциальность"
+  },
+  "boosterWallet": {
+    "yourEarningsWallet": "Кошелёк заработка"
+  },
+  "discountsAdmin": {
+    "discounts": "Скидки"
+  },
+  "mediaAdmin": {
+    "media": "Медиа"
+  },
+  "conversationAdmin": {
+    "manageConversation": "Управление перепиской"
+  },
+  "submissionAdmin": {
+    "reviewAccountSubmission": "Проверка заявки на аккаунт"
+  },
+  "order": {
+    "orderDetails": "Детали заказа"
+  },
+  "boosterHome": {
+    "today": "Сегодня"
+  },
+  "reportsAdmin": {
+    "reports": "Отчёты"
+  },
+  "customersAdmin": {
+    "customers": "Клиенты"
+  },
+  "shopAdmin": {
+    "shopProducts": "Товары магазина"
+  },
+  "login": {
+    "signIn": "Войти"
+  },
+  "notificationsBooster": {
+    "activity": "События"
+  },
+  "wallet": {
+    "wallet": "Кошелёк"
+  },
+  "jobsAdmin": {
+    "jobs": "Фоновые задания"
+  },
+  "support": {
+    "messages": "Сообщения"
+  },
+  "boosterEarning": {
+    "payAgreement": "Соглашение об оплате"
+  },
+  "discountsAdminNew": {
+    "newDiscount": "Новая скидка"
+  },
+  "boosterEarnings": {
+    "yourEarnings": "Ваш заработок"
+  },
+  "newsAdmin": {
+    "news": "Новости"
+  },
+  "review": {
+    "purchaseReviewHistory": "История отзыва о покупке"
+  },
+  "availability": {
+    "packageAlerts": "Уведомления о пакетах"
+  },
+  "discountsAdminRecord": {
+    "discount": "Скидка"
+  },
+  "newsEditorAdmin": {
+    "articleEditor": "Редактор статей"
+  },
+  "suppliersAdmin": {
+    "suppliers": "Поставщики"
+  },
+  "submissions": {
+    "selling": "Продажи"
+  },
+  "boosterCalendar": {
+    "yourStaffCalendar": "Ваш рабочий календарь"
+  },
+  "supportAdmin": {
+    "messages": "Сообщения"
+  },
+  "notifications": {
+    "accountActivity": "События аккаунта"
+  },
+  "reviewsAdmin": {
+    "reviews": "Отзывы"
+  },
+  "conversationBooster": {
+    "assignmentConversationAccess": "Доступ к переписке по заданию",
+    "checkConversationAccess": "Проверить доступ к переписке",
+    "returnToAssignedWork": "Вернуться к назначенным заданиям",
+    "orderChat": "Чат заказа",
+    "findingAssignment": "Поиск задания для этого диалога…",
+    "unavailable": "Этот диалог недоступен в текущем сеансе бустера."
+  },
+  "reviewAdmin": {
+    "moderatePurchaseReview": "Модерация отзыва о покупке"
+  },
+  "catalogAdmin": {
+    "catalogEditor": "Редактор каталога"
+  },
+  "conversation": {
+    "conversation": "Переписка"
+  },
+  "earningsAdmin": {
+    "boosterPayAgreement": "Соглашение об оплате бустера"
+  },
+  "submission": {
+    "accountSubmission": "Заявка на аккаунт"
+  },
+  "privacy": {
+    "yourDataAndPrivacy": "Ваши данные и конфиденциальность"
+  },
+  "boosterOrder": {
+    "assignedOrder": "Назначенный заказ"
+  },
+  "contentAdmin": {
+    "siteContent": "Содержимое сайта"
+  },
+  "shopProductAdmin": {
+    "shopProductEditor": "Редактор товаров магазина"
+  },
+  "shopOrdersAdmin": {
+    "shopDeliveries": "Выдача товаров"
+  },
+  "couponAdmin": {
+    "coupons": "Купоны"
+  },
+  "adminCalendar": {
+    "calendar": "Календарь"
+  },
+  "orders": {
+    "orders": "Заказы"
+  },
+  "accountsAdmin": {
+    "accountsInventory": "Запас аккаунтов"
+  },
+  "personWalletAdmin": {
+    "walletDetail": "Данные кошелька"
+  },
+  "accountListingAdmin": {
+    "accountListing": "Объявление об аккаунте"
+  },
+  "wantedAccountsAdmin": {
+    "wantedAccounts": "Запросы на аккаунты"
+  },
+  "boosterOrders": {
+    "assignedWork": "Назначенные задания"
+  },
+  "reviews": {
+    "yourPurchaseReviews": "Ваши отзывы о покупках"
+  },
+  "submissionNew": {
+    "submitAnAccount": "Подать заявку на аккаунт"
+  },
+  "discountsAdminRequest": {
+    "sellerDiscountRequest": "Запрос продавца на скидку"
+  },
+  "favorites": {
+    "savedItems": "Сохранённое"
+  },
+  "notificationsAdmin": {
+    "activity": "События"
+  },
+  "admin": {
+    "overview": "Обзор"
+  },
+  "ordersAdmin": {
+    "orders": "Заказы"
+  },
+  "submissionsAdmin": {
+    "submissions": "Заявки"
+  },
+  "home": {
+    "title": "PLAYORA Games | Пополнение игр, бустинг и аккаунты",
+    "description": "Покупайте пополнение, выбирайте услуги бустинга и игровые аккаунты в PLAYORA Games. Узнайте о доступных играх, ценах и условиях выдачи.",
+    "imageAlt": "Мия, Иллидан и Ари в зелёном фантастическом храме на иллюстрации PLAYORA"
+  },
+  "contact": {
+    "description": "Свяжитесь с командой PLAYORA по почте, найдите наши социальные сети или откройте личные сообщения."
+  },
+  "boosting": {
+    "title": "Бустинг {{game}} — PLAYORA",
+    "description": "Готовые пакеты рангов и индивидуальный бустинг для {{game}} с ценой, известной до оплаты."
+  },
+  "finance": {
+    "title": "Финансы",
+    "sectionTitle": "{{section}} · Финансы",
+    "views": {
+      "withdrawals": "Вывод средств",
+      "deposits": "Пополнения",
+      "wallet-activity": "История кошелька",
+      "cases": "Возвраты",
+      "payouts": "Доходы продавцов",
+      "booster-earnings": "Доходы бустеров",
+      "payments": "Платежи по заказам",
+      "wallet-settings": "Настройки кошелька",
+      "policy": "Правила оплаты",
+      "reconcile": "Сверка"
+    }
+  },
+  "orderAdmin": {
+    "namedOrder": "Заказ {{id}}",
+    "order": "Заказ"
+  },
+  "portal": {
+    "booster": "Портал бустера",
+    "settings": "Настройки",
+    "profile": "Ваш профиль",
+    "security": "Безопасность аккаунта",
+    "sessions": "Ваши сеансы",
+    "recovery": "Коды восстановления",
+    "preferences": "Ваши предпочтения",
+    "account": "Ваш аккаунт"
+  }
+}

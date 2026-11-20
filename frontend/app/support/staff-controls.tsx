@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { ActionFields, rejectInvalidFields } from "../ui/action-fields";
 import { useState } from "react";
 import { z } from "../validation";
@@ -13,6 +14,7 @@ export default function StaffControls({
   thread: Conversation;
   done: () => void;
 }) {
+  const { t } = useI18n("support");
   const staff = useResource("/admin/users", staffSchema),
     [state, setState] = useState(thread.state),
     [assigned, setAssigned] = useState(thread.assigned_to ?? ""),
@@ -37,7 +39,15 @@ export default function StaffControls({
         rejectInvalidFields(
           /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(order)
             ? []
-            : [{ path: "order_id", message: "Enter the complete order ID." }],
+            : [
+                {
+                  path: "order_id",
+                  message: t("support:copy.enterTheCompleteOrderID", {
+                    defaultValue: "Enter the complete order ID.",
+                  }),
+                },
+              ],
+          t,
         );
       await post(
         `/admin/conversations/${thread.id}/${action}`,
@@ -68,11 +78,17 @@ export default function StaffControls({
   return (
     <ActionFields error={error} busy={busy}>
       <section className="chat-staff-controls">
-        <h3>Manage conversation</h3>
+        <h3>
+          {t("staffControls.manageConversation", {
+            defaultValue: "Manage conversation",
+          })}
+        </h3>
         {dirty && observed !== thread.version && (
           <p role="status">
-            Conversation changed while you were editing. Review fresh controls
-            before saving.{" "}
+            {t("support:staffControls.changed", {
+              defaultValue:
+                "Conversation changed while you were editing. Review fresh controls before saving.",
+            })}{" "}
             <Action
               onClick={() => {
                 setDirty(false);
@@ -80,15 +96,23 @@ export default function StaffControls({
                 setError(null);
               }}
             >
-              Reload conversation controls
+              {t("staffControls.reloadConversationControls", {
+                defaultValue: "Reload conversation controls",
+              })}
             </Action>
           </p>
         )}
         <fieldset disabled={busy}>
-          <legend>Staff controls</legend>
+          <legend>
+            {t("staffControls.staffControls", {
+              defaultValue: "Staff controls",
+            })}
+          </legend>
           <Select
             name="state"
-            label="Set conversation status"
+            label={t("staffControls.setConversationStatus", {
+              defaultValue: "Set conversation status",
+            })}
             value={dirty ? state : thread.state}
             change={(value) => {
               if (
@@ -101,24 +125,44 @@ export default function StaffControls({
               }
             }}
             options={[
-              ["open", "Needs staff reply"],
-              ["waiting", "Waiting for customer"],
-              ["resolved", "Resolved"],
+              [
+                "open",
+                t("support:copy.needsStaffReply", {
+                  defaultValue: "Needs staff reply",
+                }),
+              ],
+              [
+                "waiting",
+                t("support:copy.waitingForCustomer", {
+                  defaultValue: "Waiting for customer",
+                }),
+              ],
+              [
+                "resolved",
+                t("support:copy.resolved", { defaultValue: "Resolved" }),
+              ],
             ]}
           />
           <Action onClick={() => void change("state")}>
-            Save conversation status
+            {t("staffControls.saveConversationStatus", {
+              defaultValue: "Save conversation status",
+            })}
           </Action>
           <Select
             name="assigned_to"
-            label="Assign support staff"
+            label={t("staffControls.assignSupportStaff", {
+              defaultValue: "Assign support staff",
+            })}
             value={dirty ? assigned : (thread.assigned_to ?? "")}
             change={(value) => {
               editing();
               setAssigned(value);
             }}
             options={[
-              ["", "Unassigned"],
+              [
+                "",
+                t("support:copy.unassigned", { defaultValue: "Unassigned" }),
+              ],
               ...(staff.data?.users
                 .filter(
                   (user) =>
@@ -136,29 +180,40 @@ export default function StaffControls({
             ]}
           />
           <Action disabled={!staff.data} onClick={() => void change("assign")}>
-            Save assignment
+            {t("staffControls.saveAssignment", {
+              defaultValue: "Save assignment",
+            })}
           </Action>
           {thread.kind === "fulfillment" && (
             <Action onClick={() => void change("sharing")}>
               {thread.booster_shared
-                ? "Pause booster sharing"
-                : "Resume booster sharing"}
+                ? t("support:copy.pauseBoosterSharing", {
+                    defaultValue: "Pause booster sharing",
+                  })
+                : t("support:copy.resumeBoosterSharing", {
+                    defaultValue: "Resume booster sharing",
+                  })}
             </Action>
           )}
           {thread.kind === "presales" && !thread.linked_order_id && (
             <>
               <Text
                 name="order_id"
-                label="Link to customer order ID"
+                label={t("staffControls.linkToCustomerOrderID", {
+                  defaultValue: "Link to customer order ID",
+                })}
                 value={order}
                 change={(value) => {
                   editing();
                   setOrder(value);
                 }}
-                help="The order must belong to this conversation’s customer. The original conversation is preserved."
+                help={t("staffControls.theOrderMustBelongToThisConversationS", {
+                  defaultValue:
+                    "The order must belong to this conversation’s customer. The original conversation is preserved.",
+                })}
               />
               <Action disabled={busy} onClick={() => void change("link")}>
-                Link order
+                {t("staffControls.linkOrder", { defaultValue: "Link order" })}
               </Action>
             </>
           )}

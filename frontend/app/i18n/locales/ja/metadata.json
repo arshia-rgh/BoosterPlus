@@ -1,0 +1,289 @@
+{
+  "pages": {
+    "boosterWallet": "報酬ウォレット — PLAYORA",
+    "discountsAdmin": "割引 — PLAYORA",
+    "conversationAdmin": "会話の管理 — PLAYORA",
+    "package": "固定パッケージ — PLAYORA",
+    "submissionAdmin": "アカウント申請の審査 — PLAYORA",
+    "order": "注文の詳細 — PLAYORA",
+    "boosterHome": "今日 — PLAYORA",
+    "reportsAdmin": "レポート — PLAYORA",
+    "gameBoosting": "ブースティング — PLAYORA",
+    "gameShop": "ゲームショップ — PLAYORA",
+    "shopAdmin": "ショップ商品 — PLAYORA",
+    "notificationsBooster": "アクティビティ — PLAYORA",
+    "wallet": "ウォレット — PLAYORA",
+    "jobsAdmin": "ジョブ — PLAYORA",
+    "support": "メッセージ — PLAYORA",
+    "boosterEarning": "報酬合意 — PLAYORA",
+    "discountsAdminNew": "新しい割引 — PLAYORA",
+    "gameNews": "ニュースとガイド — PLAYORA",
+    "accountProduct": "アカウントの詳細 — PLAYORA",
+    "contact": "PLAYORAに問い合わせる | PLAYORA",
+    "boosterEarnings": "報酬 — PLAYORA",
+    "newsAdmin": "ニュース — PLAYORA",
+    "games": "ゲーム — PLAYORA",
+    "review": "購入レビューの履歴 — PLAYORA",
+    "service": "カスタムブースティング — PLAYORA",
+    "availability": "パッケージ通知 — PLAYORA",
+    "gameReviews": "お客様のレビュー — PLAYORA",
+    "availabilityUnsubscribe": "入荷通知メールの停止 — PLAYORA",
+    "discountsAdminRecord": "割引 — PLAYORA",
+    "newsEditorAdmin": "記事エディター — PLAYORA",
+    "suppliersAdmin": "仕入先 — PLAYORA",
+    "submissions": "販売 — PLAYORA",
+    "boosterCalendar": "スタッフ用カレンダー — PLAYORA",
+    "supportAdmin": "メッセージ — PLAYORA",
+    "notifications": "アカウントのアクティビティ — PLAYORA",
+    "reviewsAdmin": "レビュー — PLAYORA",
+    "conversationBooster": "注文チャット — PLAYORA",
+    "reviewAdmin": "購入レビューのモデレーション — PLAYORA",
+    "catalogAdmin": "カタログエディター — PLAYORA",
+    "conversation": "会話 — PLAYORA",
+    "submission": "アカウント申請 — PLAYORA",
+    "boosterOrder": "担当注文 — PLAYORA",
+    "accounts": "アカウントマーケット — PLAYORA",
+    "shopProductAdmin": "ショップ商品エディター — PLAYORA",
+    "shopOrdersAdmin": "ショップ配送 — PLAYORA",
+    "couponAdmin": "クーポン — PLAYORA",
+    "adminCalendar": "カレンダー — PLAYORA",
+    "orders": "注文 — PLAYORA",
+    "accountsAdmin": "アカウント在庫 — PLAYORA",
+    "accountListingAdmin": "アカウント出品 — PLAYORA",
+    "wantedAccountsAdmin": "アカウント募集 — PLAYORA",
+    "boosterOrders": "担当業務 — PLAYORA",
+    "reviews": "購入レビュー — PLAYORA",
+    "submissionNew": "アカウントを申請 — PLAYORA",
+    "gameAccounts": "ゲームアカウント — PLAYORA",
+    "discountsAdminRequest": "出品者の割引申請 — PLAYORA",
+    "favorites": "保存したアイテム — PLAYORA",
+    "notificationsAdmin": "アクティビティ — PLAYORA",
+    "ordersAdmin": "注文 — PLAYORA",
+    "submissionsAdmin": "申請 — PLAYORA",
+    "gameServices": "ゲームサービス — PLAYORA",
+    "articleUnavailable": "記事を表示できません — PLAYORA",
+    "shopProduct": "ショップ商品",
+    "gameAccountDetails": "ゲームアカウントの詳細"
+  },
+  "alertsAdmin": {
+    "alerts": "アラート"
+  },
+  "privacyAdmin": {
+    "privacy": "プライバシー"
+  },
+  "boosterWallet": {
+    "yourEarningsWallet": "報酬ウォレット"
+  },
+  "discountsAdmin": {
+    "discounts": "割引"
+  },
+  "mediaAdmin": {
+    "media": "メディア"
+  },
+  "conversationAdmin": {
+    "manageConversation": "会話の管理"
+  },
+  "submissionAdmin": {
+    "reviewAccountSubmission": "アカウント申請の審査"
+  },
+  "order": {
+    "orderDetails": "注文の詳細"
+  },
+  "boosterHome": {
+    "today": "今日"
+  },
+  "reportsAdmin": {
+    "reports": "レポート"
+  },
+  "customersAdmin": {
+    "customers": "お客様"
+  },
+  "shopAdmin": {
+    "shopProducts": "ショップ商品"
+  },
+  "login": {
+    "signIn": "ログイン"
+  },
+  "notificationsBooster": {
+    "activity": "アクティビティ"
+  },
+  "wallet": {
+    "wallet": "ウォレット"
+  },
+  "jobsAdmin": {
+    "jobs": "ジョブ"
+  },
+  "support": {
+    "messages": "メッセージ"
+  },
+  "boosterEarning": {
+    "payAgreement": "報酬合意"
+  },
+  "discountsAdminNew": {
+    "newDiscount": "新しい割引"
+  },
+  "boosterEarnings": {
+    "yourEarnings": "報酬"
+  },
+  "newsAdmin": {
+    "news": "ニュース"
+  },
+  "review": {
+    "purchaseReviewHistory": "購入レビューの履歴"
+  },
+  "availability": {
+    "packageAlerts": "パッケージ通知"
+  },
+  "discountsAdminRecord": {
+    "discount": "割引"
+  },
+  "newsEditorAdmin": {
+    "articleEditor": "記事エディター"
+  },
+  "suppliersAdmin": {
+    "suppliers": "仕入先"
+  },
+  "submissions": {
+    "selling": "販売"
+  },
+  "boosterCalendar": {
+    "yourStaffCalendar": "スタッフ用カレンダー"
+  },
+  "supportAdmin": {
+    "messages": "メッセージ"
+  },
+  "notifications": {
+    "accountActivity": "アカウントのアクティビティ"
+  },
+  "reviewsAdmin": {
+    "reviews": "レビュー"
+  },
+  "conversationBooster": {
+    "assignmentConversationAccess": "担当案件の会話へのアクセス",
+    "checkConversationAccess": "会話へのアクセスを確認",
+    "returnToAssignedWork": "担当業務に戻る",
+    "orderChat": "注文チャット",
+    "findingAssignment": "この会話に関連する担当業務を検索中…",
+    "unavailable": "現在のブースターセッションではこの会話を利用できません。"
+  },
+  "reviewAdmin": {
+    "moderatePurchaseReview": "購入レビューのモデレーション"
+  },
+  "catalogAdmin": {
+    "catalogEditor": "カタログエディター"
+  },
+  "conversation": {
+    "conversation": "会話"
+  },
+  "earningsAdmin": {
+    "boosterPayAgreement": "ブースター報酬合意"
+  },
+  "submission": {
+    "accountSubmission": "アカウント申請"
+  },
+  "privacy": {
+    "yourDataAndPrivacy": "データとプライバシー"
+  },
+  "boosterOrder": {
+    "assignedOrder": "担当注文"
+  },
+  "contentAdmin": {
+    "siteContent": "サイトのコンテンツ"
+  },
+  "shopProductAdmin": {
+    "shopProductEditor": "ショップ商品エディター"
+  },
+  "shopOrdersAdmin": {
+    "shopDeliveries": "ショップ配送"
+  },
+  "couponAdmin": {
+    "coupons": "クーポン"
+  },
+  "adminCalendar": {
+    "calendar": "カレンダー"
+  },
+  "orders": {
+    "orders": "注文"
+  },
+  "accountsAdmin": {
+    "accountsInventory": "アカウント在庫"
+  },
+  "personWalletAdmin": {
+    "walletDetail": "ウォレット詳細"
+  },
+  "accountListingAdmin": {
+    "accountListing": "アカウント出品"
+  },
+  "wantedAccountsAdmin": {
+    "wantedAccounts": "アカウント募集"
+  },
+  "boosterOrders": {
+    "assignedWork": "担当業務"
+  },
+  "reviews": {
+    "yourPurchaseReviews": "購入レビュー"
+  },
+  "submissionNew": {
+    "submitAnAccount": "アカウントを申請"
+  },
+  "discountsAdminRequest": {
+    "sellerDiscountRequest": "出品者の割引申請"
+  },
+  "favorites": {
+    "savedItems": "保存したアイテム"
+  },
+  "notificationsAdmin": {
+    "activity": "アクティビティ"
+  },
+  "admin": {
+    "overview": "概要"
+  },
+  "ordersAdmin": {
+    "orders": "注文"
+  },
+  "submissionsAdmin": {
+    "submissions": "申請"
+  },
+  "home": {
+    "title": "PLAYORA Games | ゲームのチャージ、ブースティング、アカウント",
+    "description": "PLAYORA Gamesでゲームのチャージ、ブースティングサービス、ゲームアカウントを探しましょう。利用可能なゲーム、価格、提供方法をご確認いただけます。",
+    "imageAlt": "PLAYORAの緑の幻想的な神殿にいるミヤ、イリダン、アーリ"
+  },
+  "contact": {
+    "description": "PLAYORAチームへのメール、公式SNS、非公開メッセージをご利用いただけます。"
+  },
+  "boosting": {
+    "title": "{{game}}のブースティング — PLAYORA",
+    "description": "{{game}}の固定ランクパッケージとカスタムブースティング。支払い前に価格を確認できます。"
+  },
+  "finance": {
+    "title": "財務",
+    "sectionTitle": "{{section}} · 財務",
+    "views": {
+      "withdrawals": "出金",
+      "deposits": "入金",
+      "wallet-activity": "ウォレットの履歴",
+      "cases": "返金",
+      "payouts": "出品者の収益",
+      "booster-earnings": "ブースターの収益",
+      "payments": "注文の支払い",
+      "wallet-settings": "ウォレット設定",
+      "policy": "支払いポリシー",
+      "reconcile": "照合"
+    }
+  },
+  "orderAdmin": {
+    "namedOrder": "注文 {{id}}",
+    "order": "注文"
+  },
+  "portal": {
+    "booster": "ブースターポータル",
+    "settings": "設定",
+    "profile": "プロフィール",
+    "security": "アカウントのセキュリティ",
+    "sessions": "セッション",
+    "recovery": "リカバリーコード",
+    "preferences": "環境設定",
+    "account": "アカウント"
+  }
+}

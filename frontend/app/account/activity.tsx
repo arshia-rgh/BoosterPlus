@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useLocation } from "../portal-router";
 import { APIError, sessionSchema } from "../identity/api";
@@ -24,6 +25,7 @@ export function WorkspaceHeaderActions({
   booster?: boolean;
   workspace?: boolean;
 }) {
+  const { t } = useI18n("account");
   return value?.portal === (booster ? "booster" : "customer") &&
     value.user &&
     !value.mfa_required &&
@@ -36,7 +38,7 @@ export function WorkspaceHeaderActions({
         identity={{
           id: value.user.id,
           name: value.user.display_name ?? "",
-          extra: otherWorkspaces(value, booster),
+          extra: otherWorkspaces(value, booster, t),
         }}
       />
     </Suspense>

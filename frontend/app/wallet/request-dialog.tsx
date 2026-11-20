@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { useEffect, useId, useRef, useState } from "react";
 import { Action } from "../catalog/controls";
 import { RegionError } from "../ui/feedback";
@@ -21,6 +22,7 @@ export default function RequestDialog({
   receipt: (id: string, auto: boolean) => void;
   endpoint?: string;
 }) {
+  const { t } = useI18n("wallet");
   const wallet = useResource(endpoint, walletSchema);
   const title = useRef<HTMLHeadingElement>(null);
   const alive = useRef(false),
@@ -55,32 +57,49 @@ export default function RequestDialog({
         <div className="wallet-dialog-header">
           <h2 id={label} tabIndex={-1} ref={title}>
             {kind === "topup"
-              ? "Top up your wallet"
-              : "Withdraw from your wallet"}
+              ? t("requestDialog.topUpYourWallet", {
+                  defaultValue: "Top up your wallet",
+                })
+              : t("requestDialog.withdrawFromYourWallet", {
+                  defaultValue: "Withdraw from your wallet",
+                })}
           </h2>
           {withdrawing ? (
             <button type="button" className="wallet-close" onClick={dismiss}>
-              View wallet activity
+              {t("requestDialog.viewWalletActivity", {
+                defaultValue: "View wallet activity",
+              })}
             </button>
           ) : (
             // The one close IconButton in every dialog header (§6.4).
-            <DialogClose label="Close" onClick={dismiss} />
+            <DialogClose
+              label={t("requestDialog.close", { defaultValue: "Close" })}
+              onClick={dismiss}
+            />
           )}
         </div>
         {withdrawing && (
           <p role="status">
-            Submitting your withdrawal. Check its status in wallet activity
-            before starting another request.
+            {t("requestDialog.submittingYourWithdrawalCheckItsStatusIn", {
+              defaultValue:
+                "Submitting your withdrawal. Check its status in wallet activity before starting another request.",
+            })}
           </p>
         )}
         {!wallet.data ? (
           wallet.loading ? (
-            <p role="status">Checking wallet terms…</p>
+            <p role="status">
+              {t("requestDialog.checkingWalletTerms", {
+                defaultValue: "Checking wallet terms…",
+              })}
+            </p>
           ) : (
             // One PanelState error for the failed terms (§6.6).
             <RegionError
               error={wallet.error}
-              message="We couldn’t load the wallet terms."
+              message={t("requestDialog.weCouldnTLoadTheWalletTerms", {
+                defaultValue: "We couldn’t load the wallet terms.",
+              })}
               retry={wallet.reload}
             />
           )
@@ -88,11 +107,16 @@ export default function RequestDialog({
           (!wallet.data.funding_available || !wallet.data.funding_policy) ? (
           <>
             <p role="status">
-              Wallet top-ups are currently unavailable. Check again for current
-              funding terms.
+              {t(
+                "requestDialog.walletTopUpsAreCurrentlyUnavailableCheckAgain",
+                {
+                  defaultValue:
+                    "Wallet top-ups are currently unavailable. Check again for current funding terms.",
+                },
+              )}
             </p>
             <Action disabled={wallet.loading} onClick={wallet.reload}>
-              Check again
+              {t("requestDialog.checkAgain", { defaultValue: "Check again" })}
             </Action>
           </>
         ) : (

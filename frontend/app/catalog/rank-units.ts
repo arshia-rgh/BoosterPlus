@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import {
   optionsFor,
   type Answers,
@@ -24,6 +25,7 @@ export function rankUnitsField(
   config: Configuration,
   field: Field,
   answers: Answers,
+  t?: TFunction,
 ): Field {
   for (const rule of service.rules) {
     if (rule.kind !== "progression") continue;
@@ -45,7 +47,15 @@ export function rankUnitsField(
       ...field,
       min: String(lo),
       max: String(hi),
-      help: `${option.label}: ${String(lo)}–${String(hi)} stars. ${field.help}`.trim(),
+      help: t
+        ? t("rankUnits.help", {
+            defaultValue: "{{rank}}: {{minimum}}–{{maximum}} stars. {{help}}",
+            rank: option.label,
+            minimum: lo,
+            maximum: hi,
+            help: field.help,
+          }).trim()
+        : `${option.label}: ${String(lo)}–${String(hi)} stars. ${field.help}`.trim(),
     };
   }
   return field;
@@ -56,6 +66,7 @@ export function rankUnitsError(
   config: Configuration,
   field: Field,
   answers: Answers,
+  t?: TFunction,
 ): string | undefined {
   const bounded = rankUnitsField(service, config, field, answers),
     value = answers[field.key];
@@ -65,5 +76,12 @@ export function rankUnitsError(
     Number(value) < Number(bounded.min) ||
     Number(value) > Number(bounded.max)
   )
-    return `Enter ${bounded.min}–${bounded.max} stars for the selected rank, or change the rank.`;
+    return t
+      ? t("rankUnits.invalid", {
+          defaultValue:
+            "Enter {{minimum}}–{{maximum}} stars for the selected rank, or change the rank.",
+          minimum: bounded.min,
+          maximum: bounded.max,
+        })
+      : `Enter ${bounded.min}–${bounded.max} stars for the selected rank, or change the rank.`;
 }

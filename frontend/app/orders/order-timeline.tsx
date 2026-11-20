@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { useState } from "react";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { stateOption } from "./model";
@@ -20,42 +21,67 @@ export function OrderTimeline({
   activity: OrderActivity;
   viewer: Role;
 }) {
+  const { t, locale, dir } = useI18n("orders");
   const [all, setAll] = useState(false);
-  const newest = [...activity.events].reverse().map(eventUpdate);
+  const newest = [...activity.events]
+    .reverse()
+    .map((event) => eventUpdate(event, { t, locale }));
   const shown = all ? newest : newest.slice(0, firstPage);
   return (
     <section className="catalog-section order-timeline-section">
-      <h2>Order timeline</h2>
+      <h2>
+        {t("orderTimeline.orderTimeline", { defaultValue: "Order timeline" })}
+      </h2>
       <ErrorNotice error={activity.error} />
       {!!activity.error && (
-        <Action onClick={activity.reload}>Try loading activity again</Action>
+        <Action onClick={activity.reload}>
+          {t("orderTimeline.tryLoadingActivityAgain", {
+            defaultValue: "Try loading activity again",
+          })}
+        </Action>
       )}
       {activity.loading && !newest.length && (
-        <p role="status">Loading order activity…</p>
+        <p role="status">
+          {t("orderTimeline.loadingOrderActivity", {
+            defaultValue: "Loading order activity…",
+          })}
+        </p>
       )}
       {!activity.loading && !activity.error && !newest.length && (
-        <p>Nothing has happened on this order yet.</p>
+        <p>
+          {t("orderTimeline.nothingHasHappenedOnThisOrderYet", {
+            defaultValue: "Nothing has happened on this order yet.",
+          })}
+        </p>
       )}
       {!!shown.length && (
         <ol className="order-timeline">
           {shown.map((update, index) => {
-            const who = whoLabel(viewer, update.byKind, update.byLabel);
+            const who = whoLabel(viewer, update.byKind, update.byLabel, t);
             const when = (
               <>
-                {who} ·{" "}
-                <time dateTime={update.at}>{shortDateTime(update.at)}</time> ·{" "}
-                {relativeTime(update.at)}
+                <bdi>{who}</bdi> ·{" "}
+                <time dateTime={update.at}>
+                  {shortDateTime(update.at, locale)}
+                </time>{" "}
+                · {relativeTime(update.at, undefined, locale)}
               </>
             );
             if (update.from && update.to)
               return (
                 <li key={`${update.at}:${String(index)}`} data-status="true">
                   <p className="order-timeline-status">
-                    Status changed: {stateOption(update.from)} →{" "}
-                    {stateOption(update.to)}
+                    {t("orderTimeline.statusChanged", {
+                      defaultValue: "Status changed: {{from}} {{arrow}} {{to}}",
+                      from: stateOption(update.from, t),
+                      to: stateOption(update.to, t),
+                      arrow: dir === "rtl" ? "←" : "→",
+                    })}
                   </p>
                   {update.note && (
-                    <p className="preserve-lines">{update.note}</p>
+                    <p className="preserve-lines" dir="auto">
+                      {update.note}
+                    </p>
                   )}
                   <p className="order-timeline-when">{when}</p>
                 </li>
@@ -66,8 +92,12 @@ export function OrderTimeline({
                   {update.action === "handoff_updated" && update.note
                     ? update.note
                     : update.note
-                      ? `${activitySentence(update.action)}: ${update.note}`
-                      : activitySentence(update.action)}
+                      ? t("orderTimeline.activityNote", {
+                          defaultValue: "{{action}}: {{note}}",
+                          action: activitySentence(update.action, viewer, t),
+                          note: update.note,
+                        })
+                      : activitySentence(update.action, viewer, t)}
                 </p>
                 <p className="order-timeline-when">{when}</p>
               </li>
@@ -82,7 +112,7 @@ export function OrderTimeline({
             setAll(true);
           }}
         >
-          Show earlier
+          {t("orderTimeline.showEarlier", { defaultValue: "Show earlier" })}
         </Action>
       )}
     </section>

@@ -1,0 +1,21 @@
+{
+  "language": "Язык",
+  "skipToContent": "Перейти к содержимому",
+  "unavailable": "Недоступно",
+  "loading": "Загрузка…",
+  "save": "Сохранить",
+  "cancel": "Отмена",
+  "close": "Закрыть",
+  "back": "Назад",
+  "next": "Далее",
+  "retry": "Повторить",
+  "search": "Поиск",
+  "viewAll": "Показать все",
+  "item_one": "{{count}} элемент",
+  "item_few": "{{count}} элемента",
+  "item_many": "{{count}} элементов",
+  "item_other": "{{count}} элемента",
+  "answerTrue": "да",
+  "answerFalse": "нет",
+  "cosmeticsAnswer": "{{category}} · {{countLabel}}: {{names}}"
+}

@@ -1,0 +1,20 @@
+{
+  "language": "Langue",
+  "skipToContent": "Aller au contenu",
+  "unavailable": "Indisponible",
+  "loading": "Chargement…",
+  "save": "Enregistrer",
+  "cancel": "Annuler",
+  "close": "Fermer",
+  "back": "Retour",
+  "next": "Suivant",
+  "retry": "Réessayer",
+  "search": "Rechercher",
+  "viewAll": "Tout voir",
+  "item_one": "{{count}} élément",
+  "item_many": "{{count}} éléments",
+  "item_other": "{{count}} éléments",
+  "answerTrue": "vrai",
+  "answerFalse": "faux",
+  "cosmeticsAnswer": "{{category}} · {{countLabel}} : {{names}}"
+}

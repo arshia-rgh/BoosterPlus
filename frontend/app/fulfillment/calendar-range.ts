@@ -1,14 +1,20 @@
+import type { Locale } from "../i18n/locale";
 import { localInput } from "./calendar-model";
 
 /** Compact only within one date in the calendar's zone; keep offsets for repeated hours. */
-export function calendarRange(start: string, end: string, zone: string) {
-  const date = new Intl.DateTimeFormat("en-US", {
+export function calendarRange(
+  start: string,
+  end: string,
+  zone: string,
+  locale: Locale = "en",
+) {
+  const date = new Intl.DateTimeFormat(locale === "en" ? "en-US" : locale, {
     timeZone: zone,
     year: "numeric",
     month: "short",
     day: "numeric",
   });
-  const clock = new Intl.DateTimeFormat("en-US", {
+  const clock = new Intl.DateTimeFormat(locale === "en" ? "en-US" : locale, {
     timeZone: zone,
     hour: "2-digit",
     minute: "2-digit",

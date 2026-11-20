@@ -1,3 +1,8 @@
+import { makeMessage, resolveMessage, type Message } from "./messages";
+import { createTranslator, type Translator } from "../i18n/runtime";
+import { translatedLabel } from "./labels";
+import { Trans } from "react-i18next";
+import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
 import {
   useCallback,
@@ -67,20 +72,56 @@ const descriptions = new Map<ResolutionAction, string>([
     "Explain the failure to the customer. Select the refund box to credit the remaining paid amount to their wallet.",
   ],
 ]);
-function blockedGuidance(blocked: string) {
+function blockedGuidance(
+  blocked: string,
+  t: Translator = createTranslator("en", undefined, "shop"),
+) {
   switch (blocked) {
     case "order_completed":
-      return "This order is complete. No delivery decision is needed.";
+      return t(
+        "shop:supplierResolution.thisOrderIsCompleteNoDeliveryDecisionIs",
+        {
+          defaultValue:
+            "This order is complete. No delivery decision is needed.",
+        },
+      );
     case "order_closed":
-      return "This order is closed. Review its refund history to check approved credits.";
+      return t(
+        "shop:supplierResolution.thisOrderIsClosedReviewItsRefundHistory",
+        {
+          defaultValue:
+            "This order is closed. Review its refund history to check approved credits.",
+        },
+      );
     case "checking":
-      return "A supplier status check is running. Refresh in a moment to see the available actions.";
+      return t(
+        "shop:supplierResolution.aSupplierStatusCheckIsRunningRefreshIn",
+        {
+          defaultValue:
+            "A supplier status check is running. Refresh in a moment to see the available actions.",
+        },
+      );
     case "payment_or_order_hold":
-      return "A payment hold or service case affects this order. Resolve it first.";
+      return t("shop:supplierResolution.aPaymentHoldOrServiceCaseAffectsThis", {
+        defaultValue:
+          "A payment hold or service case affects this order. Resolve it first.",
+      });
     case "awaiting_payment":
-      return "Waiting for verified payment. Nothing has been purchased.";
+      return t(
+        "shop:supplierResolution.waitingForVerifiedPaymentNothingHasBeenPurchased",
+        {
+          defaultValue:
+            "Waiting for verified payment. Nothing has been purchased.",
+        },
+      );
     default:
-      return "No staff decision is available yet. Use Check supplier status, or open Supplier diagnostics and history.";
+      return t(
+        "shop:supplierResolution.noStaffDecisionIsAvailableYetUseCheck",
+        {
+          defaultValue:
+            "No staff decision is available yet. Use Check supplier status, or open Supplier diagnostics and history.",
+        },
+      );
   }
 }
 
@@ -91,6 +132,7 @@ export function SupplierResolution({
   disabled,
   refresh,
   notice,
+  localizedNotice,
   lateEvidence = false,
 }: {
   lateEvidence?: boolean;
@@ -100,7 +142,9 @@ export function SupplierResolution({
   disabled: boolean;
   refresh: () => void;
   notice: (value: string) => void;
+  localizedNotice?: (value: Message) => void;
 }) {
+  const { t, i18n, locale } = useI18n("shop");
   const identity = useContext(AuthorizedIdentity);
   const user = identity?.session.user;
   const allowed =
@@ -108,6 +152,10 @@ export function SupplierResolution({
     !identity.session.mfa_required &&
     !!user &&
     ["owner", "administrator"].includes(user.role);
+  const emitNotice = (message: Message) => {
+    if (localizedNotice) localizedNotice(message);
+    else notice(resolveMessage(message, t, locale));
+  };
   const [reviewOpen, setReviewOpen] = useState(false);
   const [action, setAction] = useState<ResolutionAction | null>(null),
     [note, setNote] = useState(""),
@@ -199,43 +247,79 @@ export function SupplierResolution({
     const epoch = generation.current;
     try {
       // Validate in the on-screen order so focus lands on the first field.
-      if (action === "fail") requireText("customer_message", message, 10, 600);
-      requireText("note", note, 10, 2000);
+      if (action === "fail")
+        requireText("customer_message", message, 10, 600, t);
+      requireText("note", note, 10, 2000, t);
       if (action === "fail" && !refund && !noRefundReviewed)
-        rejectInvalidFields([
-          {
-            path: "no_refund_review",
-            message:
-              "Review the customer-facing explanation for issuing no refund.",
-          },
-        ]);
-      if (action === "complete") requireText("proof_message_id", proof, 1, 100);
+        rejectInvalidFields(
+          [
+            {
+              path: "no_refund_review",
+              message: t(
+                "supplierResolution.reviewTheCustomerFacingExplanationForIssuingNo",
+                {
+                  defaultValue:
+                    "Review the customer-facing explanation for issuing no refund.",
+                },
+              ),
+            },
+          ],
+          t,
+        );
+      if (action === "complete")
+        requireText("proof_message_id", proof, 1, 100, t);
       if (action === "complete" && !confirmed)
-        rejectInvalidFields([
-          {
-            path: "confirm_delivered",
-            message: "Confirm the customer received the full order.",
-          },
-        ]);
+        rejectInvalidFields(
+          [
+            {
+              path: "confirm_delivered",
+              message: t(
+                "supplierResolution.confirmTheCustomerReceivedTheFullOrder",
+                {
+                  defaultValue: "Confirm the customer received the full order.",
+                },
+              ),
+            },
+          ],
+          t,
+        );
       if (action === "fail" && value.uncertain_outcome && !accepted)
-        rejectInvalidFields([
-          {
-            path: "accept_uncertain",
-            message: "Confirm you understand the supplier may still deliver.",
-          },
-        ]);
+        rejectInvalidFields(
+          [
+            {
+              path: "accept_uncertain",
+              message: t(
+                "supplierResolution.confirmYouUnderstandTheSupplierMayStill",
+                {
+                  defaultValue:
+                    "Confirm you understand the supplier may still deliver.",
+                },
+              ),
+            },
+          ],
+          t,
+        );
       if (
         action === "fail" &&
         refund &&
         (value.wallet_refund?.remaining_minor !== refund ||
           value.wallet_refund.review_token !== refundToken)
       )
-        rejectInvalidFields([
-          {
-            path: "refund",
-            message: "Review the updated refund amount before confirming.",
-          },
-        ]);
+        rejectInvalidFields(
+          [
+            {
+              path: "refund",
+              message: t(
+                "supplierResolution.reviewTheUpdatedRefundAmountBeforeConfirming",
+                {
+                  defaultValue:
+                    "Review the updated refund amount before confirming.",
+                },
+              ),
+            },
+          ],
+          t,
+        );
       if (!requestID.current) requestID.current = crypto.randomUUID();
       await post(
         `/admin/orders/${orderID}/shop/supplier/resolve`,
@@ -259,14 +343,34 @@ export function SupplierResolution({
         () => alive.current && epoch === generation.current,
       );
       if (!alive.current || epoch !== generation.current) return;
-      notice(
+      emitNotice(
         action === "claim_manual"
-          ? "Delivery is now managed by staff. Automated purchasing is stopped for this order."
+          ? makeMessage(
+              "shop:supplierResolution.deliveryIsNowManagedByStaffAutomated",
+              {
+                defaultValue:
+                  "Delivery is now managed by staff. Automated purchasing is stopped for this order.",
+              },
+            )
           : action === "complete"
-            ? "Completed delivery recorded."
+            ? makeMessage("shop:supplierResolution.completedDeliveryRecorded", {
+                defaultValue: "Completed delivery recorded.",
+              })
             : refund
-              ? "The delivery was marked failed. The approved refund was credited to the customer’s wallet."
-              : "The delivery was marked failed without a refund.",
+              ? makeMessage(
+                  "shop:supplierResolution.theDeliveryWasMarkedFailedTheApproved",
+                  {
+                    defaultValue:
+                      "The delivery was marked failed. The approved refund was credited to the customer’s wallet.",
+                  },
+                )
+              : makeMessage(
+                  "shop:supplierResolution.theDeliveryWasMarkedFailedWithoutA",
+                  {
+                    defaultValue:
+                      "The delivery was marked failed without a refund.",
+                  },
+                ),
       );
       close();
       refresh();
@@ -290,12 +394,20 @@ export function SupplierResolution({
       aria-labelledby={`${id}-resolution`}
     >
       <h4 ref={sectionHeading} tabIndex={-1} id={`${id}-resolution`}>
-        Resolve delivery
+        {t("supplierResolution.resolveDelivery", {
+          defaultValue: "Resolve delivery",
+        })}
       </h4>
       {value.state === "processing" && (
         <>
           <p>
-            Staff are managing this delivery. Automated purchasing is stopped.
+            {t(
+              "supplierResolution.staffAreManagingThisDeliveryAutomatedPurchasing",
+              {
+                defaultValue:
+                  "Staff are managing this delivery. Automated purchasing is stopped.",
+              },
+            )}
           </p>
           {value.can_complete && (
             <SupplierRecipient orderID={orderID} disabled={disabled || busy} />
@@ -305,8 +417,12 @@ export function SupplierResolution({
       {(value.state === "completed" || value.state === "failed") && (
         <p>
           {value.state === "completed"
-            ? "Completed delivery recorded by staff."
-            : "Delivery marked failed by staff."}
+            ? t("supplierResolution.completedDeliveryRecordedByStaff", {
+                defaultValue: "Completed delivery recorded by staff.",
+              })
+            : t("supplierResolution.deliveryMarkedFailedByStaff", {
+                defaultValue: "Delivery marked failed by staff.",
+              })}
         </p>
       )}
       {value.state === "failed" && (
@@ -314,15 +430,18 @@ export function SupplierResolution({
       )}
       {lateEvidence && (
         <p>
-          This decision stands. If the customer received more than expected,
-          follow up in Messages. Review the wallet credit recorded with the
-          failure before approving any additional refund.
+          {t("supplierResolution.thisDecisionStandsIfTheCustomerReceived", {
+            defaultValue:
+              "This decision stands. If the customer received more than expected, follow up in Messages. Review the wallet credit recorded with the failure before approving any additional refund.",
+          })}
         </p>
       )}
       {value.note && (
         <Disclosure
           className="order-detail-disclosure"
-          summary="Internal decision note"
+          summary={t("supplierResolution.internalDecisionNote", {
+            defaultValue: "Internal decision note",
+          })}
         >
           <p className="supplier-resolution-note">{value.note}</p>
         </Disclosure>
@@ -331,14 +450,18 @@ export function SupplierResolution({
         <p className="supplier-resolution-note">
           <strong>
             {value.state === "failed"
-              ? "Reason shown to customer:"
-              : "Shown to customer:"}
+              ? t("supplierResolution.reasonShownToCustomer", {
+                  defaultValue: "Reason shown to customer:",
+                })
+              : t("supplierResolution.shownToCustomer", {
+                  defaultValue: "Shown to customer:",
+                })}
           </strong>{" "}
           {value.customer_message}
         </p>
       )}
       {!choices.length && !value.state && (
-        <p className="quiet">{blockedGuidance(value.blocked)}</p>
+        <p className="quiet">{blockedGuidance(value.blocked, t)}</p>
       )}
       {choices.length > 0 && (
         <div className="button-row">
@@ -358,23 +481,50 @@ export function SupplierResolution({
                 setReviewOpen(true);
               }}
             >
-              {headings.get(choice)}
+              {translatedLabel(
+                headings,
+                choice,
+                "shop:supplierResolution.heading",
+                t,
+              )}
             </button>
           ))}
         </div>
       )}
       {uncertain && !reviewOpen && (
         <p role="alert">
-          Couldn’t confirm the update. Refresh delivery before trying another
-          action.
+          {t(
+            "supplierResolution.couldnTConfirmTheUpdateRefreshDeliveryBefore",
+            {
+              defaultValue:
+                "Couldn’t confirm the update. Refresh delivery before trying another action.",
+            },
+          )}
         </p>
       )}
       <WorkspaceDialog
         open={reviewOpen && !!action}
-        title={headings.get(action ?? "claim_manual") ?? "Delivery decision"}
+        title={
+          translatedLabel(
+            headings,
+            action ?? "claim_manual",
+            "shop:supplierResolution.heading",
+            t,
+          ) ??
+          t("supplierResolution.deliveryDecision", {
+            defaultValue: "Delivery decision",
+          })
+        }
         description={
           <p className="order-record-reference">
-            Order <code>{orderID}</code>
+            <Trans
+              i18n={i18n}
+              ns="shop"
+              i18nKey="supplierResolution.orderReference"
+              defaults="Order <code>{{id}}</code>"
+              values={{ id: orderID }}
+              components={{ code: <code /> }}
+            />
           </p>
         }
         onClose={() => {
@@ -393,7 +543,14 @@ export function SupplierResolution({
                 void save();
               }}
             >
-              <p>{descriptions.get(action)}</p>
+              <p>
+                {translatedLabel(
+                  descriptions,
+                  action,
+                  "shop:supplierResolution.description",
+                  t,
+                )}
+              </p>
               <fieldset
                 disabled={
                   disabled || busy || uncertain || !choices.includes(action)
@@ -402,7 +559,9 @@ export function SupplierResolution({
                 {action === "fail" && (
                   <Text
                     name="customer_message"
-                    label="Reason shown to the customer"
+                    label={t("supplierResolution.reasonShownToTheCustomer", {
+                      defaultValue: "Reason shown to the customer",
+                    })}
                     value={message}
                     change={(text) => {
                       setMessage(text);
@@ -411,12 +570,20 @@ export function SupplierResolution({
                     }}
                     multiline
                     maxLength={600}
-                    help="10–600 characters, shown exactly as written. Don’t mention suppliers, balances, costs or internal errors."
+                    help={t(
+                      "supplierResolution.10600CharactersShownExactlyAsWrittenDonT",
+                      {
+                        defaultValue:
+                          "10–600 characters, shown exactly as written. Don’t mention suppliers, balances, costs or internal errors.",
+                      },
+                    )}
                   />
                 )}
                 <Text
                   name="note"
-                  label="Internal note (staff only)"
+                  label={t("supplierResolution.internalNoteStaffOnly", {
+                    defaultValue: "Internal note (staff only)",
+                  })}
                   value={note}
                   change={(text) => {
                     setNote(text);
@@ -424,7 +591,13 @@ export function SupplierResolution({
                   }}
                   multiline
                   maxLength={2000}
-                  help="10–2,000 characters. Never shown to the customer. Keep credentials out."
+                  help={t(
+                    "supplierResolution.102000CharactersNeverShownToTheCustomer",
+                    {
+                      defaultValue:
+                        "10–2,000 characters. Never shown to the customer. Keep credentials out.",
+                    },
+                  )}
                 />
                 {action === "fail" && (
                   <RefundDecision
@@ -449,7 +622,10 @@ export function SupplierResolution({
                 {action === "fail" && value.uncertain_outcome && (
                   <Check
                     name="accept_uncertain"
-                    label="I understand some or all of this order may still reach the customer"
+                    label={t("supplierResolution.iUnderstandSomeOrAllOfThis", {
+                      defaultValue:
+                        "I understand some or all of this order may still reach the customer",
+                    })}
                     value={accepted}
                     change={(next) => {
                       setAccepted(next);
@@ -469,11 +645,19 @@ export function SupplierResolution({
                       }}
                     />
                     <Link to={`/admin/orders/${orderID}?section=messages`}>
-                      Open order messages
+                      {t("supplierResolution.openOrderMessages", {
+                        defaultValue: "Open order messages",
+                      })}
                     </Link>
                     <Check
                       name="confirm_delivered"
-                      label="I confirmed the customer received the full order"
+                      label={t(
+                        "supplierResolution.iConfirmedTheCustomerReceivedTheFull",
+                        {
+                          defaultValue:
+                            "I confirmed the customer received the full order",
+                        },
+                      )}
                       value={confirmed}
                       change={(next) => {
                         setConfirmed(next);
@@ -485,8 +669,13 @@ export function SupplierResolution({
               </fieldset>
               {uncertain ? (
                 <p role="alert">
-                  Couldn’t confirm the update. Refresh delivery before trying
-                  another action.
+                  {t(
+                    "supplierResolution.couldnTConfirmTheUpdateRefreshDeliveryBefore",
+                    {
+                      defaultValue:
+                        "Couldn’t confirm the update. Refresh delivery before trying another action.",
+                    },
+                  )}
                 </p>
               ) : (
                 <ErrorNotice error={error} hideIssues />
@@ -501,8 +690,23 @@ export function SupplierResolution({
                   }
                 >
                   {busy
-                    ? "Saving decision…"
-                    : `Confirm: ${(headings.get(action) ?? "delivery decision").toLowerCase()}`}
+                    ? t("supplierResolution.savingDecision", {
+                        defaultValue: "Saving decision…",
+                      })
+                    : t("supplierResolution.confirmDecision", {
+                        defaultValue: "Confirm: {{action}}",
+                        action: (
+                          translatedLabel(
+                            headings,
+                            action,
+                            "shop:supplierResolution.heading",
+                            t,
+                          ) ??
+                          t("supplierResolution.deliveryDecisionLower", {
+                            defaultValue: "delivery decision",
+                          })
+                        ).toLocaleLowerCase(locale),
+                      })}
                 </button>
                 <Action
                   disabled={busy}
@@ -511,7 +715,9 @@ export function SupplierResolution({
                   }}
                   variant="secondary"
                 >
-                  Close review
+                  {t("supplierResolution.closeReview", {
+                    defaultValue: "Close review",
+                  })}
                 </Action>
               </div>
             </form>

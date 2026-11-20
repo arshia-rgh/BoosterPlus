@@ -85,6 +85,8 @@ export async function loadArticle({
   );
   if (value.redirect) {
     const query = newsQuery(request);
+    const explicitLocale = new URL(request.url).searchParams.get("lang");
+    if (explicitLocale) query.set("lang", explicitLocale);
     // eslint-disable-next-line @typescript-eslint/only-throw-error -- Only known same-game slugs returned by the server can redirect.
     throw redirect(
       articlePath(slug, value.definition.slug) +

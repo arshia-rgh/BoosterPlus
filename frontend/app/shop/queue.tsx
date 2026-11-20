@@ -1,9 +1,16 @@
+import { createTranslator, type Translator } from "../i18n/runtime";
+import { Trans } from "react-i18next";
+import { useI18n } from "../i18n/provider";
 import { useSearchParams } from "../portal-router";
 import "./shop.css";
 import { errorMessage } from "../identity/api";
-import { listingSchema, orderStatusName } from "../orders/model";
+import {
+  listingSchema,
+  orderStatusName,
+  paymentStateName,
+} from "../orders/model";
 import { useResource } from "../orders/resource";
-import { money } from "../ui/price";
+import { deliveryStateLabel } from "./labels";
 import { ListFilters, type FilterValues } from "../ui/list-filters";
 import { ListPill, pillText, type ListTone } from "../ui/list-rows";
 import {
@@ -13,7 +20,7 @@ import {
   type Column,
 } from "../ui/data-table";
 import "../orders/admin-workspace.css";
-const queues = [
+const queueDefaults = [
   ["", "All shop orders"],
   ["attention", "Needs attention"],
   ["ready", "Ready to claim"],
@@ -43,6 +50,14 @@ function deliveryTone(row: Order): ListTone {
  * whose row opens the order's fulfilment (or payment), numbered pages.
  */
 export default function ShopQueue() {
+  const { t, locale, i18n, formatMoney } = useI18n("shop");
+  const queues = queueDefaults.map(
+    ([value, label]) =>
+      [
+        value,
+        t(`queue.view.${value || "all"}`, { defaultValue: label }),
+      ] as const,
+  );
   const [params, setParams] = useSearchParams();
   const query = new URLSearchParams({
     kind: "shop",
@@ -85,76 +100,92 @@ export default function ShopQueue() {
     shopQueueSearch: params.toString(),
   };
   const columns: Column<Order>[] = [
-    { key: "order", header: "Order", cell: (row) => row.id },
+    {
+      key: "order",
+      header: t("queue.order", { defaultValue: "Order" }),
+      cell: (row) => row.id,
+    },
     {
       key: "game",
-      header: "Game",
+      header: t("queue.game", { defaultValue: "Game" }),
       cell: (row) => row.game_name,
       sortValue: (row) => row.game_name,
     },
     {
       key: "status",
-      header: "Status",
+      header: t("queue.status", { defaultValue: "Status" }),
       cell: (row) => (
-        <ListPill tone={deliveryTone(row)}>{orderStatusName(row)}</ListPill>
+        <ListPill tone={deliveryTone(row)}>{orderStatusName(row, t)}</ListPill>
       ),
-      sortValue: (row) => orderStatusName(row),
+      sortValue: (row) => orderStatusName(row, t),
     },
     {
       key: "delivery",
-      header: "Delivery",
-      cell: (row) => pillText(deliveryLabel(row)),
-      sortValue: (row) => deliveryLabel(row),
+      header: t("queue.delivery", { defaultValue: "Delivery" }),
+      cell: (row) => pillText(deliveryLabel(row, t)),
+      sortValue: (row) => deliveryLabel(row, t),
     },
     {
       key: "payment",
-      header: "Payment",
+      header: t("queue.payment", { defaultValue: "Payment" }),
       cell: (row) =>
         row.staff?.payment_state ? (
-          pillText(row.staff.payment_state)
+          pillText(paymentStateName(row.staff.payment_state, t))
         ) : (
-          <span className="data-table-quiet">Unavailable</span>
+          <span className="data-table-quiet">
+            {t("queue.unavailable", { defaultValue: "Unavailable" })}
+          </span>
         ),
     },
     {
       key: "total",
-      header: "Total",
+      header: t("queue.total", { defaultValue: "Total" }),
       numeric: true,
       cell: (row) =>
         row.accepted_price ? (
           <span className="data-table-money">
-            {money(
-              row.accepted_price.currency,
+            {formatMoney(
               row.accepted_price.amount_minor,
+              row.accepted_price.currency,
             )}
           </span>
         ) : (
-          <span className="data-table-quiet">Not agreed</span>
+          <span className="data-table-quiet">
+            {t("queue.notAgreed", { defaultValue: "Not agreed" })}
+          </span>
         ),
       sortValue: (row) => Number(row.accepted_price?.amount_minor ?? -1),
     },
     {
       key: "assignment",
-      header: "Assignment",
+      header: t("queue.assignment", { defaultValue: "Assignment" }),
       cell: (row) =>
         row.staff?.supplier_delivery ? (
-          "Supplier delivery"
+          t("queue.supplierDelivery", { defaultValue: "Supplier delivery" })
         ) : row.staff?.assigned_id ? (
           <>
-            Staff{" "}
-            <span className="data-table-mono">
-              {row.staff.assigned_id.slice(0, 8)}
-            </span>
+            <Trans
+              i18n={i18n}
+              ns="shop"
+              i18nKey="queue.staffReference"
+              defaults="Staff <code>{{id}}</code>"
+              values={{ id: row.staff.assigned_id.slice(0, 8) }}
+              components={{
+                code: <bdi dir="ltr" className="data-table-mono" />,
+              }}
+            />
           </>
         ) : (
-          "Unclaimed"
+          t("queue.unclaimed", { defaultValue: "Unclaimed" })
         ),
     },
     {
       key: "updated",
-      header: "Updated",
+      header: t("queue.updated", { defaultValue: "Updated" }),
       cell: (row) => (
-        <time dateTime={row.updated_at}>{localDateTime(row.updated_at)}</time>
+        <time dateTime={row.updated_at}>
+          {localDateTime(row.updated_at, locale)}
+        </time>
       ),
       sortValue: (row) => row.updated_at,
     },
@@ -162,35 +193,64 @@ export default function ShopQueue() {
   return (
     <section className="admin-order-list shop-delivery-queue">
       <p>
-        Delivery starts after verified payment. Staff claim manual products;
-        supplier products update automatically.
+        {t("queue.deliveryStartsAfterVerifiedPaymentStaffClaim", {
+          defaultValue:
+            "Delivery starts after verified payment. Staff claim manual products; supplier products update automatically.",
+        })}
       </p>
       <ListFilters
-        title="Filter shop deliveries"
+        title={t("queue.filterShopDeliveries", {
+          defaultValue: "Filter shop deliveries",
+        })}
         values={values}
-        search={{ key: "search", label: "Find game or order reference" }}
-        fields={[{ key: "queue", label: "Delivery queue", options: queues }]}
+        search={{
+          key: "search",
+          label: t("queue.findGameOrOrderReference", {
+            defaultValue: "Find game or order reference",
+          }),
+        }}
+        fields={[
+          {
+            key: "queue",
+            label: t("queue.deliveryQueue", { defaultValue: "Delivery queue" }),
+            options: queues,
+          },
+        ]}
         apply={(next) => {
           setParams(next);
         }}
       />
       <DataTable<Order>
         id="admin-shop-deliveries"
-        label="Shop deliveries"
+        label={t("queue.shopDeliveries", { defaultValue: "Shop deliveries" })}
         columns={columns}
         rows={resource.data?.orders ?? null}
         loading={resource.loading}
-        error={resource.error ? errorMessage(resource.error) : null}
+        error={resource.error ? errorMessage(resource.error, t, locale) : null}
         onRetry={resource.reload}
         rowKey={(row) => row.id}
-        rowName={(row) => `order ${row.id.slice(0, 8)}, ${row.game_name}`}
+        rowName={(row) =>
+          t("queue.orderName", {
+            defaultValue: "order {{id}}, {{game}}",
+            id: row.id.slice(0, 8),
+            game: row.game_name,
+          })
+        }
         rowLink={(row) => ({
           to: record(row),
           state: returnState,
           label: (
             <>
-              Order{" "}
-              <span className="data-table-mono">{row.id.slice(0, 8)}</span>
+              <Trans
+                i18n={i18n}
+                ns="shop"
+                i18nKey="queue.orderReference"
+                defaults="Order <code>{{id}}</code>"
+                values={{ id: row.id.slice(0, 8) }}
+                components={{
+                  code: <bdi dir="ltr" className="data-table-mono" />,
+                }}
+              />
             </>
           ),
         })}
@@ -202,19 +262,29 @@ export default function ShopQueue() {
             disabled={resource.loading}
             onClick={resource.reload}
           >
-            Refresh deliveries
+            {t("queue.refreshDeliveries", {
+              defaultValue: "Refresh deliveries",
+            })}
           </button>
         }
         empty={
           filtered
             ? {
-                title: "No orders match this queue",
-                description:
-                  "Change the queue or search, or clear the filters.",
+                title: t("queue.noOrdersMatchThisQueue", {
+                  defaultValue: "No orders match this queue",
+                }),
+                description: t("queue.changeTheQueueOrSearchOrClear", {
+                  defaultValue:
+                    "Change the queue or search, or clear the filters.",
+                }),
               }
             : {
-                title: "No shop orders yet",
-                description: "Paid shop orders appear here for delivery.",
+                title: t("queue.noShopOrdersYet", {
+                  defaultValue: "No shop orders yet",
+                }),
+                description: t("queue.paidShopOrdersAppearHereForDelivery", {
+                  defaultValue: "Paid shop orders appear here for delivery.",
+                }),
               }
         }
       />
@@ -223,7 +293,9 @@ export default function ShopQueue() {
           count={resource.data.orders.length}
           next={resource.data.next}
           noun={["order", "orders"]}
-          label="Shop delivery pages"
+          label={t("queue.shopDeliveryPages", {
+            defaultValue: "Shop delivery pages",
+          })}
         />
       )}
     </section>
@@ -232,24 +304,39 @@ export default function ShopQueue() {
 
 // A staff decision outranks internal supplier states; supplier problems read
 // as one "Needs attention" label until staff resolve them.
-function deliveryLabel(row: {
-  shop_resolution?: string | undefined;
-  staff?:
-    | {
-        supplier_attention?: boolean | undefined;
-        delivery_state?: string | undefined;
-      }
-    | undefined;
-}) {
+function deliveryLabel(
+  row: {
+    shop_resolution?: string | undefined;
+    staff?:
+      | {
+          supplier_attention?: boolean | undefined;
+          delivery_state?: string | undefined;
+        }
+      | undefined;
+  },
+  t: Translator = createTranslator("en", undefined, "shop"),
+) {
   if (row.staff?.supplier_attention)
     return row.shop_resolution === "failed" ||
       row.shop_resolution === "completed"
-      ? "Needs attention · after staff decision"
-      : "Needs attention";
-  if (row.shop_resolution === "failed") return "Resolved by staff · failed";
+      ? t("shop:queue.needsAttentionAfterStaffDecision", {
+          defaultValue: "Needs attention · after staff decision",
+        })
+      : t("shop:queue.needsAttention", { defaultValue: "Needs attention" });
+  if (row.shop_resolution === "failed")
+    return t("shop:queue.resolvedByStaffFailed", {
+      defaultValue: "Resolved by staff · failed",
+    });
   if (row.shop_resolution === "completed")
-    return "Resolved by staff · delivered";
-  if (row.shop_resolution === "processing") return "Staff delivering";
+    return t("shop:queue.resolvedByStaffDelivered", {
+      defaultValue: "Resolved by staff · delivered",
+    });
+  if (row.shop_resolution === "processing")
+    return t("shop:queue.staffDelivering", {
+      defaultValue: "Staff delivering",
+    });
   const state = row.staff?.delivery_state ?? "";
-  return state ? state.replaceAll("_", " ") : "Not claimed";
+  return state
+    ? deliveryStateLabel(state, t)
+    : t("shop:queue.notClaimed", { defaultValue: "Not claimed" });
 }

@@ -37,6 +37,7 @@ pre-commit ci:
 # browser scenarios explicitly and retain evidence; full suite only on request.
 stage-check:
 	npm run contract:check
+	npm run i18n:check
 	npm run format:check
 	npm run typecheck
 	npm run lint

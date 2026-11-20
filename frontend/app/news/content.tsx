@@ -1,6 +1,9 @@
+import { Trans } from "react-i18next";
+import { kindLabel } from "./labels";
+import { useI18n } from "../i18n/provider";
 import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import type { Definition, Block } from "./model";
-import { articleImages, kinds, safeLink, videoBlockID } from "./model";
+import { articleImages, safeLink, videoBlockID } from "./model";
 import { rendition } from "../artwork/model";
 import { videoGrant } from "../media/download";
 import { MediaGlyph } from "../media/glyph";
@@ -24,6 +27,7 @@ export function ArticleContent({
   /** Staff preview: unpublished videos play through private grants. */
   privateVideos?: boolean;
 }) {
+  const { t, i18n, formatNumber } = useI18n("news");
   const Title = publishedAt ? "h1" : "h2";
   const SectionHeading = publishedAt ? "h2" : "h3";
   const Subheading = publishedAt ? "h3" : "h4";
@@ -32,17 +36,25 @@ export function ArticleContent({
     .filter(({ block }) => block.kind === "heading");
   const viewer = useMediaViewer();
   const images = useMemo(() => articleImages(value), [value]);
-  const title = value.title || "Untitled article";
+  const title =
+    value.title ||
+    t("news:copy.untitledArticle", { defaultValue: "Untitled article" });
   const items = useMemo<ViewerItem[]>(
     () =>
       images.items.map((image, position) => ({
         kind: "image",
         src: rendition(image.url, "full", privateVideos),
         thumb: rendition(image.url, "thumb", privateVideos),
-        alt: image.alt || `${title} — picture ${String(position + 1)}`,
+        alt:
+          image.alt ||
+          t("news:messages.pictureAlt", {
+            defaultValue: "{{title}} — picture {{number}}",
+            title,
+            number: formatNumber(position + 1),
+          }),
         caption: image.caption,
       })),
-    [images, privateVideos, title],
+    [images, privateVideos, title, t, formatNumber],
   );
   const openImage = (position: number, event: MouseEvent<HTMLElement>) => {
     viewer.open(position, { opener: event.currentTarget });
@@ -57,27 +69,58 @@ export function ArticleContent({
               <span aria-hidden="true">·</span>{" "}
             </>
           )}
-          {kindLabel(value.kind)}
+          {kindLabel(value.kind, t)}
         </p>
-        <Title>{value.title || "Untitled article"}</Title>
+        <Title>
+          {value.title ||
+            t("news:copy.untitledArticle", {
+              defaultValue: "Untitled article",
+            })}
+        </Title>
         <p className="news-summary">{value.summary}</p>
         <div className="news-byline">
           <strong>
-            By{" "}
-            {value.author ||
-              (publishedAt ? "PLAYORA Editorial Team" : "Author not set")}
+            {t("news:messages.byAuthor", {
+              defaultValue: "By {{author}}",
+              author:
+                value.author ||
+                (publishedAt
+                  ? "PLAYORA Editorial Team"
+                  : t("news:copy.authorNotSet", {
+                      defaultValue: "Author not set",
+                    })),
+            })}
           </strong>
           {publishedAt && (
             <span>
-              Published <ArticleDate value={publishedAt} />
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="news:messages.published"
+                defaults="Published <date/>"
+                components={{ date: <ArticleDate value={publishedAt} /> }}
+              />
             </span>
           )}
           {updatedAt && updatedAt !== publishedAt && (
             <span>
-              Updated <ArticleDate value={updatedAt} />
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="news:messages.updated"
+                defaults="Updated <date/>"
+                components={{ date: <ArticleDate value={updatedAt} /> }}
+              />
             </span>
           )}
-          {value.game_version && <span>Game version {value.game_version}</span>}
+          {value.game_version && (
+            <span>
+              {t("news:messages.gameVersion", {
+                defaultValue: "Game version {{version}}",
+                version: value.game_version,
+              })}
+            </span>
+          )}
         </div>
       </header>
       {value.asset && (
@@ -93,8 +136,15 @@ export function ArticleContent({
         </figure>
       )}
       {headings.length > 1 && (
-        <nav className="news-contents" aria-label="Article contents">
-          <SectionHeading>In this article</SectionHeading>
+        <nav
+          className="news-contents"
+          aria-label={t("content.articleContents", {
+            defaultValue: "Article contents",
+          })}
+        >
+          <SectionHeading>
+            {t("content.inThisArticle", { defaultValue: "In this article" })}
+          </SectionHeading>
           <ul>
             {headings.map(({ block, index }) => (
               <li key={index}>
@@ -118,11 +168,15 @@ export function ArticleContent({
         ))}
       </div>
       <aside className="news-attribution">
-        <SectionHeading>Sources &amp; attribution</SectionHeading>
+        <SectionHeading>
+          {t("content.sourcesAttribution", {
+            defaultValue: "Sources & attribution",
+          })}
+        </SectionHeading>
         <p>{value.source}</p>
         {value.source_url && safeLink(value.source_url) && (
           <a href={value.source_url} rel="noopener noreferrer">
-            Read the source
+            {t("content.readTheSource", { defaultValue: "Read the source" })}
           </a>
         )}
       </aside>
@@ -130,22 +184,22 @@ export function ArticleContent({
         <MediaViewer
           {...viewer.props}
           items={items}
-          label={`${title} images`}
+          label={t("news:messages.articleImages", {
+            defaultValue: "{{title}} images",
+            title,
+          })}
         />
       )}
     </article>
   );
 }
-function kindLabel(kind: string) {
-  return kinds.find(([key]) => key === kind)?.[1] ?? kind;
-}
-const dateFormat = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "UTC",
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
+
 function ArticleDate({ value }: { value: string }) {
+  const { locale } = useI18n("news");
+  const dateFormat = new Intl.DateTimeFormat(
+    locale === "en" ? "en-GB" : locale,
+    { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" },
+  );
   const date = new Date(value);
   return (
     <time dateTime={value}>
@@ -172,6 +226,7 @@ function ArticleImage({
   position: number | undefined;
   open: (position: number, event: MouseEvent<HTMLElement>) => void;
 }) {
+  const { t, formatNumber } = useI18n("news");
   return (
     <div className="news-image">
       <ShopArtwork
@@ -184,7 +239,10 @@ function ArticleImage({
         <button
           type="button"
           className="news-image-open"
-          aria-label={`Open picture ${String(position + 1)} in viewer`}
+          aria-label={t("news:messages.openPicture", {
+            defaultValue: "Open picture {{number}} in viewer",
+            number: formatNumber(position + 1),
+          })}
           aria-haspopup="dialog"
           onClick={(event) => {
             open(position, event);
@@ -214,6 +272,7 @@ function ContentBlock({
   positions: (number | undefined)[];
   openImage: (position: number, event: MouseEvent<HTMLElement>) => void;
 }) {
+  const { t } = useI18n("news");
   switch (b.kind) {
     case "heading":
       return (
@@ -228,7 +287,9 @@ function ContentBlock({
         <pre
           // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- The bounded code region needs focus for native keyboard scrolling.
           tabIndex={0}
-          aria-label="Code example"
+          aria-label={t("content.codeExample", {
+            defaultValue: "Code example",
+          })}
         >
           <code>{b.text}</code>
         </pre>
@@ -241,7 +302,12 @@ function ContentBlock({
           </a>
         </p>
       ) : (
-        <p>{b.text} · Link unavailable</p>
+        <p>
+          {t("news:messages.linkUnavailable", {
+            defaultValue: "{{text}} · Link unavailable",
+            text: b.text,
+          })}
+        </p>
       );
     case "list":
       return (
@@ -283,7 +349,10 @@ function ContentBlock({
         <div
           className="news-image-row"
           role="group"
-          aria-label={b.text || "Article images"}
+          aria-label={
+            b.text ||
+            t("news:copy.articleImages", { defaultValue: "Article images" })
+          }
         >
           {b.images?.map((image, i) => (
             <figure key={i}>
@@ -347,6 +416,7 @@ function ArticleVideo({
   label: string;
   grant: boolean;
 }) {
+  const { t } = useI18n("news");
   const id = videoBlockID(url);
   const [failed, setFailed] = useState("");
   const [granted, setGranted] = useState<{ id: string; url: string }>();
@@ -373,7 +443,11 @@ function ArticleVideo({
   return (
     <div className="news-video-frame">
       {!id || failed === url ? (
-        <p className="news-video-failure">Video unavailable.</p>
+        <p className="news-video-failure">
+          {t("content.videoUnavailable", {
+            defaultValue: "Video unavailable.",
+          })}
+        </p>
       ) : src ? (
         // eslint-disable-next-line jsx-a11y/media-has-caption -- MEDIA202 UX §10: uploaded videos have no captions; the required video description is the text alternative.
         <video

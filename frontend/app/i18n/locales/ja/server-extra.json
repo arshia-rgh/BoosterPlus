@@ -1,0 +1,38 @@
+{
+  "labels": {
+    "title": "タイトル",
+    "summary": "概要",
+    "author": "著者クレジット",
+    "source": "出典と権利",
+    "assetAlt": "カバー画像の説明",
+    "assetSource": "カバー画像の出典・権利"
+  },
+  "dynamic": {
+    "integer": "続行する前に整数を入力してください。",
+    "newsControls": "{{label}}に対応していない文字が含まれています。非表示の制御文字を削除して再試行してください。",
+    "newsLength": "{{label}}は{{maximum}}文字以内にしてください（現在{{current}}文字）。",
+    "newsRequired": "公開前に{{label}}を入力してください。",
+    "discountOwner": "{{maximum}}%を超える割引にはオーナーの対応が必要です。{{maximum}}以下を入力してください。",
+    "chooseItems": "アイテムを最大{{maximum}}件選んでください。",
+    "excludeItems": "アイテムを最大{{maximum}}件除外してください。",
+    "chooseGames": "ゲームを最大{{maximum}}件選んでください。",
+    "skinTotal": "合計は以下に記載されたスキン数{{count}}より少なくできません。",
+    "payMaximum": "合意した報酬額{{amount}}以下を入力してください。"
+  },
+  "values": {
+    "fieldValueType": "正しい型の値を選んでください。",
+    "evidenceUpload": "この段階専用の証拠アップロードを使用してください。",
+    "singleOptionalImage": "確認済みの画像を1枚添付するか、任意の画像を削除してください。",
+    "privateImageControl": "非公開のアップロード機能から画像を選んでください。",
+    "booleanChoice": "「はい」または「いいえ」を選んでください。",
+    "optionCount": "有効な数の選択肢を選んでください。",
+    "availableDistinctOptions": "利用可能な選択肢を重複なく選んでください。",
+    "textOrDecimal": "テキストまたは正確な小数値を使用してください。",
+    "winRateRange": "勝率の選択肢を選び、0〜100の有効な割合を入力してください。範囲は小さい値から大きい値の順にしてください。",
+    "availableOption": "利用可能な選択肢を選んでください。",
+    "configuredTextLength": "テキストが設定された長さの制限を満たしていません。",
+    "configuredNumericBounds": "設定された範囲内の数値を使用してください。",
+    "configuredNumericStep": "設定された数値の刻み幅を使用してください。",
+    "unsupportedInput": "対応していない入力形式です。"
+  }
+}

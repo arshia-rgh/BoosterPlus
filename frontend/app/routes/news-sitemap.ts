@@ -2,6 +2,8 @@ import { configuredPublicOrigin } from "../brand/origin.server";
 import { readNews } from "../news/loaders.server";
 import { z } from "../validation";
 import { articlePath } from "../news/model";
+import { localizedUrlSet } from "../brand/sitemap.server";
+import { normalizeLocale } from "../i18n/locale";
 const schema = z.object({
   items: z
     .array(
@@ -12,17 +14,12 @@ const schema = z.object({
     )
     .max(50000),
 });
-const xml = (s: string) =>
-  s
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&apos;");
 export async function loader({
   params,
+  request,
 }: {
   params: Record<string, string | undefined>;
+  request?: Request;
 }) {
   const origin = configuredPublicOrigin(),
     slug = params.slug;
@@ -37,20 +34,18 @@ export async function loader({
     `games/${encodeURIComponent(slug)}/news-sitemap`,
     schema,
   );
-  return new Response(
-    '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
-      page.items
-        .map(
-          (v) =>
-            `<url><loc>${xml(origin + articlePath(slug, v.slug))}</loc><lastmod>${xml(v.updated_at)}</lastmod></url>`,
-        )
-        .join("") +
-      "</urlset>",
-    {
-      headers: {
-        "Content-Type": "application/xml; charset=utf-8",
-        "Cache-Control": "no-store",
-      },
-    },
+  // Each locale has its own sitemap so the 50,000-URL bound stays unchanged.
+  // Sitemap content is public and must never depend on a visitor's cookie.
+  const locale =
+    normalizeLocale(
+      request ? new URL(request.url).searchParams.get("lang") : null,
+    ) ?? "en";
+  return localizedUrlSet(
+    origin,
+    locale,
+    page.items.map((item) => ({
+      path: articlePath(slug, item.slug),
+      updatedAt: item.updated_at,
+    })),
   );
 }

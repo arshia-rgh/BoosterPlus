@@ -1,0 +1,87 @@
+{
+  "page": {
+    "sellYourAccount": "بِع حسابك",
+    "chooseAService": "اختر خدمة",
+    "moreLiveGames": "المزيد من الألعاب المتاحة",
+    "seeAllGames": "عرض كل الألعاب",
+    "howBuyingWorks": "كيف تتم عملية الشراء",
+    "choose": "اختر",
+    "pickAPackageAnItemAnAccount": "اختر باقة أو منتجًا أو حسابًا أو رفع تصنيف مخصصًا.",
+    "details": "التفاصيل",
+    "addYourGameIDAndTheChoices": "أضف معرّفك في اللعبة والخيارات التي تحدد طلبك.",
+    "review": "راجع",
+    "seeTheExactPriceAndTermsBefore": "اطّلع على السعر الدقيق والشروط قبل خصم أي مبلغ.",
+    "pay": "ادفع",
+    "payFromYourPLAYORAWalletAndFollow": "ادفع من محفظتك في PLAYORA وتابع طلبك مباشرة.",
+    "payFromYourPLAYORAWalletTopUp": "ادفع من محفظتك في PLAYORA. اشحنها بالعملات المشفرة عبر صفحة NOWPayments الآمنة. تُدفع السحوبات بعملة USDT على شبكة BNB Smart Chain.",
+    "paymentTerms": "شروط الدفع",
+    "howPLAYORAWorks": "كيف تعمل PLAYORA",
+    "submitItWithScreenshotsAndASkins": "أرسله مع لقطات شاشة وفيديو للمظاهر.",
+    "getAnOfferWithThePriceTiming": "تلقَّ عرضًا يوضح السعر والتوقيت والرسوم.",
+    "getPaidWhenItSells": "تلقَّ مستحقاتك عند بيعه.",
+    "startSelling": "ابدأ البيع",
+    "questions": "الأسئلة",
+    "headlineGame": "رفع التصنيف والحسابات و<topups>الشحن</topups> للعبة <game>{{game}}</game>",
+    "headlineMore": "رفع التصنيف والحسابات و<topups>الشحن</topups> للعبة <game>{{game}}</game> وغيرها",
+    "headlineGames": "رفع التصنيف والحسابات و<topups>الشحن</topups> لألعابك",
+    "gameServices": "خدمات {{game}}",
+    "noGames": "لا توجد ألعاب متاحة بعد.",
+    "gamesFailed": "تعذّر تحميل الألعاب.",
+    "sellGameAccount": "بِع حسابك في {{game}}",
+    "moreAnswers": "المزيد من الإجابات في قسم كيفية العمل",
+    "moreGames": "ألعاب أخرى قريبًا: {{games}}.",
+    "serviceLabels": {
+      "boost": "رفع التصنيف",
+      "shop": "المتجر",
+      "accounts": "الحسابات",
+      "news": "الأخبار"
+    },
+    "serviceDescriptions": {
+      "boost": "باقات أو رفع تصنيف مخصص.",
+      "shop": "الماس والتصاريح.",
+      "accounts": "مراجَعة وموضّحة بالكامل.",
+      "news": "ملاحظات التحديث والأدلة."
+    },
+    "defaultNotice": "راجع نطاق كل عرض منشور وشروطه قبل إتمام الشراء.",
+    "defaultFaq": {
+      "customBoost": {
+        "question": "كيف يعمل رفع التصنيف المخصص؟",
+        "answer": "اختر لعبة منشورة وحدد رتبتك الحالية وهدفك والخيارات التي تفضلها. يقدم النموذج تقديرًا؛ ثم يراجع مسؤول الطلب ويرسل عرض سعر نهائيًا لتوافق عليه قبل الدفع."
+      },
+      "playTogether": {
+        "question": "هل يمكنني اللعب مع المعزز؟",
+        "answer": "ندعم اللعب معًا واللعب على حسابك. تعرض الأنماط المتاحة والمتطلبات في كل خدمة أو باقة منشورة."
+      },
+      "fixedPackages": {
+        "question": "ما الذي يميز الباقات الثابتة؟",
+        "answer": "تحدد الباقات الثابتة المنشورة نطاق الخدمة وسعرها. لا تحتاج إلى عرض سعر منفصل من المسؤول. يلزم الدفع قبل بدء التنفيذ."
+      },
+      "followOrder": {
+        "question": "كيف أتابع طلبي؟",
+        "answer": "يجمع حسابك سجل الطلبات والمحادثات الخاصة ونطاق العمل المتفق عليه وتحديثات الحالة والمواعيد والصور المشتركة لإثبات التقدم."
+      },
+      "sellAccount": {
+        "question": "هل يمكنني بيع حساب لعبة؟",
+        "answer": "قدم حسابك بشكل خاص للمراجعة. يتطلب البيع موافقتك على عرض واضح يحدد السعر والتوقيت والرسوم وشروط الملكية."
+      }
+    }
+  },
+  "featured": {
+    "featuredOffers": "عروض مميزة",
+    "featured": "مميز",
+    "originalPrice": "السعر الأصلي",
+    "notReservedPriceAndAvailabilityAreConfirmed": "لم يُحجز بعد. يُؤكَّد السعر والتوافر عند المتابعة.",
+    "allGameOffers": "كل عروض {{game}}",
+    "remaining_zero": "لا شيء متبقٍ",
+    "remaining_one": "واحد متبقٍ",
+    "remaining_two": "اثنان متبقيان",
+    "remaining_few": "{{count}} متبقية",
+    "remaining_many": "{{count}} متبقيًا",
+    "remaining_other": "{{count}} متبقٍ"
+  },
+  "reviews": {
+    "whatBuyersSay": "آراء المشترين",
+    "allReviews": "كل التقييمات",
+    "verifiedBuyer": "مشترٍ موثَّق ·"
+  }
+}

@@ -65,7 +65,7 @@
     margin: 0;
     padding: 0.4rem 0.6rem;
     border: 1px solid color-mix(in srgb, var(--warning) 50%, transparent);
-    border-left-width: 3px;
+    border-inline-start-width: 3px;
     border-radius: var(--radius-sm);
     background: var(--surface-2);
     color: var(--warning);
@@ -218,7 +218,7 @@
   }
   .media-slot-chips {
     position: absolute;
-    right: 0.45rem;
+    inset-inline-end: 0.45rem;
     bottom: 0.45rem;
     display: flex;
     gap: 0.35rem;
@@ -237,9 +237,9 @@
   }
   .media-slot-progress {
     position: absolute;
-    right: 0;
+    inset-inline-end: 0;
     bottom: 0;
-    left: 0;
+    inset-inline-start: 0;
     width: 100%;
     height: 0.4rem;
     margin: 0;

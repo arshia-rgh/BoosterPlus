@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { Link, useLocation, useNavigation } from "../portal-router";
 import "./primitives.css";
 /** Filter changes always invalidate a cursor; cursor changes retain all filters. */
@@ -15,13 +16,20 @@ export function filterQuery(
 }
 export function CursorPagination({
   next,
-  label = "Results pagination",
-  nextLabel = "Next results",
+  label: suppliedLabel,
+  nextLabel: suppliedNextLabel,
 }: {
   next: string;
   label?: string;
   nextLabel?: string;
 }) {
+  const { t } = useI18n("ui");
+  const label =
+    suppliedLabel ??
+    t("ui:listNavigation.pagination", { defaultValue: "Results pagination" });
+  const nextLabel =
+    suppliedNextLabel ??
+    t("ui:listNavigation.nextResults", { defaultValue: "Next results" });
   const location = useLocation(),
     navigation = useNavigation();
   const params = new URLSearchParams(location.search);
@@ -51,7 +59,7 @@ export function CursorPagination({
             if (pending) event.preventDefault();
           }}
         >
-          First page
+          {t("listNavigation.firstPage", { defaultValue: "First page" })}
         </Link>
       )}
       {next && (
@@ -67,7 +75,13 @@ export function CursorPagination({
           {nextLabel}
         </Link>
       )}
-      {pending && <p role="status">Loading results…</p>}
+      {pending && (
+        <p role="status">
+          {t("listNavigation.loadingResults", {
+            defaultValue: "Loading results…",
+          })}
+        </p>
+      )}
     </nav>
   );
 }

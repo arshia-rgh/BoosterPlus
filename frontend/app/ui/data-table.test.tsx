@@ -1,5 +1,6 @@
+import { I18nProvider } from "../i18n/provider";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { DataTable, TablePagination, type Column } from "./data-table";
 
@@ -266,4 +267,39 @@ it("shows only the count line when everything fits on one page", () => {
     "Showing 1–1 of 1 order",
   );
   expect(screen.queryByRole("list")).not.toBeInTheDocument();
+});
+
+it("keeps an open action and selected bulk control mounted when labels change language", () => {
+  const view = (translated: boolean) => (
+    <MemoryRouter>
+      <I18nProvider locale={translated ? "ar" : "en"} resources={{}}>
+        <DataTable<Row>
+          id="locale-actions"
+          label="Things"
+          columns={columns}
+          rows={rows}
+          rowKey={(row) => row.id}
+          rowName={(row) => row.name}
+          rowLink={(row) => ({ to: `/list/${row.id}`, label: row.name })}
+          rowActions={() => [
+            { label: translated ? "تعديل" : "Edit", onSelect: () => undefined },
+          ]}
+          bulkActions={[
+            { label: translated ? "أرشفة" : "Archive", run: () => undefined },
+          ]}
+          empty={{ title: "Empty", description: "No rows" }}
+        />
+      </I18nProvider>
+    </MemoryRouter>
+  );
+  const { rerender } = render(view(false));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Select Alpha" }));
+  const bulk = screen.getByRole("button", { name: "Archive" });
+  fireEvent.click(screen.getByRole("button", { name: "Actions for Alpha" }));
+  const action = screen.getByRole("button", { name: "Edit" });
+  action.focus();
+  rerender(view(true));
+  expect(screen.getByRole("button", { name: "تعديل" })).toBe(action);
+  expect(action).toHaveFocus();
+  expect(screen.getByRole("button", { name: "أرشفة" })).toBe(bulk);
 });

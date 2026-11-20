@@ -1,3 +1,5 @@
+import { roleLabel } from "./labels";
+import { useI18n } from "../i18n/provider";
 import {
   useContext,
   useEffect,
@@ -33,6 +35,7 @@ function DirectoryView({
   audience: "customer" | "booster" | "admin";
   showAudience: boolean;
 }) {
+  const { t, locale } = useI18n("admin");
   const [params, setParams] = useSearchParams();
   // Applied filters live in the URL (§6.9 ListFilters).
   const values: FilterValues = Object.fromEntries(
@@ -81,43 +84,63 @@ function DirectoryView({
   const owner = identity.session.capabilities.includes("owner");
   const name = (user: User) => user.display_name || user.email;
   const columns: Column<User>[] = [
-    { key: "name", header: "Name", cell: name },
-    { key: "email", header: "Email", cell: (user) => user.email },
+    {
+      key: "name",
+      header: t("admin:copy.name", { defaultValue: "Name" }),
+      cell: name,
+    },
+    {
+      key: "email",
+      header: t("admin:copy.email", { defaultValue: "Email" }),
+      cell: (user) => user.email,
+    },
     {
       key: "role",
-      header: "Role",
-      cell: (user) => user.role,
+      header: t("admin:copy.role", { defaultValue: "Role" }),
+      cell: (user) => roleLabel(user.role, t),
       defaultHidden: audience !== "admin",
     },
     {
       key: "state",
-      header: "Account",
+      header: t("admin:copy.account", { defaultValue: "Account" }),
       cell: (user) =>
         user.deleted ? (
-          <StatusBadge>Profile erased</StatusBadge>
+          <StatusBadge>
+            {t("directory.profileErased", { defaultValue: "Profile erased" })}
+          </StatusBadge>
         ) : user.suspended ? (
-          <StatusBadge tone="warning">Suspended</StatusBadge>
+          <StatusBadge tone="warning">
+            {t("directory.suspended", { defaultValue: "Suspended" })}
+          </StatusBadge>
         ) : (
-          <StatusBadge tone="positive">Active</StatusBadge>
+          <StatusBadge tone="positive">
+            {t("directory.active", { defaultValue: "Active" })}
+          </StatusBadge>
         ),
       sortValue: (user) =>
         user.deleted ? "erased" : user.suspended ? "suspended" : "active",
     },
     {
       key: "verified",
-      header: "Email",
-      cell: (user) => (user.email_verified ? "Verified" : "Unverified"),
+      header: t("admin:copy.email", { defaultValue: "Email" }),
+      cell: (user) =>
+        user.email_verified
+          ? t("admin:copy.verified", { defaultValue: "Verified" })
+          : t("admin:copy.unverified", { defaultValue: "Unverified" }),
       defaultHidden: true,
     },
     {
       key: "mfa",
-      header: "Authenticator",
-      cell: (user) => (user.mfa_enabled ? "On" : "Off"),
+      header: t("admin:copy.authenticator", { defaultValue: "Authenticator" }),
+      cell: (user) =>
+        user.mfa_enabled
+          ? t("admin:copy.on", { defaultValue: "On" })
+          : t("admin:copy.off", { defaultValue: "Off" }),
       defaultHidden: audience === "customer",
     },
     {
       key: "id",
-      header: "User ID",
+      header: t("admin:copy.userID", { defaultValue: "User ID" }),
       cell: (user) => <span className="data-table-mono">{user.id}</span>,
       defaultHidden: true,
     },
@@ -128,23 +151,44 @@ function DirectoryView({
     user.portal === "admin" ? null : `/admin/finance/wallets/${user.id}`;
   const rowActions = (user: User): RowAction[] => [
     ...(personRecord(user)
-      ? [{ label: "Manage access", to: record.href(user.id) }]
+      ? [
+          {
+            label: t("admin:copy.manageAccess", {
+              defaultValue: "Manage access",
+            }),
+            to: record.href(user.id),
+          },
+        ]
       : []),
     ...(user.portal === "customer"
       ? [
-          { label: "Order history", to: `/admin/orders?customer=${user.id}` },
           {
-            label: "Support history",
+            label: t("admin:copy.orderHistory", {
+              defaultValue: "Order history",
+            }),
+            to: `/admin/orders?customer=${user.id}`,
+          },
+          {
+            label: t("admin:copy.supportHistory", {
+              defaultValue: "Support history",
+            }),
             to: `/admin/support?customer=${user.id}`,
           },
         ]
       : user.portal === "booster"
         ? [
             {
-              label: "Earnings agreements",
+              label: t("admin:copy.earningsAgreements", {
+                defaultValue: "Earnings agreements",
+              }),
               to: `/admin/finance/booster-earnings?user_id=${user.id}`,
             },
-            { label: "Assigned work", to: `/admin/orders?assigned=${user.id}` },
+            {
+              label: t("admin:copy.assignedWork", {
+                defaultValue: "Assigned work",
+              }),
+              to: `/admin/orders?assigned=${user.id}`,
+            },
           ]
         : []),
   ];
@@ -156,54 +200,112 @@ function DirectoryView({
         className={showAudience ? undefined : "sr-only"}
       >
         {audience === "customer"
-          ? "Customer directory"
+          ? t("admin:copy.customerDirectory", {
+              defaultValue: "Customer directory",
+            })
           : audience === "booster"
-            ? "Booster directory"
-            : "Staff directory"}
+            ? t("admin:copy.boosterDirectory", {
+                defaultValue: "Booster directory",
+              })
+            : t("admin:copy.staffDirectory", {
+                defaultValue: "Staff directory",
+              })}
       </h2>
       <p>
         {audience === "customer"
-          ? "Find customer wallets, orders and support history."
+          ? t("admin:copy.findCustomerWalletsOrdersAndSupportHistory", {
+              defaultValue:
+                "Find customer wallets, orders and support history.",
+            })
           : audience === "booster"
-            ? "Find booster work, earnings agreements and separate wallets."
-            : "Manage staff authority and account security. Staff access identities do not have wallets."}
+            ? t(
+                "admin:copy.findBoosterWorkEarningsAgreementsAndSeparateWallets",
+                {
+                  defaultValue:
+                    "Find booster work, earnings agreements and separate wallets.",
+                },
+              )
+            : t(
+                "admin:copy.manageStaffAuthorityAndAccountSecurityStaffAccessIdentitiesDoNotHaveWallets",
+                {
+                  defaultValue:
+                    "Manage staff authority and account security. Staff access identities do not have wallets.",
+                },
+              )}
       </p>
       {audience !== "customer" &&
         identity.session.capabilities.includes("owner") && (
           <Disclosure
             className="staff-invitation-disclosure"
-            summary="Add staff access"
+            summary={t("admin:copy.addStaffAccess", {
+              defaultValue: "Add staff access",
+            })}
           >
             <StaffInvitation refresh={resource.reload} />
           </Disclosure>
         )}
       <ListFilters
-        title={`Filter ${audience === "customer" ? "customers" : audience === "booster" ? "boosters" : "staff"}`}
+        title={
+          audience === "customer"
+            ? t("admin:directory.filterCustomers", {
+                defaultValue: "Filter customers",
+              })
+            : audience === "booster"
+              ? t("admin:directory.filterBoosters", {
+                  defaultValue: "Filter boosters",
+                })
+              : t("admin:directory.filterStaff", {
+                  defaultValue: "Filter staff",
+                })
+        }
         values={values}
         search={{
           key: "search",
-          label: "Search email, display name or full user ID",
+          label: t("admin:copy.searchEmailDisplayNameOrFullUserID", {
+            defaultValue: "Search email, display name or full user ID",
+          }),
         }}
         fields={[
           {
             key: "state",
-            label: "Account state",
+            label: t("admin:copy.accountState", {
+              defaultValue: "Account state",
+            }),
             options: [
-              ["", "All accounts"],
-              ["active", "Active"],
-              ["suspended", "Suspended"],
-              ["deleted", "Erased profiles"],
+              [
+                "",
+                t("admin:copy.allAccounts", { defaultValue: "All accounts" }),
+              ],
+              ["active", t("admin:copy.active", { defaultValue: "Active" })],
+              [
+                "suspended",
+                t("admin:copy.suspended", { defaultValue: "Suspended" }),
+              ],
+              [
+                "deleted",
+                t("admin:copy.erasedProfiles", {
+                  defaultValue: "Erased profiles",
+                }),
+              ],
             ],
           },
           ...(audience === "admin"
             ? [
                 {
                   key: "role",
-                  label: "Role",
+                  label: t("admin:copy.role", { defaultValue: "Role" }),
                   options: [
-                    ["", "All roles"],
-                    ["administrator", "Administrator"],
-                    ["owner", "Owner"],
+                    [
+                      "",
+                      t("admin:copy.allRoles", { defaultValue: "All roles" }),
+                    ],
+                    [
+                      "administrator",
+                      t("admin:copy.administrator", {
+                        defaultValue: "Administrator",
+                      }),
+                    ],
+                    ["owner", t("admin:copy.owner", { defaultValue: "Owner" })],
                   ] as const,
                 },
               ]
@@ -214,20 +316,26 @@ function DirectoryView({
         }}
       />
       {completed && <p role="status">{completed.message}</p>}
-      {resource.loading && <p role="status">Loading identities…</p>}
+      {resource.loading && (
+        <p role="status">
+          {t("directory.loadingIdentities", {
+            defaultValue: "Loading identities…",
+          })}
+        </p>
+      )}
       <DataTable<User>
         id={`admin-directory-${audience}`}
         label={
           audience === "customer"
-            ? "Customers"
+            ? t("admin:copy.customers", { defaultValue: "Customers" })
             : audience === "booster"
-              ? "Boosters"
-              : "Staff"
+              ? t("admin:copy.boosters", { defaultValue: "Boosters" })
+              : t("admin:copy.staff", { defaultValue: "Staff" })
         }
         columns={columns}
         rows={users}
         loading={resource.loading}
-        error={resource.error ? errorMessage(resource.error) : null}
+        error={resource.error ? errorMessage(resource.error, t, locale) : null}
         onRetry={resource.reload}
         rowKey={(user) => user.id}
         rowName={name}
@@ -244,12 +352,18 @@ function DirectoryView({
             disabled={resource.loading}
             onClick={resource.reload}
           >
-            Refresh directory
+            {t("directory.refreshDirectory", {
+              defaultValue: "Refresh directory",
+            })}
           </button>
         }
         empty={{
-          title: "No matching identities",
-          description: "Adjust the search, role or account state.",
+          title: t("admin:copy.noMatchingIdentities", {
+            defaultValue: "No matching identities",
+          }),
+          description: t("admin:copy.adjustTheSearchRoleOrAccountState", {
+            defaultValue: "Adjust the search, role or account state.",
+          }),
         }}
       />
       {users && (
@@ -257,14 +371,26 @@ function DirectoryView({
           count={users.length}
           next={resource.data?.next ?? ""}
           noun={["identity", "identities"]}
-          label="Directory pages"
+          label={t("directory.directoryPages", {
+            defaultValue: "Directory pages",
+          })}
         />
       )}
       <RecordDialog
         open={!!record.id && !!users}
         found={!!selected}
-        title={selected ? `Access: ${name(selected)}` : "Access"}
-        missing="This person is not on the current page. Change the search or page to find them."
+        title={
+          selected
+            ? t("admin:directory.accessName", {
+                defaultValue: "Access: {{name}}",
+                name: name(selected),
+              })
+            : t("admin:copy.access", { defaultValue: "Access" })
+        }
+        missing={t("admin:directory.missing", {
+          defaultValue:
+            "This person is not on the current page. Change the search or page to find them.",
+        })}
         onClose={record.close}
         fallbackFocus={heading}
       >

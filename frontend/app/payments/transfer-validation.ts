@@ -1,20 +1,33 @@
+import type { Translator } from "../i18n/runtime";
+const copy = (t: Translator | undefined, key: string, value: string) =>
+  t ? t(key, { defaultValue: value }) : value;
 import type { FieldIssue } from "../ui/form-validation";
 import { boundedTextIssue } from "../ui/editor-validation";
 
-export function recipientIssues(address: string, memo: string): FieldIssue[] {
+export function recipientIssues(
+  address: string,
+  memo: string,
+  t?: Translator,
+): FieldIssue[] {
   const size = (value: string) => new TextEncoder().encode(value).length;
   const issues: FieldIssue[] = [];
   if (size(address) < 8 || size(address) > 256 || /[\s\0]/.test(address))
     issues.push({
       path: "address",
-      message:
+      message: copy(
+        t,
+        "payments:transferValidation.enterTheCompleteWalletAddressFor",
         "Enter the complete wallet address for the network shown above, without spaces.",
+      ),
     });
   if (size(memo) > 128 || /[\r\n\0]/.test(memo))
     issues.push({
       path: "memo",
-      message:
+      message: copy(
+        t,
+        "payments:transferValidation.copyTheMemoOrTagExactlyAs",
         "Copy the memo or tag exactly as your wallet shows it, on one line. Remove any extra text, or leave it empty if your wallet does not require one.",
+      ),
     });
   return issues;
 }
@@ -23,12 +36,17 @@ export function refundProposalIssues(
   receipt: boolean,
   amount: string,
   terms: string,
+  t?: Translator,
 ): FieldIssue[] {
-  const issues = boundedTextIssue("terms", terms, 20, 2000);
+  const issues = boundedTextIssue("terms", terms, 20, 2000, t);
   if (!receipt)
     issues.unshift({
       path: "receipt_id",
-      message: "Choose a confirmed receipt to refund.",
+      message: copy(
+        t,
+        "payments:transferValidation.chooseAConfirmedReceiptToRefund",
+        "Choose a confirmed receipt to refund.",
+      ),
     });
   const parts = amount.split(/[eE]/);
   const mantissa = (parts[0] ?? "").split(".");
@@ -46,8 +64,11 @@ export function refundProposalIssues(
   if (!valid)
     issues.push({
       path: "amount",
-      message:
+      message: copy(
+        t,
+        "payments:transferValidation.enterAPositiveCryptoAmountUsingA",
         "Enter a positive crypto amount, using a dot for decimals. Keep it within the refundable amount shown above.",
+      ),
     });
   return issues;
 }

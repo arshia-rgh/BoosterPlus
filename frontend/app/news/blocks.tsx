@@ -1,3 +1,6 @@
+import { fieldIssueMessage } from "../ui/form-validation";
+import { blockLabel } from "./labels";
+import { useI18n } from "../i18n/provider";
 import ArtworkUpload from "../artwork/upload";
 import ImageRowEditor from "./image-row-editor";
 import { VideoBlockFields } from "./video-block";
@@ -15,6 +18,7 @@ export function BlocksEditor({
   /** Article id: video uploads resume per article and block. */
   scope?: string | undefined;
 }) {
+  const { t, locale, formatNumber } = useI18n("news");
   const [keys, setKeys] = useState(() => value.map((_, i) => String(i)));
   const nextKey = useRef(value.length);
   const validation = useContext(FieldValidation);
@@ -40,7 +44,13 @@ export function BlocksEditor({
     change([...value.slice(0, index), emptyBlock(kind), ...value.slice(index)]);
     focus(index);
   }
-  const label = kind === "gallery" ? "image row" : `${kind} block`;
+  const label =
+    kind === "gallery"
+      ? t("news:messages.imageRow", { defaultValue: "image row" })
+      : t("news:messages.kindBlock", {
+          defaultValue: "{{kind}} block",
+          kind: blockLabel(kind, t),
+        });
   return (
     <section
       ref={container}
@@ -48,15 +58,23 @@ export function BlocksEditor({
       data-news-field="blocks"
       tabIndex={-1}
     >
-      <h3>Article body</h3>
-      <p>Add text, images, videos or other content blocks.</p>
+      <h3>{t("blocks.articleBody", { defaultValue: "Article body" })}</h3>
+      <p>
+        {t("blocks.addTextImagesVideosOrOtherContent", {
+          defaultValue: "Add text, images, videos or other content blocks.",
+        })}
+      </p>
       <Select
         name="new_block_kind"
-        label="New block type"
+        label={t("blocks.newBlockType", { defaultValue: "New block type" })}
         value={kind}
         options={blockKinds.map((v) => [
           v,
-          v === "gallery" ? "Image row · up to 4 images" : v,
+          v === "gallery"
+            ? t("news:copy.imageRowUpTo4Images", {
+                defaultValue: "Image row · up to 4 images",
+              })
+            : blockLabel(v, t),
         ])}
         change={(v) => {
           const selected = blockKinds.find((b) => b === v);
@@ -75,25 +93,33 @@ export function BlocksEditor({
             .filter((v) => v.path === `blocks.${String(i)}`)
             .map((v) => (
               <p className="field-error" key={v.path}>
-                {v.message}
+                {fieldIssueMessage(v.message, t, locale)}
               </p>
             ))}
           <legend>
-            Block {i + 1} · {b.kind}
+            {t("news:messages.blockHeading", {
+              defaultValue: "Block {{number}} · {{kind}}",
+              number: formatNumber(i + 1),
+              kind: blockLabel(b.kind, t),
+            })}
           </legend>
           {!["list", "image", "video"].includes(b.kind) && (
             <Text
               name={`blocks.${String(i)}.text`}
               label={
                 b.kind === "gallery"
-                  ? "Image row description (optional)"
+                  ? t("news:copy.imageRowDescriptionOptional", {
+                      defaultValue: "Image row description (optional)",
+                    })
                   : b.kind === "table"
-                    ? "Table caption"
+                    ? t("news:copy.tableCaption", {
+                        defaultValue: "Table caption",
+                      })
                     : b.kind === "heading"
-                      ? "Heading"
+                      ? t("news:copy.heading", { defaultValue: "Heading" })
                       : b.kind === "link"
-                        ? "Link text"
-                        : "Text"
+                        ? t("news:copy.linkText", { defaultValue: "Link text" })
+                        : t("news:copy.text", { defaultValue: "Text" })
               }
               value={b.text}
               multiline={["paragraph", "quote", "code"].includes(b.kind)}
@@ -104,11 +130,16 @@ export function BlocksEditor({
           )}
           {b.kind === "heading" && (
             <Select
-              label="Heading level"
+              label={t("blocks.headingLevel", {
+                defaultValue: "Heading level",
+              })}
               value={String(b.level)}
               options={[
-                ["2", "Section"],
-                ["3", "Subsection"],
+                ["2", t("news:copy.section", { defaultValue: "Section" })],
+                [
+                  "3",
+                  t("news:copy.subsection", { defaultValue: "Subsection" }),
+                ],
               ]}
               change={(v) => {
                 update(i, { level: Number(v) });
@@ -117,7 +148,7 @@ export function BlocksEditor({
           )}
           {b.kind === "link" && (
             <Text
-              label="HTTPS URL"
+              label={t("blocks.hTTPSURL", { defaultValue: "HTTPS URL" })}
               value={b.url}
               change={(url) => {
                 update(i, { url });
@@ -129,7 +160,9 @@ export function BlocksEditor({
               <ArtworkUpload
                 purpose="inline"
                 name={`blocks.${String(i)}.url`}
-                pathLabel="Local image path"
+                pathLabel={t("news:messages.localImagePath", {
+                  defaultValue: "Local image path",
+                })}
                 value={b.url}
                 change={(url) => {
                   update(i, { url });
@@ -137,7 +170,9 @@ export function BlocksEditor({
               />
               <Text
                 name={`blocks.${String(i)}.alt`}
-                label="Image description"
+                label={t("blocks.imageDescription", {
+                  defaultValue: "Image description",
+                })}
                 value={b.alt}
                 change={(alt) => {
                   update(i, { alt });
@@ -145,7 +180,9 @@ export function BlocksEditor({
               />
               <Text
                 name={`blocks.${String(i)}.source`}
-                label="Image attribution / rights"
+                label={t("blocks.imageAttributionRights", {
+                  defaultValue: "Image attribution / rights",
+                })}
                 value={b.source}
                 change={(source) => {
                   update(i, { source });
@@ -153,7 +190,7 @@ export function BlocksEditor({
               />
               <Text
                 name={`blocks.${String(i)}.text`}
-                label="Caption"
+                label={t("blocks.caption", { defaultValue: "Caption" })}
                 value={b.text}
                 change={(text) => {
                   update(i, { text });
@@ -183,7 +220,9 @@ export function BlocksEditor({
           )}
           {b.kind === "list" && (
             <Text
-              label="List items · one per line"
+              label={t("blocks.listItemsOnePerLine", {
+                defaultValue: "List items · one per line",
+              })}
               value={b.items?.join("\n") ?? ""}
               multiline
               change={(v) => {
@@ -194,7 +233,9 @@ export function BlocksEditor({
           {b.kind === "table" && (
             <>
               <Text
-                label="Column headings · one per line"
+                label={t("blocks.columnHeadingsOnePerLine", {
+                  defaultValue: "Column headings · one per line",
+                })}
                 value={b.headers?.join("\n") ?? ""}
                 multiline
                 change={(v) => {
@@ -202,8 +243,14 @@ export function BlocksEditor({
                 }}
               />
               <Text
-                label="Table rows · one row per line, cells separated by |"
-                help="Each row must have the same number of cells as the headings. A literal | inside a cell is not supported by this editor."
+                label={t("blocks.tableRowsOneRowPerLine", {
+                  defaultValue:
+                    "Table rows · one row per line, cells separated by |",
+                })}
+                help={t("blocks.eachRowMustHaveTheSameNumber", {
+                  defaultValue:
+                    "Each row must have the same number of cells as the headings. A literal | inside a cell is not supported by this editor.",
+                })}
                 value={b.rows?.map((row) => row.join("|")).join("\n") ?? ""}
                 multiline
                 change={(v) => {
@@ -221,7 +268,11 @@ export function BlocksEditor({
                 insert(i);
               }}
             >
-              Insert {label} before block {i + 1}
+              {t("news:messages.insertBefore", {
+                defaultValue: "Insert {{label}} before block {{number}}",
+                label,
+                number: formatNumber(i + 1),
+              })}
             </Action>
             <Action
               disabled={value.length >= 100}
@@ -229,7 +280,11 @@ export function BlocksEditor({
                 insert(i + 1);
               }}
             >
-              Insert {label} after block {i + 1}
+              {t("news:messages.insertAfter", {
+                defaultValue: "Insert {{label}} after block {{number}}",
+                label,
+                number: formatNumber(i + 1),
+              })}
             </Action>
             <Action
               disabled={i === 0}
@@ -254,7 +309,10 @@ export function BlocksEditor({
                 }
               }}
             >
-              Move block {i + 1} up
+              {t("news:messages.moveUp", {
+                defaultValue: "Move block {{number}} up",
+                number: formatNumber(i + 1),
+              })}
             </Action>
             <Action
               disabled={i === value.length - 1}
@@ -279,7 +337,10 @@ export function BlocksEditor({
                 }
               }}
             >
-              Move block {i + 1} down
+              {t("news:messages.moveDown", {
+                defaultValue: "Move block {{number}} down",
+                number: formatNumber(i + 1),
+              })}
             </Action>
             <Action
               onClick={() => {
@@ -288,7 +349,10 @@ export function BlocksEditor({
                 focus(Math.min(i, value.length - 2));
               }}
             >
-              Remove block {i + 1}
+              {t("news:messages.removeBlock", {
+                defaultValue: "Remove block {{number}}",
+                number: formatNumber(i + 1),
+              })}
             </Action>
           </div>
         </fieldset>
@@ -299,7 +363,7 @@ export function BlocksEditor({
           insert(value.length);
         }}
       >
-        Add {label}
+        {t("news:messages.addBlock", { defaultValue: "Add {{label}}", label })}
       </Action>
     </section>
   );

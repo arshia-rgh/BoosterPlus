@@ -1,0 +1,216 @@
+{
+  "navigation": {
+    "availableGames": "利用可能なゲーム",
+    "allGames": "すべてのゲーム",
+    "menu": "メニュー",
+    "closeMenu": "メニューを閉じる",
+    "menuDestinations": "メニューのリンク",
+    "help": "ヘルプ",
+    "signIn": "ログイン",
+    "yourAccount": "アカウント",
+    "boosterBrand": "PLAYORAブースター用ワークスペース",
+    "boosterWorkspace": "ブースター用ワークスペース",
+    "homeBrand": "PLAYORAホーム",
+    "mainNavigation": "メインナビゲーション",
+    "games": "ゲーム",
+    "administration": "PLAYORA管理",
+    "helpPolicies": "ヘルプとポリシー",
+    "messages": "メッセージ",
+    "siteContent": "サイトのコンテンツ",
+    "assignmentConversations": "担当案件の会話",
+    "termsPolicies": "利用規約とポリシー",
+    "servicesHeading": "サービス",
+    "contactSupport": "お問い合わせとサポート",
+    "howItWorks": "PLAYORAの仕組み",
+    "yourMessages": "あなたのメッセージ",
+    "policies": "ポリシー",
+    "dataPrivacy": "データとプライバシー",
+    "sellAccount": "アカウントを売る",
+    "payments": "お支払い",
+    "opensNewTab": "（新しいタブで開きます）",
+    "footerDescription": "PLAYORAチームが運営するブースティング、アカウント販売、チャージ。",
+    "operator": "PLAYORAチームが運営しています。",
+    "moreGames": "今後追加されるゲーム：",
+    "gameServices": "{{game}}のサービス",
+    "chooseServiceGame": "{{service}}を利用するゲームを選択",
+    "emailContact": "メール：{{email}}",
+    "services": {
+      "boost": "ブースティング",
+      "shop": "ショップ",
+      "accounts": "アカウント",
+      "news": "ニュース"
+    }
+  },
+  "consentCheckbox": {
+    "thisBoxIsTheCompleteAgreement": "この枠内が同意事項の全文です。",
+    "openFullTermsInANewTab": "利用規約の全文を新しいタブで開く",
+    "version": "バージョン {{version}}",
+    "terms": "利用規約",
+    "priceChanged": "価格が変更されました。内容を確認して再度同意してください。"
+  },
+  "dataTable": {
+    "rows": "行",
+    "columns": "列",
+    "showColumns": "列を表示",
+    "sortingAppliesToThisPage": "並べ替えはこのページに適用されます",
+    "selectedRows": "選択した行",
+    "clearSelection": "選択を解除",
+    "tryAgain": "再試行",
+    "selectAllRowsOnThisPage": "このページのすべての行を選択",
+    "actions": "操作",
+    "previous": "前へ",
+    "next": "次へ",
+    "actionsFor": "{{name}}の操作",
+    "display": "{{label}}の表示",
+    "comfortable": "ゆったり",
+    "compact": "コンパクト",
+    "loading": "{{label}}を読み込み中",
+    "couldNotLoad": "{{label}}を読み込めませんでした",
+    "tryAgainSentence": "もう一度お試しください。",
+    "select": "{{name}}を選択",
+    "row": "行",
+    "rowsLower": "行",
+    "noRows": "このページに{{noun}}はありません",
+    "showingMore": "{{noun}}の{{start}}～{{end}}を表示。続きは次のページ",
+    "showingTotal": "{{noun}}の{{start}}～{{end}}（全{{total}}）を表示",
+    "page": "{{page}}ページ",
+    "selected_other": "{{count}}行を選択済み",
+    "noResults": "このページに結果はありません",
+    "resultRange": "結果 {{total}} 件中 {{start}}–{{end}} 件",
+    "resultRangeMore": "結果 {{start}}–{{end}} 件。続きは次のページ"
+  },
+  "detailDialog": {
+    "close": "閉じる",
+    "closeTitle": "{{title}}を閉じる"
+  },
+  "errorPage": {
+    "tryAgain": "再試行",
+    "contactPLAYORA": "PLAYORAに問い合わせる",
+    "administration": "管理",
+    "boosterWorkspace": "ブースター用ワークスペース",
+    "myAccount": "マイアカウント",
+    "goHome": "ホームへ",
+    "offline": "オフラインです",
+    "notFound": "ページが見つかりません",
+    "signIn": "続行するにはログインしてください",
+    "forbidden": "このページにはアクセスできません",
+    "wait": "しばらくお待ちください",
+    "unavailable": "PLAYORAのこの機能は一時的に利用できません",
+    "failed": "このページを開けませんでした",
+    "reconnect": "接続を確認して、もう一度お試しください。",
+    "moved": "ページが移動したか、リンクが正しくない可能性があります。",
+    "sessionEnded": "セッションの有効期限が切れた可能性があります。",
+    "checkAccess": "ワークスペースでアクセス権を確認してください。ここには非公開情報は表示されません。",
+    "tooMany": "リクエストが多すぎます。時間をおいて再試行してください。",
+    "trySoon": "少し時間をおいて再試行してください。",
+    "checkRecord": "前の操作が中断された場合は、再実行する前に記録を確認してください。",
+    "adminWorkspace": "管理者ワークスペース",
+    "returnWorkspace": "{{workspace}}へ戻る",
+    "signInWorkspace": "ログイン · {{workspace}}",
+    "retryAfter": "リクエストが多すぎます。{{time}}以降に再試行できます。",
+    "errorCode": "エラー {{status}}",
+    "stillNotWorking": "まだ解決しませんか？"
+  },
+  "feedback": {
+    "tryAgain": "再試行"
+  },
+  "filterDisclosure": {
+    "filterEditsAreNotAppliedYet": "フィルターの変更はまだ適用されていません。",
+    "appliedFilters": "適用中のフィルター"
+  },
+  "formValidation": {
+    "fieldsToCheck": "確認が必要な項目",
+    "confirm": "続行する前に確認してください。",
+    "complete": "この項目を入力してください。",
+    "email": "有効なメールアドレスを入力してください。",
+    "code": "確認コードを数字のみで最後まで入力してください。",
+    "format": "指定された形式で入力してください。",
+    "confirmation": "確認",
+    "required": "必須",
+    "optional": "任意",
+    "characters": "{{min}}～{{max, number}}文字で入力してください。",
+    "wholeNumber": "続行する前に整数を入力してください。",
+    "highlighted": "続行する前に、強調表示された項目を確認してください。",
+    "tooLong": "続行する前に入力内容を短くしてください。",
+    "tooShort": "続行する前に最後まで入力してください。",
+    "minimum": "{{minimum}}以上の値を入力してください。",
+    "maximum": "{{maximum}}以下の値を入力してください。",
+    "validValue": "有効な値を入力してください。"
+  },
+  "listFilters": {
+    "appliedFilters": "適用中のフィルター",
+    "clearAll": "すべて解除",
+    "closeFilters": "フィルターを閉じる",
+    "resetFilters": "フィルターをリセット",
+    "cancel": "キャンセル",
+    "applyFilters": "フィルターを適用",
+    "filtersCount": "フィルター（{{count, number}}）",
+    "filters": "フィルター",
+    "search": "検索",
+    "removeSearch": "検索フィルターを削除：{{search}}",
+    "searchValue": "検索：{{search}}",
+    "removeFilter": "{{label}}フィルターを削除：{{value}}"
+  },
+  "listNavigation": {
+    "firstPage": "最初のページ",
+    "loadingResults": "結果を読み込み中…",
+    "pagination": "検索結果のページ切り替え",
+    "nextResults": "次の結果"
+  },
+  "listRows": {
+    "pages": "ページ",
+    "resultsMore": "{{noun}}：{{value}} · 続きは次のページ",
+    "results": "{{noun}}：{{value}}",
+    "refreshing": "更新中…",
+    "refresh": "更新",
+    "resultCount": "結果：{{value}}",
+    "resultCountMore": "結果：{{value}} · 続きは次のページ"
+  },
+  "loadingImage": {
+    "artworkUnavailable": "画像を表示できません"
+  },
+  "priceRange": {
+    "discountVariesByOption": "割引はオプションによって異なります",
+    "lowestOption": "最安のオプション",
+    "highestOption": "最高額のオプション",
+    "discountedRange": "割引後の価格帯、",
+    "originalRange": "通常の価格帯、"
+  },
+  "price": {
+    "discountedPrice": "割引後の価格、",
+    "originalPrice": "通常価格",
+    "originalTotal": "割引前の合計",
+    "off": "{{percent}}オフ",
+    "optionDiscount": "{{label}} · {{now}}（{{discount}}、通常{{original}}）",
+    "youSave": "{{amount}}お得",
+    "discountEnds": "割引終了",
+    "discountSmall": "割引（1%未満）"
+  },
+  "toast": {
+    "dismiss": "閉じる"
+  },
+  "recordDrafts": {
+    "discardDraftsAndLeave": "下書きを破棄して移動",
+    "order": "注文",
+    "description": "注文内には未送信のメッセージや納品の更新が残っています。この注文から移動すると破棄されます。",
+    "pending": "操作はまだ処理中です。結果を待つか、復旧の案内に従ってから移動してください。",
+    "keepDrafts": "{{record}}の下書きを残しますか？",
+    "stay": "{{record}}に留まる"
+  },
+  "loading": {
+    "page": "ページを読み込み中…"
+  },
+  "primitives": {
+    "pleaseWait": "お待ちください…",
+    "loadingContent": "コンテンツを読み込み中…"
+  },
+  "disclosure": {
+    "keptOpen": "必要な情報が表示されている間は開いたままになります。"
+  },
+  "recordShell": {
+    "sections": "{{title}}のセクション"
+  },
+  "format": {
+    "atLeast": "{{value}}以上"
+  }
+}

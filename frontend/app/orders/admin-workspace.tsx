@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { Icon } from "../ui/icon";
 import { Loading } from "../ui/loading";
 import { mediaReturn } from "../admin/directory-filters";
@@ -5,7 +6,6 @@ import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams, type Location } from "../portal-router";
 import { z } from "../validation";
 import { Action, ErrorNotice } from "../catalog/controls";
-import { minorDisplay } from "../catalog/dynamic-form";
 import { AuthorizedIdentity } from "../identity/frame";
 import {
   sessionEventMatches,
@@ -46,7 +46,7 @@ import { orderKind } from "./presentation";
 import { Disclosure } from "../ui/primitives/disclosure";
 import "./order-workspace.css";
 import "./admin-workspace.css";
-const sections = [
+const sectionDefinitions = [
   { id: "overview", label: "Overview" },
   { id: "request", label: "Request & decisions" },
   { id: "quote", label: "Quote & agreement" },
@@ -56,32 +56,43 @@ const sections = [
   { id: "history", label: "Activity" },
 ];
 function CustomerEstimate({ detail }: { detail: Detail }) {
+  const { t, formatMoney } = useI18n("orders");
   if (detail.order.kind !== "custom") return null;
   const estimate = detail.estimate;
   return (
     <section
       className="admin-customer-estimate"
-      aria-label="Customer’s original estimate"
+      aria-label={t("adminWorkspace.customerSOriginalEstimate", {
+        defaultValue: "Customer’s original estimate",
+      })}
     >
-      <p className="eyebrow">Customer’s original estimate</p>
+      <p className="eyebrow">
+        {t("adminWorkspace.customerSOriginalEstimate", {
+          defaultValue: "Customer’s original estimate",
+        })}
+      </p>
       {estimate.outcome === "estimated" ? (
         <>
           <p className="admin-estimate-amount">
-            {estimate.currency} {minorDisplay(estimate.amount_minor)}
+            {formatMoney(estimate.amount_minor, estimate.currency)}
           </p>
           <p>
-            Saved with the customer’s request. This was a provisional estimate;
-            review the requested scope before deciding the final quote.
+            {t("adminWorkspace.savedWithTheCustomerSRequestThisWas", {
+              defaultValue:
+                "Saved with the customer’s request. This was a provisional estimate; review the requested scope before deciding the final quote.",
+            })}
           </p>
           {estimate.lines.length > 0 && (
-            <Disclosure summary="View original price breakdown">
+            <Disclosure
+              summary={t("adminWorkspace.viewOriginalPriceBreakdown", {
+                defaultValue: "View original price breakdown",
+              })}
+            >
               <dl>
                 {estimate.lines.map((line) => (
                   <div key={line.key}>
                     <dt>{line.label}</dt>
-                    <dd>
-                      {estimate.currency} {minorDisplay(line.amount_minor)}
-                    </dd>
+                    <dd>{formatMoney(line.amount_minor, estimate.currency)}</dd>
                   </div>
                 ))}
               </dl>
@@ -90,8 +101,10 @@ function CustomerEstimate({ detail }: { detail: Detail }) {
         </>
       ) : (
         <p>
-          No numeric estimate was provided. The customer requested a manual
-          price review.
+          {t("adminWorkspace.noNumericEstimateWasProvidedTheCustomer", {
+            defaultValue:
+              "No numeric estimate was provided. The customer requested a manual price review.",
+          })}
         </p>
       )}
     </section>
@@ -112,6 +125,13 @@ function Workspace({
   suspended: boolean;
   reload: () => void;
 }) {
+  const { t, locale, formatNumber } = useI18n("orders");
+  const sections = sectionDefinitions.map((section) => ({
+    ...section,
+    label: t(`adminWorkspace.sections.${section.id}`, {
+      defaultValue: section.label,
+    }),
+  }));
   const base = `/admin/orders/${detail.order.id}`;
   const location: Location<unknown> = useLocation();
   const agreement = detail.contract?.data ?? detail.quote?.data;
@@ -136,10 +156,15 @@ function Workspace({
     "admin",
     clarityOrder(
       detail,
-      explanation(work?.state ?? detail.order.state, activity.events),
+      explanation(work?.state ?? detail.order.state, activity.events, {
+        t,
+        locale,
+      }),
     ),
     work,
     readiness.data,
+    t,
+    locale,
   );
   const settling = paid && boost && !workState.checked;
   const service = detail.offer.configuration.services.find(
@@ -160,32 +185,39 @@ function Workspace({
       <RecordDraftBoundary>
         <RecordShell
           id={detail.order.id}
-          title="Order"
+          title={t("adminWorkspace.order", { defaultValue: "Order" })}
           workspace="Admin workspace"
           headingLevel={2}
-          stickyStatus={orderStatusName(detail.order)}
+          stickyStatus={orderStatusName(detail.order, t)}
           compactReference
           back={{
             to: back,
             label: back.startsWith("/admin/media")
-              ? "Media"
+              ? t("adminWorkspace.media", { defaultValue: "Media" })
               : back.startsWith("/admin/shop")
-                ? "Shop deliveries"
+                ? t("adminWorkspace.shopDeliveries", {
+                    defaultValue: "Shop deliveries",
+                  })
                 : back.startsWith("/admin/finance")
-                  ? "Finance"
-                  : "Orders",
+                  ? t("adminWorkspace.finance", { defaultValue: "Finance" })
+                  : t("adminWorkspace.orders", { defaultValue: "Orders" }),
           }}
           banner={
             settling ? (
               <p className="order-status-pending" role="status">
-                Checking this order…
+                {t("adminWorkspace.checkingThisOrder", {
+                  defaultValue: "Checking this order…",
+                })}
               </p>
             ) : (
               <OrderStatusBanner
                 clarity={clarity}
                 viewer="admin"
                 orderID={detail.order.id}
-                update={latestUpdate(work?.last_change, activity.events)}
+                update={latestUpdate(work?.last_change, activity.events, {
+                  t,
+                  locale,
+                })}
                 progress={work?.progress}
                 steps={
                   step === null ? null : (
@@ -209,10 +241,17 @@ function Workspace({
           status={
             <>
               <strong>{detail.order.game_name}</strong>
-              <span className="status">{orderStatusName(detail.order)}</span>
-              <span>Revision {detail.order.version}</span>
+              <span className="status">{orderStatusName(detail.order, t)}</span>
+              <span>
+                {t("adminWorkspace.revision", {
+                  defaultValue: "Revision {{revision}}",
+                  revision: detail.order.version,
+                })}
+              </span>
               <Action variant="secondary" disabled={loading} onClick={reload}>
-                Refresh order
+                {t("adminWorkspace.refreshOrder", {
+                  defaultValue: "Refresh order",
+                })}
               </Action>
             </>
           }
@@ -229,21 +268,37 @@ function Workspace({
                 <>
                   <dl className="order-fact-grid">
                     <div>
-                      <dt>Reference</dt>
+                      <dt>
+                        {t("adminWorkspace.reference", {
+                          defaultValue: "Reference",
+                        })}
+                      </dt>
                       <dd>{detail.order.id}</dd>
                     </div>
                     <div>
-                      <dt>Service</dt>
-                      <dd>{service?.name ?? orderKind(detail.order.kind)}</dd>
-                    </div>
-                    <div>
-                      <dt>Type</dt>
-                      <dd>{orderKind(detail.order.kind)}</dd>
-                    </div>
-                    <div>
-                      <dt>Payment</dt>
+                      <dt>
+                        {t("adminWorkspace.service", {
+                          defaultValue: "Service",
+                        })}
+                      </dt>
                       <dd>
-                        {paymentStateName(detail.contract?.payment_state)}
+                        {service?.name ?? orderKind(detail.order.kind, t)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>
+                        {t("adminWorkspace.type", { defaultValue: "Type" })}
+                      </dt>
+                      <dd>{orderKind(detail.order.kind, t)}</dd>
+                    </div>
+                    <div>
+                      <dt>
+                        {t("adminWorkspace.payment", {
+                          defaultValue: "Payment",
+                        })}
+                      </dt>
+                      <dd>
+                        {paymentStateName(detail.contract?.payment_state, t)}
                       </dd>
                     </div>
                   </dl>
@@ -258,27 +313,47 @@ function Workspace({
                   {work && (
                     <OrderDetailsCard
                       shared={work.shared}
-                      caption={`${work.alias} can see these details.`}
+                      caption={t("adminWorkspace.visibleToBooster", {
+                        defaultValue: "{{booster}} can see these details.",
+                        booster: work.alias,
+                      })}
                     />
                   )}
                   <CustomerEstimate detail={detail} />
                   <div className="catalog-actions">
-                    {local("messages", "Contact customer")}
+                    {local(
+                      "messages",
+                      t("adminWorkspace.contactCustomer", {
+                        defaultValue: "Contact customer",
+                      }),
+                    )}
                   </div>
                 </>
               )}
               {section === "request" && (
                 <>
-                  <h3>Customer request & decisions</h3>
+                  <h3>
+                    {t("adminWorkspace.customerRequestDecisions", {
+                      defaultValue: "Customer request & decisions",
+                    })}
+                  </h3>
                   {detail.order.kind === "shop" ? (
                     <p>
-                      The accepted item, compatibility, quantity and delivery
-                      terms are retained in this order.{" "}
+                      {t("adminWorkspace.retainedDelivery", {
+                        defaultValue:
+                          "The accepted item, compatibility, quantity and delivery terms are retained in this order.",
+                      })}{" "}
                       {local(
                         "fulfillment",
-                        "Review shop purchase and delivery",
+                        t("adminWorkspace.reviewShopPurchaseAndDelivery", {
+                          defaultValue: "Review shop purchase and delivery",
+                        }),
                       )}
-                      . Recipient identifiers stay protected there.
+                      .{" "}
+                      {t("adminWorkspace.protectedRecipients", {
+                        defaultValue:
+                          "Recipient identifiers stay protected there.",
+                      })}
                     </p>
                   ) : (
                     <RequestDetails detail={detail} admin done={reload} />
@@ -288,18 +363,34 @@ function Workspace({
               )}
               {section === "quote" && (
                 <>
-                  <h3>Quote & agreement</h3>
+                  <h3>
+                    {t("adminWorkspace.quoteAgreement", {
+                      defaultValue: "Quote & agreement",
+                    })}
+                  </h3>
                   <CustomerEstimate detail={detail} />
                   {agreement ? (
                     <section
                       aria-label={
-                        detail.contract ? "Accepted agreement" : "Current quote"
+                        detail.contract
+                          ? t("adminWorkspace.acceptedAgreement", {
+                              defaultValue: "Accepted agreement",
+                            })
+                          : t("adminWorkspace.currentQuote", {
+                              defaultValue: "Current quote",
+                            })
                       }
                     >
                       <h4>
                         {detail.contract
-                          ? "Accepted agreement"
-                          : `Current quote · revision ${String(agreement.revision)}`}
+                          ? t("adminWorkspace.acceptedAgreement", {
+                              defaultValue: "Accepted agreement",
+                            })
+                          : t("adminWorkspace.currentQuoteRevision", {
+                              defaultValue:
+                                "Current quote · revision {{version}}",
+                              version: formatNumber(agreement.revision),
+                            })}
                       </h4>
                       <Agreement
                         data={agreement}
@@ -308,18 +399,33 @@ function Workspace({
                       />
                     </section>
                   ) : (
-                    <p>No final quote has been issued.</p>
+                    <p>
+                      {t("adminWorkspace.noFinalQuoteHasBeenIssued", {
+                        defaultValue: "No final quote has been issued.",
+                      })}
+                    </p>
                   )}
                   {canQuote && <QuoteEditor detail={detail} done={reload} />}
                 </>
               )}
               {section === "fulfillment" && (
                 <>
-                  {!boost && <h3>Delivery</h3>}
+                  {!boost && (
+                    <h3>
+                      {t("adminWorkspace.delivery", {
+                        defaultValue: "Delivery",
+                      })}
+                    </h3>
+                  )}
                   {!paid ? (
                     <p>
-                      Verified payment is required before choosing a booster or
-                      delivering this order.
+                      {t(
+                        "adminWorkspace.verifiedPaymentIsRequiredBeforeChoosingA",
+                        {
+                          defaultValue:
+                            "Verified payment is required before choosing a booster or delivering this order.",
+                        },
+                      )}
                     </p>
                   ) : detail.order.kind === "shop" ? (
                     <ShopDeliveryPanel
@@ -347,12 +453,17 @@ function Workspace({
                           detail.order.state,
                         ) && (
                           <p className="final-pay-callout" role="status">
-                            This order ended. Decide the booster's final pay.{" "}
+                            {t("adminWorkspace.finalPay", {
+                              defaultValue:
+                                "This order ended. Decide the booster's final pay.",
+                            })}{" "}
                             <Link
                               className="button"
                               to={`/admin/finance/booster-earnings/${work.earnings_id}`}
                             >
-                              Set final pay
+                              {t("adminWorkspace.setFinalPay", {
+                                defaultValue: "Set final pay",
+                              })}
                             </Link>
                           </p>
                         )}
@@ -393,10 +504,21 @@ function Workspace({
                     />
                   ) : (
                     <>
-                      <h2>Payment & cases</h2>
+                      <h2>
+                        {t("adminWorkspace.paymentCases", {
+                          defaultValue: "Payment & cases",
+                        })}
+                      </h2>
                       <p>
-                        No accepted agreement yet.{" "}
-                        {local("quote", "Review the quote")}
+                        {t("adminWorkspace.noAgreement", {
+                          defaultValue: "No accepted agreement yet.",
+                        })}{" "}
+                        {local(
+                          "quote",
+                          t("adminWorkspace.reviewTheQuote", {
+                            defaultValue: "Review the quote",
+                          }),
+                        )}
                       </p>
                     </>
                   )}
@@ -418,6 +540,7 @@ function Workspace({
   );
 }
 function AdminOrderSession() {
+  const { t } = useI18n("orders");
   const { id = "" } = useParams();
   const location: Location<unknown> = useLocation();
   const identity = useContext(AuthorizedIdentity);
@@ -499,13 +622,23 @@ function AdminOrderSession() {
     };
   }, [lost, reloadOrder]);
   if (checking && resource.loading)
-    return <Loading compact label="Checking current admin order access…" />;
+    return (
+      <Loading
+        compact
+        label={t("adminWorkspace.checkingCurrentAdminOrderAccess", {
+          defaultValue: "Checking current admin order access…",
+        })}
+      />
+    );
   if (checking && !resource.loading) setChecking(false);
   if (lost) {
     const recovery = verification
       ? Object.assign(
           new APIError(
-            "Confirm your identity to continue. Private details and unsent drafts have been cleared; check order access after verification to continue.",
+            t("adminWorkspace.confirmYourIdentityToContinuePrivateDetailsAnd", {
+              defaultValue:
+                "Confirm your identity to continue. Private details and unsent drafts have been cleared; check order access after verification to continue.",
+            }),
           ),
           { code: verification, status: 403 },
         )
@@ -514,14 +647,30 @@ function AdminOrderSession() {
       safeReturnPath(location.pathname + location.search, "admin") ??
       "/admin/orders";
     return (
-      <section aria-label="Admin order access removed">
+      <section
+        aria-label={t("adminWorkspace.adminOrderAccessRemoved", {
+          defaultValue: "Admin order access removed",
+        })}
+      >
         <h2 ref={recoveryHeading} tabIndex={-1}>
-          {recovery ? "Verify to continue" : "Order access changed"}
+          {recovery
+            ? t("adminWorkspace.verifyToContinue", {
+                defaultValue: "Verify to continue",
+              })
+            : t("adminWorkspace.orderAccessChanged", {
+                defaultValue: "Order access changed",
+              })}
         </h2>
         <p role="alert">
           {recovery
             ? recovery.message
-            : "Access changed. Private details and unsent drafts have been cleared. Check order access again or sign in to your admin account."}
+            : t(
+                "adminWorkspace.accessChangedPrivateDetailsAndUnsentDraftsHave",
+                {
+                  defaultValue:
+                    "Access changed. Private details and unsent drafts have been cleared. Check order access again or sign in to your admin account.",
+                },
+              )}
         </p>
         <div className="catalog-actions">
           {recovery ? (
@@ -533,7 +682,9 @@ function AdminOrderSession() {
               data-variant="primary"
               to={"/admin/login?returnTo=" + encodeURIComponent(returnTo)}
             >
-              Admin sign-in
+              {t("adminWorkspace.adminSignIn", {
+                defaultValue: "Admin sign-in",
+              })}
             </Link>
           )}
           <Action
@@ -541,13 +692,19 @@ function AdminOrderSession() {
             disabled={resource.loading}
             onClick={reload}
           >
-            Check admin order access
+            {t("adminWorkspace.checkAdminOrderAccess", {
+              defaultValue: "Check admin order access",
+            })}
           </Action>
           <Link className="btn" data-variant="quiet" to={back}>
             <Icon name="arrow-left" />
             {back.startsWith("/admin/media")
-              ? "Back to Media"
-              : "Return to source list"}
+              ? t("adminWorkspace.backToMedia", {
+                  defaultValue: "Back to Media",
+                })
+              : t("adminWorkspace.returnToSourceList", {
+                  defaultValue: "Return to source list",
+                })}
           </Link>
         </div>
       </section>
@@ -563,24 +720,40 @@ function AdminOrderSession() {
       )}
       {!suspended && !!resource.error && !!detail && (
         <p className="order-quiet-retry" role="status">
-          We couldn't refresh this order just now.{" "}
+          {t("adminWorkspace.refreshFailed", {
+            defaultValue: "We couldn't refresh this order just now.",
+          })}{" "}
           <Action variant="secondary" onClick={reload}>
-            Try again
+            {t("adminWorkspace.tryAgain", { defaultValue: "Try again" })}
           </Action>
         </p>
       )}
       {suspended && (
-        <section aria-label="Admin order connection recovery">
+        <section
+          aria-label={t("adminWorkspace.adminOrderConnectionRecovery", {
+            defaultValue: "Admin order connection recovery",
+          })}
+        >
           <p>
-            Order details are hidden while the connection is unavailable.
-            Ordinary unsent drafts stay in memory.
+            {t("adminWorkspace.orderDetailsAreHiddenWhileTheConnection", {
+              defaultValue:
+                "Order details are hidden while the connection is unavailable. Ordinary unsent drafts stay in memory.",
+            })}
           </p>
           <Action disabled={resource.loading} onClick={reload}>
-            Retry admin order
+            {t("adminWorkspace.retryAdminOrder", {
+              defaultValue: "Retry admin order",
+            })}
           </Action>
         </section>
       )}
-      {!detail && !resource.error && <p role="status">Loading admin order…</p>}
+      {!detail && !resource.error && (
+        <p role="status">
+          {t("adminWorkspace.loadingAdminOrder", {
+            defaultValue: "Loading admin order…",
+          })}
+        </p>
+      )}
       {detail && (
         <div hidden={suspended}>
           <Workspace

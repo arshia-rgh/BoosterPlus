@@ -1,0 +1,57 @@
+{
+  "accounts": {
+    "accountAvailabilityAlerts": "Alertes de disponibilité de comptes",
+    "getAnEmailWhenAMatchingAccount": "Recevez un e-mail lorsqu'un compte correspondant est proposé. Les alertes ne réservent ni compte ni prix.",
+    "followAccountAvailability": "Suivre la disponibilité de comptes",
+    "saveAccountAlert": "Enregistrer l'alerte de compte",
+    "selectAGame": "Choisir un jeu",
+    "regionOptional": "Région (facultatif)",
+    "rankOptional": "Rang (facultatif)",
+    "currencyOptional": "Devise (facultatif)",
+    "eGUSD": "p. ex. USD",
+    "maxPriceOptional": "Prix maximal (facultatif)",
+    "needsACurrency": "Nécessite une devise.",
+    "emailMeAboutMatchingAccountAvailabilityI": "Envoyez-moi un e-mail lorsqu'un compte correspondant est disponible. Je peux me désabonner à tout moment.",
+    "saved": "Alerte de compte enregistrée. <manage>Gérer vos alertes</manage>",
+    "game": "Jeu"
+  },
+  "pages": {
+    "packageAvailabilityEmails": "E-mails de disponibilité de forfaits",
+    "followAvailability": "Suivre la disponibilité",
+    "getAnEmailWhenThisPackageReopens": "Recevez un e-mail lorsque ce forfait redevient disponible.",
+    "availabilityAlertsEnabled": "Alertes de disponibilité activées.",
+    "enableAvailabilityEmails": "Activer les e-mails de disponibilité",
+    "manageAvailabilityAlerts": "Gérer les alertes de disponibilité",
+    "yourAvailabilityAlerts": "Vos alertes de disponibilité",
+    "alertsDonTReserveAPackageOrPrice": "Les alertes ne réservent ni forfait ni prix. Jusqu'à 50 alertes actives.",
+    "refreshAlerts": "Actualiser les alertes",
+    "nextAvailabilityAlerts": "Alertes de disponibilité suivantes",
+    "newestAvailabilityAlerts": "Alertes de disponibilité les plus récentes",
+    "stopFor": "Arrêter les e-mails pour {{label}}",
+    "reactivateFor": "Réactiver les e-mails pour {{label}}",
+    "empty": "Aucun abonnement pour le moment. <games>Explorer les jeux</games>."
+  },
+  "unsubscribe": {
+    "stopPackageAvailabilityEmails": "Arrêter les e-mails de disponibilité de forfaits",
+    "checkingThisUnsubscribeLink": "Vérification du lien de désabonnement…",
+    "confirmToStopEmailsForThePackage": "Confirmez pour arrêter les e-mails de l'abonnement lié à ce lien. Vos préférences de suivi de commande restent celles définies dans votre compte.",
+    "stopTheseAvailabilityEmails": "Arrêter ces e-mails de disponibilité",
+    "theseAvailabilityEmailsAreStoppedAnEmail": "Ces e-mails de disponibilité sont arrêtés. Un e-mail déjà en cours d'envoi peut encore arriver.",
+    "thisLinkIsNoLongerCurrentOr": "Ce lien n'est plus valide ou a déjà été utilisé.",
+    "retryLinkCheck": "Réessayer la vérification du lien",
+    "signInToManageAllPackageAlerts": "Se connecter pour gérer toutes les alertes de forfaits"
+  },
+  "copy": {
+    "useAPriceWithUpToTwoDecimalPlaces": "Utilisez un prix avec au maximum deux décimales.",
+    "capacityIsCurrentlyAvailableCheckTheOfferBeforeOrdering": "De la capacité est disponible ; vérifiez l'offre avant de commander.",
+    "currentlyUnavailable": "Actuellement indisponible.",
+    "emailAlertsOn": "Alertes par e-mail activées",
+    "emailAlertsPaused": "Alertes par e-mail suspendues",
+    "emailAlertsOff": "Alertes par e-mail désactivées",
+    "loadingAvailabilityAlerts": "Chargement des alertes de disponibilité…",
+    "couldNotLoadAvailabilityAlertsUseRefreshAlertsToTryAgain": "Impossible de charger les alertes de disponibilité. Utilisez « Actualiser les alertes » pour réessayer."
+  },
+  "consent": {
+    "variant": "Envoyez-moi un e-mail lorsque cette variante redevient disponible. Je comprends que cela ne réserve pas de place et ne garantit pas de prix."
+  }
+}

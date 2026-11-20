@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import {
   useCallback,
   useEffect,
@@ -56,9 +57,18 @@ function PreviewFrame({
   intro: string;
   children?: ReactNode;
 }) {
+  const { t } = useI18n("resale");
   return (
-    <section aria-label="Private staff listing preview">
-      <h3>Customer preview · private draft</h3>
+    <section
+      aria-label={t("listingPreview.privateStaffListingPreview", {
+        defaultValue: "Private staff listing preview",
+      })}
+    >
+      <h3>
+        {t("listingPreview.customerPreviewPrivateDraft", {
+          defaultValue: "Customer preview · private draft",
+        })}
+      </h3>
       <p>{intro}</p>
       {children}
       <div className="account-card-grid private-account-card-preview">
@@ -85,6 +95,7 @@ function MediaPreview({
   listing: PublicListing;
   durationMs: number;
 }) {
+  const { t } = useI18n("resale");
   const p = listing.product;
   const thumbnail = p.thumbnail_id ?? "";
   const videoID = p.video_id ?? "";
@@ -134,7 +145,10 @@ function MediaPreview({
     <PreviewFrame
       listing={shown}
       cardImage={thumbnail ? adminArtwork(thumbnail, "card") : undefined}
-      intro="Check the thumbnail, picture order and video before publication. Loading this preview does not publish the listing."
+      intro={t("listingPreview.checkTheThumbnailPictureOrderAndVideo", {
+        defaultValue:
+          "Check the thumbnail, picture order and video before publication. Loading this preview does not publish the listing.",
+      })}
       gallery={
         <AccountGallery
           images={images}
@@ -146,7 +160,11 @@ function MediaPreview({
     >
       <ErrorNotice error={error} />
       {videoID && !video && !error && (
-        <p role="status">Loading the private video preview…</p>
+        <p role="status">
+          {t("listingPreview.loadingThePrivateVideoPreview", {
+            defaultValue: "Loading the private video preview…",
+          })}
+        </p>
       )}
     </PreviewFrame>
   );
@@ -161,6 +179,7 @@ function ordered(listing: PublicListing) {
 }
 
 function ArtworkPreview({ listing }: { listing: PublicListing }) {
+  const { t } = useI18n("resale");
   const ids = ordered(listing);
   const cover = listing.product.cover_media_id ?? "";
   const images = ids.map((id) => adminArtwork(id));
@@ -168,7 +187,10 @@ function ArtworkPreview({ listing }: { listing: PublicListing }) {
     <PreviewFrame
       listing={{ ...listing, images }}
       cardImage={cover ? adminArtwork(cover, "card") : undefined}
-      intro="Review the cover and gallery order before publication. Loading this preview does not publish the listing."
+      intro={t("listingPreview.reviewTheCoverAndGalleryOrderBefore", {
+        defaultValue:
+          "Review the cover and gallery order before publication. Loading this preview does not publish the listing.",
+      })}
       gallery={<AccountGallery images={images} title={listing.product.title} />}
     >
       {!!ids.length && !cover && <MissingCover />}
@@ -177,16 +199,20 @@ function ArtworkPreview({ listing }: { listing: PublicListing }) {
 }
 
 function MissingCover() {
+  const { t } = useI18n("resale");
   return (
     <p role="alert">
-      Choose an account title image before publication. The gallery below keeps
-      its selected order.
+      {t("listingPreview.chooseAnAccountTitleImageBeforePublication", {
+        defaultValue:
+          "Choose an account title image before publication. The gallery below keeps its selected order.",
+      })}
     </p>
   );
 }
 
 /** Earlier seller gallery images: private grants that expire after 45 seconds. */
 function GrantPreview({ listing }: { listing: PublicListing }) {
+  const { t } = useI18n("resale");
   const [images, setImages] = useState<string[]>([]),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null);
@@ -243,13 +269,18 @@ function GrantPreview({ listing }: { listing: PublicListing }) {
     <PreviewFrame
       listing={{ ...listing, images }}
       cardImage={cover ? images[0] : undefined}
-      intro="Review the cover and gallery order before publication. Preview images require staff access and expire after 45 seconds; loading them does not publish this listing."
+      intro={t("listingPreview.reviewTheCoverAndGalleryOrderBefore2", {
+        defaultValue:
+          "Review the cover and gallery order before publication. Preview images require staff access and expire after 45 seconds; loading them does not publish this listing.",
+      })}
       gallery={
         <div ref={gallery}>
           {ids.length && !images.length ? (
             <p>
-              Load the private preview images above to check the selected
-              gallery.
+              {t("listingPreview.loadThePrivatePreviewImagesAboveTo", {
+                defaultValue:
+                  "Load the private preview images above to check the selected gallery.",
+              })}
             </p>
           ) : (
             <AccountGallery images={images} title={listing.product.title} />
@@ -266,10 +297,16 @@ function GrantPreview({ listing }: { listing: PublicListing }) {
           onClick={() => void load()}
         >
           {busy
-            ? "Loading private previews…"
+            ? t("listingPreview.loadingPrivatePreviews", {
+                defaultValue: "Loading private previews…",
+              })
             : images.length
-              ? "Refresh private preview images"
-              : "Load private preview images"}
+              ? t("listingPreview.refreshPrivatePreviewImages", {
+                  defaultValue: "Refresh private preview images",
+                })
+              : t("listingPreview.loadPrivatePreviewImages", {
+                  defaultValue: "Load private preview images",
+                })}
         </button>
       )}
       <ErrorNotice error={error} />

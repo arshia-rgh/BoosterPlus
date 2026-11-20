@@ -1,3 +1,5 @@
+import { Trans } from "react-i18next";
+import { useI18n } from "../i18n/provider";
 import { useState } from "react";
 import { LocalTime } from "../ui/local-time";
 import { z } from "../validation";
@@ -22,56 +24,113 @@ const schema = z.object({
   ),
   next: z.string(),
 });
-const outcomeLabels = new Map([
-  ["running", "Started; awaiting outcome"],
-  ["complete", "Completed"],
-  ["handler_failed", "Handler reported failure"],
-  ["lease_expired", "Worker lease expired"],
-  ["unavailable", "Outcome unavailable"],
-]);
+const outcomeLabels = (t: import("../i18n/runtime").Translator) =>
+  new Map([
+    [
+      "running",
+      t("operations:copy.startedAwaitingOutcome", {
+        defaultValue: "Started; awaiting outcome",
+      }),
+    ],
+    ["complete", t("operations:copy.completed", { defaultValue: "Completed" })],
+    [
+      "handler_failed",
+      t("operations:copy.handlerReportedFailure", {
+        defaultValue: "Handler reported failure",
+      }),
+    ],
+    [
+      "lease_expired",
+      t("operations:copy.workerLeaseExpired", {
+        defaultValue: "Worker lease expired",
+      }),
+    ],
+    [
+      "unavailable",
+      t("operations:copy.outcomeUnavailable", {
+        defaultValue: "Outcome unavailable",
+      }),
+    ],
+  ]);
 function History({ id }: { id: string }) {
+  const { t, i18n, formatNumber } = useI18n("operations");
   const [after, setAfter] = useState("");
   const resource = useResource(
     `/admin/jobs/${encodeURIComponent(id)}/attempts?after=${encodeURIComponent(after)}`,
     schema,
   );
   return (
-    <section aria-label="Recorded task attempts">
+    <section
+      aria-label={t("attempts.recordedTaskAttempts", {
+        defaultValue: "Recorded task attempts",
+      })}
+    >
       <p>
-        Attempts are recorded from the deployment that introduced this history.
-        Earlier attempt timestamps are unavailable. No message, payment or file
-        contents are shown.
+        {t("attempts.attemptsAreRecordedFromTheDeploymentThat", {
+          defaultValue:
+            "Attempts are recorded from the deployment that introduced this history. Earlier attempt timestamps are unavailable. No message, payment or file contents are shown.",
+        })}
       </p>
       <Action
         variant="secondary"
         disabled={resource.loading}
         onClick={resource.reload}
       >
-        Refresh attempt history
+        {t("attempts.refreshAttemptHistory", {
+          defaultValue: "Refresh attempt history",
+        })}
       </Action>
       <ErrorNotice error={resource.error} />
-      {resource.loading && <p role="status">Loading attempt history…</p>}
+      {resource.loading && (
+        <p role="status">
+          {t("attempts.loadingAttemptHistory", {
+            defaultValue: "Loading attempt history…",
+          })}
+        </p>
+      )}
       {resource.data && (
         <>
           <ol className="secondary-list">
             {resource.data.items.map((item) => (
               <li key={`${String(item.generation)}:${String(item.number)}`}>
                 <h4>
-                  Run {item.generation + 1} · Attempt {item.number}
+                  {t("operations:messages.runAttempt", {
+                    defaultValue: "Run {{run}} · Attempt {{attempt}}",
+                    run: formatNumber(item.generation + 1),
+                    attempt: formatNumber(item.number),
+                  })}
                 </h4>
-                <p>{outcomeLabels.get(item.outcome)}</p>
+                <p>{outcomeLabels(t).get(item.outcome)}</p>
                 <p>
-                  Started{" "}
-                  <time dateTime={item.started_at}>
-                    <LocalTime value={item.started_at} />
-                  </time>
+                  <Trans
+                    i18n={i18n}
+                    t={t}
+                    i18nKey="operations:messages.started"
+                    defaults="Started <time/>"
+                    components={{
+                      time: (
+                        <time dateTime={item.started_at}>
+                          <LocalTime value={item.started_at} />
+                        </time>
+                      ),
+                    }}
+                  />
                 </p>
                 {item.finished_at && (
                   <p>
-                    Finished{" "}
-                    <time dateTime={item.finished_at}>
-                      <LocalTime value={item.finished_at} />
-                    </time>
+                    <Trans
+                      i18n={i18n}
+                      t={t}
+                      i18nKey="operations:messages.finished"
+                      defaults="Finished <time/>"
+                      components={{
+                        time: (
+                          <time dateTime={item.finished_at}>
+                            <LocalTime value={item.finished_at} />
+                          </time>
+                        ),
+                      }}
+                    />
                   </p>
                 )}
               </li>
@@ -79,8 +138,10 @@ function History({ id }: { id: string }) {
           </ol>
           {!resource.data.items.length && (
             <p>
-              No recorded attempts. This task may predate attempt recording or
-              may not have run.
+              {t("attempts.noRecordedAttemptsThisTaskMayPredate", {
+                defaultValue:
+                  "No recorded attempts. This task may predate attempt recording or may not have run.",
+              })}
             </p>
           )}
           {resource.data.next && (
@@ -89,7 +150,7 @@ function History({ id }: { id: string }) {
                 setAfter(resource.data?.next ?? "");
               }}
             >
-              Older attempts
+              {t("attempts.olderAttempts", { defaultValue: "Older attempts" })}
             </Action>
           )}
         </>
@@ -100,16 +161,22 @@ function History({ id }: { id: string }) {
             setAfter("");
           }}
         >
-          Newest attempts
+          {t("attempts.newestAttempts", { defaultValue: "Newest attempts" })}
         </Action>
       )}
     </section>
   );
 }
 export function AttemptHistory({ id }: { id: string }) {
+  const { t } = useI18n("operations");
   const [open, setOpen] = useState(false);
   return (
-    <Disclosure summary="Recorded attempt history" onToggle={setOpen}>
+    <Disclosure
+      summary={t("operations:copy.recordedAttemptHistory", {
+        defaultValue: "Recorded attempt history",
+      })}
+      onToggle={setOpen}
+    >
       {open && <History id={id} />}
     </Disclosure>
   );

@@ -1,0 +1,332 @@
+# Playora internationalization
+
+This guide governs application copy in the storefront, customer account, admin
+workspace, booster workspace, and repository-owned messages. The implementation
+uses `i18next` 27.1.1 and `react-i18next` 18.0.1 with React Router's server loaders.
+There is one frontend translation system. Go-owned email copy uses the existing
+pinned `golang.org/x/text` catalog package.
+
+The work is isolated on `feat/playora-i18n`, starting from committed local main
+`d9a067d9d7d8559104064316f1cf89c402945361`. Its worktree is
+`/Users/arshia/.codex/worktrees/playora-i18n/boosting`. It does not include the
+other developer's uncommitted work. A feature-branch commit does not authorize
+integration into main, a push, deployment, publication, or live transactions.
+
+## Languages
+
+| Catalog/browser locale | Selector name | Direction |
+| --- | --- | --- |
+| `en` | English | LTR |
+| `ar` | العربية | RTL |
+| `fr` | Français | LTR |
+| `id` | Bahasa Indonesia | LTR |
+| `ja` | 日本語 | LTR |
+| `zh-Hans` | 简体中文 | LTR |
+| `ru` | Русский | LTR |
+
+English is the source and fallback. Arabic copy is Modern Standard Arabic.
+**Chinese means Simplified Chinese (`zh-Hans`)**, not Traditional Chinese.
+Supported regional variants such as `en-GB`, `fr-CA`, `ar-EG`, `id-ID`, `ja-JP`
+and `ru-RU` normalize to their base catalog. `zh`, `zh-CN`, `zh-SG`, and
+`zh-Hans-*` select `zh-Hans`. `zh-Hant`, `zh-TW`, `zh-HK`, and `zh-MO` do not
+silently select another writing system. They are unsupported until a separate
+Traditional Chinese catalog is added.
+
+## Locations and ownership
+
+- `frontend/app/i18n/locales/<locale>/<namespace>.json`: all frontend catalogs.
+- `frontend/app/i18n/locale.ts`: supported locales, normalization, detection,
+  internal-link locale preservation and root-loader revalidation.
+- `frontend/app/i18n/request.server.ts`: route families and required namespaces.
+- `frontend/app/i18n/runtime.ts`: independent i18next instances and lazy catalog
+  imports; no mutable global server language.
+- `frontend/app/i18n/provider.tsx`: React context and `useI18n`.
+- `frontend/app/i18n/format.ts`: locale-aware, exact presentation formatting.
+- `frontend/app/i18n/message.ts`: deferred messages for retained notices/errors.
+- `frontend/app/i18n/selector.tsx`: accessible native-name language selector.
+- `backend/internal/i18n/`: Go locale resolution and embedded email catalogs.
+- `backend/internal/emailtemplate/`: HTML/text email rendering and preview.
+
+Namespaces follow product areas: `home`, `site`, `catalog`, `catalogAdmin`,
+`shop`, `resale`, `submissions`, `discounts`, `reviews`, `orders`, `fulfillment`,
+`earnings`, `payments`, `wallet`, `support`, `account`, `identity`, `availability`,
+`privacy`, `news`, `admin`, `operations`, `reports`, `media`, `artwork`, and
+`experience`. Shared controls use `ui`; document metadata uses `metadata`;
+small cross-cutting copy uses `common`. Known repository-owned server validation
+messages belong in the shared server-message registry/catalog, while API
+responses retain their original paths, codes and contract.
+
+The root loader loads only English plus the selected locale, and only the
+current route family's catalogs. Public discovery does not receive unrelated
+staff/finance catalogs. Transaction routes load the namespaces needed by their
+kept-mounted sections and dialogs. Route or language changes revalidate this
+root data; ordinary filter/section query changes do not. The exact same resources
+initialize SSR and hydration. When adding a route or embedding another product
+area, update `routeNamespaces` and its coverage tests.
+
+## Detection, persistence and URLs
+
+Precedence is:
+
+1. A nonempty `?lang=` value in the requested URL.
+2. The host-only `playora_locale` cookie.
+3. Supported candidates in weighted `Accept-Language` order.
+4. English.
+
+An unsupported explicit route or saved choice falls back to English rather than
+being overwritten by browser detection. Unsupported browser candidates are
+skipped. No account setting, database column or session field stores language.
+
+The selector writes a one-year, `SameSite=Lax`, path `/` cookie, with `Secure` on
+HTTPS. It replaces the current URL's language query while retaining the path,
+other query parameters, hash and navigation state, and avoids scrolling to the
+top. It is available in signed-out and signed-in navigation. Cookies are scoped
+to each host; links carry the locale between the existing portal destinations.
+
+Use the existing `Link`, `Anchor` and routing wrappers, not bespoke locale URL
+concatenation. Internal destinations retain the current locale; external links,
+API paths and fragment-only links remain unchanged. Do not localize opaque
+request keys or reorder/rebuild business parameters unnecessarily.
+
+Existing unprefixed paths remain valid. Public canonical URLs use the existing
+trusted origin; English drops `lang`, and other languages use normalized
+`?lang=<locale>`. Alternate links include all seven languages and `x-default`.
+The public sitemap index lists language-specific page/news sitemaps; individual
+sitemaps retain one URL per item. They include language alternates when those annotations fit within the 50 MiB uncompressed limit. Larger sitemaps keep every localized URL and its publication timestamp; each page also declares its reciprocal HTML alternates. Private routes remain
+noindex. Language routing does not authorize indexing private or unavailable
+content, and does not translate authored article/game names.
+
+## Adding, changing and removing copy
+
+1. Choose the existing product namespace. Use a stable descriptive key, not the
+   English sentence, a database ID or the current position in a translated list.
+2. Write a complete English message with named placeholders. Include associated
+   labels, help, validation, loading/empty states, notices and accessibility text.
+3. Add meaningful translations in all six other locale files. Preserve meaning,
+   placeholders, allowed rich tags and the correct plural forms. A repeated
+   brand or technical identifier is legitimate; copied English prose is not.
+4. Use the current context's translator at render time. Pass it explicitly into
+   pure helpers. Never change a global language, translate protocol values, or
+   use translated text as a React key, enum, route, comparison state or selector.
+5. If changing copy, update every locale in the same change. Split a key if two
+   contexts need different meanings, grammatical forms or capitalization.
+6. If removing copy, remove every locale's key, including its plural forms, and
+   update dynamic key registries. Check actual callers before deleting shared
+   messages.
+7. Run catalog, source, behavioral and layout checks. Update this guide if the
+   architecture or conventions change.
+
+Examples use the actual APIs:
+
+```tsx
+const { t, locale, formatNumber, formatMoney, formatDate } = useI18n("reviews");
+
+<h2>{t("public.customerReviews", { defaultValue: "Customer reviews" })}</h2>
+
+<p>{t("pages.reviewSummary", {
+  defaultValue: "{{game}} · {{rating}}/5 · {{state}}",
+  game: review.game,
+  rating: formatNumber(review.rating),
+  state: stateLabel(review.state, t),
+})}</p>
+
+<p>{t("public.publishedCount", {
+  count: count,
+  countLabel: formatNumber(count),
+  defaultValue_one: "{{countLabel}} published review",
+  defaultValue_other: "{{countLabel}} published reviews",
+})}</p>
+
+<time dateTime={record.created_at}>{formatDate(record.created_at)}</time>
+<span>{formatMoney(record.amount_minor, record.currency)}</span>
+```
+
+Keep `count` numeric for plural selection; format a separate `countLabel` for
+interpolation. Supply every category returned by `Intl.PluralRules(locale)`:
+Arabic has six, Russian four and French includes `many`. Russian `one` also
+covers 21, 31, etc.; do not translate it as a fixed "one". A category without a
+visible digit must still preserve any other named placeholders.
+
+For rich messages use `Trans` from `react-i18next`, passing both `i18n` and `t`
+from `useI18n`. Supply explicit React components for named tags. Translations
+are text, not executable HTML; do not insert them with `dangerouslySetInnerHTML`.
+Use complete messages around links/emphasis instead of fragments whose word
+order assumes English.
+
+Pure helpers accept `Translator` and the locale. Metadata uses
+`metadataTranslator(args)` with root-loader resources. An optional translator
+may provide an English `defaultValue` for legacy/providerless callers; production
+screens must pass their current translator. Missing translations fall back to
+English. Development diagnostics and catalog checks expose missing entries;
+unknown keys without a readable fallback display the generic unavailable text,
+not an implementation key. Fallback is recovery, never translation completion.
+
+## Retained notices, validation and server text
+
+Do not store `t(...)` in long-lived notice state: it freezes the previous
+language. Store an application message descriptor and resolve it when rendering:
+
+```tsx
+const [notice, setNotice] = useState<LocalizedText>("");
+setNotice(localizedText("discounts:editor.draftSaved", {
+  defaultValue: "Draft saved.",
+}));
+<p role="status">{resolveLocalizedText(notice, t, locale)}</p>
+```
+
+`LocalizedText` also accepts a string for authored or unknown external text.
+Descriptors can contain nested messages. Numeric display values are formatted
+at resolution; the special `count` retains its numeric plural-selection value.
+Keep opaque identifiers as strings. `FieldIssue.message` supports descriptors;
+custom field renderers must call `fieldError(validation, name, t, locale)`.
+`APIError.presentation` holds optional owned presentation text without changing
+wire error codes or response schemas. Store asynchronous errors and resolve
+them at display, rather than reissuing an upload/payment/request after a language
+change.
+
+Known application-owned server errors are mapped at the client presentation
+boundary. Preserve field paths, validation limits, request bodies, permissions,
+server outcomes and unknown/third-party text. Never translate JSON keys, enum
+values, IDs, addresses, canonical form numbers, tokens or clipboard contents.
+Raw audit evidence and user/staff notes remain exact. Published CMS/policy copy,
+article bodies, catalog labels and submitted content are authored data; their
+surrounding application controls are localized. Do not rewrite accepted terms
+or historical consent snapshots.
+
+Go request-triggered verification/security email uses `i18n.WithLocale`/
+`i18n.Locale`, `i18n.Text` and `emailtemplate.RenderLocale`. The chosen language
+is carried only in the existing encrypted, expiring mail payload. Older payloads
+remain English. HTML and plain text preserve code bytes and trusted destinations;
+HTML sets `lang` and `dir`, with codes/addresses isolated LTR. Go catalog strings
+use the pinned package's positional formatting, and code arguments remain `%s`
+to preserve ASCII digits. See `backend/internal/i18n/README.md`.
+
+**Owner-approved exception, 13 November 2026:** scheduled activity/availability
+email remains English. Staff-triggered recovery notices also remain English
+because the recipient has no durable language preference. No language database
+migration was added. Local request language must not be mistaken for another
+recipient's preference.
+
+## Formatting and RTL
+
+Use `createFormatters(locale)` outside React and its returned methods from
+`useI18n` inside React. `formatMoney` accepts integer minor-unit strings/BigInts,
+retains the actual currency and the application's existing two-decimal contract,
+and does not round through JavaScript `Number`. `formatMinor` is its exact
+currency-free display. `formatDecimal` formats arbitrary decimal strings without
+losing historical crypto precision or trailing zeros; its default is ungrouped.
+Use canonical original values for submission and copying. Percent helpers in
+`ui/price.tsx` format the server's percentage; they never calculate a discount.
+
+`formatDate` defaults to the established UTC display; pass an explicit timezone
+where the existing feature requires one. Calendar availability keeps its chosen
+zone, and staff local scheduling keeps the local zone. Raw timestamps remain in
+`dateTime` attributes and payloads. Numbering systems follow the runtime's Intl
+locale data, so do not hard-code Arabic digit glyph assumptions into tests.
+
+The root sets `<html lang=... dir=...>`. Use CSS logical properties (`margin-inline`,
+`padding-inline`, `inset-inline-start`, `text-align: start`) and flexible wrapping.
+Mirror only directional icons with `<Icon directional ... />`. Do not mirror
+logos, media playback, clocks, physical image focal coordinates or chart meaning.
+Keep IDs, email/URL inputs, codes and canonical numeric inputs LTR; isolate mixed
+values with `bdi` or the established code/money styles. Authored text uses
+`dir="auto"` where appropriate. Do not introduce forced text transforms or fixed
+heights that clip French/Russian/CJK text. Test menus, breadcrumbs, dialogs,
+tables, validation summaries and mobile controls with Arabic, not just headings.
+
+Changing locale must retain meaningful component identities: use record IDs,
+field keys and stable semantic section IDs, never translated labels as keys.
+Do not add language to an upload effect's lifecycle dependencies or reset a
+private media grant, payment operation or dirty form merely to update wording.
+
+## Adding another language
+
+1. Add the locale and native name to the frontend locale registry and normalize
+   only intentionally supported browser tags. Set its direction explicitly.
+2. Add every namespace under its new locale folder, with its Intl plural
+   categories, named placeholders and rich-tag structure.
+3. Add the corresponding Go catalog/normalization when repository-owned mail
+   supports that language. Preserve the scheduled-email exception until a new
+   owner decision and a recipient-language design exist.
+4. Extend catalog-check locale lists, fixtures, selector, detection, SSR,
+   formatting, canonical/hreflang/sitemap and email tests.
+5. Verify fonts, wrapping, bidi, language switching and initial hydration on
+   mobile and desktop. Traditional Chinese needs a separate `zh-Hant` catalog
+   and explicit Hant/TW/HK/MO mapping; do not alias it to Simplified Chinese.
+
+## Verification commands and quality
+
+Run commands from this feature worktree, never from the original shared checkout:
+
+```sh
+cd /Users/arshia/.codex/worktrees/playora-i18n/boosting/frontend
+npm run i18n:check
+npm run i18n:audit
+npm run format:check
+npm run typecheck
+npm run lint
+npx vitest run app/i18n
+npm run test
+npm run build
+npm run test:server
+npm run test:portals
+node --test tests/i18n-rtl-layout.test.mjs
+```
+
+The catalog check verifies missing/extra keys, nonempty strings, interpolation
+syntax/placeholders, balanced compatible rich tags and each locale's plural
+categories. It runs in `frontend/Makefile`'s staged checks and the existing npm
+validation workflow. `i18n:audit` finds direct JSX/attribute copy and visible
+or accessible text in CSS `content` declarations. Supply translated labels
+through markup or a translated data attribute such as `content: attr(data-label)`.
+The audit has a narrow allowlist for exact brands and technical units. It cannot prove that every
+computed string or pure helper is localized: also review dynamic templates,
+registry maps, server messages and payload boundaries. Do not exempt whole
+product folders or blanket-allow English prose. Use runtime language tests to
+check actual labels and original request values together.
+
+For changed Go email behavior, from `backend/`:
+
+```sh
+go test -race -count=1 ./internal/i18n ./internal/emailtemplate ./internal/identity
+go run ./internal/emailtemplate/preview
+```
+
+Run the existing normal staged-change hook when committing. Its focused checks
+are not the paused complete repository qualification gate. Do not bypass the
+hook or claim a full-suite/live/physical-device result from focused synthetic
+checks. Browser fixtures and emulation must be described as such.
+
+Translations must preserve the original meaning, financial commitments, safety
+instructions, privacy expectations and uncertainty. No language may invent a
+payment, assignment, refund, notification promise or support guarantee. All six
+additional languages still need native-speaker editorial review, especially
+financial/legal copy, gaming terminology and Arabic grammatical flow. Automated
+catalog checks and rendered checks do not establish native-speaker approval.
+
+For each future feature, check: all owned and accessible copy translated; all
+seven catalogs updated; correct plurals and exact formatting; authored/protocol
+values preserved; stable state during selection; RTL and long/CJK text usable;
+relevant checks passed; guide and audit records updated when scope changes.
+
+
+## Audited surfaces
+
+| Surface | Catalogs and boundaries |
+| --- | --- |
+| Public storefront and discovery | Home, navigation, games, package configuration, marketplace, news, contact, policy and review pages. Authored game descriptions, articles and reviews retain their supplied language. |
+| Customer workspace | Sign-in, recovery, account, favorites, availability, orders, booking, support, notifications, purchases, deliveries, seller submissions, wallet and privacy. |
+| Booster workspace | Sign-in and settings, assignments, scheduling, proof, progress, earnings, wallet and notifications. |
+| Admin workspace | Staff navigation, catalog and content editors, shop, supplier routing, account resale, submissions, discounts, fulfillment, support, finance, operations, media, privacy and reports. |
+| Shared components | Accessible names, empty states, form issues, dialogs, list/table controls, dates, quantities, currencies and directional navigation. |
+| Server-generated copy | Identity verification messages, known API problem and field errors, event descriptions and repository default agreement clauses. Original accepted terms remain available on the record. |
+| Indexable documents | Page titles and descriptions, canonical and alternate URLs, public sitemaps and homepage structured data. |
+
+The catalog checker reports current namespace and message counts. The source audit checks directly rendered text, conditional expressions, template strings and visible attributes. It cannot identify the owner of arbitrary API data. Check the producing code when adding a new record type. For fixed field errors, use `fieldIssueMessage` from the shared form helpers and the mappings in `frontend/app/i18n/server-messages.ts`. Match only known application messages. Preserve identifiers and custom explanations.
+
+The local portal fixture runs the production frontend against synthetic records. It checks all seven language choices on three hosts, initial French language negotiation, selection persistence, query and fragment retention, sign-in drafts, recovery dialogs, Arabic order records and document overflow at desktop and mobile widths. Run it from `frontend/` after building all three apps:
+
+```sh
+npm run test:portals
+PLAYWRIGHT_ENGINE=webkit npm run test:portals
+```

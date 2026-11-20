@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import {
   activePortal,
   sessionEventMatches,
@@ -18,6 +19,11 @@ export function useChat(
   beforeFailure?: () => void,
   enabled = true,
 ) {
+  const { t } = useI18n("support");
+  const translator = useRef(t);
+  useEffect(() => {
+    translator.current = t;
+  }, [t]);
   const portal = activePortal();
   const [thread, setThread] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -186,7 +192,13 @@ export function useChat(
       setMessages([]);
       setLive(false);
       const error = new APIError(
-        "Your session changed. Sign in again to reopen this conversation.",
+        translator.current(
+          "support:copy.yourSessionChangedSignInAgainToReopenThisConversation",
+          {
+            defaultValue:
+              "Your session changed. Sign in again to reopen this conversation.",
+          },
+        ),
       );
       error.status = 401;
       fail(error);

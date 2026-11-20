@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { ActionFields, requireText } from "../ui/action-fields";
 import { AttemptHistory } from "./attempts";
 import { Disclosure } from "../ui/primitives/disclosure";
@@ -27,6 +28,7 @@ import {
   type Job,
 } from "./model";
 function Retry({ job, reload }: { job: Job; reload: () => void }) {
+  const { t } = useI18n("operations");
   const [reason, setReason] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null);
@@ -34,7 +36,7 @@ function Retry({ job, reload }: { job: Job; reload: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      requireText("reason", reason);
+      requireText("reason", reason, 1, 2000, t);
       await post(
         `/admin/jobs/${encodeURIComponent(job.id)}/retry`,
         { generation: job.retry_generation, reason },
@@ -50,23 +52,36 @@ function Retry({ job, reload }: { job: Job; reload: () => void }) {
   if (!job.retryable) return null;
   return (
     <ActionFields error={error} busy={busy}>
-      <Disclosure summary="Review and retry this task">
+      <Disclosure
+        summary={t("operations:copy.reviewAndRetryThisTask", {
+          defaultValue: "Review and retry this task",
+        })}
+      >
         <p>
-          Investigate the failure first. Another attempt may resend an email
-          after an ambiguous delivery result; the handler checks current
-          eligibility and expired references. If this action needs fresh
-          verification, a dialog lets you confirm it without leaving this task.
+          {t("jobs.investigateTheFailureFirstAnotherAttemptMay", {
+            defaultValue:
+              "Investigate the failure first. Another attempt may resend an email after an ambiguous delivery result; the handler checks current eligibility and expired references. If this action needs fresh verification, a dialog lets you confirm it without leaving this task.",
+          })}
         </p>
         <ErrorNotice error={error} />
         <fieldset disabled={busy}>
-          <legend>Audited task recovery</legend>
+          <legend>
+            {t("jobs.auditedTaskRecovery", {
+              defaultValue: "Audited task recovery",
+            })}
+          </legend>
           <Text
             name="reason"
-            label="Reason for retry"
+            label={t("jobs.reasonForRetry", {
+              defaultValue: "Reason for retry",
+            })}
             multiline
             value={reason}
             change={setReason}
-            help="Describe the investigation and why another attempt is appropriate. Do not include credentials or private message content."
+            help={t("jobs.describeTheInvestigationAndWhyAnotherAttempt", {
+              defaultValue:
+                "Describe the investigation and why another attempt is appropriate. Do not include credentials or private message content.",
+            })}
           />
           <Action
             disabled={busy}
@@ -74,7 +89,9 @@ function Retry({ job, reload }: { job: Job; reload: () => void }) {
               void retry();
             }}
           >
-            Queue another attempt
+            {t("jobs.queueAnotherAttempt", {
+              defaultValue: "Queue another attempt",
+            })}
           </Action>
         </fieldset>
       </Disclosure>
@@ -82,6 +99,7 @@ function Retry({ job, reload }: { job: Job; reload: () => void }) {
   );
 }
 function TaskDetail({ job, reload }: { job: Job; reload: () => void }) {
+  const { t, locale, formatNumber } = useI18n("operations");
   const section = useRef<HTMLElement>(null);
   useEffect(() => {
     // Opening a task from the table moves focus to it.
@@ -91,34 +109,48 @@ function TaskDetail({ job, reload }: { job: Job; reload: () => void }) {
     <section
       ref={section}
       className="catalog-section"
-      aria-label={`Task ${job.id}`}
+      aria-label={t("operations:messages.task", {
+        defaultValue: "Task {{id}}",
+        id: job.id,
+      })}
       tabIndex={-1}
     >
-      <h3>{kindLabel(job.kind)}</h3>
+      <h3>{kindLabel(job.kind, t)}</h3>
       <p>
-        {stateLabel(job.state)} · {job.attempts} of {job.max_attempts} automatic
-        attempts
+        {t("operations:messages.automaticAttempts", {
+          defaultValue:
+            "{{state}} · {{attempts}} of {{max}} automatic attempts",
+          state: stateLabel(job.state, t),
+          attempts: formatNumber(job.attempts),
+          max: formatNumber(job.max_attempts),
+        })}
       </p>
-      <p>{failureLabel(job.error_code)}</p>
+      <p>{failureLabel(job.error_code, t)}</p>
       <dl>
-        <dt>Task reference</dt>
+        <dt>{t("jobs.taskReference", { defaultValue: "Task reference" })}</dt>
         <dd className="wrap-anywhere">{job.id}</dd>
-        <dt>Created</dt>
+        <dt>{t("jobs.created", { defaultValue: "Created" })}</dt>
         <dd>
-          <time dateTime={job.created_at}>{localDateTime(job.created_at)}</time>
+          <time dateTime={job.created_at}>
+            {localDateTime(job.created_at, locale)}
+          </time>
         </dd>
-        <dt>Scheduled</dt>
+        <dt>{t("jobs.scheduled", { defaultValue: "Scheduled" })}</dt>
         <dd>
           <time dateTime={job.available_at}>
-            {localDateTime(job.available_at)}
+            {localDateTime(job.available_at, locale)}
           </time>
         </dd>
         {job.lease_until && (
           <>
-            <dt>Current lease ends</dt>
+            <dt>
+              {t("jobs.currentLeaseEnds", {
+                defaultValue: "Current lease ends",
+              })}
+            </dt>
             <dd>
               <time dateTime={job.lease_until}>
-                {localDateTime(job.lease_until)}
+                {localDateTime(job.lease_until, locale)}
               </time>
             </dd>
           </>
@@ -131,7 +163,10 @@ function TaskDetail({ job, reload }: { job: Job; reload: () => void }) {
       <Retry key={job.retry_generation} job={job} reload={reload} />
       {job.state === "failed" && !job.retryable && (
         <p>
-          This task requires operator investigation before it can be recovered.
+          {t("jobs.thisTaskRequiresOperatorInvestigationBeforeIt", {
+            defaultValue:
+              "This task requires operator investigation before it can be recovered.",
+          })}
         </p>
       )}
     </section>
@@ -146,6 +181,7 @@ function stateTone(state: Job["state"]): ListTone {
 }
 /** Jobs queue, admin template A (04 §14.1): filters, table, one task open. */
 export default function BackgroundJobs() {
+  const { t, locale, formatNumber } = useI18n("operations");
   const [params, setParams] = useSearchParams(),
     state = params.get("state") ?? "failed",
     kind = params.get("kind") ?? "",
@@ -162,41 +198,54 @@ export default function BackgroundJobs() {
   };
   const open = resource.data?.items.find((job) => job.id === selected);
   const columns: Column<Job>[] = [
-    { key: "kind", header: "Task", cell: (job) => kindLabel(job.kind) },
+    {
+      key: "kind",
+      header: t("operations:copy.task", { defaultValue: "Task" }),
+      cell: (job) => kindLabel(job.kind, t),
+    },
     {
       key: "state",
-      header: "State",
+      header: t("operations:copy.state", { defaultValue: "State" }),
       cell: (job) => (
-        <ListPill tone={stateTone(job.state)}>{stateLabel(job.state)}</ListPill>
+        <ListPill tone={stateTone(job.state)}>
+          {stateLabel(job.state, t)}
+        </ListPill>
       ),
     },
     {
       key: "attempts",
-      header: "Attempts",
+      header: t("operations:copy.attempts", { defaultValue: "Attempts" }),
       numeric: true,
-      cell: (job) => `${String(job.attempts)} of ${String(job.max_attempts)}`,
+      cell: (job) =>
+        t("operations:messages.attemptsOf", {
+          defaultValue: "{{attempts}} of {{max}}",
+          attempts: formatNumber(job.attempts),
+          max: formatNumber(job.max_attempts),
+        }),
       sortValue: (job) => job.attempts,
     },
     {
       key: "failure",
-      header: "Failure",
-      cell: (job) => failureLabel(job.error_code),
+      header: t("operations:copy.failure", { defaultValue: "Failure" }),
+      cell: (job) => failureLabel(job.error_code, t),
     },
     {
       key: "created",
-      header: "Created",
+      header: t("operations:copy.created", { defaultValue: "Created" }),
       cell: (job) => (
-        <time dateTime={job.created_at}>{localDateTime(job.created_at)}</time>
+        <time dateTime={job.created_at}>
+          {localDateTime(job.created_at, locale)}
+        </time>
       ),
       sortValue: (job) => job.created_at,
     },
     {
       key: "scheduled",
-      header: "Scheduled",
+      header: t("operations:copy.scheduled", { defaultValue: "Scheduled" }),
       defaultHidden: true,
       cell: (job) => (
         <time dateTime={job.available_at}>
-          {localDateTime(job.available_at)}
+          {localDateTime(job.available_at, locale)}
         </time>
       ),
       sortValue: (job) => job.available_at,
@@ -206,28 +255,37 @@ export default function BackgroundJobs() {
     <section className="admin-jobs">
       {/* The page h1 names the module (Jobs); no repeated heading. */}
       <p>
-        Inspect task state without viewing payloads or secrets. Retry only after
-        investigation; scheduled and running tasks cannot be manually retried.
+        {t("jobs.inspectTaskStateWithoutViewingPayloadsOr", {
+          defaultValue:
+            "Inspect task state without viewing payloads or secrets. Retry only after investigation; scheduled and running tasks cannot be manually retried.",
+        })}
       </p>
       {/* ListFilters (§6.9): state and kind in the Filters dialog,
           applied values as chips; failed tasks are the default view. */}
       <ListFilters
-        title="Filter jobs"
+        title={t("jobs.filterJobs", { defaultValue: "Filter jobs" })}
         values={{ state, ...(kind ? { kind } : {}) }}
         defaults={{ state: "failed" }}
         fields={[
           {
             key: "state",
-            label: "Task state",
+            label: t("operations:copy.taskState", {
+              defaultValue: "Task state",
+            }),
             options: jobStateSchema.options.map(
-              (value) => [value, stateLabel(value)] as const,
+              (value) => [value, stateLabel(value, t)] as const,
             ),
           },
           {
             key: "kind",
-            label: "Task kind",
+            label: t("operations:copy.taskKind", { defaultValue: "Task kind" }),
             options: [
-              ["", "All task kinds"],
+              [
+                "",
+                t("operations:copy.allTaskKinds", {
+                  defaultValue: "All task kinds",
+                }),
+              ],
               ...[
                 "news.publish",
                 "payments.refund",
@@ -244,7 +302,7 @@ export default function BackgroundJobs() {
                 "availability.fanout",
                 "availability.email",
                 "supplier.price_sync",
-              ].map((value) => [value, kindLabel(value)] as const),
+              ].map((value) => [value, kindLabel(value, t)] as const),
             ],
           },
         ]}
@@ -261,15 +319,24 @@ export default function BackgroundJobs() {
       />
       <DataTable<Job>
         id="admin-jobs"
-        label="Background tasks"
+        label={t("jobs.backgroundTasks", { defaultValue: "Background tasks" })}
         columns={columns}
         rows={resource.data?.items ?? null}
         loading={resource.loading}
-        error={resource.error ? errorMessage(resource.error) : null}
+        error={resource.error ? errorMessage(resource.error, t, locale) : null}
         onRetry={resource.reload}
         rowKey={(job) => job.id}
-        rowName={(job) => `${kindLabel(job.kind)} task ${job.id}`}
-        rowLink={(job) => ({ to: taskLink(job), label: kindLabel(job.kind) })}
+        rowName={(job) =>
+          t("operations:messages.taskName", {
+            defaultValue: "{{kind}} task {{id}}",
+            kind: kindLabel(job.kind, t),
+            id: job.id,
+          })
+        }
+        rowLink={(job) => ({
+          to: taskLink(job),
+          label: kindLabel(job.kind, t),
+        })}
         toolbar={
           <button
             type="button"
@@ -278,12 +345,18 @@ export default function BackgroundJobs() {
             disabled={resource.loading}
             onClick={resource.reload}
           >
-            Refresh background tasks
+            {t("jobs.refreshBackgroundTasks", {
+              defaultValue: "Refresh background tasks",
+            })}
           </button>
         }
         empty={{
-          title: "No tasks match this view",
-          description: "Choose another state or task kind.",
+          title: t("operations:copy.noTasksMatchThisView", {
+            defaultValue: "No tasks match this view",
+          }),
+          description: t("operations:copy.chooseAnotherStateOrTaskKind", {
+            defaultValue: "Choose another state or task kind.",
+          }),
         }}
       />
       {resource.data && (
@@ -291,13 +364,16 @@ export default function BackgroundJobs() {
           count={resource.data.items.length}
           next={resource.data.next}
           noun={["task", "tasks"]}
-          label="Task pages"
+          label={t("jobs.taskPages", { defaultValue: "Task pages" })}
         />
       )}
       {open && <TaskDetail key={open.id} job={open} reload={resource.reload} />}
       {selected && resource.data && !open && (
         <p role="status">
-          That task is not on this page. Choose it again from the list.
+          {t("jobs.thatTaskIsNotOnThisPage", {
+            defaultValue:
+              "That task is not on this page. Choose it again from the list.",
+          })}
         </p>
       )}
     </section>

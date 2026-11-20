@@ -1,4 +1,6 @@
 import type { Blocker, Work } from "../fulfillment/model";
+import { createTranslator, type Translator } from "../i18n/runtime";
+import type { Locale } from "../i18n/locale";
 import {
   adminBlocker,
   adminClarity,
@@ -11,7 +13,6 @@ import {
 } from "./order-clarity-booster";
 import { customerClarity } from "./order-clarity-customer";
 import {
-  startVerb,
   type Clarity,
   type ClarityAction,
   type ClarityOrder,
@@ -39,15 +40,21 @@ export function orderClarity(
   order: ClarityOrder,
   work: ClarityWork,
   readiness: ClarityReadiness,
+  t: Translator = createTranslator(),
+  locale: Locale = "en",
 ): Clarity {
-  if (role === "customer") return customerClarity(order, work);
-  if (role === "admin") return adminClarity(order, work, readiness);
+  if (role === "customer") return customerClarity(order, work, t, locale);
+  if (role === "admin") return adminClarity(order, work, readiness, t, locale);
   return work
-    ? boosterClarity(work, readiness)
+    ? boosterClarity(work, readiness, t, locale)
     : {
         chip: "Closed",
-        headline: "This job is closed.",
-        reason: "No action is needed.",
+        headline: t("orders:clarity.thisJobIsClosed", {
+          defaultValue: "This job is closed.",
+        }),
+        reason: t("orders:clarity.noActionIsNeeded", {
+          defaultValue: "No action is needed.",
+        }),
         blocked: false,
       };
 }
@@ -62,6 +69,8 @@ export function startBlock(
   role: "booster" | "admin",
   blockers: readonly Blocker[],
   work: Work,
+  t: Translator = createTranslator(),
+  locale: Locale = "en",
 ): StartBlock | null {
   const first =
     role === "booster"
@@ -70,19 +79,28 @@ export function startBlock(
   if (!first) return null;
   const clarity =
     role === "booster"
-      ? boosterBlocker(first, work)
-      : adminBlocker(first, work, { id: work.order_id });
-  const verb = startVerb(work.state);
+      ? boosterBlocker(first, work, t, locale)
+      : adminBlocker(first, work, { id: work.order_id }, t, locale);
   const sentence = [clarity.headline, clarity.reason].filter(Boolean).join(" ");
   const line =
     role === "booster" && first.requirement === "details"
       ? sentence
-      : `Can't ${verb} yet. ${sentence}`;
+      : work.state === "on_hold"
+        ? t("orders:clarity.cannotResume", {
+            defaultValue: "Can't resume yet. {{explanation}}",
+            explanation: sentence,
+          })
+        : t("orders:clarity.cannotStart", {
+            defaultValue: "Can't start yet. {{explanation}}",
+            explanation: sentence,
+          });
   // Sessions are the place to fix a session, wherever the banner points.
   const fix =
     first.requirement === "confirmed_session"
       ? {
-          label: "Open sessions",
+          label: t("orders:clarity.openSessions", {
+            defaultValue: "Open sessions",
+          }),
           section: role === "booster" ? "sessions" : "fulfillment",
         }
       : clarity.action;
@@ -90,10 +108,19 @@ export function startBlock(
 }
 
 /** What Resume re-checks, in the action review before putting work on hold. */
-export function resumeNeeds(work: Pick<Work, "mode">) {
-  return `Resuming needs accepted pay, the customer's details, no open help request and ${
-    work.mode === "account" ? "current game sign-in" : "a confirmed play time"
-  }.`;
+export function resumeNeeds(
+  work: Pick<Work, "mode">,
+  t: Translator = createTranslator(),
+) {
+  return work.mode === "account"
+    ? t("orders:clarity.resumeNeedsAccess", {
+        defaultValue:
+          "Resuming needs accepted pay, the customer's details, no open help request and current game sign-in.",
+      })
+    : t("orders:clarity.resumeNeedsSession", {
+        defaultValue:
+          "Resuming needs accepted pay, the customer's details, no open help request and a confirmed play time.",
+      });
 }
 
 /** Order facts for the banner, shared by the customer and admin workspaces. */

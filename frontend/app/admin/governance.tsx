@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { Confirmation } from "../ui/form-validation";
 import { LocalTime } from "../ui/local-time";
 import { useContext, useEffect, useRef, useState } from "react";
@@ -9,6 +10,7 @@ import { Form, Text, value } from "../identity/identity";
 import { Action, ErrorNotice, Text as Field } from "../catalog/controls";
 import { useResource } from "../orders/resource";
 function OwnerReview() {
+  const { t } = useI18n("admin");
   const [params, setParams] = useSearchParams();
   const names = ["actor", "action", "target", "from", "to"] as const;
   const applied = Object.fromEntries(
@@ -41,13 +43,22 @@ function OwnerReview() {
   }, [requests.loading, requests.data, requests.error]);
   return (
     <section className="staff-security-review">
-      <h2>Audit & recovery review</h2>
+      <h2>
+        {t("governance.auditRecoveryReview", {
+          defaultValue: "Audit & recovery review",
+        })}
+      </h2>
       <p>
-        Owner-only evidence and account recovery. Audit filters match exact
-        identifiers; dates include the full UTC day.
+        {t("governance.ownerOnlyEvidenceAndAccountRecoveryAuditFilters", {
+          defaultValue:
+            "Owner-only evidence and account recovery. Audit filters match exact identifiers; dates include the full UTC day.",
+        })}
       </p>
       <p>
-        If this action needs fresh verification, confirm it in the dialog here.
+        {t("governance.ifThisActionNeedsFreshVerificationConfirm", {
+          defaultValue:
+            "If this action needs fresh verification, confirm it in the dialog here.",
+        })}
       </p>
       <form
         className="catalog-grid"
@@ -62,14 +73,24 @@ function OwnerReview() {
             type={name === "from" || name === "to" ? "date" : "text"}
             label={
               name === "actor"
-                ? "Exact actor ID or reference"
+                ? t("admin:copy.exactActorIDOrReference", {
+                    defaultValue: "Exact actor ID or reference",
+                  })
                 : name === "action"
-                  ? "Exact audit action"
+                  ? t("admin:copy.exactAuditAction", {
+                      defaultValue: "Exact audit action",
+                    })
                   : name === "target"
-                    ? "Exact target ID"
+                    ? t("admin:copy.exactTargetID", {
+                        defaultValue: "Exact target ID",
+                      })
                     : name === "from"
-                      ? "From UTC day"
-                      : "Through UTC day"
+                      ? t("admin:copy.fromUTCDay", {
+                          defaultValue: "From UTC day",
+                        })
+                      : t("admin:copy.throughUTCDay", {
+                          defaultValue: "Through UTC day",
+                        })
             }
             value={fieldValues.get(name) ?? ""}
             change={(value) => {
@@ -78,7 +99,7 @@ function OwnerReview() {
           />
         ))}
         <button className="button" type="submit">
-          Filter audit
+          {t("governance.filterAudit", { defaultValue: "Filter audit" })}
         </button>
       </form>
       <Action
@@ -86,14 +107,24 @@ function OwnerReview() {
         disabled={audits.loading}
         onClick={audits.reload}
       >
-        Refresh audit
+        {t("governance.refreshAudit", { defaultValue: "Refresh audit" })}
       </Action>
       <ErrorNotice error={audits.error} />
-      {audits.loading && <p role="status">Loading audit evidence…</p>}
+      {audits.loading && (
+        <p role="status">
+          {t("governance.loadingAuditEvidence", {
+            defaultValue: "Loading audit evidence…",
+          })}
+        </p>
+      )}
       {audits.data && !audits.error && (
         <>
           {!audits.data.audits.length && (
-            <p>No audit entries match these filters.</p>
+            <p>
+              {t("governance.noAuditEntriesMatchTheseFilters", {
+                defaultValue: "No audit entries match these filters.",
+              })}
+            </p>
           )}
           <ol className="audit-list">
             {audits.data.audits.map((entry) => (
@@ -103,8 +134,18 @@ function OwnerReview() {
                   <LocalTime value={entry.created_at} />
                 </time>
                 <p>
-                  Actor: {entry.actor_id || entry.actor_reference || "System"} ·
-                  Target: {entry.target_id || "Not applicable"}
+                  {t("admin:governance.actorTarget", {
+                    defaultValue: "Actor: {{actor}} · Target: {{target}}",
+                    actor:
+                      entry.actor_id ||
+                      entry.actor_reference ||
+                      t("admin:copy.system", { defaultValue: "System" }),
+                    target:
+                      entry.target_id ||
+                      t("admin:copy.notApplicable", {
+                        defaultValue: "Not applicable",
+                      }),
+                  })}
                 </p>
               </li>
             ))}
@@ -114,45 +155,67 @@ function OwnerReview() {
               <Link
                 to={`?${new URLSearchParams({ view: "audit", ...applied }).toString()}`}
               >
-                Newest audit entries
+                {t("governance.newestAuditEntries", {
+                  defaultValue: "Newest audit entries",
+                })}
               </Link>
             )}
             {audits.data.next && (
               <Link
                 to={`?${new URLSearchParams({ view: "audit", ...applied, after: audits.data.next }).toString()}`}
               >
-                Older audit entries
+                {t("governance.olderAuditEntries", {
+                  defaultValue: "Older audit entries",
+                })}
               </Link>
             )}
           </div>
         </>
       )}
       <h3 ref={recoveryHeading} tabIndex={-1}>
-        Account recovery requests
+        {t("governance.accountRecoveryRequests", {
+          defaultValue: "Account recovery requests",
+        })}
       </h3>
       <p>
-        Verify ownership using independent evidence before approval. A code sent
-        to a new address is insufficient. Keep evidence in your restricted
-        support case; record only its reference here. Approval disconnects
-        Google and revokes sessions. It preserves suspension and the
-        authenticator.
+        {t("governance.verifyOwnershipUsingIndependentEvidenceBeforeApproval", {
+          defaultValue:
+            "Verify ownership using independent evidence before approval. A code sent to a new address is insufficient. Keep evidence in your restricted support case; record only its reference here. Approval disconnects Google and revokes sessions. It preserves suspension and the authenticator.",
+        })}
       </p>
       <Action disabled={requests.loading} onClick={requests.reload}>
-        Load recovery requests
+        {t("governance.loadRecoveryRequests", {
+          defaultValue: "Load recovery requests",
+        })}
       </Action>
       {completedRecovery && <p role="status">{completedRecovery.message}</p>}
       <ErrorNotice error={requests.error} />
-      {requests.loading && <p role="status">Loading recovery requests…</p>}
+      {requests.loading && (
+        <p role="status">
+          {t("governance.loadingRecoveryRequests", {
+            defaultValue: "Loading recovery requests…",
+          })}
+        </p>
+      )}
       {requests.data?.recoveries.length === 0 && (
-        <p>No pending recovery requests.</p>
+        <p>
+          {t("governance.noPendingRecoveryRequests", {
+            defaultValue: "No pending recovery requests.",
+          })}
+        </p>
       )}
       {(requests.error ? [] : (requests.data?.recoveries ?? []))
         .filter((entry) => entry.id !== completedRecovery?.id)
         .map((entry) => (
           <Form
             key={entry.id}
-            title={"Recovery for " + entry.user_id}
-            label="Resolve recovery"
+            title={t("admin:governance.recoveryFor", {
+              defaultValue: "Recovery for {{user}}",
+              user: entry.user_id,
+            })}
+            label={t("governance.resolveRecovery", {
+              defaultValue: "Resolve recovery",
+            })}
             submit={async (data) => {
               const approve = value(data, "decision") === "approve";
               await command(
@@ -167,28 +230,50 @@ function OwnerReview() {
               pendingRecoveryFocus.current = true;
               setCompletedRecovery({
                 id: entry.id,
-                message: `Recovery for ${entry.user_id} ${approve ? "approved" : "rejected"}.`,
+                message: approve
+                  ? t("admin:governance.approved", {
+                      defaultValue: "Recovery for {{user}} approved.",
+                      user: entry.user_id,
+                    })
+                  : t("admin:governance.rejected", {
+                      defaultValue: "Recovery for {{user}} rejected.",
+                      user: entry.user_id,
+                    }),
               });
               requests.reload();
             }}
           >
-            <p>Requested destination: {entry.new_email}</p>
+            <p>
+              {t("admin:governance.destination", {
+                defaultValue: "Requested destination: {{email}}",
+                email: entry.new_email,
+              })}
+            </p>
             <Text
               name="reference"
-              label="Independent support case reference"
+              label={t("governance.independentSupportCaseReference", {
+                defaultValue: "Independent support case reference",
+              })}
               maxLength={64}
             />
             <label>
-              Decision
+              {t("admin:governance.decision", { defaultValue: "Decision" })}
               <select name="decision" defaultValue="reject">
-                <option value="reject">Reject</option>
+                <option value="reject">
+                  {t("governance.reject", { defaultValue: "Reject" })}
+                </option>
                 <option value="approve">
-                  Approve after independent review
+                  {t("governance.approveAfterIndependentReview", {
+                    defaultValue: "Approve after independent review",
+                  })}
                 </option>
               </select>
             </label>
             <Confirmation>
-              I reviewed ownership evidence and recorded the case
+              {t("governance.iReviewedOwnershipEvidenceAndRecordedThe", {
+                defaultValue:
+                  "I reviewed ownership evidence and recorded the case",
+              })}
             </Confirmation>
           </Form>
         ))}
@@ -196,10 +281,15 @@ function OwnerReview() {
   );
 }
 export default function Governance() {
+  const { t } = useI18n("admin");
   const identity = useContext(AuthorizedIdentity);
   return identity?.session.capabilities.includes("owner") ? (
     <OwnerReview />
   ) : (
-    <p>Audit and recovery review require an owner session.</p>
+    <p>
+      {t("governance.auditAndRecoveryReviewRequireAnOwner", {
+        defaultValue: "Audit and recovery review require an owner session.",
+      })}
+    </p>
   );
 }

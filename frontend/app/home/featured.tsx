@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { Link } from "../portal-router";
 import { useResource } from "../orders/resource";
 import {
@@ -9,7 +10,6 @@ import {
   relativeEnd,
   useFeaturedClock,
 } from "../catalog/featured-time";
-import { formatMoney } from "../ui/format";
 import { Icon } from "../ui/icon";
 import "../ui/primitives/badge.css";
 
@@ -36,6 +36,8 @@ function offerHref(slug: string, offer: Offer) {
  * offer is active (§1.3 principle 7).
  */
 export function HomeFeatured({ slug, game }: { slug: string; game: string }) {
+  const { t, formatMoney } = useI18n("home");
+  const { t: catalogT } = useI18n("catalog");
   const resource = useResource(
     `/catalog/games/${encodeURIComponent(slug)}/discovery?metrics=off`,
     discoveryViewSchema,
@@ -64,9 +66,15 @@ export function HomeFeatured({ slug, game }: { slug: string; game: string }) {
     <section className="home-section" aria-labelledby="home-featured">
       <div className="wrap">
         <div className="home-section-head">
-          <h2 id="home-featured">Featured offers</h2>
+          <h2 id="home-featured">
+            {t("featured.featuredOffers", { defaultValue: "Featured offers" })}
+          </h2>
           <Link className="standalone-link" to={`/games/${slug}`}>
-            All {game} offers <Icon name="arrow-right" size="sm" />
+            {t("featured.allGameOffers", {
+              game,
+              defaultValue: "All {{game}} offers",
+            })}{" "}
+            <Icon name="arrow-right" directional size="sm" />
           </Link>
         </div>
         <ul className="home-offer-grid">
@@ -75,7 +83,9 @@ export function HomeFeatured({ slug, game }: { slug: string; game: string }) {
             return (
               <li key={offer.key}>
                 <article className="home-offer">
-                  <span className="badge">Featured</span>
+                  <span className="badge">
+                    {t("featured.featured", { defaultValue: "Featured" })}
+                  </span>
                   <h3>
                     <Link
                       className="home-offer-link"
@@ -90,7 +100,11 @@ export function HomeFeatured({ slug, game }: { slug: string; game: string }) {
                       <>
                         {" "}
                         <del>
-                          <span className="sr-only">Original price </span>
+                          <span className="sr-only">
+                            {t("featured.originalPrice", {
+                              defaultValue: "Original price",
+                            })}{" "}
+                          </span>
                           {formatMoney(offer.original_minor, offer.currency)}
                         </del>
                       </>
@@ -99,11 +113,16 @@ export function HomeFeatured({ slug, game }: { slug: string; game: string }) {
                   {(offer.remaining != null || left) && (
                     <p className="home-offer-meta">
                       {offer.remaining != null && (
-                        <span>{offer.remaining} remaining</span>
+                        <span>
+                          {t("featured.remaining", {
+                            count: offer.remaining,
+                            defaultValue: "{{count}} remaining",
+                          })}
+                        </span>
                       )}
                       {left && offer.ends_at && (
                         <time dateTime={offer.ends_at}>
-                          {endLabel(left, false)}
+                          {endLabel(left, false, catalogT)}
                         </time>
                       )}
                     </p>
@@ -114,7 +133,10 @@ export function HomeFeatured({ slug, game }: { slug: string; game: string }) {
           })}
         </ul>
         <p className="home-muted home-offer-note">
-          Not reserved. Price and availability are confirmed when you continue.
+          {t("featured.notReservedPriceAndAvailabilityAreConfirmed", {
+            defaultValue:
+              "Not reserved. Price and availability are confirmed when you continue.",
+          })}
         </p>
       </div>
     </section>

@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { FlaggedLabel } from "../ui/form-validation";
 import { Icon } from "../ui/icon";
 import "./choice-cards.css";
@@ -29,6 +30,7 @@ export default function ChoiceInput({
   /** Radio cards (DESIGN §6.3): the same native inputs, drawn as cards. */
   cards?: boolean;
 }) {
+  const { t, locale, formatNumber } = useI18n("catalog");
   const [search, setSearch] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
   const multiple = field.type === "multiselect";
@@ -36,8 +38,8 @@ export default function ChoiceInput({
   const searchable = options.length > 12 || search.length > 0;
   const matches = options.filter((option) =>
     option.label
-      .toLocaleLowerCase()
-      .includes(search.trim().toLocaleLowerCase()),
+      .toLocaleLowerCase(locale)
+      .includes(search.trim().toLocaleLowerCase(locale)),
   );
   const full =
     multiple &&
@@ -64,15 +66,30 @@ export default function ChoiceInput({
           aria-atomic="true"
         >
           {field.max_selections > 0
-            ? `${String(selected.length)} of ${String(field.max_selections)} selected`
-            : `${String(selected.length)} selected`}
-          {full ? ". Remove a selection to choose another." : ""}
+            ? t("choiceInput.selectedOf", {
+                defaultValue: "{{selected}} of {{maximum}} selected",
+                selected: formatNumber(selected.length),
+                maximum: formatNumber(field.max_selections),
+              })
+            : t("choiceInput.selectedCount", {
+                defaultValue: "{{amount}} selected",
+                count: selected.length,
+                amount: formatNumber(selected.length),
+              })}
+          {full
+            ? t("choiceInput.removeToChoose", {
+                defaultValue: ". Remove a selection to choose another.",
+              })
+            : ""}
         </p>
       )}
       {searchable && (
         <>
           <label htmlFor={id + "-search"}>
-            Search {field.label.toLocaleLowerCase()}
+            {t("choiceInput.searchField", {
+              defaultValue: "Search {{field}}",
+              field: field.label.toLocaleLowerCase(locale),
+            })}
           </label>
           <div className="catalog-choice-search">
             <input
@@ -97,20 +114,26 @@ export default function ChoiceInput({
                   searchRef.current?.focus();
                 }}
               >
-                Clear search
+                {t("choiceInput.clearSearch", { defaultValue: "Clear search" })}
               </button>
             )}
           </div>
           {!multiple && typeof value === "string" && value && (
             <p>
-              Selected:{" "}
-              {options.find((option) => option.key === value)?.label ?? value}
+              {t("choiceInput.selectedValue", {
+                defaultValue: "Selected: {{value}}",
+                value:
+                  options.find((option) => option.key === value)?.label ??
+                  value,
+              })}
             </p>
           )}
           {multiple && selected.length > 0 && (
             <ul
               className="catalog-choice-selected"
-              aria-label="Selected choices"
+              aria-label={t("choiceInput.selectedChoices", {
+                defaultValue: "Selected choices",
+              })}
             >
               {selected.map((key) => (
                 <li key={key}>
@@ -121,7 +144,12 @@ export default function ChoiceInput({
                       change(selected.filter((item) => item !== key));
                       searchRef.current?.focus();
                     }}
-                    aria-label={`Remove ${options.find((option) => option.key === key)?.label ?? key}`}
+                    aria-label={t("choiceInput.removeValue", {
+                      defaultValue: "Remove {{value}}",
+                      value:
+                        options.find((option) => option.key === key)?.label ??
+                        key,
+                    })}
                   >
                     {options.find((option) => option.key === key)?.label ?? key}
                     <span aria-hidden="true"> ×</span>
@@ -176,8 +204,16 @@ export default function ChoiceInput({
           {!search.trim()
             ? ""
             : matches.length
-              ? `${String(matches.length)} matching choices`
-              : "No matches. Try another name or clear the search."}
+              ? t("choiceInput.matchingChoices", {
+                  defaultValue: "{{amount}} matching choices",
+                  defaultValue_one: "{{amount}} matching choice",
+                  count: matches.length,
+                  amount: formatNumber(matches.length),
+                })
+              : t("choiceInput.noMatchesTryAnotherNameOrClear", {
+                  defaultValue:
+                    "No matches. Try another name or clear the search.",
+                })}
         </p>
       )}
     </fieldset>

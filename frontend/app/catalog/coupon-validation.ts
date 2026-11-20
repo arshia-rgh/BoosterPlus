@@ -1,11 +1,17 @@
+import { localizedText, type LocalizedText } from "../i18n/message";
 import { z } from "../validation";
 import type { FieldIssue } from "../ui/form-validation";
 import type { couponDefinitionSchema } from "./coupons";
+import { createTranslator, type Translator } from "../i18n/runtime";
 export function couponIssues(
   c: z.infer<typeof couponDefinitionSchema>,
+  t: Translator = createTranslator("en", undefined, "catalogAdmin"),
+  defer = false,
 ): FieldIssue[] {
+  const copy = (key: string, options: { defaultValue: string }) =>
+    defer ? localizedText(`catalogAdmin:${key}`, options) : t(key, options);
   const issues: FieldIssue[] = [];
-  const add = (path: string, message: string) => {
+  const add = (path: string, message: LocalizedText) => {
     issues.push({ path, message });
   };
   const decimal = (v: string) => {
@@ -21,16 +27,29 @@ export function couponIssues(
   if (!/^[A-Z0-9][A-Z0-9_-]{2,39}$/.test(c.code))
     add(
       "code",
-      "Use 3–40 uppercase letters, digits, underscores or hyphens, starting with a letter or digit.",
+      copy("couponValidation.use340UppercaseLettersDigitsUnderscoresOr", {
+        defaultValue:
+          "Use 3–40 uppercase letters, digits, underscores or hyphens, starting with a letter or digit.",
+      }),
     );
   if (
     !c.name.trim() ||
     Array.from(c.name).length > 120 ||
     c.name.includes("\0")
   )
-    add("name", "Enter a coupon name of 1–120 characters.");
+    add(
+      "name",
+      copy("couponValidation.enterACouponNameOf1120Characters", {
+        defaultValue: "Enter a coupon name of 1–120 characters.",
+      }),
+    );
   if (!["fixed", "percentage"].includes(c.kind))
-    add("kind", "Choose the discount kind.");
+    add(
+      "kind",
+      copy("couponValidation.chooseTheDiscountKind", {
+        defaultValue: "Choose the discount kind.",
+      }),
+    );
   if (
     !decimal(c.value) ||
     Number(c.value) <= 0 ||
@@ -39,19 +58,35 @@ export function couponIssues(
   )
     add(
       "value",
-      "Enter a positive whole amount, or a percentage above 0 and no more than 100.",
+      copy("couponValidation.enterAPositiveWholeAmountOrA", {
+        defaultValue:
+          "Enter a positive whole amount, or a percentage above 0 and no more than 100.",
+      }),
     );
   if (!["USD", "EUR", "GBP"].includes(c.currency))
-    add("currency", "Choose the pricing currency.");
+    add(
+      "currency",
+      copy("couponValidation.chooseThePricingCurrency", {
+        defaultValue: "Choose the pricing currency.",
+      }),
+    );
   if (!whole(c.minimum_subtotal) || Number(c.minimum_subtotal) < 0)
-    add("minimum_subtotal", "Enter a nonnegative whole amount in minor units.");
+    add(
+      "minimum_subtotal",
+      copy("couponValidation.enterANonnegativeWholeAmountInMinor", {
+        defaultValue: "Enter a nonnegative whole amount in minor units.",
+      }),
+    );
   if (
     c.maximum_discount &&
     (!whole(c.maximum_discount) || Number(c.maximum_discount) <= 0)
   )
     add(
       "maximum_discount",
-      "Enter a positive whole amount in minor units, or leave this blank.",
+      copy("couponValidation.enterAPositiveWholeAmountInMinor", {
+        defaultValue:
+          "Enter a positive whole amount in minor units, or leave this blank.",
+      }),
     );
   const timestamp = z.iso.datetime({ offset: true });
   if (
@@ -60,7 +95,10 @@ export function couponIssues(
   )
     add(
       "starts_at",
-      "Enter a valid start date from 2020 onward, including its timezone.",
+      copy("couponValidation.enterAValidStartDateFrom2020", {
+        defaultValue:
+          "Enter a valid start date from 2020 onward, including its timezone.",
+      }),
     );
   if (
     !timestamp.safeParse(c.ends_at).success ||
@@ -68,14 +106,22 @@ export function couponIssues(
   )
     add(
       "ends_at",
-      "Enter an end date after the start date, including its timezone.",
+      copy("couponValidation.enterAnEndDateAfterTheStart", {
+        defaultValue:
+          "Enter an end date after the start date, including its timezone.",
+      }),
     );
   for (const [path, value] of [
     ["global_limit", c.global_limit],
     ["customer_limit", c.customer_limit],
   ] as const)
     if (!Number.isSafeInteger(value) || value < 0 || value > 1e6)
-      add(path, "Enter a whole number from 0 (unlimited) to 1,000,000.");
+      add(
+        path,
+        copy("couponValidation.enterAWholeNumberFrom0Unlimited", {
+          defaultValue: "Enter a whole number from 0 (unlimited) to 1,000,000.",
+        }),
+      );
   for (const [path, values] of [
     ["games", c.games],
     ["services", c.services],
@@ -93,10 +139,26 @@ export function couponIssues(
       new Set(values).size !== values.length ||
       values.some((value) => !valid(value))
     )
-      add(path, "Use up to 40 unique supported eligibility keys.");
+      add(
+        path,
+        copy("couponValidation.useUpTo40UniqueSupportedEligibility", {
+          defaultValue: "Use up to 40 unique supported eligibility keys.",
+        }),
+      );
   }
-  if (!c.categories.length) add("categories", "Choose at least one category.");
+  if (!c.categories.length)
+    add(
+      "categories",
+      copy("couponValidation.chooseAtLeastOneCategory", {
+        defaultValue: "Choose at least one category.",
+      }),
+    );
   if ((c.services.length || c.packages.length) && !c.games.length)
-    add("games", "Choose game slugs when limiting services or packages.");
+    add(
+      "games",
+      copy("couponValidation.chooseGameSlugsWhenLimitingServicesOr", {
+        defaultValue: "Choose game slugs when limiting services or packages.",
+      }),
+    );
   return issues;
 }

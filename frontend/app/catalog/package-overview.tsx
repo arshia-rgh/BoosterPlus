@@ -1,7 +1,9 @@
+import { useI18n } from "../i18n/provider";
+import type { TFunction } from "i18next";
 import { Fragment, type ReactNode } from "react";
 import { MobileActionBar } from "../ui/mobile-action-bar";
 import { Aperture } from "../ui/primitives/aperture";
-import { DiscountedPrice, money, type PriceView } from "../ui/price";
+import { DiscountedPrice, type PriceView } from "../ui/price";
 import {
   matches,
   optionsFor,
@@ -19,6 +21,7 @@ export function fixedClimb(
   release: Release,
   service: Service | undefined,
   variant: Variant,
+  t?: TFunction,
 ) {
   const answers = variant.preset_answers;
   if (!service || !answers) return;
@@ -52,7 +55,16 @@ export function fixedClimb(
           unitsField.unit === "stars" && value === "1"
             ? "star"
             : unitsField.unit;
-        units = label ? `${value} ${label}` : `${unitsField.label} · ${value}`;
+        units =
+          t && unitsField.unit === "stars"
+            ? t("packageOverview.stars", {
+                defaultValue: "{{count}} stars",
+                defaultValue_one: "{{count}} star",
+                count: Number(value),
+              })
+            : label
+              ? `${value} ${label}`
+              : `${unitsField.label} · ${value}`;
       }
       return [{ rank: selected.label, units }];
     });
@@ -65,6 +77,7 @@ export function packageAvailability(
   variant: Variant,
   service: Service | undefined,
   active: boolean,
+  t?: TFunction,
 ) {
   const orderable =
     active &&
@@ -76,7 +89,20 @@ export function packageAvailability(
     text = "This offer is being reviewed. New orders are not yet available.";
   else if (!active || variant.capacity === 0) text = "Currently unavailable.";
   else if (variant.capacity === undefined) text = "Available to order.";
-  return { orderable, text };
+  const key =
+    variant.preset_answers === undefined || !service
+      ? "reviewed"
+      : !active || variant.capacity === 0
+        ? "unavailable"
+        : variant.capacity === undefined
+          ? "available"
+          : "checked";
+  return {
+    orderable,
+    text: t
+      ? t(`packageOverview.availability.${key}`, { defaultValue: text })
+      : text,
+  };
 }
 
 /**
@@ -94,6 +120,7 @@ export function PackageVisual({
   variant: Variant;
   climb: ReturnType<typeof fixedClimb>;
 }) {
+  const { t } = useI18n("catalog");
   return (
     <div className="fixed-visual">
       {climb ? (
@@ -106,13 +133,19 @@ export function PackageVisual({
                 <Fragment key={index}>
                   {index === 1 && (
                     <span className="fixed-arrow" aria-hidden="true">
-                      <Icon name="arrow-right" size="lg" />
+                      <Icon name="arrow-right" size="lg" directional />
                     </span>
                   )}
                   <div className="fixed-rank">
                     <RankEmblem key={source ?? end.rank} source={source} />
                     <small>
-                      {index === 0 ? "Starting rank" : "Target rank"}
+                      {index === 0
+                        ? t("packageOverview.startingRank", {
+                            defaultValue: "Starting rank",
+                          })
+                        : t("packageOverview.targetRank", {
+                            defaultValue: "Target rank",
+                          })}
                     </small>
                     <strong>{end.rank}</strong>
                     {end.units && <small>{end.units}</small>}
@@ -134,7 +167,11 @@ export function PackageVisual({
               height={864}
             />
           )}
-          <p className="package-kind">Package scope</p>
+          <p className="package-kind">
+            {t("packageOverview.packageScope", {
+              defaultValue: "Package scope",
+            })}
+          </p>
           <strong>{variant.name}</strong>
           {pack.description && <p>{pack.description}</p>}
         </>
@@ -168,6 +205,7 @@ export function PackageBuyDetails({
   /** Favourite and "Notify me when available". */
   after?: ReactNode;
 }) {
+  const { t, formatNumber, locale } = useI18n("catalog");
   const modeField = service?.fields.find(
     (field) => field.key === service.fulfillment?.field,
   );
@@ -182,27 +220,41 @@ export function PackageBuyDetails({
           (option) => option.key === variant.preset_answers?.[modeField.key],
         )?.label
       : undefined;
-  const availability = packageAvailability(variant, service, active);
+  const availability = packageAvailability(variant, service, active, t);
   return (
     <>
-      <h2 className="fixed-receipt-title">Price</h2>
+      <h2 className="fixed-receipt-title">
+        {t("packageOverview.price", { defaultValue: "Price" })}
+      </h2>
       {variant.name !== pack.name && <p>{variant.name}</p>}
       <div className="package-price">
         {shown ? (
           <DiscountedPrice price={shown} size="hero" showSaving showEnds />
         ) : (
-          price(variant)
+          price(variant, t, locale)
         )}
       </div>
-      {shown?.discount && <small>Price is confirmed at checkout.</small>}
+      {shown?.discount && (
+        <small>
+          {t("packageOverview.priceIsConfirmedAtCheckout", {
+            defaultValue: "Price is confirmed at checkout.",
+          })}
+        </small>
+      )}
       {mode && <p>{mode}</p>}
       <div className="fixed-delivery">
         <strong>
-          {variant.delivery_min_hours}–{variant.delivery_max_hours} hours
+          {t("packageOverview.deliveryHours", {
+            defaultValue: "{{minimum}}–{{maximum}} hours",
+            minimum: formatNumber(variant.delivery_min_hours),
+            maximum: formatNumber(variant.delivery_max_hours),
+          })}
         </strong>
         <small>
-          Elapsed calendar hours from verified payment and ready delivery
-          information and access.
+          {t("packageOverview.elapsedCalendarHoursFromVerifiedPaymentAnd", {
+            defaultValue:
+              "Elapsed calendar hours from verified payment and ready delivery information and access.",
+          })}
         </small>
       </div>
       <div className="package-buy-action" id="package-buy-action">
@@ -213,11 +265,16 @@ export function PackageBuyDetails({
               data-variant="primary"
               href="#package-delivery-details"
             >
-              Continue
+              {t("packageOverview.continue", { defaultValue: "Continue" })}
             </a>
           ))}
       </div>
-      <small>{availability.text} Availability is not a reservation.</small>
+      <small>
+        {t("packageOverview.availabilityNote", {
+          defaultValue: "{{availability}} Availability is not a reservation.",
+          availability: availability.text,
+        })}
+      </small>
       {after}
     </>
   );
@@ -231,17 +288,39 @@ export function PackageHowItWorks({
   variant: Variant;
   details: boolean;
 }) {
+  const { t } = useI18n("catalog");
   return (
     <ol className="package-how">
-      <li>Choose your package and continue.</li>
-      {details && <li>Add the details your booster needs.</li>}
-      <li>Review your order and pay from your PLAYORA wallet.</li>
       <li>
-        PLAYORA assigns a booster. Delivery takes {variant.delivery_min_hours}–
-        {variant.delivery_max_hours} hours, counted from verified payment and
-        ready access.
+        {t("packageOverview.chooseYourPackageAndContinue", {
+          defaultValue: "Choose your package and continue.",
+        })}
       </li>
-      <li>Follow progress and message PLAYORA on your order.</li>
+      {details && (
+        <li>
+          {t("packageOverview.addTheDetailsYourBoosterNeeds", {
+            defaultValue: "Add the details your booster needs.",
+          })}
+        </li>
+      )}
+      <li>
+        {t("packageOverview.reviewYourOrderAndPayFromYour", {
+          defaultValue: "Review your order and pay from your PLAYORA wallet.",
+        })}
+      </li>
+      <li>
+        {t("packageOverview.assignmentDelivery", {
+          defaultValue:
+            "PLAYORA assigns a booster. Delivery takes {{minimum}}–{{maximum}} hours, counted from verified payment and ready access.",
+          minimum: variant.delivery_min_hours,
+          maximum: variant.delivery_max_hours,
+        })}
+      </li>
+      <li>
+        {t("packageOverview.followProgressAndMessagePLAYORAOnYour", {
+          defaultValue: "Follow progress and message PLAYORA on your order.",
+        })}
+      </li>
     </ol>
   );
 }
@@ -261,11 +340,16 @@ export function PackageActionBar({
   /** The element "Continue" goes to: delivery details or the buy action. */
   target: string;
 }) {
+  const { t, locale, formatMoney } = useI18n("catalog");
   return (
     <MobileActionBar
       className="package-action-bar"
-      price={shown ? money(shown.currency, shown.amount_minor) : price(variant)}
-      label="Continue"
+      price={
+        shown
+          ? formatMoney(shown.amount_minor, shown.currency)
+          : price(variant, t, locale)
+      }
+      label={t("packageOverview.continue", { defaultValue: "Continue" })}
       target={target}
       watch={["package-buy-action", target]}
     />

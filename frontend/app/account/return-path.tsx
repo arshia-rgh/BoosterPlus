@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { Anchor } from "../portal-router";
 import {
   activePortal,
@@ -103,13 +104,20 @@ export function SignInReturn({ ready }: { ready: boolean }) {
   return null;
 }
 export function VerificationReturn() {
+  const { t } = useI18n("account");
   const [params] = useSearchParams();
   const portal = portalFromPath(useLocation().pathname);
   const target = safeReturnPath(params.get("returnTo"), portal);
   return target && target !== portalSecurity(portal) ? (
     <p className="account-return">
-      <Link to={target}>Return to your task</Link> Review the current details
-      before continuing.
+      <Link to={target}>
+        {t("returnPath.returnToYourTask", {
+          defaultValue: "Return to your task",
+        })}
+      </Link>{" "}
+      {t("returnPath.reviewCurrentDetails", {
+        defaultValue: "Review the current details before continuing.",
+      })}
     </p>
   ) : null;
 }
@@ -133,6 +141,7 @@ function VerificationControl({
   error: unknown;
   portal: Portal;
 }) {
+  const { t } = useI18n("account");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   if (
@@ -143,7 +152,9 @@ function VerificationControl({
   if (error.code === "mfa_required")
     return (
       <Anchor href={portalLogin(portal)}>
-        Finish signing in to this workspace
+        {t("returnPath.finishSigningInToThisWorkspace", {
+          defaultValue: "Finish signing in to this workspace",
+        })}
       </Anchor>
     );
   return (
@@ -157,14 +168,20 @@ function VerificationControl({
           setProblem("");
           void verifyCurrentAction(portal)
             .catch((cause: unknown) => {
-              setProblem(errorMessage(cause));
+              setProblem(errorMessage(cause, t));
             })
             .finally(() => {
               setBusy(false);
             });
         }}
       >
-        {busy ? "Verification open…" : "Verify to continue here"}
+        {busy
+          ? t("account:copy.verificationOpen", {
+              defaultValue: "Verification open…",
+            })
+          : t("account:copy.verifyToContinueHere", {
+              defaultValue: "Verify to continue here",
+            })}
       </button>
       {problem && <p role="alert">{problem}</p>}
     </>

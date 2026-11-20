@@ -1,8 +1,7 @@
+import { useI18n } from "../i18n/provider";
+import { Trans } from "react-i18next";
 import { LocalTime } from "../ui/local-time";
-import {
-  agreedDeliveryClock,
-  requestedDelivery,
-} from "../catalog/delivery-hours";
+import { requestedDelivery } from "../catalog/delivery-hours";
 import {
   FieldValidation,
   useFormValidation,
@@ -49,6 +48,8 @@ export default function QuoteEditor({
   detail: Detail;
   done: () => void;
 }) {
+  const { t, i18n, formatNumber } = useI18n("orders");
+  const { t: catalogT } = useI18n("catalog");
   const [amount, setAmount] = useState(""),
     [currency, setCurrency] = useState(""),
     [scope, setScope] = useState(""),
@@ -90,15 +91,18 @@ export default function QuoteEditor({
         amount_minor: quoteAmountMinor(line.amount, true),
       })),
     };
-    const invalid = quoteIssues({
-      ...amounts,
-      currency,
-      scope,
-      reason,
-      delivery_min_hours: minimum,
-      delivery_max_hours: maximum,
-      expiry_hours: hours,
-    });
+    const invalid = quoteIssues(
+      {
+        ...amounts,
+        currency,
+        scope,
+        reason,
+        delivery_min_hours: minimum,
+        delivery_max_hours: maximum,
+        expiry_hours: hours,
+      },
+      t,
+    );
     setIssues(invalid);
     if (invalid.length) {
       setError(null);
@@ -150,7 +154,11 @@ export default function QuoteEditor({
       );
       setReview(null);
       setApproved(false);
-      setMessage("Quote issued for customer acceptance.");
+      setMessage(
+        t("quoteEditor.quoteIssuedForCustomerAcceptance", {
+          defaultValue: "Quote issued for customer acceptance.",
+        }),
+      );
       done();
     } catch (cause) {
       setError(cause);
@@ -180,8 +188,14 @@ export default function QuoteEditor({
       setReview(null);
       setMessage(
         current.order.version === review.input.version
-          ? "No new quote was found. Preview again before issuing."
-          : "The order changed. Review its current agreement before preparing another quote.",
+          ? t("quoteEditor.noNewQuoteWasFoundPreviewAgainBefore", {
+              defaultValue:
+                "No new quote was found. Preview again before issuing.",
+            })
+          : t("quoteEditor.theOrderChangedReviewItsCurrentAgreementBefore", {
+              defaultValue:
+                "The order changed. Review its current agreement before preparing another quote.",
+            }),
       );
       done();
     } catch (cause) {
@@ -208,29 +222,56 @@ export default function QuoteEditor({
           }}
         >
           <legend>
-            {detail.quote ? "Issue a replacement quote" : "Issue final quote"}
+            {detail.quote
+              ? t("quoteEditor.issueAReplacementQuote", {
+                  defaultValue: "Issue a replacement quote",
+                })
+              : t("quoteEditor.issueFinalQuote", {
+                  defaultValue: "Issue final quote",
+                })}
           </legend>
           <p>
-            The customer must accept this quote. All scope, reasons, and line
-            items below are visible to them. Issuing a replacement supersedes
-            the previous quote.
+            {t("quoteEditor.theCustomerMustAcceptThisQuoteAll", {
+              defaultValue:
+                "The customer must accept this quote. All scope, reasons, and line items below are visible to them. Issuing a replacement supersedes the previous quote.",
+            })}
           </p>
           <div className="catalog-grid">
             <Text
               name="amount_minor"
-              label="Pre-discount price"
+              label={t("quoteEditor.preDiscountPrice", {
+                defaultValue: "Pre-discount price",
+              })}
               inputMode="decimal"
               value={amount}
               change={setAmount}
-              help={`Enter the price in ${currency || "the selected currency"}, for example 12.50.`}
+              help={
+                currency
+                  ? t("quoteEditor.priceHelp", {
+                      defaultValue:
+                        "Enter the price in {{currency}}, for example 12.50.",
+                      currency,
+                    })
+                  : t("quoteEditor.priceHelpUnselected", {
+                      defaultValue:
+                        "Enter the price in the selected currency, for example 12.50.",
+                    })
+              }
             />
             <Select
               name="currency"
-              label="Quote currency"
+              label={t("quoteEditor.quoteCurrency", {
+                defaultValue: "Quote currency",
+              })}
               value={currency}
               change={setCurrency}
               options={[
-                ["", "Choose currency"],
+                [
+                  "",
+                  t("quoteEditor.chooseCurrency", {
+                    defaultValue: "Choose currency",
+                  }),
+                ],
                 ["USD", "USD"],
                 ["EUR", "EUR"],
                 ["GBP", "GBP"],
@@ -238,28 +279,40 @@ export default function QuoteEditor({
             />
             <NumberInput
               name="delivery_min_hours"
-              label="Minimum delivery hours"
+              label={t("quoteEditor.minimumDeliveryHours", {
+                defaultValue: "Minimum delivery hours",
+              })}
               value={minimum}
               change={setMinimum}
             />
             <NumberInput
               name="delivery_max_hours"
-              label="Maximum delivery hours"
+              label={t("quoteEditor.maximumDeliveryHours", {
+                defaultValue: "Maximum delivery hours",
+              })}
               value={maximum}
               change={setMaximum}
             />
             <NumberInput
               name="expires_at"
-              label="Quote expires in hours"
+              label={t("quoteEditor.quoteExpiresInHours", {
+                defaultValue: "Quote expires in hours",
+              })}
               value={hours}
               change={setHours}
             />
           </div>
           <div className="quote-delivery-basis">
-            <h3>Delivery agreement</h3>
+            <h3>
+              {t("quoteEditor.deliveryAgreement", {
+                defaultValue: "Delivery agreement",
+              })}
+            </h3>
             <p>
-              {agreedDeliveryClock} This start condition will be included in the
-              customer’s quote and accepted agreement.
+              {t("quoteEditor.deliveryClock", {
+                defaultValue:
+                  "Elapsed calendar hours after payment is verified and the required delivery information and access are ready. This start condition will be included in the customer’s quote and accepted agreement.",
+              })}
             </p>
             <p>
               {requestedDelivery(
@@ -267,46 +320,79 @@ export default function QuoteEditor({
                   (service) => service.key === detail.order.service,
                 ),
                 detail.answers,
-              ) ?? "No structured delivery-hours range was supplied."}{" "}
-              The requested range is a preference; review it before setting the
-              quote’s commitment above.
+                catalogT,
+              ) ??
+                t("quoteEditor.noStructuredDeliveryHoursRangeWasSupplied", {
+                  defaultValue:
+                    "No structured delivery-hours range was supplied.",
+                })}{" "}
+              {t("quoteEditor.requestedRange", {
+                defaultValue:
+                  "The requested range is a preference; review it before setting the quote’s commitment above.",
+              })}
             </p>
           </div>
           <Text
             name="scope"
-            label="Agreed scope"
+            label={t("quoteEditor.agreedScope", {
+              defaultValue: "Agreed scope",
+            })}
             value={scope}
             change={setScope}
             multiline
           />
           <Text
             name="reason"
-            label="Quote explanation"
+            label={t("quoteEditor.quoteExplanation", {
+              defaultValue: "Quote explanation",
+            })}
             value={reason}
             change={setReason}
             multiline
           />
           <p>
-            Optional line items must sum exactly to the pre-discount total.
-            Coupon eligibility is calculated by the server.
+            {t("quoteEditor.optionalLineItemsMustSumExactlyTo", {
+              defaultValue:
+                "Optional line items must sum exactly to the pre-discount total. Coupon eligibility is calculated by the server.",
+            })}
           </p>
           {detail.estimate.discount_lock && (
             <p className="quiet">
-              Order discount: {detail.estimate.discount_lock.percent}% (kept
-              from the request until{" "}
-              <LocalTime
-                value={detail.estimate.discount_lock.until}
-                style="date"
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="quoteEditor.lockedDiscount"
+                defaults="Order discount: {{percent}} (kept from the request until <time/>). The server applies it, or a larger live discount, to the quote."
+                values={{
+                  percent: formatNumber(
+                    detail.estimate.discount_lock.percent / 100,
+                    { style: "percent", maximumFractionDigits: 2 },
+                  ),
+                }}
+                components={{
+                  time: (
+                    <LocalTime
+                      value={detail.estimate.discount_lock.until}
+                      style="date"
+                    />
+                  ),
+                }}
               />
-              ). The server applies it, or a larger live discount, to the quote.
             </p>
           )}
           {lines.map((line, index) => (
             <fieldset key={line.key}>
-              <legend>Line {index + 1}</legend>
+              <legend>
+                {t("quoteEditor.lineNumber", {
+                  defaultValue: "Line {{index}}",
+                  index: formatNumber(index + 1),
+                })}
+              </legend>
               <Text
                 name={"lines." + String(index) + ".label"}
-                label="Line label"
+                label={t("quoteEditor.lineLabel", {
+                  defaultValue: "Line label",
+                })}
                 value={line.label}
                 change={(label) => {
                   setLines(
@@ -318,9 +404,22 @@ export default function QuoteEditor({
               />
               <Text
                 name={"lines." + String(index) + ".amount_minor"}
-                label="Line price"
+                label={t("quoteEditor.linePrice", {
+                  defaultValue: "Line price",
+                })}
                 inputMode="decimal"
-                help={`Amount in ${currency || "the selected currency"}. Use a minus for a reduction, for example -2.50.`}
+                help={
+                  currency
+                    ? t("quoteEditor.lineHelp", {
+                        defaultValue:
+                          "Amount in {{currency}}. Use a minus for a reduction, for example -2.50.",
+                        currency,
+                      })
+                    : t("quoteEditor.lineHelpUnselected", {
+                        defaultValue:
+                          "Amount in the selected currency. Use a minus for a reduction, for example -2.50.",
+                      })
+                }
                 value={line.amount}
                 change={(amount) => {
                   setLines(
@@ -337,7 +436,10 @@ export default function QuoteEditor({
                   setLines(lines.filter((v) => v.key !== line.key));
                 }}
               >
-                Remove line {index + 1}
+                {t("quoteEditor.removeLine", {
+                  defaultValue: "Remove line {{index}}",
+                  index: formatNumber(index + 1),
+                })}
               </Action>
             </fieldset>
           ))}
@@ -352,31 +454,44 @@ export default function QuoteEditor({
               ]);
             }}
           >
-            Add quote line
+            {t("quoteEditor.addQuoteLine", { defaultValue: "Add quote line" })}
           </Action>
           <button className="button" type="submit">
-            {busy ? "Preparing…" : "Preview quote"}
+            {busy
+              ? t("quoteEditor.preparing", { defaultValue: "Preparing…" })
+              : t("quoteEditor.previewQuote", {
+                  defaultValue: "Preview quote",
+                })}
           </button>
         </fieldset>
         {message && <p role="status">{message}</p>}
         {review && (
           <section
-            aria-label="Customer quote preview"
+            aria-label={t("quoteEditor.customerQuotePreview", {
+              defaultValue: "Customer quote preview",
+            })}
             className="catalog-section"
           >
             <h3 ref={previewHeading} tabIndex={-1}>
-              Customer quote preview · not issued
+              {t("quoteEditor.customerQuotePreviewNotIssued", {
+                defaultValue: "Customer quote preview · not issued",
+              })}
             </h3>
             <p>
-              This is the exact agreement proposed for this order. Previewing
-              does not charge the customer or replace a quote.
+              {t("quoteEditor.thisIsTheExactAgreementProposedFor", {
+                defaultValue:
+                  "This is the exact agreement proposed for this order. Previewing does not charge the customer or replace a quote.",
+              })}
             </p>
             {detail.quote && (
               <Disclosure
                 summary={
                   <>
-                    Compare with current quote · revision{" "}
-                    {detail.quote.data.revision}
+                    {t("quoteEditor.compareRevision", {
+                      defaultValue:
+                        "Compare with current quote · revision {{revision}}",
+                      revision: detail.quote.data.revision,
+                    })}
                   </>
                 }
               >
@@ -386,12 +501,20 @@ export default function QuoteEditor({
             <Agreement data={review.preview.data} staff />
             {stale && (
               <p role="alert">
-                This order changed. Preview again before issuing; your edited
-                fields are retained.
+                {t("quoteEditor.thisOrderChangedPreviewAgainBeforeIssuing", {
+                  defaultValue:
+                    "This order changed. Preview again before issuing; your edited fields are retained.",
+                })}
               </p>
             )}
             <Check
-              label="I reviewed the customer-visible price, scope, deadline and terms"
+              label={t(
+                "quoteEditor.iReviewedTheCustomerVisiblePriceScopeDeadline",
+                {
+                  defaultValue:
+                    "I reviewed the customer-visible price, scope, deadline and terms",
+                },
+              )}
               value={approved}
               change={setApproved}
             />
@@ -399,18 +522,28 @@ export default function QuoteEditor({
               disabled={busy || unknown || stale || !approved}
               onClick={() => void issue()}
             >
-              {busy ? "Working…" : "Issue quote"}
+              {busy
+                ? t("quoteEditor.working", { defaultValue: "Working…" })
+                : t("quoteEditor.issueQuote", { defaultValue: "Issue quote" })}
             </Action>
           </section>
         )}
         {unknown && (
-          <section aria-label="Quote outcome recovery">
+          <section
+            aria-label={t("quoteEditor.quoteOutcomeRecovery", {
+              defaultValue: "Quote outcome recovery",
+            })}
+          >
             <p role="alert">
-              Issuing was not confirmed. Do not create another quote until the
-              latest order has been checked.
+              {t("quoteEditor.issuingWasNotConfirmedDoNotCreate", {
+                defaultValue:
+                  "Issuing was not confirmed. Do not create another quote until the latest order has been checked.",
+              })}
             </p>
             <Action disabled={busy} onClick={() => void checkOutcome()}>
-              Check latest quote
+              {t("quoteEditor.checkLatestQuote", {
+                defaultValue: "Check latest quote",
+              })}
             </Action>
           </section>
         )}

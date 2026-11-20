@@ -1,7 +1,9 @@
+import { useI18n } from "../i18n/provider";
 import { Anchor } from "../portal-router";
 import "./operations.css";
 import "./shell.css";
 import { BrandLogo } from "../brand/brand";
+import { LanguageSelector } from "../i18n/selector";
 import "../ui/workspace.css";
 import {
   useCallback,
@@ -108,12 +110,18 @@ function Navigation({
   activity: string;
   onNavigate?: (() => void) | undefined;
 }) {
+  const { t, formatNumber } = useI18n("admin");
   const { pathname } = useLocation();
-  const current = currentModule(pathname);
+  const current = currentModule(pathname, t);
   return (
-    <nav aria-label="Staff navigation" className="admin-rail-nav">
-      {visibleGroups(owner).map((group) => (
-        <div className="admin-rail-group" key={group.label}>
+    <nav
+      aria-label={t("shell.staffNavigation", {
+        defaultValue: "Staff navigation",
+      })}
+      className="admin-rail-nav"
+    >
+      {visibleGroups(owner, t).map((group) => (
+        <div className="admin-rail-group" key={group.modules[0]?.href}>
           <p className="admin-rail-heading">{group.label}</p>
           <ul>
             {group.modules.map((module) => (
@@ -124,11 +132,22 @@ function Navigation({
                   onNavigate={onNavigate}
                   {...(module.href === "/admin/discounts" && requests > 0
                     ? {
-                        count: String(requests),
-                        countLabel: `${String(requests)} seller ${requests === 1 ? "request" : "requests"} waiting`,
+                        count: formatNumber(requests),
+                        countLabel: t("admin:shell.sellerRequests", {
+                          defaultValue:
+                            "{{countLabel}} seller requests waiting",
+                          count: requests,
+                          countLabel: formatNumber(requests),
+                        }),
                       }
                     : module.href === "/admin/notifications" && activity
-                      ? { count: activity, countLabel: `${activity} unread` }
+                      ? {
+                          count: activity,
+                          countLabel: t("admin:shell.unread", {
+                            defaultValue: "{{countLabel}} unread",
+                            countLabel: activity,
+                          }),
+                        }
                       : {})}
                 />
               </li>
@@ -148,6 +167,7 @@ function Navigation({
  * leaves the search.
  */
 function ModuleSearch({ owner }: { owner: boolean }) {
+  const { t, formatNumber } = useI18n("admin");
   const [query, setQuery] = useState("");
   const [listOpen, setListOpen] = useState(false);
   const [rowOpen, setRowOpen] = useState(false);
@@ -160,7 +180,7 @@ function ModuleSearch({ owner }: { owner: boolean }) {
   const list = useRef<HTMLUListElement>(null);
   const navigate = useNavigate();
   const id = useId();
-  const results = searchModules(query, owner);
+  const results = searchModules(query, owner, t);
   // The server and hydration say "Ctrl K"; Apple devices then say "⌘ K".
   const mac = useSyncExternalStore(
     noSubscription,
@@ -236,7 +256,7 @@ function ModuleSearch({ owner }: { owner: boolean }) {
         className="admin-finder-toggle"
         aria-expanded={rowOpen}
         aria-controls={`${id}-row`}
-        aria-label="Find a module"
+        aria-label={t("shell.findAModule", { defaultValue: "Find a module" })}
         onClick={() => {
           setRowOpen(!rowOpen);
         }}
@@ -246,7 +266,7 @@ function ModuleSearch({ owner }: { owner: boolean }) {
       <div id={`${id}-row`} className="admin-finder-row">
         <div className="admin-finder-field">
           <label className="sr-only" htmlFor={id}>
-            Find a module
+            {t("shell.findAModule", { defaultValue: "Find a module" })}
           </label>
           <Icon name="magnifying-glass" />
           <input
@@ -255,7 +275,9 @@ function ModuleSearch({ owner }: { owner: boolean }) {
             type="search"
             value={query}
             maxLength={80}
-            placeholder="Find a module"
+            placeholder={t("shell.findAModule", {
+              defaultValue: "Find a module",
+            })}
             autoComplete="off"
             aria-describedby={`${id}-hint`}
             aria-controls={showResults ? `${id}-results` : undefined}
@@ -282,20 +304,31 @@ function ModuleSearch({ owner }: { owner: boolean }) {
             }}
           />
           <kbd id={`${id}-hint`} className="admin-finder-hint">
-            <span className="sr-only">Shortcut: </span>
-            {mac ? "⌘ K" : "Ctrl K"}
+            <span className="sr-only">
+              {t("shell.shortcut", { defaultValue: "Shortcut:" })}
+            </span>
+            {mac ? "⌘ K" : t("admin:copy.ctrlK", { defaultValue: "Ctrl K" })}
           </kbd>
         </div>
         {showResults && (
           <div className="admin-finder-results">
             <p role="status" className="sr-only">
               {results.length === 0
-                ? "No matching module"
-                : `${String(results.length)} ${results.length === 1 ? "module" : "modules"}`}
+                ? t("admin:copy.noMatchingModule", {
+                    defaultValue: "No matching module",
+                  })
+                : t("admin:shell.moduleCount", {
+                    defaultValue: "{{countLabel}} modules",
+                    count: results.length,
+                    countLabel: formatNumber(results.length),
+                  })}
             </p>
             {results.length === 0 ? (
               <p className="admin-finder-empty">
-                No matching module. Clear the search to see all tools.
+                {t("shell.noMatchingModuleClearTheSearchTo", {
+                  defaultValue:
+                    "No matching module. Clear the search to see all tools.",
+                })}
               </p>
             ) : (
               // Arrow keys move between the result links (no composite role).
@@ -303,7 +336,9 @@ function ModuleSearch({ owner }: { owner: boolean }) {
               <ul
                 id={`${id}-results`}
                 ref={list}
-                aria-label="Matching modules"
+                aria-label={t("shell.matchingModules", {
+                  defaultValue: "Matching modules",
+                })}
                 onKeyDown={moveIn}
               >
                 {results.map((module) => (
@@ -333,6 +368,7 @@ function AvatarMenu({
   role: string;
   signOut: ReactNode;
 }) {
+  const { t } = useI18n("admin");
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const id = useId();
@@ -349,7 +385,10 @@ function AvatarMenu({
         className="admin-avatar-button"
         aria-expanded={open}
         aria-controls={id}
-        aria-label={`Account menu, ${name}`}
+        aria-label={t("admin:shell.accountMenu", {
+          defaultValue: "Account menu, {{name}}",
+          name,
+        })}
         onClick={() => {
           setOpen(!open);
         }}
@@ -361,16 +400,42 @@ function AvatarMenu({
       <div id={id} className="admin-avatar-panel" hidden={!open}>
         <p className="admin-avatar-identity">
           <strong>{name}</strong>
-          <small>{role} · MFA verified</small>
+          <small>
+            {t("admin:shell.verifiedRole", {
+              defaultValue: "{{role}} · MFA verified",
+              role,
+            })}
+          </small>
         </p>
-        <ul aria-label="My admin account">
+        <ul
+          aria-label={t("shell.myAdminAccount", {
+            defaultValue: "My admin account",
+          })}
+        >
           {(
             [
-              ["/admin/account/settings", "Profile"],
-              ["/admin/account/security", "Security"],
-              ["/admin/account/sessions", "Sessions"],
-              ["/admin/account/recovery", "Recovery codes"],
-              ["/admin/account/preferences", "Preferences"],
+              [
+                "/admin/account/settings",
+                t("admin:copy.profile", { defaultValue: "Profile" }),
+              ],
+              [
+                "/admin/account/security",
+                t("admin:copy.security", { defaultValue: "Security" }),
+              ],
+              [
+                "/admin/account/sessions",
+                t("admin:copy.sessions", { defaultValue: "Sessions" }),
+              ],
+              [
+                "/admin/account/recovery",
+                t("admin:copy.recoveryCodes", {
+                  defaultValue: "Recovery codes",
+                }),
+              ],
+              [
+                "/admin/account/preferences",
+                t("admin:copy.preferences", { defaultValue: "Preferences" }),
+              ],
             ] as const
           ).map(([href, label]) => (
             <li key={href}>
@@ -381,8 +446,13 @@ function AvatarMenu({
           ))}
           <li>
             <Anchor href="/" onClick={close}>
-              View storefront
-              <Icon name="arrow-square-out" label="(opens the storefront)" />
+              {t("shell.viewStorefront", { defaultValue: "View storefront" })}
+              <Icon
+                name="arrow-square-out"
+                label={t("shell.opensTheStorefront", {
+                  defaultValue: "(opens the storefront)",
+                })}
+              />
             </Anchor>
           </li>
         </ul>
@@ -393,6 +463,7 @@ function AvatarMenu({
 }
 
 function Breadcrumbs({ pathname, title }: { pathname: string; title: string }) {
+  const { t } = useI18n("admin");
   const location = useLocation();
   // An order opened from a saved view or filtered list keeps that list in
   // its trail: Orders › Needs quote › Order 4f2a… (04 §14.2).
@@ -406,22 +477,27 @@ function Breadcrumbs({ pathname, title }: { pathname: string; title: string }) {
   const from =
     typeof record?.shopQueueSearch === "string"
       ? {
-          label: "Shop deliveries",
+          label: t("admin:copy.shopDeliveries", {
+            defaultValue: "Shop deliveries",
+          }),
           href: `/admin/shop/orders${record.shopQueueSearch ? `?${record.shopQueueSearch}` : ""}`,
         }
       : typeof record?.orderListSearch === "string"
-        ? orderListCrumb(record.orderListSearch)
+        ? orderListCrumb(record.orderListSearch, t)
         : undefined;
-  const crumbs = adminBreadcrumbs(pathname, title, from);
+  const crumbs = adminBreadcrumbs(pathname, title, from, t);
   // §6.5: breadcrumbs from depth 3; phones show only "← Parent".
   if (crumbs.length < 3) return null;
   const parent = crumbs.at(-2);
   return (
-    <nav aria-label="Breadcrumb" className="admin-breadcrumbs">
+    <nav
+      aria-label={t("shell.breadcrumb", { defaultValue: "Breadcrumb" })}
+      className="admin-breadcrumbs"
+    >
       <ol>
         {crumbs.map((crumb, index) =>
           index === crumbs.length - 1 || !crumb.href ? (
-            <li key={crumb.label} aria-current="page">
+            <li key={crumb.href ?? index} aria-current="page">
               {crumb.label}
             </li>
           ) : (
@@ -433,7 +509,7 @@ function Breadcrumbs({ pathname, title }: { pathname: string; title: string }) {
       </ol>
       {parent?.href && (
         <Link className="admin-breadcrumb-parent" to={parent.href}>
-          <Icon name="arrow-left" />
+          <Icon name="arrow-left" directional />
           {parent.label}
         </Link>
       )}
@@ -447,6 +523,7 @@ export default function AdminShell({
   children,
   navigation,
 }: FrameProps) {
+  const { t } = useI18n("admin");
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [stored, setStored] = useStoredPreference(collapseKey);
@@ -512,7 +589,12 @@ export default function AdminShell({
             <Anchor href="/admin" className="brand">
               <BrandLogo />
             </Anchor>
-            <Anchor href="/">Visit storefront ↗</Anchor>
+            <LanguageSelector />
+            <Anchor href="/">
+              {t("shell.visitStorefront", {
+                defaultValue: "Visit storefront ↗",
+              })}
+            </Anchor>
           </header>
           {children}
         </div>
@@ -520,7 +602,9 @@ export default function AdminShell({
     );
   const owner = session.user?.role === "owner";
   const name =
-    session.user?.staff_alias || session.user?.display_name || "Staff member";
+    session.user?.staff_alias ||
+    session.user?.display_name ||
+    t("admin:copy.staffMember", { defaultValue: "Staff member" });
   const toggleCollapsed = () => {
     setStored(collapsed ? "expanded" : "collapsed");
     // Keep the current module in view after the rail changes width.
@@ -550,22 +634,35 @@ export default function AdminShell({
           }}
         >
           <Icon name={menuOpen ? "x" : "list"} />
-          <span className="admin-menu-label">Menu</span>
+          <span className="admin-menu-label">
+            {t("shell.menu", { defaultValue: "Menu" })}
+          </span>
         </button>
         <Anchor
           href="/admin"
           className="admin-mark"
-          aria-label="PLAYORA admin, overview"
+          aria-label={t("shell.pLAYORAAdminOverview", {
+            defaultValue: "PLAYORA admin, overview",
+          })}
           inert={sheet}
         >
           <BrandLogo />
-          <span aria-hidden="true">Admin</span>
+          <span aria-hidden="true">
+            {t("shell.admin", { defaultValue: "Admin" })}
+          </span>
         </Anchor>
         <div className="admin-header-tools" inert={sheet}>
+          <LanguageSelector />
           <ModuleSearch owner={owner} />
           <AvatarMenu
             name={name}
-            role={owner ? "Owner" : "Administrator"}
+            role={
+              owner
+                ? t("admin:copy.owner", { defaultValue: "Owner" })
+                : t("admin:copy.administrator", {
+                    defaultValue: "Administrator",
+                  })
+            }
             signOut={navigation}
           />
         </div>
@@ -574,7 +671,7 @@ export default function AdminShell({
         ref={sidebar}
         id="admin-sidebar"
         className="admin-sidebar"
-        aria-label="Staff modules"
+        aria-label={t("shell.staffModules", { defaultValue: "Staff modules" })}
       >
         <Navigation
           owner={owner}
@@ -592,7 +689,9 @@ export default function AdminShell({
             onClick={toggleCollapsed}
           >
             <Icon name="sidebar-simple" />
-            <span className="admin-rail-text">Collapse sidebar</span>
+            <span className="admin-rail-text">
+              {t("shell.collapseSidebar", { defaultValue: "Collapse sidebar" })}
+            </span>
           </button>
         </div>
       </aside>
@@ -614,7 +713,9 @@ export default function AdminShell({
               locked ? (
                 <p className="admin-small-screen" role="note">
                   <Icon name="warning-circle" />
-                  Use a larger screen for editing.
+                  {t("shell.useALargerScreenForEditing", {
+                    defaultValue: "Use a larger screen for editing.",
+                  })}
                 </p>
               ) : null
             }

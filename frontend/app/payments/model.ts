@@ -1,3 +1,6 @@
+import type { Translator } from "../i18n/runtime";
+const copy = (t: Translator | undefined, key: string, value: string) =>
+  t ? t(key, { defaultValue: value }) : value;
 import { z } from "../validation";
 export const routeSchema = z.object({
   selection: z.enum(["provider", "wallet"]).optional(),
@@ -24,6 +27,12 @@ export const remedyLabels = [
   ["refund_basis", "Refund calculation terms"],
   ["refund_fees", "Refund fee terms"],
 ] as const;
+export function getRemedyLabels(t?: Translator) {
+  return remedyLabels.map(
+    ([key, label]) =>
+      [key, copy(t, `payments:remedies.${key}`, label)] as const,
+  );
+}
 export const emptyRemedies = {
   cancellation: "",
   partial_work: "",
@@ -191,69 +200,154 @@ export const financeSchema = z.object({
     }),
   ),
 });
-const descriptions = new Map([
-  ["new", "Preparing your secure checkout."],
-  ["creating", "Requesting your payment link. Keep this page open."],
-  [
-    "uncertain",
-    "The payment provider has not confirmed invoice creation. We are reconciling it; do not create another payment.",
-  ],
-  [
-    "awaiting_payment",
-    "Your checkout is ready. Follow the instructions on the secure payment page.",
-  ],
-  [
-    "confirming",
-    "Funds detected. Waiting for the provider to finish processing.",
-  ],
-  ["settled", "Payment verified and allocated to your order."],
-  ["closed", "This checkout is closed. Do not pay using an old link."],
-  [
-    "exception",
-    "This payment needs financial review. Contact support before sending more funds.",
-  ],
-  [
-    "underpaid",
-    "The received amount is insufficient. Contact support before sending more funds.",
-  ],
-  [
-    "overpaid",
-    "Your order is paid. The extra amount is recorded for financial review.",
-  ],
-  [
-    "network_review",
-    "Funds were reported. We’re verifying their network before completing your receipt. Do not pay again; contact support if you need help.",
-  ],
-  [
-    "wrong_route",
-    "Funds were reported in a different asset or network. Financial review is required.",
-  ],
-  [
-    "timing_review",
-    "Funds were first detected after the local checkout window. Financial review is required.",
-  ],
-  [
-    "retired_contract",
-    "Funds arrived for a closed agreement. The order has not been reactivated.",
-  ],
-  [
-    "duplicate_payment",
-    "Another payment already funded this agreement. Additional funds require review.",
-  ],
-  [
-    "payment_reversed",
-    "The provider reported a reversal. Work is on hold for financial review.",
-  ],
-  [
-    "invoice_uncertain",
-    "NOWPayments did not return a confirmed checkout link. We are checking whether an invoice was created. Do not start another payment; ask support here if you need help.",
-  ],
-]);
-export function paymentMessage(state: string, issue = "") {
+const descriptions = (t?: Translator) =>
+  new Map([
+    [
+      "new",
+      copy(
+        t,
+        "payments:model.preparingYourSecureCheckout",
+        "Preparing your secure checkout.",
+      ),
+    ],
+    [
+      "creating",
+      copy(
+        t,
+        "payments:model.requestingYourPaymentLinkKeepThisPage",
+        "Requesting your payment link. Keep this page open.",
+      ),
+    ],
+    [
+      "uncertain",
+      copy(
+        t,
+        "payments:model.thePaymentProviderHasNotConfirmedInvoice",
+        "The payment provider has not confirmed invoice creation. We are reconciling it; do not create another payment.",
+      ),
+    ],
+    [
+      "awaiting_payment",
+      copy(
+        t,
+        "payments:model.yourCheckoutIsReadyFollowTheInstructions",
+        "Your checkout is ready. Follow the instructions on the secure payment page.",
+      ),
+    ],
+    [
+      "confirming",
+      copy(
+        t,
+        "payments:model.fundsDetectedWaitingForTheProviderTo",
+        "Funds detected. Waiting for the provider to finish processing.",
+      ),
+    ],
+    [
+      "settled",
+      copy(
+        t,
+        "payments:model.paymentVerifiedAndAllocatedToYourOrder",
+        "Payment verified and allocated to your order.",
+      ),
+    ],
+    [
+      "closed",
+      copy(
+        t,
+        "payments:model.thisCheckoutIsClosedDoNotPay",
+        "This checkout is closed. Do not pay using an old link.",
+      ),
+    ],
+    [
+      "exception",
+      copy(
+        t,
+        "payments:model.thisPaymentNeedsFinancialReviewContactSupport",
+        "This payment needs financial review. Contact support before sending more funds.",
+      ),
+    ],
+    [
+      "underpaid",
+      copy(
+        t,
+        "payments:model.theReceivedAmountIsInsufficientContactSupport",
+        "The received amount is insufficient. Contact support before sending more funds.",
+      ),
+    ],
+    [
+      "overpaid",
+      copy(
+        t,
+        "payments:model.yourOrderIsPaidTheExtraAmount",
+        "Your order is paid. The extra amount is recorded for financial review.",
+      ),
+    ],
+    [
+      "network_review",
+      copy(
+        t,
+        "payments:model.fundsWereReportedWeReVerifyingTheirNetwork",
+        "Funds were reported. We’re verifying their network before completing your receipt. Do not pay again; contact support if you need help.",
+      ),
+    ],
+    [
+      "wrong_route",
+      copy(
+        t,
+        "payments:model.fundsWereReportedInADifferentAsset",
+        "Funds were reported in a different asset or network. Financial review is required.",
+      ),
+    ],
+    [
+      "timing_review",
+      copy(
+        t,
+        "payments:model.fundsWereFirstDetectedAfterTheLocal",
+        "Funds were first detected after the local checkout window. Financial review is required.",
+      ),
+    ],
+    [
+      "retired_contract",
+      copy(
+        t,
+        "payments:model.fundsArrivedForAClosedAgreementThe",
+        "Funds arrived for a closed agreement. The order has not been reactivated.",
+      ),
+    ],
+    [
+      "duplicate_payment",
+      copy(
+        t,
+        "payments:model.anotherPaymentAlreadyFundedThisAgreementAdditional",
+        "Another payment already funded this agreement. Additional funds require review.",
+      ),
+    ],
+    [
+      "payment_reversed",
+      copy(
+        t,
+        "payments:model.theProviderReportedAReversalWorkIs",
+        "The provider reported a reversal. Work is on hold for financial review.",
+      ),
+    ],
+    [
+      "invoice_uncertain",
+      copy(
+        t,
+        "payments:model.nOWPaymentsDidNotReturnAConfirmedCheckout",
+        "NOWPayments did not return a confirmed checkout link. We are checking whether an invoice was created. Do not start another payment; ask support here if you need help.",
+      ),
+    ],
+  ]);
+export function paymentMessage(state: string, issue = "", t?: Translator) {
   return (
-    descriptions.get(issue) ||
-    descriptions.get(state) ||
-    "Payment information is being reconciled. Contact support if you need help."
+    descriptions(t).get(issue) ||
+    descriptions(t).get(state) ||
+    copy(
+      t,
+      "payments:model.paymentInformationIsBeingReconciledContactSupport",
+      "Payment information is being reconciled. Contact support if you need help.",
+    )
   );
 }
 

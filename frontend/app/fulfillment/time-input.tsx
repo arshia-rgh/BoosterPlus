@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { Select, Text } from "../catalog/controls";
 import type { LocalTime } from "./calendar-model";
 import "./time-input.css";
@@ -14,13 +15,17 @@ export default function TimeInput({
   change: (value: LocalTime) => void;
   split?: boolean;
 }) {
+  const { t } = useI18n("fulfillment");
   return (
     <div className="catalog-grid time-input">
       {split ? (
         <>
           <Text
             name={name ? `${name}.date` : undefined}
-            label={`${label} date`}
+            label={t("fulfillment:sentences.date", {
+              defaultValue: "{{label}} date",
+              label: label,
+            })}
             type="date"
             value={value.local.split("T")[0] ?? ""}
             change={(date) => {
@@ -32,7 +37,10 @@ export default function TimeInput({
           />
           <Text
             name={name ? `${name}.time` : undefined}
-            label={`${label} time`}
+            label={t("fulfillment:sentences.time", {
+              defaultValue: "{{label}} time",
+              label: label,
+            })}
             type="time"
             value={value.local.split("T")[1] ?? ""}
             change={(time) => {
@@ -46,7 +54,10 @@ export default function TimeInput({
       ) : (
         <Text
           name={name ? `${name}.local` : undefined}
-          label={`${label} (local time)`}
+          label={t("fulfillment:sentences.localTime", {
+            defaultValue: "{{label}} (local time)",
+            label: label,
+          })}
           type="datetime-local"
           value={value.local}
           change={(local) => {
@@ -57,12 +68,23 @@ export default function TimeInput({
       {value.zone !== "UTC" && (
         <Select
           name={name ? `${name}.occurrence` : undefined}
-          label={`${label}: repeated clock hour`}
+          label={t("fulfillment:sentences.repeatedClockHour", {
+            defaultValue: "{{label}}: repeated clock hour",
+            label: label,
+          })}
           value={value.occurrence}
           options={[
-            ["", "Not repeated"],
-            ["first", "First"],
-            ["second", "Second"],
+            [
+              "",
+              t("fulfillment:copy.notRepeated", {
+                defaultValue: "Not repeated",
+              }),
+            ],
+            ["first", t("fulfillment:copy.first", { defaultValue: "First" })],
+            [
+              "second",
+              t("fulfillment:copy.second", { defaultValue: "Second" }),
+            ],
           ]}
           change={(occurrence) => {
             change({

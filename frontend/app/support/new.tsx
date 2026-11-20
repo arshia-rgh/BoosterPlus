@@ -1,3 +1,5 @@
+import { createTranslator, type Translator } from "../i18n/runtime";
+import { useI18n } from "../i18n/provider";
 import {
   FieldValidation,
   useFormValidation,
@@ -21,6 +23,7 @@ export function OrderSupport({
   name: string;
   admin?: boolean;
 }) {
+  const { t } = useI18n("support");
   const location = useLocation();
   const source = z
     .object({ orderListSearch: z.string().max(2048) })
@@ -39,7 +42,10 @@ export function OrderSupport({
           request_key: key,
           kind: "order",
           order_id: id,
-          subject: name + " order support",
+          subject: t("support:new.orderSubject", {
+            defaultValue: "{{name}} order support",
+            name: name,
+          }),
           slug: "",
         },
         conversationSchema,
@@ -56,17 +62,28 @@ export function OrderSupport({
   return (
     <div>
       <Action disabled={busy} onClick={() => void open()}>
-        {busy ? "Opening…" : "Open order conversation"}
+        {busy
+          ? t("support:copy.opening", { defaultValue: "Opening…" })
+          : t("support:copy.openOrderConversation", {
+              defaultValue: "Open order conversation",
+            })}
       </Action>
       <ErrorNotice error={error} />
     </div>
   );
 }
 export const accountRequestSlug = /^[a-z][a-z0-9-]{0,79}$/;
-export function accountRequestSubject(game: string) {
-  return "Account request — " + game;
+export function accountRequestSubject(
+  game: string,
+  t: Translator = createTranslator("en"),
+) {
+  return t("support:new.accountRequestSubject", {
+    defaultValue: "Account request — {{game}}",
+    game: game,
+  });
 }
 export default function NewSupport() {
+  const { t } = useI18n("support");
   const [params] = useSearchParams();
   const listing = params.get("listing") ?? "";
   const request = params.get("account_request") ?? "";
@@ -78,7 +95,10 @@ export default function NewSupport() {
         /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(
           listing,
         )
-          ? "Question about account " + listing
+          ? t("support:new.listingQuestion", {
+              defaultValue: "Question about account {{listing}}",
+              listing: listing,
+            })
           : ""
       }
       slug=""
@@ -87,16 +107,20 @@ export default function NewSupport() {
 }
 // The subject names the published game from its public release, never raw URL text.
 function AccountRequestStart({ slug }: { slug: string }) {
+  const { t } = useI18n("support");
   const resource = useResource(
     `/catalog/games/${encodeURIComponent(slug)}`,
     releaseSchema,
   );
-  if (resource.loading) return <p role="status">Loading…</p>;
+  if (resource.loading)
+    return (
+      <p role="status">{t("new.loading", { defaultValue: "Loading…" })}</p>
+    );
   if (resource.error || !resource.data)
     return <StartConversation initial="" slug="" />;
   return (
     <StartConversation
-      initial={accountRequestSubject(resource.data.configuration.name)}
+      initial={accountRequestSubject(resource.data.configuration.name, t)}
       slug={slug}
       request
     />
@@ -111,6 +135,7 @@ function StartConversation({
   slug: string;
   request?: boolean;
 }) {
+  const { t } = useI18n("support");
   const navigate = useNavigate(),
     [subject, setSubject] = useState(initial),
     [key, setKey] = useState(() => crypto.randomUUID()),
@@ -152,7 +177,13 @@ function StartConversation({
         : [
             {
               path: "subject",
-              message: "Enter a conversation subject of 1–160 characters.",
+              message: t(
+                "support:copy.enterAConversationSubjectOf1160Characters",
+                {
+                  defaultValue:
+                    "Enter a conversation subject of 1–160 characters.",
+                },
+              ),
             },
           ],
     );
@@ -185,38 +216,71 @@ function StartConversation({
       >
         <fieldset disabled={busy || unknown}>
           <legend>
-            {request ? "Request an account" : "Start a conversation"}
+            {request
+              ? t("support:copy.requestAnAccount", {
+                  defaultValue: "Request an account",
+                })
+              : t("support:copy.startAConversation", {
+                  defaultValue: "Start a conversation",
+                })}
           </legend>
           <p>
             {request
-              ? "Next, describe the account you want in the chat. Don’t share passwords or codes."
-              : "Questions before you order. Don’t share passwords or codes."}
+              ? t(
+                  "support:copy.nextDescribeTheAccountYouWantInTheChatDonTSharePasswordsOrCodes",
+                  {
+                    defaultValue:
+                      "Next, describe the account you want in the chat. Don’t share passwords or codes.",
+                  },
+                )
+              : t(
+                  "support:copy.questionsBeforeYouOrderDonTSharePasswordsOrCodes",
+                  {
+                    defaultValue:
+                      "Questions before you order. Don’t share passwords or codes.",
+                  },
+                )}
           </p>
           <Text
             name="subject"
-            label="Conversation subject"
+            label={t("new.conversationSubject", {
+              defaultValue: "Conversation subject",
+            })}
             value={subject}
             change={(value) => {
               setSubject(value);
               setKey(crypto.randomUUID());
               setError(null);
             }}
-            help={request ? "" : "For an existing order, use its Messages tab."}
+            help={
+              request
+                ? ""
+                : t("support:copy.forAnExistingOrderUseItsMessagesTab", {
+                    defaultValue:
+                      "For an existing order, use its Messages tab.",
+                  })
+            }
           />
         </fieldset>
         {unknown && (
           <p role="status">
-            Creation was not confirmed. Keep this request unchanged and retry to
-            open the same conversation.
+            {t("new.creationWasNotConfirmedKeepThisRequest", {
+              defaultValue:
+                "Creation was not confirmed. Keep this request unchanged and retry to open the same conversation.",
+            })}
           </p>
         )}
         <div className="form-actions">
           <button className="button" type="submit" disabled={busy}>
             {busy
-              ? "Opening…"
+              ? t("support:copy.opening", { defaultValue: "Opening…" })
               : unknown
-                ? "Retry same conversation"
-                : "Start conversation"}
+                ? t("support:copy.retrySameConversation", {
+                    defaultValue: "Retry same conversation",
+                  })
+                : t("support:copy.startConversation", {
+                    defaultValue: "Start conversation",
+                  })}
           </button>
         </div>
         <ErrorNotice error={error} hideIssues />

@@ -1,3 +1,5 @@
+import type { Translator } from "../i18n/runtime";
+import { useI18n } from "../i18n/provider";
 import { type ReactNode, type Ref } from "react";
 import { APIError, errorMessage } from "../identity/api";
 import { Icon } from "./icon";
@@ -63,9 +65,13 @@ export function PanelState({
  * signed-out or forbidden read) keeps its own message; anything else uses the
  * region's plain words, never the generic "unavailable or no access" mapping.
  */
-export function regionErrorMessage(error: unknown, fallback: string): string {
+export function regionErrorMessage(
+  error: unknown,
+  fallback: string,
+  t?: Translator,
+): string {
   return error instanceof APIError && [401, 403].includes(error.status)
-    ? errorMessage(error)
+    ? errorMessage(error, t)
     : fallback;
 }
 
@@ -86,6 +92,7 @@ export function RegionError({
   retry?: (() => void) | undefined;
   busy?: boolean;
 }) {
+  const { t } = useI18n("ui");
   // A rate-limited read says when it may be tried again.
   const waiting = useRetryPending(
     error instanceof APIError ? error.retryAt : undefined,
@@ -94,7 +101,7 @@ export function RegionError({
     <div className="ui-region-error">
       <p role="alert">
         <Icon name="warning-circle" />
-        <span>{regionErrorMessage(error, message)}</span>
+        <span>{regionErrorMessage(error, message, t)}</span>
       </p>
       {retry && (
         <button
@@ -104,7 +111,7 @@ export function RegionError({
           disabled={busy || waiting}
           onClick={retry}
         >
-          Try again
+          {t("feedback.tryAgain", { defaultValue: "Try again" })}
         </button>
       )}
     </div>

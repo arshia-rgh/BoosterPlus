@@ -1,5 +1,32 @@
 # Implementation progress
 
+## Seven-language localization (20 November 2026, local feature branch)
+
+The isolated `feat/playora-i18n` branch starts at committed local main
+`d9a067d9d7d8559104064316f1cf89c402945361`. Storefront, customer, booster and
+admin pages support English, Arabic, French, Indonesian, Japanese, Simplified
+Chinese and Russian. Explicit language selection persists per portal. Public
+pages have localized canonical URLs and alternate links. Verification emails
+use the requesting customer's selected language. Scheduled mail stays English
+by owner decision. Staff-triggered recovery notices use English because the
+recipient's language is unavailable to staff.
+The branch adds no migration. See [the contributor guide and surface
+inventory](internationalization.md) for scope, commands and translation review
+needs. Catalog checks cover 35 frontend namespaces and 10,269 English messages.
+The direct-copy audit checks 680 source files, including generated CSS text.
+Local browser verification uses synthetic data at 390 and 1440 pixels.
+
+All 2,717 component tests and 26 server tests passed. Required route coverage
+reached 100%. All three production builds passed. Chromium and WebKit each
+passed five portal checks and two RTL fixture checks. Formatting, linting,
+type checking, Go race tests and builds, configuration checks and 121 local
+deployment unit tests passed. Native-speaker review remains open. The Go
+advisory scan passed earlier against the official mirror. A later local commit
+attempt stopped when both official feeds returned HTTP 403. After the official
+mirror recovered, fresh backend and media-transfer scans passed. The local
+media-transfer preparation check now accepts the same two official live feeds
+as the backend, with the primary service still the default.
+
 ## RANKCSP237 delivered (12 November 2026)
 
 Signed `ca30a47` (four-file rank sprite CSP fix on top of the live combined release `e1d6281`) is deployed and verified at schema 60. The owner approved it as "Yes, deploy ca30a47". The first storefront pull stopped at the disk floor; only unused Docker build cache was cleared before the pull resumed. The live fixed-package page now shows the Epic II and Mythic emblems correctly. The sealed post-activation runner, backup repair and restore remain open. See [rank CSP delivery](rank-csp-delivery-2026-11-12.md).

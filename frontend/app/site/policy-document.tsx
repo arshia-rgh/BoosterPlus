@@ -1,7 +1,8 @@
+import { useI18n } from "../i18n/provider";
 import { Anchor } from "../portal-router";
 import type { loadTerms } from "./loaders.server";
 import PolicyText from "./policy-text";
-import { formatDate } from "../ui/format";
+import { Trans } from "react-i18next";
 import "./public-info.css";
 
 type Terms = Awaited<ReturnType<typeof loadTerms>>;
@@ -20,6 +21,7 @@ export default function PolicyDocument({
   requestedVersion?: string;
   kind?: string;
 }) {
+  const { t, i18n, formatDate } = useI18n("site");
   const chosen = data.sections.find((section) => section.kind === kind);
   const updated = data.date ? formatDate(data.date) : "";
   const versionQuery = requestedVersion
@@ -31,21 +33,42 @@ export default function PolicyDocument({
       className="page public-info policy-page"
       data-register="ledger"
     >
-      <title>{`${chosen?.title ?? "Account terms"} | PLAYORA`}</title>
+      <title>{`${chosen?.title ?? t("policyDocument.accountTerms", { defaultValue: "Account terms" })} | PLAYORA`}</title>
       <header className="policy-header">
-        <p className="reading-label">Terms and policies</p>
+        <p className="reading-label">
+          {t("policyDocument.termsAndPolicies", {
+            defaultValue: "Terms and policies",
+          })}
+        </p>
         <h1>
           {chosen?.title ??
             (data.preview
-              ? "Development preview account terms"
-              : "Account terms and privacy")}
+              ? t("policyDocument.developmentPreviewAccountTerms", {
+                  defaultValue: "Development preview account terms",
+                })
+              : t("policyDocument.accountTermsAndPrivacy", {
+                  defaultValue: "Account terms and privacy",
+                }))}
         </h1>
         <div className="policy-meta">
           <p>
-            <span>Version: {data.version}</span>
+            <span>
+              {t("policyDocument.version", {
+                defaultValue: "Version: {{version}}",
+                version: data.version,
+              })}
+            </span>
             {updated && (
               <span>
-                Updated <time dateTime={data.date}>{updated}</time>
+                <Trans
+                  i18n={i18n}
+                  t={t}
+                  i18nKey="policyDocument.updated"
+                  defaults="Updated <time/>"
+                  components={{
+                    time: <time dateTime={data.date}>{updated}</time>,
+                  }}
+                />
               </span>
             )}
           </p>
@@ -57,26 +80,41 @@ export default function PolicyDocument({
               window.print();
             }}
           >
-            Print this policy
+            {t("policyDocument.printThisPolicy", {
+              defaultValue: "Print this policy",
+            })}
           </button>
         </div>
         {requestedVersion && (
           <p className="policy-version">
-            You are reading the requested agreement version.{" "}
-            <Anchor href={kind ? `/policies/${kind}` : "/terms"}>
-              Read the current published version
-            </Anchor>
-            . Your accepted agreement is not changed by viewing a newer version.
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey="policyDocument.requestedVersion"
+              defaults="You are reading the requested agreement version. <current>Read the current published version</current>. Your accepted agreement is not changed by viewing a newer version."
+              components={{
+                current: (
+                  <Anchor href={kind ? `/policies/${kind}` : "/terms"} />
+                ),
+              }}
+            />
           </p>
         )}
       </header>
       {data.sections.length > 0 && (
-        <nav aria-label="Policy contents" className="policy-contents">
+        <nav
+          aria-label={t("policyDocument.policyContents", {
+            defaultValue: "Policy contents",
+          })}
+          className="policy-contents"
+        >
           <Anchor
             href={`/terms${versionQuery}`}
             aria-current={!kind ? "page" : undefined}
           >
-            Account terms
+            {t("policyDocument.accountTerms", {
+              defaultValue: "Account terms",
+            })}
           </Anchor>
           {data.sections.map((section) => (
             <Anchor
@@ -98,8 +136,14 @@ export default function PolicyDocument({
         <PolicyText text={data.text} prefix="account-clause" />
       )}
       <footer className="policy-footer">
-        <Anchor href="/privacy">Your data and privacy</Anchor>
-        <Anchor href="/contact">Ask a question</Anchor>
+        <Anchor href="/privacy">
+          {t("policyDocument.yourDataAndPrivacy", {
+            defaultValue: "Your data and privacy",
+          })}
+        </Anchor>
+        <Anchor href="/contact">
+          {t("policyDocument.askAQuestion", { defaultValue: "Ask a question" })}
+        </Anchor>
       </footer>
     </main>
   );

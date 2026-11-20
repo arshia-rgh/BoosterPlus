@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import {
   useCallback,
   useState,
@@ -15,6 +16,7 @@ export function LoadingImage({
   sources,
   ...props
 }: Props) {
+  const { t } = useI18n("ui");
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   const ready = useCallback(
     (image: HTMLImageElement | null) => {
@@ -60,7 +62,9 @@ export function LoadingImage({
       {media}
       {state === "failed" && (
         <span className="loading-image-fallback" aria-hidden="true">
-          Artwork unavailable
+          {t("loadingImage.artworkUnavailable", {
+            defaultValue: "Artwork unavailable",
+          })}
         </span>
       )}
     </span>

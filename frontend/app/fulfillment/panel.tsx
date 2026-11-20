@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { financeViewPath } from "../payments/finance-views";
 import "../ui/secondary.css";
 import { WorkSummary } from "./work-summary";
@@ -32,6 +33,7 @@ export default function FulfillmentPanel({
   state: OrderWorkState;
   readiness?: WorkReadinessState;
 }) {
+  const { t } = useI18n("fulfillment");
   const { work, missing } = state;
   const refresh = () => {
     state.reload();
@@ -42,25 +44,33 @@ export default function FulfillmentPanel({
     <section className="catalog-section">
       {admin && (
         <>
-          <h2>Work</h2>
+          <h2>{t("panel.work", { defaultValue: "Work" })}</h2>
           <p>
             <Link
               to={`${financeViewPath("booster-earnings")}?order_id=${detail.order.id}`}
             >
-              All booster shares and order pay totals
+              {t("panel.allBoosterSharesAndOrderPayTotals", {
+                defaultValue: "All booster shares and order pay totals",
+              })}
             </Link>
           </p>
         </>
       )}
       <fieldset className="order-task-controls" disabled={disabled}>
         <legend className="sr-only">
-          {admin ? "Work controls" : "Progress details"}
+          {admin
+            ? t("fulfillment:copy.workControls", {
+                defaultValue: "Work controls",
+              })
+            : t("fulfillment:copy.progressDetails", {
+                defaultValue: "Progress details",
+              })}
         </legend>
         {!!state.error && (
           <div className="order-quiet-retry">
             <ErrorNotice error={state.error} />
             <Action variant="secondary" onClick={state.reload}>
-              Try again
+              {t("panel.tryAgain", { defaultValue: "Try again" })}
             </Action>
           </div>
         )}
@@ -121,10 +131,16 @@ export default function FulfillmentPanel({
               reload={refresh}
             />
           ) : (
-            <p>We're choosing your booster.</p>
+            <p>
+              {t("panel.weReChoosingYourBooster", {
+                defaultValue: "We're choosing your booster.",
+              })}
+            </p>
           )
         ) : !state.checked ? (
-          <p role="status">Loading…</p>
+          <p role="status">
+            {t("panel.loading", { defaultValue: "Loading…" })}
+          </p>
         ) : null}
       </fieldset>
     </section>

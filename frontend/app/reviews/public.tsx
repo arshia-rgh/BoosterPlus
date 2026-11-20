@@ -1,10 +1,12 @@
+import { OwnedTerm } from "../i18n/owned-term";
+import { useI18n } from "../i18n/provider";
 import { ReviewStars } from "./stars";
 import { Link, useLoaderData, useSearchParams } from "../portal-router";
 import type { Feed } from "./model";
 import { answerText } from "../catalog/model";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { Icon } from "../ui/icon";
-import { formatDate } from "../ui/format";
+import { Trans } from "react-i18next";
 import "./public.css";
 
 const statusNote: Partial<
@@ -21,9 +23,6 @@ const statusNote: Partial<
 };
 
 /** "4.6" with one decimal; the visible words say "out of 5" (04 §8.3). */
-function average(feed: Feed) {
-  return (feed.rating_sum / feed.count).toFixed(1);
-}
 
 /**
  * Reviews (04 §8.3, DESIGN §6.7 ReviewCard). The game shell supplies the h1
@@ -31,6 +30,7 @@ function average(feed: Feed) {
  * list with text values, then one card per review with no heading.
  */
 export default function PublicReviews() {
+  const { t, i18n, locale, formatDate, formatNumber } = useI18n("reviews");
   const feed = useLoaderData<Feed>(),
     [params] = useSearchParams(),
     next = new URLSearchParams(params),
@@ -43,44 +43,95 @@ export default function PublicReviews() {
       feed.histogram.find((bucket) => bucket.rating === rating)?.count ?? 0,
   }));
   return (
-    <section className="reviews-page" aria-label="Customer reviews">
+    <section
+      className="reviews-page"
+      aria-label={t("public.customerReviews", {
+        defaultValue: "Customer reviews",
+      })}
+    >
       <p className="reviews-intro">
-        Written by customers after a completed, paid purchase. PLAYORA moderates
-        what is published and may reply.
+        {t("public.writtenByCustomersAfterACompletedPaid", {
+          defaultValue:
+            "Written by customers after a completed, paid purchase. PLAYORA moderates what is published and may reply.",
+        })}
       </p>
       {feed.game.paused && (
         <p className="reviews-notice" role="status">
-          Sales are paused. Published reviews stay available.
+          {t("public.salesArePausedPublishedReviewsStayAvailable", {
+            defaultValue: "Sales are paused. Published reviews stay available.",
+          })}
         </p>
       )}
       {feed.count > 0 ? (
-        <section className="reviews-summary" aria-label="Rating summary">
+        <section
+          className="reviews-summary"
+          aria-label={t("public.ratingSummary", {
+            defaultValue: "Rating summary",
+          })}
+        >
           <p className="reviews-average">
-            <span className="reviews-average-number">{average(feed)}</span>
-            <Icon name="star" size="lg" />
-            <span>out of 5</span>
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey="public.average"
+              defaults="<average/><star/><scale>out of 5</scale>"
+              components={{
+                average: (
+                  <span className="reviews-average-number">
+                    {formatNumber(feed.rating_sum / feed.count, {
+                      minimumFractionDigits: 1,
+                      maximumFractionDigits: 1,
+                    })}
+                  </span>
+                ),
+                star: <Icon name="star" size="lg" />,
+                scale: <span />,
+              }}
+            />
           </p>
           <p className="reviews-count">
-            {feed.count} published {feed.count === 1 ? "review" : "reviews"}
+            {t("public.publishedCount", {
+              count: feed.count,
+              countLabel: formatNumber(feed.count),
+              defaultValue_one: "{{countLabel}} published review",
+              defaultValue_other: "{{countLabel}} published reviews",
+            })}
           </p>
-          <ul className="reviews-histogram" aria-label="Reviews by rating">
+          <ul
+            className="reviews-histogram"
+            aria-label={t("public.reviewsByRating", {
+              defaultValue: "Reviews by rating",
+            })}
+          >
             {histogram.map((bucket) => (
               <li key={bucket.rating}>
                 <span className="reviews-histogram-label">
-                  {bucket.rating} {bucket.rating === 1 ? "star" : "stars"}
+                  {t("public.stars", {
+                    count: bucket.rating,
+                    countLabel: formatNumber(bucket.rating),
+                    defaultValue_one: "{{countLabel}} star",
+                    defaultValue_other: "{{countLabel}} stars",
+                  })}
                 </span>
                 <progress
-                  aria-label={`${String(bucket.rating)} star reviews`}
+                  aria-label={t("public.ratingReviews", {
+                    defaultValue: "{{rating}} star reviews",
+                    rating: formatNumber(bucket.rating),
+                  })}
                   value={bucket.count}
                   max={feed.count}
                 />
-                <span className="reviews-histogram-value">{bucket.count}</span>
+                <span className="reviews-histogram-value">
+                  {formatNumber(bucket.count)}
+                </span>
               </li>
             ))}
           </ul>
         </section>
       ) : (
-        <p className="reviews-empty">No reviews yet</p>
+        <p className="reviews-empty">
+          {t("public.noReviewsYet", { defaultValue: "No reviews yet" })}
+        </p>
       )}
       {(params.has("service") || params.has("package")) && (
         <p>
@@ -89,7 +140,9 @@ export default function PublicReviews() {
             preventScrollReset
             to={`/games/${feed.game.slug}/reviews`}
           >
-            Show all reviews for this game
+            {t("public.showAllReviewsForThisGame", {
+              defaultValue: "Show all reviews for this game",
+            })}
           </Link>
         </p>
       )}
@@ -102,26 +155,32 @@ export default function PublicReviews() {
               key={item.id}
             >
               <ReviewStars rating={item.rating} />
-              <p className="review-quote preserve-lines">{item.body}</p>
+              <p className="review-quote preserve-lines" dir="auto">
+                {item.body}
+              </p>
               {item.feedback.length > 0 && (
                 <dl className="review-feedback">
                   {item.feedback.map((field, index) => (
                     <div key={index}>
                       <dt>{field.label}</dt>
-                      <dd>{answerText(field.value)}</dd>
+                      <dd>{answerText(field.value, t, locale)}</dd>
                     </div>
                   ))}
                 </dl>
               )}
               {statusNote[item.purchase_status] && (
                 <p className="review-status">
-                  {statusNote[item.purchase_status]}
+                  {t(`purchaseStatus.${item.purchase_status}`, {
+                    defaultValue: statusNote[item.purchase_status],
+                  })}
                 </p>
               )}
               <p className="review-meta">
                 <span>
                   <Icon name="check-circle" size="sm" />
-                  Verified buyer
+                  {t("public.verifiedBuyer", {
+                    defaultValue: "Verified buyer",
+                  })}
                 </span>
                 <time dateTime={item.published_at}>
                   {formatDate(item.published_at)}
@@ -130,23 +189,34 @@ export default function PublicReviews() {
               {item.response && (
                 <Disclosure
                   className="review-disclosure"
-                  summary="PLAYORA response"
+                  summary={t("public.pLAYORAResponse", {
+                    defaultValue: "PLAYORA response",
+                  })}
                 >
-                  <p className="preserve-lines">{item.response}</p>
+                  <p className="preserve-lines" dir="auto">
+                    {item.response}
+                  </p>
                 </Disclosure>
               )}
               <Disclosure
                 className="review-disclosure"
-                summary="Publication policy for this review"
+                summary={t("public.publicationPolicyForThisReview", {
+                  defaultValue: "Publication policy for this review",
+                })}
               >
-                <p className="preserve-lines">{item.policy_content}</p>
+                <p className="preserve-lines" dir="auto">
+                  {item.policy_content}
+                </p>
               </Disclosure>
             </article>
           ))}
         </div>
       )}
       {(feed.next || params.has("after")) && (
-        <nav className="reviews-pages" aria-label="More reviews">
+        <nav
+          className="reviews-pages"
+          aria-label={t("public.moreReviews", { defaultValue: "More reviews" })}
+        >
           {feed.next && (
             <Link
               preventScrollReset
@@ -154,7 +224,7 @@ export default function PublicReviews() {
               data-variant="secondary"
               to={`?${next.toString()}`}
             >
-              Older reviews
+              {t("public.olderReviews", { defaultValue: "Older reviews" })}
             </Link>
           )}
           {params.has("after") && (
@@ -163,7 +233,7 @@ export default function PublicReviews() {
               className="reviews-link"
               to={`?${first.toString()}`}
             >
-              Newest reviews
+              {t("public.newestReviews", { defaultValue: "Newest reviews" })}
             </Link>
           )}
         </nav>
@@ -171,10 +241,12 @@ export default function PublicReviews() {
       {feed.game.configuration.review_policy && (
         <Disclosure
           className="review-disclosure reviews-policy"
-          summary="How reviews are published"
+          summary={t("public.howReviewsArePublished", {
+            defaultValue: "How reviews are published",
+          })}
         >
-          <p className="preserve-lines">
-            {feed.game.configuration.review_policy.content}
+          <p className="preserve-lines" dir="auto">
+            <OwnedTerm value={feed.game.configuration.review_policy.content} />
           </p>
         </Disclosure>
       )}

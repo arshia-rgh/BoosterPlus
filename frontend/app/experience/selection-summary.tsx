@@ -1,3 +1,7 @@
+import { createFormatters } from "../i18n/format";
+import type { Locale } from "../i18n/locale";
+import { createTranslator, type Translator } from "../i18n/runtime";
+import { useI18n } from "../i18n/provider";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { formatWinRate, isWinRateField } from "../catalog/win-rate";
 import {
@@ -16,14 +20,19 @@ import "./selection-summary.css";
 export function selectedLabel(
   value: Answers[string] | undefined,
   options: { key: string; label: string }[],
+  t: Translator = createTranslator("en"),
+  locale: Locale = "en",
 ) {
   if (
     value === undefined ||
     value === "" ||
     (Array.isArray(value) && value.length === 0)
   )
-    return "Not selected";
-  if (typeof value === "boolean") return value ? "Yes" : "No";
+    return t("experience:copy.notSelected", { defaultValue: "Not selected" });
+  if (typeof value === "boolean")
+    return value
+      ? t("experience:copy.yes", { defaultValue: "Yes" })
+      : t("experience:copy.no", { defaultValue: "No" });
   if (Array.isArray(value))
     return value
       .map((key) => options.find((option) => option.key === key)?.label ?? key)
@@ -32,9 +41,11 @@ export function selectedLabel(
     return value.groups
       .map(
         (group) =>
-          `${options.find((option) => option.key === group.category)?.label ?? group.category}: ${group.count} · ${group.names.join(", ")}`,
+          `${options.find((option) => option.key === group.category)?.label ?? group.category}: ${createFormatters(locale).formatNumber(Number(group.count))} · ${group.names.join(", ")}`,
       )
       .join("; ");
+  if (typeof value === "number")
+    return createFormatters(locale).formatNumber(value);
   return options.find((option) => option.key === value)?.label ?? value;
 }
 export default function SelectionSummary({
@@ -80,6 +91,7 @@ export default function SelectionSummary({
     | "unavailable"
     | "error";
 }) {
+  const { t, locale, formatNumber } = useI18n("experience");
   const dialog = useRef<HTMLDialogElement>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   // The sheet exists only in the compact bar; leaving it closes the sheet.
@@ -146,12 +158,28 @@ export default function SelectionSummary({
         <>
           <p>
             {fixed
-              ? `${String(chosen)} of ${String(fields.length)} details added`
-              : `${String(chosen)} of ${String(fields.length)} answered`}
+              ? t("experience:selectionSummary.detailsCount", {
+                  defaultValue: "{{chosen}} of {{total}} details added",
+                  chosen: formatNumber(chosen),
+                  total: formatNumber(fields.length),
+                })
+              : t("experience:selectionSummary.answeredCount", {
+                  defaultValue: "{{chosen}} of {{total}} answered",
+                  chosen: formatNumber(chosen),
+                  total: formatNumber(fields.length),
+                })}
           </p>
           <progress
             className="selection-progress"
-            aria-label={fixed ? "Details added" : "Fields answered"}
+            aria-label={
+              fixed
+                ? t("experience:copy.detailsAdded", {
+                    defaultValue: "Details added",
+                  })
+                : t("experience:copy.fieldsAnswered", {
+                    defaultValue: "Fields answered",
+                  })
+            }
             value={chosen}
             max={fields.length}
           />
@@ -164,8 +192,13 @@ export default function SelectionSummary({
               <dt>{field.label}</dt>
               <dd>
                 {isWinRateField(field) && typeof values[field.key] === "string"
-                  ? formatWinRate(values[field.key] as string)
-                  : selectedLabel(values[field.key], optionsFor(field, config))}
+                  ? formatWinRate(values[field.key] as string, t, locale)
+                  : selectedLabel(
+                      values[field.key],
+                      optionsFor(field, config),
+                      t,
+                      locale,
+                    )}
                 {!isWinRateField(field) &&
                 field.unit &&
                 values[field.key] !== undefined
@@ -178,26 +211,77 @@ export default function SelectionSummary({
       )}
       <p className="selection-guidance">
         {state === "unavailable"
-          ? "This offering is unavailable. You can review the options, but cannot request an order."
+          ? t(
+              "experience:copy.thisOfferingIsUnavailableYouCanReviewTheOptionsButCannotRequestAnOrder",
+              {
+                defaultValue:
+                  "This offering is unavailable. You can review the options, but cannot request an order.",
+              },
+            )
           : state === "checking"
-            ? "Checking your current selections…"
+            ? t("experience:copy.checkingYourCurrentSelections", {
+                defaultValue: "Checking your current selections…",
+              })
             : state === "error"
-              ? "We couldn't finish checking. Try again before continuing."
+              ? t(
+                  "experience:copy.weCouldnTFinishCheckingTryAgainBeforeContinuing",
+                  {
+                    defaultValue:
+                      "We couldn't finish checking. Try again before continuing.",
+                  },
+                )
               : state === "invalid"
-                ? "Some selections need attention."
+                ? t("experience:copy.someSelectionsNeedAttention", {
+                    defaultValue: "Some selections need attention.",
+                  })
                 : state === "changed"
-                  ? "Selections changed. Check again for an updated result."
+                  ? t(
+                      "experience:copy.selectionsChangedCheckAgainForAnUpdatedResult",
+                      {
+                        defaultValue:
+                          "Selections changed. Check again for an updated result.",
+                      },
+                    )
                   : state === "manual"
-                    ? "These selections need a manual price review. Continue to request a quote from our team."
+                    ? t(
+                        "experience:copy.theseSelectionsNeedAManualPriceReviewContinueToRequestAQuoteFromOurTeam",
+                        {
+                          defaultValue:
+                            "These selections need a manual price review. Continue to request a quote from our team.",
+                        },
+                      )
                     : state === "estimated"
                       ? fixed
-                        ? "Your provisional package discount is shown here. Eligibility is checked again at checkout."
-                        : "Your provisional estimate is shown here. Our team confirms the final quote before you pay."
+                        ? t(
+                            "experience:copy.yourProvisionalPackageDiscountIsShownHereEligibilityIsCheckedAgainAtCheckout",
+                            {
+                              defaultValue:
+                                "Your provisional package discount is shown here. Eligibility is checked again at checkout.",
+                            },
+                          )
+                        : t(
+                            "experience:copy.yourProvisionalEstimateIsShownHereOurTeamConfirmsTheFinalQuoteBeforeYouPay",
+                            {
+                              defaultValue:
+                                "Your provisional estimate is shown here. Our team confirms the final quote before you pay.",
+                            },
+                          )
                       : state === "valid"
-                        ? "Selections checked. Review and consent below to submit."
+                        ? t(
+                            "experience:copy.selectionsCheckedReviewAndConsentBelowToSubmit",
+                            {
+                              defaultValue:
+                                "Selections checked. Review and consent below to submit.",
+                            },
+                          )
                         : fixed
-                          ? "Add your details, then continue."
-                          : "Choose your goal to see an estimate."}
+                          ? t("experience:copy.addYourDetailsThenContinue", {
+                              defaultValue: "Add your details, then continue.",
+                            })
+                          : t("experience:copy.chooseYourGoalToSeeAnEstimate", {
+                              defaultValue:
+                                "Choose your goal to see an estimate.",
+                            })}
       </p>
     </>
   );
@@ -207,10 +291,16 @@ export default function SelectionSummary({
       data-sticky-fits={stickyFits}
       data-keyboard-open={(compact && keyboard) || undefined}
       className={`selection-summary${compact ? " selection-summary-live" : ""}`}
-      aria-label="Selection summary"
+      aria-label={t("selectionSummary.selectionSummary", {
+        defaultValue: "Selection summary",
+      })}
     >
       {/* No uppercase kicker (DESIGN §13.2); one plain heading. */}
-      <h2>{fixed ? "Your package" : "Your boost"}</h2>
+      <h2>
+        {fixed
+          ? t("experience:copy.yourPackage", { defaultValue: "Your package" })
+          : t("experience:copy.yourBoost", { defaultValue: "Your boost" })}
+      </h2>
       {price}
       {compact ? (
         <>
@@ -227,9 +317,13 @@ export default function SelectionSummary({
             >
               {(barAmount || /\d/.test(barEstimate)) && (
                 <span className="selection-bar-label">
-                  Estimate{" "}
+                  {t("experience:selectionSummary.estimate", {
+                    defaultValue: "Estimate",
+                  })}{" "}
                   <span className="selection-bar-label-more">
-                    · staff confirm
+                    {t("selectionSummary.staffConfirm", {
+                      defaultValue: "· staff confirm",
+                    })}
                   </span>
                 </span>
               )}
@@ -268,7 +362,9 @@ export default function SelectionSummary({
                 setDetailsOpen(true);
               }}
             >
-              Price &amp; selections
+              {t("selectionSummary.priceSelections", {
+                defaultValue: "Price & selections",
+              })}
             </button>
             {retry && (
               <button
@@ -276,7 +372,7 @@ export default function SelectionSummary({
                 type="button"
                 onClick={retry}
               >
-                Try again
+                {t("selectionSummary.tryAgain", { defaultValue: "Try again" })}
               </button>
             )}
           </div>
@@ -308,13 +404,19 @@ export default function SelectionSummary({
             }}
           >
             <div className="selection-details-heading">
-              <h2 id={detailsTitle}>Price &amp; selections</h2>
+              <h2 id={detailsTitle}>
+                {t("selectionSummary.priceSelections", {
+                  defaultValue: "Price & selections",
+                })}
+              </h2>
               <button
                 className="button secondary compact"
                 type="button"
                 onClick={() => dialog.current?.close()}
               >
-                Close details
+                {t("selectionSummary.closeDetails", {
+                  defaultValue: "Close details",
+                })}
               </button>
             </div>
             {priceDetails}

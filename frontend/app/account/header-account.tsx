@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import {
   useEffect,
   useId,
@@ -14,6 +15,7 @@ import { Icon } from "../ui/icon";
 import { clearGoogleReturn } from "./return-path";
 import { useUnreadActivity } from "./activity-count";
 import {
+  localizedItems,
   boosterPrimary,
   boosterSecondary,
   customerPrimary,
@@ -40,17 +42,27 @@ export function NotificationBell({
   booster: boolean;
   viewer: string;
 }) {
+  const { t, formatNumber } = useI18n("account");
   const unread = useUnreadActivity(viewer);
   return (
     <Link
       className="header-bell"
       to={booster ? "/booster/notifications" : "/notifications"}
-      aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
+      aria-label={
+        unread
+          ? t("account:navigation.notificationsUnread", {
+              defaultValue: "Notifications, {{countLabel}} unread",
+              countLabel: unread.replace(/\d+/, (value) =>
+                formatNumber(Number(value)),
+              ),
+            })
+          : t("account:copy.notifications", { defaultValue: "Notifications" })
+      }
     >
       <Icon name="bell" />
       {unread && (
         <span className="header-bell-count" aria-hidden="true">
-          {unread}
+          {unread.replace(/\d+/, (value) => formatNumber(Number(value)))}
         </span>
       )}
     </Link>
@@ -83,7 +95,7 @@ function onMenuKey(event: KeyboardEvent<HTMLElement>) {
     next = items.at(index <= 0 ? -1 : index - 1);
   else if (event.key === "Home") next = items[0];
   else if (event.key === "End") next = items.at(-1);
-  else if (/^[a-z]$/i.test(event.key) && !event.ctrlKey && !event.metaKey) {
+  else if (/^\p{L}$/u.test(event.key) && !event.ctrlKey && !event.metaKey) {
     const letter = event.key.toLowerCase();
     const ordered = [...items.slice(index + 1), ...items.slice(0, index + 1)];
     next = ordered.find((item) =>
@@ -112,6 +124,7 @@ export function AvatarMenu({
   /** Other workspaces this identity may open, e.g. Administration. */
   extra?: readonly { href: string; label: string }[];
 }) {
+  const { t } = useI18n("account");
   const id = useId().replace(/:/g, "");
   const menuId = `avatar-menu-${id}`;
   const menu = useRef<HTMLDivElement>(null);
@@ -130,8 +143,11 @@ export function AvatarMenu({
       element.removeEventListener("toggle", toggled);
     };
   }, []);
-  const primary = booster ? boosterPrimary : customerPrimary;
-  const secondary = booster ? boosterSecondary : customerSecondary;
+  const primary = localizedItems(booster ? boosterPrimary : customerPrimary, t);
+  const secondary = localizedItems(
+    booster ? boosterSecondary : customerSecondary,
+    t,
+  );
   const items = workspace ? secondary : [...primary, ...secondary];
   const initial = name.trim().charAt(0).toUpperCase();
   return (
@@ -141,7 +157,9 @@ export function AvatarMenu({
         className="avatar-trigger"
         popoverTarget={menuId}
         aria-haspopup="menu"
-        aria-label="Account menu"
+        aria-label={t("headerAccount.accountMenu", {
+          defaultValue: "Account menu",
+        })}
       >
         <span className="avatar-initial" aria-hidden="true">
           {initial || <Icon name="user-circle" />}
@@ -155,11 +173,20 @@ export function AvatarMenu({
         popover="auto"
         role="menu"
         tabIndex={-1}
-        aria-label="Account menu"
+        aria-label={t("headerAccount.accountMenu", {
+          defaultValue: "Account menu",
+        })}
         onKeyDown={onMenuKey}
       >
         <p className="avatar-menu-name" role="presentation">
-          {name || (booster ? "Booster account" : "Your account")}
+          {name ||
+            (booster
+              ? t("account:copy.boosterAccount", {
+                  defaultValue: "Booster account",
+                })
+              : t("account:copy.yourAccount", {
+                  defaultValue: "Your account",
+                }))}
         </p>
         {items.map((item) => (
           <Link
@@ -194,7 +221,7 @@ export function AvatarMenu({
             setFailure("");
             void signOut(booster ? "booster" : "customer")
               .catch((error: unknown) => {
-                setFailure(errorMessage(error));
+                setFailure(errorMessage(error, t));
               })
               .finally(() => {
                 setBusy(false);
@@ -202,7 +229,9 @@ export function AvatarMenu({
           }}
         >
           <Icon name="sign-out" size="sm" />
-          {busy ? "Signing out…" : "Sign out"}
+          {busy
+            ? t("account:copy.signingOut", { defaultValue: "Signing out…" })
+            : t("account:copy.signOut", { defaultValue: "Sign out" })}
         </button>
         {failure && (
           <p className="avatar-menu-error" role="alert">

@@ -1,3 +1,8 @@
+import { OwnedTerm } from "../i18n/owned-term";
+import { makeMessage, resolveMessage, type Message } from "./messages";
+import { translatedLabel } from "./labels";
+import { Trans } from "react-i18next";
+import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { LocalTime } from "../ui/local-time";
 import { SupplierAttention } from "./supplier-attention";
@@ -8,7 +13,7 @@ import { post } from "../identity/api";
 import { sessionEventMatches } from "../identity/portal";
 import { ActionFields } from "../ui/action-fields";
 import { Button } from "../ui/primitives";
-import { minorDisplay } from "../catalog/dynamic-form";
+import { formatQuantity } from "./price-format";
 import {
   supplierActionSchema,
   supplierCodesSchema,
@@ -45,9 +50,9 @@ type DeliveryProps = {
   data: ShopDelivery;
   admin: boolean;
   refresh: () => void;
-  onNotice?: (value: string) => void;
+  onNotice?: (value: Message) => void;
 };
-export type SupplierNotice = { text: string } | null;
+export type SupplierNotice = { text: Message } | null;
 export function SupplierFeedback({
   notice,
   ready,
@@ -55,6 +60,7 @@ export function SupplierFeedback({
   notice: SupplierNotice;
   ready: boolean;
 }) {
+  const { t, locale } = useI18n("shop");
   const element = useRef<HTMLParagraphElement>(null);
   const focused = useRef<SupplierNotice>(null);
   useEffect(() => {
@@ -70,7 +76,7 @@ export function SupplierFeedback({
       role="status"
       hidden={!ready || !notice?.text}
     >
-      {notice?.text}
+      {notice ? resolveMessage(notice.text, t, locale) : ""}
     </p>
   );
 }
@@ -99,7 +105,8 @@ function PrivateDelivery({
   admin,
   refresh,
   onNotice,
-}: DeliveryProps & { onNotice: (value: string) => void }) {
+}: DeliveryProps & { onNotice: (value: Message) => void }) {
+  const { t, locale, i18n, formatNumber, formatMoney } = useI18n("shop");
   const closedOrder = ["cancelled", "expired", "rejected"].includes(
     data.order_state,
   );
@@ -121,7 +128,7 @@ function PrivateDelivery({
   > | null>(null);
   const [error, setError] = useState<unknown>(null),
     [busy, setBusy] = useState(false),
-    [copied, setCopied] = useState("");
+    [copied, setCopied] = useState<Message>("");
   const epoch = useRef(0),
     lock = useRef(false),
     privateHeading = useRef<HTMLHeadingElement>(null),
@@ -206,7 +213,7 @@ function PrivateDelivery({
     }
   }
   const method = data.purchase.product.supplier?.method ?? "id";
-  const methodLabel = productDeliveryLabel(data.purchase.product);
+  const methodLabel = productDeliveryLabel(data.purchase.product, t, locale);
   const verifiedAction =
     action &&
     ((action.kind === "verification" &&
@@ -219,44 +226,88 @@ function PrivateDelivery({
         <h3>
           {closedOrder
             ? data.order_state === "expired"
-              ? "Order expired"
+              ? t("supplierDelivery.orderExpired", {
+                  defaultValue: "Order expired",
+                })
               : data.order_state === "rejected"
-                ? "Order not accepted"
-                : "Order cancelled"
+                ? t("supplierDelivery.orderNotAccepted", {
+                    defaultValue: "Order not accepted",
+                  })
+                : t("supplierDelivery.orderCancelled", {
+                    defaultValue: "Order cancelled",
+                  })
             : staffFailed
-              ? "Delivery couldn’t be completed"
+              ? t("supplierDelivery.deliveryCouldnTBeCompleted", {
+                  defaultValue: "Delivery couldn’t be completed",
+                })
               : waitingForStaff
-                ? "Delivery processing"
+                ? t("supplierDelivery.deliveryProcessing", {
+                    defaultValue: "Delivery processing",
+                  })
                 : data.order_state === "on_hold" || data.supplier?.needs_review
-                  ? "Delivery needs support review"
+                  ? t("supplierDelivery.deliveryNeedsSupportReview", {
+                      defaultValue: "Delivery needs support review",
+                    })
                   : verifiedAction
-                    ? "Action needed to complete delivery"
+                    ? t("supplierDelivery.actionNeededToCompleteDelivery", {
+                        defaultValue: "Action needed to complete delivery",
+                      })
                     : data.state === "completed" &&
                         data.supplier?.codes_available
-                      ? "Codes ready"
+                      ? t("supplierDelivery.codesReady", {
+                          defaultValue: "Codes ready",
+                        })
                       : ((admin
-                          ? statusLabels.get(data.state)
-                          : customerLabels.get(data.state)) ??
+                          ? translatedLabel(
+                              statusLabels,
+                              data.state,
+                              "shop:supplierDelivery.staffState",
+                              t,
+                            )
+                          : translatedLabel(
+                              customerLabels,
+                              data.state,
+                              "shop:supplierDelivery.customerState",
+                              t,
+                            )) ??
                         (admin
-                          ? "Checking delivery status"
-                          : "Delivery processing"))}
+                          ? t("supplierDelivery.checkingDeliveryStatus", {
+                              defaultValue: "Checking delivery status",
+                            })
+                          : t("supplierDelivery.deliveryProcessing", {
+                              defaultValue: "Delivery processing",
+                            })))}
         </h3>
         <p>
-          {data.purchase.product.title} · Quantity{" "}
-          {data.purchase.supplier_quantity}
+          {t("supplierDelivery.quantitySummary", {
+            defaultValue: "{{title}} \u00b7 Quantity {{quantity}}",
+            title: data.purchase.product.title,
+            quantity: formatQuantity(
+              data.purchase.supplier_quantity ?? "",
+              locale,
+            ),
+          })}
         </p>
         <dl className="order-fact-grid">
           <div>
-            <dt>Accepted total</dt>
+            <dt>
+              {t("supplierDelivery.acceptedTotal", {
+                defaultValue: "Accepted total",
+              })}
+            </dt>
             <dd>
-              {data.purchase.variant.currency}{" "}
-              {minorDisplay(
+              {formatMoney(
                 data.purchase.payable_minor ?? data.purchase.amount_minor,
+                data.purchase.variant.currency,
               )}
             </dd>
           </div>
           <div>
-            <dt>Region &amp; platform</dt>
+            <dt>
+              {t("supplierDelivery.regionPlatform", {
+                defaultValue: "Region & platform",
+              })}
+            </dt>
             <dd>
               {data.purchase.variant.region} · {data.purchase.variant.platform}
             </dd>
@@ -266,52 +317,78 @@ function PrivateDelivery({
           data.supplier?.requested &&
           data.supplier.delivered && (
             <p>
-              Delivered {data.supplier.delivered} of {data.supplier.requested}{" "}
-              requested. Support will review the remaining amount.
+              {t("supplierDelivery.partialQuantity", {
+                defaultValue:
+                  "Delivered {{delivered}} of {{requested}} requested. Support will review the remaining amount.",
+                delivered: formatQuantity(data.supplier.delivered, locale),
+                requested: formatQuantity(data.supplier.requested, locale),
+              })}
             </p>
           )}
         {data.supplier?.testing && (
-          <p className="supplier-badge">Sandbox delivery</p>
+          <p className="supplier-badge">
+            {t("supplierDelivery.sandboxDelivery", {
+              defaultValue: "Sandbox delivery",
+            })}
+          </p>
         )}
         {closedOrder ? (
           <p>
-            This order is closed. Check the order’s refund history for an
-            approved credit, or open Messages for help.
+            {t("supplierDelivery.thisOrderIsClosedCheckTheOrderS", {
+              defaultValue:
+                "This order is closed. Check the order’s refund history for an approved credit, or open Messages for help.",
+            })}
           </p>
         ) : staffFailed ? (
           <p>
             {data.supplier?.failure_message ||
-              "Our team has closed this delivery. Check refund history or open Messages for help."}
+              t("supplierDelivery.ourTeamHasClosedThisDeliveryCheck", {
+                defaultValue:
+                  "Our team has closed this delivery. Check refund history or open Messages for help.",
+              })}
           </p>
         ) : waitingForStaff ? (
           <p>
-            Your payment is confirmed and your delivery is processing. You don’t
-            need to pay or order again.
+            {t("supplierDelivery.yourPaymentIsConfirmedAndYourDelivery", {
+              defaultValue:
+                "Your payment is confirmed and your delivery is processing. You don’t need to pay or order again.",
+            })}
           </p>
         ) : data.order_state === "on_hold" ||
           data.supplier?.needs_review ||
           data.state === "cancelled" ||
           data.state === "held" ? (
           <p>
-            Support is reviewing this delivery. Don’t place or pay for a
-            replacement. You can follow approved refunds in the order’s refund
-            history.
+            {t("supplierDelivery.supportIsReviewingThisDeliveryDonTPlace", {
+              defaultValue:
+                "Support is reviewing this delivery. Don’t place or pay for a replacement. You can follow approved refunds in the order’s refund history.",
+            })}
           </p>
         ) : data.state === "unresolved" ? (
           <p>
-            We are checking your delivery status. This does not mean your order
-            failed. You do not need to order again.
+            {t("supplierDelivery.weAreCheckingYourDeliveryStatusThis", {
+              defaultValue:
+                "We are checking your delivery status. This does not mean your order failed. You do not need to order again.",
+            })}
           </p>
         ) : data.state === "awaiting_payment" ? (
           <p>
-            Complete payment in this order. Delivery starts after payment is
-            verified.
+            {t("supplierDelivery.completePaymentInThisOrderDeliveryStarts", {
+              defaultValue:
+                "Complete payment in this order. Delivery starts after payment is verified.",
+            })}
           </p>
         ) : data.state === "pending" ? (
           <p>
             {method === "account"
-              ? "Delivery is estimated at 24–72 hours. Some products need you to sign in on a secure verification page."
-              : "Delivery is being processed. Some in-game trades need you to join a game."}
+              ? t("supplierDelivery.deliveryIsEstimatedAt2472HoursSome", {
+                  defaultValue:
+                    "Delivery is estimated at 24–72 hours. Some products need you to sign in on a secure verification page.",
+                })
+              : t("supplierDelivery.deliveryIsBeingProcessedSomeInGameTrades", {
+                  defaultValue:
+                    "Delivery is being processed. Some in-game trades need you to join a game.",
+                })}
           </p>
         ) : null}
         {!admin && (
@@ -341,7 +418,9 @@ function PrivateDelivery({
                 className="button"
                 to={`/orders/${data.order_id}?section=payment`}
               >
-                Continue to payment
+                {t("supplierDelivery.continueToPayment", {
+                  defaultValue: "Continue to payment",
+                })}
               </Link>
             )}
           <Button
@@ -351,7 +430,9 @@ function PrivateDelivery({
               refresh();
             }}
           >
-            Refresh delivery
+            {t("supplierDelivery.refreshDelivery", {
+              defaultValue: "Refresh delivery",
+            })}
           </Button>
           <Link
             className="ui-button"
@@ -361,8 +442,12 @@ function PrivateDelivery({
             {admin &&
             data.supplier?.resolution === "completed" &&
             data.proof_message_id
-              ? "View delivery proof in Messages"
-              : "Open messages"}
+              ? t("supplierDelivery.viewDeliveryProofInMessages", {
+                  defaultValue: "View delivery proof in Messages",
+                })
+              : t("supplierDelivery.openMessages", {
+                  defaultValue: "Open messages",
+                })}
           </Link>
           {!admin &&
             !blockedOrder &&
@@ -371,7 +456,9 @@ function PrivateDelivery({
             !action &&
             !data.supplier?.needs_review && (
               <Action disabled={busy} onClick={() => void reveal("action")}>
-                Check required action
+                {t("supplierDelivery.checkRequiredAction", {
+                  defaultValue: "Check required action",
+                })}
               </Action>
             )}
           {!admin &&
@@ -386,24 +473,47 @@ function PrivateDelivery({
                 disabled={busy || !!keys}
                 onClick={() => void reveal("codes")}
               >
-                Reveal my codes
+                {t("supplierDelivery.revealMyCodes", {
+                  defaultValue: "Reveal my codes",
+                })}
               </button>
             )}
         </div>
-        {busy && <p role="status">Checking protected delivery details…</p>}
+        {busy && (
+          <p role="status">
+            {t("supplierDelivery.checkingProtectedDeliveryDetails", {
+              defaultValue: "Checking protected delivery details…",
+            })}
+          </p>
+        )}
         {action && (
-          <section aria-label="Required delivery action">
+          <section
+            aria-label={t("supplierDelivery.requiredDeliveryAction", {
+              defaultValue: "Required delivery action",
+            })}
+          >
             <h4 ref={privateHeading} tabIndex={-1}>
-              Delivery action
+              {t("supplierDelivery.deliveryAction", {
+                defaultValue: "Delivery action",
+              })}
             </h4>
             {action.kind === "none" ? (
-              <p>No additional action is currently required.</p>
+              <p>
+                {t("supplierDelivery.noAdditionalActionIsCurrentlyRequired", {
+                  defaultValue: "No additional action is currently required.",
+                })}
+              </p>
             ) : action.kind === "verification" &&
               safeVerificationURL(action.url, !!data.supplier?.testing) ? (
               <>
                 <p>
-                  Complete the account verification for this order. PLAYORA
-                  never needs your PLAYORA or email sign-in code here.
+                  {t(
+                    "supplierDelivery.completeTheAccountVerificationForThisOrder",
+                    {
+                      defaultValue:
+                        "Complete the account verification for this order. PLAYORA never needs your PLAYORA or email sign-in code here.",
+                    },
+                  )}
                 </p>
                 <a
                   className="button"
@@ -411,35 +521,57 @@ function PrivateDelivery({
                   target="_blank"
                   rel="noreferrer noopener"
                 >
-                  Continue secure verification
+                  {t("supplierDelivery.continueSecureVerification", {
+                    defaultValue: "Continue secure verification",
+                  })}
                 </a>
               </>
             ) : action.kind === "join_game" &&
               safeRobloxURL(action.profile_url) ? (
               <>
-                <p>Join {action.employee} for the in-game delivery.</p>
+                <p>
+                  {t("supplierDelivery.joinEmployee", {
+                    defaultValue: "Join {{employee}} for the in-game delivery.",
+                    employee: action.employee,
+                  })}
+                </p>
                 <a
                   className="button"
                   href={action.profile_url}
                   target="_blank"
                   rel="noreferrer noopener"
                 >
-                  Open employee’s Roblox profile
+                  {t("supplierDelivery.openEmployeeSRobloxProfile", {
+                    defaultValue: "Open employee’s Roblox profile",
+                  })}
                 </a>
               </>
             ) : (
-              <p>The action could not be verified. Contact support.</p>
+              <p>
+                {t("supplierDelivery.theActionCouldNotBeVerifiedContact", {
+                  defaultValue:
+                    "The action could not be verified. Contact support.",
+                })}
+              </p>
             )}
           </section>
         )}
         {keys && (
-          <section aria-label="Private delivery codes">
+          <section
+            aria-label={t("supplierDelivery.privateDeliveryCodes", {
+              defaultValue: "Private delivery codes",
+            })}
+          >
             <h4 ref={privateHeading} tabIndex={-1}>
-              Your delivery codes
+              {t("supplierDelivery.yourDeliveryCodes", {
+                defaultValue: "Your delivery codes",
+              })}
             </h4>
             <p>
-              These codes belong to you. They hide after one minute or when you
-              leave this window.
+              {t("supplierDelivery.theseCodesBelongToYouTheyHide", {
+                defaultValue:
+                  "These codes belong to you. They hide after one minute or when you leave this window.",
+              })}
             </p>
             <Button
               variant="secondary"
@@ -450,25 +582,57 @@ function PrivateDelivery({
                 });
               }}
             >
-              Hide codes
+              {t("supplierDelivery.hideCodes", { defaultValue: "Hide codes" })}
             </Button>
             {keys.keys.map((key, index) => (
               <div key={index} className="supplier-code">
-                <h4>Code {String(index + 1)}</h4>
+                <h4>
+                  {t("supplierDelivery.codeNumber", {
+                    defaultValue: "Code {{number}}",
+                    number: formatNumber(index + 1),
+                  })}
+                </h4>
                 <code>{key.code}</code>
-                {key.cardNo && <p>Card number: {key.cardNo}</p>}
-                {key.expireAt && <p>Expires: {key.expireAt}</p>}
+                {key.cardNo && (
+                  <p>
+                    <Trans
+                      i18n={i18n}
+                      ns="shop"
+                      i18nKey="supplierDelivery.cardNumber"
+                      defaults="Card number: <code>{{number}}</code>"
+                      values={{ number: key.cardNo }}
+                      components={{ code: <bdi dir="ltr" /> }}
+                    />
+                  </p>
+                )}
+                {key.expireAt && (
+                  <p>
+                    <Trans
+                      i18n={i18n}
+                      ns="shop"
+                      i18nKey="supplierDelivery.codeExpires"
+                      defaults="Expires: <value>{{date}}</value>"
+                      values={{ date: key.expireAt }}
+                      components={{ value: <bdi dir="ltr" /> }}
+                    />
+                  </p>
+                )}
                 {key.url && safeRedemptionURL(key.url) && (
                   <p>
                     <a href={key.url} target="_blank" rel="noreferrer noopener">
-                      Redeem code at {new URL(key.url).hostname}
+                      {t("supplierDelivery.redeemAt", {
+                        defaultValue: "Redeem code at {{hostname}}",
+                        hostname: new URL(key.url).hostname,
+                      })}
                     </a>
                   </p>
                 )}
                 {key.url && !safeRedemptionURL(key.url) && (
                   <p>
-                    The redemption link could not be verified. Contact support
-                    before using it.
+                    {t("supplierDelivery.theRedemptionLinkCouldNotBeVerified", {
+                      defaultValue:
+                        "The redemption link could not be verified. Contact support before using it.",
+                    })}
                   </p>
                 )}
                 <Action
@@ -478,37 +642,73 @@ function PrivateDelivery({
                       .then(() => navigator.clipboard.writeText(key.code))
                       .then(() => {
                         if (generation === epoch.current)
-                          setCopied(`Code ${String(index + 1)} copied.`);
+                          setCopied(
+                            makeMessage("shop:supplierDelivery.codeCopied", {
+                              defaultValue: "Code {{number}} copied.",
+                              number: index + 1,
+                            }),
+                          );
                       })
                       .catch(() => {
                         if (generation === epoch.current)
                           setCopied(
-                            "Could not copy. Select the code and copy it manually.",
+                            makeMessage(
+                              "shop:supplierDelivery.couldNotCopySelectTheCodeAnd",
+                              {
+                                defaultValue:
+                                  "Could not copy. Select the code and copy it manually.",
+                              },
+                            ),
                           );
                       });
                   }}
                 >
-                  Copy code {String(index + 1)}
+                  {t("supplierDelivery.copyCodeNumber", {
+                    defaultValue: "Copy code {{number}}",
+                    number: formatNumber(index + 1),
+                  })}
                 </Action>
               </div>
             ))}
-            <p role="status">{copied}</p>
+            <p role="status">{resolveMessage(copied, t, locale)}</p>
           </section>
         )}
         <Disclosure
           className="order-detail-disclosure"
-          summary="Accepted delivery and refund terms"
+          summary={t("supplierDelivery.acceptedDeliveryAndRefundTerms", {
+            defaultValue: "Accepted delivery and refund terms",
+          })}
         >
           <p>
-            Delivery last updated{" "}
-            <time dateTime={data.updated_at}>
-              <LocalTime value={data.updated_at} />
-            </time>
+            <Trans
+              i18n={i18n}
+              ns="shop"
+              i18nKey="supplierDelivery.updatedAt"
+              defaults="Delivery last updated <time/>"
+              components={{ time: <LocalTime value={data.updated_at} /> }}
+            />
           </p>
-          <p>{data.purchase.product.policy.delivery_terms}</p>
-          <p>{data.purchase.product.policy.cancellation_terms}</p>
-          <p>{data.purchase.product.policy.refund_terms}</p>
-          <p>{data.purchase.product.policy.fees}</p>
+          <p>
+            <OwnedTerm
+              value={data.purchase.product.policy.delivery_terms}
+              accepted
+            />
+          </p>
+          <p>
+            <OwnedTerm
+              value={data.purchase.product.policy.cancellation_terms}
+              accepted
+            />
+          </p>
+          <p>
+            <OwnedTerm
+              value={data.purchase.product.policy.refund_terms}
+              accepted
+            />
+          </p>
+          <p>
+            <OwnedTerm value={data.purchase.product.policy.fees} accepted />
+          </p>
         </Disclosure>
       </section>
     </ActionFields>

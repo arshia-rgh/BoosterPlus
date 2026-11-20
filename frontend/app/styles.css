@@ -159,7 +159,7 @@
   }
   .identity-card .check input {
     width: auto;
-    margin-right: 0.6rem;
+    margin-inline-end: 0.6rem;
   }
   .identity-card .check > a {
     text-decoration: underline;
@@ -381,7 +381,7 @@
     margin-top: 1rem;
   }
   .catalog-section dd {
-    margin-left: 0;
+    margin-inline-start: 0;
     margin-top: 0.25rem;
   }
 

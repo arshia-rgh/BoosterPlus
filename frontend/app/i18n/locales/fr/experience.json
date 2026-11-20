@@ -1,0 +1,41 @@
+{
+  "selectionSummary": {
+    "tryAgain": "Réessayer",
+    "selectionSummary": "Résumé des choix",
+    "staffConfirm": "· confirmation par l’équipe",
+    "priceSelections": "Prix et choix",
+    "closeDetails": "Fermer les détails",
+    "detailsCount": "Détails ajoutés : {{chosen}} sur {{total}}",
+    "answeredCount": "Réponses : {{chosen}} sur {{total}}",
+    "estimate": "Estimation"
+  },
+  "copy": {
+    "paid": "Payée",
+    "inProgress": "En cours",
+    "done": "Terminé",
+    "ordered": "Commandé",
+    "requested": "Demandé",
+    "priceAccepted": "Prix accepté",
+    "notSelected": "Non sélectionné",
+    "yes": "Oui",
+    "no": "Non",
+    "detailsAdded": "Détails ajoutés",
+    "fieldsAnswered": "Champs renseignés",
+    "thisOfferingIsUnavailableYouCanReviewTheOptionsButCannotRequestAnOrder": "Cette offre est indisponible. Vous pouvez consulter les options, mais pas passer commande.",
+    "checkingYourCurrentSelections": "Vérification de vos choix actuels…",
+    "weCouldnTFinishCheckingTryAgainBeforeContinuing": "La vérification n’a pas pu être terminée. Réessayez avant de continuer.",
+    "someSelectionsNeedAttention": "Certains choix nécessitent votre attention.",
+    "selectionsChangedCheckAgainForAnUpdatedResult": "Les choix ont changé. Relancez la vérification pour obtenir un résultat à jour.",
+    "theseSelectionsNeedAManualPriceReviewContinueToRequestAQuoteFromOurTeam": "Ces choix nécessitent une vérification manuelle du prix. Continuez pour demander un devis à notre équipe.",
+    "yourProvisionalPackageDiscountIsShownHereEligibilityIsCheckedAgainAtCheckout": "Votre remise provisoire sur le forfait est affichée ici. L’éligibilité est vérifiée à nouveau au paiement.",
+    "yourProvisionalEstimateIsShownHereOurTeamConfirmsTheFinalQuoteBeforeYouPay": "Votre estimation provisoire est affichée ici. Notre équipe confirme le devis final avant votre paiement.",
+    "selectionsCheckedReviewAndConsentBelowToSubmit": "Choix vérifiés. Consultez les détails et donnez votre accord ci-dessous pour envoyer.",
+    "addYourDetailsThenContinue": "Ajoutez vos informations, puis continuez.",
+    "chooseYourGoalToSeeAnEstimate": "Choisissez votre objectif pour voir une estimation.",
+    "yourPackage": "Votre forfait",
+    "yourBoost": "Votre boosting"
+  },
+  "orderProgress": {
+    "orderSteps": "Étapes de la commande"
+  }
+}

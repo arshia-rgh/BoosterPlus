@@ -27,6 +27,8 @@ import {
   type FieldIssue,
 } from "../ui/form-validation";
 import { Disclosure } from "../ui/primitives/disclosure";
+import { createTranslator, loadResources } from "../i18n/runtime";
+import { resolveLocalizedText } from "../i18n/message";
 afterEach(() => {
   sessionStorage.clear();
 });
@@ -190,6 +192,33 @@ function firstRule() {
   return rule;
 }
 const config = { ...emptyConfiguration("Game"), services: [service] };
+it("retains a locale-independent selection notice without changing authored labels or answers", async () => {
+  const fr = createTranslator(
+    "fr",
+    await loadResources("fr", ["catalog"]),
+    "catalog",
+  );
+  const ar = createTranslator(
+    "ar",
+    await loadResources("ar", ["catalog"]),
+    "catalog",
+  );
+  const next = changeLinkedChoice(
+    service,
+    {},
+    "heroes",
+    ["Mage"],
+    new Set(),
+    fr,
+  );
+  expect(next.answers).toEqual({ heroes: ["Mage"], role: "Mid lane" });
+  expect(resolveLocalizedText(next.noticeMessage, fr, "fr")).toBe(next.notice);
+  const arabic = resolveLocalizedText(next.noticeMessage, ar, "ar");
+  expect(arabic).not.toBe(next.notice);
+  expect(arabic).toContain("Role");
+  expect(arabic).not.toContain("Matched");
+  expect(next.answers.role).toBe("Mid lane");
+});
 function Choices() {
   const [values, setValues] = useState<Answers>({});
   const [automatic, setAutomatic] = useState<ReadonlySet<string>>(new Set());

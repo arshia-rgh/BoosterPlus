@@ -458,7 +458,10 @@
   }
   .experience .message {
     border: 1px solid var(--line-control);
-    border-radius: 1rem 1rem 1rem 0.2rem;
+    border-start-start-radius: 1rem;
+    border-start-end-radius: 1rem;
+    border-end-end-radius: 1rem;
+    border-end-start-radius: 0.2rem;
     background: var(--line);
     padding: 1.25rem;
   }
@@ -472,7 +475,7 @@
   .experience .message-meta time {
     color: var(--text-muted);
     font-size: 0.7rem;
-    margin-left: auto;
+    margin-inline-start: auto;
   }
   .experience .message p {
     white-space: pre-wrap;
@@ -628,9 +631,12 @@
     max-width: 96%;
   }
   .experience .message[data-sender="customer"] {
-    margin-left: 4%;
+    margin-inline-start: 4%;
     background: var(--surface-3);
-    border-radius: 1rem 1rem 0.2rem 1rem;
+    border-start-start-radius: 1rem;
+    border-start-end-radius: 1rem;
+    border-end-end-radius: 0.2rem;
+    border-end-start-radius: 1rem;
   }
 
   /* Prevent focus zoom on narrow touch screens while preserving enlarged text. */

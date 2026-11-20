@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import {
   lazy,
   Suspense,
@@ -42,6 +43,7 @@ export default function WalletActions({
   /** Secondary where another region holds the view's one primary (§6.1). */
   topupVariant?: "primary" | "secondary";
 }) {
+  const { t } = useI18n("wallet");
   const reason = useId();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -104,7 +106,7 @@ export default function WalletActions({
               select("topup", event);
             }}
           >
-            Top up
+            {t("actions.topUp", { defaultValue: "Top up" })}
           </button>
         )}
         {withdraw && (
@@ -119,13 +121,15 @@ export default function WalletActions({
               select("withdraw", event);
             }}
           >
-            Withdraw
+            {t("actions.withdraw", { defaultValue: "Withdraw" })}
           </button>
         )}
       </div>
       {withdraw && unknown && !frozen && (
         <p className="wallet-actions-reason" id={reason}>
-          You can withdraw once your balance has loaded.
+          {t("actions.youCanWithdrawOnceYourBalanceHas", {
+            defaultValue: "You can withdraw once your balance has loaded.",
+          })}
         </p>
       )}
       {open && (

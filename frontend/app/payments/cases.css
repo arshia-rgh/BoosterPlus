@@ -28,8 +28,9 @@
   }
   .case-support-message {
     margin: 0.75rem 0;
-    padding: 0.25rem 0 0.25rem 1rem;
-    border-left: 3px solid var(--warning);
+    padding-block: 0.25rem;
+    padding-inline: 1rem 0;
+    border-inline-start: 3px solid var(--warning);
   }
   .case-support-message p {
     margin: 0 0 0.35rem;
@@ -43,7 +44,8 @@
   }
   .case-quiet-button {
     display: block;
-    margin: 0.5rem auto 0 0;
+    margin-block: 0.5rem 0;
+    margin-inline: 0 auto;
     min-height: 44px;
     padding: 0.4rem 0;
     border: 0;

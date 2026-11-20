@@ -1,0 +1,38 @@
+{
+  "labels": {
+    "title": "العنوان",
+    "summary": "الملخص",
+    "author": "نَسب المؤلف",
+    "source": "المصادر والحقوق",
+    "assetAlt": "وصف صورة الغلاف",
+    "assetSource": "نَسب صورة الغلاف / حقوقها"
+  },
+  "dynamic": {
+    "integer": "أدخل عددًا صحيحًا قبل المتابعة.",
+    "newsControls": "يحتوي حقل {{label}} على محارف غير مدعومة. أزل محارف التحكم المخفية وحاول مجددًا.",
+    "newsLength": "يجب ألا يتجاوز حقل {{label}} عدد {{maximum}} من المحارف (حاليًا {{current}}).",
+    "newsRequired": "أدخل {{label}} قبل النشر.",
+    "discountOwner": "الخصومات التي تتجاوز {{maximum}}% تحتاج إلى المالك. أدخل {{maximum}} أو أقل.",
+    "chooseItems": "اختر عناصر بحد أقصى {{maximum}}.",
+    "excludeItems": "استبعد عناصر بحد أقصى {{maximum}}.",
+    "chooseGames": "اختر ألعابًا بحد أقصى {{maximum}}.",
+    "skinTotal": "لا يمكن أن يكون الإجمالي أقل من عدد المظاهر المذكورة أدناه، وهو {{count}}.",
+    "payMaximum": "أدخل مبلغًا لا يتجاوز الأجر المتفق عليه، {{amount}}."
+  },
+  "values": {
+    "fieldValueType": "اختر قيمة من النوع الصحيح.",
+    "evidenceUpload": "استخدم رفع الأدلة المخصص لهذه المرحلة.",
+    "singleOptionalImage": "أرفق صورة واحدة تم فحصها أو أزل الصورة الاختيارية.",
+    "privateImageControl": "اختر صورة عبر أداة الرفع الخاصة.",
+    "booleanChoice": "اختر نعم أو لا.",
+    "optionCount": "اختر عددًا صالحًا من الخيارات.",
+    "availableDistinctOptions": "اختر خيارات متاحة دون تكرار.",
+    "textOrDecimal": "استخدم نصًا أو قيمة عشرية دقيقة.",
+    "winRateRange": "اختر خيارًا لنسبة الفوز وأدخل نسبًا صالحة من 0 إلى 100. يجب أن يبدأ النطاق بالقيمة الأقل وينتهي بالأعلى.",
+    "availableOption": "اختر خيارًا متاحًا.",
+    "configuredTextLength": "النص لا يطابق حدود الطول المحددة.",
+    "configuredNumericBounds": "استخدم عددًا ضمن الحدود المحددة.",
+    "configuredNumericStep": "استخدم الخطوة العددية المحددة.",
+    "unsupportedInput": "نوع إدخال غير مدعوم."
+  }
+}

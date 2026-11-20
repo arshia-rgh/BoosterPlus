@@ -1,0 +1,8 @@
+.owned-term-block,
+.owned-term-original {
+  display: block;
+}
+
+.owned-term-original {
+  margin-block-start: var(--space-3);
+}

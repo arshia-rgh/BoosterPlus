@@ -1,3 +1,5 @@
+import { I18nProvider } from "../i18n/provider";
+import { loadResources } from "../i18n/runtime";
 import { render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { OrderSteps, orderStep } from "./order-progress";
@@ -58,4 +60,18 @@ it("names a custom request's steps, with no agreement to review", () => {
   expect(list.querySelector('[aria-current="step"]')).toHaveTextContent(
     "Price accepted",
   );
+});
+
+it("retains the current progress step when its language changes", async () => {
+  const resources = await loadResources("ar", ["experience"]);
+  const view = (locale: "en" | "ar") => (
+    <I18nProvider locale={locale} resources={resources}>
+      <OrderSteps current={2} />
+    </I18nProvider>
+  );
+  const { container, rerender } = render(view("en"));
+  const step = container.querySelector('[aria-current="step"]');
+  rerender(view("ar"));
+  expect(container.querySelector('[aria-current="step"]')).toBe(step);
+  expect(step).not.toHaveTextContent("In progress");
 });

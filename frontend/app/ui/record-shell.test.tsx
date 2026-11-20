@@ -77,7 +77,7 @@ it("keeps record identity, URL context and caller-owned drafts through local nav
   expect(screen.getByLabelText("Private support draft")).toHaveValue(
     "Please check my request",
   );
-  expect(screen.getByRole("link", { name: "← Active orders" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Active orders" })).toHaveAttribute(
     "href",
     "/orders?status=active",
   );

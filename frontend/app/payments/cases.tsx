@@ -1,3 +1,14 @@
+import type { FieldIssue } from "../ui/form-validation";
+import {
+  localizedText,
+  resolveLocalizedText,
+  type LocalizedText,
+} from "../i18n/message";
+import type { Translator } from "../i18n/runtime";
+import type { Locale } from "../i18n/locale";
+import { Trans } from "react-i18next";
+import { useTimeZone } from "../ui/format";
+import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { FieldValidation, issueField } from "../ui/form-validation";
 import { useEditorValidation } from "../ui/editor-validation";
@@ -23,7 +34,7 @@ import {
   transfersSchema,
   type Transfer,
 } from "./cases-model";
-import { remedyLabels, remedyText } from "./model";
+import { getRemedyLabels, remedyText } from "./model";
 import Refunds from "./refunds";
 import { CustomerRefunds, caseRefundMinor } from "./refund-rows";
 import { AfterCancellation } from "./after-cancellation";
@@ -32,9 +43,9 @@ import {
   appealsLine,
   caseEventLabel,
   caseKindLabel,
-  caseKindOptions,
+  getCaseKindOptions,
   caseOutcomeLabel,
-  caseOutcomeOptions,
+  getCaseOutcomeOptions,
   customerCaseStatus,
   deadline,
   shortDay,
@@ -55,11 +66,7 @@ type CaseDetail = ReturnType<typeof caseDetailSchema.parse>;
 type CaseRecord = ReturnType<typeof caseSchema.parse>;
 
 /** Field errors show at their field; only unplaced ones get a summary. */
-function UnplacedIssues({
-  issues,
-}: {
-  issues: readonly { path: string; message: string }[];
-}) {
+function UnplacedIssues({ issues }: { issues: readonly FieldIssue[] }) {
   const validation = useContext(FieldValidation);
   const fields = validation?.fields ?? [];
   const rest = issues.filter((issue) => !issueField(issue.path, fields));
@@ -91,16 +98,27 @@ function decisionNote(data: CaseDetail | null) {
     .filter((event) => event.action === "decide" || event.action === "decided")
     .at(-1)?.note;
 }
-function refundLine(refunds: readonly Transfer[], caseID: string) {
+function refundLine(
+  refunds: readonly Transfer[],
+  caseID: string,
+  t: Translator,
+  locale: Locale,
+) {
   const minor = caseRefundMinor(refunds, caseID);
-  return minor ? `Refund: ${usd(minor)} to your wallet` : "";
+  return minor
+    ? t("cases.refundToWallet", {
+        defaultValue: "Refund: {{amount}} to your wallet",
+        amount: usd(minor, locale),
+      })
+    : "";
 }
 
 function Terms({ record }: { record: CaseRecord }) {
+  const { t } = useI18n("payments");
   return (
     <>
       {record.policy ? (
-        remedyLabels.map(([key, label]) => (
+        getRemedyLabels(t).map(([key, label]) => (
           <div key={key}>
             <h4>{label}</h4>
             <p>{record.policy && remedyText(record.policy, key)}</p>
@@ -108,24 +126,36 @@ function Terms({ record }: { record: CaseRecord }) {
         ))
       ) : (
         <p>
-          This agreement has no saved remedy policy. Staff can propose a
-          resolution for your explicit acceptance.
+          {t("cases.thisAgreementHasNoSavedRemedyPolicy", {
+            defaultValue:
+              "This agreement has no saved remedy policy. Staff can propose a resolution for your explicit acceptance.",
+          })}
         </p>
       )}
       {record.account_terms && (
         <>
-          <h4>Account sale and transfer terms</h4>
+          <h4>
+            {t("cases.accountSaleAndTransferTerms", {
+              defaultValue: "Account sale and transfer terms",
+            })}
+          </h4>
           <p className="payment-policy">{record.account_terms.sale_terms}</p>
           <p className="payment-policy">
             {record.account_terms.transfer_requirements}
           </p>
           <p className="payment-policy">{record.account_terms.dispute_terms}</p>
           <p>
-            Account dispute window: {record.account_terms.dispute_hours} hours{" "}
-            {record.account_terms.commission
-              ? "after acknowledgement; any later existing deadline is preserved"
-              : "from delivery"}
-            .
+            {t("cases.accountDisputeWindowHours", {
+              defaultValue:
+                "Account dispute window: {{disputeHours, number}} hours {{value}}.",
+              disputeHours: record.account_terms.dispute_hours,
+              value: record.account_terms.commission
+                ? t("cases.afterAcknowledgement", {
+                    defaultValue:
+                      "after acknowledgement; any later existing deadline is preserved",
+                  })
+                : t("cases.fromDelivery", { defaultValue: "from delivery" }),
+            })}
           </p>
           <p className="payment-policy">
             {record.account_terms.acknowledgement_terms}
@@ -167,6 +197,8 @@ function CaseConversation({
   refunds?: readonly Transfer[];
   account?: boolean;
 }) {
+  const timeZone = useTimeZone();
+  const { t, locale, i18n } = useI18n("payments");
   const prefix = admin ? "/admin" : "";
   const now = useNow();
   const [after, setAfter] = useState(0),
@@ -242,9 +274,9 @@ function CaseConversation({
     const accept = action === "accept";
     if (
       !fields.check([
-        ...(accept ? [] : textIssues("note", note, 10, 2000)),
+        ...(accept ? [] : textIssues("note", note, 10, 2000, t)),
         ...(admin && (action === "decide" || rationale !== "")
-          ? textIssues("internal_rationale", rationale, 10, 2000)
+          ? textIssues("internal_rationale", rationale, 10, 2000, t)
           : []),
       ])
     )
@@ -270,14 +302,18 @@ function CaseConversation({
       resource.reload();
       onDone?.(
         accept
-          ? "Done. The case is closed."
+          ? t("cases.doneTheCaseIsClosed", {
+              defaultValue: "Done. The case is closed.",
+            })
           : action === "appeal"
-            ? "Appeal sent. We'll review it."
+            ? t("cases.appealSentWeLlReviewIt", {
+                defaultValue: "Appeal sent. We'll review it.",
+              })
             : action === "decide"
-              ? "Decision sent."
+              ? t("cases.decisionSent", { defaultValue: "Decision sent." })
               : action === "finalize"
-                ? "Case closed."
-                : "Reply sent.",
+                ? t("cases.caseClosed", { defaultValue: "Case closed." })
+                : t("cases.replySent", { defaultValue: "Reply sent." }),
       );
       changed();
     } catch (cause) {
@@ -298,26 +334,33 @@ function CaseConversation({
     !visible;
   const events = [...(data?.events ?? [])].reverse();
   const updates = (
-    <section className="case-updates" aria-label="Updates">
-      <h3>Updates</h3>
+    <section
+      className="case-updates"
+      aria-label={t("cases.updates", { defaultValue: "Updates" })}
+    >
+      <h3>{t("cases.updates", { defaultValue: "Updates" })}</h3>
       <ol className="case-timeline">
         {events.map((event) => (
           <li key={event.id}>
             <strong>
               {event.role === "customer"
                 ? admin
-                  ? "Customer"
-                  : "You"
-                : "PLAYORA support"}{" "}
-              · {caseEventLabel(event.action)}
+                  ? t("cases.customer", { defaultValue: "Customer" })
+                  : t("cases.you", { defaultValue: "You" })
+                : t("cases.pLAYORASupport", {
+                    defaultValue: "PLAYORA support",
+                  })}{" "}
+              · {caseEventLabel(event.action, t)}
               <time dateTime={event.created_at}>
-                {shortDateTime(event.created_at)}
+                {shortDateTime(event.created_at, locale)}
               </time>
             </strong>
             <p className="payment-policy">{event.note}</p>
             {admin && event.internal_rationale && (
               <aside>
-                <strong>Staff note</strong>
+                <strong>
+                  {t("cases.staffNote", { defaultValue: "Staff note" })}
+                </strong>
                 <p className="payment-policy">{event.internal_rationale}</p>
               </aside>
             )}
@@ -331,7 +374,7 @@ function CaseConversation({
             setAfter(0);
           }}
         >
-          First updates
+          {t("cases.firstUpdates", { defaultValue: "First updates" })}
         </Action>
       )}
       {!!data?.next && (
@@ -341,7 +384,7 @@ function CaseConversation({
             setAfter(data.next);
           }}
         >
-          More updates
+          {t("cases.moreUpdates", { defaultValue: "More updates" })}
         </Action>
       )}
     </section>
@@ -360,35 +403,54 @@ function CaseConversation({
             resource.reload();
           }}
         >
-          Try again
+          {t("cases.tryAgain", { defaultValue: "Try again" })}
         </Action>
       )}
-      {!record && resource.loading && <p role="status">Loading case…</p>}
+      {!record && resource.loading && (
+        <p role="status">
+          {t("cases.loadingCase", { defaultValue: "Loading case…" })}
+        </p>
+      )}
     </>
   );
   const terms = record && (
     <Disclosure
       className="order-detail-disclosure"
-      summary={admin ? "Agreed terms" : "Your order's terms"}
+      summary={
+        admin
+          ? t("cases.agreedTerms", { defaultValue: "Agreed terms" })
+          : t("cases.yourOrderSTerms", { defaultValue: "Your order's terms" })
+      }
     >
       <Terms record={record} />
       <p className="order-record-reference">
-        Case reference <code>{record.id}</code>
+        <Trans
+          i18n={i18n}
+          t={t}
+          i18nKey="cases.caseReference"
+          defaults="Case reference <code/>"
+          values={{}}
+          components={{ code: <code dir="ltr">{record.id}</code> }}
+        />
       </p>
     </Disclosure>
   );
 
   if (!admin) {
-    const status = record ? customerCaseStatus(record.state, account) : null;
+    const status = record ? customerCaseStatus(record.state, account, t) : null;
     const decided = record?.state === "decided";
     const replying =
       !!record && record.state !== "closed" && (!decided || canAppeal);
-    const refund = record ? refundLine(refunds, record.id) : "";
+    const refund = record ? refundLine(refunds, record.id, t, locale) : "";
     const footer = record && record.state !== "closed" && (
       <div className="case-dialog-foot">
         {!!serverError(error) && <ErrorNotice error={error} hideIssues />}
         <UnplacedIssues issues={fields.issues} />
-        {busy && <p role="status">Sending…</p>}
+        {busy && (
+          <p role="status">
+            {t("cases.sending", { defaultValue: "Sending…" })}
+          </p>
+        )}
         <div className="form-actions">
           {decided ? (
             <>
@@ -398,7 +460,7 @@ function CaseConversation({
                 disabled={locked}
                 onClick={() => void act("accept")}
               >
-                Accept
+                {t("cases.accept", { defaultValue: "Accept" })}
               </button>
               {canAppeal && (
                 <button
@@ -407,7 +469,7 @@ function CaseConversation({
                   disabled={locked}
                   onClick={() => void act("appeal")}
                 >
-                  Appeal
+                  {t("cases.appeal", { defaultValue: "Appeal" })}
                 </button>
               )}
             </>
@@ -418,7 +480,7 @@ function CaseConversation({
               disabled={locked}
               onClick={() => void act("reply")}
             >
-              Send reply
+              {t("cases.sendReply", { defaultValue: "Send reply" })}
             </button>
           )}
         </div>
@@ -427,7 +489,11 @@ function CaseConversation({
     return (
       <FieldValidation value={fields.validation}>
         <FormDialog
-          title={record ? caseKindLabel(record.kind) : "Your case"}
+          title={
+            record
+              ? caseKindLabel(record.kind, t)
+              : t("cases.yourCase", { defaultValue: "Your case" })
+          }
           className="case-dialog"
           close={() => onClose?.()}
           suspended={!open}
@@ -435,8 +501,15 @@ function CaseConversation({
             status && (
               <p
                 className="order-turn-chip"
-                data-mine={status.chip === "Your turn" || undefined}
-                data-neutral={status.chip === "Closed" || undefined}
+                data-mine={
+                  status.chip ===
+                    t("cases.yourTurn", { defaultValue: "Your turn" }) ||
+                  undefined
+                }
+                data-neutral={
+                  status.chip ===
+                    t("cases.closed", { defaultValue: "Closed" }) || undefined
+                }
               >
                 {status.chip}
               </p>
@@ -444,15 +517,25 @@ function CaseConversation({
           }
           footer={footer || undefined}
         >
-          <div className="case-workspace" aria-label="Case review">
+          <div
+            className="case-workspace"
+            aria-label={t("cases.caseReview", { defaultValue: "Case review" })}
+          >
             {readState}
             {record && (
               <>
                 {decided && (
-                  <section className="case-decision" aria-label="Our decision">
-                    <h3>Our decision</h3>
+                  <section
+                    className="case-decision"
+                    aria-label={t("cases.ourDecision", {
+                      defaultValue: "Our decision",
+                    })}
+                  >
+                    <h3>
+                      {t("cases.ourDecision", { defaultValue: "Our decision" })}
+                    </h3>
                     <p className="case-decision-outcome">
-                      {caseOutcomeLabel(record.outcome)}
+                      {caseOutcomeLabel(record.outcome, t)}
                     </p>
                     {decisionNote(data) && (
                       <p className="payment-policy">{decisionNote(data)}</p>
@@ -461,33 +544,60 @@ function CaseConversation({
                     {record.appeal_until &&
                       appealOpen(record.appeal_until, now) && (
                         <p>
-                          You can appeal until{" "}
-                          <time dateTime={record.appeal_until}>
-                            {deadline(record.appeal_until)}
-                          </time>
-                          .
+                          <Trans
+                            i18n={i18n}
+                            t={t}
+                            i18nKey="cases.youCanAppealUntil"
+                            defaults="You can appeal until <content/>."
+                            values={{}}
+                            components={{
+                              content: (
+                                <time dateTime={record.appeal_until}>
+                                  {deadline(
+                                    record.appeal_until,
+                                    locale,
+                                    timeZone,
+                                  )}
+                                </time>
+                              ),
+                            }}
+                          />
                         </p>
                       )}
-                    {appealsLine(record.appeals) && (
-                      <p>{appealsLine(record.appeals)}</p>
+                    {appealsLine(record.appeals, t) && (
+                      <p>{appealsLine(record.appeals, t)}</p>
                     )}
                   </section>
                 )}
                 {replying && (
                   <fieldset disabled={locked} className="case-reply">
                     <legend className="sr-only">
-                      {decided ? "Appeal" : "Reply"}
+                      {decided
+                        ? t("cases.appeal", { defaultValue: "Appeal" })
+                        : t("cases.reply", { defaultValue: "Reply" })}
                     </legend>
                     <Text
                       name="note"
-                      label={decided ? "Why you're appealing" : "Your reply"}
+                      label={
+                        decided
+                          ? t("cases.whyYouReAppealing", {
+                              defaultValue: "Why you're appealing",
+                            })
+                          : t("cases.yourReply", { defaultValue: "Your reply" })
+                      }
                       multiline
                       value={note}
                       change={setNote}
                       help={
                         decided
-                          ? "Needed only to appeal. At least 10 characters."
-                          : "At least 10 characters. Add photos in Messages."
+                          ? t("cases.neededOnlyToAppealAtLeast10", {
+                              defaultValue:
+                                "Needed only to appeal. At least 10 characters.",
+                            })
+                          : t("cases.atLeast10CharactersAddPhotosIn", {
+                              defaultValue:
+                                "At least 10 characters. Add photos in Messages.",
+                            })
                       }
                     />
                   </fieldset>
@@ -508,7 +618,7 @@ function CaseConversation({
     <FieldValidation value={fields.validation}>
       <section
         className="catalog-section case-workspace"
-        aria-label="Case review"
+        aria-label={t("cases.caseReview", { defaultValue: "Case review" })}
       >
         {readState}
         {record && (
@@ -517,37 +627,56 @@ function CaseConversation({
             {terms}
             {record.state !== "closed" && (
               <fieldset disabled={locked}>
-                <legend>Respond to this case</legend>
-                {busy && <p role="status">Sending…</p>}
+                <legend>
+                  {t("cases.respondToThisCase", {
+                    defaultValue: "Respond to this case",
+                  })}
+                </legend>
+                {busy && (
+                  <p role="status">
+                    {t("cases.sending", { defaultValue: "Sending…" })}
+                  </p>
+                )}
                 <Text
                   name="note"
-                  label="Message to the customer"
+                  label={t("cases.messageToTheCustomer", {
+                    defaultValue: "Message to the customer",
+                  })}
                   multiline
                   value={note}
                   change={setNote}
-                  help="At least 10 characters."
+                  help={t("cases.atLeast10Characters", {
+                    defaultValue: "At least 10 characters.",
+                  })}
                 />
                 <Text
                   name="internal_rationale"
-                  label="Staff note (only staff see this)"
+                  label={t("cases.staffNoteOnlyStaffSeeThis", {
+                    defaultValue: "Staff note (only staff see this)",
+                  })}
                   multiline
                   value={rationale}
                   change={setRationale}
-                  help="At least 10 characters when you decide. Never paste passwords or codes."
+                  help={t("cases.atLeast10CharactersWhenYouDecide", {
+                    defaultValue:
+                      "At least 10 characters when you decide. Never paste passwords or codes.",
+                  })}
                 />
                 {decidable && (
                   <>
                     <Select
                       name="outcome"
-                      label="Decision"
+                      label={t("cases.decision", { defaultValue: "Decision" })}
                       value={outcome}
                       change={setOutcome}
-                      options={caseOutcomeOptions}
+                      options={getCaseOutcomeOptions(t)}
                     />
                     {outcome === "cancel" && (
                       <p className="case-field-help">
-                        The customer must accept. Propose their refund
-                        separately in Refunds, then set the booster's final pay.
+                        {t("cases.theCustomerMustAcceptProposeTheirRefund", {
+                          defaultValue:
+                            "The customer must accept. Propose their refund separately in Refunds, then set the booster's final pay.",
+                        })}
                       </p>
                     )}
                   </>
@@ -562,16 +691,18 @@ function CaseConversation({
                       variant="secondary"
                       onClick={() => void act("reply")}
                     >
-                      Send reply
+                      {t("cases.sendReply", { defaultValue: "Send reply" })}
                     </Action>
                   ) : (
                     <Action onClick={() => void act("reply")}>
-                      Send reply
+                      {t("cases.sendReply", { defaultValue: "Send reply" })}
                     </Action>
                   )}
                   {decidable && (
                     <Action onClick={() => void act("decide")}>
-                      Send decision
+                      {t("cases.sendDecision", {
+                        defaultValue: "Send decision",
+                      })}
                     </Action>
                   )}
                   {record.state === "decided" && (
@@ -580,7 +711,7 @@ function CaseConversation({
                       disabled={!record.policy || windowOpen}
                       onClick={() => void act("finalize")}
                     >
-                      Close case
+                      {t("cases.closeCase", { defaultValue: "Close case" })}
                     </Action>
                   )}
                 </div>
@@ -588,15 +719,30 @@ function CaseConversation({
                   windowOpen &&
                   record.appeal_until && (
                     <p>
-                      You can close it after {deadline(record.appeal_until)},
-                      when the appeal window ends.
+                      {t("cases.youCanCloseItAfterWhen", {
+                        defaultValue:
+                          "You can close it after {{deadline}}, when the appeal window ends.",
+                        deadline: deadline(
+                          record.appeal_until,
+                          locale,
+                          timeZone,
+                        ),
+                      })}
                     </p>
                   )}
                 {record.state === "decided" && !record.policy && (
-                  <p>The customer must accept this decision to close it.</p>
+                  <p>
+                    {t("cases.theCustomerMustAcceptThisDecisionTo", {
+                      defaultValue:
+                        "The customer must accept this decision to close it.",
+                    })}
+                  </p>
                 )}
                 <p className="case-field-help">
-                  A case can't close while a refund is still open.
+                  {t("cases.aCaseCanTCloseWhileARefund", {
+                    defaultValue:
+                      "A case can't close while a refund is still open.",
+                  })}
                 </p>
               </fieldset>
             )}
@@ -636,28 +782,44 @@ function ReportDialog({
   openExisting: () => void;
   account: boolean;
 }) {
+  const { t, i18n } = useI18n("payments");
   const conflict = error instanceof APIError && error.status === 409;
   return (
     <FormDialog
-      title="Report a problem"
+      title={t("cases.reportAProblem", { defaultValue: "Report a problem" })}
       className="case-dialog"
       close={close}
       suspended={!open}
       header={
-        <p className="order-record-reference">Order {orderID.slice(0, 8)}</p>
+        <p className="order-record-reference">
+          {t("cases.order", {
+            defaultValue: "Order {{value}}",
+            value: orderID.slice(0, 8),
+          })}
+        </p>
       }
       footer={
         <div className="case-dialog-foot">
           {conflict ? (
             <p role="alert">
-              You already have an open case. Reply there.{" "}
-              <button
-                type="button"
-                className="button compact secondary"
-                onClick={openExisting}
-              >
-                Open case
-              </button>
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="cases.youAlreadyHaveAnOpenCaseReply"
+                defaults="You already have an open case. Reply there. <content/>"
+                values={{}}
+                components={{
+                  content: (
+                    <button
+                      type="button"
+                      className="button compact secondary"
+                      onClick={openExisting}
+                    >
+                      {t("cases.openCase", { defaultValue: "Open case" })}
+                    </button>
+                  ),
+                }}
+              />
             </p>
           ) : (
             !!serverError(error) && <ErrorNotice error={error} hideIssues />
@@ -669,34 +831,52 @@ function ReportDialog({
               disabled={busy || disabled}
               onClick={send}
             >
-              {busy ? "Sending…" : "Send"}
+              {busy
+                ? t("cases.sending", { defaultValue: "Sending…" })
+                : t("cases.send", { defaultValue: "Send" })}
             </button>
           </div>
         </div>
       }
     >
       <fieldset disabled={busy || disabled} className="case-report">
-        <legend className="sr-only">Report a problem</legend>
+        <legend className="sr-only">
+          {t("cases.reportAProblem", { defaultValue: "Report a problem" })}
+        </legend>
         <Select
           name="kind"
-          label="What's wrong?"
+          label={t("cases.whatSWrong", { defaultValue: "What's wrong?" })}
           value={kind}
           change={setKind}
-          options={[["", "Choose one"], ...caseKindOptions]}
+          options={[
+            ["", t("cases.chooseOne", { defaultValue: "Choose one" })],
+            ...getCaseKindOptions(t),
+          ]}
         />
         <Text
           name="note"
-          label="Tell us what happened"
+          label={t("cases.tellUsWhatHappened", {
+            defaultValue: "Tell us what happened",
+          })}
           multiline
           value={note}
           change={setNote}
-          help="At least 10 characters. Add photos in Messages."
+          help={t("cases.atLeast10CharactersAddPhotosIn", {
+            defaultValue: "At least 10 characters. Add photos in Messages.",
+          })}
         />
         <p>
-          {account
-            ? "Account access pauses while we look into it."
-            : "Work pauses while we look into it."}{" "}
-          If a refund is due, we'll show it here before we send it.
+          {t("cases.ifARefundIsDueWeLl", {
+            defaultValue:
+              "{{value}} If a refund is due, we'll show it here before we send it.",
+            value: account
+              ? t("cases.accountAccessPausesWhileWeLookInto", {
+                  defaultValue: "Account access pauses while we look into it.",
+                })
+              : t("cases.workPausesWhileWeLookIntoIt", {
+                  defaultValue: "Work pauses while we look into it.",
+                }),
+          })}
         </p>
       </fieldset>
     </FormDialog>
@@ -760,25 +940,35 @@ function ActiveCaseCard({
   disabled: boolean;
   openCase: () => void;
 }) {
+  const timeZone = useTimeZone();
+  const { t, locale, i18n } = useI18n("payments");
   const now = useNow();
-  const status = customerCaseStatus(record.state, account);
+  const status = customerCaseStatus(record.state, account, t);
   const support = latestSupport(detail);
   const decided = record.state === "decided";
-  const refund = refundLine(refunds, record.id);
+  const refund = refundLine(refunds, record.id, t, locale);
   return (
-    <section className="order-case-summary" aria-label="Active service case">
+    <section
+      className="order-case-summary"
+      aria-label={t("cases.activeServiceCase", {
+        defaultValue: "Active service case",
+      })}
+    >
       <div className="order-section-heading">
-        <h3>{caseKindLabel(record.kind)}</h3>
+        <h3>{caseKindLabel(record.kind, t)}</h3>
         <span
           className="order-turn-chip"
-          data-mine={status.chip === "Your turn" || undefined}
+          data-mine={
+            status.chip ===
+              t("cases.yourTurn", { defaultValue: "Your turn" }) || undefined
+          }
         >
           {status.chip}
         </span>
       </div>
       {notice && (
         <p className="case-notice" role="status">
-          {notice}
+          {resolveLocalizedText(notice, t, locale)}
         </p>
       )}
       <p className="case-next-step">{status.line}</p>
@@ -786,31 +976,55 @@ function ActiveCaseCard({
         <blockquote className="case-support-message">
           <p className="payment-policy">{support.note}</p>
           <p className="case-support-byline">
-            PLAYORA support ·{" "}
-            <time dateTime={support.created_at}>
-              {shortDateTime(support.created_at)}
-            </time>
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey="cases.pLAYORASupport2"
+              defaults="PLAYORA support · <content/>"
+              values={{}}
+              components={{
+                content: (
+                  <time dateTime={support.created_at}>
+                    {shortDateTime(support.created_at, locale)}
+                  </time>
+                ),
+              }}
+            />
           </p>
         </blockquote>
       )}
       {decided && (
         <div className="case-card-decision">
           <p>
-            <strong>Decision:</strong> {caseOutcomeLabel(record.outcome)}
+            <strong>
+              {t("cases.decision2", { defaultValue: "Decision:" })}
+            </strong>{" "}
+            {caseOutcomeLabel(record.outcome, t)}
           </p>
           {refund && <p>{refund}</p>}
           {record.appeal_until && appealOpen(record.appeal_until, now) && (
             <p>
-              You can appeal until{" "}
-              <time dateTime={record.appeal_until}>
-                {deadline(record.appeal_until)}
-              </time>
-              .
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="cases.youCanAppealUntil"
+                defaults="You can appeal until <content/>."
+                values={{}}
+                components={{
+                  content: (
+                    <time dateTime={record.appeal_until}>
+                      {deadline(record.appeal_until, locale, timeZone)}
+                    </time>
+                  ),
+                }}
+              />
             </p>
           )}
         </div>
       )}
-      {appealsLine(record.appeals) && <p>{appealsLine(record.appeals)}</p>}
+      {appealsLine(record.appeals, t) && (
+        <p>{appealsLine(record.appeals, t)}</p>
+      )}
       <button
         className={status.primary ? "button" : "button secondary"}
         type="button"
@@ -848,6 +1062,8 @@ export default function Cases({
   /** Admin: the payment summary, shown under the checklist. */
   payment?: ReactNode;
 }) {
+  const timeZone = useTimeZone();
+  const { t, locale } = useI18n("payments");
   const prefix = admin ? "/admin" : "";
   const resource = useResource(
     `${prefix}/orders/${detail.order.id}/cases`,
@@ -865,7 +1081,7 @@ export default function Cases({
   const [caseDirty, setCaseDirty] = useState(false);
   const [nextCase, setNextCase] = useState("");
   const [dialog, setDialog] = useState<"case" | "request" | null>(null);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<LocalizedText>("");
   const [caseDetail, setCaseDetail] = useState<CaseDetail | null>(null);
   const [pendingOpen, setPendingOpen] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -928,8 +1144,17 @@ export default function Cases({
       return;
     if (
       !fields.check([
-        ...(kind ? [] : [{ path: "kind", message: "Choose what's wrong." }]),
-        ...textIssues("note", note, 10, 2000),
+        ...(kind
+          ? []
+          : [
+              {
+                path: "kind",
+                message: t("cases.chooseWhatSWrong", {
+                  defaultValue: "Choose what's wrong.",
+                }),
+              },
+            ]),
+        ...textIssues("note", note, 10, 2000, t),
       ])
     )
       return;
@@ -949,8 +1174,12 @@ export default function Cases({
       setKey(crypto.randomUUID());
       setNotice(
         notifyUpdates
-          ? "Case opened. We'll reply here and by email."
-          : "Case opened. We'll reply here.",
+          ? localizedText("payments:cases.caseOpenedWeLlReplyHereAndBy", {
+              defaultValue: "Case opened. We'll reply here and by email.",
+            })
+          : localizedText("payments:cases.caseOpenedWeLlReplyHere", {
+              defaultValue: "Case opened. We'll reply here.",
+            }),
       );
       reload();
     } catch (cause) {
@@ -993,7 +1222,7 @@ export default function Cases({
       disabled={resource.loading || busy}
       onClick={reload}
     >
-      Refresh
+      {t("cases.refresh", { defaultValue: "Refresh" })}
     </button>
   );
 
@@ -1003,10 +1232,12 @@ export default function Cases({
       <FieldValidation value={fields.validation}>
         <section
           className="catalog-section case-admin"
-          aria-label="Payment & cases"
+          aria-label={t("cases.paymentCases", {
+            defaultValue: "Payment & cases",
+          })}
         >
           <h2 ref={heading} tabIndex={-1}>
-            Payment & cases
+            {t("cases.paymentCases", { defaultValue: "Payment & cases" })}
           </h2>
           <ErrorNotice error={resource.error ?? error} hideIssues />
           {data && !accessDenied && (
@@ -1048,12 +1279,18 @@ export default function Cases({
             />
           )}
           <Fragment key={revision}>{payment}</Fragment>
-          {!data && resource.loading && <p role="status">Loading cases…</p>}
+          {!data && resource.loading && (
+            <p role="status">
+              {t("cases.loadingCases", { defaultValue: "Loading cases…" })}
+            </p>
+          )}
           {data && !accessDenied && (
             <>
               {data.cases.length > 1 && (
                 <Select
-                  label="Service case"
+                  label={t("cases.serviceCase", {
+                    defaultValue: "Service case",
+                  })}
                   value={current}
                   disabled={caseBusy || resource.loading || disabled}
                   change={(id) => {
@@ -1064,7 +1301,7 @@ export default function Cases({
                     (value) =>
                       [
                         value.id,
-                        `${caseKindLabel(value.kind)} · ${staffCaseChip(value.state)} · ${shortDay(value.created_at)}`,
+                        `${caseKindLabel(value.kind, t)} · ${staffCaseChip(value.state, t)} · ${shortDay(value.created_at, locale, timeZone)}`,
                       ] as const,
                   )}
                 />
@@ -1072,10 +1309,12 @@ export default function Cases({
               {selectedRecord ? (
                 <section
                   className="finance-review-summary"
-                  aria-label="Selected service case"
+                  aria-label={t("cases.selectedServiceCase", {
+                    defaultValue: "Selected service case",
+                  })}
                 >
                   <div className="order-section-heading">
-                    <h3>{caseKindLabel(selectedRecord.kind)}</h3>
+                    <h3>{caseKindLabel(selectedRecord.kind, t)}</h3>
                     <span
                       className="order-turn-chip"
                       data-mine={turn || undefined}
@@ -1083,15 +1322,15 @@ export default function Cases({
                         selectedRecord.state === "closed" || undefined
                       }
                     >
-                      {staffCaseChip(selectedRecord.state)}
+                      {staffCaseChip(selectedRecord.state, t)}
                     </span>
                   </div>
                   <p className="case-next-step">
-                    {staffCaseLine(selectedRecord, now)}
+                    {staffCaseLine(selectedRecord, now, t, locale, timeZone)}
                   </p>
                   {notice && (
                     <p className="case-notice" role="status">
-                      {notice}
+                      {resolveLocalizedText(notice, t, locale)}
                     </p>
                   )}
                   <button
@@ -1104,18 +1343,28 @@ export default function Cases({
                       setDialog(dialog === "case" ? null : "case");
                     }}
                   >
-                    {dialog === "case" ? "Close case review" : "Review case"}
+                    {dialog === "case"
+                      ? t("cases.closeCaseReview", {
+                          defaultValue: "Close case review",
+                        })
+                      : t("cases.reviewCase", { defaultValue: "Review case" })}
                   </button>
                 </section>
               ) : (
-                <p>No case on this order.</p>
+                <p>
+                  {t("cases.noCaseOnThisOrder", {
+                    defaultValue: "No case on this order.",
+                  })}
+                </p>
               )}
               <div id={`case-review-${current}`} hidden={dialog !== "case"}>
                 {conversation}
               </div>
               <WorkspaceDialog
                 open={!!nextCase && visible && !accessDenied}
-                title="Keep your case draft?"
+                title={t("cases.keepYourCaseDraft", {
+                  defaultValue: "Keep your case draft?",
+                })}
                 busy={caseBusy}
                 onClose={() => {
                   setNextCase("");
@@ -1123,15 +1372,19 @@ export default function Cases({
                 fallbackFocus={heading}
               >
                 <p>
-                  Switching cases discards the unsent message and staff note for
-                  this case.
+                  {t("cases.switchingCasesDiscardsTheUnsentMessageAnd", {
+                    defaultValue:
+                      "Switching cases discards the unsent message and staff note for this case.",
+                  })}
                 </p>
                 <Action
                   onClick={() => {
                     setNextCase("");
                   }}
                 >
-                  Stay on this case
+                  {t("cases.stayOnThisCase", {
+                    defaultValue: "Stay on this case",
+                  })}
                 </Action>
                 <Action
                   disabled={caseBusy}
@@ -1141,7 +1394,9 @@ export default function Cases({
                     setCaseDirty(false);
                   }}
                 >
-                  Discard draft and switch case
+                  {t("cases.discardDraftAndSwitchCase", {
+                    defaultValue: "Discard draft and switch case",
+                  })}
                 </Action>
               </WorkspaceDialog>
               <Refunds
@@ -1167,15 +1422,19 @@ export default function Cases({
     <FieldValidation value={fields.validation}>
       <section
         className="catalog-section order-layered-section case-help"
-        aria-label="Help"
+        aria-label={t("cases.help", { defaultValue: "Help" })}
       >
         <h2 ref={heading} tabIndex={-1}>
-          Help
+          {t("cases.help", { defaultValue: "Help" })}
         </h2>
         {!dialog && !!serverError(resource.error ?? error) && (
           <ErrorNotice error={resource.error ?? error} hideIssues />
         )}
-        {!data && resource.loading && <p role="status">Loading…</p>}
+        {!data && resource.loading && (
+          <p role="status">
+            {t("cases.loading", { defaultValue: "Loading…" })}
+          </p>
+        )}
         <CustomerRefundData
           orderID={detail.order.id}
           orderVersion={detail.order.version}
@@ -1189,7 +1448,7 @@ export default function Cases({
                 record={active}
                 detail={caseDetail?.case.id === active.id ? caseDetail : null}
                 refunds={refunds}
-                notice={notice}
+                notice={resolveLocalizedText(notice, t, locale)}
                 account={account}
                 disabled={!visible || resource.loading}
                 openCase={() => {
@@ -1200,7 +1459,7 @@ export default function Cases({
             ) : (
               notice && (
                 <p className="case-notice" role="status">
-                  {notice}
+                  {resolveLocalizedText(notice, t, locale)}
                 </p>
               )
             )}
@@ -1216,13 +1475,25 @@ export default function Cases({
                 className="case-something-wrong"
                 aria-labelledby="case-something-wrong"
               >
-                <h3 id="case-something-wrong">Something wrong?</h3>
+                <h3 id="case-something-wrong">
+                  {t("cases.somethingWrong", {
+                    defaultValue: "Something wrong?",
+                  })}
+                </h3>
                 <ul>
                   {messagesLink && (
                     <li>
                       <span>
-                        <strong>Ask a question</strong>
-                        <span>Chat with us about this order.</span>
+                        <strong>
+                          {t("cases.askAQuestion", {
+                            defaultValue: "Ask a question",
+                          })}
+                        </strong>
+                        <span>
+                          {t("cases.chatWithUsAboutThisOrder", {
+                            defaultValue: "Chat with us about this order.",
+                          })}
+                        </span>
                       </span>
                       {messagesLink}
                     </li>
@@ -1230,8 +1501,16 @@ export default function Cases({
                   {detail.contract && (
                     <li>
                       <span>
-                        <strong>Report a problem</strong>
-                        <span>We pause the work and look into it.</span>
+                        <strong>
+                          {t("cases.reportAProblem", {
+                            defaultValue: "Report a problem",
+                          })}
+                        </strong>
+                        <span>
+                          {t("cases.wePauseTheWorkAndLookInto", {
+                            defaultValue: "We pause the work and look into it.",
+                          })}
+                        </span>
                       </span>
                       <button
                         className="button secondary"
@@ -1243,7 +1522,9 @@ export default function Cases({
                           setDialog("request");
                         }}
                       >
-                        Report a problem
+                        {t("cases.reportAProblem", {
+                          defaultValue: "Report a problem",
+                        })}
                       </button>
                     </li>
                   )}
@@ -1253,14 +1534,17 @@ export default function Cases({
             {closed.length > 0 && (
               <Disclosure
                 className="order-detail-disclosure"
-                summary={<>Past cases · {closed.length}</>}
+                summary={t("cases.pastCases", {
+                  defaultValue: "Past cases \u00b7 {{count, number}}",
+                  count: closed.length,
+                })}
               >
                 <ul className="order-compact-records">
                   {closed.map((value) => (
                     <li key={value.id}>
                       <span>
-                        {caseKindLabel(value.kind)} ·{" "}
-                        {shortDay(value.created_at)}
+                        {caseKindLabel(value.kind, t)} ·{" "}
+                        {shortDay(value.created_at, locale, timeZone)}
                       </span>
                       <button
                         type="button"
@@ -1271,7 +1555,7 @@ export default function Cases({
                           setDialog("case");
                         }}
                       >
-                        View
+                        {t("cases.view", { defaultValue: "View" })}
                       </button>
                     </li>
                   ))}

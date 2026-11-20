@@ -1,0 +1,218 @@
+{
+  "navigation": {
+    "availableGames": "Jeux disponibles",
+    "allGames": "Tous les jeux",
+    "menu": "Menu",
+    "closeMenu": "Fermer le menu",
+    "menuDestinations": "Liens du menu",
+    "help": "Aide",
+    "signIn": "Se connecter",
+    "yourAccount": "Votre compte",
+    "boosterBrand": "Espace booster PLAYORA",
+    "boosterWorkspace": "Espace booster",
+    "homeBrand": "Accueil PLAYORA",
+    "mainNavigation": "Navigation principale",
+    "games": "Jeux",
+    "administration": "Administration PLAYORA",
+    "helpPolicies": "Aide et politiques",
+    "messages": "Messages",
+    "siteContent": "Contenu du site",
+    "assignmentConversations": "Conversations des missions",
+    "termsPolicies": "Conditions et politiques",
+    "servicesHeading": "Services",
+    "contactSupport": "Contact et assistance",
+    "howItWorks": "Comment fonctionne PLAYORA",
+    "yourMessages": "Vos messages",
+    "policies": "Politiques",
+    "dataPrivacy": "Vos données et votre confidentialité",
+    "sellAccount": "Vendre votre compte",
+    "payments": "Paiements",
+    "opensNewTab": "(s’ouvre dans un nouvel onglet)",
+    "footerDescription": "Boosting, comptes et recharges, gérés par l’équipe PLAYORA.",
+    "operator": "Géré par l’équipe PLAYORA.",
+    "moreGames": "D’autres jeux à venir :",
+    "gameServices": "Services pour {{game}}",
+    "chooseServiceGame": "{{service}} pour quel jeu ?",
+    "emailContact": "Écrire à {{email}}",
+    "services": {
+      "boost": "Boosting",
+      "shop": "Boutique",
+      "accounts": "Comptes",
+      "news": "Actualités"
+    }
+  },
+  "consentCheckbox": {
+    "thisBoxIsTheCompleteAgreement": "Ce cadre contient l’intégralité de l’accord.",
+    "openFullTermsInANewTab": "Ouvrir les conditions complètes dans un nouvel onglet",
+    "version": "version {{version}}",
+    "terms": "Conditions",
+    "priceChanged": "Le prix a changé. Vérifiez-le et acceptez à nouveau."
+  },
+  "dataTable": {
+    "rows": "Lignes",
+    "columns": "Colonnes",
+    "showColumns": "Afficher les colonnes",
+    "sortingAppliesToThisPage": "Le tri s’applique à cette page",
+    "selectedRows": "Lignes sélectionnées",
+    "clearSelection": "Effacer la sélection",
+    "tryAgain": "Réessayer",
+    "selectAllRowsOnThisPage": "Sélectionner toutes les lignes de cette page",
+    "actions": "Actions",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "actionsFor": "Actions pour {{name}}",
+    "display": "Affichage de {{label}}",
+    "comfortable": "Confortable",
+    "compact": "Compact",
+    "loading": "Chargement de {{label}}",
+    "couldNotLoad": "Impossible de charger {{label}}",
+    "tryAgainSentence": "Réessayez.",
+    "select": "Sélectionner {{name}}",
+    "row": "ligne",
+    "rowsLower": "lignes",
+    "noRows": "Aucun élément « {{noun}} » sur cette page",
+    "showingMore": "Affichage de {{start}} à {{end}} : {{noun}} ; suite sur la page suivante",
+    "showingTotal": "Affichage de {{start}} à {{end}} sur {{total}} : {{noun}}",
+    "page": "Page {{page}}",
+    "selected_one": "{{count}} ligne sélectionnée",
+    "selected_many": "{{count}} lignes sélectionnées",
+    "selected_other": "{{count}} lignes sélectionnées",
+    "noResults": "Aucun résultat sur cette page",
+    "resultRange": "Résultats {{start}}–{{end}} sur {{total}}",
+    "resultRangeMore": "Résultats {{start}}–{{end}} ; suite à la page suivante"
+  },
+  "detailDialog": {
+    "close": "Fermer",
+    "closeTitle": "Fermer {{title}}"
+  },
+  "errorPage": {
+    "tryAgain": "Réessayer",
+    "contactPLAYORA": "Contacter PLAYORA",
+    "administration": "Administration",
+    "boosterWorkspace": "Espace booster",
+    "myAccount": "Mon compte",
+    "goHome": "Aller à l’accueil",
+    "offline": "Vous êtes hors ligne",
+    "notFound": "Cette page est introuvable",
+    "signIn": "Connectez-vous pour continuer",
+    "forbidden": "Cette page ne vous est pas accessible",
+    "wait": "Veuillez patienter un instant",
+    "unavailable": "Cette partie de PLAYORA est temporairement indisponible",
+    "failed": "Impossible d’ouvrir cette page",
+    "reconnect": "Reconnectez-vous à Internet, puis réessayez.",
+    "moved": "Elle a peut-être été déplacée, ou le lien est incorrect.",
+    "sessionEnded": "Votre session a peut-être expiré.",
+    "checkAccess": "Vérifiez vos droits dans votre espace. Aucune information privée n’est affichée ici.",
+    "tooMany": "Trop de requêtes. Patientez avant de réessayer.",
+    "trySoon": "Veuillez réessayer dans un instant.",
+    "checkRecord": "Si une action précédente a été interrompue, vérifiez son dossier avant de la répéter.",
+    "adminWorkspace": "Espace administrateur",
+    "returnWorkspace": "Retour à {{workspace}}",
+    "signInWorkspace": "Connexion · {{workspace}}",
+    "retryAfter": "Trop de requêtes. Vous pourrez réessayer après {{time}}.",
+    "errorCode": "Erreur {{status}}",
+    "stillNotWorking": "Toujours bloqué ?"
+  },
+  "feedback": {
+    "tryAgain": "Réessayer"
+  },
+  "filterDisclosure": {
+    "filterEditsAreNotAppliedYet": "Les modifications des filtres ne sont pas encore appliquées.",
+    "appliedFilters": "Filtres appliqués"
+  },
+  "formValidation": {
+    "fieldsToCheck": "Champs à vérifier",
+    "confirm": "Confirmez avant de continuer.",
+    "complete": "Remplissez ce champ.",
+    "email": "Saisissez une adresse e-mail valide.",
+    "code": "Saisissez le code de vérification complet, en chiffres uniquement.",
+    "format": "Utilisez le format demandé.",
+    "confirmation": "Confirmation",
+    "required": "obligatoire",
+    "optional": "facultatif",
+    "characters": "Utilisez de {{min}} à {{max, number}} caractères.",
+    "wholeNumber": "Saisissez un nombre entier avant de continuer.",
+    "highlighted": "Vérifiez les champs signalés avant de continuer.",
+    "tooLong": "Raccourcissez cette valeur avant de continuer.",
+    "tooShort": "Saisissez la valeur complète avant de continuer.",
+    "minimum": "Saisissez une valeur au moins égale à {{minimum}}.",
+    "maximum": "Saisissez une valeur ne dépassant pas {{maximum}}.",
+    "validValue": "Saisissez une valeur valide."
+  },
+  "listFilters": {
+    "appliedFilters": "Filtres appliqués",
+    "clearAll": "Tout effacer",
+    "closeFilters": "Fermer les filtres",
+    "resetFilters": "Réinitialiser les filtres",
+    "cancel": "Annuler",
+    "applyFilters": "Appliquer les filtres",
+    "filtersCount": "Filtres ({{count, number}})",
+    "filters": "Filtres",
+    "search": "Rechercher",
+    "removeSearch": "Supprimer le filtre de recherche : {{search}}",
+    "searchValue": "Recherche : {{search}}",
+    "removeFilter": "Supprimer le filtre {{label}} : {{value}}"
+  },
+  "listNavigation": {
+    "firstPage": "Première page",
+    "loadingResults": "Chargement des résultats…",
+    "pagination": "Pagination des résultats",
+    "nextResults": "Résultats suivants"
+  },
+  "listRows": {
+    "pages": "Pages",
+    "resultsMore": "{{value}} {{noun}} · suite sur la page suivante",
+    "results": "{{value}} {{noun}}",
+    "refreshing": "Actualisation…",
+    "refresh": "Actualiser",
+    "resultCount": "Résultats : {{value}}",
+    "resultCountMore": "Résultats : {{value}} · suite à la page suivante"
+  },
+  "loadingImage": {
+    "artworkUnavailable": "Illustration indisponible"
+  },
+  "priceRange": {
+    "discountVariesByOption": "La réduction varie selon l’option",
+    "lowestOption": "Option la moins chère",
+    "highestOption": "Option la plus chère",
+    "discountedRange": "Fourchette de prix réduits,",
+    "originalRange": "Fourchette de prix initiaux,"
+  },
+  "price": {
+    "discountedPrice": "Prix réduit,",
+    "originalPrice": "Prix initial",
+    "originalTotal": "Total initial",
+    "off": "{{percent}} de réduction",
+    "optionDiscount": "{{label}} · {{now}} ({{discount}}, au lieu de {{original}})",
+    "youSave": "Vous économisez {{amount}}",
+    "discountEnds": "Fin de la réduction",
+    "discountSmall": "Réduction (<1 %)"
+  },
+  "toast": {
+    "dismiss": "Fermer"
+  },
+  "recordDrafts": {
+    "discardDraftsAndLeave": "Abandonner les brouillons et quitter",
+    "order": "commande",
+    "description": "Les sections de la commande conservent les messages non envoyés et les mises à jour de livraison. Quitter cette commande les efface.",
+    "pending": "Une action est toujours en cours. Attendez son résultat ou suivez les instructions de récupération avant de quitter.",
+    "keepDrafts": "Conserver vos brouillons : {{record}} ?",
+    "stay": "Rester sur {{record}}"
+  },
+  "loading": {
+    "page": "Chargement de votre page…"
+  },
+  "primitives": {
+    "pleaseWait": "Veuillez patienter…",
+    "loadingContent": "Chargement du contenu…"
+  },
+  "disclosure": {
+    "keptOpen": "Reste ouvert tant qu’il affiche des informations nécessaires."
+  },
+  "recordShell": {
+    "sections": "Sections de {{title}}"
+  },
+  "format": {
+    "atLeast": "Au moins {{value}}"
+  }
+}

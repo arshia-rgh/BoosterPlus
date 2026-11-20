@@ -1,0 +1,104 @@
+{
+  "upload": {
+    "preparing": "جارٍ التحضير…",
+    "keptOpenWhileItShowsAnError": "يبقى مفتوحًا أثناء عرض الخطأ.",
+    "guidanceAndLimits": "{{details}} JPEG أو PNG أو WebP · حتى 4 ميغابايت (4,194,304 بايت) و4 ميغابكسل.",
+    "currentDraftArtwork": "صورة المسودة الحالية",
+    "currentDefault": "صورة المسودة الحالية · الصورة الافتراضية",
+    "currentImage": "صورة المسودة الحالية",
+    "currentArtworkCouldNotLoadYourSaved": "تعذر تحميل الصورة الحالية. اختيارك المحفوظ لم يتغير. اختر بديلًا أو تحقق من المسار الحالي.",
+    "chooseAnImage": "اختر صورة",
+    "chooseAReplacementImage": "اختر صورة بديلة",
+    "imageSize": "{{width}} × {{height}} بكسل · {{size}} ميبيبايت",
+    "thisImageIsSmallerThanRecommendedWe": "هذه الصورة أصغر من الموصى به. لن نكبّرها؛ قد تبدو غير حادة في المواضع الكبيرة.",
+    "keepTheSubjectInView": "أبقِ العنصر الرئيسي ظاهرًا",
+    "horizontalFocalPoint": "نقطة التركيز الأفقية",
+    "left": "يسار",
+    "leftOfCentre": "يسار المنتصف",
+    "centre": "المنتصف",
+    "rightOfCentre": "يمين المنتصف",
+    "right": "يمين",
+    "verticalFocalPoint": "نقطة التركيز العمودية",
+    "top": "أعلى",
+    "aboveCentre": "فوق المنتصف",
+    "belowCentre": "تحت المنتصف",
+    "bottom": "أسفل",
+    "checkTheCropPreviewsLeaveBreathingRoom": "تحقق من معاينات القص. اترك مساحة حول الوجوه والتفاصيل المهمة.",
+    "phonePreview": "معاينة الهاتف",
+    "cardPreview": "معاينة البطاقة",
+    "largePreview": "معاينة الصورة الكبيرة",
+    "phoneCrop": "قصّة الهاتف",
+    "cardCrop": "قصّة البطاقة",
+    "linkPreviewCrop": "قصّة معاينة الرابط",
+    "wideHero": "صورة رئيسية عريضة",
+    "fullImage": "الصورة الكاملة",
+    "dimensions": " · {{width}} × {{height}} بكسل",
+    "previewSuffix": " · معاينة",
+    "oneOrMorePreviewsCouldNotLoad": "تعذر تحميل معاينة واحدة أو أكثر. صورتك الحالية لم تتغير.",
+    "retryImagePreviews": "إعادة محاولة معاينات الصورة",
+    "preparingImageVersions": "إعداد نسخ الصورة",
+    "retryImageUpload": "إعادة محاولة رفع الصورة",
+    "prepareImageVersions": "إعداد نسخ الصورة",
+    "useThisImage": "استخدام هذه الصورة",
+    "cancelReplacement": "إلغاء الاستبدال",
+    "adjustCrop": "ضبط القص",
+    "versionsReadyReviewThemThenUseThisImage": "النسخ جاهزة. راجعها ثم استخدم هذه الصورة في مسودتك.",
+    "imagesStayPrivateUntilTheListingIsPublished": "تبقى الصور خاصة حتى نشر الإعلان.",
+    "uploadsStayPrivateUntilThePageIsPublished": "تبقى الملفات المرفوعة خاصة حتى نشر الصفحة. لا ترفع إلا الصور التي يجوز لك استخدامها علنًا؛ ولا تُضمّن مطلقًا بيانات دخول الحسابات أو التفاصيل الشخصية.",
+    "restoreDefaultGameArtwork": "استعادة صورة اللعبة الافتراضية",
+    "existingArtworkPath": "مسار الصورة الحالي",
+    "keepTheBundledPathOrUseA": "احتفظ بالمسار المضمّن أو استخدم ملفًا مرفوعًا تم فحصه. لا تُدعم الروابط الخارجية أو صور الطلبات الخاصة."
+  },
+  "messages": {
+    "chooseAJPEGPNGOrWebPImage": "اختر صورة JPEG أو PNG أو WebP بحجم لا يتجاوز 4 ميغابايت (4,194,304 بايت). لا تُدعم صيغ SVG أو الصور المتحركة.",
+    "thisImageCouldNotBeOpenedOr": "تعذر فتح هذه الصورة أو أنها تتجاوز 4 ميغابكسل / 4096 بكسل لكل ضلع. صدّر صورة ثابتة أصغر وحاول مجددًا.",
+    "checkingImageAndPreparingVersions": "جارٍ فحص الصورة وإعداد النسخ…",
+    "yourAdminSessionEndedSignInAgain": "انتهت جلسة الإدارة. سجّل الدخول مجددًا، ثم أعد محاولة رفع هذه الصورة.",
+    "adminVerificationIsRequiredVerifyYourSession": "يلزم التحقق من جلسة الإدارة. تحقق من جلستك ثم أعد المحاولة.",
+    "thisUploadIsStillProcessingOrIts": "لا يزال هذا الرفع قيد المعالجة أو تغيرت حالته. انتظر قليلًا ثم أعد المحاولة بالصورة نفسها.",
+    "theSafetyCheckRejectedThisImageChoose": "رفض فحص الأمان هذه الصورة. اختر ملف JPEG أو PNG أو WebP آخر.",
+    "theImageServiceIsBusyOrThe": "خدمة الصور مشغولة أو تم بلوغ حد الرفع. انتظر قبل إعادة المحاولة.",
+    "imageProcessingIsUnavailableYourCurrentImage": "معالجة الصور غير متاحة. صورتك الحالية لم تتغير. أعد محاولة هذا الرفع عند عودة الخدمة.",
+    "safetyChecksPassedLoadingImagePreviews": "نجحت فحوصات الأمان. جارٍ تحميل معاينات الصورة…",
+    "theConnectionTimedOutYourCurrentImage": "انتهت مهلة الاتصال. صورتك الحالية لم تتغير. أعد محاولة الرفع نفسه لاستعادة نتيجته.",
+    "reloadingCheckedImagePreviews": "جارٍ إعادة تحميل معاينات الصورة المفحوصة…",
+    "imageAddedSaveTheListingToKeep": "أُضيفت الصورة. احفظ الإعلان للاحتفاظ بها.",
+    "imageAddedToThisDraftCheckAlternative": "أُضيفت الصورة إلى هذه المسودة. تحقق من النص البديل والإسناد، ثم احفظ وانشر عندما تكون جاهزًا.",
+    "replacementCancelledYourCurrentDraftImageIs": "أُلغي الاستبدال. صورة المسودة الحالية لم تتغير.",
+    "adjustTheFocalPointThenPrepareNew": "اضبط نقطة التركيز، ثم جهّز نسخًا جديدة.",
+    "defaultArtworkRestoredInThisDraftSave": "استُعيدت الصورة الافتراضية في هذه المسودة. احفظ وانشر لتحديث اللعبة المنشورة."
+  },
+  "guidance": {
+    "game": {
+      "label": "صورة اللعبة",
+      "recommendation": "الموصى به: 1920 × 1080 بكسل أو أكبر، مع مساحة حول الشخصية الرئيسية.",
+      "details": "نجهّز صورة رئيسية عريضة وقصّة للهاتف وبطاقات ألعاب وخلفيات أصغر. أبقِ النصوص والشعارات بعيدًا عن الحواف."
+    },
+    "cover": {
+      "label": "غلاف المقال",
+      "recommendation": "الموصى به: 1600 × 900 بكسل (16:9).",
+      "details": "تعرض صفحة المقال وعارضها صورتك كاملة. تستخدم بطاقات الأخبار قصّة، لذا اختر نقطة التركيز لإبقاء العنصر الرئيسي ظاهرًا."
+    },
+    "product": {
+      "label": "صورة المنتج",
+      "recommendation": "الموصى به: 1600 × 1600 بكسل (مربع).",
+      "details": "نحتفظ بالصورة كاملة ونجهّز نسخًا أصغر للمنتجات والبطاقات. لن تُقص أسماء المنتجات أو الكميات أو التفاصيل."
+    },
+    "account": {
+      "label": "إضافة صورة حساب",
+      "recommendation": "ارفع لقطات شاشة للإعلان العام. أخفِ أولًا عناوين البريد الإلكتروني ومعرّفات اللاعبين وتفاصيل الاسترداد والدردشات الخاصة.",
+      "details": "نحتفظ بلقطة الشاشة كاملة ونجهّز نسخًا أصغر للمعرض. 8 صور كحد أقصى."
+    },
+    "inline": {
+      "label": "صورة المقال",
+      "recommendation": "الموصى به: 1600 بكسل على أطول ضلع.",
+      "details": "نحافظ على الصورة كاملة ونسبها. لا تُقص لقطات الشاشة أو المخططات أو التعليمات تلقائيًا مطلقًا."
+    }
+  },
+  "video": {
+    "codecWarning": "ليس بترميز H.264 — بعض المتصفحات لا تستطيع تشغيله. ارفع ملف MP4 بترميز H.264.",
+    "unknownDuration": "تعذر قراءة مدة هذا الفيديو، لذا قد لا يستطيع العملاء تشغيله. صدّره بصيغة MP4 قياسية وارفعه مجددًا.",
+    "tooHeavy": "ثقيل جدًا للبث (نحو {{mbps}} ميغابت/ث) — لن يتمكن كثير من العملاء من تشغيله. صدّره بدقة 720p ومعدل نحو 2 ميغابت/ث وارفعه مجددًا.",
+    "buffering": "نحو {{mbps}} ميغابت/ث — قد يتوقف للتحميل على الاتصالات الأبطأ. دقة 720p بمعدل نحو 2 ميغابت/ث أكثر موثوقية للتشغيل."
+  }
+}

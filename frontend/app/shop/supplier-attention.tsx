@@ -1,3 +1,8 @@
+import { attentionExplanation } from "./attention-explanation";
+import { makeMessage, type Message } from "./messages";
+import { translatedLabel } from "./labels";
+import { Trans } from "react-i18next";
+import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { LocalTime } from "../ui/local-time";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -95,25 +100,48 @@ const customerStatus = new Map(
 
 type Props = {
   orderID: string;
-  onNotice: (text: string) => void;
+  onNotice: (text: Message) => void;
   refresh: () => void;
 };
-function requestLabel(value: z.infer<typeof attentionSchema>) {
+function RequestLabel({ value }: { value: z.infer<typeof attentionSchema> }) {
+  const { t, i18n } = useI18n("shop");
   const at = value.create_claimed_at ? (
     <>
       {" · "}
       <LocalTime value={value.create_claimed_at} />
     </>
   ) : null;
-  if (!value.create_claimed) return "Not used";
+  if (!value.create_claimed)
+    return t("supplierAttention.requestUnused", { defaultValue: "Not used" });
   if (value.classification === "not_submitted")
-    return <>Claimed, stopped before sending{at}</>;
-  return <>Used once{at} · can’t be sent again</>;
+    return (
+      <>
+        <Trans
+          i18n={i18n}
+          ns="shop"
+          i18nKey="supplierAttention.requestStopped"
+          defaults="Claimed, stopped before sending<time/>"
+          components={{ time: <>{at}</> }}
+        />
+      </>
+    );
+  return (
+    <>
+      <Trans
+        i18n={i18n}
+        ns="shop"
+        i18nKey="supplierAttention.requestUsed"
+        defaults="Used once<time/> · can’t be sent again"
+        components={{ time: <>{at}</> }}
+      />
+    </>
+  );
 }
 
 /** Staff-only supplier exception view. There is no purchase retry: each paid
  * obligation sends at most one supplier order-creation request. */
 export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
+  const { t, i18n, formatNumber } = useI18n("shop");
   const path = `/admin/orders/${orderID}/shop/supplier`;
   const resource = useResource(path, staffPurchaseSchema);
   const reload = resource.reload;
@@ -192,7 +220,13 @@ export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
         );
         if (alive.current) {
           onNotice(
-            "Status check requested. This only reads the supplier’s status; refresh shortly for the result.",
+            makeMessage(
+              "shop:supplierAttention.statusCheckRequestedThisOnlyReadsThe",
+              {
+                defaultValue:
+                  "Status check requested. This only reads the supplier’s status; refresh shortly for the result.",
+              },
+            ),
           );
           reload();
           refresh();
@@ -236,17 +270,27 @@ export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
   return (
     <section
       className="supplier-staff-review"
-      aria-label="Staff delivery controls"
+      aria-label={t("supplierAttention.staffDeliveryControls", {
+        defaultValue: "Staff delivery controls",
+      })}
     >
-      <p className="eyebrow">Staff only</p>
+      <p className="eyebrow">
+        {t("supplierAttention.staffOnly", { defaultValue: "Staff only" })}
+      </p>
       {!accessChanged && resource.loading && (
-        <p role="status">Checking delivery controls…</p>
+        <p role="status">
+          {t("supplierAttention.checkingDeliveryControls", {
+            defaultValue: "Checking delivery controls…",
+          })}
+        </p>
       )}
       {accessChanged ||
       (resource.error instanceof APIError && resource.error.status === 403) ? (
         <p role="alert">
-          Your account can’t manage this delivery. Ask an administrator or owner
-          to review this order.
+          {t("supplierAttention.yourAccountCanTManageThisDeliveryAsk", {
+            defaultValue:
+              "Your account can’t manage this delivery. Ask an administrator or owner to review this order.",
+          })}
         </p>
       ) : (
         <ErrorNotice error={resource.error} />
@@ -266,54 +310,119 @@ export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
             >
               <h4 id={`${orderID}-attention`}>
                 {attention.needed
-                  ? `Needs attention · ${headings.get(attention.classification) ?? "Review delivery"}`
+                  ? t("supplierAttention.needsAttentionReason", {
+                      defaultValue: "Needs attention \u00b7 {{reason}}",
+                      reason:
+                        translatedLabel(
+                          headings,
+                          attention.classification,
+                          "shop:supplierAttention.heading",
+                          t,
+                        ) ??
+                        t("supplierAttention.reviewDelivery", {
+                          defaultValue: "Review delivery",
+                        }),
+                    })
                   : resolved
-                    ? "Resolved by staff"
-                    : "Supplier delivery status"}
+                    ? t("supplierAttention.resolvedByStaff", {
+                        defaultValue: "Resolved by staff",
+                      })
+                    : t("supplierAttention.supplierDeliveryStatus", {
+                        defaultValue: "Supplier delivery status",
+                      })}
               </h4>
-              <p>{attention.explanation}</p>
+              <p>
+                {attentionExplanation(
+                  attention.classification,
+                  attention.explanation,
+                  t,
+                )}
+              </p>
               {attention.needed && attention.duplicate_risk && (
                 <p className="supplier-duplicate-risk" role="note">
-                  <strong>Duplicate delivery risk.</strong>{" "}
+                  <strong>
+                    {t("supplierAttention.duplicateDeliveryRisk", {
+                      defaultValue: "Duplicate delivery risk.",
+                    })}
+                  </strong>{" "}
                   {attention.outcome_known
-                    ? "Some or all of this order may already have reached the customer. Confirm exactly what was delivered before delivering anything manually. PLAYORA never buys this order again."
-                    : "A purchase request was sent and the supplier may still deliver it. Don’t deliver manually until the supplier confirms nothing was delivered. PLAYORA never buys this order again."}
+                    ? t("supplierAttention.someOrAllOfThisOrderMay", {
+                        defaultValue:
+                          "Some or all of this order may already have reached the customer. Confirm exactly what was delivered before delivering anything manually. PLAYORA never buys this order again.",
+                      })
+                    : t("supplierAttention.aPurchaseRequestWasSentAndThe", {
+                        defaultValue:
+                          "A purchase request was sent and the supplier may still deliver it. Don’t deliver manually until the supplier confirms nothing was delivered. PLAYORA never buys this order again.",
+                      })}
                 </p>
               )}
               <dl className="order-fact-grid">
                 <div>
-                  <dt>Customer sees</dt>
+                  <dt>
+                    {t("supplierAttention.customerSees", {
+                      defaultValue: "Customer sees",
+                    })}
+                  </dt>
                   <dd>
-                    {customerStatus.get(attention.customer_status) ??
-                      "Processing"}
+                    {translatedLabel(
+                      customerStatus,
+                      attention.customer_status,
+                      "shop:supplierAttention.customerStatus",
+                      t,
+                    ) ??
+                      t("supplierAttention.processing", {
+                        defaultValue: "Processing",
+                      })}
                   </dd>
                 </div>
                 <div>
-                  <dt>Purchase request</dt>
-                  <dd>{requestLabel(attention)}</dd>
+                  <dt>
+                    {t("supplierAttention.purchaseRequest", {
+                      defaultValue: "Purchase request",
+                    })}
+                  </dt>
+                  <dd>
+                    <RequestLabel value={attention} />
+                  </dd>
                 </div>
                 <div>
-                  <dt>Outcome</dt>
+                  <dt>
+                    {t("supplierAttention.outcome", {
+                      defaultValue: "Outcome",
+                    })}
+                  </dt>
                   <dd>
                     {!attention.create_claimed
-                      ? "Nothing purchased"
+                      ? t("supplierAttention.nothingPurchased", {
+                          defaultValue: "Nothing purchased",
+                        })
                       : attention.outcome_known
-                        ? "Known"
-                        : "Unknown · may still be delivered"}
+                        ? t("supplierAttention.known", {
+                            defaultValue: "Known",
+                          })
+                        : t("supplierAttention.unknownMayStillBeDelivered", {
+                            defaultValue: "Unknown · may still be delivered",
+                          })}
                   </dd>
                 </div>
               </dl>
               <p className="quiet">
-                Checking supplier status only reads delivery evidence. To issue
-                a wallet refund when failing this order, select the exact credit
-                under Resolve delivery.
+                {t(
+                  "supplierAttention.checkingSupplierStatusOnlyReadsDeliveryEvidence",
+                  {
+                    defaultValue:
+                      "Checking supplier status only reads delivery evidence. To issue a wallet refund when failing this order, select the exact credit under Resolve delivery.",
+                  },
+                )}
               </p>
             </section>
           )}
           {(state.procurement || attention) && (
             <Disclosure
               className="order-detail-disclosure"
-              summary="Supplier evidence and references"
+              summary={t("supplierAttention.supplierEvidenceAndReferences", {
+                defaultValue: "Supplier evidence and references",
+              })}
             >
               {state.procurement && (
                 <ProcurementSummary
@@ -324,22 +433,40 @@ export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
               {attention && (
                 <dl>
                   <div>
-                    <dt>Supplier</dt>
+                    <dt>
+                      {t("supplierAttention.supplier", {
+                        defaultValue: "Supplier",
+                      })}
+                    </dt>
                     <dd>
                       {state.connection
-                        ? supplierName(state.connection)
-                        : "Not selected yet"}
+                        ? supplierName(state.connection, t)
+                        : t("supplierAttention.notSelectedYet", {
+                            defaultValue: "Not selected yet",
+                          })}
                     </dd>
                   </div>
                   {!state.procurement && (
                     <div>
-                      <dt>Offer</dt>
-                      <dd>Not recorded</dd>
+                      <dt>
+                        {t("supplierAttention.offer", {
+                          defaultValue: "Offer",
+                        })}
+                      </dt>
+                      <dd>
+                        {t("supplierAttention.notRecorded", {
+                          defaultValue: "Not recorded",
+                        })}
+                      </dd>
                     </div>
                   )}
                   {attention.provider_order_id && (
                     <div>
-                      <dt>Supplier order</dt>
+                      <dt>
+                        {t("supplierAttention.supplierOrder", {
+                          defaultValue: "Supplier order",
+                        })}
+                      </dt>
                       <dd>
                         <code>{attention.provider_order_id}</code>
                         {attention.provider_status
@@ -350,7 +477,11 @@ export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
                   )}
                   {(attention.error_code || !!attention.http_status) && (
                     <div>
-                      <dt>Supplier response</dt>
+                      <dt>
+                        {t("supplierAttention.supplierResponse", {
+                          defaultValue: "Supplier response",
+                        })}
+                      </dt>
                       <dd>
                         {[
                           attention.error_code,
@@ -364,7 +495,11 @@ export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
                     </div>
                   )}
                   <div>
-                    <dt>Last update</dt>
+                    <dt>
+                      {t("supplierAttention.lastUpdate", {
+                        defaultValue: "Last update",
+                      })}
+                    </dt>
                     <dd>
                       <time dateTime={attention.updated_at}>
                         <LocalTime value={attention.updated_at} />
@@ -387,12 +522,19 @@ export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
                 refresh();
               }}
               notice={onNotice}
+              localizedNotice={onNotice}
               lateEvidence={
                 attention?.classification === "after_staff_resolution"
               }
             />
           )}
-          {busy && <p role="status">Checking the requested action…</p>}
+          {busy && (
+            <p role="status">
+              {t("supplierAttention.checkingTheRequestedAction", {
+                defaultValue: "Checking the requested action…",
+              })}
+            </p>
+          )}
           <div ref={errorFeedback} tabIndex={-1}>
             <ErrorNotice error={error} />
           </div>
@@ -409,7 +551,9 @@ export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
                 setNextBefore(null);
               }}
             >
-              Refresh delivery controls
+              {t("supplierAttention.refreshDeliveryControls", {
+                defaultValue: "Refresh delivery controls",
+              })}
             </Button>
             {state.state === "unresolved" && (
               <Button
@@ -417,23 +561,38 @@ export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
                 disabled={busy}
                 onClick={() => void perform("check")}
               >
-                Check supplier status
+                {t("supplierAttention.checkSupplierStatus", {
+                  defaultValue: "Check supplier status",
+                })}
               </Button>
             )}
           </div>
           <Disclosure
             className="supplier-diagnostics"
-            summary="Supplier diagnostics and history"
+            summary={t("supplierAttention.supplierDiagnosticsAndHistory", {
+              defaultValue: "Supplier diagnostics and history",
+            })}
           >
             <p>
-              Source:{" "}
-              {state.connection
-                ? supplierName(state.connection)
-                : "Not selected yet"}
+              {t("supplierAttention.sourceName", {
+                defaultValue: "Source: {{name}}",
+                name: state.connection
+                  ? supplierName(state.connection, t)
+                  : t("supplierAttention.notSelectedYet", {
+                      defaultValue: "Not selected yet",
+                    }),
+              })}
             </p>
             {state.issue && (
               <p>
-                Internal reason code: <code>{state.issue}</code>
+                <Trans
+                  i18n={i18n}
+                  ns="shop"
+                  i18nKey="supplierAttention.internalReason"
+                  defaults="Internal reason code: <code>{{reason}}</code>"
+                  values={{ reason: state.issue }}
+                  components={{ code: <code /> }}
+                />
               </p>
             )}
             <ol className="supplier-attempt-list">
@@ -441,13 +600,23 @@ export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
                 <li key={entry.id}>
                   <h5>
                     {entry.number > 1
-                      ? `Earlier release · request ${String(entry.number)}`
-                      : "Purchase request"}{" "}
+                      ? t("supplierAttention.earlierRequest", {
+                          defaultValue:
+                            "Earlier release \u00b7 request {{number}}",
+                          number: formatNumber(entry.number),
+                        })
+                      : t("supplierAttention.purchaseRequest", {
+                          defaultValue: "Purchase request",
+                        })}{" "}
                     · {entry.state.replaceAll("_", " ")}
                   </h5>
                   <dl>
                     <div>
-                      <dt>Started</dt>
+                      <dt>
+                        {t("supplierAttention.started", {
+                          defaultValue: "Started",
+                        })}
+                      </dt>
                       <dd>
                         <time dateTime={entry.created_at}>
                           <LocalTime value={entry.created_at} />
@@ -455,7 +624,11 @@ export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
                       </dd>
                     </div>
                     <div>
-                      <dt>Last checked</dt>
+                      <dt>
+                        {t("supplierAttention.lastChecked", {
+                          defaultValue: "Last checked",
+                        })}
+                      </dt>
                       <dd>
                         <time dateTime={entry.updated_at}>
                           <LocalTime value={entry.updated_at} />
@@ -463,20 +636,32 @@ export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
                       </dd>
                     </div>
                     <div>
-                      <dt>Request reference</dt>
+                      <dt>
+                        {t("supplierAttention.requestReference", {
+                          defaultValue: "Request reference",
+                        })}
+                      </dt>
                       <dd>
                         <code>{entry.id}</code>
                       </dd>
                     </div>
                     {entry.provider_id && (
                       <div>
-                        <dt>Supplier order</dt>
+                        <dt>
+                          {t("supplierAttention.supplierOrder", {
+                            defaultValue: "Supplier order",
+                          })}
+                        </dt>
                         <dd>{entry.provider_id}</dd>
                       </div>
                     )}
                     {entry.error_code && (
                       <div>
-                        <dt>Error code</dt>
+                        <dt>
+                          {t("supplierAttention.errorCode", {
+                            defaultValue: "Error code",
+                          })}
+                        </dt>
                         <dd>
                           <code>{entry.error_code}</code>
                         </dd>
@@ -484,7 +669,11 @@ export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
                     )}
                     {entry.http_status > 0 && (
                       <div>
-                        <dt>HTTP response</dt>
+                        <dt>
+                          {t("supplierAttention.hTTPResponse", {
+                            defaultValue: "HTTP response",
+                          })}
+                        </dt>
                         <dd>{entry.http_status}</dd>
                       </div>
                     )}
@@ -495,26 +684,46 @@ export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
                       disabled={busy}
                       onClick={() => void perform("diagnostics", entry.id)}
                     >
-                      Show supplier response
+                      {t("supplierAttention.showSupplierResponse", {
+                        defaultValue: "Show supplier response",
+                      })}
                     </Button>
                   ) : (
                     <p className="quiet">
-                      No supplier response was retained for this request.
+                      {t(
+                        "supplierAttention.noSupplierResponseWasRetainedForThis",
+                        {
+                          defaultValue:
+                            "No supplier response was retained for this request.",
+                        },
+                      )}
                     </p>
                   )}
                   {diagnostic?.attempt_id === entry.id && (
                     <div className="supplier-error-response">
                       <p>
-                        Protected response · hides after one minute or when you
-                        leave this window. Credentials are removed.
+                        {t(
+                          "supplierAttention.protectedResponseHidesAfterOneMinute",
+                          {
+                            defaultValue:
+                              "Protected response · hides after one minute or when you leave this window. Credentials are removed.",
+                          },
+                        )}
                       </p>
                       <Button variant="text" onClick={hideDetails}>
-                        Hide response
+                        {t("supplierAttention.hideResponse", {
+                          defaultValue: "Hide response",
+                        })}
                       </Button>
                       {diagnostic.unavailable && (
                         <p>
-                          Some response details are unavailable or their
-                          retention period has ended.
+                          {t(
+                            "supplierAttention.someResponseDetailsAreUnavailableOrTheir",
+                            {
+                              defaultValue:
+                                "Some response details are unavailable or their retention period has ended.",
+                            },
+                          )}
                         </p>
                       )}
                       {diagnostic.responses.map((response, index) => (
@@ -523,7 +732,10 @@ export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
                           // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- This bounded diagnostic region needs focus for native keyboard scrolling.
                           tabIndex={0}
                           role="region"
-                          aria-label="Supplier error response"
+                          aria-label={t(
+                            "supplierAttention.supplierErrorResponse",
+                            { defaultValue: "Supplier error response" },
+                          )}
                         >
                           {JSON.stringify(response, null, 2)}
                         </pre>
@@ -539,7 +751,9 @@ export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
                 disabled={busy}
                 onClick={() => void loadOlder()}
               >
-                Load earlier requests
+                {t("supplierAttention.loadEarlierRequests", {
+                  defaultValue: "Load earlier requests",
+                })}
               </Button>
             )}
           </Disclosure>

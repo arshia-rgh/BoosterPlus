@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { useSyncExternalStore } from "react";
 import { isRouteErrorResponse, Link, useLocation } from "../portal-router";
 import { useRetryPending } from "./retry-button";
@@ -34,6 +35,7 @@ export default function ErrorPage({
   error: unknown;
   admin?: boolean;
 }) {
+  const { t, locale } = useI18n("ui");
   const online = useSyncExternalStore(
     subscribeConnection,
     connection,
@@ -57,45 +59,92 @@ export default function ErrorPage({
       : undefined;
   const blocked = useRetryPending(status === 429 ? retryAt : undefined);
   const workspace = admin
-    ? "Administration"
+    ? t("ui:errorPage.administration", { defaultValue: "Administration" })
     : booster
-      ? "Booster workspace"
-      : "My account";
+      ? t("ui:errorPage.boosterWorkspace", {
+          defaultValue: "Booster workspace",
+        })
+      : t("ui:errorPage.myAccount", { defaultValue: "My account" });
   const home: Destination = staff
-    ? { label: `Return to ${workspace}`, to: admin ? "/admin" : "/booster" }
-    : { label: "Go to home", to: "/" };
+    ? {
+        label: t("ui:errorPage.returnWorkspace", {
+          defaultValue: "Return to {{workspace}}",
+          workspace,
+        }),
+        to: admin ? "/admin" : "/booster",
+      }
+    : {
+        label: t("ui:errorPage.goHome", { defaultValue: "Go to home" }),
+        to: "/",
+      };
   const account: Destination = {
-    label: status === 401 ? `Sign in · ${workspace}` : `Return to ${workspace}`,
+    label:
+      status === 401
+        ? t("ui:errorPage.signInWorkspace", {
+            defaultValue: "Sign in · {{workspace}}",
+            workspace,
+          })
+        : t("ui:errorPage.returnWorkspace", {
+            defaultValue: "Return to {{workspace}}",
+            workspace,
+          }),
     to: admin ? "/admin" : booster ? "/booster" : "/account",
   };
   const title = !online
-    ? "You’re offline"
+    ? t("ui:errorPage.offline", { defaultValue: "You’re offline" })
     : status === 404
-      ? "We can’t find that page"
+      ? t("ui:errorPage.notFound", { defaultValue: "We can’t find that page" })
       : status === 401
-        ? "Sign in to continue"
+        ? t("ui:errorPage.signIn", { defaultValue: "Sign in to continue" })
         : status === 403
-          ? "This page isn’t available to you"
+          ? t("ui:errorPage.forbidden", {
+              defaultValue: "This page isn’t available to you",
+            })
           : status === 429
-            ? "Please wait a moment"
+            ? t("ui:errorPage.wait", { defaultValue: "Please wait a moment" })
             : status === 503
-              ? "This part of PLAYORA is unavailable for a moment"
-              : "We couldn’t open this page";
+              ? t("ui:errorPage.unavailable", {
+                  defaultValue:
+                    "This part of PLAYORA is unavailable for a moment",
+                })
+              : t("ui:errorPage.failed", {
+                  defaultValue: "We couldn’t open this page",
+                });
   const description = !online
-    ? "Reconnect, then try again."
+    ? t("ui:errorPage.reconnect", {
+        defaultValue: "Reconnect, then try again.",
+      })
     : status === 404
-      ? "It may have moved, or the link may be wrong."
+      ? t("ui:errorPage.moved", {
+          defaultValue: "It may have moved, or the link may be wrong.",
+        })
       : status === 401
-        ? "Your session may have ended."
+        ? t("ui:errorPage.sessionEnded", {
+            defaultValue: "Your session may have ended.",
+          })
         : status === 403
-          ? "Check your access in your workspace. Private information is not shown here."
+          ? t("ui:errorPage.checkAccess", {
+              defaultValue:
+                "Check your access in your workspace. Private information is not shown here.",
+            })
           : status === 429
             ? retryAt === undefined
-              ? "Too many requests. Wait before trying again."
-              : `Too many requests. You can try again after ${retryLabel(retryAt)}.`
+              ? t("ui:errorPage.tooMany", {
+                  defaultValue: "Too many requests. Wait before trying again.",
+                })
+              : t("ui:errorPage.retryAfter", {
+                  defaultValue:
+                    "Too many requests. You can try again after {{time}}.",
+                  time: retryLabel(retryAt, locale),
+                })
             : status === 503
-              ? "Please try again shortly."
-              : "If an earlier action was interrupted, check its record before repeating it.";
+              ? t("ui:errorPage.trySoon", {
+                  defaultValue: "Please try again shortly.",
+                })
+              : t("ui:errorPage.checkRecord", {
+                  defaultValue:
+                    "If an earlier action was interrupted, check its record before repeating it.",
+                });
   const canRetry = !online || ![401, 403, 404].includes(status);
   // One primary action per page; anything else is a quiet link (§8.5).
   const secondary: Destination[] = !online
@@ -103,10 +152,24 @@ export default function ErrorPage({
     : status === 404
       ? staff
         ? []
-        : [{ label: "All games", to: "/games" }]
+        : [
+            {
+              label: t("ui:navigation.allGames", { defaultValue: "All games" }),
+              to: "/games",
+            },
+          ]
       : status === 401 || status === 403
         ? []
-        : [staff ? account : { label: "All games", to: "/games" }];
+        : [
+            staff
+              ? account
+              : {
+                  label: t("ui:navigation.allGames", {
+                    defaultValue: "All games",
+                  }),
+                  to: "/games",
+                },
+          ];
   return (
     <main id="main" className="page system-error-page" data-register="ledger">
       <title>{`${title} | PLAYORA`}</title>
@@ -115,7 +178,13 @@ export default function ErrorPage({
           says PLAYORA. */}
       {staff && (
         <p className="system-error-workspace">
-          {admin ? "Admin workspace" : "Booster workspace"}
+          {admin
+            ? t("ui:errorPage.adminWorkspace", {
+                defaultValue: "Admin workspace",
+              })
+            : t("ui:errorPage.boosterWorkspace", {
+                defaultValue: "Booster workspace",
+              })}
         </p>
       )}
       <div
@@ -126,7 +195,12 @@ export default function ErrorPage({
       />
       {online && (
         <p className="system-error-mark" aria-hidden="true">
-          {status === 404 ? "404" : `Error ${String(status)}`}
+          {status === 404
+            ? "404"
+            : t("ui:errorPage.errorCode", {
+                defaultValue: "Error {{status}}",
+                status,
+              })}
         </p>
       )}
       <h1 tabIndex={-1}>{title}</h1>
@@ -142,7 +216,7 @@ export default function ErrorPage({
               window.location.reload();
             }}
           >
-            Try again
+            {t("errorPage.tryAgain", { defaultValue: "Try again" })}
           </button>
         ) : (
           <Link
@@ -161,7 +235,12 @@ export default function ErrorPage({
       </div>
       {!staff && online && (status === 500 || status === 503) && (
         <p className="system-error-help">
-          Still not working? <Link to="/contact">Contact PLAYORA</Link>
+          {t("ui:errorPage.stillNotWorking", {
+            defaultValue: "Still not working?",
+          })}{" "}
+          <Link to="/contact">
+            {t("errorPage.contactPLAYORA", { defaultValue: "Contact PLAYORA" })}
+          </Link>
         </p>
       )}
     </main>

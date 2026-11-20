@@ -4,6 +4,41 @@
 @layer reset, tokens, base, legacy, primitives, patterns, features, overrides;
 
 @layer tokens {
+  :root {
+    --inline-direction: 1;
+    --inline-start-edge: left;
+    --inline-start-fade: to right;
+    --inline-end-fade: to left;
+  }
+  :root:dir(rtl) {
+    --inline-direction: -1;
+    --inline-start-edge: right;
+    --inline-start-fade: to left;
+    --inline-end-fade: to right;
+  }
+
+  /* Mona remains the Latin face. Script-specific fallbacks are installed
+     system fonts; no extra network request or third-party font origin. */
+  :root:lang(ar) {
+    --font-sans:
+      "Playora Sans", "Geeza Pro", "Noto Sans Arabic", "Segoe UI", Tahoma,
+      sans-serif;
+  }
+  :root:lang(ja) {
+    --font-sans:
+      "Playora Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP",
+      Meiryo, sans-serif;
+  }
+  :root:lang(zh) {
+    --font-sans:
+      "Playora Sans", "PingFang SC", "Microsoft YaHei", "Noto Sans SC",
+      sans-serif;
+  }
+  :root:lang(ru) {
+    --font-sans:
+      "Playora Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+
   /* Playora Sans is a Latin subset of Mona Sans (SIL OFL 1.1, Reserved Font
      Name "Mona"), renamed because subsetting is a modification. wght 400–600,
      wdth 100–118, tnum kept. */

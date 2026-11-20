@@ -1,3 +1,5 @@
+import { type Translator } from "../i18n/runtime";
+import { useI18n } from "../i18n/provider";
 import { LocalTime } from "../ui/local-time";
 import "../ui/secondary.css";
 import { useEffect, useRef, useState } from "react";
@@ -22,21 +24,58 @@ const noticesSchema = z.object({
   ),
   next: z.string(),
 });
-const fallbackLabels = new Map([
-  ["review_customer", "Purchase review updated"],
-  ["submission_seller", "Account submission updated"],
-  ["order_customer", "Order updated"],
-  ["order_staff", "Order updated"],
-  ["order_admin", "Order updated"],
-  ["booking_customer", "Session booking updated"],
-  ["booking_staff", "Session booking updated"],
-]);
+function noticeFallbacks(t: Translator) {
+  return new Map([
+    [
+      "review_customer",
+      t("support:copy.purchaseReviewUpdated", {
+        defaultValue: "Purchase review updated",
+      }),
+    ],
+    [
+      "submission_seller",
+      t("support:copy.accountSubmissionUpdated", {
+        defaultValue: "Account submission updated",
+      }),
+    ],
+    [
+      "order_customer",
+      t("support:copy.orderUpdated", { defaultValue: "Order updated" }),
+    ],
+    [
+      "order_staff",
+      t("support:copy.orderUpdated", { defaultValue: "Order updated" }),
+    ],
+    [
+      "order_admin",
+      t("support:copy.orderUpdated", { defaultValue: "Order updated" }),
+    ],
+    [
+      "booking_customer",
+      t("support:copy.sessionBookingUpdated", {
+        defaultValue: "Session booking updated",
+      }),
+    ],
+    [
+      "booking_staff",
+      t("support:copy.sessionBookingUpdated", {
+        defaultValue: "Session booking updated",
+      }),
+    ],
+  ]);
+}
 /** The same short reference the order page uses in its heading. */
-function orderReference(href: string) {
+function orderReference(href: string, t: Translator) {
   const id = /\/orders\/([^/?#]+)/.exec(href)?.[1];
-  return id ? ` · Order ${id.slice(0, 8)}` : "";
+  return id
+    ? t("support:notifications.orderReference", {
+        defaultValue: " · Order {{id}}",
+        id: id.slice(0, 8),
+      })
+    : "";
 }
 export default function Notifications() {
+  const { t } = useI18n("support");
   const portal = activePortal();
   // Each workspace has its own activity page and preferences.
   const root = portal === "customer" ? "" : `/${portal}`;
@@ -74,27 +113,47 @@ export default function Notifications() {
   return (
     <section>
       <p>
-        <Link to={`${root}/account/preferences`}>Manage email preferences</Link>
-        . Updates stay here when email is disabled.
+        <Link to={`${root}/account/preferences`}>
+          {t("notifications.manageEmailPreferences", {
+            defaultValue: "Manage email preferences",
+          })}
+        </Link>
+        {t("support:notifications.emailDisabled", {
+          defaultValue: ". Updates stay here when email is disabled.",
+        })}
       </p>
       <Action
         variant="secondary"
         disabled={resource.loading}
         onClick={resource.reload}
       >
-        Refresh activity
+        {t("notifications.refreshActivity", {
+          defaultValue: "Refresh activity",
+        })}
       </Action>
       <ErrorNotice error={resource.error ?? error} />
       {!resource.data ? (
         <p role="status">
           {resource.loading
-            ? "Loading activity…"
-            : "Could not load activity. Use Refresh activity to try again."}
+            ? t("support:copy.loadingActivity", {
+                defaultValue: "Loading activity…",
+              })
+            : t(
+                "support:copy.couldNotLoadActivityUseRefreshActivityToTryAgain",
+                {
+                  defaultValue:
+                    "Could not load activity. Use Refresh activity to try again.",
+                },
+              )}
         </p>
       ) : (
         <>
           {resource.data.notifications.length === 0 && (
-            <p>No activity notices yet.</p>
+            <p>
+              {t("notifications.noActivityNoticesYet", {
+                defaultValue: "No activity notices yet.",
+              })}
+            </p>
           )}
           <ul className="secondary-list activity-list">
             {resource.data.notifications.map((notice) => (
@@ -139,15 +198,21 @@ export default function Notifications() {
                     });
                   }}
                 >
-                  {notice.label ||
-                    (fallbackLabels.get(notice.kind) ?? "New support reply")}
+                  {notice.label
+                    ? fixedNotice(notice.label, t)
+                    : (noticeFallbacks(t).get(notice.kind) ??
+                      t("support:copy.newSupportReply", {
+                        defaultValue: "New support reply",
+                      }))}
                   {staff
-                    ? orderReference(notice.href)
-                    : ` · ${notice.read ? "Read" : "Unread"}`}
+                    ? orderReference(notice.href, t)
+                    : ` · ${notice.read ? t("support:copy.read", { defaultValue: "Read" }) : t("support:copy.unread", { defaultValue: "Unread" })}`}
                 </Link>
                 {staff && (
                   <span className="activity-state">
-                    {notice.read ? "Read" : "Unread"}
+                    {notice.read
+                      ? t("support:copy.read", { defaultValue: "Read" })
+                      : t("support:copy.unread", { defaultValue: "Unread" })}
                   </span>
                 )}
                 <LocalTime value={notice.created_at} style="date-time" />
@@ -157,7 +222,7 @@ export default function Notifications() {
                     disabled={busy || resource.loading}
                     onClick={() => void read(notice.id)}
                   >
-                    Mark read
+                    {t("notifications.markRead", { defaultValue: "Mark read" })}
                   </Action>
                 )}
               </li>
@@ -170,14 +235,122 @@ export default function Notifications() {
                 encodeURIComponent(resource.data.next)
               }
             >
-              Next notices
+              {t("notifications.nextNotices", { defaultValue: "Next notices" })}
             </Link>
           )}
         </>
       )}
       {params.get("after") && (
-        <Link to={`${root}/notifications`}>Newest activity</Link>
+        <Link to={`${root}/notifications`}>
+          {t("notifications.newestActivity", {
+            defaultValue: "Newest activity",
+          })}
+        </Link>
       )}
     </section>
   );
+}
+
+/** Only fixed backend notification labels are translated; unknown content is preserved. */
+export function fixedNotice(value: string, t: Translator): string {
+  switch (value) {
+    case "Account submission updated":
+      return t("support:notices.label0", {
+        defaultValue: "Account submission updated",
+      });
+    case "An order needs your review":
+      return t("support:notices.label1", {
+        defaultValue: "An order needs your review",
+      });
+    case "Booster accepted the pay":
+      return t("support:notices.label2", {
+        defaultValue: "Booster accepted the pay",
+      });
+    case "Booster declined the pay":
+      return t("support:notices.label3", {
+        defaultValue: "Booster declined the pay",
+      });
+    case "Booster put an order on hold":
+      return t("support:notices.label4", {
+        defaultValue: "Booster put an order on hold",
+      });
+    case "Customer answered the sign-in form":
+      return t("support:notices.label5", {
+        defaultValue: "Customer answered the sign-in form",
+      });
+    case "Customer suggested a play time":
+      return t("support:notices.label6", {
+        defaultValue: "Customer suggested a play time",
+      });
+    case "More work is needed on your order":
+      return t("support:notices.label7", {
+        defaultValue: "More work is needed on your order",
+      });
+    case "New activity":
+      return t("support:notices.label8", { defaultValue: "New activity" });
+    case "New message in your order chat":
+      return t("support:notices.label9", {
+        defaultValue: "New message in your order chat",
+      });
+    case "New pay offer to review":
+      return t("support:notices.label10", {
+        defaultValue: "New pay offer to review",
+      });
+    case "New support reply":
+      return t("support:notices.label11", {
+        defaultValue: "New support reply",
+      });
+    case "Order updated":
+      return t("support:notices.label12", { defaultValue: "Order updated" });
+    case "PLAYORA support paused your order":
+      return t("support:notices.label13", {
+        defaultValue: "PLAYORA support paused your order",
+      });
+    case "Purchase review updated":
+      return t("support:notices.label14", {
+        defaultValue: "Purchase review updated",
+      });
+    case "Session booking updated":
+      return t("support:notices.label15", {
+        defaultValue: "Session booking updated",
+      });
+    case "The customer suggested a play time":
+      return t("support:notices.label16", {
+        defaultValue: "The customer suggested a play time",
+      });
+    case "Work sent for your approval":
+      return t("support:notices.label17", {
+        defaultValue: "Work sent for your approval",
+      });
+    case "You have a new order":
+      return t("support:notices.label18", {
+        defaultValue: "You have a new order",
+      });
+    case "You have a new pay offer":
+      return t("support:notices.label19", {
+        defaultValue: "You have a new pay offer",
+      });
+    case "Your assigned order was updated":
+      return t("support:notices.label20", {
+        defaultValue: "Your assigned order was updated",
+      });
+    case "Your final pay was set":
+      return t("support:notices.label21", {
+        defaultValue: "Your final pay was set",
+      });
+    case "Your pay was released":
+      return t("support:notices.label22", {
+        defaultValue: "Your pay was released",
+      });
+    case "Your play session was confirmed":
+      return t("support:notices.label23", {
+        defaultValue: "Your play session was confirmed",
+      });
+    case "Your work was approved":
+      return t("support:notices.label24", {
+        defaultValue: "Your work was approved",
+      });
+    default:
+      return value;
+  }
 }

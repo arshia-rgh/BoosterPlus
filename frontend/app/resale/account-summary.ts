@@ -1,3 +1,4 @@
+import type { Translator } from "../i18n/runtime";
 import type { Cosmetics } from "../catalog/model";
 import type { Product } from "./model";
 
@@ -80,10 +81,24 @@ export function supersededCount(
 }
 
 /** The muted note beside the public “Skin collection” heading. */
-export function listedSkinsNote(product: Product): string | undefined {
+export function listedSkinsNote(
+  product: Product,
+  t?: Translator,
+): string | undefined {
   const named = namedSkins(product.skin_collection);
   if (!named) return undefined;
   return product.skin_count === undefined
-    ? `${String(named)} listed`
-    : `${String(named)} of ${String(product.skin_count)} listed`;
+    ? t
+      ? t("resale:accountSummary.listed", {
+          defaultValue: "{{value}} listed",
+          value: String(named),
+        })
+      : `${String(named)} listed`
+    : t
+      ? t("resale:accountSummary.ofListed", {
+          defaultValue: "{{value}} of {{value1}} listed",
+          value: String(named),
+          value1: String(product.skin_count),
+        })
+      : `${String(named)} of ${String(product.skin_count)} listed`;
 }

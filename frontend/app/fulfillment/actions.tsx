@@ -1,3 +1,5 @@
+import { type Translator } from "../i18n/runtime";
+import { useI18n } from "../i18n/provider";
 import { financeViewPath } from "../payments/finance-views";
 import {
   ActionFields,
@@ -19,20 +21,37 @@ import { active, staffSchema, workSchema, type Work } from "./model";
 import { focusValidationTarget } from "../ui/form-validation";
 import MoneyInput from "../catalog/money-input";
 import { Link } from "../portal-router";
-import { usd } from "../wallet/model";
 import { ClarityLink } from "../orders/clarity-link";
 import { StatusChange } from "../orders/latest-update";
 import { resumeNeeds, startBlock } from "../orders/order-clarity";
 import type { WorkReadinessState } from "../orders/order-work";
 import { Disclosure } from "../ui/primitives/disclosure";
 import "./progress-sessions.css";
-const fieldLabels = new Map([
-  ["assigned_id", "Booster"],
-  ["pay_net_minor", "Booster's pay"],
-  ["pay_terms", "Work and pay terms"],
-  ["reason", "Message to the customer"],
-  ["confirm_pay", "Confirmation"],
-]);
+function fieldLabels(t: Translator) {
+  return new Map([
+    ["assigned_id", t("fulfillment:copy.booster", { defaultValue: "Booster" })],
+    [
+      "pay_net_minor",
+      t("fulfillment:copy.boosterSPay", { defaultValue: "Booster's pay" }),
+    ],
+    [
+      "pay_terms",
+      t("fulfillment:copy.workAndPayTerms", {
+        defaultValue: "Work and pay terms",
+      }),
+    ],
+    [
+      "reason",
+      t("fulfillment:copy.messageToTheCustomer", {
+        defaultValue: "Message to the customer",
+      }),
+    ],
+    [
+      "confirm_pay",
+      t("fulfillment:copy.confirmation", { defaultValue: "Confirmation" }),
+    ],
+  ]);
+}
 export function Assignment({
   id,
   orderVersion,
@@ -44,6 +63,7 @@ export function Assignment({
   work: Work | null;
   reload: () => void;
 }) {
+  const { t, formatNumber, formatMoney } = useI18n("fulfillment");
   const staff = useResource("/admin/fulfillment/staff", staffSchema),
     [assigned, setAssigned] = useState(work?.assigned_id ?? ""),
     [reason, setReason] = useState(""),
@@ -59,7 +79,8 @@ export function Assignment({
   const changing = !!work && assigned !== work.assigned_id;
   const boosters = staff.data?.staff ?? [];
   const nameOf = (value: string) =>
-    boosters.find((person) => person.id === value)?.alias ?? "This booster";
+    boosters.find((person) => person.id === value)?.alias ??
+    t("fulfillment:copy.thisBooster", { defaultValue: "This booster" });
   async function save() {
     if (lock.current) return;
     lock.current = true;
@@ -68,49 +89,85 @@ export function Assignment({
     setDone("");
     try {
       // Every wrong field is named at once, in form order, and the first gets focus.
-      rejectInvalidFields([
-        ...(assigned
-          ? []
-          : [{ path: "assigned_id", message: "Choose a booster." }]),
-        ...(newAgreement &&
-        (!/^\d+$/.test(payNet) || BigInt(payNet || "0") <= 0n)
-          ? [
-              {
-                path: "pay_net_minor",
-                message: "Enter an amount above USD 0.00.",
-              },
-            ]
-          : []),
-        ...(newAgreement && payTerms.trim().length < 10
-          ? [{ path: "pay_terms", message: "Write at least 10 characters." }]
-          : []),
-        ...(newAgreement && payTerms.length > 4000
-          ? [
-              {
-                path: "pay_terms",
-                message: "Keep this under 4,000 characters.",
-              },
-            ]
-          : []),
-        ...(reason.trim()
-          ? reason.length > 2000
-            ? [{ path: "reason", message: "Keep this under 2,000 characters." }]
-            : []
-          : [
-              {
-                path: "reason",
-                message: "Write a short message for the customer.",
-              },
-            ]),
-        ...(newAgreement && !accepted
-          ? [
-              {
-                path: "confirm_pay",
-                message: "Tick this to confirm the booster and pay.",
-              },
-            ]
-          : []),
-      ]);
+      rejectInvalidFields(
+        [
+          ...(assigned
+            ? []
+            : [
+                {
+                  path: "assigned_id",
+                  message: t("fulfillment:copy.chooseABooster", {
+                    defaultValue: "Choose a booster.",
+                  }),
+                },
+              ]),
+          ...(newAgreement &&
+          (!/^\d+$/.test(payNet) || BigInt(payNet || "0") <= 0n)
+            ? [
+                {
+                  path: "pay_net_minor",
+                  message: t("fulfillment:copy.enterAnAmountAboveUSD000", {
+                    defaultValue: "Enter an amount above USD 0.00.",
+                  }),
+                },
+              ]
+            : []),
+          ...(newAgreement && payTerms.trim().length < 10
+            ? [
+                {
+                  path: "pay_terms",
+                  message: t("fulfillment:copy.writeAtLeast10Characters", {
+                    defaultValue: "Write at least 10 characters.",
+                  }),
+                },
+              ]
+            : []),
+          ...(newAgreement && payTerms.length > 4000
+            ? [
+                {
+                  path: "pay_terms",
+                  message: t("fulfillment:copy.keepThisUnder4000Characters", {
+                    defaultValue: "Keep this under 4,000 characters.",
+                  }),
+                },
+              ]
+            : []),
+          ...(reason.trim()
+            ? reason.length > 2000
+              ? [
+                  {
+                    path: "reason",
+                    message: t("fulfillment:copy.keepThisUnder2000Characters", {
+                      defaultValue: "Keep this under 2,000 characters.",
+                    }),
+                  },
+                ]
+              : []
+            : [
+                {
+                  path: "reason",
+                  message: t(
+                    "fulfillment:copy.writeAShortMessageForTheCustomer",
+                    { defaultValue: "Write a short message for the customer." },
+                  ),
+                },
+              ]),
+          ...(newAgreement && !accepted
+            ? [
+                {
+                  path: "confirm_pay",
+                  message: t(
+                    "fulfillment:copy.tickThisToConfirmTheBoosterAndPay",
+                    {
+                      defaultValue: "Tick this to confirm the booster and pay.",
+                    },
+                  ),
+                },
+              ]
+            : []),
+        ],
+        t,
+      );
       await post(
         `/admin/fulfillment/${id}/assign`,
         {
@@ -130,8 +187,19 @@ export function Assignment({
       );
       setDone(
         work
-          ? `${nameOf(assigned)} is now the booster. The order is paused until they accept the pay.`
-          : `${nameOf(assigned)} is assigned. They'll see the pay offer now.`,
+          ? t(
+              "fulfillment:sentences.isNowTheBoosterTheOrderIsPausedUntilTheyAcceptThePay",
+              {
+                defaultValue:
+                  "{{value}} is now the booster. The order is paused until they accept the pay.",
+                value: nameOf(assigned),
+              },
+            )
+          : t("fulfillment:sentences.isAssignedTheyLlSeeThePayOfferNow", {
+              defaultValue:
+                "{{value}} is assigned. They'll see the pay offer now.",
+              value: nameOf(assigned),
+            }),
       );
       reload();
       setReason("");
@@ -149,7 +217,14 @@ export function Assignment({
         cause.issues = [
           {
             path: "assigned_id",
-            message: `${nameOf(assigned)} can't take orders right now. Choose another booster.`,
+            message: t(
+              "fulfillment:sentences.canTTakeOrdersRightNowChooseAnotherBooster",
+              {
+                defaultValue:
+                  "{{value}} can't take orders right now. Choose another booster.",
+                value: nameOf(assigned),
+              },
+            ),
           },
         ];
         staff.reload();
@@ -171,38 +246,62 @@ export function Assignment({
   return (
     <ActionFields error={error} busy={busy}>
       <section className="catalog-section assign-booster">
-        <h3>{work ? "Change booster" : "Assign a booster"}</h3>
+        <h3>
+          {work
+            ? t("fulfillment:copy.changeBooster", {
+                defaultValue: "Change booster",
+              })
+            : t("fulfillment:copy.assignABooster", {
+                defaultValue: "Assign a booster",
+              })}
+        </h3>
         {done && <p role="status">{done}</p>}
         {staff.loading ? (
           <Select
             name="assigned_id"
-            label="Booster"
+            label={t("actions.booster", { defaultValue: "Booster" })}
             value=""
-            options={[["", "Loading boosters…"]]}
+            options={[
+              [
+                "",
+                t("fulfillment:copy.loadingBoosters", {
+                  defaultValue: "Loading boosters…",
+                }),
+              ],
+            ]}
             change={() => undefined}
           />
         ) : staff.error ? (
           <p role="alert">
-            We couldn't load boosters.{" "}
+            {t("fulfillment:actions.loadFailed", {
+              defaultValue: "We couldn't load boosters.",
+            })}{" "}
             <Action variant="secondary" onClick={staff.reload}>
-              Check again
+              {t("actions.checkAgain", { defaultValue: "Check again" })}
             </Action>
           </p>
         ) : !boosters.length ? (
           <p role="status">
-            No booster can take orders yet. A booster needs an active account
-            with an authenticator set up.{" "}
+            {t("fulfillment:actions.noEligibleBooster", {
+              defaultValue:
+                "No booster can take orders yet. A booster needs an active account with an authenticator set up.",
+            })}{" "}
             <Action variant="secondary" onClick={staff.reload}>
-              Check again
+              {t("actions.checkAgain", { defaultValue: "Check again" })}
             </Action>
           </p>
         ) : (
           <Select
             name="assigned_id"
-            label="Booster"
+            label={t("actions.booster", { defaultValue: "Booster" })}
             value={assigned}
             options={[
-              ["", "Choose a booster"],
+              [
+                "",
+                t("fulfillment:copy.chooseABooster2", {
+                  defaultValue: "Choose a booster",
+                }),
+              ],
               ...boosters.map(
                 (s) => [s.id, `${s.alias} · ${s.id.slice(0, 8)}`] as const,
               ),
@@ -219,20 +318,26 @@ export function Assignment({
           <>
             {changing && (
               <p className="assign-warning">
-                Changing the booster pauses the order and deletes the saved game
-                sign-in. Ask the customer to change their game password before
-                sharing it again.
+                {t("actions.changingTheBoosterPausesTheOrderAnd", {
+                  defaultValue:
+                    "Changing the booster pauses the order and deletes the saved game sign-in. Ask the customer to change their game password before sharing it again.",
+                })}
               </p>
             )}
             {newAgreement && (
               <>
                 <MoneyInput
                   name="pay_net_minor"
-                  label="Booster's pay"
+                  label={t("actions.boosterSPay", {
+                    defaultValue: "Booster's pay",
+                  })}
                   currency="USD"
                   precision={2}
                   value={payNet}
-                  help="What the booster earns for this order. They accept it before starting."
+                  help={t("actions.whatTheBoosterEarnsForThisOrder", {
+                    defaultValue:
+                      "What the booster earns for this order. They accept it before starting.",
+                  })}
                   change={(value) => {
                     setPayNet(value);
                     setAccepted(false);
@@ -240,10 +345,15 @@ export function Assignment({
                 />
                 <Text
                   name="pay_terms"
-                  label="Work and pay terms"
+                  label={t("actions.workAndPayTerms", {
+                    defaultValue: "Work and pay terms",
+                  })}
                   multiline
                   value={payTerms}
-                  help='The booster sees this. At least 10 characters, for example "Epic III to Legend V, paid after approval."'
+                  help={t("actions.theBoosterSeesThisAtLeast10", {
+                    defaultValue:
+                      'The booster sees this. At least 10 characters, for example "Epic III to Legend V, paid after approval."',
+                  })}
                   change={(value) => {
                     setPayTerms(value);
                     setAccepted(false);
@@ -254,29 +364,56 @@ export function Assignment({
             )}
             <Text
               name="reason"
-              label="Message to the customer"
+              label={t("actions.messageToTheCustomer", {
+                defaultValue: "Message to the customer",
+              })}
               value={reason}
               change={setReason}
-              help={`The customer sees this on their order, for example "${assigned ? nameOf(assigned) : "Mina"} will play your order."`}
+              help={t(
+                "fulfillment:sentences.theCustomerSeesThisOnTheirOrderForExampleWillPlayYourOrder",
+                {
+                  defaultValue:
+                    'The customer sees this on their order, for example "{{value}} will play your order."',
+                  value: assigned ? nameOf(assigned) : "Mina",
+                },
+              )}
             />
             {newAgreement && (
               <Check
                 name="confirm_pay"
                 value={accepted}
                 change={setAccepted}
-                label={`I checked the booster and the pay${/^\d+$/.test(payNet) ? ` of ${usd(payNet)}` : " amount"}.`}
+                label={
+                  /^\d+$/.test(payNet)
+                    ? t("fulfillment:actions.confirmPayAmount", {
+                        defaultValue:
+                          "I checked the booster and the pay of {{amount}}.",
+                        amount: formatMoney(payNet),
+                      })
+                    : t("fulfillment:actions.confirmPay", {
+                        defaultValue:
+                          "I checked the booster and the pay amount.",
+                      })
+                }
               />
             )}
             {issues >= 2 && error instanceof APIError ? (
               <p role="alert" className="assign-summary">
-                Fix {issues} fields:{" "}
-                {[
-                  ...new Set(
-                    error.issues.map(
-                      (issue) => fieldLabels.get(issue.path) ?? "this form",
+                {t("fulfillment:actions.fixFields", {
+                  defaultValue: "Fix {{countLabel}} fields: {{fields}}",
+                  countLabel: formatNumber(issues),
+                  fields: [
+                    ...new Set(
+                      error.issues.map(
+                        (issue) =>
+                          fieldLabels(t).get(issue.path) ??
+                          t("fulfillment:actions.thisForm", {
+                            defaultValue: "this form",
+                          }),
+                      ),
                     ),
-                  ),
-                ].join(", ")}
+                  ].join(", "),
+                })}
               </p>
             ) : (
               issues !== 1 && <ErrorNotice error={error} />
@@ -289,19 +426,31 @@ export function Assignment({
                 void save();
               }}
             >
-              {busy ? "Saving…" : work ? "Change booster" : "Assign booster"}
+              {busy
+                ? t("fulfillment:copy.saving", { defaultValue: "Saving…" })
+                : work
+                  ? t("fulfillment:copy.changeBooster", {
+                      defaultValue: "Change booster",
+                    })
+                  : t("fulfillment:copy.assignBooster", {
+                      defaultValue: "Assign booster",
+                    })}
             </Action>
           </>
         )}
         <p className="quiet">
           <Link to={`${financeViewPath("booster-earnings")}?order_id=${id}`}>
-            See booster pay for this order
+            {t("actions.seeBoosterPayForThisOrder", {
+              defaultValue: "See booster pay for this order",
+            })}
           </Link>
           {work?.earnings_id && (
             <>
               {" · "}
               <Link to={`/admin/finance/booster-earnings/${work.earnings_id}`}>
-                Current pay offer
+                {t("actions.currentPayOffer", {
+                  defaultValue: "Current pay offer",
+                })}
               </Link>
             </>
           )}
@@ -322,6 +471,7 @@ export function ExecutionActions({
   /** Absent means the server alone decides, and its refusal explains itself. */
   readiness?: WorkReadinessState;
 }) {
+  const { t, formatNumber, locale } = useI18n("fulfillment");
   const [note, setNote] = useState(""),
     [progress, setProgress] = useState(Math.min(99, work.progress)),
     [start, setStart] = useState(""),
@@ -345,7 +495,13 @@ export function ExecutionActions({
   const blockers = readiness?.data?.blockers ?? [];
   const startReady =
     !payBlocked && (!readiness || (!!readiness.data && !blockers.length));
-  const block = startBlock(admin ? "admin" : "booster", blockers, work);
+  const block = startBlock(
+    admin ? "admin" : "booster",
+    blockers,
+    work,
+    t,
+    locale,
+  );
   // A booster can't pause a job they haven't agreed to. Once started, they can.
   const holdHidden =
     !admin &&
@@ -396,36 +552,45 @@ export function ExecutionActions({
     setError(null);
     setNotice("");
     try {
-      requireText("note", note);
-      rejectInvalidFields([
-        ...(action === "progress" &&
-        (!Number.isInteger(progress) || progress < 0 || progress > 99)
-          ? [
-              {
-                path: "progress",
-                message: "Enter a whole number from 0 to 99.",
-              },
-            ]
-          : []),
-        ...(action === "estimate" && !Number.isFinite(Date.parse(start))
-          ? [
-              {
-                path: "estimated_start",
-                message: "Choose a valid start date and time.",
-              },
-            ]
-          : []),
-        ...(action === "estimate" &&
-        (!Number.isFinite(Date.parse(finish)) ||
-          Date.parse(finish) <= Date.parse(start))
-          ? [
-              {
-                path: "estimated_finish",
-                message: "Choose a finish after the start.",
-              },
-            ]
-          : []),
-      ]);
+      requireText("note", note, undefined, undefined, t);
+      rejectInvalidFields(
+        [
+          ...(action === "progress" &&
+          (!Number.isInteger(progress) || progress < 0 || progress > 99)
+            ? [
+                {
+                  path: "progress",
+                  message: t("fulfillment:copy.enterAWholeNumberFrom0To99", {
+                    defaultValue: "Enter a whole number from 0 to 99.",
+                  }),
+                },
+              ]
+            : []),
+          ...(action === "estimate" && !Number.isFinite(Date.parse(start))
+            ? [
+                {
+                  path: "estimated_start",
+                  message: t("fulfillment:copy.chooseAValidStartDateAndTime", {
+                    defaultValue: "Choose a valid start date and time.",
+                  }),
+                },
+              ]
+            : []),
+          ...(action === "estimate" &&
+          (!Number.isFinite(Date.parse(finish)) ||
+            Date.parse(finish) <= Date.parse(start))
+            ? [
+                {
+                  path: "estimated_finish",
+                  message: t("fulfillment:copy.chooseAFinishAfterTheStart", {
+                    defaultValue: "Choose a finish after the start.",
+                  }),
+                },
+              ]
+            : []),
+        ],
+        t,
+      );
       const saved = await post(
         `/${admin ? "admin" : "booster"}/fulfillment/${work.order_id}/${action}`,
         {
@@ -442,21 +607,40 @@ export function ExecutionActions({
       );
       setNotice(
         action === "progress"
-          ? `Progress saved: ${String(saved.progress)}%. Your update is visible to the customer. Add proof in the assignment conversation when needed.`
+          ? t(
+              "fulfillment:sentences.progressSavedYourUpdateIsVisibleToTheCustomerAddProofInTheAssignmentConversationWhenNeeded",
+              {
+                defaultValue:
+                  "Progress saved: {{percent}}. Your update is visible to the customer. Add proof in the assignment conversation when needed.",
+                percent: formatNumber(saved.progress / 100, {
+                  style: "percent",
+                  maximumFractionDigits: 2,
+                }),
+              },
+            )
           : action === "submit_completion"
-            ? "Completion submitted for administrator review."
+            ? t("fulfillment:copy.completionSubmittedForAdministratorReview", {
+                defaultValue: "Completion submitted for administrator review.",
+              })
             : action === "estimate"
-              ? "Delivery estimate saved."
-              : "Status updated.",
+              ? t("fulfillment:copy.deliveryEstimateSaved", {
+                  defaultValue: "Delivery estimate saved.",
+                })
+              : t("fulfillment:copy.statusUpdated", {
+                  defaultValue: "Status updated.",
+                }),
       );
       setNote("");
       setReview(null);
       reload();
     } catch (cause) {
-      if (cause instanceof APIError && cause.code === "work_needs_details")
-        cause.issues = []; // They name the customer's fields, not fields here.
-      setError(cause);
-      if (cause instanceof APIError && cause.issues.length)
+      // Customer field issues do not identify inputs in this staff form.
+      const displayCause =
+        cause instanceof APIError && cause.code === "work_needs_details"
+          ? Object.assign(new APIError(cause.message), cause, { issues: [] })
+          : cause;
+      setError(displayCause);
+      if (displayCause instanceof APIError && displayCause.issues.length)
         focusPending.current = false;
       // Load what changed. The note stays, ready for another try.
       if (cause instanceof APIError && cause.status === 409) reload();
@@ -514,36 +698,71 @@ export function ExecutionActions({
     [
       "hold",
       {
-        title: "Review hold",
-        description: `The update above tells the customer why. ${resumeNeeds(work)}`,
-        confirm: "Confirm hold",
+        title: t("fulfillment:copy.reviewHold", {
+          defaultValue: "Review hold",
+        }),
+        description: t(
+          "fulfillment:sentences.theUpdateAboveTellsTheCustomerWhy",
+          {
+            defaultValue: "The update above tells the customer why. {{value}}",
+            value: resumeNeeds(work, t),
+          },
+        ),
+        confirm: t("fulfillment:copy.confirmHold", {
+          defaultValue: "Confirm hold",
+        }),
       },
     ],
     [
       "submit_completion",
       {
-        title: "Review completion request",
-        description:
-          "Submit the completed work for administrator review. Keep proof in the assignment conversation. Submitting completion does not release earnings.",
-        confirm: "Submit completion",
+        title: t("fulfillment:copy.reviewCompletionRequest", {
+          defaultValue: "Review completion request",
+        }),
+        description: t(
+          "fulfillment:copy.submitTheCompletedWorkForAdministratorReviewKeepProofInTheAssignmentConversationSubmittingCompletion",
+          {
+            defaultValue:
+              "Submit the completed work for administrator review. Keep proof in the assignment conversation. Submitting completion does not release earnings.",
+          },
+        ),
+        confirm: t("fulfillment:copy.submitCompletion", {
+          defaultValue: "Submit completion",
+        }),
       },
     ],
     [
       "approve_completion",
       {
-        title: "Approve work",
-        description:
-          "Review the delivered work and proof before approving completion. Approval does not release booster earnings automatically.",
-        confirm: "Confirm approval",
+        title: t("fulfillment:copy.approveWork", {
+          defaultValue: "Approve work",
+        }),
+        description: t(
+          "fulfillment:copy.reviewTheDeliveredWorkAndProofBeforeApprovingCompletionApprovalDoesNotReleaseBoosterEarningsAutomati",
+          {
+            defaultValue:
+              "Review the delivered work and proof before approving completion. Approval does not release booster earnings automatically.",
+          },
+        ),
+        confirm: t("fulfillment:copy.confirmApproval", {
+          defaultValue: "Confirm approval",
+        }),
       },
     ],
     [
       "return_completion",
       {
-        title: "Send back",
-        description:
-          "Use the customer-visible update above to explain the work that still needs to be completed.",
-        confirm: "Confirm send back",
+        title: t("fulfillment:copy.sendBack", { defaultValue: "Send back" }),
+        description: t(
+          "fulfillment:copy.useTheCustomerVisibleUpdateAboveToExplainTheWorkThatStillNeedsToBeCompleted",
+          {
+            defaultValue:
+              "Use the customer-visible update above to explain the work that still needs to be completed.",
+          },
+        ),
+        confirm: t("fulfillment:copy.confirmSendBack", {
+          defaultValue: "Confirm send back",
+        }),
       },
     ],
   ]);
@@ -565,42 +784,69 @@ export function ExecutionActions({
   return (
     <ActionFields error={error} busy={busy}>
       <section ref={root} className="catalog-section fulfillment-update">
-        <h3>Update status</h3>
+        <h3>{t("actions.updateStatus", { defaultValue: "Update status" })}</h3>
         <div
           ref={feedback}
           tabIndex={-1}
           role="group"
-          aria-label="Update result"
+          aria-label={t("actions.updateResult", {
+            defaultValue: "Update result",
+          })}
         >
           <ErrorNotice error={error} />
           {notice && <p role="status">{notice}</p>}
         </div>
         {active(work) && (
-          <fieldset disabled={busy} aria-label="Update status controls">
+          <fieldset
+            disabled={busy}
+            aria-label={t("actions.updateStatusControls", {
+              defaultValue: "Update status controls",
+            })}
+          >
             <Text
               name="note"
-              label="Customer-visible update"
+              label={t("actions.customerVisibleUpdate", {
+                defaultValue: "Customer-visible update",
+              })}
               value={note}
               change={setNote}
               multiline
-              help="Share progress and the next step. Keep credentials out of this update."
+              help={t("actions.shareProgressAndTheNextStepKeep", {
+                defaultValue:
+                  "Share progress and the next step. Keep credentials out of this update.",
+              })}
             />
             {work.state === "in_progress" && !work.completion_pending && (
               <div className="fulfillment-progress-primary">
                 <NumberInput
                   name="progress"
-                  label="Progress percent (0–99)"
+                  label={t("actions.progressPercent099", {
+                    defaultValue: "Progress percent (0–99)",
+                  })}
                   value={progress}
                   change={setProgress}
                 />
-                {action("progress", "Save progress")}
+                {action(
+                  "progress",
+                  t("fulfillment:copy.saveProgress", {
+                    defaultValue: "Save progress",
+                  }),
+                )}
               </div>
             )}
             {payBlocked && work.state === "in_progress" && (
               <p className="work-blocked-line">
                 {admin
-                  ? "The booster hasn't accepted the latest pay yet."
-                  : "Accept your pay first."}{" "}
+                  ? t(
+                      "fulfillment:copy.theBoosterHasnTAcceptedTheLatestPayYet",
+                      {
+                        defaultValue:
+                          "The booster hasn't accepted the latest pay yet.",
+                      },
+                    )
+                  : t("fulfillment:copy.acceptYourPayFirst", {
+                      defaultValue: "Accept your pay first.",
+                    })}{" "}
                 <Link
                   to={
                     (admin
@@ -608,26 +854,55 @@ export function ExecutionActions({
                       : "/booster/earnings/") + (work.earnings_id ?? "")
                   }
                 >
-                  Review pay
+                  {t("actions.reviewPay", { defaultValue: "Review pay" })}
                 </Link>
               </p>
             )}
             <div className="catalog-actions fulfillment-progress-secondary">
-              {work.state === "queued" && startButton("start", "Start work")}
-              {work.state === "on_hold" && startButton("resume", "Resume work")}
+              {work.state === "queued" &&
+                startButton(
+                  "start",
+                  t("fulfillment:copy.startWork", {
+                    defaultValue: "Start work",
+                  }),
+                )}
+              {work.state === "on_hold" &&
+                startButton(
+                  "resume",
+                  t("fulfillment:copy.resumeWork", {
+                    defaultValue: "Resume work",
+                  }),
+                )}
               {work.state !== "on_hold" &&
                 !holdHidden &&
-                reviewButton("hold", "Put on hold")}
+                reviewButton(
+                  "hold",
+                  t("fulfillment:copy.putOnHold", {
+                    defaultValue: "Put on hold",
+                  }),
+                )}
               {work.state === "in_progress" &&
                 !work.completion_pending &&
                 reviewButton(
                   "submit_completion",
-                  "Submit completion for review",
+                  t("fulfillment:copy.submitCompletionForReview", {
+                    defaultValue: "Submit completion for review",
+                  }),
                 )}
               {admin && work.completion_pending && (
                 <>
-                  {reviewButton("approve_completion", "Approve work")}
-                  {reviewButton("return_completion", "Send back")}
+                  {reviewButton(
+                    "approve_completion",
+                    t("fulfillment:copy.approveWork", {
+                      defaultValue: "Approve work",
+                    }),
+                  )}
+                  {reviewButton(
+                    "return_completion",
+                    t("fulfillment:copy.sendBack", {
+                      defaultValue: "Send back",
+                    }),
+                  )}
                 </>
               )}
             </div>
@@ -640,10 +915,21 @@ export function ExecutionActions({
                   </p>
                 ) : payBlocked ? (
                   <p>
-                    Can't {work.state === "on_hold" ? "resume" : "start"} yet.{" "}
+                    {work.state === "on_hold"
+                      ? t("fulfillment:actions.cannotResume", {
+                          defaultValue: "Can't resume yet.",
+                        })
+                      : t("fulfillment:actions.cannotStart", {
+                          defaultValue: "Can't start yet.",
+                        })}{" "}
                     {admin
-                      ? "The booster hasn't accepted the pay yet."
-                      : "Accept your pay first."}{" "}
+                      ? t("fulfillment:copy.theBoosterHasnTAcceptedThePayYet", {
+                          defaultValue:
+                            "The booster hasn't accepted the pay yet.",
+                        })
+                      : t("fulfillment:copy.acceptYourPayFirst", {
+                          defaultValue: "Accept your pay first.",
+                        })}{" "}
                     <Link
                       to={
                         (admin
@@ -651,19 +937,30 @@ export function ExecutionActions({
                           : "/booster/earnings/") + (work.earnings_id ?? "")
                       }
                     >
-                      Review pay
+                      {t("actions.reviewPay", { defaultValue: "Review pay" })}
                     </Link>
                   </p>
                 ) : readiness?.error ? (
                   <p>
-                    We couldn't check whether this can{" "}
-                    {work.state === "on_hold" ? "resume" : "start"}.{" "}
+                    {work.state === "on_hold"
+                      ? t("fulfillment:actions.resumeCheckFailed", {
+                          defaultValue:
+                            "We couldn't check whether this can resume.",
+                        })
+                      : t("fulfillment:actions.startCheckFailed", {
+                          defaultValue:
+                            "We couldn't check whether this can start.",
+                        })}{" "}
                     <Action variant="secondary" onClick={readiness.reload}>
-                      Check again
+                      {t("actions.checkAgain", { defaultValue: "Check again" })}
                     </Action>
                   </p>
                 ) : (
-                  <p role="status">Checking what's needed…</p>
+                  <p role="status">
+                    {t("actions.checkingWhatSNeeded", {
+                      defaultValue: "Checking what's needed…",
+                    })}
+                  </p>
                 )}
               </div>
             )}
@@ -683,14 +980,23 @@ export function ExecutionActions({
                 )}
                 <p>{reviewDetails.description}</p>
                 <p>
-                  <strong>Customer-visible update</strong>
+                  <strong>
+                    {t("actions.customerVisibleUpdate", {
+                      defaultValue: "Customer-visible update",
+                    })}
+                  </strong>
                 </p>
                 <blockquote className="fulfillment-review-note">
-                  {note.trim() || "No customer-visible update entered yet."}
+                  {note.trim() ||
+                    t("fulfillment:copy.noCustomerVisibleUpdateEnteredYet", {
+                      defaultValue: "No customer-visible update entered yet.",
+                    })}
                 </blockquote>
                 <p>
-                  Uses the same update above. Closing this review keeps your
-                  draft.
+                  {t("actions.usesTheSameUpdateAboveClosingThis", {
+                    defaultValue:
+                      "Uses the same update above. Closing this review keeps your draft.",
+                  })}
                 </p>
                 <div className="catalog-actions">
                   {action(
@@ -706,32 +1012,47 @@ export function ExecutionActions({
                       reviewTrigger.current?.focus();
                     }}
                   >
-                    Close review
+                    {t("actions.closeReview", { defaultValue: "Close review" })}
                   </Action>
                 </div>
               </section>
             )}
             {admin && (
-              <Disclosure summary="Update delivery estimate">
+              <Disclosure
+                summary={t("fulfillment:copy.updateDeliveryEstimate", {
+                  defaultValue: "Update delivery estimate",
+                })}
+              >
                 <p>
-                  Enter your local date and time. These are estimates; the
-                  accepted agreement stays in the order history.
+                  {t("actions.enterYourLocalDateAndTimeThese", {
+                    defaultValue:
+                      "Enter your local date and time. These are estimates; the accepted agreement stays in the order history.",
+                  })}
                 </p>
                 <Text
                   type="datetime-local"
                   name="estimated_start"
-                  label="Estimated start"
+                  label={t("actions.estimatedStart", {
+                    defaultValue: "Estimated start",
+                  })}
                   value={start}
                   change={setStart}
                 />
                 <Text
                   type="datetime-local"
                   name="estimated_finish"
-                  label="Estimated finish"
+                  label={t("actions.estimatedFinish", {
+                    defaultValue: "Estimated finish",
+                  })}
                   value={finish}
                   change={setFinish}
                 />
-                {action("estimate", "Save delivery estimate")}
+                {action(
+                  "estimate",
+                  t("fulfillment:copy.saveDeliveryEstimate", {
+                    defaultValue: "Save delivery estimate",
+                  }),
+                )}
               </Disclosure>
             )}
           </fieldset>

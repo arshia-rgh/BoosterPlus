@@ -1,5 +1,11 @@
 import type { MetaArgs } from "../portal-router";
 import { publicOrigin } from "./share";
+import {
+  normalizeLocale,
+  SUPPORTED_LOCALES,
+  type Locale,
+} from "../i18n/locale";
+import { createTranslator, type Resource } from "../i18n/runtime";
 
 export type PublicMetaArgs = Partial<MetaArgs>;
 
@@ -47,7 +53,50 @@ export function canonicalPath(pathname: string, search = "") {
     const version = input.get("version");
     if (version) query.set("version", version);
   }
+  const locale = normalizeLocale(input.get("lang") ?? "");
+  if (locale && locale !== "en") query.set("lang", locale);
   return path + (query.size ? "?" + query.toString() : "");
+}
+
+/** The existing URL is the English canonical; other languages retain its filters. */
+export function localePath(path: string, locale: Locale) {
+  const url = new URL(path, "https://playora.invalid");
+  if (locale === "en") url.searchParams.delete("lang");
+  else url.searchParams.set("lang", locale);
+  return url.pathname + url.search;
+}
+
+export function languageAlternates(origin: string, path: string) {
+  return [
+    ...SUPPORTED_LOCALES.map((locale) => ({
+      tagName: "link" as const,
+      rel: "alternate",
+      hrefLang: locale,
+      href: origin + localePath(path, locale),
+    })),
+    {
+      tagName: "link" as const,
+      rel: "alternate",
+      hrefLang: "x-default",
+      href: origin + localePath(path, "en"),
+    },
+  ];
+}
+
+export function metadataTranslator(
+  args: PublicMetaArgs = {},
+  namespace = "metadata",
+) {
+  const data = args.matches?.find((match) => match.id === "root")?.loaderData;
+  const root =
+    data && typeof data === "object"
+      ? (data as { locale?: unknown; resources?: Resource })
+      : {};
+  const locale =
+    typeof root.locale === "string"
+      ? (normalizeLocale(root.locale) ?? "en")
+      : "en";
+  return createTranslator(locale, root.resources, namespace);
 }
 
 export function publicPageMetadata(
@@ -67,11 +116,21 @@ export function publicPageMetadata(
   const path = page?.path ?? args.location?.pathname;
   if (!origin || !path || !path.startsWith("/") || path.startsWith("//"))
     return [];
+  const locale =
+    root &&
+    typeof root === "object" &&
+    "locale" in root &&
+    typeof root.locale === "string"
+      ? normalizeLocale(root.locale)
+      : null;
+  const canonical = canonicalPath(path, args.location?.search);
+  const localized = locale ? localePath(canonical, locale) : canonical;
   return [
     {
       tagName: "link",
       rel: "canonical",
-      href: origin + canonicalPath(path, args.location?.search),
+      href: origin + localized,
     },
+    ...languageAlternates(origin, canonical),
   ];
 }

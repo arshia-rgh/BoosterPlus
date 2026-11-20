@@ -1,3 +1,6 @@
+import { submissionEventMessage } from "./event-message";
+import { roleLabel } from "../admin/labels";
+import { useI18n } from "../i18n/provider";
 import { ActionFields, requireText } from "../ui/action-fields";
 import { LocalTime } from "../ui/local-time";
 import { useState } from "react";
@@ -12,6 +15,7 @@ import {
 } from "./model";
 import { Disclosure } from "../ui/primitives/disclosure";
 export function History({ id, admin }: { id: string; admin: boolean }) {
+  const { t } = useI18n("submissions");
   const [after, setAfter] = useState(0),
     resource = useResource(
       `${admin ? "/admin" : ""}/submissions/${id}/history?after=${String(after)}`,
@@ -19,7 +23,11 @@ export function History({ id, admin }: { id: string; admin: boolean }) {
     );
   return (
     <section className="catalog-section">
-      <h3>Submission history</h3>
+      <h3>
+        {t("recordParts.submissionHistory", {
+          defaultValue: "Submission history",
+        })}
+      </h3>
       <ErrorNotice error={resource.error} />
       {!resource.error && resource.data && (
         <>
@@ -27,10 +35,11 @@ export function History({ id, admin }: { id: string; admin: boolean }) {
             {resource.data.events.map((event) => (
               <li key={event.version}>
                 <p>
-                  {actionLabel(event.action)} · {event.actor_role} ·{" "}
+                  {actionLabel(event.action, t)} ·{" "}
+                  {roleLabel(event.actor_role, t)} ·{" "}
                   <LocalTime value={event.created_at} />
                 </p>
-                <p>{event.message}</p>
+                <p>{submissionEventMessage(event.action, event.message, t)}</p>
               </li>
             ))}
           </ol>
@@ -40,7 +49,7 @@ export function History({ id, admin }: { id: string; admin: boolean }) {
                 setAfter(resource.data?.events.at(-1)?.version ?? 0);
               }}
             >
-              Later history
+              {t("recordParts.laterHistory", { defaultValue: "Later history" })}
             </Action>
           )}
         </>
@@ -51,7 +60,7 @@ export function History({ id, admin }: { id: string; admin: boolean }) {
             setAfter(0);
           }}
         >
-          First history
+          {t("recordParts.firstHistory", { defaultValue: "First history" })}
         </Action>
       )}
     </section>
@@ -66,6 +75,7 @@ export function ReviewActions({
   admin: boolean;
   reload: () => void;
 }) {
+  const { t } = useI18n("submissions");
   const [note, setNote] = useState(""),
     [error, setError] = useState<unknown>(null),
     [busy, setBusy] = useState(false),
@@ -75,7 +85,7 @@ export function ReviewActions({
     setBusy(true);
     setError(null);
     try {
-      if (admin) requireText("note", note);
+      if (admin) requireText("note", note, undefined, undefined, t);
       await post(
         `${admin ? "/admin" : ""}/submissions/${row.id}/${action}`,
         { version: row.version, note },
@@ -98,26 +108,42 @@ export function ReviewActions({
   return (
     <ActionFields error={error} busy={busy}>
       <section className="catalog-section">
-        <h3>{admin ? "Review decision" : "Before commercial acceptance"}</h3>
+        <h3>
+          {admin
+            ? t("recordParts.reviewDecision", {
+                defaultValue: "Review decision",
+              })
+            : t("recordParts.beforeCommercialAcceptance", {
+                defaultValue: "Before commercial acceptance",
+              })}
+        </h3>
         <ErrorNotice error={error} />
         {admin ? (
           <>
             <Text
               name="note"
-              label="Seller-visible review reason"
+              label={t("recordParts.sellerVisibleReviewReason", {
+                defaultValue: "Seller-visible review reason",
+              })}
               value={note}
               change={setNote}
               multiline
             />
             <fieldset disabled={busy}>
-              <legend>Review actions</legend>
+              <legend>
+                {t("recordParts.reviewActions", {
+                  defaultValue: "Review actions",
+                })}
+              </legend>
               {row.state !== "needs_information" && (
                 <Action
                   onClick={() => {
                     void change("clarify");
                   }}
                 >
-                  Request account information
+                  {t("recordParts.requestAccountInformation", {
+                    defaultValue: "Request account information",
+                  })}
                 </Action>
               )}
               <Action
@@ -125,7 +151,9 @@ export function ReviewActions({
                   void change("reject");
                 }}
               >
-                Reject account submission
+                {t("recordParts.rejectAccountSubmission", {
+                  defaultValue: "Reject account submission",
+                })}
               </Action>
               {row.state === "submitted" && (
                 <Action
@@ -133,20 +161,30 @@ export function ReviewActions({
                     void change("approve_review");
                   }}
                 >
-                  Approve review pending terms
+                  {t("recordParts.approveReviewPendingTerms", {
+                    defaultValue: "Approve review pending terms",
+                  })}
                 </Action>
               )}
             </fieldset>
             <p>
-              This decision does not verify a transfer, publish a listing,
-              accept commercial terms or create a payout.
+              {t("recordParts.thisDecisionDoesNotVerifyATransfer", {
+                defaultValue:
+                  "This decision does not verify a transfer, publish a listing, accept commercial terms or create a payout.",
+              })}
             </p>
           </>
         ) : (
-          <Disclosure summary="Submission options">
+          <Disclosure
+            summary={t("recordParts.submissionOptions", {
+              defaultValue: "Submission options",
+            })}
+          >
             <p>
-              You may withdraw this submission before accepting any commercial
-              agreement.
+              {t("recordParts.youMayWithdrawThisSubmissionBeforeAccepting", {
+                defaultValue:
+                  "You may withdraw this submission before accepting any commercial agreement.",
+              })}
             </p>
             <Action
               disabled={busy}
@@ -154,29 +192,41 @@ export function ReviewActions({
                 setWithdrawing(true);
               }}
             >
-              Withdraw account submission
+              {t("recordParts.withdrawAccountSubmission", {
+                defaultValue: "Withdraw account submission",
+              })}
             </Action>
             {withdrawing && (
               <fieldset disabled={busy}>
-                <legend>Confirm withdrawal of {row.title}</legend>
+                <legend>
+                  {t("recordParts.confirmWithdrawalOf", {
+                    defaultValue: "Confirm withdrawal of {{title}}",
+                    title: row.title,
+                  })}
+                </legend>
                 <p>
-                  This removes the account from review before commercial
-                  acceptance. Its history remains available. This does not
-                  cancel an accepted agreement.
+                  {t("recordParts.thisRemovesTheAccountFromReviewBefore", {
+                    defaultValue:
+                      "This removes the account from review before commercial acceptance. Its history remains available. This does not cancel an accepted agreement.",
+                  })}
                 </p>
                 <Action
                   onClick={() => {
                     void change("withdraw");
                   }}
                 >
-                  Confirm account withdrawal
+                  {t("recordParts.confirmAccountWithdrawal", {
+                    defaultValue: "Confirm account withdrawal",
+                  })}
                 </Action>
                 <Action
                   onClick={() => {
                     setWithdrawing(false);
                   }}
                 >
-                  Keep this submission
+                  {t("recordParts.keepThisSubmission", {
+                    defaultValue: "Keep this submission",
+                  })}
                 </Action>
               </fieldset>
             )}

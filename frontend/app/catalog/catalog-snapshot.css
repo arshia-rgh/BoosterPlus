@@ -97,13 +97,14 @@
     min-width: 0;
   }
   .snapshot-figures > div + div {
-    border-left: 1px solid color-mix(in srgb, var(--money) 40%, transparent);
+    border-inline-start: 1px solid
+      color-mix(in srgb, var(--money) 40%, transparent);
   }
   .catalog-snapshot .snapshot-figures > div {
     padding-inline: 30px;
   }
   .catalog-snapshot .snapshot-figures > div:first-child {
-    padding-left: 0;
+    padding-inline-start: 0;
   }
   .catalog-snapshot .snapshot-figures dd {
     margin: 0;
@@ -303,7 +304,7 @@
       grid-auto-columns: auto;
     }
     .catalog-snapshot .snapshot-figures > div + div {
-      border-left: 0;
+      border-inline-start: 0;
       border-top: 1px solid color-mix(in srgb, var(--money) 40%, transparent);
     }
     .catalog-snapshot .snapshot-figures > div,

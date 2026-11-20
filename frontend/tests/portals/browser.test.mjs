@@ -6,6 +6,7 @@ import { once } from "node:events";
 import { randomBytes } from "node:crypto";
 import { access, mkdir, writeFile } from "node:fs/promises";
 import { chromium, webkit, expect } from "@playwright/test";
+import { localizationJourney } from "./localization.mjs";
 import {
   cookieName,
   orderID,
@@ -195,7 +196,7 @@ async function healthyPage(page, expectedPortal) {
     const bounds = await select.boundingBox();
     assert.ok(
       bounds && bounds.height >= 44,
-      "Native selects retain a usable touch target",
+      `Native selects retain a usable touch target: ${await select.getAttribute("name")} ${JSON.stringify(bounds)}`,
     );
   }
   assert.equal(
@@ -383,6 +384,14 @@ test(
       { name: "desktop", width: 1440, height: 1000 },
       { name: "mobile", width: 390, height: 844 },
     ]) {
+      await t.test(`localized ${viewport.name}`, () =>
+        localizationJourney(
+          browser,
+          origins,
+          { width: viewport.width, height: viewport.height },
+          evidenceDirectory,
+        ),
+      );
       await t.test(viewport.name, async () => {
         const context = await browser.newContext({
           viewport: { width: viewport.width, height: viewport.height },

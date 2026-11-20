@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { formatDate, useTimeZone, type DateStyle } from "./format";
 
 /**
@@ -11,6 +12,11 @@ export function LocalTime({
   value: string;
   style?: DateStyle;
 }) {
+  const { locale } = useI18n();
   const timeZone = useTimeZone();
-  return <time dateTime={value}>{formatDate(value, { style, timeZone })}</time>;
+  return (
+    <time dateTime={value}>
+      {formatDate(value, { style, timeZone, locale })}
+    </time>
+  );
 }

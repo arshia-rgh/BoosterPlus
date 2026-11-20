@@ -1,0 +1,77 @@
+import { createTranslator } from "./runtime";
+import { expect, it } from "vitest";
+import { loadRequestI18n, routeNamespaces } from "./request.server";
+import { shouldRevalidateLocale } from "./locale";
+
+it("keeps public discovery free of unrelated staff and financial catalogs", async () => {
+  const home = await loadRequestI18n(
+    new Request("https://playora.test/?lang=fr"),
+  );
+  const t = createTranslator("fr", home.resources, "account");
+  expect(t("walletHeader.openWallet")).toBe("Ouvrir le portefeuille");
+  expect(Object.keys(home.resources)).toEqual(["en", "fr"]);
+  expect(home.resources.fr).toHaveProperty("home");
+  for (const ns of [
+    "admin",
+    "catalogAdmin",
+    "suppliers",
+    "wallet",
+    "reports",
+    "operations",
+    "discounts",
+  ])
+    expect(home.resources.fr).not.toHaveProperty(ns);
+  expect(routeNamespaces("/games/mlbb/news/article", "customer")).toContain(
+    "news",
+  );
+  expect(routeNamespaces("/games/mlbb/news/article", "customer")).not.toContain(
+    "shop",
+  );
+});
+it("loads full transaction and staff contexts only on their routes", () => {
+  expect(routeNamespaces("/account", "customer")).toEqual(
+    expect.arrayContaining(["orders", "wallet", "payments", "submissions"]),
+  );
+  expect(routeNamespaces("/orders/order-id/payment", "customer")).toEqual(
+    expect.arrayContaining([
+      "orders",
+      "payments",
+      "wallet",
+      "support",
+      "reviews",
+      "server",
+    ]),
+  );
+  expect(routeNamespaces("/shop/suppliers", "admin")).toEqual(
+    expect.arrayContaining(["admin", "suppliers", "shop", "server"]),
+  );
+  expect(routeNamespaces("/admin/catalog", "admin")).toContain("catalogAdmin");
+  expect(routeNamespaces("/calendar", "booster")).toContain("fulfillment");
+  expect(routeNamespaces("/booster/calendar", "customer")).toContain(
+    "fulfillment",
+  );
+  expect(routeNamespaces("/booster/calendar", "customer")).not.toContain(
+    "admin",
+  );
+});
+it("revalidates resources on route and language changes, preserving record query changes", () => {
+  const currentUrl = new URL("https://playora.test/games?lang=fr");
+  expect(
+    shouldRevalidateLocale({
+      currentUrl,
+      nextUrl: new URL("/account/wallet?lang=fr", currentUrl),
+    }),
+  ).toBe(true);
+  expect(
+    shouldRevalidateLocale({
+      currentUrl,
+      nextUrl: new URL("/games?lang=ar", currentUrl),
+    }),
+  ).toBe(true);
+  expect(
+    shouldRevalidateLocale({
+      currentUrl,
+      nextUrl: new URL("/games?lang=fr&sort=name", currentUrl),
+    }),
+  ).toBe(false);
+});

@@ -1,0 +1,216 @@
+{
+  "navigation": {
+    "availableGames": "可用游戏",
+    "allGames": "所有游戏",
+    "menu": "菜单",
+    "closeMenu": "关闭菜单",
+    "menuDestinations": "菜单链接",
+    "help": "帮助",
+    "signIn": "登录",
+    "yourAccount": "您的账户",
+    "boosterBrand": "PLAYORA代练工作区",
+    "boosterWorkspace": "代练工作区",
+    "homeBrand": "PLAYORA首页",
+    "mainNavigation": "主导航",
+    "games": "游戏",
+    "administration": "PLAYORA管理",
+    "helpPolicies": "帮助与政策",
+    "messages": "消息",
+    "siteContent": "网站内容",
+    "assignmentConversations": "任务对话",
+    "termsPolicies": "条款与政策",
+    "servicesHeading": "服务",
+    "contactSupport": "联系我们与支持",
+    "howItWorks": "PLAYORA使用说明",
+    "yourMessages": "您的消息",
+    "policies": "政策",
+    "dataPrivacy": "您的数据与隐私",
+    "sellAccount": "出售您的账号",
+    "payments": "支付",
+    "opensNewTab": "（在新标签页中打开）",
+    "footerDescription": "由PLAYORA团队运营的代练、账号及充值服务。",
+    "operator": "由PLAYORA团队运营。",
+    "moreGames": "更多游戏即将推出：",
+    "gameServices": "{{game}}服务",
+    "chooseServiceGame": "您想为哪款游戏选择{{service}}？",
+    "emailContact": "电子邮件：{{email}}",
+    "services": {
+      "boost": "代练",
+      "shop": "商店",
+      "accounts": "账号",
+      "news": "资讯"
+    }
+  },
+  "consentCheckbox": {
+    "thisBoxIsTheCompleteAgreement": "此框包含完整协议。",
+    "openFullTermsInANewTab": "在新标签页打开完整条款",
+    "version": "版本{{version}}",
+    "terms": "条款",
+    "priceChanged": "价格已更改，请重新查看并同意。"
+  },
+  "dataTable": {
+    "rows": "行",
+    "columns": "列",
+    "showColumns": "显示列",
+    "sortingAppliesToThisPage": "排序仅适用于本页",
+    "selectedRows": "已选行",
+    "clearSelection": "取消选择",
+    "tryAgain": "重试",
+    "selectAllRowsOnThisPage": "选择本页所有行",
+    "actions": "操作",
+    "previous": "上一页",
+    "next": "下一页",
+    "actionsFor": "{{name}}的操作",
+    "display": "{{label}}显示",
+    "comfortable": "宽松",
+    "compact": "紧凑",
+    "loading": "正在加载{{label}}",
+    "couldNotLoad": "无法加载{{label}}",
+    "tryAgainSentence": "请重试。",
+    "select": "选择{{name}}",
+    "row": "行",
+    "rowsLower": "行",
+    "noRows": "本页没有{{noun}}",
+    "showingMore": "显示{{noun}} {{start}}–{{end}}；下一页还有更多",
+    "showingTotal": "显示{{noun}} {{start}}–{{end}}，共{{total}}",
+    "page": "第{{page}}页",
+    "selected_other": "已选择{{count}}行",
+    "noResults": "本页没有结果",
+    "resultRange": "结果 {{start}}–{{end}}，共 {{total}} 项",
+    "resultRangeMore": "结果 {{start}}–{{end}}；下一页还有更多"
+  },
+  "detailDialog": {
+    "close": "关闭",
+    "closeTitle": "关闭{{title}}"
+  },
+  "errorPage": {
+    "tryAgain": "重试",
+    "contactPLAYORA": "联系PLAYORA",
+    "administration": "管理",
+    "boosterWorkspace": "代练工作区",
+    "myAccount": "我的账户",
+    "goHome": "返回首页",
+    "offline": "您已离线",
+    "notFound": "找不到此页面",
+    "signIn": "请登录后继续",
+    "forbidden": "您无权访问此页面",
+    "wait": "请稍候",
+    "unavailable": "PLAYORA的此部分暂时不可用",
+    "failed": "无法打开此页面",
+    "reconnect": "请重新连接后重试。",
+    "moved": "页面可能已移动，或链接有误。",
+    "sessionEnded": "您的会话可能已结束。",
+    "checkAccess": "请在工作区检查访问权限。此处不会显示私人信息。",
+    "tooMany": "请求过多，请稍后重试。",
+    "trySoon": "请稍后重试。",
+    "checkRecord": "如果之前的操作中断，请先检查其记录再重复操作。",
+    "adminWorkspace": "管理员工作区",
+    "returnWorkspace": "返回{{workspace}}",
+    "signInWorkspace": "登录 · {{workspace}}",
+    "retryAfter": "请求过多，您可在{{time}}后重试。",
+    "errorCode": "错误{{status}}",
+    "stillNotWorking": "仍无法使用？"
+  },
+  "feedback": {
+    "tryAgain": "重试"
+  },
+  "filterDisclosure": {
+    "filterEditsAreNotAppliedYet": "筛选更改尚未应用。",
+    "appliedFilters": "已应用的筛选"
+  },
+  "formValidation": {
+    "fieldsToCheck": "需检查的字段",
+    "confirm": "请确认后继续。",
+    "complete": "请填写此字段。",
+    "email": "请输入有效的电子邮箱地址。",
+    "code": "请输入完整验证码，仅使用数字。",
+    "format": "请使用要求的格式。",
+    "confirmation": "确认",
+    "required": "必填",
+    "optional": "可选",
+    "characters": "请输入{{min}}–{{max, number}}个字符。",
+    "wholeNumber": "请输入整数后继续。",
+    "highlighted": "请检查标出的字段后继续。",
+    "tooLong": "请缩短此值后继续。",
+    "tooShort": "请输入完整的值后继续。",
+    "minimum": "请输入不小于{{minimum}}的值。",
+    "maximum": "请输入不大于{{maximum}}的值。",
+    "validValue": "请输入有效的值。"
+  },
+  "listFilters": {
+    "appliedFilters": "已应用的筛选",
+    "clearAll": "全部清除",
+    "closeFilters": "关闭筛选",
+    "resetFilters": "重置筛选",
+    "cancel": "取消",
+    "applyFilters": "应用筛选",
+    "filtersCount": "筛选（{{count, number}}）",
+    "filters": "筛选",
+    "search": "搜索",
+    "removeSearch": "移除搜索筛选：{{search}}",
+    "searchValue": "搜索：{{search}}",
+    "removeFilter": "移除{{label}}筛选：{{value}}"
+  },
+  "listNavigation": {
+    "firstPage": "第一页",
+    "loadingResults": "正在加载结果…",
+    "pagination": "结果分页",
+    "nextResults": "下一页结果"
+  },
+  "listRows": {
+    "pages": "页码",
+    "resultsMore": "{{noun}}：{{value}} · 下一页还有更多",
+    "results": "{{noun}}：{{value}}",
+    "refreshing": "正在刷新…",
+    "refresh": "刷新",
+    "resultCount": "结果：{{value}}",
+    "resultCountMore": "结果：{{value}} · 下一页还有更多"
+  },
+  "loadingImage": {
+    "artworkUnavailable": "图片暂不可用"
+  },
+  "priceRange": {
+    "discountVariesByOption": "折扣因选项而异",
+    "lowestOption": "最低价选项",
+    "highestOption": "最高价选项",
+    "discountedRange": "折后价格范围，",
+    "originalRange": "原价格范围，"
+  },
+  "price": {
+    "discountedPrice": "折后价格，",
+    "originalPrice": "原价",
+    "originalTotal": "原总额",
+    "off": "优惠{{percent}}",
+    "optionDiscount": "{{label}} · {{now}}（{{discount}}，原价{{original}}）",
+    "youSave": "节省{{amount}}",
+    "discountEnds": "折扣结束时间",
+    "discountSmall": "折扣（小于1%）"
+  },
+  "toast": {
+    "dismiss": "关闭"
+  },
+  "recordDrafts": {
+    "discardDraftsAndLeave": "放弃草稿并离开",
+    "order": "订单",
+    "description": "订单各部分会保留未发送的消息和交付更新。离开此订单将放弃这些内容。",
+    "pending": "仍有操作待完成。请留在此处等待结果，或按恢复说明处理后再离开。",
+    "keepDrafts": "保留{{record}}草稿？",
+    "stay": "留在{{record}}"
+  },
+  "loading": {
+    "page": "正在加载您的页面…"
+  },
+  "primitives": {
+    "pleaseWait": "请稍候…",
+    "loadingContent": "正在加载内容…"
+  },
+  "disclosure": {
+    "keptOpen": "为显示您需要的信息，此部分保持展开。"
+  },
+  "recordShell": {
+    "sections": "{{title}}的各部分"
+  },
+  "format": {
+    "atLeast": "至少{{value}}"
+  }
+}

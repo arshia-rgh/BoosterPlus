@@ -1,4 +1,5 @@
 import { Icon } from "../ui/icon";
+import { useI18n } from "../i18n/provider";
 import "./stars.css";
 
 /**
@@ -7,6 +8,7 @@ import "./stars.css";
  * words carry the rating, so the stars are decorative.
  */
 export function ReviewStars({ rating }: { rating: number }) {
+  const { t, formatNumber } = useI18n("reviews");
   const value = Math.max(0, Math.min(5, Math.round(rating)));
   return (
     <p className="review-stars">
@@ -20,7 +22,12 @@ export function ReviewStars({ rating }: { rating: number }) {
           />
         ))}
       </span>
-      <span>{value} out of 5</span>
+      <span>
+        {t("stars.rating", {
+          defaultValue: "{{rating}} out of 5",
+          rating: formatNumber(value),
+        })}
+      </span>
     </p>
   );
 }

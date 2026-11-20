@@ -1,3 +1,6 @@
+import { I18nProvider } from "../i18n/provider";
+import { loadResources } from "../i18n/runtime";
+import { SUPPORTED_LOCALES } from "../i18n/locale";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { post, APIError } from "../identity/api";
@@ -106,3 +109,61 @@ it("preserves the exact filters in the bounded next-page request", async () => {
     expect.anything(),
   );
 });
+
+it.each(SUPPORTED_LOCALES)(
+  "preserves reviewed export payload and authored reason across a switch to %s",
+  async (locale) => {
+    const resources = await loadResources(locale, ["reports", "ui", "common"]);
+    vi.mocked(post).mockResolvedValueOnce(report);
+    const view = render(
+      <I18nProvider locale="en" resources={resources}>
+        <Reports />
+      </I18nProvider>,
+    );
+    fireEvent.change(screen.getByLabelText("From date (UTC, inclusive)"), {
+      target: { value: "2026-09-01" },
+    });
+    fireEvent.change(screen.getByLabelText("Until date (UTC, exclusive)"), {
+      target: { value: "2026-10-01" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Preview report" }));
+    await screen.findByText("order-id");
+    const reason = screen.getByLabelText("Reason for export");
+    fireEvent.change(reason, {
+      target: { value: "Authored justification – سبب" },
+    });
+    view.rerender(
+      <I18nProvider locale={locale} resources={resources}>
+        <Reports />
+      </I18nProvider>,
+    );
+    expect(reason).toHaveValue("Authored justification – سبب");
+    expect(screen.getByText("order-id")).toBeInTheDocument();
+    expect(post).toHaveBeenCalledTimes(1);
+    if (locale !== "en")
+      expect(
+        screen.queryByRole("button", { name: "Preview report" }),
+      ).not.toBeInTheDocument();
+    vi.mocked(post).mockResolvedValueOnce({ report, audit_id: "audit" });
+    const button = Array.from(view.container.querySelectorAll("button")).find(
+      (button) => button.textContent.includes(".json"),
+    );
+    if (!button) throw new Error("Missing download button");
+    fireEvent.click(button);
+    await waitFor(() => {
+      expect(downloadReport).toHaveBeenCalledWith({
+        report,
+        audit_id: "audit",
+      });
+    });
+    expect(post).toHaveBeenLastCalledWith(
+      "/admin/reports/export",
+      {
+        query: report.query,
+        digest: report.digest,
+        reason: "Authored justification – سبب",
+      },
+      expect.anything(),
+    );
+  },
+);

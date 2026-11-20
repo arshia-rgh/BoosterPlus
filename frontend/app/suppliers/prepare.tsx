@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "../portal-router";
 import { Action, ErrorNotice } from "../catalog/controls";
@@ -18,6 +19,7 @@ export function PrepareListing({
   offer: Offer;
   disabled: boolean;
 }) {
+  const { t } = useI18n("suppliers");
   const [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null);
   const lock = useRef(false),
@@ -39,7 +41,9 @@ export function PrepareListing({
           data-variant="secondary"
           to={`/admin/shop/${linked}`}
         >
-          Open listing draft
+          {t("prepare.openListingDraft", {
+            defaultValue: "Open listing draft",
+          })}
         </Link>
       )}
       <Action
@@ -90,8 +94,12 @@ export function PrepareListing({
         }}
       >
         {linked
-          ? "Refresh draft from supplier settings"
-          : "Prepare listing draft"}
+          ? t("prepare.refreshDraftFromSupplierSettings", {
+              defaultValue: "Refresh draft from supplier settings",
+            })
+          : t("prepare.prepareListingDraft", {
+              defaultValue: "Prepare listing draft",
+            })}
       </Action>
     </div>
   );

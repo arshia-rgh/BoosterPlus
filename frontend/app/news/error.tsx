@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import {
   Link,
   isRouteErrorResponse,
@@ -8,6 +9,7 @@ import {
 } from "../portal-router";
 import "./news-public.css";
 export function NewsError() {
+  const { t } = useI18n("news");
   const error = useRouteError(),
     revalidator = useRevalidator(),
     { slug = "", article } = useParams();
@@ -23,12 +25,30 @@ export function NewsError() {
     <section className="news-index">
       <meta name="robots" content="noindex,nofollow" />
       <Title>
-        {missing ? "This article is unavailable" : "News could not be loaded"}
+        {missing
+          ? t("news:copy.thisArticleIsUnavailable", {
+              defaultValue: "This article is unavailable",
+            })
+          : t("news:copy.newsCouldNotBeLoaded", {
+              defaultValue: "News could not be loaded",
+            })}
       </Title>
       <p>
         {missing
-          ? "It may no longer be published. Your game and news filters are preserved."
-          : "Your reading context is preserved. Retry when the connection is available."}
+          ? t(
+              "news:copy.itMayNoLongerBePublishedYourGameAndNewsFiltersArePreserved",
+              {
+                defaultValue:
+                  "It may no longer be published. Your game and news filters are preserved.",
+              },
+            )
+          : t(
+              "news:copy.yourReadingContextIsPreservedRetryWhenTheConnectionIsAvailable",
+              {
+                defaultValue:
+                  "Your reading context is preserved. Retry when the connection is available.",
+              },
+            )}
       </p>
       <div className="news-more">
         <button
@@ -40,14 +60,18 @@ export function NewsError() {
             void revalidator.revalidate();
           }}
         >
-          {revalidator.state === "idle" ? "Retry news" : "Checking news…"}
+          {revalidator.state === "idle"
+            ? t("news:copy.retryNews", { defaultValue: "Retry news" })
+            : t("news:copy.checkingNews", { defaultValue: "Checking news…" })}
         </button>
         <Link
           className="news-link"
           to={`/games/${encodeURIComponent(slug)}/news${query.size ? `?${query.toString()}` : ""}`}
           preventScrollReset
         >
-          Back to news & guides
+          {t("error.backToNewsGuides", {
+            defaultValue: "Back to news & guides",
+          })}
         </Link>
       </div>
     </section>

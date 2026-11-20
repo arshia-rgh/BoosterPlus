@@ -1,3 +1,5 @@
+import { Trans } from "react-i18next";
+import { useI18n } from "../i18n/provider";
 import { LocalTime } from "../ui/local-time";
 import { useCallback, useEffect, useId, useState } from "react";
 import { Link, useSearchParams } from "../portal-router";
@@ -7,7 +9,6 @@ import { sessionSchema } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { transferSchema } from "../payments/cases-model";
 import { TransferRecord, type TransferReviewState } from "../payments/refunds";
-import { minorDisplay } from "../catalog/dynamic-form";
 import { walletAmount } from "../payments/amount";
 import { denied } from "../support/chat-state";
 import { Disclosure } from "../ui/primitives/disclosure";
@@ -39,6 +40,7 @@ function PayoutCard({
   financeSearch: string;
   onReviewState: (id: string, state: TransferReviewState | null) => void;
 }) {
+  const { t, i18n, formatMinor } = useI18n("resale");
   const [open, setOpen] = useState(false);
   const [visited, setVisited] = useState(false);
   const [reviewState, setReviewState] = useState<TransferReviewState>({
@@ -63,9 +65,15 @@ function PayoutCard({
     ? transfer.wallet_conversion
     : null;
   const amount = wallet
-    ? `USD ${walletAmount(transfer.amount)}`
+    ? t("payoutQueue.uSD", {
+        defaultValue: "USD {{value}}",
+        value: walletAmount(transfer.amount),
+      })
     : converted
-      ? `USD ${minorDisplay(converted.amount_minor)}`
+      ? t("payoutQueue.uSD2", {
+          defaultValue: "USD {{amount}}",
+          amount: formatMinor(converted.amount_minor),
+        })
       : `${transfer.amount} ${transfer.currency.toUpperCase()}`;
   return (
     <article className="finance-payout-card">
@@ -74,42 +82,78 @@ function PayoutCard({
           <h3>{amount}</h3>
           <strong className="order-state-label">
             {settlement?.required
-              ? "Settlement review needed"
+              ? t("payoutQueue.settlementReviewNeeded", {
+                  defaultValue: "Settlement review needed",
+                })
               : transfer.state.replaceAll("_", " ")}
           </strong>
         </div>
         {transfer.beneficiary_id && (
           <p>
-            Beneficiary:{" "}
-            <Link to={`/admin/finance/wallets/${transfer.beneficiary_id}`}>
-              Wallet {transfer.beneficiary_id}
-            </Link>
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey="payoutQueue.beneficiary"
+              defaults="Beneficiary: <link/>"
+              values={{}}
+              components={{
+                link: (
+                  <Link
+                    to={`/admin/finance/wallets/${transfer.beneficiary_id}`}
+                  >
+                    {t("payoutQueue.wallet", {
+                      defaultValue: "Wallet {{beneficiaryId}}",
+                      beneficiaryId: transfer.beneficiary_id,
+                    })}
+                  </Link>
+                ),
+              }}
+            />
           </p>
         )}
         {settlement?.decision_id && (
           <p>
-            Accepted wallet amount: USD{" "}
-            {minorDisplay(settlement.original_minor)} · Reviewed payable: USD{" "}
-            {minorDisplay(settlement.payable_minor)}
-            {settlement.decision === "cancel"
-              ? " · Cancelled after review."
-              : "."}
+            {t("payoutQueue.acceptedWalletAmountUSDReviewedPayable", {
+              defaultValue:
+                "Accepted wallet amount: USD {{amount}} · Reviewed payable: USD {{amount1}} {{value}}",
+              amount: formatMinor(settlement.original_minor),
+              amount1: formatMinor(settlement.payable_minor),
+              value:
+                settlement.decision === "cancel"
+                  ? " · Cancelled after review."
+                  : ".",
+            })}
           </p>
         )}
         {item.due_at && (
           <p>
-            Due <LocalTime value={item.due_at} style="date-time" />
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey="payoutQueue.due"
+              defaults="Due <time/>"
+              values={{}}
+              components={{
+                time: <LocalTime value={item.due_at} style="date-time" />,
+              }}
+            />
           </p>
         )}
         <p>
           {item.eligible
-            ? "Currently eligible for authorization"
-            : "Conditions require review before authorization"}
+            ? t("payoutQueue.currentlyEligibleForAuthorization", {
+                defaultValue: "Currently eligible for authorization",
+              })
+            : t("payoutQueue.conditionsRequireReviewBeforeAuthorization", {
+                defaultValue: "Conditions require review before authorization",
+              })}
         </p>
         {settlement?.required && (
           <p role="status">
-            Seller settlement needs a separate staff review before proceeds can
-            be released. Buyer refunds are handled independently.
+            {t("payoutQueue.sellerSettlementNeedsASeparateStaffReview", {
+              defaultValue:
+                "Seller settlement needs a separate staff review before proceeds can be released. Buyer refunds are handled independently.",
+            })}
           </p>
         )}
         <button
@@ -123,20 +167,33 @@ function PayoutCard({
             setOpen(!open);
           }}
         >
-          {open ? "Close payout review" : "Review payout"}
+          {open
+            ? t("payoutQueue.closePayoutReview", {
+                defaultValue: "Close payout review",
+              })
+            : t("payoutQueue.reviewPayout", { defaultValue: "Review payout" })}
         </button>
       </div>
       <div id={panel} hidden={!open} className="finance-payout-detail">
         {visited && (
           <>
             <p className="order-record-reference">
-              Transfer <code>{transfer.id}</code> · Version {transfer.version}
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="payoutQueue.transferVersion"
+                defaults="Transfer <code/> · Version {{version}}"
+                values={{ version: transfer.version }}
+                components={{ code: <code>{transfer.id}</code> }}
+              />
             </p>
             <Link
               to={`/admin/submissions/${item.submission_id}?section=payout`}
               state={{ financeSearch }}
             >
-              Review seller payout and agreement
+              {t("payoutQueue.reviewSellerPayoutAndAgreement", {
+                defaultValue: "Review seller payout and agreement",
+              })}
             </Link>
             <TransferRecord
               key={`${transfer.id}:${String(transfer.version)}`}
@@ -155,6 +212,7 @@ function PayoutCard({
   );
 }
 export default function SellerPayoutQueue() {
+  const { t } = useI18n("resale");
   const [params, setParams] = useSearchParams();
   const [reviews, setReviews] = useState<Record<string, TransferReviewState>>(
     {},
@@ -205,25 +263,41 @@ export default function SellerPayoutQueue() {
     : (resource.data ?? (snapshot?.after === after ? snapshot.data : null));
   return (
     <section className="catalog-section">
-      <h2>Seller payout obligations</h2>
+      <h2>
+        {t("payoutQueue.sellerPayoutObligations", {
+          defaultValue: "Seller payout obligations",
+        })}
+      </h2>
       <p>
-        Review the accepted amount and due conditions before crediting the
-        seller’s USD wallet.
+        {t("payoutQueue.reviewTheAcceptedAmountAndDueConditions", {
+          defaultValue:
+            "Review the accepted amount and due conditions before crediting the seller’s USD wallet.",
+        })}
       </p>
-      {resource.loading && <p role="status">Checking payout obligations…</p>}
+      {resource.loading && (
+        <p role="status">
+          {t("payoutQueue.checkingPayoutObligations", {
+            defaultValue: "Checking payout obligations…",
+          })}
+        </p>
+      )}
 
       <Action
         variant="secondary"
         disabled={pending || resource.loading}
         onClick={resource.reload}
       >
-        Refresh payout queue
+        {t("payoutQueue.refreshPayoutQueue", {
+          defaultValue: "Refresh payout queue",
+        })}
       </Action>
       <ErrorNotice error={resource.error ?? session.error} />
       {!!resource.error && data && (
         <p role="status">
-          Your payout drafts are kept. Refresh the queue before recording a
-          decision or releasing proceeds.
+          {t("payoutQueue.yourPayoutDraftsAreKeptRefreshThe", {
+            defaultValue:
+              "Your payout drafts are kept. Refresh the queue before recording a decision or releasing proceeds.",
+          })}
         </p>
       )}
       {data?.items.map((item) => (
@@ -240,7 +314,13 @@ export default function SellerPayoutQueue() {
           onReviewState={reportReview}
         />
       ))}
-      {data?.items.length === 0 && <p>No outstanding seller obligations.</p>}
+      {data?.items.length === 0 && (
+        <p>
+          {t("payoutQueue.noOutstandingSellerObligations", {
+            defaultValue: "No outstanding seller obligations.",
+          })}
+        </p>
+      )}
       {data?.next && (
         <Action
           disabled={pending}
@@ -248,7 +328,9 @@ export default function SellerPayoutQueue() {
             setAfter(data.next);
           }}
         >
-          More seller obligations
+          {t("payoutQueue.moreSellerObligations", {
+            defaultValue: "More seller obligations",
+          })}
         </Action>
       )}
       {after && (
@@ -258,21 +340,22 @@ export default function SellerPayoutQueue() {
             setAfter("");
           }}
         >
-          First seller obligations
+          {t("payoutQueue.firstSellerObligations", {
+            defaultValue: "First seller obligations",
+          })}
         </Action>
       )}
       <Disclosure
         className="order-detail-disclosure"
-        summary="Payout conditions"
+        summary={t("payoutQueue.payoutConditions", {
+          defaultValue: "Payout conditions",
+        })}
       >
         <p>
-          Each amount belongs to an accepted seller offer. Buy-first offers
-          require account access requested securely in chat. Consignment also
-          requires settled buyer payment, acknowledged delivery and completed
-          inspection. Active disputes or unresolved refunds hold consignment
-          payouts for review. Confirmed buyer refunds require a separate seller
-          settlement decision. Staff then release the reviewed proceeds when all
-          delivery conditions are met.
+          {t("payoutQueue.eachAmountBelongsToAnAcceptedSeller", {
+            defaultValue:
+              "Each amount belongs to an accepted seller offer. Buy-first offers require account access requested securely in chat. Consignment also requires settled buyer payment, acknowledged delivery and completed inspection. Active disputes or unresolved refunds hold consignment payouts for review. Confirmed buyer refunds require a separate seller settlement decision. Staff then release the reviewed proceeds when all delivery conditions are met.",
+          })}
         </p>{" "}
       </Disclosure>
     </section>

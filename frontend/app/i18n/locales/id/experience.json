@@ -1,0 +1,41 @@
+{
+  "selectionSummary": {
+    "tryAgain": "Coba lagi",
+    "selectionSummary": "Ringkasan pilihan",
+    "staffConfirm": "· dikonfirmasi staf",
+    "priceSelections": "Harga dan pilihan",
+    "closeDetails": "Tutup detail",
+    "detailsCount": "{{chosen}} dari {{total}} detail ditambahkan",
+    "answeredCount": "{{chosen}} dari {{total}} dijawab",
+    "estimate": "Estimasi"
+  },
+  "copy": {
+    "paid": "Dibayar",
+    "inProgress": "Sedang dikerjakan",
+    "done": "Selesai",
+    "ordered": "Dipesan",
+    "requested": "Diminta",
+    "priceAccepted": "Harga disetujui",
+    "notSelected": "Belum dipilih",
+    "yes": "Ya",
+    "no": "Tidak",
+    "detailsAdded": "Detail ditambahkan",
+    "fieldsAnswered": "Kolom dijawab",
+    "thisOfferingIsUnavailableYouCanReviewTheOptionsButCannotRequestAnOrder": "Penawaran ini tidak tersedia. Anda dapat melihat pilihan, tetapi tidak dapat mengajukan pesanan.",
+    "checkingYourCurrentSelections": "Memeriksa pilihan Anda saat ini…",
+    "weCouldnTFinishCheckingTryAgainBeforeContinuing": "Pemeriksaan tidak dapat diselesaikan. Coba lagi sebelum melanjutkan.",
+    "someSelectionsNeedAttention": "Beberapa pilihan perlu diperiksa.",
+    "selectionsChangedCheckAgainForAnUpdatedResult": "Pilihan berubah. Periksa lagi untuk hasil terbaru.",
+    "theseSelectionsNeedAManualPriceReviewContinueToRequestAQuoteFromOurTeam": "Pilihan ini memerlukan peninjauan harga manual. Lanjutkan untuk meminta penawaran dari tim kami.",
+    "yourProvisionalPackageDiscountIsShownHereEligibilityIsCheckedAgainAtCheckout": "Diskon paket sementara Anda ditampilkan di sini. Kelayakan diperiksa lagi saat pembayaran.",
+    "yourProvisionalEstimateIsShownHereOurTeamConfirmsTheFinalQuoteBeforeYouPay": "Estimasi sementara Anda ditampilkan di sini. Tim kami mengonfirmasi penawaran akhir sebelum Anda membayar.",
+    "selectionsCheckedReviewAndConsentBelowToSubmit": "Pilihan telah diperiksa. Tinjau dan berikan persetujuan di bawah untuk mengirim.",
+    "addYourDetailsThenContinue": "Tambahkan detail Anda, lalu lanjutkan.",
+    "chooseYourGoalToSeeAnEstimate": "Pilih target Anda untuk melihat estimasi.",
+    "yourPackage": "Paket Anda",
+    "yourBoost": "Boosting Anda"
+  },
+  "orderProgress": {
+    "orderSteps": "Tahapan pesanan"
+  }
+}

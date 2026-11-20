@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { FlaggedLabel } from "../ui/form-validation";
 import { useRef, useState } from "react";
 import { Action, Select, Text } from "./controls";
@@ -31,6 +32,7 @@ export default function CosmeticsInput({
   invalid: boolean;
   publicReview?: boolean;
 }) {
+  const { t } = useI18n("catalog");
   const groups = cosmeticsSchema.safeParse(value).data?.groups ?? [];
   const [keys, setKeys] = useState(() => groups.map((_, i) => String(i)));
   const sequence = useRef(groups.length),
@@ -62,11 +64,18 @@ export default function CosmeticsInput({
         <FlaggedLabel text={label} />
       </legend>
       <p>
-        Group skins by category. Enter the quantity and name each skin or its
-        associated hero on a separate line. Your names must match the quantity.{" "}
+        {t("cosmeticsInput.groupInstructions", {
+          defaultValue:
+            "Group skins by category. Enter the quantity and name each skin or its associated hero on a separate line. Your names must match the quantity.",
+        })}{" "}
         {publicReview
-          ? "These reviewed details will be public after publication."
-          : "This is private review information."}
+          ? t("cosmeticsInput.publicReview", {
+              defaultValue:
+                "These reviewed details will be public after publication.",
+            })
+          : t("cosmeticsInput.privateReview", {
+              defaultValue: "This is private review information.",
+            })}
       </p>
       {groups.map((group, i) => (
         <fieldset
@@ -74,11 +83,19 @@ export default function CosmeticsInput({
           key={keys.at(i) ?? String(i)}
           data-skin-row={i}
         >
-          <legend>Skin group {i + 1}</legend>
+          <legend>
+            {t("cosmeticsInput.group", {
+              defaultValue: "Skin group {{number}}",
+              number: i + 1,
+            })}
+          </legend>
           {publicReview ? (
             <Text
               name={`${name}.groups.${String(i)}.category`}
-              label={`Skin category ${String(i + 1)}`}
+              label={t("cosmeticsInput.category", {
+                defaultValue: "Skin category {{number}}",
+                number: i + 1,
+              })}
               value={group.category}
               change={(category) => {
                 update(i, { category });
@@ -87,10 +104,18 @@ export default function CosmeticsInput({
           ) : (
             <Select
               name={`${name}.groups.${String(i)}.category`}
-              label={`Skin category ${String(i + 1)}`}
+              label={t("cosmeticsInput.category", {
+                defaultValue: "Skin category {{number}}",
+                number: i + 1,
+              })}
               value={group.category}
               options={[
-                ["", "Choose a category"],
+                [
+                  "",
+                  t("cosmeticsInput.chooseCategory", {
+                    defaultValue: "Choose a category",
+                  }),
+                ],
                 ...optionsFor(field, config).map(
                   (option) => [option.key, option.label] as const,
                 ),
@@ -101,7 +126,10 @@ export default function CosmeticsInput({
                   ? [
                       [
                         group.category,
-                        `Unavailable: ${group.category}`,
+                        t("cosmeticsInput.unavailable", {
+                          defaultValue: "Unavailable: {{category}}",
+                          category: group.category,
+                        }),
                       ] as const,
                     ]
                   : []),
@@ -113,23 +141,34 @@ export default function CosmeticsInput({
           )}
           <Text
             name={`${name}.groups.${String(i)}.count`}
-            label={`Quantity in group ${String(i + 1)}`}
+            label={t("cosmeticsInput.quantity", {
+              defaultValue: "Quantity in group {{number}}",
+              number: i + 1,
+            })}
             inputMode="numeric"
             value={group.count}
             change={(count) => {
               update(i, { count });
             }}
-            help="1–500. This must equal the number of names below."
+            help={t("cosmeticsInput.1500ThisMustEqualTheNumberOf", {
+              defaultValue: "1–500. This must equal the number of names below.",
+            })}
           />
           <Text
             name={`${name}.groups.${String(i)}.names`}
-            label={`Skin or hero names in group ${String(i + 1)}`}
+            label={t("cosmeticsInput.names", {
+              defaultValue: "Skin or hero names in group {{number}}",
+              number: i + 1,
+            })}
             multiline
             value={group.names.join("\n")}
             change={(names) => {
               update(i, { names: names.split("\n") });
             }}
-            help="One item per line; up to 120 characters each. Use the skin name or its associated character so staff can verify the collection."
+            help={t("cosmeticsInput.oneItemPerLineUpTo120", {
+              defaultValue:
+                "One item per line; up to 120 characters each. Use the skin name or its associated character so staff can verify the collection.",
+            })}
           />
           <Action
             onClick={() => {
@@ -138,7 +177,10 @@ export default function CosmeticsInput({
               focus(Math.min(i, groups.length - 2));
             }}
           >
-            Remove skin group {i + 1}
+            {t("cosmeticsInput.removeGroup", {
+              defaultValue: "Remove skin group {{number}}",
+              number: i + 1,
+            })}
           </Action>
         </fieldset>
       ))}
@@ -156,7 +198,7 @@ export default function CosmeticsInput({
           focus(groups.length);
         }}
       >
-        Add skin group
+        {t("cosmeticsInput.addSkinGroup", { defaultValue: "Add skin group" })}
       </button>
     </fieldset>
   );

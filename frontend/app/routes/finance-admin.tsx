@@ -6,9 +6,21 @@ import {
   financeTitle,
 } from "../payments/finance-views";
 import { useParams } from "../portal-router";
+import { useI18n } from "../i18n/provider";
+import {
+  metadataTranslator,
+  type PublicMetaArgs,
+} from "../brand/public-metadata";
 
-export function meta({ params }: { params?: { view?: string } } = {}) {
-  return [{ title: `${financeDocumentTitle(params?.view)} — PLAYORA` }];
+export function meta({
+  params,
+  ...args
+}: Omit<PublicMetaArgs, "params"> & { params?: { view?: string } } = {}) {
+  return [
+    {
+      title: `${financeDocumentTitle(params?.view, metadataTranslator(args))} — PLAYORA`,
+    },
+  ];
 }
 /**
  * Finance views are sub-routes (03 §3.1): `/admin/finance?view=x` from older
@@ -24,11 +36,12 @@ export function loader({ request }: { request?: Request } = {}) {
   throw new Response(null, { status: 302, headers: { Location: target } });
 }
 export default function Page() {
+  const { t } = useI18n("metadata");
   const { view } = useParams();
   return (
     <Identity
-      title={financeTitle(view)}
-      documentTitle={financeDocumentTitle(view)}
+      title={financeTitle(view, t)}
+      documentTitle={financeDocumentTitle(view, t)}
       capability="admin"
     >
       <Finance />

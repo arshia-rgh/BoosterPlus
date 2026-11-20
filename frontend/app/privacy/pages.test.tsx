@@ -1,3 +1,6 @@
+import { I18nProvider } from "../i18n/provider";
+import { loadResources } from "../i18n/runtime";
+import { SUPPORTED_LOCALES } from "../i18n/locale";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -85,3 +88,54 @@ it("does not offer customer cancellation after live erasure starts", () => {
     screen.getByText(/Exports contain personal information/),
   ).toBeVisible();
 });
+
+it.each(SUPPORTED_LOCALES)(
+  "preserves the selected privacy action and confirmation while switching to %s",
+  async (locale) => {
+    const resources = await loadResources(locale, ["privacy", "ui", "common"]);
+    const view = render(
+      <I18nProvider locale="en" resources={resources}>
+        <MemoryRouter>
+          <Privacy admin />
+        </MemoryRouter>
+      </I18nProvider>,
+    );
+    const select = view.container.querySelector<HTMLSelectElement>(
+      'select[name="action"]',
+    );
+    if (!select) throw new Error("Missing action selector");
+    fireEvent.change(select, { target: { value: "erase" } });
+    const checkbox = screen.getByRole("checkbox");
+    fireEvent.click(checkbox);
+    view.rerender(
+      <I18nProvider locale={locale} resources={resources}>
+        <MemoryRouter>
+          <Privacy admin />
+        </MemoryRouter>
+      </I18nProvider>,
+    );
+    expect(select).toHaveValue("erase");
+    expect(checkbox).toBeChecked();
+    expect(view.container.querySelector('select[name="action"]')).toBe(select);
+    expect(screen.getByText("Reviewed owner policy")).toBeInTheDocument();
+    const labels = {
+      en: "Privacy request review",
+      ar: "مراجعة طلب الخصوصية",
+      fr: "Examen des demandes de confidentialité",
+      id: "Peninjauan permintaan privasi",
+      ja: "プライバシー申請の審査",
+      "zh-Hans": "隐私请求审核",
+      ru: "Рассмотрение запросов о конфиденциальности",
+    };
+    expect(
+      screen
+        .getAllByRole("heading", {
+          level: 2,
+          name:
+            new Map(Object.entries(labels)).get(locale) ??
+            "Missing locale heading",
+        })
+        .at(0),
+    ).toBeInTheDocument();
+  },
+);

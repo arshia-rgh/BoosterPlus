@@ -1,0 +1,60 @@
+{
+  "order": {
+    "accountExpired": "La réservation du compte a expiré faute de paiement. Tout fonds reçu ultérieurement doit faire l’objet d’un examen financier.",
+    "accountReserved": "Ce compte est réservé conformément à l’accord que vous avez accepté. Le paiement est requis avant la livraison sécurisée.",
+    "supplierReserved": "Votre prix est confirmé. La livraison commence uniquement après vérification du paiement. La disponibilité auprès du fournisseur est vérifiée à nouveau avant l’achat.",
+    "priceConfirmed": "Votre prix est confirmé. La livraison commence après vérification du paiement.",
+    "shopReserved": "Votre sélection en boutique est réservée. Le paiement doit être vérifié avant la livraison par l’équipe.",
+    "processing": "Votre livraison est en cours de traitement. Inutile de payer ou de commander à nouveau.",
+    "complete": "Votre livraison est terminée.",
+    "delayReview": "Votre paiement est confirmé. Notre équipe examine un retard de livraison. Inutile de payer ou de commander à nouveau.",
+    "started": "Votre paiement est confirmé et la livraison est en cours. Consultez la rubrique Livraison pour voir si une action est requise.",
+    "paidProcessing": "Votre paiement est confirmé et votre livraison est en cours de traitement. Inutile de payer ou de commander à nouveau.",
+    "caseOpened": "Un dossier de service a été ouvert. Les travaux en cours sont suspendus pendant son examen.",
+    "caseUpdated": "Le dossier de service a été mis à jour. Consultez la conversation privée du dossier et la décision.",
+    "caseResolved": "Le dossier de service a été résolu. Consultez la décision et l’historique des remboursements pour connaître l’issue convenue.",
+    "checkoutExpired": "Le délai de paiement sur le site est écoulé. Tout fonds reçu ensuite devra être examiné. N’utilisez pas l’ancien lien de paiement.",
+    "paymentQueued": "Le prestataire a confirmé le paiement, qui a été affecté à cet accord. Votre commande est en file d’attente pour le début des travaux.",
+    "paymentHeld": "Le prestataire a confirmé le paiement, qui a été affecté à cet accord. Les travaux restent suspendus en raison du dossier de service ouvert.",
+    "walletPaid": "Cette commande a été payée avec votre portefeuille PLAYORA.",
+    "walletPaidHeld": "Cette commande a été payée avec votre portefeuille PLAYORA. Les travaux restent suspendus en raison du dossier de service ouvert.",
+    "paymentReversed": "Le prestataire a signalé une annulation du paiement. Un examen financier est nécessaire avant la reprise des travaux.",
+    "refundUpdated": "Votre dossier de remboursement a été mis à jour. Vérifiez son statut et les éventuelles actions requises.",
+    "supplierExpired": "Le délai de paiement de cette commande en boutique est écoulé. Commencez une nouvelle commande pour obtenir le prix actuel. Tout fonds reçu ultérieurement doit faire l’objet d’un examen financier.",
+    "shopExpired": "La réservation en boutique a expiré faute de paiement. Tout fonds reçu ultérieurement doit faire l’objet d’un examen financier.",
+    "outgoingRetry": "Après une nouvelle tentative, une tentative de paiement sortant antérieure a été signalée comme réglée. Un examen financier est nécessaire.",
+    "outgoingChanged": "Les justificatifs du paiement sortant ont changé après confirmation. Un examen financier est nécessaire.",
+    "revised": "Le client a modifié sa demande. Un nouvel examen est nécessaire.",
+    "proofPublished": "Un nouveau justificatif a été publié dans la conversation de la commande.",
+    "reviewHold": "Les travaux sont suspendus pendant que PLAYORA examine cette commande.",
+    "reviewFinished": "PLAYORA a terminé l’examen de cette commande.",
+    "accept": "Action du client : acceptation du prix.",
+    "decline": "Action du client : refus du prix.",
+    "cancel": "Action du client : annulation de la commande.",
+    "clarify": "Action du client : demande de précision.",
+    "reject": "Action du client : rejet de la demande."
+  },
+  "pay": {
+    "reassigned": "Le travail a été réattribué. Vos conditions de rémunération enregistrées restent en vigueur. L’équipe doit vérifier votre part avant son versement.",
+    "proposed": "Vérifiez et acceptez le montant net exact en USD et le périmètre du travail avant de commencer cette mission.",
+    "workApproved": "L’équipe a approuvé le travail terminé. La rémunération n’a pas encore été versée.",
+    "revised": "Une révision de votre rémunération est prête à être examinée. Elle ne remplace le montant accepté qu’après votre accord.",
+    "settlementReviewed": "L’équipe a examiné la situation et maintenu le montant net accepté. Le versement fait l’objet d’une décision distincte.",
+    "shareVerified": "L’équipe a vérifié que la part de travail convenue a été effectuée. La rémunération n’a pas encore été versée.",
+    "cancelled": "L’équipe a retiré l’offre qui n’avait pas été acceptée. Aucune rémunération ni opération de portefeuille n’a été enregistrée.",
+    "accepted": "Le booster désigné a accepté cette révision de rémunération.",
+    "declined": "Le booster désigné a refusé cette révision de rémunération.",
+    "released": "L’équipe a versé le montant net accepté sur votre portefeuille de booster.",
+    "zeroClosed": "Le règlement accepté de montant nul est clos. Aucun crédit n’a été porté au portefeuille."
+  },
+  "booking": {
+    "replaced": "Remplacée par une nouvelle proposition de session.",
+    "reassigned": "L’affectation a changé. Proposez une nouvelle session.",
+    "orderComplete": "La commande est terminée et les sessions à venir sont closes."
+  },
+  "dynamic": {
+    "finalPay": "L’équipe a fixé votre rémunération finale pour cette commande à {{amount}}, contre {{previous}} auparavant. Motif : {{reason}}",
+    "handoff": "Détails mis à jour : {{fields}}.",
+    "forecast": "{{note}}\nPrévision opérationnelle ({{zone}}, règle {{rule}}) : début entre {{startEarly}} et {{startLate}}, fin entre {{endEarly}} et {{endLate}}. Les conditions de livraison acceptées restent en vigueur."
+  }
+}

@@ -1,3 +1,6 @@
+import { topupLabel, withdrawalLabel } from "./labels";
+import { Trans } from "react-i18next";
+import { useI18n } from "../i18n/provider";
 import { LocalTime } from "../ui/local-time";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { useContext, useEffect, useRef, useState } from "react";
@@ -12,7 +15,6 @@ import {
 } from "../portal-router";
 import { useResource } from "../orders/resource";
 import { continueToProvider } from "../payments/provider-navigation";
-import { minorAmount } from "../ui/price";
 import {
   usd,
   creditCategoryLabel,
@@ -55,20 +57,49 @@ export const withdrawalStatus: Record<string, string> = {
   failed: "Failed · hold released",
 };
 function TopupRow({ item }: { item: Topup }) {
+  const { t, locale, i18n } = useI18n("wallet");
   const canPay = item.state === "awaiting_payment" && !!item.checkout_url;
   return (
     <article className="wallet-record">
-      <h3>{usd(item.amount_minor)} top-up</h3>
-      <p>{topupStatus[item.state] ?? item.state.replaceAll("_", " ")}</p>
+      <h3>
+        {t("page.topUp", {
+          defaultValue: "{{amount}} top-up",
+          amount: usd(item.amount_minor, locale),
+        })}
+      </h3>
+      <p>{topupLabel(item.state, t)}</p>
       <p>
-        {item.rate_mode === "fixed" ? "Fixed" : "Floating"} exchange rate ·
-        Processing fee paid by{" "}
-        {item.fee_mode === "customer" ? "you" : "PLAYORA"}
+        {t("page.exchangeRateProcessingFeePaid", {
+          defaultValue:
+            "{{value}} exchange rate · Processing fee paid by {{value1}}",
+          value:
+            item.rate_mode === "fixed"
+              ? t("page.fixed", { defaultValue: "Fixed" })
+              : t("page.floating", { defaultValue: "Floating" }),
+          value1:
+            item.fee_mode === "customer"
+              ? t("page.you", { defaultValue: "you" })
+              : "PLAYORA",
+        })}
       </p>
       {["review", "terms_review", "uncertain"].includes(item.state) ? (
         <p>
-          Keep this request for reference.{" "}
-          <Link to="/support">Contact support</Link> if you need help.
+          <Trans
+            i18n={i18n}
+            t={t}
+            i18nKey="page.keepThisRequestForReferenceIfYou"
+            defaults="Keep this request for reference. <link/> if you need help."
+            values={{}}
+            components={{
+              link: (
+                <Link to="/support">
+                  {t("page.contactSupport", {
+                    defaultValue: "Contact support",
+                  })}
+                </Link>
+              ),
+            }}
+          />
         </p>
       ) : null}
       {canPay && (
@@ -77,7 +108,9 @@ function TopupRow({ item }: { item: Topup }) {
             continueToProvider(item.checkout_url ?? "");
           }}
         >
-          Continue to NOWPayments
+          {t("page.continueToNOWPayments", {
+            defaultValue: "Continue to NOWPayments",
+          })}
         </Action>
       )}
       <small>
@@ -87,28 +120,72 @@ function TopupRow({ item }: { item: Topup }) {
   );
 }
 export function WithdrawalRow({ item }: { item: Withdrawal }) {
+  const { t, locale, i18n, formatMinor } = useI18n("wallet");
   return (
     <article className="wallet-record">
-      <h3>{usd(item.amount_minor)} withdrawal</h3>
-      <p>{withdrawalStatus[item.state] ?? item.state.replaceAll("_", " ")}</p>
-      <p>{minorAmount(item.amount_minor)} USDT · BNB Smart Chain</p>
-      <Disclosure summary="Destination and transfer details">
+      <h3>
+        {t("page.withdrawal", {
+          defaultValue: "{{amount}} withdrawal",
+          amount: usd(item.amount_minor, locale),
+        })}
+      </h3>
+      <p>{withdrawalLabel(item.state, t)}</p>
+      <p>
+        {t("page.uSDTBNBSmartChain", {
+          defaultValue: "{{value}} USDT · BNB Smart Chain",
+          value: formatMinor(item.amount_minor),
+        })}
+      </p>
+      <Disclosure
+        summary={t("page.destinationAndTransferDetails", {
+          defaultValue: "Destination and transfer details",
+        })}
+      >
         <p>
-          Receiving address <code>{item.address}</code>
+          <Trans
+            i18n={i18n}
+            t={t}
+            i18nKey="page.receivingAddress"
+            defaults="Receiving address <code/>"
+            values={{}}
+            components={{ code: <code dir="ltr">{item.address}</code> }}
+          />
         </p>
         {item.sent_at && (
           <p>
-            Transfer sent <LocalTime value={item.sent_at} />
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey="page.transferSent"
+              defaults="Transfer sent <time/>"
+              values={{}}
+              components={{ time: <LocalTime value={item.sent_at} /> }}
+            />
           </p>
         )}
         {!!item.transaction_hash && (
           <p>
-            Transaction hash recorded by staff{" "}
-            <code>{item.transaction_hash}</code>
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey="page.transactionHashRecordedByStaff"
+              defaults="Transaction hash recorded by staff <code/>"
+              values={{}}
+              components={{
+                code: <code dir="ltr">{item.transaction_hash}</code>,
+              }}
+            />
           </p>
         )}
       </Disclosure>
-      {item.reason && <p>Reason from staff · {item.reason}</p>}
+      {item.reason && (
+        <p>
+          {t("page.reasonFromStaff", {
+            defaultValue: "Reason from staff · {{reason}}",
+            reason: item.reason,
+          })}
+        </p>
+      )}
       <small>
         <LocalTime value={item.created_at} /> · {item.id}
       </small>
@@ -210,6 +287,7 @@ function AutoCheckout({
   );
 }
 export default function WalletPage() {
+  const { t, locale, i18n } = useI18n("wallet");
   const user = useContext(AuthorizedIdentity)?.session.user?.id ?? "";
   const [params, setParams] = useSearchParams();
   const location = useLocation();
@@ -290,16 +368,20 @@ export default function WalletPage() {
     <div className="wallet-page">
       {!data && wallet.loading && (
         <p role="status" className="ui-visually-hidden">
-          Loading your wallet…
+          {t("page.loadingYourWallet", {
+            defaultValue: "Loading your wallet…",
+          })}
         </p>
       )}
       <section
         className="account-panel wallet-overview"
-        aria-label="Your wallet balance"
+        aria-label={t("page.yourWalletBalance", {
+          defaultValue: "Your wallet balance",
+        })}
       >
         <div className="account-panel-heading">
           <h2 ref={returnFocus} tabIndex={-1}>
-            Your wallet
+            {t("page.yourWallet", { defaultValue: "Your wallet" })}
           </h2>
           {data && (
             <button
@@ -308,7 +390,7 @@ export default function WalletPage() {
               disabled={wallet.loading}
               onClick={reload}
             >
-              Refresh wallet
+              {t("page.refreshWallet", { defaultValue: "Refresh wallet" })}
             </button>
           )}
         </div>
@@ -317,29 +399,39 @@ export default function WalletPage() {
         {!data && !wallet.loading && (
           <RegionError
             error={wallet.error}
-            message="We couldn’t load your wallet."
+            message={t("page.weCouldnTLoadYourWallet", {
+              defaultValue: "We couldn’t load your wallet.",
+            })}
             retry={reload}
           />
         )}
         {(data || wallet.loading) && (
           <div className="wallet-balance-grid">
             <div>
-              <p className="wallet-caption">Available cash</p>
+              <p className="wallet-caption">
+                {t("page.availableCash", { defaultValue: "Available cash" })}
+              </p>
               <strong
                 className="wallet-figure"
                 data-state={data ? undefined : "unavailable"}
               >
-                {data ? usd(data.available_minor) : "—"}
+                {data ? usd(data.available_minor, locale) : "—"}
               </strong>
             </div>
             {data && (
               <div>
-                <p className="wallet-caption">Held for withdrawals</p>
+                <p className="wallet-caption">
+                  {t("page.heldForWithdrawals", {
+                    defaultValue: "Held for withdrawals",
+                  })}
+                </p>
                 <strong className="wallet-secondary-figure">
-                  {usd(data.held_minor)}
+                  {usd(data.held_minor, locale)}
                 </strong>
                 <p className="wallet-caption">
-                  Already excluded from available cash
+                  {t("page.alreadyExcludedFromAvailableCash", {
+                    defaultValue: "Already excluded from available cash",
+                  })}
                 </p>
               </div>
             )}
@@ -348,18 +440,44 @@ export default function WalletPage() {
         {data && <SpendingCreditSummary balance={data} />}
         {data?.frozen && (
           <p role="alert">
-            Spending and withdrawals are paused while Finance reviews a payment.{" "}
-            <Link to="/support">Contact support</Link>
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey="page.spendingAndWithdrawalsArePausedWhileFinance"
+              defaults="Spending and withdrawals are paused while Finance reviews a payment. <link/>"
+              values={{}}
+              components={{
+                link: (
+                  <Link to="/support">
+                    {t("page.contactSupport", {
+                      defaultValue: "Contact support",
+                    })}
+                  </Link>
+                ),
+              }}
+            />
           </p>
         )}
         <WalletActions user={user} frozen={data?.frozen} unknown={!data} />
       </section>
       {order && (
         <p>
-          <Link to={`/orders/${order}?section=payment`}>
-            Back to your order
-          </Link>{" "}
-          · Pay for it from your wallet there.
+          <Trans
+            i18n={i18n}
+            t={t}
+            i18nKey="page.payForItFromYour"
+            defaults="<link/> · Pay for it from your wallet there."
+            values={{}}
+            components={{
+              link: (
+                <Link to={`/orders/${order}?section=payment`}>
+                  {t("page.backToYourOrder", {
+                    defaultValue: "Back to your order",
+                  })}
+                </Link>
+              ),
+            }}
+          />
         </p>
       )}
       {topupID && (
@@ -383,7 +501,11 @@ export default function WalletPage() {
             !uuid.test(params.get("grant") ?? "") &&
             !["topup", "withdraw"].includes(params.get("action") ?? "")
           }
-          title={topupID ? "Your top-up" : "Your withdrawal"}
+          title={
+            topupID
+              ? t("page.yourTopUp", { defaultValue: "Your top-up" })
+              : t("page.yourWithdrawal", { defaultValue: "Your withdrawal" })
+          }
           fallbackFocus={topupID ? topupSummary : withdrawalSummary}
           onClose={() => {
             const next = new URLSearchParams(params);
@@ -402,7 +524,9 @@ export default function WalletPage() {
                     className="button"
                     to={`/orders/${order}?section=payment`}
                   >
-                    Back to your order
+                    {t("page.backToYourOrder", {
+                      defaultValue: "Back to your order",
+                    })}
                   </Link>
                 </p>
               )}
@@ -412,8 +536,13 @@ export default function WalletPage() {
           ) : (
             <p role="status">
               {wallet.loading
-                ? "Checking the request…"
-                : "This request could not be found in your wallet. Contact support with its reference."}
+                ? t("page.checkingTheRequest", {
+                    defaultValue: "Checking the request…",
+                  })
+                : t("page.thisRequestCouldNotBeFoundIn", {
+                    defaultValue:
+                      "This request could not be found in your wallet. Contact support with its reference.",
+                  })}
             </p>
           )}
         </WorkspaceDialog>
@@ -423,59 +552,86 @@ export default function WalletPage() {
       {(data || wallet.loading) && (
         <>
           <WalletHistory
-            title="Recent top-ups"
+            title={t("page.recentTopUps", { defaultValue: "Recent top-ups" })}
             {...(data ? { count: data.topups.length } : {})}
-            description="Payment status and receipts"
+            description={t("page.paymentStatusAndReceipts", {
+              defaultValue: "Payment status and receipts",
+            })}
             triggerRef={topupSummary}
           >
             {!data ? (
-              <p role="status">Loading top-ups…</p>
+              <p role="status">
+                {t("page.loadingTopUps", { defaultValue: "Loading top-ups…" })}
+              </p>
             ) : data.topups.length ? (
               data.topups.map((v) => (
                 <WalletRecordLink
                   key={v.id}
-                  title={`${usd(v.amount_minor)} top-up`}
+                  title={t("page.topUp", {
+                    defaultValue: "{{amount}} top-up",
+                    amount: usd(v.amount_minor, locale),
+                  })}
                   description={<LocalTime value={v.created_at} />}
-                  status={topupStatus[v.state] ?? v.state.replaceAll("_", " ")}
+                  status={topupLabel(v.state, t)}
                   href={walletReceiptHref(params, "topup", v.id)}
                   action={
                     v.state === "awaiting_payment"
-                      ? "Continue top-up"
-                      : "View top-up"
+                      ? t("page.continueTopUp", {
+                          defaultValue: "Continue top-up",
+                        })
+                      : t("page.viewTopUp", { defaultValue: "View top-up" })
                   }
                 />
               ))
             ) : (
-              <p>No top-ups yet.</p>
+              <p>
+                {t("page.noTopUpsYet", { defaultValue: "No top-ups yet." })}
+              </p>
             )}
           </WalletHistory>
           <WalletHistory
-            title="Withdrawal requests"
+            title={t("page.withdrawalRequests", {
+              defaultValue: "Withdrawal requests",
+            })}
             {...(data ? { count: data.withdrawals.length } : {})}
-            description="Held funds, transfer status and proof"
+            description={t("page.heldFundsTransferStatusAndProof", {
+              defaultValue: "Held funds, transfer status and proof",
+            })}
             triggerRef={withdrawalSummary}
           >
             {!data ? (
-              <p role="status">Loading withdrawals…</p>
+              <p role="status">
+                {t("page.loadingWithdrawals", {
+                  defaultValue: "Loading withdrawals…",
+                })}
+              </p>
             ) : data.withdrawals.length ? (
               data.withdrawals.map((v) => (
                 <WalletRecordLink
                   key={v.id}
-                  title={`${usd(v.amount_minor)} withdrawal`}
+                  title={t("page.withdrawal", {
+                    defaultValue: "{{amount}} withdrawal",
+                    amount: usd(v.amount_minor, locale),
+                  })}
                   description={
                     <>
-                      <LocalTime value={v.created_at} /> · BNB Smart Chain
+                      <LocalTime value={v.created_at} /> {" · "}
+                      {"BNB Smart Chain"}
                     </>
                   }
-                  status={
-                    withdrawalStatus[v.state] ?? v.state.replaceAll("_", " ")
-                  }
+                  status={withdrawalLabel(v.state, t)}
                   href={walletReceiptHref(params, "withdrawal", v.id)}
-                  action="View withdrawal"
+                  action={t("page.viewWithdrawal", {
+                    defaultValue: "View withdrawal",
+                  })}
                 />
               ))
             ) : (
-              <p>No withdrawal requests yet.</p>
+              <p>
+                {t("page.noWithdrawalRequestsYet", {
+                  defaultValue: "No withdrawal requests yet.",
+                })}
+              </p>
             )}
           </WalletHistory>
         </>
@@ -493,17 +649,33 @@ export default function WalletPage() {
           <WalletActivity />
           {data.grants.length > 0 && (
             <WalletHistory
-              title="Your spending credit"
+              title={t("page.yourSpendingCredit", {
+                defaultValue: "Your spending credit",
+              })}
               count={data.grants.length}
-              description="Grant amounts and eligible purchases"
+              description={t("page.grantAmountsAndEligiblePurchases", {
+                defaultValue: "Grant amounts and eligible purchases",
+              })}
             >
               {data.grants.map((grant) => (
                 <WalletRecordLink
                   key={grant.id}
-                  title={`${usd(grant.remaining_minor)} remaining of ${usd(grant.amount_minor)}`}
-                  description={`For ${grant.categories.map(creditCategoryLabel).join(", ")} · No expiry · Cannot be withdrawn`}
+                  title={t("page.remainingOf", {
+                    defaultValue: "{{amount}} remaining of {{amount1}}",
+                    amount: usd(grant.remaining_minor, locale),
+                    amount1: usd(grant.amount_minor, locale),
+                  })}
+                  description={t("page.forNoExpiryCannotBe", {
+                    defaultValue:
+                      "For {{value}} · No expiry · Cannot be withdrawn",
+                    value: grant.categories
+                      .map((category) => creditCategoryLabel(category, t))
+                      .join(", "),
+                  })}
                   href={walletReceiptHref(params, "grant", grant.id)}
-                  action="View credit grant"
+                  action={t("page.viewCreditGrant", {
+                    defaultValue: "View credit grant",
+                  })}
                 />
               ))}
             </WalletHistory>

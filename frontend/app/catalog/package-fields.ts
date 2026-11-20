@@ -1,4 +1,5 @@
 import { commonChoiceParents, linkedChoiceState } from "./linked-choices";
+import type { TFunction } from "i18next";
 import type { Answers, Configuration, Field, Service, Variant } from "./model";
 export function packageService(service: Service, variant: Variant): Service {
   const fields = service.fields.filter(
@@ -40,6 +41,7 @@ export function packageChoiceState(
   values: Answers,
   automatic: ReadonlySet<string>,
   variant?: Variant,
+  t?: TFunction,
 ) {
   const state = linkedChoiceState(
     service,
@@ -51,6 +53,7 @@ export function packageChoiceState(
         (key) => !Object.hasOwn(variant?.preset_answers ?? {}, key),
       ),
     ),
+    t,
   );
   for (const rule of service.rules) {
     const fixed = variant?.preset_answers?.[rule.to];
@@ -68,8 +71,12 @@ export function packageChoiceState(
       parents.includes(option.key),
     );
     state.restriction = undefined;
-    state.hint =
-      "Choose delivery information compatible with this package's fixed contents.";
+    state.hint = t
+      ? t("packageScope.compatibleDelivery", {
+          defaultValue:
+            "Choose delivery information compatible with this package's fixed contents.",
+        })
+      : "Choose delivery information compatible with this package's fixed contents.";
   }
   return state;
 }

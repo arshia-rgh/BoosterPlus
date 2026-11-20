@@ -1,3 +1,6 @@
+import { I18nProvider } from "../i18n/provider";
+import { loadResources } from "../i18n/runtime";
+import { SUPPORTED_LOCALES } from "../i18n/locale";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
@@ -516,3 +519,67 @@ it("leads needs-you rows with the action and lists sales and help (04 §12.1)", 
     "/sell/sale-1",
   );
 });
+
+it.each(SUPPORTED_LOCALES)(
+  "renders both upcoming session states in %s without changing session links",
+  async (locale) => {
+    const resources = await loadResources(locale, ["account"]);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((path: string) =>
+        Promise.resolve(
+          new Response(
+            JSON.stringify(
+              path.endsWith("/me/overview")
+                ? {
+                    ...empty,
+                    upcoming: ["confirmed", "proposed"].map((state, index) => ({
+                      id: `session-${String(index)}`,
+                      order_id: order.id,
+                      state,
+                      starts_at: "2026-01-01T10:00:00Z",
+                      ends_at: "2026-01-01T11:00:00Z",
+                      timezone: "UTC",
+                    })),
+                  }
+                : { conversations: [], next: "" },
+            ),
+          ),
+        ),
+      ),
+    );
+    render(
+      <MemoryRouter>
+        <I18nProvider locale={locale} resources={resources}>
+          <AccountOverview />
+        </I18nProvider>
+      </MemoryRouter>,
+    );
+    // The locale is one of the fixed supported test cases.
+    // eslint-disable-next-line security/detect-object-injection
+    const confirmed = {
+      en: "Confirmed session",
+      ar: "جلسة مؤكدة",
+      fr: "Session confirmée",
+      id: "Sesi dikonfirmasi",
+      ja: "確定済みセッション",
+      "zh-Hans": "已确认的场次",
+      ru: "Подтверждённая сессия",
+    }[locale];
+    // eslint-disable-next-line security/detect-object-injection
+    const proposed = {
+      en: "Proposed · awaiting confirmation",
+      ar: "مقترحة · بانتظار التأكيد",
+      fr: "Proposée · en attente de confirmation",
+      id: "Diusulkan · menunggu konfirmasi",
+      ja: "提案済み · 確認待ち",
+      "zh-Hans": "已提议 · 等待确认",
+      ru: "Предложена · ожидает подтверждения",
+    }[locale];
+    expect(await screen.findByText(confirmed)).toBeVisible();
+    expect(screen.getByText(proposed)).toBeVisible();
+    expect(
+      screen.getByText(confirmed).closest("a")?.getAttribute("href"),
+    ).toContain(`/orders/${order.id}?section=progress`);
+  },
+);

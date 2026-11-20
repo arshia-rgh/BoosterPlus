@@ -363,7 +363,7 @@
   .admin-rail-link[aria-current="page"] {
     background: var(--surface-3);
     color: var(--text);
-    box-shadow: inset 2px 0 var(--action);
+    box-shadow: inset calc(2px * var(--inline-direction)) 0 var(--action);
   }
   .admin-rail-link[aria-current="page"] .icon {
     color: var(--action);
@@ -597,7 +597,7 @@
         content: attr(data-label) / "";
         position: fixed;
         position-anchor: --admin-tip;
-        inset-inline-start: calc(anchor(right) + var(--space-2));
+        inset-inline-start: calc(anchor(end) + var(--space-2));
         inset-block-start: anchor(center);
         translate: 0 -50%;
         z-index: var(--z-popover);
@@ -627,7 +627,7 @@
         content: attr(data-label) / "";
         position: fixed;
         position-anchor: --admin-tip;
-        inset-inline-start: calc(anchor(right) + var(--space-2));
+        inset-inline-start: calc(anchor(end) + var(--space-2));
         inset-block-start: anchor(center);
         translate: 0 -50%;
         z-index: var(--z-popover);
@@ -769,14 +769,14 @@
      set by useViewNav from the scroll position. */
   .admin-app .admin-view-nav[data-more-start] {
     mask-image: linear-gradient(
-      to right,
+      var(--inline-start-fade),
       transparent,
       var(--mask-solid) var(--space-6)
     );
   }
   .admin-app .admin-view-nav[data-more-end] {
     mask-image: linear-gradient(
-      to left,
+      var(--inline-end-fade),
       transparent,
       var(--mask-solid) var(--space-6)
     );

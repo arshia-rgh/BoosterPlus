@@ -1,0 +1,41 @@
+{
+  "selectionSummary": {
+    "tryAgain": "重试",
+    "selectionSummary": "选择摘要",
+    "staffConfirm": "· 由工作人员确认",
+    "priceSelections": "价格和选择",
+    "closeDetails": "关闭详情",
+    "detailsCount": "已添加 {{chosen}}/{{total}} 项详情",
+    "answeredCount": "已回答 {{chosen}}/{{total}} 项",
+    "estimate": "预估"
+  },
+  "copy": {
+    "paid": "已付款",
+    "inProgress": "进行中",
+    "done": "完成",
+    "ordered": "已下单",
+    "requested": "已申请",
+    "priceAccepted": "已接受价格",
+    "notSelected": "未选择",
+    "yes": "是",
+    "no": "否",
+    "detailsAdded": "已添加详情",
+    "fieldsAnswered": "已填写的字段",
+    "thisOfferingIsUnavailableYouCanReviewTheOptionsButCannotRequestAnOrder": "此服务暂不可用。您可以查看选项，但无法提交订单。",
+    "checkingYourCurrentSelections": "正在检查当前选择…",
+    "weCouldnTFinishCheckingTryAgainBeforeContinuing": "未能完成检查。请重试后再继续。",
+    "someSelectionsNeedAttention": "部分选择需要您处理。",
+    "selectionsChangedCheckAgainForAnUpdatedResult": "选择已更改。请重新检查以获取最新结果。",
+    "theseSelectionsNeedAManualPriceReviewContinueToRequestAQuoteFromOurTeam": "这些选择需要人工核价。继续以向我们的团队申请报价。",
+    "yourProvisionalPackageDiscountIsShownHereEligibilityIsCheckedAgainAtCheckout": "此处显示暂定的套餐折扣。结账时将再次检查适用资格。",
+    "yourProvisionalEstimateIsShownHereOurTeamConfirmsTheFinalQuoteBeforeYouPay": "此处显示暂定估价。付款前，我们的团队会确认最终报价。",
+    "selectionsCheckedReviewAndConsentBelowToSubmit": "选择已检查。请在下方查看并同意后提交。",
+    "addYourDetailsThenContinue": "添加您的详情后继续。",
+    "chooseYourGoalToSeeAnEstimate": "选择目标以查看估价。",
+    "yourPackage": "您的套餐",
+    "yourBoost": "您的代练"
+  },
+  "orderProgress": {
+    "orderSteps": "订单步骤"
+  }
+}

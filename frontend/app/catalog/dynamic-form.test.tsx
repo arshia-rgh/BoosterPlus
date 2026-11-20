@@ -1,7 +1,10 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
-import { APIError, post } from "../identity/api";
+import { APIError, get, post } from "../identity/api";
+import { I18nProvider } from "../i18n/provider";
+import { loadResources } from "../i18n/runtime";
+import { MemoryRouter } from "react-router";
 import DynamicForm, { repeatsHelp } from "./dynamic-form";
 import {
   emptyConfiguration,
@@ -13,6 +16,7 @@ import {
 vi.mock("../identity/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../identity/api")>()),
   post: vi.fn(),
+  get: vi.fn(),
 }));
 afterEach(() => {
   // Discard unused one-shot responses even when an earlier assertion fails.
@@ -47,6 +51,99 @@ const config: Configuration = {
   ...emptyConfiguration("Test game"),
   services: [service],
 };
+it("keeps grouped fields, attachment disclosure and focus mounted when language changes", async () => {
+  vi.mocked(get).mockResolvedValue({
+    user: { id: "buyer" },
+    portal: "customer",
+    mfa_required: false,
+  });
+  const localizedService: Service = {
+    ...service,
+    fields: [
+      {
+        ...emptyField("player"),
+        type: "short_text",
+        label: "Player ID",
+        stage: "order",
+      },
+      {
+        ...emptyField("proof"),
+        type: "attachment",
+        label: "Proof",
+        stage: "order",
+      },
+    ],
+  };
+  const localizedConfig = { ...config, services: [localizedService] };
+  const form = (
+    <MemoryRouter>
+      <DynamicForm
+        config={localizedConfig}
+        service={localizedService}
+        slug="test"
+        releaseID="release"
+        stage="order"
+        intakeScope="request:test"
+      />
+    </MemoryRouter>
+  );
+  const french = await loadResources("fr", [
+    "catalog",
+    "media",
+    "ui",
+    "orders",
+  ]);
+  const arabic = await loadResources("ar", [
+    "catalog",
+    "media",
+    "ui",
+    "orders",
+  ]);
+  const view = render(
+    <I18nProvider locale="fr" resources={french}>
+      {form}
+    </I18nProvider>,
+  );
+  const disclosure = screen.getByRole("button", { name: /Proof/ });
+  fireEvent.click(disclosure);
+  await waitFor(() => {
+    expect(view.container.querySelector('input[type="file"]')).not.toBeNull();
+  });
+  const file =
+    view.container.querySelector<HTMLInputElement>('input[type="file"]');
+  expect(file).not.toBeNull();
+  const selection = [
+    new File(["local evidence"], "proof.png", { type: "image/png" }),
+  ];
+  Object.defineProperty(file, "files", {
+    configurable: true,
+    value: selection,
+  });
+  const player = screen.getByLabelText("Player ID");
+  const optionalMarker = screen
+    .getByText("Player ID", { selector: "label" })
+    .querySelector("[data-optional-marker]");
+  expect(optionalMarker).toHaveAttribute(
+    "data-optional-marker",
+    "(facultatif)",
+  );
+  fireEvent.change(player, { target: { value: "player-0123" } });
+  player.focus();
+  view.rerender(
+    <I18nProvider locale="ar" resources={arabic}>
+      {form}
+    </I18nProvider>,
+  );
+  expect(screen.getByLabelText("Player ID")).toBe(player);
+  expect(optionalMarker).toHaveAttribute("data-optional-marker", "(اختياري)");
+  expect(player).toHaveFocus();
+  expect(player).toHaveValue("player-0123");
+  expect(screen.getByRole("button", { name: /Proof/ })).toBe(disclosure);
+  expect(disclosure).toHaveAttribute("aria-expanded", "true");
+  expect(view.container.querySelector('input[type="file"]')).toBe(file);
+  expect(file?.files).toBe(selection);
+  expect(screen.getByRole("heading", { name: "تفاصيل الطلب" })).toBeVisible();
+});
 it("keeps hero selections and help without generated surcharge percentages", () => {
   const s: Service = {
     ...service,

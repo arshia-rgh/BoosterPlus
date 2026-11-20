@@ -1,4 +1,5 @@
 import { z } from "../validation";
+import type { Locale } from "../i18n/locale";
 export const localTimeSchema = z.object({
   local: z.string(),
   zone: z.string(),
@@ -75,9 +76,13 @@ export function localInput(instant: string, zone: string) {
     parts.find((p) => p.type === type)?.value ?? "";
   return `${part("year")}-${part("month")}-${part("day")}T${part("hour")}:${part("minute")}`;
 }
-export function timeLabel(instant: string, zone: string) {
+export function timeLabel(
+  instant: string,
+  zone: string,
+  locale: Locale = "en",
+) {
   return (
-    new Intl.DateTimeFormat("en-US", {
+    new Intl.DateTimeFormat(locale === "en" ? "en-US" : locale, {
       timeZone: zone,
       dateStyle: "medium",
       timeStyle: "short",

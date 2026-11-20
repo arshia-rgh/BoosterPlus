@@ -1,3 +1,4 @@
+import { useI18n } from "../../i18n/provider";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "../icon";
 
@@ -43,6 +44,7 @@ export function announce(message: string) {
 
 /** One polite and one assertive region, mounted once in each root layout. */
 export function ToastRegion() {
+  const { t } = useI18n("ui");
   const [items, setItems] = useState<Toast[]>([]);
   const timers = useRef(new Map<number, number>());
   const dismiss = (id: number) => {
@@ -99,7 +101,7 @@ export function ToastRegion() {
           <button
             type="button"
             className="icon-button"
-            aria-label="Dismiss"
+            aria-label={t("toast.dismiss", { defaultValue: "Dismiss" })}
             onClick={() => {
               dismiss(item.id);
             }}

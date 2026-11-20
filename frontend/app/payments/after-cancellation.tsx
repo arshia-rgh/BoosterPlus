@@ -1,3 +1,6 @@
+import type { Translator } from "../i18n/runtime";
+import type { Locale } from "../i18n/locale";
+import { useI18n } from "../i18n/provider";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link } from "../portal-router";
 import { useResource } from "../orders/resource";
@@ -8,14 +11,14 @@ import { refundMinor, walletRefund } from "./refund-rows";
 
 type CaseRecord = { id: string; state: string; outcome: string };
 
-function sum(records: readonly Transfer[]) {
+function sum(records: readonly Transfer[], locale: Locale) {
   let total = 0n;
   for (const record of records) {
     const minor = walletRefund(record) ? refundMinor(record) : null;
     if (!minor) return `${record.currency.toUpperCase()} ${record.amount}`;
     total += BigInt(minor);
   }
-  return usd(total.toString());
+  return usd(total.toString(), locale);
 }
 
 function Row({
@@ -38,19 +41,40 @@ function Row({
   );
 }
 
-function boosterRow(share: Earnings, many: boolean, primary: boolean) {
+function boosterRow(
+  share: Earnings,
+  many: boolean,
+  primary: boolean,
+  t: Translator,
+  locale: Locale,
+) {
   const label = many
-    ? `Booster pay · ${share.booster_name || "Booster"}`
-    : "Booster pay";
+    ? t("afterCancellation.boosterPayNamed", {
+        defaultValue: "Booster pay \u00b7 {{name}}",
+        name:
+          share.booster_name ||
+          t("afterCancellation.booster", { defaultValue: "Booster" }),
+      })
+    : t("afterCancellation.boosterPay", { defaultValue: "Booster pay" });
   const link = `/admin/finance/booster-earnings/${share.id}`;
   if (share.released)
     return share.released.net_minor === "0" ? (
-      <Row key={share.id} label={label} status="Closed with no pay" done />
+      <Row
+        key={share.id}
+        label={label}
+        status={t("afterCancellation.closedWithNoPay", {
+          defaultValue: "Closed with no pay",
+        })}
+        done
+      />
     ) : (
       <Row
         key={share.id}
         label={label}
-        status={`Paid ${usd(share.released.net_minor)}`}
+        status={t("afterCancellation.paidAmount", {
+          defaultValue: "Paid {{amount}}",
+          amount: usd(share.released.net_minor, locale),
+        })}
         done
       />
     );
@@ -59,18 +83,29 @@ function boosterRow(share: Earnings, many: boolean, primary: boolean) {
       <Row
         key={share.id}
         label={label}
-        status={`Set to ${usd(share.agreement.net_minor)}, waiting for refund`}
+        status={t("afterCancellation.setAmountWaiting", {
+          defaultValue: "Set to {{amount}}, waiting for refund",
+          amount: usd(share.agreement.net_minor, locale),
+        })}
       >
-        <Link to={link}>Open booster pay</Link>
+        <Link to={link}>
+          {t("afterCancellation.openBoosterPay", {
+            defaultValue: "Open booster pay",
+          })}
+        </Link>
       </Row>
     );
   return (
-    <Row key={share.id} label={label} status="Not set">
+    <Row
+      key={share.id}
+      label={label}
+      status={t("afterCancellation.notSet", { defaultValue: "Not set" })}
+    >
       <Link
         className={primary ? "button compact" : "button compact secondary"}
         to={link}
       >
-        Set final pay
+        {t("afterCancellation.setFinalPay", { defaultValue: "Set final pay" })}
       </Link>
     </Row>
   );
@@ -97,6 +132,7 @@ export function AfterCancellation({
   openCase: (id: string) => void;
   showRefunds: (propose: boolean) => void;
 }) {
+  const { t, locale } = useI18n("payments");
   const refunds = useResource(
     `/admin/orders/${orderID}/refunds`,
     transfersSchema,
@@ -137,19 +173,40 @@ export function AfterCancellation({
   const refundPrimary = !caseOpen;
   const payPrimary = !caseOpen && !refundOpen;
   return (
-    <section className="case-checklist" aria-label="After cancellation">
-      <h3>After cancellation</h3>
+    <section
+      className="case-checklist"
+      aria-label={t("afterCancellation.afterCancellation", {
+        defaultValue: "After cancellation",
+      })}
+    >
+      <h3>
+        {t("afterCancellation.afterCancellation", {
+          defaultValue: "After cancellation",
+        })}
+      </h3>
       <ul>
         {decision &&
           (decision.state === "closed" ? (
-            <Row label="Case decision" status="Done" done />
+            <Row
+              label={t("afterCancellation.caseDecision", {
+                defaultValue: "Case decision",
+              })}
+              status={t("afterCancellation.done", { defaultValue: "Done" })}
+              done
+            />
           ) : (
             <Row
-              label="Case decision"
+              label={t("afterCancellation.caseDecision", {
+                defaultValue: "Case decision",
+              })}
               status={
                 decision.state === "decided"
-                  ? "Waiting for the customer"
-                  : "Not decided yet"
+                  ? t("afterCancellation.waitingForTheCustomer", {
+                      defaultValue: "Waiting for the customer",
+                    })
+                  : t("afterCancellation.notDecidedYet", {
+                      defaultValue: "Not decided yet",
+                    })
               }
             >
               <button
@@ -159,18 +216,37 @@ export function AfterCancellation({
                   openCase(decision.id);
                 }}
               >
-                Open case
+                {t("afterCancellation.openCase", { defaultValue: "Open case" })}
               </button>
             </Row>
           ))}
         {refunds.error ? (
-          <Row label="Customer refund" status="We couldn't load refunds." />
+          <Row
+            label={t("afterCancellation.customerRefund", {
+              defaultValue: "Customer refund",
+            })}
+            status={t("afterCancellation.weCouldnTLoadRefunds", {
+              defaultValue: "We couldn't load refunds.",
+            })}
+          />
         ) : !refunds.data ? (
-          <Row label="Customer refund" status="Checking…" />
+          <Row
+            label={t("afterCancellation.customerRefund", {
+              defaultValue: "Customer refund",
+            })}
+            status={t("afterCancellation.checking", {
+              defaultValue: "Checking…",
+            })}
+          />
         ) : pending.length ? (
           <Row
-            label="Customer refund"
-            status={`${sum(pending)} waiting for approval`}
+            label={t("afterCancellation.customerRefund", {
+              defaultValue: "Customer refund",
+            })}
+            status={t("afterCancellation.pendingAmount", {
+              defaultValue: "{{amount}} waiting for approval",
+              amount: sum(pending, locale),
+            })}
           >
             <button
               type="button"
@@ -181,13 +257,31 @@ export function AfterCancellation({
                 showRefunds(false);
               }}
             >
-              Review refund
+              {t("afterCancellation.reviewRefund", {
+                defaultValue: "Review refund",
+              })}
             </button>
           </Row>
         ) : sent.length ? (
-          <Row label="Customer refund" status={`${sum(sent)} sent`} done />
+          <Row
+            label={t("afterCancellation.customerRefund", {
+              defaultValue: "Customer refund",
+            })}
+            status={t("afterCancellation.sentAmount", {
+              defaultValue: "{{amount}} sent",
+              amount: sum(sent, locale),
+            })}
+            done
+          />
         ) : (
-          <Row label="Customer refund" status="Not proposed">
+          <Row
+            label={t("afterCancellation.customerRefund", {
+              defaultValue: "Customer refund",
+            })}
+            status={t("afterCancellation.notProposed", {
+              defaultValue: "Not proposed",
+            })}
+          >
             {activeCaseID ? (
               <button
                 type="button"
@@ -198,13 +292,15 @@ export function AfterCancellation({
                   showRefunds(true);
                 }}
               >
-                Propose refund
+                {t("afterCancellation.proposeRefund", {
+                  defaultValue: "Propose refund",
+                })}
               </button>
             ) : null}
           </Row>
         )}
         {shares.map((share) =>
-          boosterRow(share, shares.length > 1, payPrimary),
+          boosterRow(share, shares.length > 1, payPrimary, t, locale),
         )}
       </ul>
     </section>

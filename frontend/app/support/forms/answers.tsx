@@ -1,3 +1,6 @@
+import { fieldIssueMessage } from "../../ui/form-validation";
+import type { LocalizedText } from "../../i18n/message";
+import { useI18n } from "../../i18n/provider";
 import {
   useEffect,
   useId,
@@ -19,13 +22,16 @@ export function AnswerInput({
   field: FormField;
   value: string;
   change: (v: string) => void;
-  error?: string | undefined;
+  error?: LocalizedText | undefined;
 }) {
+  const { t, locale } = useI18n("support");
   const id = useId();
   const validation = useContext(FieldValidation);
   const register = validation?.register;
   const name = "answers." + field.key;
-  const error = suppliedError || fieldError(validation, name);
+  const error = suppliedError
+    ? fieldIssueMessage(suppliedError, t, locale)
+    : fieldError(validation, name, t, locale);
   const fieldRef = useCallback(
     (node: HTMLElement | null) => {
       if (node && register) return register({ name, id, label: field.label });
@@ -84,13 +90,21 @@ export function AnswerInput({
       <label htmlFor={id}>
         {field.label}
         <span className="field-flag">
-          {field.required ? " (required)" : " (optional)"}
+          {field.required
+            ? t("support:answers.required", { defaultValue: " (required)" })
+            : t("support:answers.optional", { defaultValue: " (optional)" })}
         </span>
-        {field.secure && <span className="form-secure-badge">Protected</span>}
+        {field.secure && (
+          <span className="form-secure-badge">
+            {t("answers.protected", { defaultValue: "Protected" })}
+          </span>
+        )}
       </label>
       {field.kind === "select" ? (
         <select {...props}>
-          <option value="">Choose…</option>
+          <option value="">
+            {t("answers.choose", { defaultValue: "Choose…" })}
+          </option>
           {field.options?.map((option) => (
             <option key={option}>{option}</option>
           ))}
@@ -103,7 +117,17 @@ export function AnswerInput({
             id={show ? undefined : id}
             name={show ? undefined : "answers." + field.key}
             aria-describedby={props["aria-describedby"]}
-            aria-label={`${show ? "Hide" : "Edit"} ${field.label}`}
+            aria-label={
+              show
+                ? t("support:answers.hideField", {
+                    defaultValue: "Hide {{field}}",
+                    field: field.label,
+                  })
+                : t("support:answers.editField", {
+                    defaultValue: "Edit {{field}}",
+                    field: field.label,
+                  })
+            }
             type="button"
             disabled={disabled}
             onClick={() => {
@@ -111,15 +135,29 @@ export function AnswerInput({
             }}
           >
             {show
-              ? "Hide protected text"
+              ? t("support:copy.hideProtectedText", {
+                  defaultValue: "Hide protected text",
+                })
               : value
-                ? "Edit protected text"
-                : "Enter protected text"}
+                ? t("support:copy.editProtectedText", {
+                    defaultValue: "Edit protected text",
+                  })
+                : t("support:copy.enterProtectedText", {
+                    defaultValue: "Enter protected text",
+                  })}
           </button>
           {show ? (
             <textarea {...props} ref={editorRef} rows={4} />
           ) : (
-            <span>Protected text {value ? "entered" : "not entered"}</span>
+            <span>
+              {value
+                ? t("support:answers.protectedEntered", {
+                    defaultValue: "Protected text entered",
+                  })
+                : t("support:answers.protectedMissing", {
+                    defaultValue: "Protected text not entered",
+                  })}
+            </span>
           )}
         </>
       ) : field.kind === "multiline" ? (
@@ -129,7 +167,9 @@ export function AnswerInput({
       )}
       {field.secure && (
         <small id={id + "-help"}>
-          Encrypted; never shown in message previews.
+          {t("answers.encryptedNeverShownInMessagePreviews", {
+            defaultValue: "Encrypted; never shown in message previews.",
+          })}
         </small>
       )}
       {error && (

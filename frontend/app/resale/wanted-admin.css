@@ -191,7 +191,7 @@
   .wanted-confirm {
     justify-self: start;
     max-width: 28rem;
-    text-align: left;
+    text-align: start;
   }
   .wanted-confirm .form-actions {
     margin-top: 0.5rem;

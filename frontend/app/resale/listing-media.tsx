@@ -1,3 +1,7 @@
+import type { Translator } from "../i18n/runtime";
+const copy = (t: Translator | undefined, key: string, value: string) =>
+  t ? t(key, { defaultValue: value }) : value;
+import { useI18n } from "../i18n/provider";
 import {
   useCallback,
   useContext,
@@ -34,16 +38,24 @@ import { Disclosure } from "../ui/primitives/disclosure";
 import "./listing-media.css";
 
 /** Seller slot labels (owner MEDIA202 wording, UX §2.4). */
-export function sellerSlotLabel(slot: SlotKey): string {
+export function sellerSlotLabel(slot: SlotKey, t?: Translator): string {
   switch (slot) {
     case "profile":
-      return "Profile";
+      return copy(t, "resale:listingMedia.profile", "Profile");
     case "seasons":
-      return "All seasons match & win rate";
+      return copy(
+        t,
+        "resale:listingMedia.allSeasonsMatchWinRate",
+        "All seasons match & win rate",
+      );
     case "other":
-      return "Any other";
+      return copy(t, "resale:listingMedia.anyOther", "Any other");
     case "video":
-      return "Video of Elite and higher skins";
+      return copy(
+        t,
+        "resale:listingMedia.videoOfEliteAndHigherSkins",
+        "Video of Elite and higher skins",
+      );
   }
 }
 
@@ -55,13 +67,14 @@ export type SellerOriginals = {
 
 /** Registers a validation target so summaries can link and focus it. */
 function useMediaField(name: string, id: string, label: string, on = true) {
+  const { t, locale } = useI18n("resale");
   const validation = useContext(FieldValidation);
   const register = validation?.register;
   useEffect(() => {
     if (on && register) return register({ name, id, label });
   }, [register, name, id, label, on]);
   return {
-    error: on ? fieldError(validation, name) : undefined,
+    error: on ? fieldError(validation, name, t, locale) : undefined,
     correct: () => validation?.correct(name),
   };
 }
@@ -125,6 +138,7 @@ export function ListingMediaEditor({
   /** PLAYORA-owned: earlier gallery ids are staff artwork. */
   owned?: boolean;
 }) {
+  const { t, locale } = useI18n("resale");
   const id = useId();
   const [live, setLive] = useState("");
   const announce = useCallback((message: string) => {
@@ -140,25 +154,31 @@ export function ListingMediaEditor({
   const thumbField = useMediaField(
     "product.thumbnail_id",
     `${id}-thumbnail`,
-    "Thumbnail",
+    t("listingMedia.thumbnail", { defaultValue: "Thumbnail" }),
   );
   const pictureField = useMediaField(
     "product.picture_ids",
     pictures.length < 4 ? `${id}-add` : `${id}-picture-${pictures.at(0) ?? ""}`,
-    "Pictures",
+    t("listingMedia.pictures", { defaultValue: "Pictures" }),
   );
-  const videoField = useMediaField("product.video_id", `${id}-video`, "Video");
+  const videoField = useMediaField(
+    "product.video_id",
+    `${id}-video`,
+    t("listingMedia.video", { defaultValue: "Video" }),
+  );
   // Each field needs its own target: the registry keys fields by element id.
   const legacyField = useMediaField(
     "product.media_ids",
     `${id}-earlier`,
-    "Earlier pictures",
+    t("listingMedia.earlierPictures", { defaultValue: "Earlier pictures" }),
     legacy.length > 0 || !!product.cover_media_id,
   );
   const coverField = useMediaField(
     "product.cover_media_id",
     `${id}-earlier-cover`,
-    "Earlier card picture",
+    t("listingMedia.earlierCardPicture", {
+      defaultValue: "Earlier card picture",
+    }),
     legacy.length > 0 || !!product.cover_media_id,
   );
 
@@ -205,7 +225,9 @@ export function ListingMediaEditor({
   );
   const unavailable =
     videoInfo && ["deleted", "missing"].includes(videoInfo.state)
-      ? "This video is no longer available. Replace it."
+      ? t("listingMedia.thisVideoIsNoLongerAvailableReplace", {
+          defaultValue: "This video is no longer available. Replace it.",
+        })
       : undefined;
 
   function focusMove(pictureId: string, direction: "up" | "down") {
@@ -225,8 +247,14 @@ export function ListingMediaEditor({
 
   const editor = (
     <div className="listing-media-staff">
-      <h3>Listing media</h3>
-      <p>Uploads stay private until the listing is published.</p>
+      <h3>
+        {t("listingMedia.listingMedia", { defaultValue: "Listing media" })}
+      </h3>
+      <p>
+        {t("listingMedia.uploadsStayPrivateUntilTheListingIs", {
+          defaultValue: "Uploads stay private until the listing is published.",
+        })}
+      </p>
       {(legacy.length > 0 || product.cover_media_id) && (
         <EarlierPictures
           id={`${id}-earlier`}
@@ -256,8 +284,10 @@ export function ListingMediaEditor({
           <ReportedSlot
             reportKey="thumbnail"
             report={report}
-            title="Thumbnail"
-            help="Shown on account cards."
+            title={t("listingMedia.thumbnail", { defaultValue: "Thumbnail" })}
+            help={t("listingMedia.shownOnAccountCards", {
+              defaultValue: "Shown on account cards.",
+            })}
             adapter={{ kind: "artwork" }}
             aspect="1:1"
             inputId={`${id}-thumbnail`}
@@ -283,9 +313,13 @@ export function ListingMediaEditor({
         className="listing-media-group"
         aria-labelledby={`${id}-pictures-title`}
       >
-        <h4 id={`${id}-pictures-title`}>Pictures</h4>
+        <h4 id={`${id}-pictures-title`}>
+          {t("listingMedia.pictures", { defaultValue: "Pictures" })}
+        </h4>
         <p className="listing-media-help">
-          Shown on the account page in this order.
+          {t("listingMedia.shownOnTheAccountPageInThis", {
+            defaultValue: "Shown on the account page in this order.",
+          })}
         </p>
         {pictureField.error && (
           <p className="field-error">{pictureField.error}</p>
@@ -296,7 +330,10 @@ export function ListingMediaEditor({
               <ReportedSlot
                 reportKey={`picture-${picture}`}
                 report={report}
-                title={`Picture ${String(index + 1)}`}
+                title={t("listingMedia.picture", {
+                  defaultValue: "Picture {{value}}",
+                  value: String(index + 1),
+                })}
                 adapter={{ kind: "artwork" }}
                 inputId={`${id}-picture-${picture}`}
                 announce={announce}
@@ -319,27 +356,35 @@ export function ListingMediaEditor({
                       type="button"
                       className="media-slot-action"
                       data-move="up"
-                      aria-label={`Move picture ${String(index + 1)} up`}
+                      aria-label={t("listingMedia.movePictureUp", {
+                        defaultValue: "Move picture {{value}} up",
+                        value: String(index + 1),
+                      })}
                       disabled={index === 0}
                       onClick={() => {
                         setPictures((ids) => move(ids, picture, -1));
                         focusMove(picture, "up");
                       }}
                     >
-                      Move up
+                      {t("listingMedia.moveUp", { defaultValue: "Move up" })}
                     </button>
                     <button
                       type="button"
                       className="media-slot-action"
                       data-move="down"
-                      aria-label={`Move picture ${String(index + 1)} down`}
+                      aria-label={t("listingMedia.movePictureDown", {
+                        defaultValue: "Move picture {{value}} down",
+                        value: String(index + 1),
+                      })}
                       disabled={index === pictures.length - 1}
                       onClick={() => {
                         setPictures((ids) => move(ids, picture, 1));
                         focusMove(picture, "down");
                       }}
                     >
-                      Move down
+                      {t("listingMedia.moveDown", {
+                        defaultValue: "Move down",
+                      })}
                     </button>
                   </>
                 }
@@ -351,7 +396,10 @@ export function ListingMediaEditor({
               <ReportedSlot
                 reportKey={`add-${String(addKey)}`}
                 report={report}
-                title={`Picture ${String(pictures.length + 1)}`}
+                title={t("listingMedia.picture", {
+                  defaultValue: "Picture {{value}}",
+                  value: String(pictures.length + 1),
+                })}
                 adapter={{ kind: "artwork" }}
                 inputId={`${id}-add`}
                 announce={announce}
@@ -376,9 +424,14 @@ export function ListingMediaEditor({
         <ReportedSlot
           reportKey="video"
           report={report}
-          title="Video"
+          title={t("listingMedia.video", { defaultValue: "Video" })}
           aspect="16:9"
-          help={`Plays in the account page viewer. MP4 or MOV, up to ${String(VID_MB)} MB and ${String(VID_MIN)} min.`}
+          help={t("listingMedia.playsInTheAccountPageViewerMP4", {
+            defaultValue:
+              "Plays in the account page viewer. MP4 or MOV, up to {{value}} MB and {{value1}} min.",
+            value: String(VID_MB),
+            value1: String(VID_MIN),
+          })}
           adapter={{
             kind: "video",
             purpose: "listing",
@@ -387,7 +440,7 @@ export function ListingMediaEditor({
           inputId={`${id}-video`}
           announce={announce}
           error={videoField.error ?? unavailable}
-          warning={videoWarning(videoInfo)}
+          warning={videoWarning(videoInfo, t, locale)}
           value={videoValue}
           resolvePreview={resolveVideo}
           bind={(next) => {
@@ -476,6 +529,7 @@ function EarlierPictures({
   error: string;
   remove: (id: string) => void;
 }) {
+  const { t } = useI18n("resale");
   const ordered =
     cover && ids.includes(cover)
       ? [cover, ...ids.filter((value) => value !== cover)]
@@ -489,14 +543,25 @@ function EarlierPictures({
       className="listing-media-earlier"
       aria-labelledby={`${id}-title`}
     >
-      <h4 id={`${id}-title`}>Earlier pictures ({ordered.length})</h4>
+      <h4 id={`${id}-title`}>
+        {t("listingMedia.earlierPictures2", {
+          defaultValue: "Earlier pictures ({{length}})",
+          length: ordered.length,
+        })}
+      </h4>
       <p className="listing-media-help">
-        The published listing keeps these until you publish again. Adding
-        listing media replaces them.
+        {t("listingMedia.thePublishedListingKeepsTheseUntilYou", {
+          defaultValue:
+            "The published listing keeps these until you publish again. Adding listing media replaces them.",
+        })}
       </p>
       {error && <p className="field-error">{error}</p>}
       {ordered.length > 4 && !error && (
-        <p className="listing-media-help">Keep up to 4 pictures.</p>
+        <p className="listing-media-help">
+          {t("listingMedia.keepUpTo4Pictures", {
+            defaultValue: "Keep up to 4 pictures.",
+          })}
+        </p>
       )}
       <ul
         ref={list}
@@ -508,23 +573,35 @@ function EarlierPictures({
             {artwork ? (
               <img
                 src={adminArtwork(value, "thumb")}
-                alt={`Earlier gallery item ${String(index + 1)}`}
+                alt={t("listingMedia.earlierGalleryItem", {
+                  defaultValue: "Earlier gallery item {{value}}",
+                  value: String(index + 1),
+                })}
                 loading="lazy"
               />
             ) : (
               <EarlierSellerImage
                 id={value}
-                label={`Earlier gallery item ${String(index + 1)}`}
+                label={t("listingMedia.earlierGalleryItem", {
+                  defaultValue: "Earlier gallery item {{value}}",
+                  value: String(index + 1),
+                })}
               />
             )}
             <span>
-              Earlier picture {index + 1}
-              {value === cover ? " · Card picture" : ""}
+              {t("listingMedia.earlierPicture", {
+                defaultValue: "Earlier picture {{value}} {{value1}}",
+                value: index + 1,
+                value1: value === cover ? " · Card picture" : "",
+              })}
             </span>
             <button
               type="button"
               className="media-slot-action"
-              aria-label={`Remove earlier picture ${String(index + 1)}`}
+              aria-label={t("listingMedia.removeEarlierPicture", {
+                defaultValue: "Remove earlier picture {{value}}",
+                value: String(index + 1),
+              })}
               onClick={() => {
                 remove(value);
                 requestAnimationFrame(() => {
@@ -536,7 +613,7 @@ function EarlierPictures({
                 });
               }}
             >
-              Remove
+              {t("listingMedia.remove", { defaultValue: "Remove" })}
             </button>
           </li>
         ))}
@@ -547,6 +624,7 @@ function EarlierPictures({
 
 /** Earlier seller gallery images load through short-lived staff grants. */
 function EarlierSellerImage({ id, label }: { id: string; label: string }) {
+  const { t } = useI18n("resale");
   const [url, setURL] = useState("");
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -563,7 +641,13 @@ function EarlierSellerImage({ id, label }: { id: string; label: string }) {
     };
   }, [id]);
   if (failed)
-    return <span className="listing-media-missing">Preview unavailable</span>;
+    return (
+      <span className="listing-media-missing">
+        {t("listingMedia.previewUnavailable", {
+          defaultValue: "Preview unavailable",
+        })}
+      </span>
+    );
   return url ? (
     <img
       src={url}
@@ -579,6 +663,7 @@ function EarlierSellerImage({ id, label }: { id: string; label: string }) {
 
 /** Seller uploads for reference: View and Download only (UX §4.1/§4.2). */
 function SellerOriginalsPanel({ originals }: { originals: SellerOriginals }) {
+  const { t } = useI18n("resale");
   const wide = useWide();
   const headingId = useId();
   const body: ReactNode = (
@@ -590,26 +675,39 @@ function SellerOriginalsPanel({ originals }: { originals: SellerOriginals }) {
           className="button compact"
           onClick={originals.reload}
         >
-          Retry seller originals
+          {t("listingMedia.retrySellerOriginals", {
+            defaultValue: "Retry seller originals",
+          })}
         </button>
       )}
       <SellerMediaSet
         media={originals.media}
-        title="Seller originals"
-        viewerLabel="Seller originals"
+        title={t("listingMedia.sellerOriginals", {
+          defaultValue: "Seller originals",
+        })}
+        viewerLabel={t("listingMedia.sellerOriginals", {
+          defaultValue: "Seller originals",
+        })}
         layout="column"
       />
     </>
   );
   return wide ? (
     <aside className="listing-originals" aria-labelledby={headingId}>
-      <h3 id={headingId}>Seller originals</h3>
+      <h3 id={headingId}>
+        {t("listingMedia.sellerOriginals", {
+          defaultValue: "Seller originals",
+        })}
+      </h3>
       {body}
     </aside>
   ) : (
     <Disclosure
       className="listing-originals media-disclosure"
-      summary={<>Seller originals ({providedCount(originals.media)})</>}
+      summary={t("listingMedia.originalsCount", {
+        defaultValue: "Seller originals ({{count, number}})",
+        count: providedCount(originals.media),
+      })}
     >
       {body}
     </Disclosure>

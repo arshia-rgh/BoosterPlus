@@ -1,3 +1,7 @@
+import { eventNote } from "../i18n/event-note";
+import { Trans } from "react-i18next";
+import { createTranslator, type Translator } from "../i18n/runtime";
+import { useI18n } from "../i18n/provider";
 import { FieldValidation, ValidationSummary } from "../ui/form-validation";
 import { LocalTime as LocalTimeText } from "../ui/local-time";
 import { useActionValidation } from "../ui/action-validation";
@@ -36,6 +40,7 @@ function Proposal({
   saved: () => void;
   conflict: () => void;
 }) {
+  const { t, formatNumber, locale } = useI18n("fulfillment");
   const location: Location<unknown> = useLocation();
   const [week, setWeek] = useState("0"),
     [after, setAfter] = useState(""),
@@ -74,13 +79,19 @@ function Proposal({
   async function save() {
     if (!selectedSlot || slots.loading || slots.error || busy) return;
     const issues = [
-      ...windowIssues({ ...start, zone }, { ...end, zone }),
-      ...noteIssues(note),
+      ...windowIssues({ ...start, zone }, { ...end, zone }, "", false, t),
+      ...noteIssues(note, "note", t),
     ];
     if (!validZone(zone))
       issues.unshift({
         path: "zone",
-        message: "Enter a valid IANA time zone, such as Europe/Berlin.",
+        message: t(
+          "fulfillment:copy.enterAValidIANATimeZoneSuchAsEuropeBerlin",
+          {
+            defaultValue:
+              "Enter a valid IANA time zone, such as Europe/Berlin.",
+          },
+        ),
       });
     if (!validation.check(issues)) return;
     setBusy(true);
@@ -118,12 +129,19 @@ function Proposal({
     <FieldValidation value={validation.validation}>
       <section className="catalog-section">
         <h3>
-          {previous ? "Propose a replacement session" : "Propose a session"}
+          {previous
+            ? t("fulfillment:copy.proposeAReplacementSession", {
+                defaultValue: "Propose a replacement session",
+              })
+            : t("fulfillment:copy.proposeASession", {
+                defaultValue: "Propose a session",
+              })}
         </h3>
         <p>
-          A proposal reserves nothing until staff confirms it. Rescheduling
-          cancels the old session and keeps its history. No fee or price change
-          is applied here.
+          {t("bookings.aProposalReservesNothingUntilStaffConfirms", {
+            defaultValue:
+              "A proposal reserves nothing until staff confirms it. Rescheduling cancels the old session and keeps its history. No fee or price change is applied here.",
+          })}
         </p>
         <ErrorNotice error={error ?? slots.error} />
         <ValidationSummary
@@ -131,9 +149,15 @@ function Proposal({
           fields={validation.validation.fields}
         />
         <fieldset disabled={busy}>
-          <legend>Session proposal</legend>
+          <legend>
+            {t("bookings.sessionProposal", {
+              defaultValue: "Session proposal",
+            })}
+          </legend>
           <Select
-            label="Availability period"
+            label={t("bookings.availabilityPeriod", {
+              defaultValue: "Availability period",
+            })}
             value={week}
             options={Array.from(
               { length: 13 },
@@ -141,8 +165,14 @@ function Proposal({
                 [
                   String(i),
                   i === 0
-                    ? "Next 7 days"
-                    : `${String(i * 7 + 1)}–${String(Math.min(90, (i + 1) * 7))} days ahead`,
+                    ? t("fulfillment:copy.next7Days", {
+                        defaultValue: "Next 7 days",
+                      })
+                    : t("fulfillment:sentences.daysAhead", {
+                        defaultValue: "{{number}}–{{number2}} days ahead",
+                        number: formatNumber(i * 7 + 1),
+                        number2: formatNumber(Math.min(90, (i + 1) * 7)),
+                      }),
                 ] as const,
             )}
             change={(value) => {
@@ -153,15 +183,22 @@ function Proposal({
             }}
           />
           <Select
-            label="Available window"
+            label={t("bookings.availableWindow", {
+              defaultValue: "Available window",
+            })}
             value={selected}
             options={[
-              ["", "Choose available times"],
+              [
+                "",
+                t("fulfillment:copy.chooseAvailableTimes", {
+                  defaultValue: "Choose available times",
+                }),
+              ],
               ...(slots.data?.items.map(
                 (slot) =>
                   [
                     `${slot.availability_id}:${slot.starts_at}`,
-                    `${timeLabel(slot.starts_at, slot.timezone)} – ${timeLabel(slot.ends_at, slot.timezone)}`,
+                    `${timeLabel(slot.starts_at, slot.timezone, locale)} – ${timeLabel(slot.ends_at, slot.timezone, locale)}`,
                   ] as const,
               ) ?? []),
             ]}
@@ -196,7 +233,9 @@ function Proposal({
                 setSelected("");
               }}
             >
-              More available windows
+              {t("bookings.moreAvailableWindows", {
+                defaultValue: "More available windows",
+              })}
             </Action>
           )}
           {after && (
@@ -206,26 +245,41 @@ function Proposal({
                 setSelected("");
               }}
             >
-              First available windows
+              {t("bookings.firstAvailableWindows", {
+                defaultValue: "First available windows",
+              })}
             </Action>
           )}
           {slots.data?.items.length === 0 && (
             <p>
-              No free windows in this period. Ask support or select another
-              period.
+              {t("bookings.noFreeWindowsInThisPeriodAsk", {
+                defaultValue:
+                  "No free windows in this period. Ask support or select another period.",
+              })}
             </p>
           )}
           <Action disabled={slots.loading} onClick={slots.reload}>
-            {slots.loading ? "Checking availability…" : "Refresh availability"}
+            {slots.loading
+              ? t("fulfillment:copy.checkingAvailability", {
+                  defaultValue: "Checking availability…",
+                })
+              : t("fulfillment:copy.refreshAvailability", {
+                  defaultValue: "Refresh availability",
+                })}
           </Action>
           {!selectedSlot && (
             <p>
-              Select an available window before entering session details.{" "}
+              {t("fulfillment:bookings.selectWindow", {
+                defaultValue:
+                  "Select an available window before entering session details.",
+              })}{" "}
               <Link
                 state={location.state}
                 to={`/orders/${work.order_id}?section=messages`}
               >
-                Ask about a session
+                {t("bookings.askAboutASession", {
+                  defaultValue: "Ask about a session",
+                })}
               </Link>
             </p>
           )}
@@ -233,17 +287,24 @@ function Proposal({
             <>
               <Text
                 name="zone"
-                label="Session time zone (IANA)"
+                label={t("bookings.sessionTimeZoneIANA", {
+                  defaultValue: "Session time zone (IANA)",
+                })}
                 value={zone}
                 change={(value) => {
                   setZone(value);
                   edit();
                 }}
-                help="Enter local start/end times for this zone. Repeated clock hours require an explicit occurrence."
+                help={t("bookings.enterLocalStartEndTimesForThisZone", {
+                  defaultValue:
+                    "Enter local start/end times for this zone. Repeated clock hours require an explicit occurrence.",
+                })}
               />
               <TimeInput
                 name="start"
-                label="Session start"
+                label={t("bookings.sessionStart", {
+                  defaultValue: "Session start",
+                })}
                 value={{ ...start, zone }}
                 change={(value) => {
                   setStart(value);
@@ -252,7 +313,9 @@ function Proposal({
               />
               <TimeInput
                 name="end"
-                label="Session end"
+                label={t("bookings.sessionEnd", {
+                  defaultValue: "Session end",
+                })}
                 value={{ ...end, zone }}
                 change={(value) => {
                   setEnd(value);
@@ -261,13 +324,17 @@ function Proposal({
               />
               <Text
                 name="note"
-                label="Session note"
+                label={t("bookings.sessionNote", {
+                  defaultValue: "Session note",
+                })}
                 value={note}
                 change={(value) => {
                   setNote(value);
                   edit();
                 }}
-                help="Scheduling only; do not enter credentials."
+                help={t("bookings.schedulingOnlyDoNotEnterCredentials", {
+                  defaultValue: "Scheduling only; do not enter credentials.",
+                })}
               />
             </>
           )}
@@ -278,7 +345,9 @@ function Proposal({
             void save();
           }}
         >
-          Submit session proposal
+          {t("bookings.submitSessionProposal", {
+            defaultValue: "Submit session proposal",
+          })}
         </Action>
       </section>
     </FieldValidation>
@@ -297,6 +366,7 @@ export default function Bookings({
   visible?: boolean;
   disabled?: boolean;
 }) {
+  const { t, i18n, locale } = useI18n("fulfillment");
   const base = `${audience === "account" ? "" : "/" + audience}/fulfillment/${work.order_id}`;
   const [after, setAfter] = useState("");
   const [notes, setNotes] = useState(() => new Map<string, string>());
@@ -378,7 +448,7 @@ export default function Bookings({
       lock.current ||
       controlsDisabled ||
       !availableActions(value).get(action) ||
-      !validation.check(noteIssues(note))
+      !validation.check(noteIssues(note, "note", t))
     )
       return;
     lock.current = true;
@@ -397,7 +467,16 @@ export default function Bookings({
         return next;
       });
       setNotice(
-        `Session ${saved.state.replaceAll("_", " ")}: ${calendarRange(saved.starts_at, saved.ends_at, saved.timezone)}.`,
+        t("fulfillment:sentences.session", {
+          defaultValue: "Session {{value}}: {{time}}.",
+          value: bookingStateLabel(saved.state, t),
+          time: calendarRange(
+            saved.starts_at,
+            saved.ends_at,
+            saved.timezone,
+            locale,
+          ),
+        }),
       );
       setReviewOpen(false);
       setActionReview(null);
@@ -443,14 +522,25 @@ export default function Bookings({
   const times = (value: Booking) => (
     <>
       <p className="session-time-range">
-        {calendarRange(value.starts_at, value.ends_at, value.timezone)}
+        {calendarRange(value.starts_at, value.ends_at, value.timezone, locale)}
       </p>
       {value.timezone === localZone ? (
-        <p className="session-time-context">Your local time is the same.</p>
+        <p className="session-time-context">
+          {t("bookings.yourLocalTimeIsTheSame", {
+            defaultValue: "Your local time is the same.",
+          })}
+        </p>
       ) : (
         <p className="session-time-context">
-          Your local time:{" "}
-          {calendarRange(value.starts_at, value.ends_at, localZone)}
+          {t("fulfillment:bookings.localTime", {
+            defaultValue: "Your local time: {{time}}",
+            time: calendarRange(
+              value.starts_at,
+              value.ends_at,
+              localZone,
+              locale,
+            ),
+          })}
         </p>
       )}
     </>
@@ -464,50 +554,108 @@ export default function Bookings({
       ? actionReview.action
       : null;
   const actionLabels = new Map<SessionAction, string>([
-    ["confirm", "Confirm session"],
-    ["cancel", "Cancel session"],
-    ["attended", "Mark attended"],
-    ["no_show", "Record no-show"],
-    ["reschedule", "Continue to replacement proposal"],
+    [
+      "confirm",
+      t("fulfillment:copy.confirmSession", { defaultValue: "Confirm session" }),
+    ],
+    [
+      "cancel",
+      t("fulfillment:copy.cancelSession", { defaultValue: "Cancel session" }),
+    ],
+    [
+      "attended",
+      t("fulfillment:copy.markAttended", { defaultValue: "Mark attended" }),
+    ],
+    [
+      "no_show",
+      t("fulfillment:copy.recordNoShow", { defaultValue: "Record no-show" }),
+    ],
+    [
+      "reschedule",
+      t("fulfillment:copy.continueToReplacementProposal", {
+        defaultValue: "Continue to replacement proposal",
+      }),
+    ],
   ]);
   const actionDescriptions = new Map<SessionAction, string>([
     [
       "confirm",
-      "Confirm only this proposed time. Current availability and work checks still apply.",
+      t(
+        "fulfillment:copy.confirmOnlyThisProposedTimeCurrentAvailabilityAndWorkChecksStillApply",
+        {
+          defaultValue:
+            "Confirm only this proposed time. Current availability and work checks still apply.",
+        },
+      ),
     ],
     [
       "cancel",
-      "Cancel only this session with the recorded reason. This does not create a replacement booking.",
+      t(
+        "fulfillment:copy.cancelOnlyThisSessionWithTheRecordedReasonThisDoesNotCreateAReplacementBooking",
+        {
+          defaultValue:
+            "Cancel only this session with the recorded reason. This does not create a replacement booking.",
+        },
+      ),
     ],
     [
       "attended",
-      "Record attendance for this exact session with the reason above.",
+      t(
+        "fulfillment:copy.recordAttendanceForThisExactSessionWithTheReasonAbove",
+        {
+          defaultValue:
+            "Record attendance for this exact session with the reason above.",
+        },
+      ),
     ],
     [
       "no_show",
-      "Record a no-show for this exact ended session with the reason above.",
+      t(
+        "fulfillment:copy.recordANoShowForThisExactEndedSessionWithTheReasonAbove",
+        {
+          defaultValue:
+            "Record a no-show for this exact ended session with the reason above.",
+        },
+      ),
     ],
     [
       "reschedule",
-      "A proposal reserves nothing until staff confirms it. Rescheduling cancels the old session and keeps its history. No fee or price change is applied here. Continue through the existing availability and replacement-proposal form.",
+      t("fulfillment:bookings.proposalAuthority", {
+        defaultValue:
+          "A proposal reserves nothing until staff confirms it. Rescheduling cancels the old session and keeps its history. No fee or price change is applied here. Continue through the existing availability and replacement-proposal form.",
+      }),
     ],
   ]);
   return (
     <section className="catalog-section session-records">
       <h3 ref={heading} tabIndex={-1}>
-        Play-together sessions
+        {t("bookings.playTogetherSessions", {
+          defaultValue: "Play-together sessions",
+        })}
       </h3>
       <p>
         {audience === "account"
-          ? "Propose a time, then wait for staff confirmation."
-          : "Review proposed times and confirm or cancel a session."}{" "}
-        Work can begin after the required player information is saved and a
-        current session is confirmed.
+          ? t("fulfillment:copy.proposeATimeThenWaitForStaffConfirmation", {
+              defaultValue: "Propose a time, then wait for staff confirmation.",
+            })
+          : t(
+              "fulfillment:copy.reviewProposedTimesAndConfirmOrCancelASession",
+              {
+                defaultValue:
+                  "Review proposed times and confirm or cancel a session.",
+              },
+            )}{" "}
+        {t("fulfillment:bookings.workRequirements", {
+          defaultValue:
+            "Work can begin after the required player information is saved and a current session is confirmed.",
+        })}
       </p>
       <ErrorNotice error={resource.error} />
       {notice && <p role="status">{notice}</p>}
       <fieldset disabled={controlsDisabled}>
-        <legend>Session records</legend>
+        <legend>
+          {t("bookings.sessionRecords", { defaultValue: "Session records" })}
+        </legend>
         {!resource.error &&
           resource.data?.items.map((value) => {
             const actions = availableActions(value);
@@ -516,17 +664,34 @@ export default function Bookings({
                 className="catalog-section session-record"
                 key={value.id}
               >
-                <h4>{value.state.replaceAll("_", " ")}</h4>
+                <h4>{bookingStateLabel(value.state, t)}</h4>
                 {times(value)}
                 {value.previous_id && (
-                  <p>Replacement for an earlier session.</p>
+                  <p>
+                    {t("bookings.replacementForAnEarlierSession", {
+                      defaultValue: "Replacement for an earlier session.",
+                    })}
+                  </p>
                 )}
-                <Disclosure summary="Session history">
+                <Disclosure
+                  summary={t("fulfillment:copy.sessionHistory", {
+                    defaultValue: "Session history",
+                  })}
+                >
                   <ol>
                     {value.history.map((event) => (
                       <li key={event.version}>
-                        {event.state.replaceAll("_", " ")} · {event.note} ·{" "}
-                        <LocalTimeText value={event.created_at} />
+                        {bookingStateLabel(event.state, t)} ·{" "}
+                        <bdi dir="auto">
+                          {eventNote(
+                            "booking",
+                            event.state,
+                            event.note,
+                            t,
+                            locale,
+                          )}
+                        </bdi>{" "}
+                        · <LocalTimeText value={event.created_at} />
                       </li>
                     ))}
                   </ol>
@@ -536,7 +701,16 @@ export default function Bookings({
                     type="button"
                     className="button secondary"
                     disabled={controlsDisabled}
-                    aria-label={`Review ${value.state.replaceAll("_", " ")} session: ${calendarRange(value.starts_at, value.ends_at, value.timezone)}`}
+                    aria-label={t("fulfillment:sentences.reviewSession", {
+                      defaultValue: "Review {{value}} session: {{time}}",
+                      value: bookingStateLabel(value.state, t),
+                      time: calendarRange(
+                        value.starts_at,
+                        value.ends_at,
+                        value.timezone,
+                        locale,
+                      ),
+                    })}
                     onClick={(event) => {
                       trigger.current = event.currentTarget;
                       setReviewID(value.id);
@@ -546,25 +720,36 @@ export default function Bookings({
                       validation.clear();
                     }}
                   >
-                    Review session
+                    {t("bookings.reviewSession", {
+                      defaultValue: "Review session",
+                    })}
                   </button>
                 )}
                 {!!notes.get(value.id) && (
                   <p className="session-draft-note">
-                    Unsent action reason retained for this session.
+                    {t("bookings.unsentActionReasonRetainedForThisSession", {
+                      defaultValue:
+                        "Unsent action reason retained for this session.",
+                    })}
                   </p>
                 )}
               </article>
             );
           })}
-        {resource.data?.items.length === 0 && <p>No sessions proposed.</p>}
+        {resource.data?.items.length === 0 && (
+          <p>
+            {t("bookings.noSessionsProposed", {
+              defaultValue: "No sessions proposed.",
+            })}
+          </p>
+        )}
         {resource.data?.next && (
           <Action
             onClick={() => {
               setAfter(resource.data?.next ?? "");
             }}
           >
-            Older sessions
+            {t("bookings.olderSessions", { defaultValue: "Older sessions" })}
           </Action>
         )}
         {after && (
@@ -573,13 +758,13 @@ export default function Bookings({
               setAfter("");
             }}
           >
-            Newest sessions
+            {t("bookings.newestSessions", { defaultValue: "Newest sessions" })}
           </Action>
         )}
       </fieldset>
       <WorkspaceDialog
         open={dialogOpen}
-        title="Review session"
+        title={t("bookings.reviewSession", { defaultValue: "Review session" })}
         busy={busy}
         returnFocus={trigger}
         fallbackFocus={heading}
@@ -590,26 +775,45 @@ export default function Bookings({
         {selected && selectedActions && (
           <FieldValidation value={validation.validation}>
             <p className="session-order-context">
-              {audience === "booster" ? "Assignment order" : "Order"}{" "}
+              {audience === "booster"
+                ? t("fulfillment:copy.assignmentOrder", {
+                    defaultValue: "Assignment order",
+                  })
+                : t("fulfillment:copy.order", { defaultValue: "Order" })}{" "}
               <span className="record-id">{work.order_id}</span> · {work.game} ·{" "}
               {work.service}
             </p>
-            <h3>{selected.state.replaceAll("_", " ")}</h3>
+            <h3>{bookingStateLabel(selected.state, t)}</h3>
             {times(selected)}
             <p>
-              Session reference:{" "}
-              <span className="record-id">{selected.id}</span>
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="fulfillment:bookings.referenceRich"
+                defaults="Session reference: <reference>{{id}}</reference>"
+                components={{ reference: <span className="record-id" /> }}
+                values={{ id: selected.id }}
+              />
             </p>
             {selected.previous_id && (
               <p>
-                Replacement for session{" "}
-                <span className="record-id">{selected.previous_id}</span>.
+                <Trans
+                  i18n={i18n}
+                  t={t}
+                  i18nKey="fulfillment:bookings.replacementRich"
+                  defaults="Replacement for session <reference>{{id}}</reference>."
+                  components={{ reference: <span className="record-id" /> }}
+                  values={{ id: selected.previous_id }}
+                />
               </p>
             )}
             <ErrorNotice error={error} />
             {busy && (
               <p role="status">
-                Saving this session update. Please wait for its result.
+                {t("bookings.savingThisSessionUpdatePleaseWaitFor", {
+                  defaultValue:
+                    "Saving this session update. Please wait for its result.",
+                })}
               </p>
             )}
             <ValidationSummary
@@ -617,26 +821,60 @@ export default function Bookings({
               fields={validation.validation.fields}
             />
             <fieldset disabled={controlsDisabled}>
-              <legend>Actions for this session</legend>
+              <legend>
+                {t("bookings.actionsForThisSession", {
+                  defaultValue: "Actions for this session",
+                })}
+              </legend>
               <Text
                 name="note"
-                label="Session action reason"
+                label={t("bookings.sessionActionReason", {
+                  defaultValue: "Session action reason",
+                })}
                 value={notes.get(selected.id) ?? ""}
                 change={(note) => {
                   setNotes((current) =>
                     new Map(current).set(selected.id, note),
                   );
                 }}
-                help="This reason applies only to the session shown above. Closing keeps your unsent note."
+                help={t("bookings.thisReasonAppliesOnlyToTheSession", {
+                  defaultValue:
+                    "This reason applies only to the session shown above. Closing keeps your unsent note.",
+                })}
               />
               <div className="catalog-actions session-review-actions">
                 {(
                   [
-                    ["confirm", "Review confirmation"],
-                    ["cancel", "Review cancellation"],
-                    ["reschedule", "Reschedule this session"],
-                    ["attended", "Review attendance"],
-                    ["no_show", "Review no-show"],
+                    [
+                      "confirm",
+                      t("fulfillment:copy.reviewConfirmation", {
+                        defaultValue: "Review confirmation",
+                      }),
+                    ],
+                    [
+                      "cancel",
+                      t("fulfillment:copy.reviewCancellation", {
+                        defaultValue: "Review cancellation",
+                      }),
+                    ],
+                    [
+                      "reschedule",
+                      t("fulfillment:copy.rescheduleThisSession", {
+                        defaultValue: "Reschedule this session",
+                      }),
+                    ],
+                    [
+                      "attended",
+                      t("fulfillment:copy.reviewAttendance", {
+                        defaultValue: "Review attendance",
+                      }),
+                    ],
+                    [
+                      "no_show",
+                      t("fulfillment:copy.reviewNoShow", {
+                        defaultValue: "Review no-show",
+                      }),
+                    ],
                   ] as const
                 ).map(
                   ([action, label]) =>
@@ -668,28 +906,45 @@ export default function Bookings({
               </div>
               {selectedActions.get("attended") &&
                 !selectedActions.get("no_show") && (
-                  <p>No-show can be recorded only after the session ends.</p>
+                  <p>
+                    {t("bookings.noShowCanBeRecordedOnlyAfterThe", {
+                      defaultValue:
+                        "No-show can be recorded only after the session ends.",
+                    })}
+                  </p>
                 )}
               {![...selectedActions.values()].some(Boolean) && (
-                <p>No action is available for the current session state.</p>
+                <p>
+                  {t("bookings.noActionIsAvailableForTheCurrent", {
+                    defaultValue:
+                      "No action is available for the current session state.",
+                  })}
+                </p>
               )}
               {currentAction && (
                 <section
                   className="fulfillment-action-review"
-                  aria-label="Review session action"
+                  aria-label={t("bookings.reviewSessionAction", {
+                    defaultValue: "Review session action",
+                  })}
                 >
                   <h4 ref={actionHeading} tabIndex={-1}>
                     {actionLabels.get(currentAction)}
                   </h4>
                   <p>{actionDescriptions.get(currentAction)}</p>
                   <p>
-                    <strong>Exact target:</strong>{" "}
+                    <strong>
+                      {t("bookings.exactTarget", {
+                        defaultValue: "Exact target:",
+                      })}
+                    </strong>{" "}
                     {calendarRange(
                       selected.starts_at,
                       selected.ends_at,
                       selected.timezone,
+                      locale,
                     )}{" "}
-                    · {selected.state.replaceAll("_", " ")}
+                    · {bookingStateLabel(selected.state, t)}
                   </p>
                   <div className="catalog-actions">
                     <Action
@@ -717,7 +972,9 @@ export default function Bookings({
                         actionTrigger.current?.focus();
                       }}
                     >
-                      Back to session
+                      {t("bookings.backToSession", {
+                        defaultValue: "Back to session",
+                      })}
                     </Action>
                   </div>
                 </section>
@@ -731,15 +988,22 @@ export default function Bookings({
           ref={proposalRoot}
           tabIndex={-1}
           role="group"
-          aria-label="Session proposal form"
+          aria-label={t("bookings.sessionProposalForm", {
+            defaultValue: "Session proposal form",
+          })}
         >
           <fieldset disabled={disabled || !visible}>
-            <legend className="sr-only">Propose a session</legend>
+            <legend className="sr-only">
+              {t("bookings.proposeASession", {
+                defaultValue: "Propose a session",
+              })}
+            </legend>
             {replacementEnded && (
               <p role="status">
-                The session you were replacing can no longer be changed. Your
-                times and note are still here, and this now sends as a new
-                proposal.
+                {t("bookings.theSessionYouWereReplacingCanNo", {
+                  defaultValue:
+                    "The session you were replacing can no longer be changed. Your times and note are still here, and this now sends as a new proposal.",
+                })}
               </p>
             )}
             <Proposal
@@ -760,5 +1024,46 @@ export default function Bookings({
         </div>
       )}
     </section>
+  );
+}
+
+export function bookingStateLabel(
+  state: string,
+  t: Translator = createTranslator("en"),
+) {
+  return (
+    new Map([
+      [
+        "proposed",
+        t("fulfillment:bookingState.proposed", { defaultValue: "proposed" }),
+      ],
+      [
+        "confirmed",
+        t("fulfillment:bookingState.confirmed", { defaultValue: "confirmed" }),
+      ],
+      [
+        "cancelled",
+        t("fulfillment:bookingState.cancelled", { defaultValue: "cancelled" }),
+      ],
+      [
+        "attended",
+        t("fulfillment:bookingState.attended", { defaultValue: "attended" }),
+      ],
+      [
+        "no_show",
+        t("fulfillment:bookingState.no_show", { defaultValue: "no show" }),
+      ],
+      [
+        "rescheduled",
+        t("fulfillment:bookingState.rescheduled", {
+          defaultValue: "rescheduled",
+        }),
+      ],
+      [
+        "expired",
+        t("fulfillment:bookingState.expired", { defaultValue: "expired" }),
+      ],
+    ]).get(state) ??
+    t("fulfillment:bookingState.updated", { defaultValue: "updated" })
   );
 }

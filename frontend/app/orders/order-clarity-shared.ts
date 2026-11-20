@@ -1,4 +1,6 @@
 import type { Blocker, Readiness, Work } from "../fulfillment/model";
+import { createTranslator, type Translator } from "../i18n/runtime";
+import type { Locale } from "../i18n/locale";
 
 /** Who is looking. Every sentence on the banner depends on this. */
 export type Role = "customer" | "booster" | "admin";
@@ -11,6 +13,21 @@ export type TurnChip =
   | "Paused"
   | "Finished"
   | "Closed";
+const turnKeys = new Map<TurnChip, string>([
+  ["Your turn", "yourTurn"],
+  ["PLAYORA's turn", "playorasTurn"],
+  ["Booster's turn", "boostersTurn"],
+  ["Customer's turn", "customersTurn"],
+  ["In progress", "inProgress"],
+  ["Paused", "paused"],
+  ["Finished", "finished"],
+  ["Closed", "closed"],
+]);
+export function turnLabel(chip: TurnChip, t: Translator = createTranslator()) {
+  return t(`orders:orderStatusBanner.${turnKeys.get(chip) ?? "closed"}`, {
+    defaultValue: chip,
+  });
+}
 
 /** Where the one button goes. `focus` is an element to bring into view. */
 export interface ClarityAction {
@@ -63,26 +80,50 @@ export function row(
   return { chip, headline, reason, action, blocked };
 }
 
-const dateTime = new Intl.DateTimeFormat("en-GB", {
+const dateTimeOptions: Intl.DateTimeFormatOptions = {
   day: "numeric",
   month: "short",
   hour: "2-digit",
   minute: "2-digit",
   hour12: false,
-});
+  timeZone: "UTC",
+};
 /** "6 Nov, 14:32", the one date format on order status text. */
-export const shortDateTime = (value: string) =>
-  dateTime.format(new Date(value));
+export const shortDateTime = (value: string, locale: Locale = "en") =>
+  new Intl.DateTimeFormat(
+    locale === "en" ? "en-GB" : locale,
+    dateTimeOptions,
+  ).format(new Date(value));
 
 /** "MLBB User ID and Zone ID". */
-export function joinLabels(labels: readonly string[]) {
-  if (labels.length < 2) return labels[0] ?? "details";
+export function joinLabels(
+  labels: readonly string[],
+  t: Translator = createTranslator(),
+  locale: Locale = "en",
+) {
+  if (labels.length < 2)
+    return (
+      labels[0] ?? t("orders:clarity.details", { defaultValue: "details" })
+    );
+  if (locale !== "en")
+    return new Intl.ListFormat(locale, {
+      style: "long",
+      type: "conjunction",
+    }).format(labels);
   return `${labels.slice(0, -1).join(", ")} and ${labels.at(-1) ?? ""}`;
 }
 
 /** Labels never start a sentence, but aliases and fallbacks can be empty. */
-export const reasonLine = (note: string | undefined) =>
-  note?.trim() ? `Reason: ${note.trim()}` : "";
+export const reasonLine = (
+  note: string | undefined,
+  t: Translator = createTranslator(),
+) =>
+  note?.trim()
+    ? t("orders:clarity.reason", {
+        defaultValue: "Reason: {{note}}",
+        note: note.trim(),
+      })
+    : "";
 
 export const sentences = (...parts: (string | undefined)[]) =>
   parts
@@ -129,6 +170,13 @@ export const CHECKING = row(
   "PLAYORA's turn",
   "Checking what this order needs.",
 );
+export const checkingClarity = (t: Translator) =>
+  row(
+    "PLAYORA's turn",
+    t("orders:clarity.checking", {
+      defaultValue: "Checking what this order needs.",
+    }),
+  );
 
 /**
  * The blocker worth leading with. Unsettled pay comes first, because the form

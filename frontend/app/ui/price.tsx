@@ -1,7 +1,11 @@
+import { createTranslator, type Translator } from "../i18n/runtime";
+import type { Locale } from "../i18n/locale";
+import { createFormatters } from "../i18n/format";
+import { useI18n } from "../i18n/provider";
 import "./price.css";
 import "./primitives.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { minorAmount, money } from "./money";
+import { minorAmount } from "./money";
 import { LocalTime } from "./local-time";
 
 export { minorAmount, money } from "./money";
@@ -28,6 +32,13 @@ export function CurrencyAmount({
   currency: string;
   amount: string;
 }) {
+  const { locale, formatMoney } = useI18n("ui");
+  if (locale !== "en")
+    return (
+      <bdi className="ui-money-number" dir="ltr">
+        {formatMoney(amount, currency)}
+      </bdi>
+    );
   const negative = amount.startsWith("-");
   return (
     <>
@@ -71,7 +82,8 @@ export function SettlingAmount({
   currency: string;
   minor: string;
 }) {
-  const text = (value: string) => `${currency} ${minorDisplay(value)}`;
+  const { formatMoney } = useI18n("ui");
+  const text = (value: string) => formatMoney(value, currency);
   const final = text(minor);
   const [tween, setTween] = useState<{
     target: string;
@@ -100,7 +112,7 @@ export function SettlingAmount({
       shown.current = end;
       return;
     }
-    const startText = `${currency} ${minorDisplay(String(start))}`;
+    const startText = formatMoney(start, currency);
     let frame = 0;
     let began: number | undefined;
     const tick = (now: number) => {
@@ -119,7 +131,7 @@ export function SettlingAmount({
           : {
               target: minor,
               start: startText,
-              shown: `${currency} ${minorDisplay(String(value))}`,
+              shown: formatMoney(value, currency),
             },
       );
       if (progress < 1) frame = requestAnimationFrame(tick);
@@ -128,7 +140,7 @@ export function SettlingAmount({
     return () => {
       cancelAnimationFrame(frame);
     };
-  }, [minor, currency]);
+  }, [minor, currency, formatMoney]);
   const moving = tween?.target === minor ? tween : null;
   return (
     <span
@@ -146,12 +158,26 @@ export function SettlingAmount({
 }
 
 /** A positive saving may be below the server's whole-percent precision. */
-export function percentLabel(percent: number): string {
+export function percentLabel(percent: number, locale: Locale = "en"): string {
+  if (locale !== "en") {
+    const formatted = new Intl.NumberFormat(locale, {
+      style: "percent",
+      maximumFractionDigits: 15,
+    }).format((percent === 0 ? 1 : percent) / 100);
+    return percent === 0 ? `<${formatted}` : formatted;
+  }
   return percent === 0 ? "<1%" : `${String(percent)}%`;
 }
 /** Called only for an authoritative positive saving or configured service offer. */
-export function offLabel(percent: number): string {
-  return `${percentLabel(percent)} off`;
+export function offLabel(
+  percent: number,
+  t: Translator = createTranslator(),
+  locale: Locale = "en",
+): string {
+  return t("ui:price.off", {
+    defaultValue: "{{percent}} off",
+    percent: percentLabel(percent, locale),
+  });
 }
 export function priceSaving(price: PriceView): PublicDiscount | undefined {
   return price.original_minor &&
@@ -162,11 +188,23 @@ export function priceSaving(price: PriceView): PublicDiscount | undefined {
     : undefined;
 }
 /** Variant option text spells out the discount; options can't strike text. */
-export function discountOptionLabel(label: string, price: PriceView): string {
-  const now = money(price.currency, price.amount_minor);
+export function discountOptionLabel(
+  label: string,
+  price: PriceView,
+  t: Translator = createTranslator(),
+  locale: Locale = "en",
+): string {
+  const formatMoney = createFormatters(locale).formatMoney;
+  const now = formatMoney(price.amount_minor, price.currency);
   const saving = priceSaving(price);
   if (!saving || !price.original_minor) return `${label} · ${now}`;
-  return `${label} · ${now} (${offLabel(saving.percent_off)}, was ${money(price.currency, price.original_minor)})`;
+  return t("ui:price.optionDiscount", {
+    defaultValue: "{{label}} · {{now}} ({{discount}}, was {{original}})",
+    label,
+    now,
+    discount: offLabel(saving.percent_off, t, locale),
+    original: formatMoney(price.original_minor, price.currency),
+  });
 }
 
 /**
@@ -193,6 +231,7 @@ export function DiscountedPrice({
   /** A live figure (an estimate): changes count to the new value (§10.3). */
   settle?: boolean;
 }) {
+  const { t, locale, formatMoney } = useI18n("ui");
   const discount = priceSaving(price);
   return (
     <span
@@ -203,7 +242,11 @@ export function DiscountedPrice({
     >
       <span className="ui-price-now">
         {discount && (
-          <span className="ui-visually-hidden">Discounted price, </span>
+          <span className="ui-visually-hidden">
+            {t("price.discountedPrice", {
+              defaultValue: "Discounted price,",
+            })}{" "}
+          </span>
         )}
         {prefix}
         {settle ? (
@@ -221,18 +264,27 @@ export function DiscountedPrice({
       {discount && price.original_minor && (
         <>
           <s className="ui-price-was">
-            <span className="ui-visually-hidden">Original price </span>
-            {money(price.currency, price.original_minor)}
+            <span className="ui-visually-hidden">
+              {t("price.originalPrice", {
+                defaultValue: "Original price",
+              })}{" "}
+            </span>
+            {formatMoney(price.original_minor, price.currency)}
           </s>
-          <span className="ui-price-off">{offLabel(discount.percent_off)}</span>
+          <span className="ui-price-off">
+            {offLabel(discount.percent_off, t, locale)}
+          </span>
           {showSaving && (
             <span className="ui-price-save">
-              You save {money(price.currency, discount.amount_off_minor)}
+              {t("ui:price.youSave", {
+                defaultValue: "You save {{amount}}",
+                amount: formatMoney(discount.amount_off_minor, price.currency),
+              })}
             </span>
           )}
           {showEnds && discount.ends_at && (
             <span className="ui-price-ends">
-              Discount ends{" "}
+              {t("ui:price.discountEnds", { defaultValue: "Discount ends" })}{" "}
               <LocalTime value={discount.ends_at} style="date-time" />
             </span>
           )}
@@ -269,6 +321,7 @@ export function PriceLines({
   struck?: string | undefined;
   percent?: number | undefined;
 }) {
+  const { t, locale, formatMoney } = useI18n("ui");
   const reduced = !!struck && BigInt(struck) > BigInt(total);
   return (
     <dl className="ui-price-lines">
@@ -282,12 +335,12 @@ export function PriceLines({
             (line.label === "Discount (0%)" ||
               (percent === 0 && line.label === "Discount")) &&
             BigInt(line.amount_minor) < 0n
-              ? "Discount (<1%)"
+              ? t("ui:price.discountSmall", { defaultValue: "Discount (<1%)" })
               : line.label}
           </dt>
           <dd>
             <span className="ui-money">
-              {money(currency, line.amount_minor)}
+              {formatMoney(line.amount_minor, currency)}
             </span>
           </dd>
         </div>
@@ -297,13 +350,17 @@ export function PriceLines({
         <dd>
           {reduced && struck && (
             <s className="ui-money">
-              <span className="ui-visually-hidden">Original total </span>
-              {money(currency, struck)}
+              <span className="ui-visually-hidden">
+                {t("price.originalTotal", {
+                  defaultValue: "Original total",
+                })}{" "}
+              </span>
+              {formatMoney(struck, currency)}
             </s>
           )}
-          <span className="ui-money">{money(currency, total)}</span>
+          <span className="ui-money">{formatMoney(total, currency)}</span>
           {reduced && percent !== undefined && (
-            <span className="ui-price-off">{offLabel(percent)}</span>
+            <span className="ui-price-off">{offLabel(percent, t, locale)}</span>
           )}
         </dd>
       </div>

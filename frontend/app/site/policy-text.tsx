@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
 
 const documentTitle = /^PLAYORA (Terms of Service|Privacy Notice)$/;
@@ -38,6 +39,7 @@ export default function PolicyText({
   text: string;
   prefix: string;
 }) {
+  const { t, formatNumber } = useI18n("site");
   const blocks = text.split(/\n\s*\n/).filter((block) => block.trim());
   const grouped = blocks.some((block) => documentTitle.test(block));
   const headings = blocks.flatMap((block, index) =>
@@ -55,9 +57,21 @@ export default function PolicyText({
         // sticky column from 1024 (DESIGN §7.4).
         <Disclosure
           className="policy-jump"
-          summary={`Contents · ${String(headings.length)} sections`}
+          summary={t("policyText.contents", {
+            count: headings.length,
+            countLabel: formatNumber(headings.length),
+            defaultValue_one: "Contents · {{countLabel}} section",
+            defaultValue_other: "Contents · {{countLabel}} sections",
+          })}
         >
-          <nav aria-label="Jump to a policy section">
+          <nav
+            aria-label={t("policyText.jumpToAPolicySection", {
+              defaultValue: "Jump to a policy section",
+            })}
+          >
+            <span className="policy-jump-title" aria-hidden="true">
+              {t("policyText.contentsTitle", { defaultValue: "Contents" })}
+            </span>
             <ul>
               {headings.map((heading) => (
                 <li key={heading.id}>
@@ -68,7 +82,7 @@ export default function PolicyText({
           </nav>
         </Disclosure>
       )}
-      <div className="legal-text policy-body">
+      <div className="legal-text policy-body" dir="auto">
         {blocks.map((block, index) => {
           const id = `${prefix}-${String(index)}`;
           if (documentTitle.test(block))

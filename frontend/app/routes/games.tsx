@@ -1,3 +1,4 @@
+import { metadataTranslator } from "../brand/public-metadata";
 import {
   publicPageMetadata,
   type PublicMetaArgs,
@@ -7,7 +8,11 @@ import { GameCatalog } from "../catalog/public";
 export function meta(args: PublicMetaArgs = {}) {
   return [
     ...publicPageMetadata(args),
-    { title: "Games — PLAYORA" },
+    {
+      title: metadataTranslator(args)("pages.games", {
+        defaultValue: "Games — PLAYORA",
+      }),
+    },
     {
       name: "description",
       content:

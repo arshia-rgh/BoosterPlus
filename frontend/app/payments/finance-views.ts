@@ -3,6 +3,8 @@
  * DESIGN §7.3), so each one can be deep-linked. Wallet settings is
  * owner-only: it is hidden for other roles, never shown disabled.
  */
+import type { Translator } from "../i18n/runtime";
+
 export const financeViews = [
   { key: "withdrawals", label: "Withdrawals" },
   { key: "deposits", label: "Deposits" },
@@ -22,23 +24,35 @@ export const defaultFinanceView: FinanceView = "payments";
 export function isFinanceView(value: unknown): value is FinanceView {
   return financeViews.some((view) => view.key === value);
 }
-export function financeViewLabel(key: string): string | undefined {
-  return financeViews.find((view) => view.key === key)?.label;
+export function financeViewLabel(
+  key: string,
+  t?: Translator,
+): string | undefined {
+  const label = financeViews.find((view) => view.key === key)?.label;
+  return label && t
+    ? t(`metadata:finance.views.${key}`, { defaultValue: label })
+    : label;
 }
 /**
  * The page name of a finance view (one name per module, DESIGN §13.3): the
  * h1 is the view ("Withdrawals"); Refunds has its own sidebar entry.
  */
-export function financeTitle(view: string | undefined) {
-  if (view === "cases") return "Refunds";
-  return (view ? financeViewLabel(view) : undefined) ?? "Finance";
+export function financeTitle(view: string | undefined, t?: Translator) {
+  return (
+    (view ? financeViewLabel(view, t) : undefined) ??
+    t?.("metadata:finance.title", { defaultValue: "Finance" }) ??
+    "Finance"
+  );
 }
 /** The document title adds the module: "Withdrawals · Finance". */
-export function financeDocumentTitle(view: string | undefined) {
-  const title = financeTitle(view);
-  return title === "Finance" || title === "Refunds"
+export function financeDocumentTitle(view: string | undefined, t?: Translator) {
+  const title = financeTitle(view, t);
+  return !view || !isFinanceView(view) || view === "cases"
     ? title
-    : `${title} · Finance`;
+    : (t?.("metadata:finance.sectionTitle", {
+        section: title,
+        defaultValue: "{{section}} · Finance",
+      }) ?? `${title} · Finance`);
 }
 /** The canonical path of a view; the default view lives at the root. */
 export function financeViewPath(view: FinanceView): string {

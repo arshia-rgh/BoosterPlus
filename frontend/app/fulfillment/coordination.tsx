@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import type { Location } from "../portal-router";
 import { useState } from "react";
 import { Link, useLocation } from "../portal-router";
@@ -38,6 +39,7 @@ export default function Coordination({
   local?: boolean;
   blockers?: readonly Blocker[];
 }) {
+  const { t } = useI18n("fulfillment");
   const location: Location<unknown> = useLocation();
   const query = new URLSearchParams(location.search);
   query.set("section", "messages");
@@ -64,17 +66,26 @@ export default function Coordination({
   }
   return (
     <section className="catalog-section">
-      <h3>Shared chat and proof</h3>
+      <h3>
+        {t("coordination.sharedChatAndProof", {
+          defaultValue: "Shared chat and proof",
+        })}
+      </h3>
       <p>
-        The customer, the assigned booster and PLAYORA support all read this
-        chat. Sign-in details only go through a private form in it, never as a
-        normal message.
+        {t("coordination.theCustomerTheAssignedBoosterAndPLAYORA", {
+          defaultValue:
+            "The customer, the assigned booster and PLAYORA support all read this chat. Sign-in details only go through a private form in it, never as a normal message.",
+        })}
       </p>
       <ErrorNotice error={error} />
       {work.coordination_id ? (
         <>
           {!work.coordination_shared && (
-            <p>Sharing with the booster is paused.</p>
+            <p>
+              {t("coordination.sharingWithTheBoosterIsPaused", {
+                defaultValue: "Sharing with the booster is paused.",
+              })}
+            </p>
           )}
           <div className="catalog-actions">
             <Link
@@ -89,12 +100,19 @@ export default function Coordination({
                   : `${audience === "account" ? "" : "/" + audience}/support/${work.coordination_id}`
               }
             >
-              Open the shared chat
+              {t("coordination.openTheSharedChat", {
+                defaultValue: "Open the shared chat",
+              })}
             </Link>
             {audience === "admin" && canRequestAccess(work, blockers) && (
               <ClarityLink
                 className="button compact secondary"
-                action={signInFormAction(work, "Request account access")}
+                action={signInFormAction(
+                  work,
+                  t("fulfillment:copy.requestAccountAccess", {
+                    defaultValue: "Request account access",
+                  }),
+                )}
               />
             )}
           </div>
@@ -106,10 +124,16 @@ export default function Coordination({
             void open();
           }}
         >
-          Open the shared chat
+          {t("coordination.openTheSharedChat", {
+            defaultValue: "Open the shared chat",
+          })}
         </Action>
       ) : (
-        <p>There's no shared chat for this order yet.</p>
+        <p>
+          {t("coordination.thereSNoSharedChatForThisOrder", {
+            defaultValue: "There's no shared chat for this order yet.",
+          })}
+        </p>
       )}
     </section>
   );

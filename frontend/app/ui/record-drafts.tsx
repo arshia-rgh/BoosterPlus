@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import {
   createContext,
   useContext,
@@ -25,9 +26,9 @@ export function useRecordNavigationBlocked() {
 /** One leave guard owns all kept-mounted local sections of a record. */
 export function RecordDraftBoundary({
   children,
-  record = "order",
-  description = "Order sections keep unsent messages and delivery updates. Leaving this order discards them.",
-  pendingDescription = "An action is still pending. Stay here to wait for its result or follow its recovery instructions before leaving.",
+  record: suppliedRecord,
+  description: suppliedDescription,
+  pendingDescription: suppliedPendingDescription,
   queryKeys = [],
   scope,
 }: {
@@ -43,6 +44,21 @@ export function RecordDraftBoundary({
    */
   scope?: (pathname: string) => boolean;
 }) {
+  const { t } = useI18n("ui");
+  const record =
+    suppliedRecord ?? t("ui:recordDrafts.order", { defaultValue: "order" });
+  const description =
+    suppliedDescription ??
+    t("ui:recordDrafts.description", {
+      defaultValue:
+        "Order sections keep unsent messages and delivery updates. Leaving this order discards them.",
+    });
+  const pendingDescription =
+    suppliedPendingDescription ??
+    t("ui:recordDrafts.pending", {
+      defaultValue:
+        "An action is still pending. Stay here to wait for its result or follow its recovery instructions before leaving.",
+    });
   const [drafts, setDrafts] = useState<
     Record<string, { dirty: boolean; busy: boolean }>
   >({});
@@ -96,7 +112,12 @@ export function RecordDraftBoundary({
             tabIndex={-1}
             className="catalog-section"
           >
-            <h2>Keep your {record} drafts?</h2>
+            <h2>
+              {t("ui:recordDrafts.keepDrafts", {
+                defaultValue: "Keep your {{record}} drafts?",
+                record,
+              })}
+            </h2>
             <p>{description}</p>
             {busy && <p>{pendingDescription}</p>}
             <div className="catalog-actions">
@@ -105,7 +126,10 @@ export function RecordDraftBoundary({
                   blocker.reset();
                 }}
               >
-                Stay on {record}
+                {t("ui:recordDrafts.stay", {
+                  defaultValue: "Stay on {{record}}",
+                  record,
+                })}
               </Action>
               <Action
                 disabled={busy}
@@ -113,7 +137,9 @@ export function RecordDraftBoundary({
                   blocker.proceed();
                 }}
               >
-                Discard drafts and leave
+                {t("recordDrafts.discardDraftsAndLeave", {
+                  defaultValue: "Discard drafts and leave",
+                })}
               </Action>
             </div>
           </section>

@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { useContext, useEffect, useRef, useState } from "react";
 import { AuthorizedIdentity } from "../identity/frame";
 import { post } from "../identity/api";
@@ -12,6 +13,7 @@ export function PurchasingControl({
   changed: () => void;
   hideStatus?: boolean;
 }) {
+  const { t } = useI18n("suppliers");
   const identity = useContext(AuthorizedIdentity),
     alive = useRef(true),
     lock = useRef(false);
@@ -24,7 +26,9 @@ export function PurchasingControl({
     };
   }, []);
   const owner = identity?.session.user?.role === "owner";
-  const environment = connection.testing ? "Sandbox" : "live";
+  const environment = connection.testing
+    ? t("purchasing.sandbox", { defaultValue: "Sandbox" })
+    : "live";
   const fazer = connection.id === "fazercards-production";
   const supplierName = fazer ? "FazerCards" : "Nexus";
   const supported =
@@ -35,10 +39,18 @@ export function PurchasingControl({
   if (fazer && !allowed && !connection.purchases_enabled)
     return (
       <div>
-        {!hideStatus && <strong>Live purchasing disabled</strong>}
+        {!hideStatus && (
+          <strong>
+            {t("purchasing.livePurchasingDisabled", {
+              defaultValue: "Live purchasing disabled",
+            })}
+          </strong>
+        )}
         <p className="quiet">
-          Catalog access only. You can review and link offers; delivery is not
-          enabled in this deployment. Trial access uses the live environment.
+          {t("purchasing.catalogAccessOnlyYouCanReviewAnd", {
+            defaultValue:
+              "Catalog access only. You can review and link offers; delivery is not enabled in this deployment. Trial access uses the live environment.",
+          })}
         </p>
       </div>
     );
@@ -48,25 +60,45 @@ export function PurchasingControl({
         <strong>
           {connection.purchases_enabled
             ? connection.testing
-              ? "Sandbox purchasing enabled"
-              : "Live purchasing enabled"
+              ? t("purchasing.sandboxPurchasingEnabled", {
+                  defaultValue: "Sandbox purchasing enabled",
+                })
+              : t("purchasing.livePurchasingEnabled", {
+                  defaultValue: "Live purchasing enabled",
+                })
             : connection.testing
-              ? "New Sandbox purchases paused"
-              : "New live purchases paused"}
+              ? t("purchasing.newSandboxPurchasesPaused", {
+                  defaultValue: "New Sandbox purchases paused",
+                })
+              : t("purchasing.newLivePurchasesPaused", {
+                  defaultValue: "New live purchases paused",
+                })}
         </strong>
       )}
       <p className="quiet">
         {connection.testing
-          ? "Sandbox purchases use test funds only."
-          : `Live purchases spend your ${supplierName} balance. Fund ${supplierName} before accepting customer orders.`}
+          ? t("purchasing.sandboxPurchasesUseTestFundsOnly", {
+              defaultValue: "Sandbox purchases use test funds only.",
+            })
+          : t("purchasing.livePurchasesSpendYourBalanceFundBefore", {
+              defaultValue:
+                "Live purchases spend your {{supplierName}} balance. Fund {{supplierName1}} before accepting customer orders.",
+              supplierName: supplierName,
+              supplierName1: supplierName,
+            })}
       </p>
       {fazer && (
         <p className="quiet">
-          Player-ID top-ups only. Digital codes are not enabled for purchase.
+          {t("purchasing.playerIDTopUpsOnlyDigitalCodesAreNot", {
+            defaultValue:
+              "Player-ID top-ups only. Digital codes are not enabled for purchase.",
+          })}
         </p>
       )}
       <p className="quiet">
-        Existing deliveries continue to update while paused.
+        {t("purchasing.existingDeliveriesContinueToUpdateWhilePaused", {
+          defaultValue: "Existing deliveries continue to update while paused.",
+        })}
       </p>
       {owner &&
         supported &&
@@ -74,10 +106,18 @@ export function PurchasingControl({
         (!allowed || !connection.configured || !connection.current_import) && (
           <p className="quiet">
             {!allowed
-              ? "Purchasing is not enabled in this deployment."
+              ? t("purchasing.purchasingIsNotEnabledInThisDeployment", {
+                  defaultValue: "Purchasing is not enabled in this deployment.",
+                })
               : !connection.configured
-                ? `${supplierName} is not configured.`
-                : "Import the catalog before enabling purchases."}
+                ? t("purchasing.isNotConfigured", {
+                    defaultValue: "{{supplierName}} is not configured.",
+                    supplierName: supplierName,
+                  })
+                : t("purchasing.importTheCatalogBeforeEnablingPurchases", {
+                    defaultValue:
+                      "Import the catalog before enabling purchases.",
+                  })}
           </p>
         )}
       <ErrorNotice error={error} />
@@ -119,11 +159,17 @@ export function PurchasingControl({
         >
           {busy
             ? connection.purchases_enabled
-              ? "Pausing…"
-              : "Enabling…"
+              ? t("purchasing.pausing", { defaultValue: "Pausing…" })
+              : t("purchasing.enabling", { defaultValue: "Enabling…" })
             : connection.purchases_enabled
-              ? `Pause new ${environment} purchases`
-              : `Enable ${environment} purchases`}
+              ? t("purchasing.pauseNewPurchases", {
+                  defaultValue: "Pause new {{environment}} purchases",
+                  environment: environment,
+                })
+              : t("purchasing.enablePurchases", {
+                  defaultValue: "Enable {{environment}} purchases",
+                  environment: environment,
+                })}
         </Action>
       )}
     </div>

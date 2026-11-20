@@ -1,6 +1,9 @@
 import type { LastChange } from "../fulfillment/model";
 import type { Role } from "./order-clarity";
 import type { OrderEvent } from "./model";
+import { createTranslator, type Translator } from "../i18n/runtime";
+import { eventNote } from "../i18n/event-note";
+import type { Locale } from "../i18n/locale";
 
 /** Every order event reads as a sentence. Raw action names never render. */
 const sentences = new Map<string, string>([
@@ -63,12 +66,25 @@ const boosterReviewActions = [
   "case_updated",
 ];
 
-export function activitySentence(action: string, viewer?: Role) {
+export function activitySentence(
+  action: string,
+  viewer?: Role,
+  t: Translator = createTranslator(),
+) {
   if (viewer === "booster") {
-    if (boosterReviewActions.includes(action)) return "Paused for review";
-    if (action === "case_resolved") return "Review finished";
+    if (boosterReviewActions.includes(action))
+      return t("orders:activity.actions.review_hold", {
+        defaultValue: "Paused for review",
+      });
+    if (action === "case_resolved")
+      return t("orders:activity.actions.review_finished", {
+        defaultValue: "Review finished",
+      });
   }
-  return sentences.get(action) ?? "Order updated";
+  const fallback = sentences.get(action);
+  return fallback
+    ? t(`orders:activity.actions.${action}`, { defaultValue: fallback })
+    : t("orders:activity.updated", { defaultValue: "Order updated" });
 }
 
 /** One update, from a work view or from an order event. */
@@ -86,7 +102,17 @@ export interface OrderUpdate {
 const systemNote = (message: string) =>
   message.replace(/ready for fulfillment/i, "ready to start");
 
-const fromEvent = (event: OrderEvent): OrderUpdate => ({
+type EventLanguage = { t: Translator; locale: Locale };
+function orderNote(action: string, note: string, language?: EventLanguage) {
+  return language
+    ? eventNote("order", action, note, language.t, language.locale)
+    : note;
+}
+
+const fromEvent = (
+  event: OrderEvent,
+  language?: EventLanguage,
+): OrderUpdate => ({
   action: event.action,
   from: event.from_state,
   to: event.to_state,
@@ -94,19 +120,26 @@ const fromEvent = (event: OrderEvent): OrderUpdate => ({
   note:
     event.action === "created"
       ? ""
-      : event.actor_kind === "system"
-        ? systemNote(event.message)
-        : event.message,
+      : orderNote(
+          event.action,
+          event.actor_kind === "system"
+            ? systemNote(event.message)
+            : event.message,
+          language,
+        ),
   byKind: event.actor_kind,
   byLabel: event.actor_label,
   at: event.created_at,
 });
 
-export const fromLastChange = (change: LastChange): OrderUpdate => ({
+export const fromLastChange = (
+  change: LastChange,
+  language?: EventLanguage,
+): OrderUpdate => ({
   action: change.action,
   from: change.from_state,
   to: change.to_state,
-  note: change.note,
+  note: orderNote(change.action, change.note, language),
   byKind: change.by_kind,
   byLabel: change.by_label,
   at: change.at,
@@ -118,13 +151,14 @@ export const eventUpdate = fromEvent;
 export function latestUpdate(
   change: LastChange | undefined,
   events: readonly OrderEvent[],
+  language?: EventLanguage,
 ): OrderUpdate | null {
   const last = events.at(-1);
-  if (!change) return last ? fromEvent(last) : null;
-  if (!last) return fromLastChange(change);
+  if (!change) return last ? fromEvent(last, language) : null;
+  if (!last) return fromLastChange(change, language);
   return Date.parse(last.created_at) > Date.parse(change.at)
-    ? fromEvent(last)
-    : fromLastChange(change);
+    ? fromEvent(last, language)
+    : fromLastChange(change, language);
 }
 
 const explaining = new Map<string, string>([
@@ -133,14 +167,40 @@ const explaining = new Map<string, string>([
   ["cancelled", "cancel"],
 ]);
 
+/** The server supplies these generic labels when no personal alias is shown. */
+function explanationActor(event: OrderEvent, language?: EventLanguage) {
+  const label = event.actor_label;
+  if (!language || language.locale === "en") return label;
+  if (event.actor_kind === "customer" && label === "Customer")
+    return language.t("orders:activity.customer", { defaultValue: label });
+  if (event.actor_kind === "support" && label === "PLAYORA support")
+    return language.t("orders:activity.playoraSupport", {
+      defaultValue: label,
+    });
+  if (event.actor_kind === "booster" && label === "Assigned booster")
+    return language.t("orders:activity.assignedBooster", {
+      defaultValue: label,
+    });
+  return label;
+}
+
 /** The explanation behind the current state, and who gave it. */
-export function explanation(state: string, events: readonly OrderEvent[]) {
+export function explanation(
+  state: string,
+  events: readonly OrderEvent[],
+  language?: EventLanguage,
+) {
   const reversed = [...events].reverse();
   const action = explaining.get(state);
   const event =
     reversed.find((entry) => entry.action === action && entry.message) ??
     reversed.find((entry) => entry.message && entry.action !== "created");
-  return event ? { message: event.message, by: event.actor_label } : null;
+  return event
+    ? {
+        message: orderNote(event.action, event.message, language),
+        by: explanationActor(event, language),
+      }
+    : null;
 }
 
 /** "Alex (booster)", "PLAYORA support", or "You" when it was the viewer. */
@@ -148,21 +208,60 @@ export function whoLabel(
   viewer: Role,
   kind: LastChange["by_kind"],
   label: string,
+  t: Translator = createTranslator(),
 ) {
-  if (kind === "customer") return viewer === "customer" ? "You" : "Customer";
+  if (kind === "customer")
+    return viewer === "customer"
+      ? t("orders:activity.you", { defaultValue: "You" })
+      : t("orders:activity.customer", { defaultValue: "Customer" });
   if (kind === "booster") {
-    if (viewer === "booster") return "You";
-    return label === "Assigned booster" ? label : `${label} (booster)`;
+    if (viewer === "booster")
+      return t("orders:activity.you", { defaultValue: "You" });
+    return label === "Assigned booster"
+      ? t("orders:activity.assignedBooster", {
+          defaultValue: "Assigned booster",
+        })
+      : t("orders:activity.namedBooster", {
+          defaultValue: "{{name}} (booster)",
+          name: label,
+        });
   }
   if (kind === "system") return "PLAYORA";
   return viewer === "admin" && label !== "PLAYORA support"
-    ? `${label} (support)`
-    : "PLAYORA support";
+    ? t("orders:activity.namedSupport", {
+        defaultValue: "{{name}} (support)",
+        name: label,
+      })
+    : t("orders:activity.playoraSupport", { defaultValue: "PLAYORA support" });
 }
 
 /** "3 min ago". The clock is a parameter so the wording can be tested. */
-export function relativeTime(at: string, now = Date.now()) {
+export function relativeTime(
+  at: string,
+  now = Date.now(),
+  locale: Locale = "en",
+) {
   const seconds = Math.max(0, Math.round((now - Date.parse(at)) / 1000));
+  if (locale !== "en") {
+    const unit =
+      seconds < 60
+        ? "second"
+        : seconds < 3600
+          ? "minute"
+          : seconds < 86400
+            ? "hour"
+            : "day";
+    const quantity =
+      unit === "second"
+        ? 0
+        : Math.round(
+            seconds / (unit === "minute" ? 60 : unit === "hour" ? 3600 : 86400),
+          );
+    return new Intl.RelativeTimeFormat(locale, {
+      numeric: "auto",
+      style: "short",
+    }).format(-quantity, unit);
+  }
   if (seconds < 60) return "just now";
   const minutes = Math.round(seconds / 60);
   if (minutes < 60) return `${String(minutes)} min ago`;

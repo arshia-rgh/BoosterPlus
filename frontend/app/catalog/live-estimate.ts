@@ -1,13 +1,15 @@
+import { resolveLocalizedText, type LocalizedText } from "../i18n/message";
 import { useEffect, useState } from "react";
-import { APIError, post } from "../identity/api";
+import { APIError, errorMessage, post } from "../identity/api";
+import { useI18n } from "../i18n/provider";
 import { estimateSchema, type Answers, type Estimate } from "./model";
 
 type Result = {
   key: string;
   state: "checking" | "ready" | "invalid" | "error" | "expired";
   estimate?: Estimate;
-  message?: string;
-  couponError?: string;
+  error?: unknown;
+  couponError?: LocalizedText;
 };
 
 /** Read-only, debounced price feedback. Submission still validates afresh. */
@@ -28,6 +30,7 @@ export function useLiveEstimate({
   answers: Answers;
   coupon: string;
 }) {
+  const { t, locale } = useI18n("catalog");
   const key = JSON.stringify({
     slug,
     releaseID,
@@ -111,10 +114,7 @@ export function useLiveEstimate({
           setResult({
             key,
             state: "error",
-            message:
-              error instanceof APIError
-                ? error.message
-                : "We couldn’t update the estimate. Your selections are still here.",
+            error,
           });
         });
     }, 500);
@@ -128,8 +128,19 @@ export function useLiveEstimate({
   return {
     state: !complete ? "incomplete" : (current?.state ?? "checking"),
     estimate: current?.state === "ready" ? current.estimate : undefined,
-    message: current?.message,
-    couponError: current?.couponError,
+    message:
+      current?.state === "error"
+        ? current.error instanceof APIError
+          ? errorMessage(current.error, t, locale)
+          : t("liveEstimate.updateFailed", {
+              defaultValue:
+                "We couldn’t update the estimate. Your selections are still here.",
+            })
+        : undefined,
+    couponIdentity: current?.couponError,
+    couponError: current?.couponError
+      ? resolveLocalizedText(current.couponError, t, locale)
+      : undefined,
     retry: () => {
       setAttempt((value) => value + 1);
     },

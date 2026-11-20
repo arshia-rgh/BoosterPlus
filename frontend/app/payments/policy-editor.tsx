@@ -1,3 +1,9 @@
+import {
+  localizedText,
+  resolveLocalizedText,
+  type LocalizedText,
+} from "../i18n/message";
+import { useI18n } from "../i18n/provider";
 import { useEditorLock } from "../admin/editor-lock";
 import { Disclosure } from "../ui/primitives/disclosure";
 import "./policy-editor.css";
@@ -22,13 +28,14 @@ import {
 import { APIError, post } from "../identity/api";
 import {
   settingsSchema,
-  remedyLabels,
+  getRemedyLabels,
   remedyText,
   emptyRemedies,
   type Settings,
   type Policy,
 } from "./model";
 function PolicyLeaveGuard({ dirty, busy }: { dirty: boolean; busy: boolean }) {
+  const { t } = useI18n("payments");
   const leavePanel = useRef<HTMLElement>(null);
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
@@ -57,12 +64,20 @@ function PolicyLeaveGuard({ dirty, busy }: { dirty: boolean; busy: boolean }) {
           ref={leavePanel}
           tabIndex={-1}
           role="alert"
-          aria-label="Unsaved payment policy"
+          aria-label={t("policyEditor.unsavedPaymentPolicy", {
+            defaultValue: "Unsaved payment policy",
+          })}
         >
-          <h2>Keep your policy draft?</h2>
+          <h2>
+            {t("policyEditor.keepYourPolicyDraft", {
+              defaultValue: "Keep your policy draft?",
+            })}
+          </h2>
           <p>
-            Leaving finance discards unsaved policy edits. Finance workspace
-            sections preserve them.
+            {t("policyEditor.leavingFinanceDiscardsUnsavedPolicyEditsFinance", {
+              defaultValue:
+                "Leaving finance discards unsaved policy edits. Finance workspace sections preserve them.",
+            })}
           </p>
           <div className="catalog-actions">
             <Action
@@ -70,7 +85,9 @@ function PolicyLeaveGuard({ dirty, busy }: { dirty: boolean; busy: boolean }) {
                 blocker.reset();
               }}
             >
-              Stay with policy draft
+              {t("policyEditor.stayWithPolicyDraft", {
+                defaultValue: "Stay with policy draft",
+              })}
             </Action>
             <Action
               disabled={busy}
@@ -78,7 +95,9 @@ function PolicyLeaveGuard({ dirty, busy }: { dirty: boolean; busy: boolean }) {
                 blocker.proceed();
               }}
             >
-              Discard policy draft and leave
+              {t("policyEditor.discardPolicyDraftAndLeave", {
+                defaultValue: "Discard policy draft and leave",
+              })}
             </Action>
           </div>
         </section>
@@ -98,6 +117,7 @@ export default function PaymentPolicyEditor({
   unavailable?: boolean;
   active?: boolean;
 }) {
+  const { t, locale } = useI18n("payments");
   // Below 768 the policy is for reading (DESIGN §7.4).
   const locked = useEditorLock();
   const [saved, setSaved] = useState(settings);
@@ -106,7 +126,7 @@ export default function PaymentPolicyEditor({
   const [error, setError] = useState<unknown>(null);
   const [preview, setPreview] = useState(false);
   const [reviewed, setReviewed] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<LocalizedText>("");
   const [issues, setIssues] = useState<FieldIssue[]>([]);
   const validation = useFormValidation(
     issues,
@@ -141,7 +161,9 @@ export default function PaymentPolicyEditor({
     setNotice("");
   }
   const remedies = data.remedies ?? emptyRemedies;
-  const invalidPaths = new Set(policyIssues(data).map((issue) => issue.path));
+  const invalidPaths = new Set(
+    policyIssues(data, t).map((issue) => issue.path),
+  );
   const summary = (label: string, paths: readonly string[]) => {
     const matches = (path: string) =>
       paths.some((prefix) => path === prefix || path.startsWith(prefix + "."));
@@ -151,7 +173,12 @@ export default function PaymentPolicyEditor({
       <>
         <span>{label}</span>
         <small>
-          {incomplete ? `${String(incomplete)} need review` : "Complete"}
+          {incomplete
+            ? t("policyEditor.needReview", {
+                defaultValue: "{{value}} need review",
+                value: String(incomplete),
+              })
+            : t("policyEditor.complete", { defaultValue: "Complete" })}
           {errors > 0 &&
             ` · ${String(errors)} ${errors === 1 ? "error" : "errors"}`}
         </small>
@@ -166,7 +193,7 @@ export default function PaymentPolicyEditor({
       (action === "publish" && (dirty || !preview || !reviewed))
     )
       return;
-    const invalid = policyIssues(data);
+    const invalid = policyIssues(data, t);
     setIssues(invalid);
     if (invalid.length) return;
     lock.current = true;
@@ -182,8 +209,20 @@ export default function PaymentPolicyEditor({
       reset(result);
       setNotice(
         action === "publish"
-          ? "Payment policy published. Existing agreements keep their accepted terms."
-          : "Policy draft saved. Preview and review this saved revision before publishing.",
+          ? localizedText(
+              "payments:policyEditor.paymentPolicyPublishedExistingAgreementsKeepTheir",
+              {
+                defaultValue:
+                  "Payment policy published. Existing agreements keep their accepted terms.",
+              },
+            )
+          : localizedText(
+              "payments:policyEditor.policyDraftSavedPreviewAndReviewThis",
+              {
+                defaultValue:
+                  "Policy draft saved. Preview and review this saved revision before publishing.",
+              },
+            ),
       );
       done();
     } catch (cause) {
@@ -198,35 +237,79 @@ export default function PaymentPolicyEditor({
     <FieldValidation value={validation}>
       {!hasDraftBoundary && <PolicyLeaveGuard dirty={dirty} busy={busy} />}
       <section hidden={!active} className="catalog-section">
-        <h2>Payment policy</h2>
+        <h2>
+          {t("policyEditor.paymentPolicy", { defaultValue: "Payment policy" })}
+        </h2>
         <p>
-          Publishing preserves previous agreements. Enter the reviewed policy
-          text. Recent authenticator or email verification are required.
+          {t(
+            "policyEditor.publishingPreservesPreviousAgreementsEnterTheReviewed",
+            {
+              defaultValue:
+                "Publishing preserves previous agreements. Enter the reviewed policy text. Recent authenticator or email verification are required.",
+            },
+          )}
         </p>
         <p>
-          Merchant configuration:{" "}
-          {settings.configured ? "configured" : "pending"} · Checkout:{" "}
-          {settings.enabled ? "enabled" : "disabled"}
-          {" · Automatic provider transfers: "}
-          {settings.outgoing_enabled === undefined
-            ? "status unavailable"
-            : settings.outgoing_enabled
-              ? "enabled"
-              : "disabled"}
+          {t("policyEditor.merchantConfigurationCheckoutAutomaticProvider", {
+            defaultValue:
+              "Merchant configuration: {{value}} · Checkout: {{value1}} · Automatic provider transfers: {{value2}}",
+            value: settings.configured
+              ? t("policyEditor.configured", { defaultValue: "configured" })
+              : t("policyEditor.pending", { defaultValue: "pending" }),
+            value1: settings.enabled
+              ? t("policyEditor.enabled", { defaultValue: "enabled" })
+              : t("policyEditor.disabled", {
+                  defaultValue: t("policyEditor.disabled", {
+                    defaultValue: "disabled",
+                  }),
+                }),
+            value2:
+              settings.outgoing_enabled === undefined
+                ? t("policyEditor.statusUnavailable", {
+                    defaultValue: "status unavailable",
+                  })
+                : settings.outgoing_enabled
+                  ? t("policyEditor.enabled", { defaultValue: "enabled" })
+                  : t("policyEditor.disabled", { defaultValue: "disabled" }),
+          })}
         </p>
         <p>
-          Saved revision {saved.version} ·{" "}
-          {dirty ? "Unsaved changes" : "Draft saved"}
+          {t("policyEditor.savedRevision", {
+            defaultValue: "Saved revision {{version}} · {{value}}",
+            version: saved.version,
+            value: dirty
+              ? t("policyEditor.unsavedChanges", {
+                  defaultValue: "Unsaved changes",
+                })
+              : t("policyEditor.draftSaved", { defaultValue: "Draft saved" }),
+          })}
         </p>
-        {saved.published && <p>Published agreement: {saved.published.id}</p>}
+        {saved.published && (
+          <p>
+            {t("policyEditor.publishedAgreement", {
+              defaultValue: "Published agreement: {{id}}",
+              id: saved.published.id,
+            })}
+          </p>
+        )}
         {stale && dirty && (
           <section role="alert">
-            <h3>A newer policy revision is available</h3>
+            <h3>
+              {t("policyEditor.aNewerPolicyRevisionIsAvailable", {
+                defaultValue: "A newer policy revision is available",
+              })}
+            </h3>
             <p>
-              Your draft is preserved. Review the current revision before
-              replacing your local edits.
+              {t("policyEditor.yourDraftIsPreservedReviewTheCurrent", {
+                defaultValue:
+                  "Your draft is preserved. Review the current revision before replacing your local edits.",
+              })}
             </p>
-            <Disclosure summary="Compare with current saved policy">
+            <Disclosure
+              summary={t("policyEditor.compareWithCurrentSavedPolicy", {
+                defaultValue: "Compare with current saved policy",
+              })}
+            >
               <PolicyPreview policy={settings.draft} />
             </Disclosure>
             <Action
@@ -234,7 +317,9 @@ export default function PaymentPolicyEditor({
                 reset(settings);
               }}
             >
-              Discard local changes and use current policy
+              {t("policyEditor.discardLocalChangesAndUseCurrentPolicy", {
+                defaultValue: "Discard local changes and use current policy",
+              })}
             </Action>
           </section>
         )}
@@ -242,18 +327,31 @@ export default function PaymentPolicyEditor({
         <Issues issues={issues} />
         {!!error && (
           <Action disabled={busy} onClick={done}>
-            Check current policy revision
+            {t("policyEditor.checkCurrentPolicyRevision", {
+              defaultValue: "Check current policy revision",
+            })}
           </Action>
         )}
-        {notice && <p role="status">{notice}</p>}
+        {notice && (
+          <p role="status">{resolveLocalizedText(notice, t, locale)}</p>
+        )}
         <fieldset disabled={busy || stale || unavailable || locked}>
-          <legend>Edit saved revision {saved.version}</legend>
+          <legend>
+            {t("policyEditor.editSavedRevision", {
+              defaultValue: "Edit saved revision {{version}}",
+              version: saved.version,
+            })}
+          </legend>
           <div
             className="catalog-actions policy-editor-actions"
-            aria-label="Payment policy actions"
+            aria-label={t("policyEditor.paymentPolicyActions", {
+              defaultValue: "Payment policy actions",
+            })}
           >
             <Action disabled={!dirty} onClick={() => void save("save")}>
-              Save policy draft
+              {t("policyEditor.savePolicyDraft", {
+                defaultValue: "Save policy draft",
+              })}
             </Action>
             <Action
               disabled={dirty}
@@ -261,17 +359,26 @@ export default function PaymentPolicyEditor({
                 setPreview(true);
               }}
             >
-              Preview saved payment policy
+              {t("policyEditor.previewSavedPaymentPolicy", {
+                defaultValue: "Preview saved payment policy",
+              })}
             </Action>
           </div>
           <div className="policy-editor-groups">
             <Disclosure
               className="policy-editor-group"
-              summary={summary("Payment wording", ["label", "text"])}
+              summary={summary(
+                t("policyEditor.paymentWording", {
+                  defaultValue: "Payment wording",
+                }),
+                ["label", "text"],
+              )}
             >
               <Text
                 name="label"
-                label="Policy title"
+                label={t("policyEditor.policyTitle", {
+                  defaultValue: "Policy title",
+                })}
                 value={data.label}
                 change={(label) => {
                   setData({ ...data, label });
@@ -279,7 +386,9 @@ export default function PaymentPolicyEditor({
               />
               <Text
                 name="text"
-                label="Customer payment policy"
+                label={t("policyEditor.customerPaymentPolicy", {
+                  defaultValue: "Customer payment policy",
+                })}
                 multiline
                 value={data.text}
                 change={(text) => {
@@ -292,17 +401,21 @@ export default function PaymentPolicyEditor({
               summary={
                 <>
                   {summary(
-                    "Service remedies",
-                    remedyLabels.map(([key]) => `remedies.${key}`),
+                    t("policyEditor.serviceRemedies", {
+                      defaultValue: "Service remedies",
+                    }),
+                    getRemedyLabels(t).map(([key]) => `remedies.${key}`),
                   )}
                 </>
               }
             >
               <p>
-                Enter approved terms. Blank fields cannot be published. These
-                terms are saved with each checkout.
+                {t("policyEditor.enterApprovedTermsBlankFieldsCannotBe", {
+                  defaultValue:
+                    "Enter approved terms. Blank fields cannot be published. These terms are saved with each checkout.",
+                })}
               </p>
-              {remedyLabels.map(([key, label]) => (
+              {getRemedyLabels(t).map(([key, label]) => (
                 <Disclosure
                   className="policy-remedy"
                   key={key}
@@ -325,23 +438,43 @@ export default function PaymentPolicyEditor({
             </Disclosure>
             <Disclosure
               className="policy-editor-group"
-              summary={summary("Review windows and checkout", [
-                "remedies.dispute_hours",
-                "remedies.appeal_hours",
-                "remedies.max_appeals",
-                "window_minutes",
-                "currencies",
-                "method",
-                "fee_mode",
-                "rate_mode",
-                "routes",
-              ])}
+              summary={summary(
+                t("policyEditor.reviewWindowsAndCheckout", {
+                  defaultValue: "Review windows and checkout",
+                }),
+                [
+                  "remedies.dispute_hours",
+                  "remedies.appeal_hours",
+                  "remedies.max_appeals",
+                  "window_minutes",
+                  "currencies",
+                  "method",
+                  "fee_mode",
+                  "rate_mode",
+                  "routes",
+                ],
+              )}
             >
               {(
                 [
-                  ["dispute_hours", "Dispute window in hours (1–8760)"],
-                  ["appeal_hours", "Appeal window in hours (0–720)"],
-                  ["max_appeals", "Maximum appeals (0–3)"],
+                  [
+                    "dispute_hours",
+                    t("policyEditor.disputeWindowInHours18760", {
+                      defaultValue: "Dispute window in hours (1–8760)",
+                    }),
+                  ],
+                  [
+                    "appeal_hours",
+                    t("policyEditor.appealWindowInHours0720", {
+                      defaultValue: "Appeal window in hours (0–720)",
+                    }),
+                  ],
+                  [
+                    "max_appeals",
+                    t("policyEditor.maximumAppeals03", {
+                      defaultValue: "Maximum appeals (0–3)",
+                    }),
+                  ],
                 ] as const
               ).map(([key, label]) => (
                 <NumberInput
@@ -365,7 +498,9 @@ export default function PaymentPolicyEditor({
               ))}
               <Check
                 name="method"
-                label="Use these terms for wallet purchases"
+                label={t("policyEditor.useTheseTermsForWalletPurchases", {
+                  defaultValue: "Use these terms for wallet purchases",
+                })}
                 value={data.method === "wallet"}
                 change={(enabled) => {
                   setData({
@@ -383,26 +518,36 @@ export default function PaymentPolicyEditor({
                 }}
               />
               <p>
-                New purchases require a published wallet agreement. Review its
-                customer wording and remedies before publishing. The owner
-                controls new top-up fees, rate and minimums in Wallet settings.
+                {t(
+                  "policyEditor.newPurchasesRequireAPublishedWalletAgreement",
+                  {
+                    defaultValue:
+                      "New purchases require a published wallet agreement. Review its customer wording and remedies before publishing. The owner controls new top-up fees, rate and minimums in Wallet settings.",
+                  },
+                )}
               </p>
               <NumberInput
                 name="window_minutes"
-                label="Local checkout window in minutes (15–1440)"
+                label={t("policyEditor.localCheckoutWindowInMinutes151440", {
+                  defaultValue: "Local checkout window in minutes (15–1440)",
+                })}
                 value={data.window_minutes}
                 change={(window_minutes) => {
                   setData({ ...data, window_minutes });
                 }}
               />
               <p>
-                Wallet purchases use USD. Customers choose a supported coin and
-                network on NOWPayments when adding funds.
+                {t("policyEditor.walletPurchasesUseUSDCustomersChooseA", {
+                  defaultValue:
+                    "Wallet purchases use USD. Customers choose a supported coin and network on NOWPayments when adding funds.",
+                })}
               </p>
               {!data.currencies.includes("USD") && (
                 <Check
                   name="currencies"
-                  label="Enable USD pricing"
+                  label={t("policyEditor.enableUSDPricing", {
+                    defaultValue: "Enable USD pricing",
+                  })}
                   value={false}
                   change={() => {
                     setData({ ...data, currencies: ["USD"] });
@@ -417,25 +562,43 @@ export default function PaymentPolicyEditor({
             ref={previewPanel}
             tabIndex={-1}
             className="catalog-section"
-            aria-label="Saved policy customer preview"
+            aria-label={t("policyEditor.savedPolicyCustomerPreview", {
+              defaultValue: "Saved policy customer preview",
+            })}
           >
             <p className="eyebrow">
-              Admin workspace · Private customer preview · Revision{" "}
-              {saved.version}
+              {t("policyEditor.adminWorkspacePrivateCustomerPreview", {
+                defaultValue:
+                  "Admin workspace · Private customer preview · Revision {{version}}",
+                version: saved.version,
+              })}
             </p>
-            <h3>Review before publishing</h3>
+            <h3>
+              {t("policyEditor.reviewBeforePublishing", {
+                defaultValue: "Review before publishing",
+              })}
+            </h3>
             <PolicyPreview policy={saved.draft} />
             <fieldset
               disabled={busy || stale || dirty || unavailable || locked}
             >
-              <legend>Publish the reviewed revision</legend>
+              <legend>
+                {t("policyEditor.publishTheReviewedRevision", {
+                  defaultValue: "Publish the reviewed revision",
+                })}
+              </legend>
               <Check
-                label="I reviewed these exact saved payment and remedy terms for customers"
+                label={t("policyEditor.iReviewedTheseExactSavedPaymentAnd", {
+                  defaultValue:
+                    "I reviewed these exact saved payment and remedy terms for customers",
+                })}
                 value={reviewed}
                 change={setReviewed}
               />
               <Action disabled={!reviewed} onClick={() => void save("publish")}>
-                Publish payment policy
+                {t("policyEditor.publishPaymentPolicy", {
+                  defaultValue: "Publish payment policy",
+                })}
               </Action>
             </fieldset>
           </section>

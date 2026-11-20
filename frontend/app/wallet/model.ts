@@ -1,6 +1,10 @@
+import type { Translator } from "../i18n/runtime";
+const copy = (t: Translator | undefined, key: string, value: string) =>
+  t ? t(key, { defaultValue: value }) : value;
 import { z } from "../validation";
 import { safeCheckout } from "../payments/model";
-import { money } from "../ui/money";
+import type { Locale } from "../i18n/locale";
+import { createFormatters } from "../i18n/format";
 
 const minor = z.string().regex(/^\d+$/);
 const signed = z.string().regex(/^-?\d+$/);
@@ -147,18 +151,19 @@ export type Wallet = z.infer<typeof walletSchema>;
 export type Topup = z.infer<typeof topupSchema>;
 export type Withdrawal = z.infer<typeof withdrawalSchema>;
 export type WalletSettings = z.infer<typeof walletSettings>;
-export const usd = (value: string) => money("USD", value);
+export const usd = (value: string, locale: Locale = "en") =>
+  createFormatters(locale).formatMoney(value, "USD");
 export const walletChanged = "playora:wallet-changed";
-export function creditCategoryLabel(category: string) {
+export function creditCategoryLabel(category: string, t?: Translator) {
   switch (category) {
     case "shop":
-      return "Shop";
+      return copy(t, "wallet:model.shop", "Shop");
     case "accounts":
-      return "Accounts";
+      return copy(t, "wallet:model.accounts", "Accounts");
     case "boosting":
-      return "Boosting";
+      return copy(t, "wallet:model.boosting", "Boosting");
     default:
-      return "Unknown category";
+      return copy(t, "wallet:model.unknownCategory", "Unknown category");
   }
 }
 export function refreshWallet() {

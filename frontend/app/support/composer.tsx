@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import {
   useCallback,
   useEffect,
@@ -24,7 +25,7 @@ import {
 export default function Composer({
   base,
   admin,
-  audience = "Customer and PLAYORA support",
+  audience: audienceProp,
   proofAllowed,
   proofVisibility = "public",
   unavailable,
@@ -40,6 +41,12 @@ export default function Composer({
   done: (message: Message) => void;
   fail: (error: unknown) => void;
 }) {
+  const { t, locale } = useI18n("support");
+  const audience =
+    audienceProp ??
+    t("support:copy.customerAndPLAYORASupport", {
+      defaultValue: "Customer and PLAYORA support",
+    });
   const [visibility, setVisibility] = useState("public");
   const [drafts, setDrafts] = useState({ public: "", internal: "" });
   const [purpose, setPurpose] = useState("message");
@@ -97,20 +104,25 @@ export default function Composer({
     const message = register({
       name: "body",
       id: labelID,
-      label: visibility === "internal" ? "Internal note" : "Message",
+      label:
+        visibility === "internal"
+          ? t("support:copy.internalNote", { defaultValue: "Internal note" })
+          : t("support:copy.message", { defaultValue: "Message" }),
     });
     const image = register({
       name: "attachments",
       id: attachmentID + "-trigger",
-      label: "Attached proof image",
+      label: t("support:copy.attachedProofImage", {
+        defaultValue: "Attached proof image",
+      }),
     });
     return () => {
       message();
       image();
     };
-  }, [register, labelID, attachmentID, visibility]);
-  const bodyError = fieldError(validation, "body"),
-    attachmentError = fieldError(validation, "attachments");
+  }, [register, labelID, attachmentID, visibility, t]);
+  const bodyError = fieldError(validation, "body", t, locale),
+    attachmentError = fieldError(validation, "attachments", t, locale);
   const body = visibility === "internal" ? drafts.internal : drafts.public;
   useRecordDraft(
     !!drafts.public || !!drafts.internal || !!attachment || unknown,
@@ -171,7 +183,9 @@ export default function Composer({
     if (!body.trim() || body.length > 4000 || body.includes("\0"))
       invalid.push({
         path: "body",
-        message: "Write a message of 1–4,000 characters.",
+        message: t("support:copy.writeAMessageOf14000Characters", {
+          defaultValue: "Write a message of 1–4,000 characters.",
+        }),
       });
     if (
       purpose === "proof" &&
@@ -181,7 +195,9 @@ export default function Composer({
     ) {
       invalid.push({
         path: "body",
-        message: "Choose the permitted audience before saving proof.",
+        message: t("support:copy.chooseThePermittedAudienceBeforeSavingProof", {
+          defaultValue: "Choose the permitted audience before saving proof.",
+        }),
       });
     }
     if (purpose === "proof" && !attachment) {
@@ -189,8 +205,14 @@ export default function Composer({
         path: "attachments",
         message:
           proofVisibility === "internal"
-            ? "Attach an approved image before saving staff proof."
-            : "Attach an approved image before publishing proof.",
+            ? t("support:copy.attachAnApprovedImageBeforeSavingStaffProof", {
+                defaultValue:
+                  "Attach an approved image before saving staff proof.",
+              })
+            : t("support:copy.attachAnApprovedImageBeforePublishingProof", {
+                defaultValue:
+                  "Attach an approved image before publishing proof.",
+              }),
       });
       setAttachmentsOpen(true);
     }
@@ -223,9 +245,13 @@ export default function Composer({
       setNotice(
         visibility === "internal"
           ? purpose === "proof"
-            ? "Staff proof saved internally."
-            : "Internal note saved."
-          : "Message sent.",
+            ? t("support:copy.staffProofSavedInternally", {
+                defaultValue: "Staff proof saved internally.",
+              })
+            : t("support:copy.internalNoteSaved", {
+                defaultValue: "Internal note saved.",
+              })
+          : t("support:copy.messageSent", { defaultValue: "Message sent." }),
       );
       done(sent);
       refocus.current = true;
@@ -271,7 +297,11 @@ export default function Composer({
     <FieldValidation value={validation}>
       <form
         aria-label={
-          visibility === "internal" ? "Compose internal note" : "Compose reply"
+          visibility === "internal"
+            ? t("support:copy.composeInternalNote", {
+                defaultValue: "Compose internal note",
+              })
+            : t("support:copy.composeReply", { defaultValue: "Compose reply" })
         }
         className={
           "chat-composer" + (visibility === "internal" ? " note-composer" : "")
@@ -284,12 +314,19 @@ export default function Composer({
           {admin ? (
             <Select
               name="visibility"
-              label="Message audience"
+              label={t("composer.messageAudience", {
+                defaultValue: "Message audience",
+              })}
               value={visibility}
               disabled={!editable}
               options={[
-                ["public", "Reply"],
-                ["internal", "Internal note"],
+                ["public", t("support:copy.reply", { defaultValue: "Reply" })],
+                [
+                  "internal",
+                  t("support:copy.internalNote", {
+                    defaultValue: "Internal note",
+                  }),
+                ],
               ]}
               change={(next) => {
                 setVisibility(next);
@@ -301,29 +338,49 @@ export default function Composer({
                 setAttachmentsOpen(false);
                 setError(null);
                 setNotice(
-                  "Separate drafts. Attachments reset when switching audience.",
+                  t(
+                    "support:copy.separateDraftsAttachmentsResetWhenSwitchingAudience",
+                    {
+                      defaultValue:
+                        "Separate drafts. Attachments reset when switching audience.",
+                    },
+                  ),
                 );
                 key.current = crypto.randomUUID();
               }}
             />
           ) : (
-            <strong>To: {audience}</strong>
+            <strong>
+              {t("support:composer.to", {
+                defaultValue: "To: {{audience}}",
+                audience: audience,
+              })}
+            </strong>
           )}
           {proofAllowed &&
             visibility === proofVisibility &&
             (proofVisibility !== "internal" || admin) && (
               <Select
                 name="purpose"
-                label="Message type"
+                label={t("composer.messageType", {
+                  defaultValue: "Message type",
+                })}
                 value={purpose}
                 disabled={!editable}
                 options={[
-                  ["message", "Message"],
+                  [
+                    "message",
+                    t("support:copy.message", { defaultValue: "Message" }),
+                  ],
                   [
                     "proof",
                     proofVisibility === "internal"
-                      ? "Internal proof"
-                      : "Proof images",
+                      ? t("support:copy.internalProof", {
+                          defaultValue: "Internal proof",
+                        })
+                      : t("support:copy.proofImages", {
+                          defaultValue: "Proof images",
+                        }),
                   ],
                 ]}
                 change={(next) => {
@@ -336,15 +393,24 @@ export default function Composer({
             )}
         </div>
         {admin && visibility === "public" && (
-          <p className="composer-recipients">To: {audience}</p>
+          <p className="composer-recipients">
+            {t("support:composer.to", {
+              defaultValue: "To: {{audience}}",
+              audience: audience,
+            })}
+          </p>
         )}
         {visibility === "internal" && (
           <p className="audience-warning">
-            Private note · visible to administrators only.
+            {t("composer.privateNoteVisibleToAdministratorsOnly", {
+              defaultValue: "Private note · visible to administrators only.",
+            })}
           </p>
         )}
         <label htmlFor={labelID} className="sr-only">
-          {visibility === "internal" ? "Internal note" : "Message"}
+          {visibility === "internal"
+            ? t("support:copy.internalNote", { defaultValue: "Internal note" })
+            : t("support:copy.message", { defaultValue: "Message" })}
         </label>
         <textarea
           id={labelID}
@@ -359,8 +425,12 @@ export default function Composer({
             .join(" ")}
           placeholder={
             visibility === "internal"
-              ? "Write a private staff note…"
-              : "Write your message…"
+              ? t("support:copy.writeAPrivateStaffNote", {
+                  defaultValue: "Write a private staff note…",
+                })
+              : t("support:copy.writeYourMessage", {
+                  defaultValue: "Write your message…",
+                })
           }
           onChange={(event) => {
             const text = event.target.value;
@@ -399,7 +469,7 @@ export default function Composer({
               setAttachmentsOpen((current) => !current);
             }}
           >
-            Attach image
+            {t("composer.attachImage", { defaultValue: "Attach image" })}
           </button>
           <small>{String(body.length)} / 4,000</small>
           <button
@@ -410,16 +480,26 @@ export default function Composer({
             disabled={busy || unavailable || uploadPending}
           >
             {busy
-              ? "Sending…"
+              ? t("support:copy.sending", { defaultValue: "Sending…" })
               : unknown
-                ? "Retry same message"
+                ? t("support:copy.retrySameMessage", {
+                    defaultValue: "Retry same message",
+                  })
                 : visibility === "internal"
                   ? purpose === "proof"
-                    ? "Save staff proof (internal)"
-                    : "Save internal note"
+                    ? t("support:copy.saveStaffProofInternal", {
+                        defaultValue: "Save staff proof (internal)",
+                      })
+                    : t("support:copy.saveInternalNote", {
+                        defaultValue: "Save internal note",
+                      })
                   : purpose === "proof"
-                    ? "Publish proof"
-                    : "Send message"}
+                    ? t("support:copy.publishProof", {
+                        defaultValue: "Publish proof",
+                      })
+                    : t("support:copy.sendMessage", {
+                        defaultValue: "Send message",
+                      })}
           </button>
         </div>
         {attachmentError && (
@@ -437,7 +517,9 @@ export default function Composer({
                 attachButton.current?.focus();
               }}
             >
-              Close attachments
+              {t("composer.closeAttachments", {
+                defaultValue: "Close attachments",
+              })}
             </button>
             <UploadImage
               key={visibility + String(uploadVersion)}
@@ -458,20 +540,30 @@ export default function Composer({
                 setEnterToSend(event.target.checked);
               }}
             />
-            Press Enter to send
+            {t("support:composer.pressEnter", {
+              defaultValue: "Press Enter to send",
+            })}
           </label>
         )}
         <p id={helpID} className="composer-help">
           {desktop && enterToSend
-            ? "Enter to send · Shift+Enter for a new line. "
-            : "Use the send button when ready. "}
-          Never send passwords in messages.
+            ? t("support:copy.enterToSendShiftEnterForANewLine", {
+                defaultValue: "Enter to send · Shift+Enter for a new line. ",
+              })
+            : t("support:copy.useTheSendButtonWhenReady", {
+                defaultValue: "Use the send button when ready. ",
+              })}
+          {t("support:composer.noPasswords", {
+            defaultValue: "Never send passwords in messages.",
+          })}
         </p>
         <div id={failureID}>
           {unknown && (
             <p role="status">
-              Send not confirmed. Your message is kept unchanged. Retry checks
-              the same send without creating a duplicate.
+              {t("composer.sendNotConfirmedYourMessageIsKept", {
+                defaultValue:
+                  "Send not confirmed. Your message is kept unchanged. Retry checks the same send without creating a duplicate.",
+              })}
             </p>
           )}
           <ErrorNotice error={error} hideIssues />

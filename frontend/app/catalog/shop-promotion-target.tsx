@@ -1,7 +1,7 @@
+import { useI18n } from "../i18n/provider";
 import { useState } from "react";
 import { Action, ErrorNotice, Select } from "./controls";
 import type { Promotion } from "./discovery-model";
-import { minorDisplay } from "./dynamic-form";
 import { useResource } from "../orders/resource";
 import { publicPageSchema, publicProductSchema } from "../shop/model";
 
@@ -14,6 +14,7 @@ export default function ShopPromotionTarget({
   value: Promotion;
   change: (patch: Partial<Promotion>) => void;
 }) {
+  const { t } = useI18n("catalogAdmin");
   const [after, setAfter] = useState("");
   const resource = useResource(
     `/games/${encodeURIComponent(slug)}/shop?after=${encodeURIComponent(after)}`,
@@ -23,31 +24,48 @@ export default function ShopPromotionTarget({
   return (
     <>
       <p>
-        Publish the game’s Shop service and product first. Featured offers use
-        the current published price for the minimum quantity. Editing a product
-        release requires reviewing its offer again. Coupon discounts are
-        unavailable for shop purchases.
+        {t("shopPromotionTarget.publishTheGameSShopServiceAndProduct", {
+          defaultValue:
+            "Publish the game’s Shop service and product first. Featured offers use the current published price for the minimum quantity. Editing a product release requires reviewing its offer again. Coupon discounts are unavailable for shop purchases.",
+        })}
       </p>
       <ErrorNotice error={resource.error} />
       {resource.loading && (
-        <p role="status">Loading published shop products…</p>
+        <p role="status">
+          {t("shopPromotionTarget.loadingPublishedShopProducts", {
+            defaultValue: "Loading published shop products…",
+          })}
+        </p>
       )}
       <fieldset
         disabled={resource.loading || !!resource.error}
         className="catalog-item"
       >
-        <legend>Reviewed shop selection</legend>
+        <legend>
+          {t("shopPromotionTarget.reviewedShopSelection", {
+            defaultValue: "Reviewed shop selection",
+          })}
+        </legend>
         <Select
-          label="Published shop product"
+          label={t("shopPromotionTarget.publishedShopProduct", {
+            defaultValue: "Published shop product",
+          })}
           value={value.product_id ?? ""}
           options={[
-            ["", "Choose a published product"],
+            [
+              "",
+              t("shopPromotionTarget.chooseAPublishedProduct", {
+                defaultValue: "Choose a published product",
+              }),
+            ],
             ...(value.product_id &&
             !items.some((item) => item.id === value.product_id)
               ? [
                   [
                     value.product_id,
-                    "Selected product — details below",
+                    t("shopPromotionTarget.selectedProductDetailsBelow", {
+                      defaultValue: "Selected product — details below",
+                    }),
                   ] as const,
                 ]
               : []),
@@ -73,7 +91,11 @@ export default function ShopPromotionTarget({
         />
       )}
       {resource.data && items.length === 0 && (
-        <p>No published shop products on this page.</p>
+        <p>
+          {t("shopPromotionTarget.noPublishedShopProductsOnThisPage", {
+            defaultValue: "No published shop products on this page.",
+          })}
+        </p>
       )}
       <div className="catalog-actions">
         {after && (
@@ -82,7 +104,9 @@ export default function ShopPromotionTarget({
               setAfter("");
             }}
           >
-            First products
+            {t("shopPromotionTarget.firstProducts", {
+              defaultValue: "First products",
+            })}
           </Action>
         )}
         {resource.data?.next && (
@@ -92,12 +116,16 @@ export default function ShopPromotionTarget({
               setAfter(resource.data?.next ?? "");
             }}
           >
-            More products
+            {t("shopPromotionTarget.moreProducts", {
+              defaultValue: "More products",
+            })}
           </Action>
         )}
         {!!resource.error && (
           <Action disabled={resource.loading} onClick={resource.reload}>
-            Retry shop products
+            {t("shopPromotionTarget.retryShopProducts", {
+              defaultValue: "Retry shop products",
+            })}
           </Action>
         )}
       </div>
@@ -114,6 +142,7 @@ function SelectedProduct({
   value: Promotion;
   change: (patch: Partial<Promotion>) => void;
 }) {
+  const { t, formatMoney, formatNumber } = useI18n("catalogAdmin");
   const current = useResource(
     `/games/${encodeURIComponent(slug)}/shop/${encodeURIComponent(value.product_id ?? "")}`,
     publicProductSchema,
@@ -133,14 +162,29 @@ function SelectedProduct({
         ).toString()
       : null;
   return (
-    <section className="catalog-section" aria-label="Selected shop product">
-      {current.loading && <p role="status">Checking selected product…</p>}
+    <section
+      className="catalog-section"
+      aria-label={t("shopPromotionTarget.selectedShopProduct", {
+        defaultValue: "Selected shop product",
+      })}
+    >
+      {current.loading && (
+        <p role="status">
+          {t("shopPromotionTarget.checkingSelectedProduct", {
+            defaultValue: "Checking selected product…",
+          })}
+        </p>
+      )}
       <ErrorNotice error={current.error} />
       {!!current.error && (
         <p>
-          The selected product cannot currently be verified. Its saved offer
-          stays in your draft. Retry or choose another published product above;
-          publication rechecks availability.
+          {t(
+            "shopPromotionTarget.theSelectedProductCannotCurrentlyBeVerified",
+            {
+              defaultValue:
+                "The selected product cannot currently be verified. Its saved offer stays in your draft. Retry or choose another published product above; publication rechecks availability.",
+            },
+          )}
         </p>
       )}
       <Action
@@ -148,7 +192,9 @@ function SelectedProduct({
         disabled={current.loading}
         onClick={current.reload}
       >
-        Refresh selected product
+        {t("shopPromotionTarget.refreshSelectedProduct", {
+          defaultValue: "Refresh selected product",
+        })}
       </Action>
       {product && (
         <>
@@ -156,15 +202,19 @@ function SelectedProduct({
             {product.definition.title}
           </h3>
           <p>
-            Published revision {product.version}. This named selection stays
-            visible when browsing other product pages.
+            {t("shopPromotionTarget.publishedRevisionDetails", {
+              defaultValue:
+                "Published revision {{revision}}. This named selection stays visible when browsing other product pages.",
+              revision: product.version,
+            })}
           </p>
           {revised && (
             <section role="alert">
               <p>
-                The product has a newer publication. Your offer still references
-                the earlier revision and will not appear publicly. Review the
-                current price and terms before replacing that selection.
+                {t("shopPromotionTarget.theProductHasANewerPublicationYour", {
+                  defaultValue:
+                    "The product has a newer publication. Your offer still references the earlier revision and will not appear publicly. Review the current price and terms before replacing that selection.",
+                })}
               </p>
               <Action
                 disabled={current.loading || !!current.error}
@@ -172,7 +222,9 @@ function SelectedProduct({
                   change({ release_id: product.release_id, variant: "" });
                 }}
               >
-                Use current published revision
+                {t("shopPromotionTarget.useCurrentPublishedRevision", {
+                  defaultValue: "Use current published revision",
+                })}
               </Action>
             </section>
           )}
@@ -180,19 +232,30 @@ function SelectedProduct({
             disabled={current.loading || !!current.error || revised}
             className="catalog-item"
           >
-            <legend>Featured shop variant</legend>
+            <legend>
+              {t("shopPromotionTarget.featuredShopVariant", {
+                defaultValue: "Featured shop variant",
+              })}
+            </legend>
             <Select
-              label="Shop variant"
+              label={t("shopPromotionTarget.shopVariant", {
+                defaultValue: "Shop variant",
+              })}
               value={value.variant}
               options={[
-                ["", "Choose a variant"],
+                [
+                  "",
+                  t("shopPromotionTarget.chooseAVariant", {
+                    defaultValue: "Choose a variant",
+                  }),
+                ],
                 ...product.definition.variants
                   .filter((v) => v.enabled)
                   .map(
                     (v) =>
                       [
                         v.key,
-                        `${v.label} · ${v.region} · ${v.platform} · ${v.server} · ${String(v.min_quantity)} × ${v.currency} ${minorDisplay(v.unit_amount_minor)}`,
+                        `${v.label} · ${v.region} · ${v.platform} · ${v.server} · ${formatNumber(v.min_quantity)} × ${formatMoney(v.unit_amount_minor, v.currency)}`,
                       ] as const,
                   ),
               ]}
@@ -202,28 +265,56 @@ function SelectedProduct({
             />
           </fieldset>
           {selected && (
-            <section aria-label="Selected variant details">
+            <section
+              aria-label={t("shopPromotionTarget.selectedVariantDetails", {
+                defaultValue: "Selected variant details",
+              })}
+            >
               <h4>
-                {revised ? "Current published variant" : "Selected variant"}:{" "}
-                {selected.label}
+                {revised
+                  ? t("shopPromotionTarget.currentPublishedVariant", {
+                      defaultValue: "Current published variant",
+                    })
+                  : t("shopPromotionTarget.selectedVariant", {
+                      defaultValue: "Selected variant",
+                    })}
+                : {selected.label}
               </h4>
               <dl>
-                <dt>Region</dt>
+                <dt>
+                  {t("shopPromotionTarget.region", { defaultValue: "Region" })}
+                </dt>
                 <dd>{selected.region}</dd>
-                <dt>Platform</dt>
+                <dt>
+                  {t("shopPromotionTarget.platform", {
+                    defaultValue: "Platform",
+                  })}
+                </dt>
                 <dd>{selected.platform}</dd>
-                <dt>Server</dt>
+                <dt>
+                  {t("shopPromotionTarget.server", { defaultValue: "Server" })}
+                </dt>
                 <dd>{selected.server}</dd>
-                <dt>Minimum purchase</dt>
+                <dt>
+                  {t("shopPromotionTarget.minimumPurchase", {
+                    defaultValue: "Minimum purchase",
+                  })}
+                </dt>
                 <dd>
-                  {selected.min_quantity} × {selected.currency}{" "}
-                  {minorDisplay(selected.unit_amount_minor)}
+                  {formatNumber(selected.min_quantity)} ×{" "}
+                  {formatMoney(selected.unit_amount_minor, selected.currency)}
                 </dd>
-                <dt>Featured total</dt>
+                <dt>
+                  {t("shopPromotionTarget.featuredTotal", {
+                    defaultValue: "Featured total",
+                  })}
+                </dt>
                 <dd>
                   {total
-                    ? `${selected.currency} ${minorDisplay(total)}`
-                    : "Unavailable — review this variant"}
+                    ? formatMoney(total, selected.currency)
+                    : t("shopPromotionTarget.unavailableReviewThisVariant", {
+                        defaultValue: "Unavailable — review this variant",
+                      })}
                 </dd>
               </dl>
             </section>

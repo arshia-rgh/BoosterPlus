@@ -1,3 +1,4 @@
+import { metadataTranslator } from "../brand/public-metadata";
 import type { MetaArgs } from "../portal-router";
 import { publicPageMetadata } from "../brand/public-metadata";
 import { GameAccounts } from "../catalog/game-accounts";
@@ -8,7 +9,7 @@ export function meta(args: Partial<MetaArgs<typeof loadAccountProduct>> = {}) {
   return [
     ...publicPageMetadata(args),
     {
-      title: `${args.loaderData?.initialAccount.data.product.title || "Game account details"} — PLAYORA`,
+      title: `${args.loaderData?.initialAccount.data.product.title || metadataTranslator(args)("pages.gameAccountDetails", { defaultValue: "Game account details" })} — PLAYORA`,
     },
   ];
 }

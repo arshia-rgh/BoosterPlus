@@ -1,0 +1,41 @@
+{
+  "selectionSummary": {
+    "selectionSummary": "Selection summary",
+    "staffConfirm": "· staff confirm",
+    "priceSelections": "Price & selections",
+    "tryAgain": "Try again",
+    "closeDetails": "Close details",
+    "detailsCount": "{{chosen}} of {{total}} details added",
+    "answeredCount": "{{chosen}} of {{total}} answered",
+    "estimate": "Estimate"
+  },
+  "orderProgress": {
+    "orderSteps": "Order steps"
+  },
+  "copy": {
+    "ordered": "Ordered",
+    "paid": "Paid",
+    "inProgress": "In progress",
+    "done": "Done",
+    "requested": "Requested",
+    "priceAccepted": "Price accepted",
+    "notSelected": "Not selected",
+    "yes": "Yes",
+    "no": "No",
+    "detailsAdded": "Details added",
+    "fieldsAnswered": "Fields answered",
+    "thisOfferingIsUnavailableYouCanReviewTheOptionsButCannotRequestAnOrder": "This offering is unavailable. You can review the options, but cannot request an order.",
+    "checkingYourCurrentSelections": "Checking your current selections…",
+    "weCouldnTFinishCheckingTryAgainBeforeContinuing": "We couldn't finish checking. Try again before continuing.",
+    "someSelectionsNeedAttention": "Some selections need attention.",
+    "selectionsChangedCheckAgainForAnUpdatedResult": "Selections changed. Check again for an updated result.",
+    "theseSelectionsNeedAManualPriceReviewContinueToRequestAQuoteFromOurTeam": "These selections need a manual price review. Continue to request a quote from our team.",
+    "yourProvisionalPackageDiscountIsShownHereEligibilityIsCheckedAgainAtCheckout": "Your provisional package discount is shown here. Eligibility is checked again at checkout.",
+    "yourProvisionalEstimateIsShownHereOurTeamConfirmsTheFinalQuoteBeforeYouPay": "Your provisional estimate is shown here. Our team confirms the final quote before you pay.",
+    "selectionsCheckedReviewAndConsentBelowToSubmit": "Selections checked. Review and consent below to submit.",
+    "addYourDetailsThenContinue": "Add your details, then continue.",
+    "chooseYourGoalToSeeAnEstimate": "Choose your goal to see an estimate.",
+    "yourPackage": "Your package",
+    "yourBoost": "Your boost"
+  }
+}

@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import {
   Action,
   Check,
@@ -20,6 +21,7 @@ export default function DeliveryEditor({
   service: Service;
   change: (patch: Partial<Service>) => void;
 }) {
+  const { t } = useI18n("catalogAdmin");
   const policy = service.delivery;
   const updateRule = (index: number, patch: Partial<DeliveryRule>) => {
     if (policy)
@@ -34,16 +36,22 @@ export default function DeliveryEditor({
   };
   return (
     <section className="catalog-section">
-      <h3>Operational delivery rules</h3>
+      <h3>
+        {t("deliveryEditor.operationalDeliveryRules", {
+          defaultValue: "Operational delivery rules",
+        })}
+      </h3>
       <p>
-        These rules forecast queued work after staff assignment. They do not
-        change purchased delivery terms. All durations are real working minutes.
-        The first matching rule for the delivery mode wins; unmatched work
-        requires review.
+        {t("deliveryEditor.theseRulesForecastQueuedWorkAfterStaff", {
+          defaultValue:
+            "These rules forecast queued work after staff assignment. They do not change purchased delivery terms. All durations are real working minutes. The first matching rule for the delivery mode wins; unmatched work requires review.",
+        })}
       </p>
       <Check
         name={path}
-        label="Configure delivery forecasts"
+        label={t("deliveryEditor.configureDeliveryForecasts", {
+          defaultValue: "Configure delivery forecasts",
+        })}
         value={!!policy}
         change={(enabled) => {
           change({
@@ -57,9 +65,14 @@ export default function DeliveryEditor({
         <>
           <Text
             name={`${path}.calendar.zone`}
-            label="Operating time zone"
+            label={t("deliveryEditor.operatingTimeZone", {
+              defaultValue: "Operating time zone",
+            })}
             value={policy.calendar.zone}
-            help="Declare an IANA zone such as Asia/Tehran. Repeated openings use the first occurrence and closings the second. Skipped clock boundaries require review."
+            help={t("deliveryEditor.declareAnIANAZoneSuchAsAsiaTehran", {
+              defaultValue:
+                "Declare an IANA zone such as Asia/Tehran. Repeated openings use the first occurrence and closings the second. Skipped clock boundaries require review.",
+            })}
             change={(zone) => {
               change({
                 delivery: { ...policy, calendar: { ...policy.calendar, zone } },
@@ -68,19 +81,24 @@ export default function DeliveryEditor({
           />
           {policy.calendar.windows.map((window, index) => (
             <fieldset key={index} className="catalog-item">
-              <legend>Operating window {index + 1}</legend>
+              <legend>
+                {t("deliveryEditor.operatingWindowNumber", {
+                  defaultValue: "Operating window {{number}}",
+                  number: index + 1,
+                })}
+              </legend>
               <Select
                 name={`${path}.calendar.windows.${String(index)}.weekday`}
-                label="Weekday"
+                label={t("deliveryEditor.weekday", { defaultValue: "Weekday" })}
                 value={String(window.weekday)}
                 options={[
-                  "Sunday",
-                  "Monday",
-                  "Tuesday",
-                  "Wednesday",
-                  "Thursday",
-                  "Friday",
-                  "Saturday",
+                  t("deliveryEditor.sunday", { defaultValue: "Sunday" }),
+                  t("deliveryEditor.monday", { defaultValue: "Monday" }),
+                  t("deliveryEditor.tuesday", { defaultValue: "Tuesday" }),
+                  t("deliveryEditor.wednesday", { defaultValue: "Wednesday" }),
+                  t("deliveryEditor.thursday", { defaultValue: "Thursday" }),
+                  t("deliveryEditor.friday", { defaultValue: "Friday" }),
+                  t("deliveryEditor.saturday", { defaultValue: "Saturday" }),
                 ].map((day, i) => [String(i), day])}
                 change={(value) => {
                   change({
@@ -102,8 +120,12 @@ export default function DeliveryEditor({
                   name={`${path}.calendar.windows.${String(index)}.${boundary}`}
                   label={
                     boundary === "start"
-                      ? "Opens (HH:mm)"
-                      : "Closes (HH:mm; 24:00 allowed)"
+                      ? t("deliveryEditor.opensHHMm", {
+                          defaultValue: "Opens (HH:mm)",
+                        })
+                      : t("deliveryEditor.closesHHMm2400Allowed", {
+                          defaultValue: "Closes (HH:mm; 24:00 allowed)",
+                        })
                   }
                   value={boundary === "start" ? window.start : window.end}
                   change={(value) => {
@@ -136,7 +158,9 @@ export default function DeliveryEditor({
                   });
                 }}
               >
-                Remove operating window
+                {t("deliveryEditor.removeOperatingWindow", {
+                  defaultValue: "Remove operating window",
+                })}
               </Action>
             </fieldset>
           ))}
@@ -157,16 +181,23 @@ export default function DeliveryEditor({
               });
             }}
           >
-            Add operating window
+            {t("deliveryEditor.addOperatingWindow", {
+              defaultValue: "Add operating window",
+            })}
           </Action>
           <p>
-            Closure dates use the operating zone. Split overnight windows at
-            midnight.
+            {t("deliveryEditor.closureDatesUseTheOperatingZoneSplit", {
+              defaultValue:
+                "Closure dates use the operating zone. Split overnight windows at midnight.",
+            })}
           </p>
           {policy.calendar.closures.map((date, index) => (
             <div key={index}>
               <Text
-                label={`Closure date ${String(index + 1)}`}
+                label={t("deliveryEditor.closureDateNumber", {
+                  defaultValue: "Closure date {{number}}",
+                  number: index + 1,
+                })}
                 type="date"
                 name={`${path}.calendar.closures.${String(index)}`}
                 value={date}
@@ -199,7 +230,9 @@ export default function DeliveryEditor({
                   });
                 }}
               >
-                Remove closure date
+                {t("deliveryEditor.removeClosureDate", {
+                  defaultValue: "Remove closure date",
+                })}
               </Action>
             </div>
           ))}
@@ -217,20 +250,28 @@ export default function DeliveryEditor({
               });
             }}
           >
-            Add closure date
+            {t("deliveryEditor.addClosureDate", {
+              defaultValue: "Add closure date",
+            })}
           </Action>
           <p>
-            Queue delay is consumed in the operating calendar. Play-on-account
-            work uses that calendar; play-together work consumes only confirmed
-            sessions. Each other active paid assignment adds the declared queue
-            adjustment. Forecasts stop at 90 days and never infer remaining
-            effort from progress percentages.
+            {t("deliveryEditor.queueDelayIsConsumedInTheOperating", {
+              defaultValue:
+                "Queue delay is consumed in the operating calendar. Play-on-account work uses that calendar; play-together work consumes only confirmed sessions. Each other active paid assignment adds the declared queue adjustment. Forecasts stop at 90 days and never infer remaining effort from progress percentages.",
+            })}
           </p>
           {policy.rules.map((rule, index) => (
             <fieldset className="catalog-item" key={index}>
-              <legend>Delivery rule {index + 1}</legend>
+              <legend>
+                {t("deliveryEditor.deliveryRuleNumber", {
+                  defaultValue: "Delivery rule {{number}}",
+                  number: index + 1,
+                })}
+              </legend>
               <Text
-                label="Delivery rule key"
+                label={t("deliveryEditor.deliveryRuleKey", {
+                  defaultValue: "Delivery rule key",
+                })}
                 name={`${path}.rules.${String(index)}.key`}
                 value={rule.key}
                 change={(key) => {
@@ -238,12 +279,24 @@ export default function DeliveryEditor({
                 }}
               />
               <Select
-                label="Forecast mode"
+                label={t("deliveryEditor.forecastMode", {
+                  defaultValue: "Forecast mode",
+                })}
                 name={`${path}.rules.${String(index)}.mode`}
                 value={rule.mode}
                 options={[
-                  ["account", "Play on account"],
-                  ["together", "Play together"],
+                  [
+                    "account",
+                    t("deliveryEditor.playOnAccount", {
+                      defaultValue: "Play on account",
+                    }),
+                  ],
+                  [
+                    "together",
+                    t("deliveryEditor.playTogether", {
+                      defaultValue: "Play together",
+                    }),
+                  ],
                 ]}
                 change={(mode) => {
                   updateRule(index, {
@@ -253,21 +306,39 @@ export default function DeliveryEditor({
               />
               {(
                 [
-                  ["min_minutes", "Minimum work minutes", rule.min_minutes],
-                  ["max_minutes", "Maximum work minutes", rule.max_minutes],
+                  [
+                    "min_minutes",
+                    t("deliveryEditor.minimumWorkMinutes", {
+                      defaultValue: "Minimum work minutes",
+                    }),
+                    rule.min_minutes,
+                  ],
+                  [
+                    "max_minutes",
+                    t("deliveryEditor.maximumWorkMinutes", {
+                      defaultValue: "Maximum work minutes",
+                    }),
+                    rule.max_minutes,
+                  ],
                   [
                     "wait_min_minutes",
-                    "Minimum queue minutes",
+                    t("deliveryEditor.minimumQueueMinutes", {
+                      defaultValue: "Minimum queue minutes",
+                    }),
                     rule.wait_min_minutes,
                   ],
                   [
                     "wait_max_minutes",
-                    "Maximum queue minutes",
+                    t("deliveryEditor.maximumQueueMinutes", {
+                      defaultValue: "Maximum queue minutes",
+                    }),
                     rule.wait_max_minutes,
                   ],
                   [
                     "workload_minutes",
-                    "Queue minutes per other paid assignment",
+                    t("deliveryEditor.queueMinutesPerOtherPaidAssignment", {
+                      defaultValue: "Queue minutes per other paid assignment",
+                    }),
                     rule.workload_minutes,
                   ],
                 ] as const
@@ -283,7 +354,9 @@ export default function DeliveryEditor({
                 />
               ))}
               <ConditionEditor
-                label="Delivery condition"
+                label={t("deliveryEditor.deliveryCondition", {
+                  defaultValue: "Delivery condition",
+                })}
                 fields={service.fields.filter(
                   (f) => f.stage !== "fulfillment" && f.type !== "attachment",
                 )}
@@ -340,7 +413,9 @@ export default function DeliveryEditor({
               });
             }}
           >
-            Add delivery rule
+            {t("deliveryEditor.addDeliveryRule", {
+              defaultValue: "Add delivery rule",
+            })}
           </Action>
         </>
       )}

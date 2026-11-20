@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { post } from "../identity/api";
 import { activePortal, type Portal } from "../identity/portal";
@@ -76,10 +77,11 @@ export type MediaDownloadProps = {
 /** One click: request a grant, then download immediately (UX §4.1). */
 export function MediaDownload({
   grant,
-  label = "Download",
+  label,
   name,
   className,
 }: MediaDownloadProps) {
+  const { t } = useI18n("media");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const mounted = useRef(true);
@@ -112,11 +114,16 @@ export function MediaDownload({
         disabled={busy}
         onClick={() => void download()}
       >
-        {busy ? "Preparing…" : label}
+        {busy
+          ? t("media:copy.preparing", { defaultValue: "Preparing…" })
+          : (label ??
+            t("media:download.download", { defaultValue: "Download" }))}
       </button>
       {failed && (
         <span className="media-download-error" role="alert">
-          Download failed. Try again.
+          {t("download.downloadFailedTryAgain", {
+            defaultValue: "Download failed. Try again.",
+          })}
         </span>
       )}
     </span>
@@ -147,6 +154,7 @@ export function PrivateVideo({
   durationMs,
   className,
 }: PrivateVideoProps) {
+  const { t, locale } = useI18n("media");
   const ref = useRef<HTMLVideoElement>(null);
   const [source, setSource] = useState<{
     id: string;
@@ -187,7 +195,11 @@ export function PrivateVideo({
   if (failed === id)
     return (
       <div className={`private-video-failure ${className ?? ""}`.trim()}>
-        <p>Video can’t play here.</p>
+        <p>
+          {t("download.videoCanTPlayHere", {
+            defaultValue: "Video can’t play here.",
+          })}
+        </p>
         <button
           type="button"
           className="media-download-button"
@@ -197,7 +209,7 @@ export function PrivateVideo({
             setAttempt((value) => value + 1);
           }}
         >
-          Try again
+          {t("download.tryAgain", { defaultValue: "Try again" })}
         </button>
       </div>
     );
@@ -239,7 +251,7 @@ export function PrivateVideo({
       )}
       {durationMs ? (
         <span className="private-video-duration">
-          {formatDuration(durationMs)}
+          {formatDuration(durationMs, locale)}
         </span>
       ) : null}
     </span>

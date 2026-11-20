@@ -1,3 +1,5 @@
+import { turnLabel } from "../orders/order-clarity-shared";
+import { useI18n } from "../i18n/provider";
 import { Action } from "../catalog/controls";
 import type { WorkReadinessState } from "../orders/order-work";
 import { ClarityLink } from "../orders/clarity-link";
@@ -18,6 +20,7 @@ export function BeforeWorkChecklist({
   /** Boosters already read the only item in their banner. */
   minimum?: number;
 }) {
+  const { t, locale } = useI18n("fulfillment");
   const blockers = readiness.data?.blockers ?? [];
   if (!["queued", "on_hold"].includes(work.state) || blockers.length < minimum)
     return null;
@@ -32,11 +35,20 @@ export function BeforeWorkChecklist({
     blocker.state !== "form_sent";
   const describe = (blocker: Blocker) =>
     audience === "booster"
-      ? boosterBlocker(blocker, work)
-      : adminBlocker(blocker, work, { id: work.order_id });
+      ? boosterBlocker(blocker, work, t, locale)
+      : adminBlocker(blocker, work, { id: work.order_id }, t, locale);
   return (
-    <section className="before-work" aria-label="Before work can start">
-      <h3>Before work can start</h3>
+    <section
+      className="before-work"
+      aria-label={t("readiness.beforeWorkCanStart", {
+        defaultValue: "Before work can start",
+      })}
+    >
+      <h3>
+        {t("readiness.beforeWorkCanStart", {
+          defaultValue: "Before work can start",
+        })}
+      </h3>
       <ul>
         {blockers.map((blocker) => {
           const item = describe(blocker);
@@ -44,13 +56,17 @@ export function BeforeWorkChecklist({
             <li key={blocker.requirement}>
               <p>
                 <span className="before-work-turn">
-                  {waitsForPay(blocker) ? "Next" : item.chip}
+                  {waitsForPay(blocker)
+                    ? t("fulfillment:copy.next", { defaultValue: "Next" })
+                    : turnLabel(item.chip, t)}
                 </span>{" "}
                 {item.headline} {item.reason}
               </p>
               {waitsForPay(blocker) ? (
                 <p className="before-work-later">
-                  Send this after the booster accepts pay.
+                  {t("readiness.sendThisAfterTheBoosterAcceptsPay", {
+                    defaultValue: "Send this after the booster accepts pay.",
+                  })}
                 </p>
               ) : (
                 item.action && <ClarityLink action={item.action} />
@@ -60,7 +76,7 @@ export function BeforeWorkChecklist({
         })}
       </ul>
       <Action variant="secondary" onClick={readiness.reload}>
-        Check again
+        {t("readiness.checkAgain", { defaultValue: "Check again" })}
       </Action>
     </section>
   );
@@ -75,12 +91,15 @@ export default function AssignmentActions({
   reload: () => void;
   readiness: WorkReadinessState;
 }) {
+  const { t } = useI18n("fulfillment");
   return (
     <>
       {!["queued", "in_progress", "on_hold"].includes(work.state) && (
         <p>
-          Progress updates are closed for this job. Its overview stays
-          available.
+          {t("readiness.progressUpdatesAreClosedForThisJob", {
+            defaultValue:
+              "Progress updates are closed for this job. Its overview stays available.",
+          })}
         </p>
       )}
       <ExecutionActions

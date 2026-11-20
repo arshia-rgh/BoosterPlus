@@ -1,3 +1,6 @@
+import { OwnedTerm } from "../i18n/owned-term";
+import { localizedText } from "../i18n/message";
+import { useI18n } from "../i18n/provider";
 import { ListFilters } from "../ui/list-filters";
 import { LocalTime } from "../ui/local-time";
 import {
@@ -32,6 +35,7 @@ import {
 import { useResource } from "../orders/resource";
 import {
   actionLabel,
+  actorRole,
   historySchema,
   listingSchema,
   reviewSchema,
@@ -64,6 +68,7 @@ const reviewViews: { label: string; state: string }[] = [
  * on the record, behind its policy check and verification.
  */
 function AdminReviewList() {
+  const { t, locale, formatNumber } = useI18n("reviews");
   const [params, setParams] = useSearchParams();
   // No `state` means the pending queue; `state=` (empty) means every review.
   const state = params.get("state") ?? "pending",
@@ -78,46 +83,52 @@ function AdminReviewList() {
   const columns: Column<Row>[] = [
     {
       key: "review",
-      header: "Review",
+      header: t("pages.review", { defaultValue: "Review" }),
       cell: (row) => row.game,
       sortValue: (row) => row.game,
     },
     {
       key: "rating",
-      header: "Rating",
+      header: t("pages.rating", { defaultValue: "Rating" }),
       numeric: true,
-      cell: (row) => `${String(row.rating)}/5`,
+      cell: (row) =>
+        t("form.compactRating", {
+          defaultValue: "{{rating}}/5",
+          rating: formatNumber(row.rating),
+        }),
       sortValue: (row) => row.rating,
     },
     {
       key: "status",
-      header: "Status",
+      header: t("pages.status", { defaultValue: "Status" }),
       cell: (row) => (
         <ListPill tone={reviewTone(row.state)}>
-          {stateLabel(row.state)}
+          {stateLabel(row.state, t)}
         </ListPill>
       ),
-      sortValue: (row) => stateLabel(row.state),
+      sortValue: (row) => stateLabel(row.state, t),
     },
     {
       key: "order",
-      header: "Order",
+      header: t("pages.order", { defaultValue: "Order" }),
       cell: (row) => (
         <span className="data-table-mono">{row.order_id.slice(0, 8)}</span>
       ),
     },
     {
       key: "version",
-      header: "Revision",
+      header: t("pages.revision", { defaultValue: "Revision" }),
       numeric: true,
       defaultHidden: true,
-      cell: (row) => row.version,
+      cell: (row) => formatNumber(row.version),
     },
     {
       key: "updated",
-      header: "Updated",
+      header: t("pages.updated", { defaultValue: "Updated" }),
       cell: (row) => (
-        <time dateTime={row.updated_at}>{localDateTime(row.updated_at)}</time>
+        <time dateTime={row.updated_at}>
+          {localDateTime(row.updated_at, locale)}
+        </time>
       ),
       sortValue: (row) => row.updated_at,
     },
@@ -127,69 +138,102 @@ function AdminReviewList() {
       className="review-moderation"
       aria-labelledby="review-moderation-title"
     >
-      <h2 id="review-moderation-title">Review moderation queue</h2>
+      <h2 id="review-moderation-title">
+        {t("pages.reviewModerationQueue", {
+          defaultValue: "Review moderation queue",
+        })}
+      </h2>
       <p>
-        Moderate documented content-policy violations. A low rating alone is not
-        a reason to hide feedback.
+        {t("pages.moderateDocumentedContentPolicyViolationsALowRating", {
+          defaultValue:
+            "Moderate documented content-policy violations. A low rating alone is not a reason to hide feedback.",
+        })}
       </p>
       {/* ListFilters (§6.9): every status, beside the saved views; pending
           is the default view. */}
       <ListFilters
-        title="Filter reviews"
+        title={t("pages.filterReviews", { defaultValue: "Filter reviews" })}
         values={{ state }}
         defaults={{ state: "pending" }}
         fields={[
           {
             key: "state",
-            label: "Review status",
+            label: t("pages.reviewStatus", { defaultValue: "Review status" }),
             options: [
-              ["", "All statuses"],
+              ["", t("pages.allStatuses", { defaultValue: "All statuses" })],
               ...stateSchema.options.map(
-                (value) => [value, stateLabel(value)] as const,
+                (value) => [value, stateLabel(value, t)] as const,
               ),
             ],
           },
         ]}
         apply={(next) => {
-          setParams(
-            next.state === "pending" ? {} : { state: next.state ?? "" },
-          );
+          setParams((previous) => {
+            const query = new URLSearchParams(previous);
+            query.delete("after");
+            if (next.state === "pending") query.delete("state");
+            else query.set("state", next.state ?? "");
+            return query;
+          });
         }}
       />
       <DataTable<Row>
         id="admin-reviews"
-        label="Reviews"
+        label={t("pages.reviews", { defaultValue: "Reviews" })}
         columns={columns}
         rows={resource.data?.items ?? null}
         loading={resource.loading}
-        error={resource.error ? errorMessage(resource.error) : null}
+        error={resource.error ? errorMessage(resource.error, t, locale) : null}
         onRetry={resource.reload}
         rowKey={(row) => row.id}
-        rowName={(row) => `review of ${row.game}, ${String(row.rating)} of 5`}
+        rowName={(row) =>
+          t("pages.reviewName", {
+            defaultValue: "review of {{game}}, {{rating}} of 5",
+            game: row.game,
+            rating: formatNumber(row.rating),
+          })
+        }
         rowLink={(row) => ({
           to: `${base}/${row.id}`,
           state: recordState,
-          label: `${row.game} · ${String(row.rating)}/5 · ${stateLabel(row.state)}`,
+          label: t("pages.reviewSummary", {
+            defaultValue: "{{game}} · {{rating}}/5 · {{state}}",
+            game: row.game,
+            rating: formatNumber(row.rating),
+            state: stateLabel(row.state, t),
+          }),
         })}
         rowActions={(row) => [
           {
-            label: row.state === "pending" ? "Moderate review" : "Open review",
+            label:
+              row.state === "pending"
+                ? t("pages.moderateReview", { defaultValue: "Moderate review" })
+                : t("pages.openReview", { defaultValue: "Open review" }),
             to: `${base}/${row.id}`,
             state: recordState,
           },
           {
-            label: "Revision history",
+            label: t("pages.revisionHistory", {
+              defaultValue: "Revision history",
+            }),
             to: `${base}/${row.id}?section=history`,
             state: recordState,
           },
-          { label: "Open order", to: `/admin/orders/${row.order_id}` },
+          {
+            label: t("pages.openOrder", { defaultValue: "Open order" }),
+            to: `/admin/orders/${row.order_id}`,
+          },
         ]}
         toolbar={
           <>
             <SavedViews
-              label="Review status views"
+              label={t("pages.reviewStatusViews", {
+                defaultValue: "Review status views",
+              })}
               views={reviewViews.map((view) => ({
-                label: view.label,
+                label: t(`views.${view.state || "all"}`, {
+                  defaultValue: view.label,
+                }),
                 to:
                   view.state === "pending"
                     ? base
@@ -204,35 +248,55 @@ function AdminReviewList() {
               disabled={resource.loading}
               onClick={resource.reload}
             >
-              Refresh reviews
+              {t("pages.refreshReviews", { defaultValue: "Refresh reviews" })}
             </button>
           </>
         }
         empty={
           after
             ? {
-                title: "No more reviews",
-                description: "This page is past the last review in this view.",
+                title: t("pages.noMoreReviews", {
+                  defaultValue: "No more reviews",
+                }),
+                description: t("pages.thisPageIsPastTheLastReviewIn", {
+                  defaultValue:
+                    "This page is past the last review in this view.",
+                }),
                 action: (
                   <button
                     type="button"
                     className="btn"
                     data-variant="secondary"
                     onClick={() => {
-                      setParams(state === "pending" ? {} : { state });
+                      setParams((previous) => {
+                        const next = new URLSearchParams(previous);
+                        next.delete("after");
+                        return next;
+                      });
                     }}
                   >
-                    Newest reviews
+                    {t("pages.newestReviews", {
+                      defaultValue: "Newest reviews",
+                    })}
                   </button>
                 ),
               }
             : {
                 title:
                   state === "pending"
-                    ? "Nothing waiting for moderation"
-                    : "No reviews in this view",
-                description:
-                  "Reviews from completed paid purchases appear here.",
+                    ? t("pages.nothingWaitingForModeration", {
+                        defaultValue: "Nothing waiting for moderation",
+                      })
+                    : t("pages.noReviewsInThisView", {
+                        defaultValue: "No reviews in this view",
+                      }),
+                description: t(
+                  "pages.reviewsFromCompletedPaidPurchasesAppearHere",
+                  {
+                    defaultValue:
+                      "Reviews from completed paid purchases appear here.",
+                  },
+                ),
               }
         }
       />
@@ -241,7 +305,7 @@ function AdminReviewList() {
           count={resource.data.items.length}
           next={resource.data.next}
           noun={["review", "reviews"]}
-          label="Review pages"
+          label={t("pages.reviewPages", { defaultValue: "Review pages" })}
         />
       )}
     </section>
@@ -250,6 +314,7 @@ function AdminReviewList() {
 
 /** The customer's own purchase reviews; its staff branch is unused. */
 function PurchaseReviewList({ admin = false }: { admin?: boolean }) {
+  const { t, formatNumber } = useI18n("reviews");
   const [params, setParams] = useSearchParams();
   const state = params.get("state") ?? (admin ? "pending" : ""),
     after = params.get("after") ?? "",
@@ -266,24 +331,47 @@ function PurchaseReviewList({ admin = false }: { admin?: boolean }) {
     );
   return (
     <section
-      aria-label={admin ? "Review moderation queue" : "Purchase reviews"}
+      aria-label={
+        admin
+          ? t("pages.reviewModerationQueue", {
+              defaultValue: "Review moderation queue",
+            })
+          : t("pages.purchaseReviews", { defaultValue: "Purchase reviews" })
+      }
     >
-      {admin && <h2>Review moderation queue</h2>}
+      {admin && (
+        <h2>
+          {t("pages.reviewModerationQueue", {
+            defaultValue: "Review moderation queue",
+          })}
+        </h2>
+      )}
       <p>
         {admin
-          ? "Moderate documented content-policy violations. A low rating alone is not a reason to hide feedback."
-          : "Reviews belong to completed paid purchases. You can edit or withdraw your own feedback from its order."}
+          ? t("pages.moderateDocumentedContentPolicyViolationsALowRating", {
+              defaultValue:
+                "Moderate documented content-policy violations. A low rating alone is not a reason to hide feedback.",
+            })
+          : t("pages.reviewsBelongToCompletedPaidPurchasesYouCan", {
+              defaultValue:
+                "Reviews belong to completed paid purchases. You can edit or withdraw your own feedback from its order.",
+            })}
       </p>
       <Select
-        label="Review status"
+        label={t("pages.reviewStatus", { defaultValue: "Review status" })}
         value={state}
         change={(value) => {
-          setParams({ state: value });
+          setParams((previous) => {
+            const next = new URLSearchParams(previous);
+            next.set("state", value);
+            next.delete("after");
+            return next;
+          });
         }}
         options={[
-          ["", "All statuses"],
+          ["", t("pages.allStatuses", { defaultValue: "All statuses" })],
           ...stateSchema.options.map(
-            (value) => [value, stateLabel(value)] as const,
+            (value) => [value, stateLabel(value, t)] as const,
           ),
         ]}
       />
@@ -292,10 +380,14 @@ function PurchaseReviewList({ admin = false }: { admin?: boolean }) {
         disabled={resource.loading}
         onClick={resource.reload}
       >
-        Refresh reviews
+        {t("pages.refreshReviews", { defaultValue: "Refresh reviews" })}
       </Action>
       <ErrorNotice error={resource.error} />
-      {resource.loading && <p role="status">Loading reviews…</p>}
+      {resource.loading && (
+        <p role="status">
+          {t("pages.loadingReviews", { defaultValue: "Loading reviews…" })}
+        </p>
+      )}
       {resource.data && (
         <>
           <ul className="secondary-list review-list">
@@ -305,7 +397,12 @@ function PurchaseReviewList({ admin = false }: { admin?: boolean }) {
                   to={`${base}/${row.id}`}
                   state={{ reviewSearch: params.toString() }}
                 >
-                  {row.game} · {row.rating}/5 · {stateLabel(row.state)}
+                  {t("pages.reviewSummary", {
+                    defaultValue: "{{game}} · {{rating}}/5 · {{state}}",
+                    game: row.game,
+                    rating: formatNumber(row.rating),
+                    state: stateLabel(row.state, t),
+                  })}
                 </Link>
                 <time dateTime={row.updated_at}>
                   <LocalTime value={row.updated_at} />
@@ -315,10 +412,15 @@ function PurchaseReviewList({ admin = false }: { admin?: boolean }) {
           </ul>
           {!resource.data.items.length && (
             <p>
-              No reviews in this view.{" "}
+              {t("pages.noReviewsInThisView", {
+                defaultValue: "No reviews in this view",
+              })}{" "}
               {!admin && (
                 <Link to="/orders">
-                  Open an eligible completed order to leave feedback
+                  {t("pages.openAnEligibleCompletedOrderToLeave", {
+                    defaultValue:
+                      "Open an eligible completed order to leave feedback",
+                  })}
                 </Link>
               )}
             </p>
@@ -329,7 +431,7 @@ function PurchaseReviewList({ admin = false }: { admin?: boolean }) {
                 setAfter(resource.data?.next ?? "");
               }}
             >
-              More reviews
+              {t("pages.moreReviews", { defaultValue: "More reviews" })}
             </Action>
           )}
         </>
@@ -340,13 +442,14 @@ function PurchaseReviewList({ admin = false }: { admin?: boolean }) {
             setAfter("");
           }}
         >
-          Newest reviews
+          {t("pages.newestReviews", { defaultValue: "Newest reviews" })}
         </Action>
       )}
     </section>
   );
 }
 function History({ id, admin }: { id: string; admin: boolean }) {
+  const { t, formatNumber } = useI18n("reviews");
   const [after, setAfter] = useState(0),
     resource = useResource(
       `${admin ? "/admin" : ""}/reviews/${encodeURIComponent(id)}/history?after=${String(after)}`,
@@ -354,7 +457,11 @@ function History({ id, admin }: { id: string; admin: boolean }) {
     );
   return (
     <section className="catalog-section">
-      <h3>Review revision history</h3>
+      <h3>
+        {t("pages.reviewRevisionHistory", {
+          defaultValue: "Review revision history",
+        })}
+      </h3>
       <ErrorNotice error={resource.error} />
       {resource.data && (
         <>
@@ -364,27 +471,46 @@ function History({ id, admin }: { id: string; admin: boolean }) {
                 <Disclosure
                   summary={
                     <>
-                      {actionLabel(row.action)} · {row.rating}/5 ·{" "}
+                      {t("pages.historyRating", {
+                        defaultValue: "{{action}} · {{rating}}/5 · ",
+                        action: actionLabel(row.action, t),
+                        rating: formatNumber(row.rating),
+                      })}
                       <LocalTime value={row.created_at} />
                     </>
                   }
                 >
                   <p>
-                    {stateLabel(row.state)} · {row.actor_role}
+                    {t("pages.historyActor", {
+                      defaultValue: "{{state}} · {{role}}",
+                      state: stateLabel(row.state, t),
+                      role: actorRole(row.actor_role, t),
+                    })}
                   </p>
-                  <p className="preserve-lines">{row.body}</p>
+                  <p className="preserve-lines" dir="auto">
+                    {row.body}
+                  </p>
                   {row.response && (
-                    <p className="preserve-lines">
-                      PLAYORA response: {row.response}
+                    <p className="preserve-lines" dir="auto">
+                      {t("pages.response", {
+                        defaultValue: "PLAYORA response: {{response}}",
+                        response: row.response,
+                      })}
                     </p>
                   )}
                   {admin && row.internal_reason && (
-                    <p className="preserve-lines">
-                      Internal moderation note: {row.internal_reason}
+                    <p className="preserve-lines" dir="auto">
+                      {t("pages.internalNote", {
+                        defaultValue: "Internal moderation note: {{note}}",
+                        note: row.internal_reason,
+                      })}
                     </p>
                   )}
-                  <p className="preserve-lines">
-                    Accepted publication policy: {row.policy.policy.content}
+                  <p className="preserve-lines" dir="auto">
+                    {t("pages.acceptedPublicationPolicy", {
+                      defaultValue: "Accepted publication policy",
+                    })}{" "}
+                    <OwnedTerm value={row.policy.policy.content} accepted />
                   </p>
                 </Disclosure>
               </li>
@@ -396,7 +522,7 @@ function History({ id, admin }: { id: string; admin: boolean }) {
                 setAfter(resource.data?.revisions.at(-1)?.version ?? 0);
               }}
             >
-              Later revisions
+              {t("pages.laterRevisions", { defaultValue: "Later revisions" })}
             </Action>
           )}
         </>
@@ -407,7 +533,7 @@ function History({ id, admin }: { id: string; admin: boolean }) {
             setAfter(0);
           }}
         >
-          First revisions
+          {t("pages.firstRevisions", { defaultValue: "First revisions" })}
         </Action>
       )}
     </section>
@@ -422,6 +548,7 @@ function Moderation({
   reload: () => void;
   saved: (value: Review) => void;
 }) {
+  const { t } = useI18n("reviews");
   const [note, setNote] = useState(""),
     [reason, setReason] = useState(""),
     [response, setResponse] = useState(value.response),
@@ -437,26 +564,41 @@ function Moderation({
     setBusy(true);
     setError(null);
     try {
-      if (action !== "respond") requireText("note", note);
-      if (action === "respond") requireText("response", response);
-      rejectInvalidFields([
-        ...(["publish", "respond"].includes(action) && !checked
-          ? [
-              {
-                path: "policy_checked",
-                message: "Review and confirm the publication policy.",
-              },
-            ]
-          : []),
-        ...(["hide", "reject"].includes(action) && !reason
-          ? [
-              {
-                path: "reason_code",
-                message: "Choose the documented content-policy violation.",
-              },
-            ]
-          : []),
-      ]);
+      if (action !== "respond") requireText("note", note, 1, 2000, t);
+      if (action === "respond") requireText("response", response, 1, 2000, t);
+      rejectInvalidFields(
+        [
+          ...(["publish", "respond"].includes(action) && !checked
+            ? [
+                {
+                  path: "policy_checked",
+                  message: localizedText(
+                    "reviews:pages.reviewAndConfirmThePublicationPolicy",
+                    {
+                      defaultValue:
+                        "Review and confirm the publication policy.",
+                    },
+                  ),
+                },
+              ]
+            : []),
+          ...(["hide", "reject"].includes(action) && !reason
+            ? [
+                {
+                  path: "reason_code",
+                  message: localizedText(
+                    "reviews:pages.chooseTheDocumentedContentPolicyViolation",
+                    {
+                      defaultValue:
+                        "Choose the documented content-policy violation.",
+                    },
+                  ),
+                },
+              ]
+            : []),
+        ],
+        t,
+      );
       const result = await post(
         `/admin/reviews/${value.review.id}/${action}`,
         {
@@ -477,25 +619,48 @@ function Moderation({
     }
   }
   if (state === "withdrawn")
-    return <p>The customer withdrew this review. Staff cannot republish it.</p>;
+    return (
+      <p>
+        {t("pages.theCustomerWithdrewThisReviewStaffCannot", {
+          defaultValue:
+            "The customer withdrew this review. Staff cannot republish it.",
+        })}
+      </p>
+    );
   return (
     <ActionFields error={error} busy={busy}>
       <section className="catalog-section">
-        <h3>Publication decision</h3>
+        <h3>
+          {t("pages.publicationDecision", {
+            defaultValue: "Publication decision",
+          })}
+        </h3>
         <ErrorNotice error={error} />
         <fieldset disabled={busy}>
-          <legend>Moderation controls</legend>
+          <legend>
+            {t("pages.moderationControls", {
+              defaultValue: "Moderation controls",
+            })}
+          </legend>
           <Text
             name="note"
-            label="Internal moderation explanation"
+            label={t("pages.internalModerationExplanation", {
+              defaultValue: "Internal moderation explanation",
+            })}
             multiline
             value={note}
             change={setNote}
-            help="This stays private to administrators and must explain the content-policy decision."
+            help={t("pages.thisStaysPrivateToAdministratorsAndMust", {
+              defaultValue:
+                "This stays private to administrators and must explain the content-policy decision.",
+            })}
           />
           <Check
             name="policy_checked"
-            label="I checked this content against its accepted publication policy"
+            label={t("pages.iCheckedThisContentAgainstItsAccepted", {
+              defaultValue:
+                "I checked this content against its accepted publication policy",
+            })}
             value={checked}
             change={setChecked}
           />
@@ -506,20 +671,42 @@ function Moderation({
                 void change("publish");
               }}
             >
-              Publish customer review
+              {t("pages.publishCustomerReview", {
+                defaultValue: "Publish customer review",
+              })}
             </Action>
           )}
           <Select
             name="reason_code"
-            label="Content-policy violation"
+            label={t("pages.contentPolicyViolation", {
+              defaultValue: "Content-policy violation",
+            })}
             value={reason}
             change={setReason}
             options={[
-              ["", "Choose a documented violation"],
-              ["privacy", "Personal data or credentials"],
-              ["spam", "Spam"],
-              ["abuse", "Abusive content"],
-              ["off_topic", "Unrelated content"],
+              [
+                "",
+                t("pages.chooseADocumentedViolation", {
+                  defaultValue: "Choose a documented violation",
+                }),
+              ],
+              [
+                "privacy",
+                t("pages.personalDataOrCredentials", {
+                  defaultValue: "Personal data or credentials",
+                }),
+              ],
+              ["spam", t("pages.spam", { defaultValue: "Spam" })],
+              [
+                "abuse",
+                t("pages.abusiveContent", { defaultValue: "Abusive content" }),
+              ],
+              [
+                "off_topic",
+                t("pages.unrelatedContent", {
+                  defaultValue: "Unrelated content",
+                }),
+              ],
             ]}
           />
           {state === "published" ? (
@@ -529,7 +716,9 @@ function Moderation({
                 void change("hide");
               }}
             >
-              Hide customer review
+              {t("pages.hideCustomerReview", {
+                defaultValue: "Hide customer review",
+              })}
             </Action>
           ) : (
             state !== "rejected" && (
@@ -539,19 +728,25 @@ function Moderation({
                   void change("reject");
                 }}
               >
-                Reject customer review
+                {t("pages.rejectCustomerReview", {
+                  defaultValue: "Reject customer review",
+                })}
               </Action>
             )
           )}
           <p>
-            A low rating alone is not a content-policy violation. Customer text
-            and ratings cannot be rewritten here.
+            {t("pages.aLowRatingAloneIsNotA", {
+              defaultValue:
+                "A low rating alone is not a content-policy violation. Customer text and ratings cannot be rewritten here.",
+            })}
           </p>
           {state === "published" && (
             <>
               <Text
                 name="response"
-                label="Public PLAYORA response"
+                label={t("pages.publicPLAYORAResponse", {
+                  defaultValue: "Public PLAYORA response",
+                })}
                 multiline
                 value={response}
                 change={setResponse}
@@ -562,7 +757,9 @@ function Moderation({
                   void change("respond");
                 }}
               >
-                Publish staff response
+                {t("pages.publishStaffResponse", {
+                  defaultValue: "Publish staff response",
+                })}
               </Action>
             </>
           )}
@@ -572,17 +769,22 @@ function Moderation({
   );
 }
 export function ReviewDetail({ admin = false }: { admin?: boolean }) {
+  const { t } = useI18n("reviews");
   const { id = "" } = useParams();
   return (
     <RecordDraftBoundary
-      record="review"
-      description="Review sections keep your moderation explanation and response. Leaving discards unsaved changes."
+      record={t("pages.reviewNoun", { defaultValue: "review" })}
+      description={t("pages.reviewSectionsKeepYourModerationExplanationAnd", {
+        defaultValue:
+          "Review sections keep your moderation explanation and response. Leaving discards unsaved changes.",
+      })}
     >
       <ReviewWorkspace key={id} id={id} admin={admin} />
     </RecordDraftBoundary>
   );
 }
 function ReviewWorkspace({ id, admin }: { id: string; admin: boolean }) {
+  const { t, locale, formatNumber } = useI18n("reviews");
   const resource = useResource(
     `${admin ? "/admin" : ""}/reviews/${encodeURIComponent(id)}`,
     reviewSchema,
@@ -622,13 +824,17 @@ function ReviewWorkspace({ id, admin }: { id: string; admin: boolean }) {
         disabled={resource.loading}
         onClick={resource.reload}
       >
-        Refresh review
+        {t("pages.refreshReview", { defaultValue: "Refresh review" })}
       </Action>
       <ErrorNotice error={resource.error} />
-      {resource.loading && <p role="status">Refreshing review…</p>}
+      {resource.loading && (
+        <p role="status">
+          {t("pages.refreshingReview", { defaultValue: "Refreshing review…" })}
+        </p>
+      )}
       {!value && !resource.loading && (
         <Link to={base + (query.size ? `?${query.toString()}` : "")}>
-          Back to review list
+          {t("pages.backToReviewList", { defaultValue: "Back to review list" })}
         </Link>
       )}
       {value && (
@@ -636,8 +842,10 @@ function ReviewWorkspace({ id, admin }: { id: string; admin: boolean }) {
           {stale && (
             <section role="alert" className="catalog-section">
               <p>
-                This review has a newer revision. Your unsaved moderation text
-                is preserved. Loading the current review discards those changes.
+                {t("pages.thisReviewHasANewerRevisionYour", {
+                  defaultValue:
+                    "This review has a newer revision. Your unsaved moderation text is preserved. Loading the current review discards those changes.",
+                })}
               </p>
               <Action
                 disabled={resource.loading}
@@ -645,32 +853,53 @@ function ReviewWorkspace({ id, admin }: { id: string; admin: boolean }) {
                   if (resource.data) setSaved(resource.data);
                 }}
               >
-                Discard moderation draft and load current review
+                {t("pages.discardModerationDraftAndLoadCurrentReview", {
+                  defaultValue:
+                    "Discard moderation draft and load current review",
+                })}
               </Action>
             </section>
           )}
           <RecordShell
             id={id}
-            title="Review"
+            title={t("pages.review", { defaultValue: "Review" })}
             workspace={admin ? "Admin workspace" : "My account"}
             headingLevel={2}
             status={
               <p>
-                {value.review.game} · {value.review.rating}/5 ·{" "}
-                {stateLabel(value.review.state)}
+                {t("pages.reviewSummary", {
+                  defaultValue: "{{game}} · {{rating}}/5 · {{state}}",
+                  game: value.review.game,
+                  rating: formatNumber(value.review.rating),
+                  state: stateLabel(value.review.state, t),
+                })}
               </p>
             }
             back={{
               to: base + (query.size ? `?${query.toString()}` : ""),
-              label: "Back to review list",
+              label: t("pages.backToReviewList", {
+                defaultValue: "Back to review list",
+              }),
             }}
             sections={[
               {
                 id: "overview",
-                label: admin ? "Overview & moderation" : "Overview",
+                label: admin
+                  ? t("pages.overviewModeration", {
+                      defaultValue: "Overview & moderation",
+                    })
+                  : t("pages.overview", { defaultValue: "Overview" }),
               },
-              { id: "policy", label: "Accepted policy" },
-              { id: "history", label: "History" },
+              {
+                id: "policy",
+                label: t("pages.acceptedPolicy", {
+                  defaultValue: "Accepted policy",
+                }),
+              },
+              {
+                id: "history",
+                label: t("pages.history", { defaultValue: "History" }),
+              },
             ]}
             keepMounted={["overview"]}
           >
@@ -678,15 +907,21 @@ function ReviewWorkspace({ id, admin }: { id: string; admin: boolean }) {
               <fieldset disabled={resource.loading || stale}>
                 {section === "overview" && (
                   <>
-                    <legend>Purchase review</legend>
-                    <p className="preserve-lines">{value.body}</p>
+                    <legend>
+                      {t("pages.purchaseReview", {
+                        defaultValue: "Purchase review",
+                      })}
+                    </legend>
+                    <p className="preserve-lines" dir="auto">
+                      {value.body}
+                    </p>
                     <dl>
                       {value.policy.policy.fields.map((field) => {
                         const answer = value.answers[field.key];
                         return answer === undefined ? null : (
                           <div key={field.key}>
                             <dt>{field.label}</dt>
-                            <dd>{answerText(answer)}</dd>
+                            <dd>{answerText(answer, t, locale)}</dd>
                           </div>
                         );
                       })}
@@ -695,25 +930,45 @@ function ReviewWorkspace({ id, admin }: { id: string; admin: boolean }) {
                       to={`${admin ? "/admin" : ""}/orders/${value.review.order_id}?section=${admin ? "fulfillment" : "progress"}#purchase-review`}
                     >
                       {admin
-                        ? "Review original purchase"
-                        : "Edit or withdraw from your purchase"}
+                        ? t("pages.reviewOriginalPurchase", {
+                            defaultValue: "Review original purchase",
+                          })
+                        : t("pages.editOrWithdrawFromYourPurchase", {
+                            defaultValue: "Edit or withdraw from your purchase",
+                          })}
                     </Link>
                     <p>
                       <Link to={`/games/${value.review.slug}/reviews`}>
-                        Published game reviews
+                        {t("pages.publishedGameReviews", {
+                          defaultValue: "Published game reviews",
+                        })}
                       </Link>
                     </p>
                     {value.response && (
-                      <section aria-label="PLAYORA response">
-                        <h3>PLAYORA response</h3>
-                        <p className="preserve-lines">{value.response}</p>
+                      <section
+                        aria-label={t("pages.pLAYORAResponse", {
+                          defaultValue: "PLAYORA response",
+                        })}
+                      >
+                        <h3>
+                          {t("pages.pLAYORAResponse", {
+                            defaultValue: "PLAYORA response",
+                          })}
+                        </h3>
+                        <p className="preserve-lines" dir="auto">
+                          {value.response}
+                        </p>
                       </section>
                     )}
                     {admin && (
                       <>
                         {value.internal_reason && (
-                          <p className="preserve-lines">
-                            Internal moderation note: {value.internal_reason}
+                          <p className="preserve-lines" dir="auto">
+                            {t("pages.internalNote", {
+                              defaultValue:
+                                "Internal moderation note: {{note}}",
+                              note: value.internal_reason,
+                            })}
                           </p>
                         )}
                         <Moderation
@@ -727,10 +982,18 @@ function ReviewWorkspace({ id, admin }: { id: string; admin: boolean }) {
                   </>
                 )}
                 {section === "policy" && (
-                  <section aria-label="Accepted review publication policy">
-                    <h3>Accepted publication policy</h3>
-                    <p className="preserve-lines">
-                      {value.policy.policy.content}
+                  <section
+                    aria-label={t("pages.acceptedReviewPublicationPolicy", {
+                      defaultValue: "Accepted review publication policy",
+                    })}
+                  >
+                    <h3>
+                      {t("pages.acceptedPublicationPolicy", {
+                        defaultValue: "Accepted publication policy",
+                      })}
+                    </h3>
+                    <p className="preserve-lines" dir="auto">
+                      <OwnedTerm value={value.policy.policy.content} accepted />
                     </p>
                   </section>
                 )}

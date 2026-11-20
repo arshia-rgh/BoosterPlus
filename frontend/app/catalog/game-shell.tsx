@@ -1,3 +1,5 @@
+import { useI18n } from "../i18n/provider";
+import type { TFunction } from "i18next";
 import { isCustomBoostPath } from "./boost-urls";
 import CustomBoostAction from "./custom-boost-action";
 import "./service-tiles.css";
@@ -22,6 +24,7 @@ import {
 import { GameDiscovery } from "./game-discovery";
 import {
   capabilitiesFor,
+  serviceLabel,
   selectedService,
   type ServiceKind,
 } from "./public-discovery";
@@ -44,6 +47,7 @@ export function GameShell({
   release: Release;
   children: ReactNode;
 }) {
+  const { t } = useI18n("catalog");
   const source = release.configuration.asset;
   const hero = release.configuration.hero_layout ?? defaultHeroLayout;
   // The aperture shows the PLAYORA O when the art fails (§5.5).
@@ -117,7 +121,12 @@ export function GameShell({
   const hub = /^\/games\/[^/]+\/?$/.test(pathname) && !selected;
   const faq = release.configuration.faqs.length > 0 && (
     <section className="game-faq" aria-labelledby="game-faq-title">
-      <h2 id="game-faq-title">Questions about {release.configuration.name}</h2>
+      <h2 id="game-faq-title">
+        {t("gameShell.questionsAbout", {
+          defaultValue: "Questions about {{game}}",
+          game: release.configuration.name,
+        })}
+      </h2>
       {release.configuration.faqs.map((faq, i) => (
         <Disclosure key={i} summary={faq.question} headingLevel={3}>
           <p>{faq.answer}</p>
@@ -142,7 +151,9 @@ export function GameShell({
   );
   const paused = release.paused && (
     <p className="game-paused" role="status">
-      Ordering is paused for this game.
+      {t("gameShell.orderingIsPausedForThisGame", {
+        defaultValue: "Ordering is paused for this game.",
+      })}
     </p>
   );
   if (detail) {
@@ -213,7 +224,7 @@ export function GameShell({
         <div className="wrap">
           {!hub && (
             <h1 className="game-section-title">
-              {sectionTitle(release.configuration.name, pathname, selected)}
+              {sectionTitle(release.configuration.name, pathname, selected, t)}
             </h1>
           )}
           <GameDiscovery
@@ -245,11 +256,24 @@ function sectionTitle(
   game: string,
   pathname: string,
   selected: ServiceKind | null,
+  t: TFunction,
 ) {
   const section = pathname.split("/")[3] ?? "";
-  if (section === "reviews") return `${game} reviews`;
-  if (selected === "boost") return `${game} boosting`;
-  if (selected) return `${game} ${selected}`;
+  if (section === "reviews")
+    return t("gameShell.sectionReviews", {
+      defaultValue: "{{game}} reviews",
+      game,
+    });
+  if (selected === "boost")
+    return t("gameShell.sectionBoost", {
+      defaultValue: "{{game}} boosting",
+      game,
+    });
+  if (selected)
+    return t(`gameShell.section${selected}`, {
+      defaultValue: `{{game}} ${selected}`,
+      game,
+    });
   return game;
 }
 
@@ -265,8 +289,9 @@ const barServices: { kind: ServiceKind; label: string }[] = [
  * services are absent; paused ones show disabled with their reason.
  */
 export function GameBar({ release }: { release: Release }) {
+  const { t } = useI18n("catalog");
   const { pathname, search } = useLocation();
-  const capabilities = capabilitiesFor(release);
+  const capabilities = capabilitiesFor(release, t);
   const slug = release.slug;
   const current = (kind: ServiceKind | "reviews") =>
     kind === "boost"
@@ -283,7 +308,10 @@ export function GameBar({ release }: { release: Release }) {
     <nav
       ref={bar}
       className="game-bar"
-      aria-label={`${release.configuration.name} sections`}
+      aria-label={t("gameShell.sectionsFor", {
+        defaultValue: "{{game}} sections",
+        game: release.configuration.name,
+      })}
     >
       <div className="wrap game-bar-inner">
         <Link className="game-bar-game" to={`/games/${slug}`}>
@@ -300,7 +328,8 @@ export function GameBar({ release }: { release: Release }) {
           <span>{release.configuration.name}</span>
         </Link>
         <ul className="game-bar-links">
-          {barServices.map(({ kind, label }) => {
+          {barServices.map(({ kind }) => {
+            const label = serviceLabel(kind, t);
             const policy = capabilities.find((item) => item.service === kind);
             if (!policy || policy.state === "off") return null;
             return (
@@ -315,9 +344,17 @@ export function GameBar({ release }: { release: Release }) {
                   </Link>
                 ) : (
                   <span className="game-bar-link" aria-disabled="true">
-                    {label} · paused
+                    {t("gameCards.servicePaused", {
+                      defaultValue: "{{service}} · paused",
+                      service: label,
+                    })}
                     <span className="visually-hidden">
-                      : {policy.reason || `${label} isn't available right now`}
+                      :{" "}
+                      {policy.reason ||
+                        t("gameShell.serviceUnavailable", {
+                          defaultValue: "{{service}} isn't available right now",
+                          service: label,
+                        })}
                     </span>
                   </span>
                 )}
@@ -330,7 +367,7 @@ export function GameBar({ release }: { release: Release }) {
               to={`/games/${slug}/reviews`}
               aria-current={current("reviews") ? "page" : undefined}
             >
-              Reviews
+              {t("gameShell.reviews", { defaultValue: "Reviews" })}
             </Link>
           </li>
         </ul>
@@ -340,6 +377,7 @@ export function GameBar({ release }: { release: Release }) {
 }
 
 export function GameContentError() {
+  const { t } = useI18n("catalog");
   const error = useRouteError();
   const { slug, pack, service, id } = useParams();
   const Title = pack || service || id ? "h1" : "h2";
@@ -353,12 +391,24 @@ export function GameContentError() {
     >
       <meta name="robots" content="noindex,nofollow" />
       <Title id="game-content-error-title">
-        {missing ? "This option is unavailable" : "This section could not load"}
+        {missing
+          ? t("gameShell.thisOptionIsUnavailable", {
+              defaultValue: "This option is unavailable",
+            })
+          : t("gameShell.thisSectionCouldNotLoad", {
+              defaultValue: "This section could not load",
+            })}
       </Title>
       <p>
         {missing
-          ? "It may have been changed or removed. Your game's other published services are still available."
-          : "Please try again. No order or payment has been created by opening this page."}
+          ? t("gameShell.itMayHaveBeenChangedOrRemoved", {
+              defaultValue:
+                "It may have been changed or removed. Your game's other published services are still available.",
+            })
+          : t("gameShell.pleaseTryAgainNoOrderOrPayment", {
+              defaultValue:
+                "Please try again. No order or payment has been created by opening this page.",
+            })}
       </p>
       {!missing && (
         <button
@@ -371,8 +421,12 @@ export function GameContentError() {
           }}
         >
           {retry.state === "loading"
-            ? "Loading section…"
-            : "Retry this section"}
+            ? t("gameShell.loadingSection", {
+                defaultValue: "Loading section…",
+              })
+            : t("gameShell.retryThisSection", {
+                defaultValue: "Retry this section",
+              })}
         </button>
       )}
       <Link
@@ -380,13 +434,16 @@ export function GameContentError() {
         className="button"
         to={`/games/${encodeURIComponent(slug ?? "")}`}
       >
-        Back to game services
+        {t("gameShell.backToGameServices", {
+          defaultValue: "Back to game services",
+        })}
       </Link>
     </section>
   );
 }
 
 export function GameUnavailable() {
+  const { t } = useI18n("catalog");
   const error = useRouteError();
   const missing = isRouteErrorResponse(error) && error.status === 404;
   return (
@@ -398,17 +455,35 @@ export function GameUnavailable() {
       <meta name="robots" content="noindex,nofollow" />
       <title>
         {missing
-          ? "Game unavailable | PLAYORA"
-          : "Game temporarily unavailable | PLAYORA"}
+          ? t("gameShell.gameUnavailablePLAYORA", {
+              defaultValue: "Game unavailable | PLAYORA",
+            })
+          : t("gameShell.gameTemporarilyUnavailablePLAYORA", {
+              defaultValue: "Game temporarily unavailable | PLAYORA",
+            })}
       </title>
-      <h1>{missing ? "Game unavailable" : "We couldn't load this game"}</h1>
+      <h1>
+        {missing
+          ? t("gameShell.gameUnavailable", { defaultValue: "Game unavailable" })
+          : t("gameShell.weCouldnTLoadThisGame", {
+              defaultValue: "We couldn't load this game",
+            })}
+      </h1>
       <p>
         {missing
-          ? "This game may have been removed or is not published yet."
-          : "Please try again shortly. Your existing orders remain available in My account."}
+          ? t("gameShell.thisGameMayHaveBeenRemovedOr", {
+              defaultValue:
+                "This game may have been removed or is not published yet.",
+            })
+          : t("gameShell.pleaseTryAgainShortlyYourExistingOrders", {
+              defaultValue:
+                "Please try again shortly. Your existing orders remain available in My account.",
+            })}
       </p>
       <Link className="btn" data-variant="primary" to="/games">
-        Choose another game
+        {t("gameShell.chooseAnotherGame", {
+          defaultValue: "Choose another game",
+        })}
       </Link>
     </main>
   );

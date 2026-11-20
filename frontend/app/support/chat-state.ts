@@ -1,3 +1,4 @@
+import { createTranslator, type Translator } from "../i18n/runtime";
 import { activePortal, sessionEventMatches } from "../identity/portal";
 import { APIError } from "../identity/api";
 import type { z } from "../validation";
@@ -48,20 +49,30 @@ function senderKind(message: Message) {
   );
 }
 /** Name and role chip. Sides and grouping never depend on this text. */
-export function senderLabel(message: Message) {
-  if (message.mine) return { name: "You", role: "" };
+export function senderLabel(
+  message: Message,
+  t: Translator = createTranslator("en"),
+) {
+  if (message.mine)
+    return { name: t("support:copy.you", { defaultValue: "You" }), role: "" };
   const name = message.sender_label;
   const kind = senderKind(message);
+  const originalRole =
+    kind === "customer"
+      ? "customer"
+      : kind === "booster"
+        ? "booster"
+        : "support";
   const role =
     kind === "customer"
-      ? "Customer"
+      ? t("support:copy.customer", { defaultValue: "Customer" })
       : kind === "booster"
-        ? "Booster"
-        : "Support";
+        ? t("support:copy.booster", { defaultValue: "Booster" })
+        : t("support:copy.support", { defaultValue: "Support" });
   return {
     name,
     role:
-      name.toLowerCase() === role.toLowerCase() || name === "PLAYORA support"
+      name.toLowerCase() === originalRole || name === "PLAYORA support"
         ? ""
         : role,
   };
@@ -86,71 +97,129 @@ export function composerAudience(
   thread: Pick<Conversation, "kind" | "booster_shared">,
   messages: Message[],
   viewer: ChatViewer,
+  t: Translator = createTranslator("en"),
 ) {
   if (viewer === "admin")
     return thread.kind === "fulfillment" && thread.booster_shared
-      ? "Customer, assigned booster and PLAYORA staff"
+      ? t("support:copy.customerAssignedBoosterAndPLAYORAStaff", {
+          defaultValue: "Customer, assigned booster and PLAYORA staff",
+        })
       : thread.kind === "submission"
-        ? "Seller and PLAYORA staff"
-        : "Customer and PLAYORA support";
-  if (viewer === "booster") return "the customer and PLAYORA support";
+        ? t("support:copy.sellerAndPLAYORAStaff", {
+            defaultValue: "Seller and PLAYORA staff",
+          })
+        : t("support:copy.customerAndPLAYORASupport", {
+            defaultValue: "Customer and PLAYORA support",
+          });
+  if (viewer === "booster")
+    return t("support:chatState.thecustomerandPLAYORAsupport", {
+      defaultValue: "the customer and PLAYORA support",
+    });
   if (thread.kind !== "fulfillment" || !thread.booster_shared)
-    return "PLAYORA support";
+    return t("support:copy.pLAYORASupport", {
+      defaultValue: "PLAYORA support",
+    });
   const alias = boosterAlias(messages);
-  return `${alias ? `${alias} (booster)` : "your booster"} and PLAYORA support`;
+  return t("support:chatState.audienceWithBooster", {
+    defaultValue: "{{booster}} and PLAYORA support",
+    booster: alias
+      ? t("support:chatState.boosterAlias", {
+          defaultValue: "{{alias}} (booster)",
+          alias: alias,
+        })
+      : t("support:chatState.yourBooster", {
+          defaultValue: t("support:chatState.yourbooster", {
+            defaultValue: "your booster",
+          }),
+        }),
+  });
 }
 /** Who can read this thread, as far as this viewer may know: "You, Alex (booster), PLAYORA support". */
 export function participantsLabel(
   thread: Pick<Conversation, "kind" | "booster_shared">,
   messages: Message[],
   viewer: ChatViewer,
+  t: Translator = createTranslator("en"),
 ) {
-  const people = ["You"];
+  const people = [t("support:copy.you", { defaultValue: "You" })];
   if (viewer !== "customer")
-    people.push(thread.kind === "submission" ? "Seller" : "Customer");
+    people.push(
+      thread.kind === "submission"
+        ? t("support:copy.seller", { defaultValue: "Seller" })
+        : t("support:copy.customer", { defaultValue: "Customer" }),
+    );
   if (viewer !== "booster" && thread.kind === "fulfillment") {
     if (thread.booster_shared) {
       const alias = boosterAlias(messages);
       people.push(
         alias
-          ? `${alias} (booster)`
+          ? t("support:chatState.boosterAlias", {
+              defaultValue: "{{alias}} (booster)",
+              alias: alias,
+            })
           : viewer === "customer"
-            ? "your booster"
-            : "assigned booster",
+            ? t("support:chatState.yourbooster", {
+                defaultValue: "your booster",
+              })
+            : t("support:chatState.assignedbooster", {
+                defaultValue: "assigned booster",
+              }),
       );
     }
   }
-  if (viewer !== "admin") people.push("PLAYORA support");
+  if (viewer !== "admin")
+    people.push(
+      t("support:copy.pLAYORASupport", { defaultValue: "PLAYORA support" }),
+    );
   return people.join(", ");
 }
-export function kindLabel(kind: string) {
+export function kindLabel(
+  kind: string,
+  t: Translator = createTranslator("en"),
+) {
   return kind === "fulfillment"
-    ? "Shared order chat"
+    ? t("support:copy.sharedOrderChat", { defaultValue: "Shared order chat" })
     : kind === "submission"
-      ? "Private seller review"
+      ? t("support:copy.privateSellerReview", {
+          defaultValue: "Private seller review",
+        })
       : kind === "order"
-        ? "Order support"
-        : "Pre-sales support";
+        ? t("support:copy.orderSupport", { defaultValue: "Order support" })
+        : t("support:copy.preSalesSupport", {
+            defaultValue: "Pre-sales support",
+          });
 }
 /** Customers see their next action; boosters must not inherit the customer's turn. */
-export function viewerStateLabel(state: string, viewer: ChatViewer) {
-  if (viewer === "customer") return customerStateLabel(state);
-  return viewer === "admin" || state !== "open" ? stateLabel(state) : "";
+export function viewerStateLabel(
+  state: string,
+  viewer: ChatViewer,
+  t: Translator = createTranslator("en"),
+) {
+  if (viewer === "customer") return customerStateLabel(state, t);
+  return viewer === "admin" || state !== "open" ? stateLabel(state, t) : "";
 }
 /** Customer wording: whose move it is, never staff queue words. */
-export function customerStateLabel(state: string) {
+export function customerStateLabel(
+  state: string,
+  t: Translator = createTranslator("en"),
+) {
   return state === "waiting"
-    ? "Waiting for you"
+    ? t("support:copy.waitingForYou", { defaultValue: "Waiting for you" })
     : state === "open"
-      ? "With support"
-      : "Resolved";
+      ? t("support:copy.withSupport", { defaultValue: "With support" })
+      : t("support:copy.resolved", { defaultValue: "Resolved" });
 }
-export function stateLabel(state: string) {
+export function stateLabel(
+  state: string,
+  t: Translator = createTranslator("en"),
+) {
   return state === "open"
-    ? "Needs staff reply"
+    ? t("support:copy.needsStaffReply", { defaultValue: "Needs staff reply" })
     : state === "waiting"
-      ? "Waiting for customer"
-      : "Resolved";
+      ? t("support:copy.waitingForCustomer", {
+          defaultValue: "Waiting for customer",
+        })
+      : t("support:copy.resolved", { defaultValue: "Resolved" });
 }
 
 // Sequence/offset reading anchors only. Drafts and messages never enter this cache.

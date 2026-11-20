@@ -1,7 +1,9 @@
+import { useI18n } from "../i18n/provider";
+import { kindLabel } from "./labels";
 import { Link } from "../portal-router";
 import ShopArtwork from "../shop/artwork";
 import { formatDate } from "../ui/format";
-import { kinds, type publicSchema } from "./model";
+import { type publicSchema } from "./model";
 import type { z } from "../validation";
 import "../ui/immersive-card.css";
 import "./news-card.css";
@@ -26,9 +28,10 @@ export function NewsCard({
   lead?: boolean;
   headingLevel?: 2 | 3 | 4;
 }) {
+  const { t, locale } = useI18n("news");
   const Heading = `h${String(headingLevel)}` as "h2" | "h3" | "h4";
   const value = article.definition;
-  const kind = kinds.find(([key]) => key === value.kind)?.[1] ?? value.kind;
+  const kind = kindLabel(value.kind, t);
   return (
     <article className="news-card immersive-card" data-lead={lead || undefined}>
       <div className="immersive-media">
@@ -48,7 +51,7 @@ export function NewsCard({
         <p className="immersive-meta">
           <span>{kind}</span>
           <time dateTime={article.published_at}>
-            {formatDate(article.published_at) ||
+            {formatDate(article.published_at, { locale }) ||
               article.published_at.slice(0, 10)}
           </time>
           {value.game_version && <span>{value.game_version}</span>}

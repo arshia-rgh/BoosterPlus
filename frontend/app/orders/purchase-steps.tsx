@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { Link } from "../portal-router";
 import { Icon } from "../ui/icon";
 import "./purchase-steps.css";
@@ -18,8 +19,12 @@ export type StepBack =
   { to: string; onClick?: never } | { onClick: () => void; to?: never };
 
 function BackToStep({ label, back }: { label: string; back: StepBack }) {
+  const { t } = useI18n("orders");
   // The visible step name starts the accessible name (WCAG 2.5.3).
-  const name = `${label} (go back)`;
+  const name = t("purchaseSteps.goBack", {
+    defaultValue: "{{label}} (go back)",
+    label,
+  });
   return back.to !== undefined ? (
     <Link
       className="purchase-steps-back"
@@ -54,6 +59,17 @@ export function StepList({
   /** Completed steps that link back, by label (§6.5). */
   back?: Readonly<Record<string, StepBack | undefined>> | undefined;
 }) {
+  const { t, formatNumber } = useI18n("orders");
+  const displayLabel = (label: string) => {
+    const known = new Map([
+      ["Choose", "choose"],
+      ["Details", "details"],
+      ["Review", "review"],
+      ["Pay", "pay"],
+      ["Goal", "goal"],
+    ]).get(label);
+    return known ? t(`purchaseSteps.${known}`, { defaultValue: label }) : label;
+  };
   const index = labels.indexOf(current);
   const targets = new Map(
     Object.entries(back).filter(
@@ -68,12 +84,17 @@ export function StepList({
       {/* Phones: one line, a back link to the step before and a progress
           bar. From 768 the list replaces all three. */}
       <p className="purchase-steps-compact">
-        Step {index + 1} of {labels.length} · {current}
+        {t("purchaseSteps.current", {
+          defaultValue: "Step {{step}} of {{total}} · {{label}}",
+          step: formatNumber(index + 1),
+          total: formatNumber(labels.length),
+          label: displayLabel(current),
+        })}
       </p>
       {previous !== undefined && previousBack && (
         <p className="purchase-steps-compact-back">
-          <Icon name="arrow-left" size="sm" />{" "}
-          <BackToStep label={previous} back={previousBack} />
+          <Icon name="arrow-left" size="sm" directional />{" "}
+          <BackToStep label={displayLabel(previous)} back={previousBack} />
         </p>
       )}
       <progress
@@ -92,9 +113,13 @@ export function StepList({
               data-done={i < index ? "true" : undefined}
             >
               <span className="purchase-steps-number" aria-hidden="true">
-                {i + 1}
+                {formatNumber(i + 1)}
               </span>{" "}
-              {target ? <BackToStep label={label} back={target} /> : label}
+              {target ? (
+                <BackToStep label={displayLabel(label)} back={target} />
+              ) : (
+                displayLabel(label)
+              )}
             </li>
           );
         })}
@@ -114,9 +139,12 @@ export function PurchaseSteps({
   /** Completed steps the flow can return to with its draft kept. */
   back?: Partial<Record<"choose" | "details" | "review", StepBack>> | undefined;
 }) {
+  const { t } = useI18n("orders");
   return (
     <StepList
-      name="Checkout steps"
+      name={t("purchaseSteps.checkoutSteps", {
+        defaultValue: "Checkout steps",
+      })}
       back={
         back && {
           Choose: back.choose,
@@ -141,9 +169,12 @@ export function BoostRequestSteps({
   /** Completed steps the configurator can return to, keeping its draft. */
   back?: Partial<Record<"Goal" | "Details", StepBack>> | undefined;
 }) {
+  const { t } = useI18n("orders");
   return (
     <StepList
-      name="Configure your boost"
+      name={t("purchaseSteps.configureYourBoost", {
+        defaultValue: "Configure your boost",
+      })}
       labels={["Goal", "Details", "Review"]}
       current={current}
       back={back}

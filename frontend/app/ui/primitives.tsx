@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { type ReactNode, type ButtonHTMLAttributes } from "react";
 import "./primitives.css";
 export function Button({
@@ -6,7 +7,7 @@ export function Button({
   type = "button",
   disabled,
   busy,
-  busyLabel = "Please wait…",
+  busyLabel: suppliedBusyLabel,
   children,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -14,6 +15,10 @@ export function Button({
   busy?: boolean;
   busyLabel?: string;
 }) {
+  const { t } = useI18n("ui");
+  const busyLabel =
+    suppliedBusyLabel ??
+    t("ui:primitives.pleaseWait", { defaultValue: "Please wait…" });
   return (
     <button
       {...props}
@@ -57,12 +62,16 @@ export function StatusBadge({
 }
 /** Decorative geometry never substitutes for the accessible loading status. */
 export function Skeleton({
-  label = "Loading content…",
+  label: suppliedLabel,
   lines = 3,
 }: {
   label?: string;
   lines?: number;
 }) {
+  const { t } = useI18n("ui");
+  const label =
+    suppliedLabel ??
+    t("ui:primitives.loadingContent", { defaultValue: "Loading content…" });
   const count = Number.isFinite(lines)
     ? Math.min(6, Math.max(1, Math.floor(lines)))
     : 3;

@@ -1,3 +1,9 @@
+import {
+  localizedText,
+  resolveLocalizedText,
+  type LocalizedText,
+} from "../i18n/message";
+import { useI18n } from "../i18n/provider";
 import { useHomeNavigation } from "./home-editor";
 import { EditorLock } from "../admin/editor-lock";
 import { LocalTime } from "../ui/local-time";
@@ -29,6 +35,7 @@ const labels = new Map<string, string>([
   ["retention", "Deletion retention policy (owner)"],
 ]);
 export default function ContentEditor() {
+  const { t } = useI18n("site");
   const owner = useContext(AuthorizedIdentity)?.session.user?.role === "owner";
   const [params, setParams] = useSearchParams();
   const selected = params.get("kind") ?? "home";
@@ -36,28 +43,39 @@ export default function ContentEditor() {
   return (
     <section>
       <p>
-        Draft changes stay private. Legal and retention policies require the
-        owner. Publishing requires recent authenticator or email verification.
+        {t("editor.draftChangesStayPrivateLegalAndRetention", {
+          defaultValue:
+            "Draft changes stay private. Legal and retention policies require the owner. Publishing requires recent authenticator or email verification.",
+        })}
       </p>
       <label className="catalog-label">
-        Editor
+        {t("editor.editor", { defaultValue: "Editor" })}
         <select
           value={kind}
           onChange={(e) => {
-            setParams({ kind: e.target.value, section: "editor" });
+            setParams((previous) => {
+              const next = new URLSearchParams(previous);
+              next.set("kind", e.target.value);
+              next.set("section", "editor");
+              return next;
+            });
           }}
         >
           {kinds
             .filter((k) => owner || !["legal", "retention"].includes(k))
             .map((k) => (
               <option key={k} value={k}>
-                {labels.get(k)}
+                {t(`editor.kinds.${k}`, { defaultValue: labels.get(k) ?? k })}
               </option>
             ))}
         </select>
       </label>
       {!owner && ["legal", "retention"].includes(kind) ? (
-        <p role="alert">Only the owner can review this policy.</p>
+        <p role="alert">
+          {t("editor.onlyTheOwnerCanReviewThisPolicy", {
+            defaultValue: "Only the owner can review this policy.",
+          })}
+        </p>
       ) : (
         <ContentSession key={kind} kind={kind} />
       )}
@@ -65,6 +83,7 @@ export default function ContentEditor() {
   );
 }
 function ContentSession({ kind }: { kind: string }) {
+  const { t } = useI18n("site");
   const resource = useResource(`/admin/site/${kind}`, contentSchema);
   const [saved, setSaved] = useState<Content | null>(null);
   if (denied(resource.error) && saved) setSaved(null);
@@ -73,7 +92,9 @@ function ContentSession({ kind }: { kind: string }) {
     return (
       <>
         <ErrorNotice error={resource.error} />
-        <Link to="/admin/login">Admin sign-in</Link>
+        <Link to="/admin/login">
+          {t("editor.adminSignIn", { defaultValue: "Admin sign-in" })}
+        </Link>
       </>
     );
   return (
@@ -82,10 +103,14 @@ function ContentSession({ kind }: { kind: string }) {
       {!saved ? (
         <>
           <p role="status">
-            {resource.loading ? "Loading content…" : "Content is unavailable."}
+            {resource.loading
+              ? t("editor.loadingContent", { defaultValue: "Loading content…" })
+              : t("editor.contentIsUnavailable", {
+                  defaultValue: "Content is unavailable.",
+                })}
           </p>
           <Action disabled={resource.loading} onClick={resource.reload}>
-            Retry content
+            {t("editor.retryContent", { defaultValue: "Retry content" })}
           </Action>
         </>
       ) : (
@@ -111,6 +136,7 @@ function ContentWorkspace({
   offline: boolean;
   reload: () => void;
 }) {
+  const { t, locale, formatNumber } = useI18n("site");
   const [saved, setSaved] = useState(latest),
     [dirty, setDirty] = useState(false),
     [busy, setBusy] = useState(false),
@@ -118,7 +144,7 @@ function ContentWorkspace({
     [previewed, setPreviewed] = useState(0),
     [confirm, setConfirm] = useState(false),
     [label, setLabel] = useState(""),
-    [message, setMessage] = useState(""),
+    [message, setMessage] = useState<LocalizedText>(""),
     [error, setError] = useState<unknown>(null),
     [after, setAfter] = useState("");
   const homeNavigation = useHomeNavigation();
@@ -172,7 +198,11 @@ function ContentWorkspace({
       setPreviewed(0);
       setConfirm(false);
       setLabel("");
-      setMessage("Reviewed content published.");
+      setMessage(
+        localizedText("site:editor.reviewedContentPublished", {
+          defaultValue: "Reviewed content published.",
+        }),
+      );
       reload();
       history.reload();
     } catch (cause) {
@@ -190,15 +220,26 @@ function ContentWorkspace({
           tabIndex={-1}
           className="catalog-section"
         >
-          <h3>Keep your content draft?</h3>
-          <p>Changing editors or leaving discards unsaved content.</p>
+          <h3>
+            {t("editor.keepYourContentDraft", {
+              defaultValue: "Keep your content draft?",
+            })}
+          </h3>
+          <p>
+            {t("editor.changingEditorsOrLeavingDiscardsUnsavedContent", {
+              defaultValue:
+                "Changing editors or leaving discards unsaved content.",
+            })}
+          </p>
           <div className="catalog-actions">
             <Action
               onClick={() => {
                 blocker.reset();
               }}
             >
-              Keep editing content
+              {t("editor.keepEditingContent", {
+                defaultValue: "Keep editing content",
+              })}
             </Action>
             <Action
               disabled={busy}
@@ -206,7 +247,9 @@ function ContentWorkspace({
                 blocker.proceed();
               }}
             >
-              Discard content draft and leave
+              {t("editor.discardContentDraftAndLeave", {
+                defaultValue: "Discard content draft and leave",
+              })}
             </Action>
           </div>
         </section>
@@ -214,24 +257,48 @@ function ContentWorkspace({
       <div hidden={offline} className="secondary-workspace">
         <RecordShell
           id={saved.kind}
-          title="Content"
+          title={t("editor.content", { defaultValue: "Content" })}
           workspace="Admin workspace"
           headingLevel={2}
           status={
             <p>
-              {labels.get(saved.kind)} · Saved revision {saved.version}
+              {t("editor.savedRevision", {
+                defaultValue: "{{kind}} · Saved revision {{version}}",
+                kind: t(`editor.kinds.${saved.kind}`, {
+                  defaultValue: labels.get(saved.kind) ?? saved.kind,
+                }),
+                version: formatNumber(saved.version),
+              })}
               {dirty
-                ? " · Unsaved changes"
+                ? t("editor.unsavedStatus", {
+                    defaultValue: " · Unsaved changes",
+                  })
                 : saved.kind === "home"
-                  ? " · Draft saved"
+                  ? t("editor.savedStatus", { defaultValue: " · Draft saved" })
                   : ""}
             </p>
           }
-          back={{ to: "/admin", label: "Back to operations" }}
+          back={{
+            to: "/admin",
+            label: t("editor.backToOperations", {
+              defaultValue: "Back to operations",
+            }),
+          }}
           sections={[
-            { id: "editor", label: "Write" },
-            { id: "preview", label: "Preview & publish" },
-            { id: "history", label: "History" },
+            {
+              id: "editor",
+              label: t("editor.write", { defaultValue: "Write" }),
+            },
+            {
+              id: "preview",
+              label: t("editor.previewPublish", {
+                defaultValue: "Preview & publish",
+              }),
+            },
+            {
+              id: "history",
+              label: t("editor.history", { defaultValue: "History" }),
+            },
           ]}
           keepMounted={["editor"]}
         >
@@ -241,12 +308,16 @@ function ContentWorkspace({
                 <>
                   <div className="catalog-actions">
                     <Action disabled={busy || loading} onClick={reload}>
-                      Check current draft
+                      {t("editor.checkCurrentDraft", {
+                        defaultValue: "Check current draft",
+                      })}
                     </Action>
                     {stale && (
                       <p role="alert">
-                        A newer saved revision is available. Your local changes
-                        are still here. Review before discarding them.
+                        {t("editor.aNewerSavedRevisionIsAvailableYour", {
+                          defaultValue:
+                            "A newer saved revision is available. Your local changes are still here. Review before discarding them.",
+                        })}
                       </p>
                     )}
                     {(stale || dirty) && (
@@ -259,11 +330,20 @@ function ContentWorkspace({
                           setPreviewed(0);
                           setConfirm(false);
                           setMessage(
-                            "Latest saved draft loaded; local changes discarded.",
+                            localizedText(
+                              "site:editor.latestSavedDraftLoadedLocalChangesDiscarded",
+                              {
+                                defaultValue:
+                                  "Latest saved draft loaded; local changes discarded.",
+                              },
+                            ),
                           );
                         }}
                       >
-                        Discard local changes and load latest draft
+                        {t("editor.discardLocalChangesAndLoadLatestDraft", {
+                          defaultValue:
+                            "Discard local changes and load latest draft",
+                        })}
                       </Action>
                     )}
                   </div>
@@ -297,7 +377,9 @@ function ContentWorkspace({
                     <EditorLock>
                       <Form
                         key={formVersion}
-                        title="Save private draft"
+                        title={t("editor.savePrivateDraft", {
+                          defaultValue: "Save private draft",
+                        })}
                         submitPosition={saved.kind === "home" ? "start" : "end"}
                         {...(saved.kind === "home"
                           ? { revealField: homeNavigation.reveal }
@@ -309,7 +391,13 @@ function ContentWorkspace({
                         submit={async (data) => {
                           if (busy || loading || offline || stale)
                             throw new APIError(
-                              "Check the current draft before saving; your changes remain here.",
+                              t(
+                                "editor.checkTheCurrentDraftBeforeSavingYourChanges",
+                                {
+                                  defaultValue:
+                                    "Check the current draft before saving; your changes remain here.",
+                                },
+                              ),
                             );
                           setBusy(true);
                           try {
@@ -318,7 +406,7 @@ function ContentWorkspace({
                               {
                                 version: saved.version,
                                 label: "",
-                                data: contentData(saved.kind, data),
+                                data: contentData(saved.kind, data, t, locale),
                                 publish: false,
                               },
                               contentSchema,
@@ -348,11 +436,17 @@ function ContentWorkspace({
               )}
               {active === "preview" && (
                 <>
-                  <h3>Review saved revision</h3>
+                  <h3>
+                    {t("editor.reviewSavedRevision", {
+                      defaultValue: "Review saved revision",
+                    })}
+                  </h3>
                   {dirty && (
                     <p>
-                      Unsaved changes are not in this preview. Return to Write
-                      and save them first.
+                      {t("editor.unsavedChangesAreNotInThisPreview", {
+                        defaultValue:
+                          "Unsaved changes are not in this preview. Return to Write and save them first.",
+                      })}
                     </p>
                   )}
                   <ContentPreview content={saved} />
@@ -360,10 +454,17 @@ function ContentWorkspace({
                     <ErrorNotice error={error} />
                     <EditorLock>
                       <fieldset disabled={dirty || stale || busy || loading}>
-                        <legend>Publish this exact saved revision</legend>
+                        <legend>
+                          {t("editor.publishThisExactSavedRevision", {
+                            defaultValue: "Publish this exact saved revision",
+                          })}
+                        </legend>
                         <Check
                           name="reviewed"
-                          label="I reviewed this saved content preview"
+                          label={t("editor.iReviewedThisSavedContentPreview", {
+                            defaultValue:
+                              "I reviewed this saved content preview",
+                          })}
                           value={previewed === saved.version}
                           change={(checked) => {
                             setPreviewed(checked ? saved.version : 0);
@@ -372,7 +473,9 @@ function ContentWorkspace({
                         />
                         <Text
                           name="label"
-                          label="Unique published version"
+                          label={t("editor.uniquePublishedVersion", {
+                            defaultValue: "Unique published version",
+                          })}
                           value={label}
                           change={(v) => {
                             setLabel(v);
@@ -382,7 +485,13 @@ function ContentWorkspace({
                         />
                         <Check
                           name="confirm"
-                          label="I reviewed the complete content and approve publication."
+                          label={t(
+                            "editor.iReviewedTheCompleteContentAndApprove",
+                            {
+                              defaultValue:
+                                "I reviewed the complete content and approve publication.",
+                            },
+                          )}
                           value={confirm}
                           change={setConfirm}
                         />
@@ -396,7 +505,9 @@ function ContentWorkspace({
                             void publish();
                           }}
                         >
-                          Publish reviewed content
+                          {t("editor.publishReviewedContent", {
+                            defaultValue: "Publish reviewed content",
+                          })}
                         </Action>
                       </fieldset>
                     </EditorLock>
@@ -405,20 +516,34 @@ function ContentWorkspace({
               )}
               {active === "history" && (
                 <>
-                  <h3>Published history</h3>
+                  <h3>
+                    {t("editor.publishedHistory", {
+                      defaultValue: "Published history",
+                    })}
+                  </h3>
                   <ErrorNotice error={history.error} />
                   <Action
                     variant="secondary"
                     disabled={history.loading}
                     onClick={history.reload}
                   >
-                    Refresh published history
+                    {t("editor.refreshPublishedHistory", {
+                      defaultValue: "Refresh published history",
+                    })}
                   </Action>
                   {history.loading && (
-                    <p role="status">Loading published versions…</p>
+                    <p role="status">
+                      {t("editor.loadingPublishedVersions", {
+                        defaultValue: "Loading published versions…",
+                      })}
+                    </p>
                   )}
                   {history.data?.releases.length === 0 && (
-                    <p>No published versions.</p>
+                    <p>
+                      {t("editor.noPublishedVersions", {
+                        defaultValue: "No published versions.",
+                      })}
+                    </p>
                   )}
                   {history.data?.releases.map((release) => (
                     <Disclosure
@@ -440,7 +565,9 @@ function ContentWorkspace({
                         setAfter("");
                       }}
                     >
-                      First history page
+                      {t("editor.firstHistoryPage", {
+                        defaultValue: "First history page",
+                      })}
                     </Action>
                     <Action
                       disabled={!history.data?.next || history.loading}
@@ -448,7 +575,9 @@ function ContentWorkspace({
                         setAfter(history.data?.next ?? "");
                       }}
                     >
-                      Next history page
+                      {t("editor.nextHistoryPage", {
+                        defaultValue: "Next history page",
+                      })}
                     </Action>
                   </div>
                 </>
@@ -459,17 +588,23 @@ function ContentWorkspace({
       </div>
       {offline && (
         <p role="alert">
-          Content could not be refreshed. Your ordinary draft is preserved and
-          hidden until access can be checked.
+          {t("editor.contentCouldNotBeRefreshedYourOrdinary", {
+            defaultValue:
+              "Content could not be refreshed. Your ordinary draft is preserved and hidden until access can be checked.",
+          })}
         </p>
       )}
       {offline && (
         <Action disabled={loading} onClick={reload}>
-          Check content access
+          {t("editor.checkContentAccess", {
+            defaultValue: "Check content access",
+          })}
         </Action>
       )}
       <ErrorNotice error={error} />
-      {message && <p role="status">{message}</p>}
+      {message && (
+        <p role="status">{resolveLocalizedText(message, t, locale)}</p>
+      )}
     </>
   );
 }

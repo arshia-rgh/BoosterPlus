@@ -1,3 +1,5 @@
+import { Icon } from "./icon";
+import { useI18n } from "../i18n/provider";
 import "../catalog/form-rhythm.css";
 import type { Location } from "../portal-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -38,6 +40,15 @@ export function RecordShell({
   /** Sits between the record heading and its section tabs. */
   banner?: ReactNode;
 }) {
+  const { t } = useI18n("ui");
+  const workspaceLabel =
+    workspace === "My account"
+      ? t("ui:errorPage.myAccount", { defaultValue: "My account" })
+      : workspace === "Admin workspace"
+        ? t("ui:errorPage.adminWorkspace", { defaultValue: "Admin workspace" })
+        : t("ui:errorPage.boosterWorkspace", {
+            defaultValue: "Booster workspace",
+          });
   const location: Location<unknown> = useLocation();
   const { pathname, search, state } = location;
   const selected = readSection(pathname, search);
@@ -84,9 +95,16 @@ export function RecordShell({
     observer?.observe(navigation);
     // Earlier links can move the active link without changing its own width.
     for (const link of navigation.children) observer?.observe(link);
+    // A locale switch can reverse layout without changing the active section.
+    const directionObserver = new MutationObserver(center);
+    directionObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["dir"],
+    });
     return () => {
       mounted = false;
       observer?.disconnect();
+      directionObserver.disconnect();
     };
   }, [active, stickyStatus]);
   const previous = useRef(active);
@@ -105,9 +123,9 @@ export function RecordShell({
     <section className="record-shell" aria-label={`${title} ${id}`}>
       <header className="record-heading">
         <Link className="context-back" to={back.to} state={back.state}>
-          ← {back.label}
+          <Icon name="arrow-left" directional /> {back.label}
         </Link>
-        <p className="eyebrow">{workspace}</p>
+        <p className="eyebrow">{workspaceLabel}</p>
         <Heading
           tabIndex={-1}
           aria-label={compactReference ? `${title} ${id}` : undefined}
@@ -121,7 +139,7 @@ export function RecordShell({
         {stickyStatus && (
           <p className="record-context-line">
             <strong>
-              {workspace} · {title} {id.slice(0, 8)}
+              {workspaceLabel} · {title} {id.slice(0, 8)}
             </strong>
             <span>{stickyStatus}</span>
           </p>
@@ -129,7 +147,10 @@ export function RecordShell({
         <nav
           ref={sectionNavigation}
           className="record-sections"
-          aria-label={`${title} sections`}
+          aria-label={t("ui:recordShell.sections", {
+            defaultValue: "{{title}} sections",
+            title,
+          })}
         >
           {sections.map((section) => {
             return (

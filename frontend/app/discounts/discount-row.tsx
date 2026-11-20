@@ -1,3 +1,5 @@
+import { localizedText } from "../i18n/message";
+import { useI18n } from "../i18n/provider";
 import {
   createContext,
   useContext,
@@ -9,7 +11,7 @@ import {
 import { APIError, get } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { Link, useLocation } from "../portal-router";
-import { OfferTag, money, offLabel, percentLabel } from "../ui/price";
+import { OfferTag, offLabel, percentLabel } from "../ui/price";
 import { StatusBadge } from "../ui/primitives";
 import {
   discountListSchema,
@@ -54,17 +56,22 @@ function Strip({
   itemRef: string;
   returnState: object;
 }) {
+  const { t, locale, formatMoney } = useI18n("discounts");
   const rule = data.discount;
   const price = data.price;
   if (!rule)
     return (
       <div className="discount-row" data-state="none">
-        <p>No discount on this item.</p>
+        <p>
+          {t("discountRow.noDiscountOnThisItem", {
+            defaultValue: "No discount on this item.",
+          })}
+        </p>
         <Link
           to={`/admin/discounts/new?${new URLSearchParams({ kind, ref: itemRef }).toString()}`}
           state={returnState}
         >
-          Add a discount
+          {t("discountRow.addADiscount", { defaultValue: "Add a discount" })}
         </Link>
       </div>
     );
@@ -72,32 +79,74 @@ function Strip({
   const configured = data.configured_percent ?? d.percent;
   const saving =
     price.currency && "discount" in price ? price.discount : undefined;
-  const until = d.ends_at ? ` · until ${shortDate(d.ends_at)}` : "";
-  const scope = scopeSummary(d)[0];
+  const until = d.ends_at
+    ? t("discountRow.until", {
+        defaultValue: " · until {{date}}",
+        date: shortDate(d.ends_at, locale),
+      })
+    : "";
+  const scope = scopeSummary(d, t, locale)[0];
   const clamped =
     !!data.floor_reason && (!saving || saving.percent_off < configured);
   let text: string;
   if (!price.currency)
-    text = `${d.name} · ${scope}${until}. Custom estimates show ${String(configured)}% off.`;
+    text = t("discountRow.customSummary", {
+      defaultValue:
+        "{{name}} · {{scope}}{{until}}. Custom estimates show {{percent}} off.",
+      name: d.name,
+      scope,
+      until,
+      percent: percentLabel(configured, locale),
+    });
   else if (clamped && data.floor_reason)
     text = saving
-      ? `${d.name} (${String(configured)}%) · limited to ${percentLabel(saving.percent_off)} by ${floorLabel(data.floor_reason, true)}.`
-      : `${d.name} (${String(configured)}%) · no saving: limited by ${floorLabel(data.floor_reason, true)}.`;
-  else text = `${d.name} · ${scope}${until}.`;
+      ? t("discountRow.limitedSummary", {
+          defaultValue:
+            "{{name}} ({{configured}}) · limited to {{actual}} by {{floor}}.",
+          name: d.name,
+          configured: percentLabel(configured, locale),
+          actual: percentLabel(saving.percent_off, locale),
+          floor: floorLabel(data.floor_reason, true, t),
+        })
+      : t("discountRow.noSavingSummary", {
+          defaultValue:
+            "{{name}} ({{percent}}) · no saving: limited by {{floor}}.",
+          name: d.name,
+          percent: percentLabel(configured, locale),
+          floor: floorLabel(data.floor_reason, true, t),
+        });
+  else
+    text = t("discountRow.summary", {
+      defaultValue: "{{name}} · {{scope}}{{until}}.",
+      name: d.name,
+      scope,
+      until,
+    });
   const pays =
     price.currency &&
     saving &&
     "original_minor" in price &&
     price.original_minor
-      ? ` Customers pay ${money(price.currency, price.amount_minor)} instead of ${money(price.currency, price.original_minor)}.`
+      ? t("discountRow.priceChange", {
+          defaultValue: " Customers pay {{current}} instead of {{original}}.",
+          current: formatMoney(price.amount_minor, price.currency),
+          original: formatMoney(price.original_minor, price.currency),
+        })
       : "";
   return (
     <>
       <div className="discount-row" data-state="discounted">
         {saving ? (
-          <OfferTag>{offLabel(saving.percent_off)}</OfferTag>
+          <OfferTag>{offLabel(saving.percent_off, t, locale)}</OfferTag>
         ) : (
-          !price.currency && <OfferTag>{configured}% off estimates</OfferTag>
+          !price.currency && (
+            <OfferTag>
+              {t("discountRow.offEstimates", {
+                defaultValue: "{{percent}} off estimates",
+                percent: percentLabel(configured, locale),
+              })}
+            </OfferTag>
+          )
         )}
         <p>
           {text}
@@ -106,15 +155,24 @@ function Strip({
         <Link
           to={`/admin/discounts/${encodeURIComponent(rule.id)}`}
           state={returnState}
-          aria-label={`Manage discount ${d.name}`}
+          aria-label={t("discountRow.manageNamed", {
+            defaultValue: "Manage discount {{name}}",
+            name: d.name,
+          })}
         >
-          Manage discount
+          {t("discountRow.manageDiscount", { defaultValue: "Manage discount" })}
         </Link>
       </div>
       <p className="discount-hint">
         {data.floor_reason === "supplier_cost"
-          ? "Supplier items never sell below cost; the discount shrinks automatically when the cost rises."
-          : "Editing the base price here updates the discounted price automatically."}
+          ? t("discountRow.supplierItemsNeverSellBelowCostTheDiscount", {
+              defaultValue:
+                "Supplier items never sell below cost; the discount shrinks automatically when the cost rises.",
+            })
+          : t("discountRow.editingTheBasePriceHereUpdatesTheDiscounted", {
+              defaultValue:
+                "Editing the base price here updates the discounted price automatically.",
+            })}
       </p>
     </>
   );
@@ -129,29 +187,38 @@ function Loaded({
   itemRef: string;
   returnState: object;
 }) {
+  const { t } = useI18n("discounts");
   const resource = useResource(effectivePath(kind, itemRef), effectiveSchema);
   if (resource.error)
     return resource.error instanceof APIError &&
       resource.error.status === 404 ? (
       <p className="discount-hint">
-        Discounts can be added after this item is published.
+        {t("discountRow.discountsCanBeAddedAfterThisItem", {
+          defaultValue: "Discounts can be added after this item is published.",
+        })}
       </p>
     ) : (
       <div className="discount-row" data-state="error" role="alert">
-        <p>Discount details didn&apos;t load.</p>
+        <p>
+          {t("discountRow.discountDetailsDidnTLoad", {
+            defaultValue: "Discount details didn't load.",
+          })}
+        </p>
         <button
           type="button"
           className="discount-link-button"
           onClick={resource.reload}
         >
-          Try again
+          {t("discountRow.tryAgain", { defaultValue: "Try again" })}
         </button>
       </div>
     );
   if (!resource.data)
     return (
       <p className="discount-hint" role="status">
-        Checking discounts…
+        {t("discountRow.checkingDiscounts", {
+          defaultValue: "Checking discounts…",
+        })}
       </p>
     );
   return (
@@ -177,26 +244,35 @@ export function DiscountRow({
   itemRef: string;
   label?: string;
 }) {
+  const { t } = useI18n("discounts");
   const [node, visible] = useVisible<HTMLDivElement>();
   const location = useLocation();
   const returnState = {
     discountReturn: location.pathname + location.search,
-    label: `Back to ${label}`,
+    label: localizedText("discounts:discountRow.backTo", {
+      defaultValue: "Back to {{label}}",
+      label,
+    }),
   };
   return (
     <div
       ref={node}
       className="discount-row-slot"
       role="group"
-      aria-label="Discount"
+      aria-label={t("discountRow.discount", { defaultValue: "Discount" })}
     >
       {visible && itemRef ? (
         <Loaded kind={kind} itemRef={itemRef} returnState={returnState} />
       ) : (
         <p className="discount-hint">
           {itemRef
-            ? "Checking discounts…"
-            : "Discounts can be added after this item is saved and published."}
+            ? t("discountRow.checkingDiscounts", {
+                defaultValue: "Checking discounts…",
+              })
+            : t("discountRow.discountsCanBeAddedAfterThisItemIs", {
+                defaultValue:
+                  "Discounts can be added after this item is saved and published.",
+              })}
         </p>
       )}
     </div>
@@ -281,6 +357,7 @@ export function RowDiscountBadge({
   itemRef: string;
   enabled?: boolean;
 }) {
+  const { t, locale } = useI18n("discounts");
   const scope = useContext(BadgeScope);
   const [percent, setPercent] = useState<number | null>(null);
   const live = !!scope?.live && enabled;
@@ -301,20 +378,24 @@ export function RowDiscountBadge({
     };
   }, [live, kind, itemRef]);
   return live && percent !== null ? (
-    <OfferTag>{offLabel(percent)}</OfferTag>
+    <OfferTag>{offLabel(percent, t, locale)}</OfferTag>
   ) : null;
 }
 
 /** Info badge on a consignment row while its seller's request waits. */
 export function RowRequestBadge({ listingId }: { listingId: string }) {
+  const { t } = useI18n("discounts");
   const scope = useContext(BadgeScope);
   return scope?.requests.has(listingId) ? (
-    <StatusBadge tone="info">Discount request</StatusBadge>
+    <StatusBadge tone="info">
+      {t("discountRow.discountRequest", { defaultValue: "Discount request" })}
+    </StatusBadge>
   ) : null;
 }
 
 /** Banner on a consignment listing record while a seller request waits. */
 export function SellerRequestBanner({ listingId }: { listingId: string }) {
+  const { t, locale } = useI18n("discounts");
   const resource = useResource(
     "/admin/seller-discounts?state=pending",
     sellerQueueSchema,
@@ -325,13 +406,25 @@ export function SellerRequestBanner({ listingId }: { listingId: string }) {
   if (!request) return null;
   return (
     <div className="discount-row" data-state="request">
-      <StatusBadge tone="info">Discount request waiting</StatusBadge>
-      <p>The seller asked for {request.percent}% off.</p>
+      <StatusBadge tone="info">
+        {t("discountRow.discountRequestWaiting", {
+          defaultValue: "Discount request waiting",
+        })}
+      </StatusBadge>
+      <p>
+        {t("discountRow.sellerRequested", {
+          defaultValue: "The seller asked for {{percent}} off.",
+          percent: percentLabel(request.percent, locale),
+        })}
+      </p>
       <Link
         to={`/admin/discounts/requests/${encodeURIComponent(request.id)}`}
-        aria-label={`Review the ${String(request.percent)}% discount request`}
+        aria-label={t("discountRow.reviewRequest", {
+          defaultValue: "Review the {{percent}} discount request",
+          percent: percentLabel(request.percent, locale),
+        })}
       >
-        Review
+        {t("discountRow.review", { defaultValue: "Review" })}
       </Link>
     </div>
   );

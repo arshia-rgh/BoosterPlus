@@ -111,12 +111,14 @@
     .identity-grid
     > form:has(.google-sign-in)
     + .identity-section::before {
-    content: "or";
-    content: "or" / "";
+    content: attr(data-method-divider);
+    content: attr(data-method-divider) / "";
     position: absolute;
     inset-block-start: 0;
-    inset-inline-start: 50%;
-    translate: -50% -50%;
+    inset-inline: 0;
+    inline-size: fit-content;
+    margin-inline: auto;
+    translate: 0 -50%;
     padding-inline: var(--space-2);
     background: var(--surface-1);
     color: var(--text-muted);

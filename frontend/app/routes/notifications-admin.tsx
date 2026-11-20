@@ -1,11 +1,24 @@
+import { useI18n } from "../i18n/provider";
+import { metadataTranslator } from "../brand/public-metadata";
+import type { PublicMetaArgs } from "../brand/public-metadata";
 import Identity from "../identity/identity";
 import Notifications from "../support/notifications";
-export function meta() {
-  return [{ title: "Activity — PLAYORA" }];
+export function meta(args: PublicMetaArgs = {}) {
+  return [
+    {
+      title: metadataTranslator(args)("pages.notificationsAdmin", {
+        defaultValue: "Activity — PLAYORA",
+      }),
+    },
+  ];
 }
 export default function Page() {
+  const { t } = useI18n("metadata");
   return (
-    <Identity title="Activity" capability="admin">
+    <Identity
+      title={t("notificationsAdmin.activity", { defaultValue: "Activity" })}
+      capability="admin"
+    >
       <Notifications />
     </Identity>
   );

@@ -1,3 +1,5 @@
+import { Trans } from "react-i18next";
+import { useI18n } from "../i18n/provider";
 import { Confirmation } from "../ui/form-validation";
 import { useState } from "react";
 import { Link } from "../portal-router";
@@ -14,24 +16,40 @@ export default function AccountAlerts({
   slug?: string;
   listingID?: string;
 }) {
+  const { t, i18n } = useI18n("availability");
   const games = useResource("/games", gamesSchema),
     [saved, setSaved] = useState(false);
   return (
     <section className="catalog-section">
-      <h2>Account availability alerts</h2>
+      <h2>
+        {t("accounts.accountAvailabilityAlerts", {
+          defaultValue: "Account availability alerts",
+        })}
+      </h2>
       <p>
-        Get an email when a matching account is listed. Alerts don’t reserve
-        accounts or prices.
+        {t("accounts.getAnEmailWhenAMatchingAccount", {
+          defaultValue:
+            "Get an email when a matching account is listed. Alerts don’t reserve accounts or prices.",
+        })}
       </p>
       {saved ? (
         <p role="status">
-          Account alert saved.{" "}
-          <Link to="/availability">Manage your alerts</Link>
+          <Trans
+            i18n={i18n}
+            t={t}
+            i18nKey="availability:accounts.saved"
+            defaults="Account alert saved. <manage>Manage your alerts</manage>"
+            components={{ manage: <Link to="/availability" /> }}
+          />
         </p>
       ) : (
         <Form
-          title="Follow account availability"
-          label="Save account alert"
+          title={t("accounts.followAccountAvailability", {
+            defaultValue: "Follow account availability",
+          })}
+          label={t("accounts.saveAccountAlert", {
+            defaultValue: "Save account alert",
+          })}
           submit={async (data) => {
             const amount = value(data, "amount");
             const [units, fraction = "", ...extra] = amount.split(".");
@@ -41,7 +59,11 @@ export default function AccountAlerts({
                 !/^\d{1,10}$/.test(units ?? "") ||
                 (fraction !== "" && !/^\d{1,2}$/.test(fraction)))
             )
-              throw new Error("Use a price with up to two decimal places.");
+              throw new Error(
+                t("availability:copy.useAPriceWithUpToTwoDecimalPlaces", {
+                  defaultValue: "Use a price with up to two decimal places.",
+                }),
+              );
             const minor = amount
               ? Number(units) * 100 + Number(fraction.padEnd(2, "0"))
               : 0;
@@ -68,10 +90,10 @@ export default function AccountAlerts({
         >
           {!slug && (
             <label>
-              Game
+              {t("availability:accounts.game", { defaultValue: "Game" })}
               <select name="game" required defaultValue="">
                 <option value="" disabled>
-                  Select a game
+                  {t("accounts.selectAGame", { defaultValue: "Select a game" })}
                 </option>
                 {games.data?.games
                   .filter((g) => g.published && !g.archived)
@@ -87,35 +109,47 @@ export default function AccountAlerts({
             <div className="form-grid">
               <Text
                 name="region"
-                label="Region (optional)"
+                label={t("accounts.regionOptional", {
+                  defaultValue: "Region (optional)",
+                })}
                 required={false}
                 maxLength={80}
               />
               <Text
                 name="rank"
-                label="Rank (optional)"
+                label={t("accounts.rankOptional", {
+                  defaultValue: "Rank (optional)",
+                })}
                 required={false}
                 maxLength={80}
               />
               <Text
                 name="currency"
-                label="Currency (optional)"
-                help="e.g. USD"
+                label={t("accounts.currencyOptional", {
+                  defaultValue: "Currency (optional)",
+                })}
+                help={t("accounts.eGUSD", { defaultValue: "e.g. USD" })}
                 required={false}
                 maxLength={3}
               />
               <Text
                 name="amount"
-                label="Max price (optional)"
-                help="Needs a currency."
+                label={t("accounts.maxPriceOptional", {
+                  defaultValue: "Max price (optional)",
+                })}
+                help={t("accounts.needsACurrency", {
+                  defaultValue: "Needs a currency.",
+                })}
                 required={false}
                 maxLength={13}
               />
             </div>
           )}
           <Confirmation name="consent">
-            Email me about matching account availability. I can unsubscribe at
-            any time.
+            {t("accounts.emailMeAboutMatchingAccountAvailabilityI", {
+              defaultValue:
+                "Email me about matching account availability. I can unsubscribe at any time.",
+            })}
           </Confirmation>
         </Form>
       )}

@@ -16,8 +16,8 @@
     border-color: var(--warning);
   }
   .supplier-duplicate-risk {
-    border-left: 3px solid var(--warning);
-    padding-left: 0.75rem;
+    border-inline-start: 3px solid var(--warning);
+    padding-inline-start: 0.75rem;
   }
   .supplier-attention h4,
   .supplier-procurement h4,

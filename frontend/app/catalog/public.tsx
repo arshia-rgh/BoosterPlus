@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { isPlaceholderGame } from "./placeholder";
 import {
   fixedClimb,
@@ -34,7 +35,6 @@ import {
   capabilitiesFor,
   selectedService,
   serviceAvailable,
-  serviceNames,
   serviceLabel,
 } from "./public-discovery";
 import { AccountMarket } from "../resale/market";
@@ -63,12 +63,7 @@ import {
   type Service,
   type Variant,
 } from "./model";
-import {
-  DiscountedPrice,
-  OfferTag,
-  offLabel,
-  type PriceView,
-} from "../ui/price";
+import { DiscountedPrice, OfferTag, type PriceView } from "../ui/price";
 
 /** The server price of one variant, falling back to the release amount. */
 export function variantPrice(
@@ -92,6 +87,7 @@ function pathQuery(path: string) {
 }
 
 export function GameCatalog() {
+  const { t } = useI18n("catalog");
   const listing = useLoaderData<Listing>();
   const [params] = useSearchParams();
   const path = offeringPath(params);
@@ -99,7 +95,7 @@ export function GameCatalog() {
   // cursor page while claiming a count was misleading.
   return (
     <main id="main" className="games-directory wrap" data-register="world">
-      <h1>Games</h1>
+      <h1>{t("public.games", { defaultValue: "Games" })}</h1>
       {listing.games.length ? (
         <GameCards
           games={listing.games}
@@ -108,34 +104,52 @@ export function GameCatalog() {
         />
       ) : (
         <section className="games-directory-empty">
-          <h2>The lineup is being prepared</h2>
-          <p>Published games and their available services will appear here.</p>
+          <h2>
+            {t("public.theLineupIsBeingPrepared", {
+              defaultValue: "The lineup is being prepared",
+            })}
+          </h2>
+          <p>
+            {t("public.publishedGamesAndTheirAvailableServicesWill", {
+              defaultValue:
+                "Published games and their available services will appear here.",
+            })}
+          </p>
         </section>
       )}
       <CursorPagination
         next={listing.next}
-        label="Game pages"
-        nextLabel="Next games"
+        label={t("public.gamePages", { defaultValue: "Game pages" })}
+        nextLabel={t("public.nextGames", { defaultValue: "Next games" })}
       />
     </main>
   );
 }
 export function GamePage() {
+  const { t } = useI18n("catalog");
   const release = useLoaderData<Release>();
   const [params] = useSearchParams();
   const location = useLocation();
   const selected = selectedService(location.pathname, params);
-  const capabilities = capabilitiesFor(release);
+  const capabilities = capabilitiesFor(release, t);
   const policy = capabilities.find((item) => item.service === selected);
   if (selected)
     return (
       <section className="game-panel">
         {policy?.state !== "active" ? (
           <section className="game-service-unavailable">
-            <h2>{serviceLabel(selected)} is currently unavailable</h2>
+            <h2>
+              {t("public.serviceUnavailable", {
+                defaultValue: "{{service}} is currently unavailable",
+                service: serviceLabel(selected, t),
+              })}
+            </h2>
             <p>
               {policy?.reason ||
-                "This service is not accepting new requests. Your existing orders remain available in My account."}
+                t("public.thisServiceIsNotAcceptingNewRequests", {
+                  defaultValue:
+                    "This service is not accepting new requests. Your existing orders remain available in My account.",
+                })}
             </p>
           </section>
         ) : selected === "accounts" ? (
@@ -144,7 +158,7 @@ export function GamePage() {
           <GameShop />
         ) : selected === "news" ? (
           <Link className="button" to={`/games/${release.slug}/news`}>
-            Read news & guides
+            {t("public.readNewsGuides", { defaultValue: "Read news & guides" })}
           </Link>
         ) : (
           // The loader answers ?service=boost with a 301 (D8); this only
@@ -154,7 +168,7 @@ export function GamePage() {
             data-variant="primary"
             to={boostingPath(release.slug)}
           >
-            Open boosting
+            {t("public.openBoosting", { defaultValue: "Open boosting" })}
           </Link>
         )}
       </section>
@@ -166,10 +180,14 @@ export function GamePage() {
         className="game-panel game-services"
         aria-labelledby="game-services-coming"
       >
-        <h2 id="game-services-coming">Services are not available yet</h2>
+        <h2 id="game-services-coming">
+          {t("public.servicesAreNotAvailableYet", {
+            defaultValue: "Services are not available yet",
+          })}
+        </h2>
 
         <Link className="button secondary" to="/games">
-          Browse all games
+          {t("public.browseAllGames", { defaultValue: "Browse all games" })}
         </Link>
       </section>
     );
@@ -205,17 +223,21 @@ function ServiceChooser({
   offered,
   figures,
 }: ChooserProps & { figures: LiveFigures | null }) {
+  const { t, formatNumber } = useI18n("catalog");
   return (
     <section
       className="game-panel game-services"
       aria-labelledby="choose-game-service"
     >
       <div className="game-services-head">
-        <h2 id="choose-game-service">Choose a service</h2>
+        <h2 id="choose-game-service">
+          {t("public.chooseAService", { defaultValue: "Choose a service" })}
+        </h2>
         <div className="game-services-support">
           {figures?.support_24_7 && (
             <Link to="/support">
-              24/7 support <span aria-hidden="true">→</span>
+              {t("public.alwaysSupport", { defaultValue: "24/7 support" })}{" "}
+              <Icon name="arrow-right" directional />
             </Link>
           )}
         </div>
@@ -231,16 +253,20 @@ function ServiceChooser({
               <ServiceScene release={release} kind={item.service} />
               <div className="game-service-copy">
                 <div className="game-service-title">
-                  <h3>{serviceNames[item.service]}</h3>
+                  <h3>{serviceLabel(item.service, t)}</h3>
                   {count != null && item.service !== "news" && (
                     <span className="game-service-count">
                       <span className="sr-only">
-                        At least {count.toLocaleString("en-US")}{" "}
-                        {countNouns[item.service]}
+                        {t(`public.countMinimum.${item.service}`, {
+                          defaultValue: `At least {{amount}} ${countNouns[item.service]}`,
+                          amount: formatNumber(count),
+                        })}
                       </span>
                       <span aria-hidden="true">
-                        {count.toLocaleString("en-US")}+{" "}
-                        {countNouns[item.service]}
+                        {t(`public.countFloor.${item.service}`, {
+                          defaultValue: `{{amount}}+ ${countNouns[item.service]}`,
+                          amount: formatNumber(count),
+                        })}
                       </span>
                     </span>
                   )}
@@ -248,22 +274,42 @@ function ServiceChooser({
                 <p>
                   {item.description ||
                     (item.service === "boost"
-                      ? "Explore fixed packages and custom goals with clear scope and private updates."
+                      ? t("public.exploreFixedPackagesAndCustomGoalsWith", {
+                          defaultValue:
+                            "Explore fixed packages and custom goals with clear scope and private updates.",
+                        })
                       : item.service === "news"
-                        ? "Read staff-written updates, patch notes and guides."
+                        ? t(
+                            "public.readStaffWrittenUpdatesPatchNotesAndGuides",
+                            {
+                              defaultValue:
+                                "Read staff-written updates, patch notes and guides.",
+                            },
+                          )
                         : item.service === "shop"
-                          ? "Choose diamonds, passes and more for your next game."
-                          : "Browse reviewed accounts or submit your own for review.")}
+                          ? t("public.chooseDiamondsPassesAndMoreForYour", {
+                              defaultValue:
+                                "Choose diamonds, passes and more for your next game.",
+                            })
+                          : t("public.browseReviewedAccountsOrSubmitYourOwn", {
+                              defaultValue:
+                                "Browse reviewed accounts or submit your own for review.",
+                            }))}
                 </p>
                 {item.state === "paused" ? (
                   <p className="status">
-                    {item.reason || "Temporarily unavailable"}
+                    {item.reason ||
+                      t("public.temporarilyUnavailable", {
+                        defaultValue: "Temporarily unavailable",
+                      })}
                   </p>
                 ) : (
                   <span className="service-card-action">
-                    Explore {serviceNames[item.service].toLowerCase()}{" "}
+                    {t(`public.explore.${item.service}`, {
+                      defaultValue: `Explore ${serviceLabel(item.service).toLowerCase()}`,
+                    })}{" "}
                     <span className="service-card-arrow" aria-hidden="true">
-                      →
+                      <Icon name="arrow-right" directional />
                     </span>
                   </span>
                 )}
@@ -286,7 +332,13 @@ function ServiceChooser({
           );
         })}
       </div>
-      {!offered.length && <p>No services are published for this game yet.</p>}
+      {!offered.length && (
+        <p>
+          {t("public.noServicesArePublishedForThisGame", {
+            defaultValue: "No services are published for this game yet.",
+          })}
+        </p>
+      )}
     </section>
   );
 }
@@ -298,12 +350,27 @@ function ServiceSale({
   release: Release;
   service: Service;
 }) {
+  const { t, formatNumber } = useI18n("catalog");
   const sale = release.service_sales?.[service.key];
   if (!sale) return null;
   return (
     <p>
       <OfferTag>
-        {offLabel(sale.percent_off)} {service.pricing ? "estimates" : "quotes"}
+        {service.pricing
+          ? t("public.saleEstimates", {
+              defaultValue: "{{percent}} off estimates",
+              percent: formatNumber(sale.percent_off / 100, {
+                style: "percent",
+                maximumFractionDigits: 2,
+              }),
+            })
+          : t("public.saleQuotes", {
+              defaultValue: "{{percent}} off quotes",
+              percent: formatNumber(sale.percent_off / 100, {
+                style: "percent",
+                maximumFractionDigits: 2,
+              }),
+            })}
       </OfferTag>
     </p>
   );
@@ -314,6 +381,7 @@ function ServiceSale({
  * reachable on the first phone screen. Pricing rules are not consent terms.
  */
 function ServiceIntro({ text }: { text: string }) {
+  const { t } = useI18n("catalog");
   const trimmed = text.trim();
   const match = /^.*?[.!?](?=\s|$)/s.exec(trimmed);
   const first = (match ? match[0] : trimmed).trim();
@@ -323,7 +391,12 @@ function ServiceIntro({ text }: { text: string }) {
     <>
       <p className="configurator-intro">{first}</p>
       {rest && (
-        <Disclosure summary="How pricing works" headingLevel={2}>
+        <Disclosure
+          summary={t("public.howPricingWorks", {
+            defaultValue: "How pricing works",
+          })}
+          headingLevel={2}
+        >
           <p>{rest}</p>
         </Disclosure>
       )}
@@ -343,10 +416,11 @@ function PackageCardMedia({
   release: Release;
   pack: Package;
 }) {
+  const { t } = useI18n("catalog");
   const config = release.configuration;
   const service = config.services.find((item) => item.key === pack.service);
   const variant = pack.variants[0];
-  const climb = variant && fixedClimb(release, service, variant);
+  const climb = variant && fixedClimb(release, service, variant, t);
   const [from, to] = climb ?? [];
   return (
     <div
@@ -360,7 +434,7 @@ function PackageCardMedia({
             <RankEmblem source={rankArtwork(release.slug, from.rank)} />
             <span>{from.rank}</span>
           </span>
-          <Icon name="arrow-right" size="lg" />
+          <Icon name="arrow-right" size="lg" directional />
           <span className="package-climb-end">
             <RankEmblem source={rankArtwork(release.slug, to.rank)} />
             <span>{to.rank}</span>
@@ -384,8 +458,9 @@ function PackageCardMedia({
  * the most flexible product, so it leads; fixed packages follow.
  */
 export function BoostingPage() {
+  const { t } = useI18n("catalog");
   const release = useLoaderData<Release>();
-  const policy = capabilitiesFor(release).find(
+  const policy = capabilitiesFor(release, t).find(
     (item) => item.service === "boost",
   );
   const services = release.configuration.services;
@@ -396,10 +471,17 @@ export function BoostingPage() {
   if (policy?.state !== "active")
     return (
       <section className="game-panel game-service-unavailable">
-        <h2>Boosting is currently unavailable</h2>
+        <h2>
+          {t("public.boostingIsCurrentlyUnavailable", {
+            defaultValue: "Boosting is currently unavailable",
+          })}
+        </h2>
         <p>
           {policy?.reason ||
-            "This service is not accepting new requests. Your existing orders remain available in My account."}
+            t("public.thisServiceIsNotAcceptingNewRequests", {
+              defaultValue:
+                "This service is not accepting new requests. Your existing orders remain available in My account.",
+            })}
         </p>
       </section>
     );
@@ -410,7 +492,9 @@ export function BoostingPage() {
           className="boost-custom-panel"
           aria-labelledby="boost-custom-title"
         >
-          <h2 id="boost-custom-title">Custom boost</h2>
+          <h2 id="boost-custom-title">
+            {t("public.customBoost", { defaultValue: "Custom boost" })}
+          </h2>
           {climb && (
             <RankStage
               slug={release.slug}
@@ -420,7 +504,10 @@ export function BoostingPage() {
             />
           )}
           <p>
-            Pick your current and target rank. See an estimate as you choose.
+            {t("public.pickYourCurrentAndTargetRankSee", {
+              defaultValue:
+                "Pick your current and target rank. See an estimate as you choose.",
+            })}
           </p>
           {services.map((service) => (
             <ServiceSale
@@ -442,8 +529,13 @@ export function BoostingPage() {
                   to={customBoostPath(release.slug, service.key, services)}
                 >
                   {services.length === 1
-                    ? "Build a custom boost"
-                    : `Build a ${service.name}`}
+                    ? t("public.buildACustomBoost", {
+                        defaultValue: "Build a custom boost",
+                      })
+                    : t("public.buildService", {
+                        defaultValue: "Build a {{service}}",
+                        service: service.name,
+                      })}
                 </Link>
               </li>
             ))}
@@ -461,16 +553,25 @@ export function Offerings({
   release: Release;
   path?: string;
 }) {
+  const { t } = useI18n("catalog");
   const config = release.configuration;
   return (
     <>
       {path !== "custom" && (
         <section aria-labelledby="boost-packages-title">
-          <h2 id="boost-packages-title">Packages</h2>
+          <h2 id="boost-packages-title">
+            {t("public.packages", { defaultValue: "Packages" })}
+          </h2>
           {config.packages.length === 0 && (
             <p>
-              No packages right now.
-              {config.services.length > 0 && " Build a custom boost instead."}
+              {config.services.length > 0
+                ? t("public.noPackagesCustom", {
+                    defaultValue:
+                      "No packages right now. Build a custom boost instead.",
+                  })
+                : t("public.noPackages", {
+                    defaultValue: "No packages right now.",
+                  })}
             </p>
           )}
           <div className="catalog-cards service-tiles package-tiles">
@@ -486,12 +587,15 @@ export function Offerings({
                   <Link
                     preventScrollReset
                     className="immersive-link"
-                    aria-label={`View ${pack.name}`}
+                    aria-label={t("public.viewNamedPackage", {
+                      defaultValue: "View {{package}}",
+                      package: pack.name,
+                    })}
                     to={`/games/${release.slug}/packages/${pack.key}`}
                   >
-                    View package{" "}
+                    {t("public.viewPackage", { defaultValue: "View package" })}{" "}
                     <span className="immersive-arrow" aria-hidden="true">
-                      →
+                      <Icon name="arrow-right" directional />
                     </span>
                   </Link>
                 </div>
@@ -502,9 +606,15 @@ export function Offerings({
       )}
       {path !== "packages" && (
         <section>
-          <h2>Custom boosting</h2>
+          <h2>
+            {t("public.customBoosting", { defaultValue: "Custom boosting" })}
+          </h2>
           {config.services.length === 0 && (
-            <p>No custom boosting services are published yet.</p>
+            <p>
+              {t("public.noCustomBoostingServicesArePublishedYet", {
+                defaultValue: "No custom boosting services are published yet.",
+              })}
+            </p>
           )}
           <div className="catalog-cards">
             {config.services.map((service) => (
@@ -521,7 +631,10 @@ export function Offerings({
                     config.services,
                   )}
                 >
-                  Choose {service.name}
+                  {t("public.chooseService", {
+                    defaultValue: "Choose {{service}}",
+                    service: service.name,
+                  })}
                 </Link>
               </article>
             ))}
@@ -552,6 +665,7 @@ function ServiceDetails({
   release: Release;
   service: Service;
 }) {
+  const { t } = useI18n("catalog");
   const [query, setQuery] = useSearchParams();
   const [reviewed, setReviewed] = useState(false);
   const stage =
@@ -576,7 +690,7 @@ function ServiceDetails({
     <section className="game-panel">
       <DetailBreadcrumb slug={release.slug} game={release.configuration.name}>
         <Link preventScrollReset to={boostingPath(release.slug)}>
-          Boosting
+          {t("public.boosting", { defaultValue: "Boosting" })}
         </Link>
       </DetailBreadcrumb>
       <div className="configurator-head">
@@ -601,8 +715,10 @@ function ServiceDetails({
       />
       {query.get("step") === "review" && !reviewed && (
         <p role="status">
-          Check your restored choices. Private details and consent need to be
-          entered again.
+          {t("public.checkYourRestoredChoicesPrivateDetailsAnd", {
+            defaultValue:
+              "Check your restored choices. Private details and consent need to be entered again.",
+          })}
         </p>
       )}
       <h2
@@ -610,7 +726,13 @@ function ServiceDetails({
         tabIndex={-1}
         className="configuration-step-title sr-only"
       >
-        {stage === "estimate" ? "Your goal and estimate" : "Your boost details"}
+        {stage === "estimate"
+          ? t("public.yourGoalAndEstimate", {
+              defaultValue: "Your goal and estimate",
+            })
+          : t("public.yourBoostDetails", {
+              defaultValue: "Your boost details",
+            })}
       </h2>
       <RequestJourney>
         <DynamicForm
@@ -646,6 +768,7 @@ function PackageDetails({
   release: Release;
   pack: Package;
 }) {
+  const { t, locale } = useI18n("catalog");
   const [params, setParams] = useSearchParams();
   const { revalidate } = useRevalidator();
   const selected = params.get("variant");
@@ -664,7 +787,7 @@ function PackageDetails({
     ),
     shown = variant ? variantPrice(release, pack.key, variant) : undefined;
   const active = serviceAvailable(release, "boost");
-  const climb = variant && fixedClimb(release, service, variant);
+  const climb = variant && fixedClimb(release, service, variant, t);
   const deliveryForm = service && variant?.preset_answers !== undefined && (
     <DynamicForm
       key={release.id + pack.key + variant.key}
@@ -688,7 +811,9 @@ function PackageDetails({
   const variantName = useId();
   const variantSelect = (
     <fieldset className="variant-cards">
-      <legend>Package variant</legend>
+      <legend>
+        {t("public.packageVariant", { defaultValue: "Package variant" })}
+      </legend>
       <div className="variant-card-list">
         {pack.variants.map((v) => {
           const shown = variantPrice(release, pack.key, v);
@@ -714,7 +839,7 @@ function PackageDetails({
                 {shown ? (
                   <DiscountedPrice price={shown} size="inline" />
                 ) : (
-                  price(v)
+                  price(v, t, locale)
                 )}
               </span>
               {checked && (
@@ -728,7 +853,9 @@ function PackageDetails({
   );
   const heading = (
     <>
-      <p className="package-kind">Fixed package</p>
+      <p className="package-kind">
+        {t("public.fixedPackage", { defaultValue: "Fixed package" })}
+      </p>
       <h1>{pack.name}</h1>
     </>
   );
@@ -783,8 +910,10 @@ function PackageDetails({
         ) : (
           <>
             <p role="status">
-              This package variant is unavailable. Choose a current variant and
-              review its price before continuing.
+              {t("public.thisPackageVariantIsUnavailableChooseA", {
+                defaultValue:
+                  "This package variant is unavailable. Choose a current variant and review its price before continuing.",
+              })}
             </p>
             <FavoriteButton
               kind="package"
@@ -809,7 +938,9 @@ function PackageDetails({
         <div className="package-info">
           <Disclosure
             className="package-included"
-            summary="What’s included"
+            summary={t("public.whatSIncluded", {
+              defaultValue: "What’s included",
+            })}
             defaultOpen
           >
             {service && variant.preset_answers !== undefined && (
@@ -836,7 +967,10 @@ function PackageDetails({
               />
             )}
           </Disclosure>
-          <Disclosure className="package-how-it-works" summary="How it works">
+          <Disclosure
+            className="package-how-it-works"
+            summary={t("public.howItWorks", { defaultValue: "How it works" })}
+          >
             <PackageHowItWorks variant={variant} details={needsDetails} />
           </Disclosure>
           {needsDetails && deliveryForm && (
@@ -845,7 +979,9 @@ function PackageDetails({
               aria-labelledby="package-delivery-details"
             >
               <h2 id="package-delivery-details" tabIndex={-1}>
-                Your delivery details
+                {t("public.yourDeliveryDetails", {
+                  defaultValue: "Your delivery details",
+                })}
               </h2>
               {deliveryForm}
             </section>
@@ -867,6 +1003,7 @@ function PackageDetails({
   );
 }
 export function PackagePage() {
+  const { t } = useI18n("catalog");
   const release = useLoaderData<Release>(),
     params = useParams();
   const pack = release.configuration.packages.find(
@@ -877,7 +1014,7 @@ export function PackagePage() {
     <section className="game-panel fixed-package">
       <DetailBreadcrumb slug={release.slug} game={release.configuration.name}>
         <Link preventScrollReset to={boostingPath(release.slug)}>
-          Boosting
+          {t("public.boosting", { defaultValue: "Boosting" })}
         </Link>
       </DetailBreadcrumb>
       <RequestJourney>

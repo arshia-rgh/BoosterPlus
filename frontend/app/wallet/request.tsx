@@ -1,8 +1,15 @@
+import {
+  localizedText,
+  resolveLocalizedText,
+  type LocalizedText,
+} from "../i18n/message";
+import { topupLabel, withdrawalLabel } from "./labels";
+import { Trans } from "react-i18next";
+import { useI18n } from "../i18n/provider";
 import { useEffect, useRef, useState } from "react";
 import MoneyInput from "../catalog/money-input";
 import { Action, Text } from "../catalog/controls";
 import { APIError, errorMessage, post } from "../identity/api";
-import { minorAmount } from "../ui/price";
 import { useSearchParams } from "../portal-router";
 import { ActionFields } from "../ui/action-fields";
 import { ConsentCheckbox } from "../ui/consent-checkbox";
@@ -34,6 +41,7 @@ export function WalletRequest({
   reload: () => void;
   endpoint?: string;
 }) {
+  const { t, locale, i18n, formatMinor } = useI18n("wallet");
   const withdraw = kind === "withdraw";
   const [params] = useSearchParams();
   // An order's shortfall opens the top-up prefilled with it (04 §9.2), raised
@@ -51,7 +59,7 @@ export function WalletRequest({
   const [consentMissing, setConsentMissing] = useState<APIError | null>(null);
   const [address, setAddress] = useState("");
   const [stage, setStage] = useState<"amount" | "address" | "review">("amount");
-  const [issue, setIssue] = useState("");
+  const [issue, setIssue] = useState<LocalizedText>("");
   const [busy, setBusy] = useState(false);
   const [uncertain, setUncertain] = useState(false);
   const [version] = useState(wallet.settings.version);
@@ -96,9 +104,15 @@ export function WalletRequest({
   if (fundingAccepted && !fundingAgreed) setFundingAccepted("");
   const amountIssue =
     !amount || BigInt(amount) < BigInt(min) || amount === "0"
-      ? `Enter at least ${usd(min)}.`
+      ? t("request.enterAtLeast", {
+          defaultValue: "Enter at least {{amount}}.",
+          amount: usd(min, locale),
+        })
       : withdraw && BigInt(amount) > BigInt(wallet.available_minor)
-        ? `You can withdraw up to ${usd(wallet.available_minor)}.`
+        ? t("request.youCanWithdrawUpTo", {
+            defaultValue: "You can withdraw up to {{amount}}.",
+            amount: usd(wallet.available_minor, locale),
+          })
         : "";
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -123,7 +137,10 @@ export function WalletRequest({
       setConsentMissing(
         consentIssue(
           "accept_funding",
-          "Tick this to accept the funding terms before you continue.",
+          t("request.tickThisToAcceptTheFundingTerms", {
+            defaultValue:
+              "Tick this to accept the funding terms before you continue.",
+          }),
         ),
       );
       return;
@@ -162,10 +179,19 @@ export function WalletRequest({
       if (!unknown) track(false);
       setIssue(
         unknown
-          ? "We could not confirm the result. Check wallet activity or check this same request again."
+          ? localizedText("wallet:request.weCouldNotConfirmTheResultCheck", {
+              defaultValue:
+                "We could not confirm the result. Check wallet activity or check this same request again.",
+            })
           : cause instanceof APIError && cause.code === "wallet_insufficient"
-            ? "Your available balance changed. Review the amount and try again."
-            : errorMessage(cause),
+            ? localizedText(
+                "wallet:request.yourAvailableBalanceChangedReviewTheAmount",
+                {
+                  defaultValue:
+                    "Your available balance changed. Review the amount and try again.",
+                },
+              )
+            : errorMessage(cause, t, locale),
       );
       reload();
     } finally {
@@ -175,10 +201,22 @@ export function WalletRequest({
   }
   if (earlier)
     return (
-      <section className="account-panel" aria-label="Previous request">
-        <h2>Your request was received</h2>
+      <section
+        className="account-panel"
+        aria-label={t("request.previousRequest", {
+          defaultValue: "Previous request",
+        })}
+      >
+        <h2>
+          {t("request.yourRequestWasReceived", {
+            defaultValue: "Your request was received",
+          })}
+        </h2>
         <p>
-          {usd(earlier.amount_minor)} · {earlier.state.replaceAll("_", " ")}
+          {usd(earlier.amount_minor, locale)} ·{" "}
+          {withdraw
+            ? withdrawalLabel(earlier.state, t)
+            : topupLabel(earlier.state, t)}
         </p>
         <Action
           onClick={() => {
@@ -186,35 +224,52 @@ export function WalletRequest({
             complete(earlier.id, false);
           }}
         >
-          View this request
+          {t("request.viewThisRequest", { defaultValue: "View this request" })}
         </Action>
       </section>
     );
   return (
     <section
       className="account-panel wallet-form"
-      aria-label={withdraw ? "Withdraw funds" : "Top up funds"}
+      aria-label={
+        withdraw
+          ? t("request.withdrawFunds", { defaultValue: "Withdraw funds" })
+          : t("request.topUpFunds", { defaultValue: "Top up funds" })
+      }
     >
       <h3 tabIndex={-1} ref={heading}>
         {withdraw
           ? stage === "amount"
-            ? "Withdrawal amount"
+            ? t("request.withdrawalAmount", {
+                defaultValue: "Withdrawal amount",
+              })
             : stage === "address"
-              ? "Withdrawal address"
-              : "Review your withdrawal"
-          : "Amount to add"}
+              ? t("request.withdrawalAddress", {
+                  defaultValue: "Withdrawal address",
+                })
+              : t("request.reviewYourWithdrawal", {
+                  defaultValue: "Review your withdrawal",
+                })
+          : t("request.amountToAdd", { defaultValue: "Amount to add" })}
       </h3>
       {stale && (
         <p role="alert">
-          The owner updated the wallet settings. Close this form and start again
-          to review the current terms.
+          {t("request.theOwnerUpdatedTheWalletSettingsClose", {
+            defaultValue:
+              "The owner updated the wallet settings. Close this form and start again to review the current terms.",
+          })}
         </p>
       )}
       {withdraw && (!route || wallet.frozen) && (
         <p role="alert">
           {wallet.frozen
-            ? "Withdrawals are paused while Finance reviews your wallet."
-            : "Withdrawals are unavailable. Try again later."}
+            ? t("request.withdrawalsArePausedWhileFinanceReviewsYour", {
+                defaultValue:
+                  "Withdrawals are paused while Finance reviews your wallet.",
+              })
+            : t("request.withdrawalsAreUnavailableTryAgainLater", {
+                defaultValue: "Withdrawals are unavailable. Try again later.",
+              })}
         </p>
       )}
       <fieldset
@@ -225,7 +280,15 @@ export function WalletRequest({
             <fieldset disabled={uncertain}>
               <MoneyInput
                 name="amount"
-                label={withdraw ? "Amount to withdraw" : "Amount to add"}
+                label={
+                  withdraw
+                    ? t("request.amountToWithdraw", {
+                        defaultValue: "Amount to withdraw",
+                      })
+                    : t("request.amountToAdd", {
+                        defaultValue: "Amount to add",
+                      })
+                }
                 currency="USD"
                 value={amount}
                 precision={2}
@@ -236,35 +299,94 @@ export function WalletRequest({
               />
             </fieldset>
             <p>
-              Minimum {usd(min)}
-              {withdraw && <> · Available {usd(wallet.available_minor)}</>}
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="request.minimum"
+                defaults="Minimum {{amount}} <content/>"
+                values={{ amount: usd(min, locale) }}
+                components={{
+                  content: (
+                    <>
+                      {" "}
+                      {withdraw && (
+                        <>
+                          {t("request.availableAmount", {
+                            defaultValue: " \u00b7 Available {{amount}}",
+                            amount: usd(wallet.available_minor, locale),
+                          })}
+                        </>
+                      )}{" "}
+                    </>
+                  ),
+                }}
+              />
             </p>
             {requested && (
               <p className="wallet-prefill">
                 {raisedToMinimum
-                  ? `Your order needs ${usd(requested)}. The minimum top-up is ${usd(min)}, so the amount is set to that.`
-                  : `Set to the ${usd(requested)} your order needs.`}
+                  ? t("request.yourOrderNeedsTheMinimumTopUp", {
+                      defaultValue:
+                        "Your order needs {{amount}}. The minimum top-up is {{amount1}}, so the amount is set to that.",
+                      amount: usd(requested, locale),
+                      amount1: usd(min, locale),
+                    })
+                  : t("request.setToTheYourOrderNeeds", {
+                      defaultValue: "Set to the {{amount}} your order needs.",
+                      amount: usd(requested, locale),
+                    })}
               </p>
             )}
             {withdraw ? (
               <p>
-                Receive 1 USDT for each USD withdrawn on BNB Smart Chain.
-                PLAYORA pays the network fee.
+                {t("request.receive1USDTForEachUSDWithdrawn", {
+                  defaultValue:
+                    "Receive 1 USDT for each USD withdrawn on BNB Smart Chain. PLAYORA pays the network fee.",
+                })}
               </p>
             ) : (
               <p>
-                {wallet.settings.fee_mode === "customer"
-                  ? "Your NOWPayments quote includes the processing fee on top of the amount you add."
-                  : "PLAYORA pays the NOWPayments processing fee."}{" "}
-                {wallet.settings.rate_mode === "fixed"
-                  ? "The crypto quote is fixed until it expires."
-                  : "The exchange rate may change while the payment is processed."}{" "}
-                Your wallet is credited after payment verification.
+                {t("request.yourWalletIsCreditedAfterPayment", {
+                  defaultValue:
+                    "{{value}} {{value1}} Your wallet is credited after payment verification.",
+                  value:
+                    wallet.settings.fee_mode === "customer"
+                      ? t(
+                          "request.yourNOWPaymentsQuoteIncludesTheProcessingFee",
+                          {
+                            defaultValue:
+                              "Your NOWPayments quote includes the processing fee on top of the amount you add.",
+                          },
+                        )
+                      : t("request.pLAYORAPaysTheNOWPaymentsProcessingFee", {
+                          defaultValue:
+                            "PLAYORA pays the NOWPayments processing fee.",
+                        }),
+                  value1:
+                    wallet.settings.rate_mode === "fixed"
+                      ? t("request.theCryptoQuoteIsFixedUntilIt", {
+                          defaultValue:
+                            "The crypto quote is fixed until it expires.",
+                        })
+                      : t("request.theExchangeRateMayChangeWhileThe", {
+                          defaultValue:
+                            "The exchange rate may change while the payment is processed.",
+                        }),
+                })}
               </p>
             )}
             {!!amount && !amountIssue && !withdraw && (
               <p>
-                Wallet credit after verification <strong>{usd(amount)}</strong>
+                <Trans
+                  i18n={i18n}
+                  t={t}
+                  i18nKey="request.walletCreditAfterVerification"
+                  defaults="Wallet credit after verification <amount/>"
+                  values={{}}
+                  components={{
+                    amount: <strong>{usd(amount, locale)}</strong>,
+                  }}
+                />
               </p>
             )}
             {!withdraw && policy && (
@@ -272,11 +394,19 @@ export function WalletRequest({
               <ActionFields error={consentMissing} busy={busy}>
                 <ConsentCheckbox
                   name="accept_funding"
-                  label="I accept the funding terms for this top-up."
+                  label={t("request.iAcceptTheFundingTermsForThis", {
+                    defaultValue: "I accept the funding terms for this top-up.",
+                  })}
                   terms={<p className="consent-terms-text">{policy.text}</p>}
                   termsTitle={policy.label}
                   binding={fundingKey}
-                  changedMessage="The amount or terms changed. Please review and accept again."
+                  changedMessage={t(
+                    "request.theAmountOrTermsChangedPleaseReview",
+                    {
+                      defaultValue:
+                        "The amount or terms changed. Please review and accept again.",
+                    },
+                  )}
                   disabled={uncertain}
                   checked={fundingAgreed}
                   onChange={(checked) => {
@@ -295,32 +425,63 @@ export function WalletRequest({
               }}
             >
               {busy
-                ? "Checking…"
+                ? t("request.checking", { defaultValue: "Checking…" })
                 : uncertain
-                  ? "Check same top-up"
+                  ? t("request.checkSameTopUp", {
+                      defaultValue: "Check same top-up",
+                    })
                   : withdraw
-                    ? "Next"
-                    : "Continue to NOWPayments"}
+                    ? t("request.next", { defaultValue: "Next" })
+                    : t("request.continueToNOWPayments", {
+                        defaultValue: "Continue to NOWPayments",
+                      })}
             </Action>
           </>
         )}
         {stage === "address" && (
           <>
             <p>
-              Receive <strong>{minorAmount(amount)} USDT</strong> on{" "}
-              <strong>BNB Smart Chain (BEP-20)</strong>. Use a receiving address
-              that supports USDT on this network.
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="request.receiveOnUseAReceivingAddress"
+                defaults="Receive <amount/> on <amount1/>. Use a receiving address that supports USDT on this network."
+                values={{}}
+                components={{
+                  amount: (
+                    <strong>
+                      {t("request.uSDT", {
+                        defaultValue: "{{value}} USDT",
+                        value: formatMinor(amount),
+                      })}
+                    </strong>
+                  ),
+                  amount1: (
+                    <strong>
+                      {t("request.bNBSmartChainBEP20", {
+                        defaultValue: "BNB Smart Chain (BEP-20)",
+                      })}
+                    </strong>
+                  ),
+                }}
+              />
             </p>
             <Text
               name="address"
-              label="BNB Smart Chain receiving address"
+              dir="ltr"
+              label={t("request.bNBSmartChainReceivingAddress", {
+                defaultValue: "BNB Smart Chain receiving address",
+              })}
               value={address}
               autoComplete="off"
               change={(v) => {
                 setAddress(v);
                 setIssue("");
               }}
-              help="Enter the complete 0x address from the destination wallet."
+              help={t("request.enterTheComplete0xAddressFromThe", {
+                defaultValue:
+                  "Enter the complete 0x address from the destination wallet.",
+              })}
             />
             <div className="wallet-actions">
               <Action
@@ -329,7 +490,7 @@ export function WalletRequest({
                   next("amount");
                 }}
               >
-                Back
+                {t("request.back", { defaultValue: "Back" })}
               </Action>
               <Action
                 onClick={() => {
@@ -338,12 +499,18 @@ export function WalletRequest({
                     /^0x0{40}$/i.test(address)
                   )
                     setIssue(
-                      "Enter a valid 42-character BNB Smart Chain address beginning with 0x.",
+                      localizedText(
+                        "wallet:request.enterAValid42CharacterBNBSmartChain",
+                        {
+                          defaultValue:
+                            "Enter a valid 42-character BNB Smart Chain address beginning with 0x.",
+                        },
+                      ),
                     );
                   else next("review");
                 }}
               >
-                Review request
+                {t("request.reviewRequest", { defaultValue: "Review request" })}
               </Action>
             </div>
           </>
@@ -352,40 +519,69 @@ export function WalletRequest({
           <>
             <dl className="wallet-facts">
               <div>
-                <dt>Amount held on request</dt>
-                <dd>{usd(amount)}</dd>
+                <dt>
+                  {t("request.amountHeldOnRequest", {
+                    defaultValue: "Amount held on request",
+                  })}
+                </dt>
+                <dd>{usd(amount, locale)}</dd>
               </div>
               <div>
-                <dt>You receive</dt>
-                <dd>{minorAmount(amount)} USDT on BNB Smart Chain</dd>
-              </div>
-              <div>
-                <dt>Receiving address</dt>
+                <dt>
+                  {t("request.youReceive", { defaultValue: "You receive" })}
+                </dt>
                 <dd>
-                  <code>{address}</code>
+                  {t("request.uSDTOnBNBSmartChain", {
+                    defaultValue: "{{value}} USDT on BNB Smart Chain",
+                    value: formatMinor(amount),
+                  })}
                 </dd>
               </div>
               <div>
-                <dt>Network fee</dt>
-                <dd>Paid by PLAYORA</dd>
+                <dt>
+                  {t("request.receivingAddress", {
+                    defaultValue: "Receiving address",
+                  })}
+                </dt>
+                <dd>
+                  <code dir="ltr">{address}</code>
+                </dd>
               </div>
               <div>
-                <dt>Available after request</dt>
+                <dt>
+                  {t("request.networkFee", { defaultValue: "Network fee" })}
+                </dt>
+                <dd>
+                  {t("request.paidByPLAYORA", {
+                    defaultValue: "Paid by PLAYORA",
+                  })}
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  {t("request.availableAfterRequest", {
+                    defaultValue: "Available after request",
+                  })}
+                </dt>
                 <dd>
                   {amountIssue
-                    ? "Check your balance"
+                    ? t("request.checkYourBalance", {
+                        defaultValue: "Check your balance",
+                      })
                     : usd(
                         (
                           BigInt(wallet.available_minor) - BigInt(amount)
                         ).toString(),
+                        locale,
                       )}
                 </dd>
               </div>
             </dl>
             <p>
-              Staff review and send this withdrawal manually. The held amount is
-              unavailable until this request is completed or released. If the
-              request fails, it returns to your available funds.
+              {t("request.staffReviewAndSendThisWithdrawalManually", {
+                defaultValue:
+                  "Staff review and send this withdrawal manually. The held amount is unavailable until this request is completed or released. If the request fails, it returns to your available funds.",
+              })}
             </p>
             <div className="wallet-actions">
               <Action
@@ -395,19 +591,24 @@ export function WalletRequest({
                   next("address");
                 }}
               >
-                Edit request
+                {t("request.editRequest", { defaultValue: "Edit request" })}
               </Action>
               <Action disabled={busy} onClick={() => void submit()}>
                 {busy
-                  ? "Checking…"
+                  ? t("request.checking", { defaultValue: "Checking…" })
                   : uncertain
-                    ? "Check same withdrawal"
-                    : `Withdraw ${usd(amount)}`}
+                    ? t("request.checkSameWithdrawal", {
+                        defaultValue: "Check same withdrawal",
+                      })
+                    : t("request.withdraw", {
+                        defaultValue: "Withdraw {{amount}}",
+                        amount: usd(amount, locale),
+                      })}
               </Action>
             </div>
           </>
         )}
-        {issue && <p role="alert">{issue}</p>}
+        {issue && <p role="alert">{resolveLocalizedText(issue, t, locale)}</p>}
       </fieldset>
     </section>
   );

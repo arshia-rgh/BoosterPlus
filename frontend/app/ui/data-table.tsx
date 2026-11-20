@@ -1,3 +1,5 @@
+import type { Locale } from "../i18n/locale";
+import { useI18n } from "../i18n/provider";
 import {
   useCallback,
   useEffect,
@@ -40,6 +42,8 @@ export type RowLink = {
   onClick?: () => void;
 };
 export type RowAction = {
+  /** Stable semantic identity when actions can be reordered. */
+  id?: string;
   label: string;
   /** A link action; `onSelect` then runs as it is followed. */
   to?: string;
@@ -47,6 +51,8 @@ export type RowAction = {
   onSelect?: () => void;
 };
 export type BulkAction = {
+  /** Stable semantic identity when actions can be reordered. */
+  id?: string;
   label: string;
   run: (keys: string[]) => void | Promise<void>;
 };
@@ -161,14 +167,16 @@ export function useDismiss(
 }
 
 /** Client data in the viewer's own zone; never rendered on the server. */
-export function localDateTime(value: string) {
+export function localDateTime(value: string, locale: Locale = "en") {
   return formatDate(value, {
     style: "date-time",
+    locale,
     timeZone: Intl.DateTimeFormat("en-US").resolvedOptions().timeZone,
   });
 }
 
 function RowActions({ name, actions }: { name: string; actions: RowAction[] }) {
+  const { t } = useI18n("ui");
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -190,11 +198,17 @@ function RowActions({ name, actions }: { name: string; actions: RowAction[] }) {
           setOpen(!open);
         }}
       >
-        <Icon name="dots-three" label={`Actions for ${name}`} />
+        <Icon
+          name="dots-three"
+          label={t("ui:dataTable.actionsFor", {
+            defaultValue: "Actions for {{name}}",
+            name,
+          })}
+        />
       </button>
       <ul id={id} className="data-table-menu" hidden={!open}>
-        {actions.map((action) => (
-          <li key={action.label}>
+        {actions.map((action, index) => (
+          <li key={action.id ?? action.to ?? index}>
             {action.to ? (
               <Link
                 to={action.to}
@@ -263,6 +277,7 @@ export function DataTable<Row>({
   /** Controls before the table settings (saved views, refresh). */
   toolbar?: ReactNode;
 }) {
+  const { t, locale } = useI18n("ui");
   const [stored, setStored] = useStoredPreference(`playora.table.${id}`);
   const preference = parseTable(stored);
   const density: Density = preference.density ?? "compact";
@@ -299,7 +314,7 @@ export function DataTable<Row>({
       const order =
         typeof left === "number" && typeof right === "number"
           ? left - right
-          : String(left).localeCompare(String(right), "en-US");
+          : String(left).localeCompare(String(right), locale);
       return sort.direction === "ascending" ? order : -order;
     });
   })();
@@ -329,10 +344,17 @@ export function DataTable<Row>({
         <div
           className="data-table-settings"
           role="group"
-          aria-label={`${label} display`}
+          aria-label={t("ui:dataTable.display", {
+            defaultValue: "{{label}} display",
+            label,
+          })}
           hidden={state !== "rows"}
         >
-          <div className="data-table-density" role="group" aria-label="Rows">
+          <div
+            className="data-table-density"
+            role="group"
+            aria-label={t("dataTable.rows", { defaultValue: "Rows" })}
+          >
             {(["comfortable", "compact"] as const).map((value) => (
               <button
                 key={value}
@@ -342,7 +364,11 @@ export function DataTable<Row>({
                   persist({ density: value });
                 }}
               >
-                {value === "comfortable" ? "Comfortable" : "Compact"}
+                {value === "comfortable"
+                  ? t("ui:dataTable.comfortable", {
+                      defaultValue: "Comfortable",
+                    })
+                  : t("ui:dataTable.compact", { defaultValue: "Compact" })}
               </button>
             ))}
           </div>
@@ -359,10 +385,12 @@ export function DataTable<Row>({
                 }}
               >
                 <Icon name="columns" />
-                Columns
+                {t("dataTable.columns", { defaultValue: "Columns" })}
               </button>
               <fieldset id={settingsId} hidden={!columnsOpen}>
-                <legend>Show columns</legend>
+                <legend>
+                  {t("dataTable.showColumns", { defaultValue: "Show columns" })}
+                </legend>
                 {rest.map((column) => (
                   <label key={column.key}>
                     <input
@@ -384,7 +412,11 @@ export function DataTable<Row>({
           {/* Sorting reorders the loaded page only; the API pages by its own
               order (§6.5). */}
           {sortable && (
-            <p className="data-table-sort-note">Sorting applies to this page</p>
+            <p className="data-table-sort-note">
+              {t("dataTable.sortingAppliesToThisPage", {
+                defaultValue: "Sorting applies to this page",
+              })}
+            </p>
           )}
         </div>
       </div>
@@ -392,14 +424,20 @@ export function DataTable<Row>({
         <div
           className="data-table-bulk"
           role="region"
-          aria-label="Selected rows"
+          aria-label={t("dataTable.selectedRows", {
+            defaultValue: "Selected rows",
+          })}
         >
           <p role="status">
-            {live.length} {live.length === 1 ? "row" : "rows"} selected
+            {t("ui:dataTable.selected", {
+              defaultValue: "{{count}} rows selected",
+              count: live.length,
+              defaultValue_one: "{{count}} row selected",
+            })}
           </p>
-          {bulkActions.map((action) => (
+          {bulkActions.map((action, index) => (
             <button
-              key={action.label}
+              key={action.id ?? index}
               type="button"
               className="btn"
               data-variant="secondary"
@@ -422,14 +460,19 @@ export function DataTable<Row>({
               setSelected([]);
             }}
           >
-            Clear selection
+            {t("dataTable.clearSelection", { defaultValue: "Clear selection" })}
           </button>
         </div>
       )}
       {state === "loading" ? (
         // Skeleton rows shaped like the table (03 §6.2), no shimmer.
         <div className="data-table-skeleton" role="status">
-          <span className="sr-only">{`Loading ${label.toLowerCase()}`}</span>
+          <span className="sr-only">
+            {t("ui:dataTable.loading", {
+              defaultValue: "Loading {{label}}",
+              label: label.toLocaleLowerCase(locale),
+            })}
+          </span>
           {[0, 1, 2, 3, 4, 5].map((index) => (
             <span key={index} aria-hidden="true" />
           ))}
@@ -437,8 +480,14 @@ export function DataTable<Row>({
       ) : state === "error" ? (
         <PanelState
           kind="error"
-          title={`${label} could not be loaded`}
-          description={error ?? "Try again."}
+          title={t("ui:dataTable.couldNotLoad", {
+            defaultValue: "{{label}} could not be loaded",
+            label,
+          })}
+          description={
+            error ??
+            t("ui:dataTable.tryAgainSentence", { defaultValue: "Try again." })
+          }
         >
           {onRetry && (
             <button
@@ -447,7 +496,7 @@ export function DataTable<Row>({
               data-variant="secondary"
               onClick={onRetry}
             >
-              Try again
+              {t("dataTable.tryAgain", { defaultValue: "Try again" })}
             </button>
           )}
         </PanelState>
@@ -469,7 +518,9 @@ export function DataTable<Row>({
                   <th scope="col" className="data-table-select">
                     <input
                       type="checkbox"
-                      aria-label="Select all rows on this page"
+                      aria-label={t("dataTable.selectAllRowsOnThisPage", {
+                        defaultValue: "Select all rows on this page",
+                      })}
                       checked={allSelected}
                       ref={(input) => {
                         if (input)
@@ -527,7 +578,9 @@ export function DataTable<Row>({
                 ))}
                 {rowActions && (
                   <th scope="col" className="data-table-action-cell">
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only">
+                      {t("dataTable.actions", { defaultValue: "Actions" })}
+                    </span>
                   </th>
                 )}
               </tr>
@@ -549,7 +602,10 @@ export function DataTable<Row>({
                       <td className="data-table-select">
                         <input
                           type="checkbox"
-                          aria-label={`Select ${name}`}
+                          aria-label={t("ui:dataTable.select", {
+                            defaultValue: "Select {{name}}",
+                            name,
+                          })}
                           checked={live.includes(key)}
                           onChange={(event) => {
                             setSelected(
@@ -625,14 +681,21 @@ function writeTrail(trail: Trail) {
 export function TablePagination({
   count,
   next,
-  noun = ["row", "rows"],
-  label = "Pages",
+  noun: suppliedNoun,
+  label: suppliedLabel,
 }: {
   count: number;
   next: string;
   noun?: [string, string];
   label?: string;
 }) {
+  const { t, locale, formatNumber } = useI18n("ui");
+  const noun = suppliedNoun ?? [
+    t("ui:dataTable.row", { defaultValue: "row" }),
+    t("ui:dataTable.rowsLower", { defaultValue: "rows" }),
+  ];
+  const label =
+    suppliedLabel ?? t("ui:listRows.pages", { defaultValue: "Pages" });
   const location = useLocation();
   const params = new URLSearchParams(location.search);
   const after = params.get("after") ?? "";
@@ -657,11 +720,43 @@ export function TablePagination({
   const end = from + count;
   const word = count === 1 && !next && from === 0 ? noun[0] : noun[1];
   const summary =
-    count === 0
-      ? `No ${noun[1]} on this page`
-      : next
-        ? `Showing ${String(from + 1)}–${String(end)} ${word}; more on the next page`
-        : `Showing ${String(from + 1)}–${String(end)} of ${String(end)} ${word}`;
+    locale !== "en"
+      ? count === 0
+        ? t("ui:dataTable.noResults", {
+            defaultValue: "No results on this page",
+          })
+        : next
+          ? t("ui:dataTable.resultRangeMore", {
+              defaultValue: "Results {{start}}–{{end}}; more on the next page",
+              start: formatNumber(from + 1),
+              end: formatNumber(end),
+            })
+          : t("ui:dataTable.resultRange", {
+              defaultValue: "Results {{start}}–{{end}} of {{total}}",
+              start: formatNumber(from + 1),
+              end: formatNumber(end),
+              total: formatNumber(end),
+            })
+      : count === 0
+        ? t("ui:dataTable.noRows", {
+            defaultValue: "No {{noun}} on this page",
+            noun: noun[1],
+          })
+        : next
+          ? t("ui:dataTable.showingMore", {
+              defaultValue:
+                "Showing {{start}}–{{end}} {{noun}}; more on the next page",
+              start: formatNumber(from + 1),
+              end: formatNumber(end),
+              noun: word,
+            })
+          : t("ui:dataTable.showingTotal", {
+              defaultValue: "Showing {{start}}–{{end}} of {{total}} {{noun}}",
+              start: formatNumber(from + 1),
+              end: formatNumber(end),
+              total: formatNumber(end),
+              noun: word,
+            });
   const previous = trail.at(-1);
   return (
     <nav className="data-table-pagination" aria-label={label}>
@@ -674,13 +769,13 @@ export function TablePagination({
                 to={to(previous.cursor, previous.offset, trail.slice(0, -1))}
                 rel="prev"
               >
-                <Icon name="arrow-left" />
-                Previous
+                <Icon name="arrow-left" directional />
+                {t("dataTable.previous", { defaultValue: "Previous" })}
               </Link>
             ) : (
               <span aria-disabled="true">
-                <Icon name="arrow-left" />
-                Previous
+                <Icon name="arrow-left" directional />
+                {t("dataTable.previous", { defaultValue: "Previous" })}
               </span>
             )}
           </li>
@@ -688,15 +783,24 @@ export function TablePagination({
             <li key={`${String(entry.offset)}.${entry.cursor}`}>
               <Link
                 to={to(entry.cursor, entry.offset, trail.slice(0, index))}
-                aria-label={`Page ${String(index + 1)}`}
+                aria-label={t("ui:dataTable.page", {
+                  defaultValue: "Page {{page}}",
+                  page: formatNumber(index + 1),
+                })}
               >
-                {index + 1}
+                {formatNumber(index + 1)}
               </Link>
             </li>
           ))}
           <li>
-            <span aria-current="page" aria-label={`Page ${String(page)}`}>
-              {page}
+            <span
+              aria-current="page"
+              aria-label={t("ui:dataTable.page", {
+                defaultValue: "Page {{page}}",
+                page: formatNumber(page),
+              })}
+            >
+              {formatNumber(page)}
             </span>
           </li>
           <li>
@@ -705,13 +809,13 @@ export function TablePagination({
                 to={to(next, end, [...trail, { offset: from, cursor: after }])}
                 rel="next"
               >
-                Next
-                <Icon name="arrow-right" />
+                {t("dataTable.next", { defaultValue: "Next" })}
+                <Icon name="arrow-right" directional />
               </Link>
             ) : (
               <span aria-disabled="true">
-                Next
-                <Icon name="arrow-right" />
+                {t("dataTable.next", { defaultValue: "Next" })}
+                <Icon name="arrow-right" directional />
               </span>
             )}
           </li>

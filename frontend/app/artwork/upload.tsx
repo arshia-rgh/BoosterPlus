@@ -1,10 +1,12 @@
+import { artworkMessage, artworkMessages } from "./messages";
+import { useI18n } from "../i18n/provider";
 import { useContext, useEffect, useId, useRef, useState } from "react";
 import { FieldValidation, fieldError } from "../ui/form-validation";
 import { Action, Select, Text } from "../catalog/controls";
 import { get, sessionSchema } from "../identity/api";
 import { activePortal, portalHeaders } from "../identity/portal";
 import {
-  guidance,
+  artworkGuidance,
   rendition,
   uploadSchema,
   validArtwork,
@@ -46,10 +48,11 @@ export default function ArtworkUpload({
   /** Shown under the file label while `disabled` explains why. */
   disabledHint?: string | undefined;
 }) {
+  const { t, locale, formatNumber } = useI18n("artwork");
   const id = useId();
   const validation = useContext(FieldValidation);
   const fieldName = name ?? (purpose === "inline" ? undefined : "asset");
-  const fieldMessage = fieldError(validation, fieldName);
+  const fieldMessage = fieldError(validation, fieldName, t, locale);
   const invalid = !!fieldMessage;
   const [pathOpen, setPathOpen] = useState(false);
   const container = useRef<HTMLFieldSetElement>(null);
@@ -69,9 +72,7 @@ export default function ArtworkUpload({
   const generation = useRef(0);
   const request = useRef<AbortController | null>(null);
   const apply = useRef<HTMLButtonElement>(null);
-  const info =
-    Object.entries(guidance).find(([key]) => key === purpose)?.[1] ??
-    guidance.game;
+  const info = artworkGuidance(purpose, t);
   const crops = purpose === "game" || purpose === "cover";
   useEffect(
     () => () => {
@@ -115,9 +116,7 @@ export default function ArtworkUpload({
       file.size === 0 ||
       file.size > 4194304
     ) {
-      setError(
-        "Choose a JPEG, PNG or WebP image up to 4 MB (4,194,304 bytes). SVG and animated formats are not supported.",
-      );
+      setError(artworkMessages.chooseAJPEGPNGOrWebPImage);
       return;
     }
     const version = generation.current;
@@ -159,9 +158,7 @@ export default function ArtworkUpload({
       setFocusY("50");
     } catch {
       if (version === generation.current)
-        setError(
-          "This image could not be opened or exceeds 4 megapixels / 4096 px per edge. Export a smaller still image and try again.",
-        );
+        setError(artworkMessages.thisImageCouldNotBeOpenedOr);
     }
   }
   function focal(axis: "x" | "y", value: string) {
@@ -177,7 +174,7 @@ export default function ArtworkUpload({
     const version = generation.current;
     setBusy(true);
     setError("");
-    setStatus("Checking image and preparing versions…");
+    setStatus(artworkMessages.checkingImageAndPreparingVersions);
     request.current = new AbortController();
     const timer = setTimeout(() => request.current?.abort(), 65000);
     try {
@@ -205,15 +202,15 @@ export default function ArtworkUpload({
       );
       if (!response.ok) {
         const messages: Record<number, string> = {
-          401: "Your admin session ended. Sign in again, then retry this image.",
-          403: "Admin verification is required. Verify your session, then retry.",
-          409: "This upload is still processing or its state changed. Wait a moment, then retry the same image.",
-          422: "The safety check rejected this image. Choose a different JPEG, PNG or WebP file.",
-          429: "The image service is busy or the upload limit was reached. Wait before retrying.",
+          401: artworkMessages.yourAdminSessionEndedSignInAgain,
+          403: artworkMessages.adminVerificationIsRequiredVerifyYourSession,
+          409: artworkMessages.thisUploadIsStillProcessingOrIts,
+          422: artworkMessages.theSafetyCheckRejectedThisImageChoose,
+          429: artworkMessages.theImageServiceIsBusyOrThe,
         };
         throw new Error(
           messages[response.status] ??
-            "Image processing is unavailable. Your current image is unchanged. Retry this upload when the service recovers.",
+            artworkMessages.imageProcessingIsUnavailableYourCurrentImage,
         );
       }
       const result = uploadSchema.parse(await response.json());
@@ -221,14 +218,14 @@ export default function ArtworkUpload({
       setLoaded([]);
       setPreviewFailed(false);
       setChecked(result);
-      setStatus("Safety checks passed. Loading image previews…");
+      setStatus(artworkMessages.safetyChecksPassedLoadingImagePreviews);
     } catch (e) {
       if (version === generation.current) {
         setStatus("");
         setError(
           e instanceof Error && e.name !== "AbortError"
             ? e.message
-            : "The connection timed out. Your current image is unchanged. Retry the same upload to recover its result.",
+            : artworkMessages.theConnectionTimedOutYourCurrentImage,
         );
       }
     } finally {
@@ -247,8 +244,11 @@ export default function ArtworkUpload({
       <div id={guidanceID}>
         <p>{info.recommendation}</p>
         <p className="quiet">
-          {info.details} JPEG, PNG or WebP · up to 4 MB (4,194,304 bytes) and 4
-          megapixels.
+          {t("upload.guidanceAndLimits", {
+            defaultValue:
+              "{{details}} JPEG, PNG or WebP · up to 4 MB (4,194,304 bytes) and 4 megapixels.",
+            details: info.details,
+          })}
         </p>
       </div>
       {value && validArtwork(value) && currentFailed !== value && (
@@ -258,25 +258,36 @@ export default function ArtworkUpload({
             onError={() => {
               setCurrentFailed(value);
             }}
-            alt="Current draft artwork"
+            alt={t("upload.currentDraftArtwork", {
+              defaultValue: "Current draft artwork",
+            })}
             loading="lazy"
           />
           <figcaption>
-            Current draft image
-            {value === defaultAsset ? " · default artwork" : ""}
+            {value === defaultAsset
+              ? t("upload.currentDefault", {
+                  defaultValue: "Current draft image · default artwork",
+                })
+              : t("upload.currentImage", {
+                  defaultValue: "Current draft image",
+                })}
           </figcaption>
         </figure>
       )}
       {currentFailed === value && value && (
         <p role="status">
-          Current artwork could not load. Your saved choice is unchanged. Choose
-          a replacement or check the existing path.
+          {t("upload.currentArtworkCouldNotLoadYourSaved", {
+            defaultValue:
+              "Current artwork could not load. Your saved choice is unchanged. Choose a replacement or check the existing path.",
+          })}
         </p>
       )}
       <label className="catalog-label" htmlFor={id}>
         {purpose === "account"
-          ? "Choose an image"
-          : "Choose a replacement image"}
+          ? t("upload.chooseAnImage", { defaultValue: "Choose an image" })
+          : t("upload.chooseAReplacementImage", {
+              defaultValue: "Choose a replacement image",
+            })}
         {disabled && disabledHint && (
           <span id={id + "-limit"} className="artwork-limit">
             {disabledHint}
@@ -307,42 +318,75 @@ export default function ArtworkUpload({
       {choice && (
         <>
           <p>
-            {choice.width} × {choice.height} px ·{" "}
-            {(choice.file.size / 1048576).toFixed(2)} MiB
+            {t("upload.imageSize", {
+              defaultValue: "{{width}} × {{height}} px · {{size}} MiB",
+              width: formatNumber(choice.width, { useGrouping: false }),
+              height: formatNumber(choice.height, { useGrouping: false }),
+              size: formatNumber(choice.file.size / 1048576, {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              }),
+            })}
           </p>
           {Math.max(choice.width, choice.height) < 1600 && (
             <p className="artwork-warning">
-              This image is smaller than recommended. We will not enlarge it; it
-              may look soft in large placements.
+              {t("upload.thisImageIsSmallerThanRecommendedWe", {
+                defaultValue:
+                  "This image is smaller than recommended. We will not enlarge it; it may look soft in large placements.",
+              })}
             </p>
           )}
           {crops && (
             <fieldset disabled={busy || !!checked}>
-              <legend>Keep the subject in view</legend>
+              <legend>
+                {t("upload.keepTheSubjectInView", {
+                  defaultValue: "Keep the subject in view",
+                })}
+              </legend>
               <div className="artwork-focal">
                 <Select
-                  label="Horizontal focal point"
+                  label={t("upload.horizontalFocalPoint", {
+                    defaultValue: "Horizontal focal point",
+                  })}
                   value={focusX}
                   options={[
-                    ["0", "Left"],
-                    ["25", "Left of centre"],
-                    ["50", "Centre"],
-                    ["75", "Right of centre"],
-                    ["100", "Right"],
+                    ["0", t("upload.left", { defaultValue: "Left" })],
+                    [
+                      "25",
+                      t("upload.leftOfCentre", {
+                        defaultValue: "Left of centre",
+                      }),
+                    ],
+                    ["50", t("upload.centre", { defaultValue: "Centre" })],
+                    [
+                      "75",
+                      t("upload.rightOfCentre", {
+                        defaultValue: "Right of centre",
+                      }),
+                    ],
+                    ["100", t("upload.right", { defaultValue: "Right" })],
                   ]}
                   change={(v) => {
                     focal("x", v);
                   }}
                 />
                 <Select
-                  label="Vertical focal point"
+                  label={t("upload.verticalFocalPoint", {
+                    defaultValue: "Vertical focal point",
+                  })}
                   value={focusY}
                   options={[
-                    ["0", "Top"],
-                    ["25", "Above centre"],
-                    ["50", "Centre"],
-                    ["75", "Below centre"],
-                    ["100", "Bottom"],
+                    ["0", t("upload.top", { defaultValue: "Top" })],
+                    [
+                      "25",
+                      t("upload.aboveCentre", { defaultValue: "Above centre" }),
+                    ],
+                    ["50", t("upload.centre", { defaultValue: "Centre" })],
+                    [
+                      "75",
+                      t("upload.belowCentre", { defaultValue: "Below centre" }),
+                    ],
+                    ["100", t("upload.bottom", { defaultValue: "Bottom" })],
                   ]}
                   change={(v) => {
                     focal("y", v);
@@ -350,8 +394,10 @@ export default function ArtworkUpload({
                 />
               </div>
               <p className="quiet">
-                Check the crop previews. Leave breathing room around faces and
-                important details.
+                {t("upload.checkTheCropPreviewsLeaveBreathingRoom", {
+                  defaultValue:
+                    "Check the crop previews. Leave breathing room around faces and important details.",
+                })}
               </p>
             </fieldset>
           )}
@@ -387,23 +433,51 @@ export default function ArtworkUpload({
                           String(previewAttempt)
                         : choice.url
                     }
-                    alt={`${variant === "mobile" ? "Phone" : variant === "card" ? "Card" : "Large image"} preview`}
+                    alt={
+                      variant === "mobile"
+                        ? t("upload.phonePreview", {
+                            defaultValue: "Phone preview",
+                          })
+                        : variant === "card"
+                          ? t("upload.cardPreview", {
+                              defaultValue: "Card preview",
+                            })
+                          : t("upload.largePreview", {
+                              defaultValue: "Large image preview",
+                            })
+                    }
                     data-prepared={!!checked}
                   />
                 </div>
                 <figcaption>
                   {variant === "mobile"
-                    ? "Phone crop"
+                    ? t("upload.phoneCrop", { defaultValue: "Phone crop" })
                     : variant === "card"
-                      ? "Card crop"
+                      ? t("upload.cardCrop", { defaultValue: "Card crop" })
                       : purpose === "cover"
-                        ? "Link preview crop"
+                        ? t("upload.linkPreviewCrop", {
+                            defaultValue: "Link preview crop",
+                          })
                         : crops
-                          ? "Wide hero"
-                          : "Full image"}
+                          ? t("upload.wideHero", { defaultValue: "Wide hero" })
+                          : t("upload.fullImage", {
+                              defaultValue: "Full image",
+                            })}
                   {checked
-                    ? ` · ${String(Object.entries(checked.variants).find(([key]) => key === variant)?.[1].width)} × ${String(Object.entries(checked.variants).find(([key]) => key === variant)?.[1].height)} px`
-                    : " · preview"}
+                    ? t("upload.dimensions", {
+                        defaultValue: " · {{width}} × {{height}} px",
+                        width: formatNumber(
+                          Object.entries(checked.variants).find(
+                            ([key]) => key === variant,
+                          )?.[1].width ?? 0,
+                        ),
+                        height: formatNumber(
+                          Object.entries(checked.variants).find(
+                            ([key]) => key === variant,
+                          )?.[1].height ?? 0,
+                        ),
+                      })
+                    : t("upload.previewSuffix", { defaultValue: " · preview" })}
                 </figcaption>
               </figure>
             ))}
@@ -411,30 +485,44 @@ export default function ArtworkUpload({
           {checked && previewFailed && (
             <div role="alert">
               <p>
-                One or more previews could not load. Your current image is
-                unchanged.
+                {t("upload.oneOrMorePreviewsCouldNotLoad", {
+                  defaultValue:
+                    "One or more previews could not load. Your current image is unchanged.",
+                })}
               </p>
               <Action
                 onClick={() => {
                   setLoaded([]);
                   setPreviewFailed(false);
                   setPreviewAttempt((n) => n + 1);
-                  setStatus("Reloading checked image previews…");
+                  setStatus(artworkMessages.reloadingCheckedImagePreviews);
                 }}
               >
-                Retry image previews
+                {t("upload.retryImagePreviews", {
+                  defaultValue: "Retry image previews",
+                })}
               </Action>
             </div>
           )}
-          {busy && <progress aria-label="Preparing image versions" />}
+          {busy && (
+            <progress
+              aria-label={t("upload.preparingImageVersions", {
+                defaultValue: "Preparing image versions",
+              })}
+            />
+          )}
           <div className="actions">
             {!checked && (
               <Action disabled={busy} onClick={() => void upload()}>
                 {busy
-                  ? "Preparing…"
+                  ? t("upload.preparing", { defaultValue: "Preparing…" })
                   : error
-                    ? "Retry image upload"
-                    : "Prepare image versions"}
+                    ? t("upload.retryImageUpload", {
+                        defaultValue: "Retry image upload",
+                      })
+                    : t("upload.prepareImageVersions", {
+                        defaultValue: "Prepare image versions",
+                      })}
               </Action>
             )}
             {checked && (
@@ -448,13 +536,13 @@ export default function ArtworkUpload({
                   reset();
                   setStatus(
                     purpose === "account"
-                      ? "Image added. Save the listing to keep it."
-                      : "Image added to this draft. Check alternative text and attribution, then save and publish when ready.",
+                      ? artworkMessages.imageAddedSaveTheListingToKeep
+                      : artworkMessages.imageAddedToThisDraftCheckAlternative,
                   );
                   input.current?.focus();
                 }}
               >
-                Use this image
+                {t("upload.useThisImage", { defaultValue: "Use this image" })}
               </button>
             )}
             <Action
@@ -462,12 +550,14 @@ export default function ArtworkUpload({
               onClick={() => {
                 reset();
                 setStatus(
-                  "Replacement cancelled. Your current draft image is unchanged.",
+                  artworkMessages.replacementCancelledYourCurrentDraftImageIs,
                 );
                 input.current?.focus();
               }}
             >
-              Cancel replacement
+              {t("upload.cancelReplacement", {
+                defaultValue: "Cancel replacement",
+              })}
             </Action>
             {checked && crops && (
               <Action
@@ -481,12 +571,10 @@ export default function ArtworkUpload({
                       ?.focus(),
                   );
                   setChoice((c) => (c ? { ...c, id: crypto.randomUUID() } : c));
-                  setStatus(
-                    "Adjust the focal point, then prepare new versions.",
-                  );
+                  setStatus(artworkMessages.adjustTheFocalPointThenPrepareNew);
                 }}
               >
-                Adjust crop
+                {t("upload.adjustCrop", { defaultValue: "Adjust crop" })}
               </Action>
             )}
           </div>
@@ -494,20 +582,29 @@ export default function ArtworkUpload({
       )}
       {error && (
         <p role="alert" className="field-error">
-          {error}
+          {artworkMessage(error, t)}
         </p>
       )}
       {(previewsReady || status) && (
         <p role="status">
           {previewsReady
-            ? "Versions ready. Review them, then use this image in your draft."
-            : status}
+            ? t("upload.versionsReadyReviewThemThenUseThisImage", {
+                defaultValue:
+                  "Versions ready. Review them, then use this image in your draft.",
+              })
+            : artworkMessage(status, t)}
         </p>
       )}
       <p className="quiet">
         {purpose === "account"
-          ? "Images stay private until the listing is published."
-          : "Uploads stay private until the page is published. Only upload artwork you may use publicly; never include account credentials or personal details."}
+          ? t("upload.imagesStayPrivateUntilTheListingIsPublished", {
+              defaultValue:
+                "Images stay private until the listing is published.",
+            })
+          : t("upload.uploadsStayPrivateUntilThePageIsPublished", {
+              defaultValue:
+                "Uploads stay private until the page is published. Only upload artwork you may use publicly; never include account credentials or personal details.",
+            })}
       </p>
       {defaultAsset && value !== defaultAsset && (
         <Action
@@ -516,28 +613,36 @@ export default function ArtworkUpload({
             reset();
             change(defaultAsset);
             input.current?.focus();
-            setStatus(
-              "Default artwork restored in this draft. Save and publish to update the live game.",
-            );
+            setStatus(artworkMessages.defaultArtworkRestoredInThisDraftSave);
           }}
         >
-          Restore default game artwork
+          {t("upload.restoreDefaultGameArtwork", {
+            defaultValue: "Restore default game artwork",
+          })}
         </Action>
       )}
       {pathEntry && (
         <Disclosure
           open={pathOpen}
           locked={invalid}
-          lockedReason="Kept open while it shows an error."
+          lockedReason={t("upload.keptOpenWhileItShowsAnError", {
+            defaultValue: "Kept open while it shows an error.",
+          })}
           onToggle={setPathOpen}
-          summary="Existing artwork path"
+          summary={t("upload.existingArtworkPath", {
+            defaultValue: "Existing artwork path",
+          })}
         >
           <Text
             name={fieldName}
+            dir="ltr"
             label={pathLabel}
             value={value}
             change={change}
-            help="Keep the bundled path or use a checked upload. External URLs and private order images are not supported."
+            help={t("upload.keepTheBundledPathOrUseA", {
+              defaultValue:
+                "Keep the bundled path or use a checked upload. External URLs and private order images are not supported.",
+            })}
           />
         </Disclosure>
       )}

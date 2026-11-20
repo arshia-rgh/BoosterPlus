@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { useEffect, useState } from "react";
 import { Action, ErrorNotice, Select } from "../catalog/controls";
 import { get } from "../identity/api";
@@ -16,6 +17,7 @@ export default function MarketGames({
   value: string;
   change: (slug: string) => void;
 }) {
+  const { t } = useI18n("resale");
   const [games, setGames] = useState<Game[]>([]);
   const [after, setAfter] = useState("");
   const [next, setNext] = useState("");
@@ -48,18 +50,32 @@ export default function MarketGames({
   return (
     <div className="market-game-filter">
       <Select
-        label="Game"
+        label={t("marketGames.game", { defaultValue: "Game" })}
         value={value}
         change={change}
         options={[
-          ["", "All games"],
+          ["", t("marketGames.allGames", { defaultValue: "All games" })],
           ...(value && !games.some((game) => game.slug === value)
-            ? [[value, `Selected game: ${value}`] as const]
+            ? [
+                [
+                  value,
+                  t("marketGames.selectedGame", {
+                    defaultValue: "Selected game: {{value}}",
+                    value: value,
+                  }),
+                ] as const,
+              ]
             : []),
           ...games.map((game) => [game.slug, game.name] as const),
         ]}
       />
-      {loading && <p role="status">Loading games with available accounts…</p>}
+      {loading && (
+        <p role="status">
+          {t("marketGames.loadingGamesWithAvailableAccounts", {
+            defaultValue: "Loading games with available accounts…",
+          })}
+        </p>
+      )}
       <ErrorNotice error={error} />
       {!!error && (
         <Action
@@ -69,7 +85,9 @@ export default function MarketGames({
             setRevision((v) => v + 1);
           }}
         >
-          Retry game choices
+          {t("marketGames.retryGameChoices", {
+            defaultValue: "Retry game choices",
+          })}
         </Action>
       )}
       {!error && next && (
@@ -80,7 +98,9 @@ export default function MarketGames({
             setAfter(next);
           }}
         >
-          More game choices
+          {t("marketGames.moreGameChoices", {
+            defaultValue: "More game choices",
+          })}
         </Action>
       )}
     </div>

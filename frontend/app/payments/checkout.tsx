@@ -1,3 +1,7 @@
+import type { Locale } from "../i18n/locale";
+import type { Translator } from "../i18n/runtime";
+import { Trans } from "react-i18next";
+import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { LocalTime } from "../ui/local-time";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -18,7 +22,7 @@ import { consentIssue } from "../orders/consent-issue";
 import { ActionFields } from "../ui/action-fields";
 import { ConsentCheckbox } from "../ui/consent-checkbox";
 import { Icon } from "../ui/icon";
-import { DiscountedPrice, money, type PriceView } from "../ui/price";
+import { DiscountedPrice, type PriceView } from "../ui/price";
 import { Skeleton } from "../ui/primitives";
 import {
   balanceSchema,
@@ -29,7 +33,7 @@ import {
 import {
   attemptSchema,
   historySchema,
-  remedyLabels,
+  getRemedyLabels,
   remedyText,
   type Policy,
 } from "./model";
@@ -51,6 +55,7 @@ function PaymentTermsText({
   policy: Policy;
   lead?: string | undefined;
 }) {
+  const { t } = useI18n("payments");
   return (
     <>
       {lead && <p>{lead}</p>}
@@ -61,7 +66,7 @@ function PaymentTermsText({
       {policy.remedies && (
         <>
           <dl>
-            {remedyLabels.map(([key, label]) => (
+            {getRemedyLabels(t).map(([key, label]) => (
               <div key={key}>
                 <dt>{label}</dt>
                 <dd>{policy.remedies && remedyText(policy.remedies, key)}</dd>
@@ -69,9 +74,13 @@ function PaymentTermsText({
             ))}
           </dl>
           <p>
-            Dispute window: {policy.remedies.dispute_hours} hours. Appeal
-            window: {policy.remedies.appeal_hours} hours. Maximum appeals:{" "}
-            {policy.remedies.max_appeals}.
+            {t("checkout.disputeWindowHoursAppealWindowHoursMaximum", {
+              defaultValue:
+                "Dispute window: {{disputeHours, number}} hours. Appeal window: {{appealHours, number}} hours. Maximum appeals: {{maxAppeals, number}}.",
+              disputeHours: policy.remedies.dispute_hours,
+              appealHours: policy.remedies.appeal_hours,
+              maxAppeals: policy.remedies.max_appeals,
+            })}
           </p>
         </>
       )}
@@ -84,8 +93,12 @@ function PaymentTermsText({
  * one closed disclosure (§6.5). Terms being accepted go in the ConsentCheckbox.
  */
 function PaymentTerms({ policy, lead }: { policy: Policy; lead?: string }) {
+  const { t } = useI18n("payments");
   return (
-    <Disclosure className="payment-policy-disclosure" summary="Payment terms">
+    <Disclosure
+      className="payment-policy-disclosure"
+      summary={t("checkout.paymentTerms", { defaultValue: "Payment terms" })}
+    >
       <div className="payment-policy-disclosure-body">
         <PaymentTermsText policy={policy} lead={lead} />
       </div>
@@ -93,18 +106,32 @@ function PaymentTerms({ policy, lead }: { policy: Policy; lead?: string }) {
   );
 }
 
-const creditFirst =
-  "Credit is used first. A refund goes back to the same cash and credit.";
-
 /** "USD 20.00 cash and USD 5.00 credit", dropping a zero credit part. */
-export function cashAndCredit(cash: string, credit: string) {
+export function cashAndCredit(
+  cash: string,
+  credit: string,
+  t?: Translator,
+  locale: Locale = "en",
+) {
   return BigInt(credit) > 0n
-    ? `${usd(cash)} cash and ${usd(credit)} credit`
-    : `${usd(cash)} cash`;
+    ? t
+      ? t("payments:checkout.cashAndCredit", {
+          defaultValue: "{{cash}} cash and {{credit}} credit",
+          cash: usd(cash, locale),
+          credit: usd(credit, locale),
+        })
+      : `${usd(cash, locale)} cash and ${usd(credit, locale)} credit`
+    : t
+      ? t("payments:checkout.cashOnly", {
+          defaultValue: "{{cash}} cash",
+          cash: usd(cash, locale),
+        })
+      : `${usd(cash, locale)} cash`;
 }
 
 /** The customer's refunds, shown on the Payment tab only when any exist. */
 function PaymentRefunds({ detail }: { detail: Detail }) {
+  const { t } = useI18n("payments");
   const resource = useResource(
     `/orders/${detail.order.id}/refunds`,
     transfersSchema,
@@ -122,10 +149,12 @@ function PaymentRefunds({ detail }: { detail: Detail }) {
       <div className="order-pay-state">
         <ErrorNotice
           error={resource.error}
-          message="We couldn't check for refunds."
+          message={t("checkout.weCouldnTCheckForRefunds", {
+            defaultValue: "We couldn't check for refunds.",
+          })}
         />
         <Action variant="secondary" onClick={reload}>
-          Try again
+          {t("checkout.tryAgain", { defaultValue: "Try again" })}
         </Action>
       </div>
     );
@@ -142,19 +171,30 @@ function PaymentRefunds({ detail }: { detail: Detail }) {
 
 const refused = "That didn't go through. Check the amounts and try again.";
 /** Codes with their own message keep it; anything generic gets one plain line. */
-function refusalMessage(error: unknown): string | undefined {
+function refusalMessage(error: unknown, t?: Translator): string | undefined {
   if (error instanceof APIError)
     return error.message === unknownErrorMessage(error.code) ||
       error.message === unknownErrorMessage(`http_${String(error.status)}`)
-      ? refused
+      ? t
+        ? t("checkout.refused", {
+            defaultValue:
+              "That didn't go through. Check the amounts and try again.",
+          })
+        : refused
       : undefined;
   return errorMessage(error) === "The service is unavailable. Please try again."
-    ? refused
+    ? t
+      ? t("checkout.refused", {
+          defaultValue:
+            "That didn't go through. Check the amounts and try again.",
+        })
+      : refused
     : undefined;
 }
 
 /** "Total", with the struck price and badge when the agreed price was reduced. */
 function PayTotal({ detail }: { detail: Detail }) {
+  const { t, formatMoney } = useI18n("payments");
   const data = detail.contract?.data;
   if (!data) return null;
   const adjustment = data.price_adjustment;
@@ -188,18 +228,20 @@ function PayTotal({ detail }: { detail: Detail }) {
       {details && (
         <dl
           className="order-pay-lines order-pay-prices"
-          aria-label="Price details"
+          aria-label={t("checkout.priceDetails", {
+            defaultValue: "Price details",
+          })}
         >
           {lines.map((line) => (
             <div key={line.key}>
               <dt>{line.label}</dt>
-              <dd>{money(data.currency, line.amount_minor)}</dd>
+              <dd>{formatMoney(line.amount_minor, data.currency)}</dd>
             </div>
           ))}
         </dl>
       )}
       <div className="order-pay-total">
-        <span>Amount due</span>
+        <span>{t("checkout.amountDue", { defaultValue: "Amount due" })}</span>
         <DiscountedPrice price={price} size="summary" />
       </div>
     </>
@@ -214,6 +256,7 @@ function PayCard({
   detail: Detail;
   children: ReactNode;
 }) {
+  const { t } = useI18n("payments");
   const id = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const state: unknown = useLocation().state;
@@ -230,7 +273,7 @@ function PayCard({
     <section className="catalog-section order-pay" aria-labelledby={id}>
       <PurchaseSteps current="pay" />
       <h2 id={id} ref={heading} tabIndex={-1}>
-        Payment
+        {t("checkout.payment", { defaultValue: "Payment" })}
       </h2>
       <PayTotal detail={detail} />
       {children}
@@ -244,12 +287,13 @@ function PayCard({
  * keyboard is open. From 1024 only the action shows, in place.
  */
 function PayBar({ amount, children }: { amount: string; children: ReactNode }) {
+  const { t } = useI18n("payments");
   const keyboard = useOnScreenKeyboard();
   return (
     <div className="order-pay-bar" data-keyboard-open={keyboard || undefined}>
       {/* The same figure is read above as "Amount due"; this is visual. */}
       <p className="order-pay-bar-amount" aria-hidden="true">
-        <span>Amount due</span>
+        <span>{t("checkout.amountDue", { defaultValue: "Amount due" })}</span>
         <strong>{amount}</strong>
       </p>
       {children}
@@ -266,6 +310,7 @@ function PayFromWallet({
   policy: { id: string; data: Policy };
   onPaid: (paid: boolean) => void;
 }) {
+  const { t, locale, i18n } = useI18n("payments");
   const wallet = useResource("/wallet/balance", balanceSchema);
   const funding = useResource(
     "/orders/" +
@@ -295,7 +340,7 @@ function PayFromWallet({
   // An expired check clears the tick, so consent is always to a live split.
   if (expired && acceptedToken) setAcceptedToken("");
   if (!contract) return null;
-  const total = usd(contract.data.amount_minor);
+  const total = usd(contract.data.amount_minor, locale);
   const accepted = !!quote && acceptedToken === quote.funding_token;
   const blocked =
     busy ||
@@ -324,7 +369,12 @@ function PayFromWallet({
     // Pay stays pressable; a missing tick is named on the checkbox.
     if (!accepted) {
       setConsentMissing(
-        consentIssue("accept_policy", "Tick this to agree before paying."),
+        consentIssue(
+          "accept_policy",
+          t("checkout.tickThisToAgreeBeforePaying", {
+            defaultValue: "Tick this to agree before paying.",
+          }),
+        ),
       );
       return;
     }
@@ -357,28 +407,45 @@ function PayFromWallet({
       setBusy(false);
     }
   };
-  const terms = <PaymentTerms policy={policy.data} lead={creditFirst} />;
+  const terms = (
+    <PaymentTerms
+      policy={policy.data}
+      lead={t("checkout.creditFirst", {
+        defaultValue:
+          "Credit is used first. A refund goes back to the same cash and credit.",
+      })}
+    />
+  );
   if (wallet.error || funding.error)
     return (
       <div className="order-pay-state">
         <ErrorNotice
           error={wallet.error ?? funding.error}
-          message="We couldn't check your wallet."
+          message={t("checkout.weCouldnTCheckYourWallet", {
+            defaultValue: "We couldn't check your wallet.",
+          })}
         />
-        <Action onClick={check}>Try again</Action>
+        <Action onClick={check}>
+          {t("checkout.tryAgain", { defaultValue: "Try again" })}
+        </Action>
       </div>
     );
   if (quote?.frozen || wallet.data?.frozen)
     return (
       <div className="order-pay-state">
         <p role="status">
-          Your wallet is on hold. Message support before paying.
+          {t("checkout.yourWalletIsOnHoldMessageSupport", {
+            defaultValue:
+              "Your wallet is on hold. Message support before paying.",
+          })}
         </p>
         <p>
           <ClarityLink
             className="button"
             action={{
-              label: "Message support",
+              label: t("checkout.messageSupport", {
+                defaultValue: "Message support",
+              }),
               section: "messages",
               params: { channel: "support" },
             }}
@@ -389,7 +456,11 @@ function PayFromWallet({
   if (!wallet.data || !quote)
     return (
       <div className="order-pay-state">
-        <p role="status">Checking your wallet…</p>
+        <p role="status">
+          {t("checkout.checkingYourWallet", {
+            defaultValue: "Checking your wallet…",
+          })}
+        </p>
         <Skeleton label="" lines={2} />
         <PayBar amount={total}>
           <Action disabled onClick={() => undefined}>
@@ -402,8 +473,23 @@ function PayFromWallet({
     return (
       <div className="order-pay-state">
         <p>
-          <strong>You need {usd(quote.shortfall_minor)} more.</strong> Top-ups
-          have a minimum amount.
+          <Trans
+            i18n={i18n}
+            t={t}
+            i18nKey="checkout.topUpsHaveAMinimumAmount"
+            defaults="<amount/> Top-ups have a minimum amount."
+            values={{}}
+            components={{
+              amount: (
+                <strong>
+                  {t("checkout.youNeedMore", {
+                    defaultValue: "You need {{amount}} more.",
+                    amount: usd(quote.shortfall_minor, locale),
+                  })}
+                </strong>
+              ),
+            }}
+          />
         </p>
         <PayBar amount={total}>
           {/* Opens the top-up dialog prefilled with the shortfall (04 §9.2). */}
@@ -418,7 +504,8 @@ function PayFromWallet({
               }).toString()
             }
           >
-            {"Top up " + usd(quote.shortfall_minor)}
+            {t("checkout.topUp", { defaultValue: "Top up " }) +
+              usd(quote.shortfall_minor, locale)}
           </Anchor>
         </PayBar>
         {terms}
@@ -432,47 +519,98 @@ function PayFromWallet({
   const promo = BigInt(quote.promo_minor) > 0n;
   return (
     <fieldset className="order-pay-form" disabled={busy}>
-      <legend className="ui-visually-hidden">Pay from your wallet</legend>
+      <legend className="ui-visually-hidden">
+        {t("checkout.payFromYourWallet", {
+          defaultValue: "Pay from your wallet",
+        })}
+      </legend>
       <dl className="order-pay-split">
         <div>
-          <dt>Wallet</dt>
+          <dt>{t("checkout.wallet", { defaultValue: "Wallet" })}</dt>
           <dd>
-            <span className="order-pay-amount">{usd(cash)}</span> cash ·{" "}
-            <span className="order-pay-amount">{usd(credit)}</span> credit
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey="checkout.cashCredit"
+              defaults="<detail/> cash · <detail1/> credit"
+              values={{}}
+              components={{
+                detail: (
+                  <span className="order-pay-amount">{usd(cash, locale)}</span>
+                ),
+                detail1: (
+                  <span className="order-pay-amount">
+                    {usd(credit, locale)}
+                  </span>
+                ),
+              }}
+            />
           </dd>
         </div>
         {promo && (
           <div>
-            <dt>Credit used first</dt>
+            <dt>
+              {t("checkout.creditUsedFirst", {
+                defaultValue: "Credit used first",
+              })}
+            </dt>
             <dd>
-              <span className="order-pay-amount">{usd(quote.promo_minor)}</span>
+              <span className="order-pay-amount">
+                {usd(quote.promo_minor, locale)}
+              </span>
             </dd>
           </div>
         )}
         <div>
-          <dt>After payment</dt>
+          <dt>
+            {t("checkout.afterPayment", { defaultValue: "After payment" })}
+          </dt>
           <dd>
-            <span className="order-pay-amount">
-              {cashAfter >= 0n ? usd(cashAfter.toString()) : usd("0")}
-            </span>{" "}
-            cash
-            {promo && (
-              <>
-                {" · "}
-                <span className="order-pay-amount">
-                  {usd((creditAfter >= 0n ? creditAfter : 0n).toString())}
-                </span>{" "}
-                credit
-              </>
-            )}
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey="checkout.cash"
+              defaults="<detail/> cash <content/>"
+              values={{}}
+              components={{
+                detail: (
+                  <span className="order-pay-amount">
+                    {cashAfter >= 0n
+                      ? usd(cashAfter.toString(), locale)
+                      : usd("0", locale)}
+                  </span>
+                ),
+                content: (
+                  <>
+                    {" "}
+                    {promo && (
+                      <>
+                        {" · "}
+                        <span className="order-pay-amount">
+                          {usd(
+                            (creditAfter >= 0n ? creditAfter : 0n).toString(),
+                            locale,
+                          )}
+                        </span>{" "}
+                        {t("checkout.creditLabel", { defaultValue: "credit" })}
+                      </>
+                    )}{" "}
+                  </>
+                ),
+              }}
+            />
           </dd>
         </div>
       </dl>
       {expired && (
         <div className="order-pay-expired">
-          <p role="status">This check expired.</p>
+          <p role="status">
+            {t("checkout.thisCheckExpired", {
+              defaultValue: "This check expired.",
+            })}
+          </p>
           <Action variant="secondary" onClick={check}>
-            Check again
+            {t("checkout.checkAgain", { defaultValue: "Check again" })}
           </Action>
         </div>
       )}
@@ -483,9 +621,24 @@ function PayFromWallet({
           onChange={(value) => {
             setAcceptedToken(value ? quote.funding_token : "");
           }}
-          label={`I agree to the payment terms and to pay ${total} this way.`}
-          terms={<PaymentTermsText policy={policy.data} lead={creditFirst} />}
-          termsTitle={policy.data.label || "Payment terms"}
+          label={t("checkout.iAgreeToThePaymentTermsAnd", {
+            defaultValue:
+              "I agree to the payment terms and to pay {{total}} this way.",
+            total: total,
+          })}
+          terms={
+            <PaymentTermsText
+              policy={policy.data}
+              lead={t("checkout.creditFirst", {
+                defaultValue:
+                  "Credit is used first. A refund goes back to the same cash and credit.",
+              })}
+            />
+          }
+          termsTitle={
+            policy.data.label ||
+            t("checkout.paymentTerms", { defaultValue: "Payment terms" })
+          }
           binding={JSON.stringify([
             contract.id,
             contract.data.amount_minor,
@@ -495,34 +648,54 @@ function PayFromWallet({
           disabled={busy || submitted || expired || funding.loading}
         />
       </ActionFields>
-      <ErrorNotice error={error} message={refusalMessage(error)} />
+      <ErrorNotice error={error} message={refusalMessage(error, t)} />
       <PayBar amount={total}>
         <Action disabled={blocked} onClick={() => void pay()}>
-          {submitted ? "Payment recorded" : busy ? "Paying…" : "Pay " + total}
+          {submitted
+            ? t("checkout.paymentRecorded", {
+                defaultValue: "Payment recorded",
+              })
+            : busy
+              ? t("checkout.paying", { defaultValue: "Paying…" })
+              : t("checkout.payAmount", {
+                  defaultValue: "Pay {{amount}}",
+                  amount: total,
+                })}
         </Action>
       </PayBar>
     </fieldset>
   );
 }
 
-const attemptState = new Map([
-  ["settled", "Paid"],
-  ["awaiting_payment", "Waiting for payment"],
-  ["expired", "Expired"],
-]);
+const attemptState = (t: Translator) =>
+  new Map([
+    ["settled", t("checkout.paidState", { defaultValue: "Paid" })],
+    [
+      "awaiting_payment",
+      t("checkout.waitingForPaymentState", {
+        defaultValue: "Waiting for payment",
+      }),
+    ],
+    ["expired", t("checkout.expiredState", { defaultValue: "Expired" })],
+  ]);
 /** Receipts read as paid once allocated; anything else is still being checked. */
 const receiptPaid = (receipt: Receipt) =>
   ["allocated", "settled", "confirmed"].includes(receipt.state);
 
 /** The next step after payment, by what was bought (04 §9.2). */
-function nextStep(detail: Detail) {
+function nextStep(detail: Detail, t: Translator) {
   switch (detail.order.kind) {
     case "package":
     case "custom":
-      return "Next: PLAYORA assigns a booster. Follow it on your order.";
+      return t("checkout.nextBoost", {
+        defaultValue:
+          "Next: PLAYORA assigns a booster. Follow it on your order.",
+      });
     case "shop":
     case "account":
-      return "Next: delivery starts. Follow it on your order.";
+      return t("checkout.nextDelivery", {
+        defaultValue: "Next: delivery starts. Follow it on your order.",
+      });
     default:
       return "";
   }
@@ -538,12 +711,16 @@ function PaidCard({
   detail: Detail;
   admin: boolean;
 }) {
+  const { t, locale, formatMoney } = useI18n("payments");
   const funding = receipt.wallet_funding;
   const amount = funding
-    ? usd((BigInt(funding.cash_minor) + BigInt(funding.promo_minor)).toString())
-    : money(
-        receipt.allocated_currency || receipt.currency,
+    ? usd(
+        (BigInt(funding.cash_minor) + BigInt(funding.promo_minor)).toString(),
+        locale,
+      )
+    : formatMoney(
         receipt.allocated_minor,
+        receipt.allocated_currency || receipt.currency,
       );
   const paid = receiptPaid(receipt);
   const customer = detail.order.staff?.customer_id;
@@ -553,19 +730,43 @@ function PaidCard({
         {paid && <Icon name="check-circle" className="order-paid-icon" />}
         <strong>
           {paid
-            ? `Paid ${amount}${funding ? ` from ${admin ? "their" : "your"} wallet` : ""}`
-            : `${amount} · Being checked`}
+            ? funding
+              ? admin
+                ? t("checkout.paidFromTheirWallet", {
+                    defaultValue: "Paid {{amount}} from their wallet",
+                    amount,
+                  })
+                : t("checkout.paidFromYourWallet", {
+                    defaultValue: "Paid {{amount}} from your wallet",
+                    amount,
+                  })
+              : t("checkout.paidAmount", {
+                  defaultValue: "Paid {{amount}}",
+                  amount,
+                })
+            : t("checkout.beingChecked2", {
+                defaultValue: "{{amount}} · Being checked",
+                amount: amount,
+              })}
         </strong>{" "}
         <time dateTime={receipt.created_at}>
-          {shortDateTime(receipt.created_at)}
+          {shortDateTime(receipt.created_at, locale)}
         </time>
       </p>
-      {paid && !admin && nextStep(detail) && (
-        <p className="order-paid-next">{nextStep(detail)}</p>
+      {paid && !admin && nextStep(detail, t) && (
+        <p className="order-paid-next">{nextStep(detail, t)}</p>
       )}
       {funding && (
         <p>
-          Made up of {cashAndCredit(funding.cash_minor, funding.promo_minor)}.
+          {t("checkout.madeUpOf", {
+            defaultValue: "Made up of {{value}}.",
+            value: cashAndCredit(
+              funding.cash_minor,
+              funding.promo_minor,
+              t,
+              locale,
+            ),
+          })}
         </p>
       )}
       {funding && (!admin || customer) && (
@@ -578,7 +779,13 @@ function PaidCard({
             encodeURIComponent(funding.entry_id)
           }
         >
-          {admin ? "See it in the customer's wallet" : "See it in your wallet"}
+          {admin
+            ? t("checkout.seeItInTheCustomerSWallet", {
+                defaultValue: "See it in the customer's wallet",
+              })
+            : t("checkout.seeItInYourWallet", {
+                defaultValue: "See it in your wallet",
+              })}
         </Anchor>
       )}
     </article>
@@ -587,20 +794,29 @@ function PaidCard({
 
 /** Earlier crypto checkouts keep their own card, in plain state words. */
 function LegacyAttempt({ attempt }: { attempt: Attempt }) {
+  const { t, locale, formatMoney } = useI18n("payments");
   return (
     <article className="payment-current">
-      <h3>Earlier crypto checkout</h3>
+      <h3>
+        {t("checkout.earlierCryptoCheckout", {
+          defaultValue: "Earlier crypto checkout",
+        })}
+      </h3>
       <p>
-        {money(attempt.currency, attempt.amount_minor)} ·{" "}
-        {attemptState.get(attempt.state) ?? "Being checked"} ·{" "}
+        {formatMoney(attempt.amount_minor, attempt.currency)} ·{" "}
+        {attemptState(t).get(attempt.state) ??
+          t("checkout.beingChecked", { defaultValue: "Being checked" })}{" "}
+        ·{" "}
         <time dateTime={attempt.created_at}>
-          {shortDateTime(attempt.created_at)}
+          {shortDateTime(attempt.created_at, locale)}
         </time>
       </p>
       {attempt.state !== "settled" && (
         <p>
-          Support can check the original payment. Please do not send another
-          payment for this order.
+          {t("checkout.supportCanCheckTheOriginalPaymentPlease", {
+            defaultValue:
+              "Support can check the original payment. Please do not send another payment for this order.",
+          })}
         </p>
       )}
       <PaymentTerms policy={attempt.policy.data} />
@@ -617,6 +833,7 @@ function PaymentSummary({
   admin: boolean;
   data: z.infer<typeof historySchema>;
 }) {
+  const { t } = useI18n("payments");
   const wallet = data.attempts.filter((a) => a.route.selection === "wallet");
   const legacy = data.attempts.filter((a) => a.route.selection !== "wallet");
   const Heading = admin ? "h3" : "h2";
@@ -625,7 +842,7 @@ function PaymentSummary({
   const unreceipted = wallet.length > 0 && data.receipts.length === 0;
   return (
     <>
-      <Heading>Payment</Heading>
+      <Heading>{t("checkout.payment", { defaultValue: "Payment" })}</Heading>
       {data.receipts.map((receipt) => (
         <PaidCard
           key={receipt.id}
@@ -635,36 +852,51 @@ function PaymentSummary({
         />
       ))}
       {unreceipted && (
-        <p role="status">We're checking your payment. This takes a moment.</p>
+        <p role="status">
+          {t("checkout.weReCheckingYourPaymentThisTakesA", {
+            defaultValue: "We're checking your payment. This takes a moment.",
+          })}
+        </p>
       )}
-      {!data.receipts.length && !data.attempts.length && <p>Not paid yet.</p>}
+      {!data.receipts.length && !data.attempts.length && (
+        <p>{t("checkout.notPaidYet", { defaultValue: "Not paid yet." })}</p>
+      )}
       {legacy.map((attempt) => (
         <LegacyAttempt key={attempt.id} attempt={attempt} />
       ))}
       {!admin && <PaymentRefunds detail={detail} />}
       {accepted && <PaymentTerms policy={accepted} />}
       {(data.receipts.length > 0 || wallet.length > 0) && (
-        <Disclosure className="order-pay-disclosure" summary="Receipt details">
+        <Disclosure
+          className="order-pay-disclosure"
+          summary={t("checkout.receiptDetails", {
+            defaultValue: "Receipt details",
+          })}
+        >
           <dl className="order-pay-lines">
             {data.receipts.map((receipt) => (
               <div key={receipt.id}>
-                <dt>Receipt ID</dt>
+                <dt>
+                  {t("checkout.receiptID", { defaultValue: "Receipt ID" })}
+                </dt>
                 <dd>
-                  <code>{receipt.id}</code>
+                  <code dir="ltr">{receipt.id}</code>
                 </dd>
               </div>
             ))}
             {wallet.map((attempt) => (
               <div key={attempt.id}>
-                <dt>Payment ID</dt>
+                <dt>
+                  {t("checkout.paymentID", { defaultValue: "Payment ID" })}
+                </dt>
                 <dd>
-                  <code>{attempt.id}</code>
+                  <code dir="ltr">{attempt.id}</code>
                 </dd>
               </div>
             ))}
             {data.receipts.map((receipt) => (
               <div key={receipt.id + ":time"}>
-                <dt>Paid at</dt>
+                <dt>{t("checkout.paidAt", { defaultValue: "Paid at" })}</dt>
                 <dd>
                   <LocalTime value={receipt.created_at} />
                 </dd>
@@ -674,8 +906,12 @@ function PaymentSummary({
               (receipt) =>
                 !receiptPaid(receipt) && (
                   <div key={receipt.id + ":state"}>
-                    <dt>Status</dt>
-                    <dd>Being checked</dd>
+                    <dt>{t("checkout.status", { defaultValue: "Status" })}</dt>
+                    <dd>
+                      {t("checkout.beingChecked", {
+                        defaultValue: "Being checked",
+                      })}
+                    </dd>
                   </div>
                 ),
             )}
@@ -700,6 +936,7 @@ export default function Checkout({
   admin: boolean;
   changed: () => void;
 }) {
+  const { t } = useI18n("payments");
   const base = (admin ? "/admin/orders/" : "/orders/") + detail.order.id;
   const resource = useResource(base + "/payments", historySchema);
   const data = resource.data;
@@ -734,23 +971,37 @@ export default function Checkout({
           />
         ) : (
           <p role="status">
-            Payments are paused right now. Your order is saved; come back later.
+            {t("checkout.paymentsArePausedRightNowYourOrder", {
+              defaultValue:
+                "Payments are paused right now. Your order is saved; come back later.",
+            })}
           </p>
         )}
       </PayCard>
     );
   }
   return (
-    <section className="catalog-section payment-panel" aria-label="Payment">
-      {!data && !resource.error && <p role="status">Loading your payment…</p>}
+    <section
+      className="catalog-section payment-panel"
+      aria-label={t("checkout.payment", { defaultValue: "Payment" })}
+    >
+      {!data && !resource.error && (
+        <p role="status">
+          {t("checkout.loadingYourPayment", {
+            defaultValue: "Loading your payment…",
+          })}
+        </p>
+      )}
       {!!resource.error && (
         <>
           <ErrorNotice
             error={resource.error}
-            message="We couldn't load your payment."
+            message={t("checkout.weCouldnTLoadYourPayment", {
+              defaultValue: "We couldn't load your payment.",
+            })}
           />
           <Action variant="secondary" onClick={resource.reload}>
-            Try again
+            {t("checkout.tryAgain", { defaultValue: "Try again" })}
           </Action>
         </>
       )}

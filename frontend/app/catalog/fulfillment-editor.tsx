@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { Check, NumberInput, Select, Text } from "./controls";
 import type { Service } from "./model";
 export default function FulfillmentEditor({
@@ -9,18 +10,26 @@ export default function FulfillmentEditor({
   service: Service;
   change: (patch: Partial<Service>) => void;
 }) {
+  const { t } = useI18n("catalogAdmin");
   const policy = service.fulfillment;
   return (
     <section className="catalog-section">
-      <h3>Fulfillment and staff sharing</h3>
+      <h3>
+        {t("fulfillmentEditor.fulfillmentAndStaffSharing", {
+          defaultValue: "Fulfillment and staff sharing",
+        })}
+      </h3>
       <p>
-        Declare how this service is delivered and the ordinary fields an
-        assigned booster may see. Published settings stay with each purchased
-        order.
+        {t("fulfillmentEditor.declareHowThisServiceIsDeliveredAnd", {
+          defaultValue:
+            "Declare how this service is delivered and the ordinary fields an assigned booster may see. Published settings stay with each purchased order.",
+        })}
       </p>
       <Check
         name={path}
-        label="Configure fulfillment"
+        label={t("fulfillmentEditor.configureFulfillment", {
+          defaultValue: "Configure fulfillment",
+        })}
         value={!!policy}
         change={(enabled) => {
           change({
@@ -41,12 +50,29 @@ export default function FulfillmentEditor({
         <>
           <Select
             name={`${path}.mode`}
-            label="Delivery mode"
+            label={t("fulfillmentEditor.deliveryMode", {
+              defaultValue: "Delivery mode",
+            })}
             value={policy.mode}
             options={[
-              ["together", "Play together"],
-              ["account", "Play on the customer's account"],
-              ["selection", "Customer selects the mode"],
+              [
+                "together",
+                t("fulfillmentEditor.playTogether", {
+                  defaultValue: "Play together",
+                }),
+              ],
+              [
+                "account",
+                t("fulfillmentEditor.playOnTheCustomerSAccount", {
+                  defaultValue: "Play on the customer's account",
+                }),
+              ],
+              [
+                "selection",
+                t("fulfillmentEditor.customerSelectsTheMode", {
+                  defaultValue: "Customer selects the mode",
+                }),
+              ],
             ]}
             change={(value) => {
               const mode =
@@ -71,10 +97,17 @@ export default function FulfillmentEditor({
             <>
               <Select
                 name={`${path}.field`}
-                label="Mode selection field"
+                label={t("fulfillmentEditor.modeSelectionField", {
+                  defaultValue: "Mode selection field",
+                })}
                 value={policy.field}
                 options={[
-                  ["", "Choose a required selection"],
+                  [
+                    "",
+                    t("fulfillmentEditor.chooseARequiredSelection", {
+                      defaultValue: "Choose a required selection",
+                    }),
+                  ],
                   ...service.fields
                     .filter(
                       (f) =>
@@ -91,7 +124,9 @@ export default function FulfillmentEditor({
               />
               <Text
                 name={`${path}.account_value`}
-                label="Play-on-account option key"
+                label={t("fulfillmentEditor.playOnAccountOptionKey", {
+                  defaultValue: "Play-on-account option key",
+                })}
                 value={policy.account_value}
                 change={(account_value) => {
                   change({ fulfillment: { ...policy, account_value } });
@@ -99,7 +134,9 @@ export default function FulfillmentEditor({
               />
               <Text
                 name={`${path}.together_value`}
-                label="Play-together option key"
+                label={t("fulfillmentEditor.playTogetherOptionKey", {
+                  defaultValue: "Play-together option key",
+                })}
                 value={policy.together_value}
                 change={(together_value) => {
                   change({ fulfillment: { ...policy, together_value } });
@@ -110,7 +147,9 @@ export default function FulfillmentEditor({
           {policy.mode !== "together" && (
             <NumberInput
               name={`${path}.secret_hours`}
-              label="Maximum game credential lifetime (hours)"
+              label={t("fulfillmentEditor.maximumGameCredentialLifetimeHours", {
+                defaultValue: "Maximum game credential lifetime (hours)",
+              })}
               value={policy.secret_hours}
               change={(secret_hours) => {
                 change({ fulfillment: { ...policy, secret_hours } });
@@ -118,7 +157,11 @@ export default function FulfillmentEditor({
             />
           )}
           <fieldset>
-            <legend>Fields shared with the assigned booster</legend>
+            <legend>
+              {t("fulfillmentEditor.fieldsSharedWithTheAssignedBooster", {
+                defaultValue: "Fields shared with the assigned booster",
+              })}
+            </legend>
             {service.fields
               .filter((f) => f.type !== "attachment")
               .map((field) => (

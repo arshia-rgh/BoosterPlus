@@ -50,7 +50,7 @@
     align-items: center;
     gap: 0.6rem;
     max-width: 100%;
-    text-align: left;
+    text-align: start;
     overflow-wrap: anywhere;
     background: var(--surface-3);
     border: 1px solid var(--line);
@@ -147,7 +147,7 @@
     margin: 0;
   }
   .list-filter-dialog-actions .list-filter-clear {
-    margin-right: auto;
+    margin-inline-end: auto;
   }
   .list-filter-bar button:focus-visible,
   .list-filter-dialog :is(button, input, select):focus-visible {
@@ -162,7 +162,7 @@
       flex-basis: 100%;
     }
     .list-filter-trigger {
-      margin-left: auto !important;
+      margin-inline-start: auto !important;
     }
     .list-filter-fields {
       grid-template-columns: 1fr;
@@ -320,8 +320,12 @@
       inline-size: min(28rem, 100%);
       block-size: 100dvh;
       max-block-size: 100dvh;
-      margin: 0 0 0 auto;
-      border-radius: var(--radius-md) 0 0 var(--radius-md);
+      margin-block: 0;
+      margin-inline: auto 0;
+      border-start-start-radius: var(--radius-md);
+      border-start-end-radius: 0;
+      border-end-end-radius: 0;
+      border-end-start-radius: var(--radius-md);
     }
     .list-filter-dialog > form {
       block-size: 100%;
@@ -340,7 +344,8 @@
       anchor-name: --list-filters;
     }
     .list-filter-dialog {
-      inset: calc(var(--header-h) + var(--space-4)) var(--space-6) auto auto;
+      inset-block: calc(var(--header-h) + var(--space-4)) auto;
+      inset-inline: auto var(--space-6);
       inline-size: 28rem;
       max-block-size: min(70svh, 40rem);
       margin: 0;

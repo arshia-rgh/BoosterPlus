@@ -133,7 +133,8 @@
     width: 64px;
     height: 64px;
     margin: 0;
-    padding: 0 0 0 0.25rem;
+    padding-block: 0;
+    padding-inline: 0.25rem 0;
     border: 1px solid var(--line-control);
     border-radius: 999px;
     background: color-mix(in srgb, var(--surface-2) 80%, transparent);
@@ -153,7 +154,7 @@
   }
   .account-gallery-duration {
     position: absolute;
-    right: 0.75rem;
+    inset-inline-end: 0.75rem;
     bottom: 0.75rem;
     padding: 0.2rem 0.5rem;
     border: 1px solid color-mix(in srgb, var(--line-control) 44%, transparent);
@@ -210,7 +211,7 @@
     grid-column: 1/-1;
   }
   .seller-next-step {
-    border-left: 3px solid var(--action);
+    border-inline-start: 3px solid var(--action);
     padding: 0.9rem 1rem;
     background: var(--surface-3);
     line-height: 1.6;
@@ -240,7 +241,7 @@
     border-collapse: collapse;
   }
   .offer-comparison :is(th, td) {
-    text-align: left;
+    text-align: start;
     padding: 0.8rem;
     min-width: 8rem;
     border-bottom: 1px solid var(--line);
@@ -289,7 +290,8 @@
   .market-filter-drawer {
     box-sizing: border-box;
     position: fixed;
-    inset: 0 0 0 auto;
+    inset-block: 0;
+    inset-inline: auto 0;
     margin: 0;
     width: min(100%, 28rem);
     max-width: 100%;
@@ -299,7 +301,7 @@
     background: var(--surface-2);
     color: var(--text);
     border: 0;
-    border-left: 1px solid var(--line-control);
+    border-inline-start: 1px solid var(--line-control);
     padding: 1.2rem;
   }
   .market-filter-drawer::backdrop {

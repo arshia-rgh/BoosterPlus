@@ -1,3 +1,5 @@
+import { useI18n } from "../i18n/provider";
+import { Trans } from "react-i18next";
 import { useCallback, useContext, useId, useRef } from "react";
 import { Link } from "../portal-router";
 import { FieldValidation, fieldError } from "../ui/form-validation";
@@ -25,12 +27,22 @@ export function PackageContents({
   variant: Variant;
   customHref?: string | undefined;
 }) {
+  const { t, i18n, locale } = useI18n("catalog");
   const fields = service.fields.filter((field) =>
     Object.hasOwn(variant.preset_answers ?? {}, field.key),
   );
   return (
-    <section className="package-contents" aria-label="Included in this package">
-      <h3>Included in this package</h3>
+    <section
+      className="package-contents"
+      aria-label={t("packageScope.includedInThisPackage", {
+        defaultValue: "Included in this package",
+      })}
+    >
+      <h3>
+        {t("packageScope.includedInThisPackage", {
+          defaultValue: "Included in this package",
+        })}
+      </h3>
       {fields.length > 0 && (
         <dl className="package-specifications">
           {fields.map((field) => (
@@ -39,10 +51,16 @@ export function PackageContents({
               <dd>
                 {isWinRateField(field) &&
                 typeof variant.preset_answers?.[field.key] === "string"
-                  ? formatWinRate(variant.preset_answers[field.key] as string)
+                  ? formatWinRate(
+                      variant.preset_answers[field.key] as string,
+                      t,
+                      locale,
+                    )
                   : selectedLabel(
                       variant.preset_answers?.[field.key],
                       optionsFor(field, config),
+                      t,
+                      locale,
                     )}
                 {field.unit && !isWinRateField(field) ? ` ${field.unit}` : ""}
               </dd>
@@ -51,11 +69,18 @@ export function PackageContents({
         </dl>
       )}
       <p className="package-scope-note">
-        Need something different?{" "}
         {customHref ? (
-          <Link to={customHref}>Choose a custom boost</Link>
+          <Trans
+            i18n={i18n}
+            t={t}
+            i18nKey="packageScope.customBoostLink"
+            defaults="Need something different? <link>Choose a custom boost</link>"
+            components={{ link: <Link to={customHref} /> }}
+          />
         ) : (
-          "Choose a custom boost."
+          t("packageScope.customBoost", {
+            defaultValue: "Need something different? Choose a custom boost.",
+          })
         )}
       </p>
     </section>
@@ -75,6 +100,7 @@ export default function PackageScopeEditor({
   path: string;
   change: (patch: Partial<Variant>) => void;
 }) {
+  const { t } = useI18n("catalog");
   const fields =
     service?.fields.filter((field) => field.stage !== "fulfillment") ?? [];
   const declared = [
@@ -100,18 +126,24 @@ export default function PackageScopeEditor({
   });
   return (
     <fieldset className="catalog-item">
-      <legend>Fixed contents & delivery information</legend>
+      <legend>
+        {t("packageScope.fixedContentsDeliveryInformation", {
+          defaultValue: "Fixed contents & delivery information",
+        })}
+      </legend>
       <p>
-        Set the offer's ranks, goals, win-rate promise, heroes and other
-        included preferences here. Collect only customer-specific facts needed
-        for eligibility or delivery. Do not turn a fixed offer back into a
-        custom form.
+        {t("packageScope.setTheOfferSRanksGoalsWinRatePromise", {
+          defaultValue:
+            "Set the offer's ranks, goals, win-rate promise, heroes and other included preferences here. Collect only customer-specific facts needed for eligibility or delivery. Do not turn a fixed offer back into a custom form.",
+        })}
       </p>
       {variant.preset_answers === undefined ? (
         <>
           <p role="status">
-            This older offer needs a fixed-scope review before new orders can be
-            accepted. Existing orders keep their agreement.
+            {t("packageScope.thisOlderOfferNeedsAFixedScopeReview", {
+              defaultValue:
+                "This older offer needs a fixed-scope review before new orders can be accepted. Existing orders keep their agreement.",
+            })}
           </p>
           <Action
             name={`${path}.preset_answers`}
@@ -119,17 +151,32 @@ export default function PackageScopeEditor({
               change({ preset_answers: {} });
             }}
           >
-            Define fixed contents
+            {t("packageScope.defineFixedContents", {
+              defaultValue: "Define fixed contents",
+            })}
           </Action>
         </>
       ) : (
         <>
-          <ScopeIssue name={`${path}.preset_answers`} label="Fixed contents" />
+          <ScopeIssue
+            name={`${path}.preset_answers`}
+            label={t("packageScope.fixedContents", {
+              defaultValue: "Fixed contents",
+            })}
+          />
           <ScopeIssue
             name={`${path}.excluded_fields`}
-            label="Excluded fields"
+            label={t("packageScope.excludedFields", {
+              defaultValue: "Excluded fields",
+            })}
           />
-          {!service && <p>Choose a package service first.</p>}
+          {!service && (
+            <p>
+              {t("packageScope.chooseAPackageServiceFirst", {
+                defaultValue: "Choose a package service first.",
+              })}
+            </p>
+          )}
           {fields.map((field) => {
             const fixed = Object.hasOwn(
               variant.preset_answers ?? {},
@@ -146,17 +193,44 @@ export default function PackageScopeEditor({
               <section className="catalog-item" key={field.key}>
                 <Select
                   name={`${path}.${fixed ? "field_modes" : "preset_answers"}.${field.key}`}
-                  label={`${field.label} — source`}
+                  label={t("packageScope.fieldSource", {
+                    defaultValue: "{{field}} — source",
+                    field: field.label,
+                  })}
                   value={mode}
                   options={[
-                    ["", "Choose how this offer uses this field"],
+                    [
+                      "",
+                      t("packageScope.chooseHowThisOfferUsesThisField", {
+                        defaultValue: "Choose how this offer uses this field",
+                      }),
+                    ],
                     ...(field.type === "attachment"
                       ? []
                       : ([
-                          ["fixed", "Fixed package value"],
-                          ["customer", "Ask customer for delivery information"],
+                          [
+                            "fixed",
+                            t("packageScope.fixedPackageValue", {
+                              defaultValue: "Fixed package value",
+                            }),
+                          ],
+                          [
+                            "customer",
+                            t(
+                              "packageScope.askCustomerForDeliveryInformation",
+                              {
+                                defaultValue:
+                                  "Ask customer for delivery information",
+                              },
+                            ),
+                          ],
                         ] as const)),
-                    ["excluded", "Not included in this offer"],
+                    [
+                      "excluded",
+                      t("packageScope.notIncludedInThisOffer", {
+                        defaultValue: "Not included in this offer",
+                      }),
+                    ],
                   ]}
                   change={(next) => {
                     const cleared = remove(field.key);
@@ -211,8 +285,10 @@ export default function PackageScopeEditor({
                 )}
                 {mode === "customer" && (
                   <p className="quiet">
-                    Customers must provide this when it is visible. Package
-                    contents and price stay fixed.
+                    {t("packageScope.customersMustProvideThisWhenItIs", {
+                      defaultValue:
+                        "Customers must provide this when it is visible. Package contents and price stay fixed.",
+                    })}
                   </p>
                 )}
               </section>
@@ -220,14 +296,20 @@ export default function PackageScopeEditor({
           })}
           {unknown.map((key) => (
             <p key={key}>
-              Removed field “{key}” is still referenced.{" "}
+              {t("packageScope.removedField", {
+                defaultValue: "Removed field “{{field}}” is still referenced.",
+                field: key,
+              })}{" "}
               <Action
                 name={`${path}.${Object.hasOwn(variant.preset_answers ?? {}, key) ? "preset_answers" : "excluded_fields"}.${key}`}
                 onClick={() => {
                   change(remove(key));
                 }}
               >
-                Remove obsolete field {key}
+                {t("packageScope.removeObsolete", {
+                  defaultValue: "Remove obsolete field {{field}}",
+                  field: key,
+                })}
               </Action>
             </p>
           ))}
@@ -238,6 +320,7 @@ export default function PackageScopeEditor({
 }
 
 function ScopeIssue({ name, label }: { name: string; label: string }) {
+  const { t, locale } = useI18n("catalog");
   const id = useId();
   const validation = useContext(FieldValidation),
     register = validation?.register;
@@ -247,7 +330,7 @@ function ScopeIssue({ name, label }: { name: string; label: string }) {
     },
     [name, id, label, register],
   );
-  const error = fieldError(validation, name);
+  const error = fieldError(validation, name, t, locale);
   return (
     <div
       ref={ref}
@@ -278,6 +361,7 @@ function FixedValue({
   value: Answers[string] | undefined;
   change: (value: Answers[string] | undefined) => void;
 }) {
+  const { t } = useI18n("catalog");
   const root = useRef<HTMLDivElement>(null);
   const choices = optionsFor(field, config);
   const missing = ["select", "rank", "radio", "multiselect"].includes(
@@ -294,7 +378,13 @@ function FixedValue({
     <div ref={root}>
       <Input
         validationName={name}
-        field={{ ...field, label: `${field.label} — fixed value` }}
+        field={{
+          ...field,
+          label: t("packageScope.fixedField", {
+            defaultValue: "{{field}} — fixed value",
+            field: field.label,
+          }),
+        }}
         config={config}
         value={value}
         required
@@ -304,8 +394,11 @@ function FixedValue({
       {missing.map((item) => (
         <div key={item}>
           <p>
-            Unavailable fixed value: {item}. This option is no longer in the
-            field’s choices.
+            {t("packageScope.unavailableValue", {
+              defaultValue:
+                "Unavailable fixed value: {{value}}. This option is no longer in the field’s choices.",
+              value: item,
+            })}
           </p>
           <Action
             onClick={() => {
@@ -321,7 +414,10 @@ function FixedValue({
               });
             }}
           >
-            Remove unavailable fixed value {item}
+            {t("packageScope.removeUnavailable", {
+              defaultValue: "Remove unavailable fixed value {{value}}",
+              value: item,
+            })}
           </Action>
         </div>
       ))}

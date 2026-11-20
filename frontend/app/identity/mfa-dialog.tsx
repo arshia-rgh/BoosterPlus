@@ -72,11 +72,7 @@ export function MFADialog({
         </h2>
         <DialogClose
           className="mfa-dialog-close"
-          label={
-            closeLabel === "Close for now"
-              ? "Close recovery codes for now"
-              : closeLabel
-          }
+          label={closeLabel}
           disabled={busy}
           onClick={dismiss}
         />

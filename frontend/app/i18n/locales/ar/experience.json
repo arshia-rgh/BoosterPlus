@@ -1,0 +1,41 @@
+{
+  "selectionSummary": {
+    "tryAgain": "حاول مرة أخرى",
+    "selectionSummary": "ملخص الخيارات",
+    "staffConfirm": "· يؤكد الفريق",
+    "priceSelections": "السعر والخيارات",
+    "closeDetails": "إغلاق التفاصيل",
+    "detailsCount": "تمت إضافة {{chosen}} من {{total}} تفاصيل",
+    "answeredCount": "تمت الإجابة عن {{chosen}} من {{total}}",
+    "estimate": "التقدير"
+  },
+  "copy": {
+    "paid": "مدفوع",
+    "inProgress": "قيد التنفيذ",
+    "done": "تم",
+    "ordered": "تم الطلب",
+    "requested": "تم الطلب",
+    "priceAccepted": "تم قبول السعر",
+    "notSelected": "لم يُحدد",
+    "yes": "نعم",
+    "no": "لا",
+    "detailsAdded": "تمت إضافة التفاصيل",
+    "fieldsAnswered": "الحقول التي تمت الإجابة عنها",
+    "thisOfferingIsUnavailableYouCanReviewTheOptionsButCannotRequestAnOrder": "هذا العرض غير متاح. يمكنك مراجعة الخيارات، لكن لا يمكنك تقديم طلب.",
+    "checkingYourCurrentSelections": "جارٍ التحقق من خياراتك الحالية…",
+    "weCouldnTFinishCheckingTryAgainBeforeContinuing": "تعذر إكمال التحقق. حاول مجددًا قبل المتابعة.",
+    "someSelectionsNeedAttention": "بعض الخيارات تحتاج إلى انتباهك.",
+    "selectionsChangedCheckAgainForAnUpdatedResult": "تغيرت الخيارات. تحقق مجددًا للحصول على نتيجة محدثة.",
+    "theseSelectionsNeedAManualPriceReviewContinueToRequestAQuoteFromOurTeam": "تحتاج هذه الخيارات إلى مراجعة يدوية للسعر. تابع لطلب عرض سعر من فريقنا.",
+    "yourProvisionalPackageDiscountIsShownHereEligibilityIsCheckedAgainAtCheckout": "يظهر هنا خصم الباقة المبدئي. ستُراجع الأهلية مجددًا عند الدفع.",
+    "yourProvisionalEstimateIsShownHereOurTeamConfirmsTheFinalQuoteBeforeYouPay": "يظهر هنا التقدير المبدئي. يؤكد فريقنا عرض السعر النهائي قبل الدفع.",
+    "selectionsCheckedReviewAndConsentBelowToSubmit": "تم التحقق من الخيارات. راجع التفاصيل ووافق أدناه للإرسال.",
+    "addYourDetailsThenContinue": "أضف تفاصيلك ثم تابع.",
+    "chooseYourGoalToSeeAnEstimate": "اختر هدفك لعرض التقدير.",
+    "yourPackage": "باقتك",
+    "yourBoost": "رفع تصنيفك"
+  },
+  "orderProgress": {
+    "orderSteps": "مراحل الطلب"
+  }
+}

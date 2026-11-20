@@ -1,3 +1,5 @@
+import { reportLabel, reportState, reportCell } from "./labels";
+import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
 import {
   ActionFields,
@@ -63,6 +65,7 @@ const filters = new Map<Query["kind"], readonly string[]>(
   }) as [Query["kind"], readonly string[]][],
 );
 export default function Reports() {
+  const { t, locale, formatNumber, formatDate } = useI18n("reports");
   const [kind, setKind] = useState<Query["kind"]>("orders"),
     [from, setFrom] = useState(""),
     [to, setTo] = useState(""),
@@ -73,6 +76,34 @@ export default function Reports() {
     [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null),
     [message, setMessage] = useState("");
+
+  function reportKind(value: string) {
+    return (
+      new Map([
+        ["orders", t("reports:messages.orders", { defaultValue: "Orders" })],
+        [
+          "receipts",
+          t("reports:messages.receipts", { defaultValue: "Payment receipts" }),
+        ],
+        [
+          "refunds",
+          t("reports:messages.refunds", { defaultValue: "Refund obligations" }),
+        ],
+        [
+          "payouts",
+          t("reports:messages.payouts", { defaultValue: "Seller payouts" }),
+        ],
+        ["catalog", t("reports:messages.catalog", { defaultValue: "Catalog" })],
+        ["staff", t("reports:messages.staff", { defaultValue: "Staff" })],
+        [
+          "audits",
+          t("reports:messages.audits", {
+            defaultValue: "Audit events (owner)",
+          }),
+        ],
+      ]).get(value) ?? value
+    );
+  }
   function edit(change: () => void) {
     change();
     setPreview(null);
@@ -85,17 +116,34 @@ export default function Reports() {
     setMessage("");
     setPreview(null);
     try {
-      rejectInvalidFields([
-        ...(!Number.isFinite(Date.parse(query.from)) ||
-        new Date(query.from).getUTCFullYear() < 1000
-          ? [{ path: "from", message: "Choose a valid start date." }]
-          : []),
-        ...(!Number.isFinite(Date.parse(query.to)) ||
-        Date.parse(query.to) <= Date.parse(query.from)
-          ? [{ path: "to", message: "Choose an end date after the start." }]
-          : []),
-      ]);
-      requireText("search", search, 0, 80);
+      rejectInvalidFields(
+        [
+          ...(!Number.isFinite(Date.parse(query.from)) ||
+          new Date(query.from).getUTCFullYear() < 1000
+            ? [
+                {
+                  path: "from",
+                  message: t("reports:copy.chooseAValidStartDate", {
+                    defaultValue: "Choose a valid start date.",
+                  }),
+                },
+              ]
+            : []),
+          ...(!Number.isFinite(Date.parse(query.to)) ||
+          Date.parse(query.to) <= Date.parse(query.from)
+            ? [
+                {
+                  path: "to",
+                  message: t("reports:copy.chooseAnEndDateAfterTheStart", {
+                    defaultValue: "Choose an end date after the start.",
+                  }),
+                },
+              ]
+            : []),
+        ],
+        t,
+      );
+      requireText("search", search, 0, 80, t);
       setPreview(await post("/admin/reports/preview", query, reportSchema));
     } catch (cause) {
       setError(cause);
@@ -120,14 +168,14 @@ export default function Reports() {
     setError(null);
     setMessage("");
     try {
-      requireText("reason", reason);
+      requireText("reason", reason, 1, 2000, t);
       const value = await post(
         "/admin/reports/export",
         { query: preview.query, digest: preview.digest, reason },
         exportSchema,
       );
       downloadReport(value);
-      setMessage("Report page downloaded. Audit reference: " + value.audit_id);
+      setMessage(value.audit_id);
     } catch (cause) {
       if (!(cause instanceof APIError) || !cause.issues.length)
         setPreview(null);
@@ -139,23 +187,36 @@ export default function Reports() {
   return (
     <ActionFields error={error} busy={busy}>
       <section>
-        <p>Preview and download up to 100 records per page.</p>
-        <Disclosure summary="How report totals work">
+        <p>
+          {t("pages.previewAndDownloadUpTo100Records", {
+            defaultValue: "Preview and download up to 100 records per page.",
+          })}
+        </p>
+        <Disclosure
+          summary={t("reports:copy.howReportTotalsWork", {
+            defaultValue: "How report totals work",
+          })}
+        >
           <p>
-            Financial reports show wallet amounts in USD and historical crypto
-            quantities by asset and network, and distinguish confirmed evidence
-            from pending obligations. Each report states its date and
-            recognition basis; no exchange conversion or revenue total is
-            inferred.
+            {t("pages.financialReportsShowWalletAmountsInUSD", {
+              defaultValue:
+                "Financial reports show wallet amounts in USD and historical crypto quantities by asset and network, and distinguish confirmed evidence from pending obligations. Each report states its date and recognition basis; no exchange conversion or revenue total is inferred.",
+            })}
           </p>
-          <p>Audit reports are restricted to the owner.</p>
+          <p>
+            {t("pages.auditReportsAreRestrictedToTheOwner", {
+              defaultValue: "Audit reports are restricted to the owner.",
+            })}
+          </p>
         </Disclosure>
         <form className="report-form" onSubmit={submit} noValidate>
           <fieldset disabled={busy}>
-            <legend>Report filters</legend>
+            <legend>
+              {t("pages.reportFilters", { defaultValue: "Report filters" })}
+            </legend>
             <Select
               name="kind"
-              label="Report"
+              label={t("pages.report", { defaultValue: "Report" })}
               selectedValueContext
               value={kind}
               change={(value) => {
@@ -177,18 +238,46 @@ export default function Reports() {
                   });
               }}
               options={[
-                ["orders", "Orders"],
-                ["receipts", "Payment receipts"],
-                ["refunds", "Refund obligations"],
-                ["payouts", "Seller payouts"],
-                ["catalog", "Catalog"],
-                ["staff", "Staff"],
-                ["audits", "Audit events (owner)"],
+                [
+                  "orders",
+                  t("reports:copy.orders", { defaultValue: "Orders" }),
+                ],
+                [
+                  "receipts",
+                  t("reports:copy.paymentReceipts", {
+                    defaultValue: "Payment receipts",
+                  }),
+                ],
+                [
+                  "refunds",
+                  t("reports:copy.refundObligations", {
+                    defaultValue: "Refund obligations",
+                  }),
+                ],
+                [
+                  "payouts",
+                  t("reports:copy.sellerPayouts", {
+                    defaultValue: "Seller payouts",
+                  }),
+                ],
+                [
+                  "catalog",
+                  t("reports:copy.catalog", { defaultValue: "Catalog" }),
+                ],
+                ["staff", t("reports:copy.staff", { defaultValue: "Staff" })],
+                [
+                  "audits",
+                  t("reports:copy.auditEventsOwner", {
+                    defaultValue: "Audit events (owner)",
+                  }),
+                ],
               ]}
             />
             <Text
               name="from"
-              label="From date (UTC, inclusive)"
+              label={t("pages.fromDateUTCInclusive", {
+                defaultValue: "From date (UTC, inclusive)",
+              })}
               type="date"
               value={from}
               change={(value) => {
@@ -199,7 +288,9 @@ export default function Reports() {
             />
             <Text
               name="to"
-              label="Until date (UTC, exclusive)"
+              label={t("pages.untilDateUTCExclusive", {
+                defaultValue: "Until date (UTC, exclusive)",
+              })}
               type="date"
               value={to}
               change={(value) => {
@@ -210,7 +301,9 @@ export default function Reports() {
             />
             <Select
               name="state"
-              label="Current status"
+              label={t("pages.currentStatus", {
+                defaultValue: "Current status",
+              })}
               value={state}
               change={(value) => {
                 edit(() => {
@@ -218,15 +311,17 @@ export default function Reports() {
                 });
               }}
               options={[
-                ["", "All"],
+                ["", t("reports:copy.all", { defaultValue: "All" })],
                 ...(filters.get(kind) ?? []).map(
-                  (value) => [value, value] as [string, string],
+                  (value) => [value, reportState(value, t)] as [string, string],
                 ),
               ]}
             />
             <Text
               name="search"
-              label="Search name, alias, action or exact record ID"
+              label={t("pages.searchNameAliasActionOrExactRecord", {
+                defaultValue: "Search name, alias, action or exact record ID",
+              })}
               value={search}
               change={(value) => {
                 edit(() => {
@@ -236,38 +331,75 @@ export default function Reports() {
             />
             {/* The page has no header action: previewing is its primary. */}
             <button type="submit" className="btn" data-variant="primary">
-              Preview report
+              {t("pages.previewReport", { defaultValue: "Preview report" })}
             </button>
           </fieldset>
         </form>
         <ErrorNotice error={error} />
-        {busy && <p role="status">Preparing report…</p>}
-        {message && <p role="status">{message}</p>}
+        {busy && (
+          <p role="status">
+            {t("pages.preparingReport", { defaultValue: "Preparing report…" })}
+          </p>
+        )}
+        {message && (
+          <p role="status">
+            {t("reports:messages.downloaded", {
+              defaultValue:
+                "Report page downloaded. Audit reference: {{audit}}",
+              audit: message,
+            })}
+          </p>
+        )}
         {preview && (
           <>
             <h2 className="report-preview-title">
-              Preview: {preview.count}{" "}
-              {preview.count === 1 ? "record" : "records"}
+              {t("reports:messages.previewCount", {
+                defaultValue: "Preview: {{countLabel}} records",
+                count: preview.count,
+                countLabel: formatNumber(preview.count),
+                defaultValue_one: "Preview: {{countLabel}} record",
+              })}
             </h2>
-            <p>{preview.basis}</p>
+            <p>{reportLabel(preview.basis, t)}</p>
             <p>
-              Generated at {preview.observed_at}. Text is preserved exactly in
-              the JSON download.
+              {t("reports:messages.generated", {
+                defaultValue:
+                  "Generated at {{time}}. Text is preserved exactly in the JSON download.",
+                time:
+                  locale === "en"
+                    ? preview.observed_at
+                    : formatDate(preview.observed_at, {
+                        dateStyle: "medium",
+                        timeStyle: "long",
+                        timeZone: "UTC",
+                      }),
+              })}
             </p>
             {preview.count === 0 ? (
-              <p>No records match these filters.</p>
+              <p>
+                {t("pages.noRecordsMatchTheseFilters", {
+                  defaultValue: "No records match these filters.",
+                })}
+              </p>
             ) : (
               <TableRegion
                 className="report-scroll"
-                label="Operational report table"
+                label={t("pages.operationalReportTable", {
+                  defaultValue: "Operational report table",
+                })}
               >
                 <table>
-                  <caption>{preview.kind} report page</caption>
+                  <caption>
+                    {t("reports:messages.caption", {
+                      defaultValue: "{{kind}} report page",
+                      kind: reportKind(preview.kind),
+                    })}
+                  </caption>
                   <thead>
                     <tr>
                       {preview.columns.map((column) => (
                         <th key={column.key} scope="col">
-                          {column.label}
+                          {reportLabel(column.label, t)}
                         </th>
                       ))}
                     </tr>
@@ -277,7 +409,12 @@ export default function Reports() {
                       <tr key={row[0] ?? String(index)}>
                         {row.map((cell, i) => (
                           <td key={preview.columns.at(i)?.key ?? String(i)}>
-                            {cell}
+                            {reportCell(
+                              cell,
+                              preview.columns.at(i)?.key ?? "",
+                              t,
+                              locale,
+                            )}
                           </td>
                         ))}
                       </tr>
@@ -288,17 +425,26 @@ export default function Reports() {
             )}
             <Text
               name="reason"
-              label="Reason for export"
+              label={t("pages.reasonForExport", {
+                defaultValue: "Reason for export",
+              })}
               value={reason}
               change={setReason}
               multiline
             />
             <p>
-              Downloading requires recent authenticator or email verification.
-              If records change, refresh the preview before downloading.
+              {t(
+                "pages.downloadingRequiresRecentAuthenticatorOrEmailVerification",
+                {
+                  defaultValue:
+                    "Downloading requires recent authenticator or email verification. If records change, refresh the preview before downloading.",
+                },
+              )}
             </p>
             <Action disabled={busy} onClick={() => void download()}>
-              Download this page (.json)
+              {t("pages.downloadThisPageJson", {
+                defaultValue: "Download this page (.json)",
+              })}
             </Action>
             {preview.next && (
               <Action
@@ -307,7 +453,9 @@ export default function Reports() {
                   void load({ ...preview.query, after: preview.next })
                 }
               >
-                Next report page
+                {t("pages.nextReportPage", {
+                  defaultValue: "Next report page",
+                })}
               </Action>
             )}
             {preview.query.after && (
@@ -315,7 +463,9 @@ export default function Reports() {
                 disabled={busy}
                 onClick={() => void load({ ...preview.query, after: "" })}
               >
-                First report page
+                {t("pages.firstReportPage", {
+                  defaultValue: "First report page",
+                })}
               </Action>
             )}
           </>

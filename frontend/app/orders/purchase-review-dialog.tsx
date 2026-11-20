@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import {
   useEffect,
   useId,
@@ -88,20 +89,24 @@ export function ReviewSummary({
   currency,
   lines,
   total,
-  totalLabel = "Total",
+  totalLabel,
 }: {
   currency: string;
   lines: readonly PriceLine[];
   total: string;
   totalLabel?: string;
 }) {
+  const { t } = useI18n("orders");
   if (!lines.length) return null;
   return (
     <div className="purchase-review-summary">
       <PriceLines
         currency={currency}
         lines={[...lines]}
-        totalLabel={totalLabel}
+        totalLabel={
+          totalLabel ??
+          t("purchaseReviewDialog.total", { defaultValue: "Total" })
+        }
         total={total}
       />
     </div>
@@ -159,8 +164,8 @@ function ReviewScrollCue() {
  */
 export function PurchaseReviewDialog({
   item,
-  title = "Review your order",
-  buyingTitle = "What you’re buying",
+  title,
+  buyingTitle,
   stepper,
   close,
   back,
@@ -214,6 +219,7 @@ export function PurchaseReviewDialog({
   | { nextStep: string; steps?: never }
   | { steps: readonly [string, string, string]; nextStep?: never }
 )) {
+  const { t } = useI18n("orders");
   const anchor = useRef<HTMLSpanElement>(null);
   // Null until mounted: the server has no document.body to portal into, and
   // ?step=review can server-render an open account review.
@@ -248,7 +254,12 @@ export function PurchaseReviewDialog({
       <span ref={anchor} hidden />
       {originHidden !== null && (
         <FormDialog
-          title={title}
+          title={
+            title ??
+            t("purchaseReviewDialog.reviewYourOrder", {
+              defaultValue: "Review your order",
+            })
+          }
           className="purchase-review"
           close={close}
           focusTitle
@@ -270,7 +281,7 @@ export function PurchaseReviewDialog({
                   className="button secondary purchase-review-back"
                   onClick={back}
                 >
-                  Back
+                  {t("purchaseReviewDialog.back", { defaultValue: "Back" })}
                 </button>
               )}
             </div>
@@ -278,16 +289,33 @@ export function PurchaseReviewDialog({
         >
           <ReviewGuard busy={busy} uncertain={uncertain} />
           <ReviewScrollCue />
-          <ReviewSection title={buyingTitle} action={buyingAction}>
+          <ReviewSection
+            title={
+              buyingTitle ??
+              t("purchaseReviewDialog.whatYouReBuying", {
+                defaultValue: "What you’re buying",
+              })
+            }
+            action={buyingAction}
+          >
             {buying}
             {summary}
           </ReviewSection>
           {details && (
-            <ReviewSection title="Your details" action={detailsAction}>
+            <ReviewSection
+              title={t("purchaseReviewDialog.yourDetails", {
+                defaultValue: "Your details",
+              })}
+              action={detailsAction}
+            >
               {details}
             </ReviewSection>
           )}
-          <ReviewSection title="What happens next">
+          <ReviewSection
+            title={t("purchaseReviewDialog.whatHappensNext", {
+              defaultValue: "What happens next",
+            })}
+          >
             {steps ? (
               <ol className="purchase-review-steps">
                 {steps.map((step) => (
@@ -299,7 +327,9 @@ export function PurchaseReviewDialog({
             )}
           </ReviewSection>
           {(terms || consent) && (
-            <ReviewSection title="Terms">
+            <ReviewSection
+              title={t("purchaseReviewDialog.terms", { defaultValue: "Terms" })}
+            >
               {terms}
               {consent}
             </ReviewSection>

@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { customBoostPath, isCustomBoostPath } from "./boost-urls";
 import { useState, useRef, useEffect } from "react";
 import { Link, useLocation, useSearchParams } from "../portal-router";
@@ -16,6 +17,7 @@ function revealChoice(container: HTMLElement, choice: HTMLElement) {
 
 /** A top action stays within the game body, clear of the bottom support panel. */
 export default function CustomBoostAction({ release }: { release: Release }) {
+  const { t } = useI18n("catalog");
   const { pathname } = useLocation(),
     [params] = useSearchParams(),
     [expanded, setExpanded] = useState(false),
@@ -113,11 +115,17 @@ export default function CustomBoostAction({ release }: { release: Release }) {
   return (
     <aside
       className="custom-boost-action"
-      aria-label="Custom boosting"
+      aria-label={t("customBoostAction.customBoosting", {
+        defaultValue: "Custom boosting",
+      })}
       data-choices-flow={inFlow}
     >
       <div className="custom-boost-action-inner">
-        <span className="custom-boost-prompt">Your goal, your boost.</span>
+        <span className="custom-boost-prompt">
+          {t("customBoostAction.yourGoalYourBoost", {
+            defaultValue: "Your goal, your boost.",
+          })}
+        </span>
         {services.length === 1 && first ? (
           <Link
             className="button"
@@ -125,7 +133,11 @@ export default function CustomBoostAction({ release }: { release: Release }) {
             to={customBoostPath(release.slug, first.key, services)}
           >
             <ServiceIcon kind="boost" />
-            <span className="custom-boost-label">Configure custom boost</span>
+            <span className="custom-boost-label">
+              {t("customBoostAction.configureCustomBoost", {
+                defaultValue: "Configure custom boost",
+              })}
+            </span>
           </Link>
         ) : (
           <>
@@ -141,7 +153,11 @@ export default function CustomBoostAction({ release }: { release: Release }) {
               }}
             >
               <ServiceIcon kind="boost" />
-              <span className="custom-boost-label">Configure custom boost</span>
+              <span className="custom-boost-label">
+                {t("customBoostAction.configureCustomBoost", {
+                  defaultValue: "Configure custom boost",
+                })}
+              </span>
             </button>
             {expanded && (
               <div
@@ -149,12 +165,18 @@ export default function CustomBoostAction({ release }: { release: Release }) {
                 id="custom-boost-choices"
                 className="custom-boost-choices"
                 role="group"
-                aria-label="Choose a custom service"
+                aria-label={t("customBoostAction.chooseACustomService", {
+                  defaultValue: "Choose a custom service",
+                })}
                 onFocus={(event) => {
                   revealChoice(event.currentTarget, event.target);
                 }}
               >
-                <h2>Choose your custom service</h2>
+                <h2>
+                  {t("customBoostAction.chooseYourCustomService", {
+                    defaultValue: "Choose your custom service",
+                  })}
+                </h2>
                 {services.map((service) => (
                   <Link
                     key={service.key}
@@ -173,7 +195,9 @@ export default function CustomBoostAction({ release }: { release: Release }) {
                   className="button secondary"
                   onClick={close}
                 >
-                  Close service choices
+                  {t("customBoostAction.closeServiceChoices", {
+                    defaultValue: "Close service choices",
+                  })}
                 </button>
               </div>
             )}

@@ -1,3 +1,4 @@
+import type { Translator } from "../i18n/runtime";
 import { z } from "../validation";
 import { answersSchema, releaseSchema } from "../catalog/model";
 import { slotMediaSchema } from "../media/video-model";
@@ -48,42 +49,100 @@ export const historySchema = z.object({
   ),
 });
 export type Submission = z.infer<typeof submissionSchema>;
-export function stateLabel(state: z.infer<typeof stateSchema>) {
+export function stateLabel(state: z.infer<typeof stateSchema>, t?: Translator) {
   switch (state) {
     case "draft":
-      return "Private draft";
+      return (
+        t?.("submissions:state.privateDraft", {
+          defaultValue: "Private draft",
+        }) ?? "Private draft"
+      );
     case "submitted":
-      return "Awaiting review";
+      return (
+        t?.("submissions:state.awaitingReview", {
+          defaultValue: "Awaiting review",
+        }) ?? "Awaiting review"
+      );
     case "needs_information":
-      return "More information requested";
+      return (
+        t?.("submissions:state.moreInformationRequested", {
+          defaultValue: "More information requested",
+        }) ?? "More information requested"
+      );
     case "approved_pending_terms":
-      return "Review approved · agreement pending";
+      return (
+        t?.("submissions:state.reviewApprovedAgreementPending", {
+          defaultValue: "Review approved · agreement pending",
+        }) ?? "Review approved · agreement pending"
+      );
     case "accepted":
-      return "Seller agreement accepted";
+      return (
+        t?.("submissions:state.sellerAgreementAccepted", {
+          defaultValue: "Seller agreement accepted",
+        }) ?? "Seller agreement accepted"
+      );
     case "rejected":
-      return "Rejected";
+      return (
+        t?.("submissions:state.rejected", { defaultValue: "Rejected" }) ??
+        "Rejected"
+      );
     case "withdrawn":
-      return "Withdrawn";
+      return (
+        t?.("submissions:state.withdrawn", { defaultValue: "Withdrawn" }) ??
+        "Withdrawn"
+      );
   }
 }
 
-export function actionLabel(action: string) {
+export function actionLabel(action: string, t?: Translator) {
   switch (action) {
     case "created":
-      return "Draft created";
+      return (
+        t?.("submissions:action.draftCreated", {
+          defaultValue: "Draft created",
+        }) ?? "Draft created"
+      );
     case "edited":
-      return "Information saved";
+      return (
+        t?.("submissions:action.informationSaved", {
+          defaultValue: "Information saved",
+        }) ?? "Information saved"
+      );
     case "submit":
-      return "Submitted for review";
+      return (
+        t?.("submissions:action.submittedForReview", {
+          defaultValue: "Submitted for review",
+        }) ?? "Submitted for review"
+      );
     case "clarify":
-      return "More information requested";
+      return (
+        t?.("submissions:action.moreInformationRequested", {
+          defaultValue: "More information requested",
+        }) ?? "More information requested"
+      );
     case "approve_review":
-      return "Review approved pending terms";
+      return (
+        t?.("submissions:action.reviewApprovedPendingTerms", {
+          defaultValue: "Review approved pending terms",
+        }) ?? "Review approved pending terms"
+      );
     case "reject":
-      return "Submission rejected";
+      return (
+        t?.("submissions:action.submissionRejected", {
+          defaultValue: "Submission rejected",
+        }) ?? "Submission rejected"
+      );
     case "withdraw":
-      return "Submission withdrawn";
+      return (
+        t?.("submissions:action.submissionWithdrawn", {
+          defaultValue: "Submission withdrawn",
+        }) ?? "Submission withdrawn"
+      );
     default:
-      return "Submission updated";
+      return (
+        t?.("submissions:action.submissionUpdated", {
+          defaultValue: "Submission updated",
+        }) ?? "Submission updated"
+      );
   }
 }

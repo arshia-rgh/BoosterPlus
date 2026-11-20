@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import type { Location } from "../portal-router";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "../portal-router";
@@ -20,6 +21,7 @@ function ShopProofThread({
   visible: boolean;
   version: number;
 }) {
+  const { t } = useI18n("support");
   const delivery = useResource(`/admin/orders/${id}/shop`, deliverySchema),
     session = useResource("/auth/session", sessionSchema);
   const reload = delivery.reload;
@@ -38,7 +40,11 @@ function ShopProofThread({
     <>
       <ErrorNotice error={delivery.error} />
       {delivery.error && (
-        <Action onClick={reload}>Retry delivery authority</Action>
+        <Action onClick={reload}>
+          {t("orderMessages.retryDeliveryAuthority", {
+            defaultValue: "Retry delivery authority",
+          })}
+        </Action>
       )}
       <Thread
         conversationID={conversationID}
@@ -60,6 +66,7 @@ function PrivateOrderThread({
   visible: boolean;
   admin?: boolean;
 }) {
+  const { t } = useI18n("support");
   const [id, setID] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState<unknown>(null);
@@ -74,7 +81,10 @@ function PrivateOrderThread({
         request_key: key,
         kind: "order",
         order_id: order.id,
-        subject: order.game_name.slice(0, 120) + " order support",
+        subject: t("support:new.orderSubject", {
+          defaultValue: "{{name}} order support",
+          name: order.game_name.slice(0, 120),
+        }),
         slug: "",
       },
       conversationSchema,
@@ -88,13 +98,22 @@ function PrivateOrderThread({
     return () => {
       active = false;
     };
-  }, [visible, id, attempt, key, order.id, order.game_name, admin]);
+  }, [visible, id, attempt, key, order.id, order.game_name, admin, t]);
   return (
     <>
       <p className="chat-audience-line">
         {admin
-          ? "Private: the customer and PLAYORA support. Internal notes stay staff-only."
-          : "Private: only you and PLAYORA support can read this."}
+          ? t(
+              "support:copy.privateTheCustomerAndPLAYORASupportInternalNotesStayStaffOnly",
+              {
+                defaultValue:
+                  "Private: the customer and PLAYORA support. Internal notes stay staff-only.",
+              },
+            )
+          : t("support:copy.privateOnlyYouAndPLAYORASupportCanReadThis", {
+              defaultValue:
+                "Private: only you and PLAYORA support can read this.",
+            })}
       </p>
       {!id && (
         <>
@@ -106,10 +125,16 @@ function PrivateOrderThread({
                 setAttempt((v) => v + 1);
               }}
             >
-              Retry order support
+              {t("orderMessages.retryOrderSupport", {
+                defaultValue: "Retry order support",
+              })}
             </Action>
           ) : (
-            <p role="status">Opening this order’s support conversation…</p>
+            <p role="status">
+              {t("orderMessages.openingThisOrderSSupportConversation", {
+                defaultValue: "Opening this order’s support conversation…",
+              })}
+            </p>
           )}
         </>
       )}
@@ -141,6 +166,7 @@ function CoordinationThread({
   visible: boolean;
   admin?: boolean;
 }) {
+  const { t } = useI18n("support");
   const work = useResource(
     `${admin ? "/admin" : ""}/fulfillment/${id}`,
     workSchema,
@@ -164,16 +190,37 @@ function CoordinationThread({
     <>
       <p className="chat-audience-line">
         {admin
-          ? "Shared: the customer, the assigned booster and PLAYORA support. Internal notes stay staff-only."
-          : "Shared: you, your assigned booster and PLAYORA support."}
+          ? t(
+              "support:copy.sharedTheCustomerTheAssignedBoosterAndPLAYORASupportInternalNotesStayStaffOnly",
+              {
+                defaultValue:
+                  "Shared: the customer, the assigned booster and PLAYORA support. Internal notes stay staff-only.",
+              },
+            )
+          : t("support:copy.sharedYouYourAssignedBoosterAndPLAYORASupport", {
+              defaultValue:
+                "Shared: you, your assigned booster and PLAYORA support.",
+            })}
       </p>
       <ErrorNotice error={work.error} />
       {work.error ? (
-        <Action onClick={reload}>Retry shared chat</Action>
+        <Action onClick={reload}>
+          {t("orderMessages.retrySharedChat", {
+            defaultValue: "Retry shared chat",
+          })}
+        </Action>
       ) : firstCheck ? (
-        <p role="status">Checking the shared chat…</p>
+        <p role="status">
+          {t("orderMessages.checkingTheSharedChat", {
+            defaultValue: "Checking the shared chat…",
+          })}
+        </p>
       ) : !valid ? (
-        <p>The shared chat isn’t open for this order yet.</p>
+        <p>
+          {t("orderMessages.theSharedChatIsnTOpenForThis", {
+            defaultValue: "The shared chat isn’t open for this order yet.",
+          })}
+        </p>
       ) : null}
       {threadID && !denied && (
         <div hidden={checking}>
@@ -197,6 +244,7 @@ export default function OrderMessages({
   visible: boolean;
   admin?: boolean;
 }) {
+  const { t } = useI18n("support");
   const location: Location<unknown> = useLocation();
   const query = new URLSearchParams(location.search);
   const allowed =
@@ -229,15 +277,34 @@ export default function OrderMessages({
     );
   };
   return (
-    <section className="order-messages" aria-label="Messages for this order">
-      <h2>Messages for this order</h2>
+    <section
+      className="order-messages"
+      aria-label={t("orderMessages.messagesForThisOrder", {
+        defaultValue: "Messages for this order",
+      })}
+    >
+      <h2>
+        {t("orderMessages.messagesForThisOrder", {
+          defaultValue: "Messages for this order",
+        })}
+      </h2>
       {allowed && (
         <nav
-          aria-label="Order conversation audience"
+          aria-label={t("orderMessages.orderConversationAudience", {
+            defaultValue: "Order conversation audience",
+          })}
           className="record-sections"
         >
-          {link("support", "Private support")}
-          {link("coordination", "Shared chat")}
+          {link(
+            "support",
+            t("support:copy.privateSupport", {
+              defaultValue: "Private support",
+            }),
+          )}
+          {link(
+            "coordination",
+            t("support:copy.sharedChat", { defaultValue: "Shared chat" }),
+          )}
         </nav>
       )}
       {visited.support && (

@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Link } from "../portal-router";
 import { Action, ErrorNotice } from "../catalog/controls";
@@ -18,6 +19,7 @@ export default function Unsubscribe() {
   return <UnsubscribeLink key={hash} fragment={hash} />;
 }
 function UnsubscribeLink({ fragment }: { fragment: string }) {
+  const { t } = useI18n("availability");
   const input = useMemo(() => parseLink(fragment), [fragment]);
   const [state, setState] = useState("loading"),
     [inspection, setInspection] = useState(0),
@@ -59,30 +61,48 @@ function UnsubscribeLink({ fragment }: { fragment: string }) {
   }
   return (
     <main id="main" className="page">
-      <h1>Stop package availability emails</h1>
+      <h1>
+        {t("unsubscribe.stopPackageAvailabilityEmails", {
+          defaultValue: "Stop package availability emails",
+        })}
+      </h1>
       {input && state === "loading" && (
-        <p role="status">Checking this unsubscribe link…</p>
+        <p role="status">
+          {t("unsubscribe.checkingThisUnsubscribeLink", {
+            defaultValue: "Checking this unsubscribe link…",
+          })}
+        </p>
       )}
       {input && state === "current" && (
         <>
           <p>
-            Confirm to stop emails for the package subscription attached to this
-            link. Your order update preferences stay as configured in your
-            account.
+            {t("unsubscribe.confirmToStopEmailsForThePackage", {
+              defaultValue:
+                "Confirm to stop emails for the package subscription attached to this link. Your order update preferences stay as configured in your account.",
+            })}
           </p>
           <Action disabled={busy} onClick={() => void confirm()}>
-            Stop these availability emails
+            {t("unsubscribe.stopTheseAvailabilityEmails", {
+              defaultValue: "Stop these availability emails",
+            })}
           </Action>
         </>
       )}
       {state === "done" && (
         <p role="status">
-          These availability emails are stopped. An email already being sent may
-          still arrive.
+          {t("unsubscribe.theseAvailabilityEmailsAreStoppedAnEmail", {
+            defaultValue:
+              "These availability emails are stopped. An email already being sent may still arrive.",
+          })}
         </p>
       )}
       {(!input || state === "invalid") && (
-        <p>This link is no longer current or has already been used.</p>
+        <p>
+          {t("unsubscribe.thisLinkIsNoLongerCurrentOr", {
+            defaultValue:
+              "This link is no longer current or has already been used.",
+          })}
+        </p>
       )}
       <ErrorNotice error={error} />
       <div className="catalog-actions">
@@ -94,10 +114,16 @@ function UnsubscribeLink({ fragment }: { fragment: string }) {
               setInspection((v) => v + 1);
             }}
           >
-            Retry link check
+            {t("unsubscribe.retryLinkCheck", {
+              defaultValue: "Retry link check",
+            })}
           </Action>
         )}
-        <Link to="/availability">Sign in to manage all package alerts</Link>
+        <Link to="/availability">
+          {t("unsubscribe.signInToManageAllPackageAlerts", {
+            defaultValue: "Sign in to manage all package alerts",
+          })}
+        </Link>
       </div>
     </main>
   );

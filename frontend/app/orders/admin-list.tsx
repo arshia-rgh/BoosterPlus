@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { useEffect, useRef } from "react";
 import { useSearchParams } from "../portal-router";
 import { activePortal, sessionEventMatches } from "../identity/portal";
@@ -11,7 +12,6 @@ import {
   states,
 } from "./model";
 import { orderKind } from "./presentation";
-import { money } from "../ui/price";
 import { ListFilters, type FilterValues } from "../ui/list-filters";
 import { ListPill, type ListTone } from "../ui/list-rows";
 import {
@@ -22,7 +22,8 @@ import {
   type Column,
 } from "../ui/data-table";
 import { errorMessage } from "../identity/api";
-import { matchOrderView, orderViews } from "./admin-views";
+import { matchOrderView, orderViews, orderViewLabel } from "./admin-views";
+import { createTranslator, type Translator } from "../i18n/runtime";
 import "./admin-workspace.css";
 
 type Order = ReturnType<typeof listingSchema.parse>["orders"][number];
@@ -57,21 +58,43 @@ function staffTone(order: Order): ListTone {
   return "working";
 }
 
-export function staffAction(state: string) {
+export function staffAction(state: string, t: Translator = createTranslator()) {
   if (state === "submitted")
-    return { section: "request", label: "Review request" };
+    return {
+      section: "request",
+      label: t("adminList.reviewRequest", { defaultValue: "Review request" }),
+    };
   if (state === "needs_information")
-    return { section: "messages", label: "Review clarification" };
-  if (state === "quoted") return { section: "quote", label: "Review quote" };
+    return {
+      section: "messages",
+      label: t("adminList.reviewClarification", {
+        defaultValue: "Review clarification",
+      }),
+    };
+  if (state === "quoted")
+    return {
+      section: "quote",
+      label: t("adminList.reviewQuote", { defaultValue: "Review quote" }),
+    };
   if (state === "awaiting_payment")
-    return { section: "payment", label: "Check payment" };
+    return {
+      section: "payment",
+      label: t("adminList.checkPayment", { defaultValue: "Check payment" }),
+    };
   if (["queued", "in_progress", "on_hold"].includes(state))
-    return { section: "fulfillment", label: "Review work" };
-  return { section: "history", label: "Review history" };
+    return {
+      section: "fulfillment",
+      label: t("adminList.reviewWork", { defaultValue: "Review work" }),
+    };
+  return {
+    section: "history",
+    label: t("adminList.reviewHistory", { defaultValue: "Review history" }),
+  };
 }
 
 /** Orders queue, admin template A (04 §14.1, §14.2). */
 export default function AdminOrderList() {
+  const { t, formatMoney, locale } = useI18n("orders");
   const [params, setParams] = useSearchParams();
   const base = "/admin/orders";
   const query = new URLSearchParams({
@@ -120,81 +143,91 @@ export default function AdminOrderList() {
   const record = (order: Order, section?: string) =>
     `${base}/${order.id}${section ? `?section=${section}` : ""}`;
   const columns: Column<Order>[] = [
-    { key: "order", header: "Order", cell: (order) => order.id },
+    {
+      key: "order",
+      header: t("adminList.order", { defaultValue: "Order" }),
+      cell: (order) => order.id,
+    },
     {
       key: "customer",
-      header: "Customer",
+      header: t("adminList.customer", { defaultValue: "Customer" }),
       cell: (order) =>
         order.staff ? (
           <span className="data-table-mono">
             {order.staff.customer_id.slice(0, 8)}
           </span>
         ) : (
-          "Unavailable"
+          t("adminList.unavailable", { defaultValue: "Unavailable" })
         ),
     },
     {
       key: "game",
-      header: "Game",
+      header: t("adminList.game", { defaultValue: "Game" }),
       cell: (order) => order.game_name,
       sortValue: (order) => order.game_name,
     },
     {
       key: "product",
-      header: "Product",
-      cell: (order) => orderKind(order.kind),
-      sortValue: (order) => orderKind(order.kind),
+      header: t("adminList.product", { defaultValue: "Product" }),
+      cell: (order) => orderKind(order.kind, t),
+      sortValue: (order) => orderKind(order.kind, t),
     },
     {
       key: "status",
-      header: "Status",
+      header: t("adminList.status", { defaultValue: "Status" }),
       cell: (order) => (
-        <ListPill tone={staffTone(order)}>{orderStatusName(order)}</ListPill>
+        <ListPill tone={staffTone(order)}>{orderStatusName(order, t)}</ListPill>
       ),
-      sortValue: (order) => orderStatus(order),
+      sortValue: (order) => orderStatus(order, t),
     },
     {
       key: "total",
-      header: "Total",
+      header: t("adminList.total", { defaultValue: "Total" }),
       numeric: true,
       cell: (order) =>
         order.accepted_price ? (
           <span className="data-table-money">
-            {money(
-              order.accepted_price.currency,
+            {formatMoney(
               order.accepted_price.amount_minor,
+              order.accepted_price.currency,
             )}
           </span>
         ) : (
-          <span className="data-table-quiet">Not agreed</span>
+          <span className="data-table-quiet">
+            {t("adminList.notAgreed", { defaultValue: "Not agreed" })}
+          </span>
         ),
       sortValue: (order) => Number(order.accepted_price?.amount_minor ?? -1),
     },
     {
       key: "booster",
-      header: "Assigned booster",
+      header: t("adminList.assignedBooster", {
+        defaultValue: "Assigned booster",
+      }),
       cell: (order) =>
         order.staff?.assigned_id ? (
           <span className="data-table-mono">
             {order.staff.assigned_id.slice(0, 8)}
           </span>
         ) : (
-          <span className="data-table-quiet">Unassigned</span>
+          <span className="data-table-quiet">
+            {t("adminList.unassigned", { defaultValue: "Unassigned" })}
+          </span>
         ),
     },
     {
       key: "payment",
-      header: "Payment",
+      header: t("adminList.payment", { defaultValue: "Payment" }),
       defaultHidden: true,
       cell: (order) =>
-        order.staff ? paymentStateName(order.staff.payment_state) : "",
+        order.staff ? paymentStateName(order.staff.payment_state, t) : "",
     },
     {
       key: "updated",
-      header: "Updated",
+      header: t("adminList.updated", { defaultValue: "Updated" }),
       cell: (order) => (
         <time dateTime={order.updated_at}>
-          {localDateTime(order.updated_at)}
+          {localDateTime(order.updated_at, locale)}
         </time>
       ),
       sortValue: (order) => order.updated_at,
@@ -204,48 +237,81 @@ export default function AdminOrderList() {
   return (
     <section className="orders-workspace-list admin-order-queue">
       <ListFilters
-        title="Filter orders"
+        title={t("adminList.filterOrders", { defaultValue: "Filter orders" })}
         values={values}
         search={{
           key: "search",
-          label: "Search game or full order ID",
-          submit: "Search",
+          label: t("adminList.searchGameOrFullOrderID", {
+            defaultValue: "Search game or full order ID",
+          }),
+          submit: t("adminList.search", { defaultValue: "Search" }),
         }}
         fields={[
           {
             key: "state",
-            label: "Order status",
+            label: t("adminList.orderStatus", { defaultValue: "Order status" }),
             options: [
-              ["", "All statuses"],
-              ...states.map((v) => [v, stateOption(v)] as const),
+              [
+                "",
+                t("adminList.allStatuses", { defaultValue: "All statuses" }),
+              ],
+              ...states.map((v) => [v, stateOption(v, t)] as const),
             ],
           },
-          { key: "game", label: "Game slug", maxLength: 80 },
+          {
+            key: "game",
+            label: t("adminList.gameSlug", { defaultValue: "Game slug" }),
+            maxLength: 80,
+          },
           {
             key: "kind",
-            label: "Order type",
+            label: t("adminList.orderType", { defaultValue: "Order type" }),
             options: [
-              ["", "All types"],
-              ["custom", "Custom boost"],
-              ["package", "Fixed pack"],
-              ["account", "Account purchase"],
-              ["shop", "Shop purchase"],
+              ["", t("adminList.allTypes", { defaultValue: "All types" })],
+              [
+                "custom",
+                t("adminList.customBoost", { defaultValue: "Custom boost" }),
+              ],
+              [
+                "package",
+                t("adminList.fixedPack", { defaultValue: "Fixed pack" }),
+              ],
+              [
+                "account",
+                t("adminList.accountPurchase", {
+                  defaultValue: "Account purchase",
+                }),
+              ],
+              [
+                "shop",
+                t("adminList.shopPurchase", { defaultValue: "Shop purchase" }),
+              ],
             ],
           },
-          { key: "customer", label: "Customer ID", maxLength: 80 },
+          {
+            key: "customer",
+            label: t("adminList.customerID", { defaultValue: "Customer ID" }),
+            maxLength: 80,
+          },
           {
             key: "assigned",
-            label: "Assignee ID or unassigned",
+            label: t("adminList.assigneeIDOrUnassigned", {
+              defaultValue: "Assignee ID or unassigned",
+            }),
             maxLength: 80,
           },
           {
             key: "from",
-            label: "Created from (UTC, inclusive)",
+            label: t("adminList.createdFromUTCInclusive", {
+              defaultValue: "Created from (UTC, inclusive)",
+            }),
             type: "date",
           },
           {
             key: "to",
-            label: "Created until (UTC, exclusive)",
+            label: t("adminList.createdUntilUTCExclusive", {
+              defaultValue: "Created until (UTC, exclusive)",
+            }),
             type: "date",
           },
         ]}
@@ -255,14 +321,20 @@ export default function AdminOrderList() {
       />
       <DataTable<Order>
         id="admin-orders"
-        label="Orders"
+        label={t("adminList.orders", { defaultValue: "Orders" })}
         columns={columns}
         rows={resource.data?.orders ?? null}
         loading={resource.loading}
-        error={resource.error ? errorMessage(resource.error) : null}
+        error={resource.error ? errorMessage(resource.error, t, locale) : null}
         onRetry={resource.reload}
         rowKey={(order) => order.id}
-        rowName={(order) => `order ${order.id.slice(0, 8)}, ${order.game_name}`}
+        rowName={(order) =>
+          t("adminList.rowName", {
+            defaultValue: "order {{id}}, {{game}}",
+            id: order.id.slice(0, 8),
+            game: order.game_name,
+          })
+        }
         rowData={(order) => ({ "data-order-id": order.id })}
         rowLink={(order) => ({
           to: record(order),
@@ -271,22 +343,24 @@ export default function AdminOrderList() {
           // The word stays in the sans face; only the ID is mono (§2.1).
           label: (
             <>
-              Order{" "}
+              {t("adminList.order", { defaultValue: "Order" })}{" "}
               <span className="data-table-mono">{order.id.slice(0, 8)}</span>
             </>
           ),
         })}
         rowActions={(order) => [
           {
-            label: staffAction(order.state).label,
-            to: record(order, staffAction(order.state).section),
+            label: staffAction(order.state, t).label,
+            to: record(order, staffAction(order.state, t).section),
             state: { orderListSearch: listSearch },
             onSelect: remember(order),
           },
           ...(order.staff?.customer_id
             ? [
                 {
-                  label: "Customer's orders",
+                  label: t("adminList.customerSOrders", {
+                    defaultValue: "Customer's orders",
+                  }),
                   to: `${base}?customer=${encodeURIComponent(order.staff.customer_id)}`,
                 },
               ]
@@ -295,9 +369,11 @@ export default function AdminOrderList() {
         toolbar={
           <>
             <SavedViews
-              label="Saved order views"
+              label={t("adminList.savedOrderViews", {
+                defaultValue: "Saved order views",
+              })}
               views={orderViews.map((view) => ({
-                label: view.label,
+                label: orderViewLabel(view, t),
                 to: `${base}${
                   Object.keys(view.query).length
                     ? `?${new URLSearchParams(view.query).toString()}`
@@ -313,16 +389,23 @@ export default function AdminOrderList() {
               disabled={resource.loading}
               onClick={resource.reload}
             >
-              Refresh orders
+              {t("adminList.refreshOrders", { defaultValue: "Refresh orders" })}
             </button>
           </>
         }
         empty={
           filtered
             ? {
-                title: "No orders match these filters",
-                description:
-                  "No orders match the current queue filters. Adjust or clear the filters to continue.",
+                title: t("adminList.noOrdersMatchTheseFilters", {
+                  defaultValue: "No orders match these filters",
+                }),
+                description: t(
+                  "adminList.noOrdersMatchTheCurrentQueueFiltersAdjust",
+                  {
+                    defaultValue:
+                      "No orders match the current queue filters. Adjust or clear the filters to continue.",
+                  },
+                ),
                 action: (
                   <button
                     type="button"
@@ -332,13 +415,19 @@ export default function AdminOrderList() {
                       setParams({});
                     }}
                   >
-                    Clear order filters
+                    {t("adminList.clearOrderFilters", {
+                      defaultValue: "Clear order filters",
+                    })}
                   </button>
                 ),
               }
             : {
-                title: "No orders yet",
-                description: "New requests and purchases appear here.",
+                title: t("adminList.noOrdersYet", {
+                  defaultValue: "No orders yet",
+                }),
+                description: t("adminList.newRequestsAndPurchasesAppearHere", {
+                  defaultValue: "New requests and purchases appear here.",
+                }),
               }
         }
       />
@@ -347,7 +436,7 @@ export default function AdminOrderList() {
           count={resource.data.orders.length}
           next={resource.data.next}
           noun={["order", "orders"]}
-          label="Order pages"
+          label={t("adminList.orderPages", { defaultValue: "Order pages" })}
         />
       )}
     </section>

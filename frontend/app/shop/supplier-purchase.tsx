@@ -1,3 +1,9 @@
+import { OwnedTerm } from "../i18n/owned-term";
+import { makeMessage, resolveMessage, type Message } from "./messages";
+import type { Locale } from "../i18n/locale";
+import { createTranslator, type Translator } from "../i18n/runtime";
+import { quantityHint, formatQuantity } from "./price-format";
+import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { DiscountedPrice } from "../ui/price";
 import { maskedRecipient } from "./recipient-summary";
@@ -55,6 +61,7 @@ export function SupplierPurchase({
   product: PublicProduct;
   unavailable: boolean;
 }) {
+  const { t, locale, formatNumber } = useI18n("shop");
   const [product, setProduct] = useState(currentProduct);
   const source = product.definition.supplier;
   const session = useResource("/auth/session", sessionSchema);
@@ -81,7 +88,7 @@ export function SupplierPurchase({
     recovery = useRef<HTMLElement>(null),
     leave = useRef<HTMLElement>(null),
     committed = useRef("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<Message>("");
   if (product.release_id !== currentProduct.release_id && !pending) {
     setProduct(currentProduct);
     setRecipient({});
@@ -95,7 +102,13 @@ export function SupplierPurchase({
         : (currentProduct.definition.supplier?.quantity.min ?? "1"),
     );
     setNotice(
-      "The product changed. Review its current details and price before continuing. Private delivery details have been cleared.",
+      makeMessage(
+        "shop:supplierPurchase.theProductChangedReviewItsCurrentDetails",
+        {
+          defaultValue:
+            "The product changed. Review its current details and price before continuing. Private delivery details have been cleared.",
+        },
+      ),
     );
   }
   const invalidate = useCallback(() => {
@@ -222,18 +235,27 @@ export function SupplierPurchase({
           ? [
               {
                 path: `recipient.${field.id}`,
-                message: `Enter ${field.label}.`,
+                message: makeMessage("shop:supplierPurchase.enterField", {
+                  defaultValue: "Enter {{label}}.",
+                  label: field.label,
+                }),
               },
             ]
           : value.length > 4096
             ? [
                 {
                   path: `recipient.${field.id}`,
-                  message: "Use a shorter value.",
+                  message: makeMessage(
+                    "shop:supplierPurchase.useAShorterValue",
+                    {
+                      defaultValue: "Use a shorter value.",
+                    },
+                  ),
                 },
               ]
             : [];
       }) ?? [],
+      t,
     );
   }
   async function refreshQuote() {
@@ -256,10 +278,14 @@ export function SupplierPurchase({
           ? [
               {
                 path: "quantity",
-                message: "Enter the supported quantity shown below.",
+                message: t(
+                  "supplierPurchase.enterTheSupportedQuantityShownBelow",
+                  { defaultValue: "Enter the supported quantity shown below." },
+                ),
               },
             ]
           : [],
+        t,
       );
       const result = await post(
         `/games/${product.game_slug}/shop/${product.id}/quote`,
@@ -307,7 +333,10 @@ export function SupplierPurchase({
       setConsentMissing(
         consentIssue(
           "accept_terms",
-          "Tick the box to accept these terms before you continue.",
+          t("supplierPurchase.tickTheBoxToAcceptTheseTerms", {
+            defaultValue:
+              "Tick the box to accept these terms before you continue.",
+          }),
         ),
       );
       return;
@@ -370,7 +399,7 @@ export function SupplierPurchase({
       disabled={disabled || !!pending}
       onClick={leaveReview}
     >
-      Edit details
+      {t("supplierPurchase.editDetails", { defaultValue: "Edit details" })}
     </Action>
   );
   const reviewNotices = (
@@ -379,8 +408,10 @@ export function SupplierPurchase({
         (error instanceof APIError && error.status === 409 ? (
           // 04 §9.1: a conflict means the reviewed price or stock moved.
           <p role="alert">
-            We couldn’t confirm your order yet. Review your order again to see
-            the current price and availability.
+            {t("supplierPurchase.weCouldnTConfirmYourOrderYetReview", {
+              defaultValue:
+                "We couldn’t confirm your order yet. Review your order again to see the current price and availability.",
+            })}
           </p>
         ) : (
           <SupplierErrorNotice error={error} />
@@ -392,13 +423,21 @@ export function SupplierPurchase({
           ref={recovery}
           tabIndex={-1}
         >
-          <h3>Check your saved order</h3>
+          <h3>
+            {t("supplierPurchase.checkYourSavedOrder", {
+              defaultValue: "Check your saved order",
+            })}
+          </h3>
           <p>
-            We haven’t confirmed whether your order was saved. Check this order
-            using the same request before starting another purchase.
+            {t("supplierPurchase.weHavenTConfirmedWhetherYourOrderWas", {
+              defaultValue:
+                "We haven’t confirmed whether your order was saved. Check this order using the same request before starting another purchase.",
+            })}
           </p>
           <Action disabled={session.loading} onClick={() => void reserve()}>
-            Check this order
+            {t("supplierPurchase.checkThisOrder", {
+              defaultValue: "Check this order",
+            })}
           </Action>
         </section>
       )}
@@ -419,22 +458,46 @@ export function SupplierPurchase({
                   hidden={!!quote}
                   disabled={disabled || !!pending || !!quote}
                 >
-                  <legend>Delivery details</legend>
+                  <legend>
+                    {t("supplierPurchase.deliveryDetails", {
+                      defaultValue: "Delivery details",
+                    })}
+                  </legend>
                   {source.quantity.kind !== "one" && (
                     <Text
                       name="quantity"
-                      label="Quantity"
+                      label={t("supplierPurchase.quantity", {
+                        defaultValue: "Quantity",
+                      })}
                       value={quantity}
                       change={setQuantity}
                       inputMode="decimal"
-                      help={`${source.quantity.min}${source.quantity.max !== "0" ? `–${source.quantity.max}` : " or more"}${source.quantity.step !== "0" ? `, in steps of ${source.quantity.step}` : ""}`}
+                      help={quantityHint(
+                        source.quantity.min,
+                        source.quantity.max,
+                        source.quantity.step,
+                        t,
+                        locale,
+                      )}
                     />
                   )}
                   {!source.fields.length && (
                     <p>
                       {source.method === "code"
-                        ? "No details needed. Your code appears in your order after delivery."
-                        : "No delivery details are required for this product."}
+                        ? t(
+                            "supplierPurchase.noDetailsNeededYourCodeAppearsIn",
+                            {
+                              defaultValue:
+                                "No details needed. Your code appears in your order after delivery.",
+                            },
+                          )
+                        : t(
+                            "supplierPurchase.noDeliveryDetailsAreRequiredForThis",
+                            {
+                              defaultValue:
+                                "No delivery details are required for this product.",
+                            },
+                          )}
                     </p>
                   )}
                   {source.fields.map((field) => (
@@ -459,13 +522,15 @@ export function SupplierPurchase({
                     aria-busy={busy || undefined}
                     onClick={() => void refreshQuote()}
                   >
-                    Review order
+                    {t("supplierPurchase.reviewOrder", {
+                      defaultValue: "Review order",
+                    })}
                   </button>
                 )}
                 {!quote && !pending && !!quoteError && (
                   <p className="field-error supplier-quote-error" role="alert">
                     <Icon name="warning-circle" />
-                    <span>{quoteFailure(quoteError)}</span>
+                    <span>{quoteFailure(quoteError, t, locale)}</span>
                   </p>
                 )}
                 {!quote &&
@@ -476,7 +541,9 @@ export function SupplierPurchase({
                     // the delivery details (§7.5, 04 §6.2).
                     <MobileActionBar
                       price={<PublishedPrice product={product} />}
-                      label="Continue"
+                      label={t("supplierPurchase.continue", {
+                        defaultValue: "Continue",
+                      })}
                       target="supplier-purchase-form"
                       watch={["supplier-review-order"]}
                     />
@@ -504,20 +571,43 @@ export function SupplierPurchase({
                     busy={busy}
                     uncertain={!!pending}
                     uncertainCopy={{
-                      title: "We haven’t confirmed your order",
-                      body: "It may already have been saved. Return to check it using the same request, or close and check it on this page. Closing does not cancel a saved order.",
-                      stay: "Return to review",
-                      leave: "Close",
+                      title: t("supplierPurchase.weHavenTConfirmedYourOrder", {
+                        defaultValue: "We haven’t confirmed your order",
+                      }),
+                      body: t(
+                        "supplierPurchase.itMayAlreadyHaveBeenSavedReturn",
+                        {
+                          defaultValue:
+                            "It may already have been saved. Return to check it using the same request, or close and check it on this page. Closing does not cancel a saved order.",
+                        },
+                      ),
+                      stay: t("supplierPurchase.returnToReview", {
+                        defaultValue: "Return to review",
+                      }),
+                      leave: t("supplierPurchase.close", {
+                        defaultValue: "Close",
+                      }),
                     }}
                     suspended={blocker.state === "blocked"}
                     buying={
                       <>
                         <ReviewFacts
                           facts={[
-                            { label: "Quantity", value: quantity },
                             {
-                              label: "Delivery",
-                              value: productDeliveryLabel(product.definition),
+                              label: t("supplierPurchase.quantity", {
+                                defaultValue: "Quantity",
+                              }),
+                              value: quantity,
+                            },
+                            {
+                              label: t("supplierPurchase.delivery", {
+                                defaultValue: "Delivery",
+                              }),
+                              value: productDeliveryLabel(
+                                product.definition,
+                                t,
+                                locale,
+                              ),
                             },
                             ...(namedByItem(
                               product.definition.title,
@@ -526,7 +616,9 @@ export function SupplierPurchase({
                               ? []
                               : [
                                   {
-                                    label: "Region",
+                                    label: t("supplierPurchase.region", {
+                                      defaultValue: "Region",
+                                    }),
                                     value:
                                       product.definition.variants[0]?.region,
                                   },
@@ -541,7 +633,9 @@ export function SupplierPurchase({
                     details={
                       reviewFields.length > 0 ? (
                         <ReviewFacts
-                          label="Delivery destination"
+                          label={t("supplierPurchase.deliveryDestination", {
+                            defaultValue: "Delivery destination",
+                          })}
                           facts={reviewFields.map((field) => {
                             const value = recipient[field.id] ?? "";
                             const option = field.options?.find(
@@ -549,7 +643,7 @@ export function SupplierPurchase({
                             );
                             return {
                               label: field.label,
-                              value: option?.label ?? maskedRecipient(value),
+                              value: option?.label ?? maskedRecipient(value, t),
                             };
                           })}
                         />
@@ -562,11 +656,28 @@ export function SupplierPurchase({
                       reviewFields.length > 0 ? undefined : editDetails
                     }
                     steps={[
-                      "We create your order at this price.",
-                      "You pay from your PLAYORA wallet on the next page, before the deadline shown there. You are not charged until you pay. Add funds first if your balance is low.",
+                      t("supplierPurchase.weCreateYourOrderAtThisPrice", {
+                        defaultValue: "We create your order at this price.",
+                      }),
+                      t("supplierPurchase.youPayFromYourPLAYORAWalletOn", {
+                        defaultValue:
+                          "You pay from your PLAYORA wallet on the next page, before the deadline shown there. You are not charged until you pay. Add funds first if your balance is low.",
+                      }),
                       source.method === "code"
-                        ? "Delivery starts after payment is verified, and your code appears on your order page. If availability changes, support will review your order; you will not be charged extra."
-                        : "Delivery starts after payment is verified. If availability changes, support will review your order; you will not be charged extra.",
+                        ? t(
+                            "supplierPurchase.deliveryStartsAfterPaymentIsVerifiedAnd",
+                            {
+                              defaultValue:
+                                "Delivery starts after payment is verified, and your code appears on your order page. If availability changes, support will review your order; you will not be charged extra.",
+                            },
+                          )
+                        : t(
+                            "supplierPurchase.deliveryStartsAfterPaymentIsVerifiedIf",
+                            {
+                              defaultValue:
+                                "Delivery starts after payment is verified. If availability changes, support will review your order; you will not be charged extra.",
+                            },
+                          ),
                     ]}
                     summary={
                       quote.original_minor && quote.discount ? (
@@ -575,12 +686,19 @@ export function SupplierPurchase({
                           lines={[
                             {
                               key: "subtotal",
-                              label: "Subtotal",
+                              label: t("supplierPurchase.subtotal", {
+                                defaultValue: "Subtotal",
+                              }),
                               amount_minor: quote.original_minor,
                             },
                             {
                               key: "discount",
-                              label: `Discount (−${String(quote.discount.percent_off)}%)`,
+                              label: t("supplierPurchase.discountPercent", {
+                                defaultValue: "Discount (\u2212{{percent}}%)",
+                                percent: formatNumber(
+                                  quote.discount.percent_off,
+                                ),
+                              }),
                               amount_minor:
                                 "-" + quote.discount.amount_off_minor,
                             },
@@ -595,24 +713,61 @@ export function SupplierPurchase({
                         <ActionFields error={consentMissing} busy={busy}>
                           <ConsentCheckbox
                             name="accept_terms"
-                            label="I confirm the delivery details, region, price and product terms"
+                            label={t(
+                              "supplierPurchase.iConfirmTheDeliveryDetailsRegionPrice",
+                              {
+                                defaultValue:
+                                  "I confirm the delivery details, region, price and product terms",
+                              },
+                            )}
                             terms={
                               <>
-                                <h3>Delivery terms</h3>
+                                <h3>
+                                  {t("supplierPurchase.deliveryTerms", {
+                                    defaultValue: "Delivery terms",
+                                  })}
+                                </h3>
                                 <p className="payment-policy">
-                                  {product.definition.policy.delivery_terms}
+                                  <OwnedTerm
+                                    value={
+                                      product.definition.policy.delivery_terms
+                                    }
+                                  />
                                 </p>
-                                <h3>Cancellation</h3>
+                                <h3>
+                                  {t("supplierPurchase.cancellation", {
+                                    defaultValue: "Cancellation",
+                                  })}
+                                </h3>
                                 <p className="payment-policy">
-                                  {product.definition.policy.cancellation_terms}
+                                  <OwnedTerm
+                                    value={
+                                      product.definition.policy
+                                        .cancellation_terms
+                                    }
+                                  />
                                 </p>
-                                <h3>Refunds</h3>
+                                <h3>
+                                  {t("supplierPurchase.refunds", {
+                                    defaultValue: "Refunds",
+                                  })}
+                                </h3>
                                 <p className="payment-policy">
-                                  {product.definition.policy.refund_terms}
+                                  <OwnedTerm
+                                    value={
+                                      product.definition.policy.refund_terms
+                                    }
+                                  />
                                 </p>
-                                <h3>Fees</h3>
+                                <h3>
+                                  {t("supplierPurchase.fees", {
+                                    defaultValue: "Fees",
+                                  })}
+                                </h3>
                                 <p className="payment-policy">
-                                  {product.definition.policy.fees}
+                                  <OwnedTerm
+                                    value={product.definition.policy.fees}
+                                  />
                                 </p>
                                 <p>
                                   <Link
@@ -620,12 +775,24 @@ export function SupplierPurchase({
                                     target="_blank"
                                     rel="noopener noreferrer"
                                   >
-                                    Privacy notice (opens in a new tab)
+                                    {t(
+                                      "supplierPurchase.privacyNoticeOpensInANewTab",
+                                      {
+                                        defaultValue:
+                                          "Privacy notice (opens in a new tab)",
+                                      },
+                                    )}
                                   </Link>
                                 </p>
                               </>
                             }
-                            termsTitle="Delivery, cancellation, refund and fee terms"
+                            termsTitle={t(
+                              "supplierPurchase.allCommercialTerms",
+                              {
+                                defaultValue:
+                                  "Delivery, cancellation, refund and fee terms",
+                              },
+                            )}
                             version={session.data?.terms_version}
                             termsUrl={termsPage(session.data?.terms_version)}
                             binding={JSON.stringify([
@@ -644,7 +811,11 @@ export function SupplierPurchase({
                     }
                     total={
                       <div className="shop-review-total">
-                        <span className="quiet">Total</span>
+                        <span className="quiet">
+                          {t("supplierPurchase.total", {
+                            defaultValue: "Total",
+                          })}
+                        </span>
                         <DiscountedPrice
                           size="summary"
                           price={{
@@ -660,8 +831,33 @@ export function SupplierPurchase({
                     {!pending && (
                       <p>
                         {expired
-                          ? "This quote expired. Refresh the price before continuing."
-                          : `Price valid for ${String(Math.max(0, Math.ceil((Date.parse(quote.expires_at) - now) / 1000)))} seconds.`}
+                          ? t(
+                              "supplierPurchase.thisQuoteExpiredRefreshThePriceBefore",
+                              {
+                                defaultValue:
+                                  "This quote expired. Refresh the price before continuing.",
+                              },
+                            )
+                          : t("supplierPurchase.priceValidSeconds", {
+                              defaultValue_one:
+                                "Price valid for {{amount}} second.",
+                              defaultValue:
+                                "Price valid for {{amount}} seconds.",
+                              count: Math.max(
+                                0,
+                                Math.ceil(
+                                  (Date.parse(quote.expires_at) - now) / 1000,
+                                ),
+                              ),
+                              amount: formatNumber(
+                                Math.max(
+                                  0,
+                                  Math.ceil(
+                                    (Date.parse(quote.expires_at) - now) / 1000,
+                                  ),
+                                ),
+                              ),
+                            })}
                       </p>
                     )}
                     {reviewNotices}
@@ -672,14 +868,22 @@ export function SupplierPurchase({
                           disabled={disabled || !!pending}
                           onClick={() => void refreshQuote()}
                         >
-                          Refresh price
+                          {t("supplierPurchase.refreshPrice", {
+                            defaultValue: "Refresh price",
+                          })}
                         </Action>
                       ) : (
                         <Action
                           disabled={disabled || !!pending}
                           onClick={() => void reserve()}
                         >
-                          {busy ? "Placing order…" : "Continue to payment"}
+                          {busy
+                            ? t("supplierPurchase.placingOrder", {
+                                defaultValue: "Placing order…",
+                              })
+                            : t("supplierPurchase.continueToPayment", {
+                                defaultValue: "Continue to payment",
+                              })}
                         </Action>
                       ))}
                   </PurchaseReviewDialog>
@@ -691,14 +895,30 @@ export function SupplierPurchase({
       >
         {!currentProduct.supplier_available && (
           <p role="status">
-            Ordering is temporarily unavailable. Existing orders remain in My
-            account.
+            {t(
+              "supplierPurchase.orderingIsTemporarilyUnavailableExistingOrdersRemain",
+              {
+                defaultValue:
+                  "Ordering is temporarily unavailable. Existing orders remain in My account.",
+              },
+            )}
           </p>
         )}
-        {session.loading && <Loading compact label="Loading checkout…" />}
+        {session.loading && (
+          <Loading
+            compact
+            label={t("supplierPurchase.loadingCheckout", {
+              defaultValue: "Loading checkout…",
+            })}
+          />
+        )}
         <ErrorNotice error={session.error} />
         {!!session.error && (
-          <Action onClick={session.reload}>Retry sign-in check</Action>
+          <Action onClick={session.reload}>
+            {t("supplierPurchase.retrySignInCheck", {
+              defaultValue: "Retry sign-in check",
+            })}
+          </Action>
         )}
         {currentProduct.supplier_available &&
           !unavailable &&
@@ -708,18 +928,34 @@ export function SupplierPurchase({
               className="button"
               to={`/login?returnTo=${encodeURIComponent(`/games/${product.game_slug}/shop/${product.id}`)}`}
             >
-              Sign in to order
+              {t("supplierPurchase.signInToOrder", {
+                defaultValue: "Sign in to order",
+              })}
             </Link>
           )}
       </ShopDetailIntro>
-      <Disclosure summary="Compatibility and delivery terms">
-        <p>{product.definition.policy.delivery_terms}</p>
+      <Disclosure
+        summary={t("supplierPurchase.compatibilityAndDeliveryTerms", {
+          defaultValue: "Compatibility and delivery terms",
+        })}
+      >
+        <p>
+          <OwnedTerm value={product.definition.policy.delivery_terms} />
+        </p>
         {source.eligibility.countries?.length ? (
-          <p>Supported countries: {source.eligibility.countries.join(", ")}</p>
+          <p>
+            {t("supplierPurchase.supportedCountries", {
+              defaultValue: "Supported countries: {{countries}}",
+              countries: source.eligibility.countries.join(", "),
+            })}
+          </p>
         ) : null}
         {source.eligibility.excluded_countries?.length ? (
           <p>
-            Not supported: {source.eligibility.excluded_countries.join(", ")}
+            {t("supplierPurchase.excludedCountries", {
+              defaultValue: "Not supported: {{countries}}",
+              countries: source.eligibility.excluded_countries.join(", "),
+            })}
           </p>
         ) : null}
         {source.eligibility.policy_countries?.length ? (
@@ -728,28 +964,47 @@ export function SupplierPurchase({
             {source.eligibility.policy_countries.join(", ")}
           </p>
         ) : null}
-        <h3>Cancellation</h3>
-        <p>{product.definition.policy.cancellation_terms}</p>
-        <h3>Refunds</h3>
-        <p>{product.definition.policy.refund_terms}</p>
-        <h3>Fees</h3>
-        <p>{product.definition.policy.fees}</p>
+        <h3>
+          {t("supplierPurchase.cancellation", { defaultValue: "Cancellation" })}
+        </h3>
+        <p>
+          <OwnedTerm value={product.definition.policy.cancellation_terms} />
+        </p>
+        <h3>{t("supplierPurchase.refunds", { defaultValue: "Refunds" })}</h3>
+        <p>
+          <OwnedTerm value={product.definition.policy.refund_terms} />
+        </p>
+        <h3>{t("supplierPurchase.fees", { defaultValue: "Fees" })}</h3>
+        <p>
+          <OwnedTerm value={product.definition.policy.fees} />
+        </p>
       </Disclosure>
-      {notice && <p role="status">{notice}</p>}
+      {notice && <p role="status">{resolveMessage(notice, t, locale)}</p>}
       {blocker.state === "blocked" && (
         <section role="alert" ref={leave} tabIndex={-1}>
-          <h3>Keep this purchase draft?</h3>
+          <h3>
+            {t("supplierPurchase.keepThisPurchaseDraft", {
+              defaultValue: "Keep this purchase draft?",
+            })}
+          </h3>
           <p>
             {pending
-              ? "The saved-order result is still being checked. Check this order before starting a new purchase."
-              : "Leaving clears private delivery details."}
+              ? t("supplierPurchase.theSavedOrderResultIsStillBeingChecked", {
+                  defaultValue:
+                    "The saved-order result is still being checked. Check this order before starting a new purchase.",
+                })
+              : t("supplierPurchase.leavingClearsPrivateDeliveryDetails", {
+                  defaultValue: "Leaving clears private delivery details.",
+                })}
           </p>
           <Action
             onClick={() => {
               blocker.reset();
             }}
           >
-            Stay with purchase
+            {t("supplierPurchase.stayWithPurchase", {
+              defaultValue: "Stay with purchase",
+            })}
           </Action>
           <Action
             disabled={busy}
@@ -757,7 +1012,9 @@ export function SupplierPurchase({
               blocker.proceed();
             }}
           >
-            Leave this purchase
+            {t("supplierPurchase.leaveThisPurchase", {
+              defaultValue: "Leave this purchase",
+            })}
           </Action>
         </section>
       )}
@@ -766,11 +1023,17 @@ export function SupplierPurchase({
 }
 
 /** A changed or refused offer keeps its own words; otherwise plain copy. */
-function quoteFailure(error: unknown) {
+function quoteFailure(
+  error: unknown,
+  t: Translator = createTranslator("en", undefined, "shop"),
+  locale: Locale = "en",
+) {
   return error instanceof APIError &&
     [401, 403, 409, 422].includes(error.status)
-    ? errorMessage(error)
-    : "We couldn’t check the price. Try again.";
+    ? errorMessage(error, t, locale)
+    : t("shop:supplierPurchase.weCouldnTCheckThePriceTryAgain", {
+        defaultValue: "We couldn’t check the price. Try again.",
+      });
 }
 
 function SupplierInput({
@@ -782,8 +1045,14 @@ function SupplierInput({
   value: string;
   change: (value: string) => void;
 }) {
+  const { t, locale } = useI18n("shop");
   const name = `recipient.${field.id}`,
-    label = field.label + (field.required ? "" : " (optional)");
+    label = field.required
+      ? field.label
+      : t("supplierPurchase.optionalField", {
+          defaultValue: "{{label}} (optional)",
+          label: field.label,
+        });
   if (field.kind === "select")
     return (
       <Select
@@ -792,7 +1061,7 @@ function SupplierInput({
         value={value}
         change={change}
         options={[
-          ["", "Choose…"],
+          ["", t("supplierPurchase.choose", { defaultValue: "Choose…" })],
           ...(field.options ?? []).map((option): [string, string] => [
             option.id,
             option.label,
@@ -812,11 +1081,29 @@ function SupplierInput({
       maxLength={4096}
       help={[
         field.secret
-          ? "Encrypted for this delivery. Never enter a PLAYORA sign-in code."
+          ? t("supplierPurchase.encryptedForThisDeliveryNeverEnterA", {
+              defaultValue:
+                "Encrypted for this delivery. Never enter a PLAYORA sign-in code.",
+            })
           : "",
-        field.kind === "number" && field.min ? `Minimum ${field.min}` : "",
-        field.kind === "number" && field.max ? `Maximum ${field.max}` : "",
-        field.kind === "number" && field.step ? `Steps of ${field.step}` : "",
+        field.kind === "number" && field.min
+          ? t("supplierPurchase.minimumQuantity", {
+              defaultValue: "Minimum {{amount}}",
+              amount: formatQuantity(field.min, locale),
+            })
+          : "",
+        field.kind === "number" && field.max
+          ? t("supplierPurchase.maximumQuantity", {
+              defaultValue: "Maximum {{amount}}",
+              amount: formatQuantity(field.max, locale),
+            })
+          : "",
+        field.kind === "number" && field.step
+          ? t("supplierPurchase.stepsQuantity", {
+              defaultValue: "Steps of {{amount}}",
+              amount: formatQuantity(field.step, locale),
+            })
+          : "",
       ]
         .filter(Boolean)
         .join(" · ")}

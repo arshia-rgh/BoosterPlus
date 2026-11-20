@@ -1,3 +1,7 @@
+import { useI18n } from "../i18n/provider";
+import type { Translator } from "../i18n/runtime";
+import type { Locale } from "../i18n/locale";
+import { createFormatters } from "../i18n/format";
 import { useEffect, useId, useState } from "react";
 import { ErrorNotice } from "../catalog/controls";
 import { get } from "../identity/api";
@@ -58,8 +62,29 @@ export const sellSlots: readonly {
     required: true,
   },
 ];
-export function slotTitle(key: SlotKey) {
-  return sellSlots.find((slot) => slot.key === key)?.title ?? key;
+export function slotTitle(key: SlotKey, t?: Translator) {
+  const title = sellSlots.find((slot) => slot.key === key)?.title ?? key;
+  return t
+    ? t(`submissions:sellMedia.slot.${key}`, { defaultValue: title })
+    : title;
+}
+/** Only visible copy changes; required slots, kinds and identifiers stay stable. */
+export function localizedSellSlots(t: Translator, locale: Locale = "en") {
+  const { formatNumber } = createFormatters(locale);
+  return sellSlots.map((slot) => ({
+    ...slot,
+    title: slotTitle(slot.key, t),
+    help:
+      slot.key === "video"
+        ? t("submissions:sellMedia.videoHelp", {
+            defaultValue: "MP4 or MOV, up to {{size}} MB and {{minutes}} min.",
+            size: formatNumber(VID_MB),
+            minutes: formatNumber(VID_MIN),
+          })
+        : t(`submissions:sellMedia.slotHelp.${slot.key}`, {
+            defaultValue: slot.help,
+          }),
+  }));
 }
 export function currentMedia(media: readonly SlotMedia[], key: SlotKey) {
   return media.find((item) => item.slot === key && item.current);
@@ -124,15 +149,16 @@ const types: Record<string, string> = {
   "video/quicktime": "MOV",
 };
 /** "JPEG · 1.2 MB · 1080 × 2400" / "MP4 · 182 MB · 2:41". */
-export function mediaMeta(item: SlotMedia) {
+export function mediaMeta(item: SlotMedia, locale: Locale = "en") {
+  const { formatNumber } = createFormatters(locale);
   return [
     types[item.content_type] ?? "",
-    item.size ? formatMB(item.size) : "",
+    item.size ? formatMB(item.size, locale) : "",
     item.kind === "image" && item.width && item.height
-      ? `${String(item.width)} × ${String(item.height)}`
+      ? `${formatNumber(item.width, { useGrouping: false })} × ${formatNumber(item.height, { useGrouping: false })}`
       : "",
     item.kind === "video" && item.duration_ms
-      ? formatDuration(item.duration_ms)
+      ? formatDuration(item.duration_ms, locale)
       : "",
   ]
     .filter(Boolean)
@@ -194,23 +220,27 @@ export function SellerMediaCard({
   admin: boolean;
   onView?: ((opener: HTMLElement) => void) | undefined;
 }) {
+  const { t, locale } = useI18n("submissions");
   const titleId = useId();
   const ready = item?.state === "ready";
   const status = !item
-    ? "Not provided"
+    ? t("sellMedia.notProvided", { defaultValue: "Not provided" })
     : item.state === "rejected"
-      ? "Not accepted"
+      ? t("sellMedia.notAccepted", { defaultValue: "Not accepted" })
       : ready
         ? ""
-        : "Not ready";
-  const meta = item && ready ? mediaMeta(item) : "";
+        : t("sellMedia.notReady", { defaultValue: "Not ready" });
+  const meta = item && ready ? mediaMeta(item, locale) : "";
   let preview;
   if (item && ready && item.kind === "video" && admin)
     preview = (
       <div className="media-slot-preview sell-media-video">
         <PrivateVideo
           id={item.id}
-          label={`${title} — seller video`}
+          label={t("sellMedia.sellerVideo", {
+            defaultValue: "{{title}} — seller video",
+            title,
+          })}
           durationMs={item.duration_ms}
         />
       </div>
@@ -222,7 +252,10 @@ export function SellerMediaCard({
           <GrantedPicture
             id={item.id}
             admin={admin}
-            alt={`${title} — seller picture`}
+            alt={t("sellMedia.sellerPicture", {
+              defaultValue: "{{title}} — seller picture",
+              title,
+            })}
           />
         ) : (
           <span className="media-slot-placeholder">
@@ -237,7 +270,7 @@ export function SellerMediaCard({
             {item.duration_ms ? (
               <span className="media-slot-chips">
                 <span className="media-slot-chip">
-                  {formatDuration(item.duration_ms)}
+                  {formatDuration(item.duration_ms, locale)}
                 </span>
               </span>
             ) : null}
@@ -267,17 +300,23 @@ export function SellerMediaCard({
             <button
               type="button"
               className="media-slot-action"
-              aria-label={`View ${title}`}
+              aria-label={t("sellMedia.viewTitle", {
+                defaultValue: "View {{title}}",
+                title,
+              })}
               aria-haspopup="dialog"
               onClick={(event) => {
                 onView(event.currentTarget);
               }}
             >
-              View
+              {t("sellMedia.view", { defaultValue: "View" })}
             </button>
           )}
           <MediaDownload
-            name={`Download ${title}`}
+            name={t("sellMedia.downloadTitle", {
+              defaultValue: "Download {{title}}",
+              title,
+            })}
             grant={() => sellerDownload(item)}
           />
         </div>
@@ -294,12 +333,16 @@ function sellerDownload(item: SlotMedia) {
 
 /** Small 64 px preview for a replaced file row. */
 function ReplacedThumb({ item, title }: { item: SlotMedia; title: string }) {
+  const { t } = useI18n("submissions");
   if (item.state === "ready" && item.kind === "image")
     return (
       <GrantedPicture
         id={item.id}
         admin
-        alt={`${title} — replaced seller picture`}
+        alt={t("sellMedia.replacedSellerPicture", {
+          defaultValue: "{{title}} — replaced seller picture",
+          title,
+        })}
       />
     );
   return (
@@ -320,15 +363,19 @@ export function ReplacedFiles({
   items: readonly SlotMedia[];
   view: (item: SlotMedia, opener: HTMLElement) => void;
 }) {
+  const { t, formatNumber } = useI18n("submissions");
   if (!items.length) return null;
   return (
     <Disclosure
       className="sell-replaced media-disclosure"
-      summary={<>Replaced files ({items.length})</>}
+      summary={t("sellMedia.replacedFiles", {
+        defaultValue: "Replaced files ({{amount}})",
+        amount: formatNumber(items.length),
+      })}
     >
       <ul className="sell-replaced-list">
         {items.map((item) => {
-          const title = slotTitle(item.slot);
+          const title = slotTitle(item.slot, t);
           const ready = item.state === "ready";
           return (
             <li key={item.id} className="sell-replaced-row">
@@ -341,10 +388,16 @@ export function ReplacedFiles({
               </span>
               <span className="sell-replaced-text">
                 <strong>{title}</strong>{" "}
-                <span className="media-slot-tag">Replaced</span>
+                <span className="media-slot-tag">
+                  {t("sellMedia.replaced", { defaultValue: "Replaced" })}
+                </span>
                 {!ready && (
                   <span className="sell-replaced-state">
-                    {item.state === "rejected" ? "Not accepted" : "Not ready"}
+                    {item.state === "rejected"
+                      ? t("sellMedia.notAccepted", {
+                          defaultValue: "Not accepted",
+                        })
+                      : t("sellMedia.notReady", { defaultValue: "Not ready" })}
                   </span>
                 )}
               </span>
@@ -353,16 +406,22 @@ export function ReplacedFiles({
                   <button
                     type="button"
                     className="media-slot-action"
-                    aria-label={`View ${title} (replaced)`}
+                    aria-label={t("sellMedia.viewReplaced", {
+                      defaultValue: "View {{title}} (replaced)",
+                      title,
+                    })}
                     aria-haspopup="dialog"
                     onClick={(event) => {
                       view(item, event.currentTarget);
                     }}
                   >
-                    View
+                    {t("sellMedia.view", { defaultValue: "View" })}
                   </button>
                   <MediaDownload
-                    name={`Download ${title} (replaced)`}
+                    name={t("sellMedia.downloadReplaced", {
+                      defaultValue: "Download {{title}} (replaced)",
+                      title,
+                    })}
                     grant={() => sellerDownload(item)}
                   />
                 </span>
@@ -395,10 +454,11 @@ export function SellerMediaSet({
   /** Viewer dialog name; defaults to "{title} seller media". */
   viewerLabel?: string | undefined;
 }) {
+  const { t, locale } = useI18n("submissions");
   const viewer = useMediaViewer();
   const [items, setItems] = useState<ViewerItem[]>([]);
   const [error, setError] = useState<unknown>(null);
-  const current = sellSlots.map((slot) => ({
+  const current = localizedSellSlots(t, locale).map((slot) => ({
     slot,
     item: currentMedia(media, slot.key),
   }));
@@ -414,7 +474,17 @@ export function SellerMediaSet({
     try {
       const resolved = await Promise.all(
         viewable.map(async (item): Promise<ViewerItem> => {
-          const label = `${title} — ${slotTitle(item.slot)}${item.current ? "" : " (replaced)"}`;
+          const label = item.current
+            ? t("sellMedia.currentFileLabel", {
+                defaultValue: "{{title}} — {{slot}}",
+                title,
+                slot: slotTitle(item.slot, t),
+              })
+            : t("sellMedia.replacedFileLabel", {
+                defaultValue: "{{title}} — {{slot}} (replaced)",
+                title,
+                slot: slotTitle(item.slot, t),
+              });
           return item.kind === "video"
             ? {
                 kind: "video",
@@ -478,7 +548,13 @@ export function SellerMediaSet({
       <MediaViewer
         {...viewer.props}
         items={items}
-        label={viewerLabel ?? `${title} seller media`}
+        label={
+          viewerLabel ??
+          t("sellMedia.sellerMediaTitle", {
+            defaultValue: "{{title}} seller media",
+            title,
+          })
+        }
       />
     </>
   );
@@ -486,10 +562,13 @@ export function SellerMediaSet({
 
 /** Compact dashed card for a read-only slot without a file. */
 function EmptySlot({ title }: { title: string }) {
+  const { t } = useI18n("submissions");
   return (
     <article className="sell-media-empty" aria-label={title}>
       <strong>{title}</strong>
-      <span>Not provided</span>
+      <span>
+        {t("sellMedia.notProvided", { defaultValue: "Not provided" })}
+      </span>
     </article>
   );
 }
@@ -501,13 +580,25 @@ export function providedCount(media: readonly SlotMedia[]) {
 
 /** Seller's own view-only slots on the account sale record (UX §2.7). */
 export function SellerMediaSummary({ value }: { value: Submission }) {
+  const { t, locale } = useI18n("submissions");
   const legacy = useLegacyScreenshots(value.conversation_id, false);
   return (
-    <section className="sell-media-summary" aria-label="Photos & video">
-      <h4>Photos &amp; video</h4>
-      {legacy && <p className="quiet">Earlier screenshots stay in Messages.</p>}
+    <section
+      className="sell-media-summary"
+      aria-label={t("sellMedia.photosVideo", {
+        defaultValue: "Photos & video",
+      })}
+    >
+      <h4>{t("sellMedia.photosVideo", { defaultValue: "Photos & video" })}</h4>
+      {legacy && (
+        <p className="quiet">
+          {t("sellMedia.earlierScreenshotsStayInMessages", {
+            defaultValue: "Earlier screenshots stay in Messages.",
+          })}
+        </p>
+      )}
       <div className="sell-media-grid">
-        {sellSlots.map((slot) => {
+        {localizedSellSlots(t, locale).map((slot) => {
           const item = currentMedia(value.media, slot.key);
           // R2-09: empty read-only slots use the compact dashed card.
           return item ? (
@@ -529,6 +620,7 @@ export function SellerMediaSummary({ value }: { value: Submission }) {
 
 /** Admin submission review: every seller upload, viewable and downloadable (UX §4.1). */
 export function AdminSellerMedia({ value }: { value: Submission }) {
+  const { t } = useI18n("submissions");
   const headingId = useId();
   const draft = value.submission.state === "draft";
   // Unsubmitted drafts stay private: their conversation is not read.
@@ -536,8 +628,16 @@ export function AdminSellerMedia({ value }: { value: Submission }) {
   if (draft) return null;
   return (
     <section className="sell-media-admin" aria-labelledby={headingId}>
-      <h3 id={headingId}>Seller media</h3>
-      {legacy && <p className="quiet">Earlier screenshots are in Messages.</p>}
+      <h3 id={headingId}>
+        {t("sellMedia.sellerMedia", { defaultValue: "Seller media" })}
+      </h3>
+      {legacy && (
+        <p className="quiet">
+          {t("sellMedia.earlierScreenshotsAreInMessages", {
+            defaultValue: "Earlier screenshots are in Messages.",
+          })}
+        </p>
+      )}
       <SellerMediaSet media={value.media} title={value.submission.title} />
     </section>
   );

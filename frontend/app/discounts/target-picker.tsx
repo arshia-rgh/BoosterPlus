@@ -1,9 +1,11 @@
+import { useI18n } from "../i18n/provider";
 import { useCallback, useContext, useEffect, useId, useState } from "react";
 import { errorMessage } from "../identity/api";
 import { FieldValidation, fieldError } from "../ui/form-validation";
 import { Button } from "../ui/primitives";
 import {
   disabledReason,
+  fallbackTitle,
   kindLabel,
   loadTargets,
   priceText,
@@ -53,10 +55,11 @@ export function TargetPicker({
   /** Optional lists (exclusions) stay collapsed until staff search. */
   browse?: boolean;
 }) {
+  const { t, locale, formatNumber } = useI18n("discounts");
   const id = useId();
   const validation = useContext(FieldValidation);
   const register = validation?.register;
-  const error = fieldError(validation, name);
+  const error = fieldError(validation, name, t, locale);
   const searchRef = useCallback(
     (input: HTMLInputElement | null) => {
       if (input && register) return register({ name, id, label: legend });
@@ -122,7 +125,7 @@ export function TargetPicker({
   const shown = results.signature === signature ? results.items : [];
   const chosen = new Set(picked.map((item) => targetRef(item.target)));
   const full = picked.length >= max;
-  const kindName = kindLabel(kind, true).toLowerCase();
+  const kindName = kindLabel(kind, true, t).toLowerCase();
   return (
     <fieldset className="discount-picker" aria-describedby={`${id}-count`}>
       <legend>{legend}</legend>
@@ -130,7 +133,7 @@ export function TargetPicker({
         <div
           className="discount-segmented"
           role="radiogroup"
-          aria-label="Item type"
+          aria-label={t("targetPicker.itemType", { defaultValue: "Item type" })}
         >
           {kinds.map((option) => {
             const locked = lockKind && picked.length > 0 && option !== kind;
@@ -146,7 +149,7 @@ export function TargetPicker({
                     changeKind(option);
                   }}
                 />
-                {kindLabel(option, true)}
+                {kindLabel(option, true, t)}
               </label>
             );
           })}
@@ -154,12 +157,19 @@ export function TargetPicker({
       )}
       {lockKind && picked.length > 0 && kinds.length > 1 && (
         <p className="discount-hint">
-          One item type per discount. Remove the chosen items to pick another
-          type.
+          {t("targetPicker.oneItemTypePerDiscountRemoveThe", {
+            defaultValue:
+              "One item type per discount. Remove the chosen items to pick another type.",
+          })}
         </p>
       )}
       <div className="ui-field">
-        <label htmlFor={id}>Search {kindName}</label>
+        <label htmlFor={id}>
+          {t("targetPicker.searchKind", {
+            defaultValue: "Search {{kind}}",
+            kind: kindName,
+          })}
+        </label>
         <input
           ref={searchRef}
           id={id}
@@ -182,24 +192,32 @@ export function TargetPicker({
       </div>
       {idle ? null : results.error && !loading ? (
         <p role="alert" className="discount-inline-error">
-          {errorMessage(results.error)}{" "}
+          {errorMessage(results.error, t, locale)}{" "}
           <Button
             variant="text"
             onClick={() => {
               setAttempt((value) => value + 1);
             }}
           >
-            Try again
+            {t("targetPicker.tryAgain", { defaultValue: "Try again" })}
           </Button>
         </p>
       ) : (
         <>
           {!loading && shown.length === 0 && (
-            <p className="discount-hint">No matching {kindName}.</p>
+            <p className="discount-hint">
+              {t("targetPicker.noMatching", {
+                defaultValue: "No matching {{kind}}.",
+                kind: kindName,
+              })}
+            </p>
           )}
           <ul
             className="discount-picker-results"
-            aria-label={`${legend} results`}
+            aria-label={t("targetPicker.results", {
+              defaultValue: "{{legend}} results",
+              legend,
+            })}
           >
             {shown.map((view) => {
               const ref = targetRef(view.target);
@@ -234,8 +252,8 @@ export function TargetPicker({
                       {[
                         view.game_name,
                         view.disabled
-                          ? disabledReason(view.reason)
-                          : priceText(view.currency, view.amount_minor),
+                          ? disabledReason(view.reason, t)
+                          : priceText(view.currency, view.amount_minor, locale),
                       ]
                         .filter(Boolean)
                         .join(" · ")}
@@ -247,7 +265,10 @@ export function TargetPicker({
           </ul>
           {loading && (
             <p role="status" className="discount-hint">
-              Loading {kindName}…
+              {t("targetPicker.loadingKind", {
+                defaultValue: "Loading {{kind}}…",
+                kind: kindName,
+              })}
             </p>
           )}
           {!!results.next && !loading && results.signature === signature && (
@@ -257,26 +278,46 @@ export function TargetPicker({
                 setAfter(results.next);
               }}
             >
-              More {kindName}
+              {t("targetPicker.moreKind", {
+                defaultValue: "More {{kind}}",
+                kind: kindName,
+              })}
             </Button>
           )}
         </>
       )}
       <p className="discount-hint" id={`${id}-count`}>
-        {String(picked.length)} of {String(max)} chosen
-        {full ? ". Remove one to choose another." : "."}
+        {t(full ? "targetPicker.fullCount" : "targetPicker.chosenCount", {
+          defaultValue: full
+            ? "{{chosen}} of {{max}} chosen. Remove one to choose another."
+            : "{{chosen}} of {{max}} chosen.",
+          chosen: formatNumber(picked.length),
+          max: formatNumber(max),
+        })}
       </p>
       {picked.length > 0 && (
         <ul
           className="discount-chips"
-          aria-label={`Chosen ${legend.toLowerCase().replace(" (optional)", "")}`}
+          aria-label={t("targetPicker.chosenLegend", {
+            defaultValue: "Chosen {{legend}}",
+            legend,
+          })}
         >
           {picked.map((item) => (
             <li key={targetRef(item.target)}>
-              <span>{item.title}</span>
+              <span>
+                {item.generatedTitle
+                  ? fallbackTitle(item.target, t)
+                  : item.title}
+              </span>
               <button
                 type="button"
-                aria-label={`Remove ${item.title}`}
+                aria-label={t("targetPicker.remove", {
+                  defaultValue: "Remove {{title}}",
+                  title: item.generatedTitle
+                    ? fallbackTitle(item.target, t)
+                    : item.title,
+                })}
                 onClick={() => {
                   change(
                     picked.filter(

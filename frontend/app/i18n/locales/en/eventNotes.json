@@ -1,0 +1,60 @@
+{
+  "order": {
+    "accountExpired": "The unpaid account reservation expired. Any later funds require financial review.",
+    "accountReserved": "This account is reserved for your accepted agreement. Payment is required before protected delivery.",
+    "supplierReserved": "Your price is confirmed. Delivery starts only after verified payment. Supplier availability is checked again before purchase.",
+    "priceConfirmed": "Your price is confirmed. Delivery starts after payment is verified.",
+    "shopReserved": "Your shop selection is reserved. Verified payment is required before staff delivery.",
+    "processing": "Your delivery is processing. You don’t need to pay or order again.",
+    "complete": "Your delivery is complete.",
+    "delayReview": "Your payment is confirmed. Our team is reviewing a delivery delay. You do not need to pay or order again.",
+    "started": "Payment is confirmed and your delivery is in progress. Check Delivery for any action needed.",
+    "paidProcessing": "Your payment is confirmed and your delivery is processing. You don’t need to pay or order again.",
+    "caseOpened": "A service case was opened. Active work is held while it is reviewed.",
+    "caseUpdated": "The service case has an update. Review the private case conversation and decision.",
+    "caseResolved": "The service case was resolved. Review its decision and refund history for the agreed outcome.",
+    "checkoutExpired": "The local checkout window closed. Any funds received later require review; do not use the old payment link.",
+    "paymentQueued": "The provider confirmed payment and it was allocated to this agreement. Your order is now in the queue for work to begin.",
+    "paymentHeld": "The provider confirmed payment and it was allocated to this agreement. Work remains on hold for the active service case.",
+    "walletPaid": "Your PLAYORA wallet paid for this order.",
+    "walletPaidHeld": "Your PLAYORA wallet paid for this order. Work remains on hold for the active service case.",
+    "paymentReversed": "The provider reported a reversal. Financial review is required before work can continue.",
+    "refundUpdated": "Your refund record has an update. Review its current status and any required action.",
+    "supplierExpired": "The unpaid shop checkout expired. Start a new order for a current price. Any later funds require financial review.",
+    "shopExpired": "The unpaid shop reservation expired. Any later funds require financial review.",
+    "outgoingRetry": "An earlier outgoing attempt was reported paid after retry. Financial review is required.",
+    "outgoingChanged": "Outgoing evidence changed after confirmation. Financial review is required.",
+    "revised": "Customer revised the request; a fresh review is required.",
+    "proofPublished": "New proof published in the order chat.",
+    "reviewHold": "Work is on hold while PLAYORA reviews this order.",
+    "reviewFinished": "PLAYORA finished reviewing this order.",
+    "accept": "Customer action: accept.",
+    "decline": "Customer action: decline.",
+    "cancel": "Customer action: cancel.",
+    "clarify": "Customer action: clarify.",
+    "reject": "Customer action: reject."
+  },
+  "pay": {
+    "reassigned": "Work was reassigned. Your recorded pay terms remain; staff must review your share before release.",
+    "proposed": "Review and accept the exact net USD pay and work scope before starting this assignment.",
+    "workApproved": "Staff approved the completed work. Earnings have not yet been released.",
+    "revised": "A new pay revision is ready for your review. It does not replace an accepted amount until you accept it.",
+    "settlementReviewed": "Staff reviewed the matter and preserved your accepted net. Release remains a separate decision.",
+    "shareVerified": "Staff verified the completed agreed share. Earnings have not yet been released.",
+    "cancelled": "Staff withdrew the unaccepted offer. No earnings or wallet movement were created.",
+    "accepted": "The named booster accepted this pay revision.",
+    "declined": "The named booster declined this pay revision.",
+    "released": "Staff released the accepted net to your booster wallet.",
+    "zeroClosed": "The accepted zero settlement is closed. No wallet credit was created."
+  },
+  "booking": {
+    "replaced": "Replaced by a new session proposal.",
+    "reassigned": "Staff assignment changed; propose a new session.",
+    "orderComplete": "Order completed; future sessions closed."
+  },
+  "dynamic": {
+    "finalPay": "Staff set your final pay for this order to {{amount}}, from {{previous}}. Reason: {{reason}}",
+    "handoff": "Details updated: {{fields}}.",
+    "forecast": "{{note}}\nOperational forecast ({{zone}}, rule {{rule}}): start {{startEarly}} – {{startLate}}; finish {{endEarly}} – {{endLate}}. Accepted delivery terms unchanged."
+  }
+}

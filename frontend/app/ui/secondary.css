@@ -28,7 +28,7 @@
     color: var(--text-muted);
   }
   .activity-list > li[data-unread="true"] {
-    border-left: 3px solid var(--action);
+    border-inline-start: 3px solid var(--action);
     background: var(--surface-3);
   }
   .activity-state {

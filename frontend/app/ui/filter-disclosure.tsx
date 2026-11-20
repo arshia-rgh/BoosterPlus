@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { type ReactNode, type SubmitEvent } from "react";
 import { Disclosure } from "./primitives/disclosure";
 import "./filter-disclosure.css";
@@ -13,7 +14,7 @@ export function FilterDisclosure({
   onSubmit,
   alwaysVisible,
   searchButtonText = searchLabel,
-  applyLabel = "Apply filters",
+  applyLabel: suppliedApplyLabel,
 }: {
   search: ReactNode;
   searchLabel: string;
@@ -26,6 +27,10 @@ export function FilterDisclosure({
   searchButtonText?: string;
   applyLabel?: string;
 }) {
+  const { t } = useI18n("ui");
+  const applyLabel =
+    suppliedApplyLabel ??
+    t("ui:listFilters.applyFilters", { defaultValue: "Apply filters" });
   return (
     <form className="compact-list-filters" onSubmit={onSubmit}>
       {alwaysVisible}
@@ -37,7 +42,14 @@ export function FilterDisclosure({
       </div>
       <Disclosure
         className="compact-filter-disclosure"
-        summary={`Filters${count > 0 ? ` (${String(count)})` : ""}`}
+        summary={
+          count > 0
+            ? t("ui:listFilters.filtersCount", {
+                defaultValue: "Filters ({{count, number}})",
+                count,
+              })
+            : t("ui:listFilters.filters", { defaultValue: "Filters" })
+        }
       >
         <div className="compact-filter-fields">{children}</div>
         <button className="button compact" type="submit">
@@ -46,11 +58,18 @@ export function FilterDisclosure({
       </Disclosure>
       {dirty && (
         <p className="quiet compact-filter-draft" role="status">
-          Filter edits are not applied yet.
+          {t("filterDisclosure.filterEditsAreNotAppliedYet", {
+            defaultValue: "Filter edits are not applied yet.",
+          })}
         </p>
       )}
       {applied.length > 0 && (
-        <ul className="compact-filter-criteria" aria-label="Applied filters">
+        <ul
+          className="compact-filter-criteria"
+          aria-label={t("filterDisclosure.appliedFilters", {
+            defaultValue: "Applied filters",
+          })}
+        >
           {applied.map((criterion) => (
             <li key={criterion}>{criterion}</li>
           ))}

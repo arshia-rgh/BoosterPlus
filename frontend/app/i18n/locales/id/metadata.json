@@ -1,0 +1,289 @@
+{
+  "pages": {
+    "boosterWallet": "Dompet penghasilan Anda — PLAYORA",
+    "discountsAdmin": "Diskon — PLAYORA",
+    "conversationAdmin": "Kelola percakapan — PLAYORA",
+    "package": "Paket tetap — PLAYORA",
+    "submissionAdmin": "Tinjau pengajuan akun — PLAYORA",
+    "order": "Detail pesanan — PLAYORA",
+    "boosterHome": "Hari ini — PLAYORA",
+    "reportsAdmin": "Laporan — PLAYORA",
+    "gameBoosting": "Boosting — PLAYORA",
+    "gameShop": "Toko game — PLAYORA",
+    "shopAdmin": "Produk toko — PLAYORA",
+    "notificationsBooster": "Aktivitas — PLAYORA",
+    "wallet": "Dompet — PLAYORA",
+    "jobsAdmin": "Tugas — PLAYORA",
+    "support": "Pesan — PLAYORA",
+    "boosterEarning": "Perjanjian bayaran — PLAYORA",
+    "discountsAdminNew": "Diskon baru — PLAYORA",
+    "gameNews": "Berita dan panduan — PLAYORA",
+    "accountProduct": "Detail akun — PLAYORA",
+    "contact": "Hubungi PLAYORA | PLAYORA",
+    "boosterEarnings": "Penghasilan Anda — PLAYORA",
+    "newsAdmin": "Berita — PLAYORA",
+    "games": "Game — PLAYORA",
+    "review": "Riwayat ulasan pembelian — PLAYORA",
+    "service": "Boosting khusus — PLAYORA",
+    "availability": "Notifikasi paket — PLAYORA",
+    "gameReviews": "Ulasan pelanggan — PLAYORA",
+    "availabilityUnsubscribe": "Hentikan email ketersediaan — PLAYORA",
+    "discountsAdminRecord": "Diskon — PLAYORA",
+    "newsEditorAdmin": "Editor artikel — PLAYORA",
+    "suppliersAdmin": "Pemasok — PLAYORA",
+    "submissions": "Penjualan — PLAYORA",
+    "boosterCalendar": "Kalender staf Anda — PLAYORA",
+    "supportAdmin": "Pesan — PLAYORA",
+    "notifications": "Aktivitas akun — PLAYORA",
+    "reviewsAdmin": "Ulasan — PLAYORA",
+    "conversationBooster": "Chat pesanan — PLAYORA",
+    "reviewAdmin": "Moderasi ulasan pembelian — PLAYORA",
+    "catalogAdmin": "Editor katalog — PLAYORA",
+    "conversation": "Percakapan — PLAYORA",
+    "submission": "Pengajuan akun — PLAYORA",
+    "boosterOrder": "Pesanan yang ditugaskan — PLAYORA",
+    "accounts": "Pasar akun — PLAYORA",
+    "shopProductAdmin": "Editor produk toko — PLAYORA",
+    "shopOrdersAdmin": "Pengiriman toko — PLAYORA",
+    "couponAdmin": "Kupon — PLAYORA",
+    "adminCalendar": "Kalender — PLAYORA",
+    "orders": "Pesanan — PLAYORA",
+    "accountsAdmin": "Inventaris akun — PLAYORA",
+    "accountListingAdmin": "Listing akun — PLAYORA",
+    "wantedAccountsAdmin": "Akun yang dicari — PLAYORA",
+    "boosterOrders": "Pekerjaan yang ditugaskan — PLAYORA",
+    "reviews": "Ulasan pembelian Anda — PLAYORA",
+    "submissionNew": "Ajukan akun — PLAYORA",
+    "gameAccounts": "Akun game — PLAYORA",
+    "discountsAdminRequest": "Permintaan diskon penjual — PLAYORA",
+    "favorites": "Item tersimpan — PLAYORA",
+    "notificationsAdmin": "Aktivitas — PLAYORA",
+    "ordersAdmin": "Pesanan — PLAYORA",
+    "submissionsAdmin": "Pengajuan — PLAYORA",
+    "gameServices": "Layanan game — PLAYORA",
+    "articleUnavailable": "Artikel tidak tersedia — PLAYORA",
+    "shopProduct": "Produk toko",
+    "gameAccountDetails": "Detail akun game"
+  },
+  "alertsAdmin": {
+    "alerts": "Peringatan"
+  },
+  "privacyAdmin": {
+    "privacy": "Privasi"
+  },
+  "boosterWallet": {
+    "yourEarningsWallet": "Dompet penghasilan Anda"
+  },
+  "discountsAdmin": {
+    "discounts": "Diskon"
+  },
+  "mediaAdmin": {
+    "media": "Media"
+  },
+  "conversationAdmin": {
+    "manageConversation": "Kelola percakapan"
+  },
+  "submissionAdmin": {
+    "reviewAccountSubmission": "Tinjau pengajuan akun"
+  },
+  "order": {
+    "orderDetails": "Detail pesanan"
+  },
+  "boosterHome": {
+    "today": "Hari ini"
+  },
+  "reportsAdmin": {
+    "reports": "Laporan"
+  },
+  "customersAdmin": {
+    "customers": "Pelanggan"
+  },
+  "shopAdmin": {
+    "shopProducts": "Produk toko"
+  },
+  "login": {
+    "signIn": "Masuk"
+  },
+  "notificationsBooster": {
+    "activity": "Aktivitas"
+  },
+  "wallet": {
+    "wallet": "Dompet"
+  },
+  "jobsAdmin": {
+    "jobs": "Tugas"
+  },
+  "support": {
+    "messages": "Pesan"
+  },
+  "boosterEarning": {
+    "payAgreement": "Perjanjian bayaran"
+  },
+  "discountsAdminNew": {
+    "newDiscount": "Diskon baru"
+  },
+  "boosterEarnings": {
+    "yourEarnings": "Penghasilan Anda"
+  },
+  "newsAdmin": {
+    "news": "Berita"
+  },
+  "review": {
+    "purchaseReviewHistory": "Riwayat ulasan pembelian"
+  },
+  "availability": {
+    "packageAlerts": "Notifikasi paket"
+  },
+  "discountsAdminRecord": {
+    "discount": "Diskon"
+  },
+  "newsEditorAdmin": {
+    "articleEditor": "Editor artikel"
+  },
+  "suppliersAdmin": {
+    "suppliers": "Pemasok"
+  },
+  "submissions": {
+    "selling": "Penjualan"
+  },
+  "boosterCalendar": {
+    "yourStaffCalendar": "Kalender staf Anda"
+  },
+  "supportAdmin": {
+    "messages": "Pesan"
+  },
+  "notifications": {
+    "accountActivity": "Aktivitas akun"
+  },
+  "reviewsAdmin": {
+    "reviews": "Ulasan"
+  },
+  "conversationBooster": {
+    "assignmentConversationAccess": "Akses percakapan penugasan",
+    "checkConversationAccess": "Periksa akses percakapan",
+    "returnToAssignedWork": "Kembali ke pekerjaan yang ditugaskan",
+    "orderChat": "Chat pesanan",
+    "findingAssignment": "Mencari tugas untuk percakapan ini…",
+    "unavailable": "Percakapan ini tidak tersedia dalam sesi booster Anda saat ini."
+  },
+  "reviewAdmin": {
+    "moderatePurchaseReview": "Moderasi ulasan pembelian"
+  },
+  "catalogAdmin": {
+    "catalogEditor": "Editor katalog"
+  },
+  "conversation": {
+    "conversation": "Percakapan"
+  },
+  "earningsAdmin": {
+    "boosterPayAgreement": "Perjanjian bayaran booster"
+  },
+  "submission": {
+    "accountSubmission": "Pengajuan akun"
+  },
+  "privacy": {
+    "yourDataAndPrivacy": "Data dan privasi Anda"
+  },
+  "boosterOrder": {
+    "assignedOrder": "Pesanan yang ditugaskan"
+  },
+  "contentAdmin": {
+    "siteContent": "Konten situs"
+  },
+  "shopProductAdmin": {
+    "shopProductEditor": "Editor produk toko"
+  },
+  "shopOrdersAdmin": {
+    "shopDeliveries": "Pengiriman toko"
+  },
+  "couponAdmin": {
+    "coupons": "Kupon"
+  },
+  "adminCalendar": {
+    "calendar": "Kalender"
+  },
+  "orders": {
+    "orders": "Pesanan"
+  },
+  "accountsAdmin": {
+    "accountsInventory": "Inventaris akun"
+  },
+  "personWalletAdmin": {
+    "walletDetail": "Detail dompet"
+  },
+  "accountListingAdmin": {
+    "accountListing": "Listing akun"
+  },
+  "wantedAccountsAdmin": {
+    "wantedAccounts": "Akun yang dicari"
+  },
+  "boosterOrders": {
+    "assignedWork": "Pekerjaan yang ditugaskan"
+  },
+  "reviews": {
+    "yourPurchaseReviews": "Ulasan pembelian Anda"
+  },
+  "submissionNew": {
+    "submitAnAccount": "Ajukan akun"
+  },
+  "discountsAdminRequest": {
+    "sellerDiscountRequest": "Permintaan diskon penjual"
+  },
+  "favorites": {
+    "savedItems": "Item tersimpan"
+  },
+  "notificationsAdmin": {
+    "activity": "Aktivitas"
+  },
+  "admin": {
+    "overview": "Ringkasan"
+  },
+  "ordersAdmin": {
+    "orders": "Pesanan"
+  },
+  "submissionsAdmin": {
+    "submissions": "Pengajuan"
+  },
+  "home": {
+    "title": "PLAYORA Games | Isi Ulang Game, Boosting, dan Akun",
+    "description": "Beli isi ulang game, jelajahi layanan boosting, dan lihat akun game di PLAYORA Games. Temukan game yang tersedia, harga, dan detail pengiriman.",
+    "imageAlt": "Miya, Illidan, dan Ahri dalam ilustrasi kuil fantasi hijau PLAYORA"
+  },
+  "contact": {
+    "description": "Hubungi tim PLAYORA melalui email, temukan kanal sosial kami, atau buka pesan pribadi Anda."
+  },
+  "boosting": {
+    "title": "Boosting {{game}} — PLAYORA",
+    "description": "Paket peringkat tetap dan boosting khusus untuk {{game}}, dengan harga diketahui sebelum pembayaran."
+  },
+  "finance": {
+    "title": "Keuangan",
+    "sectionTitle": "{{section}} · Keuangan",
+    "views": {
+      "withdrawals": "Penarikan",
+      "deposits": "Setoran",
+      "wallet-activity": "Aktivitas dompet",
+      "cases": "Pengembalian dana",
+      "payouts": "Penghasilan penjual",
+      "booster-earnings": "Penghasilan booster",
+      "payments": "Pembayaran pesanan",
+      "wallet-settings": "Pengaturan dompet",
+      "policy": "Kebijakan pembayaran",
+      "reconcile": "Rekonsiliasi"
+    }
+  },
+  "orderAdmin": {
+    "namedOrder": "Pesanan {{id}}",
+    "order": "Pesanan"
+  },
+  "portal": {
+    "booster": "Portal booster",
+    "settings": "Pengaturan",
+    "profile": "Profil Anda",
+    "security": "Keamanan akun",
+    "sessions": "Sesi Anda",
+    "recovery": "Kode pemulihan",
+    "preferences": "Preferensi Anda",
+    "account": "Akun Anda"
+  }
+}

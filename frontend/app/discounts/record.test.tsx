@@ -183,7 +183,10 @@ it("validates, previews and starts a new category discount with the preview hash
     definition: (previewBody as { definition: unknown }).definition,
   });
   expect(router.state.location.state).toMatchObject({
-    discountMessage: "Discount started.",
+    discountMessage: {
+      key: "discounts:editor.discountStarted",
+      defaultValue: "Discount started.",
+    },
   });
 });
 

@@ -1,3 +1,6 @@
+import { createTranslator, type Translator } from "../i18n/runtime";
+import type { Locale } from "../i18n/locale";
+import { useI18n } from "../i18n/provider";
 import {
   HomeSectionNavigation,
   HomeSectionPanel,
@@ -69,7 +72,8 @@ function Field({
     },
     [name, id, label, register],
   );
-  const error = fieldError(validation, name);
+  const { t, locale } = useI18n("site");
+  const error = fieldError(validation, name, t, locale);
   const common = {
     ref: fieldRef,
     id,
@@ -84,11 +88,20 @@ function Field({
     <div className="catalog-label">
       <label htmlFor={id}>{label}</label>
       {multiline ? (
-        <textarea {...common} maxLength={fieldLimits.get(name) ?? 400} />
+        <textarea
+          dir="auto"
+          {...common}
+          maxLength={fieldLimits.get(name) ?? 400}
+        />
       ) : (
         <input
           {...common}
           type={type}
+          dir={
+            type === "number" || /(?:email|href|rank)/.test(name)
+              ? "ltr"
+              : "auto"
+          }
           min={type === "number" ? 0 : undefined}
           max={type === "number" ? 36500 : undefined}
           step={type === "number" ? 1 : undefined}
@@ -124,6 +137,7 @@ function HomeFields({
   data: Content["data"];
   navigation: HomeNavigation;
 }) {
+  const { t, formatNumber } = useI18n("site");
   const parsed = homeSchema.safeParse(data),
     initial = parsed.success ? parsed.data : defaultHome;
   const rowPrefix = useId();
@@ -158,20 +172,30 @@ function HomeFields({
       <HomeSectionPanel section="introduction" navigation={navigation}>
         <Field
           name="headline"
-          label="Headline"
+          label={t("contentFields.headline", { defaultValue: "Headline" })}
           initial={initial.headline}
           multiline
         />
-        <Field name="accent" label="Headline accent" initial={initial.accent} />
+        <Field
+          name="accent"
+          label={t("contentFields.headlineAccent", {
+            defaultValue: "Headline accent",
+          })}
+          initial={initial.accent}
+        />
         <Field
           name="description"
-          label="Introduction"
+          label={t("contentFields.introduction", {
+            defaultValue: "Introduction",
+          })}
           initial={initial.description}
           multiline
         />
         <Field
           name="notice"
-          label="Availability notice"
+          label={t("contentFields.availabilityNotice", {
+            defaultValue: "Availability notice",
+          })}
           initial={initial.notice}
           required={false}
         />
@@ -179,34 +203,64 @@ function HomeFields({
       <HomeSectionPanel section="story" navigation={navigation}>
         <Field
           name="start_rank"
-          label="Starting rank label"
+          label={t("contentFields.startingRankLabel", {
+            defaultValue: "Starting rank label",
+          })}
           initial={initial.start_rank}
         />
         <Field
           name="end_rank"
-          label="Destination rank label"
+          label={t("contentFields.destinationRankLabel", {
+            defaultValue: "Destination rank label",
+          })}
           initial={initial.end_rank}
         />
         <Field
           name="scene_description"
-          label="Rank journey description"
+          label={t("contentFields.rankJourneyDescription", {
+            defaultValue: "Rank journey description",
+          })}
           initial={initial.scene_description}
           multiline
         />
         <label>
-          Hero artwork
+          {t("contentFields.heroArtwork", { defaultValue: "Hero artwork" })}
           <select name="artwork" defaultValue={initial.artwork}>
             {/* The stored value keeps its old name (API contract); the
                 home now shows PLAYORA's portal artwork for it. */}
-            <option value="ascension">PLAYORA artwork</option>
-            <option value="none">No artwork</option>
+            <option value="ascension">
+              {t("contentFields.pLAYORAArtwork", {
+                defaultValue: "PLAYORA artwork",
+              })}
+            </option>
+            <option value="none">
+              {t("contentFields.noArtwork", { defaultValue: "No artwork" })}
+            </option>
           </select>
         </label>
         {(
           [
-            ["show_scene", "Show animated rank journey", initial.show_scene],
-            ["show_pathways", "Show boost pathways", initial.show_pathways],
-            ["show_steps", "Show order steps", initial.show_steps],
+            [
+              "show_scene",
+              t("contentFields.showAnimatedRankJourney", {
+                defaultValue: "Show animated rank journey",
+              }),
+              initial.show_scene,
+            ],
+            [
+              "show_pathways",
+              t("contentFields.showBoostPathways", {
+                defaultValue: "Show boost pathways",
+              }),
+              initial.show_pathways,
+            ],
+            [
+              "show_steps",
+              t("contentFields.showOrderSteps", {
+                defaultValue: "Show order steps",
+              }),
+              initial.show_steps,
+            ],
           ] as const
         ).map(([name, label, checked]) => (
           <label className="check" key={name}>
@@ -218,13 +272,17 @@ function HomeFields({
       <HomeSectionPanel section="contact" navigation={navigation}>
         <Field
           name="contact_email"
-          label="Business contact email"
+          label={t("contentFields.businessContactEmail", {
+            defaultValue: "Business contact email",
+          })}
           initial={initial.contact_email}
           required={false}
         />
         <Field
           name="support_hours"
-          label="Support hours and timezone"
+          label={t("contentFields.supportHoursAndTimezone", {
+            defaultValue: "Support hours and timezone",
+          })}
           initial={initial.support_hours}
           required={false}
         />
@@ -243,7 +301,12 @@ function HomeFields({
         )}
       />
       <HomeSectionPanel section="faqs" navigation={navigation}>
-        <p>Frequently asked questions · {faqs.length} of 20</p>
+        <p>
+          {t("contentFields.questionCount", {
+            defaultValue: "Frequently asked questions · {{countLabel}} of 20",
+            countLabel: formatNumber(faqs.length),
+          })}
+        </p>
         {faqs.map((faq, i) => (
           <Disclosure
             className="home-item-disclosure"
@@ -252,14 +315,22 @@ function HomeFields({
             defaultOpen={faq.editorId === addedRow}
             summary={
               <>
-                Question {i + 1}
-                <small>{faq.question.trim() || "New question"}</small>
+                {t("contentFields.questionNumber", {
+                  defaultValue: "Question {{index}}",
+                  index: formatNumber(i + 1),
+                })}
+                <small>
+                  {faq.question.trim() ||
+                    t("contentFields.newQuestion", {
+                      defaultValue: "New question",
+                    })}
+                </small>
               </>
             }
           >
             <Text
               name={`faqs.${String(i)}.question`}
-              label="Question"
+              label={t("contentFields.question", { defaultValue: "Question" })}
               value={faq.question}
               change={(v) => {
                 setFAQs(
@@ -269,7 +340,7 @@ function HomeFields({
             />
             <Text
               name={`faqs.${String(i)}.answer`}
-              label="Answer"
+              label={t("contentFields.answer", { defaultValue: "Answer" })}
               multiline
               value={faq.answer}
               change={(v) => {
@@ -283,7 +354,10 @@ function HomeFields({
                 setFAQs(faqs.filter((_, j) => i !== j));
               }}
             >
-              Remove question {i + 1}
+              {t("contentFields.removeQuestion", {
+                defaultValue: "Remove question {{index}}",
+                index: formatNumber(i + 1),
+              })}
             </Action>
           </Disclosure>
         ))}
@@ -296,7 +370,7 @@ function HomeFields({
             setFAQs([...faqs, { question: "", answer: "", editorId }]);
           }}
         >
-          Add question
+          {t("contentFields.addQuestion", { defaultValue: "Add question" })}
         </Action>
         <input
           type="hidden"
@@ -307,10 +381,17 @@ function HomeFields({
         />
       </HomeSectionPanel>
       <HomeSectionPanel section="featured" navigation={navigation}>
-        <p>{featured.length} of 8 offerings</p>
         <p>
-          Use a published /games or /accounts destination. Payment and
-          availability stay governed by the offering.
+          {t("contentFields.offeringCount", {
+            defaultValue: "{{countLabel}} of 8 offerings",
+            countLabel: formatNumber(featured.length),
+          })}
+        </p>
+        <p>
+          {t("contentFields.useAPublishedGamesOrAccountsDestination", {
+            defaultValue:
+              "Use a published /games or /accounts destination. Payment and availability stay governed by the offering.",
+          })}
         </p>
         {featured.map((item, i) => (
           <Disclosure
@@ -320,14 +401,24 @@ function HomeFields({
             defaultOpen={item.editorId === addedRow}
             summary={
               <>
-                Featured offering {i + 1}
-                <small>{item.label.trim() || "New offering"}</small>
+                {t("contentFields.offeringNumber", {
+                  defaultValue: "Featured offering {{index}}",
+                  index: formatNumber(i + 1),
+                })}
+                <small>
+                  {item.label.trim() ||
+                    t("contentFields.newOffering", {
+                      defaultValue: "New offering",
+                    })}
+                </small>
               </>
             }
           >
             <Text
               name={`featured.${String(i)}.label`}
-              label="Offering label"
+              label={t("contentFields.offeringLabel", {
+                defaultValue: "Offering label",
+              })}
               value={item.label}
               change={(v) => {
                 setFeatured(
@@ -337,7 +428,9 @@ function HomeFields({
             />
             <Text
               name={`featured.${String(i)}.href`}
-              label="Internal offering path"
+              label={t("contentFields.internalOfferingPath", {
+                defaultValue: "Internal offering path",
+              })}
               value={item.href}
               change={(v) => {
                 setFeatured(
@@ -350,7 +443,10 @@ function HomeFields({
                 setFeatured(featured.filter((_, j) => i !== j));
               }}
             >
-              Remove offering {i + 1}
+              {t("contentFields.removeOffering", {
+                defaultValue: "Remove offering {{index}}",
+                index: formatNumber(i + 1),
+              })}
             </Action>
           </Disclosure>
         ))}
@@ -363,7 +459,9 @@ function HomeFields({
             setFeatured([...featured, { label: "", href: "/games", editorId }]);
           }}
         >
-          Add featured offering
+          {t("contentFields.addFeaturedOffering", {
+            defaultValue: "Add featured offering",
+          })}
         </Action>
         <input
           type="hidden"
@@ -377,30 +475,58 @@ function HomeFields({
   );
 }
 function RetentionFields({ data }: { data: Content["data"] }) {
+  const { t } = useI18n("site");
   const parsed = retentionSchema.safeParse(data),
     initial = parsed.success ? parsed.data : null;
   return (
     <>
       <p>
-        Enter every period explicitly. These are minimum days after the latest
-        relevant record before profile erasure. Active business records always
-        hold deletion. Financial agreements, transfer evidence, dispute evidence
-        and audit history are preserved. Backup erasure follows the policy
-        entered below.
+        {t("contentFields.enterEveryPeriodExplicitlyTheseAreMinimum", {
+          defaultValue:
+            "Enter every period explicitly. These are minimum days after the latest relevant record before profile erasure. Active business records always hold deletion. Financial agreements, transfer evidence, dispute evidence and audit history are preserved. Backup erasure follows the policy entered below.",
+        })}
       </p>
       {(
         [
-          ["financial_days", "Financial records"],
-          ["dispute_days", "Closed disputes"],
-          ["audit_days", "Security audit history"],
-          ["support_days", "Resolved ordinary support"],
-          ["grace_days", "Grace period after request"],
+          [
+            "financial_days",
+            t("contentFields.financialRecords", {
+              defaultValue: "Financial records",
+            }),
+          ],
+          [
+            "dispute_days",
+            t("contentFields.closedDisputes", {
+              defaultValue: "Closed disputes",
+            }),
+          ],
+          [
+            "audit_days",
+            t("contentFields.securityAuditHistory", {
+              defaultValue: "Security audit history",
+            }),
+          ],
+          [
+            "support_days",
+            t("contentFields.resolvedOrdinarySupport", {
+              defaultValue: "Resolved ordinary support",
+            }),
+          ],
+          [
+            "grace_days",
+            t("contentFields.gracePeriodAfterRequest", {
+              defaultValue: "Grace period after request",
+            }),
+          ],
         ] as const
       ).map(([name, label]) => (
         <Field
           key={name}
           name={name}
-          label={`${label} (days)`}
+          label={t("contentFields.daysLabel", {
+            defaultValue: "{{label}} (days)",
+            label,
+          })}
           type="number"
           initial={String(
             new Map([
@@ -415,35 +541,62 @@ function RetentionFields({ data }: { data: Content["data"] }) {
       ))}
       <Field
         name="policy_text"
-        label="Customer-facing retention and retained-evidence policy"
+        label={t(
+          "contentFields.customerFacingRetentionAndRetainedEvidencePolicy",
+          {
+            defaultValue:
+              "Customer-facing retention and retained-evidence policy",
+          },
+        )}
         initial={initial?.policy_text ?? ""}
         multiline
       />
       <Field
         name="backup_policy"
-        label="Backup retention and deletion policy"
+        label={t("contentFields.backupRetentionAndDeletionPolicy", {
+          defaultValue: "Backup retention and deletion policy",
+        })}
         initial={initial?.backup_policy ?? ""}
         multiline
       />
       <Toggle
         name="preserve_evidence"
         initial={initial?.preserve_evidence ?? false}
-        label="I approve preserving financial, dispute and audit evidence as described above."
+        label={t("contentFields.iApprovePreservingFinancialDisputeAndAudit", {
+          defaultValue:
+            "I approve preserving financial, dispute and audit evidence as described above.",
+        })}
       />
       <Toggle
         name="enabled"
         initial={initial?.enabled ?? false}
-        label="Enable customer deletion requests under this published policy"
+        label={t(
+          "contentFields.enableCustomerDeletionRequestsUnderThisPublished",
+          {
+            defaultValue:
+              "Enable customer deletion requests under this published policy",
+          },
+        )}
       />
     </>
   );
 }
-function rawContentData(kind: string, data: FormData): Record<string, unknown> {
+function rawContentData(
+  kind: string,
+  data: FormData,
+  t: Translator,
+  locale: Locale,
+): Record<string, unknown> {
   if (kind === "legal")
-    return parseContent(legalSchema, {
-      text: value(data, "text"),
-      sections: JSON.parse(value(data, "sections")) as unknown,
-    });
+    return parseContent(
+      legalSchema,
+      {
+        text: value(data, "text"),
+        sections: JSON.parse(value(data, "sections")) as unknown,
+      },
+      t,
+      locale,
+    );
   if (kind === "notifications")
     return Object.fromEntries(
       [
@@ -455,59 +608,78 @@ function rawContentData(kind: string, data: FormData): Record<string, unknown> {
       ].map((key) => [key, value(data, key)]),
     );
   if (kind === "retention")
-    return parseContent(retentionSchema, {
-      enabled: data.has("enabled"),
-      preserve_evidence: data.has("preserve_evidence"),
-      policy_text: value(data, "policy_text"),
-      backup_policy: value(data, "backup_policy"),
+    return parseContent(
+      retentionSchema,
+      {
+        enabled: data.has("enabled"),
+        preserve_evidence: data.has("preserve_evidence"),
+        policy_text: value(data, "policy_text"),
+        backup_policy: value(data, "backup_policy"),
+        ...Object.fromEntries(
+          [
+            "financial_days",
+            "dispute_days",
+            "audit_days",
+            "support_days",
+            "grace_days",
+          ].map((key) => [
+            key,
+            value(data, key) === "" ? null : Number(value(data, key)),
+          ]),
+        ),
+      },
+      t,
+      locale,
+    );
+  return parseContent(
+    homeSchema,
+    {
+      ...parseContent(
+        homeDiscoverySchema,
+        JSON.parse(value(data, "discovery_content")) as unknown,
+        t,
+        locale,
+      ),
       ...Object.fromEntries(
         [
-          "financial_days",
-          "dispute_days",
-          "audit_days",
-          "support_days",
-          "grace_days",
-        ].map((key) => [
+          "headline",
+          "accent",
+          "description",
+          "notice",
+          "start_rank",
+          "end_rank",
+          "scene_description",
+          "artwork",
+          "contact_email",
+          "support_hours",
+        ].map((key) => [key, value(data, key)]),
+      ),
+      ...Object.fromEntries(
+        ["show_scene", "show_steps", "show_pathways"].map((key) => [
           key,
-          value(data, key) === "" ? null : Number(value(data, key)),
+          data.has(key),
         ]),
       ),
-    });
-  return parseContent(homeSchema, {
-    ...parseContent(
-      homeDiscoverySchema,
-      JSON.parse(value(data, "discovery_content")) as unknown,
-    ),
-    ...Object.fromEntries(
-      [
-        "headline",
-        "accent",
-        "description",
-        "notice",
-        "start_rank",
-        "end_rank",
-        "scene_description",
-        "artwork",
-        "contact_email",
-        "support_hours",
-      ].map((key) => [key, value(data, key)]),
-    ),
-    ...Object.fromEntries(
-      ["show_scene", "show_steps", "show_pathways"].map((key) => [
-        key,
-        data.has(key),
-      ]),
-    ),
-    faqs: JSON.parse(value(data, "faqs")) as unknown,
-    featured: JSON.parse(value(data, "featured")) as unknown,
-  });
+      faqs: JSON.parse(value(data, "faqs")) as unknown,
+      featured: JSON.parse(value(data, "featured")) as unknown,
+    },
+    t,
+    locale,
+  );
 }
 
 export function contentData(
   kind: string,
   data: FormData,
+  t: Translator = createTranslator(),
+  locale: Locale = "en",
 ): Record<string, unknown> {
-  return validateContentDraft(kind, rawContentData(kind, data));
+  return validateContentDraft(
+    kind,
+    rawContentData(kind, data, t, locale),
+    t,
+    locale,
+  );
 }
 
 export function ContentFields({
@@ -519,6 +691,7 @@ export function ContentFields({
   content: Content;
   homeNavigation: HomeNavigation;
 }) {
+  const { t } = useI18n("site");
   const draftValues = new Map(Object.entries(content.data));
   return (
     <>
@@ -527,33 +700,48 @@ export function ContentFields({
       ) : kind === "notifications" ? (
         <>
           <p>
-            Plain text only. Sign-in links, unsubscribe links, consent checks
-            and availability warnings remain mandatory. Authentication emails
-            are separate.
+            {t("contentFields.plainTextOnlySignInLinksUnsubscribeLinks", {
+              defaultValue:
+                "Plain text only. Sign-in links, unsubscribe links, consent checks and availability warnings remain mandatory. Authentication emails are separate.",
+            })}
           </p>
           {(
             [
               [
                 "activity_subject",
-                "Activity email subject",
+                t("contentFields.activityEmailSubject", {
+                  defaultValue: "Activity email subject",
+                }),
                 "New activity on PLAYORA",
               ],
               [
                 "activity_intro",
-                "Activity email introduction",
+                t("contentFields.activityEmailIntroduction", {
+                  defaultValue: "Activity email introduction",
+                }),
                 "There is an update in your PLAYORA account.",
               ],
               [
                 "availability_subject",
-                "Availability email subject",
+                t("contentFields.availabilityEmailSubject", {
+                  defaultValue: "Availability email subject",
+                }),
                 "An offer you follow has availability",
               ],
               [
                 "availability_intro",
-                "Availability email introduction",
+                t("contentFields.availabilityEmailIntroduction", {
+                  defaultValue: "Availability email introduction",
+                }),
                 "An offer matching your subscription is available.",
               ],
-              ["footer", "Email footer", ""],
+              [
+                "footer",
+                t("contentFields.emailFooter", {
+                  defaultValue: "Email footer",
+                }),
+                "",
+              ],
             ] as const
           ).map(([name, label, fallback]) => (
             <Field
@@ -575,13 +763,16 @@ export function ContentFields({
       ) : (
         <>
           <p>
-            Publishing new terms requires the new version at the next sign-in
-            and at new order acceptance. Existing agreements retain their
-            accepted revision.
+            {t("contentFields.publishingNewTermsRequiresTheNewVersion", {
+              defaultValue:
+                "Publishing new terms requires the new version at the next sign-in and at new order acceptance. Existing agreements retain their accepted revision.",
+            })}
           </p>
           <Field
             name="text"
-            label="Approved account terms and privacy text"
+            label={t("contentFields.approvedAccountTermsAndPrivacyText", {
+              defaultValue: "Approved account terms and privacy text",
+            })}
             initial={
               typeof content.data.text === "string" ? content.data.text : ""
             }

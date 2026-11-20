@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { Anchor } from "../portal-router";
 import { Loading } from "../ui/loading";
@@ -17,6 +18,7 @@ export function PreparationDialog({
   wallet?: boolean;
   onDismiss?: () => void;
 }) {
+  const { t } = useI18n("payments");
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [finished, setFinished] = useState(false);
@@ -55,17 +57,29 @@ export function PreparationDialog({
       </div>
       <h2 ref={heading} id={label} tabIndex={-1}>
         {wallet
-          ? "Preparing your wallet top-up."
-          : "Preparing your secure checkout."}
+          ? t("preparationDialog.preparingYourWalletTopUp", {
+              defaultValue: "Preparing your wallet top-up.",
+            })
+          : t("preparationDialog.preparingYourSecureCheckout", {
+              defaultValue: "Preparing your secure checkout.",
+            })}
       </h2>
       {delayed && (
         <div className="payment-preparation-delay" role="status">
           <p>
-            This is taking a little longer. We’re still checking your payment
-            link.
+            {t("preparationDialog.thisIsTakingALittleLongerWeRe", {
+              defaultValue:
+                "This is taking a little longer. We’re still checking your payment link.",
+            })}
           </p>
           <Anchor href={supportHref} onClick={dismiss} className="text-link">
-            {wallet ? "Contact support" : "Contact order support"}
+            {wallet
+              ? t("preparationDialog.contactSupport", {
+                  defaultValue: "Contact support",
+                })
+              : t("preparationDialog.contactOrderSupport", {
+                  defaultValue: "Contact order support",
+                })}
           </Anchor>
         </div>
       )}
@@ -74,7 +88,13 @@ export function PreparationDialog({
         className="payment-preparation-dismiss"
         onClick={dismiss}
       >
-        {wallet ? "View wallet while we wait" : "View order while we wait"}
+        {wallet
+          ? t("preparationDialog.viewWalletWhileWeWait", {
+              defaultValue: "View wallet while we wait",
+            })
+          : t("preparationDialog.viewOrderWhileWeWait", {
+              defaultValue: "View order while we wait",
+            })}
       </button>
     </Dialog>
   );

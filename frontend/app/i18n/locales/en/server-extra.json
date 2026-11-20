@@ -1,0 +1,38 @@
+{
+  "values": {
+    "fieldValueType": "Choose a value of the correct type.",
+    "evidenceUpload": "Use the dedicated evidence upload for this stage.",
+    "singleOptionalImage": "Attach one checked image or remove the optional image.",
+    "privateImageControl": "Choose an image through the private upload control.",
+    "booleanChoice": "Choose yes or no.",
+    "optionCount": "Choose a valid number of options.",
+    "availableDistinctOptions": "Choose unique, available options.",
+    "textOrDecimal": "Use a text or exact decimal value.",
+    "winRateRange": "Choose a win-rate option and enter valid percentages from 0 to 100. A range must go from lower to higher.",
+    "availableOption": "Choose an available option.",
+    "configuredTextLength": "Text does not satisfy the configured length limits.",
+    "configuredNumericBounds": "Use a number within the configured bounds.",
+    "configuredNumericStep": "Use the configured numeric step.",
+    "unsupportedInput": "Unsupported input type."
+  },
+  "labels": {
+    "title": "Title",
+    "summary": "Summary",
+    "author": "Author attribution",
+    "source": "Sources and rights",
+    "assetAlt": "Cover image description",
+    "assetSource": "Cover image attribution / rights"
+  },
+  "dynamic": {
+    "newsControls": "{{label}} contains unsupported characters. Remove hidden control characters and try again.",
+    "newsLength": "{{label}} must be {{maximum}} characters or fewer (currently {{current}}).",
+    "newsRequired": "Enter {{label}} before publication.",
+    "discountOwner": "Discounts above {{maximum}}% need the owner. Enter {{maximum}} or less.",
+    "chooseItems": "Choose up to {{maximum}} items.",
+    "excludeItems": "Exclude up to {{maximum}} items.",
+    "chooseGames": "Choose up to {{maximum}} games.",
+    "skinTotal": "Total can’t be lower than the {{count}} skins named below.",
+    "payMaximum": "Enter at most {{amount}}, the agreed pay.",
+    "integer": "Enter a whole number before continuing."
+  }
+}

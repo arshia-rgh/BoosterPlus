@@ -76,7 +76,7 @@
   .custom-boost-choices {
     position: absolute;
     top: calc(100% + 0.65rem);
-    right: 0;
+    inset-inline-end: 0;
     width: min(100%, 30rem);
     max-height: 65dvh;
     overflow: auto;

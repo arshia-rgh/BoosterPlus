@@ -1,4 +1,5 @@
 import "./tabs.css";
+import { inlineDirection } from "../direction";
 import {
   useId,
   useRef,
@@ -27,12 +28,14 @@ export function Tabs({
   const refs = useRef(new Map<string, HTMLButtonElement>());
   const move = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const last = items.length - 1;
+    const forward =
+      inlineDirection(event.currentTarget) === 1 ? "ArrowRight" : "ArrowLeft";
     const next =
-      event.key === "ArrowRight"
+      event.key === forward
         ? index === last
           ? 0
           : index + 1
-        : event.key === "ArrowLeft"
+        : event.key === "ArrowLeft" || event.key === "ArrowRight"
           ? index === 0
             ? last
             : index - 1

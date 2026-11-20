@@ -1,5 +1,7 @@
+import { useI18n } from "../i18n/provider";
 import { useState } from "react";
 import { Text } from "./controls";
+import type { Locale } from "../i18n/locale";
 
 function decimalParts(
   value: string,
@@ -45,6 +47,33 @@ export function minorToMajor(value: string): string {
   return padded.slice(0, -2) + "." + decimals;
 }
 
+/** Display fractional rule prices exactly; integer order amounts use the shared formatter. */
+export function formatRuleAmount(
+  value: string,
+  currency: string,
+  locale: Locale = "en",
+) {
+  const major = minorToMajor(value);
+  if (locale === "en" || !/^[A-Z]{3}$/.test(currency))
+    return `${currency} ${major}`;
+  const match = /^(\d+)\.(\d+)$/.exec(major);
+  if (!match) return `${currency} ${major}`;
+  const digits = new Intl.NumberFormat(locale, { useGrouping: false });
+  const fraction = (match[2] ?? "").replace(/\d/g, (digit) =>
+    digits.format(BigInt(digit)),
+  );
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency,
+    currencyDisplay: "code",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+    .formatToParts(BigInt(match[1] ?? "0"))
+    .map((part) => (part.type === "fraction" ? fraction : part.value))
+    .join("");
+}
+
 export default function MoneyInput({
   name,
   label,
@@ -62,6 +91,7 @@ export default function MoneyInput({
   precision?: number;
   help?: string | undefined;
 }) {
+  const { t } = useI18n("catalogAdmin");
   const [draft, setDraft] = useState({ value, text: minorToMajor(value) });
   if (value !== draft.value) setDraft({ value, text: minorToMajor(value) });
   const invalid =
@@ -69,18 +99,33 @@ export default function MoneyInput({
   return (
     <Text
       name={name}
-      label={`${label} (${currency || "choose currency"})`}
+      label={t("moneyInput.currencyLabel", {
+        defaultValue: "{{label}} ({{currency}})",
+        label,
+        currency:
+          currency ||
+          t("moneyInput.chooseCurrency", { defaultValue: "choose currency" }),
+      })}
       value={draft.text}
       inputMode="decimal"
       help={
         help ??
         (precision === 2
-          ? "Enter an amount such as 12.50."
-          : "Enter an amount such as 12.50. Extra decimal places are preserved for exact pricing calculations.")
+          ? t("moneyInput.enterAnAmountSuchAs1250", {
+              defaultValue: "Enter an amount such as 12.50.",
+            })
+          : t("moneyInput.enterAnAmountSuchAs1250Extra", {
+              defaultValue:
+                "Enter an amount such as 12.50. Extra decimal places are preserved for exact pricing calculations.",
+            }))
       }
       error={
         invalid
-          ? `Enter a nonnegative amount with up to ${String(precision)} decimal places, without a currency symbol or commas.`
+          ? t("moneyInput.invalidPrecision", {
+              defaultValue:
+                "Enter a nonnegative amount with up to {{precision}} decimal places, without a currency symbol or commas.",
+              precision,
+            })
           : undefined
       }
       change={(text) => {

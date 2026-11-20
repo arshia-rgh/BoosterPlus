@@ -3,9 +3,13 @@ import { homeDescription, siteName } from "./share";
 export function BrandIdentity({
   origin,
   nonce,
+  description = homeDescription,
+  locale = "en",
 }: {
   origin: string | null;
   nonce?: string | undefined;
+  description?: string;
+  locale?: string;
 }) {
   if (!origin) return null;
   const identity = {
@@ -17,7 +21,8 @@ export function BrandIdentity({
         url: origin + "/",
         name: siteName,
         alternateName: "PLAYORA",
-        description: homeDescription,
+        description,
+        inLanguage: locale,
         publisher: { "@id": origin + "/#organization" },
       },
       {

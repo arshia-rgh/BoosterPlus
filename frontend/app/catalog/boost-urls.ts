@@ -6,6 +6,8 @@
  *   custom service; with several, each lives at `/boosting/:serviceKey`.
  * - `?service=boost` and `/services/:service` answer with a 301 to these.
  */
+import { explicitLocale } from "../i18n/locale";
+
 type Keyed = { readonly key: string };
 
 export function boostingPath(slug: string) {
@@ -64,6 +66,8 @@ export function carriedQuery(search: URLSearchParams, keep = carried) {
     const value = search.get(key);
     if (value) next.set(key, value);
   }
+  const locale = explicitLocale(search);
+  if (locale) next.set("lang", locale);
   return next.size ? `?${next.toString()}` : "";
 }
 

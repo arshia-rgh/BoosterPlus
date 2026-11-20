@@ -1,3 +1,6 @@
+import { OwnedTerm } from "../i18n/owned-term";
+import { localizedText } from "../i18n/message";
+import { useI18n } from "../i18n/provider";
 import {
   FieldValidation,
   useFormValidation,
@@ -31,6 +34,7 @@ import {
 } from "./model";
 import "./form.css";
 function Editor({ value, reload }: { value: OrderReview; reload: () => void }) {
+  const { t, formatNumber } = useI18n("reviews");
   const [body, setBody] = useState(value.review?.body ?? ""),
     [rating, setRating] = useState(String(value.review?.review.rating ?? "")),
     [answers, setAnswers] = useState<Answers>(value.review?.answers ?? {}),
@@ -73,10 +77,12 @@ function Editor({ value, reload }: { value: OrderReview; reload: () => void }) {
     }
   }, [editing]);
   if (!policy) return null;
-  const service = reviewService(policy.policy),
+  const service = reviewService(policy.policy, t),
     visible = visibleAnswers(service, answers, "order"),
     config = {
-      ...emptyConfiguration("Purchase feedback"),
+      ...emptyConfiguration(
+        t("form.purchaseFeedback", { defaultValue: "Purchase feedback" }),
+      ),
       references: policy.references,
       review_policy: policy.policy,
     };
@@ -84,16 +90,30 @@ function Editor({ value, reload }: { value: OrderReview; reload: () => void }) {
     if (!policy) return;
     const invalid: FieldIssue[] = [];
     if (!/^[1-5]$/.test(rating))
-      invalid.push({ path: "rating", message: "Choose a rating from 1 to 5." });
+      invalid.push({
+        path: "rating",
+        message: localizedText("reviews:form.chooseARatingFrom1To5", {
+          defaultValue: "Choose a rating from 1 to 5.",
+        }),
+      });
     if (!body.trim() || Array.from(body).length > 4000 || body.includes("\0"))
       invalid.push({
         path: "body",
-        message: "Write your feedback using 1–4,000 characters.",
+        message: localizedText(
+          "reviews:form.writeYourFeedbackUsing14000Characters",
+          { defaultValue: "Write your feedback using 1–4,000 characters." },
+        ),
       });
     if (!accepted)
       invalid.push({
         path: "accept_policy",
-        message: "Accept the publication policy before submitting your review.",
+        message: localizedText(
+          "reviews:form.acceptThePublicationPolicyBeforeSubmittingYourReview",
+          {
+            defaultValue:
+              "Accept the publication policy before submitting your review.",
+          },
+        ),
       });
     setIssues(invalid);
     if (invalid.length) return;
@@ -129,51 +149,107 @@ function Editor({ value, reload }: { value: OrderReview; reload: () => void }) {
           setEditing(true);
         }}
       >
-        Edit and resubmit my review
+        {t("form.editAndResubmitMyReview", {
+          defaultValue: "Edit and resubmit my review",
+        })}
       </Action>
     );
   return (
     <FieldValidation value={validation}>
       <section className="purchase-review-editor">
         <h3 ref={editorRef} tabIndex={-1}>
-          {value.review ? "Edit purchase feedback" : "Write purchase feedback"}
+          {value.review
+            ? t("form.editPurchaseFeedback", {
+                defaultValue: "Edit purchase feedback",
+              })
+            : t("form.writePurchaseFeedback", {
+                defaultValue: "Write purchase feedback",
+              })}
         </h3>
         <p>
-          Share your experience. No logins, contact details or private chats.
-          Reviews are moderated before they appear.
+          {t("form.shareYourExperienceNoLoginsContactDetails", {
+            defaultValue:
+              "Share your experience. No logins, contact details or private chats. Reviews are moderated before they appear.",
+          })}
         </p>
         <div
           ref={errorRef}
           tabIndex={-1}
           role="group"
-          aria-label="Review could not be submitted"
+          aria-label={t("form.reviewCouldNotBeSubmitted", {
+            defaultValue: "Review could not be submitted",
+          })}
         >
           <ErrorNotice error={error} hideIssues />
         </div>
         <Issues issues={issues} />
         <fieldset className="purchase-review-fields" disabled={busy}>
-          <legend className="ui-visually-hidden">Your review</legend>
+          <legend className="ui-visually-hidden">
+            {t("form.yourReview", { defaultValue: "Your review" })}
+          </legend>
           <Select
             name="rating"
-            label="Purchase rating"
+            label={t("form.purchaseRating", {
+              defaultValue: "Purchase rating",
+            })}
             value={rating}
             change={setRating}
             options={[
-              ["", "Choose your rating"],
-              ["5", "5 — Excellent"],
-              ["4", "4 — Good"],
-              ["3", "3 — Average"],
-              ["2", "2 — Poor"],
-              ["1", "1 — Very poor"],
+              [
+                "",
+                t("form.chooseYourRating", {
+                  defaultValue: "Choose your rating",
+                }),
+              ],
+              [
+                "5",
+                t("form.ratingExcellent", {
+                  defaultValue: "{{rating}} — Excellent",
+                  rating: formatNumber(5),
+                }),
+              ],
+              [
+                "4",
+                t("form.ratingGood", {
+                  defaultValue: "{{rating}} — Good",
+                  rating: formatNumber(4),
+                }),
+              ],
+              [
+                "3",
+                t("form.ratingAverage", {
+                  defaultValue: "{{rating}} — Average",
+                  rating: formatNumber(3),
+                }),
+              ],
+              [
+                "2",
+                t("form.ratingPoor", {
+                  defaultValue: "{{rating}} — Poor",
+                  rating: formatNumber(2),
+                }),
+              ],
+              [
+                "1",
+                t("form.ratingVerypoor", {
+                  defaultValue: "{{rating}} — Very poor",
+                  rating: formatNumber(1),
+                }),
+              ],
             ]}
           />
           <Text
             name="body"
-            label="Purchase feedback"
+            label={t("form.purchaseFeedback", {
+              defaultValue: "Purchase feedback",
+            })}
             multiline
             value={body}
             change={setBody}
-            help="Up to 4,000 characters. Staff may add a labeled reply."
+            help={t("form.upTo4000CharactersStaffMayAdd", {
+              defaultValue:
+                "Up to 4,000 characters. Staff may add a labeled reply.",
+            })}
           />
           {service.fields
             .filter((field) =>
@@ -205,13 +281,25 @@ function Editor({ value, reload }: { value: OrderReview; reload: () => void }) {
                 }}
               />
             ))}
-          <section aria-label="Review publication policy">
-            <h4>Publication policy</h4>
-            <p className="preserve-lines">{policy.policy.content}</p>
+          <section
+            aria-label={t("form.reviewPublicationPolicy", {
+              defaultValue: "Review publication policy",
+            })}
+          >
+            <h4>
+              {t("form.publicationPolicy", {
+                defaultValue: "Publication policy",
+              })}
+            </h4>
+            <p className="preserve-lines" dir="auto">
+              <OwnedTerm value={policy.policy.content} />
+            </p>
           </section>
           <Check
             name="accept_policy"
-            label="I accept this review publication policy"
+            label={t("form.iAcceptThisReviewPublicationPolicy", {
+              defaultValue: "I accept this review publication policy",
+            })}
             value={accepted}
             change={setAccepted}
           />
@@ -221,7 +309,9 @@ function Editor({ value, reload }: { value: OrderReview; reload: () => void }) {
               void save();
             }}
           >
-            Submit review for moderation
+            {t("form.submitReviewForModeration", {
+              defaultValue: "Submit review for moderation",
+            })}
           </Action>
         </fieldset>
       </section>
@@ -235,6 +325,7 @@ function Withdraw({
   value: OrderReview;
   reload: () => void;
 }) {
+  const { t } = useI18n("reviews");
   const [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null);
   const errorRef = useRef<HTMLDivElement>(null);
@@ -267,13 +358,15 @@ function Withdraw({
           void withdraw();
         }}
       >
-        Withdraw my review
+        {t("form.withdrawMyReview", { defaultValue: "Withdraw my review" })}
       </Action>
       <div
         ref={errorRef}
         tabIndex={-1}
         role="group"
-        aria-label="Review could not be withdrawn"
+        aria-label={t("form.reviewCouldNotBeWithdrawn", {
+          defaultValue: "Review could not be withdrawn",
+        })}
       >
         <ErrorNotice error={error} />
       </div>
@@ -287,6 +380,7 @@ export default function PurchaseReview({
   orderID: string;
   completed: boolean;
 }) {
+  const { t, formatNumber } = useI18n("reviews");
   const resource = useResource(
       `/orders/${encodeURIComponent(orderID)}/review`,
       orderReviewSchema,
@@ -319,49 +413,78 @@ export default function PurchaseReview({
     <section
       id="purchase-review"
       className="catalog-section purchase-review-panel"
-      aria-label="Purchase review"
+      aria-label={t("form.purchaseReview", { defaultValue: "Purchase review" })}
     >
       <h2 ref={resultRef} tabIndex={-1}>
-        Your purchase review
+        {t("form.yourPurchaseReview", { defaultValue: "Your purchase review" })}
       </h2>
       {!!resource.error && (
         <Action variant="secondary" onClick={resource.reload}>
-          Refresh purchase review
+          {t("form.refreshPurchaseReview", {
+            defaultValue: "Refresh purchase review",
+          })}
         </Action>
       )}
       <div
         ref={resourceErrorRef}
         tabIndex={-1}
         role="group"
-        aria-label="Review could not be refreshed"
+        aria-label={t("form.reviewCouldNotBeRefreshed", {
+          defaultValue: "Review could not be refreshed",
+        })}
       >
         <ErrorNotice error={resource.error} />
       </div>
-      {resource.loading && <p role="status">Loading review…</p>}
+      {resource.loading && (
+        <p role="status">
+          {t("form.loadingReview", { defaultValue: "Loading review…" })}
+        </p>
+      )}
       {value && (
         <fieldset className="purchase-review-body" disabled={resource.loading}>
           <legend className="ui-visually-hidden">
-            Verified-buyer feedback
+            {t("form.verifiedBuyerFeedback", {
+              defaultValue: "Verified-buyer feedback",
+            })}
           </legend>
           {value.review && (
             <>
               <p>
-                {stateLabel(value.review.review.state)} ·{" "}
-                {value.review.review.rating}/5
+                {stateLabel(value.review.review.state, t)} ·{" "}
+                {t("form.compactRating", {
+                  defaultValue: "{{rating}}/5",
+                  rating: formatNumber(value.review.review.rating),
+                })}
               </p>
-              <p className="preserve-lines">{value.review.body}</p>
+              <p className="preserve-lines" dir="auto">
+                {value.review.body}
+              </p>
               {value.review.response && (
-                <section aria-label="PLAYORA response">
-                  <h3>PLAYORA response</h3>
-                  <p className="preserve-lines">{value.review.response}</p>
+                <section
+                  aria-label={t("form.pLAYORAResponse", {
+                    defaultValue: "PLAYORA response",
+                  })}
+                >
+                  <h3>
+                    {t("form.pLAYORAResponse", {
+                      defaultValue: "PLAYORA response",
+                    })}
+                  </h3>
+                  <p className="preserve-lines" dir="auto">
+                    {value.review.response}
+                  </p>
                 </section>
               )}
               <Link to={`/reviews/${value.review.review.id}`}>
-                Review revision history
+                {t("form.reviewRevisionHistory", {
+                  defaultValue: "Review revision history",
+                })}
               </Link>
               <p>
                 <Link to={`/games/${value.review.review.slug}/reviews`}>
-                  Published customer reviews
+                  {t("form.publishedCustomerReviews", {
+                    defaultValue: "Published customer reviews",
+                  })}
                 </Link>
               </p>
               <Withdraw
@@ -379,8 +502,10 @@ export default function PurchaseReview({
             />
           ) : (
             <p>
-              New feedback is not currently available for this purchase. You can
-              still view or withdraw your existing review.
+              {t("form.newFeedbackIsNotCurrentlyAvailableFor", {
+                defaultValue:
+                  "New feedback is not currently available for this purchase. You can still view or withdraw your existing review.",
+              })}
             </p>
           )}
         </fieldset>

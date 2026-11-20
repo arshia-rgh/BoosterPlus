@@ -10,6 +10,8 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/i18n"
 )
 
 // View contains presentation only; callers retain authority, event and delivery checks.
@@ -34,9 +36,43 @@ var page = template.Must(template.New("email").Parse(source))
 var codePattern = regexp.MustCompile(`^[0-9]{6}$`)
 
 type document struct {
-	Subject string
+	Locale    string
+	Direction string
+	Copy      chrome
+	Subject   string
 	View
 	Lines []line
+}
+
+type chrome struct {
+	Tagline       string
+	Update        string
+	Code          string
+	LinkFallback  string
+	SupportHelp   string
+	SupportBefore string
+	SupportAfter  string
+	Security      string
+}
+
+// FooterLocale returns the required support and security copy for a message.
+func FooterLocale(locale string) string {
+	return i18n.Text(locale, "email.supportHelp") + "\n" + i18n.Text(locale, "email.supportBefore") + "support@playoragames.com" + i18n.Text(locale, "email.supportAfter") + "\n" + i18n.Text(locale, "email.security")
+}
+
+// PlainText keeps the original code and URLs intact while isolating them in RTL mail.
+func PlainText(locale, body string, view View) string {
+	text := body + "\n\n" + FooterLocale(locale)
+	if i18n.Direction(locale) != "rtl" {
+		return text
+	}
+	lines := strings.Split(text, "\n")
+	for index, value := range lines {
+		if value != "" && (value == view.Code || value == view.ActionURL || value == view.SecondaryURL) {
+			lines[index] = "\u2066" + value + "\u2069"
+		}
+	}
+	return strings.ReplaceAll(strings.Join(lines, "\n"), "support@playoragames.com", "\u2066support@playoragames.com\u2069")
 }
 
 type line struct {
@@ -47,6 +83,12 @@ type line struct {
 // Render escapes all copy and rejects unsafe CTA destinations. Plain text remains
 // authoritative and is always supplied alongside this HTML by the SMTP adapter.
 func Render(subject, body string, view View) (string, error) {
+	return RenderLocale("en", subject, body, view)
+}
+
+// RenderLocale renders presentation language only; the legacy entry point remains English.
+func RenderLocale(locale, subject, body string, view View) (string, error) {
+	locale = i18n.Normalize(locale)
 	if strings.ContainsAny(subject, "\r\n") || len(subject) > 300 || len(body) > 30000 || len(view.Heading) > 300 || len(view.Preview) > 300 {
 		return "", errors.New("invalid email presentation")
 	}
@@ -71,7 +113,7 @@ func Render(subject, body string, view View) (string, error) {
 		view.Heading = subject
 	}
 	if view.Preview == "" {
-		view.Preview = "An update from PLAYORA. Open this message for details."
+		view.Preview = i18n.Text(locale, "email.preview")
 	}
 	lines := []line{}
 	for _, text := range strings.Split(body, "\n") {
@@ -88,7 +130,10 @@ func Render(subject, body string, view View) (string, error) {
 		}
 	}
 	var output bytes.Buffer
-	if err := page.Execute(&output, document{Subject: subject, View: view, Lines: lines}); err != nil {
+	if err := page.Execute(&output, document{Locale: locale, Direction: i18n.Direction(locale), Copy: chrome{
+		Tagline: i18n.Text(locale, "email.tagline"), Update: i18n.Text(locale, "email.update"), Code: i18n.Text(locale, "email.code"),
+		LinkFallback: i18n.Text(locale, "email.linkFallback"), SupportHelp: i18n.Text(locale, "email.supportHelp"), SupportBefore: i18n.Text(locale, "email.supportBefore"), SupportAfter: i18n.Text(locale, "email.supportAfter"), Security: i18n.Text(locale, "email.security"),
+	}, Subject: subject, View: view, Lines: lines}); err != nil {
 		return "", errors.New("email rendering failed")
 	}
 	return output.String(), nil

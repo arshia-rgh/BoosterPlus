@@ -14,6 +14,7 @@ import AdminOrderWorkspace from "./admin-workspace";
 import CustomerWorkspace from "./customer-workspace";
 import { BoosterOrder } from "../fulfillment/booster-workspace";
 import type { Work } from "../fulfillment/model";
+import ts from "typescript";
 
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
@@ -230,14 +231,57 @@ describe("source text", () => {
   );
   // Technical identifiers in the same strings as these words are not visible text.
   const technical =
-    /^(\/|\.\.?\/)|[/_]|^[a-z0-9 ]*-[a-z0-9 -]*$|^fulfillment$|^coordination$/;
-  it.each(Object.entries(sources))("%s", (_, source) => {
-    const strings = [
-      ...source.matchAll(/"([^"\n]*)"|`([^`\n]*)`|>([^<>{}\n]+)</g),
-    ].map((match) => match[1] ?? match[2] ?? match[3] ?? "");
+    /^(\/|\.\.?\/)|[/_]|^[a-z0-9 ]*-[a-z0-9 -]*$|^fulfillment$|^coordination$|^[a-z][a-zA-Z0-9]*:[a-z][a-zA-Z0-9.]*$/;
+  it.each(Object.entries(sources))("%s", (file, source) => {
+    const strings: string[] = [];
+    const parsed = ts.createSourceFile(
+      file,
+      source,
+      ts.ScriptTarget.Latest,
+      true,
+      file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+    );
+    function visit(node: ts.Node) {
+      if (
+        ts.isStringLiteral(node) ||
+        ts.isNoSubstitutionTemplateLiteral(node)
+      ) {
+        const parent = node.parent;
+        const translationKey =
+          ts.isCallExpression(parent) &&
+          parent.arguments[0] === node &&
+          /^(?:t|\w+T)$/.test(parent.expression.getText(parsed));
+        if (!translationKey) strings.push(node.text);
+      } else if (ts.isJsxText(node)) strings.push(node.text);
+      else if (ts.isTemplateExpression(node))
+        strings.push(
+          node.head.text,
+          ...node.templateSpans.map((span) => span.literal.text),
+        );
+      ts.forEachChild(node, visit);
+    }
+    visit(parsed);
     const offending = strings.filter(
       (text) => forbidden.test(text) && !technical.test(text.trim()),
     );
     expect(offending).toEqual([]);
   });
+  const catalogs = import.meta.glob<{ default: unknown }>(
+    "../i18n/locales/en/{orders,fulfillment,earnings}.json",
+    { eager: true },
+  );
+  const messages = (value: unknown): string[] =>
+    typeof value === "string"
+      ? [value]
+      : value && typeof value === "object"
+        ? Object.values(value).flatMap(messages)
+        : [];
+  it.each(Object.entries(catalogs))(
+    "keeps English catalog copy plain: %s",
+    (_, catalog) => {
+      expect(
+        messages(catalog.default).filter((text) => forbidden.test(text)),
+      ).toEqual([]);
+    },
+  );
 });

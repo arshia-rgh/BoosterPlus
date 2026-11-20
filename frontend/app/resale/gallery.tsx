@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { LoadingImage } from "../ui/loading-image";
 import { useState } from "react";
 import { ServiceIcon } from "../ui/service-icon";
@@ -24,9 +25,14 @@ export function AccountImagePlaceholder({
   );
 }
 export function AccountImage({ src, title }: { src: string; title: string }) {
+  const { t } = useI18n("resale");
   const [failed, setFailed] = useState<string | null>(null);
   return failed === src ? (
-    <AccountImagePlaceholder message="Image unavailable" />
+    <AccountImagePlaceholder
+      message={t("gallery.imageUnavailable", {
+        defaultValue: "Image unavailable",
+      })}
+    />
   ) : (
     <LoadingImage
       frame
@@ -67,6 +73,7 @@ export default function AccountGallery({
   thumbnail?: boolean | undefined;
   video?: GalleryVideo | undefined;
 }) {
+  const { t } = useI18n("resale");
   const [index, setIndex] = useState(0);
   const [brokenThumbs, setBrokenThumbs] = useState<ReadonlySet<string>>(
     () => new Set(),
@@ -83,9 +90,16 @@ export default function AccountGallery({
   if (!count)
     return (
       <div className="account-gallery-empty">
-        <AccountImagePlaceholder message="No screenshots provided" />
+        <AccountImagePlaceholder
+          message={t("gallery.noScreenshotsProvided", {
+            defaultValue: "No screenshots provided",
+          })}
+        />
         <p>
-          Use the account details below, or ask support for more information.
+          {t("gallery.useTheAccountDetailsBelowOrAsk", {
+            defaultValue:
+              "Use the account details below, or ask support for more information.",
+          })}
         </p>
       </div>
     );
@@ -96,14 +110,21 @@ export default function AccountGallery({
     ...pictures.map((image, i): ViewerItem => ({
       kind: "image",
       src: image,
-      alt: `${title} — picture ${String(i + 1)}`,
+      alt: t("gallery.picture", {
+        defaultValue: "{{title}} — picture {{value}}",
+        title: title,
+        value: String(i + 1),
+      }),
     })),
     ...(video
       ? [
           {
             kind: "video",
             src: mediaURL(video.url, media),
-            alt: `${title} — video`,
+            alt: t("gallery.video2", {
+              defaultValue: "{{title}} — video",
+              title: title,
+            }),
             durationMs: video.duration_ms || undefined,
             renew: video.renew,
           } satisfies ViewerItem,
@@ -111,7 +132,12 @@ export default function AccountGallery({
       : []),
   ];
   return (
-    <section className="account-gallery" aria-label="Account screenshots">
+    <section
+      className="account-gallery"
+      aria-label={t("gallery.accountScreenshots", {
+        defaultValue: "Account screenshots",
+      })}
+    >
       {/* The cover sits in the card aperture (DESIGN §5.5, 04 §7.2). */}
       <figure className="account-gallery-cover">
         {src ? (
@@ -119,13 +145,20 @@ export default function AccountGallery({
             <AccountImage
               key={src}
               src={src}
-              title={`${title} — reviewed view ${String(activeIndex + 1)}`}
+              title={t("gallery.reviewedView", {
+                defaultValue: "{{title}} — reviewed view {{value}}",
+                title: title,
+                value: String(activeIndex + 1),
+              })}
             />
             {/* An overlay button keeps the image (and its failure frame) out of the button content. */}
             <button
               type="button"
               className="account-gallery-open"
-              aria-label={`Open picture ${String(activeIndex + 1)} in viewer`}
+              aria-label={t("gallery.openPictureInViewer", {
+                defaultValue: "Open picture {{value}} in viewer",
+                value: String(activeIndex + 1),
+              })}
               aria-haspopup="dialog"
               onClick={(event) => {
                 viewer.open(activeIndex, { opener: event.currentTarget });
@@ -137,7 +170,9 @@ export default function AccountGallery({
             <button
               type="button"
               className="account-gallery-play"
-              aria-label="Play video"
+              aria-label={t("gallery.playVideo", {
+                defaultValue: "Play video",
+              })}
               aria-haspopup="dialog"
               onClick={(event) => {
                 viewer.open(activeIndex, {
@@ -155,21 +190,35 @@ export default function AccountGallery({
         )}
         <figcaption>
           {src
-            ? `Reviewed screenshot ${String(activeIndex + 1)} of ${String(count)}`
-            : `Video${duration ? ` · ${duration}` : ""}`}
+            ? t("gallery.reviewedScreenshotOf", {
+                defaultValue: "Reviewed screenshot {{value}} of {{value1}}",
+                value: String(activeIndex + 1),
+                value1: String(count),
+              })
+            : duration
+              ? t("gallery.videoDuration", {
+                  defaultValue: "Video · {{duration}}",
+                  duration,
+                })
+              : t("gallery.video", { defaultValue: "Video" })}
         </figcaption>
       </figure>
       <div className="gallery-controls">
         <div
           role="group"
-          aria-label="Choose screenshot"
+          aria-label={t("gallery.chooseScreenshot", {
+            defaultValue: "Choose screenshot",
+          })}
           className="gallery-thumbnails"
         >
           {pictures.map((image, i) => (
             <button
               type="button"
               key={image}
-              aria-label={`View screenshot ${String(i + 1)}`}
+              aria-label={t("gallery.viewScreenshot", {
+                defaultValue: "View screenshot {{value}}",
+                value: String(i + 1),
+              })}
               aria-pressed={i === activeIndex}
               onClick={() => {
                 setIndex(i);
@@ -205,14 +254,16 @@ export default function AccountGallery({
             <button
               type="button"
               className="gallery-video-button"
-              aria-label="Video"
+              aria-label={t("gallery.video", { defaultValue: "Video" })}
               aria-pressed={activeIndex === pictures.length}
               onClick={() => {
                 setIndex(pictures.length);
               }}
             >
               <MediaGlyph kind="play" />
-              <span aria-hidden="true">Video</span>
+              <span aria-hidden="true">
+                {t("gallery.video", { defaultValue: "Video" })}
+              </span>
             </button>
           )}
         </div>
@@ -225,10 +276,14 @@ export default function AccountGallery({
             viewer.open(activeIndex, { opener: event.currentTarget });
           }}
         >
-          View full screen
+          {t("gallery.viewFullScreen", { defaultValue: "View full screen" })}
         </button>
       </div>
-      <MediaViewer {...viewer.props} items={items} label="Account media" />
+      <MediaViewer
+        {...viewer.props}
+        items={items}
+        label={t("gallery.accountMedia", { defaultValue: "Account media" })}
+      />
     </section>
   );
 }

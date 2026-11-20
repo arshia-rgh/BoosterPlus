@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { Loading } from "../ui/loading";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "../portal-router";
@@ -28,6 +29,7 @@ export default function IntakeImage({
   describedBy?: string | undefined;
   invalid?: boolean | undefined;
 }) {
+  const { t } = useI18n("media");
   const session = useResource("/auth/session", sessionSchema);
   const location = useLocation();
   const [existing, setExisting] = useState(value);
@@ -45,17 +47,32 @@ export default function IntakeImage({
     <section aria-label={label} className="intake-image">
       <h3>
         {label}{" "}
-        <span className="quiet">{required ? "(required)" : "(optional)"}</span>
+        <span className="quiet">
+          {required
+            ? t("intakeImage.required", { defaultValue: "(required)" })
+            : t("intakeImage.optional", { defaultValue: "(optional)" })}
+        </span>
       </h3>
       <p>
-        Only PLAYORA staff see this image. Hide personal details, passwords and
-        recovery codes.
+        {t("intakeImage.onlyPLAYORAStaffSeeThisImageHide", {
+          defaultValue:
+            "Only PLAYORA staff see this image. Hide personal details, passwords and recovery codes.",
+        })}
       </p>
       <ErrorNotice error={session.error} />
       {session.loading ? (
-        <Loading compact label="Checking private upload access…" />
+        <Loading
+          compact
+          label={t("intakeImage.checkingPrivateUploadAccess", {
+            defaultValue: "Checking private upload access…",
+          })}
+        />
       ) : session.error ? (
-        <Action onClick={session.reload}>Retry upload access</Action>
+        <Action onClick={session.reload}>
+          {t("intakeImage.retryUploadAccess", {
+            defaultValue: "Retry upload access",
+          })}
+        </Action>
       ) : !session.data?.user || session.data.mfa_required ? (
         <p>
           <Link
@@ -65,16 +82,26 @@ export default function IntakeImage({
               encodeURIComponent(location.pathname + location.search)
             }
           >
-            Sign in to attach a screenshot
+            {t("intakeImage.signInToAttachAScreenshot", {
+              defaultValue: "Sign in to attach a screenshot",
+            })}
           </Link>
           .{" "}
           {required
-            ? "This image is required to continue."
-            : "You can continue without one."}
+            ? t("media:copy.thisImageIsRequiredToContinue", {
+                defaultValue: "This image is required to continue.",
+              })
+            : t("media:copy.youCanContinueWithoutOne", {
+                defaultValue: "You can continue without one.",
+              })}
         </p>
       ) : existing ? (
         <>
-          <p>Previously checked image attached.</p>
+          <p>
+            {t("intakeImage.previouslyCheckedImageAttached", {
+              defaultValue: "Previously checked image attached.",
+            })}
+          </p>
           <DownloadImage id={existing} admin={false} />
           <Action
             onClick={() => {
@@ -83,11 +110,15 @@ export default function IntakeImage({
               pending(false);
             }}
           >
-            Remove image from this request
+            {t("intakeImage.removeImageFromThisRequest", {
+              defaultValue: "Remove image from this request",
+            })}
           </Action>
           <p className="quiet">
-            Removing it from these choices does not erase evidence already
-            submitted with this order.
+            {t("intakeImage.removingItFromTheseChoicesDoesNot", {
+              defaultValue:
+                "Removing it from these choices does not erase evidence already submitted with this order.",
+            })}
           </p>
         </>
       ) : (
@@ -106,9 +137,10 @@ export default function IntakeImage({
         />
       )}
       <p className="quiet">
-        Finish the safety check or remove the image before submitting.
-        Unsubmitted uploads expire after 24 hours. Reloading this form does not
-        restore private screenshots.
+        {t("intakeImage.finishTheSafetyCheckOrRemoveThe", {
+          defaultValue:
+            "Finish the safety check or remove the image before submitting. Unsubmitted uploads expire after 24 hours. Reloading this form does not restore private screenshots.",
+        })}
       </p>
     </section>
   );

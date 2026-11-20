@@ -1,0 +1,221 @@
+{
+  "navigation": {
+    "availableGames": "الألعاب المتاحة",
+    "allGames": "كل الألعاب",
+    "menu": "القائمة",
+    "closeMenu": "إغلاق القائمة",
+    "menuDestinations": "روابط القائمة",
+    "help": "المساعدة",
+    "signIn": "تسجيل الدخول",
+    "yourAccount": "حسابك",
+    "boosterBrand": "مساحة عمل المعزّز في PLAYORA",
+    "boosterWorkspace": "مساحة عمل المعزّز",
+    "homeBrand": "الصفحة الرئيسية لـ PLAYORA",
+    "mainNavigation": "التنقل الرئيسي",
+    "games": "الألعاب",
+    "administration": "إدارة PLAYORA",
+    "helpPolicies": "المساعدة والسياسات",
+    "messages": "الرسائل",
+    "siteContent": "محتوى الموقع",
+    "assignmentConversations": "محادثات المهام",
+    "termsPolicies": "الشروط والسياسات",
+    "servicesHeading": "الخدمات",
+    "contactSupport": "التواصل معنا والدعم",
+    "howItWorks": "كيف تعمل PLAYORA",
+    "yourMessages": "رسائلك",
+    "policies": "السياسات",
+    "dataPrivacy": "بياناتك وخصوصيتك",
+    "sellAccount": "بِع حسابك",
+    "payments": "المدفوعات",
+    "opensNewTab": "(يفتح في علامة تبويب جديدة)",
+    "footerDescription": "رفع التصنيف والحسابات والشحن، بإدارة فريق PLAYORA.",
+    "operator": "بإدارة فريق PLAYORA.",
+    "moreGames": "ألعاب أخرى قريبًا:",
+    "gameServices": "خدمات {{game}}",
+    "chooseServiceGame": "لأي لعبة تريد {{service}}؟",
+    "emailContact": "راسلنا على {{email}}",
+    "services": {
+      "boost": "رفع التصنيف",
+      "shop": "المتجر",
+      "accounts": "الحسابات",
+      "news": "الأخبار"
+    }
+  },
+  "consentCheckbox": {
+    "thisBoxIsTheCompleteAgreement": "هذا المربع يتضمن الاتفاقية كاملة.",
+    "openFullTermsInANewTab": "افتح الشروط الكاملة في علامة تبويب جديدة",
+    "version": "الإصدار {{version}}",
+    "terms": "الشروط",
+    "priceChanged": "تغيّر السعر. يرجى مراجعته والموافقة مجددًا."
+  },
+  "dataTable": {
+    "rows": "الصفوف",
+    "columns": "الأعمدة",
+    "showColumns": "إظهار الأعمدة",
+    "sortingAppliesToThisPage": "ينطبق الترتيب على هذه الصفحة",
+    "selectedRows": "الصفوف المحددة",
+    "clearSelection": "إلغاء التحديد",
+    "tryAgain": "حاول مرة أخرى",
+    "selectAllRowsOnThisPage": "تحديد كل صفوف هذه الصفحة",
+    "actions": "الإجراءات",
+    "previous": "السابق",
+    "next": "التالي",
+    "actionsFor": "إجراءات {{name}}",
+    "display": "عرض {{label}}",
+    "comfortable": "مريح",
+    "compact": "مضغوط",
+    "loading": "جارٍ تحميل {{label}}",
+    "couldNotLoad": "تعذّر تحميل {{label}}",
+    "tryAgainSentence": "حاول مرة أخرى.",
+    "select": "تحديد {{name}}",
+    "row": "صف",
+    "rowsLower": "صفوف",
+    "noRows": "لا توجد {{noun}} في هذه الصفحة",
+    "showingMore": "عرض {{noun}} من {{start}} إلى {{end}}؛ المزيد في الصفحة التالية",
+    "showingTotal": "عرض {{noun}} من {{start}} إلى {{end}} من أصل {{total}}",
+    "page": "الصفحة {{page}}",
+    "selected_zero": "لم يتم تحديد أي صف",
+    "selected_one": "تم تحديد صف واحد",
+    "selected_two": "تم تحديد صفّين",
+    "selected_few": "تم تحديد {{count}} صفوف",
+    "selected_many": "تم تحديد {{count}} صفًا",
+    "selected_other": "تم تحديد {{count}} صف",
+    "noResults": "لا توجد نتائج في هذه الصفحة",
+    "resultRange": "النتائج {{start}}–{{end}} من {{total}}",
+    "resultRangeMore": "النتائج {{start}}–{{end}}؛ المزيد في الصفحة التالية"
+  },
+  "detailDialog": {
+    "close": "إغلاق",
+    "closeTitle": "إغلاق {{title}}"
+  },
+  "errorPage": {
+    "tryAgain": "حاول مرة أخرى",
+    "contactPLAYORA": "تواصل مع PLAYORA",
+    "administration": "الإدارة",
+    "boosterWorkspace": "مساحة عمل المنفّذ",
+    "myAccount": "حسابي",
+    "goHome": "انتقل إلى الرئيسية",
+    "offline": "أنت غير متصل بالإنترنت",
+    "notFound": "لم نعثر على هذه الصفحة",
+    "signIn": "سجّل الدخول للمتابعة",
+    "forbidden": "هذه الصفحة غير متاحة لك",
+    "wait": "يرجى الانتظار قليلًا",
+    "unavailable": "هذا الجزء من PLAYORA غير متاح مؤقتًا",
+    "failed": "تعذّر فتح هذه الصفحة",
+    "reconnect": "أعد الاتصال ثم حاول مرة أخرى.",
+    "moved": "ربما نُقلت الصفحة أو كان الرابط غير صحيح.",
+    "sessionEnded": "ربما انتهت جلستك.",
+    "checkAccess": "تحقق من صلاحياتك في مساحة عملك. لا تُعرض هنا أي معلومات خاصة.",
+    "tooMany": "طلبات كثيرة جدًا. انتظر قبل المحاولة مجددًا.",
+    "trySoon": "يرجى المحاولة مجددًا بعد قليل.",
+    "checkRecord": "إذا انقطع إجراء سابق، فتحقق من سجله قبل تكراره.",
+    "adminWorkspace": "مساحة عمل الإدارة",
+    "returnWorkspace": "العودة إلى {{workspace}}",
+    "signInWorkspace": "تسجيل الدخول · {{workspace}}",
+    "retryAfter": "طلبات كثيرة جدًا. يمكنك المحاولة مجددًا بعد {{time}}.",
+    "errorCode": "خطأ {{status}}",
+    "stillNotWorking": "هل ما زالت المشكلة قائمة؟"
+  },
+  "feedback": {
+    "tryAgain": "حاول مرة أخرى"
+  },
+  "filterDisclosure": {
+    "filterEditsAreNotAppliedYet": "لم تُطبّق تعديلات المرشحات بعد.",
+    "appliedFilters": "المرشحات المطبّقة"
+  },
+  "formValidation": {
+    "fieldsToCheck": "حقول تحتاج إلى مراجعة",
+    "confirm": "أكّد هذا قبل المتابعة.",
+    "complete": "أكمل هذا الحقل.",
+    "email": "أدخل عنوان بريد إلكتروني صالحًا.",
+    "code": "أدخل رمز التحقق كاملًا باستخدام الأرقام فقط.",
+    "format": "استخدم التنسيق المطلوب.",
+    "confirmation": "التأكيد",
+    "required": "مطلوب",
+    "optional": "اختياري",
+    "characters": "استخدم من {{min}} إلى {{max, number}} حرفًا.",
+    "wholeNumber": "أدخل عددًا صحيحًا قبل المتابعة.",
+    "highlighted": "راجع الحقول المحددة قبل المتابعة.",
+    "tooLong": "اختصر هذه القيمة قبل المتابعة.",
+    "tooShort": "أدخل القيمة كاملة قبل المتابعة.",
+    "minimum": "أدخل قيمة لا تقل عن {{minimum}}.",
+    "maximum": "أدخل قيمة لا تزيد عن {{maximum}}.",
+    "validValue": "أدخل قيمة صالحة."
+  },
+  "listFilters": {
+    "appliedFilters": "المرشحات المطبّقة",
+    "clearAll": "مسح الكل",
+    "closeFilters": "إغلاق المرشحات",
+    "resetFilters": "إعادة ضبط المرشحات",
+    "cancel": "إلغاء",
+    "applyFilters": "تطبيق المرشحات",
+    "filtersCount": "المرشحات ({{count, number}})",
+    "filters": "المرشحات",
+    "search": "بحث",
+    "removeSearch": "إزالة مرشح البحث: {{search}}",
+    "searchValue": "البحث: {{search}}",
+    "removeFilter": "إزالة مرشح {{label}}: {{value}}"
+  },
+  "listNavigation": {
+    "firstPage": "الصفحة الأولى",
+    "loadingResults": "جارٍ تحميل النتائج…",
+    "pagination": "صفحات النتائج",
+    "nextResults": "النتائج التالية"
+  },
+  "listRows": {
+    "pages": "الصفحات",
+    "resultsMore": "{{noun}}: {{value}} · المزيد في الصفحة التالية",
+    "results": "{{noun}}: {{value}}",
+    "refreshing": "جارٍ التحديث…",
+    "refresh": "تحديث",
+    "resultCount": "النتائج: {{value}}",
+    "resultCountMore": "النتائج: {{value}} · المزيد في الصفحة التالية"
+  },
+  "loadingImage": {
+    "artworkUnavailable": "الصورة غير متاحة"
+  },
+  "priceRange": {
+    "discountVariesByOption": "يختلف الخصم حسب الخيار",
+    "lowestOption": "الخيار الأقل سعرًا",
+    "highestOption": "الخيار الأعلى سعرًا",
+    "discountedRange": "نطاق السعر بعد الخصم،",
+    "originalRange": "نطاق السعر الأصلي،"
+  },
+  "price": {
+    "discountedPrice": "السعر بعد الخصم،",
+    "originalPrice": "السعر الأصلي",
+    "originalTotal": "الإجمالي الأصلي",
+    "off": "خصم {{percent}}",
+    "optionDiscount": "{{label}} · {{now}} ({{discount}}، سابقًا {{original}})",
+    "youSave": "توفر {{amount}}",
+    "discountEnds": "ينتهي الخصم",
+    "discountSmall": "خصم (<1%)"
+  },
+  "toast": {
+    "dismiss": "إغلاق"
+  },
+  "recordDrafts": {
+    "discardDraftsAndLeave": "تجاهل المسودات والمغادرة",
+    "order": "الطلب",
+    "description": "تحتفظ أقسام الطلب بالرسائل غير المرسلة وتحديثات التسليم. ستُحذف عند مغادرة هذا الطلب.",
+    "pending": "لا يزال إجراء قيد التنفيذ. ابقَ هنا لانتظار نتيجته أو اتبع تعليمات استعادته قبل المغادرة.",
+    "keepDrafts": "هل تريد الاحتفاظ بمسودات {{record}}؟",
+    "stay": "البقاء في {{record}}"
+  },
+  "loading": {
+    "page": "جارٍ تحميل صفحتك…"
+  },
+  "primitives": {
+    "pleaseWait": "يرجى الانتظار…",
+    "loadingContent": "جارٍ تحميل المحتوى…"
+  },
+  "disclosure": {
+    "keptOpen": "يبقى مفتوحًا لعرض معلومات تحتاج إليها."
+  },
+  "recordShell": {
+    "sections": "أقسام {{title}}"
+  },
+  "format": {
+    "atLeast": "على الأقل {{value}}"
+  }
+}

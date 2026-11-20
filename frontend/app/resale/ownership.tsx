@@ -1,3 +1,7 @@
+import type { Translator } from "../i18n/runtime";
+const copy = (t: Translator | undefined, key: string, value: string) =>
+  t ? t(key, { defaultValue: value }) : value;
+import { useI18n } from "../i18n/provider";
 import { useEffect, useRef, useState } from "react";
 import { Action, ErrorNotice, Select, Text } from "../catalog/controls";
 import { listingSchema as gamesSchema } from "../catalog/model";
@@ -10,46 +14,64 @@ import "./ownership.css";
 
 // Ownership is derived from the immutable origin: PLAYORA owns staff-created
 // and bought-first accounts; consignment accounts stay the seller's.
-export const ownershipLabel = (ownership: Listing["ownership"]) =>
-  ownership === "playora" ? "PLAYORA-owned" : "Seller consignment";
-export const sourceLabel = (origin: Origin) =>
+export const ownershipLabel = (
+  ownership: Listing["ownership"],
+  t?: Translator,
+) =>
+  ownership === "playora"
+    ? copy(t, "resale:ownership.pLAYORAOwned", "PLAYORA-owned")
+    : copy(t, "resale:ownership.sellerConsignment", "Seller consignment");
+export const sourceLabel = (origin: Origin, t?: Translator) =>
   origin === "playora"
-    ? "Created by staff"
+    ? copy(t, "resale:ownership.createdByStaff", "Created by staff")
     : origin === "buy_first"
-      ? "Bought from seller"
-      : "Listed for a seller";
+      ? copy(t, "resale:ownership.boughtFromSeller", "Bought from seller")
+      : copy(t, "resale:ownership.listedForASeller", "Listed for a seller");
 /** The rule that applies when the account sells, never a status the list cannot prove. */
-export const saleOutcome = (origin: Origin) =>
+export const saleOutcome = (origin: Origin, t?: Translator) =>
   origin === "playora"
-    ? "No seller payout."
+    ? copy(t, "resale:ownership.noSellerPayout", "No seller payout.")
     : origin === "buy_first"
-      ? "No seller payout. The seller is paid before publication."
-      : "The seller is paid after the buyer's delivery and inspection.";
+      ? copy(
+          t,
+          "resale:ownership.noSellerPayoutTheSellerIsPaid",
+          "No seller payout. The seller is paid before publication.",
+        )
+      : copy(
+          t,
+          "resale:ownership.theSellerIsPaidAfterTheBuyerS",
+          "The seller is paid after the buyer's delivery and inspection.",
+        );
 
 export function OwnershipChip({ row }: { row: Listing }) {
+  const { t } = useI18n("resale");
   return (
     <span className="ownership-chip" data-ownership={row.ownership}>
-      {ownershipLabel(row.ownership)}
+      {ownershipLabel(row.ownership, t)}
     </span>
   );
 }
 
 export function OwnershipPanel({ row }: { row: Listing }) {
+  const { t } = useI18n("resale");
   return (
     <dl className="ownership-panel">
       <div>
-        <dt>Ownership</dt>
+        <dt>{t("ownership.ownership", { defaultValue: "Ownership" })}</dt>
         <dd>
-          <OwnershipChip row={row} /> <span>{sourceLabel(row.origin)}</span>
+          <OwnershipChip row={row} /> <span>{sourceLabel(row.origin, t)}</span>
         </dd>
       </div>
       <div>
-        <dt>When it sells</dt>
+        <dt>{t("ownership.whenItSells", { defaultValue: "When it sells" })}</dt>
         <dd>
-          {saleOutcome(row.origin)}
+          {saleOutcome(row.origin, t)}
           {row.origin === "buy_first" &&
             row.seller_payout_confirmed === false &&
-            " The seller payout is not confirmed yet, so this account can't be published."}
+            t("ownership.unconfirmedPayout", {
+              defaultValue:
+                " The seller payout is not confirmed yet, so this account can’t be published.",
+            })}
         </dd>
       </div>
     </dl>
@@ -63,6 +85,7 @@ export function CreatePlayoraListing({
   search: string;
   close: () => void;
 }) {
+  const { t } = useI18n("resale");
   const [after, setAfter] = useState(""),
     [game, setGame] = useState(""),
     [title, setTitle] = useState(""),
@@ -123,10 +146,26 @@ export function CreatePlayoraListing({
     setUncertain(false);
     try {
       rejectInvalidFields([
-        ...(game ? [] : [{ path: "game_id", message: "Choose a game." }]),
+        ...(game
+          ? []
+          : [
+              {
+                path: "game_id",
+                message: t("ownership.chooseAGame", {
+                  defaultValue: "Choose a game.",
+                }),
+              },
+            ]),
         ...(title.trim() && title.length <= 120
           ? []
-          : [{ path: "title", message: "Enter a title of 1–120 characters." }]),
+          : [
+              {
+                path: "title",
+                message: t("ownership.enterATitleOf1120Characters", {
+                  defaultValue: "Enter a title of 1–120 characters.",
+                }),
+              },
+            ]),
       ]);
       const row = await post(
         "/admin/account-listings",
@@ -153,7 +192,9 @@ export function CreatePlayoraListing({
     <ActionFields error={error} busy={busy}>
       <form
         className="ownership-new"
-        aria-label="New PLAYORA-owned listing"
+        aria-label={t("ownership.newPLAYORAOwnedListing", {
+          defaultValue: "New PLAYORA-owned listing",
+        })}
         onSubmit={(event) => {
           event.preventDefault();
           void create();
@@ -161,8 +202,16 @@ export function CreatePlayoraListing({
       >
         {(cancel || blocker.state === "blocked") && (
           <section role="alert" ref={prompt} tabIndex={-1}>
-            <h3>Discard this new listing?</h3>
-            <p>The game and title have not been saved.</p>
+            <h3>
+              {t("ownership.discardThisNewListing", {
+                defaultValue: "Discard this new listing?",
+              })}
+            </h3>
+            <p>
+              {t("ownership.theGameAndTitleHaveNotBeen", {
+                defaultValue: "The game and title have not been saved.",
+              })}
+            </p>
             <div className="catalog-actions">
               <Action
                 onClick={() => {
@@ -170,7 +219,9 @@ export function CreatePlayoraListing({
                   if (blocker.state === "blocked") blocker.reset();
                 }}
               >
-                Keep new listing
+                {t("ownership.keepNewListing", {
+                  defaultValue: "Keep new listing",
+                })}
               </Action>
               <Action
                 disabled={busy}
@@ -179,46 +230,68 @@ export function CreatePlayoraListing({
                   else close();
                 }}
               >
-                Discard new listing
+                {t("ownership.discardNewListing", {
+                  defaultValue: "Discard new listing",
+                })}
               </Action>
             </div>
           </section>
         )}
         <fieldset disabled={busy}>
           <legend tabIndex={-1} ref={heading}>
-            New PLAYORA-owned listing
+            {t("ownership.newPLAYORAOwnedListing", {
+              defaultValue: "New PLAYORA-owned listing",
+            })}
           </legend>
           <p>
-            PLAYORA must own this account. The draft stays private until you
-            publish it.
+            {t("ownership.pLAYORAMustOwnThisAccountTheDraft", {
+              defaultValue:
+                "PLAYORA must own this account. The draft stays private until you publish it.",
+            })}
           </p>
           <ErrorNotice error={games.error} />
           {!!games.error && (
-            <Action onClick={games.reload}>Retry game choices</Action>
+            <Action onClick={games.reload}>
+              {t("ownership.retryGameChoices", {
+                defaultValue: "Retry game choices",
+              })}
+            </Action>
           )}
           <div ref={first} className="ownership-new-fields">
             <Select
               name="game_id"
-              label="Game (required)"
+              label={t("ownership.gameRequired", {
+                defaultValue: "Game (required)",
+              })}
               value={game}
               change={setGame}
               // An uncertain create may already exist for this game; keep it
               // fixed so the retry reuses the same request.
               disabled={games.loading || !!games.error || uncertain}
               options={[
-                ["", "Choose game"],
+                [
+                  "",
+                  t("ownership.chooseGame", { defaultValue: "Choose game" }),
+                ],
                 ...(options?.map(
                   (row) =>
                     [
                       row.id,
-                      row.paused ? `${row.name} (account sales off)` : row.name,
+                      row.paused
+                        ? t("ownership.accountSalesOff", {
+                            defaultValue: "{{name}} (account sales off)",
+                            name: row.name,
+                          })
+                        : row.name,
                     ] as const,
                 ) ?? []),
               ]}
             />
             <Text
               name="title"
-              label="Public account title (required)"
+              label={t("ownership.publicAccountTitleRequired", {
+                defaultValue: "Public account title (required)",
+              })}
               value={title}
               change={setTitle}
             />
@@ -232,7 +305,7 @@ export function CreatePlayoraListing({
                     setGame("");
                   }}
                 >
-                  More games
+                  {t("ownership.moreGames", { defaultValue: "More games" })}
                 </Action>
               )}
               {after && (
@@ -242,23 +315,30 @@ export function CreatePlayoraListing({
                     setGame("");
                   }}
                 >
-                  First games
+                  {t("ownership.firstGames", { defaultValue: "First games" })}
                 </Action>
               )}
             </div>
           )}
           {uncertain && !!error ? (
             <p role="alert" className="ownership-warning">
-              We couldn&apos;t confirm the draft was created. Try again; the
-              same request won&apos;t create a second draft. To choose another
-              game, cancel and start a new listing.
+              {t("ownership.weCouldnTConfirmTheDraftWasCreated", {
+                defaultValue:
+                  "We couldn't confirm the draft was created. Try again; the same request won't create a second draft. To choose another game, cancel and start a new listing.",
+              })}
             </p>
           ) : (
             <ErrorNotice error={error} hideIssues />
           )}
           <div className="catalog-actions">
             <button type="submit" className="button compact">
-              {busy ? "Creating draft…" : "Create private draft"}
+              {busy
+                ? t("ownership.creatingDraft", {
+                    defaultValue: "Creating draft…",
+                  })
+                : t("ownership.createPrivateDraft", {
+                    defaultValue: "Create private draft",
+                  })}
             </button>
             <button
               type="button"
@@ -268,7 +348,7 @@ export function CreatePlayoraListing({
                 else close();
               }}
             >
-              Cancel
+              {t("ownership.cancel", { defaultValue: "Cancel" })}
             </button>
           </div>
         </fieldset>

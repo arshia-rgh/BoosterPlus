@@ -1,0 +1,60 @@
+{
+  "order": {
+    "accountExpired": "未付款的账号预订已过期。此后收到的款项须由财务审核。",
+    "accountReserved": "此账号已按您接受的协议预留。安全交付前须完成付款。",
+    "supplierReserved": "价格已确认。仅在核实付款后开始交付。购买前将再次检查供应商的供应情况。",
+    "priceConfirmed": "价格已确认。核实付款后开始交付。",
+    "shopReserved": "您选购的商品已预留。工作人员交付前须核实付款。",
+    "processing": "正在处理您的交付。无需再次付款或下单。",
+    "complete": "您的订单已完成交付。",
+    "delayReview": "您的付款已确认。我们的团队正在核查交付延迟情况。无需再次付款或下单。",
+    "started": "付款已确认，正在交付。请在交付栏目查看是否需要操作。",
+    "paidProcessing": "您的付款已确认，正在处理交付。无需再次付款或下单。",
+    "caseOpened": "已开立服务案件。审核期间，正在进行的工作将暂停。",
+    "caseUpdated": "服务案件有更新。请查看案件的私密对话和决定。",
+    "caseResolved": "服务案件已解决。请查看决定和退款记录，了解商定的结果。",
+    "checkoutExpired": "本站结算时限已过。之后收到的款项需要审核。请勿使用旧付款链接。",
+    "paymentQueued": "支付服务商已确认付款，款项已计入本协议。您的订单已进入等待开工的队列。",
+    "paymentHeld": "支付服务商已确认付款，款项已计入本协议。由于服务案件仍在处理中，工作继续暂停。",
+    "walletPaid": "此订单已使用您的 PLAYORA 钱包付款。",
+    "walletPaidHeld": "此订单已使用您的 PLAYORA 钱包付款。由于服务案件仍在处理中，工作继续暂停。",
+    "paymentReversed": "支付服务商报告款项已撤销。继续工作前须进行财务审核。",
+    "refundUpdated": "您的退款记录有更新。请查看当前状态及所需操作。",
+    "supplierExpired": "未付款的商城结算已过期。请重新下单以获取当前价格。此后收到的款项须由财务审核。",
+    "shopExpired": "未付款的商城预订已过期。此后收到的款项须由财务审核。",
+    "outgoingRetry": "重试后，先前的转出尝试被报告为已支付。须进行财务审核。",
+    "outgoingChanged": "确认后转出凭据发生变化。须进行财务审核。",
+    "revised": "客户已修改请求，需要重新审核。",
+    "proofPublished": "订单聊天中已发布新凭证。",
+    "reviewHold": "PLAYORA 审核此订单期间，工作暂停。",
+    "reviewFinished": "PLAYORA 已完成此订单的审核。",
+    "accept": "客户操作：接受价格。",
+    "decline": "客户操作：拒绝价格。",
+    "cancel": "客户操作：取消订单。",
+    "clarify": "客户操作：请求说明。",
+    "reject": "客户操作：拒绝请求。"
+  },
+  "pay": {
+    "reassigned": "工作已重新分配。已记录的报酬条款仍然有效。发放前工作人员须审核您的份额。",
+    "proposed": "开始此任务前，请核对并接受准确的美元净报酬及工作范围。",
+    "workApproved": "工作人员已批准完成的工作。报酬尚未发放。",
+    "revised": "新的报酬修订方案已可供审核。在您接受前，已接受的金额仍然有效。",
+    "settlementReviewed": "工作人员已审核此事，保留了您已接受的净报酬。款项发放另行决定。",
+    "shareVerified": "工作人员已核实约定的工作份额已完成。报酬尚未发放。",
+    "cancelled": "工作人员已撤回尚未接受的报价。未产生收益或钱包交易。",
+    "accepted": "指定的代练员已接受此次报酬修订。",
+    "declined": "指定的代练员已拒绝此次报酬修订。",
+    "released": "工作人员已将接受的净报酬发放到您的代练钱包。",
+    "zeroClosed": "已接受的零金额结算已关闭。钱包未产生入账。"
+  },
+  "booking": {
+    "replaced": "已由新的场次提议取代。",
+    "reassigned": "人员分配已变更，请提议新场次。",
+    "orderComplete": "订单已完成，后续场次已关闭。"
+  },
+  "dynamic": {
+    "finalPay": "工作人员已将此订单的最终报酬从 {{previous}} 调整为 {{amount}}。原因：{{reason}}",
+    "handoff": "已更新详情：{{fields}}。",
+    "forecast": "{{note}}\n工作预测（{{zone}}，规则 {{rule}}）：预计开始时间为 {{startEarly}} 至 {{startLate}}，预计完成时间为 {{endEarly}} 至 {{endLate}}。已接受的交付条款仍然有效。"
+  }
+}

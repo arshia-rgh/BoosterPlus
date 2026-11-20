@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import AdminOrderWorkspace from "./admin-workspace";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "../validation";
@@ -17,6 +18,7 @@ import { useResource } from "./resource";
 import CustomerWorkspace from "./customer-workspace";
 import "./order-workspace.css";
 function OrderSession() {
+  const { t } = useI18n("orders");
   const { id = "" } = useParams(),
     base = "/orders/" + encodeURIComponent(id),
     resource = useResource(base, detailSchema),
@@ -111,7 +113,10 @@ function OrderSession() {
     const recovery = verification
       ? Object.assign(
           new APIError(
-            "Verify your identity again, then return to this order. Private details and unsent drafts have been cleared; access will be checked again before they can be shown.",
+            t("detail.verifyYourIdentityAgainThenReturnToThis", {
+              defaultValue:
+                "Verify your identity again, then return to this order. Private details and unsent drafts have been cleared; access will be checked again before they can be shown.",
+            }),
           ),
           { code: verification, status: 403 },
         )
@@ -120,30 +125,49 @@ function OrderSession() {
       safeReturnPath(location.pathname + location.search, "customer") ??
       "/orders";
     return (
-      <section aria-label="Order access unavailable">
+      <section
+        aria-label={t("detail.orderAccessUnavailable", {
+          defaultValue: "Order access unavailable",
+        })}
+      >
         <h2 ref={recoveryHeading} tabIndex={-1}>
-          {recovery ? "Verify to continue" : "Order access changed"}
+          {recovery
+            ? t("detail.verifyToContinue", {
+                defaultValue: "Verify to continue",
+              })
+            : t("detail.orderAccessChanged", {
+                defaultValue: "Order access changed",
+              })}
         </h2>
         <p role="alert">
           {recovery
             ? recovery.message
-            : "Order access needs to be checked. Private details and unsent drafts have been cleared. Check access again or sign in to your customer account."}
+            : t("detail.orderAccessNeedsToBeCheckedPrivateDetails", {
+                defaultValue:
+                  "Order access needs to be checked. Private details and unsent drafts have been cleared. Check access again or sign in to your customer account.",
+              })}
         </p>
         <div className="catalog-actions">
           {recovery ? (
             <VerificationLink error={recovery} />
           ) : (
             <Link to={"/login?returnTo=" + encodeURIComponent(returnTo)}>
-              Customer sign-in
+              {t("detail.customerSignIn", { defaultValue: "Customer sign-in" })}
             </Link>
           )}
           <Action
             disabled={resource.loading || session.loading}
             onClick={reload}
           >
-            Check order access again
+            {t("detail.checkOrderAccessAgain", {
+              defaultValue: "Check order access again",
+            })}
           </Action>
-          <Link to={back}>Return to order list</Link>
+          <Link to={back}>
+            {t("detail.returnToOrderList", {
+              defaultValue: "Return to order list",
+            })}
+          </Link>
         </div>
       </section>
     );
@@ -156,26 +180,40 @@ function OrderSession() {
       <>
         {!suspended && unavailable && (
           <p className="order-quiet-retry" role="status">
-            We couldn't refresh this order just now.{" "}
+            {t("detail.refreshFailed", {
+              defaultValue: "We couldn't refresh this order just now.",
+            })}{" "}
             <Action variant="secondary" onClick={reload}>
-              Try again
+              {t("detail.tryAgain", { defaultValue: "Try again" })}
             </Action>
           </p>
         )}
         {suspended && (
-          <section aria-label="Order connection recovery">
+          <section
+            aria-label={t("detail.orderConnectionRecovery", {
+              defaultValue: "Order connection recovery",
+            })}
+          >
             <ErrorNotice error={resource.error ?? session.error} />
             <p role="status">
-              Order details are hidden while access is checked. Your unsent
-              drafts stay in memory.
+              {t("detail.orderDetailsAreHiddenWhileAccessIs", {
+                defaultValue:
+                  "Order details are hidden while access is checked. Your unsent drafts stay in memory.",
+              })}
             </p>
             <Action
               disabled={resource.loading || session.loading}
               onClick={reload}
             >
-              Retry order access
+              {t("detail.retryOrderAccess", {
+                defaultValue: "Retry order access",
+              })}
             </Action>
-            <Link to={back}>Return to order list</Link>
+            <Link to={back}>
+              {t("detail.returnToOrderList", {
+                defaultValue: "Return to order list",
+              })}
+            </Link>
           </section>
         )}
         <div hidden={suspended}>
@@ -192,15 +230,21 @@ function OrderSession() {
   }
   return (
     <section>
-      <Link to={back}>Return to order list</Link>
+      <Link to={back}>
+        {t("detail.returnToOrderList", {
+          defaultValue: "Return to order list",
+        })}
+      </Link>
       <Action variant="secondary" onClick={reload}>
-        Refresh order
+        {t("detail.refreshOrder", { defaultValue: "Refresh order" })}
       </Action>
       <ErrorNotice error={resource.error ?? session.error} />
       <p role="status">
         {resource.error || session.error
-          ? "Order unavailable. Refresh to check access again."
-          : "Loading order…"}
+          ? t("detail.orderUnavailableRefreshToCheckAccessAgain", {
+              defaultValue: "Order unavailable. Refresh to check access again.",
+            })
+          : t("detail.loadingOrder", { defaultValue: "Loading order…" })}
       </p>
     </section>
   );

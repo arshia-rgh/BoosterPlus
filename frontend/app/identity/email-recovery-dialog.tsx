@@ -1,8 +1,10 @@
+import { useI18n } from "../i18n/provider";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { Dialog } from "../ui/primitives/dialog";
 import "./email-recovery-dialog.css";
 
 export function EmailRecoveryDialog({ children }: { children: ReactNode }) {
+  const { t } = useI18n("identity");
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -18,7 +20,9 @@ export function EmailRecoveryDialog({ children }: { children: ReactNode }) {
           setOpen(true);
         }}
       >
-        Lost access to your email?
+        {t("emailRecoveryDialog.lostAccessToYourEmail", {
+          defaultValue: "Lost access to your email?",
+        })}
       </button>
       <Dialog
         ref={dialog}
@@ -32,14 +36,21 @@ export function EmailRecoveryDialog({ children }: { children: ReactNode }) {
         }}
       >
         <header className="email-recovery-heading">
-          <h2 id={titleId}>Recover your account</h2>
+          <h2 id={titleId}>
+            {t("emailRecoveryDialog.recoverYourAccount", {
+              defaultValue: "Recover your account",
+            })}
+          </h2>
           <button
             type="button"
             className="email-recovery-close"
             onClick={() => dialog.current?.close()}
-            aria-label="Close account recovery"
+            aria-label={t("emailRecoveryDialog.closeAccountRecovery", {
+              defaultValue: "Close account recovery",
+            })}
           >
-            Close <span aria-hidden="true">×</span>
+            {t("emailRecoveryDialog.close", { defaultValue: "Close" })}{" "}
+            <span aria-hidden="true">×</span>
           </button>
         </header>
         {children}

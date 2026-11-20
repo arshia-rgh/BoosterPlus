@@ -1,3 +1,6 @@
+import { createTranslator, type Translator } from "../i18n/runtime";
+import { usdDecimal } from "./price-format";
+import { useI18n } from "../i18n/provider";
 import { z } from "../validation";
 import { LocalTime } from "../ui/local-time";
 
@@ -10,12 +13,29 @@ export const procurementSchema = z.object({
   variance_usd: z.string().optional(),
 });
 
-export function supplierName(connection: string): string {
-  if (connection === "fazercards-production") return "FazerCards · Production";
-  if (connection === "nexus-production") return "Nexus · Production";
-  if (connection === "nexus-sandbox") return "Nexus · Sandbox";
-  if (connection === "vendoria-test") return "Vendoria · Test";
-  return "Saved supplier";
+export function supplierName(
+  connection: string,
+  t: Translator = createTranslator("en", undefined, "shop"),
+): string {
+  if (connection === "fazercards-production")
+    return t("shop:procurementSummary.fazerCardsProduction", {
+      defaultValue: "FazerCards · Production",
+    });
+  if (connection === "nexus-production")
+    return t("shop:procurementSummary.nexusProduction", {
+      defaultValue: "Nexus · Production",
+    });
+  if (connection === "nexus-sandbox")
+    return t("shop:procurementSummary.nexusSandbox", {
+      defaultValue: "Nexus · Sandbox",
+    });
+  if (connection === "vendoria-test")
+    return t("shop:procurementSummary.vendoriaTest", {
+      defaultValue: "Vendoria · Test",
+    });
+  return t("shop:procurementSummary.savedSupplier", {
+    defaultValue: "Saved supplier",
+  });
 }
 
 export function ProcurementSummary({
@@ -25,16 +45,36 @@ export function ProcurementSummary({
   value: z.infer<typeof procurementSchema>;
   connection: string;
 }) {
+  const { t, locale } = useI18n("shop");
   if (value.stage !== "selected")
     return (
-      <section className="supplier-procurement" aria-label="Purchase source">
-        <h4>Purchase source</h4>
+      <section
+        className="supplier-procurement"
+        aria-label={t("procurementSummary.purchaseSource", {
+          defaultValue: "Purchase source",
+        })}
+      >
+        <h4>
+          {t("procurementSummary.purchaseSource", {
+            defaultValue: "Purchase source",
+          })}
+        </h4>
         <p>
           {value.stage === "held"
-            ? "Delivery availability needs staff review."
+            ? t("procurementSummary.deliveryAvailabilityNeedsStaffReview", {
+                defaultValue: "Delivery availability needs staff review.",
+              })
             : value.stage === "abandoned" || value.stage === "cancelled"
-              ? "No supplier purchase was started."
-              : "Checking delivery availability. A source will be selected after verified payment."}
+              ? t("procurementSummary.noSupplierPurchaseWasStarted", {
+                  defaultValue: "No supplier purchase was started.",
+                })
+              : t(
+                  "procurementSummary.checkingDeliveryAvailabilityASourceWillBe",
+                  {
+                    defaultValue:
+                      "Checking delivery availability. A source will be selected after verified payment.",
+                  },
+                )}
         </p>
       </section>
     );
@@ -45,63 +85,124 @@ export function ProcurementSummary({
     variance !== "0" &&
     !/^0\.0+$/.test(variance);
   return (
-    <section className="supplier-procurement" aria-label="Purchase source">
-      <h4>Purchase source</h4>
+    <section
+      className="supplier-procurement"
+      aria-label={t("procurementSummary.purchaseSource", {
+        defaultValue: "Purchase source",
+      })}
+    >
+      <h4>
+        {t("procurementSummary.purchaseSource", {
+          defaultValue: "Purchase source",
+        })}
+      </h4>
       <dl>
         <div>
-          <dt>Source</dt>
-          <dd>{supplierName(connection)}</dd>
+          <dt>{t("procurementSummary.source", { defaultValue: "Source" })}</dt>
+          <dd>{supplierName(connection, t)}</dd>
         </div>
         <div>
-          <dt>Offer reference</dt>
-          <dd>{value.offer_id ?? "Not recorded"}</dd>
+          <dt>
+            {t("procurementSummary.offerReference", {
+              defaultValue: "Offer reference",
+            })}
+          </dt>
+          <dd>
+            {value.offer_id ??
+              t("procurementSummary.notRecorded", {
+                defaultValue: "Not recorded",
+              })}
+          </dd>
         </div>
         <div>
-          <dt>Selected at</dt>
+          <dt>
+            {t("procurementSummary.selectedAt", {
+              defaultValue: "Selected at",
+            })}
+          </dt>
           <dd>
             {value.selected_at ? (
               <time dateTime={value.selected_at}>
                 <LocalTime value={value.selected_at} />
               </time>
             ) : (
-              "Not recorded"
+              t("procurementSummary.notRecorded", {
+                defaultValue: "Not recorded",
+              })
             )}
           </dd>
         </div>
         <div>
-          <dt>Saved procurement ceiling</dt>
+          <dt>
+            {t("procurementSummary.savedProcurementCeiling", {
+              defaultValue: "Saved procurement ceiling",
+            })}
+          </dt>
           <dd>
-            {value.ceiling_usd ? `USD ${value.ceiling_usd}` : "Not recorded"}
+            {value.ceiling_usd
+              ? usdDecimal(value.ceiling_usd, t, locale)
+              : t("procurementSummary.notRecorded", {
+                  defaultValue: "Not recorded",
+                })}
           </dd>
         </div>
         <div>
-          <dt>Actual supplier cost</dt>
+          <dt>
+            {t("procurementSummary.actualSupplierCost", {
+              defaultValue: "Actual supplier cost",
+            })}
+          </dt>
           <dd>
-            {value.actual_usd ? `USD ${value.actual_usd}` : "Not confirmed"}
+            {value.actual_usd
+              ? usdDecimal(value.actual_usd, t, locale)
+              : t("procurementSummary.notConfirmed", {
+                  defaultValue: "Not confirmed",
+                })}
           </dd>
         </div>
         <div>
-          <dt>Cost variance</dt>
+          <dt>
+            {t("procurementSummary.costVariance", {
+              defaultValue: "Cost variance",
+            })}
+          </dt>
           <dd>
             {variance
               ? above
-                ? `USD ${variance} above saved ceiling`
+                ? t("procurementSummary.aboveCeiling", {
+                    defaultValue: "{{amount}} above saved ceiling",
+                    amount: usdDecimal(variance, t, locale),
+                  })
                 : variance.startsWith("-")
-                  ? `USD ${variance.slice(1)} below saved ceiling`
-                  : "Matches saved ceiling"
-              : "Not confirmed"}
+                  ? t("procurementSummary.belowCeiling", {
+                      defaultValue: "{{amount}} below saved ceiling",
+                      amount: usdDecimal(variance.slice(1), t, locale),
+                    })
+                  : t("procurementSummary.matchesSavedCeiling", {
+                      defaultValue: "Matches saved ceiling",
+                    })
+              : t("procurementSummary.notConfirmed", {
+                  defaultValue: "Not confirmed",
+                })}
           </dd>
         </div>
       </dl>
       {above && connection === "fazercards-production" && (
         <p>
-          PLAYORA covers this difference. The accepted customer total is
-          unchanged.
+          {t(
+            "procurementSummary.pLAYORACoversThisDifferenceTheAcceptedCustomer",
+            {
+              defaultValue:
+                "PLAYORA covers this difference. The accepted customer total is unchanged.",
+            },
+          )}
         </p>
       )}
       <p className="quiet">
-        This source is fixed for this purchase. It receives one purchase request
-        only; later checks are read-only and never switch source.
+        {t("procurementSummary.thisSourceIsFixedForThisPurchase", {
+          defaultValue:
+            "This source is fixed for this purchase. It receives one purchase request only; later checks are read-only and never switch source.",
+        })}
       </p>
     </section>
   );

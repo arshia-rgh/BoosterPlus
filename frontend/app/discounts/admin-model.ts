@@ -1,5 +1,8 @@
+import { localizedText, type LocalizedText } from "../i18n/message";
 import { APIError, get, post } from "../identity/api";
-import { money } from "../ui/price";
+import { createTranslator, type Translator } from "../i18n/runtime";
+import { createFormatters } from "../i18n/format";
+import type { Locale } from "../i18n/locale";
 import type { FieldIssue } from "../ui/form-validation";
 import { z } from "../validation";
 import { priceViewSchema } from "./price-model";
@@ -290,15 +293,31 @@ export function isConflict(error: unknown) {
   return error instanceof APIError && error.status === 409;
 }
 /** Discount problem codes are not in the shared identity message map. */
-export function discountError(error: unknown): string | undefined {
+export function discountError(
+  error: unknown,
+  t: Translator = createTranslator(),
+): string | undefined {
   if (!(error instanceof APIError)) return undefined;
-  if (error.code === "verification_cancelled") return error.message;
+  if (error.code === "verification_cancelled")
+    return t("identity:errors.verification_cancelled", {
+      defaultValue: error.message,
+    });
   if (error.code === "discount_invalid")
     return error.issues.length
-      ? "Check the highlighted fields."
-      : "This discount couldn't be saved. Check the fields and try again.";
+      ? t("discounts:model.checkTheHighlightedFields", {
+          defaultValue: "Check the highlighted fields.",
+        })
+      : t(
+          "discounts:model.thisDiscountCouldnTBeSavedCheckTheFieldsAndTryAgain",
+          {
+            defaultValue:
+              "This discount couldn't be saved. Check the fields and try again.",
+          },
+        );
   if (error.code === "discount_not_found")
-    return "This discount no longer exists.";
+    return t("discounts:model.thisDiscountNoLongerExists", {
+      defaultValue: "This discount no longer exists.",
+    });
   return undefined;
 }
 
@@ -318,38 +337,74 @@ export function targetFromRef(kind: TargetKind, ref: string): Target | null {
   }
   return ref && !ref.includes("/") ? { kind, id: ref } : null;
 }
-export function kindLabel(kind: TargetKind, many = false) {
+export function kindLabel(
+  kind: TargetKind,
+  many = false,
+  t: Translator = createTranslator(),
+) {
   switch (kind) {
     case "package":
-      return many ? "Boost packages" : "Boost package";
+      return many
+        ? t("discounts:model.boostPackages", { defaultValue: "Boost packages" })
+        : t("discounts:model.boostPackage", { defaultValue: "Boost package" });
     case "boost_service":
-      return many ? "Custom services" : "Custom service";
+      return many
+        ? t("discounts:model.customServices", {
+            defaultValue: "Custom services",
+          })
+        : t("discounts:model.customService", {
+            defaultValue: "Custom service",
+          });
     case "shop_product":
-      return many ? "Shop products" : "Shop product";
+      return many
+        ? t("discounts:model.shopProducts", { defaultValue: "Shop products" })
+        : t("discounts:model.shopProduct", { defaultValue: "Shop product" });
     default:
-      return many ? "PLAYORA-owned accounts" : "Account";
+      return many
+        ? t("discounts:model.pLAYORAOwnedAccounts", {
+            defaultValue: "PLAYORA-owned accounts",
+          })
+        : t("discounts:model.account", { defaultValue: "Account" });
   }
 }
-export function categoryLabel(category: string | undefined) {
+export function categoryLabel(
+  category: string | undefined,
+  t: Translator = createTranslator(),
+) {
   switch (category) {
     case "boost":
-      return "Boost services";
+      return t("discounts:model.boostServices", {
+        defaultValue: "Boost services",
+      });
     case "shop":
-      return "Shop";
+      return t("discounts:model.shop", { defaultValue: "Shop" });
     case "accounts":
-      return "Accounts";
+      return t("discounts:model.accounts", { defaultValue: "Accounts" });
     default:
       return "A category";
   }
 }
-export function categoryHint(category: string) {
+export function categoryHint(
+  category: string,
+  t: Translator = createTranslator(),
+) {
   switch (category) {
     case "boost":
-      return "Boost services: fixed packages and custom estimates.";
+      return t("discounts:model.boostServicesFixedPackagesAndCustomEstimates", {
+        defaultValue: "Boost services: fixed packages and custom estimates.",
+      });
     case "shop":
-      return "Shop: manual and supplier shop products.";
+      return t("discounts:model.shopManualAndSupplierShopProducts", {
+        defaultValue: "Shop: manual and supplier shop products.",
+      });
     case "accounts":
-      return "Accounts: PLAYORA-owned accounts only. Seller accounts use their own discounts.";
+      return t(
+        "discounts:model.accountsPLAYORAOwnedAccountsOnlySellerAccountsUseTheirOwnDiscounts",
+        {
+          defaultValue:
+            "Accounts: PLAYORA-owned accounts only. Seller accounts use their own discounts.",
+        },
+      );
     default:
       return undefined;
   }
@@ -365,68 +420,148 @@ export function kindsFor(scope: string, category: string): TargetKind[] {
           : [];
   return [...targetKinds];
 }
-function plural(count: number, one: string, many = `${one}s`) {
-  return `${String(count)} ${count === 1 ? one : many}`;
+export function gamesLabel(
+  games: readonly string[] | null | undefined,
+  t: Translator = createTranslator(),
+  locale: Locale = "en",
+) {
+  const count = games?.length ?? 0;
+  return count
+    ? t("discounts:model.games", {
+        count,
+        countLabel: createFormatters(locale).formatNumber(count),
+        defaultValue_one: "{{countLabel}} game",
+        defaultValue_other: "{{countLabel}} games",
+      })
+    : t("discounts:model.allGames", { defaultValue: "All games" });
 }
-export function gamesLabel(games: readonly string[] | null | undefined) {
-  return games?.length ? plural(games.length, "game") : "All games";
-}
-/** "Applies to" summary for lists and record headers. */
-export function scopeSummary(d: Definition): [string, string] {
-  const exclusions = d.exclusions?.length
-    ? ` · ${String(d.exclusions.length)} excluded`
-    : "";
+/** A complete summary per scope; authored game and item names stay unchanged. */
+export function scopeSummary(
+  d: Definition,
+  t: Translator = createTranslator(),
+  locale: Locale = "en",
+): [string, string] {
+  const { formatNumber } = createFormatters(locale);
+  const count = d.exclusions?.length ?? 0;
   if (d.scope === "items") {
-    const items = d.items ?? [];
-    const kind = items[0]?.kind;
+    const items = d.items ?? [],
+      kind = items[0]?.kind;
     return [
-      items.length === 1 ? "One item" : plural(items.length, "item"),
-      kind ? kindLabel(kind, items.length !== 1) : "",
+      items.length === 1
+        ? t("discounts:model.singleItem", { defaultValue: "One item" })
+        : t("discounts:model.items", {
+            count: items.length,
+            countLabel: formatNumber(items.length),
+            defaultValue_one: "{{countLabel}} item",
+            defaultValue_other: "{{countLabel}} items",
+          }),
+      kind ? kindLabel(kind, items.length !== 1, t) : "",
     ];
   }
-  if (d.scope === "category")
-    return [
-      categoryLabel(d.category),
-      `${gamesLabel(d.games)}${d.category === "boost" ? " · packages and custom estimates" : d.category === "accounts" ? " · PLAYORA-owned" : ""}${exclusions}`,
-    ];
-  return ["Everything", `${gamesLabel(d.games)}${exclusions}`];
+  const games = gamesLabel(d.games, t, locale);
+  const exclusions = count
+    ? t("discounts:model.exclusionsSuffix", {
+        count,
+        countLabel: formatNumber(count),
+        defaultValue_one: " · {{countLabel}} excluded",
+        defaultValue_other: " · {{countLabel}} excluded",
+      })
+    : "";
+  if (d.scope === "category") {
+    const detail =
+      d.category === "boost"
+        ? t("discounts:model.boostScope", {
+            defaultValue:
+              "{{games}} · packages and custom estimates{{exclusions}}",
+            games,
+            exclusions,
+          })
+        : d.category === "accounts"
+          ? t("discounts:model.accountScope", {
+              defaultValue: "{{games}} · PLAYORA-owned{{exclusions}}",
+              games,
+              exclusions,
+            })
+          : t("discounts:model.gameScope", {
+              defaultValue: "{{games}}{{exclusions}}",
+              games,
+              exclusions,
+            });
+    return [categoryLabel(d.category, t), detail];
+  }
+  return [
+    t("discounts:model.everything", { defaultValue: "Everything" }),
+    t("discounts:model.gameScope", {
+      defaultValue: "{{games}}{{exclusions}}",
+      games,
+      exclusions,
+    }),
+  ];
 }
-export function ruleStatus(rule: Pick<Discount, "status" | "phase">): {
+export function ruleStatus(
+  rule: Pick<Discount, "status" | "phase">,
+  t: Translator = createTranslator(),
+): {
   label: string;
   tone: "neutral" | "positive" | "warning" | "danger" | "info";
 } {
   switch (rule.status) {
     case "draft":
-      return { label: "Draft", tone: "neutral" };
+      return {
+        label: t("discounts:model.draft", { defaultValue: "Draft" }),
+        tone: "neutral",
+      };
     case "paused":
-      return { label: "Paused", tone: "warning" };
+      return {
+        label: t("discounts:model.paused", { defaultValue: "Paused" }),
+        tone: "warning",
+      };
     case "ended":
-      return { label: "Ended", tone: "neutral" };
+      return {
+        label: t("discounts:model.ended", { defaultValue: "Ended" }),
+        tone: "neutral",
+      };
     case "archived":
-      return { label: "Archived", tone: "neutral" };
+      return {
+        label: t("discounts:model.archived", { defaultValue: "Archived" }),
+        tone: "neutral",
+      };
     default:
       return rule.phase === "scheduled"
-        ? { label: "Scheduled", tone: "info" }
+        ? {
+            label: t("discounts:model.scheduled", {
+              defaultValue: "Scheduled",
+            }),
+            tone: "info",
+          }
         : rule.phase === "expired"
-          ? { label: "Ended automatically", tone: "neutral" }
-          : { label: "Active", tone: "positive" };
+          ? {
+              label: t("discounts:model.endedAutomatically", {
+                defaultValue: "Ended automatically",
+              }),
+              tone: "neutral",
+            }
+          : {
+              label: t("discounts:model.active", { defaultValue: "Active" }),
+              tone: "positive",
+            };
   }
 }
 const dayFormat: Intl.DateTimeFormatOptions = {
   day: "numeric",
   month: "short",
 };
-export function shortDate(value: string) {
+export function shortDate(value: string, locale: Locale = "en") {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? ""
-    : date.toLocaleDateString("en-GB", dayFormat);
+    : date.toLocaleDateString(locale === "en" ? "en-GB" : locale, dayFormat);
 }
-export function dateTime(value: string) {
+export function dateTime(value: string, locale: Locale = "en") {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? ""
-    : date.toLocaleString("en-GB", {
+    : date.toLocaleString(locale === "en" ? "en-GB" : locale, {
         ...dayFormat,
         hour: "2-digit",
         minute: "2-digit",
@@ -437,19 +572,47 @@ export function runsSummary(
   d: Definition,
   rule: Pick<Discount, "status" | "phase">,
   now = Date.now(),
+  t: Translator = createTranslator(),
+  locale: Locale = "en",
 ): [string, string] {
-  const range = `${shortDate(d.starts_at)} – ${d.ends_at ? shortDate(d.ends_at) : "No end date"}`;
+  const range = t("discounts:model.dateRange", {
+    defaultValue: "{{start}} – {{end}}",
+    start: shortDate(d.starts_at, locale),
+    end: d.ends_at
+      ? shortDate(d.ends_at, locale)
+      : t("discounts:model.noEndDate", { defaultValue: "No end date" }),
+  });
   if (rule.status === "active" && rule.phase === "scheduled")
-    return [range, `Starts ${dateTime(d.starts_at)}`];
+    return [
+      range,
+      t("discounts:model.startsAt", {
+        defaultValue: "Starts {{date}}",
+        date: dateTime(d.starts_at, locale),
+      }),
+    ];
   if (rule.status === "active" && rule.phase === "expired")
-    return [range, "Ended automatically"];
+    return [
+      range,
+      t("discounts:model.endedAutomatically", {
+        defaultValue: "Ended automatically",
+      }),
+    ];
   if (d.ends_at && rule.status === "active") {
     const left = new Date(d.ends_at).getTime() - now;
     if (left > 0 && left <= 14 * day) {
       const days = Math.ceil(left / day);
       return [
         range,
-        days <= 1 ? "Ends within a day" : `Ends in ${String(days)} days`,
+        days <= 1
+          ? t("discounts:model.endsWithinDay", {
+              defaultValue: "Ends within a day",
+            })
+          : t("discounts:model.endsInDays", {
+              count: days,
+              countLabel: createFormatters(locale).formatNumber(days),
+              defaultValue_one: "Ends in {{countLabel}} day",
+              defaultValue_other: "Ends in {{countLabel}} days",
+            }),
       ];
     }
   }
@@ -457,51 +620,92 @@ export function runsSummary(
 }
 export type FloorReason = "supplier_cost" | "purchase_cost" | "minimum_total";
 /** Staff-only floor names; `short` reads inside a sentence. */
-export function floorLabel(reason: FloorReason, short = false) {
-  const name =
-    reason === "supplier_cost"
-      ? "supplier cost"
+export function floorLabel(
+  reason: FloorReason,
+  short = false,
+  t: Translator = createTranslator(),
+) {
+  if (short)
+    return reason === "supplier_cost"
+      ? t("discounts:model.supplierCost", { defaultValue: "supplier cost" })
       : reason === "purchase_cost"
-        ? "purchase cost"
-        : short
-          ? "the minimum payable amount"
-          : "Minimum payable amount";
-  return short
-    ? name
-    : reason === "minimum_total"
-      ? name
-      : `Limited by ${name}`;
+        ? t("discounts:model.purchaseCost", { defaultValue: "purchase cost" })
+        : t("discounts:model.minimumPayable", {
+            defaultValue: "the minimum payable amount",
+          });
+  return reason === "supplier_cost"
+    ? t("discounts:model.limitedSupplier", {
+        defaultValue: "Limited by supplier cost",
+      })
+    : reason === "purchase_cost"
+      ? t("discounts:model.limitedPurchase", {
+          defaultValue: "Limited by purchase cost",
+        })
+      : t("discounts:model.minimumPayableAmount", {
+          defaultValue: "Minimum payable amount",
+        });
 }
-export function excludedLabel(reason: string | undefined) {
+export function excludedLabel(
+  reason: string | undefined,
+  t: Translator = createTranslator(),
+) {
   switch (reason) {
     case "seller_owned":
-      return "Seller account";
+      return t("discounts:model.sellerAccount", {
+        defaultValue: "Seller account",
+      });
     case "excluded_by_rule":
-      return "Excluded";
+      return t("discounts:model.excluded", { defaultValue: "Excluded" });
     default:
-      return "Item unavailable";
+      return t("discounts:model.itemUnavailable", {
+        defaultValue: "Item unavailable",
+      });
   }
 }
-export function disabledReason(reason: string | undefined) {
+export function disabledReason(
+  reason: string | undefined,
+  t: Translator = createTranslator(),
+) {
   return reason === "seller_owned"
-    ? "Seller account — seller approval required"
-    : "Item unavailable";
+    ? t("discounts:model.sellerApprovalRequired", {
+        defaultValue: "Seller account — seller approval required",
+      })
+    : t("discounts:model.itemUnavailable", {
+        defaultValue: "Item unavailable",
+      });
 }
-export function priceText(currency: string | undefined, value?: string) {
-  return currency && value ? money(currency, value) : "";
+export function priceText(
+  currency: string | undefined,
+  value?: string,
+  locale: Locale = "en",
+) {
+  return currency && value
+    ? createFormatters(locale).formatMoney(value, currency)
+    : "";
 }
-export function timeZoneHint(now = new Date()) {
+export function timeZoneHint(
+  now = new Date(),
+  t: Translator = createTranslator(),
+) {
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const offset = -now.getTimezoneOffset();
   const sign = offset < 0 ? "−" : "+";
   const hours = String(Math.floor(Math.abs(offset) / 60)).padStart(2, "0");
   const minutes = String(Math.abs(offset) % 60).padStart(2, "0");
-  return `Your time zone: ${zone} (UTC${sign}${hours}:${minutes}).`;
+  return t("discounts:model.timeZone", {
+    defaultValue: "Your time zone: {{zone}} ({{offset}}).",
+    zone,
+    offset: `UTC${sign}${hours}:${minutes}`,
+  });
 }
 
 // ---- Editor form -----------------------------------------------------------
 
-export type Picked = { target: Target; title: string };
+export type Picked = {
+  target: Target;
+  title: string;
+  generatedTitle?: boolean;
+};
 export type Form = {
   name: string;
   percent: string;
@@ -551,10 +755,13 @@ function iso(local: string) {
   const date = new Date(local);
   return Number.isNaN(date.getTime()) ? "" : date.toISOString();
 }
-export function fallbackTitle(target: Target) {
+export function fallbackTitle(
+  target: Target,
+  t: Translator = createTranslator(),
+) {
   return target.kind === "package" || target.kind === "boost_service"
-    ? `${kindLabel(target.kind)} ${target.key ?? ""}`
-    : `${kindLabel(target.kind)} ${(target.id ?? "").slice(0, 8)}`;
+    ? `${kindLabel(target.kind, false, t)} ${target.key ?? ""}`
+    : `${kindLabel(target.kind, false, t)} ${(target.id ?? "").slice(0, 8)}`;
 }
 export function formFrom(
   d: Definition,
@@ -564,6 +771,7 @@ export function formFrom(
   const picked = (target: Target) => ({
     target,
     title: labels.get(targetRef(target)) ?? fallbackTitle(target),
+    generatedTitle: !labels.has(targetRef(target)),
   });
   const games = d.games ?? [];
   const items = (d.items ?? []).map(picked);
@@ -602,11 +810,24 @@ export function formIssues(
   form: Form,
   owner: boolean,
   now = Date.now(),
+  t: Translator = createTranslator(),
+  locale: Locale = "en",
+  descriptors = false,
 ): FieldIssue[] {
+  const copy = (
+    key: `${string}:${string}`,
+    options: { defaultValue: string } & Record<string, unknown>,
+  ): LocalizedText =>
+    descriptors ? localizedText(key, options) : t(key, options);
   const issues: FieldIssue[] = [];
   const name = form.name.trim();
   if (!name || Array.from(name).length > 100)
-    issues.push({ path: "name", message: "Enter a name." });
+    issues.push({
+      path: "name",
+      message: copy("discounts:model.enterAName", {
+        defaultValue: "Enter a name.",
+      }),
+    });
   const max = maxPercent(owner);
   const percent = /^\d{1,3}$/.test(form.percent.trim())
     ? Number(form.percent.trim())
@@ -614,38 +835,75 @@ export function formIssues(
   if (!Number.isInteger(percent) || percent < 1 || percent > 90)
     issues.push({
       path: "percent",
-      message: `Enter a whole number from 1 to ${String(max)}.`,
+      message: copy("discounts:model.wholePercent", {
+        defaultValue: "Enter a whole number from 1 to {{max}}.",
+        max: descriptors ? max : createFormatters(locale).formatNumber(max),
+      }),
     });
   else if (percent > max)
     issues.push({
       path: "percent",
-      message: "Discounts above 50% need the owner. Enter 50 or less.",
+      message: copy(
+        "discounts:model.discountsAbove50NeedTheOwnerEnter50OrLess",
+        {
+          defaultValue: "Discounts above 50% need the owner. Enter 50 or less.",
+        },
+      ),
     });
   if (!form.scope)
     issues.push({
       path: "scope",
-      message: "Choose what this discount applies to.",
+      message: copy("discounts:model.chooseWhatThisDiscountAppliesTo", {
+        defaultValue: "Choose what this discount applies to.",
+      }),
     });
   if (form.scope === "category" && !form.category)
-    issues.push({ path: "category", message: "Choose a category." });
+    issues.push({
+      path: "category",
+      message: copy("discounts:model.chooseACategory", {
+        defaultValue: "Choose a category.",
+      }),
+    });
   if (form.scope === "items" && !form.items.length)
-    issues.push({ path: "items", message: "Choose at least one item." });
+    issues.push({
+      path: "items",
+      message: copy("discounts:model.chooseAtLeastOneItem", {
+        defaultValue: "Choose at least one item.",
+      }),
+    });
   let start = now;
   if (form.startMode === "later") {
     start = new Date(form.startsAt).getTime();
     if (!form.startsAt || Number.isNaN(start))
-      issues.push({ path: "starts_at", message: "Choose a start time." });
+      issues.push({
+        path: "starts_at",
+        message: copy("discounts:model.chooseAStartTime", {
+          defaultValue: "Choose a start time.",
+        }),
+      });
   } else if (form.startedAt) start = new Date(form.startedAt).getTime();
   if (form.endMode === "date") {
     const end = new Date(form.endsAt).getTime();
     if (!form.endsAt || Number.isNaN(end))
-      issues.push({ path: "ends_at", message: "Choose an end date." });
+      issues.push({
+        path: "ends_at",
+        message: copy("discounts:model.chooseAnEndDate", {
+          defaultValue: "Choose an end date.",
+        }),
+      });
     else if (end <= now)
-      issues.push({ path: "ends_at", message: "Choose an end in the future." });
+      issues.push({
+        path: "ends_at",
+        message: copy("discounts:model.chooseAnEndInTheFuture", {
+          defaultValue: "Choose an end in the future.",
+        }),
+      });
     else if (!Number.isNaN(start) && end <= start)
       issues.push({
         path: "ends_at",
-        message: "Choose an end after the start.",
+        message: copy("discounts:model.chooseAnEndAfterTheStart", {
+          defaultValue: "Choose an end after the start.",
+        }),
       });
   }
   return issues;

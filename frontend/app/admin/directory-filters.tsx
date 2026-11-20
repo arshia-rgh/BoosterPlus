@@ -1,3 +1,5 @@
+import { directoryState } from "./labels";
+import { useI18n } from "../i18n/provider";
 import { useSearchParams } from "../portal-router";
 import { ListFilters, type FilterValues } from "../ui/list-filters";
 export function directorySearch(raw: string): string {
@@ -42,8 +44,6 @@ export function useDirectoryFilters() {
 }
 const accountID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const stateLabel = (state: string) =>
-  state.charAt(0).toUpperCase() + state.slice(1);
 
 /**
  * Media and Alerts filters (04 §14.1 A, DESIGN §6.9 ListFilters): the
@@ -53,13 +53,14 @@ export function DirectoryFilters({
   query,
   apply,
   states,
-  customerLabel = "Customer ID",
+  customerLabel,
 }: {
   query: string;
   apply: (customer: string, state: string) => void;
   states: readonly string[];
   customerLabel?: string;
 }) {
+  const { t } = useI18n("admin");
   const current = new URLSearchParams(query);
   const values: FilterValues = Object.fromEntries(
     (["customer", "state"] as const).flatMap((key) => {
@@ -69,23 +70,39 @@ export function DirectoryFilters({
   );
   return (
     <ListFilters
-      title="Filter this list"
+      title={t("directoryFilters.filterThisList", {
+        defaultValue: "Filter this list",
+      })}
       values={values}
-      search={{ key: "customer", label: customerLabel, maxLength: 36 }}
+      search={{
+        key: "customer",
+        label:
+          customerLabel ??
+          t("admin:copy.customerID", { defaultValue: "Customer ID" }),
+        maxLength: 36,
+      }}
       fields={[
         {
           key: "state",
-          label: "Status",
+          label: t("admin:copy.status", { defaultValue: "Status" }),
           options: [
-            ["", "All statuses"],
-            ...states.map((state) => [state, stateLabel(state)] as const),
+            ["", t("admin:copy.allStatuses", { defaultValue: "All statuses" })],
+            ...states.map(
+              (state) => [state, directoryState(state, t, true)] as const,
+            ),
           ],
         },
       ]}
       validate={(next) => ({
         customer:
           next.customer && !accountID.test(next.customer)
-            ? "Enter a complete account ID, or leave it blank for all accounts."
+            ? t(
+                "admin:copy.enterACompleteAccountIDOrLeaveItBlankForAllAccounts",
+                {
+                  defaultValue:
+                    "Enter a complete account ID, or leave it blank for all accounts.",
+                },
+              )
             : "",
       })}
       apply={(next) => {

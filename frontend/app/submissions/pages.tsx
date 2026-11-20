@@ -1,3 +1,6 @@
+import { useI18n } from "../i18n/provider";
+import { Trans } from "react-i18next";
+import { Icon } from "../ui/icon";
 import { RegionError } from "../ui/feedback";
 import "../resale/marketplace.css";
 import { LocalTime } from "../ui/local-time";
@@ -23,7 +26,7 @@ import {
 } from "./model";
 import {
   SellAccountDialog,
-  sellPendingMessage,
+  sellPendingText,
   sellStep,
   type SellStep,
 } from "./sell-dialog";
@@ -36,6 +39,7 @@ export function SubmissionList({ admin = false }: { admin?: boolean }) {
   return <SellerSubmissionList />;
 }
 function SellerSubmissionList() {
+  const { t, i18n } = useI18n("submissions");
   const [params, setParams] = useSearchParams();
   const after = params.get("after") ?? "";
   const state = params.get("state") ?? "";
@@ -50,20 +54,28 @@ function SellerSubmissionList() {
     listingSchema,
   );
   return (
-    <section aria-label="Your account sales">
+    <section
+      aria-label={t("pages.yourAccountSales", {
+        defaultValue: "Your account sales",
+      })}
+    >
       <p>
-        Send your account details, agree your payout, then let PLAYORA prepare
-        the listing.
+        {t("pages.sendYourAccountDetailsAgreeYourPayout", {
+          defaultValue:
+            "Send your account details, agree your payout, then let PLAYORA prepare the listing.",
+        })}
       </p>
       <Link className="button compact" to="/sell/new">
-        Sell an account
+        {t("pages.sellAnAccount", { defaultValue: "Sell an account" })}
       </Link>
       <Select
-        label="Submission status"
+        label={t("pages.submissionStatus", {
+          defaultValue: "Submission status",
+        })}
         value={state}
         options={[
-          ["", "All statuses"],
-          ...stateSchema.options.map((s) => [s, stateLabel(s)] as const),
+          ["", t("pages.allStatuses", { defaultValue: "All statuses" })],
+          ...stateSchema.options.map((s) => [s, stateLabel(s, t)] as const),
         ]}
         change={(value) => {
           setState(value);
@@ -72,16 +84,26 @@ function SellerSubmissionList() {
       {resource.error ? (
         <RegionError
           error={resource.error}
-          message="We couldn't load your account sales."
+          message={t("pages.couldNotLoadSales", {
+            defaultValue: "We couldn't load your account sales.",
+          })}
           retry={resource.reload}
           busy={resource.loading}
         />
       ) : (
         <Action variant="secondary" onClick={resource.reload}>
-          Refresh submissions
+          {t("pages.refreshSubmissions", {
+            defaultValue: "Refresh submissions",
+          })}
         </Action>
       )}
-      {resource.loading && <p role="status">Loading private submissions…</p>}
+      {resource.loading && (
+        <p role="status">
+          {t("pages.loadingPrivateSubmissions", {
+            defaultValue: "Loading private submissions…",
+          })}
+        </p>
+      )}
       {!resource.error && resource.data && (
         <>
           <ul className="submission-list">
@@ -95,22 +117,38 @@ function SellerSubmissionList() {
                 </Link>
                 <span>{row.game}</span>
                 <strong className="submission-status">
-                  {stateLabel(row.state)}
+                  {stateLabel(row.state, t)}
                 </strong>
                 <time dateTime={row.updated_at}>
-                  Updated <LocalTime value={row.updated_at} style="date" />
+                  <Trans
+                    t={t}
+                    i18n={i18n}
+                    i18nKey="pages.updatedAt"
+                    defaults="Updated <date/>"
+                    components={{
+                      date: <LocalTime value={row.updated_at} style="date" />,
+                    }}
+                  />
                 </time>
               </li>
             ))}
           </ul>
-          {!resource.data.items.length && <p>No submissions in this view.</p>}
+          {!resource.data.items.length && (
+            <p>
+              {t("pages.noSubmissionsInThisView", {
+                defaultValue: "No submissions in this view.",
+              })}
+            </p>
+          )}
           {resource.data.next && (
             <Action
               onClick={() => {
                 setAfter(resource.data?.next ?? "");
               }}
             >
-              Older submissions
+              {t("pages.olderSubmissions", {
+                defaultValue: "Older submissions",
+              })}
             </Action>
           )}
         </>
@@ -121,7 +159,7 @@ function SellerSubmissionList() {
             setAfter("");
           }}
         >
-          Newest submissions
+          {t("pages.newestSubmissions", { defaultValue: "Newest submissions" })}
         </Action>
       )}
     </section>
@@ -138,6 +176,7 @@ function ReleaseLoader({
   slug: string;
   children: (release: Release) => ReactNode;
 }) {
+  const { t } = useI18n("submissions");
   const resource = useResource(
     `/catalog/games/${encodeURIComponent(slug)}`,
     releaseSchema,
@@ -145,17 +184,35 @@ function ReleaseLoader({
   if (resource.error)
     return resource.error instanceof APIError &&
       resource.error.status === 404 ? (
-      <p role="status">This game is unavailable. Choose another game.</p>
+      <p role="status">
+        {t("pages.thisGameIsUnavailableChooseAnotherGame", {
+          defaultValue: "This game is unavailable. Choose another game.",
+        })}
+      </p>
     ) : (
       <section className="catalog-section">
         <ErrorNotice error={resource.error} />
-        <Action onClick={resource.reload}>Retry account intake</Action>
+        <Action onClick={resource.reload}>
+          {t("pages.retryAccountIntake", {
+            defaultValue: "Retry account intake",
+          })}
+        </Action>
       </section>
     );
   if (!resource.data)
-    return resource.loading ? <p role="status">Loading intake form…</p> : null;
+    return resource.loading ? (
+      <p role="status">
+        {t("pages.loadingIntakeForm", { defaultValue: "Loading intake form…" })}
+      </p>
+    ) : null;
   if (resource.data.paused || !resource.data.configuration.intake)
-    return <p>This game is not accepting new submissions right now.</p>;
+    return (
+      <p>
+        {t("pages.thisGameIsNotAcceptingNewSubmissions", {
+          defaultValue: "This game is not accepting new submissions right now.",
+        })}
+      </p>
+    );
   return children(resource.data);
 }
 
@@ -167,6 +224,7 @@ function DraftLoader({
   id: string;
   children: (value: Submission, requestedAt?: number) => ReactNode;
 }) {
+  const { t } = useI18n("submissions");
   const resource = useResource(
     `/submissions/${encodeURIComponent(id)}`,
     submissionSchema,
@@ -185,11 +243,17 @@ function DraftLoader({
     return (
       <section className="catalog-section">
         <ErrorNotice error={resource.error} />
-        <Action onClick={resource.reload}>Retry submission</Action>
+        <Action onClick={resource.reload}>
+          {t("pages.retrySubmission", { defaultValue: "Retry submission" })}
+        </Action>
       </section>
     );
   if (!value)
-    return resource.loading ? <p role="status">Loading intake form…</p> : null;
+    return resource.loading ? (
+      <p role="status">
+        {t("pages.loadingIntakeForm", { defaultValue: "Loading intake form…" })}
+      </p>
+    ) : null;
   return editable ? children(value, resource.requestedAt) : null;
 }
 
@@ -273,6 +337,7 @@ function SellHost({
 }
 
 function SellStart() {
+  const { t } = useI18n("submissions");
   const [params, setParams] = useSearchParams();
   const requested = params.get("slug") ?? "";
   const slug = /^[a-z][a-z0-9-]{0,79}$/.test(requested) ? requested : "";
@@ -298,20 +363,36 @@ function SellStart() {
     resource.data?.games.filter((g) => g.intake_enabled && !g.paused) ?? [];
   return (
     <section className="sell-start">
-      <Link to="/sell">← Selling</Link>
-      <h2>Sell your account</h2>
+      <Link to="/sell">
+        <Icon name="arrow-left" directional />{" "}
+        {t("pages.selling", { defaultValue: "Selling" })}
+      </Link>
+      <h2>
+        {t("pages.sellYourAccount", { defaultValue: "Sell your account" })}
+      </h2>
       <p>
-        Choose your game. You’ll need a profile screenshot and a video of your
-        Elite and higher skins.
+        {t("pages.chooseYourGameYouLlNeedAProfile", {
+          defaultValue:
+            "Choose your game. You’ll need a profile screenshot and a video of your Elite and higher skins.",
+        })}
       </p>
       {lost && (
-        <section aria-label="Submission access removed">
+        <section
+          aria-label={t("pages.submissionAccessRemoved", {
+            defaultValue: "Submission access removed",
+          })}
+        >
           <p role="alert">
-            Access changed. Private details and unsent drafts have been cleared.
+            {t("pages.accessChangedPrivateDetailsAndUnsentDrafts", {
+              defaultValue:
+                "Access changed. Private details and unsent drafts have been cleared.",
+            })}
           </p>
           <div className="sell-recovery-actions">
             <Link className="button" to="/login">
-              Sign in to this workspace
+              {t("pages.signInToThisWorkspace", {
+                defaultValue: "Sign in to this workspace",
+              })}
             </Link>
             <Action
               variant="secondary"
@@ -319,15 +400,25 @@ function SellStart() {
                 setLost(false);
               }}
             >
-              Check submission access
+              {t("pages.checkSubmissionAccess", {
+                defaultValue: "Check submission access",
+              })}
             </Action>
           </div>
         </section>
       )}
       <ErrorNotice error={resource.error} />
-      {resource.loading && <p role="status">Loading games…</p>}
+      {resource.loading && (
+        <p role="status">
+          {t("pages.loadingGames", { defaultValue: "Loading games…" })}
+        </p>
+      )}
       {!!resource.error && (
-        <Action onClick={resource.reload}>Retry available games</Action>
+        <Action onClick={resource.reload}>
+          {t("pages.retryAvailableGames", {
+            defaultValue: "Retry available games",
+          })}
+        </Action>
       )}
       {!resource.error && resource.data && (
         <>
@@ -352,7 +443,11 @@ function SellStart() {
             ))}
           </ul>
           {!games.length && (
-            <p>No games on this page are accepting accounts.</p>
+            <p>
+              {t("pages.noGamesOnThisPageAreAccepting", {
+                defaultValue: "No games on this page are accepting accounts.",
+              })}
+            </p>
           )}
           {resource.data.next && (
             <Action
@@ -360,7 +455,7 @@ function SellStart() {
                 setAfter(resource.data?.next ?? "");
               }}
             >
-              More games
+              {t("pages.moreGames", { defaultValue: "More games" })}
             </Action>
           )}
         </>
@@ -371,7 +466,7 @@ function SellStart() {
             setAfter("");
           }}
         >
-          First games
+          {t("pages.firstGames", { defaultValue: "First games" })}
         </Action>
       )}
       {!lost && slug && (
@@ -382,11 +477,15 @@ function SellStart() {
 }
 
 export function NewSubmission() {
+  const { t } = useI18n("submissions");
   return (
     <RecordDraftBoundary
       record="submission"
-      description="Your saved draft stays. Leaving discards unsaved account details."
-      pendingDescription={sellPendingMessage}
+      description={t("pages.yourSavedDraftStaysLeavingDiscardsUnsaved", {
+        defaultValue:
+          "Your saved draft stays. Leaving discards unsaved account details.",
+      })}
+      pendingDescription={sellPendingText(t)}
     >
       <SellStart />
     </RecordDraftBoundary>

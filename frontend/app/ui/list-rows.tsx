@@ -1,3 +1,5 @@
+import type { Locale } from "../i18n/locale";
+import { useI18n } from "../i18n/provider";
 import { formatDate, useTimeZone } from "./format";
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "./icon";
@@ -65,11 +67,16 @@ export function Chevron() {
 }
 
 /** Day, month and time without seconds; the year only when it is not this year. */
-export function listDate(iso: string, now = new Date(), timeZone = "UTC") {
+export function listDate(
+  iso: string,
+  now = new Date(),
+  timeZone = "UTC",
+  locale: Locale = "en",
+) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
   // The viewer's zone comes from useTimeZone (§2.4); UTC until hydrated.
-  return new Intl.DateTimeFormat("en-US", {
+  return new Intl.DateTimeFormat(locale, {
     timeZone,
     day: "numeric",
     month: "short",
@@ -88,12 +95,13 @@ export function ListTime({
   iso: string;
   prefix?: string;
 }) {
+  const { locale } = useI18n();
   const timeZone = useTimeZone();
-  const full = formatDate(iso, { style: "date-time", timeZone });
+  const full = formatDate(iso, { style: "date-time", timeZone, locale });
   return (
     <time dateTime={iso} title={full || undefined}>
       {prefix}
-      {listDate(iso, new Date(), timeZone)}
+      {listDate(iso, new Date(), timeZone, locale)}
     </time>
   );
 }
@@ -134,11 +142,34 @@ export function ResultsBar({
   loading: boolean;
   reload: () => void;
 }) {
+  const { t, locale, formatNumber } = useI18n("ui");
   return (
     <div className="list-results-bar">
       <p className="quiet" role="status">
         {count
-          ? `${String(count)} ${count === 1 ? singular : plural}${more ? " · more on the next page" : ""}`
+          ? locale !== "en"
+            ? t(
+                more
+                  ? "ui:listRows.resultCountMore"
+                  : "ui:listRows.resultCount",
+                {
+                  defaultValue: more
+                    ? "Results: {{value}} · more on the next page"
+                    : "Results: {{value}}",
+                  value: formatNumber(count),
+                },
+              )
+            : more
+              ? t("ui:listRows.resultsMore", {
+                  defaultValue: "{{value}} {{noun}} · more on the next page",
+                  value: formatNumber(count),
+                  noun: count === 1 ? singular : plural,
+                })
+              : t("ui:listRows.results", {
+                  defaultValue: "{{value}} {{noun}}",
+                  value: formatNumber(count),
+                  noun: count === 1 ? singular : plural,
+                })
           : ""}
       </p>
       <button
@@ -148,15 +179,21 @@ export function ResultsBar({
         onClick={reload}
       >
         <RefreshIcon />
-        {loading ? "Refreshing…" : "Refresh"}
+        {loading
+          ? t("ui:listRows.refreshing", { defaultValue: "Refreshing…" })
+          : t("ui:listRows.refresh", { defaultValue: "Refresh" })}
       </button>
     </div>
   );
 }
 
 export function ListPager({ children }: { children: ReactNode }) {
+  const { t } = useI18n("ui");
   return (
-    <nav className="list-pager" aria-label="Pages">
+    <nav
+      className="list-pager"
+      aria-label={t("listRows.pages", { defaultValue: "Pages" })}
+    >
       {children}
     </nav>
   );

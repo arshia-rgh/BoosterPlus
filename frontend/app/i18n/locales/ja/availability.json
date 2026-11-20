@@ -1,0 +1,57 @@
+{
+  "accounts": {
+    "accountAvailabilityAlerts": "アカウントの在庫通知",
+    "getAnEmailWhenAMatchingAccount": "条件に合うアカウントが出品されたらメールでお知らせします。アカウントや価格を確保するものではありません。",
+    "followAccountAvailability": "アカウントの在庫を通知",
+    "saveAccountAlert": "アカウント通知を保存",
+    "selectAGame": "ゲームを選択",
+    "regionOptional": "地域（任意）",
+    "rankOptional": "ランク（任意）",
+    "currencyOptional": "通貨（任意）",
+    "eGUSD": "例：USD",
+    "maxPriceOptional": "上限価格（任意）",
+    "needsACurrency": "通貨の指定が必要です。",
+    "emailMeAboutMatchingAccountAvailabilityI": "条件に合うアカウントが入荷したらメールで通知してください。いつでも配信を停止できます。",
+    "saved": "アカウント通知を保存しました。<manage>通知を管理</manage>",
+    "game": "ゲーム"
+  },
+  "pages": {
+    "packageAvailabilityEmails": "パッケージの受付再開メール",
+    "followAvailability": "受付再開を通知",
+    "getAnEmailWhenThisPackageReopens": "このパッケージの受付が再開したらメールでお知らせします。",
+    "availabilityAlertsEnabled": "受付再開通知を有効にしました。",
+    "enableAvailabilityEmails": "受付再開メールを有効にする",
+    "manageAvailabilityAlerts": "受付再開通知を管理",
+    "yourAvailabilityAlerts": "受付再開通知",
+    "alertsDonTReserveAPackageOrPrice": "パッケージや価格を確保するものではありません。有効な通知は最大50件です。",
+    "refreshAlerts": "通知を更新",
+    "nextAvailabilityAlerts": "次の受付再開通知",
+    "newestAvailabilityAlerts": "最新の受付再開通知",
+    "stopFor": "{{label}}のメールを停止",
+    "reactivateFor": "{{label}}のメールを再開",
+    "empty": "登録はまだありません。<games>ゲームを探す</games>。"
+  },
+  "unsubscribe": {
+    "stopPackageAvailabilityEmails": "パッケージの受付再開メールを停止",
+    "checkingThisUnsubscribeLink": "配信停止リンクを確認中…",
+    "confirmToStopEmailsForThePackage": "このリンクに対応するパッケージ通知を停止するには確認してください。注文更新の通知設定はアカウントの設定どおり維持されます。",
+    "stopTheseAvailabilityEmails": "この受付再開メールを停止",
+    "theseAvailabilityEmailsAreStoppedAnEmail": "この受付再開メールは停止しました。すでに送信中のメールは届く場合があります。",
+    "thisLinkIsNoLongerCurrentOr": "このリンクは無効になったか、すでに使用されています。",
+    "retryLinkCheck": "リンク確認を再試行",
+    "signInToManageAllPackageAlerts": "ログインしてすべてのパッケージ通知を管理"
+  },
+  "copy": {
+    "useAPriceWithUpToTwoDecimalPlaces": "価格は小数点以下2桁以内で入力してください。",
+    "capacityIsCurrentlyAvailableCheckTheOfferBeforeOrdering": "現在受付可能です。注文前にオファーをご確認ください。",
+    "currentlyUnavailable": "現在ご利用いただけません。",
+    "emailAlertsOn": "メール通知は有効",
+    "emailAlertsPaused": "メール通知は一時停止中",
+    "emailAlertsOff": "メール通知は無効",
+    "loadingAvailabilityAlerts": "受付再開通知を読み込み中…",
+    "couldNotLoadAvailabilityAlertsUseRefreshAlertsToTryAgain": "受付再開通知を読み込めませんでした。「通知を更新」で再試行してください。"
+  },
+  "consent": {
+    "variant": "このバリエーションの受付が再開したらメールで通知してください。枠の予約や価格の保証ではないことを理解しています。"
+  }
+}

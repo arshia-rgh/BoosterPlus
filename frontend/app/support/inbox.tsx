@@ -1,3 +1,5 @@
+import { type Translator } from "../i18n/runtime";
+import { useI18n } from "../i18n/provider";
 import { RegionError } from "../ui/feedback";
 import { useTimeZone } from "../ui/format";
 import { useEffect, useId, useRef, useState } from "react";
@@ -48,9 +50,12 @@ function InboxFilters({
   value: Filters;
   apply: (next: Filters) => void;
 }) {
+  const { t } = useI18n("support");
   return (
     <ListFilters
-      title="Filter conversations"
+      title={t("inbox.filterConversations", {
+        defaultValue: "Filter conversations",
+      })}
       values={{
         search: value.search,
         state: value.state,
@@ -59,37 +64,50 @@ function InboxFilters({
       }}
       search={{
         key: "search",
-        label: "Search subject or full reference",
-        submit: "Search",
+        label: t("support:copy.searchSubjectOrFullReference", {
+          defaultValue: "Search subject or full reference",
+        }),
+        submit: t("support:copy.search", { defaultValue: "Search" }),
       }}
       fields={[
         {
           key: "state",
-          label: "Status",
+          label: t("support:copy.status", { defaultValue: "Status" }),
           options: [
-            ["", "All statuses"],
-            ["waiting", customerStateLabel("waiting")],
-            ["open", customerStateLabel("open")],
-            ["resolved", customerStateLabel("resolved")],
+            [
+              "",
+              t("support:copy.allStatuses", { defaultValue: "All statuses" }),
+            ],
+            ["waiting", customerStateLabel("waiting", t)],
+            ["open", customerStateLabel("open", t)],
+            ["resolved", customerStateLabel("resolved", t)],
           ],
         },
         {
           key: "kind",
-          label: "Type",
+          label: t("support:copy.type", { defaultValue: "Type" }),
           options: [
-            ["", "All types"],
-            ["order", kindLabel("order")],
-            ["fulfillment", kindLabel("fulfillment")],
-            ["submission", kindLabel("submission")],
-            ["presales", kindLabel("presales")],
+            ["", t("support:copy.allTypes", { defaultValue: "All types" })],
+            ["order", kindLabel("order", t)],
+            ["fulfillment", kindLabel("fulfillment", t)],
+            ["submission", kindLabel("submission", t)],
+            ["presales", kindLabel("presales", t)],
           ],
         },
         {
           key: "unread",
-          label: "Messages",
+          label: t("support:copy.messages", { defaultValue: "Messages" }),
           options: [
-            ["", "All conversations"],
-            ["true", "Unread only"],
+            [
+              "",
+              t("support:copy.allConversations", {
+                defaultValue: "All conversations",
+              }),
+            ],
+            [
+              "true",
+              t("support:copy.unreadOnly", { defaultValue: "Unread only" }),
+            ],
           ],
         },
       ]}
@@ -122,15 +140,27 @@ function InboxRow({
   to: string;
   state: { inboxSearch: string };
 }) {
+  const { t, locale, formatNumber } = useI18n("support");
   const timeZone = useTimeZone();
-  const status = customerStateLabel(thread.state);
+  const status = customerStateLabel(thread.state, t);
   const order = thread.order_id || thread.linked_order_id;
   const reference = order
-    ? `Order ${order.slice(0, 8)}`
+    ? t("support:inbox.orderReference", {
+        defaultValue: "Order {{id}}",
+        id: order.slice(0, 8),
+      })
     : thread.submission_id
-      ? `Submission ${thread.submission_id.slice(0, 8)}`
+      ? t("support:inbox.submissionReference", {
+          defaultValue: "Submission {{id}}",
+          id: thread.submission_id.slice(0, 8),
+        })
       : "";
-  const unread = thread.unread ? `${String(thread.unread)} unread` : "";
+  const unread = thread.unread
+    ? t("support:inbox.unreadCount", {
+        defaultValue: "{{countLabel}} unread",
+        countLabel: formatNumber(thread.unread),
+      })
+    : "";
   return (
     <li>
       <Link
@@ -141,9 +171,9 @@ function InboxRow({
         aria-label={[
           thread.subject,
           status,
-          kindLabel(thread.kind),
+          kindLabel(thread.kind, t),
           reference,
-          listDate(thread.updated_at, new Date(), timeZone),
+          listDate(thread.updated_at, new Date(), timeZone, locale),
           unread,
         ]
           .filter(Boolean)
@@ -168,7 +198,7 @@ function InboxRow({
               data-plain=""
               aria-hidden="true"
             />
-            <span>{kindLabel(thread.kind)}</span>
+            <span>{kindLabel(thread.kind, t)}</span>
             {reference && <span>{reference}</span>}
           </Segments>
         </span>
@@ -197,6 +227,7 @@ function PlusIcon() {
 }
 
 function NewConversation({ initiallyOpen }: { initiallyOpen: boolean }) {
+  const { t } = useI18n("support");
   const id = useId();
   const [open, setOpen] = useState(initiallyOpen);
   const trigger = useRef<HTMLButtonElement>(null),
@@ -215,7 +246,9 @@ function NewConversation({ initiallyOpen }: { initiallyOpen: boolean }) {
       <div className="chat-inbox-heading">
         {/* 04 §12.6: the page h1 is "Messages"; this names the list for
             assistive technology without repeating it on screen. */}
-        <h2 className="sr-only">Your conversations</h2>
+        <h2 className="sr-only">
+          {t("inbox.yourConversations", { defaultValue: "Your conversations" })}
+        </h2>
         <button
           ref={trigger}
           type="button"
@@ -232,7 +265,13 @@ function NewConversation({ initiallyOpen }: { initiallyOpen: boolean }) {
           }}
         >
           {!open && <PlusIcon />}
-          {open ? "Close new conversation" : "New conversation"}
+          {open
+            ? t("support:copy.closeNewConversation", {
+                defaultValue: "Close new conversation",
+              })
+            : t("support:copy.newConversation", {
+                defaultValue: "New conversation",
+              })}
         </button>
       </div>
       {open && (
@@ -243,10 +282,10 @@ function NewConversation({ initiallyOpen }: { initiallyOpen: boolean }) {
         >
           <div className="chat-new-panel-heading">
             <h3 id={id + "-title"} ref={title} tabIndex={-1}>
-              New conversation
+              {t("inbox.newConversation", { defaultValue: "New conversation" })}
             </h3>
             <button type="button" className="list-text-button" onClick={close}>
-              Cancel
+              {t("inbox.cancel", { defaultValue: "Cancel" })}
             </button>
           </div>
           <NewSupport />
@@ -261,6 +300,7 @@ export default function Inbox({ admin = false }: { admin?: boolean }) {
 }
 
 function CustomerInbox() {
+  const { t } = useI18n("support");
   const [params, setParams] = useSearchParams();
   const filters: Filters = {
     state: params.get("state") ?? "",
@@ -317,23 +357,36 @@ function CustomerInbox() {
       {!resource.error && (
         <ResultsBar
           count={resource.data?.conversations.length ?? null}
-          singular="conversation"
-          plural="conversations"
+          singular={t("support:inbox.conversation", {
+            defaultValue: "conversation",
+          })}
+          plural={t("support:inbox.conversations", {
+            defaultValue: "conversations",
+          })}
           more={!!resource.data?.next}
           loading={resource.loading}
           reload={resource.reload}
         />
       )}
       <h3 ref={heading} tabIndex={-1} className="sr-only">
-        Conversation results
+        {t("inbox.conversationResults", {
+          defaultValue: "Conversation results",
+        })}
       </h3>
       {!resource.data ? (
         resource.loading ? (
-          <ListSkeleton label="Loading conversations…" variant="rows" />
+          <ListSkeleton
+            label={t("inbox.loadingConversations", {
+              defaultValue: "Loading conversations…",
+            })}
+            variant="rows"
+          />
         ) : (
           <RegionError
             error={resource.error}
-            message="We couldn't load your conversations."
+            message={t("support:inbox.loadFailure", {
+              defaultValue: "We couldn't load your conversations.",
+            })}
             retry={resource.reload}
           />
         )
@@ -341,7 +394,11 @@ function CustomerInbox() {
         <>
           {resource.data.conversations.length === 0 &&
             (filtered ? (
-              <EmptyPanel title="No conversations match these filters">
+              <EmptyPanel
+                title={t("inbox.noConversationsMatchTheseFilters", {
+                  defaultValue: "No conversations match these filters",
+                })}
+              >
                 <button
                   type="button"
                   className="list-text-button"
@@ -349,16 +406,32 @@ function CustomerInbox() {
                     setParams({});
                   }}
                 >
-                  Clear filters
+                  {t("inbox.clearFilters", { defaultValue: "Clear filters" })}
                 </button>
               </EmptyPanel>
             ) : after ? (
-              <EmptyPanel title="No more conversations">
-                <Link to={firstPage}>Back to the first conversations</Link>
+              <EmptyPanel
+                title={t("inbox.noMoreConversations", {
+                  defaultValue: "No more conversations",
+                })}
+              >
+                <Link to={firstPage}>
+                  {t("inbox.backToTheFirstConversations", {
+                    defaultValue: "Back to the first conversations",
+                  })}
+                </Link>
               </EmptyPanel>
             ) : (
-              <EmptyPanel title="No conversations yet">
-                <p>Start one whenever you need help.</p>
+              <EmptyPanel
+                title={t("inbox.noConversationsYet", {
+                  defaultValue: "No conversations yet",
+                })}
+              >
+                <p>
+                  {t("inbox.startOneWheneverYouNeedHelp", {
+                    defaultValue: "Start one whenever you need help.",
+                  })}
+                </p>
               </EmptyPanel>
             ))}
           {rows}
@@ -367,12 +440,16 @@ function CustomerInbox() {
               {after && (
                 <Link className="button secondary compact" to={firstPage}>
                   <span aria-hidden="true">←</span>
-                  First conversations
+                  {t("support:inbox.first", {
+                    defaultValue: "First conversations",
+                  })}
                 </Link>
               )}
               {nextPage && (
                 <Link className="button secondary compact" to={nextPage}>
-                  Next conversations
+                  {t("support:inbox.next", {
+                    defaultValue: "Next conversations",
+                  })}
                   <span aria-hidden="true">→</span>
                 </Link>
               )}
@@ -407,25 +484,52 @@ function staffTone(state: Conversation["state"]): ListTone {
   if (state === "resolved") return "done";
   return state === "open" ? "action" : "working";
 }
-function threadReference(thread: Conversation) {
+function threadReference(thread: Conversation, t: Translator) {
   const order = thread.order_id || thread.linked_order_id;
   return order
-    ? { word: "Order", id: order.slice(0, 8), to: `/admin/orders/${order}` }
+    ? {
+        word: t("support:copy.order", { defaultValue: "Order" }),
+        id: order.slice(0, 8),
+        to: `/admin/orders/${order}`,
+      }
     : thread.submission_id
       ? {
-          word: "Submission",
+          word: t("support:copy.submission", { defaultValue: "Submission" }),
           id: thread.submission_id.slice(0, 8),
           to: `/admin/submissions/${thread.submission_id}`,
         }
       : null;
 }
-const staffViews: { label: string; query: Record<string, string> }[] = [
-  { label: "All conversations", query: {} },
-  { label: "Needs staff reply", query: { state: "open" } },
-  { label: "Unassigned", query: { assigned: "unassigned" } },
-  { label: "Assigned to me", query: { assigned: "me" } },
-  { label: "Unread", query: { unread: "true" } },
-];
+function getStaffViews(
+  t: Translator,
+): { label: string; query: Record<string, string> }[] {
+  return [
+    {
+      label: t("support:copy.allConversations", {
+        defaultValue: "All conversations",
+      }),
+      query: {},
+    },
+    {
+      label: t("support:copy.needsStaffReply", {
+        defaultValue: "Needs staff reply",
+      }),
+      query: { state: "open" },
+    },
+    {
+      label: t("support:copy.unassigned", { defaultValue: "Unassigned" }),
+      query: { assigned: "unassigned" },
+    },
+    {
+      label: t("support:copy.assignedToMe", { defaultValue: "Assigned to me" }),
+      query: { assigned: "me" },
+    },
+    {
+      label: t("support:copy.unread", { defaultValue: "Unread" }),
+      query: { unread: "true" },
+    },
+  ];
+}
 
 /**
  * Staff Messages queue (04 §14.1 A): ListFilters, saved views, a DataTable
@@ -433,6 +537,7 @@ const staffViews: { label: string; query: Record<string, string> }[] = [
  * shows message text; the API returns none.
  */
 function AdminInbox() {
+  const { t, locale, formatNumber } = useI18n("support");
   const [params, setParams] = useSearchParams();
   const filters: Filters = {
     state: params.get("state") ?? "",
@@ -457,6 +562,7 @@ function AdminInbox() {
   const firstPage =
     base + (filtered ? "?" + new URLSearchParams(values).toString() : "");
   const state = { inboxSearch: params.toString() };
+  const staffViews = getStaffViews(t);
   const currentView = staffViews.find(
     (view) =>
       Object.keys(values).length === Object.keys(view.query).length &&
@@ -467,71 +573,82 @@ function AdminInbox() {
   const columns: Column<Conversation>[] = [
     {
       key: "subject",
-      header: "Conversation",
+      header: t("support:copy.conversation", { defaultValue: "Conversation" }),
       cell: (thread) => thread.subject,
       sortValue: (thread) => thread.subject,
     },
     {
       key: "status",
-      header: "Status",
+      header: t("support:copy.status", { defaultValue: "Status" }),
       cell: (thread) => (
         <ListPill tone={staffTone(thread.state)}>
-          {stateLabel(thread.state)}
+          {stateLabel(thread.state, t)}
         </ListPill>
       ),
-      sortValue: (thread) => stateLabel(thread.state),
+      sortValue: (thread) => stateLabel(thread.state, t),
     },
     {
       key: "unread",
-      header: "Unread",
+      header: t("support:copy.unread", { defaultValue: "Unread" }),
       numeric: true,
       cell: (thread) =>
         thread.unread ? (
-          <UnreadBadge>{`${String(thread.unread)} unread`}</UnreadBadge>
+          <UnreadBadge>
+            {t("support:inbox.unreadCount", {
+              defaultValue: "{{countLabel}} unread",
+              countLabel: formatNumber(thread.unread),
+            })}
+          </UnreadBadge>
         ) : (
-          <span className="data-table-quiet">None</span>
+          <span className="data-table-quiet">
+            {t("inbox.none", { defaultValue: "None" })}
+          </span>
         ),
       sortValue: (thread) => thread.unread,
     },
     {
       key: "kind",
-      header: "Type",
-      cell: (thread) => kindLabel(thread.kind),
-      sortValue: (thread) => kindLabel(thread.kind),
+      header: t("support:copy.type", { defaultValue: "Type" }),
+      cell: (thread) => kindLabel(thread.kind, t),
+      sortValue: (thread) => kindLabel(thread.kind, t),
     },
     {
       key: "reference",
-      header: "Linked record",
+      header: t("support:copy.linkedRecord", { defaultValue: "Linked record" }),
       cell: (thread) => {
-        const reference = threadReference(thread);
+        const reference = threadReference(thread, t);
         return reference ? (
           <span>
             {reference.word}{" "}
             <span className="data-table-mono">{reference.id}</span>
           </span>
         ) : (
-          <span className="data-table-quiet">None</span>
+          <span className="data-table-quiet">
+            {t("inbox.none", { defaultValue: "None" })}
+          </span>
         );
       },
     },
     {
       key: "assigned",
-      header: "Assigned",
+      header: t("support:copy.assigned", { defaultValue: "Assigned" }),
       cell: (thread) =>
         thread.assigned_to ? (
           <span className="data-table-mono">
             {thread.assigned_to.slice(0, 8)}
           </span>
         ) : (
-          <span className="data-table-quiet">Unassigned</span>
+          <span className="data-table-quiet">
+            {t("inbox.unassigned", { defaultValue: "Unassigned" })}
+          </span>
         ),
     },
     {
       key: "updated",
-      header: "Updated",
+      header: t("support:copy.updated", { defaultValue: "Updated" }),
       cell: (thread) => (
         <time dateTime={thread.updated_at}>
-          {localDateTime(thread.updated_at)}
+          {localDateTime(thread.updated_at, locale)}
         </time>
       ),
       sortValue: (thread) => thread.updated_at,
@@ -540,83 +657,140 @@ function AdminInbox() {
   return (
     <section className="staff-inbox">
       <h2 ref={heading} tabIndex={-1} className="sr-only">
-        Conversation results
+        {t("inbox.conversationResults", {
+          defaultValue: "Conversation results",
+        })}
       </h2>
       <ListFilters
-        title="Filter conversations"
+        title={t("inbox.filterConversations", {
+          defaultValue: "Filter conversations",
+        })}
         values={values}
         search={{
           key: "search",
-          label: "Search subject or full reference",
-          submit: "Search",
+          label: t("support:copy.searchSubjectOrFullReference", {
+            defaultValue: "Search subject or full reference",
+          }),
+          submit: t("support:copy.search", { defaultValue: "Search" }),
         }}
         fields={[
           {
             key: "state",
-            label: "Conversation status",
+            label: t("support:copy.conversationStatus", {
+              defaultValue: "Conversation status",
+            }),
             options: [
-              ["", "All statuses"],
-              ["open", stateLabel("open")],
-              ["waiting", stateLabel("waiting")],
-              ["resolved", stateLabel("resolved")],
+              [
+                "",
+                t("support:copy.allStatuses", { defaultValue: "All statuses" }),
+              ],
+              ["open", stateLabel("open", t)],
+              ["waiting", stateLabel("waiting", t)],
+              ["resolved", stateLabel("resolved", t)],
             ],
           },
           {
             key: "kind",
-            label: "Conversation type",
+            label: t("support:copy.conversationType", {
+              defaultValue: "Conversation type",
+            }),
             options: [
-              ["", "All conversations"],
-              ["order", kindLabel("order")],
-              ["submission", kindLabel("submission")],
-              ["presales", kindLabel("presales")],
-              ["fulfillment", kindLabel("fulfillment")],
+              [
+                "",
+                t("support:copy.allConversations", {
+                  defaultValue: "All conversations",
+                }),
+              ],
+              ["order", kindLabel("order", t)],
+              ["submission", kindLabel("submission", t)],
+              ["presales", kindLabel("presales", t)],
+              ["fulfillment", kindLabel("fulfillment", t)],
             ],
           },
           {
             key: "unread",
-            label: "Read status",
+            label: t("support:copy.readStatus", {
+              defaultValue: "Read status",
+            }),
             options: [
-              ["", "All messages"],
-              ["true", "Unread only"],
+              [
+                "",
+                t("support:copy.allMessages", { defaultValue: "All messages" }),
+              ],
+              [
+                "true",
+                t("support:copy.unreadOnly", { defaultValue: "Unread only" }),
+              ],
             ],
           },
           {
             key: "assigned",
-            label: "Staff assignment",
+            label: t("support:copy.staffAssignment", {
+              defaultValue: "Staff assignment",
+            }),
             options: [
-              ["", "All assignments"],
-              ["me", "Assigned to me"],
-              ["unassigned", "Unassigned"],
+              [
+                "",
+                t("support:copy.allAssignments", {
+                  defaultValue: "All assignments",
+                }),
+              ],
+              [
+                "me",
+                t("support:copy.assignedToMe", {
+                  defaultValue: "Assigned to me",
+                }),
+              ],
+              [
+                "unassigned",
+                t("support:copy.unassigned", { defaultValue: "Unassigned" }),
+              ],
               ...(filters.assigned &&
               !["me", "unassigned"].includes(filters.assigned)
                 ? [[filters.assigned, filters.assigned] as const]
                 : []),
             ],
           },
-          { key: "customer", label: "Customer ID", maxLength: 80 },
+          {
+            key: "customer",
+            label: t("support:copy.customerID", {
+              defaultValue: "Customer ID",
+            }),
+            maxLength: 80,
+          },
         ]}
         apply={(next) => {
           setParams(next);
         }}
       />
       <p className="quiet">
-        Search matches the subject or a full reference. Message text isn’t
-        searched.
+        {t("inbox.searchMatchesTheSubjectOrAFull", {
+          defaultValue:
+            "Search matches the subject or a full reference. Message text isn’t searched.",
+        })}
       </p>
       <DataTable<Conversation>
         id="admin-conversations"
-        label="Conversations"
+        label={t("inbox.conversationsTitle", { defaultValue: "Conversations" })}
         columns={columns}
         rows={resource.data?.conversations ?? null}
         loading={resource.loading}
         error={
           resource.error
-            ? `Your filters are kept. ${errorMessage(resource.error)}`
+            ? t("support:inbox.filtersKept", {
+                defaultValue: "Your filters are kept. {{message}}",
+                message: errorMessage(resource.error, t, locale),
+              })
             : null
         }
         onRetry={resource.reload}
         rowKey={(thread) => thread.id}
-        rowName={(thread) => `conversation ${thread.subject}`}
+        rowName={(thread) =>
+          t("support:inbox.rowName", {
+            defaultValue: "conversation {{subject}}",
+            subject: thread.subject,
+          })
+        }
         rowData={(thread) => ({
           "data-conversation-id": thread.id,
           ...(thread.unread ? { "data-unread": "" } : {}),
@@ -627,10 +801,12 @@ function AdminInbox() {
           label: thread.subject,
         })}
         rowActions={(thread) => {
-          const reference = threadReference(thread);
+          const reference = threadReference(thread, t);
           return [
             {
-              label: "Open conversation",
+              label: t("support:copy.openConversation", {
+                defaultValue: "Open conversation",
+              }),
               to: `${base}/${thread.id}`,
               state,
             },
@@ -638,8 +814,12 @@ function AdminInbox() {
               ? [
                   {
                     label: reference.to.startsWith("/admin/orders/")
-                      ? "Open linked order"
-                      : "Open linked submission",
+                      ? t("support:copy.openLinkedOrder", {
+                          defaultValue: "Open linked order",
+                        })
+                      : t("support:copy.openLinkedSubmission", {
+                          defaultValue: "Open linked submission",
+                        }),
                     to: reference.to,
                   },
                 ]
@@ -649,7 +829,9 @@ function AdminInbox() {
         toolbar={
           <>
             <SavedViews
-              label="Saved conversation views"
+              label={t("inbox.savedConversationViews", {
+                defaultValue: "Saved conversation views",
+              })}
               views={staffViews.map((view) => ({
                 label: view.label,
                 to:
@@ -667,16 +849,29 @@ function AdminInbox() {
               disabled={resource.loading}
               onClick={resource.reload}
             >
-              {resource.loading ? "Refreshing inbox…" : "Refresh inbox"}
+              {resource.loading
+                ? t("support:copy.refreshingInbox", {
+                    defaultValue: "Refreshing inbox…",
+                  })
+                : t("support:copy.refreshInbox", {
+                    defaultValue: "Refresh inbox",
+                  })}
             </button>
           </>
         }
         empty={
           filtered
             ? {
-                title: "No conversations match these filters",
-                description:
-                  "Clear or change the filters to see more conversations.",
+                title: t("support:copy.noConversationsMatchTheseFilters", {
+                  defaultValue: "No conversations match these filters",
+                }),
+                description: t(
+                  "support:copy.clearOrChangeTheFiltersToSeeMoreConversations",
+                  {
+                    defaultValue:
+                      "Clear or change the filters to see more conversations.",
+                  },
+                ),
                 action: (
                   <button
                     type="button"
@@ -686,22 +881,40 @@ function AdminInbox() {
                       setParams({});
                     }}
                   >
-                    Clear filters
+                    {t("inbox.clearFilters", { defaultValue: "Clear filters" })}
                   </button>
                 ),
               }
             : after
               ? {
-                  title: "No more conversations",
-                  description: "This page is past the last conversation.",
+                  title: t("support:copy.noMoreConversations", {
+                    defaultValue: "No more conversations",
+                  }),
+                  description: t(
+                    "support:copy.thisPageIsPastTheLastConversation",
+                    {
+                      defaultValue: "This page is past the last conversation.",
+                    },
+                  ),
                   action: (
-                    <Link to={firstPage}>Back to the first conversations</Link>
+                    <Link to={firstPage}>
+                      {t("inbox.backToTheFirstConversations", {
+                        defaultValue: "Back to the first conversations",
+                      })}
+                    </Link>
                   ),
                 }
               : {
-                  title: "No conversations yet",
-                  description:
-                    "Customer, seller and order conversations appear here.",
+                  title: t("support:copy.noConversationsYet", {
+                    defaultValue: "No conversations yet",
+                  }),
+                  description: t(
+                    "support:copy.customerSellerAndOrderConversationsAppearHere",
+                    {
+                      defaultValue:
+                        "Customer, seller and order conversations appear here.",
+                    },
+                  ),
                 }
         }
       />
@@ -710,10 +923,16 @@ function AdminInbox() {
           count={resource.data.conversations.length}
           next={resource.data.next}
           noun={["conversation", "conversations"]}
-          label="Conversation pages"
+          label={t("inbox.conversationPages", {
+            defaultValue: "Conversation pages",
+          })}
         />
       )}
-      <Disclosure summary="Notification delivery history">
+      <Disclosure
+        summary={t("support:copy.notificationDeliveryHistory", {
+          defaultValue: "Notification delivery history",
+        })}
+      >
         <Deliveries />
       </Disclosure>
     </section>

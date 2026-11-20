@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { FlaggedLabel } from "../ui/form-validation";
 import { useState } from "react";
 import { parseWinRate } from "./win-rate";
@@ -39,6 +40,7 @@ export default function WinRateInput({
   error?: string | undefined;
   describedBy?: string | undefined;
 }) {
+  const { t, formatNumber } = useI18n("catalog");
   const [touched, setTouched] = useState(false);
   const parsed = parseWinRate(value);
   const parts = value.split(":");
@@ -53,31 +55,48 @@ export default function WinRateInput({
   if (showErrors) {
     if (mode === "range") {
       if (!percent(first))
-        lowerError =
-          "Enter a lower win rate from 0 to 100, with at most one decimal place.";
+        lowerError = t("winRateInput.lowerError", {
+          defaultValue:
+            "Enter a lower win rate from 0 to 100, with at most one decimal place.",
+        });
       if (!percent(second))
-        upperError =
-          "Enter an upper win rate from 0 to 100, with at most one decimal place.";
+        upperError = t("winRateInput.upperError", {
+          defaultValue:
+            "Enter an upper win rate from 0 to 100, with at most one decimal place.",
+        });
       if (!lowerError && !upperError && Number(first) >= Number(second))
-        upperError = `Enter an upper win rate greater than the lower win rate (${first}%).`;
+        upperError = t("winRateInput.orderedError", {
+          defaultValue:
+            "Enter an upper win rate greater than the lower win rate ({{percent}}).",
+          percent: formatNumber(Number(first) / 100, {
+            style: "percent",
+            maximumFractionDigits: 1,
+          }),
+        });
     } else if (
       mode === "below" &&
       parseWinRate(`below:${first}`).kind !== "below"
     )
-      percentError =
-        "Enter a win rate greater than 0 and no more than 100, with at most one decimal place.";
+      percentError = t("winRateInput.belowError", {
+        defaultValue:
+          "Enter a win rate greater than 0 and no more than 100, with at most one decimal place.",
+      });
     else if (
       mode === "above" &&
       parseWinRate(`above:${first}`).kind !== "above"
     )
-      percentError =
-        "Enter a win rate from 0 to less than 100, with at most one decimal place.";
+      percentError = t("winRateInput.aboveError", {
+        defaultValue:
+          "Enter a win rate from 0 to less than 100, with at most one decimal place.",
+      });
     // A generic group rejection must not replace a concrete percentage correction.
     if (!lowerError && !upperError && !percentError)
       preferenceError =
         error ||
         (parsed.kind === "invalid" || parsed.kind === "legacy"
-          ? "Choose a win-rate preference."
+          ? t("winRateInput.choosePreference", {
+              defaultValue: "Choose a win-rate preference.",
+            })
           : "");
   }
   const helpID = id + "-terms";
@@ -167,7 +186,9 @@ export default function WinRateInput({
                 );
               }}
             />
-            <span>{text}</span>
+            <span>
+              {t(`winRateInput.kind.${kind}`, { defaultValue: text })}
+            </span>
             {mode === kind && <Icon name="check" size="sm" />}
           </label>
         ))}
@@ -179,12 +200,22 @@ export default function WinRateInput({
       )}
       {mode === "range" && (
         <div className="catalog-grid">
-          {amount("-lower", "Lower win rate (%)", first, lowerError, (next) => {
-            change(`range:${next}:${second}`);
-          })}
+          {amount(
+            "-lower",
+            t("winRateInput.lowerLabel", {
+              defaultValue: "Lower win rate (%)",
+            }),
+            first,
+            lowerError,
+            (next) => {
+              change(`range:${next}:${second}`);
+            },
+          )}
           {amount(
             "-upper",
-            "Upper win rate (%)",
+            t("winRateInput.upperLabel", {
+              defaultValue: "Upper win rate (%)",
+            }),
             second,
             upperError,
             (next) => {
@@ -196,7 +227,13 @@ export default function WinRateInput({
       {(mode === "below" || mode === "above") &&
         amount(
           "-percent",
-          mode === "below" ? "Below win rate (%)" : "Above win rate (%)",
+          mode === "below"
+            ? t("winRateInput.belowLabel", {
+                defaultValue: "Below win rate (%)",
+              })
+            : t("winRateInput.aboveLabel", {
+                defaultValue: "Above win rate (%)",
+              }),
           first,
           percentError,
           (next) => {
@@ -205,13 +242,21 @@ export default function WinRateInput({
         )}
       {parsed.kind === "legacy" && (
         <p className="quiet">
-          Previous request: {parsed.percent}%. Choose a preference again to
-          describe your current request.
+          {t("winRateInput.previousRequest", {
+            defaultValue:
+              "Previous request: {{percent}}. Choose a preference again to describe your current request.",
+            percent: formatNumber(Number(parsed.percent) / 100, {
+              style: "percent",
+              maximumFractionDigits: 1,
+            }),
+          })}
         </p>
       )}
       {numeric && (
         <p id={helpID} className="quiet">
-          0–100%, up to one decimal place.
+          {t("winRateInput.0100UpToOneDecimalPlace", {
+            defaultValue: "0–100%, up to one decimal place.",
+          })}
         </p>
       )}
     </fieldset>

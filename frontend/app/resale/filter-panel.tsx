@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Dialog } from "../ui/primitives/dialog";
 
@@ -6,6 +7,7 @@ export default function MarketFilterPanel({
 }: {
   children: ReactNode;
 }) {
+  const { t } = useI18n("resale");
   const [compact, setCompact] = useState(false);
   const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -34,7 +36,7 @@ export default function MarketFilterPanel({
           setOpen(true);
         }}
       >
-        Filter accounts
+        {t("filterPanel.filterAccounts", { defaultValue: "Filter accounts" })}
       </button>
       <Dialog
         ref={dialog}
@@ -44,16 +46,22 @@ export default function MarketFilterPanel({
           setOpen(false);
         }}
         className="market-filter-drawer"
-        aria-label="Account filters"
+        aria-label={t("filterPanel.accountFilters", {
+          defaultValue: "Account filters",
+        })}
       >
         <div className="market-filter-heading">
-          <h2>Account filters</h2>
+          <h2>
+            {t("filterPanel.accountFilters", {
+              defaultValue: "Account filters",
+            })}
+          </h2>
           <button
             className="button compact"
             type="button"
             onClick={() => dialog.current?.close()}
           >
-            Close filters
+            {t("filterPanel.closeFilters", { defaultValue: "Close filters" })}
           </button>
         </div>
         {children}

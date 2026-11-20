@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/provider";
 import ArtworkUpload from "../artwork/upload";
 import { DiscountRow } from "../discounts/discount-row";
 import MoneyInput from "./money-input";
@@ -42,6 +43,7 @@ export function ReferencesEditor({
   value: Reference[];
   change: (value: Reference[]) => void;
 }) {
+  const { t } = useI18n("catalogAdmin");
   const update = (index: number, patch: Partial<Reference>) => {
     change(
       value.map((reference, i) =>
@@ -51,10 +53,16 @@ export function ReferencesEditor({
   };
   return (
     <section>
-      <h2>Reference catalogs</h2>
+      <h2>
+        {t("editorParts.referenceCatalogs", {
+          defaultValue: "Reference catalogs",
+        })}
+      </h2>
       <p>
-        Keep stable keys when changing labels. Verify season data and region
-        coverage before publishing.
+        {t("editorParts.keepStableKeysWhenChangingLabelsVerify", {
+          defaultValue:
+            "Keep stable keys when changing labels. Verify season data and region coverage before publishing.",
+        })}
       </p>
       {value.map((reference, i) => (
         <Disclosure
@@ -70,7 +78,9 @@ export function ReferencesEditor({
           <div className="catalog-grid">
             <Text
               name={`references.${String(i)}.key`}
-              label="Catalog key"
+              label={t("editorParts.catalogKey", {
+                defaultValue: "Catalog key",
+              })}
               value={reference.key}
               change={(key) => {
                 update(i, { key });
@@ -78,7 +88,9 @@ export function ReferencesEditor({
             />
             <Text
               name={`references.${String(i)}.label`}
-              label="Catalog label"
+              label={t("editorParts.catalogLabel", {
+                defaultValue: "Catalog label",
+              })}
               value={reference.label}
               change={(label) => {
                 update(i, { label });
@@ -86,7 +98,9 @@ export function ReferencesEditor({
             />
             <Select
               name={`references.${String(i)}.kind`}
-              label="Catalog kind"
+              label={t("editorParts.catalogKind", {
+                defaultValue: "Catalog kind",
+              })}
               value={reference.kind}
               change={(kind) => {
                 update(i, { kind });
@@ -98,7 +112,10 @@ export function ReferencesEditor({
                 "region",
                 "server",
                 "choice",
-              ].map((kind) => [kind, kind])}
+              ].map((kind) => [
+                kind,
+                t(`editorParts.referenceKind.${kind}`, { defaultValue: kind }),
+              ])}
             />
           </div>
           <OptionsEditor
@@ -128,14 +145,18 @@ export function ReferencesEditor({
             ...value,
             {
               key: nextKey("catalog", value),
-              label: "New catalog",
+              label: t("editorParts.newCatalog", {
+                defaultValue: "New catalog",
+              }),
               kind: "choice",
               options: [],
             },
           ]);
         }}
       >
-        Add reference catalog
+        {t("editorParts.addReferenceCatalog", {
+          defaultValue: "Add reference catalog",
+        })}
       </Action>
     </section>
   );
@@ -152,6 +173,7 @@ function DefaultEditor({
   change: (patch: Partial<Field>) => void;
   config: Configuration;
 }) {
+  const { t } = useI18n("catalogAdmin");
   const group = useRef<HTMLFieldSetElement>(null);
   const removeDefault = (value: Field["default"]) => {
     change({ default: value });
@@ -168,9 +190,11 @@ function DefaultEditor({
     !optionsFor(field, config).some((option) => option.key === field.default);
   return (
     <fieldset ref={group} className="catalog-item">
-      <legend>Default answer</legend>
+      <legend>
+        {t("editorParts.defaultAnswer", { defaultValue: "Default answer" })}
+      </legend>
       <Check
-        label="Use a default"
+        label={t("editorParts.useADefault", { defaultValue: "Use a default" })}
         value={field.default !== undefined}
         change={(enabled) => {
           change({
@@ -188,7 +212,7 @@ function DefaultEditor({
         (field.type === "boolean" ? (
           <Check
             name={`${path}.default`}
-            label="Default yes"
+            label={t("editorParts.defaultYes", { defaultValue: "Default yes" })}
             value={field.default === true}
             change={(value) => {
               change({ default: value });
@@ -199,8 +223,13 @@ function DefaultEditor({
             validationName={`${path}.default`}
             field={{
               ...field,
-              label: "Default value",
-              help: "Choose or enter the exact default answer. Option names keep their spaces, case and punctuation.",
+              label: t("editorParts.defaultValue", {
+                defaultValue: "Default value",
+              }),
+              help: t("editorParts.chooseOrEnterTheExactDefaultAnswer", {
+                defaultValue:
+                  "Choose or enter the exact default answer. Option names keep their spaces, case and punctuation.",
+              }),
             }}
             config={config}
             value={field.default}
@@ -214,17 +243,21 @@ function DefaultEditor({
       {missingScalar && (
         <div>
           <p>
-            Unavailable default:{" "}
-            {typeof field.default === "string" ? field.default : ""}. This
-            option is no longer in the field’s choices.
+            {t("editorParts.unavailableDefault", {
+              defaultValue:
+                "Unavailable default: {{value}}. This option is no longer in the field’s choices.",
+              value: typeof field.default === "string" ? field.default : "",
+            })}
           </p>
           <Action
             onClick={() => {
               removeDefault(undefined);
             }}
           >
-            Remove unavailable default{" "}
-            {typeof field.default === "string" ? field.default : ""}
+            {t("editorParts.removeUnavailableDefault", {
+              defaultValue: "Remove unavailable default {{value}}",
+              value: typeof field.default === "string" ? field.default : "",
+            })}
           </Action>
         </div>
       )}
@@ -238,8 +271,11 @@ function DefaultEditor({
           .map((value) => (
             <div key={value}>
               <p>
-                Unavailable default: {value}. This option is no longer in the
-                field’s choices.
+                {t("editorParts.unavailableDefault", {
+                  defaultValue:
+                    "Unavailable default: {{value}}. This option is no longer in the field’s choices.",
+                  value,
+                })}
               </p>
               <Action
                 onClick={() => {
@@ -250,7 +286,10 @@ function DefaultEditor({
                   );
                 }}
               >
-                Remove unavailable default {value}
+                {t("editorParts.removeUnavailableDefault", {
+                  defaultValue: "Remove unavailable default {{value}}",
+                  value,
+                })}
               </Action>
             </div>
           ))}
@@ -272,6 +311,7 @@ export function FieldEditor({
   service: Service;
   config: Configuration;
 }) {
+  const { t } = useI18n("catalogAdmin");
   const choice = [
       "select",
       "radio",
@@ -286,7 +326,7 @@ export function FieldEditor({
       <div className="catalog-grid">
         <Text
           name={`${path}.key`}
-          label="Field key"
+          label={t("editorParts.fieldKey", { defaultValue: "Field key" })}
           value={field.key}
           change={(key) => {
             change({ key });
@@ -294,7 +334,7 @@ export function FieldEditor({
         />
         <Text
           name={`${path}.label`}
-          label="Field label"
+          label={t("editorParts.fieldLabel", { defaultValue: "Field label" })}
           value={field.label}
           change={(label) => {
             change({ label });
@@ -302,7 +342,7 @@ export function FieldEditor({
         />
         <Select
           name={`${path}.type`}
-          label="Field type"
+          label={t("editorParts.fieldType", { defaultValue: "Field type" })}
           value={field.type}
           change={(type) => {
             const parsed = (
@@ -349,15 +389,24 @@ export function FieldEditor({
             .map((type) => [
               type,
               type === "win_rate"
-                ? "Win-rate preference"
+                ? t("editorParts.winRatePreference", {
+                    defaultValue: "Win-rate preference",
+                  })
                 : type === "cosmetics"
-                  ? "Skin collection · category, quantity and names"
-                  : type,
+                  ? t("editorParts.skinCollectionCategoryQuantityAndNames", {
+                      defaultValue:
+                        "Skin collection · category, quantity and names",
+                    })
+                  : t(`editorParts.fieldTypeLabel.${type}`, {
+                      defaultValue: type,
+                    }),
             ])}
         />
         <Select
           name={`${path}.stage`}
-          label="Collection stage"
+          label={t("editorParts.collectionStage", {
+            defaultValue: "Collection stage",
+          })}
           value={field.stage}
           change={(stage) => {
             if (
@@ -369,18 +418,38 @@ export function FieldEditor({
           }}
           options={
             intake
-              ? [["order", "Account submission"]]
+              ? [
+                  [
+                    "order",
+                    t("editorParts.accountSubmission", {
+                      defaultValue: "Account submission",
+                    }),
+                  ],
+                ]
               : [
-                  ["estimate", "Estimate"],
-                  ["order", "Order submission"],
-                  ["fulfillment", "After payment"],
+                  [
+                    "estimate",
+                    t("editorParts.estimate", { defaultValue: "Estimate" }),
+                  ],
+                  [
+                    "order",
+                    t("editorParts.orderSubmission", {
+                      defaultValue: "Order submission",
+                    }),
+                  ],
+                  [
+                    "fulfillment",
+                    t("editorParts.afterPayment", {
+                      defaultValue: "After payment",
+                    }),
+                  ],
                 ]
           }
         />
       </div>
       <Text
         name={`${path}.help`}
-        label="Field help"
+        label={t("editorParts.fieldHelp", { defaultValue: "Field help" })}
         value={field.help}
         change={(help) => {
           change({ help });
@@ -388,7 +457,9 @@ export function FieldEditor({
       />
       <Check
         name={`${path}.required`}
-        label="Required field"
+        label={t("editorParts.requiredField", {
+          defaultValue: "Required field",
+        })}
         value={field.required}
         change={(required) => {
           change({ required });
@@ -398,13 +469,20 @@ export function FieldEditor({
         <>
           <Select
             name={`${path}.reference`}
-            label="Reference catalog"
+            label={t("editorParts.referenceCatalog", {
+              defaultValue: "Reference catalog",
+            })}
             value={field.reference}
             change={(reference) => {
               change({ reference, options: [] });
             }}
             options={[
-              ["", "Inline options"],
+              [
+                "",
+                t("editorParts.inlineOptions", {
+                  defaultValue: "Inline options",
+                }),
+              ],
               ...config.references.map((ref) => [ref.key, ref.label] as const),
             ]}
           />
@@ -421,16 +499,19 @@ export function FieldEditor({
       )}
       {field.type === "win_rate" && (
         <p className="quiet">
-          Customers can request no preference, a percentage range, below or
-          above a percentage, or exactly 100%. The accepted order defines the
-          promise; this field does not create a global guarantee.
+          {t("editorParts.customersCanRequestNoPreferenceAPercentage", {
+            defaultValue:
+              "Customers can request no preference, a percentage range, below or above a percentage, or exactly 100%. The accepted order defines the promise; this field does not create a global guarantee.",
+          })}
         </p>
       )}
       {number && (
         <div className="catalog-grid">
           <Text
             name={`${path}.min`}
-            label="Minimum value"
+            label={t("editorParts.minimumValue", {
+              defaultValue: "Minimum value",
+            })}
             value={field.min}
             change={(min) => {
               change({ min });
@@ -438,7 +519,9 @@ export function FieldEditor({
           />
           <Text
             name={`${path}.max`}
-            label="Maximum value"
+            label={t("editorParts.maximumValue", {
+              defaultValue: "Maximum value",
+            })}
             value={field.max}
             change={(max) => {
               change({ max });
@@ -446,7 +529,9 @@ export function FieldEditor({
           />
           <Text
             name={`${path}.step`}
-            label="Numeric step"
+            label={t("editorParts.numericStep", {
+              defaultValue: "Numeric step",
+            })}
             value={field.step}
             change={(step) => {
               change({ step });
@@ -454,7 +539,7 @@ export function FieldEditor({
           />
           <Text
             name={`${path}.unit`}
-            label="Unit"
+            label={t("editorParts.unit", { defaultValue: "Unit" })}
             value={field.unit}
             change={(unit) => {
               change({ unit });
@@ -466,7 +551,9 @@ export function FieldEditor({
         <div className="catalog-grid">
           <NumberInput
             name={`${path}.min_length`}
-            label="Minimum text length"
+            label={t("editorParts.minimumTextLength", {
+              defaultValue: "Minimum text length",
+            })}
             value={field.min_length}
             change={(min_length) => {
               change({ min_length });
@@ -474,7 +561,9 @@ export function FieldEditor({
           />
           <NumberInput
             name={`${path}.max_length`}
-            label="Maximum text length"
+            label={t("editorParts.maximumTextLength", {
+              defaultValue: "Maximum text length",
+            })}
             value={field.max_length}
             change={(max_length) => {
               change({ max_length });
@@ -486,7 +575,9 @@ export function FieldEditor({
         <div className="catalog-grid">
           <NumberInput
             name={`${path}.min_selections`}
-            label="Minimum selections"
+            label={t("editorParts.minimumSelections", {
+              defaultValue: "Minimum selections",
+            })}
             value={field.min_selections}
             change={(min_selections) => {
               change({ min_selections });
@@ -494,7 +585,9 @@ export function FieldEditor({
           />
           <NumberInput
             name={`${path}.max_selections`}
-            label="Maximum selections"
+            label={t("editorParts.maximumSelections", {
+              defaultValue: "Maximum selections",
+            })}
             value={field.max_selections}
             change={(max_selections) => {
               change({ max_selections });
@@ -504,18 +597,17 @@ export function FieldEditor({
       )}
       {field.type === "cosmetics" ? (
         <p>
-          Options define this game’s skin categories. Sellers add quantity and
-          names for each category. Names can identify the skin or associated
-          hero; one entry per item, up to 20 categories and 200 named items.
-          These answers are private until staff explicitly adds reviewed details
-          to a public listing.
+          {t("editorParts.optionsDefineThisGameSSkinCategoriesSellers", {
+            defaultValue:
+              "Options define this game’s skin categories. Sellers add quantity and names for each category. Names can identify the skin or associated hero; one entry per item, up to 20 categories and 200 named items. These answers are private until staff explicitly adds reviewed details to a public listing.",
+          })}
         </p>
       ) : field.type === "attachment" ? (
         <p>
-          Optional order screenshots use private upload and safety checks.
-          Choose the order collection stage for screenshots. Later evidence
-          belongs in order messages. Never collect credentials or prefill file
-          references.
+          {t("editorParts.optionalOrderScreenshotsUsePrivateUploadAnd", {
+            defaultValue:
+              "Optional order screenshots use private upload and safety checks. Choose the order collection stage for screenshots. Later evidence belongs in order messages. Never collect credentials or prefill file references.",
+          })}
         </p>
       ) : (
         <DefaultEditor
@@ -527,7 +619,9 @@ export function FieldEditor({
       )}
       <ConditionEditor
         path={`${path}.visible_when`}
-        label="Show field when"
+        label={t("editorParts.showFieldWhen", {
+          defaultValue: "Show field when",
+        })}
         value={field.visible_when}
         change={(visible_when) => {
           change({ visible_when });
@@ -536,7 +630,9 @@ export function FieldEditor({
       />
       <ConditionEditor
         path={`${path}.required_when`}
-        label="Require field when"
+        label={t("editorParts.requireFieldWhen", {
+          defaultValue: "Require field when",
+        })}
         value={field.required_when}
         change={(required_when) => {
           change({ required_when });
@@ -559,8 +655,9 @@ export function RuleEditor({
   fields: Field[];
   config: Configuration;
 }) {
+  const { t } = useI18n("catalogAdmin");
   const options = [
-    ["", "No field"],
+    ["", t("editorParts.noField", { defaultValue: "No field" })],
     ...fields.map((field) => [field.key, `${field.label} (${field.key})`]),
   ] as [string, string][];
   return (
@@ -568,7 +665,7 @@ export function RuleEditor({
       <div className="catalog-grid">
         <Text
           name={`${path}.key`}
-          label="Rule key"
+          label={t("editorParts.ruleKey", { defaultValue: "Rule key" })}
           value={rule.key}
           change={(key) => {
             change({ key });
@@ -576,7 +673,7 @@ export function RuleEditor({
         />
         <Select
           name={`${path}.kind`}
-          label="Rule kind"
+          label={t("editorParts.ruleKind", { defaultValue: "Rule kind" })}
           value={rule.kind}
           change={(kind) => {
             change({
@@ -590,17 +687,44 @@ export function RuleEditor({
             });
           }}
           options={[
-            ["reject", "Reject matching answers"],
-            ["progression", "Target rank must advance"],
-            ["disjoint", "Selections must not overlap"],
-            ["linked_choices", "Link choices (regions/servers, roles/heroes)"],
-            ["ordered_numbers", "Minimum must not exceed maximum"],
+            [
+              "reject",
+              t("editorParts.rejectMatchingAnswers", {
+                defaultValue: "Reject matching answers",
+              }),
+            ],
+            [
+              "progression",
+              t("editorParts.targetRankMustAdvance", {
+                defaultValue: "Target rank must advance",
+              }),
+            ],
+            [
+              "disjoint",
+              t("editorParts.selectionsMustNotOverlap", {
+                defaultValue: "Selections must not overlap",
+              }),
+            ],
+            [
+              "linked_choices",
+              t("editorParts.linkChoicesRegionsServersRolesHeroes", {
+                defaultValue: "Link choices (regions/servers, roles/heroes)",
+              }),
+            ],
+            [
+              "ordered_numbers",
+              t("editorParts.minimumMustNotExceedMaximum", {
+                defaultValue: "Minimum must not exceed maximum",
+              }),
+            ],
           ]}
         />
       </div>
       <Text
         name={`${path}.message`}
-        label="Validation message"
+        label={t("editorParts.validationMessage", {
+          defaultValue: "Validation message",
+        })}
         value={rule.message}
         change={(message) => {
           change({ message });
@@ -612,8 +736,12 @@ export function RuleEditor({
             name={`${path}.from`}
             label={
               rule.kind === "linked_choices"
-                ? "Parent field (region or role)"
-                : "Starting field"
+                ? t("editorParts.parentFieldRegionOrRole", {
+                    defaultValue: "Parent field (region or role)",
+                  })
+                : t("editorParts.startingField", {
+                    defaultValue: "Starting field",
+                  })
             }
             value={rule.from}
             change={(from) => {
@@ -625,8 +753,10 @@ export function RuleEditor({
             name={`${path}.to`}
             label={
               rule.kind === "linked_choices"
-                ? "Child field (server or heroes)"
-                : "Target field"
+                ? t("editorParts.childFieldServerOrHeroes", {
+                    defaultValue: "Child field (server or heroes)",
+                  })
+                : t("editorParts.targetField", { defaultValue: "Target field" })
             }
             value={rule.to}
             change={(to) => {
@@ -638,7 +768,9 @@ export function RuleEditor({
             <>
               <Select
                 name={`${path}.from_units`}
-                label="Starting units field"
+                label={t("editorParts.startingUnitsField", {
+                  defaultValue: "Starting units field",
+                })}
                 value={rule.from_units}
                 change={(from_units) => {
                   change({ from_units });
@@ -647,7 +779,9 @@ export function RuleEditor({
               />
               <Select
                 name={`${path}.to_units`}
-                label="Target units field"
+                label={t("editorParts.targetUnitsField", {
+                  defaultValue: "Target units field",
+                })}
                 value={rule.to_units}
                 change={(to_units) => {
                   change({ to_units });
@@ -669,7 +803,9 @@ export function RuleEditor({
       ) : (
         <ConditionEditor
           path={`${path}.when`}
-          label="Apply rule when"
+          label={t("editorParts.applyRuleWhen", {
+            defaultValue: "Apply rule when",
+          })}
           value={rule.when}
           change={(when) => {
             change({ when });
@@ -689,6 +825,7 @@ export function ServicesEditor({
   showPricing?: boolean;
   change: (services: Service[]) => void;
 }) {
+  const { t } = useI18n("catalogAdmin");
   const update = (index: number, patch: Partial<Service>) => {
     change(
       config.services.map((service, i) =>
@@ -698,10 +835,16 @@ export function ServicesEditor({
   };
   return (
     <section>
-      <h2>Custom services and forms</h2>
+      <h2>
+        {t("editorParts.customServicesAndForms", {
+          defaultValue: "Custom services and forms",
+        })}
+      </h2>
       <p>
-        Array order controls display order. Secret handoff is separate from
-        these ordinary fields.
+        {t("editorParts.arrayOrderControlsDisplayOrderSecretHandoff", {
+          defaultValue:
+            "Array order controls display order. Secret handoff is separate from these ordinary fields.",
+        })}
       </p>
       {config.services.map((service, i) => (
         <Disclosure
@@ -717,7 +860,9 @@ export function ServicesEditor({
           <div className="catalog-grid">
             <Text
               name={`services.${String(i)}.key`}
-              label="Service key"
+              label={t("editorParts.serviceKey", {
+                defaultValue: "Service key",
+              })}
               value={service.key}
               change={(key) => {
                 update(i, { key });
@@ -725,7 +870,9 @@ export function ServicesEditor({
             />
             <Text
               name={`services.${String(i)}.name`}
-              label="Service name"
+              label={t("editorParts.serviceName", {
+                defaultValue: "Service name",
+              })}
               value={service.name}
               change={(name) => {
                 update(i, { name });
@@ -734,7 +881,9 @@ export function ServicesEditor({
           </div>
           <Text
             name={`services.${String(i)}.description`}
-            label="Service description"
+            label={t("editorParts.serviceDescription", {
+              defaultValue: "Service description",
+            })}
             multiline
             value={service.description}
             change={(description) => {
@@ -758,7 +907,9 @@ export function ServicesEditor({
               update(i, patch);
             }}
           />
-          <h3>Form fields</h3>
+          <h3>
+            {t("editorParts.formFields", { defaultValue: "Form fields" })}
+          </h3>
           <DeliveryEditor
             path={`services.${String(i)}.delivery`}
             service={service}
@@ -810,27 +961,34 @@ export function ServicesEditor({
               update(i, {
                 fields: [
                   ...service.fields,
-                  emptyField(nextKey("field", service.fields)),
+                  emptyField(nextKey("field", service.fields), t),
                 ],
               });
             }}
           >
-            Add field
+            {t("editorParts.addField", { defaultValue: "Add field" })}
           </Action>
           <Action
-            disabled={!withDeliveryHours(service).fields}
+            disabled={!withDeliveryHours(service, t).fields}
             onClick={() => {
               update(i, withDeliveryHours(service));
             }}
           >
-            Add requested delivery-hours range
+            {t("editorParts.addRequestedDeliveryHoursRange", {
+              defaultValue: "Add requested delivery-hours range",
+            })}
           </Action>
           <p className="quiet">
-            Adds an editable 1–720 hour request range and validation rule to
-            this draft. Review the bounds and remove any old priority selector
-            yourself before publishing.
+            {t("editorParts.addsAnEditable1720HourRequestRange", {
+              defaultValue:
+                "Adds an editable 1–720 hour request range and validation rule to this draft. Review the bounds and remove any old priority selector yourself before publishing.",
+            })}
           </p>
-          <h3>Combination rules</h3>
+          <h3>
+            {t("editorParts.combinationRules", {
+              defaultValue: "Combination rules",
+            })}
+          </h3>
           <DeliveryRequestEditor
             service={service}
             path={`services.${String(i)}.delivery_request`}
@@ -876,7 +1034,9 @@ export function ServicesEditor({
                   {
                     key: nextKey("rule", service.rules),
                     kind: "reject",
-                    message: "These selections are incompatible.",
+                    message: t("editorParts.theseSelectionsAreIncompatible", {
+                      defaultValue: "These selections are incompatible.",
+                    }),
                     from: "",
                     to: "",
                     from_units: "",
@@ -886,7 +1046,9 @@ export function ServicesEditor({
               });
             }}
           >
-            Add combination rule
+            {t("editorParts.addCombinationRule", {
+              defaultValue: "Add combination rule",
+            })}
           </Action>
           <Ordering
             index={i}
@@ -907,7 +1069,9 @@ export function ServicesEditor({
             ...config.services,
             {
               key: nextKey("service", config.services),
-              name: "New service",
+              name: t("editorParts.newService", {
+                defaultValue: "New service",
+              }),
               description: "",
               evaluator: "manual-review-v1",
               fields: [],
@@ -916,7 +1080,7 @@ export function ServicesEditor({
           ]);
         }}
       >
-        Add service
+        {t("editorParts.addService", { defaultValue: "Add service" })}
       </Action>
     </section>
   );
@@ -931,6 +1095,7 @@ export function PackagesEditor({
   /** Saved game identity; package discounts bind to game and package key. */
   gameID?: string;
 }) {
+  const { t } = useI18n("catalogAdmin");
   const update = (index: number, patch: Partial<Package>) => {
     change(
       config.packages.map((pack, i) =>
@@ -940,11 +1105,14 @@ export function PackagesEditor({
   };
   return (
     <section>
-      <h2>Fixed packages</h2>
+      <h2>
+        {t("editorParts.fixedPackages", { defaultValue: "Fixed packages" })}
+      </h2>
       <p>
-        Every offer has fixed contents, an exact price and a delivery
-        commitment. Customers provide delivery information only. Capacity is
-        checked when they order.
+        {t("editorParts.everyOfferHasFixedContentsAnExact", {
+          defaultValue:
+            "Every offer has fixed contents, an exact price and a delivery commitment. Customers provide delivery information only. Capacity is checked when they order.",
+        })}
       </p>
       {config.packages.map((pack, i) => (
         <Disclosure
@@ -960,7 +1128,9 @@ export function PackagesEditor({
           <div className="catalog-grid">
             <Text
               name={`packages.${String(i)}.key`}
-              label="Package key"
+              label={t("editorParts.packageKey", {
+                defaultValue: "Package key",
+              })}
               value={pack.key}
               change={(key) => {
                 update(i, { key });
@@ -968,7 +1138,9 @@ export function PackagesEditor({
             />
             <Text
               name={`packages.${String(i)}.name`}
-              label="Package name"
+              label={t("editorParts.packageName", {
+                defaultValue: "Package name",
+              })}
               value={pack.name}
               change={(name) => {
                 update(i, { name });
@@ -976,20 +1148,29 @@ export function PackagesEditor({
             />
             <Select
               name={`packages.${String(i)}.service`}
-              label="Package service"
+              label={t("editorParts.packageService", {
+                defaultValue: "Package service",
+              })}
               value={pack.service}
               change={(service) => {
                 update(i, { service });
               }}
               options={[
-                ["", "Choose service"],
+                [
+                  "",
+                  t("editorParts.chooseService", {
+                    defaultValue: "Choose service",
+                  }),
+                ],
                 ...config.services.map((s) => [s.key, s.name] as const),
               ]}
             />
           </div>
           <Text
             name={`packages.${String(i)}.description`}
-            label="Package description"
+            label={t("editorParts.packageDescription", {
+              defaultValue: "Package description",
+            })}
             multiline
             value={pack.description}
             change={(description) => {
@@ -998,9 +1179,13 @@ export function PackagesEditor({
           />
           <ArtworkUpload
             name={`packages.${String(i)}.asset`}
-            label="Package cover"
+            label={t("editorParts.packageCover", {
+              defaultValue: "Package cover",
+            })}
             purpose="product"
-            pathLabel="Approved package artwork path"
+            pathLabel={t("editorParts.approvedPackageArtworkPath", {
+              defaultValue: "Approved package artwork path",
+            })}
             value={pack.asset ?? ""}
             change={(asset) => {
               update(i, { asset });
@@ -1008,7 +1193,9 @@ export function PackagesEditor({
           />
           <Text
             name={`packages.${String(i)}.asset_alt`}
-            label="Package cover alternative text"
+            label={t("editorParts.packageCoverAlternativeText", {
+              defaultValue: "Package cover alternative text",
+            })}
             value={pack.asset_alt ?? ""}
             change={(asset_alt) => {
               update(i, { asset_alt });
@@ -1016,7 +1203,9 @@ export function PackagesEditor({
           />
           <Text
             name={`packages.${String(i)}.asset_source`}
-            label="Package artwork source and permission"
+            label={t("editorParts.packageArtworkSourceAndPermission", {
+              defaultValue: "Package artwork source and permission",
+            })}
             value={pack.asset_source ?? ""}
             change={(asset_source) => {
               update(i, { asset_source });
@@ -1025,7 +1214,9 @@ export function PackagesEditor({
           <DiscountRow
             kind="package"
             itemRef={gameID && pack.key ? `${gameID}/${pack.key}` : ""}
-            label="the catalog editor"
+            label={t("editorParts.theCatalogEditor", {
+              defaultValue: "the catalog editor",
+            })}
           />
           {pack.variants.map((variant, j) => {
             const fields =
@@ -1039,11 +1230,18 @@ export function PackagesEditor({
             };
             return (
               <fieldset key={j} className="catalog-item">
-                <legend>Variant {j + 1}</legend>
+                <legend>
+                  {t("editorParts.variantNumber", {
+                    defaultValue: "Variant {{number}}",
+                    number: j + 1,
+                  })}
+                </legend>
                 <div className="catalog-grid">
                   <Text
                     name={`packages.${String(i)}.variants.${String(j)}.key`}
-                    label="Variant key"
+                    label={t("editorParts.variantKey", {
+                      defaultValue: "Variant key",
+                    })}
                     value={variant.key}
                     change={(key) => {
                       patch({ key });
@@ -1051,7 +1249,9 @@ export function PackagesEditor({
                   />
                   <Text
                     name={`packages.${String(i)}.variants.${String(j)}.name`}
-                    label="Variant name"
+                    label={t("editorParts.variantName", {
+                      defaultValue: "Variant name",
+                    })}
                     value={variant.name}
                     change={(name) => {
                       patch({ name });
@@ -1059,13 +1259,20 @@ export function PackagesEditor({
                   />
                   <Select
                     name={`packages.${String(i)}.variants.${String(j)}.currency`}
-                    label="Pricing currency"
+                    label={t("editorParts.pricingCurrency", {
+                      defaultValue: "Pricing currency",
+                    })}
                     value={variant.currency}
                     change={(currency) => {
                       patch({ currency });
                     }}
                     options={[
-                      ["", "Select currency"],
+                      [
+                        "",
+                        t("editorParts.selectCurrency", {
+                          defaultValue: "Select currency",
+                        }),
+                      ],
                       ["USD", "USD"],
                       ["EUR", "EUR"],
                       ["GBP", "GBP"],
@@ -1073,7 +1280,9 @@ export function PackagesEditor({
                   />
                   <MoneyInput
                     name={`packages.${String(i)}.variants.${String(j)}.amount_minor`}
-                    label="Package price"
+                    label={t("editorParts.packagePrice", {
+                      defaultValue: "Package price",
+                    })}
                     currency={variant.currency}
                     precision={2}
                     value={variant.amount_minor}
@@ -1083,7 +1292,9 @@ export function PackagesEditor({
                   />
                   <NumberInput
                     name={`packages.${String(i)}.variants.${String(j)}.delivery_min_hours`}
-                    label="Minimum delivery hours"
+                    label={t("editorParts.minimumDeliveryHours", {
+                      defaultValue: "Minimum delivery hours",
+                    })}
                     value={variant.delivery_min_hours}
                     change={(delivery_min_hours) => {
                       patch({ delivery_min_hours });
@@ -1091,7 +1302,9 @@ export function PackagesEditor({
                   />
                   <NumberInput
                     name={`packages.${String(i)}.variants.${String(j)}.delivery_max_hours`}
-                    label="Maximum delivery hours"
+                    label={t("editorParts.maximumDeliveryHours", {
+                      defaultValue: "Maximum delivery hours",
+                    })}
                     value={variant.delivery_max_hours}
                     change={(delivery_max_hours) => {
                       patch({ delivery_max_hours });
@@ -1099,7 +1312,9 @@ export function PackagesEditor({
                   />
                 </div>
                 <Check
-                  label="Limit capacity"
+                  label={t("editorParts.limitCapacity", {
+                    defaultValue: "Limit capacity",
+                  })}
                   value={variant.capacity !== undefined}
                   change={(limit) => {
                     patch({ capacity: limit ? 0 : undefined });
@@ -1108,7 +1323,9 @@ export function PackagesEditor({
                 {variant.capacity !== undefined && (
                   <NumberInput
                     name={`packages.${String(i)}.variants.${String(j)}.capacity`}
-                    label="Available capacity"
+                    label={t("editorParts.availableCapacity", {
+                      defaultValue: "Available capacity",
+                    })}
                     value={variant.capacity}
                     change={(capacity) => {
                       patch({ capacity });
@@ -1124,7 +1341,9 @@ export function PackagesEditor({
                 />
                 <ConditionEditor
                   path={`packages.${String(i)}.variants.${String(j)}.eligibility`}
-                  label="Variant eligibility"
+                  label={t("editorParts.variantEligibility", {
+                    defaultValue: "Variant eligibility",
+                  })}
                   fields={fields}
                   value={variant.eligibility}
                   change={(eligibility) => {
@@ -1152,12 +1371,12 @@ export function PackagesEditor({
               update(i, {
                 variants: [
                   ...pack.variants,
-                  emptyVariant(nextKey("variant", pack.variants)),
+                  emptyVariant(nextKey("variant", pack.variants), t),
                 ],
               });
             }}
           >
-            Add variant
+            {t("editorParts.addVariant", { defaultValue: "Add variant" })}
           </Action>
           <Ordering
             index={i}
@@ -1178,7 +1397,9 @@ export function PackagesEditor({
             ...config.packages,
             {
               key: nextKey("package", config.packages),
-              name: "New package",
+              name: t("editorParts.newPackage", {
+                defaultValue: "New package",
+              }),
               description: "",
               service: config.services[0]?.key ?? "",
               variants: [],
@@ -1186,7 +1407,7 @@ export function PackagesEditor({
           ]);
         }}
       >
-        Add package
+        {t("editorParts.addPackage", { defaultValue: "Add package" })}
       </Action>
     </section>
   );

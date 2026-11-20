@@ -75,17 +75,21 @@ export function Icon({
   size = "md",
   label,
   className,
+  directional = false,
 }: {
   name: IconName;
   size?: "sm" | "md" | "lg";
   /** Accessible name; omit for decorative icons beside visible text. */
   label?: string;
   className?: string;
+  /** Mirror in RTL only for contextual Back/Next navigation, never media or marks. */
+  directional?: boolean;
 }) {
   return (
     <svg
       className={className ? `icon ${className}` : "icon"}
       data-size={size}
+      data-directional={directional || undefined}
       aria-hidden={label ? undefined : true}
       role={label ? "img" : undefined}
       aria-label={label}
