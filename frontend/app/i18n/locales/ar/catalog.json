@@ -314,7 +314,7 @@
   },
   "packageOverview": {
     "addTheDetailsYourBoosterNeeds": "أضف التفاصيل التي يحتاجها معزّزك.",
-    "assignmentDelivery": "تعيّن PLAYORA معزّزًا. يستغرق التسليم {{minimum}}–{{maximum}} ساعة، بدءًا من التحقق من الدفع وجاهزية الوصول.",
+    "assignmentDelivery": "تعيّن PLAYORA منفّذًا لرفع التصنيف. تتراوح مدة التسليم بالساعات بين {{minimum}} و{{maximum}}، ويبدأ حسابها بعد التحقق من الدفع وتوفّر الوصول المطلوب.",
     "availability": {
       "available": "متاح للطلب.",
       "checked": "يتم التحقق من التوفر عند الطلب.",

@@ -1,7 +1,7 @@
 {
   "pages": {
     "downloadYourData": "データをダウンロード",
-    "downloadYourDataOneCategoryAtA": "カテゴリごとにデータをダウンロードできます（各100件まで）。個人情報が含まれるため、安全に保管してください。",
+    "downloadYourDataOneCategoryAtA": "データはカテゴリ別に、1回につき100件までダウンロードできます。個人情報が含まれるため、他の人がアクセスできない場所に保管してください。",
     "activeOrdersDisputesUnsettledPayoutsInventoryAnd": "進行中の注文、紛争、未精算の支払い、在庫、未解決のサポートがある場合は削除が保留されます。オーナーの審査とすべての保存期限の満了が必要です。財務上の契約、紛争の証拠、監査履歴は承認済みポリシーに従い保存されます。ファイル削除は別途追跡され、バックアップには運営者の公開ポリシーが適用されます。",
     "manageOwnerRetentionPolicy": "オーナーの保存ポリシーを管理",
     "requestAccountDeletion": "アカウント削除を申請",

@@ -70,7 +70,7 @@ export default function MarketFilters({
           }),
           maxLength: 3,
           help: t("marketFilters.currencyHelp", {
-            defaultValue: "e.g. USD — needed for price filters.",
+            defaultValue: "Enter a currency such as USD to filter by price.",
           }),
         },
         {

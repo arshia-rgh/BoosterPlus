@@ -191,7 +191,7 @@
     "thisOfferHasExpiredAskTheTeam": "此报价已过期。接受前请向团队索取更新后的条款。",
     "askStaffForANewUSDWallet": "接受前请向工作人员索取新的美元钱包报价。",
     "reviewTheExactAmountFeesAndTiming": "决定前请审核下方确切金额、费用和时间安排。",
-    "agreementAcceptedFollowOverviewForTheCurrent": "协议已接受。请查看概览了解当前下一步和发布状态。",
+    "agreementAcceptedFollowOverviewForTheCurrent": "协议已接受。请打开概览，查看商品是否已发布，以及接下来的步骤。",
     "thisOfferIsNoLongerOpenFor": "此报价已不再接受确认。条款仍保留供您查阅。",
     "readTheAcceptedTerms": "阅读已接受条款",
     "readFullOfferTerms": "阅读完整报价条款",
@@ -208,16 +208,19 @@
     "afterBuyerDelivery": "向买家交付账号后",
     "previousOffers": "此前报价",
     "payoutHistory": "付款历史",
-    "useApprovedTerms": "使用已批准的{{value}}条款",
+    "useApprovedBuyFirstTerms": "使用已批准的买断条款",
+    "useApprovedConsignmentTerms": "使用已批准的寄售条款",
     "agreementDecisionHistory2": "{{value}} 协议决定历史",
     "hoursAfterEligibility": "符合条件后 {{payoutDelayHours}}／{{payoutDeadlineHours}} 小时",
-    "payoutTargetHoursAfter": "<content/> 付款目标：{{value}}后 {{payoutDeadlineHours}} 小时。",
     "offerExpires": "报价到期：<time/>",
     "noAcceptedAgreementIsReadyForHandover": "没有可进行交接的已接受协议。请<link/>了解下一步。",
     "walletProceeds": "钱包收益 · {{value}}",
     "payoutDelay_one": "付款延迟：{{count, number}} 小时。",
     "payoutDelay_other": "付款延迟：{{count, number}} 小时。",
-    "offerStatus": "报价：{{state}}"
+    "offerStatus": "报价：{{state}}",
+    "payoutTargetHandover": "从先前记录的交接时间起，我们争取在 {{duration}}内开始向卖家付款。",
+    "payoutTargetAccountDetails": "通过安全渠道收到账号资料且约定的付款条件都已满足后，我们争取在 {{duration}}内开始向卖家付款。",
+    "payoutTargetConsignment": "买家确认收货、验收期结束、交易完成且所有争议都解决后，我们争取在 {{duration}}内开始向卖家付款。"
   },
   "payoutQueue": {
     "sellerSettlementNeedsASeparateStaffReview": "卖家结算需经工作人员单独审核后才能发放收益。买家退款独立处理。",
@@ -349,7 +352,7 @@
     "enterAPositivePriceWithAtMost": "请输入正数价格，最多两位小数。",
     "enterAThreeLetterListingCurrencySuchAs": "请输入三字母商品币种，例如 USD。",
     "enterAListingCurrencyToComparePrices": "请输入商品币种以比较价格。",
-    "currencyHelp": "例如 USD。按价格筛选时需要指定币种。"
+    "currencyHelp": "按价格筛选时，请输入币种，例如 USD。"
   },
   "accountPresentation": {
     "region": "地区",
@@ -651,7 +654,6 @@
     "readTheFullAcceptedAgreement": "阅读完整已接受协议",
     "yourAcceptedHourInspectionPeriodStartsAfter": "您已接受的 {{disputeHours}} 小时验收期从确认收货后开始。任何更晚的既有截止时间都会保留。",
     "order": "订单 <code/>",
-    "existingDeadline": "现有{{value}}截止时间：<content/>。",
     "accessPaused": "访问已暂停",
     "accountAccessIsPausedWhilePLAYORAReviews": "PLAYORA 审核未结案件期间，账号访问已暂停。已记录的交付和收货保持不变。",
     "accountAccessUnavailable": "账号访问不可用",
@@ -666,7 +668,9 @@
     "ifYouStillNeedTheSignInDetails": "如仍需要登录信息，请在此订单消息中联系 PLAYORA。",
     "deliveryStatusUnavailable": "交付状态不可用",
     "askPLAYORAAboutThisDeliveryInYour": "请在订单消息中向 PLAYORA 咨询此次交付。",
-    "transferStatus": "转移：{{state}}"
+    "transferStatus": "转移：{{state}}",
+    "existingInspectionDeadline": "当前的验收截止时间为 <time/>。",
+    "existingDisputeDeadline": "当前提出争议的截止时间为 <time/>。"
   },
   "validation": {
     "keepUpTo4Pictures": "最多保留 4 张图片。",

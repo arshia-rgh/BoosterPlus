@@ -106,7 +106,7 @@
     "confirmed": "確定済み",
     "detected": "検出済み",
     "reversed": "取消済み",
-    "recipient_pending": "受取人待ち",
+    "recipient_pending": "送金先の指定が必要",
     "verified": "確認済み",
     "approved": "承認済み",
     "creating": "作成中",

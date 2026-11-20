@@ -116,7 +116,7 @@
     "refreshSelectedArticle": "Refresh selected article",
     "retryArticles": "Retry articles",
     "selectedArticle": "Selected article",
-    "selectedArticleDetailsBelow": "Selected article — details below",
+    "selectedArticleDetailsBelow": "Selected article (details below)",
     "theSavedArticleIsUnavailableItsSelection": "The saved article is unavailable. Its selection remains in this draft; retry or choose another published article.",
     "thisArticleHasChangedTheOldFeatured": "This article has changed. The old featured revision is no longer shown. Review the current article before replacing it.",
     "useCurrentPublishedArticle": "Use current published article"
@@ -616,7 +616,7 @@
     "chooseAPackage": "Choose a package",
     "chooseAVariant": "Choose a variant",
     "couponCode": "Coupon code",
-    "customersSeeOneNRemainingCount": "Customers see one “N remaining” count — the lower of stock and purchase limit.",
+    "customersSeeOneNRemainingCount": "Customers see how many are left. The count uses the lower of the stock remaining and the remaining purchase limit.",
     "endsAtUTC": "Ends at (UTC)",
     "enterTheExactCodeAndCurrentVersion": "Enter the exact code and current version from Coupon management. The coupon must cover the complete offer interval and this package. Leave empty for the standard price.",
     "example20261001T120000Z": "Example: 2026-10-01T12:00:00Z",
@@ -645,7 +645,7 @@
     "retryAccounts": "Retry accounts",
     "reviewedCouponVersion": "Reviewed coupon version",
     "savedListingRevision": "Saved listing: <listing>{{listing}}</listing>. Saved revision: <revision>{{revision}}</revision>.",
-    "savedSelectionChooseAgainToReplace": "Saved selection — choose again to replace",
+    "savedSelectionChooseAgainToReplace": "Choose another account to replace the saved selection",
     "setAnEndTimeAPurchaseLimit": "Set an end time, a purchase limit, or both. The offer disappears when either limit is reached.",
     "setAnEndTimeWithinTheReviewed": "Set an end time within the reviewed coupon’s validity.",
     "shopProduct": "Shop product",
@@ -685,7 +685,7 @@
     "region": "Region",
     "retryShopProducts": "Retry shop products",
     "reviewedShopSelection": "Reviewed shop selection",
-    "selectedProductDetailsBelow": "Selected product — details below",
+    "selectedProductDetailsBelow": "Selected product (details below)",
     "selectedShopProduct": "Selected shop product",
     "selectedVariant": "Selected variant",
     "selectedVariantDetails": "Selected variant details",
@@ -693,7 +693,7 @@
     "shopVariant": "Shop variant",
     "theProductHasANewerPublicationYour": "The product has a newer publication. Your offer still references the earlier revision and will not appear publicly. Review the current price and terms before replacing that selection.",
     "theSelectedProductCannotCurrentlyBeVerified": "The selected product cannot currently be verified. Its saved offer stays in your draft. Retry or choose another published product above; publication rechecks availability.",
-    "unavailableReviewThisVariant": "Unavailable — review this variant",
+    "unavailableReviewThisVariant": "Unavailable (check this variant)",
     "useCurrentPublishedRevision": "Use current published revision"
   },
   "surchargeEditor": {
@@ -710,7 +710,7 @@
     "percentageOfBase": "Percentage of base",
     "percentageToAdd": "Percentage to add",
     "removeSurcharge": "Remove surcharge",
-    "selectionPercentage": "{{count}} selected — percentage to add",
+    "selectionPercentage": "Percentage to add for {{count}} selected",
     "surchargeBreakdownLabel": "Surcharge breakdown label",
     "surchargeKey": "Surcharge key",
     "surchargeType": "Surcharge type"

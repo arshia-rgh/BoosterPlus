@@ -34,9 +34,9 @@
   "unsubscribe": {
     "stopPackageAvailabilityEmails": "Hentikan email ketersediaan paket",
     "checkingThisUnsubscribeLink": "Memeriksa tautan berhenti berlangganan…",
-    "confirmToStopEmailsForThePackage": "Konfirmasikan untuk menghentikan email langganan paket yang terkait dengan tautan ini. Preferensi pembaruan pesanan tetap sesuai pengaturan akun Anda.",
+    "confirmToStopEmailsForThePackage": "Setelah Anda mengonfirmasi, kami akan berhenti mengirim email ketersediaan untuk paket pada tautan ini. Pengaturan notifikasi pesanan Anda tetap sama.",
     "stopTheseAvailabilityEmails": "Hentikan email ketersediaan ini",
-    "theseAvailabilityEmailsAreStoppedAnEmail": "Email ketersediaan ini dihentikan. Email yang sudah dikirim mungkin masih tiba.",
+    "theseAvailabilityEmailsAreStoppedAnEmail": "Anda sudah berhenti berlangganan email pemberitahuan ketersediaan ini. Email yang sedang dalam proses pengiriman mungkin masih Anda terima.",
     "thisLinkIsNoLongerCurrentOr": "Tautan ini sudah tidak berlaku atau telah digunakan.",
     "retryLinkCheck": "Ulangi pemeriksaan tautan",
     "signInToManageAllPackageAlerts": "Masuk untuk mengelola semua notifikasi paket"

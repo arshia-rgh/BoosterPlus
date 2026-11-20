@@ -129,7 +129,7 @@
     "refreshReview": "刷新评价",
     "refreshingReview": "正在刷新评价…",
     "backToReviewList": "返回评价列表",
-    "thisReviewHasANewerRevisionYour": "此评价已有更新版本。您未保存的审核文字已保留。加载当前评价将丢弃这些更改。",
+    "thisReviewHasANewerRevisionYour": "这条评价已有新版本。您编辑的审核文字还在这里，加载新版后，未保存的更改会丢失。",
     "discardModerationDraftAndLoadCurrentReview": "丢弃审核草稿并加载当前评价",
     "overviewModeration": "概览与审核",
     "acceptedPolicy": "已接受的政策",

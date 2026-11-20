@@ -34,9 +34,9 @@
   "unsubscribe": {
     "stopPackageAvailabilityEmails": "Stop package availability emails",
     "checkingThisUnsubscribeLink": "Checking this unsubscribe link…",
-    "confirmToStopEmailsForThePackage": "Confirm to stop emails for the package subscription attached to this link. Your order update preferences stay as configured in your account.",
+    "confirmToStopEmailsForThePackage": "Confirm to stop availability emails for the package linked here. Your order update preferences will stay the same.",
     "stopTheseAvailabilityEmails": "Stop these availability emails",
-    "theseAvailabilityEmailsAreStoppedAnEmail": "These availability emails are stopped. An email already being sent may still arrive.",
+    "theseAvailabilityEmailsAreStoppedAnEmail": "You’ve unsubscribed from these availability emails. An email already on its way may still arrive.",
     "thisLinkIsNoLongerCurrentOr": "This link is no longer current or has already been used.",
     "retryLinkCheck": "Retry link check",
     "signInToManageAllPackageAlerts": "Sign in to manage all package alerts"

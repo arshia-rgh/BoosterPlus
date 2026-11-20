@@ -166,7 +166,7 @@ export function Agreement({
             {price.delivery_basis === "payment_and_access_v1"
               ? t("parts.agreedDeliveryRange", {
                   defaultValue:
-                    "Agreed delivery: {{minimum}}–{{maximum}} hours. Elapsed calendar hours after payment is verified and the required delivery information and access are ready.",
+                    "Agreed delivery: {{minimum}}–{{maximum}} calendar hours. The clock starts once payment is verified and the required delivery information and access are ready.",
                   minimum: formatNumber(price.delivery_min_hours),
                   maximum: formatNumber(price.delivery_max_hours),
                 })
@@ -593,7 +593,7 @@ function ReorderForm({ draft }: { draft: Reorder }) {
       <p>
         {t("parts.textFieldsAndCouponsArenTCopied", {
           defaultValue:
-            "Text fields and coupons aren’t copied — enter them again.",
+            "Enter your text and coupons again. They aren’t copied to the new order.",
         })}
       </p>
       <Issues issues={draft.issues} />

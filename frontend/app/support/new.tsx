@@ -266,7 +266,7 @@ function StartConversation({
           <p role="status">
             {t("new.creationWasNotConfirmedKeepThisRequest", {
               defaultValue:
-                "Creation was not confirmed. Keep this request unchanged and retry to open the same conversation.",
+                "We couldn’t confirm that the conversation was created. Leave your request as it is and try again to open the same conversation.",
             })}
           </p>
         )}

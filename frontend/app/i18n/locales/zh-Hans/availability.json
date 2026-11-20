@@ -32,11 +32,11 @@
     "empty": "暂无订阅。<games>探索游戏</games>。"
   },
   "unsubscribe": {
-    "stopPackageAvailabilityEmails": "停止套餐可用邮件通知",
+    "stopPackageAvailabilityEmails": "退订套餐开放通知邮件",
     "checkingThisUnsubscribeLink": "正在检查退订链接…",
-    "confirmToStopEmailsForThePackage": "确认后将停止此链接对应的套餐订阅邮件。订单更新偏好将保留账户中的现有设置。",
-    "stopTheseAvailabilityEmails": "停止这些可用邮件通知",
-    "theseAvailabilityEmailsAreStoppedAnEmail": "这些可用邮件通知已停止。已在发送中的邮件仍可能送达。",
+    "confirmToStopEmailsForThePackage": "确认后，您将不再收到此链接对应的套餐开放通知邮件。订单更新通知的设置不变。",
+    "stopTheseAvailabilityEmails": "退订这些套餐开放通知",
+    "theseAvailabilityEmailsAreStoppedAnEmail": "您已退订这些套餐开放通知。已经发出的邮件仍可能送达。",
     "thisLinkIsNoLongerCurrentOr": "此链接已失效或已使用。",
     "retryLinkCheck": "重试链接检查",
     "signInToManageAllPackageAlerts": "登录以管理所有套餐通知"

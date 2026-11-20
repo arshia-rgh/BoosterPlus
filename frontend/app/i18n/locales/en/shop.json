@@ -529,7 +529,7 @@
     "discardDraftAndLeave": "Discard draft and leave",
     "editRecipient": "Edit recipient",
     "enterField": "Enter {{label}}.",
-    "enterOnlyTheRequestedGameIDs": "Enter only the requested game IDs — never a password.",
+    "enterOnlyTheRequestedGameIDs": "Enter only the requested game IDs. Never enter a password here.",
     "estimatedDelivery": "Estimated delivery",
     "existingPurchasesRemainAvailableInMyAccount": "Existing purchases remain available in My account.",
     "fees": "Fees",
@@ -812,7 +812,7 @@
     "deliveryProcessing": "Delivery processing",
     "hideCodes": "Hide codes",
     "joinEmployee": "Join {{employee}} for the in-game delivery.",
-    "noAdditionalActionIsCurrentlyRequired": "No additional action is currently required.",
+    "noAdditionalActionIsCurrentlyRequired": "You don’t need to do anything else right now.",
     "openEmployeeSRobloxProfile": "Open employee’s Roblox profile",
     "openMessages": "Open messages",
     "orderCancelled": "Order cancelled",
@@ -944,7 +944,7 @@
     "deliveryMarkedFailedByStaff": "Delivery marked failed by staff.",
     "description": {
       "claim_manual": "Deliver this order yourself. Offered only when the supplier can no longer deliver it. No new supplier order is submitted and the customer is not charged again.",
-      "complete": "Record that the customer actually received the full order, for example after the supplier confirmed delivery or staff delivered it. Select internal staff proof saved in this order’s Messages. Nothing is purchased and the customer is not charged again.",
+      "complete": "Record delivery here once the customer has received the full order. For example, the supplier may have confirmed delivery or staff may have delivered it. Select internal staff proof from this order’s Messages. Recording delivery makes no purchase and does not charge the customer again.",
       "fail": "Explain the failure to the customer. Select the refund box to credit the remaining paid amount to their wallet."
     },
     "heading": {

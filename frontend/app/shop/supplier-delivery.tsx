@@ -500,7 +500,7 @@ function PrivateDelivery({
             {action.kind === "none" ? (
               <p>
                 {t("supplierDelivery.noAdditionalActionIsCurrentlyRequired", {
-                  defaultValue: "No additional action is currently required.",
+                  defaultValue: "You don’t need to do anything else right now.",
                 })}
               </p>
             ) : action.kind === "verification" &&

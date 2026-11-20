@@ -200,7 +200,7 @@
     "codeOnItsWay": "如果符合条件，代码将发送至 <email>{{email}}</email>。",
     "codeExpiresIn": "代码将在 {{time}} 后过期。",
     "resendCodeIn": "{{time}} 后重新发送代码",
-    "customerRecoveryAssistance": "如果没有剩余代码，恢复账户需要 PLAYORA 支持审核。请查看<terms>公开账户条款</terms>或您与 PLAYORA 的现有通信，获取恢复帮助。",
+    "customerRecoveryAssistance": "如果恢复码已用完，恢复账户需要由 PLAYORA 客服审核。有关恢复帮助，请查阅<terms>公开的账户条款</terms>或您与 PLAYORA 以往的往来消息。",
     "keepRecoverySecretsPrivate": "请勿发送设置密钥、验证码或恢复代码。仅通过电子邮件验证无法取消身份验证器要求。",
     "workspaceSessions": "这些会话仅属于您的 {{portal}} 账户。独立的 PLAYORA 账户有各自的会话。",
     "lastActive": "上次活动",

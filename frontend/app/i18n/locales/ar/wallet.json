@@ -194,7 +194,7 @@
     "receiveOnUseAReceivingAddress": "استلم <amount/> على <amount1/>. استخدم عنوان استلام يدعم USDT على هذه الشبكة.",
     "enterAtLeast": "أدخل {{amount}} على الأقل.",
     "youCanWithdrawUpTo": "يمكنك سحب ما يصل إلى {{amount}}.",
-    "yourOrderNeedsTheMinimumTopUp": "يحتاج طلبك إلى {{amount}}. الحد الأدنى للشحن هو {{amount1}}، لذلك ضُبط المبلغ عليه.",
+    "yourOrderNeedsTheMinimumTopUp": "يحتاج طلبك إلى {{amount}}. الحد الأدنى للشحن هو {{amount1}}، لذا اختير هذا المبلغ.",
     "setToTheYourOrderNeeds": "ضُبط على {{amount}} التي يحتاجها طلبك.",
     "withdraw": "سحب {{amount}}",
     "availableAmount": " · المتاح {{amount}}"

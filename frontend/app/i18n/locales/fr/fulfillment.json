@@ -1,7 +1,7 @@
 {
   "secrets": {
     "temporaryGameAccess": "Accès temporaire au jeu",
-    "useATemporaryGamePasswordNever": "Utilisez un mot de passe temporaire de jeu, jamais celui de Google ou de votre e-mail ni des codes de récupération. Changez-le une fois le travail terminé.",
+    "useATemporaryGamePasswordNever": "Utilisez un mot de passe temporaire pour le jeu. N’utilisez jamais votre mot de passe Google, celui de votre messagerie ni vos codes de récupération. Changez le mot de passe du jeu une fois la prestation terminée.",
     "temporaryGameLoginInstructions": "Instructions de connexion temporaire au jeu",
     "onlyAuthorizedStaffCanViewThisYou": "Seul le personnel autorisé peut les consulter. Vous ne pourrez plus les voir après l’enregistrement.",
     "saveTemporaryGameAccess": "Enregistrer l’accès temporaire au jeu",
@@ -154,7 +154,7 @@
     "noFreeWindowsInThisPeriodAsk": "Aucun créneau libre sur cette période. Contactez l'assistance ou choisissez une autre période.",
     "askAboutASession": "Se renseigner sur une session",
     "sessionTimeZoneIANA": "Fuseau horaire de la session (IANA)",
-    "enterLocalStartEndTimesForThisZone": "Saisissez les heures locales de début et de fin pour ce fuseau. Pour une heure répétée, précisez l'occurrence.",
+    "enterLocalStartEndTimesForThisZone": "Indiquez les heures de début et de fin dans ce fuseau horaire. Si la même heure apparaît deux fois, choisissez la première ou la seconde occurrence.",
     "sessionStart": "Début de la session",
     "sessionEnd": "Fin de la session",
     "sessionNote": "Note de session",
@@ -440,7 +440,7 @@
     "awaitingApproval": "En attente d'approbation"
   },
   "sentences": {
-    "isNowTheBoosterTheOrderIsPausedUntilTheyAcceptThePay": "{{value}} est désormais le booster. La commande est en pause jusqu'à son acceptation de la rémunération.",
+    "isNowTheBoosterTheOrderIsPausedUntilTheyAcceptThePay": "Le booster chargé de la commande est désormais {{value}}. La commande reste en pause tant que le booster n’a pas accepté la rémunération.",
     "isAssignedTheyLlSeeThePayOfferNow": "{{value}} est affecté. L'offre de rémunération lui est désormais visible.",
     "canTTakeOrdersRightNowChooseAnotherBooster": "{{value}} ne peut pas recevoir de commandes pour le moment. Choisissez un autre booster.",
     "theCustomerSeesThisOnTheirOrderForExampleWillPlayYourOrder": "Le client voit ceci sur sa commande, par exemple « {{value}} jouera votre commande ».",

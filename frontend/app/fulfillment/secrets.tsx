@@ -102,7 +102,7 @@ export function CustomerSecret({ work }: { work: Work }) {
       <p>
         {t("secrets.useATemporaryGamePasswordNever", {
           defaultValue:
-            "Use a temporary game password — never your Google/email password or recovery codes. Change it when the work is done.",
+            "Use a temporary password for the game. Never use your Google or email password or your recovery codes. Change the game password when the work is done.",
         })}
       </p>
       <ErrorNotice error={error ?? status.error} />

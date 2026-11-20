@@ -288,10 +288,13 @@ function Proposal({
             setKey(crypto.randomUUID());
           }}
         >
-          {t("offers.useApprovedTerms", {
-            defaultValue: "Use approved {{value}} terms",
-            value: terms.model === "buy_first" ? "buy-first" : "consignment",
-          })}
+          {terms.model === "buy_first"
+            ? t("offers.useApprovedBuyFirstTerms", {
+                defaultValue: "Use approved buy-first terms",
+              })
+            : t("offers.useApprovedConsignmentTerms", {
+                defaultValue: "Use approved consignment terms",
+              })}
         </Action>
         <ErrorNotice error={defaults.error} />
         {arrangementNeedsReview && (
@@ -472,7 +475,7 @@ function OfferRecord({
   owner: boolean;
   changed: () => void;
 }) {
-  const { t, i18n } = useI18n("resale");
+  const { t, i18n, formatNumber } = useI18n("resale");
   const [note, setNote] = useState(""),
     [accept, setAccept] = useState(false),
     [error, setError] = useState<unknown>(null),
@@ -494,6 +497,11 @@ function OfferRecord({
     expired = !Number.isFinite(deadline) || deadline <= now;
   const walletOffer =
     offer.terms.currency === "usd" && offer.terms.network === "wallet";
+  const payoutDuration = formatNumber(offer.terms.payout_deadline_hours, {
+    style: "unit",
+    unit: "hour",
+    unitDisplay: "long",
+  });
   const currentOfferStatus =
     offer.state === "offered"
       ? expired
@@ -605,7 +613,7 @@ function OfferRecord({
               : offer.state === "accepted"
                 ? t("offers.agreementAcceptedFollowOverviewForTheCurrent", {
                     defaultValue:
-                      "Agreement accepted. Follow Overview for the current next step and publication status.",
+                      "Agreement accepted. Open Overview to check the listing’s publication status and see what happens next.",
                   })
                 : t("offers.thisOfferIsNoLongerOpenFor", {
                     defaultValue:
@@ -651,37 +659,31 @@ function OfferRecord({
             </Disclosure>
           )}
           <p>
-            <Trans
-              i18n={i18n}
-              t={t}
-              i18nKey="offers.payoutTargetHoursAfter"
-              defaults="<content/> Payout target: {{payoutDeadlineHours}} hours after {{value}} ."
-              values={{
-                payoutDeadlineHours: offer.terms.payout_deadline_hours,
-                value:
-                  offer.terms.model === "buy_first"
-                    ? offer.control_verified_at
-                      ? "the previously recorded handover milestone"
-                      : "receipt of secure account details and satisfaction of the accepted payout conditions"
-                    : "buyer acknowledgement and inspection, once the sale is complete and any disputes are resolved",
-              }}
-              components={{
-                content: (
-                  <>
-                    {" "}
-                    {offer.terms.payout_delay_hours > 0 && (
-                      <>
-                        {t("offers.payoutDelay", {
-                          defaultValue:
-                            "Payout delay: {{count, number}} hours.",
-                          count: offer.terms.payout_delay_hours,
-                        })}{" "}
-                      </>
-                    )}{" "}
-                  </>
-                ),
-              }}
-            />
+            {offer.terms.payout_delay_hours > 0 && (
+              <>
+                {t("offers.payoutDelay", {
+                  defaultValue: "Payout delay: {{count, number}} hours.",
+                  count: offer.terms.payout_delay_hours,
+                })}{" "}
+              </>
+            )}
+            {offer.terms.model !== "buy_first"
+              ? t("offers.payoutTargetConsignment", {
+                  defaultValue:
+                    "Once the buyer has acknowledged delivery, the inspection period has ended, the sale is complete and any disputes are resolved, we aim to start the seller’s payout within {{duration}}.",
+                  duration: payoutDuration,
+                })
+              : offer.control_verified_at
+                ? t("offers.payoutTargetHandover", {
+                    defaultValue:
+                      "We aim to start the seller’s payout within {{duration}} of the previously recorded handover milestone.",
+                    duration: payoutDuration,
+                  })
+                : t("offers.payoutTargetAccountDetails", {
+                    defaultValue:
+                      "We aim to start the seller’s payout within {{duration}} once we have received the account details securely and the agreed payout conditions are met.",
+                    duration: payoutDuration,
+                  })}
           </p>
           <p>
             <Trans
@@ -1123,7 +1125,7 @@ export default function SellerOffers({
                               offer.terms.payout_deadline_hours,
                           })}
                         </td>
-                        <td>{offer.state.replaceAll("_", " ")}</td>
+                        <td>{resaleState(offer.state, t)}</td>
                       </tr>
                     ))}
                   </tbody>

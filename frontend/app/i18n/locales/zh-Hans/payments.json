@@ -188,7 +188,7 @@
     "spendingCreditKeepsItsOriginalCategoryRestrictions2": "消费额度保留原有类别限制且不可提现。{{value}}",
     "beneficiaryWallet": "收款人：{{value}} · 钱包 {{id}}",
     "uSD": "USD {{amount}}",
-    "remainingRefundableAmountThisReadIs": "剩余可退款金额：{{value}}。此数据仅为当前快照；保存时服务器会重新检查当前预留金额。",
+    "remainingRefundableAmountThisReadIs": "剩余可退款金额为 {{value}}。这个金额可能会变动，保存时会再次核对当时已预留的金额。",
     "beneficiary": "收款人：<link/>",
     "thisProposalBelongsToCase": "此方案属于案件 <code/>。{{value}}",
     "historyCount_one": "退款历史 · {{count, number}} 条记录",
@@ -500,7 +500,7 @@
   },
   "reconciliation": {
     "inspectAndReconcileProviderEvidence": "检查并核对支付服务商凭证",
-    "aFreshCheckReadsAuthoritativeProviderEvidence": "新的检查会读取支付服务商的权威凭证，不能批准转账或手动结清订单。将检查加入队列需要工作人员近期完成身份验证。",
+    "aFreshCheckReadsAuthoritativeProviderEvidence": "重新检查时会读取支付服务商的记录。这项操作不能批准转账，也不能手动结清订单。工作人员须在近期完成身份验证，才能将检查加入队列。",
     "findProviderRecord": "查找服务商记录",
     "transferDirection": "转账方向",
     "providerPaymentID": "服务商付款 ID",

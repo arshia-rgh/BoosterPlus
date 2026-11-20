@@ -46,7 +46,7 @@ it("opens compact details with a named native modal and a close control", () => 
     fireEvent.click(screen.getByRole("button", { name: "Price & selections" }));
     const modal = screen.getByRole("dialog", { name: "Price & selections" });
     expect(modal).toHaveTextContent("USD 25.00");
-    expect(modal).toHaveTextContent("Your provisional estimate is shown here");
+    expect(modal).toHaveTextContent("This price is an estimate.");
     fireEvent.click(
       within(modal).getByRole("button", { name: "Close details" }),
     );

@@ -131,7 +131,7 @@ export function DataExport({ booster = false }: { booster?: boolean }) {
       <p>
         {t("pages.downloadYourDataOneCategoryAtA", {
           defaultValue:
-            "Download your data one category at a time (up to 100 records each). Exports contain personal information — store them privately.",
+            "Download one category at a time, with up to 100 records per download. Keep the files private because they contain your personal information.",
         })}
       </p>
       <label>

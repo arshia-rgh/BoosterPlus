@@ -59,7 +59,7 @@ export default function ArticlePromotionTarget({
                 [
                   value.article_id,
                   t("articlePromotionTarget.selectedArticleDetailsBelow", {
-                    defaultValue: "Selected article — details below",
+                    defaultValue: "Selected article (details below)",
                   }),
                 ] as const,
               ]

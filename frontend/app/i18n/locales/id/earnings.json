@@ -46,7 +46,7 @@
     "releasedToWallets": "Dicairkan ke dompet",
     "agreedNotYetReleased": "Disepakati, belum dicairkan",
     "orderTotalsAreUnavailableRefreshTheEarnings": "Total pesanan tidak tersedia. Perbarui tinjauan penghasilan.",
-    "noPayAgreementsInThisViewWork": "Tidak ada kesepakatan bayaran dalam tampilan ini. Pekerjaan yang ditugaskan sebelum kesepakatan penghasilan diperkenalkan tidak menghasilkan saldo perkiraan.",
+    "noPayAgreementsInThisViewWork": "Tidak ada kesepakatan bayaran di sini. Kami tidak menghitung perkiraan saldo dari pekerjaan yang ditugaskan sebelum kesepakatan ini mulai digunakan.",
     "earningsPages": "Halaman penghasilan",
     "firstAgreements": "Kesepakatan pertama",
     "moreAgreements": "Kesepakatan lainnya",

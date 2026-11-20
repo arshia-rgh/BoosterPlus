@@ -765,7 +765,7 @@ export function ContentFields({
           <p>
             {t("contentFields.publishingNewTermsRequiresTheNewVersion", {
               defaultValue:
-                "Publishing new terms requires the new version at the next sign-in and at new order acceptance. Existing agreements retain their accepted revision.",
+                "After you publish new terms, users must accept them at their next sign-in and when they accept a new order. Existing agreements keep the version already accepted.",
             })}
           </p>
           <Field

@@ -62,7 +62,7 @@
   "new": {
     "loading": "Chargement…",
     "conversationSubject": "Sujet de la conversation",
-    "creationWasNotConfirmedKeepThisRequest": "La création n’a pas été confirmée. Gardez cette demande inchangée et réessayez pour ouvrir la même conversation.",
+    "creationWasNotConfirmedKeepThisRequest": "Nous n’avons pas pu confirmer la création de la conversation. Gardez votre demande telle quelle et réessayez pour ouvrir la même conversation.",
     "accountRequestSubject": "Demande de compte — {{game}}",
     "listingQuestion": "Question sur le compte {{listing}}",
     "orderSubject": "Assistance pour la commande {{name}}"
@@ -73,7 +73,7 @@
     "privateNoteVisibleToAdministratorsOnly": "Note privée · visible uniquement par les administrateurs.",
     "attachImage": "Joindre une image",
     "closeAttachments": "Fermer les pièces jointes",
-    "sendNotConfirmedYourMessageIsKept": "L’envoi n’est pas confirmé. Votre message est conservé sans modification. Réessayer vérifie le même envoi sans créer de doublon.",
+    "sendNotConfirmedYourMessageIsKept": "Nous n’avons pas pu confirmer l’envoi. Votre message est toujours ici. Réessayez pour vérifier son envoi sans créer de doublon.",
     "to": "À : {{audience}}",
     "pressEnter": "Appuyer sur Entrée pour envoyer",
     "noPasswords": "N’envoyez jamais de mots de passe dans les messages."

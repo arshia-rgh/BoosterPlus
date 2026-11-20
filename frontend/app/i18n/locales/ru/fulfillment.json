@@ -1,7 +1,7 @@
 {
   "secrets": {
     "temporaryGameAccess": "Временный доступ к игре",
-    "useATemporaryGamePasswordNever": "Используйте временный пароль игры, а не пароль Google/почты или коды восстановления. Смените его после завершения работы.",
+    "useATemporaryGamePasswordNever": "Используйте временный пароль для игры. Никогда не используйте пароль от Google, почты или коды восстановления. Смените пароль от игры, когда работа будет закончена.",
     "temporaryGameLoginInstructions": "Инструкции временного входа в игру",
     "onlyAuthorizedStaffCanViewThisYou": "Просматривать могут только уполномоченные сотрудники. После сохранения вы не сможете увидеть данные.",
     "saveTemporaryGameAccess": "Сохранить временный доступ к игре",
@@ -154,7 +154,7 @@
     "noFreeWindowsInThisPeriodAsk": "В этом периоде нет свободных интервалов. Обратитесь в поддержку или выберите другой период.",
     "askAboutASession": "Узнать о сессии",
     "sessionTimeZoneIANA": "Часовой пояс сессии (IANA)",
-    "enterLocalStartEndTimesForThisZone": "Введите местное время начала и окончания для этого пояса. При повторе часа нужно явно выбрать его первое или второе наступление.",
+    "enterLocalStartEndTimesForThisZone": "Введите время начала и окончания в этом часовом поясе. Если часы показывают одно и то же время дважды, выберите первый или второй раз.",
     "sessionStart": "Начало сессии",
     "sessionEnd": "Окончание сессии",
     "sessionNote": "Примечание к сессии",
@@ -441,7 +441,7 @@
     "awaitingApproval": "Ожидает одобрения"
   },
   "sentences": {
-    "isNowTheBoosterTheOrderIsPausedUntilTheyAcceptThePay": "Теперь бустер — {{value}}. Заказ приостановлен, пока бустер не согласится на предложенную оплату.",
+    "isNowTheBoosterTheOrderIsPausedUntilTheyAcceptThePay": "Заказ передан бустеру {{value}} и приостановлен, пока бустер не примет предложенную оплату.",
     "isAssignedTheyLlSeeThePayOfferNow": "Назначен {{value}}. Теперь ему видно предложение оплаты.",
     "canTTakeOrdersRightNowChooseAnotherBooster": "{{value}} сейчас не может принимать заказы. Выберите другого бустера.",
     "theCustomerSeesThisOnTheirOrderForExampleWillPlayYourOrder": "Клиент видит это в заказе, например «{{value}} будет выполнять ваш заказ».",

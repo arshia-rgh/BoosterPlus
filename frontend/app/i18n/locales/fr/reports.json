@@ -106,7 +106,7 @@
     "confirmed": "confirmée",
     "detected": "détecté",
     "reversed": "annulé par contrepassation",
-    "recipient_pending": "destinataire en attente",
+    "recipient_pending": "coordonnées du destinataire requises",
     "verified": "vérifié",
     "approved": "approuvé",
     "creating": "création en cours",

@@ -8,7 +8,7 @@
     "supportHours": "サポート時間：{{hours}}",
     "orderQuestionsSharedProofAndRepliesFrom": "注文に関するご質問、共有した証拠、チームからの返信は、非公開メッセージにまとめて保管されます。",
     "goToYourMessages": "メッセージへ",
-    "ifYouReNotSignedInYouLlSign": "ログインしていない場合は、ログイン後にこのページへ戻ります。",
+    "ifYouReNotSignedInYouLlSign": "ログインが必要な場合は、ログイン後にメッセージ画面が開きます。",
     "otherWays": "その他の連絡方法",
     "openChannel": "{{name}}でPLAYORAを開く（新しいタブで開きます）",
     "opensInANewTab": "新しいタブで開きます",
@@ -65,7 +65,7 @@
     "availabilityEmailSubject": "提供状況メールの件名",
     "availabilityEmailIntroduction": "提供状況メールの導入文",
     "emailFooter": "メールのフッター",
-    "publishingNewTermsRequiresTheNewVersion": "新しい規約を公開すると、次回のログイン時と新しい注文への同意時に新バージョンが必要になります。既存の合意は同意済みの版を保持します。",
+    "publishingNewTermsRequiresTheNewVersion": "新しい規約を公開すると、利用者は次回ログイン時と新しい注文に同意する際に、新規約に同意する必要があります。既存の契約には、すでに同意した版が引き続き適用されます。",
     "approvedAccountTermsAndPrivacyText": "承認済みのアカウント規約とプライバシー文書"
   },
   "contentLabels": {

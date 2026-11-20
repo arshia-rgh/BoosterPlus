@@ -562,7 +562,7 @@ export default function Composer({
             <p role="status">
               {t("composer.sendNotConfirmedYourMessageIsKept", {
                 defaultValue:
-                  "Send not confirmed. Your message is kept unchanged. Retry checks the same send without creating a duplicate.",
+                  "We couldn’t confirm that your message was sent. Your message is still here. Try again to check without sending a duplicate.",
               })}
             </p>
           )}

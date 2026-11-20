@@ -191,7 +191,7 @@
     "thisOfferHasExpiredAskTheTeam": "このオファーは期限切れです。承諾前にチームへ最新条件を依頼してください。",
     "askStaffForANewUSDWallet": "承諾前にスタッフへ新しいUSDウォレットのオファーを依頼してください。",
     "reviewTheExactAmountFeesAndTiming": "判断前に以下の正確な金額、手数料、時期を確認してください。",
-    "agreementAcceptedFollowOverviewForTheCurrent": "契約を承諾しました。「概要」で現在の次の手順と公開状況を確認してください。",
+    "agreementAcceptedFollowOverviewForTheCurrent": "契約を承諾しました。「概要」で出品情報の公開状況と次の手順を確認できます。",
     "thisOfferIsNoLongerOpenFor": "このオファーはもう承諾できません。条件は記録として引き続き確認できます。",
     "readTheAcceptedTerms": "合意済み条件を読む",
     "readFullOfferTerms": "オファーの全条件を読む",
@@ -208,16 +208,19 @@
     "afterBuyerDelivery": "購入者への受け渡し後",
     "previousOffers": "以前のオファー",
     "payoutHistory": "支払い履歴",
-    "useApprovedTerms": "承認済みの{{value}}条件を使用",
+    "useApprovedBuyFirstTerms": "承認済みの買取条件を使う",
+    "useApprovedConsignmentTerms": "承認済みの委託販売条件を使う",
     "agreementDecisionHistory2": "{{value}}の契約判断履歴",
     "hoursAfterEligibility": "条件達成後{{payoutDelayHours}}／{{payoutDeadlineHours}}時間",
-    "payoutTargetHoursAfter": "<content/> 支払い目標：{{value}}の{{payoutDeadlineHours}}時間後。",
     "offerExpires": "オファー有効期限：<time/>",
     "noAcceptedAgreementIsReadyForHandover": "引き渡しの準備ができた合意済み契約はありません。次の手順は<link/>をご確認ください。",
     "walletProceeds": "ウォレット入金額 · {{value}}",
     "payoutDelay_one": "支払い待機時間：{{count, number}}時間。",
     "payoutDelay_other": "支払い待機時間：{{count, number}}時間。",
-    "offerStatus": "オファー：{{state}}"
+    "offerStatus": "オファー：{{state}}",
+    "payoutTargetHandover": "先に記録した引き渡しの時点から{{duration}}以内を目安に、販売者への支払い手続きを始めます。",
+    "payoutTargetAccountDetails": "安全な方法でアカウント情報を受け取り、合意した支払い条件がそろってから、{{duration}}以内を目安に販売者への支払い手続きを始めます。",
+    "payoutTargetConsignment": "購入者による受取確認、検収期間の終了、売買の完了、すべての紛争の解決を待ちます。これらの条件がそろってから、{{duration}}以内を目安に販売者への支払い手続きを始めます。"
   },
   "payoutQueue": {
     "sellerSettlementNeedsASeparateStaffReview": "販売代金を解放するには、スタッフによる別途の精算確認が必要です。購入者への返金は個別に処理されます。",
@@ -349,7 +352,7 @@
     "enterAPositivePriceWithAtMost": "正の価格を小数点以下2桁以内で入力してください。",
     "enterAThreeLetterListingCurrencySuchAs": "USDなどの3文字の出品通貨を入力してください。",
     "enterAListingCurrencyToComparePrices": "価格を比較するには出品通貨を入力してください。",
-    "currencyHelp": "例：USD。価格で絞り込むには通貨の指定が必要です。"
+    "currencyHelp": "価格で絞り込むには、USDなどの通貨を入力してください。"
   },
   "accountPresentation": {
     "region": "地域",
@@ -651,7 +654,6 @@
     "readTheFullAcceptedAgreement": "合意済み契約の全文を読む",
     "yourAcceptedHourInspectionPeriodStartsAfter": "合意済みの{{disputeHours}}時間の検収期間は受取確認後に始まります。既存の期限がそれより後の場合はその期限を保持します。",
     "order": "注文 <code/>",
-    "existingDeadline": "既存の{{value}}期限：<content/>。",
     "accessPaused": "アクセス停止中",
     "accountAccessIsPausedWhilePLAYORAReviews": "PLAYORAが未解決ケースを確認している間、アカウントアクセスは停止されます。受け渡しと受取の記録は変更されません。",
     "accountAccessUnavailable": "アカウントアクセス利用不可",
@@ -666,7 +668,9 @@
     "ifYouStillNeedTheSignInDetails": "ログイン情報が必要な場合は、この注文のメッセージでPLAYORAへお問い合わせください。",
     "deliveryStatusUnavailable": "受け渡し状況を取得できません",
     "askPLAYORAAboutThisDeliveryInYour": "この受け渡しについては、注文のメッセージでPLAYORAへお問い合わせください。",
-    "transferStatus": "移管：{{state}}"
+    "transferStatus": "移管：{{state}}",
+    "existingInspectionDeadline": "現在の検収期限は<time/>です。",
+    "existingDisputeDeadline": "現在の異議申立期限は<time/>です。"
   },
   "validation": {
     "keepUpTo4Pictures": "画像は4枚まで保持できます。",

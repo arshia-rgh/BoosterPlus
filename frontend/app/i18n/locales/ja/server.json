@@ -9,7 +9,7 @@
     "absoluteRankRange": "絶対ランクの範囲は、開始値を0以上、幅を正の値とし、終了値を1,000,000以下にしてください。",
     "secureFieldRequired": "アクセスフォームには、安全なフィールドが1つ以上必要です。",
     "accountCouponUnsupported": "アカウントの購入には公開済み出品価格が適用されます。この対象ではクーポンによる割引を利用できません。",
-    "accountDeliveryEstimate": "アカウントのログイン情報のお渡しは24〜72時間が目安です。",
+    "accountDeliveryEstimate": "アカウントへのログインが必要な商品の受け渡しには、通常24〜72時間ほどかかります。",
     "accountSubmissionsUnavailable": "このゲームではアカウント出品申請が設定されていません。",
     "rowImageCount": "この行にチェック済みの画像を1〜4枚追加してください。",
     "distinctChoiceCount": "異なる選択肢を2〜20件追加してください。",

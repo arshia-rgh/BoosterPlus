@@ -191,7 +191,7 @@
     "thisOfferHasExpiredAskTheTeam": "Penawaran ini kedaluwarsa. Minta ketentuan terbaru dari tim sebelum menerima.",
     "askStaffForANewUSDWallet": "Minta penawaran dompet USD baru kepada staf sebelum menerima.",
     "reviewTheExactAmountFeesAndTiming": "Tinjau jumlah persis, biaya, dan waktu di bawah sebelum memutuskan.",
-    "agreementAcceptedFollowOverviewForTheCurrent": "Perjanjian diterima. Ikuti Ringkasan untuk langkah berikutnya dan status penerbitan terkini.",
+    "agreementAcceptedFollowOverviewForTheCurrent": "Perjanjian sudah disetujui. Buka Ringkasan untuk melihat status penerbitan iklan dan langkah selanjutnya.",
     "thisOfferIsNoLongerOpenFor": "Penawaran ini tidak lagi terbuka untuk diterima. Ketentuannya tetap tersedia untuk catatan Anda.",
     "readTheAcceptedTerms": "Baca ketentuan yang diterima",
     "readFullOfferTerms": "Baca seluruh ketentuan penawaran",
@@ -208,16 +208,19 @@
     "afterBuyerDelivery": "Setelah akun diserahkan kepada pembeli",
     "previousOffers": "Penawaran sebelumnya",
     "payoutHistory": "Riwayat pembayaran",
-    "useApprovedTerms": "Gunakan ketentuan {{value}} yang disetujui",
+    "useApprovedBuyFirstTerms": "Gunakan ketentuan pembelian langsung yang sudah disetujui",
+    "useApprovedConsignmentTerms": "Gunakan ketentuan konsinyasi yang sudah disetujui",
     "agreementDecisionHistory2": "Riwayat keputusan perjanjian {{value}}",
     "hoursAfterEligibility": "{{payoutDelayHours}} / {{payoutDeadlineHours}} jam setelah memenuhi syarat",
-    "payoutTargetHoursAfter": "<content/> Target pembayaran: {{payoutDeadlineHours}} jam setelah {{value}}.",
     "offerExpires": "Penawaran berakhir: <time/>",
     "noAcceptedAgreementIsReadyForHandover": "Tidak ada perjanjian diterima yang siap diserahkan. <link/> untuk langkah berikutnya.",
     "walletProceeds": "Hasil dompet · {{value}}",
     "payoutDelay_one": "Penundaan pembayaran: {{count, number}} jam.",
     "payoutDelay_other": "Penundaan pembayaran: {{count, number}} jam.",
-    "offerStatus": "Penawaran: {{state}}"
+    "offerStatus": "Penawaran: {{state}}",
+    "payoutTargetHandover": "Sejak tahap serah terima yang sudah dicatat sebelumnya, target kami adalah mulai memproses pembayaran kepada penjual dalam {{duration}}.",
+    "payoutTargetAccountDetails": "Setelah kami menerima detail akun melalui jalur aman dan syarat pembayaran yang disepakati terpenuhi, target kami adalah mulai memproses pembayaran kepada penjual dalam {{duration}}.",
+    "payoutTargetConsignment": "Setelah pembeli mengonfirmasi penerimaan, masa pemeriksaan berakhir, penjualan selesai, dan semua sengketa terselesaikan, target kami adalah mulai memproses pembayaran kepada penjual dalam {{duration}}."
   },
   "payoutQueue": {
     "sellerSettlementNeedsASeparateStaffReview": "Penyelesaian penjual memerlukan tinjauan staf terpisah sebelum hasil penjualan dilepas. Pengembalian dana pembeli ditangani secara independen.",
@@ -349,7 +352,7 @@
     "enterAPositivePriceWithAtMost": "Masukkan harga positif dengan maksimal dua angka desimal.",
     "enterAThreeLetterListingCurrencySuchAs": "Masukkan mata uang iklan tiga huruf, seperti USD.",
     "enterAListingCurrencyToComparePrices": "Masukkan mata uang iklan untuk membandingkan harga.",
-    "currencyHelp": "Misalnya USD. Mata uang diperlukan untuk memfilter berdasarkan harga."
+    "currencyHelp": "Untuk memfilter berdasarkan harga, masukkan mata uang, misalnya USD."
   },
   "accountPresentation": {
     "region": "Wilayah",
@@ -651,7 +654,6 @@
     "readTheFullAcceptedAgreement": "Baca seluruh perjanjian yang diterima",
     "yourAcceptedHourInspectionPeriodStartsAfter": "Masa pemeriksaan yang disetujui selama {{disputeHours}} jam dimulai setelah pengakuan penerimaan. Tenggat yang sudah ada dan lebih akhir tetap dipertahankan.",
     "order": "Pesanan <code/>",
-    "existingDeadline": "Tenggat {{value}} yang ada: <content/>.",
     "accessPaused": "Akses dijeda",
     "accountAccessIsPausedWhilePLAYORAReviews": "Akses akun dijeda selama PLAYORA meninjau kasus terbuka. Catatan pengiriman dan penerimaan tidak berubah.",
     "accountAccessUnavailable": "Akses akun tidak tersedia",
@@ -666,7 +668,9 @@
     "ifYouStillNeedTheSignInDetails": "Jika masih memerlukan detail login, tanyakan kepada PLAYORA melalui Pesan pesanan ini.",
     "deliveryStatusUnavailable": "Status pengiriman tidak tersedia",
     "askPLAYORAAboutThisDeliveryInYour": "Tanyakan kepada PLAYORA tentang pengiriman ini melalui Pesan pesanan Anda.",
-    "transferStatus": "Transfer: {{state}}"
+    "transferStatus": "Transfer: {{state}}",
+    "existingInspectionDeadline": "Batas waktu pemeriksaan yang sudah ditetapkan: <time/>.",
+    "existingDisputeDeadline": "Batas waktu pengajuan sengketa yang sudah ditetapkan: <time/>."
   },
   "validation": {
     "keepUpTo4Pictures": "Simpan hingga 4 gambar.",

@@ -336,7 +336,7 @@
     "priceEstimate": "价格估算",
     "staffConfirmTheFinalPrice": "最终价格由工作人员确认。",
     "subtotal": "小计",
-    "thisEstimateHasExpiredRefreshItFor": "此估价已失效，请刷新以获取当前价格。",
+    "thisEstimateHasExpiredRefreshItFor": "估价已过期。请刷新查看当前价格。",
     "thisOfferingIsCurrentlyUnavailable": "此优惠当前不可用。",
     "tryAgain": "重试",
     "updatingYourEstimate": "正在更新估价…",

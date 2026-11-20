@@ -452,7 +452,7 @@ function Editor({
                     <p>
                       {t("editor.yourWorkingTextIsPreservedBelowReview", {
                         defaultValue:
-                          "Your working text is preserved below. Review it before replacing it with the current saved revision.",
+                          "Your edits are still here. Review them before replacing them with the latest saved version.",
                       })}
                     </p>
                     <Action

@@ -200,7 +200,7 @@
     "codeOnItsWay": "Si vous remplissez les conditions, un code est en route vers <email>{{email}}</email>.",
     "codeExpiresIn": "Le code expire dans {{time}}.",
     "resendCodeIn": "Renvoyer le code dans {{time}}",
-    "customerRecoveryAssistance": "Si vous n’avez plus de codes, la récupération nécessite un examen par l’assistance PLAYORA. Consultez les <terms>conditions publiques du compte</terms> ou vos échanges existants avec PLAYORA pour obtenir de l’aide.",
+    "customerRecoveryAssistance": "S’il ne vous reste aucun code, le support PLAYORA doit examiner votre demande de récupération. Pour obtenir de l’aide, consultez les <terms>conditions publiques du compte</terms> ou vos échanges précédents avec PLAYORA.",
     "keepRecoverySecretsPrivate": "N’envoyez pas votre clé de configuration, vos codes de vérification ni vos codes de récupération. La vérification par e-mail seule ne supprime pas l’obligation d’utiliser l’application d’authentification.",
     "workspaceSessions": "Ces sessions sont uniquement celles de votre compte dans l’espace « {{portal}} ». Chaque autre compte PLAYORA dispose de ses propres sessions.",
     "lastActive": "Dernière activité",

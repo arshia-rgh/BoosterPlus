@@ -8,7 +8,7 @@
     "choose": "Choisir",
     "pickAPackageAnItemAnAccount": "Choisissez un forfait, un article, un compte ou une progression sur mesure.",
     "details": "Détails",
-    "addYourGameIDAndTheChoices": "Ajoutez votre identifiant de jeu et les options de votre commande.",
+    "addYourGameIDAndTheChoices": "Saisissez votre identifiant de jeu et choisissez les options de votre commande.",
     "review": "Vérifier",
     "seeTheExactPriceAndTermsBefore": "Consultez le prix exact et les conditions avant tout débit.",
     "pay": "Payer",
@@ -39,30 +39,30 @@
     "serviceDescriptions": {
       "boost": "Forfaits ou progression sur mesure.",
       "shop": "Diamants et passes.",
-      "accounts": "Vérifiés, avec tous les détails.",
+      "accounts": "Comptes examinés, annonces détaillées.",
       "news": "Notes de mise à jour et guides."
     },
-    "defaultNotice": "Vérifiez la portée et les conditions de chaque offre publiée avant de payer.",
+    "defaultNotice": "Vérifiez ce que comprend l’offre et lisez ses conditions avant de passer commande.",
     "defaultFaq": {
       "customBoost": {
         "question": "Comment fonctionne le boosting sur mesure ?",
-        "answer": "Choisissez un jeu publié et indiquez votre rang actuel, votre objectif et vos préférences. Le formulaire fournit une estimation ; un administrateur examine la demande et vous envoie un devis définitif à accepter avant de payer."
+        "answer": "Choisissez un jeu disponible, indiquez votre rang actuel et celui que vous visez, puis sélectionnez vos options. Le formulaire affiche une estimation. Un administrateur examine votre demande et vous envoie le devis définitif à accepter avant de payer."
       },
       "playTogether": {
         "question": "Puis-je jouer avec mon booster ?",
-        "answer": "Le jeu en duo et le jeu sur votre compte sont tous deux pris en charge. Les modes disponibles et les conditions sont indiqués pour chaque service ou forfait publié."
+        "answer": "Vous pouvez jouer avec votre booster ou lui confier la partie sur votre compte. Chaque service ou forfait précise les modes disponibles et les conditions de chacun."
       },
       "fixedPackages": {
         "question": "Qu’est-ce qui distingue les forfaits fixes ?",
-        "answer": "Les forfaits fixes publiés ont une portée et un prix définis. Ils ne nécessitent pas de devis séparé de l’administrateur. Le paiement est requis avant l’exécution."
+        "answer": "Chaque forfait fixe indique ce qu’il comprend et son prix. Vous payez avant le début de la prestation, sans attendre de devis séparé de l’administrateur."
       },
       "followOrder": {
         "question": "Comment suivre ma commande ?",
-        "answer": "Votre compte regroupe l’historique des commandes, les conversations privées, la portée convenue, les mises à jour de statut, le planning et les justificatifs photo partagés."
+        "answer": "Dans votre compte, vous pouvez consulter vos commandes passées, le détail des prestations convenues, leur avancement et le calendrier. Vous y trouverez aussi vos messages privés et les photos partagées pour montrer le travail effectué."
       },
       "sellAccount": {
         "question": "Puis-je vendre un compte de jeu ?",
-        "answer": "Soumettez votre compte de manière privée pour examen. La vente nécessite votre acceptation d’une offre explicite précisant le prix, les délais, les frais et les conditions de propriété."
+        "answer": "Envoyez les détails de votre compte en privé pour que nous puissions les examiner. Avant la vente, vous devez accepter une offre qui précise le prix, les délais, les frais et les conditions de propriété."
       }
     }
   },

@@ -46,10 +46,10 @@
     }
   },
   "video": {
-    "codecWarning": "Not H.264 — some browsers can’t play it. Upload an H.264 MP4.",
+    "codecWarning": "This video isn’t H.264, so some browsers can’t play it. Upload an H.264 MP4.",
     "unknownDuration": "This video’s length can’t be read, so customers may not be able to play it. Export it as a standard MP4 and upload it again.",
-    "tooHeavy": "Too heavy to stream (about {{mbps}} Mbit/s) — many customers won’t be able to play it. Export it at 720p, about 2 Mbit/s, and upload it again.",
-    "buffering": "About {{mbps}} Mbit/s — it may buffer on slower connections. 720p at about 2 Mbit/s plays more reliably."
+    "tooHeavy": "At about {{mbps}} Mbit/s, this video needs a faster connection than many customers have. Export it at 720p and about 2 Mbit/s, then upload it again.",
+    "buffering": "At about {{mbps}} Mbit/s, this video may buffer on slower connections. For more reliable playback, use 720p at about 2 Mbit/s."
   },
   "upload": {
     "guidanceAndLimits": "{{details}} JPEG, PNG or WebP · up to 4 MB (4,194,304 bytes) and 4 megapixels.",

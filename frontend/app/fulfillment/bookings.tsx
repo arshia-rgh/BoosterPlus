@@ -297,7 +297,7 @@ function Proposal({
                 }}
                 help={t("bookings.enterLocalStartEndTimesForThisZone", {
                   defaultValue:
-                    "Enter local start/end times for this zone. Repeated clock hours require an explicit occurrence.",
+                    "Enter start and end times in this time zone. If the clock shows the same hour twice, choose the first or second occurrence.",
                 })}
               />
               <TimeInput

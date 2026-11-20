@@ -150,7 +150,7 @@ export default function SurchargeEditor({
                     key={j}
                     name={`${p}.rates.${String(j)}.percent`}
                     label={t("surchargeEditor.selectionPercentage", {
-                      defaultValue: "{{count}} selected — percentage to add",
+                      defaultValue: "Percentage to add for {{count}} selected",
                       count: rate.count,
                     })}
                     value={rate.percent}

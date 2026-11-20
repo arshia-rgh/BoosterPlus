@@ -31,7 +31,7 @@
   },
   "reconciliation": {
     "inspectAndReconcileProviderEvidence": "Inspect and reconcile provider evidence",
-    "aFreshCheckReadsAuthoritativeProviderEvidence": "A fresh check reads authoritative provider evidence. It cannot approve a transfer or manually settle an order. Recent staff verification is required to queue a check.",
+    "aFreshCheckReadsAuthoritativeProviderEvidence": "A new check reads the payment provider’s records. It cannot approve a transfer or manually settle an order. You need recent staff verification to queue a check.",
     "findProviderRecord": "Find provider record",
     "transferDirection": "Transfer direction",
     "providerPaymentID": "Provider payment ID",
@@ -258,7 +258,7 @@
     "spendingCreditKeepsItsOriginalCategoryRestrictions2": "Spending credit keeps its original category restrictions and cannot be withdrawn. {{value}}",
     "beneficiaryWallet": "Beneficiary: {{value}} · Wallet {{id}}",
     "uSD": "USD {{amount}}",
-    "remainingRefundableAmountThisReadIs": "Remaining refundable amount: {{value}}. This read is a snapshot; the server checks current reservations again when saving.",
+    "remainingRefundableAmountThisReadIs": "Remaining refundable amount: {{value}}. This amount may change. We’ll check reservations again when you save.",
     "beneficiary": "Beneficiary: <link/>",
     "thisProposalBelongsToCase": "This proposal belongs to case <code/>. {{value}}",
     "historyTitle": "Refund history",

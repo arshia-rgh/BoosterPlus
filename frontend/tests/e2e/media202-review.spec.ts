@@ -795,11 +795,11 @@ const surfaces: Surface[] = [
       // R1-10: the shorter warning sits inside the Video card, under its title.
       const video = page.getByRole("article", { name: "Video", exact: true });
       await expect(video.locator(".media-slot-warning")).toHaveText(
-        "Not H.264 — some browsers can’t play it. Upload an H.264 MP4.",
+        "This video isn’t H.264, so some browsers can’t play it. Upload an H.264 MP4.",
       );
       await expect(
         video.getByLabel("Replace Video"),
-      ).toHaveAccessibleDescription(/Not H\.264/);
+      ).toHaveAccessibleDescription(/This video isn’t H\.264/);
       await expect(page.getByText(/isn’t H\.264/)).toHaveCount(0);
     },
     async findings(page, width, take) {
@@ -867,10 +867,10 @@ const surfaces: Surface[] = [
       const block = (n: number) =>
         page.locator(`[data-block-index="${String(n)}"]`);
       await expect(block(0).locator(".media-slot-warning")).toHaveText(
-        "Too heavy to stream (about 27 Mbit/s) — many customers won’t be able to play it. Export it at 720p, about 2 Mbit/s, and upload it again.",
+        "At about 27 Mbit/s, this video needs a faster connection than many customers have. Export it at 720p and about 2 Mbit/s, then upload it again.",
       );
       await expect(block(1).locator(".media-slot-warning")).toHaveText(
-        "About 4 Mbit/s — it may buffer on slower connections. 720p at about 2 Mbit/s plays more reliably.",
+        "At about 4 Mbit/s, this video may buffer on slower connections. For more reliable playback, use 720p at about 2 Mbit/s.",
       );
     },
     async findings(page, width, take) {
@@ -904,9 +904,9 @@ const surfaces: Surface[] = [
       await expect(block(3)).toContainText("Video is still being checked.");
       await expect(block(3)).toContainText("Checking file");
       await expect(block(4)).toContainText("Ready ✓");
-      await expect(block(4)).not.toContainText("Not H.264");
+      await expect(block(4)).not.toContainText("This video isn’t H.264");
       await expect(block(5).locator(".media-slot-warning")).toHaveText(
-        "Not H.264 — some browsers can’t play it. Upload an H.264 MP4.",
+        "This video isn’t H.264, so some browsers can’t play it. Upload an H.264 MP4.",
       );
       await expect(block(5).getByLabel("Video description")).toHaveAttribute(
         "aria-invalid",

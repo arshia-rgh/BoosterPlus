@@ -101,7 +101,7 @@
     "closingStopsItYouCanContinueLater": "La fermeture arrête l’envoi. Vous pourrez reprendre plus tard en choisissant le même fichier.",
     "confirmYouControlThisAccount": "Confirmez que vous contrôlez ce compte.",
     "creationWasNotConfirmed": "Création non confirmée",
-    "creationWasNotConfirmedKeepThisPage": "La création n’a pas été confirmée. Gardez cette page ouverte et réessayez pour récupérer le même dossier. Le choix du jeu reste verrouillé jusqu’à la récupération de la demande.",
+    "creationWasNotConfirmedKeepThisPage": "Nous n’avons pas pu confirmer la création de votre dossier. Gardez cette page ouverte et réessayez pour retrouver le même dossier. Vous ne pouvez pas changer de jeu tant que le résultat de votre demande reste incertain.",
     "describeYourAccountThenAddYourProfile": "Décrivez votre compte, puis ajoutez une capture de votre profil et une vidéo des skins pour une vérification privée.",
     "discardChanges": "Abandonner les modifications",
     "discardThisDraftAndLoadCurrentDetails": "Abandonner ce brouillon et charger les informations actuelles",

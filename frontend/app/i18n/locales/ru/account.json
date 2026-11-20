@@ -12,7 +12,7 @@
     "allOrders": "Все заказы",
     "moreActiveOrdersAreAvailableInYour": "Другие активные заказы доступны в вашем списке заказов.",
     "upcomingSessions": "Предстоящие сеансы",
-    "showingTheNextFiveSessionsOpenYour": "Показаны следующие пять сеансов. Более поздние бронирования доступны в заказах.",
+    "showingTheNextFiveSessionsOpenYour": "Здесь показаны пять ближайших сеансов. Остальные бронирования можно посмотреть в заказах.",
     "startWithAGame": "Начните с игры",
     "ordersAndSessionsYouStartWillShow": "Здесь появятся созданные вами заказы и сеансы.",
     "browseGames": "Посмотреть игры",
@@ -111,7 +111,7 @@
     "canTBeWithdrawn": "Нельзя вывести",
     "heldForWithdrawals": "Зарезервировано для вывода",
     "balanceUnavailable2": "Баланс недоступен.",
-    "spendingAndWithdrawalsArePausedForA": "Расходование и вывод средств приостановлены на время проверки платежа.",
+    "spendingAndWithdrawalsArePausedForA": "Пока идёт проверка платежа, тратить и выводить средства нельзя.",
     "topUp": "Пополнить",
     "openWallet": "Открыть кошелёк"
   }

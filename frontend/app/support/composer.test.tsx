@@ -107,7 +107,7 @@ it("locks an ambiguous send and retries exactly the same payload without duplica
   expect(
     screen.getByRole("button", { name: "Retry same message" }),
   ).toHaveAccessibleDescription(
-    /Send not confirmed.*Retry checks the same send/,
+    /couldn’t confirm that your message was sent.*Try again to check without sending a duplicate/,
   );
   expect(post).toHaveBeenCalledTimes(1);
   expect(screen.getByLabelText("Message", { exact: true })).toHaveValue(

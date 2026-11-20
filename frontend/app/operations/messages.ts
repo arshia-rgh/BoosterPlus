@@ -179,8 +179,7 @@ export function operationMessage(
         t(
           "operations:copy.openOrWaitingConversationsAcrossPrivateSupportWorkflows",
           {
-            defaultValue:
-              "Open or waiting conversations across private support workflows.",
+            defaultValue: "Open or waiting private support conversations.",
           },
         ),
       ],

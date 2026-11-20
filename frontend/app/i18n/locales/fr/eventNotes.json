@@ -40,7 +40,7 @@
     "workApproved": "L’équipe a approuvé le travail terminé. La rémunération n’a pas encore été versée.",
     "revised": "Une révision de votre rémunération est prête à être examinée. Elle ne remplace le montant accepté qu’après votre accord.",
     "settlementReviewed": "L’équipe a examiné la situation et maintenu le montant net accepté. Le versement fait l’objet d’une décision distincte.",
-    "shareVerified": "L’équipe a vérifié que la part de travail convenue a été effectuée. La rémunération n’a pas encore été versée.",
+    "shareVerified": "L’équipe a vérifié que la part de travail convenue était terminée. La rémunération n’a pas encore été versée.",
     "cancelled": "L’équipe a retiré l’offre qui n’avait pas été acceptée. Aucune rémunération ni opération de portefeuille n’a été enregistrée.",
     "accepted": "Le booster désigné a accepté cette révision de rémunération.",
     "declined": "Le booster désigné a refusé cette révision de rémunération.",

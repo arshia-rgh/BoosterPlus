@@ -1,5 +1,28 @@
 # Implementation progress
 
+## Editorial review of Playora’s seven languages (21 November 2026)
+
+Independent AI editors screened the 72,241 frontend entries and 161 email
+entries present at `c8ec435c`. The frontend review used language-specific
+screening across all 35 namespaces and close reading in each namespace. The
+editors read the email catalogs and English activity notices in full. A second
+review checked the revised translations against the English source and the
+screens where they appear. Human native-speaker sign-off remains open.
+
+The edits revise 531 existing catalog entries and 14 English activity notices.
+Each language has 12 new messages and five obsolete ones removed. Seller
+payout instructions now say when Playora aims to start a transfer. For a
+consignment, that requires the buyer’s acknowledgement, the end of the
+inspection period, a completed sale and resolution of any disputes. A shop
+delivery estimate refers to work performed by signing in to an account.
+Verification emails name the requested action in everyday language. Scheduled
+emails remain in English.
+
+Regression checks cover both deadline types, the three payout conditions,
+supplier quantity limits and action lists, and approved sale terms. The local
+email previews cover HTML and plain text for verification and account-security
+messages in all seven languages, with synthetic codes and recipients.
+
 ## Independent localization review (21 November 2026)
 
 The owner chose independent AI language review for this pass on the isolated

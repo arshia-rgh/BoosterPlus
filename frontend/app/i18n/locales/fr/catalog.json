@@ -278,7 +278,7 @@
   },
   "packageOverview": {
     "addTheDetailsYourBoosterNeeds": "Ajoutez les détails nécessaires à votre booster.",
-    "assignmentDelivery": "PLAYORA attribue un booster. La livraison prend {{minimum}}–{{maximum}} heures à partir de la vérification du paiement et de l’accès disponible.",
+    "assignmentDelivery": "PLAYORA vous attribue un booster. Le délai de livraison de {{minimum}} à {{maximum}} h commence une fois le paiement vérifié et l’accès nécessaire disponible.",
     "availability": {
       "available": "Disponible à la commande.",
       "checked": "La disponibilité est vérifiée lors de la commande.",

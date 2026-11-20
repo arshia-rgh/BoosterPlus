@@ -62,7 +62,7 @@
   "new": {
     "loading": "Загрузка…",
     "conversationSubject": "Тема чата",
-    "creationWasNotConfirmedKeepThisRequest": "Создание не подтверждено. Не меняйте запрос и повторите попытку, чтобы открыть тот же чат.",
+    "creationWasNotConfirmedKeepThisRequest": "Не удалось подтвердить создание переписки. Оставьте запрос без изменений и повторите попытку, чтобы открыть ту же переписку.",
     "accountRequestSubject": "Запрос аккаунта — {{game}}",
     "listingQuestion": "Вопрос об аккаунте {{listing}}",
     "orderSubject": "Поддержка заказа {{name}}"
@@ -73,7 +73,7 @@
     "privateNoteVisibleToAdministratorsOnly": "Приватная заметка · видна только администраторам.",
     "attachImage": "Прикрепить изображение",
     "closeAttachments": "Закрыть вложения",
-    "sendNotConfirmedYourMessageIsKept": "Отправка не подтверждена. Сообщение сохранено без изменений. Повтор проверит ту же отправку без создания дубликата.",
+    "sendNotConfirmedYourMessageIsKept": "Не удалось подтвердить отправку. Сообщение по-прежнему здесь. Повторите попытку, чтобы проверить отправку без дубликата.",
     "to": "Кому: {{audience}}",
     "pressEnter": "Нажимать Enter для отправки",
     "noPasswords": "Никогда не отправляйте пароли в сообщениях."

@@ -75,7 +75,7 @@
     "rating": "التقييم",
     "revision": "التعديل",
     "reviewModerationQueue": "قائمة انتظار مراجعة التقييمات",
-    "moderateDocumentedContentPolicyViolationsALowRating": "راجع انتهاكات سياسة المحتوى الموثقة. انخفاض التقييم وحده ليس سببًا لإخفاء الملاحظات.",
+    "moderateDocumentedContentPolicyViolationsALowRating": "راجع الحالات التي وُثّق فيها انتهاك لسياسة المحتوى. لا يكفي التقييم المنخفض وحده لإخفاء رأي المشتري.",
     "filterReviews": "تصفية التقييمات",
     "reviewStatus": "حالة التقييم",
     "reviewName": "تقييم {{game}}، {{rating}} من 5",

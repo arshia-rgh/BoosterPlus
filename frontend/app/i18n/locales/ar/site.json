@@ -8,7 +8,7 @@
     "supportHours": "ساعات الدعم: {{hours}}",
     "orderQuestionsSharedProofAndRepliesFrom": "تبقى أسئلة الطلب والإثباتات المشتركة وردود الفريق معًا في رسائلك الخاصة.",
     "goToYourMessages": "الانتقال إلى رسائلك",
-    "ifYouReNotSignedInYouLlSign": "إذا لم تكن مسجل الدخول، فستسجل الدخول أولًا ثم تعود مباشرة.",
+    "ifYouReNotSignedInYouLlSign": "إذا طُلب منك تسجيل الدخول، فستُفتح رسائلك بعده.",
     "otherWays": "طرق أخرى",
     "openChannel": "فتح PLAYORA على {{name}} (يفتح في علامة تبويب جديدة)",
     "opensInANewTab": "يفتح في علامة تبويب جديدة",
@@ -65,7 +65,7 @@
     "availabilityEmailSubject": "موضوع رسالة التوفر",
     "availabilityEmailIntroduction": "مقدمة رسالة التوفر",
     "emailFooter": "تذييل البريد الإلكتروني",
-    "publishingNewTermsRequiresTheNewVersion": "يتطلب نشر شروط جديدة قبول الإصدار الجديد عند تسجيل الدخول التالي وعند قبول طلب جديد. تحتفظ الاتفاقات القائمة بإصدارها المقبول.",
+    "publishingNewTermsRequiresTheNewVersion": "بعد نشر شروط جديدة، يجب على المستخدمين قبولها عند تسجيل الدخول التالي وعند قبول طلب جديد. وتبقى النسخة التي سبق قبولها سارية على الاتفاقات القائمة.",
     "approvedAccountTermsAndPrivacyText": "النص المعتمد لشروط الحساب والخصوصية"
   },
   "contentLabels": {

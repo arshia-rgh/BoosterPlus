@@ -8,7 +8,7 @@
     "supportHours": "客服时间：{{hours}}",
     "orderQuestionsSharedProofAndRepliesFrom": "订单问题、共享凭证和团队回复都会集中保留在您的私密消息中。",
     "goToYourMessages": "前往您的消息",
-    "ifYouReNotSignedInYouLlSign": "如果您尚未登录，将先登录后直接返回。",
+    "ifYouReNotSignedInYouLlSign": "如果需要登录，登录后会自动打开消息页面。",
     "otherWays": "其他方式",
     "openChannel": "在{{name}}上打开PLAYORA（在新标签页中打开）",
     "opensInANewTab": "在新标签页中打开",
@@ -65,7 +65,7 @@
     "availabilityEmailSubject": "供应通知邮件主题",
     "availabilityEmailIntroduction": "供应通知邮件简介",
     "emailFooter": "邮件页脚",
-    "publishingNewTermsRequiresTheNewVersion": "发布新条款后，下次登录及接受新订单时须使用新版本。现有协议保留已接受的修订版。",
+    "publishingNewTermsRequiresTheNewVersion": "新条款发布后，用户须在下次登录时以及接受新订单时同意新条款。现有协议继续沿用已接受的版本。",
     "approvedAccountTermsAndPrivacyText": "已批准的账号条款及隐私文本"
   },
   "contentLabels": {

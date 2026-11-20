@@ -8,7 +8,7 @@
     "supportHours": "Часы поддержки: {{hours}}",
     "orderQuestionsSharedProofAndRepliesFrom": "Вопросы по заказам, общие доказательства и ответы команды хранятся вместе в ваших личных сообщениях.",
     "goToYourMessages": "Перейти к сообщениям",
-    "ifYouReNotSignedInYouLlSign": "Если вы не вошли в аккаунт, сначала войдите — затем сразу вернётесь сюда.",
+    "ifYouReNotSignedInYouLlSign": "Если потребуется войти в аккаунт, после входа откроются ваши сообщения.",
     "otherWays": "Другие способы",
     "openChannel": "Открыть PLAYORA в {{name}} (в новой вкладке)",
     "opensInANewTab": "Откроется в новой вкладке",
@@ -65,7 +65,7 @@
     "availabilityEmailSubject": "Тема письма о доступности",
     "availabilityEmailIntroduction": "Вступление письма о доступности",
     "emailFooter": "Нижняя часть письма",
-    "publishingNewTermsRequiresTheNewVersion": "После публикации новых условий новая версия потребуется при следующем входе и принятии новых заказов. Существующие соглашения сохраняют принятую редакцию.",
+    "publishingNewTermsRequiresTheNewVersion": "После публикации пользователям нужно будет принять новые условия при следующем входе и при принятии нового заказа. Для уже заключённых соглашений действует ранее принятая версия.",
     "approvedAccountTermsAndPrivacyText": "Утверждённый текст условий аккаунта и конфиденциальности"
   },
   "contentLabels": {

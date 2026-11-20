@@ -256,14 +256,14 @@ export default function SelectionSummary({
                             "experience:copy.yourProvisionalPackageDiscountIsShownHereEligibilityIsCheckedAgainAtCheckout",
                             {
                               defaultValue:
-                                "Your provisional package discount is shown here. Eligibility is checked again at checkout.",
+                                "This package discount is provisional. We’ll check whether you still qualify at checkout.",
                             },
                           )
                         : t(
                             "experience:copy.yourProvisionalEstimateIsShownHereOurTeamConfirmsTheFinalQuoteBeforeYouPay",
                             {
                               defaultValue:
-                                "Your provisional estimate is shown here. Our team confirms the final quote before you pay.",
+                                "This price is an estimate. Our team confirms the final quote before you pay.",
                             },
                           )
                       : state === "valid"

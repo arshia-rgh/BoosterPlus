@@ -34,9 +34,9 @@
   "unsubscribe": {
     "stopPackageAvailabilityEmails": "Arrêter les e-mails de disponibilité de forfaits",
     "checkingThisUnsubscribeLink": "Vérification du lien de désabonnement…",
-    "confirmToStopEmailsForThePackage": "Confirmez pour arrêter les e-mails de l'abonnement lié à ce lien. Vos préférences de suivi de commande restent celles définies dans votre compte.",
+    "confirmToStopEmailsForThePackage": "Confirmez pour ne plus recevoir les e-mails de disponibilité du forfait associé à ce lien. Vos préférences de notification pour les commandes restent les mêmes.",
     "stopTheseAvailabilityEmails": "Arrêter ces e-mails de disponibilité",
-    "theseAvailabilityEmailsAreStoppedAnEmail": "Ces e-mails de disponibilité sont arrêtés. Un e-mail déjà en cours d'envoi peut encore arriver.",
+    "theseAvailabilityEmailsAreStoppedAnEmail": "Vous ne recevrez plus ces alertes de disponibilité par e-mail. Un message déjà envoyé peut encore vous parvenir.",
     "thisLinkIsNoLongerCurrentOr": "Ce lien n'est plus valide ou a déjà été utilisé.",
     "retryLinkCheck": "Réessayer la vérification du lien",
     "signInToManageAllPackageAlerts": "Se connecter pour gérer toutes les alertes de forfaits"

@@ -124,14 +124,18 @@ it("inspects without unsubscribing and requires a deliberate confirmation", asyn
   );
   fireEvent.click(button);
   await waitFor(() => {
-    expect(screen.getByRole("status")).toHaveTextContent("emails are stopped");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "unsubscribed from these availability emails",
+    );
   });
   expect(post).toHaveBeenLastCalledWith(
     "/availability-link/confirm",
     { id, version: 2, token },
     expect.anything(),
   );
-  expect(screen.getByRole("status")).toHaveTextContent("emails are stopped");
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "unsubscribed from these availability emails",
+  );
 });
 it("retries a failed unsubscribe inspection without exposing or replacing the fragment capability", async () => {
   const id = "00000000-0000-4000-8000-000000000001",

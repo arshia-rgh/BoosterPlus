@@ -62,7 +62,7 @@
   "new": {
     "loading": "Memuat…",
     "conversationSubject": "Subjek percakapan",
-    "creationWasNotConfirmedKeepThisRequest": "Pembuatan belum dikonfirmasi. Biarkan permintaan ini tetap sama lalu coba lagi untuk membuka percakapan yang sama.",
+    "creationWasNotConfirmedKeepThisRequest": "Kami belum bisa memastikan apakah percakapan sudah dibuat. Coba lagi tanpa mengubah permintaan agar percakapan yang sama terbuka.",
     "accountRequestSubject": "Permintaan akun — {{game}}",
     "listingQuestion": "Pertanyaan tentang akun {{listing}}",
     "orderSubject": "Bantuan pesanan {{name}}"
@@ -73,7 +73,7 @@
     "privateNoteVisibleToAdministratorsOnly": "Catatan pribadi · hanya terlihat oleh administrator.",
     "attachImage": "Lampirkan gambar",
     "closeAttachments": "Tutup lampiran",
-    "sendNotConfirmedYourMessageIsKept": "Pengiriman belum dikonfirmasi. Pesan Anda tetap disimpan tanpa perubahan. Percobaan ulang memeriksa kiriman yang sama tanpa membuat duplikat.",
+    "sendNotConfirmedYourMessageIsKept": "Kami belum bisa memastikan apakah pesan Anda sudah terkirim. Teksnya masih ada di sini. Coba lagi untuk memeriksa statusnya tanpa mengirim pesan dua kali.",
     "to": "Kepada: {{audience}}",
     "pressEnter": "Tekan Enter untuk mengirim",
     "noPasswords": "Jangan pernah mengirim kata sandi dalam pesan."

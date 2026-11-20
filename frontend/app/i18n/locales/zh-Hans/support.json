@@ -62,7 +62,7 @@
   "new": {
     "loading": "加载中…",
     "conversationSubject": "会话主题",
-    "creationWasNotConfirmedKeepThisRequest": "创建尚未确认。请保持此请求不变并重试，以打开同一会话。",
+    "creationWasNotConfirmedKeepThisRequest": "暂时无法确认对话是否已创建。请保留原来的请求内容，再试一次打开同一段对话。",
     "accountRequestSubject": "账号需求 — {{game}}",
     "listingQuestion": "关于账号 {{listing}} 的问题",
     "orderSubject": "{{name}} 订单支持"
@@ -73,7 +73,7 @@
     "privateNoteVisibleToAdministratorsOnly": "私密备注 · 仅管理员可见。",
     "attachImage": "附加图片",
     "closeAttachments": "关闭附件",
-    "sendNotConfirmedYourMessageIsKept": "发送尚未确认。消息已原样保留。重试会检查同一次发送，不会创建重复消息。",
+    "sendNotConfirmedYourMessageIsKept": "暂时无法确认消息是否已发出。您写的内容还在这里。请再试一次，消息不会重复发送。",
     "to": "发送至：{{audience}}",
     "pressEnter": "按 Enter 发送",
     "noPasswords": "切勿在消息中发送密码。"

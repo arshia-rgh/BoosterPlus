@@ -203,7 +203,7 @@
   "recordDrafts": {
     "discardDraftsAndLeave": "Buang draf dan keluar",
     "order": "pesanan",
-    "description": "Bagian pesanan menyimpan pesan yang belum dikirim dan pembaruan pengiriman. Meninggalkan pesanan akan membuangnya.",
+    "description": "Pesan yang belum dikirim dan pembaruan pengiriman tetap tersimpan selama Anda berpindah bagian dalam pesanan. Jika Anda meninggalkan pesanan ini, drafnya akan hilang.",
     "pending": "Tindakan masih diproses. Tunggu hasilnya atau ikuti petunjuk pemulihan sebelum keluar.",
     "keepDrafts": "Simpan draf {{record}} Anda?",
     "stay": "Tetap di {{record}}"

@@ -43,7 +43,7 @@ func TestVerificationMailRetainsLocaleInEncryptedPayload(t *testing.T) {
 		if restored.Locale != locale || restored.View.Code != "123456" || !strings.Contains(restored.Body, "123456") || strings.Contains(restored.View.Preview, "123456") {
 			t.Fatalf("invalid queued presentation: %+v", restored)
 		}
-		if locale != "en" && (restored.Subject == "Your PLAYORA verification code" || strings.Contains(restored.Body, "customer portal reauth")) {
+		if locale != "en" && (restored.Subject == "Your PLAYORA verification code" || strings.Contains(restored.Body, "verify your identity again in the customer portal")) {
 			t.Fatalf("untranslated request context: %s", locale)
 		}
 		restored.To = "recipient@example.test"
@@ -69,10 +69,17 @@ func TestSecurityRecoveryUsesEnglishAndLegacyMessagesStillCompose(t *testing.T) 
 	}
 }
 
-func TestEnglishVerificationRetainsExistingPortalPurposeWording(t *testing.T) {
-	for _, purpose := range []string{"login", "reauth", "email_change", "recovery"} {
-		if !strings.Contains(verificationMessage("en", "customer", purpose, "123456").Body, "customer portal "+purpose+" request") {
-			t.Fatalf("existing English request purpose changed: %s", purpose)
+func TestEnglishVerificationExplainsEachRequest(t *testing.T) {
+	for purpose, action := range map[string]string{
+		"login": "sign in", "reauth": "verify your identity again",
+		"email_change": "change your email address", "recovery": "recover your account",
+	} {
+		for _, portal := range []string{"customer", "admin", "booster"} {
+			body := verificationMessage("en", portal, purpose, "123456").Body
+			if !strings.Contains(body, "your request to "+action+" in the "+portal+" portal") ||
+				!strings.Contains(body, "expires in 10 minutes") || strings.Count(body, "123456") != 1 {
+				t.Errorf("incorrect code instructions for %s/%s: %q", portal, purpose, body)
+			}
 		}
 	}
 }

@@ -111,7 +111,7 @@
     "canTBeWithdrawn": "غير قابل للسحب",
     "heldForWithdrawals": "محجوز للسحب",
     "balanceUnavailable2": "الرصيد غير متاح.",
-    "spendingAndWithdrawalsArePausedForA": "تم تعليق الإنفاق والسحب لمراجعة الدفع.",
+    "spendingAndWithdrawalsArePausedForA": "لا يمكنك الإنفاق أو السحب أثناء مراجعة الدفعة.",
     "topUp": "شحن",
     "openWallet": "فتح المحفظة"
   }

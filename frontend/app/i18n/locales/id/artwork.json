@@ -44,7 +44,7 @@
     "adjustCrop": "Atur potongan",
     "versionsReadyReviewThemThenUseThisImage": "Versi siap. Tinjau, lalu gunakan gambar ini dalam draf Anda.",
     "imagesStayPrivateUntilTheListingIsPublished": "Gambar tetap privat hingga listing diterbitkan.",
-    "uploadsStayPrivateUntilThePageIsPublished": "Unggahan tetap privat hingga halaman diterbitkan. Unggah hanya gambar yang boleh Anda gunakan secara publik; jangan sertakan kredensial akun atau data pribadi.",
+    "uploadsStayPrivateUntilThePageIsPublished": "Unggahan Anda tidak terlihat oleh publik sampai halaman diterbitkan. Unggah hanya gambar yang boleh Anda tampilkan kepada publik. Jangan sertakan informasi login atau data pribadi.",
     "restoreDefaultGameArtwork": "Pulihkan gambar game default",
     "existingArtworkPath": "Path gambar yang ada",
     "keepTheBundledPathOrUseA": "Pertahankan path bawaan atau gunakan unggahan yang diperiksa. URL eksternal dan gambar pesanan privat tidak didukung."
@@ -96,9 +96,9 @@
     }
   },
   "video": {
-    "codecWarning": "Bukan H.264 — beberapa browser tidak dapat memutarnya. Unggah MP4 H.264.",
+    "codecWarning": "Video ini tidak menggunakan H.264, jadi beberapa browser tidak dapat memutarnya. Unggah video MP4 dengan codec H.264.",
     "unknownDuration": "Durasi video tidak dapat dibaca, sehingga pelanggan mungkin tidak dapat memutarnya. Ekspor sebagai MP4 standar lalu unggah lagi.",
-    "tooHeavy": "Terlalu berat untuk streaming (sekitar {{mbps}} Mbit/s) — banyak pelanggan tidak akan dapat memutarnya. Ekspor pada 720p, sekitar 2 Mbit/s, lalu unggah lagi.",
-    "buffering": "Sekitar {{mbps}} Mbit/s — mungkin tersendat pada koneksi lambat. 720p pada sekitar 2 Mbit/s lebih andal untuk diputar."
+    "tooHeavy": "Dengan bitrate sekitar {{mbps}} Mbit/s, banyak pelanggan tidak punya koneksi yang cukup cepat untuk memutar video ini. Ekspor pada 720p dengan bitrate sekitar 2 Mbit/s, lalu unggah kembali.",
+    "buffering": "Pada bitrate sekitar {{mbps}} Mbit/s, video mungkin tersendat jika koneksi lambat. Gunakan 720p dengan bitrate sekitar 2 Mbit/s agar pemutaran lebih lancar."
   }
 }

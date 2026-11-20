@@ -9,7 +9,7 @@
     "absoluteRankRange": "绝对段位范围的起始值不得为负，跨度必须为正，结束值不得超过 1,000,000。",
     "secureFieldRequired": "访问表单至少需要一个安全字段。",
     "accountCouponUnsupported": "账号结账使用其已发布的挂牌价格；此类商品不支持优惠券促销。",
-    "accountDeliveryEstimate": "账号登录信息预计在 24–72 小时内交付。",
+    "accountDeliveryEstimate": "需要登录账号才能交付的商品，预计交付时间为 24–72 小时。",
     "accountSubmissionsUnavailable": "此游戏尚未配置账号提交功能。",
     "rowImageCount": "请在此行添加 1–4 张已检查的图片。",
     "distinctChoiceCount": "请添加 2–20 个不同的选项。",

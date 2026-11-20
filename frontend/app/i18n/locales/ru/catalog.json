@@ -290,7 +290,7 @@
   },
   "packageOverview": {
     "addTheDetailsYourBoosterNeeds": "Добавьте сведения, необходимые бустеру.",
-    "assignmentDelivery": "PLAYORA назначает бустера. Выполнение занимает {{minimum}}–{{maximum}} ч с момента подтверждения оплаты и готовности доступа.",
+    "assignmentDelivery": "PLAYORA назначит бустера. Срок выполнения составляет от {{minimum}} до {{maximum}} ч с момента, когда оплата подтверждена и предоставлен необходимый доступ.",
     "availability": {
       "available": "Можно заказать.",
       "checked": "Доступность проверяется при заказе.",
@@ -368,7 +368,7 @@
     "thisOfferingIsCurrentlyUnavailable": "Это предложение сейчас недоступно.",
     "tryAgain": "Повторить",
     "updatingYourEstimate": "Обновление оценки…",
-    "weCouldnTCalculateAnEstimateYouCan": "Не удалось рассчитать оценку. Можно продолжить — сотрудники подготовят предложение.",
+    "weCouldnTCalculateAnEstimateYouCan": "Не удалось рассчитать примерную цену. Вы можете продолжить, и сотрудники подготовят предложение.",
     "yourSelectionsNeedAManualPriceReview": "Для вашего выбора требуется ручная проверка цены."
   },
   "public": {

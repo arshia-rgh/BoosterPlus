@@ -85,7 +85,9 @@ it("does not offer customer cancellation after live erasure starts", () => {
     screen.getByText(/This request can no longer be cancelled/),
   ).toBeVisible();
   expect(
-    screen.getByText(/Exports contain personal information/),
+    screen.getByText(
+      /Keep the files private because they contain your personal information/,
+    ),
   ).toBeVisible();
 });
 

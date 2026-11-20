@@ -46,7 +46,7 @@
     "article": "文章",
     "refreshCurrentArticle": "刷新当前文章",
     "aNewerArticleVersionIsAvailable": "有更新的文章版本可用",
-    "yourWorkingTextIsPreservedBelowReview": "您正在编辑的文本保留在下方。替换为当前已保存修订版前请先检查。",
+    "yourWorkingTextIsPreservedBelowReview": "您编辑的内容还在这里。用最新保存的版本替换前，请先核对。",
     "workingArticle": "编辑中的文章",
     "saveDraft": "保存草稿",
     "title": "标题",

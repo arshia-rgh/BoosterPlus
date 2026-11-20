@@ -8,7 +8,7 @@
     "supportHours": "Horaires de l’assistance : {{hours}}",
     "orderQuestionsSharedProofAndRepliesFrom": "Les questions sur vos commandes, les preuves partagées et les réponses de l’équipe restent réunies dans vos messages privés.",
     "goToYourMessages": "Accéder à vos messages",
-    "ifYouReNotSignedInYouLlSign": "Si vous n’êtes pas connecté, vous vous connecterez d’abord, puis reviendrez directement ici.",
+    "ifYouReNotSignedInYouLlSign": "Si vous devez vous connecter, vos messages s’ouvriront après la connexion.",
     "otherWays": "Autres moyens",
     "openChannel": "Ouvrir PLAYORA sur {{name}} (nouvel onglet)",
     "opensInANewTab": "S’ouvre dans un nouvel onglet",
@@ -65,7 +65,7 @@
     "availabilityEmailSubject": "Objet de l’e-mail de disponibilité",
     "availabilityEmailIntroduction": "Introduction de l’e-mail de disponibilité",
     "emailFooter": "Pied de page de l’e-mail",
-    "publishingNewTermsRequiresTheNewVersion": "La publication de nouvelles conditions impose la nouvelle version à la prochaine connexion et lors de l’acceptation de nouvelles commandes. Les accords existants conservent leur révision acceptée.",
+    "publishingNewTermsRequiresTheNewVersion": "Après la publication de nouvelles conditions, les utilisateurs doivent les accepter à leur prochaine connexion et lorsqu’ils acceptent une nouvelle commande. Les accords existants conservent la version déjà acceptée.",
     "approvedAccountTermsAndPrivacyText": "Texte approuvé des conditions de compte et de confidentialité"
   },
   "contentLabels": {

@@ -1,7 +1,7 @@
 {
   "pages": {
     "previewAndDownloadUpTo100Records": "每页最多预览并下载100条记录。",
-    "financialReportsShowWalletAmountsInUSD": "财务报告显示以USD计价的钱包金额，以及按资产和网络分类的历史加密货币数量，并区分已确认凭证和待处理债务。每份报告均说明日期和确认口径，不推算汇率转换或收入总额。",
+    "financialReportsShowWalletAmountsInUSD": "财务报告以 USD 显示钱包金额，按资产和网络列出历史加密货币数量，并区分已核实的凭证和待履行的付款义务。每份报告都注明日期和入账口径，不换算币种，也不推算收入总额。",
     "auditReportsAreRestrictedToTheOwner": "审计报告仅限所有者查看。",
     "reportFilters": "报告筛选",
     "report": "报告",
@@ -106,7 +106,7 @@
     "confirmed": "已确认",
     "detected": "已检测",
     "reversed": "已冲销",
-    "recipient_pending": "待收款人",
+    "recipient_pending": "待填写收款信息",
     "verified": "已验证",
     "approved": "已批准",
     "creating": "创建中",

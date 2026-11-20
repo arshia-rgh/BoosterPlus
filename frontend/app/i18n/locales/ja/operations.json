@@ -9,7 +9,7 @@
     "newestAttempts": "最新の試行"
   },
   "jobs": {
-    "investigateTheFailureFirstAnotherAttemptMay": "まず失敗原因を調査してください。配信結果が不明な場合、再試行でメールが再送される可能性があります。処理は現在の適格性と期限切れ参照を確認します。再認証が必要な場合は、このタスクを離れずにダイアログで確認できます。",
+    "investigateTheFailureFirstAnotherAttemptMay": "まず失敗の原因を調べてください。配信結果が不明な場合は、再試行すると同じメールが再送されることがあります。処理時には、現在も配信条件を満たしているか、参照先の有効期限が切れていないかを確認します。再認証が必要な場合は、この画面のダイアログで確認できます。",
     "auditedTaskRecovery": "監査付きタスク復旧",
     "reasonForRetry": "再試行の理由",
     "describeTheInvestigationAndWhyAnotherAttempt": "調査内容と再試行が適切な理由を記載してください。認証情報や非公開メッセージの内容は含めないでください。",
@@ -163,6 +163,6 @@
     "queueCount": "{{label}}: {{countLabel}}",
     "oldestRunnable": "最も古い実行可能タスクの予定時刻は<time/>です。",
     "jobFailure": "{{kind}} — {{failure}}",
-    "countsBasis": "件数は上記の更新時点の作業状況を示します。決済、支払い例外、送金は<finance>財務</finance>で、記録済みの財務合計は<reports>レポート</reports>で確認してください。"
+    "countsBasis": "件数は最終更新時点のものです。購入手続き、支払いの例外、出金を含む外部送金は<finance>財務</finance>で、記録済みの合計額は<reports>レポート</reports>で確認できます。"
   }
 }

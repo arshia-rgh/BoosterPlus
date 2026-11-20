@@ -200,7 +200,7 @@
     "codeOnItsWay": "Jika memenuhi syarat, kode sedang dikirim ke <email>{{email}}</email>.",
     "codeExpiresIn": "Kode kedaluwarsa dalam {{time}}.",
     "resendCodeIn": "Kirim ulang kode dalam {{time}}",
-    "customerRecoveryAssistance": "Jika tidak ada kode tersisa, pemulihan memerlukan peninjauan dukungan PLAYORA. Lihat <terms>ketentuan akun publik</terms> atau korespondensi PLAYORA Anda yang sudah ada untuk bantuan pemulihan.",
+    "customerRecoveryAssistance": "Jika tidak ada kode yang tersisa, tim bantuan PLAYORA perlu meninjau permintaan pemulihan akun Anda. Untuk bantuan, lihat <terms>ketentuan akun yang dipublikasikan</terms> atau pesan yang pernah Anda tukar dengan PLAYORA.",
     "keepRecoverySecretsPrivate": "Jangan kirim kunci penyiapan, kode verifikasi, atau kode pemulihan Anda. Verifikasi email saja tidak dapat menghapus kewajiban autentikator.",
     "workspaceSessions": "Sesi ini hanya milik akun {{portal}} Anda. Akun PLAYORA yang terpisah memiliki sesinya sendiri.",
     "lastActive": "Terakhir aktif",

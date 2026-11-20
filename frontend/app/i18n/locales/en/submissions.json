@@ -101,7 +101,7 @@
     "closingStopsItYouCanContinueLater": "Closing stops it. You can continue later by choosing the same file.",
     "confirmYouControlThisAccount": "Confirm you control this account.",
     "creationWasNotConfirmed": "Creation was not confirmed",
-    "creationWasNotConfirmedKeepThisPage": "Creation was not confirmed. Keep this page open and retry to recover the same submission. Game selection is locked until the request is recovered.",
+    "creationWasNotConfirmedKeepThisPage": "We couldn’t confirm that your submission was created. Keep this page open and try again to recover the same submission. You can’t change the game while the request is unresolved.",
     "describeYourAccountThenAddYourProfile": "Describe your account, then add your profile screenshot and skins video for private review.",
     "discardChanges": "Discard changes",
     "discardThisDraftAndLoadCurrentDetails": "Discard this draft and load current details",

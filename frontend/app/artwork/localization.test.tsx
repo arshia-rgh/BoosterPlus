@@ -39,7 +39,7 @@ it.each(SUPPORTED_LOCALES)(
     expect(warning).toContain("720p");
     if (locale !== "en") {
       expect(html).not.toContain(">Game artwork<");
-      expect(warning).not.toContain("Too heavy to stream");
+      expect(warning).not.toContain("this video needs a faster connection");
     }
   },
 );

@@ -367,7 +367,9 @@ async function hintGaps(page: Page) {
   return page.evaluate(() => {
     const hint = [
       ...document.querySelectorAll(".featured-promotion-editor .check-hint"),
-    ].find((node) => node.textContent.startsWith("Customers see one"));
+    ].find((node) =>
+      node.textContent.startsWith("Customers see how many are left"),
+    );
     // Check renders <div><label class="catalog-check"/><p class="check-hint"/></div>.
     const label = hint?.previousElementSibling;
     const next = hint
@@ -412,7 +414,7 @@ for (const [width, scale] of [
         content: `html{font-size:${String(scale * 100)}%}`,
       });
     const editorSection = page.getByRole("region", { name: "Featured offers" });
-    const hint = editorSection.getByText(/Customers see one/);
+    const hint = editorSection.getByText(/Customers see how many are left/);
     await expect(hint).toBeVisible();
     const gaps = await hintGaps(page);
     await info.attach("hint-gaps", {

@@ -163,7 +163,7 @@
     "networkFee": "网络手续费",
     "paidByPLAYORA": "由 PLAYORA 支付",
     "availableAfterRequest": "申请后可用金额",
-    "staffReviewAndSendThisWithdrawalManually": "工作人员会审核并手动发送此提现。申请完成或解除前，冻结金额不可用。如申请失败，金额将退回可用资金。",
+    "staffReviewAndSendThisWithdrawalManually": "工作人员会审核提现申请并手动转账。申请完成或资金解除冻结前，您不能动用这笔金额。如果申请失败，资金会退回可用余额。",
     "editRequest": "编辑申请",
     "tickThisToAcceptTheFundingTerms": "继续前请勾选此项以接受资金条款。",
     "weCouldNotConfirmTheResultCheck": "无法确认结果。请检查钱包活动或重新检查同一申请。",

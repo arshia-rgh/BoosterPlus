@@ -668,7 +668,7 @@ export function disabledReason(
 ) {
   return reason === "seller_owned"
     ? t("discounts:model.sellerApprovalRequired", {
-        defaultValue: "Seller account — seller approval required",
+        defaultValue: "This account requires the seller’s approval",
       })
     : t("discounts:model.itemUnavailable", {
         defaultValue: "Item unavailable",

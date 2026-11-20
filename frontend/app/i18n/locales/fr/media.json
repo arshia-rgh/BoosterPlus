@@ -28,7 +28,7 @@
     "previouslyCheckedImageAttached": "Image précédemment vérifiée jointe.",
     "removeImageFromThisRequest": "Retirer l'image de cette demande",
     "removingItFromTheseChoicesDoesNot": "La retirer de ces choix n'efface pas les preuves déjà soumises avec cette commande.",
-    "finishTheSafetyCheckOrRemoveThe": "Terminez le contrôle de sécurité ou retirez l'image avant l'envoi. Les fichiers non soumis expirent après 24 heures. Recharger ce formulaire ne restaure pas les captures privées.",
+    "finishTheSafetyCheckOrRemoveThe": "Terminez le contrôle de sécurité ou retirez l’image avant d’envoyer le formulaire. Les fichiers importés expirent après 24 heures si vous n’envoyez pas le formulaire. Si vous rechargez la page, vous ne retrouverez pas vos captures d’écran privées.",
     "required": "(obligatoire)",
     "optional": "(facultatif)"
   },

@@ -129,7 +129,7 @@
     "refreshReview": "レビューを再読み込み",
     "refreshingReview": "レビューを再読み込み中…",
     "backToReviewList": "レビュー一覧に戻る",
-    "thisReviewHasANewerRevisionYour": "このレビューには新しい改訂があります。未保存の審査文は保持されています。現在のレビューを読み込むと、その変更は破棄されます。",
+    "thisReviewHasANewerRevisionYour": "このレビューには新しい版があります。編集中の審査コメントはこの画面に残っていますが、最新版を読み込むと未保存の変更は失われます。",
     "discardModerationDraftAndLoadCurrentReview": "審査の下書きを破棄して現在のレビューを読み込む",
     "overviewModeration": "概要と審査",
     "acceptedPolicy": "同意済みのポリシー",

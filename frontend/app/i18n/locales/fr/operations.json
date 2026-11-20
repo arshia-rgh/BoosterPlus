@@ -90,7 +90,7 @@
     "filesAwaitingPurge": "Fichiers en attente de purge",
     "filesAwaitingScanning": "Fichiers en attente d’analyse",
     "openDisputesAndRemedyCasesHoldingAnOrder": "Litiges et dossiers de recours ouverts bloquant une commande.",
-    "openOrWaitingConversationsAcrossPrivateSupportWorkflows": "Conversations ouvertes ou en attente dans les circuits d’assistance privée.",
+    "openOrWaitingConversationsAcrossPrivateSupportWorkflows": "Conversations privées avec le support, ouvertes ou en attente.",
     "ordersCurrentlyQueuedInProgressOrOnHoldExcludingShopDeliveriesStaffMarkedFailed": "Commandes en file, en cours ou suspendues, hors livraisons boutique marquées en échec par le personnel.",
     "ordersNeedingInformationOrAwaitingQuoteAcceptance": "Commandes nécessitant des informations ou l’acceptation du devis.",
     "outgoingObligationsPending": "Obligations sortantes en attente",
@@ -163,6 +163,6 @@
     "queueCount": "{{label}} : {{countLabel}}",
     "oldestRunnable": "La tâche exécutable la plus ancienne était prévue pour <time/>.",
     "jobFailure": "{{kind}} — {{failure}}",
-    "countsBasis": "Les nombres reflètent l’activité au moment de l’actualisation ci-dessus. Consultez les <finance>finances</finance> pour les paiements, anomalies et transferts sortants ; utilisez les <reports>rapports</reports> pour les totaux financiers enregistrés."
+    "countsBasis": "Ces chiffres correspondent à l’activité lors de la dernière actualisation. Consultez les <finance>finances</finance> pour les paiements, les anomalies de paiement et les transferts sortants. Les <reports>rapports</reports> présentent les totaux financiers enregistrés."
   }
 }

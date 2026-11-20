@@ -62,7 +62,7 @@
   "new": {
     "loading": "読み込み中…",
     "conversationSubject": "会話の件名",
-    "creationWasNotConfirmedKeepThisRequest": "作成は確認されていません。このリクエストを変更せずに再試行し、同じ会話を開いてください。",
+    "creationWasNotConfirmedKeepThisRequest": "会話を作成できたか確認できませんでした。リクエスト内容は変更せずにもう一度試して、同じ会話を開いてください。",
     "accountRequestSubject": "アカウントのリクエスト — {{game}}",
     "listingQuestion": "アカウント {{listing}} についての質問",
     "orderSubject": "{{name}} の注文サポート"
@@ -73,7 +73,7 @@
     "privateNoteVisibleToAdministratorsOnly": "非公開メモ · 管理者のみ閲覧できます。",
     "attachImage": "画像を添付",
     "closeAttachments": "添付を閉じる",
-    "sendNotConfirmedYourMessageIsKept": "送信は確認されていません。メッセージは変更せず保持されています。再試行では重複を作らず同じ送信を確認します。",
+    "sendNotConfirmedYourMessageIsKept": "メッセージを送信できたか確認できませんでした。入力した文章はこの画面に残っています。もう一度試すと、二重に送信せずに結果を確認できます。",
     "to": "宛先：{{audience}}",
     "pressEnter": "Enterで送信",
     "noPasswords": "メッセージでパスワードを送らないでください。"

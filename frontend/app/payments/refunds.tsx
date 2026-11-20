@@ -1226,7 +1226,7 @@ function Proposal({
               <p role="status">
                 {t("refunds.remainingRefundableAmountThisReadIs", {
                   defaultValue:
-                    "Remaining refundable amount: {{value}}. This read is a snapshot; the server checks current reservations again when saving.",
+                    "Remaining refundable amount: {{value}}. This amount may change. We’ll check reservations again when you save.",
                   value:
                     history.data?.receipts.find((value) => value.id === receipt)
                       ?.refundable_amount ??

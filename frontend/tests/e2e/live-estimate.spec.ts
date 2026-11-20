@@ -294,9 +294,7 @@ for (const width of [320, 390, 768, 1280]) {
     await expect(dialog).toBeVisible();
     const close = dialog.getByRole("button", { name: "Close details" });
     await expect(close).toBeFocused();
-    await expect(dialog).toContainText(
-      "Your provisional estimate is shown here",
-    );
+    await expect(dialog).toContainText("This price is an estimate.");
     await expect(dialog).not.toContainText(
       "Choose your goal to see an estimate",
     );

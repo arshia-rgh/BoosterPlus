@@ -83,7 +83,7 @@ export function useStaffVideo(
 
 /** Staff codec note shown inside the video card (MEDIA202 R1-10). */
 export const CODEC_WARNING =
-  "Not H.264 — some browsers can’t play it. Upload an H.264 MP4.";
+  "This video isn’t H.264, so some browsers can’t play it. Upload an H.264 MP4.";
 
 /** The codec note for a known non-H.264 video; undefined otherwise. */
 export function codecWarning(
@@ -115,13 +115,13 @@ export function bitrateWarning(
   if (rate > PUBLIC_VIDEO_MAX_BPS)
     return t("artwork:video.tooHeavy", {
       defaultValue:
-        "Too heavy to stream (about {{mbps}} Mbit/s) — many customers won’t be able to play it. Export it at 720p, about 2 Mbit/s, and upload it again.",
+        "At about {{mbps}} Mbit/s, this video needs a faster connection than many customers have. Export it at 720p and about 2 Mbit/s, then upload it again.",
       mbps,
     });
   if (rate > PUBLIC_VIDEO_ADVISED_BPS)
     return t("artwork:video.buffering", {
       defaultValue:
-        "About {{mbps}} Mbit/s — it may buffer on slower connections. 720p at about 2 Mbit/s plays more reliably.",
+        "At about {{mbps}} Mbit/s, this video may buffer on slower connections. For more reliable playback, use 720p at about 2 Mbit/s.",
       mbps,
     });
   return undefined;

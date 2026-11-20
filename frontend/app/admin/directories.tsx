@@ -536,7 +536,7 @@ export function AlertDirectory() {
       <p>
         {t("directories.inspectExplicitConsentCurrentAvailabilityAndThe", {
           defaultValue:
-            "Inspect explicit consent, current availability and the latest delivery state. Staff can suppress delivery; only the customer can provide new consent.",
+            "Check whether the customer opted in, whether the offer is available and the latest delivery status. Staff can stop delivery. Only the customer can opt in again.",
         })}
       </p>
       <DirectoryFilters

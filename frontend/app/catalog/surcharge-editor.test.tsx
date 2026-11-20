@@ -60,7 +60,7 @@ it("authors complete hero-count tiers and preserves the base-price explanation",
   });
   for (let i = 1; i <= 5; i++)
     fireEvent.change(
-      screen.getByLabelText(`${String(i)} selected — percentage to add`),
+      screen.getByLabelText(`Percentage to add for ${String(i)} selected`),
       { target: { value: String(60 - i * 10) } },
     );
   expect(screen.getByLabelText("Authored surcharges")).toHaveTextContent(

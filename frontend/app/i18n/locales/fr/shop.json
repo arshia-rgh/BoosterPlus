@@ -535,7 +535,7 @@
     "discardDraftAndLeave": "Abandonner le brouillon et quitter",
     "editRecipient": "Modifier le destinataire",
     "enterField": "Saisissez {{label}}.",
-    "enterOnlyTheRequestedGameIDs": "Saisissez uniquement les identifiants de jeu demandés, jamais de mot de passe.",
+    "enterOnlyTheRequestedGameIDs": "Saisissez uniquement les identifiants de jeu demandés. Ne saisissez jamais de mot de passe ici.",
     "estimatedDelivery": "Délai estimé",
     "existingPurchasesRemainAvailableInMyAccount": "Les achats existants restent accessibles dans Mon compte.",
     "fees": "Frais",
@@ -819,7 +819,7 @@
     "deliveryProcessing": "Livraison en cours de traitement",
     "hideCodes": "Masquer les codes",
     "joinEmployee": "Rejoignez {{employee}} pour la livraison en jeu.",
-    "noAdditionalActionIsCurrentlyRequired": "Aucune action supplémentaire n’est requise pour le moment.",
+    "noAdditionalActionIsCurrentlyRequired": "Vous n’avez rien d’autre à faire pour le moment.",
     "openEmployeeSRobloxProfile": "Ouvrir le profil Roblox de l’employé",
     "openMessages": "Ouvrir les messages",
     "orderCancelled": "Commande annulée",
@@ -952,7 +952,7 @@
     "deliveryMarkedFailedByStaff": "Livraison marquée comme échouée par l’équipe.",
     "description": {
       "claim_manual": "Livrez cette commande vous-même. Cette option n’est proposée que lorsque le fournisseur ne peut plus la livrer. Aucune nouvelle commande fournisseur n’est envoyée et le client n’est pas débité à nouveau.",
-      "complete": "Enregistrez que le client a réellement reçu la totalité de la commande, par exemple après confirmation du fournisseur ou livraison par l’équipe. Sélectionnez une preuve interne enregistrée dans les messages de cette commande. Aucun achat n’est effectué et le client n’est pas débité à nouveau.",
+      "complete": "Enregistrez la livraison ici une fois que le client a reçu toute la commande. Par exemple, le fournisseur peut avoir confirmé la livraison ou l’équipe peut s’en être chargée. Dans les messages de cette commande, sélectionnez un justificatif interne de l’équipe. Enregistrer la livraison ne déclenche aucun achat ni nouveau débit pour le client.",
       "fail": "Expliquez l’échec au client. Cochez la case de remboursement pour créditer le solde payé restant sur son portefeuille."
     },
     "heading": {

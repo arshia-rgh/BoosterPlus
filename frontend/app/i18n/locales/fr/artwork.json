@@ -96,9 +96,9 @@
     }
   },
   "video": {
-    "codecWarning": "Ce n’est pas du H.264 : certains navigateurs ne peuvent pas le lire. Envoyez un MP4 H.264.",
+    "codecWarning": "Cette vidéo utilise un autre codec que H.264. Certains navigateurs ne pourront pas la lire. Importez un fichier MP4 encodé en H.264.",
     "unknownDuration": "La durée de cette vidéo est illisible ; les clients risquent de ne pas pouvoir la lire. Exportez-la en MP4 standard et renvoyez-la.",
-    "tooHeavy": "Trop lourd à diffuser (environ {{mbps}} Mbit/s) : de nombreux clients ne pourront pas le lire. Exportez-le en 720p, à environ 2 Mbit/s, puis renvoyez-le.",
-    "buffering": "Environ {{mbps}} Mbit/s : des pauses de chargement sont possibles sur les connexions lentes. Le 720p à environ 2 Mbit/s est plus fiable."
+    "tooHeavy": "À environ {{mbps}} Mbit/s, la lecture de cette vidéo nécessite une connexion plus rapide que celle dont disposent de nombreux clients. Exportez-la en 720p à environ 2 Mbit/s, puis importez-la de nouveau.",
+    "buffering": "Avec un débit d’environ {{mbps}} Mbit/s, la lecture risque de s’interrompre si la connexion est lente. Pour une lecture plus fluide, utilisez le 720p à environ 2 Mbit/s."
   }
 }

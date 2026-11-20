@@ -10,7 +10,7 @@
   "dynamic": {
     "integer": "أدخل عددًا صحيحًا قبل المتابعة.",
     "newsControls": "يحتوي حقل {{label}} على محارف غير مدعومة. أزل محارف التحكم المخفية وحاول مجددًا.",
-    "newsLength": "يجب ألا يتجاوز حقل {{label}} عدد {{maximum}} من المحارف (حاليًا {{current}}).",
+    "newsLength": "الحد الأقصى لعدد أحرف «{{label}}» هو {{maximum}}. العدد الحالي: {{current}}.",
     "newsRequired": "أدخل {{label}} قبل النشر.",
     "discountOwner": "وحده المالك يستطيع تحديد خصم يتجاوز {{maximum}}%. أدخل {{maximum}} أو أقل.",
     "chooseItems": "اختر عناصر بحد أقصى {{maximum}}.",

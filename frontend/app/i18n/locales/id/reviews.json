@@ -129,7 +129,7 @@
     "refreshReview": "Muat ulang ulasan",
     "refreshingReview": "Memuat ulang ulasan…",
     "backToReviewList": "Kembali ke daftar ulasan",
-    "thisReviewHasANewerRevisionYour": "Ulasan ini memiliki revisi lebih baru. Teks moderasi yang belum disimpan tetap dipertahankan. Memuat ulasan terkini akan membuang perubahan tersebut.",
+    "thisReviewHasANewerRevisionYour": "Ada versi ulasan yang lebih baru. Teks moderasi yang belum Anda simpan masih ada di sini. Jika Anda memuat versi terbaru, perubahan itu akan hilang.",
     "discardModerationDraftAndLoadCurrentReview": "Buang draf moderasi dan muat ulasan terkini",
     "overviewModeration": "Ringkasan dan moderasi",
     "acceptedPolicy": "Kebijakan yang disetujui",

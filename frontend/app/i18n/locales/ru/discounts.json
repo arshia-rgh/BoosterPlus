@@ -126,7 +126,7 @@
     "sellerAccount": "Аккаунт продавца",
     "excluded": "Исключено",
     "itemUnavailable": "Позиция недоступна",
-    "sellerApprovalRequired": "Аккаунт продавца — требуется согласие продавца",
+    "sellerApprovalRequired": "Для этого аккаунта требуется согласие продавца.",
     "timeZone": "Ваш часовой пояс: {{zone}} ({{offset}}).",
     "enterAName": "Введите название.",
     "wholePercent": "Введите целое число от 1 до {{max}}.",

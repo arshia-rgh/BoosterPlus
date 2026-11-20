@@ -1592,7 +1592,7 @@ export function SellAccountDialog({
             <p role="status">
               {t("sellDialog.creationWasNotConfirmedKeepThisPage", {
                 defaultValue:
-                  "Creation was not confirmed. Keep this page open and retry to recover the same submission. Game selection is locked until the request is recovered.",
+                  "We couldn’t confirm that your submission was created. Keep this page open and try again to recover the same submission. You can’t change the game while the request is unresolved.",
               })}
             </p>
           )}

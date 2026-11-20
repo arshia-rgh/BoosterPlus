@@ -354,7 +354,7 @@ export default function OperationsOverview() {
               i18n={i18n}
               t={t}
               i18nKey="operations:messages.countsBasis"
-              defaults="Counts reflect workflow activity at the refresh time above. Review <finance>finance</finance> for checkout, payment exceptions and outgoing transfers; use <reports>reports</reports> for recorded financial totals."
+              defaults="These counts show activity at the last refresh. Open <finance>finance</finance> for checkout, payment exceptions and outgoing transfers. Open <reports>reports</reports> for recorded financial totals."
               components={{
                 finance: <Link to="/admin/finance" />,
                 reports: <Link to="/admin/reports" />,

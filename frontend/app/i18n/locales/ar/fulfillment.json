@@ -1,7 +1,7 @@
 {
   "secrets": {
     "temporaryGameAccess": "دخول مؤقت للعبة",
-    "useATemporaryGamePasswordNever": "استخدم كلمة مرور مؤقتة للعبة، وليس كلمة مرور Google أو البريد أو رموز الاسترداد. غيّرها عند انتهاء العمل.",
+    "useATemporaryGamePasswordNever": "استخدم كلمة مرور مؤقتة للعبة. لا تستخدم أبدًا كلمة مرور حساب Google أو بريدك الإلكتروني أو رموز الاسترداد. غيّر كلمة مرور اللعبة عند انتهاء العمل.",
     "temporaryGameLoginInstructions": "تعليمات دخول اللعبة المؤقتة",
     "onlyAuthorizedStaffCanViewThisYou": "يمكن للموظفين المخولين فقط رؤيتها. لا يمكنك عرضها بعد الحفظ.",
     "saveTemporaryGameAccess": "حفظ بيانات دخول اللعبة المؤقتة",
@@ -154,7 +154,7 @@
     "noFreeWindowsInThisPeriodAsk": "لا توجد فترات شاغرة خلال هذه الفترة. تواصل مع الدعم أو اختر فترة أخرى.",
     "askAboutASession": "الاستفسار عن جلسة",
     "sessionTimeZoneIANA": "المنطقة الزمنية للجلسة (IANA)",
-    "enterLocalStartEndTimesForThisZone": "أدخل وقتي البدء والانتهاء المحليين لهذه المنطقة. يجب تحديد المرة عند تكرار الساعة.",
+    "enterLocalStartEndTimesForThisZone": "أدخل وقتي البدء والانتهاء بحسب هذه المنطقة الزمنية. إذا ظهر الوقت نفسه مرتين، فاختر المرة الأولى أو الثانية.",
     "sessionStart": "بداية الجلسة",
     "sessionEnd": "نهاية الجلسة",
     "sessionNote": "ملاحظة الجلسة",
@@ -443,7 +443,7 @@
     "awaitingApproval": "بانتظار الموافقة"
   },
   "sentences": {
-    "isNowTheBoosterTheOrderIsPausedUntilTheyAcceptThePay": "أصبح {{value}} المعزّز الآن. الطلب متوقف مؤقتًا حتى يقبل الأجر.",
+    "isNowTheBoosterTheOrderIsPausedUntilTheyAcceptThePay": "أُسند تنفيذ رفع التصنيف إلى {{value}}. يظل الطلب معلّقًا إلى حين موافقة المنفّذ على الأجر.",
     "isAssignedTheyLlSeeThePayOfferNow": "أُسندت المهمة إلى {{value}}. سيظهر له عرض الأجر الآن.",
     "canTTakeOrdersRightNowChooseAnotherBooster": "لا يستطيع {{value}} قبول الطلبات حاليًا. اختر معزّزًا آخر.",
     "theCustomerSeesThisOnTheirOrderForExampleWillPlayYourOrder": "يرى العميل هذا في طلبه، مثل «{{value}} سيلعب طلبك».",

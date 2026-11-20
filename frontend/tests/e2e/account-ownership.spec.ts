@@ -596,10 +596,10 @@ for (const width of [390, 1280] as const)
     );
     const card = page.getByRole("article", { name: "Video", exact: true });
     await expect(card.locator(".media-slot-warning")).toHaveText(
-      "Too heavy to stream (about 27 Mbit/s) — many customers won’t be able to play it. Export it at 720p, about 2 Mbit/s, and upload it again.",
+      "At about 27 Mbit/s, this video needs a faster connection than many customers have. Export it at 720p and about 2 Mbit/s, then upload it again.",
     );
     await expect(card.getByLabel("Replace Video")).toHaveAccessibleDescription(
-      /Too heavy to stream/,
+      /needs a faster connection than many customers have/,
     );
     expect(await noOverflow(page)).toBe(true);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

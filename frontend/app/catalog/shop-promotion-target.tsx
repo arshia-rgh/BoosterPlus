@@ -64,7 +64,7 @@ export default function ShopPromotionTarget({
                   [
                     value.product_id,
                     t("shopPromotionTarget.selectedProductDetailsBelow", {
-                      defaultValue: "Selected product — details below",
+                      defaultValue: "Selected product (details below)",
                     }),
                   ] as const,
                 ]
@@ -313,7 +313,7 @@ function SelectedProduct({
                   {total
                     ? formatMoney(total, selected.currency)
                     : t("shopPromotionTarget.unavailableReviewThisVariant", {
-                        defaultValue: "Unavailable — review this variant",
+                        defaultValue: "Unavailable (check this variant)",
                       })}
                 </dd>
               </dl>

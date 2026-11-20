@@ -128,7 +128,7 @@
     "sellerAccount": "حساب بائع",
     "excluded": "مستثنى",
     "itemUnavailable": "العنصر غير متاح",
-    "sellerApprovalRequired": "حساب بائع — يلزم موافقة البائع",
+    "sellerApprovalRequired": "يتطلب هذا الحساب موافقة البائع.",
     "timeZone": "منطقتك الزمنية: {{zone}} ({{offset}}).",
     "enterAName": "أدخل اسمًا.",
     "wholePercent": "أدخل عددًا صحيحًا من 1 إلى {{max}}.",

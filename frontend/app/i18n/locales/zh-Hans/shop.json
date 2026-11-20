@@ -529,7 +529,7 @@
     "discardDraftAndLeave": "放弃草稿并离开",
     "editRecipient": "编辑接收人",
     "enterField": "请输入{{label}}。",
-    "enterOnlyTheRequestedGameIDs": "仅输入所要求的游戏标识，切勿输入密码。",
+    "enterOnlyTheRequestedGameIDs": "只需填写要求提供的游戏 ID。切勿在这里输入密码。",
     "estimatedDelivery": "预计交付",
     "existingPurchasesRemainAvailableInMyAccount": "现有购买记录仍可在“我的账号”中查看。",
     "fees": "费用",
@@ -944,7 +944,7 @@
     "deliveryMarkedFailedByStaff": "工作人员已将交付标记为失败。",
     "description": {
       "claim_manual": "由您自行交付此订单。仅在供应商无法再交付时可用。不会提交新的供应商订单，也不会再次向客户收费。",
-      "complete": "记录客户确已收到完整订单，例如供应商确认交付后，或工作人员完成交付后。请选择保存在此订单“消息”中的内部工作人员证据。不会购买任何内容，也不会再次向客户收费。",
+      "complete": "客户收到整笔订单后，再在这里记录交付。例如，供应商可能已确认交付，也可能是工作人员完成了交付。请从本单的“消息”中选择员工内部使用的交付凭证。记录交付不会触发采购，也不会再次向客户收费。",
       "fail": "请向客户说明失败原因。勾选退款选项，将剩余已付金额退入客户钱包。"
     },
     "heading": {

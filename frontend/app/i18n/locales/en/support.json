@@ -62,7 +62,7 @@
   "new": {
     "loading": "Loading…",
     "conversationSubject": "Conversation subject",
-    "creationWasNotConfirmedKeepThisRequest": "Creation was not confirmed. Keep this request unchanged and retry to open the same conversation.",
+    "creationWasNotConfirmedKeepThisRequest": "We couldn’t confirm that the conversation was created. Leave your request as it is and try again to open the same conversation.",
     "accountRequestSubject": "Account request — {{game}}",
     "listingQuestion": "Question about account {{listing}}",
     "orderSubject": "{{name}} order support"
@@ -73,7 +73,7 @@
     "privateNoteVisibleToAdministratorsOnly": "Private note · visible to administrators only.",
     "attachImage": "Attach image",
     "closeAttachments": "Close attachments",
-    "sendNotConfirmedYourMessageIsKept": "Send not confirmed. Your message is kept unchanged. Retry checks the same send without creating a duplicate.",
+    "sendNotConfirmedYourMessageIsKept": "We couldn’t confirm that your message was sent. Your message is still here. Try again to check without sending a duplicate.",
     "to": "To: {{audience}}",
     "pressEnter": "Press Enter to send",
     "noPasswords": "Never send passwords in messages."

@@ -1,7 +1,7 @@
 {
   "pages": {
     "downloadYourData": "下载您的数据",
-    "downloadYourDataOneCategoryAtA": "按类别下载数据（每次最多100条）。导出文件包含个人信息，请妥善私密保存。",
+    "downloadYourDataOneCategoryAtA": "请逐类下载数据，每次最多 100 条记录。文件含有您的个人信息，请保存在只有您能访问的地方。",
     "activeOrdersDisputesUnsettledPayoutsInventoryAnd": "活跃订单、争议、未结清付款、库存及未解决的支持请求会阻止删除。必须完成所有者审核并满足全部保留期限。财务协议、争议证据和审计记录按已批准政策保留。文件清理单独跟踪，备份遵循运营方公布的政策。",
     "manageOwnerRetentionPolicy": "管理所有者保留政策",
     "requestAccountDeletion": "申请删除账户",

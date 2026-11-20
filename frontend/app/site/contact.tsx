@@ -81,7 +81,7 @@ export default function Contact({
           <p className="contact-detail">
             {t("contact.ifYouReNotSignedInYouLlSign", {
               defaultValue:
-                "If you’re not signed in, you’ll sign in first and come straight back.",
+                "If you need to sign in, your messages will open afterward.",
             })}
           </p>
         </section>

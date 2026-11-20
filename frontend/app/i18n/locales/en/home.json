@@ -8,7 +8,7 @@
     "choose": "Choose",
     "pickAPackageAnItemAnAccount": "Pick a package, an item, an account or a custom climb.",
     "details": "Details",
-    "addYourGameIDAndTheChoices": "Add your game ID and the choices that shape the order.",
+    "addYourGameIDAndTheChoices": "Enter your game ID and choose your order options.",
     "review": "Review",
     "seeTheExactPriceAndTermsBefore": "See the exact price and terms before anything is charged.",
     "pay": "Pay",
@@ -39,30 +39,30 @@
     "serviceDescriptions": {
       "boost": "Packages or a custom climb.",
       "shop": "Diamonds and passes.",
-      "accounts": "Reviewed, fully detailed.",
+      "accounts": "Reviewed accounts with full listing details.",
       "news": "Patch notes and guides."
     },
-    "defaultNotice": "Review the scope and terms of each published offering before checkout.",
+    "defaultNotice": "Check what the offer includes and read its terms before checkout.",
     "defaultFaq": {
       "customBoost": {
         "question": "How does custom boosting work?",
-        "answer": "Choose a published game and tell us your starting rank, target and preferred options. The form provides an estimate; an admin reviews the request and sends a final quote for you to accept before payment."
+        "answer": "Choose an available game, enter your starting and target ranks, and select your options. The form shows an estimate. An admin reviews your request and sends you a final quote to accept before you pay."
       },
       "playTogether": {
         "question": "Can I play alongside my booster?",
-        "answer": "Both playing together and playing on your account are supported. Available modes and requirements are shown on each published service or package."
+        "answer": "You can play alongside your booster or have them play on your account. Each service or package lists the modes it offers and what you need for each."
       },
       "fixedPackages": {
         "question": "What is different about fixed packages?",
-        "answer": "Published fixed packages have a defined scope and price. They do not need a separate admin quote. Payment is required before fulfillment."
+        "answer": "Each fixed package lists what it includes and how much it costs. You pay before work begins, without waiting for a separate admin quote."
       },
       "followOrder": {
         "question": "How will I follow my order?",
-        "answer": "Your account brings together order history, private conversations, agreed scope, status updates, scheduling and shared photo proof."
+        "answer": "Open your account to see your order history, what you agreed to, status updates and schedules. You can also read private messages and view shared photos of the work."
       },
       "sellAccount": {
         "question": "Can I sell a game account?",
-        "answer": "Submit your account privately for review. A sale requires your acceptance of an explicit offer with its price, timing, fees and ownership terms."
+        "answer": "Submit your account privately for review. To sell it, you must accept an offer that states the price, timing, fees and ownership terms."
       }
     }
   },

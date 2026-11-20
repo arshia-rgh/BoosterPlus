@@ -101,7 +101,7 @@
     "closingStopsItYouCanContinueLater": "يؤدي الإغلاق إلى إيقاف الرفع. يمكنك المتابعة لاحقًا باختيار الملف نفسه.",
     "confirmYouControlThisAccount": "أكد أنك تتحكم في هذا الحساب.",
     "creationWasNotConfirmed": "لم يتم تأكيد الإنشاء",
-    "creationWasNotConfirmedKeepThisPage": "لم يتم تأكيد الإنشاء. أبقِ هذه الصفحة مفتوحة وأعد المحاولة لاستعادة الطلب نفسه. اختيار اللعبة مقفل حتى استعادة الطلب.",
+    "creationWasNotConfirmedKeepThisPage": "تعذّر تأكيد إنشاء طلبك. أبقِ هذه الصفحة مفتوحة وأعد المحاولة لاستعادة الطلب نفسه. لا يمكنك تغيير اللعبة ما دامت نتيجة الطلب غير معروفة.",
     "describeYourAccountThenAddYourProfile": "صف حسابك، ثم أضف لقطة شاشة لملفك الشخصي وفيديو المظاهر للمراجعة الخاصة.",
     "discardChanges": "تجاهل التغييرات",
     "discardThisDraftAndLoadCurrentDetails": "تجاهل هذه المسودة وتحميل التفاصيل الحالية",

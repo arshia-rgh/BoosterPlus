@@ -188,7 +188,7 @@
     "spendingCreditKeepsItsOriginalCategoryRestrictions2": "利用クレジットには元のカテゴリ制限が維持され、出金できません。{{value}}",
     "beneficiaryWallet": "受取人：{{value}} · ウォレット{{id}}",
     "uSD": "USD {{amount}}",
-    "remainingRefundableAmountThisReadIs": "残りの返金可能額：{{value}}。これは取得時点の情報です。保存時にサーバーが現在の予約額を再確認します。",
+    "remainingRefundableAmountThisReadIs": "残りの返金可能額：{{value}}。この金額は変わることがあります。保存時に、その時点で確保されている金額を再確認します。",
     "beneficiary": "受取人：<link/>",
     "thisProposalBelongsToCase": "この提案はケース<code/>に属します。{{value}}",
     "historyCount_one": "返金履歴 · {{count, number}}件",
@@ -500,7 +500,7 @@
   },
   "reconciliation": {
     "inspectAndReconcileProviderEvidence": "決済事業者の証拠を確認・照合",
-    "aFreshCheckReadsAuthoritativeProviderEvidence": "新しい確認では決済事業者の正式な証拠を読み取ります。送金の承認や注文の手動決済は行えません。確認をキューに追加するには、スタッフの本人確認が最近行われている必要があります。",
+    "aFreshCheckReadsAuthoritativeProviderEvidence": "再確認では決済事業者の記録を読み取ります。送金の承認や注文の手動決済はできません。確認をキューに追加するには、スタッフが直近に本人確認を済ませている必要があります。",
     "findProviderRecord": "決済事業者の記録を検索",
     "transferDirection": "送金方向",
     "providerPaymentID": "決済事業者の支払いID",

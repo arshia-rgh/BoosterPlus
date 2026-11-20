@@ -40,7 +40,7 @@ export function OfferEditor({
   close: (saved: boolean) => void;
   accessLost: () => void;
 }) {
-  const { t, formatDecimal } = useI18n("suppliers");
+  const { t, locale, formatDecimal } = useI18n("suppliers");
   const original = offer.pricing;
   const initialMode = original.override_minor
     ? "fixed"
@@ -473,15 +473,20 @@ export function OfferEditor({
               <dd>
                 {offer.quantity.kind === "one"
                   ? t("editor.onePerOrder", { defaultValue: "One per order" })
-                  : t("editor.minimumStep", {
-                      defaultValue: "Minimum {{min}}; {{value}}; step {{step}}",
-                      min: offer.quantity.min,
-                      value:
-                        offer.quantity.max === "0"
-                          ? "no supplier maximum provided"
-                          : `maximum ${offer.quantity.max}`,
-                      step: offer.quantity.step,
-                    })}
+                  : offer.quantity.max === "0"
+                    ? t("editor.quantityWithoutMaximum", {
+                        defaultValue:
+                          "Minimum {{min}}, in steps of {{step}}. The supplier hasn’t specified a maximum.",
+                        min: formatDecimal(offer.quantity.min),
+                        step: formatDecimal(offer.quantity.step),
+                      })
+                    : t("editor.quantityWithMaximum", {
+                        defaultValue:
+                          "Minimum {{min}}, maximum {{max}}, in steps of {{step}}.",
+                        min: formatDecimal(offer.quantity.min),
+                        max: formatDecimal(offer.quantity.max),
+                        step: formatDecimal(offer.quantity.step),
+                      })}
               </dd>
               <dt>
                 {t("editor.regionInformation", {
@@ -556,17 +561,32 @@ export function OfferEditor({
               <p>
                 {t("editor.customerParticipationMayBeRequestedDuringDelivery", {
                   defaultValue:
-                    "Customer participation may be requested during delivery: {{value}} .",
-                  value: [
-                    offer.code_request && "verification code",
-                    offer.google_prompt &&
-                      t("editor.googlePrompt", {
-                        defaultValue: "Google prompt",
-                      }),
-                    offer.game_exit && "leave the game",
-                  ]
-                    .filter(Boolean)
-                    .join(", "),
+                    "During delivery, the customer may be asked to {{value}}.",
+                  value: new Intl.ListFormat(locale, {
+                    type: "conjunction",
+                  }).format([
+                    ...(offer.code_request
+                      ? [
+                          t("editor.provideVerificationCode", {
+                            defaultValue: "provide a verification code",
+                          }),
+                        ]
+                      : []),
+                    ...(offer.google_prompt
+                      ? [
+                          t("editor.respondToGooglePrompt", {
+                            defaultValue: "respond to a Google prompt",
+                          }),
+                        ]
+                      : []),
+                    ...(offer.game_exit
+                      ? [
+                          t("editor.leaveGame", {
+                            defaultValue: "leave the game",
+                          }),
+                        ]
+                      : []),
+                  ]),
                 })}
               </p>
             )}

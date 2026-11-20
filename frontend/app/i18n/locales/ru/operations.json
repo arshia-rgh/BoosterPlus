@@ -90,7 +90,7 @@
     "filesAwaitingPurge": "Файлы, ожидающие окончательного удаления",
     "filesAwaitingScanning": "Файлы, ожидающие проверки",
     "openDisputesAndRemedyCasesHoldingAnOrder": "Открытые споры и дела об урегулировании, удерживающие заказ.",
-    "openOrWaitingConversationsAcrossPrivateSupportWorkflows": "Открытые или ожидающие переписки в приватных процессах поддержки.",
+    "openOrWaitingConversationsAcrossPrivateSupportWorkflows": "Открытые и ожидающие переписки с поддержкой в закрытых каналах.",
     "ordersCurrentlyQueuedInProgressOrOnHoldExcludingShopDeliveriesStaffMarkedFailed": "Заказы в очереди, в работе или на паузе, кроме доставок магазина, отмеченных сотрудниками как неудачные.",
     "ordersNeedingInformationOrAwaitingQuoteAcceptance": "Заказы, требующие информации или ожидающие принятия цены.",
     "outgoingObligationsPending": "Ожидающие исходящие обязательства",
@@ -163,6 +163,6 @@
     "queueCount": "{{label}}: {{countLabel}}",
     "oldestRunnable": "Самая ранняя готовая задача была запланирована на <time/>.",
     "jobFailure": "{{kind}} — {{failure}}",
-    "countsBasis": "Количество отражает активность на момент обновления выше. Для оплаты, платёжных исключений и исходящих переводов откройте <finance>финансы</finance>, а для записанных финансовых итогов — <reports>отчёты</reports>."
+    "countsBasis": "Показатели отражают операции на момент последнего обновления. В разделе <finance>«Финансы»</finance> можно проверить оплату заказов, платёжные исключения и исходящие переводы. Итоговые суммы по зарегистрированным операциям приведены в <reports>отчётах</reports>."
   }
 }

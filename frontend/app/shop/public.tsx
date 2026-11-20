@@ -1173,7 +1173,7 @@ function ProductFlow({
                     <p>
                       {t("public.enterOnlyTheRequestedGameIDs", {
                         defaultValue:
-                          "Enter only the requested game IDs — never a password.",
+                          "Enter only the requested game IDs. Never enter a password here.",
                       })}
                     </p>
                     {product.definition.recipient.map((field) => (

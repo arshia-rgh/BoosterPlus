@@ -12,7 +12,7 @@
     "newsControls": "{{label}}包含不支持的字符。请移除隐藏的控制字符后重试。",
     "newsLength": "{{label}}不得超过{{maximum}}个字符（当前为{{current}}个）。",
     "newsRequired": "发布前请输入{{label}}。",
-    "discountOwner": "超过{{maximum}}%的折扣需要所有者处理。请输入{{maximum}}或更低。",
+    "discountOwner": "只有所有者能设置超过 {{maximum}}% 的折扣。请输入不超过 {{maximum}} 的数值。",
     "chooseItems": "最多选择{{maximum}}个商品。",
     "excludeItems": "最多排除{{maximum}}个商品。",
     "chooseGames": "最多选择{{maximum}}个游戏。",

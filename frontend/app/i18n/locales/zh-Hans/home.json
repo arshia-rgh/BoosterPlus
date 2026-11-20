@@ -8,9 +8,9 @@
     "choose": "选择",
     "pickAPackageAnItemAnAccount": "选择套餐、商品、账号或自定义上分服务。",
     "details": "详情",
-    "addYourGameIDAndTheChoices": "填写游戏ID并选择订单选项。",
+    "addYourGameIDAndTheChoices": "填写游戏 ID，然后选择订单所需的选项。",
     "review": "确认",
-    "seeTheExactPriceAndTermsBefore": "扣款前查看准确价格和条款。",
+    "seeTheExactPriceAndTermsBefore": "扣款前可以查看确切金额和条款。",
     "pay": "支付",
     "payFromYourPLAYORAWalletAndFollow": "使用PLAYORA钱包付款并实时跟踪订单。",
     "payFromYourPLAYORAWalletTopUp": "使用PLAYORA钱包付款。在NOWPayments安全页面通过加密货币充值。提现以BNB Smart Chain网络上的USDT支付。",
@@ -23,7 +23,7 @@
     "questions": "常见问题",
     "headlineGame": "<game>{{game}}</game>代练、账号及<topups>充值</topups>",
     "headlineMore": "<game>{{game}}</game>等游戏的代练、账号及<topups>充值</topups>",
-    "headlineGames": "您喜爱游戏的代练、账号及<topups>充值</topups>",
+    "headlineGames": "为您玩的游戏提供代练、账号和<topups>充值</topups>",
     "gameServices": "{{game}}服务",
     "noGames": "暂未开放任何游戏。",
     "gamesFailed": "无法加载游戏。",
@@ -39,30 +39,30 @@
     "serviceDescriptions": {
       "boost": "套餐或自定义上分。",
       "shop": "钻石和通行证。",
-      "accounts": "经过审核，详情齐全。",
+      "accounts": "账号均已审核，可查看每个账号的详细资料。",
       "news": "更新说明和攻略。"
     },
-    "defaultNotice": "结账前请查看各已发布服务的范围和条款。",
+    "defaultNotice": "结账前，请先看清报价包含的内容，并阅读相关条款。",
     "defaultFaq": {
       "customBoost": {
-        "question": "自定义代练如何运作？",
-        "answer": "选择已发布的游戏，填写起始段位、目标及偏好选项。表单会提供估算，管理员审核请求后发送最终报价，您确认报价后再付款。"
+        "question": "怎么申请定制代练？",
+        "answer": "从支持的游戏中选择一款，填写当前段位和目标段位，再选好需要的选项。表单会显示估价。管理员审核后会发来最终报价，您同意后再付款。"
       },
       "playTogether": {
         "question": "我可以和代练一起玩吗？",
-        "answer": "支持陪玩上分和登录您的账号代练。每项已发布的服务或套餐都会注明可用模式及要求。"
+        "answer": "您可以和代练一起玩，也可以让代练登录您的账号玩。每项服务或套餐都会列出可选的模式和各自的要求。"
       },
       "fixedPackages": {
         "question": "固定套餐有什么不同？",
-        "answer": "已发布的固定套餐具有明确的服务范围和价格，无需管理员另行报价。服务履行前需要完成付款。"
+        "answer": "每个固定套餐都列明服务内容和价格。您在服务开始前付款，无需另等管理员报价。"
       },
       "followOrder": {
         "question": "如何跟踪我的订单？",
-        "answer": "您的账户集中显示订单记录、私密对话、约定范围、状态更新、日程安排及共享的图片凭证。"
+        "answer": "在账户里可以查看订单记录、双方约定的内容、最新进度和日程，也可以阅读私信，查看对方分享的工作照片凭证。"
       },
       "sellAccount": {
         "question": "我可以出售游戏账号吗？",
-        "answer": "请私密提交账号以供审核。出售前，您需要确认明确列出价格、时间、费用和所有权条款的报价。"
+        "answer": "请通过非公开方式提交账号供审核。要出售账号，您必须同意一份列明价格、时间安排、费用和所有权条款的报价。"
       }
     }
   },

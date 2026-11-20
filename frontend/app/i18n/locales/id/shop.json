@@ -529,7 +529,7 @@
     "discardDraftAndLeave": "Buang draf dan keluar",
     "editRecipient": "Edit penerima",
     "enterField": "Masukkan {{label}}.",
-    "enterOnlyTheRequestedGameIDs": "Masukkan hanya ID game yang diminta, jangan pernah kata sandi.",
+    "enterOnlyTheRequestedGameIDs": "Masukkan hanya ID game yang diminta. Jangan masukkan kata sandi di sini.",
     "estimatedDelivery": "Perkiraan penyelesaian",
     "existingPurchasesRemainAvailableInMyAccount": "Pembelian yang sudah ada tetap tersedia di Akun saya.",
     "fees": "Biaya",
@@ -812,7 +812,7 @@
     "deliveryProcessing": "Pengiriman diproses",
     "hideCodes": "Sembunyikan kode",
     "joinEmployee": "Bergabunglah dengan {{employee}} untuk pengiriman dalam game.",
-    "noAdditionalActionIsCurrentlyRequired": "Saat ini tidak diperlukan tindakan tambahan.",
+    "noAdditionalActionIsCurrentlyRequired": "Untuk saat ini, Anda tidak perlu melakukan apa pun lagi.",
     "openEmployeeSRobloxProfile": "Buka profil Roblox karyawan",
     "openMessages": "Buka pesan",
     "orderCancelled": "Pesanan dibatalkan",
@@ -944,7 +944,7 @@
     "deliveryMarkedFailedByStaff": "Pengiriman ditandai gagal oleh staf.",
     "description": {
       "claim_manual": "Kirim pesanan ini sendiri. Opsi ini hanya tersedia saat pemasok tidak lagi dapat mengirimkannya. Tidak ada pesanan pemasok baru yang dikirim dan pelanggan tidak ditagih lagi.",
-      "complete": "Catat bahwa pelanggan benar-benar menerima seluruh pesanan, misalnya setelah pemasok mengonfirmasi pengiriman atau staf mengirimkannya. Pilih bukti internal staf yang tersimpan di Pesan pesanan ini. Tidak ada pembelian dan pelanggan tidak ditagih lagi.",
+      "complete": "Catat pengiriman di sini setelah pelanggan menerima seluruh pesanannya, misalnya setelah pemasok mengonfirmasi pengiriman atau staf menyerahkan pesanan. Pilih bukti internal staf dari bagian Pesan pada pesanan ini. Saat Anda mencatat pengiriman, sistem tidak melakukan pembelian atau menagih pelanggan lagi.",
       "fail": "Jelaskan kegagalan kepada pelanggan. Centang kotak pengembalian dana untuk mengkreditkan sisa pembayaran ke dompet mereka."
     },
     "heading": {

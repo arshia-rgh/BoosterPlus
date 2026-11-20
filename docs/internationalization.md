@@ -337,6 +337,15 @@ action was agreed or completed, and the exact amounts, deadlines and
 placeholders. Return corrections to the original reviewer and record the
 languages, surfaces, reviewer type and verification scope.
 
+Read each conditional message with actual values. Seller payout instructions
+distinguish when a transfer can start from when the seller receives it. Write
+a complete message for each payout condition. For supplier quantity limits,
+use separate messages for a known maximum and an unspecified maximum. Format
+durations with the locale's hour unit and combine translated actions with
+`Intl.ListFormat`. Check the grammar of both endpoints of a range, including
+1 and 21. Verification emails should name the action the reader requested
+while keeping its internal identifier in the request.
+
 For each future feature, check: all owned and accessible copy translated; all
 seven catalogs updated; correct plurals and exact formatting; authored/protocol
 values preserved; stable state during selection; RTL and long/CJK text usable;

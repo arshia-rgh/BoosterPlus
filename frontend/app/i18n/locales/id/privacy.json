@@ -1,8 +1,8 @@
 {
   "pages": {
     "downloadYourData": "Unduh data Anda",
-    "downloadYourDataOneCategoryAtA": "Unduh data per kategori (maksimal 100 catatan). Ekspor berisi informasi pribadi — simpan secara privat.",
-    "activeOrdersDisputesUnsettledPayoutsInventoryAnd": "Pesanan aktif, sengketa, pembayaran belum selesai, inventaris, dan dukungan belum terselesaikan menahan penghapusan. Peninjauan pemilik dan semua tenggat retensi harus dipenuhi. Perjanjian keuangan, bukti sengketa, dan riwayat audit tetap disimpan sesuai kebijakan yang disetujui. Pembersihan berkas dilacak terpisah; cadangan mengikuti kebijakan operator yang diterbitkan.",
+    "downloadYourDataOneCategoryAtA": "Unduh data satu kategori pada satu waktu, maksimal 100 catatan per unduhan. File ini berisi informasi pribadi Anda. Simpan di tempat yang hanya bisa Anda akses.",
+    "activeOrdersDisputesUnsettledPayoutsInventoryAnd": "Penghapusan akan tertunda jika masih ada pesanan aktif, sengketa, pembayaran yang belum selesai, inventaris, atau permintaan bantuan yang belum ditangani sampai tuntas. Pemilik harus menyelesaikan peninjauan, dan semua masa penyimpanan harus berakhir. Perjanjian keuangan, bukti sengketa, dan riwayat audit tetap disimpan sesuai kebijakan yang disetujui. Pembersihan file dilacak terpisah. Cadangan mengikuti kebijakan yang diterbitkan oleh operator.",
     "manageOwnerRetentionPolicy": "Kelola kebijakan retensi pemilik",
     "requestAccountDeletion": "Minta penghapusan akun",
     "iReadTheCurrentRetentionPolicyAnd": "Saya telah membaca kebijakan retensi saat ini dan meminta penghapusan profil serta konten pribadi yang memenuhi syarat, sesuai aturan bukti tersimpan dan cadangan.",

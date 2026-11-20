@@ -1,7 +1,7 @@
 {
   "secrets": {
     "temporaryGameAccess": "临时游戏访问",
-    "useATemporaryGamePasswordNever": "请使用临时游戏密码，切勿使用 Google／邮箱密码或恢复码。工作完成后请更改密码。",
+    "useATemporaryGamePasswordNever": "请为游戏设置临时密码。切勿使用 Google 密码、邮箱密码或恢复码。工作完成后请更改游戏密码。",
     "temporaryGameLoginInstructions": "临时游戏登录说明",
     "onlyAuthorizedStaffCanViewThisYou": "仅授权员工可查看。保存后您将无法再次查看。",
     "saveTemporaryGameAccess": "保存临时游戏访问凭据",
@@ -35,7 +35,7 @@
   },
   "coordination": {
     "sharedChatAndProof": "共享聊天与凭证",
-    "theCustomerTheAssignedBoosterAndPLAYORA": "客户、指定代练和 PLAYORA 支持都能阅读此聊天。登录信息仅通过聊天中的私密表单提供，切勿作为普通消息发送。",
+    "theCustomerTheAssignedBoosterAndPLAYORA": "客户、负责此单的代练和 PLAYORA 客服都可以看到这段聊天。登录信息只能通过聊天中的私密表单提供，切勿发在普通消息里。",
     "sharingWithTheBoosterIsPaused": "与代练的共享已暂停。",
     "openTheSharedChat": "打开共享聊天",
     "thereSNoSharedChatForThisOrder": "此订单暂无共享聊天。"
@@ -154,7 +154,7 @@
     "noFreeWindowsInThisPeriodAsk": "此期间没有空闲时段。请联系支持或选择其他期间。",
     "askAboutASession": "咨询场次",
     "sessionTimeZoneIANA": "场次时区（IANA）",
-    "enterLocalStartEndTimesForThisZone": "请输入此时区的本地开始和结束时间。若小时重复，须明确选择第几次出现。",
+    "enterLocalStartEndTimesForThisZone": "请按此时区填写开始和结束时间。如果同一时刻出现两次，请选择第一次或第二次。",
     "sessionStart": "场次开始",
     "sessionEnd": "场次结束",
     "sessionNote": "场次备注",

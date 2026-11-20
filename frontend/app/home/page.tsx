@@ -48,7 +48,7 @@ const serviceCopy: Record<
   accounts: {
     label: "Accounts",
     icon: "user-square",
-    line: () => "Reviewed, fully detailed.",
+    line: () => "Reviewed accounts with full listing details.",
   },
   news: {
     label: "News",
@@ -344,7 +344,7 @@ export function HomePage({
               <p>
                 {t("page.addYourGameIDAndTheChoices", {
                   defaultValue:
-                    "Add your game ID and the choices that shape the order.",
+                    "Enter your game ID and choose your order options.",
                 })}
               </p>
             </li>

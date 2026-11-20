@@ -179,12 +179,12 @@ it("explains uploading and checking issues, stores the public stream path and wa
   );
   // R1-10: the shorter codec note sits inside the video card.
   const warning = await screen.findByText(
-    "Not H.264 — some browsers can’t play it. Upload an H.264 MP4.",
+    "This video isn’t H.264, so some browsers can’t play it. Upload an H.264 MP4.",
   );
   expect(warning).toHaveClass("media-slot-warning");
   expect(warning.closest(".media-slot")).not.toBeNull();
   expect(screen.getByLabelText("Replace Video")).toHaveAccessibleDescription(
-    /Not H\.264/,
+    /This video isn’t H\.264/,
   );
   expect(screen.queryByText(/Video is still/)).not.toBeInTheDocument();
   expect(screen.queryByText(WAIT_FOR_VIDEO)).not.toBeInTheDocument();

@@ -90,7 +90,7 @@
     "filesAwaitingPurge": "ملفات بانتظار الحذف النهائي",
     "filesAwaitingScanning": "ملفات بانتظار الفحص",
     "openDisputesAndRemedyCasesHoldingAnOrder": "نزاعات وقضايا معالجة مفتوحة تُعلّق طلبًا.",
-    "openOrWaitingConversationsAcrossPrivateSupportWorkflows": "محادثات مفتوحة أو منتظرة عبر مسارات الدعم الخاص.",
+    "openOrWaitingConversationsAcrossPrivateSupportWorkflows": "محادثات الدعم الخاصة المفتوحة أو التي ما زالت قيد الانتظار.",
     "ordersCurrentlyQueuedInProgressOrOnHoldExcludingShopDeliveriesStaffMarkedFailed": "طلبات في الطابور أو قيد التنفيذ أو معلّقة، باستثناء تسليمات المتجر التي سجّلها الموظفون كفاشلة.",
     "ordersNeedingInformationOrAwaitingQuoteAcceptance": "طلبات تحتاج معلومات أو تنتظر قبول عرض السعر.",
     "outgoingObligationsPending": "التزامات صادرة معلقة",
@@ -163,6 +163,6 @@
     "queueCount": "{{label}}: {{countLabel}}",
     "oldestRunnable": "كان أقدم موعد لمهمة جاهزة للتنفيذ هو <time/>.",
     "jobFailure": "{{kind}} — {{failure}}",
-    "countsBasis": "تعكس الأعداد نشاط سير العمل وقت التحديث أعلاه. راجع <finance>المالية</finance> للدفع واستثناءات المدفوعات والتحويلات الصادرة؛ واستخدم <reports>التقارير</reports> للإجماليات المالية المسجلة."
+    "countsBasis": "تعكس الأعداد سير العمل وقت آخر تحديث. راجع قسم <finance>المالية</finance> لمتابعة الدفع واستثناءات المدفوعات والتحويلات الصادرة. ستجد الإجماليات المالية المسجلة في <reports>التقارير</reports>."
   }
 }

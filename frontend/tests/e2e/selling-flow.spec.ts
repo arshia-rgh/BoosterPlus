@@ -752,7 +752,9 @@ for (const width of [320, 1280] as const) {
       }),
     ).toBeVisible();
     await expect(
-      dialog.getByText(/Creation was not confirmed\. Keep this page open/),
+      dialog.getByText(
+        /couldn’t confirm that your submission was created\. Keep this page open/,
+      ),
     ).toBeVisible();
     await capture(page, info, "sell-creation-uncertain", width);
     await dialog.getByRole("button", { name: "Close form" }).click();

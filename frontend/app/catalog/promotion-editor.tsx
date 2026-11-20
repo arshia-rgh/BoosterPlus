@@ -127,7 +127,8 @@ function AccountTarget({
             "",
             value.listing_id
               ? t("promotionEditor.savedSelectionChooseAgainToReplace", {
-                  defaultValue: "Saved selection — choose again to replace",
+                  defaultValue:
+                    "Choose another account to replace the saved selection",
                 })
               : t("promotionEditor.chooseAnAccount", {
                   defaultValue: "Choose an account",
@@ -517,7 +518,7 @@ export default function PromotionEditor({
                 p.target === "package" || p.target === "shop"
                   ? t("promotionEditor.customersSeeOneNRemainingCount", {
                       defaultValue:
-                        "Customers see one “N remaining” count — the lower of stock and purchase limit.",
+                        "Customers see how many are left. The count uses the lower of the stock remaining and the remaining purchase limit.",
                     })
                   : undefined
               }

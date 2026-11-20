@@ -194,7 +194,7 @@
     "receiveOnUseAReceivingAddress": "Recevez <amount/> sur <amount1/>. Utilisez une adresse de réception compatible avec USDT sur ce réseau.",
     "enterAtLeast": "Saisissez au moins {{amount}}.",
     "youCanWithdrawUpTo": "Vous pouvez retirer jusqu’à {{amount}}.",
-    "yourOrderNeedsTheMinimumTopUp": "Votre commande nécessite {{amount}}. Le rechargement minimum est de {{amount1}}, le montant est donc fixé à ce minimum.",
+    "yourOrderNeedsTheMinimumTopUp": "Il faut {{amount}} pour votre commande. Le montant prérempli correspond au minimum de recharge de {{amount1}}.",
     "setToTheYourOrderNeeds": "Montant fixé à {{amount}}, nécessaire à votre commande.",
     "withdraw": "Retirer {{amount}}",
     "availableAmount": " · Disponible {{amount}}"

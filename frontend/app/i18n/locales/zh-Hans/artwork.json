@@ -96,9 +96,9 @@
     }
   },
   "video": {
-    "codecWarning": "不是H.264编码，某些浏览器无法播放。请上传H.264 MP4。",
+    "codecWarning": "这个视频没有使用 H.264 编码，部分浏览器无法播放。请上传用 H.264 编码的 MP4 视频。",
     "unknownDuration": "无法读取此视频时长，客户可能无法播放。请导出为标准MP4并重新上传。",
-    "tooHeavy": "码率过高，难以流畅播放（约{{mbps}} Mbit/s），许多客户可能无法播放。请以720p、约2 Mbit/s导出并重新上传。",
-    "buffering": "约{{mbps}} Mbit/s，较慢网络可能出现缓冲。720p、约2 Mbit/s可更稳定地播放。"
+    "tooHeavy": "视频码率约为 {{mbps}} Mbit/s，许多客户的网速达不到播放要求。请按 720p、约 2 Mbit/s 重新导出并上传。",
+    "buffering": "视频码率约为 {{mbps}} Mbit/s，网速慢时可能会卡顿。使用 720p、约 2 Mbit/s，播放会更流畅。"
   }
 }

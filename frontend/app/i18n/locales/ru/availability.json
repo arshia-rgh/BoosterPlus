@@ -34,9 +34,9 @@
   "unsubscribe": {
     "stopPackageAvailabilityEmails": "Отключить письма о доступности пакетов",
     "checkingThisUnsubscribeLink": "Проверка ссылки для отписки…",
-    "confirmToStopEmailsForThePackage": "Подтвердите отключение писем по подписке, связанной с этой ссылкой. Настройки уведомлений о заказах в аккаунте останутся прежними.",
+    "confirmToStopEmailsForThePackage": "Подтвердите, что хотите отказаться от писем о доступности пакета, указанного в этой ссылке. Настройки уведомлений о заказах останутся прежними.",
     "stopTheseAvailabilityEmails": "Отключить эти письма о доступности",
-    "theseAvailabilityEmailsAreStoppedAnEmail": "Эти письма о доступности отключены. Письмо, уже находящееся в отправке, ещё может прийти.",
+    "theseAvailabilityEmailsAreStoppedAnEmail": "Вы отписались от этих писем о доступности. Письмо, которое уже было отправлено, ещё может прийти.",
     "thisLinkIsNoLongerCurrentOr": "Ссылка устарела или уже была использована.",
     "retryLinkCheck": "Повторить проверку ссылки",
     "signInToManageAllPackageAlerts": "Войти для управления всеми уведомлениями о пакетах"

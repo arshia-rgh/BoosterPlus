@@ -200,7 +200,7 @@
     "codeOnItsWay": "条件を満たす場合、<email>{{email}}</email>にコードが送信されます。",
     "codeExpiresIn": "コードは{{time}}後に期限切れになります。",
     "resendCodeIn": "{{time}}後にコードを再送信",
-    "customerRecoveryAssistance": "コードが残っていない場合、復旧にはPLAYORAサポートの審査が必要です。復旧の支援については、<terms>公開アカウント規約</terms>または既存のPLAYORAとのやり取りをご確認ください。",
+    "customerRecoveryAssistance": "コードが残っていない場合、アカウントの復旧にはPLAYORAサポートの審査が必要です。復旧方法は、<terms>公開されているアカウント規約</terms>またはこれまでのPLAYORAとのやり取りをご確認ください。",
     "keepRecoverySecretsPrivate": "設定キー、確認コード、復旧コードを送らないでください。メール認証だけで認証アプリの要件を解除することはできません。",
     "workspaceSessions": "これらのセッションは{{portal}}アカウント専用です。別のPLAYORAアカウントにはそれぞれ独自のセッションがあります。",
     "lastActive": "最終アクティブ",

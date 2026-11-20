@@ -194,7 +194,7 @@
     "receiveOnUseAReceivingAddress": "Получите <amount/> в <amount1/>. Используйте адрес, поддерживающий USDT в этой сети.",
     "enterAtLeast": "Введите не менее {{amount}}.",
     "youCanWithdrawUpTo": "Вы можете вывести до {{amount}}.",
-    "yourOrderNeedsTheMinimumTopUp": "Для заказа нужно {{amount}}. Минимальное пополнение — {{amount1}}, поэтому установлена эта сумма.",
+    "yourOrderNeedsTheMinimumTopUp": "Для заказа нужно {{amount}}. Сумма пополнения установлена на минимальном уровне: {{amount1}}.",
     "setToTheYourOrderNeeds": "Установлено {{amount}}, необходимых для заказа.",
     "withdraw": "Вывести {{amount}}",
     "availableAmount": " · Доступно {{amount}}"

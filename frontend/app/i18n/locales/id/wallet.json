@@ -163,7 +163,7 @@
     "networkFee": "Biaya jaringan",
     "paidByPLAYORA": "Dibayar PLAYORA",
     "availableAfterRequest": "Tersedia setelah permintaan",
-    "staffReviewAndSendThisWithdrawalManually": "Staf meninjau dan mengirim penarikan ini secara manual. Jumlah yang ditahan tidak tersedia hingga permintaan selesai atau dilepas. Jika gagal, dana kembali tersedia.",
+    "staffReviewAndSendThisWithdrawalManually": "Staf akan meninjau permintaan ini dan mengirim dananya secara manual. Anda tidak bisa menggunakan dana yang ditahan sampai permintaan selesai atau dana dilepas. Jika permintaan gagal, dana kembali ke saldo yang tersedia.",
     "editRequest": "Edit permintaan",
     "tickThisToAcceptTheFundingTerms": "Centang untuk menerima ketentuan pendanaan sebelum melanjutkan.",
     "weCouldNotConfirmTheResultCheck": "Hasil tidak dapat dikonfirmasi. Periksa aktivitas dompet atau permintaan yang sama lagi.",

@@ -62,7 +62,7 @@
   "new": {
     "loading": "جارٍ التحميل…",
     "conversationSubject": "موضوع المحادثة",
-    "creationWasNotConfirmedKeepThisRequest": "لم يتم تأكيد الإنشاء. أبقِ هذا الطلب دون تغيير وأعد المحاولة لفتح المحادثة نفسها.",
+    "creationWasNotConfirmedKeepThisRequest": "تعذّر تأكيد إنشاء المحادثة. اترك طلبك كما هو وأعد المحاولة لفتح المحادثة نفسها.",
     "accountRequestSubject": "طلب حساب — {{game}}",
     "listingQuestion": "سؤال عن الحساب {{listing}}",
     "orderSubject": "دعم طلب {{name}}"
@@ -73,7 +73,7 @@
     "privateNoteVisibleToAdministratorsOnly": "ملاحظة خاصة · للمسؤولين فقط.",
     "attachImage": "إرفاق صورة",
     "closeAttachments": "إغلاق المرفقات",
-    "sendNotConfirmedYourMessageIsKept": "لم يتم تأكيد الإرسال. رسالتك محفوظة دون تغيير. إعادة المحاولة تتحقق من الإرسال نفسه دون إنشاء نسخة مكررة.",
+    "sendNotConfirmedYourMessageIsKept": "تعذّر تأكيد الإرسال. لا تزال رسالتك هنا. أعد المحاولة للتحقق من إرسالها دون تكرار الرسالة.",
     "to": "إلى: {{audience}}",
     "pressEnter": "اضغط Enter للإرسال",
     "noPasswords": "لا ترسل كلمات المرور في الرسائل أبدًا."

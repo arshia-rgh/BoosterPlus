@@ -26,7 +26,7 @@
     "theServerRejectsRetriesWhileAScan": "The server rejects retries while a scan is active or when the upload has expired.",
     "never": "Never",
     "availabilityConsentAndDelivery": "Availability consent and delivery",
-    "inspectExplicitConsentCurrentAvailabilityAndThe": "Inspect explicit consent, current availability and the latest delivery state. Staff can suppress delivery; only the customer can provide new consent.",
+    "inspectExplicitConsentCurrentAvailabilityAndThe": "Check whether the customer opted in, whether the offer is available and the latest delivery status. Staff can stop delivery. Only the customer can opt in again.",
     "availabilitySubscriptions": "Availability subscriptions",
     "refreshAlerts": "Refresh alerts",
     "subscriptionPages": "Subscription pages",

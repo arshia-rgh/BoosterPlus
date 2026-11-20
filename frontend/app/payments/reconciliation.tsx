@@ -143,7 +143,7 @@ export default function Reconciliation({
       <p>
         {t("reconciliation.aFreshCheckReadsAuthoritativeProviderEvidence", {
           defaultValue:
-            "A fresh check reads authoritative provider evidence. It cannot approve a transfer or manually settle an order. Recent staff verification is required to queue a check.",
+            "A new check reads the payment provider’s records. It cannot approve a transfer or manually settle an order. You need recent staff verification to queue a check.",
         })}
       </p>
       <ErrorNotice error={error} hideIssues />

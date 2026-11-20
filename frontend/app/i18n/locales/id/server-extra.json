@@ -12,7 +12,7 @@
     "newsControls": "{{label}} berisi karakter yang tidak didukung. Hapus karakter kontrol tersembunyi lalu coba lagi.",
     "newsLength": "{{label}} harus berisi paling banyak {{maximum}} karakter (saat ini {{current}}).",
     "newsRequired": "Masukkan {{label}} sebelum diterbitkan.",
-    "discountOwner": "Diskon di atas {{maximum}}% memerlukan pemilik. Masukkan {{maximum}} atau kurang.",
+    "discountOwner": "Hanya pemilik yang dapat menetapkan diskon di atas {{maximum}}%. Masukkan {{maximum}} atau kurang.",
     "chooseItems": "Pilih paling banyak {{maximum}} item.",
     "excludeItems": "Kecualikan paling banyak {{maximum}} item.",
     "chooseGames": "Pilih paling banyak {{maximum}} game.",

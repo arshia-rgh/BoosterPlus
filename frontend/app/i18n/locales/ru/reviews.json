@@ -75,7 +75,7 @@
     "rating": "Оценка",
     "revision": "Редакция",
     "reviewModerationQueue": "Очередь модерации отзывов",
-    "moderateDocumentedContentPolicyViolationsALowRating": "Рассматривайте подтверждённые нарушения правил контента. Низкая оценка сама по себе не является основанием для скрытия отзыва.",
+    "moderateDocumentedContentPolicyViolationsALowRating": "Рассматривайте подтверждённые нарушения правил публикации. Одной низкой оценки недостаточно, чтобы скрыть отзыв.",
     "filterReviews": "Фильтр отзывов",
     "reviewStatus": "Статус отзыва",
     "reviewName": "отзыв об игре {{game}}, {{rating}} из 5",

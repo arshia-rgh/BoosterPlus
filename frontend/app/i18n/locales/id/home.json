@@ -2,15 +2,15 @@
   "page": {
     "sellYourAccount": "Jual akun Anda",
     "chooseAService": "Pilih layanan",
-    "moreLiveGames": "Game tersedia lainnya",
+    "moreLiveGames": "Game lain yang tersedia",
     "seeAllGames": "Lihat semua game",
     "howBuyingWorks": "Cara membeli",
     "choose": "Pilih",
     "pickAPackageAnItemAnAccount": "Pilih paket, item, akun, atau peningkatan peringkat khusus.",
     "details": "Detail",
-    "addYourGameIDAndTheChoices": "Masukkan ID game dan pilihan untuk pesanan Anda.",
+    "addYourGameIDAndTheChoices": "Masukkan ID game, lalu pilih opsi pesanan Anda.",
     "review": "Tinjau",
-    "seeTheExactPriceAndTermsBefore": "Lihat harga pasti dan ketentuan sebelum dana ditagih.",
+    "seeTheExactPriceAndTermsBefore": "Periksa harga akhir dan ketentuannya sebelum Anda dikenai biaya.",
     "pay": "Bayar",
     "payFromYourPLAYORAWalletAndFollow": "Bayar dari dompet PLAYORA dan pantau pesanan secara langsung.",
     "payFromYourPLAYORAWalletTopUp": "Bayar dari dompet PLAYORA. Isi saldo dengan kripto melalui halaman aman NOWPayments. Penarikan dibayarkan dalam USDT di BNB Smart Chain.",
@@ -39,30 +39,30 @@
     "serviceDescriptions": {
       "boost": "Paket atau peningkatan peringkat khusus.",
       "shop": "Diamond dan pass.",
-      "accounts": "Ditinjau, dengan detail lengkap.",
+      "accounts": "Akun yang sudah ditinjau, lengkap dengan rincian tiap akun.",
       "news": "Catatan patch dan panduan."
     },
-    "defaultNotice": "Tinjau cakupan dan ketentuan setiap penawaran yang dipublikasikan sebelum pembayaran.",
+    "defaultNotice": "Sebelum membayar, periksa isi penawaran dan baca ketentuannya.",
     "defaultFaq": {
       "customBoost": {
         "question": "Bagaimana cara kerja boosting khusus?",
-        "answer": "Pilih game yang dipublikasikan, lalu beri tahu kami peringkat awal, target, dan opsi pilihan Anda. Formulir memberikan estimasi; admin meninjau permintaan dan mengirim penawaran harga akhir untuk Anda setujui sebelum pembayaran."
+        "answer": "Pilih game yang tersedia, masukkan rank awal dan target, lalu pilih opsi yang Anda inginkan. Formulir akan menampilkan perkiraan harga. Admin meninjau permintaan Anda dan mengirimkan penawaran akhir untuk Anda setujui sebelum membayar."
       },
       "playTogether": {
         "question": "Bisakah saya bermain bersama booster?",
-        "answer": "Bermain bersama maupun bermain di akun Anda sama-sama didukung. Mode dan persyaratan yang tersedia ditampilkan pada setiap layanan atau paket yang dipublikasikan."
+        "answer": "Anda bisa bermain bersama booster atau meminta booster bermain di akun Anda. Lihat mode yang tersedia dan syarat masing-masing di halaman layanan atau paket."
       },
       "fixedPackages": {
         "question": "Apa perbedaan paket tetap?",
-        "answer": "Paket tetap yang dipublikasikan memiliki cakupan dan harga yang jelas. Paket ini tidak memerlukan penawaran harga terpisah dari admin. Pembayaran diperlukan sebelum pelaksanaan."
+        "answer": "Setiap paket tetap mencantumkan layanan yang Anda dapatkan dan harganya. Anda membayar sebelum pekerjaan dimulai, tanpa perlu menunggu penawaran terpisah dari admin."
       },
       "followOrder": {
         "question": "Bagaimana cara memantau pesanan saya?",
-        "answer": "Akun Anda menyatukan riwayat pesanan, percakapan pribadi, cakupan yang disepakati, pembaruan status, penjadwalan, dan bukti foto yang dibagikan."
+        "answer": "Buka akun Anda untuk melihat riwayat pesanan, rincian yang disepakati, status terbaru, dan jadwal. Di sana Anda juga bisa membaca pesan pribadi dan melihat foto bukti pekerjaan yang dibagikan."
       },
       "sellAccount": {
         "question": "Bisakah saya menjual akun game?",
-        "answer": "Kirim akun Anda secara pribadi untuk ditinjau. Penjualan memerlukan persetujuan Anda atas penawaran yang jelas, termasuk harga, waktu, biaya, dan ketentuan kepemilikan."
+        "answer": "Ajukan akun Anda untuk ditinjau secara pribadi. Untuk menjualnya, Anda harus menyetujui penawaran yang mencantumkan harga, waktu, biaya, dan ketentuan kepemilikan."
       }
     }
   },
@@ -70,7 +70,7 @@
     "featuredOffers": "Penawaran unggulan",
     "featured": "Unggulan",
     "originalPrice": "Harga awal",
-    "notReservedPriceAndAvailabilityAreConfirmed": "Belum dipesan. Harga dan ketersediaan dikonfirmasi saat Anda melanjutkan.",
+    "notReservedPriceAndAvailabilityAreConfirmed": "Penawaran ini belum dicadangkan. Harga dan ketersediaannya akan dikonfirmasi saat Anda melanjutkan.",
     "allGameOffers": "Semua penawaran {{game}}",
     "remaining_other": "{{count}} tersisa"
   },

@@ -12,7 +12,7 @@
     "newsControls": "{{label}}に対応していない文字が含まれています。非表示の制御文字を削除して再試行してください。",
     "newsLength": "{{label}}は{{maximum}}文字以内にしてください（現在{{current}}文字）。",
     "newsRequired": "公開前に{{label}}を入力してください。",
-    "discountOwner": "{{maximum}}%を超える割引にはオーナーの対応が必要です。{{maximum}}以下を入力してください。",
+    "discountOwner": "{{maximum}}%を超える割引を設定できるのはオーナーだけです。{{maximum}}以下を入力してください。",
     "chooseItems": "アイテムを最大{{maximum}}件選んでください。",
     "excludeItems": "アイテムを最大{{maximum}}件除外してください。",
     "chooseGames": "ゲームを最大{{maximum}}件選んでください。",

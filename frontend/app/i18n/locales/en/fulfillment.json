@@ -1,7 +1,7 @@
 {
   "secrets": {
     "temporaryGameAccess": "Temporary game access",
-    "useATemporaryGamePasswordNever": "Use a temporary game password — never your Google/email password or recovery codes. Change it when the work is done.",
+    "useATemporaryGamePasswordNever": "Use a temporary password for the game. Never use your Google or email password or your recovery codes. Change the game password when the work is done.",
     "temporaryGameLoginInstructions": "Temporary game login instructions",
     "onlyAuthorizedStaffCanViewThisYou": "Only authorized staff can view this. You can’t view it after saving.",
     "saveTemporaryGameAccess": "Save temporary game access",
@@ -154,7 +154,7 @@
     "noFreeWindowsInThisPeriodAsk": "No free windows in this period. Ask support or select another period.",
     "askAboutASession": "Ask about a session",
     "sessionTimeZoneIANA": "Session time zone (IANA)",
-    "enterLocalStartEndTimesForThisZone": "Enter local start/end times for this zone. Repeated clock hours require an explicit occurrence.",
+    "enterLocalStartEndTimesForThisZone": "Enter start and end times in this time zone. If the clock shows the same hour twice, choose the first or second occurrence.",
     "sessionStart": "Session start",
     "sessionEnd": "Session end",
     "sessionNote": "Session note",

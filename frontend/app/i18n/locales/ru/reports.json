@@ -106,7 +106,7 @@
     "confirmed": "подтверждена",
     "detected": "обнаружено",
     "reversed": "сторнировано",
-    "recipient_pending": "ожидает получателя",
+    "recipient_pending": "нужны реквизиты получателя",
     "verified": "проверено",
     "approved": "одобрено",
     "creating": "создаётся",

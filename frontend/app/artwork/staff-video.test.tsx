@@ -22,10 +22,10 @@ it("mirrors the server's whole-file average (MEDIA211)", () => {
 
 it("warns strongly above 5 Mbit/s and advises above 2.5 Mbit/s", () => {
   expect(bitrateWarning(info(15004206, 4439))).toBe(
-    "Too heavy to stream (about 27 Mbit/s) — many customers won’t be able to play it. Export it at 720p, about 2 Mbit/s, and upload it again.",
+    "At about 27 Mbit/s, this video needs a faster connection than many customers have. Export it at 720p and about 2 Mbit/s, then upload it again.",
   );
   expect(bitrateWarning(info(PUBLIC_VIDEO_MAX_BPS / 8, 1000))).toBe(
-    "About 5 Mbit/s — it may buffer on slower connections. 720p at about 2 Mbit/s plays more reliably.",
+    "At about 5 Mbit/s, this video may buffer on slower connections. For more reliable playback, use 720p at about 2 Mbit/s.",
   );
   expect(bitrateWarning(info(PUBLIC_VIDEO_ADVISED_BPS / 8, 1000))).toBe(
     undefined,
@@ -43,7 +43,7 @@ it("warns strongly above 5 Mbit/s and advises above 2.5 Mbit/s", () => {
 
 it("joins the codec and streaming notes, codec first", () => {
   expect(videoWarning(info(15004206, 4439, "hvc1"))).toBe(
-    `${CODEC_WARNING} Too heavy to stream (about 27 Mbit/s) — many customers won’t be able to play it. Export it at 720p, about 2 Mbit/s, and upload it again.`,
+    `${CODEC_WARNING} At about 27 Mbit/s, this video needs a faster connection than many customers have. Export it at 720p and about 2 Mbit/s, then upload it again.`,
   );
   expect(videoWarning(info(1000, 10000))).toBe(undefined);
   expect(videoWarning(undefined)).toBe(undefined);

@@ -401,7 +401,7 @@ it("warns when the listing video is not H.264", () => {
   // R1-10: the shorter warning sits inside the Video card, under its title.
   expect(
     within(slot("Video")).getByText(
-      "Not H.264 — some browsers can’t play it. Upload an H.264 MP4.",
+      "This video isn’t H.264, so some browsers can’t play it. Upload an H.264 MP4.",
     ),
   ).toHaveClass("media-slot-warning");
   view.unmount();
@@ -419,7 +419,7 @@ it("warns when the listing video is not H.264", () => {
       }}
     />,
   );
-  expect(screen.queryByText(/Not H\.264/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/This video isn’t H\.264/)).not.toBeInTheDocument();
   expect(
     screen.getByText(
       /Plays in the account page viewer\. MP4 or MOV, up to 256 MB/,

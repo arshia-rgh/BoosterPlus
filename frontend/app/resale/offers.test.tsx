@@ -1,6 +1,15 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
+import { fixtureDefaults } from "../../tests/fixtures/seller-offer/data";
+import { I18nProvider } from "../i18n/provider";
+import { createTranslator, loadResources } from "../i18n/runtime";
 import { useResource } from "../orders/resource";
 import { APIError, post } from "../identity/api";
 import SellerOffers from "./offers";
@@ -207,12 +216,103 @@ it.each(["buy_first", "consignment"])(
     expect(
       screen.getByText(
         model === "buy_first"
-          ? /after receipt of secure account details/
-          : /after buyer acknowledgement/,
+          ? /once we have received the account details securely/
+          : /Once the buyer has acknowledged delivery, the inspection period has ended/,
       ),
     ).toBeVisible();
   },
 );
+
+it("keeps the payout trigger, duration and comparison status of each recorded offer when the seller changes language", async () => {
+  const records = [
+    [
+      "consignment",
+      "declined",
+      null,
+      48,
+      "48 часов",
+      "payoutTargetConsignment",
+    ],
+    ["buy_first", "superseded", null, 1, "1 час", "payoutTargetAccountDetails"],
+    [
+      "buy_first",
+      "accepted",
+      "2026-01-01T08:00:00Z",
+      2,
+      "2 часа",
+      "payoutTargetHandover",
+    ],
+  ] as const;
+  const terms = fixtureDefaults.seller_consignment;
+  const offers = {
+    offers: records.map(([model, state, verifiedAt, hours]) => ({
+      id: state,
+      version: 2,
+      state,
+      expires_at: "2026-01-01T12:00:00Z",
+      control_verified_at: verifiedAt,
+      terms: {
+        ...terms,
+        model,
+        amount: "10.00000001",
+        payout_deadline_hours: hours,
+      },
+    })),
+  };
+  const session = { user: { role: "customer" } };
+  vi.mocked(useResource).mockImplementation((path) => ({
+    data: path.endsWith("/offers") ? offers : session,
+    loading: false,
+    error: null,
+    reload: vi.fn(),
+  }));
+  const resources = await loadResources("ru", [
+    "resale",
+    "ui",
+    "seller-buyer-terms",
+  ]);
+  const t = createTranslator("ru", resources, "resale");
+  const component = (locale: "en" | "ru") => (
+    <I18nProvider locale={locale} resources={resources}>
+      <MemoryRouter>
+        <SellerOffers
+          id="submission"
+          version={2}
+          state="approved"
+          view="agreement"
+          admin={false}
+          changed={vi.fn()}
+        />
+      </MemoryRouter>
+    </I18nProvider>
+  );
+  const view = render(component("en"));
+  fireEvent.click(screen.getByRole("button", { name: "Previous offers" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Compare offer amounts and timing" }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Read the accepted terms" }),
+  );
+  view.rerender(component("ru"));
+  const table = within(screen.getByRole("table"));
+  for (const [, state, , , duration, key] of records) {
+    const payout = screen.getByText(t(`offers.${key}`, { duration }));
+    expect(payout).toBeVisible();
+    expect(payout).toHaveTextContent(duration);
+    expect(payout).not.toHaveTextContent(/payout|handover|acknowledg|hours?/i);
+    expect(
+      table.getByRole("cell", { name: t(`states.${state}`) }),
+    ).toBeVisible();
+  }
+  const accepted = screen
+    .getByText(t("offers.agreementAcceptedFollowOverviewForTheCurrent"))
+    .closest("article");
+  if (!accepted) throw new Error("Missing accepted offer");
+  expect(within(accepted).getByText(terms.proceeds_basis)).toBeVisible();
+  expect(within(accepted).getByText("10.00000001 USDTBSC · bsc")).toBeVisible();
+  expect(post).not.toHaveBeenCalled();
+});
 
 it.each(["owner", "administrator"])(
   "lets %s propose and explains invalid seller offer fields",
@@ -262,7 +362,7 @@ it.each(["owner", "administrator"])(
   },
 );
 
-it("switches approved arrangements but requires review of custom wording and retains the reviewed wallet amount", () => {
+it("switches approved arrangements but requires review of custom wording and retains the reviewed wallet amount", async () => {
   const standard: SellerTerms = {
     model: "consignment",
     currency: "usdtbsc",
@@ -305,18 +405,23 @@ it("switches approved arrangements but requires review of custom wording and ret
     responses.set(path, value);
     return value;
   });
-  render(
-    <MemoryRouter>
-      <SellerOffers
-        id="submission"
-        version={2}
-        state="approved_pending_terms"
-        admin
-        changed={vi.fn()}
-        view="agreement"
-      />
-    </MemoryRouter>,
+  const resources = await loadResources("fr", ["resale", "ui"]);
+  const t = createTranslator("fr", resources, "resale");
+  const component = (locale: "en" | "fr") => (
+    <I18nProvider locale={locale} resources={resources}>
+      <MemoryRouter>
+        <SellerOffers
+          id="submission"
+          version={2}
+          state="approved_pending_terms"
+          admin
+          changed={vi.fn()}
+          view="agreement"
+        />
+      </MemoryRouter>
+    </I18nProvider>
   );
+  const view = render(component("en"));
   fireEvent.click(
     screen.getByRole("button", { name: "Use approved consignment terms" }),
   );
@@ -348,13 +453,35 @@ it("switches approved arrangements but requires review of custom wording and ret
   expect(screen.getByLabelText("Agreed account base price (USD)")).toHaveValue(
     "100",
   );
+  view.rerender(component("fr"));
+  const arrangement = screen.getByLabelText(
+    t("offers.sellerPaymentArrangement"),
+  );
+  expect(arrangement).toHaveValue("consignment");
+  expect(
+    screen.getByRole("checkbox", {
+      name: t("offers.iReviewedTheCustomWordingForThe"),
+    }),
+  ).toBeChecked();
+  expect(screen.getByDisplayValue("100")).toBeVisible();
   fireEvent.click(
-    screen.getByRole("button", { name: "Use approved consignment terms" }),
+    screen.getByRole("button", {
+      name: "Utiliser les conditions de dépôt-vente approuvées",
+    }),
   );
   expect(
-    screen.queryByLabelText(
-      "I reviewed the custom wording for the selected payment arrangement",
-    ),
+    screen.queryByRole("checkbox", {
+      name: t("offers.iReviewedTheCustomWordingForThe"),
+    }),
   ).not.toBeInTheDocument();
+  fireEvent.change(arrangement, { target: { value: "buy_first" } });
+  expect(
+    screen.getByRole("button", {
+      name: "Utiliser les conditions de rachat approuvées",
+    }),
+  ).toBeVisible();
+  expect(
+    screen.getByDisplayValue("Buy-first proceeds before resale"),
+  ).toBeVisible();
   expect(post).not.toHaveBeenCalled();
 });

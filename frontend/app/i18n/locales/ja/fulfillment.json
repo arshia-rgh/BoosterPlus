@@ -1,7 +1,7 @@
 {
   "secrets": {
     "temporaryGameAccess": "ゲームへの一時アクセス",
-    "useATemporaryGamePasswordNever": "ゲームの一時パスワードを使用してください。Googleやメールのパスワード、復旧コードは使用しないでください。作業完了後に変更してください。",
+    "useATemporaryGamePasswordNever": "ゲームには一時的なパスワードを設定してください。Googleやメールのパスワード、復旧コードは使わないでください。作業が終わったら、ゲームのパスワードを変更してください。",
     "temporaryGameLoginInstructions": "一時的なゲームログインの手順",
     "onlyAuthorizedStaffCanViewThisYou": "権限のあるスタッフのみ閲覧できます。保存後はご自身で表示できません。",
     "saveTemporaryGameAccess": "ゲームの一時アクセスを保存",
@@ -154,7 +154,7 @@
     "noFreeWindowsInThisPeriodAsk": "この期間に空き時間枠はありません。サポートに相談するか、別の期間を選んでください。",
     "askAboutASession": "セッションについて相談",
     "sessionTimeZoneIANA": "セッションのタイムゾーン（IANA）",
-    "enterLocalStartEndTimesForThisZone": "このタイムゾーンでの開始・終了時刻を入力してください。時計が戻って時刻が重複する場合は、どちらの時刻かを指定してください。",
+    "enterLocalStartEndTimesForThisZone": "このタイムゾーンでの開始・終了時刻を入力してください。時計が戻って同じ時刻が2回ある場合は、1回目か2回目かを選んでください。",
     "sessionStart": "セッション開始",
     "sessionEnd": "セッション終了",
     "sessionNote": "セッションのメモ",

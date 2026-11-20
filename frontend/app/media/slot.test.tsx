@@ -537,19 +537,20 @@ it("places a staff warning under the title and links it to the chooser", () => {
     tag: undefined,
     aspect: "16:9",
     adapter: { kind: "video", purpose: "listing", resumeScope: "listing-1" },
-    warning: "Not H.264 — some browsers can’t play it. Upload an H.264 MP4.",
+    warning:
+      "This video isn’t H.264, so some browsers can’t play it. Upload an H.264 MP4.",
   });
   const card = container.querySelector(".media-slot");
   expect(card).toHaveAttribute("data-aspect", "16:9");
   const warning = screen.getByText(
-    "Not H.264 — some browsers can’t play it. Upload an H.264 MP4.",
+    "This video isn’t H.264, so some browsers can’t play it. Upload an H.264 MP4.",
   );
   expect(warning).toHaveClass("media-slot-warning");
   expect(card?.querySelector(".media-slot-head")?.nextElementSibling).toBe(
     warning,
   );
   expect(screen.getByLabelText("Video: Add video")).toHaveAccessibleDescription(
-    /Not H\.264/,
+    /This video isn’t H\.264/,
   );
 });
 

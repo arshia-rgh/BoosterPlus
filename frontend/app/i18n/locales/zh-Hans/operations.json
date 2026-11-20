@@ -90,7 +90,7 @@
     "filesAwaitingPurge": "待彻底清理的文件",
     "filesAwaitingScanning": "待扫描的文件",
     "openDisputesAndRemedyCasesHoldingAnOrder": "导致订单暂停的未结争议和补救案件。",
-    "openOrWaitingConversationsAcrossPrivateSupportWorkflows": "私密支持流程中开放或等待处理的会话。",
+    "openOrWaitingConversationsAcrossPrivateSupportWorkflows": "尚未关闭或正在等待处理的私密客服对话。",
     "ordersCurrentlyQueuedInProgressOrOnHoldExcludingShopDeliveriesStaffMarkedFailed": "当前排队、进行中或暂停的订单，不含员工已标记失败的商店交付。",
     "ordersNeedingInformationOrAwaitingQuoteAcceptance": "需要信息或等待接受报价的订单。",
     "outgoingObligationsPending": "待处理的对外付款债务",
@@ -163,6 +163,6 @@
     "queueCount": "{{label}}：{{countLabel}}",
     "oldestRunnable": "最早可运行任务的计划时间为 <time/>。",
     "jobFailure": "{{kind}} — {{failure}}",
-    "countsBasis": "数量反映上方刷新时间的流程活动。结账、付款异常和对外转账请查看<finance>财务</finance>；已记录的财务总额请查看<reports>报告</reports>。"
+    "countsBasis": "这些数字反映上次刷新时的活动情况。结账、付款异常和对外转账请查看<finance>财务</finance>，已记录的财务总额请查看<reports>报告</reports>。"
   }
 }

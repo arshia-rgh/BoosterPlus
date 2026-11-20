@@ -90,7 +90,7 @@
     "filesAwaitingPurge": "Files awaiting purge",
     "filesAwaitingScanning": "Files awaiting scanning",
     "openDisputesAndRemedyCasesHoldingAnOrder": "Open disputes and remedy cases holding an order.",
-    "openOrWaitingConversationsAcrossPrivateSupportWorkflows": "Open or waiting conversations across private support workflows.",
+    "openOrWaitingConversationsAcrossPrivateSupportWorkflows": "Open or waiting private support conversations.",
     "ordersCurrentlyQueuedInProgressOrOnHoldExcludingShopDeliveriesStaffMarkedFailed": "Orders currently queued, in progress or on hold, excluding shop deliveries staff marked failed.",
     "ordersNeedingInformationOrAwaitingQuoteAcceptance": "Orders needing information or awaiting quote acceptance.",
     "outgoingObligationsPending": "Outgoing obligations pending",
@@ -163,6 +163,6 @@
     "queueCount": "{{label}}: {{countLabel}}",
     "oldestRunnable": "Oldest runnable task was scheduled for <time/>.",
     "jobFailure": "{{kind}} — {{failure}}",
-    "countsBasis": "Counts reflect workflow activity at the refresh time above. Review <finance>finance</finance> for checkout, payment exceptions and outgoing transfers; use <reports>reports</reports> for recorded financial totals."
+    "countsBasis": "These counts show activity at the last refresh. Open <finance>finance</finance> for checkout, payment exceptions and outgoing transfers. Open <reports>reports</reports> for recorded financial totals."
   }
 }

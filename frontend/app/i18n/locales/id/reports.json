@@ -1,7 +1,7 @@
 {
   "pages": {
     "previewAndDownloadUpTo100Records": "Pratinjau dan unduh hingga 100 catatan per halaman.",
-    "financialReportsShowWalletAmountsInUSD": "Laporan keuangan menampilkan jumlah dompet dalam USD dan kuantitas kripto historis menurut aset dan jaringan, serta membedakan bukti terkonfirmasi dari kewajiban tertunda. Setiap laporan menyatakan dasar tanggal dan pengakuannya; tidak ada konversi kurs atau total pendapatan yang disimpulkan.",
+    "financialReportsShowWalletAmountsInUSD": "Laporan keuangan menampilkan nilai dompet dalam USD dan jumlah kripto historis menurut aset dan jaringan. Laporan membedakan bukti yang sudah dikonfirmasi dari kewajiban yang masih tertunda. Setiap laporan mencantumkan dasar penentuan tanggal dan pengakuan transaksi. Tidak ada konversi mata uang atau perkiraan total pendapatan.",
     "auditReportsAreRestrictedToTheOwner": "Laporan audit hanya untuk pemilik.",
     "reportFilters": "Filter laporan",
     "report": "Laporan",
@@ -106,7 +106,7 @@
     "confirmed": "dikonfirmasi",
     "detected": "terdeteksi",
     "reversed": "dibalik",
-    "recipient_pending": "menunggu penerima",
+    "recipient_pending": "tujuan pembayaran belum diisi",
     "verified": "terverifikasi",
     "approved": "disetujui",
     "creating": "sedang dibuat",

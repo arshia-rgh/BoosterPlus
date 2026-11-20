@@ -4,8 +4,7 @@ export const defaultHome: HomeContent = {
   accent: "Closer than ever.",
   description:
     "Boost your progress. Find your next account.\nDiscover more of the games you love.",
-  notice:
-    "Review the scope and terms of each published offering before checkout.",
+  notice: "Check what the offer includes and read its terms before checkout.",
   start_rank: "Warrior",
   end_rank: "Mythical Glory",
   scene_description:
@@ -21,27 +20,27 @@ export const defaultHome: HomeContent = {
     {
       question: "How does custom boosting work?",
       answer:
-        "Choose a published game and tell us your starting rank, target and preferred options. The form provides an estimate; an admin reviews the request and sends a final quote for you to accept before payment.",
+        "Choose an available game, enter your starting and target ranks, and select your options. The form shows an estimate. An admin reviews your request and sends you a final quote to accept before you pay.",
     },
     {
       question: "Can I play alongside my booster?",
       answer:
-        "Both playing together and playing on your account are supported. Available modes and requirements are shown on each published service or package.",
+        "You can play alongside your booster or have them play on your account. Each service or package lists the modes it offers and what you need for each.",
     },
     {
       question: "What is different about fixed packages?",
       answer:
-        "Published fixed packages have a defined scope and price. They do not need a separate admin quote. Payment is required before fulfillment.",
+        "Each fixed package lists what it includes and how much it costs. You pay before work begins, without waiting for a separate admin quote.",
     },
     {
       question: "How will I follow my order?",
       answer:
-        "Your account brings together order history, private conversations, agreed scope, status updates, scheduling and shared photo proof.",
+        "Open your account to see your order history, what you agreed to, status updates and schedules. You can also read private messages and view shared photos of the work.",
     },
     {
       question: "Can I sell a game account?",
       answer:
-        "Submit your account privately for review. A sale requires your acceptance of an explicit offer with its price, timing, fees and ownership terms.",
+        "Submit your account privately for review. To sell it, you must accept an offer that states the price, timing, fees and ownership terms.",
     },
   ],
 };

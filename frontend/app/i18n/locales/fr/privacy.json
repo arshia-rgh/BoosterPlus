@@ -1,7 +1,7 @@
 {
   "pages": {
     "downloadYourData": "Télécharger vos données",
-    "downloadYourDataOneCategoryAtA": "Téléchargez vos données par catégorie (100 enregistrements maximum). Ces exports contiennent des données personnelles : conservez-les en privé.",
+    "downloadYourDataOneCategoryAtA": "Téléchargez une catégorie à la fois, dans la limite de 100 enregistrements par téléchargement. Ces fichiers contiennent vos données personnelles. Conservez-les dans un endroit privé.",
     "activeOrdersDisputesUnsettledPayoutsInventoryAnd": "Les commandes, litiges, versements non réglés, stocks et demandes d’assistance en cours bloquent la suppression. La validation du propriétaire et tous les délais de conservation sont requis. Les accords financiers, preuves de litige et journaux d’audit restent conservés selon la politique approuvée. Le nettoyage des fichiers est suivi séparément ; les sauvegardes suivent la politique publiée par l’exploitant.",
     "manageOwnerRetentionPolicy": "Gérer la politique de conservation du propriétaire",
     "requestAccountDeletion": "Demander la suppression du compte",

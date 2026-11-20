@@ -132,7 +132,7 @@
     "sellerAccount": "Seller account",
     "excluded": "Excluded",
     "itemUnavailable": "Item unavailable",
-    "sellerApprovalRequired": "Seller account — seller approval required",
+    "sellerApprovalRequired": "This account requires the seller’s approval",
     "timeZone": "Your time zone: {{zone}} ({{offset}}).",
     "enterAName": "Enter a name.",
     "wholePercent": "Enter a whole number from 1 to {{max}}.",

@@ -9,7 +9,7 @@
     "newestAttempts": "Percobaan terbaru"
   },
   "jobs": {
-    "investigateTheFailureFirstAnotherAttemptMay": "Selidiki kegagalan terlebih dahulu. Percobaan lain dapat mengirim ulang email setelah hasil pengiriman ambigu; penangan memeriksa kelayakan saat ini dan referensi kedaluwarsa. Jika perlu verifikasi baru, dialog memungkinkan konfirmasi tanpa meninggalkan tugas.",
+    "investigateTheFailureFirstAnotherAttemptMay": "Periksa dahulu penyebab kegagalannya. Jika hasil pengiriman sebelumnya tidak jelas, mencoba lagi bisa membuat email terkirim dua kali. Sistem akan memeriksa apakah syaratnya masih terpenuhi dan apakah ada referensi yang kedaluwarsa. Jika perlu verifikasi ulang, Anda bisa melakukannya di dialog tanpa meninggalkan tugas ini.",
     "auditedTaskRecovery": "Pemulihan tugas yang diaudit",
     "reasonForRetry": "Alasan mencoba ulang",
     "describeTheInvestigationAndWhyAnotherAttempt": "Jelaskan penyelidikan dan alasan percobaan lain sesuai. Jangan sertakan kredensial atau isi pesan pribadi.",
@@ -90,7 +90,7 @@
     "filesAwaitingPurge": "Berkas menunggu penghapusan",
     "filesAwaitingScanning": "Berkas menunggu pemindaian",
     "openDisputesAndRemedyCasesHoldingAnOrder": "Sengketa dan kasus pemulihan terbuka yang menahan pesanan.",
-    "openOrWaitingConversationsAcrossPrivateSupportWorkflows": "Percakapan terbuka atau menunggu di alur dukungan pribadi.",
+    "openOrWaitingConversationsAcrossPrivateSupportWorkflows": "Percakapan pribadi dengan tim bantuan yang masih terbuka atau menunggu tanggapan.",
     "ordersCurrentlyQueuedInProgressOrOnHoldExcludingShopDeliveriesStaffMarkedFailed": "Pesanan dalam antrean, berjalan, atau ditahan, tidak termasuk pengiriman toko yang ditandai gagal oleh staf.",
     "ordersNeedingInformationOrAwaitingQuoteAcceptance": "Pesanan memerlukan informasi atau menunggu penerimaan penawaran harga.",
     "outgoingObligationsPending": "Kewajiban keluar tertunda",
@@ -163,6 +163,6 @@
     "queueCount": "{{label}}: {{countLabel}}",
     "oldestRunnable": "Tugas siap berjalan terlama dijadwalkan untuk <time/>.",
     "jobFailure": "{{kind}} — {{failure}}",
-    "countsBasis": "Jumlah mencerminkan aktivitas alur kerja pada waktu pembaruan di atas. Tinjau <finance>keuangan</finance> untuk checkout, pengecualian pembayaran, dan transfer keluar; gunakan <reports>laporan</reports> untuk total keuangan tercatat."
+    "countsBasis": "Angka ini menunjukkan aktivitas saat data terakhir dimuat. Buka <finance>keuangan</finance> untuk melihat checkout, masalah pembayaran, dan transfer keluar. Buka <reports>laporan</reports> untuk melihat total keuangan yang tercatat."
   }
 }

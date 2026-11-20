@@ -8,7 +8,7 @@
     "supportHours": "Jam dukungan: {{hours}}",
     "orderQuestionsSharedProofAndRepliesFrom": "Pertanyaan pesanan, bukti yang dibagikan, dan balasan tim tersimpan bersama dalam pesan privat Anda.",
     "goToYourMessages": "Buka pesan Anda",
-    "ifYouReNotSignedInYouLlSign": "Jika belum login, Anda akan login terlebih dahulu lalu langsung kembali.",
+    "ifYouReNotSignedInYouLlSign": "Jika Anda perlu masuk, halaman pesan akan terbuka setelahnya.",
     "otherWays": "Cara lainnya",
     "openChannel": "Buka PLAYORA di {{name}} (terbuka di tab baru)",
     "opensInANewTab": "Terbuka di tab baru",
@@ -65,7 +65,7 @@
     "availabilityEmailSubject": "Subjek email ketersediaan",
     "availabilityEmailIntroduction": "Pengantar email ketersediaan",
     "emailFooter": "Footer email",
-    "publishingNewTermsRequiresTheNewVersion": "Penerbitan ketentuan baru mewajibkan versi baru pada login berikutnya dan saat menerima pesanan baru. Kesepakatan yang ada mempertahankan revisi yang telah diterima.",
+    "publishingNewTermsRequiresTheNewVersion": "Setelah ketentuan baru diterbitkan, pengguna harus menyetujuinya saat masuk kembali dan saat menyetujui pesanan baru. Untuk kesepakatan yang sudah ada, versi yang sebelumnya disetujui tetap berlaku.",
     "approvedAccountTermsAndPrivacyText": "Teks ketentuan akun dan privasi yang disetujui"
   },
   "contentLabels": {

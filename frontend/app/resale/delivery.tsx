@@ -795,19 +795,18 @@ export default function AccountDelivery({
                       <Trans
                         i18n={i18n}
                         t={t}
-                        i18nKey="delivery.existingDeadline"
-                        defaults="Existing {{value}} deadline: <content/> ."
-                        values={{
-                          value: row.listing.product.commission
-                            ? "inspection"
-                            : "dispute",
-                        }}
+                        i18nKey={
+                          row.listing.product.commission
+                            ? "delivery.existingInspectionDeadline"
+                            : "delivery.existingDisputeDeadline"
+                        }
+                        defaults={
+                          row.listing.product.commission
+                            ? "Existing inspection deadline: <time/>."
+                            : "Existing dispute deadline: <time/>."
+                        }
                         components={{
-                          content: (
-                            <time dateTime={row.dispute_until}>
-                              <LocalTime value={row.dispute_until} />
-                            </time>
-                          ),
+                          time: <LocalTime value={row.dispute_until} />,
                         }}
                       />
                     </p>

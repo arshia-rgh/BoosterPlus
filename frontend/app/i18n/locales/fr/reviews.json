@@ -75,7 +75,7 @@
     "rating": "Note",
     "revision": "Révision",
     "reviewModerationQueue": "File de modération des avis",
-    "moderateDocumentedContentPolicyViolationsALowRating": "Modérez les violations documentées de la politique de contenu. Une mauvaise note ne justifie pas à elle seule de masquer un avis.",
+    "moderateDocumentedContentPolicyViolationsALowRating": "Intervenez en cas d’infraction documentée aux règles de publication. Une mauvaise note ne justifie pas à elle seule de masquer un avis.",
     "filterReviews": "Filtrer les avis",
     "reviewStatus": "Statut de l’avis",
     "reviewName": "avis sur {{game}}, {{rating}} sur 5",

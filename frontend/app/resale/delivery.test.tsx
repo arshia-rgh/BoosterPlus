@@ -8,9 +8,12 @@ import {
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { APIError, post } from "../identity/api";
+import { I18nProvider } from "../i18n/provider";
+import { loadResources } from "../i18n/runtime";
 import { useResource } from "../orders/resource";
 import { orderClarity } from "../orders/order-clarity";
 import { OrderStatusBanner } from "../orders/order-status-banner";
+import { formatDate } from "../ui/format";
 import AccountDelivery from "./delivery";
 import "../../tests/dialog";
 vi.mock("../orders/resource", () => ({ useResource: vi.fn() }));
@@ -636,6 +639,67 @@ it("keeps ordinary input for503 but clears it and confirmation for delivery-spec
     ),
   ).not.toBeChecked();
 });
+
+it.each([
+  [true, "現在の検収期限は"],
+  [false, "現在の異議申立期限は"],
+] as const)(
+  "keeps the recorded deadline and terms during a language change (commission=%s)",
+  async (commission, prefix) => {
+    const deadline = "2026-12-01T23:35:00Z";
+    const agreed = "The buyer’s specially agreed inspection terms.";
+    vi.mocked(useResource).mockReturnValue({
+      data: {
+        state: "delivered",
+        version: 2,
+        secret: { state: "active", version: 1 },
+        instructions: "Original buyer instructions.",
+        dispute_until: deadline,
+        listing: {
+          product: {
+            commission: commission
+              ? { version: "account_commission_v1" }
+              : null,
+            dispute_hours: 72,
+            acknowledgement_terms: agreed,
+          },
+        },
+      },
+      loading: false,
+      error: null,
+      reload: vi.fn(),
+    });
+    const resources = await loadResources("ja", [
+      "resale",
+      "ui",
+      "seller-buyer-terms",
+    ]);
+    const component = (locale: "en" | "ja") => (
+      <I18nProvider locale={locale} resources={resources}>
+        <MemoryRouter>
+          <AccountDelivery id="order" admin={false} paid changed={vi.fn()} />
+        </MemoryRouter>
+      </I18nProvider>
+    );
+    const view = render(component("en"));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Review & confirm receipt" }),
+    );
+    view.rerender(component("ja"));
+    const dialog = within(screen.getByRole("dialog"));
+    const time = dialog.getByRole("time");
+    const date = formatDate(deadline, {
+      locale: "ja",
+      style: "date-time",
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    });
+    expect(time).toHaveAttribute("datetime", deadline);
+    expect(time).toHaveTextContent(date);
+    expect(time.parentElement?.textContent).toBe(`${prefix}${date}です。`);
+    expect(dialog.getByText(agreed)).toBeVisible();
+    expect(post).not.toHaveBeenCalled();
+  },
+);
 
 it("retains the acknowledgement draft on close and removes the action when a case pauses access", () => {
   let activeCase = false;

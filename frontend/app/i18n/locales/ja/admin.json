@@ -26,7 +26,7 @@
     "theServerRejectsRetriesWhileAScan": "スキャン中、またはアップロードの有効期限切れの場合、サーバーは再試行を拒否します。",
     "never": "なし",
     "availabilityConsentAndDelivery": "受付再開通知の同意と配信",
-    "inspectExplicitConsentCurrentAvailabilityAndThe": "明示的な同意、現在の空き状況、最新の配信状態を確認します。スタッフは配信を停止できますが、新たな同意を行えるのはお客様のみです。",
+    "inspectExplicitConsentCurrentAvailabilityAndThe": "お客様がメールの受信に同意したか、対象のサービスが利用できるか、直近の配信状況はどうかを確認してください。スタッフは配信を停止できます。受信を再開できるのはお客様だけです。",
     "availabilitySubscriptions": "受付再開通知の登録",
     "refreshAlerts": "通知を更新",
     "subscriptionPages": "登録一覧のページ",

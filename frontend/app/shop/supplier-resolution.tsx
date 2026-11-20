@@ -65,7 +65,7 @@ const descriptions = new Map<ResolutionAction, string>([
   ],
   [
     "complete",
-    "Record that the customer actually received the full order, for example after the supplier confirmed delivery or staff delivered it. Select internal staff proof saved in this order’s Messages. Nothing is purchased and the customer is not charged again.",
+    "Record delivery here once the customer has received the full order. For example, the supplier may have confirmed delivery or staff may have delivered it. Select internal staff proof from this order’s Messages. Recording delivery makes no purchase and does not charge the customer again.",
   ],
   [
     "fail",

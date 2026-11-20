@@ -10,6 +10,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useResource } from "../orders/resource";
 import { APIError, post, sessionSchema } from "../identity/api";
 import { AuthorizedIdentity } from "../identity/frame";
+import { I18nProvider } from "../i18n/provider";
+import { loadResources } from "../i18n/runtime";
 import { fixtureSession } from "../../tests/fixtures/seller-offer/data";
 import { SupplierLibrary } from "./library";
 import "../../tests/dialog";
@@ -341,6 +343,70 @@ it("sends offer-specific markup as basis points and keeps delivery mapping expli
     }),
     expect.anything(),
   );
+});
+
+it("localizes the supplier’s enabled customer actions and exact quantity limits", async () => {
+  const product = data.items[1];
+  const original = product?.offers[0];
+  if (!product || !original) throw new Error("Missing synthetic offer");
+  const resources = await loadResources("fr", ["suppliers", "ui", "shop"]);
+  const instruction = "Use the player ID shown on the profile.";
+  const component = (locale: "en" | "fr", allActions: boolean) => (
+    <I18nProvider locale={locale} resources={resources}>
+      <OfferEditor
+        product={product}
+        offer={{
+          ...original,
+          instruction,
+          code_request: allActions,
+          game_exit: allActions,
+          quantity: {
+            kind: "multiple",
+            min: "1.250",
+            max: allActions ? "0" : "100.500",
+            step: "0.125",
+          },
+        }}
+        connection={data.connection}
+        importID={importID}
+        close={vi.fn()}
+        accessLost={vi.fn()}
+      />
+    </I18nProvider>
+  );
+  const view = render(component("en", false));
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: "Supplier requirements and review notes",
+    }),
+  );
+  view.rerender(component("fr", false));
+  expect(
+    screen.getByText(
+      "Pendant la livraison, le client peut avoir à répondre à une invite Google.",
+    ),
+  ).toBeVisible();
+  expect(
+    screen.getByText("De 1,250 à 100,500, par pas de 0,125."),
+  ).toBeVisible();
+  view.rerender(component("fr", true));
+  expect(
+    screen.getByText(
+      "Pendant la livraison, le client peut avoir à fournir un code de vérification, répondre à une invite Google et quitter le jeu.",
+    ),
+  ).toBeVisible();
+  expect(
+    screen.getByText(
+      "À partir de 1,250, par pas de 0,125. Le fournisseur n’a pas indiqué de maximum.",
+    ),
+  ).toBeVisible();
+  expect(screen.getByText(instruction)).toBeVisible();
+  expect(
+    screen.queryByText(
+      /leave the game|verification code|no supplier maximum provided/i,
+    ),
+  ).not.toBeInTheDocument();
+  expect(post).not.toHaveBeenCalled();
 });
 
 it("preserves an automation draft across connection changes and transient refresh failure, but clears it after access loss", () => {

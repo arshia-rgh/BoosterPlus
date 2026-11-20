@@ -34,9 +34,9 @@
   "unsubscribe": {
     "stopPackageAvailabilityEmails": "إيقاف رسائل توفر الباقات",
     "checkingThisUnsubscribeLink": "جارٍ التحقق من رابط إلغاء الاشتراك…",
-    "confirmToStopEmailsForThePackage": "أكد لإيقاف رسائل اشتراك الباقة المرتبط بهذا الرابط. تبقى تفضيلات تحديثات الطلب كما ضبطتها في حسابك.",
+    "confirmToStopEmailsForThePackage": "أكّد إلغاء اشتراكك في رسائل التوفر الخاصة بالباقة المرتبطة بهذا الرابط. تظل إعدادات إشعارات الطلبات في حسابك كما هي.",
     "stopTheseAvailabilityEmails": "إيقاف رسائل التوفر هذه",
-    "theseAvailabilityEmailsAreStoppedAnEmail": "أُوقفت رسائل التوفر هذه. قد تصل رسالة بدأ إرسالها بالفعل.",
+    "theseAvailabilityEmailsAreStoppedAnEmail": "ألغيت اشتراكك في رسائل التوفر هذه. قد تصلك رسالة أُرسلت قبل الإلغاء.",
     "thisLinkIsNoLongerCurrentOr": "هذا الرابط لم يعد صالحًا أو استُخدم بالفعل.",
     "retryLinkCheck": "إعادة التحقق من الرابط",
     "signInToManageAllPackageAlerts": "سجّل الدخول لإدارة جميع تنبيهات الباقات"

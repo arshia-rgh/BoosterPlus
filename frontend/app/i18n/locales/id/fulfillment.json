@@ -1,7 +1,7 @@
 {
   "secrets": {
     "temporaryGameAccess": "Akses game sementara",
-    "useATemporaryGamePasswordNever": "Gunakan kata sandi game sementara, bukan kata sandi Google/email atau kode pemulihan. Ubah setelah pekerjaan selesai.",
+    "useATemporaryGamePasswordNever": "Gunakan kata sandi sementara untuk game. Jangan gunakan kata sandi Google atau email maupun kode pemulihan. Ganti kata sandi game setelah pekerjaan selesai.",
     "temporaryGameLoginInstructions": "Petunjuk login game sementara",
     "onlyAuthorizedStaffCanViewThisYou": "Hanya staf berwenang yang dapat melihatnya. Anda tidak dapat melihatnya setelah disimpan.",
     "saveTemporaryGameAccess": "Simpan akses game sementara",
@@ -35,7 +35,7 @@
   },
   "coordination": {
     "sharedChatAndProof": "Chat bersama dan bukti",
-    "theCustomerTheAssignedBoosterAndPLAYORA": "Pelanggan, booster yang ditugaskan, dan bantuan PLAYORA membaca chat ini. Detail login hanya dikirim melalui formulir pribadi di dalamnya, bukan pesan biasa.",
+    "theCustomerTheAssignedBoosterAndPLAYORA": "Pelanggan, booster yang ditugaskan, dan tim bantuan PLAYORA dapat membaca chat ini. Kirim informasi login hanya melalui formulir pribadi dalam chat. Jangan menuliskannya dalam pesan biasa.",
     "sharingWithTheBoosterIsPaused": "Berbagi dengan booster dijeda.",
     "openTheSharedChat": "Buka chat bersama",
     "thereSNoSharedChatForThisOrder": "Belum ada chat bersama untuk pesanan ini."
@@ -154,7 +154,7 @@
     "noFreeWindowsInThisPeriodAsk": "Tidak ada jendela kosong pada periode ini. Hubungi dukungan atau pilih periode lain.",
     "askAboutASession": "Tanyakan sesi",
     "sessionTimeZoneIANA": "Zona waktu sesi (IANA)",
-    "enterLocalStartEndTimesForThisZone": "Masukkan waktu mulai/selesai lokal untuk zona ini. Jam yang berulang memerlukan pilihan kemunculan yang tegas.",
+    "enterLocalStartEndTimesForThisZone": "Masukkan waktu mulai dan selesai sesuai zona waktu ini. Jika jam yang sama muncul dua kali, pilih yang pertama atau kedua.",
     "sessionStart": "Mulai sesi",
     "sessionEnd": "Akhir sesi",
     "sessionNote": "Catatan sesi",

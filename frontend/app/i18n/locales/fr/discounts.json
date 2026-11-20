@@ -125,7 +125,7 @@
     "sellerAccount": "Compte vendeur",
     "excluded": "Exclu",
     "itemUnavailable": "Article indisponible",
-    "sellerApprovalRequired": "Compte vendeur — accord du vendeur requis",
+    "sellerApprovalRequired": "L’accord du vendeur est nécessaire pour ce compte.",
     "timeZone": "Votre fuseau horaire : {{zone}} ({{offset}}).",
     "enterAName": "Saisissez un nom.",
     "wholePercent": "Saisissez un entier entre 1 et {{max}}.",

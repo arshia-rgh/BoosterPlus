@@ -9,7 +9,7 @@
     "absoluteRankRange": "Les plages de rangs absolues nécessitent une valeur initiale positive ou nulle et une largeur positive, avec une borne finale ne dépassant pas 1 000 000.",
     "secureFieldRequired": "Les formulaires d’accès doivent contenir au moins un champ sécurisé.",
     "accountCouponUnsupported": "L’achat d’un compte utilise le prix publié de son annonce ; les promotions par coupon ne sont pas prises en charge pour ce type d’achat.",
-    "accountDeliveryEstimate": "La livraison des identifiants du compte est estimée à 24–72 heures.",
+    "accountDeliveryEstimate": "Pour une livraison par connexion au compte, le délai estimé est de 24 à 72 heures.",
     "accountSubmissionsUnavailable": "Les propositions de comptes ne sont pas configurées pour ce jeu.",
     "rowImageCount": "Ajoutez de 1 à 4 images vérifiées à cette ligne.",
     "distinctChoiceCount": "Ajoutez de 2 à 20 choix distincts.",

@@ -216,22 +216,22 @@ export function reportState(
       [
         "needs_information",
         t("reports:states.needs_information", {
-          defaultValue: "needs_information",
+          defaultValue: "needs information",
         }),
       ],
       ["quoted", t("reports:states.quoted", { defaultValue: "quoted" })],
       [
         "awaiting_payment",
         t("reports:states.awaiting_payment", {
-          defaultValue: "awaiting_payment",
+          defaultValue: "awaiting payment",
         }),
       ],
       ["queued", t("reports:states.queued", { defaultValue: "queued" })],
       [
         "in_progress",
-        t("reports:states.in_progress", { defaultValue: "in_progress" }),
+        t("reports:states.in_progress", { defaultValue: "in progress" }),
       ],
-      ["on_hold", t("reports:states.on_hold", { defaultValue: "on_hold" })],
+      ["on_hold", t("reports:states.on_hold", { defaultValue: "on hold" })],
       [
         "completed",
         t("reports:states.completed", { defaultValue: "completed" }),
@@ -263,7 +263,7 @@ export function reportState(
       [
         "recipient_pending",
         t("reports:states.recipient_pending", {
-          defaultValue: "recipient_pending",
+          defaultValue: "destination needed",
         }),
       ],
       ["verified", t("reports:states.verified", { defaultValue: "verified" })],
