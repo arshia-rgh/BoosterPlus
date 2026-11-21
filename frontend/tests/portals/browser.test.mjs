@@ -192,11 +192,18 @@ async function healthyPage(page, expectedPortal) {
     false,
     "Portal page must not horizontally overflow",
   );
-  for (const select of await page.locator("select:visible").all()) {
-    const bounds = await select.boundingBox();
+  // Read visibility and size in one browser task. A closing sheet can
+  // otherwise disappear between counting visible controls and measuring them.
+  const selects = await page.locator("select:visible").evaluateAll((controls) =>
+    controls.map((control) => ({
+      name: control.getAttribute("name"),
+      height: control.getBoundingClientRect().height,
+    })),
+  );
+  for (const { name, height } of selects) {
     assert.ok(
-      bounds && bounds.height >= 44,
-      `Native selects retain a usable touch target: ${await select.getAttribute("name")} ${JSON.stringify(bounds)}`,
+      height >= 44,
+      `Native selects retain a usable touch target: ${name} is ${height}px high`,
     );
   }
   assert.equal(
@@ -738,6 +745,9 @@ test(
             ).toHaveAttribute("href", "/account");
           }
           await page.keyboard.press("Escape");
+          await expect(
+            wide ? page.getByRole("menu") : page.locator("#site-menu"),
+          ).toBeHidden();
           await healthyPage(page, "customer");
           assert.deepEqual(external, []);
           assert.deepEqual(errors, []);

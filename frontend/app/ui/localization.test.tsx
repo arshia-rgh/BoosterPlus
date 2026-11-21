@@ -94,8 +94,8 @@ describe("shared interface localization", () => {
     expect(nativeFieldIssues(form, t)).toEqual([
       { path: "email", message: "Remplissez ce champ." },
     ]);
-    expect(formatDate("2026-01-02T12:00:00Z", { locale: "fr" })).toBe(
-      "2 janv. 2026",
+    expect(formatDate("2002-01-02T12:00:00Z", { locale: "fr" })).toBe(
+      "2 janv. 2002",
     );
   });
 });

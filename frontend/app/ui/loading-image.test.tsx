@@ -72,7 +72,10 @@ it("reserves a product frame and keeps failed media text hidden while showing a 
   fireEvent.error(image);
   expect(image).toHaveAttribute("data-image-loading", "true");
   expect(image.parentElement).toHaveAttribute("data-image-state", "failed");
-  expect(screen.getByText("Artwork unavailable")).toBeInTheDocument();
+  expect(image).toHaveAccessibleName("Package artwork");
+  expect(
+    image.parentElement?.querySelector(".loading-image-fallback"),
+  ).toBeEmptyDOMElement();
 });
 
 it("keeps responsive source and image siblings inside a reserved product frame", () => {

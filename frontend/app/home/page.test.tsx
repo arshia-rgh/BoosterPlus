@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { I18nProvider } from "../i18n/provider";
+import { loadResources } from "../i18n/runtime";
 import { defaultHome } from "../site/content";
 import type { Listing } from "../catalog/model";
 import { HomePage } from "./page";
@@ -92,12 +94,15 @@ it("names the live game and keeps its services one tap away (04 §2.2)", () => {
   expect(
     screen.getByRole("heading", {
       level: 1,
-      name: "Boosting, accounts and top-ups for Mobile Legends",
+      name: "Rank boosts, diamonds and accounts for Mobile Legends.",
     }),
   ).toBeInTheDocument();
   const services = screen.getByRole("navigation", {
     name: "Mobile Legends services",
   });
+  expect(
+    within(services).getByText("Accounts reviewed by our team, or sell yours."),
+  ).toBeVisible();
   expect(
     within(services)
       .getAllByRole("link")
@@ -123,6 +128,29 @@ it("names the live game and keeps its services one tap away (04 §2.2)", () => {
   expect(screen.queryByRole("region", { name: "Choose your game" })).toBeNull();
 });
 
+it("names the game in Arabic and shows only buying when seller intake is closed", async () => {
+  const resources = await loadResources("ar", ["home"]);
+  render(
+    <I18nProvider locale="ar" resources={resources}>
+      <MemoryRouter>
+        <HomePage
+          loaderData={{
+            ...defaultHome,
+            catalog: { next: "", games: [{ ...mlbb, intake_enabled: false }] },
+          }}
+        />
+      </MemoryRouter>
+    </I18nProvider>,
+  );
+  const title = screen.getByRole("heading", { level: 1 });
+  expect(title).toHaveTextContent(
+    "رفع التصنيف والألماس والحسابات في Mobile Legends.",
+  );
+  expect(title.querySelector("bdi")).toHaveTextContent("Mobile Legends");
+  expect(screen.getByText("حسابات راجعها فريقنا.")).toBeVisible();
+  expect(document.querySelector('a[href="/sell/new"]')).toBeNull();
+});
+
 it("moves focus to the services from Choose a service", () => {
   vi.stubGlobal(
     "matchMedia",
@@ -146,6 +174,9 @@ it("leaves off services out of the hero", () => {
     ),
   };
   show({ ...defaultHome, catalog: { next: "", games: [shopOff] } });
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+    "Services for Mobile Legends",
+  );
   const services = screen.getByRole("navigation", {
     name: "Mobile Legends services",
   });
@@ -158,6 +189,23 @@ it("leaves off services out of the hero", () => {
     expect.stringContaining("Accounts"),
     expect.stringContaining("News"),
   ]);
+});
+
+it("keeps another live game's headline and shop description specific to its own catalog", () => {
+  show({
+    ...defaultHome,
+    catalog: { next: "", games: [game("dota-2", "Dota 2", true), mlbb] },
+  });
+  const heading = screen.getByRole("heading", {
+    level: 1,
+    name: "Services for Dota 2",
+  });
+  expect(heading.querySelector("bdi")).toHaveTextContent("Dota 2");
+  const services = screen.getByRole("navigation", { name: "Dota 2 services" });
+  expect(
+    within(services).getByText("Browse items for this game."),
+  ).toBeVisible();
+  expect(within(services).queryByText(/diamonds/i)).toBeNull();
 });
 
 it("collapses games still to come into one line, never full cards (D9)", () => {
@@ -181,7 +229,7 @@ it("shows the first live game's art and the others as thumbnails", () => {
   expect(
     screen.getByRole("heading", {
       level: 1,
-      name: "Boosting, accounts and top-ups for Mobile Legends and more",
+      name: "Rank boosts, diamonds and accounts for Mobile Legends.",
     }),
   ).toBeInTheDocument();
   expect(container.querySelector(".home-hero-art img")).toHaveAttribute(
@@ -338,7 +386,7 @@ it("stays honest when no game is live", () => {
   expect(
     screen.getByRole("heading", {
       level: 1,
-      name: "Boosting, accounts and top-ups for your games",
+      name: "Rank boosts, diamonds and accounts.",
     }),
   ).toBeInTheDocument();
   expect(screen.getByText(/No games are open yet\./)).toBeInTheDocument();

@@ -75,7 +75,7 @@ it.each(["admin", "booster"] as const)(
       /access is not available for this Google account/,
     );
     expect(
-      screen.queryByText(/Google verification failed/),
+      screen.queryByText(/Google sign-in didn’t finish/),
     ).not.toBeInTheDocument();
   },
 );

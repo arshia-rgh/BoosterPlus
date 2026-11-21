@@ -194,7 +194,7 @@ function ReleaseLoader({
         <ErrorNotice error={resource.error} />
         <Action onClick={resource.reload}>
           {t("pages.retryAccountIntake", {
-            defaultValue: "Retry account intake",
+            defaultValue: "Try again",
           })}
         </Action>
       </section>

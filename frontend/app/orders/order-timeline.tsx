@@ -1,14 +1,10 @@
+import { FeedTime } from "../ui/local-time";
 import { useI18n } from "../i18n/provider";
 import { useState } from "react";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { stateOption } from "./model";
-import {
-  activitySentence,
-  eventUpdate,
-  relativeTime,
-  whoLabel,
-} from "./order-activity";
-import { shortDateTime, type Role } from "./order-clarity";
+import { activitySentence, eventUpdate, whoLabel } from "./order-activity";
+import type { Role } from "./order-clarity";
 import type { OrderActivity } from "./order-work";
 
 const firstPage = 5;
@@ -60,11 +56,7 @@ export function OrderTimeline({
             const who = whoLabel(viewer, update.byKind, update.byLabel, t);
             const when = (
               <>
-                <bdi>{who}</bdi> ·{" "}
-                <time dateTime={update.at}>
-                  {shortDateTime(update.at, locale)}
-                </time>{" "}
-                · {relativeTime(update.at, undefined, locale)}
+                <bdi>{who}</bdi> · <FeedTime value={update.at} />
               </>
             );
             if (update.from && update.to)

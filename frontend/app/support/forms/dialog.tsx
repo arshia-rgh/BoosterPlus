@@ -76,7 +76,7 @@ function defaultCopy(
         "support:copy.theFormMayAlreadyHaveBeenSavedReturnToRetryTheSameRequestSafelyClosingDoesNotCancelASavedForm",
         {
           defaultValue:
-            "The form may already have been saved. Return to retry the same request safely; closing does not cancel a saved form.",
+            "The form may already be saved. Go back to retry it safely. Closing doesn’t cancel a saved form.",
         },
       ),
       stay: t("support:copy.returnToForm", { defaultValue: "Return to form" }),

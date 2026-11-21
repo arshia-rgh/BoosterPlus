@@ -56,7 +56,7 @@ export default function HowItWorks({ content }: { content: HomeContent }) {
     <main id="main" className="page public-info" data-register="ledger">
       <title>
         {t("howItWorks.howPLAYORAWorksPLAYORA", {
-          defaultValue: "How PLAYORA works | PLAYORA",
+          defaultValue: "How it works — PLAYORA",
         })}
       </title>
       <header className="info-header">
@@ -68,7 +68,7 @@ export default function HowItWorks({ content }: { content: HomeContent }) {
         <p className="reading-lead">
           {t("howItWorks.chooseYourGameReviewTheDetailsAnd", {
             defaultValue:
-              "Choose your game, review the details and keep every decision with your order. Services and their terms are shown before you commit.",
+              "Each service shows its terms before you commit. Here’s what happens when you buy, pay or sell.",
           })}
         </p>
       </header>

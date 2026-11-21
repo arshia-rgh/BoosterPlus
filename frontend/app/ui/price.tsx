@@ -4,7 +4,7 @@ import { createFormatters } from "../i18n/format";
 import { useI18n } from "../i18n/provider";
 import "./price.css";
 import "./primitives.css";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { minorAmount } from "./money";
 import { LocalTime } from "./local-time";
 import { PriceLineText } from "./price-line-text";
@@ -40,130 +40,23 @@ export function CurrencyAmount({
   currency: string;
   amount: string;
 }) {
-  const { locale, formatMoney } = useI18n("ui");
-  if (locale !== "en")
-    return (
-      <bdi className="ui-money-number" dir="ltr">
-        {formatMoney(amount, currency)}
-      </bdi>
-    );
-  const negative = amount.startsWith("-");
+  const { formatMoneyTokens, dir } = useI18n("ui");
+  const { currencyFirst, code, separator, number } = formatMoneyTokens(
+    amount,
+    currency,
+  );
+  const currencyToken = <span className="ui-money-currency">{code}</span>;
+  const numberToken = <span className="ui-money-number">{number}</span>;
   return (
-    <>
-      <span className="ui-money-currency">
-        {negative ? "−" : ""}
-        {currency}
-      </span>{" "}
-      <span className="ui-money-number">
-        {minorAmount(negative ? amount.slice(1) : amount)}
-      </span>
-    </>
+    <bdi dir={dir}>
+      {currencyFirst ? currencyToken : numberToken}
+      {separator ? " " : <wbr />}
+      {currencyFirst ? numberToken : currencyToken}
+    </bdi>
   );
 }
 /** Exact minor units as "12.34" (the same rule as `minorAmount`). */
 export const minorDisplay = minorAmount;
-
-/** "Money settles" lasts 300 ms (DESIGN §10.3). */
-const settleMs = 300;
-
-/** The one reduced-motion mechanism (§10.2 item 4): OS setting or the SSR flag. */
-function reducedMotion() {
-  if (typeof window === "undefined") return true;
-  if (document.documentElement.dataset.motion === "reduce") return true;
-  return (
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
-
-/**
- * "Money settles" (DESIGN §6.8, §10.3): when the amount changes, the figure
- * counts to its new value in 300 ms, then rests. Reduced motion shows the
- * new value at once. The moving figure is hidden from assistive technology;
- * the final value is read once from hidden text. Hidden copies of the start
- * and final values hold the width, so the count never shifts the layout.
- */
-export function SettlingAmount({
-  currency,
-  minor,
-}: {
-  currency: string;
-  minor: string;
-}) {
-  const { formatMoney } = useI18n("ui");
-  const text = (value: string) => formatMoney(value, currency);
-  const final = text(minor);
-  const [tween, setTween] = useState<{
-    target: string;
-    start: string;
-    shown: string;
-  } | null>(null);
-  const [settled, setSettled] = useState(minor);
-  // The value on screen, so an interrupted count continues from where it is.
-  const shown = useRef(BigInt(minor));
-  if (settled !== minor) {
-    setSettled(minor);
-    if (!reducedMotion()) {
-      // Start from what is on screen: a running count or the last value.
-      const start = tween?.target === settled ? tween.shown : text(settled);
-      setTween({ target: minor, start, shown: start });
-    }
-  }
-  useEffect(() => {
-    const end = BigInt(minor),
-      start = shown.current;
-    if (
-      start === end ||
-      reducedMotion() ||
-      typeof requestAnimationFrame !== "function"
-    ) {
-      shown.current = end;
-      return;
-    }
-    const startText = formatMoney(start, currency);
-    let frame = 0;
-    let began: number | undefined;
-    const tick = (now: number) => {
-      began ??= now;
-      const progress = Math.min(1, (now - began) / settleMs);
-      const eased = 1 - (1 - progress) ** 3;
-      const value =
-        progress >= 1
-          ? end
-          : start + BigInt(Math.round(Number(end - start) * eased));
-      shown.current = value;
-      // A new state cancels this count and sets its own end (§10.2 item 3).
-      setTween(
-        progress >= 1
-          ? null
-          : {
-              target: minor,
-              start: startText,
-              shown: formatMoney(value, currency),
-            },
-      );
-      if (progress < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(frame);
-    };
-  }, [minor, currency, formatMoney]);
-  const moving = tween?.target === minor ? tween : null;
-  return (
-    <span
-      className="money-settle"
-      data-final={final}
-      data-start={moving?.start}
-      data-settling={moving ? "true" : undefined}
-    >
-      <span className="money-settle-figure" aria-hidden="true">
-        {moving?.shown ?? final}
-      </span>
-      <span className="sr-only">{final}</span>
-    </span>
-  );
-}
 
 /** Called only for an authoritative positive saving or configured service offer. */
 export function offLabel(
@@ -216,7 +109,6 @@ export function DiscountedPrice({
   showSaving = false,
   showEnds = false,
   updating = false,
-  settle = false,
 }: {
   price: PriceView;
   size?: "card" | "hero" | "summary" | "inline";
@@ -225,8 +117,6 @@ export function DiscountedPrice({
   showSaving?: boolean;
   showEnds?: boolean;
   updating?: boolean;
-  /** A live figure (an estimate): changes count to the new value (§10.3). */
-  settle?: boolean;
 }) {
   const { t, locale, formatMoney } = useI18n("ui");
   const discount = priceSaving(price);
@@ -246,17 +136,7 @@ export function DiscountedPrice({
           </span>
         )}
         {prefix}
-        {settle ? (
-          <SettlingAmount
-            currency={price.currency}
-            minor={price.amount_minor}
-          />
-        ) : (
-          <CurrencyAmount
-            currency={price.currency}
-            amount={price.amount_minor}
-          />
-        )}
+        <CurrencyAmount currency={price.currency} amount={price.amount_minor} />
       </span>
       {discount && price.original_minor && (
         <>
@@ -266,7 +146,10 @@ export function DiscountedPrice({
                 defaultValue: "Original price",
               })}{" "}
             </span>
-            {formatMoney(price.original_minor, price.currency)}
+            <CurrencyAmount
+              currency={price.currency}
+              amount={price.original_minor}
+            />
           </s>
           <span className="ui-price-off">
             {offLabel(discount.percent_off, t, locale)}
@@ -314,7 +197,7 @@ export function PriceLines({
   struck?: string | undefined;
   percent?: number | undefined;
 }) {
-  const { t, locale, formatMoney } = useI18n("ui");
+  const { t, locale } = useI18n("ui");
   const reduced = !!struck && BigInt(struck) > BigInt(total);
   return (
     <dl className="ui-price-lines">
@@ -334,7 +217,7 @@ export function PriceLines({
           </dt>
           <dd>
             <span className="ui-money">
-              {formatMoney(line.amount_minor, currency)}
+              <CurrencyAmount currency={currency} amount={line.amount_minor} />
             </span>
           </dd>
         </div>
@@ -349,10 +232,12 @@ export function PriceLines({
                   defaultValue: "Original total",
                 })}{" "}
               </span>
-              {formatMoney(struck, currency)}
+              <CurrencyAmount currency={currency} amount={struck} />
             </s>
           )}
-          <span className="ui-money">{formatMoney(total, currency)}</span>
+          <span className="ui-money">
+            <CurrencyAmount currency={currency} amount={total} />
+          </span>
           {reduced && percent !== undefined && (
             <span className="ui-price-off">{offLabel(percent, t, locale)}</span>
           )}

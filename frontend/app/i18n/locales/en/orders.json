@@ -217,7 +217,7 @@
     "weLlReviewYourGoalAndSendA": "We’ll review your goal and send a quote.",
     "yourOrderDetails": "Your order details",
     "total": "Total",
-    "retrySignInCheck": "Retry sign-in check",
+    "retrySignInCheck": "Check sign-in again",
     "checkingSignIn": "Checking sign-in…",
     "tickThisToAcceptTheOrderTermsAnd": "Tick this to accept the order terms and price.",
     "tickThisToAcceptTheOrderTermsAnd2": "Tick this to accept the order terms and request a quote.",
@@ -247,7 +247,7 @@
     "new": "New",
     "statusChanged": "Status changed from {{from}} to {{to}}.",
     "progress": "{{action}}: {{percent}}",
-    "by": "By <actor>{{actor}}</actor> · <time/> · {{relative}}"
+    "by": "By <actor>{{actor}}</actor> · <time/>"
   },
   "parts": {
     "quoteHistory": "Quote history",
@@ -281,7 +281,7 @@
     "thisIsThePriceYouAcceptedLaterPrice": "This is the price you accepted. Later price or discount changes don’t affect it.",
     "discountChangesDonTAffectThisQuoteBeforeIt": "Discount changes don’t affect this quote before it expires.",
     "eligibilityIsRecheckedOnAcceptance": "Eligibility is rechecked on acceptance.",
-    "reservedForThisContract": "Reserved for this contract.",
+    "reservedForThisContract": "Reserved for this quote.",
     "acceptThisPriceAndItsTermsToContinue": "Accept this price and its terms to continue to payment.",
     "nextSteps": "Next steps",
     "orderOptions": "Order options",
@@ -290,7 +290,7 @@
     "declineThisQuote": "Decline this quote",
     "cancelThisUnpaidOrder": "Cancel this unpaid order",
     "paymentIsVerifiedFollowTheUpdatesAbove": "Payment is verified. Follow the updates above.",
-    "thisUnpaidContractWasRetired": "This unpaid contract was retired.",
+    "thisUnpaidContractWasRetired": "This unpaid price was replaced.",
     "noPaymentHasBeenVerifiedForThisOrder": "No payment has been verified for this order. See payment details below.",
     "closeRevisionForm": "Close revision form",
     "reviseRequest": "Revise request",
@@ -306,7 +306,7 @@
     "termsVersion": "Terms {{version}}",
     "couponVersion": "Coupon {{code}} · policy version {{version}}.",
     "quoteRevision": "Revision {{revision}} · {{state}} · {{price}}",
-    "catalogRelease": "Catalog release {{version}}",
+    "catalogRelease": "Catalog version {{version}}",
     "requestedCoupon": "Requested coupon: {{code}}"
   },
   "quoteEditor": {

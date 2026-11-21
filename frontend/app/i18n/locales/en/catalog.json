@@ -92,11 +92,11 @@
   },
   "customBoostAction": {
     "chooseACustomService": "Choose a custom service",
-    "chooseYourCustomService": "Choose your custom service",
+    "chooseYourCustomService": "Choose a custom boost",
     "closeServiceChoices": "Close service choices",
     "configureCustomBoost": "Configure custom boost",
     "customBoosting": "Custom boosting",
-    "yourGoalYourBoost": "Your goal, your boost."
+    "yourGoalYourBoost": "Set your own rank goal."
   },
   "deliveryHours": {
     "agreedClock": "Elapsed calendar hours after payment is verified and the required delivery information and access are ready.",
@@ -218,9 +218,9 @@
   "gameShell": {
     "backToGameServices": "Back to game services",
     "chooseAnotherGame": "Choose another game",
-    "gameTemporarilyUnavailablePLAYORA": "Game temporarily unavailable | PLAYORA",
+    "gameTemporarilyUnavailablePLAYORA": "Game temporarily unavailable — PLAYORA",
     "gameUnavailable": "Game unavailable",
-    "gameUnavailablePLAYORA": "Game unavailable | PLAYORA",
+    "gameUnavailablePLAYORA": "Game unavailable — PLAYORA",
     "itMayHaveBeenChangedOrRemoved": "It may have been changed or removed. Your game's other published services are still available.",
     "loadingSection": "Loading section…",
     "orderingIsPausedForThisGame": "Ordering is paused for this game.",
@@ -396,7 +396,7 @@
     "servicesAreNotAvailableYet": "Services are not available yet",
     "serviceUnavailable": "{{service}} is currently unavailable",
     "temporarilyUnavailable": "Temporarily unavailable",
-    "theLineupIsBeingPrepared": "The lineup is being prepared",
+    "theLineupIsBeingPrepared": "No games yet",
     "thisPackageVariantIsUnavailableChooseA": "This package variant is unavailable. Choose a current variant and review its price before continuing.",
     "thisServiceIsNotAcceptingNewRequests": "This service is not accepting new requests. Your existing orders remain available in My account.",
     "viewNamedPackage": "View {{package}}",

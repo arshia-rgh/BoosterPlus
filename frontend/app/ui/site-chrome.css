@@ -465,6 +465,9 @@
     display: block;
     padding: var(--space-4) var(--wrap-margin) var(--space-12);
   }
+  .site-menu-body > .language-selector {
+    margin: var(--space-4) var(--space-3) 0;
+  }
   .site-menu-rows {
     display: grid;
     gap: var(--space-1);
@@ -733,6 +736,9 @@
     display: none;
   }
   @media not (min-width: 1024px) {
+    .header-entry-language {
+      display: none;
+    }
     .site-header .avatar-menu {
       display: none;
     }

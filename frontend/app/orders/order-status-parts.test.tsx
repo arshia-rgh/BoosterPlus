@@ -1,3 +1,4 @@
+import { relativeTime } from "../i18n/date";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -6,7 +7,6 @@ import {
   activitySentence,
   explanation,
   latestUpdate,
-  relativeTime,
   whoLabel,
   type OrderUpdate,
 } from "./order-activity";
@@ -57,6 +57,9 @@ it("shows From and To as text, the note and who changed it", () => {
   expect(section).toHaveTextContent("Waiting for the customer.");
   expect(section).toHaveTextContent("By Alex (booster)");
   expect(section).toHaveTextContent("3 min ago");
+  const time = section.querySelector("time");
+  expect(time?.title).toBeTruthy();
+  expect(time).toHaveAccessibleName(time?.title);
 });
 
 it("tags an update New only until it has been viewed", () => {
@@ -144,8 +147,8 @@ it("counts time in plain words", () => {
   expect(relativeTime("2026-11-06T14:31:50Z", now)).toBe("just now");
   expect(relativeTime("2026-11-06T14:29:00Z", now)).toBe("3 min ago");
   expect(relativeTime("2026-11-06T11:32:00Z", now)).toBe("3 h ago");
-  expect(relativeTime("2026-11-05T14:32:00Z", now)).toBe("1 day ago");
-  expect(relativeTime("2026-11-01T14:32:00Z", now)).toBe("5 days ago");
+  expect(relativeTime("2026-11-05T14:32:00Z", now)).toBeNull();
+  expect(relativeTime("2026-11-01T14:32:00Z", now)).toBeNull();
 });
 
 it("maps every action to a sentence, with a fallback", () => {

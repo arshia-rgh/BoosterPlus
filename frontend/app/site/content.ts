@@ -20,7 +20,7 @@ export const defaultHome: HomeContent = {
     {
       question: "How does custom boosting work?",
       answer:
-        "Choose an available game, enter your starting and target ranks, and select your options. The form shows an estimate. An admin reviews your request and sends you a final quote to accept before you pay.",
+        "Pick your game, then enter your current rank, your target and any options. The form shows an estimate. Our team reviews the request and sends a final quote, which you accept before you pay.",
     },
     {
       question: "Can I play alongside my booster?",
@@ -28,9 +28,9 @@ export const defaultHome: HomeContent = {
         "You can play alongside your booster or have them play on your account. Each service or package lists the modes it offers and what you need for each.",
     },
     {
-      question: "What is different about fixed packages?",
+      question: "How are fixed packages different?",
       answer:
-        "Each fixed package lists what it includes and how much it costs. You pay before work begins, without waiting for a separate admin quote.",
+        "A fixed package has a set scope and price, so there is no quote step. You pay before work starts.",
     },
     {
       question: "How will I follow my order?",

@@ -894,8 +894,7 @@ export function SellAccountDialog({
       >
         <p>
           {t("sellDialog.thePinnedIntakeFormIsUnavailableContact", {
-            defaultValue:
-              "The pinned intake form is unavailable; contact support.",
+            defaultValue: "This sell form is unavailable. Contact support.",
           })}
         </p>
       </FormDialog>

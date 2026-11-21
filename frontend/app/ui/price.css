@@ -31,7 +31,7 @@
     overflow-wrap: normal;
   }
   .ui-price-was {
-    white-space: nowrap;
+    white-space: normal;
     color: var(--price-was);
     font-weight: 400;
     text-decoration: line-through;
@@ -125,9 +125,10 @@
   }
   .ui-price-lines > div {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: baseline;
-    gap: 1rem;
+    gap: 0.15rem 1rem;
     padding: 0.45rem 0;
     border-bottom: 1px solid var(--line);
   }
@@ -141,9 +142,11 @@
   }
   .ui-price-lines dd {
     margin: 0;
+    margin-inline-start: auto;
+    max-inline-size: 100%;
     text-align: end;
     font-weight: 600;
-    white-space: nowrap;
+    white-space: normal;
   }
   .ui-price-lines [data-kind="discount"] :is(dt, dd) {
     color: var(--offer-soft-text);
@@ -173,12 +176,6 @@
     font-size: var(--fs-small);
   }
 
-  /* Exact money is one wrapping unit, including inside narrow workspace facts. */
-  .ui-money {
-    display: inline-block;
-    white-space: nowrap;
-  }
-
   /* Account breakdown money and discount tone (shared by staff previews). */
   .account-money {
     white-space: nowrap;
@@ -193,35 +190,3 @@
   }
 }
 /* stylelint-enable playora/token-values */
-
-/* "Money settles" (DESIGN §6.8, §10.3): the amount in champagne, tabular.
-   Hidden start and final values share the moving figure's cell, so the
-   count never changes the layout. Used by estimates, including a
-   discounted estimate's new price. */
-@layer features {
-  .money-settle {
-    display: inline-grid;
-    margin: 0;
-    color: var(--money);
-    font-size: inherit;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    vertical-align: baseline;
-  }
-  .money-settle::before,
-  .money-settle::after,
-  .money-settle > .money-settle-figure {
-    grid-area: 1 / 1;
-  }
-  .money-settle::before {
-    content: attr(data-final);
-    visibility: hidden;
-  }
-  .money-settle[data-start]::after {
-    content: attr(data-start);
-    visibility: hidden;
-  }
-  .ui-price-now > .money-settle {
-    font-weight: inherit;
-  }
-}

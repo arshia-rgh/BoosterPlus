@@ -407,6 +407,7 @@ function AvatarMenu({
             })}
           </small>
         </p>
+        <LanguageSelector showLabel />
         <ul
           aria-label={t("shell.myAdminAccount", {
             defaultValue: "My admin account",
@@ -652,7 +653,6 @@ export default function AdminShell({
           </span>
         </Anchor>
         <div className="admin-header-tools" inert={sheet}>
-          <LanguageSelector />
           <ModuleSearch owner={owner} />
           <AvatarMenu
             name={name}

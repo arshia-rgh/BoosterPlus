@@ -20,8 +20,8 @@ function feed(overrides: Partial<Feed> = {}) {
         response: "Thank you for the kind words.",
         policy_content: "Synthetic publication policy.",
         purchase_status: "verified_purchase",
-        published_at: "2026-11-01T10:00:00Z",
-        updated_at: "2026-11-01T10:00:00Z",
+        published_at: "2002-11-01T10:00:00Z",
+        updated_at: "2002-11-01T10:00:00Z",
       },
     ],
     next: "",
@@ -73,7 +73,7 @@ it("renders each review as an article with stars in words, Verified buyer, a dat
   const card = screen.getByRole("article");
   expect(card).toHaveTextContent("5 out of 5");
   expect(card).toHaveTextContent("Verified buyer");
-  expect(within(card).getByText("Nov 1, 2026").tagName).toBe("TIME");
+  expect(within(card).getByText("1 Nov 2002").tagName).toBe("TIME");
   const response = within(card).getByRole("button", {
     name: "PLAYORA response",
   });

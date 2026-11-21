@@ -1,4 +1,4 @@
-/* stylelint-disable color-no-hex, playora/selector-element-outside-base, playora/token-values -- legacy, removed with its family (M13) */
+/* stylelint-disable color-no-hex, playora/selector-element-outside-base -- legacy, removed with its family (M13) */
 /* Legacy layer: new layered rules (cards, apertures) must be able to win. */
 @layer legacy {
   @media (scripting: enabled) {
@@ -13,7 +13,7 @@
     aspect-ratio: 3 / 2;
     overflow: hidden;
     border-radius: var(--radius-aperture-card);
-    background: #10271e;
+    background: var(--surface-2);
   }
   .loading-image-frame[data-image-state="loading"] {
     background: linear-gradient(135deg, #122c21, #1a382c, #122c21);
@@ -34,11 +34,17 @@
   .loading-image-fallback {
     position: absolute;
     inset: 0;
-    display: grid;
-    place-items: center;
-    padding: 1rem;
-    color: #bdccbf;
-    font-size: 0.85rem;
-    text-align: center;
+    background: var(--surface-2);
+  }
+  :is(.loading-image-fallback, .shop-artwork-unavailable)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    inline-size: min(30%, 56px);
+    aspect-ratio: 1;
+    background: url("./primitives/playora-symbol.svg") center / contain
+      no-repeat;
+    opacity: 0.3;
   }
 }

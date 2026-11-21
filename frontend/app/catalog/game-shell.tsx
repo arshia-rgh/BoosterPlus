@@ -456,10 +456,10 @@ export function GameUnavailable() {
       <title>
         {missing
           ? t("gameShell.gameUnavailablePLAYORA", {
-              defaultValue: "Game unavailable | PLAYORA",
+              defaultValue: "Game unavailable — PLAYORA",
             })
           : t("gameShell.gameTemporarilyUnavailablePLAYORA", {
-              defaultValue: "Game temporarily unavailable | PLAYORA",
+              defaultValue: "Game temporarily unavailable — PLAYORA",
             })}
       </title>
       <h1>

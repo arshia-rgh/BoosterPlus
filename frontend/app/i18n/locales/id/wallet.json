@@ -146,11 +146,11 @@
     "back": "Kembali",
     "checking": "Memeriksa…",
     "next": "Berikutnya",
-    "withdrawalsArePausedWhileFinanceReviewsYour": "Penarikan dijeda selama Keuangan meninjau dompet Anda.",
+    "withdrawalsArePausedWhileFinanceReviewsYour": "Penarikan dijeda selama tim kami memeriksa dompet Anda.",
     "previousRequest": "Permintaan sebelumnya",
     "yourRequestWasReceived": "Permintaan Anda diterima",
     "viewThisRequest": "Lihat permintaan ini",
-    "theOwnerUpdatedTheWalletSettingsClose": "Pemilik memperbarui pengaturan dompet. Tutup formulir ini dan mulai lagi untuk meninjau ketentuan saat ini.",
+    "theOwnerUpdatedTheWalletSettingsClose": "PLAYORA memperbarui ketentuan dompet. Tutup formulir ini dan mulai lagi untuk melihat ketentuan terbaru.",
     "receive1USDTForEachUSDWithdrawn": "Terima 1 USDT untuk setiap USD yang ditarik di BNB Smart Chain. PLAYORA membayar biaya jaringan.",
     "iAcceptTheFundingTermsForThis": "Saya menerima ketentuan pendanaan untuk isi ulang ini.",
     "bNBSmartChainBEP20": "BNB Smart Chain (BEP-20)",
@@ -231,7 +231,7 @@
     "openWalletLoadingBalance": "Buka dompet. Memuat saldo",
     "balanceUnavailable2": "Saldo tidak tersedia.",
     "walletDetails": "Rincian dompet",
-    "walletInformationIsUnavailableRefreshBeforeReviewing": "Informasi dompet tidak tersedia. Perbarui sebelum meninjau dana tersedia.",
+    "walletInformationIsUnavailableRefreshBeforeReviewing": "Dompet Anda gagal dimuat. Muat ulang untuk melihat saldo Anda.",
     "loadingWalletBalance": "Memuat saldo dompet…",
     "categoryLimit": "Batas kategori {{label}}",
     "agreedEarningsAwaitingReleaseTheseFunds": "{{amount}} pendapatan disepakati menunggu pelepasan. Dana ini belum tersedia untuk ditarik.",
@@ -413,8 +413,8 @@
     "new": "Menyiapkan faktur Anda",
     "creating": "Menyiapkan faktur Anda",
     "settled": "Dikreditkan ke dompet",
-    "review": "Tinjauan Keuangan",
-    "terms_review": "Tinjauan Keuangan atas ketentuan faktur",
+    "review": "Sedang ditinjau",
+    "terms_review": "Ketentuan tagihan sedang ditinjau",
     "uncertain": "Memeriksa faktur dengan NOWPayments"
   },
   "depositStates": {
@@ -490,7 +490,7 @@
     "keepThisRequestForReferenceIfYou": "Simpan permintaan ini sebagai referensi. <link/> jika perlu bantuan.",
     "transferSent": "Transfer dikirim <time/>",
     "transactionHashRecordedByStaff": "Hash transaksi dicatat staf <code/>",
-    "spendingAndWithdrawalsArePausedWhileFinance": "Belanja dan penarikan dijeda selama Keuangan meninjau pembayaran. <link/>",
+    "spendingAndWithdrawalsArePausedWhileFinance": "Pembayaran dan penarikan dijeda selama tim kami memeriksa pembayaran. <link/>",
     "payForItFromYour": "<link/> · Bayar dari dompet Anda di sana.",
     "forNoExpiryCannotBe": "Untuk {{value}} · Tanpa kedaluwarsa · Tidak dapat ditarik"
   },
@@ -516,9 +516,9 @@
     "withdrawal": "Penarikan dompet"
   },
   "withdrawalStates": {
-    "failed": "Gagal · Penahanan dilepas",
+    "failed": "Gagal · dana dikembalikan ke dompet",
     "pending": "Ditahan untuk ditinjau",
-    "processing": "Staf menangani penarikan",
+    "processing": "Sedang ditangani tim kami",
     "completed": "Penarikan selesai"
   },
   "descriptions": {

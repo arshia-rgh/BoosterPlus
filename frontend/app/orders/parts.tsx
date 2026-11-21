@@ -208,7 +208,7 @@ export function Agreement({
                 defaultValue: "Eligibility is rechecked on acceptance.",
               })
             : t("parts.reservedForThisContract", {
-                defaultValue: "Reserved for this contract.",
+                defaultValue: "Reserved for this quote.",
               })}
         </p>
       )}
@@ -554,7 +554,7 @@ export function Decisions({
                   })
                 : detail.contract.payment_state === "retired"
                   ? t("parts.thisUnpaidContractWasRetired", {
-                      defaultValue: "This unpaid contract was retired.",
+                      defaultValue: "This unpaid price was replaced.",
                     })
                   : t("parts.noPaymentHasBeenVerifiedForThisOrder", {
                       defaultValue:
@@ -677,7 +677,7 @@ export function RequestDetails({
         </h2>
         <p>
           {t("parts.catalogRelease", {
-            defaultValue: "Catalog release {{version}}",
+            defaultValue: "Catalog version {{version}}",
             version: detail.offer.version,
           })}
         </p>

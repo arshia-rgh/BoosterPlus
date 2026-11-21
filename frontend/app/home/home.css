@@ -38,9 +38,6 @@
     letter-spacing: -0.045em;
     text-wrap: balance;
   }
-  .home-nowrap {
-    white-space: nowrap;
-  }
   /* Fact line (STATS234): height reserved so loading never shifts layout. */
   .hero-figures {
     min-block-size: 1.5em;

@@ -94,11 +94,11 @@
   },
   "customBoostAction": {
     "chooseACustomService": "Choisir un service personnalisé",
-    "chooseYourCustomService": "Choisissez votre service personnalisé",
+    "chooseYourCustomService": "Choisir un boost sur mesure",
     "closeServiceChoices": "Fermer les choix de service",
     "configureCustomBoost": "Configurer un boost personnalisé",
     "customBoosting": "Boost personnalisé",
-    "yourGoalYourBoost": "Votre objectif, votre boost."
+    "yourGoalYourBoost": "Fixez votre objectif de rang."
   },
   "deliveryHours": {
     "agreedClock": "Heures calendaires écoulées après vérification du paiement et disponibilité des informations et accès nécessaires à la livraison.",
@@ -230,9 +230,9 @@
   "gameShell": {
     "backToGameServices": "Retour aux services du jeu",
     "chooseAnotherGame": "Choisir un autre jeu",
-    "gameTemporarilyUnavailablePLAYORA": "Jeu temporairement indisponible | PLAYORA",
+    "gameTemporarilyUnavailablePLAYORA": "Jeu temporairement indisponible — PLAYORA",
     "gameUnavailable": "Jeu indisponible",
-    "gameUnavailablePLAYORA": "Jeu indisponible | PLAYORA",
+    "gameUnavailablePLAYORA": "Jeu indisponible — PLAYORA",
     "itMayHaveBeenChangedOrRemoved": "Cette option a peut-être été modifiée ou supprimée. Les autres services publiés de votre jeu restent disponibles.",
     "loadingSection": "Chargement de la section…",
     "orderingIsPausedForThisGame": "Les commandes sont suspendues pour ce jeu.",
@@ -410,7 +410,7 @@
     "servicesAreNotAvailableYet": "Les services ne sont pas encore disponibles",
     "serviceUnavailable": "{{service}} est actuellement indisponible",
     "temporarilyUnavailable": "Temporairement indisponible",
-    "theLineupIsBeingPrepared": "La sélection est en préparation",
+    "theLineupIsBeingPrepared": "Aucun jeu pour le moment",
     "thisPackageVariantIsUnavailableChooseA": "Cette variante du forfait est indisponible. Choisissez une variante actuelle et vérifiez son prix avant de continuer.",
     "thisServiceIsNotAcceptingNewRequests": "Ce service n’accepte pas de nouvelles demandes. Vos commandes existantes restent disponibles dans Mon compte.",
     "viewNamedPackage": "Voir {{package}}",

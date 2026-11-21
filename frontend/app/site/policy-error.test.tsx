@@ -18,12 +18,13 @@ it("keeps requested policy identity and version during failed-load retry", async
     { initialEntries: ["/policies/privacy?version=old-policy"] },
   );
   render(<RouterProvider router={router} />);
-  await screen.findByRole("heading", { name: "This policy is unavailable." });
+  await screen.findByRole("heading", { name: "This policy isn’t available" });
+  expect(document.title).toBe("Policy unavailable — PLAYORA");
   expect(screen.getByText("Requested version: old-policy")).toBeVisible();
   expect(screen.getByRole("link", { name: "Current policy" })).toHaveAttribute(
     "href",
     "/policies/privacy",
   );
-  fireEvent.click(screen.getByRole("button", { name: "Retry this policy" }));
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(router.state.location.search).toBe("?version=old-policy");
 });

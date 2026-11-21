@@ -18,12 +18,12 @@
     "howPLAYORAWorks": "PLAYORAの仕組み",
     "submitItWithScreenshotsAndASkins": "スクリーンショットとスキンの動画を添えて提出します。",
     "getAnOfferWithThePriceTiming": "価格、時期、手数料が記載されたオファーを受け取ります。",
-    "getPaidWhenItSells": "売れたら代金を受け取ります。",
+    "getPaidWhenItSells": "提示された条件に従って代金を受け取ります。",
     "startSelling": "販売を始める",
     "questions": "よくある質問",
-    "headlineGame": "<game>{{game}}</game>のブースティング、アカウント、<topups>チャージ</topups>",
-    "headlineMore": "<game>{{game}}</game>などのブースティング、アカウント、<topups>チャージ</topups>",
-    "headlineGames": "ゲームのブースティング、アカウント、<topups>チャージ</topups>",
+    "headlineGame": "<game>{{game}}</game>のランクブースト、ダイヤ、アカウント。",
+    "headlineGames": "ランクブースト、ダイヤ、アカウント。",
+    "headlineServices": "<game>{{game}}</game>のサービス",
     "gameServices": "{{game}}のサービス",
     "noGames": "現在利用できるゲームはありません。",
     "gamesFailed": "ゲームを読み込めませんでした。",
@@ -37,24 +37,26 @@
       "news": "ニュース"
     },
     "serviceDescriptions": {
-      "boost": "パッケージまたはカスタムのランクアップ。",
-      "shop": "ダイヤモンドとパス。",
-      "accounts": "審査済みのアカウントを、詳しい掲載情報とともに紹介。",
-      "news": "パッチノートとガイド。"
+      "boost": "固定パッケージまたは目標ランクまでのカスタムブースト。",
+      "shop": "ダイヤ、パスなどのゲーム内アイテム。",
+      "accounts": "チームが審査したアカウントを購入したり、自分のアカウントを出品したりできます。",
+      "news": "パッチノート、最新情報、攻略ガイド。",
+      "accountsBuyOnly": "チームが審査したアカウント。",
+      "shopOtherGame": "このゲームのアイテムを見る。"
     },
     "defaultNotice": "購入手続きに進む前に、オファーの内容と条件をご確認ください。",
     "defaultFaq": {
       "customBoost": {
         "question": "カスタムブースティングはどうやって申し込みますか？",
-        "answer": "対応するゲームを選び、現在のランクと目標ランク、希望のオプションを入力すると、概算が表示されます。管理者が依頼を確認して最終見積もりを送ります。内容に同意してからお支払いください。"
+        "answer": "ゲームを選び、現在のランク、目標ランク、希望するオプションを入力すると、概算料金が表示されます。チームが依頼内容を確認して最終見積もりを送り、同意後にお支払いいただきます。"
       },
       "playTogether": {
         "question": "ブースターと一緒にプレイできますか？",
         "answer": "ブースターと一緒にプレイすることも、自分のアカウントでプレイしてもらうこともできます。利用できるモードとそれぞれの条件は、各サービスやパッケージのページでご確認ください。"
       },
       "fixedPackages": {
-        "question": "固定パッケージとの違いは何ですか？",
-        "answer": "固定パッケージにはサービス内容と料金が記載されています。管理者の見積もりを別途待つ必要はなく、作業開始前にお支払いいただきます。"
+        "question": "固定パッケージは何が違いますか？",
+        "answer": "内容と料金が決まっているため、見積もりを待つ必要はありません。作業開始前にお支払いいただきます。"
       },
       "followOrder": {
         "question": "注文の進行状況はどこで確認できますか？",

@@ -44,17 +44,17 @@ export const topupStatus: Record<string, string> = {
   awaiting_payment: "Awaiting payment",
   confirming: "Verifying payment",
   settled: "Credited to wallet",
-  review: "Finance review",
-  terms_review: "Finance review of invoice terms",
+  review: "Under review",
+  terms_review: "Invoice terms under review",
   uncertain: "Checking invoice with NOWPayments",
   failed: "Failed",
   expired: "Expired",
 };
 export const withdrawalStatus: Record<string, string> = {
   pending: "Held for review",
-  processing: "Staff handling withdrawal",
+  processing: "With our team",
   completed: "Withdrawal completed",
-  failed: "Failed · hold released",
+  failed: "Failed · funds returned",
 };
 function TopupRow({ item }: { item: Topup }) {
   const { t, locale, i18n } = useI18n("wallet");
@@ -444,7 +444,7 @@ export default function WalletPage() {
               i18n={i18n}
               t={t}
               i18nKey="page.spendingAndWithdrawalsArePausedWhileFinance"
-              defaults="Spending and withdrawals are paused while Finance reviews a payment. <link/>"
+              defaults="Spending and withdrawals are paused while our team reviews a payment. <link/>"
               values={{}}
               components={{
                 link: (

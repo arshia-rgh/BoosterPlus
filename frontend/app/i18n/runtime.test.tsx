@@ -295,15 +295,15 @@ describe("locale presentation", () => {
   });
   it("uses deterministic UTC dates and locale number conventions", () => {
     expect(createFormatters("fr").formatNumber(1234.5)).toBe("1 234,5");
-    expect(createFormatters("en").formatDate("2026-01-02T00:30:00Z")).toBe(
-      "Jan 2, 2026",
+    expect(createFormatters("en").formatDate("2001-01-02T00:30:00Z")).toBe(
+      "2 Jan 2001",
     );
     expect(createFormatters("ar").formatDate("bad input")).toBe("");
     expect(
-      createFormatters("en").formatDate("2026-01-02T00:30:00Z", {
+      createFormatters("en").formatDate("2001-01-02T00:30:00Z", {
         timeZone: "America/Los_Angeles",
       }),
-    ).toBe("Jan 1, 2026");
+    ).toBe("1 Jan 2001");
     expect(createFormatters("en").formatRelativeTime(-1, "day")).toBe(
       "yesterday",
     );

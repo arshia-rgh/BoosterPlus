@@ -23,7 +23,7 @@ export function PolicyError() {
     <main id="main" className="page public-info" data-register="ledger">
       <title>
         {t("policyError.policyUnavailablePLAYORA", {
-          defaultValue: "Policy unavailable | PLAYORA",
+          defaultValue: "Policy unavailable — PLAYORA",
         })}
       </title>
       <meta name="robots" content="noindex,nofollow" />
@@ -34,18 +34,18 @@ export function PolicyError() {
       </p>
       <h1>
         {t("policyError.thisPolicyIsUnavailable", {
-          defaultValue: "This policy is unavailable.",
+          defaultValue: "This policy isn’t available",
         })}
       </h1>
       <p role="status">
         {missing
           ? t("policyError.thisSectionIsNotPublishedInTheRequested", {
               defaultValue:
-                "This section is not published in the requested version, or the policy address is unknown.",
+                "This section isn’t in the version you asked for, or the link is wrong.",
             })
           : t("policyError.weCouldNotLoadTheRequestedPolicyPlease", {
               defaultValue:
-                "We could not load the requested policy. Please try again; no substitute policy is shown.",
+                "We couldn’t load this policy. Try again. We don’t show a different policy in its place.",
             })}
       </p>
       {version && (
@@ -67,7 +67,7 @@ export function PolicyError() {
           }}
         >
           {t("policyError.retryThisPolicy", {
-            defaultValue: "Retry this policy",
+            defaultValue: "Try again",
           })}
         </button>
         <Anchor href={current}>

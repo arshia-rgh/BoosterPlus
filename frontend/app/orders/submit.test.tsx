@@ -529,7 +529,7 @@ it("retries the sign-in check in the open review without submitting", async () =
     </MemoryRouter>,
   );
   fireEvent.click(
-    await screen.findByRole("button", { name: "Retry sign-in check" }),
+    await screen.findByRole("button", { name: "Check sign-in again" }),
   );
   expect(await screen.findByRole("checkbox")).not.toBeChecked();
   expect(post).not.toHaveBeenCalled();
@@ -654,7 +654,7 @@ it("shows the versioned terms in the consent box and the server's discount lines
             release_id: "release-4",
             label: "terms-v2",
             data: { text: "Section 1. Orders are bound to the agreed price." },
-            updated_at: "2026-11-03T10:00:00Z",
+            updated_at: "2002-11-03T10:00:00Z",
           }
         : path.includes("/me/order-requests/")
           ? { order_id: "" }
@@ -685,7 +685,7 @@ it("shows the versioned terms in the consent box and the server's discount lines
   expect(box.closest(".disclosure")).toBeNull();
   expect(
     within(dialog).getByRole("checkbox", {
-      name: "I accept the order terms and this price. (version terms-v2, Nov 3, 2026)",
+      name: "I accept the order terms and this price. (version terms-v2, 3 Nov 2002)",
     }),
   ).not.toBeChecked();
   const lines = within(dialog)

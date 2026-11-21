@@ -192,7 +192,7 @@
     "weCheckAvailabilityWhenYouContinue": "続行時に利用可能か確認します。",
     "weLlReviewYourGoalAndSendA": "目標を確認して見積もりをお送りします。",
     "yourOrderDetails": "注文の詳細",
-    "retrySignInCheck": "ログイン確認を再試行",
+    "retrySignInCheck": "ログイン状態を再確認",
     "checkingSignIn": "ログイン状態を確認中…",
     "tickThisToAcceptTheOrderTermsAnd": "注文条件と価格に同意するにはチェックしてください。",
     "tickThisToAcceptTheOrderTermsAnd2": "注文条件に同意して見積もりを依頼するにはチェックしてください。",
@@ -336,7 +336,7 @@
     "thisIsThePriceYouAcceptedLaterPrice": "これはお客様が承諾した価格です。その後の価格や割引の変更は影響しません。",
     "discountChangesDonTAffectThisQuoteBeforeIt": "有効期限内は、割引が変更されてもこの見積もりに影響しません。",
     "eligibilityIsRecheckedOnAcceptance": "承諾時に適用資格を再確認します。",
-    "reservedForThisContract": "この契約用に確保されています。",
+    "reservedForThisContract": "この見積もり用に確保されています。",
     "acceptThisPriceAndItsTermsToContinue": "支払いに進むには、この価格と条件に同意してください。",
     "nextSteps": "次の手順",
     "orderOptions": "注文のオプション",
@@ -345,7 +345,7 @@
     "declineThisQuote": "この見積もりを辞退",
     "cancelThisUnpaidOrder": "この未払い注文をキャンセル",
     "paymentIsVerifiedFollowTheUpdatesAbove": "支払いを確認しました。上の更新内容をご確認ください。",
-    "thisUnpaidContractWasRetired": "この未払い契約は終了しました。",
+    "thisUnpaidContractWasRetired": "支払い前に価格が更新されました。",
     "noPaymentHasBeenVerifiedForThisOrder": "この注文の支払いは確認されていません。以下の支払い詳細をご確認ください。",
     "closeRevisionForm": "修正フォームを閉じる",
     "reviseRequest": "依頼を修正",
@@ -358,7 +358,7 @@
     "termsVersion": "規約 {{version}}",
     "couponVersion": "クーポン {{code}} · ポリシーのバージョン {{version}}。",
     "quoteRevision": "改訂 {{revision}} · {{state}} · {{price}}",
-    "catalogRelease": "カタログ版 {{version}}",
+    "catalogRelease": "カタログのバージョン {{version}}",
     "requestedCoupon": "指定クーポン：{{code}}"
   },
   "quoteEditor": {
@@ -713,7 +713,7 @@
     "new": "新着",
     "statusChanged": "状態が{{from}}から{{to}}に変わりました。",
     "progress": "{{action}}：{{percent}}",
-    "by": "<actor>{{actor}}</actor>による更新 · <time/> · {{relative}}"
+    "by": "<actor>{{actor}}</actor>による更新 · <time/>"
   },
   "orderTimeline": {
     "orderTimeline": "注文の履歴",

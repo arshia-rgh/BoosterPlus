@@ -146,11 +146,11 @@
     "back": "Retour",
     "checking": "Vérification…",
     "next": "Suivant",
-    "withdrawalsArePausedWhileFinanceReviewsYour": "Les retraits sont suspendus pendant l’examen de votre portefeuille par Finance.",
+    "withdrawalsArePausedWhileFinanceReviewsYour": "Les retraits sont suspendus pendant que notre équipe examine votre portefeuille.",
     "previousRequest": "Demande précédente",
     "yourRequestWasReceived": "Votre demande a été reçue",
     "viewThisRequest": "Voir cette demande",
-    "theOwnerUpdatedTheWalletSettingsClose": "Le propriétaire a modifié les paramètres du portefeuille. Fermez ce formulaire et recommencez pour vérifier les conditions actuelles.",
+    "theOwnerUpdatedTheWalletSettingsClose": "PLAYORA a mis à jour les conditions du portefeuille. Fermez ce formulaire et recommencez pour les consulter.",
     "receive1USDTForEachUSDWithdrawn": "Recevez 1 USDT pour chaque USD retiré sur BNB Smart Chain. PLAYORA paie les frais de réseau.",
     "iAcceptTheFundingTermsForThis": "J’accepte les conditions de financement de ce rechargement.",
     "bNBSmartChainBEP20": "BNB Smart Chain (BEP-20)",
@@ -231,7 +231,7 @@
     "openWalletLoadingBalance": "Ouvrir le portefeuille. Chargement du solde",
     "balanceUnavailable2": "Solde indisponible.",
     "walletDetails": "Détails du portefeuille",
-    "walletInformationIsUnavailableRefreshBeforeReviewing": "Les informations du portefeuille sont indisponibles. Actualisez avant d’examiner les fonds disponibles.",
+    "walletInformationIsUnavailableRefreshBeforeReviewing": "Votre portefeuille n’a pas pu être chargé. Actualisez la page pour voir votre solde.",
     "loadingWalletBalance": "Chargement du solde du portefeuille…",
     "categoryLimit": "Limite de la catégorie {{label}}",
     "agreedEarningsAwaitingReleaseTheseFunds": "{{amount}} de gains convenus en attente de déblocage. Ces fonds ne sont pas retirables.",
@@ -413,8 +413,8 @@
     "new": "Préparation de votre facture",
     "creating": "Préparation de votre facture",
     "settled": "Crédité au portefeuille",
-    "review": "Vérification financière",
-    "terms_review": "Vérification financière des conditions de facture",
+    "review": "En cours d’examen",
+    "terms_review": "Conditions de la facture en cours d’examen",
     "uncertain": "Vérification de la facture auprès de NOWPayments"
   },
   "depositStates": {
@@ -490,7 +490,7 @@
     "keepThisRequestForReferenceIfYou": "Conservez cette demande comme référence. <link/> si vous avez besoin d’aide.",
     "transferSent": "Transfert envoyé <time/>",
     "transactionHashRecordedByStaff": "Hash de transaction enregistré par le personnel <code/>",
-    "spendingAndWithdrawalsArePausedWhileFinance": "Dépenses et retraits suspendus pendant la vérification d’un paiement par Finance. <link/>",
+    "spendingAndWithdrawalsArePausedWhileFinance": "Les paiements et les retraits sont suspendus pendant que notre équipe examine un paiement. <link/>",
     "payForItFromYour": "<link/> · Payez depuis votre portefeuille sur cette page.",
     "forNoExpiryCannotBe": "Pour {{value}} · Sans expiration · Non retirable"
   },
@@ -516,9 +516,9 @@
     "withdrawal": "Retrait du portefeuille"
   },
   "withdrawalStates": {
-    "failed": "Échec · Réserve libérée",
+    "failed": "Échec · fonds rendus au portefeuille",
     "pending": "Réservé pour vérification",
-    "processing": "Retrait traité par le personnel",
+    "processing": "Pris en charge par notre équipe",
     "completed": "Retrait terminé"
   },
   "descriptions": {

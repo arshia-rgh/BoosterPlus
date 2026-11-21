@@ -839,7 +839,7 @@ for (const application of ["storefront", "admin", "both"]) {
       if (application !== "admin") {
         const html = await games.text();
         assert.match(html, /<h1[^>]*>Games<\/h1>/);
-        assert.match(html, /The lineup is being prepared/);
+        assert.match(html, /No games yet/);
         assert.match(
           html,
           /Published games and their available services will appear here\./,

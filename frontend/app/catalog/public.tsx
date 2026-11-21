@@ -106,7 +106,7 @@ export function GameCatalog() {
         <section className="games-directory-empty">
           <h2>
             {t("public.theLineupIsBeingPrepared", {
-              defaultValue: "The lineup is being prepared",
+              defaultValue: "No games yet",
             })}
           </h2>
           <p>

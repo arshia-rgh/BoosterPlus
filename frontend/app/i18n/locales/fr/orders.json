@@ -192,7 +192,7 @@
     "weCheckAvailabilityWhenYouContinue": "Nous vérifions la disponibilité lorsque vous continuez.",
     "weLlReviewYourGoalAndSendA": "Nous examinerons votre objectif et vous enverrons un devis.",
     "yourOrderDetails": "Détails de votre commande",
-    "retrySignInCheck": "Réessayer la vérification de connexion",
+    "retrySignInCheck": "Vérifier à nouveau ma session",
     "checkingSignIn": "Vérification de la connexion…",
     "tickThisToAcceptTheOrderTermsAnd": "Cochez cette case pour accepter les conditions et le prix de la commande.",
     "tickThisToAcceptTheOrderTermsAnd2": "Cochez cette case pour accepter les conditions de la commande et demander un devis.",
@@ -336,7 +336,7 @@
     "thisIsThePriceYouAcceptedLaterPrice": "C’est le prix que vous avez accepté. Les changements ultérieurs de prix ou de remise ne l’affectent pas.",
     "discountChangesDonTAffectThisQuoteBeforeIt": "Les changements de remise n’affectent pas ce devis avant son expiration.",
     "eligibilityIsRecheckedOnAcceptance": "L’éligibilité est vérifiée à nouveau lors de l’acceptation.",
-    "reservedForThisContract": "Réservé pour ce contrat.",
+    "reservedForThisContract": "Réservé pour ce devis.",
     "acceptThisPriceAndItsTermsToContinue": "Acceptez ce prix et ses conditions pour continuer vers le paiement.",
     "nextSteps": "Étapes suivantes",
     "orderOptions": "Options de la commande",
@@ -345,7 +345,7 @@
     "declineThisQuote": "Décliner ce devis",
     "cancelThisUnpaidOrder": "Annuler cette commande impayée",
     "paymentIsVerifiedFollowTheUpdatesAbove": "Le paiement est vérifié. Suivez les mises à jour ci-dessus.",
-    "thisUnpaidContractWasRetired": "Ce contrat impayé a été retiré.",
+    "thisUnpaidContractWasRetired": "Ce prix a été remplacé avant le paiement.",
     "noPaymentHasBeenVerifiedForThisOrder": "Aucun paiement n’a été vérifié pour cette commande. Consultez les détails de paiement ci-dessous.",
     "closeRevisionForm": "Fermer le formulaire de modification",
     "reviseRequest": "Modifier la demande",
@@ -358,7 +358,7 @@
     "termsVersion": "Conditions {{version}}",
     "couponVersion": "Coupon {{code}} · version de la politique {{version}}.",
     "quoteRevision": "Révision {{revision}} · {{state}} · {{price}}",
-    "catalogRelease": "Version du catalogue {{version}}",
+    "catalogRelease": "Version {{version}} du catalogue",
     "requestedCoupon": "Coupon demandé : {{code}}"
   },
   "quoteEditor": {
@@ -713,7 +713,7 @@
     "new": "Nouveau",
     "statusChanged": "L’état est passé de {{from}} à {{to}}.",
     "progress": "{{action}} : {{percent}}",
-    "by": "Par <actor>{{actor}}</actor> · <time/> · {{relative}}"
+    "by": "Par <actor>{{actor}}</actor> · <time/>"
   },
   "orderTimeline": {
     "orderTimeline": "Chronologie de la commande",

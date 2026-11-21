@@ -225,8 +225,10 @@ it("opens the account menu with account pages and sign-out, and closes it with E
   );
   const button = screen.getByRole("button", { name: "Account menu, Guide" });
   expect(button).toHaveAttribute("aria-expanded", "false");
+  expect(screen.queryByRole("combobox", { name: "Language" })).toBeNull();
   fireEvent.click(button);
   expect(button).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByRole("combobox", { name: "Language" })).toHaveValue("en");
   for (const [name, href] of [
     ["Profile", "/admin/account/settings"],
     ["Security", "/admin/account/security"],

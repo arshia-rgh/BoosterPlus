@@ -213,7 +213,7 @@ it("retains a draft across transport refresh and requires fresh acceptance after
   await act(async () => {
     await router.navigate("?variant=fixture&quantity=2");
   });
-  await screen.findByText(/published product changed/);
+  await screen.findByText(/product changed while you were ordering/);
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
   expect(screen.getByLabelText("Player ID (required)")).toHaveValue(
     "private-recipient",
@@ -274,7 +274,7 @@ it("removes obsolete recipient fields after publication changes before another r
   await act(async () => {
     await router.navigate("?variant=fixture&quantity=1");
   });
-  await screen.findByText(/published product changed/);
+  await screen.findByText(/product changed while you were ordering/);
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
   expect(screen.queryByLabelText("Player ID (required)")).toBeNull();
   fireEvent.change(screen.getByLabelText("Server ID (required)"), {
@@ -532,12 +532,12 @@ it("keeps cleared and overstock quantities editable, without a misleading price"
   const summary = screen.getByRole("complementary", { name: "Purchase total" });
   fireEvent.change(input, { target: { value: "" } });
   expect(input).toHaveValue(null);
-  expect(summary).toHaveTextContent("Enter a whole quantity in the range 1–1.");
+  expect(summary).toHaveTextContent("Enter a whole number from 1 to 1.");
   expect(summary).not.toHaveTextContent(/USD|Updating price/);
   fireEvent.change(input, { target: { value: "2" } });
   expect(input).toHaveValue(2);
   expect(input).toHaveAccessibleDescription(
-    "Enter a whole quantity in the range 1–1.",
+    "Enter a whole number from 1 to 1.",
   );
   expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
   fireEvent.change(input, { target: { value: "1" } });
@@ -558,8 +558,8 @@ it.each([0, 1])(
     });
     expect(summary).toHaveTextContent(
       stock
-        ? "Only 1 in stock. This variant requires at least 2."
-        : "This variant is sold out.",
+        ? "Only 1 left, below this option’s minimum of 2."
+        : "This option is sold out.",
     );
     expect(summary).not.toHaveTextContent(/USD|Updating price/);
     expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
@@ -568,10 +568,10 @@ it.each([0, 1])(
 
 it("can choose the only available variant after following a retired variant link", async () => {
   mount("?variant=retired");
-  const select = await screen.findByLabelText("Variant", { exact: true });
+  const select = await screen.findByLabelText("Option", { exact: true });
   expect(select).toHaveValue("");
   expect(
-    screen.getByRole("option", { name: "Choose an available variant" }),
+    screen.getByRole("option", { name: "Choose an available option" }),
   ).toBeVisible();
   expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
   fireEvent.change(select, { target: { value: "fixture" } });

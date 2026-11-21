@@ -199,7 +199,7 @@ test("game discovery keeps the hero through services, account browsing, reload a
     .filter({ hasText: "Accounts" })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Find your next account" }),
+    page.getByRole("heading", { name: "Accounts for sale" }),
   ).toBeFocused();
   await expect(page.getByRole("main")).toHaveCount(1);
   await expect(hero).toHaveAttribute("data-identity", "preserved");
@@ -210,15 +210,15 @@ test("game discovery keeps the hero through services, account browsing, reload a
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page).toHaveURL(/search=no\+matching\+fixture/);
   await expect(
-    page.getByRole("heading", { name: "Find your next account" }),
+    page.getByRole("heading", { name: "Accounts for sale" }),
   ).toBeVisible();
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "Find your next account" }),
+    page.getByRole("heading", { name: "Accounts for sale" }),
   ).toBeVisible();
   await page.goBack();
   await expect(
-    page.getByRole("heading", { name: "Find your next account" }),
+    page.getByRole("heading", { name: "Accounts for sale" }),
   ).toBeVisible();
   await page.getByRole("link", { name: "← Back to choose a service" }).click();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

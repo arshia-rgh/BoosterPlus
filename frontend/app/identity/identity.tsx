@@ -1143,7 +1143,7 @@ function Security({
                   i18n={i18n}
                   t={t}
                   i18nKey="identity.customerRecoveryAssistance"
-                  defaults="If you have no remaining codes, recovery requires a PLAYORA support review. Consult the <terms>public account terms</terms> or your existing PLAYORA correspondence for recovery assistance."
+                  defaults="If you have no codes left, PLAYORA support must review your recovery. See the <terms>account terms</terms>, or reply to an earlier email from PLAYORA, for help."
                   components={{ terms: <Link to="/terms" /> }}
                 />
               </>
@@ -1741,26 +1741,35 @@ function PortalIdentity({
   const { t, locale, i18n } = useI18n("identity");
   const location = useLocation();
   const entry = location.pathname === portalLogin(portal);
-  if (entry)
-    title =
-      portal === "admin"
-        ? t("identity.signInToPLAYORAAdmin", {
-            defaultValue: "Sign in to PLAYORA Admin",
-          })
-        : portal === "booster"
-          ? t("identity.signInToPLAYORAPro", {
-              defaultValue: "Sign in to PLAYORA Pro",
-            })
-          : t("identity.signInToPLAYORA", {
-              defaultValue: "Sign in to PLAYORA",
-            });
+  if (entry) {
+    if (portal === "admin") {
+      title = t("identity.signInToPLAYORAAdmin", {
+        defaultValue: "Sign in to PLAYORA Admin",
+      });
+      documentTitle = t("identity.adminSignInTitle", {
+        defaultValue: "Admin sign-in",
+      });
+    } else if (portal === "booster") {
+      title = t("identity.signInToPLAYORAPro", {
+        defaultValue: "Sign in to PLAYORA Pro",
+      });
+      documentTitle = t("identity.proSignInTitle", {
+        defaultValue: "Pro sign-in",
+      });
+    } else {
+      title = t("identity.signInToPLAYORA", {
+        defaultValue: "Sign in to PLAYORA",
+      });
+      documentTitle = t("metadata:login.signIn", { defaultValue: "Sign in" });
+    }
+  }
   const Frame = useContext(IdentityFrame);
   const [search] = useSearchParams();
   const googleError = new Map([
     [
       "verification",
       t("identity.googleVerificationFailedStartAgainOrUse", {
-        defaultValue: "Google verification failed. Start again or use email.",
+        defaultValue: "Google sign-in didn’t finish. Try again or use email.",
       }),
     ],
     [
@@ -1937,7 +1946,7 @@ function PortalIdentity({
             }}
           />
         )}
-        <title>{`${entry ? title : (documentTitle ?? title)} | PLAYORA`}</title>
+        <title>{`${documentTitle ?? title} — PLAYORA`}</title>
         <SignInLayout enabled={entry} portal={portal}>
           <PageHeader
             title={title}

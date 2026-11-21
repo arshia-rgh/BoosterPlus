@@ -6,9 +6,20 @@ test("home and game catalog are accessible and navigate correctly", async ({
 }) => {
   await page.goto("/");
   await expect(page).toHaveTitle(/PLAYORA/);
-  // 04 §2.2: the h1 names the category and the live game.
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "Boosting, accounts and top-ups for",
+  const heading = page.getByRole("heading", { level: 1 });
+  const services = page.locator("#home-services");
+  const name = await heading.locator("bdi").innerText();
+  await expect(services).toHaveAccessibleName(`${name} services`);
+  const paths = await services
+    .getByRole("link")
+    .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+  const allMobileLegendsServices = ["boosting", "shop", "accounts"].every(
+    (service) => paths.includes(`/games/mobile-legends/${service}`),
+  );
+  await expect(heading).toHaveText(
+    allMobileLegendsServices
+      ? `Rank boosts, diamonds and accounts for ${name}.`
+      : `Services for ${name}`,
   );
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.setViewportSize({ width: 390, height: 844 });

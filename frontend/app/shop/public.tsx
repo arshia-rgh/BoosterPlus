@@ -670,16 +670,16 @@ function ProductFlow({
     : "";
   const quantityIssue = !variant
     ? t("public.chooseAnAvailableVariant2", {
-        defaultValue: "Choose an available variant.",
+        defaultValue: "Choose an available option.",
       })
     : stock === 0
       ? t("public.thisVariantIsSoldOut", {
-          defaultValue: "This variant is sold out.",
+          defaultValue: "This option is sold out.",
         })
       : stock < variant.min_quantity
         ? t("public.insufficientStock", {
             defaultValue:
-              "Only {{stock}} in stock. This variant requires at least {{minimum}}.",
+              "Only {{stock}} left, below this option’s minimum of {{minimum}}.",
             stock: formatNumber(stock),
             minimum: formatNumber(variant.min_quantity),
           })
@@ -688,8 +688,10 @@ function ProductFlow({
             quantity < variant.min_quantity ||
             quantity > maximum
           ? t("public.wholeQuantityRange", {
-              defaultValue: "Enter a whole quantity in the range {{range}}.",
-              range: range,
+              defaultValue:
+                "Enter a whole number from {{minimum}} to {{maximum}}.",
+              minimum: formatNumber(variant.min_quantity),
+              maximum: formatNumber(maximum),
             })
           : "";
   const valid = !quantityIssue;
@@ -877,7 +879,7 @@ function ProductFlow({
     <>
       <ErrorNotice error={session.error} />
       <Action onClick={refreshSession}>
-        {t("public.retrySignInCheck", { defaultValue: "Retry sign-in check" })}
+        {t("public.retrySignInCheck", { defaultValue: "Check sign-in again" })}
       </Action>
     </>
   );
@@ -914,7 +916,7 @@ function ProductFlow({
           <p>
             {t("public.theReservationResultIsUncertainYourExact", {
               defaultValue:
-                "The reservation result is uncertain. Your exact selection is locked until it is recovered; retrying cannot create a second order.",
+                "We don’t know yet whether your reservation went through. Your selection is locked until we find out, and retrying won’t create a second order.",
             })}
           </p>
           <div className="catalog-actions">
@@ -981,7 +983,7 @@ function ProductFlow({
                 <p role="alert">
                   {t("public.thePublishedProductChangedYourDraftIs", {
                     defaultValue:
-                      "The published product changed. Your draft is retained; review the current options, recipient fields and terms before accepting again.",
+                      "This product changed while you were ordering. Your entries are kept. Check the options, recipient details and terms, then accept again.",
                   })}
                 </p>
               )}
@@ -1042,7 +1044,7 @@ function ProductFlow({
                     </h2>
                     <div className="catalog-label">
                       <label htmlFor="shop-variant">
-                        {t("public.variant", { defaultValue: "Variant" })}
+                        {t("public.variant", { defaultValue: "Option" })}
                       </label>
                       <select
                         id="shop-variant"
@@ -1065,7 +1067,7 @@ function ProductFlow({
                         {!variant && (
                           <option value="">
                             {t("public.chooseAnAvailableVariant", {
-                              defaultValue: "Choose an available variant",
+                              defaultValue: "Choose an available option",
                             })}
                           </option>
                         )}
@@ -1088,7 +1090,7 @@ function ProductFlow({
                       ) : (
                         <p id="shop-quantity-guidance" className="quiet">
                           {t("public.chooseAnAvailableVariant2", {
-                            defaultValue: "Choose an available variant.",
+                            defaultValue: "Choose an available option.",
                           })}
                         </p>
                       )}
@@ -1360,7 +1362,7 @@ function ProductFlow({
               }),
               t("public.youPayFromYourPLAYORAWalletOn", {
                 defaultValue:
-                  "You pay from your PLAYORA wallet on the next page, before the reservation ends. You are not charged until you pay. Add funds first if your balance is low.",
+                  "You pay from your PLAYORA wallet on the next page, before the reservation ends. Nothing is charged until you pay. Top up first if your balance is low.",
               }),
               t("public.afterYourPaymentIsVerifiedOurTeam", {
                 defaultValue:

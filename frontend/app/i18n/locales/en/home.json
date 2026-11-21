@@ -18,12 +18,12 @@
     "howPLAYORAWorks": "How PLAYORA works",
     "submitItWithScreenshotsAndASkins": "Submit it with screenshots and a skins video.",
     "getAnOfferWithThePriceTiming": "Get an offer with the price, timing and fees.",
-    "getPaidWhenItSells": "Get paid when it sells.",
+    "getPaidWhenItSells": "Get paid on the terms in your offer.",
     "startSelling": "Start selling",
     "questions": "Questions",
-    "headlineGame": "Boosting, accounts and <topups>top-ups</topups> for <game>{{game}}</game>",
-    "headlineMore": "Boosting, accounts and <topups>top-ups</topups> for <game>{{game}}</game> and more",
-    "headlineGames": "Boosting, accounts and <topups>top-ups</topups> for your games",
+    "headlineGame": "Rank boosts, diamonds and accounts for <game>{{game}}</game>.",
+    "headlineGames": "Rank boosts, diamonds and accounts.",
+    "headlineServices": "Services for <game>{{game}}</game>",
     "gameServices": "{{game}} services",
     "noGames": "No games are open yet.",
     "gamesFailed": "Games could not load.",
@@ -37,24 +37,26 @@
       "news": "News"
     },
     "serviceDescriptions": {
-      "boost": "Packages or a custom climb.",
-      "shop": "Diamonds and passes.",
-      "accounts": "Reviewed accounts with full listing details.",
-      "news": "Patch notes and guides."
+      "boost": "Fixed packages, or a custom climb to the rank you want.",
+      "shop": "Diamonds, passes and other in-game items.",
+      "accounts": "Accounts reviewed by our team, or sell yours.",
+      "news": "Patch notes, updates and guides.",
+      "accountsBuyOnly": "Accounts reviewed by our team.",
+      "shopOtherGame": "Browse items for this game."
     },
     "defaultNotice": "Check what the offer includes and read its terms before checkout.",
     "defaultFaq": {
       "customBoost": {
         "question": "How does custom boosting work?",
-        "answer": "Choose an available game, enter your starting and target ranks, and select your options. The form shows an estimate. An admin reviews your request and sends you a final quote to accept before you pay."
+        "answer": "Pick your game, then enter your current rank, your target and any options. The form shows an estimate. Our team reviews the request and sends a final quote, which you accept before you pay."
       },
       "playTogether": {
         "question": "Can I play alongside my booster?",
         "answer": "You can play alongside your booster or have them play on your account. Each service or package lists the modes it offers and what you need for each."
       },
       "fixedPackages": {
-        "question": "What is different about fixed packages?",
-        "answer": "Each fixed package lists what it includes and how much it costs. You pay before work begins, without waiting for a separate admin quote."
+        "question": "How are fixed packages different?",
+        "answer": "A fixed package has a set scope and price, so there is no quote step. You pay before work starts."
       },
       "followOrder": {
         "question": "How will I follow my order?",

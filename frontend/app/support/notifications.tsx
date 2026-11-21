@@ -1,6 +1,6 @@
 import { type Translator } from "../i18n/runtime";
 import { useI18n } from "../i18n/provider";
-import { LocalTime } from "../ui/local-time";
+import { FeedTime } from "../ui/local-time";
 import "../ui/secondary.css";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "../portal-router";
@@ -215,7 +215,7 @@ export default function Notifications() {
                       : t("support:copy.unread", { defaultValue: "Unread" })}
                   </span>
                 )}
-                <LocalTime value={notice.created_at} style="date-time" />
+                <FeedTime value={notice.created_at} />
                 {!notice.read && (
                   <Action
                     variant="secondary"

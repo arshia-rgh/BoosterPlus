@@ -5,17 +5,17 @@ const topupStates = new Map([
   ["awaiting_payment", "Awaiting payment"],
   ["confirming", "Verifying payment"],
   ["settled", "Credited to wallet"],
-  ["review", "Finance review"],
-  ["terms_review", "Finance review of invoice terms"],
+  ["review", "Under review"],
+  ["terms_review", "Invoice terms under review"],
   ["uncertain", "Checking invoice with NOWPayments"],
   ["failed", "Failed"],
   ["expired", "Expired"],
 ]);
 const withdrawalStates = new Map([
   ["pending", "Held for review"],
-  ["processing", "Staff handling withdrawal"],
+  ["processing", "With our team"],
   ["completed", "Withdrawal completed"],
-  ["failed", "Failed · hold released"],
+  ["failed", "Failed · funds returned"],
 ]);
 const depositStates = new Map([
   ["new", "Preparing invoice"],

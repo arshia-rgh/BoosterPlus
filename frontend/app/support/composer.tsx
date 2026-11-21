@@ -189,7 +189,8 @@ export default function Composer({
       invalid.push({
         path: "body",
         message: localizedText("support:copy.writeAMessageOf14000Characters", {
-          defaultValue: "Write a message of 1–4,000 characters.",
+          defaultValue: "Write a message of up to {{limit}} characters.",
+          limit: 4000,
         }),
       });
     if (
@@ -578,7 +579,7 @@ export default function Composer({
             <p role="status">
               {t("composer.sendNotConfirmedYourMessageIsKept", {
                 defaultValue:
-                  "We couldn’t confirm that your message was sent. Your message is still here. Try again to check without sending a duplicate.",
+                  "We couldn’t confirm your message was sent. It’s still here. Retry to check; it won’t be sent twice.",
               })}
             </p>
           )}

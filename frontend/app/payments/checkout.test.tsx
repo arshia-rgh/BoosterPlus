@@ -446,7 +446,7 @@ it("pauses checkout under a legacy agreement and denies staff a purchase control
   const v = show(<Checkout detail={detail} admin={false} changed={vi.fn()} />);
   expect(
     screen.getByText(
-      "Payments are paused right now. Your order is saved; come back later.",
+      "Payments are paused. Your order is saved, so you can pay when they resume.",
     ),
   ).toBeVisible();
   expect(screen.queryByRole("checkbox")).toBeNull();
@@ -624,7 +624,7 @@ it("maps earlier crypto checkout states and never prints a raw one", () => {
     /awaiting_payment|review required/,
   );
   expect(
-    screen.getAllByText(/Please do not send another payment for this order\./),
+    screen.getAllByText(/Don’t send another payment for this order\./),
   ).toHaveLength(2);
 });
 it("gives staff the same paid card with a link to the customer's wallet", () => {

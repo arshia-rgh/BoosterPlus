@@ -238,9 +238,10 @@ it("gives customer MFA recovery public help without a staff contact or inbox loo
   });
   expect(recoveryHelp).toHaveAttribute("aria-expanded", "false");
   fireEvent.click(recoveryHelp);
-  expect(
-    screen.getByRole("link", { name: "public account terms" }),
-  ).toHaveAttribute("href", "/terms");
+  expect(screen.getByRole("link", { name: "account terms" })).toHaveAttribute(
+    "href",
+    "/terms",
+  );
   expect(
     screen.queryByText(/established staff contact/),
   ).not.toBeInTheDocument();

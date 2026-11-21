@@ -401,7 +401,7 @@ export function WalletOverviewCard({
                   "balance.walletInformationIsUnavailableRefreshBeforeReviewing",
                   {
                     defaultValue:
-                      "Wallet information is unavailable. Refresh before reviewing available funds.",
+                      "We couldn’t load your wallet. Refresh to see your balance.",
                   },
                 )
               : t("balance.loadingWalletBalance", {

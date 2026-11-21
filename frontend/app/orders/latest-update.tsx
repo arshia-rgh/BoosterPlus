@@ -1,13 +1,9 @@
+import { FeedTime } from "../ui/local-time";
 import { useI18n } from "../i18n/provider";
 import { useEffect, useState } from "react";
 import { stateOption } from "./model";
-import {
-  activitySentence,
-  relativeTime,
-  whoLabel,
-  type OrderUpdate,
-} from "./order-activity";
-import { shortDateTime, type Role } from "./order-clarity";
+import { activitySentence, whoLabel, type OrderUpdate } from "./order-activity";
+import type { Role } from "./order-clarity";
 import { Trans } from "react-i18next";
 
 /** Colour follows the text; the text alone always carries the meaning. */
@@ -67,7 +63,7 @@ export function LatestUpdate({
   /** The banner's reason already says it, so don't print it twice. */
   noteShown?: boolean;
 }) {
-  const { t, i18n, locale, formatNumber } = useI18n("orders");
+  const { t, i18n, formatNumber } = useI18n("orders");
   const key = seenKey(role, orderID);
   // What had been seen when this page opened stays new until the next visit.
   const [seen] = useState(() => readSeen(key));
@@ -121,18 +117,13 @@ export function LatestUpdate({
           i18n={i18n}
           t={t}
           i18nKey="latestUpdate.by"
-          defaults="By <actor>{{actor}}</actor> · <time/> · {{relative}}"
+          defaults="By <actor>{{actor}}</actor> · <time/>"
           values={{
             actor: who,
-            relative: relativeTime(update.at, undefined, locale),
           }}
           components={{
             actor: <bdi />,
-            time: (
-              <time dateTime={update.at}>
-                {shortDateTime(update.at, locale)}
-              </time>
-            ),
+            time: <FeedTime value={update.at} />,
           }}
         />
       </p>

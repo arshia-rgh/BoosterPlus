@@ -100,11 +100,11 @@
   },
   "customBoostAction": {
     "chooseACustomService": "اختر خدمة مخصصة",
-    "chooseYourCustomService": "اختر خدمتك المخصصة",
+    "chooseYourCustomService": "اختر خدمة رفع تصنيف مخصصة",
     "closeServiceChoices": "إغلاق خيارات الخدمات",
     "configureCustomBoost": "إعداد تعزيز مخصص",
     "customBoosting": "تعزيز مخصص",
-    "yourGoalYourBoost": "هدفك، تعزيزك."
+    "yourGoalYourBoost": "حدّد الرتبة التي تريد الوصول إليها."
   },
   "deliveryHours": {
     "agreedClock": "الساعات التقويمية المنقضية بعد التحقق من الدفع وجاهزية معلومات التسليم والوصول المطلوبة.",
@@ -266,9 +266,9 @@
   "gameShell": {
     "backToGameServices": "العودة إلى خدمات اللعبة",
     "chooseAnotherGame": "اختر لعبة أخرى",
-    "gameTemporarilyUnavailablePLAYORA": "اللعبة غير متاحة مؤقتًا | PLAYORA",
+    "gameTemporarilyUnavailablePLAYORA": "اللعبة غير متاحة مؤقتًا — PLAYORA",
     "gameUnavailable": "اللعبة غير متاحة",
-    "gameUnavailablePLAYORA": "اللعبة غير متاحة | PLAYORA",
+    "gameUnavailablePLAYORA": "اللعبة غير متاحة — PLAYORA",
     "itMayHaveBeenChangedOrRemoved": "ربما تم تغييره أو إزالته. لا تزال الخدمات المنشورة الأخرى للعبتك متاحة.",
     "loadingSection": "جارٍ تحميل القسم…",
     "orderingIsPausedForThisGame": "الطلبات متوقفة مؤقتًا لهذه اللعبة.",
@@ -452,7 +452,7 @@
     "servicesAreNotAvailableYet": "الخدمات غير متاحة بعد",
     "serviceUnavailable": "{{service}} غير متاح حاليًا",
     "temporarilyUnavailable": "غير متاح مؤقتًا",
-    "theLineupIsBeingPrepared": "جارٍ تجهيز قائمة الألعاب",
+    "theLineupIsBeingPrepared": "لا توجد ألعاب بعد",
     "thisPackageVariantIsUnavailableChooseA": "خيار الباقة هذا غير متاح. اختر خيارًا حاليًا وراجع سعره قبل المتابعة.",
     "thisServiceIsNotAcceptingNewRequests": "هذه الخدمة لا تقبل طلبات جديدة. تظل طلباتك الحالية متاحة في حسابي.",
     "viewNamedPackage": "عرض {{package}}",

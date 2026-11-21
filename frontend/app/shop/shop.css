@@ -153,6 +153,7 @@
     background: var(--surface-2);
   }
   .shop-artwork-unavailable {
+    position: relative;
     display: grid;
     place-items: center;
     padding: 1rem;
@@ -164,6 +165,13 @@
   .shop-artwork:is([data-placement="content"], [data-placement="complete"]) {
     aspect-ratio: auto;
     height: auto;
+  }
+
+  .shop-artwork-unavailable:is(
+    [data-placement="content"],
+    [data-placement="complete"]
+  ) {
+    aspect-ratio: 8 / 5;
   }
 
   /* Supplier checkout shares the shop layout, without spilling private codes. */

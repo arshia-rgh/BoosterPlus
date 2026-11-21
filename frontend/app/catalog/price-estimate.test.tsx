@@ -1,28 +1,8 @@
-import { act, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 import { I18nProvider } from "../i18n/provider";
 import { loadResources } from "../i18n/runtime";
-import PriceEstimate, { SettlingAmount } from "./price-estimate";
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  delete document.documentElement.dataset.motion;
-});
-
-function frames() {
-  const queue: FrameRequestCallback[] = [];
-  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
-    queue.push(callback);
-    return queue.length;
-  });
-  vi.stubGlobal("cancelAnimationFrame", () => undefined);
-  return (time: number) => {
-    const pending = queue.splice(0);
-    act(() => {
-      for (const callback of pending) callback(time);
-    });
-  };
-}
+import PriceEstimate from "./price-estimate";
 
 it("translates evaluator labels and preserves a rule's independently authored description", async () => {
   const { container } = render(
@@ -58,49 +38,6 @@ it("translates evaluator labels and preserves a rule's independently authored de
   expect(container.querySelector("ul")).toHaveTextContent("Base price");
   expect(container.querySelector("ul")).toHaveTextContent(
     "Limites de prix configurées",
-  );
-});
-
-it("counts a changed amount to its new value in 300 ms, then rests (DESIGN §10.3)", () => {
-  const run = frames();
-  const { container, rerender } = render(
-    <SettlingAmount currency="USD" minor="2000" />,
-  );
-  const figure = container.querySelector(".money-settle-figure");
-  const settle = container.querySelector(".money-settle");
-  expect(figure).toHaveTextContent("USD 20.00");
-  rerender(<SettlingAmount currency="USD" minor="3000" />);
-  // The final value is read once; the moving figure is hidden.
-  expect(screen.getByText("USD 30.00")).toHaveClass("sr-only");
-  expect(figure).toHaveAttribute("aria-hidden", "true");
-  expect(figure).toHaveTextContent("USD 20.00");
-  // Hidden start and final copies hold the width during the count.
-  expect(settle).toHaveAttribute("data-final", "USD 30.00");
-  expect(settle).toHaveAttribute("data-start", "USD 20.00");
-  run(1000);
-  run(1150);
-  const middle = figure?.textContent ?? "";
-  expect(middle).not.toBe("USD 20.00");
-  expect(middle).not.toBe("USD 30.00");
-  run(1300);
-  expect(figure).toHaveTextContent("USD 30.00");
-  expect(settle).not.toHaveAttribute("data-start");
-  expect(settle).not.toHaveAttribute("data-settling");
-  expect(container.querySelector("[style]")).toBeNull();
-});
-
-it("shows the new amount at once under reduced motion", () => {
-  frames();
-  document.documentElement.dataset.motion = "reduce";
-  const { container, rerender } = render(
-    <SettlingAmount currency="USD" minor="2000" />,
-  );
-  rerender(<SettlingAmount currency="USD" minor="2375" />);
-  expect(container.querySelector(".money-settle-figure")).toHaveTextContent(
-    "USD 23.75",
-  );
-  expect(container.querySelector(".money-settle")).not.toHaveAttribute(
-    "data-start",
   );
 });
 
@@ -146,8 +83,7 @@ it("keeps the figure's place with a skeleton while loading and explains a failur
   expect(retry).toHaveBeenCalledOnce();
 });
 
-it("settles a discounted estimate's new price without moving the layout (§10.3)", () => {
-  const run = frames();
+it("shows a revised discounted estimate immediately with its original price", () => {
   const estimate = (amount: string) => ({
     release_id: "r",
     version: 1,
@@ -170,18 +106,11 @@ it("settles a discounted estimate's new price without moving the layout (§10.3)
     <PriceEstimate state="estimated" estimate={estimate("4000")} />,
   );
   const now = container.querySelector(".ui-price-now");
-  const settle = now?.querySelector(".money-settle");
-  expect(settle).toHaveAttribute("data-final", "USD 40.00");
+  expect(now).toHaveTextContent("USD 40.00");
   expect(container.querySelector(".ui-price-was")).toHaveTextContent(
     "USD 50.00",
   );
   rerender(<PriceEstimate state="estimated" estimate={estimate("3500")} />);
-  expect(settle).toHaveAttribute("data-start", "USD 40.00");
-  expect(settle).toHaveAttribute("data-final", "USD 35.00");
-  run(1000);
-  run(1300);
-  expect(now?.querySelector(".money-settle-figure")).toHaveTextContent(
-    "USD 35.00",
-  );
-  expect(settle).not.toHaveAttribute("data-start");
+  expect(now).toHaveTextContent("USD 35.00");
+  expect(now).not.toHaveTextContent("USD 40.00");
 });

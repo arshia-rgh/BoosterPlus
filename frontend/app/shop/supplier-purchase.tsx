@@ -663,7 +663,7 @@ export function SupplierPurchase({
                       }),
                       t("supplierPurchase.youPayFromYourPLAYORAWalletOn", {
                         defaultValue:
-                          "You pay from your PLAYORA wallet on the next page, before the deadline shown there. You are not charged until you pay. Add funds first if your balance is low.",
+                          "You pay from your PLAYORA wallet on the next page, before the deadline shown there. Nothing is charged until you pay. Top up first if your balance is low.",
                       }),
                       source.method === "code"
                         ? t(
@@ -917,7 +917,7 @@ export function SupplierPurchase({
         {!!session.error && (
           <Action onClick={session.reload}>
             {t("supplierPurchase.retrySignInCheck", {
-              defaultValue: "Retry sign-in check",
+              defaultValue: "Check sign-in again",
             })}
           </Action>
         )}

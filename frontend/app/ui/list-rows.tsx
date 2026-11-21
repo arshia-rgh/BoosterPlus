@@ -73,19 +73,7 @@ export function listDate(
   timeZone = "UTC",
   locale: Locale = "en",
 ) {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  // The viewer's zone comes from useTimeZone (§2.4); UTC until hydrated.
-  return new Intl.DateTimeFormat(locale, {
-    timeZone,
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    ...(date.getFullYear() === now.getFullYear()
-      ? {}
-      : { year: "numeric" as const }),
-  }).format(date);
+  return formatDate(iso, { style: "date-time", now, timeZone, locale }) || iso;
 }
 
 export function ListTime({
@@ -97,11 +85,11 @@ export function ListTime({
 }) {
   const { locale } = useI18n();
   const timeZone = useTimeZone();
-  const full = formatDate(iso, { style: "date-time", timeZone, locale });
+  const full = listDate(iso, new Date(), timeZone, locale);
   return (
     <time dateTime={iso} title={full || undefined}>
       {prefix}
-      {listDate(iso, new Date(), timeZone, locale)}
+      {full}
     </time>
   );
 }

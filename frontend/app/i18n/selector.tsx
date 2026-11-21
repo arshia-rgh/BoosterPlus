@@ -30,9 +30,11 @@ function selectedSearch(search: string, locale: Locale) {
 export function LanguageSelector({
   className = "language-selector",
   id,
+  showLabel = false,
 }: {
   className?: string;
   id?: string;
+  showLabel?: boolean;
 }) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
@@ -42,36 +44,42 @@ export function LanguageSelector({
   const navigate = useNavigate();
   return (
     <label className={className} htmlFor={inputId}>
-      <span>{t("language")}</span>
-      <select
-        id={inputId}
-        name="language"
-        value={locale}
-        onChange={(event) => {
-          const next = normalizeLocale(event.target.value);
-          if (!next) return;
-          document.cookie = `${LOCALE_COOKIE}=${next}; Path=/; Max-Age=31536000; SameSite=Lax${window.location.protocol === "https:" ? "; Secure" : ""}`;
-          void navigate(
-            {
-              pathname: location.pathname,
-              search: selectedSearch(location.search, next),
-              hash: location.hash,
-            },
-            { replace: true, preventScrollReset: true, state: navigationState },
-          );
-        }}
-      >
-        {Object.entries(LOCALE_NAMES).map(([code, name]) => (
-          <option
-            key={code}
-            value={code}
-            lang={code}
-            dir={code === "ar" ? "rtl" : "ltr"}
-          >
-            {name}
-          </option>
-        ))}
-      </select>
+      <span className={showLabel ? undefined : "sr-only"}>{t("language")}</span>
+      <span className="language-select-control">
+        <select
+          id={inputId}
+          name="language"
+          value={locale}
+          onChange={(event) => {
+            const next = normalizeLocale(event.target.value);
+            if (!next) return;
+            document.cookie = `${LOCALE_COOKIE}=${next}; Path=/; Max-Age=31536000; SameSite=Lax${window.location.protocol === "https:" ? "; Secure" : ""}`;
+            void navigate(
+              {
+                pathname: location.pathname,
+                search: selectedSearch(location.search, next),
+                hash: location.hash,
+              },
+              {
+                replace: true,
+                preventScrollReset: true,
+                state: navigationState,
+              },
+            );
+          }}
+        >
+          {Object.entries(LOCALE_NAMES).map(([code, name]) => (
+            <option
+              key={code}
+              value={code}
+              lang={code}
+              dir={code === "ar" ? "rtl" : "ltr"}
+            >
+              {name}
+            </option>
+          ))}
+        </select>
+      </span>
     </label>
   );
 }

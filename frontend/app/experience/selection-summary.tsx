@@ -14,7 +14,7 @@ import {
 } from "../catalog/model";
 import { Icon } from "../ui/icon";
 import { Dialog } from "../ui/primitives/dialog";
-import { SettlingAmount } from "../catalog/price-estimate";
+import { CurrencyAmount } from "../ui/price";
 import { useOnScreenKeyboard } from "./on-screen-keyboard";
 import "./selection-summary.css";
 export function selectedLabel(
@@ -332,9 +332,9 @@ export default function SelectionSummary({
                 data-money={barAmount || /\d/.test(barEstimate) || undefined}
               >
                 {barAmount ? (
-                  <SettlingAmount
+                  <CurrencyAmount
                     currency={barAmount.currency}
-                    minor={barAmount.minor}
+                    amount={barAmount.minor}
                   />
                 ) : (
                   barEstimate

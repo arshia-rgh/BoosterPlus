@@ -74,7 +74,7 @@ export default function ErrorPage({
         to: admin ? "/admin" : "/booster",
       }
     : {
-        label: t("ui:errorPage.goHome", { defaultValue: "Go to home" }),
+        label: t("ui:errorPage.goHome", { defaultValue: "Go to homepage" }),
         to: "/",
       };
   const account: Destination = {
@@ -101,7 +101,7 @@ export default function ErrorPage({
               defaultValue: "This page isn’t available to you",
             })
           : status === 429
-            ? t("ui:errorPage.wait", { defaultValue: "Please wait a moment" })
+            ? t("ui:errorPage.wait", { defaultValue: "Wait a moment" })
             : status === 503
               ? t("ui:errorPage.unavailable", {
                   defaultValue:
@@ -110,6 +110,12 @@ export default function ErrorPage({
               : t("ui:errorPage.failed", {
                   defaultValue: "We couldn’t open this page",
                 });
+  const documentTitle =
+    online && status === 503
+      ? t("ui:errorPage.unavailableTitle", {
+          defaultValue: "Temporarily unavailable",
+        })
+      : title;
   const description = !online
     ? t("ui:errorPage.reconnect", {
         defaultValue: "Reconnect, then try again.",
@@ -139,11 +145,11 @@ export default function ErrorPage({
                 })
             : status === 503
               ? t("ui:errorPage.trySoon", {
-                  defaultValue: "Please try again shortly.",
+                  defaultValue: "Try again shortly.",
                 })
               : t("ui:errorPage.checkRecord", {
                   defaultValue:
-                    "If an earlier action was interrupted, check its record before repeating it.",
+                    "If something you started was interrupted, check its record before you repeat it.",
                 });
   const canRetry = !online || ![401, 403, 404].includes(status);
   // One primary action per page; anything else is a quiet link (§8.5).
@@ -172,7 +178,7 @@ export default function ErrorPage({
           ];
   return (
     <main id="main" className="page system-error-page" data-register="ledger">
-      <title>{`${title} | PLAYORA`}</title>
+      <title>{`${documentTitle} — PLAYORA`}</title>
       <meta name="robots" content="noindex,nofollow" />
       {/* Staff portals name their workspace; the storefront header already
           says PLAYORA. */}

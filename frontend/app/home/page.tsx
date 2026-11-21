@@ -33,27 +33,27 @@ type Game = Listing["games"][number];
 const order: ServiceKind[] = ["boost", "shop", "accounts", "news"];
 const serviceCopy: Record<
   ServiceKind,
-  { label: string; icon: IconName; line: (game: string) => string }
+  { label: string; icon: IconName; line: string }
 > = {
   boost: {
     label: "Boosting",
     icon: "lightning",
-    line: () => "Packages or a custom climb.",
+    line: "Fixed packages, or a custom climb to the rank you want.",
   },
   shop: {
     label: "Shop",
     icon: "storefront",
-    line: () => "Diamonds and passes.",
+    line: "Diamonds, passes and other in-game items.",
   },
   accounts: {
     label: "Accounts",
     icon: "user-square",
-    line: () => "Reviewed accounts with full listing details.",
+    line: "Accounts reviewed by our team, or sell yours.",
   },
   news: {
     label: "News",
     icon: "newspaper",
-    line: () => "Patch notes and guides.",
+    line: "Patch notes, updates and guides.",
   },
 };
 
@@ -118,6 +118,12 @@ export function HomePage({
   const lead = live[0];
   const others = live.slice(1);
   const services = lead ? activeServices(lead) : [];
+  const mobileLegends = lead?.slug === "mobile-legends";
+  const fullMobileLegends =
+    mobileLegends &&
+    services.includes("boost") &&
+    services.includes("shop") &&
+    services.includes("accounts");
   const accountsOpen =
     !!lead && services.includes("accounts") && (lead.intake_enabled ?? true);
   const defaultContent =
@@ -182,24 +188,21 @@ export function HomePage({
                 i18n={i18n}
                 t={t}
                 i18nKey={
-                  lead
-                    ? others.length
-                      ? "page.headlineMore"
-                      : "page.headlineGame"
-                    : "page.headlineGames"
+                  !lead
+                    ? "page.headlineGames"
+                    : fullMobileLegends
+                      ? "page.headlineGame"
+                      : "page.headlineServices"
                 }
                 defaults={
-                  lead
-                    ? others.length
-                      ? "Boosting, accounts and <topups>top-ups</topups> for <game>{{game}}</game> and more"
-                      : "Boosting, accounts and <topups>top-ups</topups> for <game>{{game}}</game>"
-                    : "Boosting, accounts and <topups>top-ups</topups> for your games"
+                  !lead
+                    ? "Rank boosts, diamonds and accounts."
+                    : fullMobileLegends
+                      ? "Rank boosts, diamonds and accounts for <game>{{game}}</game>."
+                      : "Services for <game>{{game}}</game>"
                 }
                 values={{ game: lead?.name }}
-                components={{
-                  topups: <span className="home-nowrap" />,
-                  game: <bdi />,
-                }}
+                components={{ game: <bdi /> }}
               />
             </h1>
             <HeroFigures figures={band ? null : figures} />
@@ -233,6 +236,18 @@ export function HomePage({
                     {services.map((service) => {
                       // eslint-disable-next-line security/detect-object-injection -- service is the closed ServiceKind union.
                       const copy = serviceCopy[service];
+                      const description =
+                        service === "accounts" && !accountsOpen
+                          ? t("page.serviceDescriptions.accountsBuyOnly", {
+                              defaultValue: "Accounts reviewed by our team.",
+                            })
+                          : service === "shop" && !mobileLegends
+                            ? t("page.serviceDescriptions.shopOtherGame", {
+                                defaultValue: "Browse items for this game.",
+                              })
+                            : t(`page.serviceDescriptions.${service}`, {
+                                defaultValue: copy.line,
+                              });
                       return (
                         <li key={service}>
                           <Link
@@ -247,9 +262,7 @@ export function HomePage({
                                 })}
                               </span>
                               <span className="home-service-line">
-                                {t(`page.serviceDescriptions.${service}`, {
-                                  defaultValue: copy.line(lead.name),
-                                })}
+                                {description}
                               </span>
                             </span>
                             <Icon
@@ -419,7 +432,7 @@ export function HomePage({
                 </li>
                 <li>
                   {t("page.getPaidWhenItSells", {
-                    defaultValue: "Get paid when it sells.",
+                    defaultValue: "Get paid on the terms in your offer.",
                   })}
                 </li>
               </ol>

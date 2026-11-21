@@ -83,9 +83,13 @@ skipped. No account setting, database column or session field stores language.
 The selector writes a one-year, `SameSite=Lax`, path `/` cookie, with `Secure` on
 HTTPS. It replaces the current URL's language query while retaining the path,
 other query parameters, hash and navigation state, and avoids scrolling to the
-top. It is available in signed-out and signed-in navigation. Cookies are scoped
-to each host. Links to another configured portal carry an explicit URL
-language or the source host's saved preference, including English. A language
+top. On the storefront, visitors can change language in the footer or open
+Menu below 1024 px. Customer and booster workspaces have a footer selector.
+Staff can use the admin account menu. All three portals also offer language
+selection on sign-in and in the **Language and times** section of account
+preferences. Cookies are scoped to each host. Links to another configured
+portal carry an explicit URL language or the source host's saved preference,
+including English. A language
 already present on the destination link takes precedence. If the source has
 only a browser preference, the destination can honor its own saved preference.
 Filter and pagination updates through the portal router retain an explicit
@@ -253,10 +257,23 @@ case, the translated view includes a disclosure with the original English
 wording. A positive saving recorded at zero whole percent displays as below
 1%; the amount and currency still come from the saved record.
 
-`formatDate` defaults to the established UTC display; pass an explicit timezone
-where the existing feature requires one. Calendar availability keeps its chosen
-zone, and staff local scheduling keeps the local zone. Raw timestamps remain in
-`dateTime` attributes and payloads. Numbering systems follow the runtime's Intl
+The currency code may move onto another line at large text sizes. Keep the digits
+together, follow the locale's currency order and show the exact API price as soon
+as it changes. Failed product artwork keeps its localized accessible description
+and shows the Playora mark in the reserved image space.
+
+Use `i18n/date.ts` for compact display dates. Omit the current year in the
+displayed zone, use a 24-hour clock, and include the weekday for sessions.
+Keep the booking's zone and distinguish both offsets when a clock change repeats
+a local hour. `LocalTime` displays viewer-local records. Use `FeedTime` for order
+activity and notifications. For a past event under 24 hours old it shows relative
+time with the absolute timestamp in its accessible name and tooltip.
+Keep original timestamps in `dateTime` attributes and payloads.
+
+Localize the page name and add the single ` — PLAYORA` suffix to standard
+document titles. Preserve the storefront homepage's separate search title.
+
+Numbering systems follow the runtime's Intl
 locale data, so do not hard-code Arabic digit glyph assumptions into tests.
 
 The root sets `<html lang=... dir=...>`. Use CSS logical properties (`margin-inline`,
@@ -374,7 +391,7 @@ relevant checks passed; guide and audit records updated when scope changes.
 
 The catalog checker reports current namespace and message counts. The source audit checks directly rendered text, conditional expressions, template strings and visible attributes. It cannot identify the owner of arbitrary API data. Check the producing code when adding a new record type. For fixed field errors, use `fieldIssueMessage` from the shared form helpers and the mappings in `frontend/app/i18n/server-messages.ts`. Match only known application messages. Preserve identifiers and custom explanations.
 
-The local portal fixture runs the production frontend against synthetic records. It checks all seven language choices on three hosts, initial French language negotiation, selection persistence, query and fragment retention, sign-in drafts, recovery dialogs, Arabic order records and document overflow at desktop and mobile widths. Run it from `frontend/` after building all three apps:
+The local portal fixture runs the production frontend against synthetic records. It checks all seven languages on the three sign-in pages, including opening the mobile storefront Menu. It exercises the storefront and workspace footers, admin account menu and each portal’s account preferences. It also checks initial French language negotiation, selection persistence, query and fragment retention, sign-in drafts, recovery dialogs, Arabic order records and document overflow at desktop and mobile widths. Run it from `frontend/` after building all three apps.
 
 ```sh
 npm run test:portals

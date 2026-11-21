@@ -192,7 +192,7 @@
     "weCheckAvailabilityWhenYouContinue": "Мы проверим доступность, когда вы продолжите.",
     "weLlReviewYourGoalAndSendA": "Мы рассмотрим вашу цель и отправим предложение.",
     "yourOrderDetails": "Сведения о вашем заказе",
-    "retrySignInCheck": "Повторить проверку входа",
+    "retrySignInCheck": "Проверить вход ещё раз",
     "checkingSignIn": "Проверка входа…",
     "tickThisToAcceptTheOrderTermsAnd": "Отметьте, чтобы принять условия заказа и цену.",
     "tickThisToAcceptTheOrderTermsAnd2": "Отметьте, чтобы принять условия заказа и запросить предложение.",
@@ -336,7 +336,7 @@
     "thisIsThePriceYouAcceptedLaterPrice": "Это принятая вами цена. Последующие изменения цен и скидок на неё не влияют.",
     "discountChangesDonTAffectThisQuoteBeforeIt": "Изменения скидок не влияют на это предложение до истечения срока.",
     "eligibilityIsRecheckedOnAcceptance": "Право на применение проверяется повторно при принятии.",
-    "reservedForThisContract": "Зарезервировано для этого договора.",
+    "reservedForThisContract": "Зарезервировано для этого предложения.",
     "acceptThisPriceAndItsTermsToContinue": "Примите эту цену и условия, чтобы перейти к оплате.",
     "nextSteps": "Следующие шаги",
     "orderOptions": "Варианты действий с заказом",
@@ -345,7 +345,7 @@
     "declineThisQuote": "Отклонить это предложение",
     "cancelThisUnpaidOrder": "Отменить этот неоплаченный заказ",
     "paymentIsVerifiedFollowTheUpdatesAbove": "Оплата подтверждена. Следите за обновлениями выше.",
-    "thisUnpaidContractWasRetired": "Этот неоплаченный договор закрыт.",
+    "thisUnpaidContractWasRetired": "Эта цена была заменена до оплаты.",
     "noPaymentHasBeenVerifiedForThisOrder": "По этому заказу ещё нет подтверждённой оплаты. Сведения об оплате приведены ниже.",
     "closeRevisionForm": "Закрыть форму изменений",
     "reviseRequest": "Изменить заявку",
@@ -713,7 +713,7 @@
     "new": "Новое",
     "statusChanged": "Статус изменён с «{{from}}» на «{{to}}».",
     "progress": "{{action}}: {{percent}}",
-    "by": "От <actor>{{actor}}</actor> · <time/> · {{relative}}"
+    "by": "От <actor>{{actor}}</actor> · <time/>"
   },
   "orderTimeline": {
     "orderTimeline": "История заказа",

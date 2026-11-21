@@ -516,7 +516,7 @@ export default function SubmitOrder({
               }}
             >
               {t("submit.retrySignInCheck", {
-                defaultValue: "Retry sign-in check",
+                defaultValue: "Check sign-in again",
               })}
             </Action>
           </>

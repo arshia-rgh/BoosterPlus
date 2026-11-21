@@ -86,6 +86,11 @@ for (const [language, catalog] of Object.entries(catalogs)) {
             ),
           ),
         ).toBeVisible();
+        const tab =
+          portal === "admin"
+            ? catalog.identity.adminSignInTitle
+            : catalog.identity.proSignInTitle;
+        expect(document.title).toBe(`${tab} — PLAYORA`);
         fireEvent.click(
           screen.getByRole("button", {
             name: catalog.identity.needAccessToThisWorkspace,
@@ -112,8 +117,13 @@ for (const [language, catalog] of Object.entries(catalogs)) {
             Response.json({ ...session, google_enabled: true }),
           ),
       );
+      const loginResources = await loadResources(locale, [
+        "identity",
+        "metadata",
+      ]);
+      const t = createTranslator(locale, loginResources, "metadata");
       render(
-        <I18nProvider locale={locale} resources={resources}>
+        <I18nProvider locale={locale} resources={loginResources}>
           <MemoryRouter initialEntries={["/login"]}>
             <Identity title="PLAYORA" />
           </MemoryRouter>
@@ -124,6 +134,7 @@ for (const [language, catalog] of Object.entries(catalogs)) {
           name: catalog.identity.sendVerificationCode,
         }),
       ).toBeVisible();
+      expect(document.title).toBe(`${t("login.signIn")} — PLAYORA`);
       const email = screen.getByLabelText(catalog.identity.emailAddress);
       expect(email).toHaveAttribute("type", "email");
       expect(email.closest(".identity-section")).toHaveAttribute(

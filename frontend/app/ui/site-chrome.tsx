@@ -276,7 +276,7 @@ function useModalSheet(id: string) {
           const target = event.target as Node | null;
           if (!target || sheet.contains(target)) return;
           const items = Array.from(
-            sheet.querySelectorAll<HTMLElement>("a[href], button"),
+            sheet.querySelectorAll<HTMLElement>("a[href], button, select"),
           ).filter((item) => item.offsetParent !== null);
           (backwards ? items.at(-1) : (close ?? items[0]))?.focus();
         };
@@ -440,6 +440,7 @@ function SiteMenu({
             )}
           </li>
         </ul>
+        <LanguageSelector showLabel />
       </nav>
     </div>
   );
@@ -475,7 +476,7 @@ function BoosterHeader({ entry }: { entry: boolean }) {
         >
           <PortalMark />
         </Link>
-        <LanguageSelector />
+        {entry && <LanguageSelector />}
         <span className="workspace-label">
           {t("navigation.boosterWorkspace", {
             defaultValue: "Booster workspace",
@@ -534,7 +535,7 @@ export function SiteHeader({ games: data }: ChromeProps = {}) {
   const { pathname } = useLocation();
   const games = data ?? [];
   if (pathname.startsWith("/booster"))
-    return <BoosterHeader entry={pathname === "/booster/login"} />;
+    return <BoosterHeader entry={isLoginPage(pathname)} />;
   const slug = currentGameSlug(pathname);
   const serviceLinks: ServiceLink[] = services.flatMap((service) => {
     const to = headerServiceHref(games, service.kind, slug);
@@ -615,7 +616,9 @@ export function SiteHeader({ games: data }: ChromeProps = {}) {
             <Icon name="question" />
             <span>{t("navigation.help", { defaultValue: "Help" })}</span>
           </NavLink>
-          <LanguageSelector />
+          {isLoginPage(pathname) && (
+            <LanguageSelector className="language-selector header-entry-language" />
+          )}
           <div id="customer-wallet-slot" />
           <div id="customer-activity-slot" />
           <Link className="header-link header-sign-in" to="/login">
@@ -701,6 +704,7 @@ function BoosterFooter() {
             })}
           </Link>
         </nav>
+        <LanguageSelector showLabel />
       </div>
     </footer>
   );
@@ -767,8 +771,7 @@ export function SiteFooter({ games: data }: ChromeProps = {}) {
           <BrandLogo />
           <p>
             {t("navigation.footerDescription", {
-              defaultValue:
-                "Boosting, accounts and top-ups, run by the PLAYORA team.",
+              defaultValue: "Boosting, accounts and in-game top-ups.",
             })}
           </p>
         </div>
@@ -795,7 +798,7 @@ export function SiteFooter({ games: data }: ChromeProps = {}) {
           <li>
             <Link to="/contact">
               {t("navigation.contactSupport", {
-                defaultValue: "Contact us & support",
+                defaultValue: "Contact and support",
               })}
             </Link>
           </li>
@@ -881,6 +884,7 @@ export function SiteFooter({ games: data }: ChromeProps = {}) {
             defaultValue: "Operated by the PLAYORA team.",
           })}
         </p>
+        <LanguageSelector showLabel />
       </div>
     </footer>
   );

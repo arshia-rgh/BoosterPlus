@@ -1,6 +1,10 @@
+import { SUPPORTED_LOCALES } from "../i18n/locale";
+import { createFormatters } from "../i18n/format";
+import { I18nProvider } from "../i18n/provider";
 import { render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
 import {
+  CurrencyAmount,
   DiscountedPrice,
   PriceLines,
   discountOptionLabel,
@@ -178,3 +182,36 @@ it("shows a saved below-one-percent line and one adjacent total badge", () => {
   );
   expect(screen.getAllByText("<1% off")).toHaveLength(1);
 });
+
+it.each(SUPPORTED_LOCALES)(
+  "keeps the exact price and a currency wrap opportunity in %s",
+  (locale) => {
+    const price = (minor: string) => (
+      <I18nProvider locale={locale} resources={{}}>
+        <CurrencyAmount currency="EUR" amount={minor} />
+      </I18nProvider>
+    );
+    const { container, rerender } = render(price("-1"));
+    for (const minor of ["-1", "-900719925474099312345", "0", "123456"]) {
+      rerender(price(minor));
+      expect(container.textContent).toBe(
+        createFormatters(locale)
+          .formatMoney(minor, "EUR")
+          .replace(/(EUR)\s+|\s+(EUR)/gu, (_, before: string | undefined) =>
+            before ? "EUR " : " EUR",
+          ),
+      );
+      const display = container.querySelector("bdi");
+      expect(
+        display?.childNodes[1]?.textContent === " " ||
+          display?.children[1]?.tagName === "WBR",
+      ).toBe(true);
+      expect(container.querySelector(".ui-money-currency")).toHaveTextContent(
+        "EUR",
+      );
+      expect(container.querySelector(".ui-money-number")).not.toHaveTextContent(
+        "EUR",
+      );
+    }
+  },
+);

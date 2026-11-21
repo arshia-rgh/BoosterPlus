@@ -33,7 +33,7 @@ const legal = {
       },
     ],
   },
-  updated_at: "2026-09-28T00:00:00Z",
+  updated_at: "2002-09-28T00:00:00Z",
 };
 it("reads only published policy sections and preserves requested version navigation", async () => {
   reply(legal);
@@ -47,9 +47,9 @@ it("reads only published policy sections and preserves requested version navigat
   expect(screen.getByRole("heading", { name: "Privacy policy" })).toBeVisible();
   // Version and the release's own date sit at the top (04 §11).
   expect(screen.getByText("Version: approved-v2")).toBeVisible();
-  expect(screen.getByText("Sep 28, 2026")).toHaveAttribute(
+  expect(screen.getByText("28 Sep 2002")).toHaveAttribute(
     "datetime",
-    "2026-09-28T00:00:00Z",
+    "2002-09-28T00:00:00Z",
   );
   expect(
     screen.getByRole("link", { name: "Read the current published version" }),
@@ -82,7 +82,7 @@ it("explains current service flows and shows contact details only when configure
     release_id: "home",
     label: "home-v1",
     data: defaultHome,
-    updated_at: "2026-09-28T00:00:00Z",
+    updated_at: "2002-09-28T00:00:00Z",
   });
   const data = await infoLoader();
   const view = render(<Information loaderData={data} />);

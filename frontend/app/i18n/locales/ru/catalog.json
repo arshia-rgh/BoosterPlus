@@ -96,11 +96,11 @@
   },
   "customBoostAction": {
     "chooseACustomService": "Выбрать индивидуальную услугу",
-    "chooseYourCustomService": "Выберите индивидуальную услугу",
+    "chooseYourCustomService": "Выберите индивидуальный буст",
     "closeServiceChoices": "Закрыть выбор услуг",
     "configureCustomBoost": "Настроить индивидуальный буст",
     "customBoosting": "Индивидуальный буст",
-    "yourGoalYourBoost": "Ваша цель, ваш буст."
+    "yourGoalYourBoost": "Выберите ранг, которого хотите достичь."
   },
   "deliveryHours": {
     "agreedClock": "Календарные часы с момента подтверждения оплаты и готовности необходимых данных и доступа для выполнения заказа.",
@@ -242,9 +242,9 @@
   "gameShell": {
     "backToGameServices": "Вернуться к услугам игры",
     "chooseAnotherGame": "Выбрать другую игру",
-    "gameTemporarilyUnavailablePLAYORA": "Игра временно недоступна | PLAYORA",
+    "gameTemporarilyUnavailablePLAYORA": "Игра временно недоступна — PLAYORA",
     "gameUnavailable": "Игра недоступна",
-    "gameUnavailablePLAYORA": "Игра недоступна | PLAYORA",
+    "gameUnavailablePLAYORA": "Игра недоступна — PLAYORA",
     "itMayHaveBeenChangedOrRemoved": "Вариант мог быть изменён или удалён. Другие опубликованные услуги игры по-прежнему доступны.",
     "loadingSection": "Загрузка раздела…",
     "orderingIsPausedForThisGame": "Приём заказов для этой игры приостановлен.",
@@ -424,7 +424,7 @@
     "servicesAreNotAvailableYet": "Услуги пока недоступны",
     "serviceUnavailable": "{{service}} сейчас недоступно",
     "temporarilyUnavailable": "Временно недоступно",
-    "theLineupIsBeingPrepared": "Список игр готовится",
+    "theLineupIsBeingPrepared": "Игр пока нет",
     "thisPackageVariantIsUnavailableChooseA": "Этот вариант пакета недоступен. Выберите актуальный вариант и проверьте цену перед продолжением.",
     "thisServiceIsNotAcceptingNewRequests": "Услуга не принимает новые запросы. Существующие заказы доступны в разделе «Мой аккаунт».",
     "viewNamedPackage": "Посмотреть {{package}}",

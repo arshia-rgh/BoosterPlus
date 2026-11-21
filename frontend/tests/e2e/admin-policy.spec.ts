@@ -441,14 +441,12 @@ test("@global-policy owner publishes content and retention, customer exports dat
   await page.goto("/policies/refunds?version=" + version);
   await expect(
     page.getByRole("heading", {
-      name: "This policy is unavailable.",
+      name: "This policy isn’t available",
       exact: true,
     }),
   ).toBeVisible();
   await secondaryCapture(page, "policy-unavailable", info.project.name);
-  await page
-    .getByRole("button", { name: "Retry this policy", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Try again", exact: true }).click();
   await expect(page).toHaveURL(
     new RegExp(`/policies/refunds\\?version=${version}`),
   );

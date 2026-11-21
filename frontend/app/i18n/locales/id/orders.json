@@ -192,7 +192,7 @@
     "weCheckAvailabilityWhenYouContinue": "Kami memeriksa ketersediaan saat Anda melanjutkan.",
     "weLlReviewYourGoalAndSendA": "Kami akan meninjau target Anda dan mengirim penawaran.",
     "yourOrderDetails": "Detail pesanan Anda",
-    "retrySignInCheck": "Ulangi pemeriksaan masuk",
+    "retrySignInCheck": "Periksa kembali status masuk",
     "checkingSignIn": "Memeriksa status masuk…",
     "tickThisToAcceptTheOrderTermsAnd": "Centang untuk menerima ketentuan pesanan dan harga.",
     "tickThisToAcceptTheOrderTermsAnd2": "Centang untuk menerima ketentuan pesanan dan meminta penawaran.",
@@ -336,7 +336,7 @@
     "thisIsThePriceYouAcceptedLaterPrice": "Ini harga yang Anda setujui. Perubahan harga atau diskon berikutnya tidak memengaruhinya.",
     "discountChangesDonTAffectThisQuoteBeforeIt": "Perubahan diskon tidak memengaruhi penawaran ini sebelum kedaluwarsa.",
     "eligibilityIsRecheckedOnAcceptance": "Kelayakan diperiksa kembali saat menerima.",
-    "reservedForThisContract": "Dicadangkan untuk kontrak ini.",
+    "reservedForThisContract": "Dicadangkan untuk penawaran harga ini.",
     "acceptThisPriceAndItsTermsToContinue": "Terima harga ini dan ketentuannya untuk melanjutkan ke pembayaran.",
     "nextSteps": "Langkah berikutnya",
     "orderOptions": "Opsi pesanan",
@@ -345,7 +345,7 @@
     "declineThisQuote": "Tolak penawaran ini",
     "cancelThisUnpaidOrder": "Batalkan pesanan belum dibayar ini",
     "paymentIsVerifiedFollowTheUpdatesAbove": "Pembayaran telah diverifikasi. Ikuti pembaruan di atas.",
-    "thisUnpaidContractWasRetired": "Kontrak yang belum dibayar ini telah dinonaktifkan.",
+    "thisUnpaidContractWasRetired": "Harga ini telah diganti sebelum pembayaran.",
     "noPaymentHasBeenVerifiedForThisOrder": "Belum ada pembayaran terverifikasi untuk pesanan ini. Lihat detail pembayaran di bawah.",
     "closeRevisionForm": "Tutup formulir revisi",
     "reviseRequest": "Ubah permintaan",
@@ -358,7 +358,7 @@
     "termsVersion": "Ketentuan {{version}}",
     "couponVersion": "Kupon {{code}} · versi kebijakan {{version}}.",
     "quoteRevision": "Revisi {{revision}} · {{state}} · {{price}}",
-    "catalogRelease": "Rilis katalog {{version}}",
+    "catalogRelease": "Versi katalog {{version}}",
     "requestedCoupon": "Kupon yang diminta: {{code}}"
   },
   "quoteEditor": {
@@ -713,7 +713,7 @@
     "new": "Baru",
     "statusChanged": "Status berubah dari {{from}} menjadi {{to}}.",
     "progress": "{{action}}: {{percent}}",
-    "by": "Oleh <actor>{{actor}}</actor> · <time/> · {{relative}}"
+    "by": "Oleh <actor>{{actor}}</actor> · <time/>"
   },
   "orderTimeline": {
     "orderTimeline": "Linimasa pesanan",

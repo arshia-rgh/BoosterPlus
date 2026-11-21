@@ -27,7 +27,7 @@ function Consent({ binding = "a" }: { binding?: string }) {
           terms={<p>Full terms text.</p>}
           termsTitle="Order terms"
           version="terms-v2"
-          date="2026-11-03T10:00:00Z"
+          date="2002-11-03T10:00:00Z"
           termsUrl="/terms"
           binding={binding}
         />
@@ -54,7 +54,7 @@ it("shows the terms in a scrollable box above an unticked, named checkbox", () =
   expect(box).toHaveAttribute("tabindex", "0");
   expect(box.closest(".disclosure")).toBeNull();
   const checkbox = screen.getByRole("checkbox", {
-    name: /I accept the order terms\. \(version terms-v2, Nov 3, 2026\)/,
+    name: /I accept the order terms\. \(version terms-v2, 3 Nov 2002\)/,
   });
   expect(checkbox).not.toBeChecked();
   expect(checkbox).toHaveAttribute("name", "accept_terms");
@@ -152,6 +152,6 @@ it("says the box is the complete agreement when there is no full-terms page", ()
 
 it("writes the stamp from whichever parts the data has", () => {
   expect(termsStamp("v1")).toBe("(version v1)");
-  expect(termsStamp(undefined, "2026-01-05T00:00:00Z")).toBe("(Jan 5, 2026)");
+  expect(termsStamp(undefined, "2001-01-05T00:00:00Z")).toBe("(5 Jan 2001)");
   expect(termsStamp()).toBe("");
 });

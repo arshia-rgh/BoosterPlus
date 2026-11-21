@@ -123,7 +123,7 @@ export default function CustomBoostAction({ release }: { release: Release }) {
       <div className="custom-boost-action-inner">
         <span className="custom-boost-prompt">
           {t("customBoostAction.yourGoalYourBoost", {
-            defaultValue: "Your goal, your boost.",
+            defaultValue: "Set your own rank goal.",
           })}
         </span>
         {services.length === 1 && first ? (
@@ -174,7 +174,7 @@ export default function CustomBoostAction({ release }: { release: Release }) {
               >
                 <h2>
                   {t("customBoostAction.chooseYourCustomService", {
-                    defaultValue: "Choose your custom service",
+                    defaultValue: "Choose a custom boost",
                   })}
                 </h2>
                 {services.map((service) => (

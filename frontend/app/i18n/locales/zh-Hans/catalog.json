@@ -92,11 +92,11 @@
   },
   "customBoostAction": {
     "chooseACustomService": "选择自定义服务",
-    "chooseYourCustomService": "选择您需要的自定义服务",
+    "chooseYourCustomService": "选择定制代练",
     "closeServiceChoices": "关闭服务选项",
     "configureCustomBoost": "配置自定义代练",
     "customBoosting": "自定义代练",
-    "yourGoalYourBoost": "您的目标，您的代练方案。"
+    "yourGoalYourBoost": "设定目标段位。"
   },
   "deliveryHours": {
     "agreedClock": "从付款核实完成且所需交付信息和访问权限均准备就绪后开始计算的自然小时数。",
@@ -218,9 +218,9 @@
   "gameShell": {
     "backToGameServices": "返回游戏服务",
     "chooseAnotherGame": "选择其他游戏",
-    "gameTemporarilyUnavailablePLAYORA": "游戏暂时不可用 | PLAYORA",
+    "gameTemporarilyUnavailablePLAYORA": "游戏暂时不可用 — PLAYORA",
     "gameUnavailable": "游戏不可用",
-    "gameUnavailablePLAYORA": "游戏不可用 | PLAYORA",
+    "gameUnavailablePLAYORA": "游戏不可用 — PLAYORA",
     "itMayHaveBeenChangedOrRemoved": "此选项可能已更改或移除。该游戏的其他已发布服务仍可使用。",
     "loadingSection": "正在加载栏目…",
     "orderingIsPausedForThisGame": "此游戏已暂停接单。",
@@ -396,7 +396,7 @@
     "servicesAreNotAvailableYet": "服务尚未开放",
     "serviceUnavailable": "{{service}}当前不可用",
     "temporarilyUnavailable": "暂时不可用",
-    "theLineupIsBeingPrepared": "正在准备游戏列表",
+    "theLineupIsBeingPrepared": "暂无游戏",
     "thisPackageVariantIsUnavailableChooseA": "此套餐规格不可用。请选择当前可用规格并确认价格后继续。",
     "thisServiceIsNotAcceptingNewRequests": "此服务暂不接受新请求。现有订单仍可在“我的账号”中查看。",
     "viewNamedPackage": "查看{{package}}",

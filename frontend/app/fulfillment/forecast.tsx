@@ -1,3 +1,4 @@
+import { formatDate, useTimeZone } from "../ui/format";
 import { createTranslator, type Translator } from "../i18n/runtime";
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
@@ -16,10 +17,13 @@ import {
 
 export function ForecastRange({ forecast }: { forecast: Forecast }) {
   const { t, locale, i18n } = useI18n("fulfillment");
+  const viewerZone = useTimeZone();
   const date = (value: string) =>
-    new Date(value).toLocaleString(locale === "en" ? "en-US" : locale, {
+    formatDate(value, {
+      style: "date-time",
+      locale,
       timeZone: forecast.zone,
-      timeZoneName: "short",
+      viewerZone,
     });
   return (
     <div>

@@ -256,7 +256,7 @@ export function WalletRequest({
         <p role="alert">
           {t("request.theOwnerUpdatedTheWalletSettingsClose", {
             defaultValue:
-              "The owner updated the wallet settings. Close this form and start again to review the current terms.",
+              "PLAYORA updated the wallet terms. Close this form and start again to see the current terms.",
           })}
         </p>
       )}
@@ -265,7 +265,7 @@ export function WalletRequest({
           {wallet.frozen
             ? t("request.withdrawalsArePausedWhileFinanceReviewsYour", {
                 defaultValue:
-                  "Withdrawals are paused while Finance reviews your wallet.",
+                  "Withdrawals are paused while our team reviews your wallet.",
               })
             : t("request.withdrawalsAreUnavailableTryAgainLater", {
                 defaultValue: "Withdrawals are unavailable. Try again later.",

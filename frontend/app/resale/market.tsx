@@ -145,7 +145,7 @@ function MarketResults({
         {!gameSlug && (
           <Heading>
             {t("market.findYourNextAccount", {
-              defaultValue: "Find your next account",
+              defaultValue: "Accounts for sale",
             })}
           </Heading>
         )}
@@ -184,7 +184,7 @@ function MarketResults({
       )}
       {!!resource.error && (
         <Action onClick={resource.reload}>
-          {t("market.tryAccountsAgain", { defaultValue: "Try accounts again" })}
+          {t("market.tryAccountsAgain", { defaultValue: "Try again" })}
         </Action>
       )}
       {resource.data && !resource.error && (

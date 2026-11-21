@@ -246,7 +246,7 @@ export function ChatFormCard({
                     defaultValue: "This form is not available to your account.",
                   })
                 : t("support:copy.unableToLoadThisFormPleaseRetry", {
-                    defaultValue: "Unable to load this form. Please retry.",
+                    defaultValue: "We couldn’t load this form. Try again.",
                   })
               : t("support:copy.loadingForm", {
                   defaultValue: "Loading form…",
@@ -409,7 +409,7 @@ function FormContent({
         <p role="alert">
           {t("support:card.uncertain", {
             defaultValue:
-              "Delivery is uncertain. Retry this same action to check it safely.",
+              "We couldn’t confirm this was sent. Retry to check without sending it twice.",
           })}
           <button
             type="button"

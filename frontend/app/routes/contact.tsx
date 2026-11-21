@@ -15,7 +15,7 @@ export function meta(args: PublicMetaArgs = {}) {
     ...publicPageMetadata(args),
     {
       title: metadataTranslator(args)("pages.contact", {
-        defaultValue: "Contact PLAYORA | PLAYORA",
+        defaultValue: "Contact us — PLAYORA",
       }),
     },
     {

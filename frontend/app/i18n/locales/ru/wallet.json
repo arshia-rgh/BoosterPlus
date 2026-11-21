@@ -146,11 +146,11 @@
     "back": "Назад",
     "checking": "Проверка…",
     "next": "Далее",
-    "withdrawalsArePausedWhileFinanceReviewsYour": "Вывод приостановлен на время проверки кошелька финансовым отделом.",
+    "withdrawalsArePausedWhileFinanceReviewsYour": "Вывод средств приостановлен, пока наша команда проверяет ваш кошелёк.",
     "previousRequest": "Предыдущий запрос",
     "yourRequestWasReceived": "Ваш запрос получен",
     "viewThisRequest": "Посмотреть запрос",
-    "theOwnerUpdatedTheWalletSettingsClose": "Владелец обновил настройки кошелька. Закройте форму и начните заново, чтобы проверить актуальные условия.",
+    "theOwnerUpdatedTheWalletSettingsClose": "PLAYORA обновила условия кошелька. Закройте форму и начните заново, чтобы увидеть действующие условия.",
     "receive1USDTForEachUSDWithdrawn": "Получайте 1 USDT за каждый выведенный USD в BNB Smart Chain. PLAYORA оплачивает сетевую комиссию.",
     "iAcceptTheFundingTermsForThis": "Я принимаю условия этого пополнения.",
     "bNBSmartChainBEP20": "BNB Smart Chain (BEP-20)",
@@ -231,7 +231,7 @@
     "openWalletLoadingBalance": "Открыть кошелёк. Баланс загружается",
     "balanceUnavailable2": "Баланс недоступен.",
     "walletDetails": "Детали кошелька",
-    "walletInformationIsUnavailableRefreshBeforeReviewing": "Данные кошелька недоступны. Обновите перед проверкой доступных средств.",
+    "walletInformationIsUnavailableRefreshBeforeReviewing": "Не удалось загрузить кошелёк. Обновите страницу, чтобы увидеть баланс.",
     "loadingWalletBalance": "Загружаем баланс кошелька…",
     "categoryLimit": "Лимит категории {{label}}",
     "agreedEarningsAwaitingReleaseTheseFunds": "{{amount}} согласованного заработка ожидает выдачи. Эти средства недоступны для вывода.",
@@ -413,8 +413,8 @@
     "new": "Готовим ваш счёт",
     "creating": "Готовим ваш счёт",
     "settled": "Зачислено в кошелёк",
-    "review": "Финансовая проверка",
-    "terms_review": "Финансовая проверка условий счёта",
+    "review": "На рассмотрении",
+    "terms_review": "Условия счёта на рассмотрении",
     "uncertain": "Проверяем счёт в NOWPayments"
   },
   "depositStates": {
@@ -490,7 +490,7 @@
     "keepThisRequestForReferenceIfYou": "Сохраните запрос для справки. Если нужна помощь, <link/>.",
     "transferSent": "Перевод отправлен <time/>",
     "transactionHashRecordedByStaff": "Хеш транзакции, записанный сотрудником <code/>",
-    "spendingAndWithdrawalsArePausedWhileFinance": "Расходы и вывод приостановлены, пока финансовый отдел проверяет платёж. <link/>",
+    "spendingAndWithdrawalsArePausedWhileFinance": "Оплата и вывод средств приостановлены, пока наша команда проверяет платёж. <link/>",
     "payForItFromYour": "<link/> · Оплатите его из кошелька на той странице.",
     "forNoExpiryCannotBe": "Для {{value}} · Без срока действия · Вывод невозможен"
   },
@@ -516,9 +516,9 @@
     "withdrawal": "Вывод из кошелька"
   },
   "withdrawalStates": {
-    "failed": "Неудача · Резерв снят",
+    "failed": "Не удалось вывести · деньги вернулись в кошелёк",
     "pending": "Удержано для проверки",
-    "processing": "Сотрудник обрабатывает вывод",
+    "processing": "В обработке у нашей команды",
     "completed": "Вывод завершён"
   },
   "descriptions": {

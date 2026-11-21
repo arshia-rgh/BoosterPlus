@@ -2,6 +2,7 @@ import { type Translator } from "../i18n/runtime";
 import { useI18n } from "../i18n/provider";
 import { Loading } from "../ui/loading";
 import { LocalTime } from "../ui/local-time";
+import { useTimeZone } from "../ui/format";
 import { FilterDisclosure } from "../ui/filter-disclosure";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -65,6 +66,7 @@ const sections = (t: Translator) => [
   },
 ];
 export function BoosterQueue() {
+  const viewerZone = useTimeZone();
   const { t, formatNumber, locale, formatMoney } = useI18n("fulfillment");
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState(params.get("search") ?? "");
@@ -309,9 +311,9 @@ export function BoosterQueue() {
                         work.next_session.starts_at,
                         work.next_session.timezone,
                         locale,
+                        viewerZone,
                       ),
-                    })}{" "}
-                    · {work.next_session.timezone}
+                    })}
                   </p>
                 )}
                 <progress

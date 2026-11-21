@@ -182,30 +182,10 @@
     color: var(--action);
   }
 
-  /* Estimate (DESIGN §6.8): the amount in champagne, tabular. "Money
-     settles" (§10.3) stacks hidden start and final values with the moving
-     figure in one cell, so the count never changes the layout. */
-  .money-settle {
-    display: inline-grid;
-    margin: 0;
+  .configuration-price-amount > bdi {
     color: var(--money);
-    font-size: inherit;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-    vertical-align: baseline;
-  }
-  .money-settle::before,
-  .money-settle::after,
-  .money-settle > .money-settle-figure {
-    grid-area: 1 / 1;
-  }
-  .money-settle::before {
-    content: attr(data-final);
-    visibility: hidden;
-  }
-  .money-settle[data-start]::after {
-    content: attr(data-start);
-    visibility: hidden;
   }
   /* Estimate loading (04 §5.2 states): a static two-line skeleton, no
      shimmer (§6.6). */

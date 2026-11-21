@@ -192,7 +192,7 @@
     "weCheckAvailabilityWhenYouContinue": "نتحقق من التوفر عند المتابعة.",
     "weLlReviewYourGoalAndSendA": "سنراجع هدفك ونرسل عرض سعر.",
     "yourOrderDetails": "تفاصيل طلبك",
-    "retrySignInCheck": "إعادة التحقق من تسجيل الدخول",
+    "retrySignInCheck": "تحقّق من تسجيل الدخول مجددًا",
     "checkingSignIn": "جارٍ التحقق من تسجيل الدخول…",
     "tickThisToAcceptTheOrderTermsAnd": "حدد هذا للموافقة على شروط الطلب والسعر.",
     "tickThisToAcceptTheOrderTermsAnd2": "حدد هذا للموافقة على شروط الطلب وطلب عرض سعر.",
@@ -336,7 +336,7 @@
     "thisIsThePriceYouAcceptedLaterPrice": "هذا هو السعر الذي قبلته. لا تؤثر عليه تغييرات الأسعار أو الخصومات اللاحقة.",
     "discountChangesDonTAffectThisQuoteBeforeIt": "لا تؤثر تغييرات الخصم على عرض السعر هذا قبل انتهاء صلاحيته.",
     "eligibilityIsRecheckedOnAcceptance": "تُراجع الأهلية مجددًا عند القبول.",
-    "reservedForThisContract": "محجوز لهذا العقد.",
+    "reservedForThisContract": "محجوز لعرض السعر هذا.",
     "acceptThisPriceAndItsTermsToContinue": "اقبل هذا السعر وشروطه للمتابعة إلى الدفع.",
     "nextSteps": "الخطوات التالية",
     "orderOptions": "خيارات الطلب",
@@ -345,7 +345,7 @@
     "declineThisQuote": "رفض عرض السعر هذا",
     "cancelThisUnpaidOrder": "إلغاء هذا الطلب غير المدفوع",
     "paymentIsVerifiedFollowTheUpdatesAbove": "تم التحقق من الدفع. تابع التحديثات أعلاه.",
-    "thisUnpaidContractWasRetired": "أُغلق هذا العقد غير المدفوع.",
+    "thisUnpaidContractWasRetired": "استُبدل السعر السابق قبل دفعه.",
     "noPaymentHasBeenVerifiedForThisOrder": "لم يتم التحقق من أي دفع لهذا الطلب. راجع تفاصيل الدفع أدناه.",
     "closeRevisionForm": "إغلاق نموذج التعديل",
     "reviseRequest": "تعديل الطلب",
@@ -713,7 +713,7 @@
     "new": "جديد",
     "statusChanged": "تغيرت الحالة من {{from}} إلى {{to}}.",
     "progress": "{{action}}: {{percent}}",
-    "by": "بواسطة <actor>{{actor}}</actor> · <time/> · {{relative}}"
+    "by": "بواسطة <actor>{{actor}}</actor> · <time/>"
   },
   "orderTimeline": {
     "orderTimeline": "سجل الطلب",

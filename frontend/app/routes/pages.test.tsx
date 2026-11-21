@@ -43,9 +43,7 @@ describe("prelaunch catalog", () => {
         })}
       />,
     );
-    expect(
-      screen.getByRole("heading", { name: "The lineup is being prepared" }),
-    ).toBeVisible();
+    expect(screen.getByRole("heading", { name: "No games yet" })).toBeVisible();
     expect(
       screen.getByText(
         "Published games and their available services will appear here.",

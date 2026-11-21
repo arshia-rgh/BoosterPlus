@@ -328,7 +328,7 @@ test("staff article draft, exact preview, publication, game reading, correction 
   });
   await page.reload();
   await expect(
-    page.getByText("Artwork unavailable", { exact: true }).first(),
+    page.getByRole("img", { name: /artwork unavailable/i }).first(),
   ).toBeVisible();
   await capture(page, "fallback", info.project.name === "desktop");
   await page.goto(`/admin/news/${id}?section=publication`);

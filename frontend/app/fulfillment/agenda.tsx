@@ -1,7 +1,8 @@
+import { formatDate, useTimeZone } from "../ui/format";
 import type { Locale } from "../i18n/locale";
 import { useI18n } from "../i18n/provider";
 import { useState } from "react";
-import { calendarRange } from "./calendar-range";
+import { calendarRangeParts } from "./calendar-range";
 import "./booster.css";
 import { Link } from "../portal-router";
 import { z } from "../validation";
@@ -25,19 +26,18 @@ export function sessionTime(
   instant: string,
   zone: string,
   locale: Locale = "en",
+  viewerZone = Intl.DateTimeFormat().resolvedOptions().timeZone,
 ) {
-  return new Intl.DateTimeFormat(locale === "en" ? "en-US" : locale, {
+  return formatDate(instant, {
+    locale,
     timeZone: zone,
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZoneName: "shortOffset",
-  }).format(new Date(instant));
+    style: "session",
+    viewerZone,
+  });
 }
 export default function Agenda({ compact = false }: { compact?: boolean }) {
   const { t, locale } = useI18n("fulfillment");
+  const viewerZone = useTimeZone();
   const [after, setAfter] = useState("");
   const resource = useResource(
     `/booster/calendar/sessions?${new URLSearchParams({ after, state: compact ? "confirmed" : "" }).toString()}`,
@@ -113,57 +113,54 @@ export default function Agenda({ compact = false }: { compact?: boolean }) {
         </p>
       )}
       <ul className="availability-windows">
-        {rows?.map((item) => (
-          <li key={item.id}>
-            <div>
-              <strong>{item.game}</strong>
-              <span className="status">
-                {item.state === "confirmed"
-                  ? t("fulfillment:copy.confirmed", {
-                      defaultValue: "Confirmed",
-                    })
-                  : t("fulfillment:copy.responseNeeded", {
-                      defaultValue: "Response needed",
-                    })}
-              </span>
-              {!compact ? (
-                <p>
-                  {calendarRange(
-                    item.starts_at,
-                    item.ends_at,
-                    item.timezone,
-                    locale,
-                  )}
-                </p>
-              ) : (
-                <p>
-                  <time dateTime={item.starts_at}>
-                    {sessionTime(item.starts_at, item.timezone, locale)}
-                  </time>{" "}
-                  –{" "}
-                  <time dateTime={item.ends_at}>
-                    {sessionTime(item.ends_at, item.timezone, locale)}
-                  </time>
-                </p>
-              )}
-              <small>
-                {compact ? `${item.timezone} · ` : ""}
-                {t("fulfillment:agenda.playTogether", {
-                  defaultValue: "Play together",
-                })}
-              </small>
-              <Link
-                to={`/booster/orders/${item.order_id}?section=sessions`}
-                state={{ assignmentOrigin: compact ? "overview" : "calendar" }}
-              >
-                {t("fulfillment:agenda.viewAssignment", {
-                  defaultValue: "View assignment",
-                })}{" "}
-                {item.order_id.slice(0, 8)}
-              </Link>
-            </div>
-          </li>
-        ))}
+        {rows?.map((item) => {
+          const range = calendarRangeParts(
+            item.starts_at,
+            item.ends_at,
+            item.timezone,
+            locale,
+            viewerZone,
+          );
+          return (
+            <li key={item.id}>
+              <div>
+                <strong>{item.game}</strong>
+                <span className="status">
+                  {item.state === "confirmed"
+                    ? t("fulfillment:copy.confirmed", {
+                        defaultValue: "Confirmed",
+                      })
+                    : t("fulfillment:copy.responseNeeded", {
+                        defaultValue: "Response needed",
+                      })}
+                </span>
+                {range && (
+                  <p>
+                    <time dateTime={item.starts_at}>{range.start}</time>–
+                    <time dateTime={item.ends_at}>{range.end}</time>
+                    {range.zone}
+                  </p>
+                )}
+                <small>
+                  {t("fulfillment:agenda.playTogether", {
+                    defaultValue: "Play together",
+                  })}
+                </small>
+                <Link
+                  to={`/booster/orders/${item.order_id}?section=sessions`}
+                  state={{
+                    assignmentOrigin: compact ? "overview" : "calendar",
+                  }}
+                >
+                  {t("fulfillment:agenda.viewAssignment", {
+                    defaultValue: "View assignment",
+                  })}{" "}
+                  {item.order_id.slice(0, 8)}
+                </Link>
+              </div>
+            </li>
+          );
+        })}
       </ul>
       <div className="catalog-actions">
         <Action

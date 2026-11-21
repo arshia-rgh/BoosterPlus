@@ -79,11 +79,7 @@ export default function ShopArtwork({
                 defaultValue: "Artwork unavailable",
               })
         }
-      >
-        {t("loadingImage.artworkUnavailable", {
-          defaultValue: "Artwork unavailable",
-        })}
-      </div>
+      />
     ) : (
       <ArtworkImage
         className={`shop-artwork ${className}`}

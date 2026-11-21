@@ -192,7 +192,7 @@
     "weCheckAvailabilityWhenYouContinue": "继续时我们会检查可用性。",
     "weLlReviewYourGoalAndSendA": "我们会审核您的目标并发送报价。",
     "yourOrderDetails": "您的订单详情",
-    "retrySignInCheck": "重试登录检查",
+    "retrySignInCheck": "重新检查登录状态",
     "checkingSignIn": "正在检查登录状态…",
     "tickThisToAcceptTheOrderTermsAnd": "勾选此项以接受订单条款和价格。",
     "tickThisToAcceptTheOrderTermsAnd2": "勾选此项以接受订单条款并申请报价。",
@@ -336,7 +336,7 @@
     "thisIsThePriceYouAcceptedLaterPrice": "这是您已接受的价格。后续价格或折扣变化不会影响它。",
     "discountChangesDonTAffectThisQuoteBeforeIt": "在此报价过期前，折扣变化不会影响它。",
     "eligibilityIsRecheckedOnAcceptance": "接受时将重新检查适用资格。",
-    "reservedForThisContract": "已为此合同预留。",
+    "reservedForThisContract": "已为此报价预留。",
     "acceptThisPriceAndItsTermsToContinue": "接受此价格及其条款以继续付款。",
     "nextSteps": "后续步骤",
     "orderOptions": "订单选项",
@@ -345,7 +345,7 @@
     "declineThisQuote": "拒绝此报价",
     "cancelThisUnpaidOrder": "取消此未付款订单",
     "paymentIsVerifiedFollowTheUpdatesAbove": "付款已确认。请关注上方更新。",
-    "thisUnpaidContractWasRetired": "此未付款合同已终止。",
+    "thisUnpaidContractWasRetired": "此价格在付款前已被替换。",
     "noPaymentHasBeenVerifiedForThisOrder": "此订单尚无已确认的付款。请查看下方付款详情。",
     "closeRevisionForm": "关闭修改表单",
     "reviseRequest": "修改申请",
@@ -713,7 +713,7 @@
     "new": "新",
     "statusChanged": "状态由{{from}}变为{{to}}。",
     "progress": "{{action}}：{{percent}}",
-    "by": "由<actor>{{actor}}</actor>更新 · <time/> · {{relative}}"
+    "by": "由<actor>{{actor}}</actor>更新 · <time/>"
   },
   "orderTimeline": {
     "orderTimeline": "订单时间线",

@@ -92,11 +92,11 @@
   },
   "customBoostAction": {
     "chooseACustomService": "Pilih layanan khusus",
-    "chooseYourCustomService": "Pilih layanan khusus Anda",
+    "chooseYourCustomService": "Pilih boost khusus",
     "closeServiceChoices": "Tutup pilihan layanan",
     "configureCustomBoost": "Atur boosting khusus",
     "customBoosting": "Boosting khusus",
-    "yourGoalYourBoost": "Tujuan Anda, boosting Anda."
+    "yourGoalYourBoost": "Tentukan target rank Anda."
   },
   "deliveryHours": {
     "agreedClock": "Jam kalender yang berlalu setelah pembayaran diverifikasi serta informasi dan akses yang diperlukan untuk pengiriman siap.",
@@ -218,9 +218,9 @@
   "gameShell": {
     "backToGameServices": "Kembali ke layanan game",
     "chooseAnotherGame": "Pilih game lain",
-    "gameTemporarilyUnavailablePLAYORA": "Game sementara tidak tersedia | PLAYORA",
+    "gameTemporarilyUnavailablePLAYORA": "Game sementara tidak tersedia — PLAYORA",
     "gameUnavailable": "Game tidak tersedia",
-    "gameUnavailablePLAYORA": "Game tidak tersedia | PLAYORA",
+    "gameUnavailablePLAYORA": "Game tidak tersedia — PLAYORA",
     "itMayHaveBeenChangedOrRemoved": "Opsi ini mungkin diubah atau dihapus. Layanan lain yang diterbitkan untuk game Anda tetap tersedia.",
     "loadingSection": "Memuat bagian…",
     "orderingIsPausedForThisGame": "Pemesanan untuk game ini dijeda.",
@@ -396,7 +396,7 @@
     "servicesAreNotAvailableYet": "Layanan belum tersedia",
     "serviceUnavailable": "{{service}} saat ini tidak tersedia",
     "temporarilyUnavailable": "Sementara tidak tersedia",
-    "theLineupIsBeingPrepared": "Daftar game sedang disiapkan",
+    "theLineupIsBeingPrepared": "Belum ada game",
     "thisPackageVariantIsUnavailableChooseA": "Varian paket ini tidak tersedia. Pilih varian saat ini dan periksa harganya sebelum melanjutkan.",
     "thisServiceIsNotAcceptingNewRequests": "Layanan ini tidak menerima permintaan baru. Pesanan yang ada tetap tersedia di Akun saya.",
     "viewNamedPackage": "Lihat {{package}}",

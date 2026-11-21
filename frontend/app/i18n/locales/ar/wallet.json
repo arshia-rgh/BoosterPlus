@@ -146,11 +146,11 @@
     "back": "رجوع",
     "checking": "جارٍ التحقق…",
     "next": "التالي",
-    "withdrawalsArePausedWhileFinanceReviewsYour": "السحب متوقف مؤقتاً أثناء مراجعة المالية لمحفظتك.",
+    "withdrawalsArePausedWhileFinanceReviewsYour": "أوقفنا السحب مؤقتًا إلى أن ينتهي فريقنا من مراجعة محفظتك.",
     "previousRequest": "الطلب السابق",
     "yourRequestWasReceived": "تم استلام طلبك",
     "viewThisRequest": "عرض هذا الطلب",
-    "theOwnerUpdatedTheWalletSettingsClose": "حدّث المالك إعدادات المحفظة. أغلق هذا النموذج وابدأ مجدداً لمراجعة الشروط الحالية.",
+    "theOwnerUpdatedTheWalletSettingsClose": "حدّثت PLAYORA شروط المحفظة. أغلق هذا النموذج وابدأ من جديد للاطّلاع على الشروط الحالية.",
     "receive1USDTForEachUSDWithdrawn": "استلم 1 USDT مقابل كل دولار مسحوب عبر BNB Smart Chain. تدفع PLAYORA رسوم الشبكة.",
     "iAcceptTheFundingTermsForThis": "أقبل شروط التمويل لعملية الشحن هذه.",
     "bNBSmartChainBEP20": "BNB Smart Chain (BEP-20)",
@@ -231,7 +231,7 @@
     "openWalletLoadingBalance": "فتح المحفظة. جارٍ تحميل الرصيد",
     "balanceUnavailable2": "الرصيد غير متاح.",
     "walletDetails": "تفاصيل المحفظة",
-    "walletInformationIsUnavailableRefreshBeforeReviewing": "معلومات المحفظة غير متاحة. حدّث قبل مراجعة الأموال المتاحة.",
+    "walletInformationIsUnavailableRefreshBeforeReviewing": "تعذّر تحميل محفظتك. حدّث الصفحة لعرض رصيدك.",
     "loadingWalletBalance": "جارٍ تحميل رصيد المحفظة…",
     "categoryLimit": "حد فئة {{label}}",
     "agreedEarningsAwaitingReleaseTheseFunds": "{{amount}} أرباح متفق عليها بانتظار الصرف. هذه الأموال غير متاحة للسحب.",
@@ -413,8 +413,8 @@
     "new": "جارٍ إعداد فاتورتك",
     "creating": "جارٍ إعداد فاتورتك",
     "settled": "أُضيف إلى المحفظة",
-    "review": "مراجعة مالية",
-    "terms_review": "مراجعة مالية لشروط الفاتورة",
+    "review": "قيد المراجعة",
+    "terms_review": "شروط الفاتورة قيد المراجعة",
     "uncertain": "جارٍ فحص الفاتورة لدى NOWPayments"
   },
   "depositStates": {
@@ -490,7 +490,7 @@
     "keepThisRequestForReferenceIfYou": "احتفظ بهذا الطلب للرجوع إليه. <link/> إذا احتجت مساعدة.",
     "transferSent": "أُرسل التحويل <time/>",
     "transactionHashRecordedByStaff": "هاش المعاملة المسجّل من الموظفين <code/>",
-    "spendingAndWithdrawalsArePausedWhileFinance": "الإنفاق والسحب متوقفان مؤقتاً أثناء مراجعة المالية لدفعة. <link/>",
+    "spendingAndWithdrawalsArePausedWhileFinance": "أوقفنا الإنفاق والسحب مؤقتًا إلى أن ينتهي فريقنا من مراجعة إحدى الدفعات. <link/>",
     "payForItFromYour": "<link/> · ادفع قيمته من محفظتك هناك.",
     "forNoExpiryCannotBe": "لـ{{value}} · بلا انتهاء صلاحية · لا يمكن سحبه"
   },
@@ -516,9 +516,9 @@
     "withdrawal": "سحب المحفظة"
   },
   "withdrawalStates": {
-    "failed": "فشل · حُرر الحجز",
+    "failed": "تعذّر السحب · أُعيد المبلغ إلى المحفظة",
     "pending": "محجوز للمراجعة",
-    "processing": "الموظفون يعالجون السحب",
+    "processing": "يتابع فريقنا عملية السحب",
     "completed": "اكتمل السحب"
   },
   "descriptions": {

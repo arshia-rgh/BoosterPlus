@@ -254,9 +254,9 @@
         "point3": "Accept the offer only when its terms work for you."
       }
     },
-    "howPLAYORAWorksPLAYORA": "How PLAYORA works | PLAYORA",
+    "howPLAYORAWorksPLAYORA": "How it works — PLAYORA",
     "howPLAYORAWorks": "How PLAYORA works.",
-    "chooseYourGameReviewTheDetailsAnd": "Choose your game, review the details and keep every decision with your order. Services and their terms are shown before you commit.",
+    "chooseYourGameReviewTheDetailsAnd": "Each service shows its terms before you commit. Here’s what happens when you buy, pay or sell.",
     "questions": "Questions",
     "privateQuestions": "Use your account’s messages for private order questions.",
     "emailLabel": "Email:",
@@ -278,13 +278,13 @@
     "askAQuestion": "Ask a question"
   },
   "policyError": {
-    "policyUnavailablePLAYORA": "Policy unavailable | PLAYORA",
+    "policyUnavailablePLAYORA": "Policy unavailable — PLAYORA",
     "termsAndPolicies": "Terms and policies",
-    "thisPolicyIsUnavailable": "This policy is unavailable.",
-    "thisSectionIsNotPublishedInTheRequested": "This section is not published in the requested version, or the policy address is unknown.",
-    "weCouldNotLoadTheRequestedPolicyPlease": "We could not load the requested policy. Please try again; no substitute policy is shown.",
+    "thisPolicyIsUnavailable": "This policy isn’t available",
+    "thisSectionIsNotPublishedInTheRequested": "This section isn’t in the version you asked for, or the link is wrong.",
+    "weCouldNotLoadTheRequestedPolicyPlease": "We couldn’t load this policy. Try again. We don’t show a different policy in its place.",
     "requestedVersion": "Requested version: {{version}}",
-    "retryThisPolicy": "Retry this policy",
+    "retryThisPolicy": "Try again",
     "currentPolicy": "Current policy",
     "allTermsPolicies": "All terms & policies",
     "contactSupport": "Contact support"

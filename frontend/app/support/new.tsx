@@ -184,7 +184,8 @@ function StartConversation({
                 "support:copy.enterAConversationSubjectOf1160Characters",
                 {
                   defaultValue:
-                    "Enter a conversation subject of 1–160 characters.",
+                    "Enter a subject of up to {{limit}} characters.",
+                  limit: 160,
                 },
               ),
             },
@@ -269,7 +270,7 @@ function StartConversation({
           <p role="status">
             {t("new.creationWasNotConfirmedKeepThisRequest", {
               defaultValue:
-                "We couldn’t confirm that the conversation was created. Leave your request as it is and try again to open the same conversation.",
+                "We couldn’t confirm the conversation was created. Retry without changing anything to open the same one.",
             })}
           </p>
         )}

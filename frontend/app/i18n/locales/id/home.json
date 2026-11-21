@@ -18,12 +18,12 @@
     "howPLAYORAWorks": "Cara kerja PLAYORA",
     "submitItWithScreenshotsAndASkins": "Kirim akun beserta tangkapan layar dan video skin.",
     "getAnOfferWithThePriceTiming": "Terima penawaran yang mencantumkan harga, waktu, dan biaya.",
-    "getPaidWhenItSells": "Terima pembayaran saat akun terjual.",
+    "getPaidWhenItSells": "Terima pembayaran sesuai ketentuan dalam penawaran Anda.",
     "startSelling": "Mulai menjual",
     "questions": "Pertanyaan",
-    "headlineGame": "Boosting, akun, dan <topups>isi ulang</topups> untuk <game>{{game}}</game>",
-    "headlineMore": "Boosting, akun, dan <topups>isi ulang</topups> untuk <game>{{game}}</game> dan lainnya",
-    "headlineGames": "Boosting, akun, dan <topups>isi ulang</topups> untuk game Anda",
+    "headlineGame": "Boost rank, diamond, dan akun untuk <game>{{game}}</game>.",
+    "headlineGames": "Boost rank, diamond, dan akun.",
+    "headlineServices": "Layanan untuk <game>{{game}}</game>",
     "gameServices": "Layanan {{game}}",
     "noGames": "Belum ada game yang tersedia.",
     "gamesFailed": "Game tidak dapat dimuat.",
@@ -37,24 +37,26 @@
       "news": "Berita"
     },
     "serviceDescriptions": {
-      "boost": "Paket atau peningkatan peringkat khusus.",
-      "shop": "Diamond dan pass.",
-      "accounts": "Akun yang sudah ditinjau, lengkap dengan rincian tiap akun.",
-      "news": "Catatan patch dan panduan."
+      "boost": "Paket tetap atau boost khusus hingga rank yang Anda inginkan.",
+      "shop": "Diamond, pass, dan item dalam game lainnya.",
+      "accounts": "Beli akun yang telah ditinjau tim kami atau jual akun Anda.",
+      "news": "Catatan patch, kabar terbaru, dan panduan.",
+      "accountsBuyOnly": "Akun yang telah ditinjau tim kami.",
+      "shopOtherGame": "Lihat item yang tersedia untuk game ini."
     },
     "defaultNotice": "Sebelum membayar, periksa isi penawaran dan baca ketentuannya.",
     "defaultFaq": {
       "customBoost": {
         "question": "Bagaimana cara kerja boosting khusus?",
-        "answer": "Pilih game yang tersedia, masukkan rank awal dan target, lalu pilih opsi yang Anda inginkan. Formulir akan menampilkan perkiraan harga. Admin meninjau permintaan Anda dan mengirimkan penawaran akhir untuk Anda setujui sebelum membayar."
+        "answer": "Pilih game, lalu isi rank saat ini, rank tujuan, dan opsi yang diinginkan. Formulir akan menampilkan perkiraan harga. Tim kami meninjau permintaan Anda dan mengirimkan penawaran akhir untuk Anda setujui sebelum membayar."
       },
       "playTogether": {
         "question": "Bisakah saya bermain bersama booster?",
         "answer": "Anda bisa bermain bersama booster atau meminta booster bermain di akun Anda. Lihat mode yang tersedia dan syarat masing-masing di halaman layanan atau paket."
       },
       "fixedPackages": {
-        "question": "Apa perbedaan paket tetap?",
-        "answer": "Setiap paket tetap mencantumkan layanan yang Anda dapatkan dan harganya. Anda membayar sebelum pekerjaan dimulai, tanpa perlu menunggu penawaran terpisah dari admin."
+        "question": "Apa bedanya paket tetap?",
+        "answer": "Cakupan dan harga paket tetap sudah ditentukan. Anda membayar sebelum pengerjaan dimulai tanpa perlu menunggu penawaran harga."
       },
       "followOrder": {
         "question": "Bagaimana cara memantau pesanan saya?",

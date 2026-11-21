@@ -256,8 +256,6 @@ it("lets phones open the details from the estimate itself (04 §5.2)", () => {
     );
     const empty = screen.getByRole("button", { name: "No estimate yet" });
     expect(empty.querySelector("[data-money]")).toBeNull();
-    // A real amount settles to its value ("Money settles", DESIGN §10.3);
-    // the button keeps one stable accessible name.
     render(
       <SelectionSummary
         config={emptyConfiguration("Game")}
@@ -270,13 +268,10 @@ it("lets phones open the details from the estimate itself (04 §5.2)", () => {
         barAmount={{ currency: "USD", minor: "2375" }}
       />,
     );
-    const settling = screen.getByRole("button", {
+    const priced = screen.getByRole("button", {
       name: /Estimate · staff confirm\s*USD 23.75$/,
     });
-    expect(settling.querySelector(".money-settle")).toHaveAttribute(
-      "data-final",
-      "USD 23.75",
-    );
+    expect(priced.querySelector("[data-money]")).toHaveTextContent("USD 23.75");
   } finally {
     if (before)
       Object.defineProperty(HTMLDialogElement.prototype, "showModal", before);

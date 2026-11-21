@@ -19,6 +19,38 @@ const portalTitles = {
   booster: "signInToPLAYORAPro",
 };
 
+function usesStorefrontSheet(page) {
+  return page.viewportSize().width < 1024;
+}
+
+// The storefront sheet is the only header language control below 1024.
+// Exercise the same trigger and dismiss action a visitor uses.
+async function inStorefrontSheet(page, check) {
+  const trigger = page.locator(".menu-button");
+  await trigger.click();
+  const sheet = page.locator("#site-menu");
+  await expect(sheet).toBeVisible();
+  const selector = sheet.getByRole("combobox");
+  const bounds = await selector.boundingBox();
+  assert.ok(
+    bounds && bounds.height >= 44,
+    "The open menu's language selector needs a 44px touch target",
+  );
+  await check(selector);
+  await sheet.locator(".site-menu-close").click();
+  await expect(sheet).toBeHidden();
+  await expect(trigger).toBeFocused();
+}
+
+async function entryLanguage(page, portal, check) {
+  if (portal === "customer" && usesStorefrontSheet(page)) {
+    await expect(page.locator(".header-entry-language")).toBeHidden();
+    await inStorefrontSheet(page, check);
+  } else {
+    await check(page.getByRole("banner").getByRole("combobox"));
+  }
+}
+
 async function fits(page, locator) {
   const box = await locator.boundingBox();
   assert.ok(
@@ -67,12 +99,13 @@ export async function localizationJourney(
       const response = await page.goto(`${origin}/login?return=account#main`);
       assert.equal(response.status(), 200);
       assert.match(await response.text(), /<html[^>]+lang="fr"[^>]+dir="ltr"/);
-      const selector = page.locator('select[name="language"]:visible').first();
-      await expect(selector).toHaveValue("fr");
-      assert.deepEqual(
-        await selector.locator("option").allTextContents(),
-        names,
-      );
+      await entryLanguage(page, portal, async (selector) => {
+        await expect(selector).toHaveValue("fr");
+        assert.deepEqual(
+          await selector.locator("option").allTextContents(),
+          names,
+        );
+      });
       const input = page
         .locator('.sign-in-panel input[name="email"]:visible')
         .first();
@@ -88,8 +121,11 @@ export async function localizationJourney(
             "utf8",
           ),
         );
-        await selector.selectOption(locale);
-        await expect(page.locator("html")).toHaveAttribute("lang", locale);
+        await entryLanguage(page, portal, async (selector) => {
+          await selector.selectOption(locale);
+          await expect(page.locator("html")).toHaveAttribute("lang", locale);
+          await fits(page, selector);
+        });
         await expect(page.locator("html")).toHaveAttribute("dir", direction);
         await expect(page.getByRole("heading", { level: 1 })).toHaveText(
           catalog.identity[portalTitles[portal]],
@@ -105,7 +141,6 @@ export async function localizationJourney(
           )?.value,
           locale,
         );
-        await fits(page, selector);
         await fits(page, input);
         if (
           portal === "customer" &&
@@ -143,7 +178,9 @@ export async function localizationJourney(
       }
       const persisted = await page.goto(`${origin}/login`);
       assert.match(await persisted.text(), /<html[^>]+lang="ru"[^>]+dir="ltr"/);
-      await expect(selector).toHaveValue("ru");
+      await entryLanguage(page, portal, (selector) =>
+        expect(selector).toHaveValue("ru"),
+      );
       if (portal !== "customer") {
         // Only the source host has the saved Russian preference.
         await context.addCookies([
@@ -164,24 +201,65 @@ export async function localizationJourney(
         await expect(termsPage.locator("html")).toHaveAttribute("lang", "ru");
         await termsPage.close();
         await expect(page).toHaveURL(origin + "/login");
-        await context.addCookies([
-          {
-            name: cookieName(portal),
-            value: `verified-${portal}`,
-            url: origin,
-            httpOnly: true,
-            sameSite: "Lax",
-          },
-        ]);
+      }
+      await context.addCookies([
+        {
+          name: cookieName(portal),
+          value: `verified-${portal}`,
+          url: origin,
+          httpOnly: true,
+          sameSite: "Lax",
+        },
+      ]);
+      if (portal !== "customer") {
         await page.goto(`${origin}/orders/${orderID}?lang=ar`);
         await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
         await expect(
           page.getByRole("heading", { name: new RegExp(orderID) }).first(),
         ).toBeVisible();
-        await fits(
-          page,
-          page.locator('select[name="language"]:visible').first(),
-        );
+        if (portal === "admin") {
+          await page.locator(".admin-avatar-button").click();
+        }
+        const selector = (
+          portal === "admin"
+            ? page.locator(".admin-avatar-panel")
+            : page.getByRole("contentinfo")
+        ).getByRole("combobox");
+        await fits(page, selector);
+        await selector.selectOption("fr");
+        await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+        assert.equal(new URL(page.url()).pathname, `/orders/${orderID}`);
+        if (portal === "admin" && viewport.width < 768) {
+          await page.setViewportSize({ width: 736, height: 320 });
+          const accountMenu = page.locator(".admin-avatar-panel");
+          if (!(await accountMenu.isVisible())) {
+            await page.locator(".admin-avatar-button").click();
+          }
+          const lastAction = accountMenu.locator("a, button").last();
+          await lastAction.click({ trial: true });
+          await expect(lastAction).toBeInViewport({ ratio: 1 });
+          assert.ok(
+            await accountMenu.evaluate((element) => element.scrollTop > 0),
+          );
+          await page.setViewportSize(viewport);
+        }
+      }
+      await page.goto(`${origin}/account/preferences?lang=ar`);
+      const preference = page
+        .locator('[aria-labelledby="display-preferences-title"]')
+        .getByRole("combobox");
+      await expect(preference).toHaveValue("ar");
+      await fits(page, preference);
+      await preference.selectOption("ru");
+      await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+      assert.equal(new URL(page.url()).pathname, "/account/preferences");
+      if (portal === "customer") {
+        const workspaceFooter = page
+          .getByRole("contentinfo")
+          .getByRole("combobox");
+        await expect(workspaceFooter).toHaveValue("ru");
+        await workspaceFooter.selectOption("fr");
+        await expect(preference).toHaveValue("fr");
       }
     }
     const contact = await page.goto(
@@ -191,10 +269,14 @@ export async function localizationJourney(
     assert.equal(contact.status(), 200);
     const heading = page.getByRole("heading", { level: 1 });
     await expect(heading).toHaveText("Contacter PLAYORA");
-    await page
-      .locator('select[name="language"]:visible')
-      .first()
-      .selectOption("ja");
+    const selectJapanese = async (selector) => {
+      await selector.selectOption("ja");
+      await expect(page.locator("html")).toHaveAttribute("lang", "ja");
+    };
+    if (usesStorefrontSheet(page))
+      await inStorefrontSheet(page, selectJapanese);
+    else
+      await selectJapanese(page.getByRole("contentinfo").getByRole("combobox"));
     await expect(heading).toHaveText("PLAYORAに問い合わせる");
     assert.equal(
       new URL(page.url()).search,

@@ -1,13 +1,11 @@
 import { useI18n } from "../i18n/provider";
-import { DiscountedPrice, PriceLines, SettlingAmount } from "../ui/price";
+import { CurrencyAmount, DiscountedPrice, PriceLines } from "../ui/price";
 import type { Estimate } from "./model";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { priceLineLabels } from "../ui/price-line-label";
 import { PriceLineText } from "../ui/price-line-text";
 
-// "Money settles" lives with the price unit so a discounted estimate can
-// settle too (DESIGN §10.3); these names stay importable from here.
-export { minorDisplay, SettlingAmount } from "../ui/price";
+export { minorDisplay } from "../ui/price";
 
 export default function PriceEstimate({
   estimate,
@@ -53,7 +51,6 @@ export default function PriceEstimate({
             </h3>
             <DiscountedPrice
               size="summary"
-              settle
               updating={state === "checking"}
               price={{
                 currency: estimate.currency,
@@ -75,9 +72,9 @@ export default function PriceEstimate({
                 defaultValue: "Estimate · staff confirm",
               })}
             </span>{" "}
-            <SettlingAmount
+            <CurrencyAmount
               currency={estimate.currency}
-              minor={estimate.amount_minor}
+              amount={estimate.amount_minor}
             />
           </h3>
         ) : estimate?.outcome === "manual_review" ? (

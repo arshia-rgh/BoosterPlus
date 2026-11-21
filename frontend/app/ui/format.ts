@@ -38,44 +38,7 @@ export function formatCount(
   };
 }
 
-export type DateStyle = "date" | "date-time" | "time";
-
-const formats = new Map<string, Intl.DateTimeFormat>();
-function formatter(style: DateStyle, timeZone: string, locale: Locale) {
-  const key = `${locale}|${style}|${timeZone}`;
-  let format = formats.get(key);
-  if (!format) {
-    format = new Intl.DateTimeFormat(locale, {
-      timeZone,
-      ...(style !== "time" && {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      }),
-      ...(style !== "date" && {
-        hour: "2-digit",
-        minute: "2-digit",
-        hourCycle: "h23",
-      }),
-    });
-    formats.set(key, format);
-  }
-  return format;
-}
-
-/** Formats an ISO timestamp; invalid input returns an empty string. */
-export function formatDate(
-  value: string | Date,
-  {
-    style = "date",
-    timeZone = "UTC",
-    locale = "en",
-  }: { style?: DateStyle; timeZone?: string; locale?: Locale } = {},
-) {
-  const date = typeof value === "string" ? new Date(value) : value;
-  if (Number.isNaN(date.getTime())) return "";
-  return formatter(style, timeZone, locale).format(date);
-}
+export { formatDate, type DateStyle } from "../i18n/date";
 
 const noSubscription = () => () => undefined;
 /**

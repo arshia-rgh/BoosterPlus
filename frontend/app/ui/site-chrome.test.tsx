@@ -110,6 +110,11 @@ it("keeps Help, sign-in and the menu sheet in the same header position", () => {
   );
   expect(ui.container.querySelector("#customer-wallet-slot")).not.toBeNull();
   expect(ui.container.querySelector("#customer-activity-slot")).not.toBeNull();
+  expect(ui.container.querySelector(".header-actions select")).toBeNull();
+  expect(ui.container.querySelector("#site-menu select")).toHaveValue("en");
+  expect(
+    within(screen.getByRole("contentinfo")).getByRole("combobox"),
+  ).toHaveValue("en");
 });
 
 it("gives the public footer four labelled groups with functional help", () => {
@@ -120,7 +125,7 @@ it("gives the public footer four labelled groups with functional help", () => {
       within(footer).getByRole("navigation", { name }),
     ).toBeInTheDocument();
   expect(
-    within(footer).getByRole("link", { name: "Contact us & support" }),
+    within(footer).getByRole("link", { name: "Contact and support" }),
   ).toHaveAttribute("href", "/contact");
   expect(footer).toHaveTextContent("Operated by the PLAYORA team.");
 });
@@ -250,7 +255,14 @@ it("gives the booster header slots for the wallet chip, bell and avatar", () => 
   const ui = show("/booster/orders");
   expect(ui.container.querySelector("#customer-wallet-slot")).not.toBeNull();
   expect(ui.container.querySelector("#customer-activity-slot")).not.toBeNull();
+  expect(within(screen.getByRole("banner")).queryByRole("combobox")).toBeNull();
+  expect(
+    within(screen.getByRole("contentinfo")).getByRole("combobox"),
+  ).toHaveValue("en");
   ui.unmount();
   const entry = show("/booster/login");
   expect(entry.container.querySelector("#customer-activity-slot")).toBeNull();
+  expect(within(screen.getByRole("banner")).getByRole("combobox")).toHaveValue(
+    "en",
+  );
 });

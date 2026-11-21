@@ -329,7 +329,7 @@ const messages = new Map([
   ["wanted_accounts_unavailable", "This game isn't available right now."],
   [
     "invalid_verification",
-    "Verification failed. Use a fresh code; codes expire and cannot be reused.",
+    "That code didn’t work. Codes expire and work only once, so use a new one.",
   ],
   ["sign_in_required", "Your session ended. Sign in again."],
   [
@@ -342,7 +342,7 @@ const messages = new Map([
   ],
   [
     "wallet_frozen",
-    "Spending and withdrawals are paused while Finance reviews a payment.",
+    "Spending and withdrawals are paused while our team reviews a payment.",
   ],
   ["permission_denied", "You do not have permission for this action."],
   [
@@ -582,7 +582,7 @@ export async function post<T>(
       );
     if (canResume && !canResume())
       throw new APIError(
-        "Identity confirmed. Select Reveal again to view this information safely.",
+        "You’re verified. Select Reveal again to see this information.",
       );
     // Only an explicit pre-mutation freshness rejection permits one retry.
     // Network failures, uncertain responses and a second rejection never replay.
@@ -638,7 +638,7 @@ const localErrorKeys = new Map([
     "local_your_sign_in_or_page_changed",
   ],
   [
-    "Identity confirmed. Select Reveal again to view this information safely.",
+    "You’re verified. Select Reveal again to see this information.",
     "local_identity_confirmed_select_reveal_again_to",
   ],
   [

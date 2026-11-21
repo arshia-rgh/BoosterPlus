@@ -57,7 +57,7 @@ export function RecordDraftBoundary({
     suppliedPendingDescription ??
     t("ui:recordDrafts.pending", {
       defaultValue:
-        "An action is still pending. Stay here to wait for its result or follow its recovery instructions before leaving.",
+        "An action is still running. Stay here until it finishes, or follow its recovery steps before you leave.",
     });
   const [drafts, setDrafts] = useState<
     Record<string, { dirty: boolean; busy: boolean }>

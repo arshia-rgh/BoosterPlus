@@ -310,7 +310,7 @@ function Editor({ value, reload }: { value: OrderReview; reload: () => void }) {
             }}
           >
             {t("form.submitReviewForModeration", {
-              defaultValue: "Submit review for moderation",
+              defaultValue: "Submit review",
             })}
           </Action>
         </fieldset>

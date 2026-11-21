@@ -234,39 +234,3 @@ export function whoLabel(
       })
     : t("orders:activity.playoraSupport", { defaultValue: "PLAYORA support" });
 }
-
-/** "3 min ago". The clock is a parameter so the wording can be tested. */
-export function relativeTime(
-  at: string,
-  now = Date.now(),
-  locale: Locale = "en",
-) {
-  const seconds = Math.max(0, Math.round((now - Date.parse(at)) / 1000));
-  if (locale !== "en") {
-    const unit =
-      seconds < 60
-        ? "second"
-        : seconds < 3600
-          ? "minute"
-          : seconds < 86400
-            ? "hour"
-            : "day";
-    const quantity =
-      unit === "second"
-        ? 0
-        : Math.round(
-            seconds / (unit === "minute" ? 60 : unit === "hour" ? 3600 : 86400),
-          );
-    return new Intl.RelativeTimeFormat(locale, {
-      numeric: "auto",
-      style: "short",
-    }).format(-quantity, unit);
-  }
-  if (seconds < 60) return "just now";
-  const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `${String(minutes)} min ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${String(hours)} h ago`;
-  const days = Math.round(hours / 24);
-  return `${String(days)} ${days === 1 ? "day" : "days"} ago`;
-}

@@ -146,11 +146,11 @@
     "back": "返回",
     "checking": "正在检查…",
     "next": "下一步",
-    "withdrawalsArePausedWhileFinanceReviewsYour": "财务审核您的钱包期间，提现暂停。",
+    "withdrawalsArePausedWhileFinanceReviewsYour": "我们的团队正在核查您的钱包，期间暂停提现。",
     "previousRequest": "先前申请",
     "yourRequestWasReceived": "已收到您的申请",
     "viewThisRequest": "查看此申请",
-    "theOwnerUpdatedTheWalletSettingsClose": "所有者已更新钱包设置。请关闭此表单并重新开始，以审核当前条款。",
+    "theOwnerUpdatedTheWalletSettingsClose": "PLAYORA 已更新钱包条款。请关闭此表单并重新开始，以查看最新条款。",
     "receive1USDTForEachUSDWithdrawn": "每提现 1 美元，可在 BNB Smart Chain 收到 1 USDT。网络手续费由 PLAYORA 支付。",
     "iAcceptTheFundingTermsForThis": "我接受此次充值的资金条款。",
     "bNBSmartChainBEP20": "BNB Smart Chain（BEP-20）",
@@ -231,7 +231,7 @@
     "openWalletLoadingBalance": "打开钱包。正在加载余额",
     "balanceUnavailable2": "余额不可用。",
     "walletDetails": "钱包详情",
-    "walletInformationIsUnavailableRefreshBeforeReviewing": "钱包信息不可用。查看可用资金前请先刷新。",
+    "walletInformationIsUnavailableRefreshBeforeReviewing": "未能加载您的钱包。请刷新以查看余额。",
     "loadingWalletBalance": "正在加载钱包余额…",
     "categoryLimit": "{{label}} 类别限额",
     "agreedEarningsAwaitingReleaseTheseFunds": "{{amount}} 约定收益等待发放。这些资金尚不可提现。",
@@ -413,8 +413,8 @@
     "new": "正在准备您的发票",
     "creating": "正在准备您的发票",
     "settled": "已入账钱包",
-    "review": "财务审核",
-    "terms_review": "发票条款财务审核",
+    "review": "审核中",
+    "terms_review": "账单条款审核中",
     "uncertain": "正在向 NOWPayments 核实发票"
   },
   "depositStates": {
@@ -490,7 +490,7 @@
     "keepThisRequestForReferenceIfYou": "请保留此申请以供参考。如需帮助，请<link/>。",
     "transferSent": "转账发送于 <time/>",
     "transactionHashRecordedByStaff": "工作人员记录的交易哈希 <code/>",
-    "spendingAndWithdrawalsArePausedWhileFinance": "财务审核付款期间，消费和提现暂停。<link/>",
+    "spendingAndWithdrawalsArePausedWhileFinance": "我们的团队正在核查一笔付款，期间暂停使用钱包付款和提现。 <link/>",
     "payForItFromYour": "<link/> · 在该页面使用钱包付款。",
     "forNoExpiryCannotBe": "适用于 {{value}} · 无有效期 · 不可提现"
   },
@@ -516,9 +516,9 @@
     "withdrawal": "钱包提现"
   },
   "withdrawalStates": {
-    "failed": "失败 · 冻结已解除",
+    "failed": "提现失败 · 资金已退回钱包",
     "pending": "冻结待审核",
-    "processing": "工作人员正在处理提现",
+    "processing": "团队处理中",
     "completed": "提现已完成"
   },
   "descriptions": {

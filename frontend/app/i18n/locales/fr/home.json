@@ -18,12 +18,12 @@
     "howPLAYORAWorks": "Comment fonctionne PLAYORA",
     "submitItWithScreenshotsAndASkins": "Soumettez-le avec des captures d’écran et une vidéo des skins.",
     "getAnOfferWithThePriceTiming": "Recevez une offre précisant le prix, les délais et les frais.",
-    "getPaidWhenItSells": "Recevez votre paiement après la vente.",
+    "getPaidWhenItSells": "Recevez votre paiement selon les conditions de votre offre.",
     "startSelling": "Commencer à vendre",
     "questions": "Questions",
-    "headlineGame": "Boosting, comptes et <topups>recharges</topups> pour <game>{{game}}</game>",
-    "headlineMore": "Boosting, comptes et <topups>recharges</topups> pour <game>{{game}}</game> et d’autres jeux",
-    "headlineGames": "Boosting, comptes et <topups>recharges</topups> pour vos jeux",
+    "headlineGame": "Boost de rang, diamants et comptes pour <game>{{game}}</game>.",
+    "headlineGames": "Boost de rang, diamants et comptes.",
+    "headlineServices": "Services pour <game>{{game}}</game>",
     "gameServices": "Services pour {{game}}",
     "noGames": "Aucun jeu n’est encore disponible.",
     "gamesFailed": "Impossible de charger les jeux.",
@@ -37,24 +37,26 @@
       "news": "Actualités"
     },
     "serviceDescriptions": {
-      "boost": "Forfaits ou progression sur mesure.",
-      "shop": "Diamants et passes.",
-      "accounts": "Comptes examinés, annonces détaillées.",
-      "news": "Notes de mise à jour et guides."
+      "boost": "Des forfaits fixes ou un boost sur mesure jusqu’au rang souhaité.",
+      "shop": "Diamants, pass et autres objets en jeu.",
+      "accounts": "Achetez un compte examiné par notre équipe ou vendez le vôtre.",
+      "news": "Notes de patch, actualités et guides.",
+      "accountsBuyOnly": "Des comptes examinés par notre équipe.",
+      "shopOtherGame": "Parcourez les articles disponibles pour ce jeu."
     },
     "defaultNotice": "Vérifiez ce que comprend l’offre et lisez ses conditions avant de passer commande.",
     "defaultFaq": {
       "customBoost": {
         "question": "Comment fonctionne le boosting sur mesure ?",
-        "answer": "Choisissez un jeu disponible, indiquez votre rang actuel et celui que vous visez, puis sélectionnez vos options. Le formulaire affiche une estimation. Un administrateur examine votre demande et vous envoie le devis définitif à accepter avant de payer."
+        "answer": "Choisissez le jeu, indiquez votre rang actuel, le rang visé et les options souhaitées. Le formulaire affiche une estimation. Notre équipe examine votre demande et vous envoie un devis définitif à accepter avant de payer."
       },
       "playTogether": {
         "question": "Puis-je jouer avec mon booster ?",
         "answer": "Vous pouvez jouer avec votre booster ou lui confier la partie sur votre compte. Chaque service ou forfait précise les modes disponibles et les conditions de chacun."
       },
       "fixedPackages": {
-        "question": "Qu’est-ce qui distingue les forfaits fixes ?",
-        "answer": "Chaque forfait fixe indique ce qu’il comprend et son prix. Vous payez avant le début de la prestation, sans attendre de devis séparé de l’administrateur."
+        "question": "Quelle est la particularité des forfaits fixes ?",
+        "answer": "Le contenu et le prix du forfait sont fixés à l’avance. Vous payez avant le début de la prestation, sans attendre de devis."
       },
       "followOrder": {
         "question": "Comment suivre ma commande ?",

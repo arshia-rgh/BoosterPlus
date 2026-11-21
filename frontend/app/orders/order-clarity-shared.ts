@@ -1,3 +1,4 @@
+import { formatDate } from "../i18n/date";
 import type { Blocker, Readiness, Work } from "../fulfillment/model";
 import { createTranslator, type Translator } from "../i18n/runtime";
 import type { Locale } from "../i18n/locale";
@@ -80,20 +81,8 @@ export function row(
   return { chip, headline, reason, action, blocked };
 }
 
-const dateTimeOptions: Intl.DateTimeFormatOptions = {
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-  timeZone: "UTC",
-};
-/** "6 Nov, 14:32", the one date format on order status text. */
 export const shortDateTime = (value: string, locale: Locale = "en") =>
-  new Intl.DateTimeFormat(
-    locale === "en" ? "en-GB" : locale,
-    dateTimeOptions,
-  ).format(new Date(value));
+  formatDate(value, { style: "date-time", locale, timeZone: "UTC" });
 
 /** "MLBB User ID and Zone ID". */
 export function joinLabels(

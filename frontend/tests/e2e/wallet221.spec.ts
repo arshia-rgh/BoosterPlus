@@ -625,7 +625,7 @@ test("provider terms review exits preparation with a support path", async ({
   await page.getByLabel(/I accept the funding terms/).check();
   await page.getByRole("button", { name: "Continue to NOWPayments" }).click();
   await expect(page.getByRole("dialog", { name: "Your top-up" })).toContainText(
-    "Finance review of invoice terms",
+    "Invoice terms under review",
   );
   await expect(
     page.getByRole("dialog", { name: "Preparing your wallet top-up." }),

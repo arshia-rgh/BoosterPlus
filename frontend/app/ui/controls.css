@@ -3,26 +3,32 @@
    behaviour. Minimum sizes guard against legacy width overrides. */
 @layer primitives {
   .language-selector {
-    position: relative;
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
     max-inline-size: 100%;
   }
+  .language-select-control {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    max-inline-size: 100%;
+  }
   .language-selector select {
     appearance: none;
-    min-block-size: 44px;
-    min-inline-size: 44px;
+    min-block-size: var(--control-h-md);
+    min-inline-size: var(--control-h-md);
     max-inline-size: 100%;
     padding-inline: var(--space-2);
     padding-inline-end: 1.75rem;
     border: 1px solid var(--line-control);
-    border-radius: var(--radius-xs);
+    border-radius: var(--radius-sm);
     background: var(--surface-2);
     color: var(--text);
     font: inherit;
   }
-  .language-selector::after {
+  .language-select-control::after {
     content: "";
     position: absolute;
     pointer-events: none;
@@ -32,14 +38,6 @@
     border-right: 2px solid currentColor;
     border-bottom: 2px solid currentColor;
     transform: translateY(-20%) rotate(45deg);
-  }
-  /* The selected native name stays visible even in the compact header. */
-  .language-selector > span {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
   input:is([type="checkbox"], [type="radio"]) {
     appearance: none;

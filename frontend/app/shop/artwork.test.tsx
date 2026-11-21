@@ -10,7 +10,7 @@ it("preserves a labeled fallback after media failure and recovers for a differen
   fireEvent.error(screen.getByRole("img", { name: "Item artwork" }));
   expect(
     screen.getByRole("img", { name: "Item artwork — artwork unavailable" }),
-  ).toHaveTextContent("Artwork unavailable");
+  ).toBeEmptyDOMElement();
   rerender(
     <ShopArtwork source="/catalog-assets/next.webp" alt="New artwork" />,
   );
@@ -147,5 +147,5 @@ it("uses the news page translations for unavailable artwork and preserves the au
     screen.getByRole("img", {
       name: "My original caption — illustration indisponible",
     }),
-  ).toHaveTextContent("Illustration indisponible");
+  ).toBeEmptyDOMElement();
 });

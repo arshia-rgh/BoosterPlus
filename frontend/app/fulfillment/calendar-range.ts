@@ -1,28 +1,41 @@
+import { formatDate } from "../i18n/date";
 import type { Locale } from "../i18n/locale";
 import { localInput } from "./calendar-model";
 
 /** Compact only within one date in the calendar's zone; keep offsets for repeated hours. */
-export function calendarRange(
+export function calendarRangeParts(
   start: string,
   end: string,
   zone: string,
   locale: Locale = "en",
+  viewerZone = Intl.DateTimeFormat().resolvedOptions().timeZone,
 ) {
-  const date = new Intl.DateTimeFormat(locale === "en" ? "en-US" : locale, {
+  const first = new Date(start);
+  const last = new Date(end);
+  if (!Number.isFinite(first.getTime()) || !Number.isFinite(last.getTime()))
+    return null;
+  const offset = new Intl.DateTimeFormat(locale, {
     timeZone: zone,
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
-  const clock = new Intl.DateTimeFormat(locale === "en" ? "en-US" : locale, {
-    timeZone: zone,
-    hour: "2-digit",
-    minute: "2-digit",
     timeZoneName: "shortOffset",
   });
-  const first = new Date(start),
-    last = new Date(end);
-  const sameDate =
+  const offsetAt = (date: Date) =>
+    offset.formatToParts(date).find((part) => part.type === "timeZoneName")
+      ?.value;
+  const options = {
+    locale,
+    timeZone: zone,
+    offset: offsetAt(first) !== offsetAt(last),
+  };
+  const sameDay =
     localInput(start, zone).slice(0, 10) === localInput(end, zone).slice(0, 10);
-  return `${date.format(first)} · ${clock.format(first)}–${sameDate ? "" : date.format(last) + " · "}${clock.format(last)} · ${zone}`;
+  return {
+    start: formatDate(first, { ...options, style: "session" }),
+    end: formatDate(last, { ...options, style: sameDay ? "time" : "session" }),
+    zone: zone === viewerZone ? "" : " · " + zone,
+  };
+}
+
+export function calendarRange(...args: Parameters<typeof calendarRangeParts>) {
+  const range = calendarRangeParts(...args);
+  return range ? range.start + "–" + range.end + range.zone : "";
 }

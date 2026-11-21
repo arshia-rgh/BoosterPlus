@@ -1,3 +1,4 @@
+import { formatDate as formatDisplayDate } from "./date";
 import type { Locale } from "./locale";
 import { minorAmount, money } from "../ui/money";
 
@@ -7,7 +8,7 @@ export function createFormatters(locale: Locale) {
     value: number | bigint,
     options?: Intl.NumberFormatOptions,
   ) => new Intl.NumberFormat(locale, options).format(value);
-  const exactMinor = (
+  const exactMinorParts = (
     minor: string | bigint,
     options: Intl.NumberFormatOptions = {},
   ) => {
@@ -26,20 +27,58 @@ export function createFormatters(locale: Locale) {
       maximumFractionDigits: 2,
     })
       .formatToParts(signedWhole)
-      .map((part) => (part.type === "fraction" ? fraction : part.value))
-      .join("");
+      .map((part) =>
+        part.type === "fraction" ? { ...part, value: fraction } : part,
+      );
   };
+  const joinParts = (parts: Intl.NumberFormatPart[]) =>
+    parts.map((part) => part.value).join("");
   /** Display only; inputs continue to use canonical decimal parsing. */
   const formatMinor = (minor: string | bigint) =>
-    locale === "en" ? minorAmount(minor.toString()) : exactMinor(minor);
+    locale === "en"
+      ? minorAmount(minor.toString())
+      : joinParts(exactMinorParts(minor));
+  const formatMoneyTokens = (minor: string | bigint, currency = "USD") => {
+    if (locale === "en") {
+      const value = minor.toString();
+      const negative = value.startsWith("-");
+      return {
+        currencyFirst: true,
+        code: negative ? "−" + currency : currency,
+        separator: " ",
+        number: minorAmount(negative ? value.slice(1) : value),
+      };
+    }
+    const parts = exactMinorParts(minor, {
+      style: "currency",
+      currency,
+      currencyDisplay: "code",
+    });
+    const index = parts.findIndex((part) => part.type === "currency");
+    const currencyFirst =
+      index < parts.findIndex((part) => part.type === "integer");
+    const code = currencyFirst
+      ? joinParts(parts.slice(0, index + 1))
+      : joinParts(parts.slice(index));
+    const adjacent = currencyFirst
+      ? joinParts(parts.slice(index + 1))
+      : joinParts(parts.slice(0, index));
+    const number = currencyFirst ? adjacent.trimStart() : adjacent.trimEnd();
+    const separator = currencyFirst
+      ? adjacent.slice(0, adjacent.length - number.length)
+      : adjacent.slice(number.length);
+    return { currencyFirst, code, separator, number };
+  };
   const formatMoney = (minor: string | bigint, currency = "USD") =>
     locale === "en"
       ? money(currency, minor.toString())
-      : exactMinor(minor, {
-          style: "currency",
-          currency,
-          currencyDisplay: "code",
-        });
+      : joinParts(
+          exactMinorParts(minor, {
+            style: "currency",
+            currency,
+            currencyDisplay: "code",
+          }),
+        );
   /** Exact decimal presentation, including historical crypto precision; never for payloads or clipboard. */
   const formatDecimal = (
     value: string,
@@ -89,13 +128,13 @@ export function createFormatters(locale: Locale) {
   ) => {
     const date = value instanceof Date ? value : new Date(value);
     if (Number.isNaN(date.getTime())) return "";
-    const defaults: Intl.DateTimeFormatOptions = Object.keys(options).some(
-      (key) => key !== "timeZone",
-    )
-      ? {}
-      : { year: "numeric", month: "short", day: "numeric" };
+    if (Object.keys(options).every((key) => key === "timeZone"))
+      return formatDisplayDate(date, {
+        timeZone: options.timeZone ?? "UTC",
+        locale,
+      });
     return new Intl.DateTimeFormat(locale, {
-      ...defaults,
+      hourCycle: "h23",
       ...options,
       timeZone: options.timeZone ?? "UTC",
     }).format(date);
@@ -114,6 +153,7 @@ export function createFormatters(locale: Locale) {
     formatDecimal,
     formatMinor,
     formatMoney,
+    formatMoneyTokens,
     formatDate,
     formatRelativeTime,
   };

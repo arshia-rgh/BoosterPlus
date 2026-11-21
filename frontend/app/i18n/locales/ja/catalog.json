@@ -92,11 +92,11 @@
   },
   "customBoostAction": {
     "chooseACustomService": "カスタムサービスを選択",
-    "chooseYourCustomService": "カスタムサービスをお選びください",
+    "chooseYourCustomService": "カスタムブーストを選択",
     "closeServiceChoices": "サービスの選択肢を閉じる",
     "configureCustomBoost": "カスタムブーストを設定",
     "customBoosting": "カスタムブースト",
-    "yourGoalYourBoost": "あなたの目標に合ったブースト。"
+    "yourGoalYourBoost": "目標ランクを設定しましょう。"
   },
   "deliveryHours": {
     "agreedClock": "支払い確認が完了し、納品に必要な情報とアクセスがすべて用意された後からの暦時間です。",
@@ -218,9 +218,9 @@
   "gameShell": {
     "backToGameServices": "ゲームのサービスに戻る",
     "chooseAnotherGame": "別のゲームを選ぶ",
-    "gameTemporarilyUnavailablePLAYORA": "ゲームは一時的に利用できません | PLAYORA",
+    "gameTemporarilyUnavailablePLAYORA": "ゲームは一時的に利用できません — PLAYORA",
     "gameUnavailable": "ゲームは利用できません",
-    "gameUnavailablePLAYORA": "ゲームは利用できません | PLAYORA",
+    "gameUnavailablePLAYORA": "ゲームは利用できません — PLAYORA",
     "itMayHaveBeenChangedOrRemoved": "変更または削除された可能性があります。このゲームの他の公開サービスは利用できます。",
     "loadingSection": "セクションを読み込み中…",
     "orderingIsPausedForThisGame": "このゲームの注文は一時停止中です。",
@@ -396,7 +396,7 @@
     "servicesAreNotAvailableYet": "サービスはまだ利用できません",
     "serviceUnavailable": "{{service}}は現在ご利用いただけません",
     "temporarilyUnavailable": "一時的に利用できません",
-    "theLineupIsBeingPrepared": "ラインアップを準備中",
+    "theLineupIsBeingPrepared": "現在、ゲームはありません",
     "thisPackageVariantIsUnavailableChooseA": "このパッケージのバリエーションは利用できません。現在提供中のものを選び、価格を確認してから続行してください。",
     "thisServiceIsNotAcceptingNewRequests": "このサービスは新規リクエストを受け付けていません。既存の注文はマイアカウントで確認できます。",
     "viewNamedPackage": "{{package}}を見る",

@@ -27,8 +27,8 @@ function article(n: number) {
       asset: "/catalog-assets/test.webp",
       asset_alt: "",
     },
-    published_at: "2026-11-01T10:00:00Z",
-    updated_at: "2026-11-01T10:00:00Z",
+    published_at: "2002-11-01T10:00:00Z",
+    updated_at: "2002-11-01T10:00:00Z",
     redirect: false,
   };
 }
@@ -79,7 +79,7 @@ it("renders one overlay NewsCard per article, with the first as the lead card (0
     const links = within(card).getAllByRole("link");
     expect(links).toHaveLength(1);
     expect(links[0]?.closest("h3")).not.toBeNull();
-    expect(card).toHaveTextContent("Nov 1, 2026");
+    expect(card).toHaveTextContent("1 Nov 2002");
   }
   expect(
     within(cards[0] as HTMLElement).getByRole("link", {

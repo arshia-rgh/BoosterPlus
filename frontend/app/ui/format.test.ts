@@ -20,10 +20,17 @@ it("shows counts only from 10 upward, with a spoken equivalent", () => {
 
 it("formats dates with a fixed locale and zone", () => {
   const iso = "2026-11-12T20:45:00Z";
-  expect(formatDate(iso)).toBe("Nov 12, 2026");
-  expect(formatDate(iso, { style: "date-time" })).toBe("Nov 12, 2026, 20:45");
-  expect(formatDate(iso, { style: "date", timeZone: "Asia/Tehran" })).toBe(
-    "Nov 13, 2026",
-  );
+  const now = new Date("2026-11-01T00:00:00Z");
+  expect(formatDate(iso, { now })).toBe("12 Nov");
+  expect(formatDate(iso, { style: "date-time", now })).toBe("12 Nov, 20:45");
+  expect(formatDate(iso, { style: "session", now })).toBe("Thu 12 Nov, 20:45");
+  expect(formatDate(iso, { now, timeZone: "Asia/Tehran" })).toBe("13 Nov");
+  expect(formatDate(iso, { now: new Date("2027-12-01") })).toBe("12 Nov 2026");
+  expect(
+    formatDate("2027-01-01T00:05:00Z", {
+      now: new Date("2026-12-31T23:55:00Z"),
+      timeZone: "America/New_York",
+    }),
+  ).toBe("31 Dec");
   expect(formatDate("not a date")).toBe("");
 });

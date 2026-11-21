@@ -424,7 +424,9 @@ test("long titles, manual delivery and failed artwork remain readable before ope
   ).toBeVisible();
   await page.route("**/catalog-assets/**", (route) => route.abort());
   await page.goto(origin + "/games/example/shop?q=review-cases");
-  await expect(page.getByText("Artwork unavailable").first()).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: /artwork unavailable/i }).first(),
+  ).toBeVisible();
   await page.screenshot({
     path: info.outputPath("failed-artwork.png"),
     fullPage: true,

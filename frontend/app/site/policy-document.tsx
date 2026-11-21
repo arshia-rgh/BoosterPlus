@@ -33,7 +33,7 @@ export default function PolicyDocument({
       className="page public-info policy-page"
       data-register="ledger"
     >
-      <title>{`${chosen?.title ?? t("policyDocument.accountTerms", { defaultValue: "Account terms" })} | PLAYORA`}</title>
+      <title>{`${chosen?.title ?? t("policyDocument.accountTerms", { defaultValue: "Account terms" })} — PLAYORA`}</title>
       <header className="policy-header">
         <p className="reading-label">
           {t("policyDocument.termsAndPolicies", {

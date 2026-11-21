@@ -13,8 +13,8 @@ const accepted = {
   net_minor: "2500",
   terms: "Complete the agreed twenty ranked wins",
   reason: "Initial reviewed assignment",
-  created_at: "2026-11-03T12:00:00Z",
-  accepted_at: "2026-11-03T12:10:00Z",
+  created_at: "2002-11-03T12:00:00Z",
+  accepted_at: "2002-11-03T12:10:00Z",
   replaces_id: "",
 };
 const proposed = {
@@ -198,7 +198,7 @@ it("puts the pay terms being accepted in the consent box above a versioned tick"
   expect(box).toHaveTextContent(proposed.terms);
   expect(box.closest(".disclosure")).toBeNull();
   const tick = screen.getByRole("checkbox", {
-    name: "I accept USD 10.00 for this work. (version 3, Nov 3, 2026)",
+    name: "I accept USD 10.00 for this work. (version 3, 3 Nov 2002)",
   });
   expect(tick).not.toBeChecked();
   fireEvent.click(screen.getByRole("button", { name: "Accept this pay" }));

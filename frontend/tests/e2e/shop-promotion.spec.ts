@@ -173,7 +173,7 @@ test("shop availability and reviewed product offers preserve named catalog retur
   });
   await page.reload();
   await expect(
-    page.getByText("Artwork unavailable", { exact: true }),
+    page.getByRole("img", { name: /artwork unavailable/i }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Choose your options", exact: true }),
