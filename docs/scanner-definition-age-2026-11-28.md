@@ -24,3 +24,7 @@ The hotfix is built from `origin/main` (`e0574a2a`, live `ca30a47` plus records)
 ## Not covered
 
 No live upload was tried. The release still needs the normal hook, exact CI, signed images, preflight and an exact deployment decision from the owner.
+
+## Required release remediation
+
+The first image build (run 46134999206) stopped, correctly, at the storefront image scan. It found five fixable HIGH findings in the pinned Node Bookworm base. These are inherited, not from this change: PAM CVE-2025-6020 in `libpam-modules`, `libpam-modules-bin`, `libpam-runtime` and `libpam0g` (fixed in 1.5.2-6+deb12u3), and zstd CVE-2026-124851 in `libzstd1` (fixed in 1.5.4+dfsg2-5+deb12u1). They were fixed, not accepted. `frontend/Dockerfile` installs those exact versions from Debian's signed security repository, next to the existing PCRE2, Perl and APT pins. A simulated install in the pinned base image confirmed availability. The failed build is kept as evidence. Application code is unchanged by this remediation.
