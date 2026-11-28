@@ -4,6 +4,8 @@ These rules record the owner's instructions from 9 September 2026 and apply to e
 
 ## Repository and delivery
 
+- Owner SCANNER238 (28 November 2026): ClamAV published no daily signatures after 28194 (built 25 November 06:26 UTC), so every live upload scan failed closed once definitions passed the 72-hour limit. The owner said "raise the 72 hour limit", then "Yes, prepare hotfix". `media.MaxDefinitionAge` is now 7 days; scans still fail closed beyond it, on scanner outage and on malformed responses. Prepared as a hotfix from `origin/main` (live `ca30a47` plus records) in a clean clone, excluding the unreleased redesign. Normal hook, exact CI, signed images, preflight and an exact deployment decision still apply. See `docs/scanner-definition-age-2026-11-28.md`.
+
 - RANKCSP237 delivered (12 November 2026). Signed `ca30a47fecd57bf55a8171815d8b631b7e85b09d` is live at unchanged **schema 60**, with no migration, since 03:04 Tehran. It sits on top of the combined release `e1d62817c9ca43876160d5c7305b08bef3b2a01c`, which had gone live at 15:19 Tehran on 11 November after the owner replied "Yes, deploy this combined release". That release shipped SIMPLE234 with the required seller video, RANK237, AUDIT237 and the worker deadlock retry, so the earlier "do not claim delivery yet" and "no AUDIT237 production deployment" notes below are superseded.
 
   ca30a47 changes four rank files only. Fixed-package rank emblems now position their sprite cells through external CSS instead of server-rendered inline styles, which the production `style-src 'self'` policy blocked. The CSP header and assets are unchanged.
