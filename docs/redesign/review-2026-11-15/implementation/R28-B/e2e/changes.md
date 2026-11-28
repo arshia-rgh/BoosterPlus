@@ -945,3 +945,21 @@ The old `scroll-margin-top: 6rem` on `.wanted-accounts` (`resale/marketplace.css
   2. `account.spec.ts:96`: after `goto(…returnTo=https://evil.test)`, the spec now waits for the "Account settings" navigation before `toHaveCount(0)` on "Return to your task". That link renders in `Account`, in the same render as that navigation, whereas the h1 "Account security" can appear before `Account` renders, so the heading wouldn't prove the absence.
   3. `identity.spec.ts:264`: the two lines are swapped, so the dialog's "customer account" text is asserted before the Role combobox's absence inside it.
   - Prettier, ESLint and typecheck (which covers `tests/**`) all pass, and `--list` shows all four changed specs (with shop-purchase) as 16 tests over desktop and mobile. They are persisted specs, so they run on the server.
+
+## CI run 46187631458 (pushed 0ee02be8): heap OOM in `home/page.test.tsx`, a test-only render loop
+**Cause.** The file's `useResource` mock returned a new `{ data }` object on every call. `HomeFeatured` passes `data` to `useFeaturedClock(ends, snapshot)`, and `snapshot` is an effect dependency, so every render re-ran the effect.
+- The effect calls `setNow(Date.now())`. Whenever the clock had moved since the last render, that was a new state and another render, without end.
+- The mock also pushed onto `data.paths` on every call, so the heap grew until the fork died: 3.8 GB after about 13 minutes, at test 12, "shows up to four active featured offers…" (11 of 16 had passed).
+- On a fast machine the renders fall within one millisecond, so `setNow` got an equal value and React bailed out. That's why the hook, local runs and the server never saw it. The slower CI runner's clock moved between renders.
+- The product is not affected: the real `useResource` keeps `data` in state, so it keeps its identity between renders.
+
+**Reproduction.** With `Date.now` advancing 1 ms per read, the featured-offers test hung locally until `timeout` killed it at 60 s, with no output. Under `CI=true`, `TZ=UTC` and CI's own clock time (21:15 UTC), the file passed in 1 s: time and time zone are not the trigger.
+
+**Fix (test only, `app/home/page.test.tsx`):**
+- The mock keeps each result per path until its source (`data.promotions` or `data.reviews`) changes, as the real hook does. `beforeEach` clears the cache.
+- Guard: the mock throws "useResource called 500 times: a render loop", so any future loop fails in milliseconds instead of exhausting the heap.
+- Regression test "renders featured offers without a loop when the clock moves between renders": the clock advances on every read, and fewer than 50 `useResource` calls are allowed. With the old mock it fails in 131 ms on the guard; with the fix the file passes 17 of 17 in about 1 s.
+
+**Also in that log:** `TypeError: Cannot read properties of undefined (reading 'version')` from `reviews/reject-confirm.test.tsx`. The test still passed. Its `post` mock resolved a bare review summary, while the real call parses `reviewSchema` (`{ review, body, … }`). When a slow run rendered the result before teardown, `value.review.version` crashed.
+- Fixed in `app/reviews/reject-confirm.test.tsx`: the mock now resolves the whole review with `state: "rejected"`, and the test waits for the record to show "· Rejected", so that render now happens on every machine.
+- With the old mock the strengthened test fails with that exact TypeError.

@@ -36,11 +36,22 @@ const data = vi.hoisted(() => ({
   reviews: [] as unknown[],
   promotions: null as unknown[] | null,
   paths: [] as string[],
+  // Like the real hook, a result keeps its identity between renders until
+  // its data changes: the featured clock re-arms on a new snapshot, so a
+  // fresh object each render was a render loop wherever the clock ticked
+  // between renders (CI run 46187631458 ran out of heap here).
+  results: new Map<string, { source: unknown; result: unknown }>(),
 }));
 vi.mock("../orders/resource", () => ({
   useResource: (path: string) => {
     data.paths.push(path);
-    return {
+    // A render loop fails here, fast, instead of exhausting the heap.
+    if (data.paths.length > 500)
+      throw new Error("useResource called 500 times: a render loop");
+    const source = path.includes("/discovery") ? data.promotions : data.reviews;
+    const kept = data.results.get(path);
+    if (kept?.source === source) return kept.result;
+    const result = {
       data: path.includes("/discovery")
         ? data.promotions && {
             game_id: "g",
@@ -53,6 +64,8 @@ vi.mock("../orders/resource", () => ({
       loading: false,
       reload: vi.fn(),
     };
+    data.results.set(path, { source, result });
+    return result;
   },
 }));
 
@@ -115,6 +128,7 @@ beforeEach(() => {
   data.reviews = [];
   data.promotions = null;
   data.paths = [];
+  data.results.clear();
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -444,6 +458,39 @@ it("shows up to four active featured offers with champagne only on the price", a
   expect(screen.queryByText("Offer news")).toBeNull();
   expect(screen.queryByText("Offer gone")).toBeNull();
   expect(screen.queryByText("Offer ended")).toBeNull();
+});
+
+it("renders featured offers without a loop when the clock moves between renders (CI 46187631458)", () => {
+  // A slow runner's clock advances between renders; here it moves every read.
+  let tick = Date.now();
+  vi.spyOn(Date, "now").mockImplementation(() => (tick += 1));
+  data.promotions = [
+    {
+      key: "a",
+      title: "Offer a",
+      description: "",
+      service: "boost",
+      target: "package",
+      package: "pack-a",
+      release_id: "r",
+      currency: "USD",
+      amount_minor: "2490",
+      starts_at: new Date(tick - 86_400_000).toISOString(),
+      ends_at: new Date(tick + 2 * 86_400_000).toISOString(),
+      priority: 1,
+      indicative: false,
+    },
+  ];
+  try {
+    show();
+    expect(
+      screen.getByRole("region", { name: "Featured offers" }),
+    ).toBeVisible();
+    // A few renders, not hundreds.
+    expect(data.paths.length).toBeLessThan(50);
+  } finally {
+    vi.mocked(Date.now).mockRestore();
+  }
 });
 
 it("shows no featured section without an active offer", () => {

@@ -28,29 +28,32 @@ it("rejects a customer review only after its confirm, by keyboard (Y6)", async (
     created_at: "2026-09-28T00:00:00Z",
     updated_at: "2026-09-28T00:00:00Z",
   };
+  const detail = {
+    review,
+    body: "Customer feedback",
+    answers: {},
+    policy: {
+      release_id: "release",
+      policy: {
+        content: "Accepted fixture policy",
+        fields: [],
+        rules: [],
+      },
+      references: [],
+    },
+    response: "",
+  };
   vi.mocked(useResource).mockImplementation((path) => ({
-    data: path.includes("history")
-      ? { revisions: [] }
-      : {
-          review,
-          body: "Customer feedback",
-          answers: {},
-          policy: {
-            release_id: "release",
-            policy: {
-              content: "Accepted fixture policy",
-              fields: [],
-              rules: [],
-            },
-            references: [],
-          },
-          response: "",
-        },
+    data: path.includes("history") ? { revisions: [] } : detail,
     loading: false,
     error: null,
     reload: vi.fn(),
   }));
-  vi.mocked(post).mockResolvedValue({ ...review, state: "rejected" });
+  // The decision returns the whole review (reviewSchema), as the API does.
+  vi.mocked(post).mockResolvedValue({
+    ...detail,
+    review: { ...review, state: "rejected" },
+  });
   const router = createMemoryRouter(
     [{ path: "/admin/reviews/:id", element: <ReviewDetail admin /> }],
     { initialEntries: ["/admin/reviews/review-one"] },
@@ -103,4 +106,6 @@ it("rejects a customer review only after its confirm, by keyboard (Y6)", async (
     expect(post).toHaveBeenCalledTimes(1);
   });
   expect(JSON.stringify(vi.mocked(post).mock.calls[0])).toContain("reject");
+  // The returned review renders: the record shows its new state.
+  expect(await screen.findByText(/· Rejected/)).toBeInTheDocument();
 });
