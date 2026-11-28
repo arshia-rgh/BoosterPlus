@@ -12,11 +12,23 @@ export function useViewNav(
   useEffect(() => {
     const element = nav.current;
     if (!element) return;
+    // Round 12 (L9): the row scrolls only when the current item is off
+    // screen, and then centres it. It used to centre every time from
+    // offsetLeft, which is measured from the page, not the row, so
+    // /admin/finance opened scrolled with its first tab cut. Both boxes are
+    // now measured on screen, from the row itself.
     const item = element.querySelector<HTMLElement>('[aria-current="page"]');
     if (item && element.scrollWidth > element.clientWidth) {
-      const left =
-        item.offsetLeft - (element.clientWidth - item.offsetWidth) / 2;
-      element.scrollTo({ left: Math.max(0, left) });
+      const frame = element.getBoundingClientRect();
+      const box = item.getBoundingClientRect();
+      if (box.left < frame.left || box.right > frame.right)
+        element.scrollTo({
+          left:
+            element.scrollLeft +
+            box.left -
+            frame.left -
+            (frame.width - box.width) / 2,
+        });
     }
     const mark = () => {
       const start = element.scrollLeft > 1;

@@ -380,7 +380,7 @@ test("top-up creates one payment, shows pending and resumes a return to the same
   await page.getByRole("button", { name: "Close Your top-up" }).click();
   await expect(
     page.getByRole("link", { name: "Back to your order" }),
-  ).toHaveAttribute("href", `/orders/${id}?section=payment`);
+  ).toHaveAttribute("href", `/orders/${id}/payment`);
   expect(departures).toBe(1);
   expect(state.writes).toBe(1);
   await expect(
@@ -585,6 +585,9 @@ test("dismissing preparation or receiving an exceptional invoice preserves a sin
   page,
 }) => {
   const state = await fixture(page);
+  // R-013: the wallet re-reads when the visitor returns (at most every 30 s),
+  // so the test controls the clock to reach that return.
+  await page.clock.install();
   let departures = 0;
   await page.route("https://nowpayments.io/**", async (route) => {
     departures++;
@@ -600,9 +603,12 @@ test("dismissing preparation or receiving an exceptional invoice preserves a sin
   await expect(page.getByRole("dialog", { name: "Your top-up" })).toBeVisible();
   await page.getByRole("button", { name: "Close Your top-up" }).click();
   state.topupState = "awaiting_payment";
-  await page
-    .getByRole("button", { name: "Refresh wallet", exact: true })
-    .click();
+  // R-013: no Refresh control; returning to the page re-reads the wallet.
+  await expect(
+    page.getByRole("button", { name: "Refresh wallet", exact: true }),
+  ).toHaveCount(0);
+  await page.clock.fastForward(31_000);
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await page.getByText("Recent top-ups", { exact: true }).click();
   await page
     .getByRole("link", { name: "Continue top-up: USD 15.00 top-up" })
@@ -726,6 +732,11 @@ test("leaving an in-flight withdrawal opens wallet activity and does not cancel 
   await expect(
     page.getByText("Held for withdrawals", { exact: true }),
   ).toBeVisible();
-  await expect(page.getByText("USD 15.00", { exact: true })).toBeVisible();
+  // The held amount, in the balance summary (the activity list repeats it).
+  await expect(
+    page
+      .getByRole("region", { name: "Your wallet balance" })
+      .getByText("USD 15.00", { exact: true }),
+  ).toBeVisible();
   expect(state.writes).toBe(1);
 });

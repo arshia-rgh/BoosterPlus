@@ -246,7 +246,10 @@ export default function PaymentPolicyEditor({
           </Action>
         )}
         {notice && <p role="status">{notice}</p>}
-        <fieldset disabled={busy || stale || unavailable || locked}>
+        <fieldset
+          data-editor-region
+          disabled={busy || stale || unavailable || locked}
+        >
           <legend>Edit saved revision {saved.version}</legend>
           <div
             className="catalog-actions policy-editor-actions"
@@ -256,6 +259,7 @@ export default function PaymentPolicyEditor({
               Save policy draft
             </Action>
             <Action
+              variant="secondary"
               disabled={dirty}
               onClick={() => {
                 setPreview(true);

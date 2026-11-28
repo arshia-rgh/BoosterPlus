@@ -2,7 +2,8 @@ import type { IconName } from "../ui/icon";
 import { financeViewLabel } from "../payments/finance-views";
 
 /**
- * Admin modules, grouped as in 03 §2.5 (DESIGN §7.3). Each module has its
+ * Admin modules in six groups (R-082: Work, People, Money, Catalog & shop,
+ * Content, System), from 03 §2.5 (DESIGN §7.3). Each module has its
  * own icon. `owner` modules are hidden for other roles, never disabled.
  */
 export type AdminModule = {
@@ -17,7 +18,7 @@ export type AdminGroup = { label: string; modules: AdminModule[] };
 
 export const adminGroups: AdminGroup[] = [
   {
-    label: "Workspace",
+    label: "Work",
     modules: [
       { href: "/admin", label: "Overview", icon: "gauge", keywords: "home" },
       {
@@ -65,7 +66,25 @@ export const adminGroups: AdminGroup[] = [
     ],
   },
   {
-    label: "Catalog",
+    label: "Money",
+    modules: [
+      {
+        href: "/admin/finance",
+        label: "Finance",
+        icon: "bank",
+        keywords:
+          "payments withdrawals deposits wallets payouts earnings policy reconcile",
+      },
+      {
+        href: "/admin/finance/cases",
+        label: "Refunds",
+        icon: "arrow-u-up-left",
+        keywords: "refund reviews cases",
+      },
+    ],
+  },
+  {
+    label: "Catalog & shop",
     modules: [
       {
         href: "/admin/catalog",
@@ -80,11 +99,6 @@ export const adminGroups: AdminGroup[] = [
         icon: "percent",
         keywords: "seller requests",
       },
-    ],
-  },
-  {
-    label: "Commerce",
-    modules: [
       { href: "/admin/shop", label: "Shop products", icon: "storefront" },
       {
         href: "/admin/shop/orders",
@@ -118,24 +132,6 @@ export const adminGroups: AdminGroup[] = [
     ],
   },
   {
-    label: "Money",
-    modules: [
-      {
-        href: "/admin/finance",
-        label: "Finance",
-        icon: "bank",
-        keywords:
-          "payments withdrawals deposits wallets payouts earnings policy reconcile",
-      },
-      {
-        href: "/admin/finance/cases",
-        label: "Refunds",
-        icon: "arrow-u-up-left",
-        keywords: "refund reviews cases",
-      },
-    ],
-  },
-  {
     label: "Content",
     modules: [
       {
@@ -165,7 +161,7 @@ export const adminGroups: AdminGroup[] = [
     ],
   },
   {
-    label: "Operations",
+    label: "System",
     modules: [
       { href: "/admin/reports", label: "Reports", icon: "chart-bar" },
       {

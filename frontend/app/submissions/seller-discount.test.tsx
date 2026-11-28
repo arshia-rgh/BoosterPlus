@@ -240,6 +240,9 @@ it("removes a live discount after confirming the restored price", async () => {
   ).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Remove discount" }));
   expect(
+    screen.getByRole("dialog", { name: "Remove discount?" }),
+  ).toHaveAttribute("data-money-dialog");
+  expect(
     screen.getByText(
       /original price of USD 210\.00 for future buyers, with a payout of USD 180\.00/,
     ),
@@ -308,8 +311,15 @@ it("shows live and pending independently and keeps original figures explicit", (
     screen.getByRole("region", { name: "Current discount" }),
   ).toHaveTextContent("Live");
   expect(
-    screen.getByRole("region", { name: "Request awaiting review" }),
+    screen
+      .getByRole("heading", { name: "Request awaiting review" })
+      .closest(".seller-discount-card"),
   ).toHaveTextContent("Waiting for review");
+  // Round 29 (landmark-unique): a sale can list several requests, so the
+  // request card is not a named region.
+  expect(
+    screen.queryByRole("region", { name: "Request awaiting review" }),
+  ).toBeNull();
   expect(screen.getByText("Buyer price").nextSibling).toHaveTextContent(
     "USD 189.00",
   );

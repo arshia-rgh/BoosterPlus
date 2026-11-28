@@ -1,4 +1,5 @@
 import type { Blocker, Readiness, Work } from "../fulfillment/model";
+import { formatDate, localZone } from "../ui/format";
 
 /** Who is looking. Every sentence on the banner depends on this. */
 export type Role = "customer" | "booster" | "admin";
@@ -19,6 +20,8 @@ export interface ClarityAction {
   params?: Record<string, string>;
   href?: string;
   focus?: string;
+  /** Leads into a staff decision: not offered on an admin phone (R-088). */
+  edit?: boolean;
 }
 
 export interface Clarity {
@@ -48,6 +51,15 @@ export interface ClarityOrder {
   detail_fields?: string[] | undefined;
   /** State of the customer's open help request, if one is open. */
   case_state?: string | undefined;
+  /** A required case read has not confirmed the next action. */
+  case_check?: "pending" | "failed" | undefined;
+  /**
+   * Round 11 (J1): the work read failed (not "no work yet"), so who is
+   * working is unknown; the banner must not guess "no booster".
+   */
+  work_unavailable?: boolean | undefined;
+  /** Round 11 (J7): a finished order already has a review (not withdrawn). */
+  reviewed?: boolean | undefined;
 }
 
 export type ClarityWork = Work | null | undefined;
@@ -63,16 +75,9 @@ export function row(
   return { chip, headline, reason, action, blocked };
 }
 
-const dateTime = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-});
-/** "6 Nov, 14:32", the one date format on order status text. */
+/** "6 Nov, 14:32", the one date format on order status text (R-006). */
 export const shortDateTime = (value: string) =>
-  dateTime.format(new Date(value));
+  formatDate(value, { style: "date-time", timeZone: localZone() });
 
 /** "MLBB User ID and Zone ID". */
 export function joinLabels(labels: readonly string[]) {

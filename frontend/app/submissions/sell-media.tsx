@@ -536,7 +536,9 @@ export function AdminSellerMedia({ value }: { value: Submission }) {
   if (draft) return null;
   return (
     <section className="sell-media-admin" aria-labelledby={headingId}>
-      <h3 id={headingId}>Seller media</h3>
+      <h2 id={headingId} className="section-heading">
+        Seller media
+      </h2>
       {legacy && <p className="quiet">Earlier screenshots are in Messages.</p>}
       <SellerMediaSet media={value.media} title={value.submission.title} />
     </section>

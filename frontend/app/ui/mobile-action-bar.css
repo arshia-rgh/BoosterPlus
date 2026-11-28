@@ -1,4 +1,5 @@
-/* Mobile action bar (DESIGN §7.5): below 1024, fixed, price and the step's
+/* Mobile action bar (DESIGN §7.5; 64 px with the configurator's, R-061):
+   below 1024, fixed, price and the step's
    primary (lg), above the safe area. It steps aside while its in-page action
    is on screen or the on-screen keyboard is open; the page keeps the reserve
    so nothing moves. */
@@ -8,7 +9,7 @@
   }
   @media not (min-width: 1024px) {
     :root:has(.mobile-action-bar) {
-      --actionbar-h: calc(72px + env(safe-area-inset-bottom));
+      --actionbar-h: calc(64px + env(safe-area-inset-bottom));
     }
     body:has(.mobile-action-bar) {
       padding-block-end: var(--actionbar-h);
@@ -23,7 +24,7 @@
       align-items: center;
       gap: var(--space-3);
       box-sizing: border-box;
-      min-block-size: 72px;
+      min-block-size: calc(64px + env(safe-area-inset-bottom));
       padding: var(--space-2) max(var(--space-4), env(safe-area-inset-right))
         calc(var(--space-2) + env(safe-area-inset-bottom))
         max(var(--space-4), env(safe-area-inset-left));

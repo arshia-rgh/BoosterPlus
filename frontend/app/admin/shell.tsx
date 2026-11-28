@@ -20,6 +20,7 @@ import { useUnreadActivity } from "../account/activity-count";
 import { Icon } from "../ui/icon";
 import { useDismiss, useStoredPreference } from "../ui/data-table";
 import { orderListCrumb } from "../orders/admin-views";
+import { BreadcrumbReturn } from "../ui/record-return";
 import { PageHeaderNote } from "../ui/page-header";
 import { EditorLockContext } from "./editor-lock";
 import {
@@ -28,6 +29,7 @@ import {
   searchModules,
   visibleGroups,
   type AdminModule,
+  type Crumb,
 } from "./modules";
 
 export { isAdminOverview } from "./modules";
@@ -59,7 +61,7 @@ function useNarrow() {
  * (DESIGN §12): these pages say so instead of offering a cramped editor.
  */
 export function isEditorPath(pathname: string) {
-  return /^\/admin\/(?:catalog|content|coupons|wanted-accounts|discounts\/(?!requests\/)(?:new|[^/]+)|news\/[^/]+|shop\/(?!(?:orders|suppliers)\/?$)[^/]+|finance\/(?:policy|wallet-settings))\/?$/.test(
+  return /^\/admin\/(?:catalog|content|coupons|wanted-accounts|accounts\/[^/]+|discounts\/(?!requests\/)(?:new|[^/]+)|news\/[^/]+|shop\/(?!orders\/?$)[^/]+|finance\/(?:policy|wallet-settings))\/?$/.test(
     pathname,
   );
 }
@@ -90,7 +92,13 @@ function ModuleLink({
       <span className="admin-rail-text">{module.label}</span>
       {count && (
         <span className="admin-rail-count" aria-hidden="true">
-          {count}
+          {/* AF1: the icon-only rail shows "9+" for two or more digits, so
+              the pill keeps to the icon's corner; the link's label keeps
+              the full count. */}
+          <span className="admin-rail-count-full">{count}</span>
+          <span className="admin-rail-count-short">
+            {/^\d$/.test(count) ? count : "9+"}
+          </span>
         </span>
       )}
     </Link>
@@ -110,32 +118,97 @@ function Navigation({
 }) {
   const { pathname } = useLocation();
   const current = currentModule(pathname);
+  const groups = visibleGroups(owner);
+  const currentGroup = groups.find((group) =>
+    group.modules.some((module) => module.href === current?.href),
+  )?.label;
+  // R-082: only the current group is open; the others are one 32 px header
+  // each. Opening another keeps it open until it is closed again, and a
+  // page in a new group opens that group too.
+  const [open, setOpen] = useState<ReadonlySet<string>>(
+    () => new Set(currentGroup ? [currentGroup] : []),
+  );
+  const [openedFor, setOpenedFor] = useState(currentGroup);
+  if (openedFor !== currentGroup) {
+    setOpenedFor(currentGroup);
+    if (currentGroup && !open.has(currentGroup))
+      setOpen(new Set(open).add(currentGroup));
+  }
+  // A fade at the top or bottom shows that the list scrolls (R-082).
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const list = nav.current;
+    if (!list) return;
+    const mark = () => {
+      const more = list.scrollHeight - list.clientHeight;
+      list.toggleAttribute("data-fade-top", more > 1 && list.scrollTop > 1);
+      list.toggleAttribute(
+        "data-fade-bottom",
+        more > 1 && list.scrollTop < more - 1,
+      );
+    };
+    mark();
+    list.addEventListener("scroll", mark, { passive: true });
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? undefined
+        : new ResizeObserver(mark);
+    observer?.observe(list);
+    for (const child of list.children) observer?.observe(child);
+    return () => {
+      list.removeEventListener("scroll", mark);
+      observer?.disconnect();
+    };
+  }, [open]);
+  const id = useId();
   return (
-    <nav aria-label="Staff navigation" className="admin-rail-nav">
-      {visibleGroups(owner).map((group) => (
-        <div className="admin-rail-group" key={group.label}>
-          <p className="admin-rail-heading">{group.label}</p>
-          <ul>
-            {group.modules.map((module) => (
-              <li key={module.href}>
-                <ModuleLink
-                  module={module}
-                  current={current?.href === module.href}
-                  onNavigate={onNavigate}
-                  {...(module.href === "/admin/discounts" && requests > 0
-                    ? {
-                        count: String(requests),
-                        countLabel: `${String(requests)} seller ${requests === 1 ? "request" : "requests"} waiting`,
-                      }
-                    : module.href === "/admin/notifications" && activity
-                      ? { count: activity, countLabel: `${activity} unread` }
-                      : {})}
-                />
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+    <nav ref={nav} aria-label="Staff navigation" className="admin-rail-nav">
+      {groups.map((group, index) => {
+        const expanded = open.has(group.label);
+        const listId = `${id}-group-${String(index)}`;
+        return (
+          <div
+            className="admin-rail-group"
+            key={group.label}
+            data-open={expanded || undefined}
+          >
+            <button
+              type="button"
+              className="admin-rail-heading"
+              aria-expanded={expanded}
+              aria-controls={listId}
+              onClick={() => {
+                const next = new Set(open);
+                if (expanded) next.delete(group.label);
+                else next.add(group.label);
+                setOpen(next);
+              }}
+            >
+              <span>{group.label}</span>
+              <Icon name="caret-down" size="sm" className="admin-rail-caret" />
+            </button>
+            <ul id={listId} className="admin-rail-list">
+              {group.modules.map((module) => (
+                <li key={module.href}>
+                  <ModuleLink
+                    module={module}
+                    current={current?.href === module.href}
+                    onNavigate={onNavigate}
+                    {...(module.href === "/admin/discounts" && requests > 0
+                      ? {
+                          count: String(requests),
+                          countLabel: `${String(requests)} seller ${requests === 1 ? "request" : "requests"} waiting`,
+                        }
+                      : module.href === "/admin/notifications" && activity
+                        ? { count: activity, countLabel: `${activity} unread` }
+                        : {})}
+                  />
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
     </nav>
   );
 }
@@ -392,11 +465,22 @@ function AvatarMenu({
   );
 }
 
-function Breadcrumbs({ pathname, title }: { pathname: string; title: string }) {
-  const location = useLocation();
+const recordListSearch = new Map(
+  Object.entries({
+    "/admin/reviews": "reviewSearch",
+    "/admin/accounts": "inventorySearch",
+    "/admin/news": "newsSearch",
+    "/admin/shop": "shopSearch",
+    "/admin/discounts": "discountSearch",
+    "/admin/submissions": "submissionListSearch",
+    "/admin/support": "inboxSearch",
+    "/admin/finance/booster-earnings": "earningsSearch",
+  }),
+);
+
+function recordBreadcrumbs(pathname: string, title: string, state: unknown) {
   // An order opened from a saved view or filtered list keeps that list in
   // its trail: Orders › Needs quote › Order 4f2a… (04 §14.2).
-  const state: unknown = location.state;
   const record =
     /^\/admin\/orders\/[^/]+\/?$/.test(pathname) &&
     state !== null &&
@@ -412,7 +496,50 @@ function Breadcrumbs({ pathname, title }: { pathname: string; title: string }) {
       : typeof record?.orderListSearch === "string"
         ? orderListCrumb(record.orderListSearch)
         : undefined;
-  const crumbs = adminBreadcrumbs(pathname, title, from);
+  const listed = adminBreadcrumbs(pathname, title, from);
+  const parent = listed.at(-2)?.href;
+  // Y9: a seller request's list is the Discounts module's Requests tab, so
+  // the breadcrumb leads there even on a direct visit; the record's own
+  // "Seller requests" return then has the same destination and stays hidden.
+  const fallback =
+    parent === "/admin/discounts" &&
+    /^\/admin\/discounts\/requests\/[^/]+\/?$/.test(pathname)
+      ? parent + "?tab=requests"
+      : parent;
+  // N-1 (round 19): a crumb that lands on the Requests tab is named for it.
+  const requestsTab = (href: string) =>
+    href.startsWith("/admin/discounts?") &&
+    new URLSearchParams(href.slice(href.indexOf("?"))).get("tab") ===
+      "requests";
+  const withParent = (href: string | undefined) =>
+    listed.map((crumb) =>
+      crumb.href === parent && href
+        ? {
+            ...crumb,
+            href,
+            ...(requestsTab(href) ? { label: "Seller requests" } : {}),
+          }
+        : crumb,
+    );
+  const key = parent && recordListSearch.get(parent);
+  if (!key || !parent || !state || typeof state !== "object")
+    return withParent(fallback);
+  const source = new Map<string, unknown>(Object.entries(state));
+  const query = source.get(key);
+  const explicit = source.get("discountReturn");
+  const filtered =
+    parent === "/admin/discounts" &&
+    typeof explicit === "string" &&
+    explicit.startsWith(parent + "?") &&
+    explicit.length < 2048
+      ? explicit
+      : typeof query === "string" && query.length > 0 && query.length <= 2048
+        ? parent + "?" + new URLSearchParams(query).toString()
+        : fallback;
+  return withParent(filtered);
+}
+
+function Breadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
   // §6.5: breadcrumbs from depth 3; phones show only "← Parent".
   if (crumbs.length < 3) return null;
   const parent = crumbs.at(-2);
@@ -441,13 +568,23 @@ function Breadcrumbs({ pathname, title }: { pathname: string; title: string }) {
   );
 }
 
+// Round 13 (M1): the last authorized staff session in this tab, so the shell
+// keeps its chrome while the next page's session read is pending. Each route
+// mounts its own identity, and the shell used to swap to the signed-out tree
+// for that read and rebuild itself about 35 ms later, dropping route focus to
+// <body>. Written only in an effect, so it never exists on the server.
+let lastAuthorized: FrameProps["session"] = null;
+
 export default function AdminShell({
-  session,
+  session: current,
+  pending = false,
   title,
   children,
   navigation,
 }: FrameProps) {
-  const { pathname } = useLocation();
+  const session = current ?? (pending ? lastAuthorized : null);
+  const location = useLocation();
+  const { pathname } = location;
   const [menuOpen, setMenuOpen] = useState(false);
   const [stored, setStored] = useStoredPreference(collapseKey);
   const collapsed = stored === "collapsed";
@@ -469,6 +606,12 @@ export default function AdminShell({
     session.user.portal === "admin" &&
     !session.mfa_required &&
     session.capabilities.includes("admin");
+  useEffect(() => {
+    // A settled read decides: an authorized session is kept for the next
+    // navigation, anything else (signed out, no access) forgets it.
+    if (pending) return;
+    lastAuthorized = authorized ? current : null;
+  }, [pending, authorized, current]);
   const requests = useSellerRequestCount(authorized);
   const activity = useUnreadActivity(authorized && (session.user?.id ?? false));
   useEffect(() => {
@@ -531,6 +674,7 @@ export default function AdminShell({
     });
   };
   const locked = narrow && isEditorPath(pathname);
+  const crumbs = recordBreadcrumbs(pathname, title, location.state);
   return (
     <div
       className="admin-shell"
@@ -551,6 +695,18 @@ export default function AdminShell({
         >
           <Icon name={menuOpen ? "x" : "list"} />
           <span className="admin-menu-label">Menu</span>
+        </button>
+        {/* R-082: the rail's collapse toggle is a 32 px icon button in the
+            header (from 1024), so it never covers a module. */}
+        <button
+          type="button"
+          className="admin-collapse"
+          aria-label="Collapse sidebar"
+          aria-pressed={collapsed}
+          aria-controls="admin-sidebar"
+          onClick={toggleCollapsed}
+        >
+          <Icon name="sidebar-simple" />
         </button>
         <Anchor
           href="/admin"
@@ -584,17 +740,6 @@ export default function AdminShell({
             setMenuOpen(false);
           }}
         />
-        <div className="admin-collapse-bar">
-          <button
-            type="button"
-            className="admin-collapse"
-            aria-pressed={collapsed}
-            onClick={toggleCollapsed}
-          >
-            <Icon name="sidebar-simple" />
-            <span className="admin-rail-text">Collapse sidebar</span>
-          </button>
-        </div>
       </aside>
       <div
         className="admin-body"
@@ -603,23 +748,30 @@ export default function AdminShell({
         data-editor-locked={locked || undefined}
         inert={sheet}
       >
-        <Breadcrumbs pathname={pathname} title={title} />
-        {/* Editors are read-only below 768 (DESIGN §7.4): the note sits
-            under the page header, and only each editor's form region is
-            locked (EditorLock), so search, filters, reload, Try again and
-            navigation keep working. */}
+        <Breadcrumbs crumbs={crumbs} />
+        {/* Editors are read-only below 768 (DESIGN §7.4, R-088): the notice
+            card sits under the page header, and each editor's form region
+            and tabs are not shown (data-editor-region), so search, filters,
+            reload, Try again and navigation keep working. */}
         <EditorLockContext value={locked}>
           <PageHeaderNote
             value={
               locked ? (
-                <p className="admin-small-screen" role="note">
+                <div className="admin-small-screen" role="note">
                   <Icon name="warning-circle" />
-                  Use a larger screen for editing.
-                </p>
+                  <p>
+                    <strong>Editing needs a larger screen.</strong> Open this
+                    page on a computer to make changes.
+                  </p>
+                </div>
               ) : null
             }
           >
-            {children}
+            <BreadcrumbReturn
+              value={crumbs.length >= 3 ? crumbs.at(-2)?.href : undefined}
+            >
+              {children}
+            </BreadcrumbReturn>
           </PageHeaderNote>
         </EditorLockContext>
       </div>

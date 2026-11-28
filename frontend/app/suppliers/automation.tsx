@@ -1,4 +1,5 @@
 import { Disclosure } from "../ui/primitives/disclosure";
+import { useEditorLock } from "../admin/editor-lock";
 import {
   useContext,
   useEffect,
@@ -33,12 +34,19 @@ import "./automation.css";
 export function ShopAutomation({
   accessLost,
   compact = false,
+  onSettled,
 }: {
   accessLost: () => void;
   compact?: boolean;
+  /** Called once the rules read has answered (Y2: the page reveals together). */
+  onSettled?: () => void;
 }) {
   const identity = useContext(AuthorizedIdentity);
   const resource = useResource("/admin/shop/automation", automationRulesSchema);
+  const settled = !!resource.data || !!resource.error;
+  useEffect(() => {
+    if (settled) onSettled?.();
+  }, [settled, onSettled]);
   const enabledGames =
     resource.data?.rules.filter((rule) => rule.enabled).length ?? 0;
   const [editing, setEditing] = useState<string | null>(null);
@@ -179,6 +187,7 @@ function AutomationGame({
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState("");
   const manage = useRef<HTMLButtonElement>(null);
+  const locked = useEditorLock();
   const previousEditing = useRef(editing);
   useEffect(() => {
     if (previousEditing.current && !editing) manage.current?.focus();
@@ -240,21 +249,25 @@ function AutomationGame({
           products individually in{" "}
           <Link to={`/admin/shop?game=${rule.game_id}`}>Shop products</Link>.
         </p>
-      ) : editing ? (
-        <AutomationEditor
-          key={rule.game_id}
-          rule={rule}
-          changed={changed}
-          close={(saved) => {
-            if (saved)
-              setNotice(
-                "Automation settings saved. Purchasing controls are unchanged.",
-              );
-            close();
-          }}
-          accessLost={accessLost}
-        />
-      ) : (
+      ) : null}
+      {rule.supported && editing && (
+        <div hidden={locked}>
+          <AutomationEditor
+            key={rule.game_id}
+            rule={rule}
+            changed={changed}
+            close={(saved) => {
+              if (saved)
+                setNotice(
+                  "Automation settings saved. Purchasing controls are unchanged.",
+                );
+              close();
+            }}
+            accessLost={accessLost}
+          />
+        </div>
+      )}
+      {rule.supported && (!editing || locked) && (
         <>
           <p className="quiet">
             {centsText(String(rule.markup_bps))}% markup · Fixed prices and
@@ -299,24 +312,29 @@ function AutomationGame({
           <ErrorNotice error={error} />
           {notice && <p role="status">{notice}</p>}
           <div className="button-row">
-            <button
-              ref={manage}
-              type="button"
-              className="button compact"
-              disabled={busy || otherEditing}
-              onClick={() => {
-                setNotice("");
-                edit();
-              }}
-            >
-              Manage automation
-            </button>
-            <Action
-              disabled={busy || otherEditing || !rule.enabled}
-              onClick={() => void run()}
-            >
-              {busy ? "Requesting refresh…" : "Refresh catalog now"}
-            </Action>
+            {!locked && (
+              <>
+                <button
+                  ref={manage}
+                  type="button"
+                  className="button compact secondary"
+                  disabled={busy || otherEditing}
+                  onClick={() => {
+                    setNotice("");
+                    edit();
+                  }}
+                >
+                  Manage automation
+                </button>
+                <Action
+                  variant="secondary"
+                  disabled={busy || otherEditing || !rule.enabled}
+                  onClick={() => void run()}
+                >
+                  {busy ? "Requesting refresh…" : "Refresh catalog now"}
+                </Action>
+              </>
+            )}
             <Link
               className="button secondary"
               to={`/admin/shop?game=${rule.game_id}`}

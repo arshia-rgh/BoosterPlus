@@ -157,7 +157,8 @@ it("retains the seller settlement draft across both inline closes and preserves 
     screen.getByRole("button", { name: "Refresh settlement evidence" }),
   ).toBeDisabled();
   expect(
-    screen.getByRole("button", { name: "Refresh payout queue" }),
+    // R-013: the staff queue's refresh is the 16 px icon named "Refresh".
+    screen.getByRole("button", { name: "Refresh" }),
   ).toBeDisabled();
   expect(post).toHaveBeenCalledTimes(1);
   expect(vi.mocked(post).mock.calls[0]?.[0]).toBe(
@@ -303,3 +304,52 @@ it("keeps settlement drafts through recoverable queue and evidence failures whil
   expect(screen.getByLabelText("Decision reason (staff only)")).toBeEnabled();
   expect(post).not.toHaveBeenCalled();
 });
+it.each([
+  ["usd", "64.00", "USD 64.00"],
+  ["usd", "64.123456", "USD 64.123456"],
+  ["usdttrc20", "1.5", "1.5 USDTTRC20"],
+])(
+  "shows a %s off-wallet payout amount %s as %s in the money style (AA2)",
+  (currency, amount, shown) => {
+    const session = { user: { role: "owner" } },
+      queue = {
+        enabled: true,
+        items: [
+          {
+            transfer: {
+              ...transfer,
+              network: "bsc",
+              currency,
+              amount,
+              seller_settlement: { ...settlement, required: false },
+            },
+            submission_id: "submission",
+            eligible: false,
+            due_at: null,
+          },
+        ],
+        next: "",
+      };
+    vi.mocked(useResource).mockImplementation((path) => ({
+      data: path.includes("/seller-settlements/")
+        ? evidence
+        : path === "/auth/session"
+          ? session
+          : queue,
+      error: null,
+      loading: false,
+      reload: vi.fn(),
+    }));
+    render(
+      <MemoryRouter>
+        <SellerPayoutQueue />
+      </MemoryRouter>,
+    );
+    const heading = screen.getByRole("heading", { name: shown });
+    expect(heading).toHaveClass("money");
+    // AA3: the raw state reads in sentence case; the saved value is unchanged.
+    expect(
+      screen.getByText("Recipient pending", { selector: "strong" }),
+    ).toBeVisible();
+  },
+);

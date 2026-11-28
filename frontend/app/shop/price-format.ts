@@ -1,4 +1,5 @@
 import type { PriceReview } from "./model";
+import { formatDate, localZone } from "../ui/format";
 
 // Automatic supplier price check formatting. Amounts are never rounded: supplier
 // totals keep every supplied decimal and our prices are exact cents.
@@ -49,39 +50,17 @@ export function intervalLabel(minutes: number): string {
   return `${hourText} ${minuteText}`;
 }
 
+// The one formatter (R-006), in the runtime's own zone as before.
 export function shortTime(iso: string, now = new Date()): string {
-  const value = new Date(iso);
-  if (Number.isNaN(value.getTime())) return "";
-  const options: Intl.DateTimeFormatOptions = {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  };
-  if (value.getFullYear() !== now.getFullYear()) options.year = "numeric";
-  return new Intl.DateTimeFormat("en-GB", options).format(value);
+  return formatDate(iso, { style: "date-time", timeZone: localZone(), now });
 }
 
 export function shortDate(iso: string, now = new Date()): string {
-  const value = new Date(iso);
-  if (Number.isNaN(value.getTime())) return "";
-  const options: Intl.DateTimeFormatOptions = {
-    day: "numeric",
-    month: "short",
-  };
-  if (value.getFullYear() !== now.getFullYear()) options.year = "numeric";
-  return new Intl.DateTimeFormat("en-GB", options).format(value);
+  return formatDate(iso, { style: "date", timeZone: localZone(), now });
 }
 
 export function clockTime(iso: string): string {
-  const value = new Date(iso);
-  if (Number.isNaN(value.getTime())) return "";
-  return new Intl.DateTimeFormat("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(value);
+  return formatDate(iso, { style: "time", timeZone: localZone() });
 }
 
 type Tone = "warning" | "danger" | "neutral";

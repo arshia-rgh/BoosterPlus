@@ -1,0 +1,61 @@
+/* Rank emblem (register R-041): one cell of the ten-rank sprite. The size
+   comes from --emblem-size so the Rank Ladder can scale it per stop
+   (D2: 56 / 72 / 80 at 1024+, 40 / 56 / 64 at 768, 48 in the phone sheet). */
+@layer features {
+  :root {
+    --emblem-size: 56px;
+  }
+  .rank-goal-emblem {
+    position: relative;
+    overflow: hidden;
+    flex: 0 0 var(--emblem-size);
+    display: grid;
+    place-items: center;
+    inline-size: var(--emblem-size);
+    block-size: var(--emblem-size);
+  }
+  .rank-goal-emblem img {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    inline-size: 1000%;
+    max-inline-size: none;
+    block-size: 100%;
+  }
+  /* External rules also apply before hydration under the production CSP. */
+  .rank-goal-emblem img[data-rank="warrior"] {
+    transform: translateX(-0%);
+  }
+  .rank-goal-emblem img[data-rank="elite"] {
+    transform: translateX(-10%);
+  }
+  .rank-goal-emblem img[data-rank="master"] {
+    transform: translateX(-20%);
+  }
+  .rank-goal-emblem img[data-rank="grandmaster"] {
+    transform: translateX(-30%);
+  }
+  .rank-goal-emblem img[data-rank="epic"] {
+    transform: translateX(-40%);
+  }
+  .rank-goal-emblem img[data-rank="legend"] {
+    transform: translateX(-50%);
+  }
+  .rank-goal-emblem img[data-rank="mythic"] {
+    transform: translateX(-60%);
+  }
+  .rank-goal-emblem img[data-rank="honor"] {
+    transform: translateX(-70%);
+  }
+  .rank-goal-emblem img[data-rank="glory"] {
+    transform: translateX(-80%);
+  }
+  .rank-goal-emblem img[data-rank="immortal"] {
+    transform: translateX(-90%);
+  }
+  .rank-goal-emblem svg {
+    inline-size: 57%;
+    block-size: 57%;
+    color: var(--text-subtle);
+  }
+}

@@ -1,12 +1,8 @@
 import { useEffect, useState } from "react";
 import { stateOption } from "./model";
-import {
-  activitySentence,
-  relativeTime,
-  whoLabel,
-  type OrderUpdate,
-} from "./order-activity";
-import { shortDateTime, type Role } from "./order-clarity";
+import { activitySentence, whoLabel, type OrderUpdate } from "./order-activity";
+import type { Role } from "./order-clarity";
+import { RelativeTime } from "../ui/local-time";
 
 /** Colour follows the text; the text alone always carries the meaning. */
 export function StatusChange({ from, to }: { from: string; to: string }) {
@@ -95,8 +91,7 @@ export function LatestUpdate({
         <p className="latest-update-note preserve-lines">{update.note}</p>
       )}
       <p className="latest-update-by">
-        By {who} · <time dateTime={update.at}>{shortDateTime(update.at)}</time>{" "}
-        · {relativeTime(update.at)}
+        By {who} · <RelativeTime value={update.at} />
       </p>
     </section>
   );

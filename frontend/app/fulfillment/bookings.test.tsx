@@ -77,7 +77,7 @@ it("requires a current available window before presenting session detail inputs"
   ).toBeDisabled();
   expect(
     screen.getByRole("link", { name: "Ask about a session" }),
-  ).toHaveAttribute("href", "/orders/synthetic-order?section=messages");
+  ).toHaveAttribute("href", "/orders/synthetic-order/messages");
   available = true;
   fireEvent.click(screen.getByRole("button", { name: "Refresh availability" }));
   await waitFor(() => {

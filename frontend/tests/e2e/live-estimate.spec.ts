@@ -42,11 +42,16 @@ async function bounds(locator: Locator) {
   if (!box) throw new Error("Missing layout element");
   return box;
 }
+/**
+ * The content column's start edge against the game FAQ's, or, where the page
+ * has no FAQ, against its own h1 (the section's rail, DESIGN §4.4).
+ */
 async function gutterLayout(page: Page) {
   return page.evaluate(() => {
     const content = document.querySelector(".game-local-content");
-    const faq = document.querySelector(".game-faq");
-    if (!content || !faq) throw new Error("Missing content or FAQ");
+    const faq =
+      document.querySelector(".game-faq") ?? document.querySelector("main h1");
+    if (!content || !faq) throw new Error("Missing content or rail");
     return {
       content:
         content.getBoundingClientRect().x +
@@ -59,13 +64,14 @@ async function gutterLayout(page: Page) {
   });
 }
 /**
- * The form's own step button. The selection bar repeats the same action
- * (04 §5.2: the summary carries "Continue"), so a bare name is ambiguous.
+ * R-061, R-062 (D2): the step's action is in the selection summary: the
+ * card's button from 1440 px, the 64 px bar's button below that. One is
+ * shown.
  */
 function stepButton(page: Page, name: string) {
   return page
-    .locator(".configuration-actions")
-    .getByRole("button", { name, exact: true });
+    .locator(".selection-card-continue, .selection-bar-continue")
+    .filter({ hasText: new RegExp(`^${name}$`), visible: true });
 }
 async function isolate(page: Page) {
   await page.route("**/api/v1/**", async (route) => {
@@ -190,6 +196,7 @@ for (const width of [320, 390, 820, 1440]) {
       page.getByRole("link", { name: /This code is unavailable/ }),
     ).toBeVisible();
     await expect(coupon).toBeFocused();
+    await expect(page).not.toHaveURL(/step=details/);
     await coupon.fill("SMALL");
     await expect(coupon).not.toHaveAccessibleDescription(/unavailable/);
     await expect(page.getByText(/SMALL wasn’t used/)).toBeVisible();
@@ -212,6 +219,8 @@ for (const width of [320, 390, 820, 1440]) {
       path: info.outputPath(`coupon-${String(width)}.png`),
     });
     await stepButton(page, "Continue").click();
+    // The goal step hands over to Details; the coupon field stays on Goal.
+    await expect(page).toHaveURL(/step=details/);
     await expect(coupon).toHaveCount(0);
     await expect(outcome).toContainText(long);
     await expect(price).toContainText("USD 15.00");
@@ -240,14 +249,15 @@ for (const width of [320, 390, 768, 1280]) {
     await page.getByText("Add a coupon", { exact: true }).click();
     const coupon = page.getByRole("textbox", { name: "Coupon code" });
     await coupon.fill("ERROR");
-    // Below 1024 the summary is the fixed phone action bar, one height in
-    // every estimate state (DESIGN §7.5 `--actionbar-h`). From 1024 it is the
-    // sticky aside of its own column: the failure state adds "Try again"
-    // below the step's Continue (04 §5.2 "States"), so there the step's
-    // action and the aside's top must hold still instead of its height.
-    const bar = width < 1024;
-    const step = card.getByRole("button", { name: "Continue", exact: true });
-    const before = await bounds(card);
+    // R-061, R-062 (D2): below 1440 the estimate and the step's Continue are
+    // the 64 px bar, one height in every estimate state (R-045). From 1440
+    // the summary card is sticky beside the form: the failure state adds "Try
+    // again" below the step's Continue (04 §5.2 "States"), so there the
+    // step's action and the card's top must hold still instead.
+    const bar = width < 1440;
+    const step = stepButton(page, "Continue");
+    const frame = bar ? page.locator(".selection-bar") : card;
+    const before = await bounds(frame);
     const stepBefore = await bounds(step);
     const scroll = await page.evaluate(() => scrollY);
     await expect(price).toContainText("couldn’t calculate an estimate");
@@ -256,7 +266,7 @@ for (const width of [320, 390, 768, 1280]) {
     await expect(
       card.getByRole("button", { name: "Try again" }),
     ).toBeAttached();
-    const error = await bounds(card);
+    const error = await bounds(frame);
     expect(before).not.toBeNull();
     expect(error).not.toBeNull();
     if (bar)
@@ -276,46 +286,40 @@ for (const width of [320, 390, 768, 1280]) {
     });
     await coupon.fill("MANUAL");
     await expect(price).toContainText("manual price review");
-    expect(
-      Math.abs((await bounds(card)).height - before.height),
-    ).toBeLessThanOrEqual(2);
+    if (bar)
+      expect(
+        Math.abs((await bounds(frame)).height - before.height),
+      ).toBeLessThanOrEqual(2);
     await coupon.fill("");
     await expect(price).toContainText("USD 25.00");
-    expect(
-      Math.abs((await bounds(card)).height - before.height),
-    ).toBeLessThanOrEqual(2);
-    // 04 §5.2 "390": below 1024 tapping the estimate opens the summary sheet;
-    // the "Price & selections" button is visually hidden there.
-    const trigger = bar
-      ? card.locator(".selection-bar-estimate")
-      : card.getByRole("button", { name: "Price & selections" });
-    await trigger.click();
-    const dialog = page.getByRole("dialog", { name: "Price & selections" });
-    await expect(dialog).toBeVisible();
-    const close = dialog.getByRole("button", { name: "Close details" });
-    await expect(close).toBeFocused();
-    await expect(dialog).toContainText(
-      "Your provisional estimate is shown here",
-    );
-    await expect(dialog).not.toContainText(
-      "Choose your goal to see an estimate",
-    );
-    await dialog.getByText("Price breakdown", { exact: true }).click();
-    await expect(dialog.getByText(/Synthetic review amount/)).toBeVisible();
-    await page.keyboard.press("Tab");
-    expect(
-      await page.evaluate(() => !!document.activeElement?.closest("dialog")),
-    ).toBe(true);
+    if (bar)
+      expect(
+        Math.abs((await bounds(frame)).height - before.height),
+      ).toBeLessThanOrEqual(2);
+    // R-061: there is no "Price & selections" sheet. The card itself holds
+    // the price breakdown and the selections, as disclosures; the bar only
+    // repeats the estimate for sight.
+    await expect(
+      page.getByRole("button", { name: "Price & selections" }),
+    ).toHaveCount(0);
+    const barEstimate = page.locator(".selection-bar-estimate");
+    if (bar) {
+      await expect(barEstimate).toBeVisible();
+      await expect(barEstimate).toHaveAttribute("aria-hidden", "true");
+    } else await expect(barEstimate).toBeHidden();
+    await expect(card).toContainText("Our team confirms the final price.");
+    const breakdown = card.getByRole("button", { name: "Price breakdown" });
+    await breakdown.focus();
+    await page.keyboard.press("Enter");
+    await expect(breakdown).toHaveAttribute("aria-expanded", "true");
+    await expect(card.getByText(/Synthetic review amount/)).toBeVisible();
     await page.screenshot({
       path: info.outputPath(`details-${String(width)}.png`),
     });
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-    await page.keyboard.press("Escape");
-    await expect(dialog).not.toBeVisible();
-    await expect(trigger).toBeFocused();
-    await trigger.click();
-    await close.click();
-    await expect(trigger).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(breakdown).toHaveAttribute("aria-expanded", "false");
+    await expect(breakdown).toBeFocused();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);
@@ -336,13 +340,15 @@ test("shared accounts, shop and package gutters match their game FAQ", async ({
   if (!pack) throw new Error("Missing package fixture");
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 844 });
-    for (const suffix of [
-      "?service=accounts",
-      "?service=shop",
-      `/packages/${pack.key}`,
-    ]) {
+    // D8: the accounts and shop sections are paths of their own. F-05
+    // (round 23): the FAQ shows where the catalog has entries for that
+    // page's service. This catalog's entries are untagged boosting ones, so
+    // packages show it and accounts and shop align with their own h1.
+    for (const suffix of ["/accounts", "/shop", `/packages/${pack.key}`]) {
       await page.goto(`${origin}/games/mobile-legends${suffix}`);
-      await expect(page.locator(".game-faq")).toBeVisible();
+      await expect(page.locator(".game-faq")).toHaveCount(
+        suffix.startsWith("/packages") ? 1 : 0,
+      );
       const layout = await gutterLayout(page);
       expect(Math.abs(layout.content - layout.faq)).toBeLessThanOrEqual(1);
       expect(layout.width).toBeLessThanOrEqual(width);

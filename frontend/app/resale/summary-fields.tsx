@@ -154,7 +154,7 @@ export default function SummaryFields({
         : `${String(named)} of ${String(product.skin_count)}`;
   return (
     <section className="catalog-section">
-      <h3>Account card summary</h3>
+      <h2 className="section-heading">Account card summary</h2>
       <p>
         {staff
           ? "Customers see these facts before opening the listing. Check each fact against the account before publication."
@@ -162,6 +162,7 @@ export default function SummaryFields({
       </p>
       {Object.keys(claimed).length > 0 && (
         <Action
+          variant="secondary"
           onClick={() => {
             change({ ...product, ...claimed });
             correctTotal();
@@ -249,6 +250,7 @@ export default function SummaryFields({
               publicReview
             />
             <Action
+              variant="secondary"
               onClick={() => {
                 const next = { ...product };
                 delete next.skin_collection;
@@ -264,6 +266,7 @@ export default function SummaryFields({
         ) : (
           <div className="actions">
             <Action
+              variant="secondary"
               onClick={() => {
                 change({
                   ...product,
@@ -276,6 +279,7 @@ export default function SummaryFields({
               Add skin details
             </Action>
             <Action
+              variant="secondary"
               onClick={() => {
                 change({
                   ...product,

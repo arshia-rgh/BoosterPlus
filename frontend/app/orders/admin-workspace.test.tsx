@@ -180,9 +180,17 @@ it("keeps admin record identity, queue context and ordinary drafts across local 
   expect(screen.getByLabelText("Admin message draft")).toHaveValue(
     "Private staff reply",
   );
-  expect(screen.getByRole("link", { name: "← Orders" })).toHaveAttribute(
+  // R-092: opened from the order list, the record has no "← Orders" of its
+  // own; the shell breadcrumb's Orders link keeps the list's filters.
+  expect(screen.queryByRole("link", { name: "← Orders" })).toBeNull();
+});
+it("keeps a back link when the record was opened from somewhere else (R-092)", async () => {
+  vi.mocked(get).mockResolvedValue(detail);
+  mount("quote", { financeSearch: "view=payments" });
+  await screen.findByLabelText("Quote draft");
+  expect(screen.getByRole("link", { name: "← Finance" })).toHaveAttribute(
     "href",
-    "/admin/orders?state=submitted&search=game",
+    expect.stringContaining("/admin/finance") as string,
   );
 });
 it("hides recoverable drafts, restores them after success and clears on forbidden response", async () => {
@@ -300,29 +308,29 @@ it("waits for fresh authority after an admin session event instead of remounting
   });
   expect(await screen.findByLabelText("Quote draft")).toHaveValue("");
 });
-it("unmounts protected access when hidden while keeping the ordinary assignment draft", async () => {
-  const paid = detailSchema.parse({
-    ...detail,
-    order: { ...detail.order, state: "in_progress" },
-    contract: {
-      id: "contract",
-      payment_state: "settled",
-      data: {
-        quote_id: "",
-        revision: 1,
-        currency: "USD",
-        subtotal_minor: "2000",
-        amount_minor: "2000",
-        lines: [],
-        scope: "Approved scope",
-        reason: "Approved",
-        delivery_min_hours: 1,
-        delivery_max_hours: 24,
-        expires_at: "2099-01-01T00:00:00Z",
-        terms_version: "terms-v1",
-      },
+const paid = detailSchema.parse({
+  ...detail,
+  order: { ...detail.order, state: "in_progress" },
+  contract: {
+    id: "contract",
+    payment_state: "settled",
+    data: {
+      quote_id: "",
+      revision: 1,
+      currency: "USD",
+      subtotal_minor: "2000",
+      amount_minor: "2000",
+      lines: [],
+      scope: "Approved scope",
+      reason: "Approved",
+      delivery_min_hours: 1,
+      delivery_max_hours: 24,
+      expires_at: "2099-01-01T00:00:00Z",
+      terms_version: "terms-v1",
     },
-  });
+  },
+});
+it("unmounts protected access when hidden while keeping the ordinary assignment draft", async () => {
   vi.mocked(get).mockImplementation((path) => {
     if (path.includes("/events")) return Promise.resolve({ events: [] });
     if (path.includes("/fulfillment/"))
@@ -335,11 +343,14 @@ it("unmounts protected access when hidden while keeping the ordinary assignment 
     return Promise.resolve(paid);
   });
   mount("fulfillment");
+  // K4 (round 11): a paid boost's record waits behind one skeleton for its
+  // first work read, so wait for it to settle before using its tabs.
+  const overview = await screen.findByRole("link", { name: "Overview" });
   await screen.findByText("Synthetic protected access");
   fireEvent.change(screen.getByLabelText("Assignment draft"), {
     target: { value: "Private assignment draft" },
   });
-  fireEvent.click(screen.getByRole("link", { name: "Overview" }));
+  fireEvent.click(overview);
   expect(
     screen.queryByText("Synthetic protected access"),
   ).not.toBeInTheDocument();
@@ -360,4 +371,121 @@ it("retains intake media directory filters through local order sections", async 
     "href",
     "/admin/media?state=ready&after=cursor",
   );
+});
+
+it("names the admin record by its product title, with the reference kept nearby (round 11, K3)", async () => {
+  const titled = detailSchema.parse({
+    ...detail,
+    order: { ...detail.order, title: "Mythic to Honor · 25-star climb" },
+  });
+  vi.mocked(get).mockResolvedValue(titled);
+  mount();
+  await screen.findByLabelText("Quote draft");
+  // Round 12 (L4): the visible product title is the page's single h1.
+  const heading = screen.getByRole("heading", {
+    level: 1,
+    name: /Mythic to Honor/,
+  });
+  expect(heading).toBeVisible();
+  expect(heading).toHaveClass("record-title");
+  expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  expect(screen.queryByRole("heading", { name: "Order order" })).toBeNull();
+  // The reference stays in the record's status line.
+  expect(document.querySelector(".record-status")).toHaveTextContent("order");
+});
+
+it("names what was bought in the Service row (round 13, M5)", async () => {
+  vi.mocked(get).mockResolvedValue(
+    detailSchema.parse({
+      ...detail,
+      order: { ...detail.order, title: "Mythic to Honor · 25-star climb" },
+    }),
+  );
+  mount("overview");
+  await waitFor(() => {
+    expect(service()).toHaveTextContent("Mythic to Honor · 25-star climb");
+  });
+});
+
+const service = () =>
+  [...document.querySelectorAll(".order-fact-grid dt")].find(
+    (term) => term.textContent === "Service",
+  )?.nextElementSibling ?? null;
+
+it("keeps the catalog service as the Service row when the order has no title (round 13, M5)", async () => {
+  vi.mocked(get).mockResolvedValue(detail);
+  mount("overview");
+  await waitFor(() => {
+    expect(service()).not.toBeNull();
+  });
+  expect(service()?.textContent).not.toBe("");
+  expect(service()).not.toHaveTextContent("Mythic to Honor");
+});
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (error: Error) => void;
+  const promise = new Promise<T>((yes, no) => {
+    resolve = yes;
+    reject = no;
+  });
+  return { promise, resolve, reject };
+}
+
+it("waits for Activity and quote history before revealing a directly opened Activity section", async () => {
+  const events = deferred<{ events: never[] }>();
+  const quotes = deferred<{ quotes: never[] }>();
+  vi.mocked(get).mockImplementation((path) => {
+    if (path.includes("/events?")) return events.promise;
+    if (path.includes("/quotes?")) return quotes.promise;
+    return Promise.resolve(detail);
+  });
+  mount("history");
+  expect(await screen.findByText("Loading order…")).toBeVisible();
+  await act(async () => {
+    events.resolve({ events: [] });
+    await events.promise;
+  });
+  expect(screen.queryByRole("heading", { name: "Order timeline" })).toBeNull();
+  await act(async () => {
+    quotes.reject(new Error("History unavailable"));
+    await quotes.promise.catch(() => {});
+  });
+  expect(
+    await screen.findByRole("button", { name: "Retry quote history" }),
+  ).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Order timeline" })).toBeVisible();
+});
+
+it("waits for the checklist reads started by the case list before showing Payment & cases", async () => {
+  const cases = deferred<{ cases: never[] }>();
+  const earnings = deferred<{ earnings: never[] }>();
+  vi.mocked(get).mockImplementation((path) => {
+    if (path.includes("/events?")) return Promise.resolve({ events: [] });
+    if (path.includes("/fulfillment/"))
+      return Promise.reject(
+        Object.assign(new APIError("No work"), { status: 404 }),
+      );
+    if (path.endsWith("/cases")) return cases.promise;
+    if (path.includes("/booster-earnings?")) return earnings.promise;
+    if (path.endsWith("/refunds")) return Promise.resolve({ transfers: [] });
+    if (path.endsWith("/payments"))
+      return Promise.reject(new Error("Payment unavailable"));
+    return Promise.resolve(paid);
+  });
+  mount("payment");
+  expect(await screen.findByText("Loading order…")).toBeVisible();
+  await act(async () => {
+    cases.resolve({ cases: [] });
+    await cases.promise;
+  });
+  expect(screen.queryByRole("heading", { name: "Payment & cases" })).toBeNull();
+  await act(async () => {
+    earnings.resolve({ earnings: [] });
+    await earnings.promise;
+  });
+  expect(
+    await screen.findByRole("heading", { name: "Payment & cases" }),
+  ).toBeVisible();
+  expect(screen.getByText("No case on this order.")).toBeVisible();
 });

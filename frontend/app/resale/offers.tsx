@@ -1,3 +1,7 @@
+import { separator } from "../ui/separators";
+import { isAmount } from "../ui/money";
+import { networkLabel } from "../payments/routes";
+import { pillText } from "../ui/list-rows";
 import { type useSellingProgress } from "../submissions/selling-progress";
 import { LocalTime } from "../ui/local-time";
 import { Loading } from "../ui/loading";
@@ -37,6 +41,7 @@ import {
 } from "./model";
 import { denied } from "../support/chat-state";
 import { Disclosure } from "../ui/primitives/disclosure";
+import { PhoneEditNote } from "../admin/editor-lock";
 import { ConsentCheckbox } from "../ui/consent-checkbox";
 
 import "./marketplace.css";
@@ -346,7 +351,11 @@ function OfferHistory({ id, admin }: { id: string; admin: boolean }) {
         {resource.data?.events.map((event) => (
           <li key={event.version}>
             <p>
-              {event.action.replaceAll("_", " ")} · {event.role} ·{" "}
+              {/* AB1: plain words, never a raw key. */}
+              {pillText(event.action)}
+              {separator}
+              {pillText(event.role)}
+              {separator}
               <LocalTime value={event.created_at} />
             </p>
             <p className="payment-policy">{event.note}</p>
@@ -482,7 +491,7 @@ function OfferRecord({
           : "Consignment after buyer delivery"}
       </h3>
       <p role="status">
-        {admin ? `Offer: ${offer.state}` : currentOfferStatus}
+        {admin ? `Offer: ${pillText(offer.state)}` : currentOfferStatus}
       </p>
       {view !== "handover" &&
         (admin || expired || !walletOffer || offer.state !== "offered") && (
@@ -500,12 +509,27 @@ function OfferRecord({
         )}
       {view !== "handover" && (
         <>
+          {/* AB2 (D1): only the amount takes the money style; the network reads as its name. */}
           <p className="package-price">
-            {walletOffer && offer.terms.commission
-              ? admin
-                ? `Wallet proceeds · ${money("USD", offer.terms.commission.net_minor)}`
-                : `${walletHeading} · ${money("USD", offer.terms.commission.net_minor)}`
-              : `${offer.terms.amount} ${offer.terms.currency.toUpperCase()} · ${offer.terms.network}`}
+            {walletOffer && offer.terms.commission ? (
+              <>
+                {admin ? "Wallet proceeds" : walletHeading}
+                {separator}
+                <span className="money">
+                  {money("USD", offer.terms.commission.net_minor)}
+                </span>
+              </>
+            ) : (
+              <>
+                <span
+                  className={isAmount(offer.terms.amount) ? "money" : undefined}
+                >
+                  {offer.terms.amount} {offer.terms.currency.toUpperCase()}
+                </span>
+                {separator}
+                {networkLabel(offer.terms.network)}
+              </>
+            )}
           </p>
           {offer.terms.commission && (
             <SellerBreakdown
@@ -552,7 +576,11 @@ function OfferRecord({
         offer.state === "offered" &&
         (!admin || owner) && (
           <FieldValidation value={decision.validation}>
-            <fieldset disabled={busy || needsRefresh}>
+            {admin && <PhoneEditNote />}
+            <fieldset
+              disabled={busy || needsRefresh}
+              data-edit-entry={admin ? "" : undefined}
+            >
               <legend>{admin ? "Commercial decision" : "Your decision"}</legend>
               <Text
                 name="note"
@@ -689,6 +717,9 @@ export default function SellerOffers({
   else if (!resource.error && resource.data && saved !== resource.data)
     setSaved(resource.data);
   const current = denied(resource.error) ? null : (resource.data ?? saved);
+  const hasCurrentOffer = current?.offers.some(
+    (offer) => offer.state === "offered" || offer.state === "accepted",
+  );
   const refreshOffers = resource.reload;
   useEffect(() => {
     refreshOffers();
@@ -700,7 +731,9 @@ export default function SellerOffers({
   if (view === "payout")
     return (
       <section aria-label="Seller payout">
-        <h3>{admin ? "Seller payout" : "Your seller proceeds"}</h3>
+        <h2 className="section-heading">
+          {admin ? "Seller payout" : "Your seller proceeds"}
+        </h2>
         <p>
           Staff credit eligible proceeds to your USD wallet under your accepted
           agreement. You can follow the credit here and request a withdrawal in
@@ -833,21 +866,30 @@ export default function SellerOffers({
                         </td>
                         <td>
                           {offer.terms.network === "wallet" &&
-                          offer.terms.commission
-                            ? money("USD", offer.terms.commission.net_minor)
-                            : `${offer.terms.amount} ${offer.terms.currency.toUpperCase()}`}
+                          offer.terms.commission ? (
+                            <span className="money">
+                              {money("USD", offer.terms.commission.net_minor)}
+                            </span>
+                          ) : (
+                            <span
+                              className={
+                                isAmount(offer.terms.amount)
+                                  ? "money"
+                                  : undefined
+                              }
+                            >
+                              {offer.terms.amount}{" "}
+                              {offer.terms.currency.toUpperCase()}
+                            </span>
+                          )}
                         </td>
-                        <td>
-                          {offer.terms.network === "wallet"
-                            ? "PLAYORA wallet"
-                            : offer.terms.network}
-                        </td>
+                        <td>{networkLabel(offer.terms.network)}</td>
                         <td>
                           {offer.terms.payout_delay_hours} /{" "}
                           {offer.terms.payout_deadline_hours} hours after
                           eligibility
                         </td>
-                        <td>{offer.state.replaceAll("_", " ")}</td>
+                        <td>{pillText(offer.state)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -895,12 +937,20 @@ export default function SellerOffers({
                   ))}
               </Disclosure>
             )}
+          {view !== "handover" && admin && !hasCurrentOffer && (
+            <div className="order-phone-summary" data-phone-only>
+              <PhoneEditNote />
+              <p>No current offer.</p>
+            </div>
+          )}
           {view !== "handover" &&
             canPropose &&
             state === "approved_pending_terms" &&
-            !current.offers.some(
-              (v) => v.state === "offered" || v.state === "accepted",
-            ) && <Proposal id={id} version={version} changed={reload} />}
+            !hasCurrentOffer && (
+              <div data-edit-entry>
+                <Proposal id={id} version={version} changed={reload} />
+              </div>
+            )}
         </fieldset>
       )}
       {view === "all" &&

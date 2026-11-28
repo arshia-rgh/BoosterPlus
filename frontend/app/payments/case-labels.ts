@@ -8,6 +8,7 @@ const kinds = new Map([
   ["missed_target", "The target wasn't reached"],
   ["payment", "Payment problem"],
 ]);
+import { formatDate, localZone } from "../ui/format";
 export const caseKindOptions = [...kinds.entries()];
 export function caseKindLabel(kind: string) {
   return kinds.get(kind) ?? "Other problem";
@@ -20,8 +21,11 @@ const outcomes = new Map([
   ["cancel", "Cancel the order"],
 ]);
 export const caseOutcomeOptions = [...outcomes.entries()];
-export function caseOutcomeLabel(outcome: string) {
-  return outcomes.get(outcome) ?? "See the note below";
+export function caseOutcomeLabel(
+  outcome: string,
+  fallback = "See the note below",
+) {
+  return outcomes.get(outcome) ?? fallback;
 }
 
 export type CustomerCaseStatus = {
@@ -161,25 +165,13 @@ export function appealsLine(count: number) {
     : `You've appealed ${String(count)} times.`;
 }
 
-const deadlineFormat = new Intl.DateTimeFormat("en-GB", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-});
-/** "Mon 9 Nov, 12:44". */
+/** "Mon 9 Nov, 12:44": a schedule time, so it carries the weekday (R-006). */
 export function deadline(value: string) {
-  return deadlineFormat.format(new Date(value)).replace(/^(\w+),/, "$1");
+  return formatDate(value, { style: "session", timeZone: localZone() });
 }
-const dayFormat = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-});
 /** "6 Nov". */
 export function shortDay(value: string) {
-  return dayFormat.format(new Date(value));
+  return formatDate(value, { style: "date", timeZone: localZone() });
 }
 
 /** "At least 10 characters" style issues, with the designer's wording. */

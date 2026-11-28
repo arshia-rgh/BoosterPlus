@@ -184,6 +184,42 @@ export default function ShopQueue() {
         onRetry={resource.reload}
         rowKey={(row) => row.id}
         rowName={(row) => `order ${row.id.slice(0, 8)}, ${row.game_name}`}
+        // R-091 (round 9, G4): below 1024 a card, not a label/value stack.
+        // One link (the order), the status pill, then what staff scan:
+        // game, delivery and who holds it, then the total and when.
+        card={(row) => ({
+          badge: (
+            <ListPill tone={deliveryTone(row)}>{orderStatusName(row)}</ListPill>
+          ),
+          lines: [
+            [
+              row.game_name,
+              deliveryLabel(row),
+              row.staff?.supplier_delivery
+                ? "Supplier delivery"
+                : row.staff?.assigned_id
+                  ? `Staff ${row.staff.assigned_id.slice(0, 8)}`
+                  : "Unclaimed",
+            ].join(" · "),
+            <>
+              {row.accepted_price && (
+                <>
+                  <span className="data-table-money">
+                    {money(
+                      row.accepted_price.currency,
+                      row.accepted_price.amount_minor,
+                    )}
+                  </span>{" "}
+                  ·{" "}
+                </>
+              )}
+              Updated{" "}
+              <time dateTime={row.updated_at}>
+                {localDateTime(row.updated_at)}
+              </time>
+            </>,
+          ],
+        })}
         rowLink={(row) => ({
           to: record(row),
           state: returnState,
@@ -246,10 +282,10 @@ function deliveryLabel(row: {
       row.shop_resolution === "completed"
       ? "Needs attention · after staff decision"
       : "Needs attention";
-  if (row.shop_resolution === "failed") return "Resolved by staff · failed";
+  if (row.shop_resolution === "failed") return "Resolved by staff · Failed";
   if (row.shop_resolution === "completed")
-    return "Resolved by staff · delivered";
+    return "Resolved by staff · Delivered";
   if (row.shop_resolution === "processing") return "Staff delivering";
   const state = row.staff?.delivery_state ?? "";
-  return state ? state.replaceAll("_", " ") : "Not claimed";
+  return state ? pillText(state) : "Not claimed";
 }

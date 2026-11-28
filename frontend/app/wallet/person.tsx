@@ -23,6 +23,7 @@ import {
   type FieldIssue,
 } from "../ui/form-validation";
 import { WorkspaceDialog } from "../ui/detail-dialog";
+import { PhoneEditNote } from "../admin/editor-lock";
 import {
   WalletHistory,
   WalletRecordLink,
@@ -243,19 +244,25 @@ function GrantCredit({
   }
   return (
     <div className="wallet-grant-action">
-      <Action
-        onClick={() => {
-          setOpen(true);
-        }}
-      >
-        Grant spending credit
-      </Action>
+      {/* Round 11 (J2): no credit grant on an admin phone. D6: the phone
+          note says why, as the other finance decisions do. */}
+      <PhoneEditNote />
+      <span data-edit-entry>
+        <Action
+          onClick={() => {
+            setOpen(true);
+          }}
+        >
+          Grant spending credit
+        </Action>
+      </span>
       {saved && (
         <p role="status">
           A credit request needs review. Open it to check the saved result.
         </p>
       )}
       <WorkspaceDialog
+        money
         open={open}
         title="Grant spending credit"
         busy={busy}
@@ -401,6 +408,19 @@ export default function PersonWallet() {
                 ? "Booster earnings wallet"
                 : "Customer wallet"}{" "}
               · {value.person.email}
+              {/* D17: a phone or tablet card opens this wallet (G6), so the
+                  access record is reached from here. Searching the email
+                  (unique per portal) puts the person on the first page. */}
+              {identity?.session.capabilities.includes("admin") && (
+                <>
+                  {" · "}
+                  <Link
+                    to={`${value.person.portal === "booster" ? "/admin/team/boosters" : "/admin/customers"}?${new URLSearchParams({ search: value.person.email, access: id }).toString()}`}
+                  >
+                    Manage access
+                  </Link>
+                </>
+              )}
             </p>
             <dl className="wallet-facts wallet-balance-grid">
               <div>
@@ -419,8 +439,10 @@ export default function PersonWallet() {
             <SpendingCreditSummary balance={value.balance} />
             {value.person.portal === "booster" && (
               <p className="wallet-pending-notice">
-                {usd(value.balance.pending_earnings_minor)} agreed earnings
-                awaiting release · Not yet withdrawable
+                <span className="money">
+                  {usd(value.balance.pending_earnings_minor)}
+                </span>{" "}
+                agreed earnings awaiting release · Not yet withdrawable
               </p>
             )}
             <Disclosure className="wallet-identity" summary="Wallet identity">

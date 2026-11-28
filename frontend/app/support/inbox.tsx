@@ -1,4 +1,6 @@
+import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import { RegionError } from "../ui/feedback";
+import { useListRetry } from "../ui/list-retry";
 import { useTimeZone } from "../ui/format";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useSearchParams } from "../portal-router";
@@ -23,6 +25,7 @@ import {
   UnreadBadge,
   listDate,
   type ListTone,
+  StaffRefresh,
 } from "../ui/list-rows";
 import {
   DataTable,
@@ -134,6 +137,7 @@ function InboxRow({
   return (
     <li>
       <Link
+        data-list-result
         className="inbox-row"
         data-unread={thread.unread ? "" : undefined}
         to={to}
@@ -274,8 +278,18 @@ function CustomerInbox() {
     base = "/support",
     query = new URLSearchParams({ ...filters, after }).toString();
   const resource = useResource("/conversations?" + query, conversationsSchema);
+  useRefreshOnReturn(resource.reload);
   const heading = useResultsFocus(query, resource.loading);
+  // Y4: after a keyboard retry, focus the first restored row or the empty state.
+  const { region, retry } = useListRetry(query, resource);
   const filtered = Object.values(filters).some(Boolean);
+  // R-017: no search or filters before there is a conversation to find (or
+  // while a first load fails). Once there has been one, or a filter is
+  // active, they stay, so clearing a filter never makes the row flicker.
+  const [seen, setSeen] = useState(false);
+  if (!seen && (filtered || (resource.data?.conversations.length ?? 0) > 0))
+    setSeen(true);
+  const searchable = seen || filtered || !!after;
   const firstPage = base + "?" + new URLSearchParams(filters).toString(),
     nextPage = resource.data?.next
       ? base +
@@ -298,7 +312,7 @@ function CustomerInbox() {
     </ul>
   );
   return (
-    <section className="chat-inbox">
+    <section className="chat-inbox" ref={region}>
       <NewConversation
         initiallyOpen={
           /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(
@@ -306,22 +320,22 @@ function CustomerInbox() {
           ) || accountRequestSlug.test(params.get("account_request") ?? "")
         }
       />
-      <InboxFilters
-        key={JSON.stringify(filters)}
-        value={filters}
-        apply={(next) => {
-          setParams({ ...next, search: next.search.trim() });
-        }}
-      />
+      {searchable && (
+        <InboxFilters
+          key={JSON.stringify(filters)}
+          value={filters}
+          apply={(next) => {
+            setParams({ ...next, search: next.search.trim() });
+          }}
+        />
+      )}
       {/* While the list failed, its error panel carries the one retry. */}
-      {!resource.error && (
+      {!resource.error && searchable && (
         <ResultsBar
           count={resource.data?.conversations.length ?? null}
           singular="conversation"
           plural="conversations"
           more={!!resource.data?.next}
-          loading={resource.loading}
-          reload={resource.reload}
         />
       )}
       <h3 ref={heading} tabIndex={-1} className="sr-only">
@@ -334,7 +348,7 @@ function CustomerInbox() {
           <RegionError
             error={resource.error}
             message="We couldn't load your conversations."
-            retry={resource.reload}
+            retry={retry}
           />
         )
       ) : (
@@ -357,7 +371,8 @@ function CustomerInbox() {
                 <Link to={firstPage}>Back to the first conversations</Link>
               </EmptyPanel>
             ) : (
-              <EmptyPanel title="No conversations yet">
+              // The page's one action is "New conversation" above.
+              <EmptyPanel title="No conversations yet" icon="chats-circle">
                 <p>Start one whenever you need help.</p>
               </EmptyPanel>
             ))}
@@ -660,15 +675,11 @@ function AdminInbox() {
                 current: currentView === view,
               }))}
             />
-            <button
-              type="button"
-              className="btn"
-              data-variant="secondary"
-              disabled={resource.loading}
-              onClick={resource.reload}
-            >
-              {resource.loading ? "Refreshing inbox…" : "Refresh inbox"}
-            </button>
+            <StaffRefresh
+              loading={resource.loading}
+              requestedAt={resource.requestedAt}
+              reload={resource.reload}
+            />
           </>
         }
         empty={
@@ -713,9 +724,13 @@ function AdminInbox() {
           label="Conversation pages"
         />
       )}
-      <Disclosure summary="Notification delivery history">
-        <Deliveries />
-      </Disclosure>
+      {/* Round 12 (L3): painted once the list has answered, so the list
+          growing past its skeleton never pushes it down (CLS 0.05 at 768). */}
+      {(!!resource.data || !!resource.error) && (
+        <Disclosure summary="Notification delivery history">
+          <Deliveries />
+        </Disclosure>
+      )}
     </section>
   );
 }

@@ -1,20 +1,34 @@
 import { useSyncExternalStore } from "react";
+import {
+  deviceMotionReduced,
+  motionSetting,
+  onMotionReduced,
+} from "./reduced-motion";
 
-// Motion follows the device setting; obsolete saved website overrides are ignored.
+// I-2: the first-view hook lives in its own module (see first-view.ts for
+// why); prefer importing it from "./first-view" directly.
+export { useFirstView, type FirstView } from "./first-view";
+
+// I-4: the motion setting lives in ./reduced-motion (see there for why);
+// import it from there directly.
+export {
+  setMotionSetting,
+  useMotionSetting,
+  type MotionSetting,
+} from "./reduced-motion";
+
+// Motion follows the device setting, and the motion setting can only
+// reduce it (P-7). The retired "Animated scenes" override is ignored.
 function snapshot() {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ? "system-reduced"
-    : "system-full";
-}
-function subscribe(notify: () => void) {
-  const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-  media.addEventListener("change", notify);
-  return () => {
-    media.removeEventListener("change", notify);
-  };
+  if (deviceMotionReduced()) return "system-reduced";
+  return motionSetting() === "reduce" ? "setting-reduced" : "system-full";
 }
 export function useMotionPreference() {
-  return useSyncExternalStore(subscribe, snapshot, () => "system-reduced");
+  return useSyncExternalStore(
+    onMotionReduced,
+    snapshot,
+    () => "system-reduced",
+  );
 }
 
 export function sceneProgress(top: number, height: number, viewport: number) {

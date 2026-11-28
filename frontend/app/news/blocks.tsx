@@ -4,7 +4,7 @@ import { VideoBlockFields } from "./video-block";
 import { useState, useRef, useContext } from "react";
 import { FieldValidation } from "../ui/form-validation";
 import { Action, Select, Text } from "../catalog/controls";
-import { blockKinds, emptyBlock, type Block } from "./model";
+import { blockKinds, emptyBlock, type Block, blockKindLabel } from "./model";
 export function BlocksEditor({
   value,
   change,
@@ -48,7 +48,8 @@ export function BlocksEditor({
       data-news-field="blocks"
       tabIndex={-1}
     >
-      <h3>Article body</h3>
+      {/* D2 (round 29): a section of the record, under its h1. */}
+      <h2 className="section-heading">Article body</h2>
       <p>Add text, images, videos or other content blocks.</p>
       <Select
         name="new_block_kind"
@@ -56,7 +57,7 @@ export function BlocksEditor({
         value={kind}
         options={blockKinds.map((v) => [
           v,
-          v === "gallery" ? "Image row · up to 4 images" : v,
+          v === "gallery" ? "Image row · up to 4 images" : blockKindLabel(v),
         ])}
         change={(v) => {
           const selected = blockKinds.find((b) => b === v);
@@ -79,7 +80,7 @@ export function BlocksEditor({
               </p>
             ))}
           <legend>
-            Block {i + 1} · {b.kind}
+            Block {i + 1} · {blockKindLabel(b.kind)}
           </legend>
           {!["list", "image", "video"].includes(b.kind) && (
             <Text
@@ -216,6 +217,7 @@ export function BlocksEditor({
           )}
           <div className="catalog-actions news-block-actions">
             <Action
+              variant="secondary"
               disabled={value.length >= 100}
               onClick={() => {
                 insert(i);
@@ -224,6 +226,7 @@ export function BlocksEditor({
               Insert {label} before block {i + 1}
             </Action>
             <Action
+              variant="secondary"
               disabled={value.length >= 100}
               onClick={() => {
                 insert(i + 1);
@@ -232,6 +235,7 @@ export function BlocksEditor({
               Insert {label} after block {i + 1}
             </Action>
             <Action
+              variant="secondary"
               disabled={i === 0}
               onClick={() => {
                 const previous = value.at(i - 1);
@@ -257,6 +261,7 @@ export function BlocksEditor({
               Move block {i + 1} up
             </Action>
             <Action
+              variant="secondary"
               disabled={i === value.length - 1}
               onClick={() => {
                 const following = value.at(i + 1);
@@ -282,6 +287,7 @@ export function BlocksEditor({
               Move block {i + 1} down
             </Action>
             <Action
+              variant="destructive"
               onClick={() => {
                 setKeys((old) => old.filter((_, index) => index !== i));
                 change(value.filter((_, index) => index !== i));
@@ -294,6 +300,7 @@ export function BlocksEditor({
         </fieldset>
       ))}
       <Action
+        variant="secondary"
         disabled={value.length >= 100}
         onClick={() => {
           insert(value.length);

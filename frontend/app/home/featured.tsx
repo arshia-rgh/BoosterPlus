@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { monoFigures } from "../ui/mono-figures";
 import { Link } from "../portal-router";
 import { useResource } from "../orders/resource";
 import {
@@ -12,7 +13,8 @@ import {
 } from "../catalog/featured-time";
 import { formatMoney } from "../ui/format";
 import { Icon } from "../ui/icon";
-import "../ui/primitives/badge.css";
+import "../catalog/featured-row.css";
+import { FeaturedPlate } from "../catalog/featured-plate";
 
 type Offer = DiscoveryView["promotions"][number];
 
@@ -30,10 +32,10 @@ function offerHref(slug: string, offer: Offer) {
 }
 
 /**
- * Featured offers (04 §2.3, DESIGN §15.1 item 1): up to four of the live
- * game's published, active offers. Standard card with a neutral "Featured"
- * badge, champagne only on the price, "N remaining" and "Ends in …" as muted
- * metadata, no shine. Nothing renders while loading, on failure or when no
+ * Featured offers (04 §2.3, R-035): up to four of the live game's
+ * published, active offers. No badge (the section names them), champagne
+ * only on the price, "N remaining" and "Ends in …" in mono from the API, the
+ * "Not reserved" note once under the row, no shine. Nothing renders while loading, on failure or when no
  * offer is active (§1.3 principle 7). The home page passes no `fallback`
  * (08 unslop review): the header, hero rows and story already link every
  * service, so an absent offer leaves no section behind.
@@ -80,13 +82,13 @@ export function HomeFeatured({
             All {game} offers <Icon name="arrow-right" size="sm" />
           </Link>
         </div>
-        <ul className="home-offer-grid">
+        <ul className="home-offer-grid plate-grid">
           {offers.map((offer) => {
             const left = offer.ends_at ? relativeEnd(offer.ends_at, now) : null;
             return (
               <li key={offer.key}>
-                <article className="home-offer">
-                  <span className="badge">Featured</span>
+                <article className="home-offer plate-card">
+                  <FeaturedPlate offer={offer} slug={slug} />
                   <h3>
                     <Link
                       className="home-offer-link"
@@ -95,7 +97,14 @@ export function HomeFeatured({
                       {offer.title}
                     </Link>
                   </h3>
-                  <p className="home-offer-price">
+                  {/* OA-1 hooks (threejs round 5 §4.2): the money check
+                      watches the price itself, not the card, whose border
+                      colour transitions on hover. */}
+                  <p
+                    className="home-offer-price"
+                    data-money-slot
+                    data-money-card
+                  >
                     {formatMoney(offer.amount_minor, offer.currency)}
                     {offer.original_minor && (
                       <>
@@ -110,11 +119,13 @@ export function HomeFeatured({
                   {(offer.remaining != null || left) && (
                     <p className="home-offer-meta">
                       {offer.remaining != null && (
-                        <span>{offer.remaining} remaining</span>
+                        <span>
+                          {monoFigures(`${String(offer.remaining)} remaining`)}
+                        </span>
                       )}
                       {left && offer.ends_at && (
                         <time dateTime={offer.ends_at}>
-                          {endLabel(left, false)}
+                          {monoFigures(endLabel(left, false))}
                         </time>
                       )}
                     </p>

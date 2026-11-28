@@ -42,20 +42,13 @@ export function WalletHeader({ booster = false }: { booster?: boolean }) {
     ? createPortal(<WalletNavBalance booster={booster} />, host)
     : null;
 }
-/** Cash plus credit, for the compact chip below 1024 (DESIGN §6.9). */
-function walletTotal(cash: string, credit: string) {
-  try {
-    return String(BigInt(cash) + BigInt(credit));
-  } catch {
-    return cash;
-  }
-}
 /**
- * The wallet chip (DESIGN §6.9): one button, wallet icon plus
- * "USD 120.00 cash · USD 5.00 credit" (total only below 1024), opening a
- * popover breakdown with Top up. Customers always see credit, including
- * USD 0.00; boosters only when it is not zero. The accessible name names
- * both balances and is unchanged from the earlier chip.
+ * The wallet chip (register R-008): one button, wallet icon plus the cash
+ * balance only ("USD 65.61"), never cash and credit added together. A small
+ * dot marks that spending credit is available; the split is in the popover
+ * and on the wallet page. Customers always see the credit line in the
+ * popover, including USD 0.00; boosters only when it is not zero. The
+ * accessible name names both balances and is unchanged.
  */
 function WalletNavBalance({ booster }: { booster: boolean }) {
   const { data, error } = useWalletBalance(booster);
@@ -86,40 +79,22 @@ function WalletNavBalance({ booster }: { booster: boolean }) {
       >
         <Icon name="wallet" />
         {data ? (
-          <>
-            <span className="wallet-chip-full" aria-hidden="true">
-              <span className="wallet-chip-amount">
-                {usd(data.available_minor)}
-              </span>{" "}
-              cash
-              {credit && (
-                <>
-                  <span className="wallet-chip-dot"> · </span>
-                  <span className="wallet-chip-amount">
-                    {usd(data.promo_available_minor)}
-                  </span>{" "}
-                  credit
-                </>
-              )}
+          <span className="wallet-chip-cash" aria-hidden="true">
+            <span className="wallet-chip-amount">
+              {usd(data.available_minor)}
             </span>
-            <span className="wallet-chip-compact" aria-hidden="true">
-              <span className="wallet-chip-amount">
-                {usd(
-                  credit
-                    ? walletTotal(
-                        data.available_minor,
-                        data.promo_available_minor,
-                      )
-                    : data.available_minor,
-                )}
-              </span>
-            </span>
-          </>
-        ) : (
-          <span className="wallet-chip-status" aria-hidden="true">
-            {error ? "Balance unavailable" : "Loading balance…"}
+            {data.promo_available_minor !== "0" && (
+              <span className="wallet-chip-credit" />
+            )}
           </span>
-        )}
+        ) : // While the balance loads the chip shows its icon only (its name
+        // says "Loading balance"), so it never shrinks when the amount
+        // arrives (R-007).
+        error ? (
+          <span className="wallet-chip-status" aria-hidden="true">
+            Balance unavailable
+          </span>
+        ) : null}
       </button>
       <div
         id={popover}
@@ -213,20 +188,20 @@ export function WalletOverviewCard({
             <dl className="wallet-profile-facts">
               <div>
                 <dt>Available cash</dt>
-                <dd>{usd(data.available_minor)}</dd>
+                <dd className="money">{usd(data.available_minor)}</dd>
               </div>
               <div>
                 <dt>
                   Held for withdrawals{" "}
                   <small>Already excluded from available cash</small>
                 </dt>
-                <dd>{usd(data.held_minor)}</dd>
+                <dd className="money">{usd(data.held_minor)}</dd>
               </div>
               <div>
                 <dt>
                   Spending credit <small>Can’t be withdrawn</small>
                 </dt>
-                <dd>{usd(data.promo_available_minor)}</dd>
+                <dd className="money">{usd(data.promo_available_minor)}</dd>
               </div>
             </dl>
             {data.promo_available_minor !== "0" && (
@@ -246,7 +221,9 @@ export function WalletOverviewCard({
                     .map(([label, amount]) => (
                       <div key={label}>
                         <dt>{label} category limit</dt>
-                        <dd>Up to {usd(amount)}</dd>
+                        <dd>
+                          Up to <span className="money">{usd(amount)}</span>
+                        </dd>
                       </div>
                     ))}
                 </dl>
@@ -282,11 +259,17 @@ export function WalletOverviewCard({
                 ? "Unavailable"
                 : "Loading…"}
           </strong>
-          {data && <p>{usd(data.held_minor)} held for withdrawals</p>}
+          {data && (
+            <p>
+              <span className="money">{usd(data.held_minor)}</span> held for
+              withdrawals
+            </p>
+          )}
           {booster && data && (
             <p>
-              {usd(data.pending_earnings_minor)} agreed earnings awaiting
-              release. These funds are not available to withdraw.
+              <span className="money">{usd(data.pending_earnings_minor)}</span>{" "}
+              agreed earnings awaiting release. These funds are not available to
+              withdraw.
             </p>
           )}
           {data && <SpendingCreditSummary balance={data} />}

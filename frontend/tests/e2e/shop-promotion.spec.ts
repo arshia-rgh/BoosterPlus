@@ -17,6 +17,9 @@ async function capture(page: Page, name: string, desktop: boolean) {
       fullPage: true,
     });
   }
+  // R-088 (round 10, H1): below 768 the admin is for reading, so editing
+  // continues at 768 (the desktop loop already ends there).
+  if (!desktop) await page.setViewportSize({ width: 768, height: 900 });
 }
 test("shop availability and reviewed product offers preserve named catalog return context", async ({
   page,
@@ -43,21 +46,40 @@ test("shop availability and reviewed product offers preserve named catalog retur
     q: productID,
   });
   await page.goto(`/admin/shop?${source.toString()}`);
-  await page.locator(".shop-product-filters > .disclosure-trigger").click();
-  await page
-    .getByLabel("Purchase availability", { exact: true })
-    .selectOption("unavailable");
+  // LISTS232: the shared ListFilters (Filters opens a dialog, Apply filters
+  // applies) replaced the inline filter disclosure.
+  const availability = async (value: string) => {
+    await page.getByRole("button", { name: /^Filters/ }).click();
+    const dialog = page.getByRole("dialog", { name: "Filter products" });
+    await dialog
+      .getByLabel("Purchase availability", { exact: true })
+      .selectOption(value);
+    await dialog
+      .getByRole("button", { name: "Apply filters", exact: true })
+      .click();
+    await expect(dialog).toHaveCount(0);
+  };
+  await availability("unavailable");
   await expect(page.getByText(/No products match these filters/)).toBeVisible();
   await capture(page, "empty", info.project.name === "desktop");
-  await page
-    .getByLabel("Purchase availability", { exact: true })
-    .selectOption("available");
+  await availability("available");
   await page
     .getByRole("link", { name: "Synthetic fixture item", exact: true })
     .click();
-  await page
-    .getByRole("link", { name: "Featured offers", exact: true })
-    .click();
+  const featured = page.getByRole("link", {
+    name: "Featured offers",
+    exact: true,
+  });
+  if (info.project.name !== "desktop") {
+    // At phone width the product editor says so and offers no sections.
+    await page.setViewportSize({ width: 393, height: 900 });
+    await expect(
+      page.getByText("Editing needs a larger screen.", { exact: true }),
+    ).toBeVisible();
+    await expect(featured).toBeHidden();
+    await page.setViewportSize({ width: 768, height: 900 });
+  }
+  await featured.click();
   await capture(page, "product", info.project.name === "desktop");
   await page
     .getByRole("link", {
@@ -143,9 +165,14 @@ test("shop availability and reviewed product offers preserve named catalog retur
   await expect(page).toHaveURL(
     new RegExp(`/admin/shop/${productID}\\?section=promotion$`),
   );
+  // The editor's way back is the breadcrumb's "Shop products" (R-092).
   await page
-    .getByRole("link", { name: "← Shop products", exact: true })
+    .getByRole("navigation", { name: "Breadcrumb" })
+    .getByRole("link", { name: "Shop products", exact: true })
+    .filter({ visible: true })
     .click();
+  // Client navigation: wait for the list before reading its address.
+  await expect(page).toHaveURL(/\/admin\/shop\?/);
   expect(new URL(page.url()).searchParams.get("availability")).toBe(
     "available",
   );
@@ -159,8 +186,12 @@ test("shop availability and reviewed product offers preserve named catalog retur
     }),
   ).toBeVisible();
   await capture(page, "public", info.project.name === "desktop");
+  // The offer card has one link, its title (was a "Review shop item" button).
   await page
-    .getByRole("link", { name: "Review shop item", exact: true })
+    .getByRole("link", {
+      name: "Synthetic stock-backed shop offer",
+      exact: true,
+    })
     .click();
   await expect(page).toHaveURL(
     new RegExp(`/shop/${productID}\\?variant=fixture&quantity=1$`),
@@ -172,9 +203,16 @@ test("shop availability and reviewed product offers preserve named catalog retur
     await route.abort();
   });
   await page.reload();
+  // R-066: an item that has only the game's shared art shows its name or
+  // amount as a typed tile, so a failing shared file can't blank the page or
+  // show "Artwork unavailable" (that fallback is for an item's own art,
+  // shop/artwork.test.tsx).
+  await expect(
+    page.locator(".shop-detail-art .shop-amount-tile"),
+  ).toBeVisible();
   await expect(
     page.getByText("Artwork unavailable", { exact: true }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "Choose your options", exact: true }),
   ).toBeVisible();

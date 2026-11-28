@@ -46,6 +46,7 @@ export function NewProductLink({ secondary = false }: { secondary?: boolean }) {
   next.set("new", "1");
   return (
     <Link
+      data-edit-entry
       className="ui-button"
       data-variant={secondary ? "secondary" : undefined}
       to={{ pathname: "/admin/shop", search: `?${next.toString()}` }}
@@ -299,7 +300,12 @@ function CreateProduct({
     heading.current?.focus();
   }, []);
   return (
-    <section className="shop-create" aria-labelledby="shop-create-heading">
+    // R-088 (round 10, H1): no create panel on a phone, even from ?new=1.
+    <section
+      className="shop-create"
+      aria-labelledby="shop-create-heading"
+      data-edit-entry
+    >
       <h2 id="shop-create-heading" ref={heading} tabIndex={-1}>
         New product draft
       </h2>

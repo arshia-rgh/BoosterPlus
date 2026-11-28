@@ -159,15 +159,3 @@ export function whoLabel(
     ? `${label} (support)`
     : "PLAYORA support";
 }
-
-/** "3 min ago". The clock is a parameter so the wording can be tested. */
-export function relativeTime(at: string, now = Date.now()) {
-  const seconds = Math.max(0, Math.round((now - Date.parse(at)) / 1000));
-  if (seconds < 60) return "just now";
-  const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `${String(minutes)} min ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${String(hours)} h ago`;
-  const days = Math.round(hours / 24);
-  return `${String(days)} ${days === 1 ? "day" : "days"} ago`;
-}

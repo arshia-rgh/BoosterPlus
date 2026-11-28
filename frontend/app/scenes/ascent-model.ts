@@ -6,13 +6,14 @@ import {
   type Option,
   type Service,
 } from "../catalog/model";
+// Direct modules, not rank-goal-fields, so the scene chunk does not pull in
+// the Rank Ladder (BT-03).
 import {
-  familyBelow,
   rankArtwork,
   rankFamilyGroups,
-  stageDistance,
   type RankFamilyGroup,
-} from "../catalog/rank-goal-fields";
+} from "../catalog/rank-emblem";
+import { familyBelow, stageDistance } from "../catalog/rank-stage";
 import { rankUnitsField } from "../catalog/rank-units";
 import type { AscentModel, AscentSide, RankFamily } from "./types";
 

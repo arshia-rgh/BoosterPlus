@@ -247,9 +247,14 @@ it.each(["owner", "administrator"])(
         />
       </MemoryRouter>,
     );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Propose exact seller terms" }),
-    );
+    const propose = screen.getByRole("button", {
+      name: "Propose exact seller terms",
+    });
+    expect(propose.closest("[data-edit-entry]")).not.toBeNull();
+    expect(
+      screen.getByText("No current offer.").closest("[data-phone-only]"),
+    ).not.toBeNull();
+    fireEvent.click(propose);
     await waitFor(() =>
       expect(
         screen.getByLabelText("Agreed account base price (USD)"),

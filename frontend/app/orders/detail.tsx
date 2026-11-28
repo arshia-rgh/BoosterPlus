@@ -16,6 +16,8 @@ import { detailSchema, type Detail } from "./model";
 import { useResource } from "./resource";
 import CustomerWorkspace from "./customer-workspace";
 import "./order-workspace.css";
+import { ListSkeleton } from "../ui/list-rows";
+import { RegionError } from "../ui/feedback";
 function OrderSession() {
   const { id = "" } = useParams(),
     base = "/orders/" + encodeURIComponent(id),
@@ -190,18 +192,19 @@ function OrderSession() {
       </>
     );
   }
+  // R-007, R-013, R-017: a skeleton until the order exists, with no refresh
+  // control; a failed read is one region error with "Try again".
+  if (!(resource.error || session.error))
+    return <ListSkeleton label="Loading order…" variant="cards" />;
   return (
     <section>
+      <RegionError
+        error={resource.error ?? session.error}
+        message="We couldn’t load this order."
+        retry={reload}
+        busy={resource.loading || session.loading}
+      />
       <Link to={back}>Return to order list</Link>
-      <Action variant="secondary" onClick={reload}>
-        Refresh order
-      </Action>
-      <ErrorNotice error={resource.error ?? session.error} />
-      <p role="status">
-        {resource.error || session.error
-          ? "Order unavailable. Refresh to check access again."
-          : "Loading order…"}
-      </p>
     </section>
   );
 }

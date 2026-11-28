@@ -1,3 +1,5 @@
+import { separator } from "../ui/separators";
+import { pillText } from "../ui/list-rows";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { LocalTime } from "../ui/local-time";
 import { useState } from "react";
@@ -53,8 +55,11 @@ export default function AgreementHistory({
           key={agreement.id}
           summary={
             <>
-              Revision {agreement.revision} · {usd(agreement.net_minor)} net ·{" "}
-              {agreement.state}
+              Revision {agreement.revision}
+              {separator}
+              <span className="money">{usd(agreement.net_minor)}</span> net
+              {separator}
+              {pillText(agreement.state)}
             </>
           }
         >

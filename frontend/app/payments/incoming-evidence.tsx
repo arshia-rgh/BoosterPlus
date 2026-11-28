@@ -1,3 +1,7 @@
+import { separator } from "../ui/separators";
+import { isAmount } from "../ui/money";
+import { networkLabel } from "./routes";
+import { pillText } from "../ui/list-rows";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { LocalTime } from "../ui/local-time";
 import { Action } from "../catalog/controls";
@@ -25,8 +29,9 @@ export default function IncomingPaymentEvidence({
           key={item.payment_id}
           summary={
             <>
-              Provider payment {item.payment_id} ·{" "}
-              {item.issue ? "Needs review" : item.state.replaceAll("_", " ")}
+              Provider payment {item.payment_id}
+              {separator}
+              {item.issue ? "Needs review" : pillText(item.state)}
             </>
           }
         >
@@ -38,26 +43,45 @@ export default function IncomingPaymentEvidence({
             <div>
               <dt>Provider expected amount</dt>
               <dd>
-                {item.expected_amount
-                  ? `${item.expected_amount} ${item.currency.toUpperCase()}`
-                  : "No matching amount evidence"}
+                {/* AB2 (D1): a provider amount takes the money style. */}
+                {item.expected_amount ? (
+                  <span
+                    className={
+                      isAmount(item.expected_amount) ? "money" : undefined
+                    }
+                  >
+                    {item.expected_amount} {item.currency.toUpperCase()}
+                  </span>
+                ) : (
+                  "No matching amount evidence"
+                )}
               </dd>
             </div>
             <div>
               <dt>Provider observed received</dt>
               <dd>
-                {item.received_amount
-                  ? `${item.received_amount} ${item.currency.toUpperCase()}`
-                  : "No matching amount evidence"}
+                {item.received_amount ? (
+                  <span
+                    className={
+                      isAmount(item.received_amount) ? "money" : undefined
+                    }
+                  >
+                    {item.received_amount} {item.currency.toUpperCase()}
+                  </span>
+                ) : (
+                  "No matching amount evidence"
+                )}
               </dd>
             </div>
             <div>
               <dt>Observed network</dt>
-              <dd>{item.network || "Not reported"}</dd>
+              <dd>
+                {item.network ? networkLabel(item.network) : "Not reported"}
+              </dd>
             </div>
             <div>
               <dt>Provider state</dt>
-              <dd>{item.state.replaceAll("_", " ")}</dd>
+              <dd>{pillText(item.state)}</dd>
             </div>
             <div>
               <dt>Latest check</dt>

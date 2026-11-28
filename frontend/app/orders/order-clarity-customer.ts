@@ -54,12 +54,19 @@ function closedRow(order: ClarityOrder, state: string): Clarity | null {
     );
   switch (state) {
     case "completed":
-      return row(
-        "Finished",
-        "Your order is finished.",
-        "See the proof and leave a review.",
-        reviewAction(order),
-      );
+      // J7: never ask for a review that already exists.
+      return order.reviewed
+        ? row(
+            "Finished",
+            "Your order is finished.",
+            "See the proof and your review.",
+          )
+        : row(
+            "Finished",
+            "Your order is finished.",
+            "See the proof and leave a review.",
+            reviewAction(order),
+          );
     case "cancelled":
       return row(
         "Closed",
@@ -267,11 +274,27 @@ export function customerClarity(
   if (closed) return closed;
   const early = beforePayment(order, state);
   if (early) return early;
+  if (order.case_check === "pending")
+    return row("PLAYORA's turn", "Checking help request status…");
+  if (order.case_check === "failed")
+    return row(
+      "PLAYORA's turn",
+      "Help request status couldn't load.",
+      "Refresh the page to check again.",
+      openHelp,
+    );
   // With or without a booster: the case, not the work, decides the turn.
   if (order.case_state && order.case_state !== "closed")
     return caseRow(order.case_state);
   if (!isBoost(order)) return deliveryRow(order, state);
   if (!work) {
+    // J1: a failed read says so; it never claims there is no booster.
+    if (order.work_unavailable)
+      return row(
+        "PLAYORA's turn",
+        "Progress can't load right now.",
+        "Refresh the page, or try again in a moment.",
+      );
     if (state === "on_hold") return pausedRow(order.note);
     const fields = order.detail_fields ?? [];
     return row(

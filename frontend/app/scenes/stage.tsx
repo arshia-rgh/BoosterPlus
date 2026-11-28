@@ -10,16 +10,18 @@ import type {
 import type { StageHandle } from "./host";
 import "./stage.css";
 
-/** Scene modules are lazy chunks (§14.2); each kind names its module. */
-const loaders: Record<StageKind, () => Promise<{ default: SceneFactory }>> = {
-  hero: () => import("./scene-portal"),
-  hub: () => import("./scene-portal"),
-  story: () => import("./scene-story"),
+/**
+ * Scene modules are lazy chunks (§14.2); each kind names its module. BT-10a
+ * (R-018): the story, portal, item and moment entries are removed, so those
+ * kinds keep their poster and never request a scene; their modules stay on
+ * disk, unimported.
+ */
+const loaders: Partial<
+  Record<StageKind, () => Promise<{ default: SceneFactory }>>
+> = {
   ascent: () => import("./scene-ascent"),
   preview: () => import("./scene-ascent"),
   package: () => import("./scene-ascent"),
-  item: () => import("./scene-item"),
-  moment: () => import("./scene-moment"),
 };
 
 const idle: StageStatus = {
@@ -146,6 +148,10 @@ export function Stage({
     const stage = element.current;
     if (!stage || tier === "static" || hold || !modelKey) return;
     if (!wideEnough) return;
+    // eslint-disable-next-line security/detect-object-injection -- Typed key or numeric index from scene code, never user input.
+    const load = loaders[kind];
+    // A retired kind has no scene: the poster is the whole stage.
+    if (!load) return;
     let cancelled = false;
     const stop = whenNearAndIdle(stage, () => {
       // §14.3: wait for the surface's own CSS entrance (bounded at 1.5 s).
@@ -171,8 +177,7 @@ export function Stage({
             kind,
             tier,
             minimal,
-            // eslint-disable-next-line security/detect-object-injection -- Typed key or numeric index from scene code, never user input.
-            load: loaders[kind],
+            load,
             model: current,
             select: (value) => latest.current.select?.(value),
             hover: (value) => latest.current.hover?.(value),

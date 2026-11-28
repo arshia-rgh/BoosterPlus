@@ -114,7 +114,8 @@ it("refreshes nested refund evidence without reusing old consent or discarding a
   fireEvent.click(
     screen.getByRole("button", { name: "Review transfer history" }),
   );
-  await screen.findByText("Revision 1 · review updated");
+  // AB1: the action reads as a word (getByText collapses the no-break space).
+  await screen.findByText("Revision 1 · Review updated");
   const open = screen.getByRole("button", { name: "Review wallet refund" });
   await waitFor(() => expect(open).toBeEnabled());
   fireEvent.click(open);
@@ -140,7 +141,7 @@ it("refreshes nested refund evidence without reusing old consent or discarding a
     review_token: "refreshed-sources",
   };
   rendered.rerender(view(2));
-  await screen.findByText("Revision 2 · review updated");
+  await screen.findByText("Revision 2 · Review updated");
   await screen.findByText(/Remaining refundable amount: 10.00/);
   await waitFor(() => expect(open).toBeEnabled());
   fireEvent.click(open);

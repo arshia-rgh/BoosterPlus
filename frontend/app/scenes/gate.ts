@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { motionReduced, onMotionReduced } from "../ui/reduced-motion";
 
 /**
  * Scene gate (threejs-experience-spec §4.2, §4.4, §14.2). SSR-safe and
@@ -153,9 +154,8 @@ export function readEnvironment(): SceneEnvironment {
   return {
     enabled,
     preference: readPreference(),
-    reducedMotion:
-      document.documentElement.dataset.motion === "reduce" ||
-      media("(prefers-reduced-motion: reduce)"),
+    // The device or the "Reduce motion" setting (round 9, G8).
+    reducedMotion: motionReduced(),
     saveData: hints.connection?.saveData === true,
     forcedColors: media("(forced-colors: active)"),
     // Probed only when everything else could allow a live tier.
@@ -192,15 +192,11 @@ function subscribe(listener: () => void) {
   listeners.add(listener);
   if (!mediaBound && typeof matchMedia === "function") {
     mediaBound = true;
-    for (const query of [
-      "(prefers-reduced-motion: reduce)",
-      "(forced-colors: active)",
-    ]) {
-      const media = matchMedia(query);
-      // Older engines (and some test doubles) lack addEventListener.
-      if (typeof media.addEventListener === "function")
-        media.addEventListener("change", notify);
-    }
+    onMotionReduced(notify);
+    const media = matchMedia("(forced-colors: active)");
+    // Older engines (and some test doubles) lack addEventListener.
+    if (typeof media.addEventListener === "function")
+      media.addEventListener("change", notify);
     window.addEventListener("storage", (event) => {
       if (event.key !== preferenceKey) return;
       memory.delete(`local:${preferenceKey}`);

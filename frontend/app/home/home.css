@@ -9,393 +9,320 @@
     margin: 0;
   }
 
-  /* Hero (04 §2.2) */
+  /* Hero (BT-05, R-032): the h1, a quiet row of service links (D4), then the
+     Rank Ladder across the full content width at every size, so its stops
+     keep D2's 84 px pitch. No picture, backdrop or entrance animation
+     (R-033): the h1 is the first paint. At least one screen tall from 1024
+     (DESIGN §15.1 item 3); other sections take natural height. */
   .home-hero {
-    padding-block: 0 var(--space-4);
+    padding-block: var(--space-8) var(--space-4);
   }
-  .home-hero-grid {
-    display: grid;
-    gap: var(--space-6);
-  }
-  /* 390: the aperture comes first, 46svh under the header. */
-  .home-hero-art {
-    --aperture-ratio: auto;
-    block-size: 46svh;
-    min-block-size: 220px;
-    margin-block-start: var(--space-4);
-  }
-  .home-hero-text {
+  .home-hero > .wrap {
     display: grid;
     align-content: start;
     gap: var(--space-5);
   }
+  /* --fs-h1 is 32 px at 390 and about 40 px at 768, so the h1 takes at most
+     three lines there (R-032); the display size starts at 1024. */
   .display {
     margin: 0;
-    font-size: var(--fs-display);
+    font-size: var(--fs-h1);
     font-weight: 560;
     font-stretch: 118%;
-    line-height: 1.02;
-    letter-spacing: -0.045em;
+    line-height: 1.08;
+    letter-spacing: -0.035em;
     text-wrap: balance;
   }
-  .home-nowrap {
-    white-space: nowrap;
+  /* D1 (27 November): at 320 px with 200% text the longest word is wider
+     than the content; let it break instead of widening the hero. */
+  .home-title {
+    max-inline-size: 20ch;
+    overflow-wrap: anywhere;
   }
-  /* Fact line (STATS234): height reserved so loading never shifts layout. */
-  .hero-figures {
-    min-block-size: 1.5em;
-    margin: 0;
-    color: var(--text-muted);
-    font-size: var(--fs-body);
-  }
-  .hero-figures-list {
+  /* D4: four quiet text links, never jade-filled, never competing with
+     "Build this climb". */
+  .home-hero-links ul {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-1) var(--space-4);
+    gap: var(--space-1) var(--space-5);
+    padding: 0;
+    list-style: none;
   }
-  .hero-figures b {
-    color: var(--text);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
+  .home-hero-links a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    color: var(--text-muted);
+    text-decoration: underline;
+    text-decoration-color: var(--line-control);
+    text-underline-offset: 4px;
+    transition: color var(--dur-hover) var(--ease-out);
+  }
+  @media (hover: hover) {
+    .home-hero-links a:hover {
+      color: var(--text);
+    }
+  }
+  .home-climb {
+    display: grid;
+    gap: var(--space-3);
+    margin-block-start: var(--space-4);
+  }
+  .home-climb-label {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
   }
   .home-hero-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-3);
-  }
-  .home-hero-actions .btn,
-  .home-sell-narrow .btn {
-    inline-size: 100%;
-  }
-  /* "Sell your account" sits beside "Choose a service" from 768 and under
-     the service tiles on phones; one copy is ever rendered visible. */
-  .home-sell-wide {
-    display: none;
-  }
-
-  /* Hero entrance, once (§10.3): the aperture opens, then the text rises.
-     Pure CSS, so the final state needs no script; reduced motion collapses
-     every duration (and the delay derived from it) to the final state. */
-  .home-hero-art {
-    animation: home-open var(--dur-world) var(--ease-enter) both;
-  }
-  .home-hero-text {
-    animation: home-rise var(--dur-world) var(--ease-enter)
-      calc(var(--dur-world) * 2 / 7) both;
-  }
-  @keyframes home-open {
-    from {
-      clip-path: inset(8% round var(--radius-aperture));
-    }
-    to {
-      clip-path: inset(0 round var(--radius-aperture));
-    }
-  }
-  @keyframes home-rise {
-    from {
-      opacity: 0;
-      translate: 0 12px;
-    }
-  }
-
-  /* Hero portal stage (threejs-experience-spec §6.5): the stage takes the
-     art's place; the key-art aperture is its poster and keeps the opening
-     entrance. The canvas fades in over it after a valid frame. */
-  .home-hero-art.stage {
-    /* After the text in DOM (its Pause control follows the content, §4.4);
-       first on screen below 768. */
-    order: -1;
-    animation: none;
-  }
-  /* 768–1023: the stage stays in the right column beside the text. */
-  @media (min-width: 768px) {
-    .home-hero-art.stage {
-      order: 2;
-    }
-  }
-  .home-hero-art > .stage-poster > .aperture {
-    animation: home-open var(--dur-world) var(--ease-enter) both;
-  }
-
-  /* World depth (§11.2, 06-3d-plan §3): a WebGL canvas the island adds
-     after hydration inside the hero aperture, under its rim (the rim is the
-     aperture's ::after). It appears and leaves on a frame identical to the
-     still image, so the fades only hide filtering differences. */
-  .world-depth {
-    position: absolute;
-    inset: 0;
-    display: block;
-    inline-size: 100%;
-    block-size: 100%;
-    opacity: 0;
-    pointer-events: none;
-    transition:
-      opacity var(--dur-fast) var(--ease-standard),
-      scale var(--dur-slow) var(--ease-standard);
-  }
-  .world-depth[data-state="on"] {
-    opacity: 1;
-  }
-  .world-depth[data-state="leaving"] {
-    transition-duration: var(--dur-base), var(--dur-slow);
-  }
-  /* Follows the art's hover zoom (aperture.css) so the swap stays seamless. */
-  @media (hover: hover) {
-    .aperture:has(+ * :where(a):hover) > .world-depth {
-      scale: 1.03;
-    }
-  }
-
-  /* Service links: 2 × 2 tiles of 88 px below 1024, rows from 1024. */
-  .home-services {
-    display: block;
-    scroll-margin-block-start: calc(var(--header-h) + var(--space-4));
-  }
-  .home-services:focus {
-    outline: none;
-  }
-  .home-services:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
-  .home-services ul {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-2);
-    padding: 0;
-    list-style: none;
-  }
-  .home-service {
-    position: relative;
-    display: grid;
-    align-content: center;
-    gap: var(--space-2);
-    min-block-size: 88px;
-    padding: var(--space-3);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-    background: var(--surface-1);
-    color: var(--text);
-    transition: border-color var(--dur-fast) var(--ease-standard);
-  }
-  .home-service > .icon:first-child {
-    color: var(--action);
-  }
-  .home-service-text {
-    display: grid;
-    gap: var(--space-0-5);
-    min-inline-size: 0;
-  }
-  .home-service-name {
-    font-weight: 600;
-  }
-  .home-service-line,
-  .home-service-go {
-    display: none;
-  }
-  .home-service-line {
-    color: var(--text-muted);
-    font-size: var(--fs-small);
-  }
-  .home-service-go {
-    color: var(--text-muted);
-  }
-  @media (hover: hover) {
-    .home-service:hover {
-      border-color: var(--line-control);
-    }
-    .home-service:hover .home-service-go {
-      color: var(--action);
-    }
-  }
-
-  /* Other live games: aperture thumbnails under the services. */
-  .home-also {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-5);
-    padding: 0;
-    list-style: none;
-  }
-  .home-also-link {
-    display: inline-flex;
     align-items: center;
-    gap: var(--space-3);
-    min-block-size: 44px;
-    color: var(--text);
-    font-weight: 500;
-  }
-  .home-also-link .aperture {
-    --aperture-ratio: 1;
-    inline-size: 48px;
+    gap: var(--space-3) var(--space-6);
   }
   .home-empty {
     color: var(--text-muted);
   }
-
-  @media (min-width: 480px) {
-    .home-hero-actions .btn {
-      inline-size: auto;
-    }
-  }
-  /* 768: aperture 50% beside the text; services stay 2 × 2. */
-  @media (min-width: 768px) {
-    .home-hero {
-      padding-block: var(--space-8) var(--space-12);
-    }
-    .home-hero-grid {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      align-items: center;
-      gap: var(--space-8);
-    }
-    .home-hero-art {
-      order: 2;
-      margin: 0;
-      block-size: auto;
-      aspect-ratio: 4 / 5;
-    }
-    .home-sell-wide {
-      display: contents;
-    }
-    .home-sell-narrow {
-      display: none;
-    }
-  }
-  /* ≥ 1024: text 6 cols · aperture 6 cols, so the --fs-display h1 and the
-     four service rows share the first screen (§1.3 principle 1, §2.2).
-     "Choose a service" is omitted because the rows are already visible,
-     and "Sell your account" follows the rows (04 §2.2). */
   @media (min-width: 1024px) {
     .home-hero {
       display: grid;
-      align-items: start;
-      min-block-size: 100svh;
-      padding-block: var(--space-4) var(--space-8);
-    }
-    .home-hero-grid {
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      gap: var(--space-6);
-    }
-    .home-hero-text {
-      grid-column: 1 / span 6;
-      grid-row: 1;
-      gap: var(--space-3);
-    }
-    .home-hero-art {
-      grid-column: 7 / span 6;
-      grid-row: 1;
-      aspect-ratio: auto;
-      /* The aperture fills the hero's height (skill decisions). */
-      block-size: max(
-        480px,
-        calc(100svh - var(--header-h) - var(--space-4) - var(--space-8))
-      );
-    }
-    .home-hero-actions {
-      display: none;
-    }
-    .home-sell-narrow {
-      display: block;
-    }
-    .home-sell-narrow .btn {
-      inline-size: auto;
-    }
-    .home-services ul {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0 var(--space-6);
-    }
-    .home-service {
-      grid-template-columns: auto minmax(0, 1fr) auto;
       align-items: center;
-      gap: var(--space-3);
-      min-block-size: 64px;
-      padding: var(--space-3) 0;
-      border: 0;
-      border-block-end: 1px solid var(--line);
-      border-radius: 0;
-      background: transparent;
+      min-block-size: calc(100svh - var(--header-h));
+      padding-block: var(--space-8);
     }
-    .home-service-go {
-      display: block;
+    .display {
+      font-size: var(--fs-display);
+      line-height: 1.02;
+      letter-spacing: -0.045em;
     }
-    /* Skill decisions (13 November 2026): each row shows that it is
-       live on hover and on keyboard focus; the picture follows both. */
-    .home-service {
-      padding-inline: var(--space-2);
-      transition:
-        border-color var(--dur-fast) var(--ease-standard),
-        background-color var(--dur-fast) var(--ease-standard);
+    .home-title {
+      max-inline-size: 16ch;
     }
-    .home-service:focus-visible {
-      border-block-end-color: var(--action);
-      background: var(--surface-1);
+    /* Hero C (no steppers): the climb follows the links at the hero's own
+       gap, so "Build this climb" is in the first screen at 1024 × 768 and
+       1280 × 800. */
+    .home-climb {
+      margin-block-start: 0;
     }
-    .home-service:focus-visible .home-service-go {
-      color: var(--action);
+    /* P-1: a 12-column hero. Columns 1-7: the h1, the links and the
+       actions; columns 8-12: the focal pair. Row 2: the full track with
+       its label and switch, as shipped. Without a climb the h1 spans 12. */
+    .home-hero > .wrap:has(.home-pair) {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--space-6);
     }
-    @media (hover: hover) {
-      .home-service:hover {
-        border-block-end-color: var(--action);
-        background: var(--surface-1);
-        translate: none;
-      }
+    :where(.home-hero > .wrap:has(.home-pair)) > * {
+      grid-column: 1 / -1;
     }
-  }
-  /* ≥ 1280: text 7 cols · aperture 5, so the display heading stays within
-     four lines beside the aperture (skill decisions, 13 November 2026). */
-  @media (min-width: 1280px) {
-    .home-hero-text {
+    :where(.home-hero > .wrap:has(.home-pair))
+      > :is(.home-title, .home-hero-links) {
       grid-column: 1 / span 7;
     }
-    .home-hero-art {
-      grid-column: 8 / span 5;
+    .home-hero .home-climb {
+      display: contents;
+    }
+    .home-pair {
+      grid-column: 8 / -1;
+      grid-row: 1 / span 3;
+      align-self: center;
+      justify-self: end;
+      inline-size: 360px;
+    }
+    .home-hero-actions {
+      grid-column: 1 / span 7;
+      grid-row: 3;
+    }
+    .home-hero .home-climb-label,
+    .home-hero .rank-ladder {
+      grid-column: 1 / -1;
     }
   }
-  /* The one-line description (04 §2.2) joins the rows once the columns
-     are wide enough to hold it. The copy is short enough to fit; it is
-     never cut off (§1.2 Precise). */
   @media (min-width: 1280px) {
-    .home-service-line {
-      display: block;
+    .home-title {
+      max-inline-size: 14ch;
     }
-  }
-  @media (orientation: landscape) and (not (min-width: 1024px)) {
-    .home-hero-art {
-      max-block-size: 60svh;
+    .home-pair {
+      inline-size: 480px;
     }
   }
 
-  /* No live game or "No artwork" in site content: a text-only hero at
-     natural height, not half a screen of emptiness (§1.3 principle 7). */
-  .home-hero[data-art="none"] .display {
-    max-inline-size: 18ch;
+  /* P-1 focal pair (aria-hidden): Now lower left, Goal upper right, one
+     jade stroke edge to edge between them. Only from 1024; below, the
+     track is the picture. Positions are the spec's, in the box's frame. */
+  .home-pair {
+    display: none;
+  }
+  @media (min-width: 1024px) {
+    .home-pair {
+      position: relative;
+      display: block;
+      aspect-ratio: 1;
+    }
+  }
+  .home-pair-stroke {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+  }
+  .home-pair-stroke line {
+    stroke: var(--action);
+    stroke-width: 2;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .home-pair-stroke[data-invalid] line {
+    stroke: var(--warning);
+    stroke-dasharray: 6 6;
+  }
+  .home-pair-end {
+    position: absolute;
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2);
+  }
+  .home-pair-end[data-pair-end="now"] {
+    inset-block-start: 56.6667%;
+    inset-inline-start: 6.6667%;
+    inline-size: 26.6667%;
+  }
+  .home-pair-end[data-pair-end="goal"] {
+    inset-block-start: 10%;
+    inset-inline-start: 60%;
+    inline-size: 33.3333%;
+  }
+  .home-pair-box {
+    display: grid;
+    place-items: center;
+    inline-size: 100%;
+    aspect-ratio: 1;
+  }
+  .home-pair-box .rank-goal-emblem {
+    --emblem-size: 100%;
+  }
+  .home-pair-box[data-missing] {
+    border: 2px solid var(--line-control);
+    border-radius: 50%;
+  }
+  .home-pair-label {
+    color: var(--text);
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  /* P-4: the portal fills the pair's box (480, or 360 at 1024): radius
+     28 px, the §5.5 rim broken by a 32 px gap at the top-right corner (a
+     mask on the rim only; the picture is never cut), and a scrim so the
+     labels read. Now stands half outside the bottom-left edge. */
+  .home-portal {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: var(--radius-portal);
+    background: var(--surface-2);
+  }
+  .home-portal > picture,
+  .home-portal img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+  .home-portal img {
+    object-fit: cover;
+  }
+  .home-portal[data-failed] > picture {
+    visibility: hidden;
+  }
+  .home-portal::before,
+  .home-portal::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .home-portal::before {
+    background: linear-gradient(to top, rgb(6 17 13 / 70%), transparent 45%);
+  }
+  .home-portal::after {
+    box-shadow: var(--rim-aperture);
+    mask: conic-gradient(
+      rgb(0 0 0) 0deg 42.3deg,
+      transparent 42.3deg 47.7deg,
+      rgb(0 0 0) 47.7deg
+    );
+  }
+  /* Over the picture a label gets its own dark backing, so it reads at
+     ≥ 4.5:1 wherever it falls on the art (the scrim covers the lower part
+     only). */
+  [data-portal] .home-pair-label {
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-sm);
+    background: rgb(6 17 13 / 82%);
+  }
+  [data-portal] > [data-pair-end="now"] {
+    inset-block-start: 83.3333%;
+    inset-inline-start: -10%;
+  }
+  @media print {
+    .home-portal {
+      display: none;
+    }
+  }
+  @media (forced-colors: active) {
+    .home-portal {
+      border: 1px solid CanvasText;
+    }
+    .home-portal::after {
+      content: none;
+    }
+    .home-portal img {
+      forced-color-adjust: none;
+    }
+  }
+  @media (forced-colors: active) {
+    .home-pair-stroke line {
+      stroke: CanvasText;
+    }
+    .home-pair-box[data-missing] {
+      border-color: CanvasText;
+    }
+  }
+
+  /* Sections (P-6): after the hero, full-bleed bands alternate sunken and
+     canvas, starting sunken. They are counted from what renders, so an
+     absent section recomputes the order; the last band (questions) is
+     always canvas, so the footer's top rule reads. */
+  .home-section {
+    padding-block: var(--space-12);
+  }
+  .home-page > .home-section:nth-child(even) {
+    background: var(--surface-sunken);
+  }
+  .home-page > .home-section:last-child {
+    background: var(--canvas);
   }
   @media (min-width: 768px) {
-    .home-hero[data-art="none"] .home-hero-grid {
-      grid-template-columns: minmax(0, 1fr);
+    .home-section {
+      padding-block: var(--space-16);
     }
   }
   @media (min-width: 1024px) {
-    .home-hero[data-art="none"] {
-      min-block-size: 0;
-      padding-block: var(--space-12) var(--space-8);
+    .home-section {
+      padding-block: var(--space-24);
     }
-    .home-hero[data-art="none"] .home-hero-text {
-      grid-column: 1 / -1;
-    }
-    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-    .home-hero[data-art="none"] .home-services ul {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-    /* stylelint-enable selector-max-specificity */
   }
-
-  /* Sections */
-  .home-section {
-    padding-block: var(--space-section) 0;
+  @media (forced-colors: active) {
+    .home-page > .home-section {
+      border-block-start: 1px solid CanvasText;
+    }
+  }
+  @media print {
+    .home-page > .home-section {
+      background: none;
+    }
   }
   .home-section h2 {
-    margin-block-end: var(--space-stack);
+    margin-block-end: var(--space-8);
   }
   .home-section-head {
     display: flex;
@@ -403,144 +330,12 @@
     align-items: baseline;
     justify-content: space-between;
     gap: var(--space-3);
-    margin-block-end: var(--space-stack);
+    margin-block-end: var(--space-8);
   }
   .home-section-head h2 {
     margin: 0;
   }
 
-  /* Featured offers (04 §2.3, §15.1 item 1): a vertical list at 390,
-     2 × 2 at 768, one row of four at ≥ 1024. No shine. */
-  .home-offer-grid {
-    display: grid;
-    gap: var(--space-4);
-    padding: 0;
-    list-style: none;
-  }
-  .home-offer {
-    position: relative;
-    display: grid;
-    align-content: start;
-    justify-items: start;
-    gap: var(--space-2);
-    block-size: 100%;
-    padding: var(--card-pad);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-    background: var(--surface-1);
-    transition: border-color var(--dur-fast) var(--ease-standard);
-  }
-  .home-offer h3 {
-    font-size: var(--fs-h3);
-  }
-  /* The whole card is one link through its title (DESIGN §6.7). */
-  .home-offer-link {
-    color: var(--text);
-    text-decoration: none;
-  }
-  .home-offer-link::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-  }
-  .home-offer-link:focus-visible {
-    outline: none;
-  }
-  .home-offer:has(.home-offer-link:focus-visible) {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
-  @media (hover: hover) {
-    .home-offer:has(.home-offer-link:hover) {
-      border-color: var(--line-control);
-    }
-  }
-  .home-offer-price {
-    color: var(--money);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-  .home-offer-price del {
-    color: var(--text-subtle);
-    font-weight: 400;
-  }
-  .home-offer-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-3);
-    color: var(--text-muted);
-    font-size: var(--fs-small);
-  }
-  .home-offer-note {
-    margin-block-start: var(--space-4);
-  }
-  @media (min-width: 768px) {
-    .home-offer-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-  @media (min-width: 1024px) {
-    .home-offer-grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-  }
-
-  /* How buying works: the four steps drawn as the purchase stepper the
-     buyer meets in review (DESIGN §6.5, orders/purchase-steps.css): 24 px
-     numbered nodes joined by one hairline, not oversized numerals. */
-  .home-steps {
-    display: grid;
-    max-inline-size: 40rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .home-steps li {
-    position: relative;
-    display: grid;
-    grid-template-columns: 24px minmax(0, 1fr);
-    column-gap: var(--space-4);
-    row-gap: var(--space-1);
-    padding-block-end: var(--space-6);
-  }
-  .home-steps li:last-child {
-    padding-block-end: 0;
-  }
-  .home-steps li:not(:last-child)::before {
-    content: "";
-    position: absolute;
-    inset-block: 32px var(--space-2);
-    inset-inline-start: 12px;
-    inline-size: 1px;
-    background: var(--line-control);
-  }
-  .home-steps li > :not(.home-step-number) {
-    grid-column: 2;
-  }
-  .home-steps h3 {
-    margin: 0;
-    font-size: var(--fs-h3);
-    line-height: 24px;
-  }
-  .home-step-number {
-    grid-row: span 2;
-    display: inline-grid;
-    place-items: center;
-    inline-size: 24px;
-    block-size: 24px;
-    border: 1px solid var(--line-control);
-    border-radius: 50%;
-    color: var(--text-muted);
-    font-size: var(--fs-micro);
-    font-weight: 500;
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
-  }
-  .home-steps p {
-    margin: 0;
-    color: var(--text-muted);
-  }
   .home-payment {
     display: grid;
     gap: var(--space-2);
@@ -556,13 +351,8 @@
     gap: var(--space-1) var(--space-6);
   }
 
-  /* Sell your account (04 §2.5): the accounts scene only from 1024. */
+  /* Sell your account: text only (R-001, no painting). */
   .home-sell {
-    display: grid;
-    gap: var(--space-8);
-    align-items: center;
-  }
-  .home-sell > div {
     display: grid;
     gap: var(--space-5);
     justify-items: start;
@@ -579,23 +369,6 @@
   .home-sell-steps li::marker {
     color: var(--text-subtle);
     font-variant-numeric: tabular-nums;
-  }
-  .home-sell-art {
-    display: none;
-  }
-  @media (min-width: 1024px) {
-    .home-sell {
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      gap: var(--space-6);
-    }
-    .home-sell > div {
-      grid-column: 1 / span 5;
-    }
-    .home-sell-art {
-      display: block;
-      grid-column: 7 / span 6;
-      --aperture-ratio: 16 / 10;
-    }
   }
 
   /* Reviews: three static cards. */
@@ -672,8 +445,4 @@
       grid-column: 6 / span 7;
     }
   }
-}
-
-.story-end:focus {
-  outline: none;
 }

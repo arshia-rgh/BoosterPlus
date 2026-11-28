@@ -18,12 +18,18 @@ import {
 } from "./nav-items";
 import "./account.css";
 
+/** A destination that can carry a count keeps an empty, hidden slot until
+ * the count loads, so the tabs never move when it arrives (R-007). */
 function Count({ value }: { value: string }) {
-  return value ? (
-    <span className="workspace-nav-count" aria-hidden="true">
+  return (
+    <span
+      className="workspace-nav-count"
+      data-empty={value ? undefined : true}
+      aria-hidden="true"
+    >
       {value}
     </span>
-  ) : null;
+  );
 }
 
 /**
@@ -36,7 +42,8 @@ export default function AccountNavigation({
   session,
   action,
 }: {
-  session: Session;
+  /** null while the session request is pending: the frame still renders (R-007). */
+  session: Session | null;
   action: ReactNode;
 }) {
   const { pathname } = useLocation();
@@ -46,13 +53,15 @@ export default function AccountNavigation({
     workspaceCounts,
     serverWorkspaceCounts,
   );
+  const pending = session === null;
   const verified =
-    !!session.user &&
+    !!session?.user &&
     session.portal === (booster ? "booster" : "customer") &&
     session.user.portal === session.portal &&
     !session.mfa_required &&
     session.capabilities.includes(booster ? "booster" : "account");
-  if (!verified) return <div className="account-entry-action">{action}</div>;
+  if (!pending && !verified)
+    return <div className="account-entry-action">{action}</div>;
   const primary = booster ? boosterPrimary : customerPrimary;
   const secondary = booster ? boosterSecondary : customerSecondary;
   const current = currentItem(primary, pathname);
@@ -63,7 +72,7 @@ export default function AccountNavigation({
       ? `${item.label}, ${count} waiting for you`
       : `${item.label}, ${count} unread`;
   };
-  const workspaces = otherWorkspaces(session, booster);
+  const workspaces = session ? otherWorkspaces(session, booster) : [];
   return (
     <aside
       className="workspace-rail"
@@ -85,7 +94,7 @@ export default function AccountNavigation({
                 >
                   <Icon name={item.icon} />
                   <span className="workspace-nav-label">{item.label}</span>
-                  <Count value={item.count ? counts[item.count] : ""} />
+                  {item.count && <Count value={counts[item.count]} />}
                 </Link>
               </li>
             ))}
@@ -120,10 +129,17 @@ export default function AccountNavigation({
               ))}
             </ul>
           </nav>
-          <div className="account-person">
-            <strong>{session.user?.display_name || "Your account"}</strong>
-            {action}
-          </div>
+          {session ? (
+            <div className="account-person">
+              <strong>{session.user?.display_name || "Your account"}</strong>
+              {action}
+            </div>
+          ) : (
+            // The person block keeps its height while the session loads.
+            <div className="account-person" aria-hidden="true">
+              <span className="account-person-placeholder" />
+            </div>
+          )}
         </div>
       </div>
     </aside>

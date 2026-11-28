@@ -41,6 +41,7 @@ it("opens with focus on its title and only one footer action", () => {
     screen.getByRole("heading", { name: "Review your order" }),
   ).toHaveFocus();
   expect(screen.getByRole("dialog")).toHaveClass("purchase-review");
+  expect(screen.getByRole("dialog")).toHaveAttribute("data-money-dialog");
   expect(screen.getByRole("button", { name: "Buy" })).toBeVisible();
 });
 

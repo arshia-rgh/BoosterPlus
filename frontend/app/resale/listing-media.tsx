@@ -225,7 +225,7 @@ export function ListingMediaEditor({
 
   const editor = (
     <div className="listing-media-staff">
-      <h3>Listing media</h3>
+      <h2 className="section-heading">Listing media</h2>
       <p>Uploads stay private until the listing is published.</p>
       {(legacy.length > 0 || product.cover_media_id) && (
         <EarlierPictures
@@ -283,7 +283,9 @@ export function ListingMediaEditor({
         className="listing-media-group"
         aria-labelledby={`${id}-pictures-title`}
       >
-        <h4 id={`${id}-pictures-title`}>Pictures</h4>
+        <h3 id={`${id}-pictures-title`} className="subsection-heading">
+          Pictures
+        </h3>
         <p className="listing-media-help">
           Shown on the account page in this order.
         </p>
@@ -489,7 +491,9 @@ function EarlierPictures({
       className="listing-media-earlier"
       aria-labelledby={`${id}-title`}
     >
-      <h4 id={`${id}-title`}>Earlier pictures ({ordered.length})</h4>
+      <h3 id={`${id}-title`} className="subsection-heading">
+        Earlier pictures ({ordered.length})
+      </h3>
       <p className="listing-media-help">
         The published listing keeps these until you publish again. Adding
         listing media replaces them.
@@ -603,7 +607,9 @@ function SellerOriginalsPanel({ originals }: { originals: SellerOriginals }) {
   );
   return wide ? (
     <aside className="listing-originals" aria-labelledby={headingId}>
-      <h3 id={headingId}>Seller originals</h3>
+      <h2 id={headingId} className="section-heading">
+        Seller originals
+      </h2>
       {body}
     </aside>
   ) : (

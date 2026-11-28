@@ -109,7 +109,7 @@
     min-width: 5rem;
     overflow-wrap: anywhere;
   }
-  .chat-workspace .chat-title h2 {
+  .chat-workspace .chat-title :is(h1, h2) {
     font-size: 1rem;
     line-height: 1.3;
     margin: 0;
@@ -162,7 +162,7 @@
     padding: 0;
     border: 0;
   }
-  .chat-staff-controls h3 {
+  .chat-staff-controls .section-heading {
     font-size: 1rem;
   }
   .chat-staff-controls label {
@@ -436,6 +436,20 @@
     max-height: 45dvh;
     overflow-y: auto;
   }
+  /* An open triage panel uses the space above the composer. Keep attachment
+     controls below the toolbar so both disclosures can be reached. */
+  .chat-room[data-staff-details-open] {
+    height: auto;
+    grid-template-rows: auto auto auto auto;
+  }
+  .chat-room[data-staff-details-open] .chat-history-frame {
+    height: min(70dvh, calc(var(--chat-height) - 6rem));
+  }
+  .chat-room[data-staff-details-open]
+    .chat-composer
+    > div:has(> .composer-attachment):not([hidden]) {
+    position: static;
+  }
   .composer-attachment {
     padding: 0;
     margin: 0;
@@ -496,7 +510,7 @@
     .chat-back {
       font-size: 0.8rem;
     }
-    .chat-workspace .chat-title h2 {
+    .chat-workspace .chat-title :is(h1, h2) {
       font-size: 1rem;
     }
     .chat-connection {
@@ -590,7 +604,7 @@
       grid-column: 1;
       grid-row: 1;
     }
-    .chat-workspace .chat-title h2 {
+    .chat-workspace .chat-title :is(h1, h2) {
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
@@ -767,7 +781,7 @@
     padding-block: 0;
     margin: 0;
     font-size: 0.9375rem;
-    font-weight: 700;
+    font-weight: 600;
   }
   .chat-new-panel form.catalog-section {
     border: 0;
@@ -844,7 +858,7 @@
     text-decoration: none;
   }
   .chat-inbox .chat-inbox-list .inbox-row[data-unread] {
-    box-shadow: inset 3px 0 0 var(--action);
+    box-shadow: inset 3px 0 0 var(--text);
   }
   .chat-inbox .chat-inbox-list .inbox-row:hover {
     background: var(--surface-3);
@@ -873,7 +887,7 @@
     overflow-wrap: anywhere;
   }
   .chat-inbox .chat-inbox-list .inbox-row[data-unread] .inbox-row-subject {
-    font-weight: 700;
+    font-weight: 600;
   }
   .chat-inbox .chat-inbox-list .inbox-row-date {
     grid-column: 2;
@@ -965,6 +979,17 @@
       transform: none;
     }
   }
+  /* Round 9 (G8): the same for the "Reduce motion" setting. */
+  :where(html[data-motion="reduce"]) .chat-inbox .chat-inbox-list .inbox-row {
+    transition: none;
+  }
+  :where(html[data-motion="reduce"])
+    .chat-inbox
+    .chat-inbox-list
+    .inbox-row:is(:hover, :focus-visible)
+    .list-chevron {
+    transform: none;
+  }
   @media (forced-colors: active) {
     .chat-inbox .chat-inbox-list {
       border-color: CanvasText;
@@ -1016,5 +1041,32 @@
   .staff-inbox > .list-filter-bar + .quiet {
     margin-block: 0 var(--space-3);
     font-size: var(--fs-small);
+  }
+}
+
+/* R-080: "Show earlier messages" is a quiet text button, centred at the top
+   of the history; it never competes with "Send message". */
+@layer features {
+  .chat-earlier {
+    display: block;
+    min-block-size: 24px;
+    margin: 0 auto var(--space-3);
+    padding: var(--space-1) var(--space-2);
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    color: var(--action);
+    font: inherit;
+    font-size: var(--fs-small);
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .chat-earlier:hover:not(:disabled) {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .chat-earlier:disabled {
+    color: var(--text-muted);
+    cursor: default;
   }
 }

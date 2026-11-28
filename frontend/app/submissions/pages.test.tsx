@@ -116,7 +116,7 @@ function renderAt(entry: string) {
   return router;
 }
 
-it("shows open games as tiles and opens the sell dialog for the chosen game", async () => {
+it("shows open games as tiles and opens the sell page for the chosen game", async () => {
   resources();
   const router = renderAt("/sell/new");
   expect(
@@ -129,11 +129,16 @@ it("shows open games as tiles and opens the sell dialog for the chosen game", as
   ).not.toBeInTheDocument();
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Review game" }));
+  // R-081: the form is the page itself, not a modal over the chooser.
   expect(
-    await screen.findByRole("heading", {
+    await screen.findByRole("region", {
       name: "Sell your Review game account",
     }),
   ).toBeInTheDocument();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Close form" }),
+  ).not.toBeInTheDocument();
   expect(router.state.location.search).toBe("?slug=review-game");
   expect(useResource).toHaveBeenCalledWith(
     "/catalog/games/review-game",
@@ -141,7 +146,7 @@ it("shows open games as tiles and opens the sell dialog for the chosen game", as
   );
 });
 
-it("creates the draft, records it in the address and resumes it after closing", async () => {
+it("creates the draft and records it and its step in the address", async () => {
   resources();
   vi.mocked(post).mockResolvedValueOnce(submission());
   const router = renderAt("/sell/new?slug=review-game");
@@ -160,26 +165,20 @@ it("creates the draft, records it in the address and resumes it after closing", 
     release_id: "release",
     title: "Private review title",
   });
-  fireEvent.click(screen.getByRole("button", { name: "Close form" }));
-  expect(
-    await screen.findByRole("heading", { name: "Saved private submission" }),
-  ).toBeInTheDocument();
-  expect(router.state.location.pathname).toBe(`/sell/${draftID}`);
-  expect(router.state.location.search).toBe("?section=details");
 });
 
-it("returns to the game tiles when closed before a draft exists", async () => {
+it("leaves the sell page through its back link, with no close button", async () => {
   resources();
-  const router = renderAt("/sell/new?slug=review-game");
-  await screen.findByRole("heading", {
+  renderAt("/sell/new?slug=review-game");
+  await screen.findByRole("region", {
     name: "Sell your Review game account",
   });
-  fireEvent.click(screen.getByRole("button", { name: "Close form" }));
-  await waitFor(() => {
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  });
-  expect(router.state.location.search).toBe("");
-  expect(screen.getByRole("button", { name: "Review game" })).toBeEnabled();
+  // R-081: a page has no close button; "← Selling" (above the h1, in the
+  // page header) leaves, and the record draft boundary asks first when
+  // there is unsaved work.
+  expect(
+    screen.queryByRole("button", { name: "Close form" }),
+  ).not.toBeInTheDocument();
   expect(post).not.toHaveBeenCalled();
 });
 
@@ -277,10 +276,10 @@ it("sends an already submitted draft address to its overview", async () => {
   expect(router.state.location.search).toBe("?section=overview");
 });
 
-it("closes the dialog when the customer session changes", async () => {
+it("closes the sell form when the customer session changes", async () => {
   resources();
   renderAt("/sell/new?slug=review-game");
-  await screen.findByRole("heading", {
+  await screen.findByRole("region", {
     name: "Sell your Review game account",
   });
   window.dispatchEvent(

@@ -236,8 +236,14 @@ export function WalletRequest({
               />
             </fieldset>
             <p>
-              Minimum {usd(min)}
-              {withdraw && <> · Available {usd(wallet.available_minor)}</>}
+              Minimum <span className="money">{usd(min)}</span>
+              {withdraw && (
+                <>
+                  {" "}
+                  · Available{" "}
+                  <span className="money">{usd(wallet.available_minor)}</span>
+                </>
+              )}
             </p>
             {requested && (
               <p className="wallet-prefill">
@@ -353,7 +359,7 @@ export function WalletRequest({
             <dl className="wallet-facts">
               <div>
                 <dt>Amount held on request</dt>
-                <dd>{usd(amount)}</dd>
+                <dd className="money">{usd(amount)}</dd>
               </div>
               <div>
                 <dt>You receive</dt>

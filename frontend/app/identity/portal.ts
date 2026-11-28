@@ -22,9 +22,11 @@ export function authPath(portal: Portal, action: string): string {
 
 // Exact bounded navigation shape, never an arbitrary origin, raw credential or
 // third-party path. Query values carry only public selection/local section state.
+// Customer order sections are paths (03 §3.1), from the same list as the
+// older `?section=` form below.
 const id = "[a-zA-Z0-9_-]{1,128}";
 const customerRoutes = new RegExp(
-  `^/(?:account(?:/(?:wallet|settings|security|preferences|sessions|recovery))?|accounts(?:/${id})?|orders(?:/${id})?|games(?:/${id}(?:/(?:services|packages)/${id}|/reviews|/(?:boost|accounts|shop|news)(?:/${id})?)?)?|support(?:/${id})?|sell(?:/${id})?|privacy|favorites|availability|notifications|reviews(?:/${id})?)$`,
+  `^/(?:account(?:/(?:wallet|settings|security|preferences|sessions|recovery))?|accounts(?:/${id})?|orders(?:/${id}(?:/(?:messages|progress|delivery|payment|help))?)?|games(?:/${id}(?:/(?:services|packages)/${id}|/reviews|/(?:boost|boosting|accounts|shop|news)(?:/${id})?)?)?|support(?:/${id})?|sell(?:/${id})?|privacy|favorites|availability|notifications|reviews(?:/${id})?)$`,
 );
 const adminRoutes = new RegExp(
   `^/admin(?:/(?:account(?:/(?:settings|security|preferences|sessions|recovery))?|customers(?:/${id})?|team/(?:boosters|staff)|media|alerts|content|privacy|accounts(?:/${id})?|finance(?:/(?:wallets|booster-earnings)/${id})?|reports|jobs|reviews(?:/${id})?|catalog(?:/${id})?|shop(?:/${id})?|news(?:/${id})?|coupons|discounts(?:/new|/requests/${id}|/${id})?|submissions(?:/${id})?|orders(?:/${id})?|support(?:/${id})?|calendar|notifications))?$`,
@@ -84,12 +86,21 @@ export function portalReturn(
         (portal === "admin" && /^\/admin\/submissions\/[^/]+$/.test(path)))
     )
       params.set("section", section);
-    const channel = url.searchParams.get("channel");
+    // Exactly one channel, written literally as a known value: a duplicated
+    // or percent-encoded channel is dropped, never decoded into a match.
+    const channel =
+      url.searchParams.getAll("channel").length === 1
+        ? /(?:^|&)channel=(support|coordination)(?:&|$)/.exec(
+            url.search.slice(1),
+          )?.[1]
+        : undefined;
     if (
-      (portal === "customer" || portal === "admin") &&
-      /^\/(?:admin\/)?orders\/[^/]+$/.test(path) &&
-      params.get("section") === "messages" &&
-      (channel === "support" || channel === "coordination")
+      (((portal === "customer" || portal === "admin") &&
+        /^\/(?:admin\/)?orders\/[^/]+$/.test(path) &&
+        params.get("section") === "messages") ||
+        // 03 §3.1: a customer's Messages section is its own path.
+        (portal === "customer" && /^\/orders\/[^/]+\/messages$/.test(path))) &&
+      channel
     )
       params.set("channel", channel);
     const variant = url.searchParams.get("variant");

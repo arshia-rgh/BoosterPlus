@@ -216,7 +216,7 @@ function beforePayment(order: ClarityOrder, state: string): Clarity | null {
         "Your turn",
         "New request to price.",
         "The customer is waiting.",
-        { label: "Prepare quote", section: "quote" },
+        { label: "Prepare quote", section: "quote", edit: true },
       );
     case "needs_information":
       return row(
@@ -237,8 +237,9 @@ function beforePayment(order: ClarityOrder, state: string): Clarity | null {
     case "awaiting_payment":
       return row(
         "Customer's turn",
-        "Waiting for payment.",
-        "You can choose a booster once it's paid.",
+        // R-092: staff words; nothing is asked of staff yet.
+        "Nothing to do until the customer pays.",
+        "",
         { label: "Check payment", section: "payment" },
       );
   }
@@ -288,7 +289,7 @@ export function adminClarity(
       "Your turn",
       "Paid. Choose a booster.",
       "Nobody is working on this yet.",
-      { label: "Choose booster", section: workSection },
+      { label: "Choose booster", section: workSection, edit: true },
     );
   const alias = work.alias || "The booster";
   if (work.completion_pending)
@@ -296,7 +297,7 @@ export function adminClarity(
       "Your turn",
       "Check the finished work, then approve or send it back.",
       "",
-      { label: "Review work", section: workSection },
+      { label: "Review work", section: workSection, edit: true },
     );
   if (state === "in_progress") {
     const pay = payBlocker(readiness);
@@ -331,7 +332,7 @@ export function adminClarity(
         "Paused",
         `On hold by ${heldBy(work)}.`,
         sentences(reasonLine(work.note)),
-        { label: "Resume work", section: workSection },
+        { label: "Resume work", section: workSection, edit: true },
       )
     : row(
         "Booster's turn",

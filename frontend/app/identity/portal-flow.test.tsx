@@ -142,10 +142,19 @@ it("moves focus from email verification into the staff authenticator step", asyn
   await waitFor(() => expect(code).toHaveFocus());
   fireEvent.change(code, { target: { value: "123456" } });
   submit("Verify email code");
-  const heading = await screen.findByRole("heading", {
-    name: "Verify authenticator",
-  });
-  await waitFor(() => expect(heading).toHaveFocus());
+  await screen.findByRole("heading", { name: "Verify authenticator" });
+  // R-009: focus lands in the code field; "Verify" is the only primary and
+  // signing out is a text link under it.
+  const authenticator = screen.getByLabelText("Authenticator or recovery code");
+  await waitFor(() => expect(authenticator).toHaveFocus());
+  expect(authenticator).toHaveAttribute("autocomplete", "one-time-code");
+  expect(authenticator).toHaveAttribute("inputmode", "numeric");
+  expect(screen.getByRole("button", { name: "Verify" })).toBeInTheDocument();
+  expect(screen.getByText(/Not you\?/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Sign out" })).not.toHaveAttribute(
+    "data-variant",
+    "primary",
+  );
   expect(screen.getByText("Can’t use your authenticator?")).toBeInTheDocument();
   expect(
     screen.queryByRole("button", { name: "Save profile" }),
@@ -228,16 +237,17 @@ it("gives customer MFA recovery public help without a staff contact or inbox loo
     </MemoryRouter>,
   );
   await screen.findByRole("heading", { name: "Verify authenticator" });
-  expect(screen.getByText("2 · Verify authenticator")).toHaveAttribute(
-    "aria-current",
-    "step",
-  );
+  expect(screen.queryByText("2 · Verify authenticator")).toBeNull();
   expect(screen.queryByText(/Staff must verify/)).not.toBeInTheDocument();
   const recoveryHelp = screen.getByRole("button", {
     name: "Can’t use your authenticator?",
   });
   expect(recoveryHelp).toHaveAttribute("aria-expanded", "false");
   fireEvent.click(recoveryHelp);
+  // Recovery codes are typed into the same field, so it takes letters now.
+  expect(
+    screen.getByLabelText("Authenticator or recovery code"),
+  ).toHaveAttribute("inputmode", "text");
   expect(screen.getByRole("link", { name: "account terms" })).toHaveAttribute(
     "href",
     "/terms",

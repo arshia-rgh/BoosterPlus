@@ -9,6 +9,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { createServer, type Plugin, type ViteDevServer } from "vite";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { everySectionAxe } from "./section-axe";
 let server: ViteDevServer, origin: string;
 const id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
   listing = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -404,6 +405,15 @@ test("progress states remain truthful and recoverable", async ({
   await expect(page.getByLabel("Public account title")).toBeVisible();
 });
 
+test("every account sale section keeps heading order for seller and staff (round 31)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${origin}/sell/${id}?stage=accepted`);
+  await everySectionAxe(page);
+  await page.goto(`${origin}/admin/submissions/${id}?stage=accepted`);
+  await everySectionAxe(page);
+});
 test("new listing and new submission return to an explicit next step", async ({
   page,
 }) => {
@@ -419,10 +429,10 @@ test("new listing and new submission return to an explicit next step", async ({
   await page
     .getByRole("button", { name: "Mobile Legends", exact: true })
     .click();
-  const dialog = page.getByRole("dialog", {
+  const dialog = page.getByRole("region", {
     name: "Sell your Mobile Legends account",
   });
-  await dialog.getByLabel("Account title").fill("New synthetic account");
+  await dialog.getByLabel(/^Account title/).fill("New synthetic account");
   // MEDIA203: the required game question is answered before Continue.
   await dialog.getByLabel(/^Region/).fill("Europe");
   await dialog
@@ -434,8 +444,12 @@ test("new listing and new submission return to an explicit next step", async ({
   await expect(
     dialog.getByRole("heading", { name: "Photos & video", exact: true }),
   ).toBeVisible();
-  await dialog.getByRole("button", { name: "Close form", exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`/sell/${id}\\?section=details$`));
+  // R-081: /sell/new is a page with no Close; the saved draft is the
+  // sale's record, where "Continue selling" resumes it.
+  await expect(
+    dialog.getByRole("button", { name: "Close form", exact: true }),
+  ).toHaveCount(0);
+  await page.goto(`${origin}/sell/${id}?stage=draft&section=details`);
   await expect(
     page.getByRole("button", { name: "Continue selling", exact: true }),
   ).toBeVisible();
@@ -449,11 +463,11 @@ for (const width of [320, 1280]) {
     await page.goto(
       `${origin}/sell/new?stage=draft_photos&slug=mobile-legends`,
     );
-    const dialog = page.getByRole("dialog", {
+    const dialog = page.getByRole("region", {
       name: "Sell your Mobile Legends account",
     });
     await expect(dialog).toBeVisible();
-    await dialog.getByLabel("Account title").fill("Profile check account");
+    await dialog.getByLabel(/^Account title/).fill("Profile check account");
     // MEDIA203: the required game question is answered before Continue.
     await dialog.getByLabel(/^Region/).fill("Europe");
     await dialog
@@ -486,33 +500,24 @@ for (const width of [320, 1280]) {
     await expect(
       dialog.getByRole("button", { name: "Back", exact: true }),
     ).toBeInViewport();
-    // R1-02: header + footer leave the form most of the screen; Back and
-    // Continue share one row; Close stays on the title row.
-    const head = await dialog.locator(".form-dialog-head").boundingBox();
-    const foot = await dialog.locator(".form-dialog-foot").boundingBox();
+    // R1-02 on the R-081 page: Back and the step's action share one row as
+    // 44 px targets, the action wider at 320; there is no Close button.
     const back = await dialog
       .getByRole("button", { name: "Back", exact: true })
       .boundingBox();
     const next = await dialog
       .getByRole("button", { name: "Review submission", exact: true })
       .boundingBox();
-    const title = await dialog.locator(".form-dialog-title h2").boundingBox();
-    const close = await dialog
-      .getByRole("button", { name: "Close form" })
-      .boundingBox();
-    if (!head || !foot || !back || !next || !title || !close)
-      throw new Error("Missing dialog frame");
-    const frame = JSON.stringify({ head, foot, back, next });
+    if (!back || !next) throw new Error("Missing step actions");
+    const frame = JSON.stringify({ back, next });
     expect(back.width, frame).toBeGreaterThanOrEqual(44);
     expect(back.height, frame).toBeGreaterThanOrEqual(44);
     expect(next.height, frame).toBeGreaterThanOrEqual(44);
-    if (width === 320) {
-      expect(head.height + foot.height, frame).toBeLessThanOrEqual(200);
-      expect(next.width).toBeGreaterThan(back.width);
-    }
+    if (width === 320) expect(next.width).toBeGreaterThan(back.width);
     expect(Math.abs(back.y - next.y), frame).toBeLessThan(2);
-    expect(close.y).toBeLessThan(title.y + title.height);
-    expect(head.x + head.width - (close.x + close.width)).toBeLessThan(32);
+    await expect(
+      dialog.getByRole("button", { name: "Close form" }),
+    ).toHaveCount(0);
     // R1-14 / R1-02: "Draft saved" is centred beside the buttons when wide and
     // a small line above them at 320.
     const saved = dialog.locator(".sell-save-status");
@@ -537,27 +542,17 @@ for (const width of [320, 1280]) {
       path: info.outputPath(`profile-required-${String(width)}.png`),
     });
     await dialog.getByRole("button", { name: "Back", exact: true }).click();
-    await dialog.getByLabel("Account title").fill("Edited title");
-    await dialog
-      .getByRole("button", { name: "Close form", exact: true })
-      .click();
-    await expect(
-      dialog.getByRole("heading", { name: "Discard unsaved changes?" }),
-    ).toBeFocused();
-    await expect(dialog.getByText("Your saved draft stays.")).toBeVisible();
-    // R2-05: the step footer is hidden while the prompt shows.
-    await expect(dialog.locator(".form-dialog-foot")).toBeHidden();
-    await expect(
-      dialog.getByRole("button", { name: "Back", exact: true }),
-    ).toHaveCount(0);
-    if (info.project.name === "desktop") {
-      await capture(page, info, "sell-close-unsaved", width);
-      await capture(page, info, "r2-05-close-unsaved", width);
-    }
-    await dialog
-      .getByRole("button", { name: "Discard changes", exact: true })
-      .click();
-    await expect(page).toHaveURL(new RegExp(`/sell/${id}\\?section=details$`));
+    await dialog.getByLabel(/^Account title/).fill("Edited title");
+    // R-081: unsaved edits on the page are protected by the browser's leave
+    // prompt (beforeunload), in place of the dialog's close prompt.
+    const prompted = new Promise<string>((resolve) => {
+      page.once("dialog", (prompt) => {
+        resolve(prompt.type());
+        void prompt.dismiss();
+      });
+    });
+    await page.close({ runBeforeUnload: true });
+    expect(await prompted).toBe("beforeunload");
   });
 }
 
@@ -668,7 +663,7 @@ for (const width of [320, 1280] as const) {
 
     // ?slug= opens the dialog for that game on step 1.
     await page.goto(`${origin}/sell/new?stage=draft&slug=mobile-legends`);
-    const dialog = page.getByRole("dialog", {
+    const dialog = page.getByRole("region", {
       name: "Sell your Mobile Legends account",
     });
     await expect(dialog).toBeVisible();
@@ -681,7 +676,7 @@ for (const width of [320, 1280] as const) {
     ).toBeFocused();
     await expect(
       dialog.getByRole("button", { name: "Close form" }),
-    ).not.toBeFocused();
+    ).toHaveCount(0);
     await capture(page, info, "sell-slug-open", width);
     if (width === 1280) await capture(page, info, "r2-08-initial-focus", width);
 
@@ -696,7 +691,7 @@ for (const width of [320, 1280] as const) {
       .boundingBox();
     await dialog.getByText("Optional details", { exact: true }).click();
     const notes = await dialog.getByText("Notes (optional)").boundingBox();
-    const field = await dialog.getByLabel("Account title").boundingBox();
+    const field = await dialog.getByLabel(/^Account title/).boundingBox();
     const primary = await dialog
       .getByRole("button", { name: "Save and add photos", exact: true })
       .boundingBox();
@@ -712,12 +707,12 @@ for (const width of [320, 1280] as const) {
     }
 
     // Validation: summary plus focus on the first invalid field.
-    await dialog.getByLabel("Account title").fill("");
-    await dialog.getByLabel("Region").fill("");
+    await dialog.getByLabel(/^Account title/).fill("");
+    await dialog.getByLabel(/^Region/).fill("");
     await dialog
       .getByRole("button", { name: "Save and add photos", exact: true })
       .click();
-    const title = dialog.getByLabel("Account title");
+    const title = dialog.getByLabel(/^Account title/);
     await expect(title).toBeFocused();
     await expect(title).toHaveAttribute("aria-invalid", "true");
     await expect(
@@ -736,10 +731,10 @@ for (const width of [320, 1280] as const) {
     await page.goto(
       `${origin}/sell/new?stage=draft&slug=mobile-legends&create=fail`,
     );
-    const dialog = page.getByRole("dialog", {
+    const dialog = page.getByRole("region", {
       name: "Sell your Mobile Legends account",
     });
-    await dialog.getByLabel("Account title").fill("Uncertain account");
+    await dialog.getByLabel(/^Account title/).fill("Uncertain account");
     // MEDIA203: the required game question is answered before Continue.
     await dialog.getByLabel(/^Region/).fill("Europe");
     await dialog
@@ -757,26 +752,16 @@ for (const width of [320, 1280] as const) {
       ),
     ).toBeVisible();
     await capture(page, info, "sell-creation-uncertain", width);
-    await dialog.getByRole("button", { name: "Close form" }).click();
-    await expect(
-      dialog.getByRole("heading", { name: "Submission not confirmed" }),
-    ).toBeFocused();
-    await expect(
-      dialog.getByRole("button", { name: "Return to form" }),
-    ).toBeVisible();
-    await expect(
-      dialog.getByRole("button", { name: "Close anyway" }),
-    ).toBeVisible();
-    // R2-05: the step footer is hidden while the prompt shows.
-    await expect(dialog.locator(".form-dialog-foot")).toBeHidden();
-    await expect(
-      dialog.getByRole("button", {
-        name: "Check the same submission request",
-      }),
-    ).toHaveCount(0);
-    await accessible(page);
-    await capture(page, info, "sell-close-uncertain", width);
-    await capture(page, info, "r2-05-close-uncertain", width);
+    // R-081: while the submission is unconfirmed, leaving the page asks
+    // first (beforeunload), in place of the dialog's close prompt.
+    const prompted = new Promise<string>((resolve) => {
+      page.once("dialog", (prompt) => {
+        resolve(prompt.type());
+        void prompt.dismiss();
+      });
+    });
+    await page.close({ runBeforeUnload: true });
+    expect(await prompted).toBe("beforeunload");
   });
 
   test(`sell dialog at 200% text size at ${String(width)}px`, async ({
@@ -788,7 +773,7 @@ for (const width of [320, 1280] as const) {
     );
     await page.setViewportSize({ width, height: 800 });
     await page.goto(`${origin}/sell/new?stage=draft&slug=mobile-legends`);
-    const dialog = page.getByRole("dialog", {
+    const dialog = page.getByRole("region", {
       name: "Sell your Mobile Legends account",
     });
     await expect(dialog).toBeVisible();
@@ -798,13 +783,18 @@ for (const width of [320, 1280] as const) {
     await page.evaluate(() => {
       document.documentElement.style.fontSize = "200%";
     });
-    const footer = dialog.locator(".form-dialog-foot");
-    await expect(
-      footer.getByRole("button", { name: "Save and add photos", exact: true }),
-    ).toBeInViewport();
+    // R-081: on the page the footer follows the form (it is not a sticky
+    // dialog footer), so the step's action is reached by scrolling.
+    const footer = dialog.locator(".form-page-foot");
+    const save = footer.getByRole("button", {
+      name: "Save and add photos",
+      exact: true,
+    });
+    await save.scrollIntoViewIfNeeded();
+    await expect(save).toBeInViewport();
     expect(await noOverflow(page)).toBe(true);
     await capture(page, info, "sell-zoom200-step1", width);
-    await dialog.getByLabel("Account title").fill("Large text account");
+    await dialog.getByLabel(/^Account title/).fill("Large text account");
     // MEDIA203: the required game question is answered before Continue.
     await dialog.getByLabel(/^Region/).fill("Europe");
     await footer
@@ -813,12 +803,15 @@ for (const width of [320, 1280] as const) {
     await expect(
       dialog.getByRole("heading", { name: "Photos & video", exact: true }),
     ).toBeFocused();
+    await footer
+      .getByRole("button", { name: "Back", exact: true })
+      .scrollIntoViewIfNeeded();
     await expect(
       footer.getByRole("button", { name: "Back", exact: true }),
     ).toBeInViewport();
     await expect(
       dialog.getByRole("button", { name: "Close form" }),
-    ).toBeInViewport();
+    ).toHaveCount(0);
     expect(await noOverflow(page)).toBe(true);
     await capture(page, info, "sell-zoom200-step2", width);
     // R2-02: at 200 % text, Back and Continue keep one-line labels on one row.

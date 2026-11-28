@@ -26,13 +26,18 @@ export function LoadingImage({
     },
     [ref],
   );
+  // R-030: native lazy loading and async decoding unless a caller asks
+  // otherwise; a failed picture is hidden, never a broken-image glyph.
   const image = (
     <img
+      loading="lazy"
+      decoding="async"
       {...props}
       alt={props.alt ?? ""}
       className={frame ? "loading-image-content" : props.className}
       ref={ready}
       data-image-loading={state !== "ready" ? "true" : undefined}
+      data-image-failed={state === "failed" ? "true" : undefined}
       onLoad={(event) => {
         setState("ready");
         onLoad?.(event);

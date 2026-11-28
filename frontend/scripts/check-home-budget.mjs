@@ -41,6 +41,11 @@ for (const [name, limit] of [
   ["game-mlbb-640.webp", 90000],
   ["game-mlbb-1536.jpg", 400000],
   ["game-mlbb-640.jpg", 120000],
+  // P-4: the homepage portal's asset-3b plate, under the same ceilings.
+  ["../artwork/portal/mlbb-plate-960.avif", 180000],
+  ["../artwork/portal/mlbb-plate-960.webp", 180000],
+  ["../artwork/portal/mlbb-plate-480.avif", 90000],
+  ["../artwork/portal/mlbb-plate-480.webp", 90000],
 ]) {
   const path = fileURLToPath(
     new URL(`../public/catalog-assets/${name}`, import.meta.url),
@@ -52,7 +57,7 @@ for (const [name, limit] of [
 }
 
 const share = await stat(
-  new URL("../public/brand/playora-share.jpg", import.meta.url),
+  new URL("../public/brand/playora-share-v2.jpg", import.meta.url),
 );
 if (share.size > 500 * 1024)
   throw new Error("Social share image exceeds 500 KiB");

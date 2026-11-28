@@ -8,7 +8,7 @@ import { loadGame } from "../catalog/loaders.server";
 import { boostingOff } from "../catalog/boost-urls";
 import { capabilitiesFor } from "../catalog/public-discovery";
 import type { Release } from "../catalog/model";
-import { BoostingPage } from "../catalog/public";
+import { BoostingPage } from "../catalog/game-pages";
 
 /** `/games/:slug/boosting` (D8; 04 §5.1). */
 export function meta({

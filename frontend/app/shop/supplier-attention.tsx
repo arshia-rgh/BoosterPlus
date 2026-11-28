@@ -1,3 +1,6 @@
+import { joinSeparators } from "../ui/separators";
+import { separator } from "../ui/separators";
+import { pillText } from "../ui/list-rows";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { LocalTime } from "../ui/local-time";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -440,10 +443,13 @@ export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
               {[...state.attempts, ...older].map((entry) => (
                 <li key={entry.id}>
                   <h5>
-                    {entry.number > 1
-                      ? `Earlier release · request ${String(entry.number)}`
-                      : "Purchase request"}{" "}
-                    · {entry.state.replaceAll("_", " ")}
+                    {joinSeparators(
+                      entry.number > 1
+                        ? `Earlier release · request ${String(entry.number)}`
+                        : "Purchase request",
+                    )}
+                    {separator}
+                    {pillText(entry.state)}
                   </h5>
                   <dl>
                     <div>

@@ -13,7 +13,12 @@ export async function integratedCapture(
     .locator("html")
     .evaluate((element) => element.style.fontSize);
   try {
-    await page.setViewportSize({ width: 320, height: 450 });
+    // R-088 (round 10, H1): admin controls exist from 768 only, so a staff
+    // page is checked at its narrowest working width; others at 320.
+    const narrowest = new URL(page.url()).pathname.startsWith("/admin")
+      ? 768
+      : 320;
+    await page.setViewportSize({ width: narrowest, height: 450 });
     for (const size of [100, 200]) {
       await page.locator("html").evaluate((element, value) => {
         element.style.fontSize = `${String(value)}%`;

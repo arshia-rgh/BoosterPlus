@@ -100,3 +100,58 @@ it("names invalid coupon fields and preserves raw numbers without sending a stal
   ).toBeVisible();
   expect(post).not.toHaveBeenCalled();
 });
+
+it("marks New coupon and Edit as phone-hidden entries and offers a read-only View (R-088, G1)", async () => {
+  vi.mocked(get).mockResolvedValue({
+    coupons: [
+      {
+        id: "c1",
+        version: 3,
+        definition: {
+          code: "SEASON38",
+          name: "Season coupon",
+          enabled: true,
+          kind: "percentage",
+          value: "10",
+          currency: "USD",
+          starts_at: "2099-01-01T00:00:00Z",
+          ends_at: "2099-02-01T00:00:00Z",
+          minimum_subtotal: "1000",
+          maximum_discount: "",
+          global_limit: 50,
+          customer_limit: 1,
+          games: ["mobile-legends"],
+          services: [],
+          packages: [],
+          categories: ["boosting"],
+        },
+      },
+    ],
+    next: "",
+  });
+  const router = createMemoryRouter(
+    [{ path: "/admin/coupons", element: <Coupons /> }],
+    { initialEntries: ["/admin/coupons"] },
+  );
+  render(<RouterProvider router={router} />);
+  const edit = await screen.findByRole("button", { name: "Edit SEASON38" });
+  // The admin shell hides `data-edit-entry` below 768, and
+  // `data-phone-only` from 768 (shell.css).
+  expect(edit.closest("[data-edit-entry]")).not.toBeNull();
+  expect(
+    screen
+      .getByRole("button", { name: "New coupon" })
+      .closest("[data-edit-entry]"),
+  ).not.toBeNull();
+  const view = screen.getByRole("button", { name: "View SEASON38" });
+  expect(view.closest("[data-phone-only]")).not.toBeNull();
+  fireEvent.click(view);
+  const facts = document.querySelector(".coupon-facts");
+  expect(facts).toHaveTextContent("Season coupon");
+  expect(facts).toHaveTextContent("Enabled · revision 3");
+  expect(facts).toHaveTextContent("Discount10%");
+  expect(facts).toHaveTextContent("Gamesmobile-legends");
+  expect(facts).toHaveTextContent("ServicesAll");
+  // Read-only: nothing to type in or save.
+  expect(facts?.querySelector("input, button, select, textarea")).toBeNull();
+});

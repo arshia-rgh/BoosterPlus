@@ -131,3 +131,24 @@
     color: var(--text);
   }
 }
+
+/* R-096: the booster's pay rules sit behind "How pay works". */
+@layer features {
+  .earnings-pay-rules {
+    margin-block: 0 var(--space-4);
+  }
+  .earnings-pay-rules p {
+    margin: 0 0 var(--space-3);
+    max-inline-size: 65ch;
+    color: var(--text-muted);
+  }
+}
+
+/* H3 (round 10): the climb from the backend's rank route. */
+@layer features {
+  .earnings-route {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+}

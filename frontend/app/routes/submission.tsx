@@ -5,7 +5,7 @@ export function meta() {
 }
 export default function Page() {
   return (
-    <Identity title="Account submission" capability="account">
+    <Identity record title="Account submission" capability="account">
       <SubmissionDetail />
     </Identity>
   );

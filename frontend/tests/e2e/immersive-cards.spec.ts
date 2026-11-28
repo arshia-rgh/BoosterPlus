@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { expectAccountTextFits } from "./discount-card-bounds";
 import { createServer, type ViteDevServer } from "vite";
@@ -34,17 +34,16 @@ test.afterAll(async () => {
 });
 for (const width of [320, 390, 820, 1440])
   for (const section of ["", "shop", "boosting", "accounts", "news"]) {
-    // 04 §4–§8: the hub carries the aperture header and ServiceCards; each
-    // sub-page carries the game bar and its own h1. Header/h1, content and
-    // FAQ share one container edge (DESIGN §4.4).
+    // P-5 / R-038 / P-6: every game page has the game bar; the hub carries
+    // its header (h1 and lead, plus the 21:9 banner) and the service rows;
+    // each sub-page carries its own h1 and P-2 tiles. Header/h1, content and
+    // FAQ share one content edge inside their full-bleed bands (DESIGN §4.4).
     test(`${section || "services"} cards and aligned game rail at ${String(width)}`, async ({
       page,
     }, info) => {
       await page.setViewportSize({ width, height: 1000 });
       await page.goto(`${origin}/games/mobile-legends/${section}`);
-      const cards = page.locator(
-        section ? ".immersive-card" : ".game-service-card",
-      );
+      const cards = page.locator(section ? ".immersive-card" : ".service-row");
       await expect(cards.first()).toBeVisible();
       await cards.last().scrollIntoViewIfNeeded();
       const h1 = page.locator("main h1");
@@ -54,24 +53,31 @@ for (const width of [320, 390, 820, 1440])
           ? `Mobile Legends ${section === "boosting" ? "boosting" : section}`
           : "Mobile Legends",
       );
-      if (section)
-        await expect(
-          page.getByRole("navigation", { name: "Mobile Legends sections" }),
-        ).toBeVisible();
-      else await expect(page.locator(".game-bar")).toHaveCount(0);
-      const rail = await page.locator(".game-local-content").boundingBox();
+      await expect(
+        page.getByRole("navigation", { name: "Mobile Legends sections" }),
+      ).toBeVisible();
+      // The band's content box, not the full-bleed band itself.
+      const rail = await page
+        .locator(".game-local-content > :first-child")
+        .boundingBox();
       const head = await page
         .locator(section ? "main h1" : ".game-hub-header")
         .boundingBox();
-      const faq = await page.locator(".game-faq").boundingBox();
       expect(rail).not.toBeNull();
       expect(head?.x).toBeCloseTo(rail?.x ?? 0, 0);
       if (!section) expect(head?.width).toBeCloseTo(rail?.width ?? 0, 0);
-      // The FAQ keeps the rail's start edge at a reading measure (§2.3).
-      expect(faq?.x).toBeCloseTo(rail?.x ?? 0, 0);
-      expect(faq?.width ?? Infinity).toBeLessThanOrEqual(
-        (rail?.width ?? 0) + 1,
-      );
+      // F-05 (round 23): the FAQ shows where the catalog has entries for
+      // that page's service; these untagged entries are boosting ones, so
+      // the hub and boosting show it and the other services don't.
+      const faqShown = !section || section === "boosting";
+      await expect(page.locator(".game-faq")).toHaveCount(faqShown ? 1 : 0);
+      if (faqShown) {
+        const faq = await page.locator(".game-faq > h2").boundingBox();
+        expect(faq?.x).toBeCloseTo(rail?.x ?? 0, 0);
+        expect(faq?.width ?? Infinity).toBeLessThanOrEqual(
+          (rail?.width ?? 0) + 1,
+        );
+      }
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
@@ -79,40 +85,29 @@ for (const width of [320, 390, 820, 1440])
       ).toBe(true);
       for (const card of await cards.all()) {
         if (section === "accounts") await expectAccountTextFits(card);
-        if (section === "boosting") {
-          expect(
-            await card.evaluate((e) => getComputedStyle(e).paddingLeft),
-          ).toBe("0px");
-          await expect(card.getByRole("link")).toHaveText(/View package/);
-        }
+        if (section === "boosting")
+          // §6.7: the whole package tile is one link.
+          await expect(card).toHaveAttribute(
+            "href",
+            /\/games\/mobile-legends\/packages\//,
+          );
         const bounds = await card.evaluate((e) => {
           const outer = e.getBoundingClientRect();
           return [
-            ...e.querySelectorAll("h3, .immersive-copy, .game-service-copy"),
+            ...e.querySelectorAll(
+              "h3, .immersive-copy, .tile-plate, .service-row-text",
+            ),
           ].every((child) => {
             const inner = child.getBoundingClientRect();
             return (
-              inner.left >= outer.left &&
+              inner.left >= outer.left - 1 &&
               inner.right <= outer.right + 1 &&
-              inner.top >= outer.top &&
+              inner.top >= outer.top - 1 &&
               inner.bottom <= outer.bottom + 1
             );
           });
         });
         expect(bounds).toBe(true);
-        expect(
-          await card.evaluate((node) => {
-            const label = node.querySelector(
-              ".account-image-placeholder > span:not(.account-placeholder-icon)",
-            );
-            const copy = node.querySelector(".immersive-copy");
-            if (!label || !copy) return true;
-            const bottom = label.getBoundingClientRect().bottom;
-            return [...copy.children].every(
-              (child) => child.getBoundingClientRect().top >= bottom + 8,
-            );
-          }),
-        ).toBe(true);
         expect(
           await card.evaluate(
             (e) =>
@@ -134,32 +129,56 @@ for (const width of [320, 390, 820, 1440])
               .analyze()
           ).violations,
         ).toEqual([]);
-      // The redesign drops the ruled FAQ separator: sections are parted by
-      // the World register's section space, never a line (§4.2, §5.3).
-      const parting = await page.evaluate(() => {
-        const faq = document.querySelector(".game-faq");
-        const above = [
-          ...document.querySelectorAll(".game-local-content, .game-discovery"),
-        ];
-        if (!faq) return null;
-        // Measure from the last rendered content box, not the margin edge.
-        const content = above
-          .flatMap((node) => [...node.querySelectorAll("*")])
-          .map((node) => node.getBoundingClientRect())
-          .filter((box) => box.height > 0);
-        return {
-          rules: [faq, ...above].map(
-            (node) => getComputedStyle(node, "::before").content,
+      // P-6: sections part by alternating bands, never a ruled line.
+      const rules = await page.evaluate(() =>
+        [
+          ...document.querySelectorAll(
+            ".game-faq, .game-local-content, .game-discovery",
           ),
-          gap:
-            faq.getBoundingClientRect().top -
-            Math.max(...content.map((box) => box.bottom)),
-        };
-      });
-      expect(parting?.rules.every((rule) => rule === "none")).toBe(true);
-      expect(parting?.gap ?? 0).toBeGreaterThanOrEqual(32);
+        ].map((node) => getComputedStyle(node, "::before").content),
+      );
+      expect(rules.every((rule) => rule === "none")).toBe(true);
+      // The section space before the FAQ: at least 32 px from the last
+      // rendered content box to the FAQ heading.
+      if (faqShown) {
+        const gap = await page.evaluate(() => {
+          const heading = document.querySelector(".game-faq > h2");
+          const content = [
+            ...document.querySelectorAll(
+              ".game-local-content *, .game-discovery *",
+            ),
+          ]
+            .map((node) => node.getBoundingClientRect())
+            .filter((box) => box.height > 0);
+          if (!heading || !content.length) return 0;
+          return (
+            heading.getBoundingClientRect().top -
+            Math.max(...content.map((box) => box.bottom))
+          );
+        });
+        expect(gap).toBeGreaterThanOrEqual(32);
+      }
     });
   }
+// P-2: a tile is a 4:3 plate on top, then its copy, at every grid width; it
+// has no minimum height of its own and its copy never overflows.
+async function plateTile(tile: Locator) {
+  return tile.evaluate((node) => {
+    const outer = node.getBoundingClientRect();
+    const plate = node.querySelector(".tile-plate")?.getBoundingClientRect();
+    const copy = node.querySelector(".immersive-copy")?.getBoundingClientRect();
+    return {
+      ratio: plate ? plate.width / plate.height : 0,
+      copyBelow: !!plate && !!copy && copy.top >= plate.bottom - 1,
+      copyFits:
+        !!copy && copy.top >= outer.top && copy.bottom <= outer.bottom + 1,
+      noOverflow:
+        document.documentElement.scrollWidth <= innerWidth &&
+        node.scrollWidth <= node.clientWidth + 2 &&
+        node.scrollHeight <= node.clientHeight + 2,
+    };
+  });
+}
 test("short-copy cards keep their minimum shape across grid breakpoints", async ({
   page,
 }) => {
@@ -168,21 +187,11 @@ test("short-copy cards keep their minimum shape across grid breakpoints", async 
   await expect(card).toHaveCount(1);
   for (const width of [649, 650, 651, 1099, 1100, 1101, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
-    const bounds = await card.evaluate((node) => {
-      const box = node.getBoundingClientRect();
-      return {
-        width: box.width,
-        height: box.height,
-        minimum:
-          25 * parseFloat(getComputedStyle(document.documentElement).fontSize),
-        fits: document.documentElement.scrollWidth <= innerWidth,
-      };
-    });
-    expect(bounds.height).toBeCloseTo(
-      width <= 650 ? bounds.minimum : Math.max(bounds.minimum, bounds.width),
-      0,
-    );
-    expect(bounds.fits).toBe(true);
+    const tile = await plateTile(card);
+    expect(tile.ratio).toBeCloseTo(4 / 3, 1);
+    expect(tile.copyBelow).toBe(true);
+    expect(tile.copyFits).toBe(true);
+    expect(tile.noOverflow).toBe(true);
   }
 });
 test("regular account cards keep their minimum and contain copy across breakpoints", async ({
@@ -194,30 +203,11 @@ test("regular account cards keep their minimum and contain copy across breakpoin
   for (const width of [579, 580, 581, 649, 650, 651, 1099, 1100, 1101, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
     await expectAccountTextFits(card);
-    const bounds = await card.evaluate((node) => {
-      const outer = node.getBoundingClientRect();
-      const copy = node
-        .querySelector(".immersive-copy")
-        ?.getBoundingClientRect();
-      return {
-        width: outer.width,
-        height: outer.height,
-        minimum:
-          25 * parseFloat(getComputedStyle(document.documentElement).fontSize),
-        copyFits:
-          !!copy && copy.top >= outer.top && copy.bottom <= outer.bottom + 1,
-        noOverflow:
-          document.documentElement.scrollWidth <= innerWidth &&
-          node.scrollWidth <= node.clientWidth + 2 &&
-          node.scrollHeight <= node.clientHeight + 2,
-      };
-    });
-    const minimum =
-      width <= 650 ? bounds.minimum : Math.max(bounds.minimum, bounds.width);
-    expect(bounds.height).toBeGreaterThanOrEqual(minimum - 1);
-    if (width >= 1099) expect(bounds.height).toBeCloseTo(minimum, 0);
-    expect(bounds.copyFits).toBe(true);
-    expect(bounds.noOverflow).toBe(true);
+    const tile = await plateTile(card);
+    expect(tile.ratio).toBeCloseTo(4 / 3, 1);
+    expect(tile.copyBelow).toBe(true);
+    expect(tile.copyFits).toBe(true);
+    expect(tile.noOverflow).toBe(true);
   }
 });
 for (const missing of [false, true])
@@ -245,11 +235,14 @@ for (const missing of [false, true])
         const rem = parseFloat(
           getComputedStyle(document.documentElement).fontSize,
         );
+        const media = node
+          .querySelector(".immersive-media")
+          ?.getBoundingClientRect();
         return {
           width: outer.width,
           maximum: 23 * rem,
-          minimum: getComputedStyle(node).minHeight,
-          expectedMinimum: `${String(25 * rem)}px`,
+          mediaBelow:
+            !!media && !!copy && media.height > 0 && copy.top >= media.bottom,
           copyFits:
             !!copy && copy.top >= outer.top && copy.bottom <= outer.bottom + 1,
           noOverflow:
@@ -258,13 +251,19 @@ for (const missing of [false, true])
         };
       });
       expect(bounds.width).toBeLessThanOrEqual(bounds.maximum + 1);
-      expect(bounds.minimum).toBe(bounds.expectedMinimum);
+      // The preview keeps its picture (16:10) with the copy below it; the
+      // old 25 rem minimum height went with the immersive card.
+      expect(bounds.mediaBelow).toBe(true);
       expect(bounds.copyFits).toBe(true);
       expect(bounds.noOverflow).toBe(true);
-      if (missing)
+      if (missing) {
+        // R-070: without a screenshot the frame shows the typographic card
+        // (rank emblem and counts), never a "No account screenshot" label.
+        await expect(card.locator(".account-type-card")).toBeVisible();
         await expect(
           card.getByText("No account screenshot", { exact: true }),
-        ).toBeVisible();
+        ).toHaveCount(0);
+      }
     }
   });
 test("keyboard card navigation reaches compact details and returns to the game shop", async ({
@@ -319,9 +318,8 @@ test("keyboard card navigation reaches compact details and returns to the game s
   // Back returns to the same game shop with its card (origin 6a5acc4).
   await page.goBack();
   await expect(page).toHaveURL(`${origin}/games/mobile-legends/shop`);
-  await expect(page.locator(".game-hub-header h1")).toHaveText(
-    /Mobile Legends/,
-  );
+  // The shop page names itself in its own h1 (the hub header is the hub's).
+  await expect(page.locator("main h1")).toHaveText("Mobile Legends shop");
   await expect(link).toBeVisible();
 });
 test("missing artwork, long copy and 200 percent text preserve readable cards", async ({
@@ -361,8 +359,13 @@ for (const width of [1001, 1024, 1100]) {
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`${origin}/games/mobile-legends?review-states=1`);
-    await expect(page.locator(".game-service-card.is-paused")).toBeVisible();
-    const cards = page.locator(".game-service-card");
+    // R-034: the hub's services are rows; a paused one is not a link.
+    await expect(
+      page
+        .locator(".service-row")
+        .filter({ has: page.locator(".service-row-paused") }),
+    ).toBeVisible();
+    const cards = page.locator(".service-row");
     expect(await cards.count()).toBeGreaterThan(1);
     expect(
       await cards.evaluateAll((nodes) => {
@@ -395,7 +398,9 @@ for (const width of [390, 1440])
   }, info) => {
     await page.setViewportSize({ width, height: 1000 });
     await page.goto(`${origin}/games/mobile-legends?review-states=1`);
-    const paused = page.locator(".game-service-card.is-paused");
+    const paused = page
+      .locator(".service-row")
+      .filter({ has: page.locator(".service-row-paused") });
     await expect(paused).toContainText("Ordering temporarily unavailable");
     await expect(paused).not.toHaveAttribute("href");
     await page.locator(".game-faq").scrollIntoViewIfNeeded();
@@ -414,22 +419,20 @@ for (const width of [390, 1440])
     });
   });
 
-// DESIGN §7.4 / §12 and 04 §4 replace the right-bleeding hero (IMMERSIVE189)
-// with the hub header template: aperture and text inside the content
-// container, aperture 7 · text 5 from 1024, side by side at 768–1023, and on
-// phones a 40svh aperture above the text. The template is fixed: the
-// catalog's copy side no longer moves the text.
+// P-5 (DESIGN §7.4 "Game hub header", R-039): from 1024 the h1 and lead take
+// columns 1–5 and the 21:9 banner columns 6–12, on one row; below 1024 the
+// banner is full width with the h1 and lead under it. Header and banner keep
+// the content container's edges.
 for (const width of [320, 390, 820, 1440, 1920])
   test(`hub header aperture and text follow the hub template at ${String(width)}`, async ({
     page,
   }, info) => {
-    const height = 1000;
-    await page.setViewportSize({ width, height });
+    await page.setViewportSize({ width, height: 1000 });
     await page.goto(`${origin}/games/mobile-legends`);
     const header = page.locator(".game-hub-header"),
-      art = header.locator(".game-hub-art"),
+      art = header.locator(".game-hub-banner"),
       text = header.locator(".game-hub-text"),
-      rail = page.locator(".game-local-content");
+      rail = page.locator(".game-local-content > :first-child");
     await expect(art.locator("img")).toBeVisible();
     await expect(text.getByRole("heading", { level: 1 })).toHaveText(
       "Mobile Legends",
@@ -439,22 +442,21 @@ for (const width of [320, 390, 820, 1440, 1920])
       ab = await art.boundingBox(),
       tb = await text.boundingBox();
     if (!rb || !hb || !ab || !tb) throw new Error("Missing hub header boxes");
-    // Header, art and content share the container's start and end edges.
-    expect(ab.x).toBeCloseTo(rb.x, 0);
+    // 21:9 banner.
+    expect(ab.width / ab.height).toBeCloseTo(21 / 9, 1);
+    // Header and content share the container's start and end edges.
+    expect(hb.x).toBeCloseTo(rb.x, 0);
     expect(hb.x + hb.width).toBeCloseTo(rb.x + rb.width, 0);
-    expect(tb.x + tb.width).toBeLessThanOrEqual(rb.x + rb.width + 1);
-    if (width >= 768) {
-      // Side by side, text after the art, on the same row.
-      expect(tb.x).toBeGreaterThan(ab.x + ab.width);
-      expect(tb.y).toBeLessThan(ab.y + ab.height);
-      if (width >= 1024) {
-        // 7 : 5 columns of the 12-column grid.
-        expect(ab.width / tb.width).toBeCloseTo(7 / 5, 1);
-        expect(ab.width).toBeGreaterThan(tb.width);
-      } else expect(ab.width).toBeCloseTo(tb.width, 0);
+    expect(ab.x + ab.width).toBeLessThanOrEqual(rb.x + rb.width + 1);
+    if (width >= 1024) {
+      // Text first (columns 1–5), banner after it on the same row.
+      expect(tb.x).toBeCloseTo(rb.x, 0);
+      expect(ab.x).toBeGreaterThan(tb.x + tb.width);
+      expect(ab.y).toBeLessThan(tb.y + tb.height);
+      expect(ab.width).toBeGreaterThan(tb.width);
     } else {
-      // Phones: aperture 40svh above the text, full container width.
-      expect(ab.height).toBeCloseTo(Math.max(200, height * 0.4), 0);
+      // Banner full width above the h1 and lead.
+      expect(ab.x).toBeCloseTo(rb.x, 0);
       expect(ab.width).toBeCloseTo(rb.width, 0);
       expect(tb.y).toBeGreaterThanOrEqual(ab.y + ab.height);
     }
@@ -477,25 +479,23 @@ test("missing account artwork stays separate from long copy at 200 percent text"
   await page.evaluate(() => {
     document.documentElement.style.fontSize = "200%";
   });
+  // P-2 / R-070: an account without screenshots shows its rank plate; the
+  // long copy stays below the plate and inside the card.
   const card = page
-    .locator(".immersive-card")
-    .filter({ has: page.locator(".account-image-placeholder") })
+    .locator(".account-card")
+    .filter({ hasText: "Account with a longer collection title" })
     .first();
   await card.scrollIntoViewIfNeeded();
-  await expect(
-    card.getByText("No account screenshot", { exact: true }),
-  ).toBeVisible();
+  await expect(card.locator(".tile-plate")).toBeVisible();
   expect(
     await card.evaluate((node) => {
-      const label = node.querySelector(
-        ".account-image-placeholder > span:not(.account-placeholder-icon)",
-      );
+      const plate = node.querySelector(".tile-plate");
       const copy = node.querySelector(".immersive-copy");
-      if (!label || !copy) return false;
-      const bottom = label.getBoundingClientRect().bottom;
+      if (!plate || !copy) return false;
+      const bottom = plate.getBoundingClientRect().bottom;
       return (
         [...copy.children].every(
-          (child) => child.getBoundingClientRect().top >= bottom + 8,
+          (child) => child.getBoundingClientRect().top >= bottom,
         ) && node.scrollHeight <= node.clientHeight + 2
       );
     }),
@@ -508,6 +508,5 @@ test("missing account artwork stays separate from long copy at 200 percent text"
   await expectAccountTextFits(card);
   await card.screenshot({
     path: info.outputPath("account-fallback-text200-390.png"),
-    animations: "disabled",
   });
 });

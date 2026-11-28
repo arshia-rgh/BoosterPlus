@@ -1,8 +1,36 @@
+import { ListSkeleton, pillText, StaffRefresh } from "../ui/list-rows";
+import { joinSeparators, separator } from "../ui/separators";
+import { caseKindLabel, staffCaseChip } from "./case-labels";
 import { Link, useSearchParams } from "../portal-router";
 import { LocalTime } from "../ui/local-time";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { useResource } from "../orders/resource";
 import { caseQueueSchema, outgoingQueueSchema } from "./cases-model";
+/**
+ * AB1: issue and state in sentence case; an empty part (such as a missing
+ * check time) drops its separator instead of leaving a trailing "·".
+ */
+export function OutgoingLine({
+  record,
+}: {
+  record: { issue: string; state: string; checked_at: string };
+}) {
+  // A missing or unreadable check time is left out with its separator.
+  const checked = !Number.isNaN(Date.parse(record.checked_at));
+  const text = joinSeparators(
+    [record.issue, record.state]
+      .filter((part) => part.trim())
+      .map(pillText)
+      .join(" · "),
+  );
+  return (
+    <p>
+      {text}
+      {text && checked && separator}
+      {checked && <LocalTime value={record.checked_at} />}
+    </p>
+  );
+}
 export default function CaseQueue() {
   const [params, setParams] = useSearchParams();
   const after = params.get("casesAfter") ?? "";
@@ -21,13 +49,28 @@ export default function CaseQueue() {
     `/admin/finance/outgoing?after=${encodeURIComponent(outgoingAfter)}`,
     outgoingQueueSchema,
   );
+  // Round 12 (L3): one skeleton until both first reads answer, and nothing
+  // below it painted. The case list used to arrive and push "Outgoing
+  // exceptions" down after first paint (CLS 0.02–0.04).
+  const settled =
+    (!!resource.data || !!resource.error) &&
+    (!!outgoing.data || !!outgoing.error);
+  if (!settled)
+    return (
+      <section className="catalog-section">
+        <h2>Open service cases</h2>
+        <ListSkeleton label="Loading service cases…" variant="rows" />
+      </section>
+    );
   return (
     <section className="catalog-section">
       <h2>Open service cases</h2>
       <ErrorNotice error={resource.error} />
-      <Action variant="secondary" onClick={resource.reload}>
-        Refresh case queue
-      </Action>
+      <StaffRefresh
+        loading={resource.loading}
+        requestedAt={resource.requestedAt}
+        reload={resource.reload}
+      />
       {resource.data?.cases.length === 0 && <p>No open cases.</p>}
       {resource.data?.cases.map((record) => (
         <article key={record.id}>
@@ -41,11 +84,14 @@ export default function CaseQueue() {
               }).toString(),
             }}
           >
-            {record.kind.replaceAll("_", " ")} · Order{" "}
-            {record.order_id.slice(0, 8)}
+            {/* AB1: plain words, never a raw key. */}
+            {caseKindLabel(record.kind)}
+            {separator}Order {record.order_id.slice(0, 8)}
           </Link>
           <p>
-            {record.state} · <LocalTime value={record.updated_at} />
+            {staffCaseChip(record.state)}
+            {separator}
+            <LocalTime value={record.updated_at} />
           </p>
         </article>
       ))}
@@ -78,9 +124,11 @@ export default function CaseQueue() {
         . Provider observations cannot create an approval.
       </p>
       <ErrorNotice error={outgoing.error} />
-      <Action variant="secondary" onClick={outgoing.reload}>
-        Refresh outgoing exceptions
-      </Action>
+      <StaffRefresh
+        loading={outgoing.loading}
+        requestedAt={outgoing.requestedAt}
+        reload={outgoing.reload}
+      />
       {outgoing.data?.records.length === 0 && (
         <p>No outgoing exceptions recorded.</p>
       )}
@@ -91,10 +139,7 @@ export default function CaseQueue() {
           >
             Inspect provider transfer {record.payment_id}
           </Link>
-          <p>
-            {record.issue.replaceAll("_", " ")} · {record.state} ·{" "}
-            <LocalTime value={record.checked_at} />
-          </p>
+          <OutgoingLine record={record} />
         </article>
       ))}
       {outgoingAfter && (

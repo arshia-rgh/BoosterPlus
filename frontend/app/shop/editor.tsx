@@ -1,3 +1,5 @@
+import { separator } from "../ui/separators";
+import { pillText } from "../ui/list-rows";
 import { useEditorLock } from "../admin/editor-lock";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { LocalTime } from "../ui/local-time";
@@ -326,15 +328,17 @@ function Editor({
           id={row.id}
           title="Product"
           workspace="Admin workspace"
-          headingLevel={2}
           compactReference
+          pending={suspended}
           status={
             <>
               <strong>
                 {row.game} · {value.title || "Untitled product"}
               </strong>
               <span>
-                {row.state} · Revision {revision}
+                {/* AB1: a state in plain words, never a raw key. */}
+                {pillText(row.state)}
+                {separator}Revision {revision}
               </span>
             </>
           }
@@ -374,7 +378,9 @@ function Editor({
                   />
                   {stale && (
                     <section role="alert">
-                      <h3>A newer revision is available</h3>
+                      <h2 className="section-heading">
+                        A newer revision is available
+                      </h2>
                       <p>
                         Your draft has not been overwritten. Review the current
                         saved product before replacing your edits.
@@ -399,17 +405,19 @@ function Editor({
                         ? "Unsaved changes"
                         : `Saved revision ${String(revision)}`}
                     </span>
-                    <Action
-                      disabled={
-                        locked ||
-                        routingDirty ||
-                        !dirty ||
-                        row.state === "archived"
-                      }
-                      onClick={() => void act("draft")}
-                    >
-                      Save product draft
-                    </Action>
+                    <span data-edit-entry>
+                      <Action
+                        disabled={
+                          locked ||
+                          routingDirty ||
+                          !dirty ||
+                          row.state === "archived"
+                        }
+                        onClick={() => void act("draft")}
+                      >
+                        Save product draft
+                      </Action>
+                    </span>
                     <Action
                       variant="secondary"
                       disabled={busy || loading}
@@ -421,6 +429,7 @@ function Editor({
                 </>
               )}
               <fieldset
+                data-editor-region
                 className="admin-record-content"
                 disabled={
                   locked ||
@@ -476,7 +485,7 @@ function Editor({
                 )}
                 {section === "publication" && (
                   <>
-                    <h3>Review and publish</h3>
+                    <h2 className="section-heading">Review and publish</h2>
                     <p>
                       Save your review, then preview that saved revision.
                       Publishing creates a separate immutable version. Later
@@ -518,7 +527,7 @@ function Editor({
               </fieldset>
               {section === "publication" && (
                 <>
-                  <h3>Availability</h3>
+                  <h2 className="section-heading">Availability</h2>
                   <p>
                     Pausing blocks new purchases. Archiving hides the product.
                     Existing orders keep their agreed terms. Restoring a
@@ -569,7 +578,9 @@ function Editor({
               )}
               {section === "promotion" && (
                 <section className="catalog-section">
-                  <h3>Feature this product in its game</h3>
+                  <h2 className="section-heading">
+                    Feature this product in its game
+                  </h2>
                   <p>
                     Choose a published product revision and variant. Set a start
                     time and either an end time, a purchase limit, or both. The
@@ -601,7 +612,7 @@ function Editor({
               )}
               {section === "stock" && !value.supplier && (
                 <>
-                  <h3>Stock capacity</h3>
+                  <h2 className="section-heading">Stock capacity</h2>
                   <p>
                     Capacity includes reserved and committed units. Publication
                     starts new variants at zero. Refunds never add stock
@@ -811,7 +822,7 @@ function HistoryPage({
   }, [resource.error, accessLost]);
   return (
     <>
-      <h3>Published revisions</h3>
+      <h2 className="section-heading">Published revisions</h2>
       <p>These snapshots preserve the details agreed at publication.</p>
       <ErrorNotice error={resource.error} />
       {!!resource.error && (

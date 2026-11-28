@@ -1,4 +1,6 @@
 import "../ui/secondary.css";
+import { RegionError } from "../ui/feedback";
+import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import { ActionFields } from "../ui/action-fields";
 import { useState } from "react";
 import { Link, useSearchParams } from "../portal-router";
@@ -127,7 +129,11 @@ function SubscriptionCard({
               : "Email alerts off"}
         </p>
         {item.state === "active" ? (
-          <Action disabled={busy} onClick={() => void change(false)}>
+          <Action
+            variant="secondary"
+            disabled={busy}
+            onClick={() => void change(false)}
+          >
             Stop emails for {item.label}
           </Action>
         ) : (
@@ -139,6 +145,7 @@ function SubscriptionCard({
               change={setAccept}
             />
             <Action
+              variant="secondary"
               disabled={busy || !accept}
               onClick={() => void change(true)}
             >
@@ -157,24 +164,23 @@ export function Subscriptions() {
     `/availability?after=${encodeURIComponent(params.get("after") ?? "")}`,
     listingSchema,
   );
+  // R-013: no standing refresh; it re-reads on focus and visibility.
+  useRefreshOnReturn(resource.reload);
   return (
     <section>
       <h2>Your availability alerts</h2>
       <p>Alerts don’t reserve a package or price. Up to 50 active.</p>
-      <Action
-        variant="secondary"
-        disabled={resource.loading}
-        onClick={resource.reload}
-      >
-        Refresh alerts
-      </Action>
-      <ErrorNotice error={resource.error} />
       {!resource.data ? (
-        <p role="status">
-          {resource.loading
-            ? "Loading availability alerts…"
-            : "We couldn’t load your alerts. Select Refresh alerts to try again."}
-        </p>
+        resource.error ? (
+          <RegionError
+            error={resource.error}
+            message="We couldn’t load your alerts."
+            retry={resource.reload}
+            busy={resource.loading}
+          />
+        ) : (
+          <p role="status">Loading availability alerts…</p>
+        )
       ) : (
         <>
           <ul className="secondary-list availability-list">

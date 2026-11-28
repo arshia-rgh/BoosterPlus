@@ -30,6 +30,7 @@ export function NewArticleLink() {
   return (
     <Link
       className="ui-button"
+      data-edit-entry
       to={`?${next.toString()}`}
       preventScrollReset
       aria-disabled={params.get("new") === "1" || undefined}
@@ -58,7 +59,11 @@ function CreateArticle({ search }: { search: string }) {
   }, [open]);
   if (!open) return null;
   return (
-    <section className="news-create" aria-label="Create an article">
+    <section
+      className="news-create"
+      aria-label="Create an article"
+      data-edit-entry
+    >
       <div className="news-create-panel">
         <h2 ref={heading} tabIndex={-1}>
           Create an article

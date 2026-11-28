@@ -121,7 +121,7 @@ it("adds a video block with description, attribution and optional caption", () =
   });
   fireEvent.click(screen.getByRole("button", { name: "Add video block" }));
   expect(latest.at(1)?.kind).toBe("video");
-  expect(screen.getByText("Block 2 · video")).toBeInTheDocument();
+  expect(screen.getByText("Block 2 · Video")).toBeInTheDocument();
   expect(screen.getByLabelText("Video: Add video")).toHaveAttribute(
     "type",
     "file",

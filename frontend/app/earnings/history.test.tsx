@@ -4,6 +4,10 @@ import { afterEach, expect, it, vi } from "vitest";
 import { useResource } from "../orders/resource";
 import { earningsSchema } from "./model";
 import { EarningsDetail, EarningsList } from "./page";
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 vi.mock("../orders/resource", () => ({ useResource: vi.fn() }));
 afterEach(() => vi.clearAllMocks());
 const accepted = {
@@ -67,6 +71,8 @@ it("keeps the agreed pay and the new offer readable during a reduction and loads
     </MemoryRouter>,
   );
   // One line says whose turn it is and what declining keeps.
+  const pay = screen.getByText("Agreed pay").nextElementSibling;
+  expect(pay?.querySelector(".money")).toHaveTextContent(/^USD 25\.00$/);
   expect(screen.getByText("Your turn")).toBeVisible();
   expect(
     screen.getByText("Accept USD 10.00, or decline to keep USD 25.00."),
@@ -79,8 +85,10 @@ it("keeps the agreed pay and the new offer readable during a reduction and loads
   );
   expect(terms.getByText(accepted.terms)).toBeVisible();
   expect(
-    terms.getByRole("heading", { name: "New offer · USD 10.00" }),
-  ).toBeVisible();
+    terms
+      .getByRole("heading", { name: "New offer · USD 10.00" })
+      .querySelector(".money"),
+  ).toHaveTextContent(/^USD 10\.00$/);
   expect(terms.getByText(proposed.terms)).toBeVisible();
   expect(
     screen.getByRole("button", { name: "Accept USD 10.00" }),
@@ -97,8 +105,13 @@ it("keeps the agreed pay and the new offer readable during a reduction and loads
     expect.anything(),
   );
   expect(
-    screen.getByText("Revision 1 · USD 25.00 net · accepted"),
-  ).toBeVisible();
+    screen
+      .getByRole("button", {
+        // AB1: sentence-case state, no-break separators.
+        name: "Revision 1\u00a0· USD 25.00 net\u00a0· Accepted",
+      })
+      .querySelector(".money"),
+  ).toHaveTextContent(/^USD 25\.00$/);
   expect(
     screen.queryByRole("button", { name: "Load older agreements" }),
   ).not.toBeInTheDocument();
@@ -130,7 +143,11 @@ it("uses authoritative whole-order totals rather than adding the current page an
       <EarningsList admin />
     </MemoryRouter>,
   );
-  expect(screen.getByText("USD 70.00")).toBeVisible();
+  expect(screen.getByText("USD 70.00")).toHaveClass("money");
+  const share = screen.getByRole("article").querySelector("strong");
+  expect(share?.querySelector(".money")).toHaveTextContent(/^USD 25\.00$/);
+  expect(share).toHaveTextContent("USD 25.00 agreed net");
+  expect(share).not.toHaveClass("money");
   expect(screen.getByText("USD 20.00")).toBeVisible();
   expect(screen.getByText("USD 50.00")).toBeVisible();
   expect(screen.queryByLabelText("Earnings status")).not.toBeInTheDocument();
@@ -178,6 +195,7 @@ it("says approved work waits for payout and keeps unchanged terms closed until a
   expect(screen.getByText(accepted.terms)).toBeVisible();
 });
 it("puts the pay terms being accepted in the consent box above a versioned tick", () => {
+  vi.useFakeTimers({ now: new Date("2026-11-15T12:00:00Z"), toFake: ["Date"] });
   vi.mocked(useResource).mockImplementation((path) => ({
     data: path.includes("/agreements?")
       ? { agreements: [accepted], next: 0 }
@@ -198,9 +216,39 @@ it("puts the pay terms being accepted in the consent box above a versioned tick"
   expect(box).toHaveTextContent(proposed.terms);
   expect(box.closest(".disclosure")).toBeNull();
   const tick = screen.getByRole("checkbox", {
-    name: "I accept USD 10.00 for this work. (version 3, Nov 3, 2026)",
+    name: "I accept USD 10.00 for this work. (version 3, 3 Nov)",
   });
   expect(tick).not.toBeChecked();
   fireEvent.click(screen.getByRole("button", { name: "Accept this pay" }));
   expect(tick).toHaveAttribute("aria-invalid", "true");
+});
+
+it("puts a final pay amount in the money style on the list line (AA2)", () => {
+  const final = { ...accepted, id: "final", revision: 2, net_minor: "1000" };
+  vi.mocked(useResource).mockReturnValue({
+    data: {
+      earnings: [
+        earningsSchema.parse({
+          ...value,
+          agreement: final,
+          accepted_agreement: final,
+          agreements: [final],
+          final: true,
+          final_from_minor: "2500",
+        }),
+      ],
+      next: "",
+    },
+    error: null,
+    loading: false,
+    reload: vi.fn(),
+  });
+  render(
+    <MemoryRouter initialEntries={["/admin/finance/booster-earnings"]}>
+      <EarningsList admin />
+    </MemoryRouter>,
+  );
+  const line = screen.getByText(/^Final pay/, { selector: "p" });
+  expect(line.textContent).toBe("Final pay · USD 10.00");
+  expect(line.querySelector(".money")).toHaveTextContent(/^USD 10\.00$/);
 });

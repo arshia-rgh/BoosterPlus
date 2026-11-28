@@ -1,4 +1,6 @@
 import { ListFilters } from "../ui/list-filters";
+import { StaffRefresh } from "../ui/list-rows";
+import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import { LocalTime } from "../ui/local-time";
 import {
   ActionFields,
@@ -8,10 +10,13 @@ import {
 import { denied } from "../support/chat-state";
 import { answerText } from "../catalog/model";
 import { RecordShell } from "../ui/record-shell";
+import { orderSectionPath } from "../orders/presentation";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { RecordDraftBoundary, useRecordDraft } from "../ui/record-drafts";
 import "../ui/secondary.css";
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
+import { Dialog } from "../ui/primitives/dialog";
+import "../ui/leave-prompt.css";
 import {
   Link,
   useParams,
@@ -30,6 +35,7 @@ import {
   type Column,
 } from "../ui/data-table";
 import { useResource } from "../orders/resource";
+import { useDocumentTitle } from "../ui/page-header";
 import {
   actionLabel,
   historySchema,
@@ -197,15 +203,11 @@ function AdminReviewList() {
                 current: view.state === state,
               }))}
             />
-            <button
-              type="button"
-              className="btn"
-              data-variant="secondary"
-              disabled={resource.loading}
-              onClick={resource.reload}
-            >
-              Refresh reviews
-            </button>
+            <StaffRefresh
+              loading={resource.loading}
+              requestedAt={resource.requestedAt}
+              reload={resource.reload}
+            />
           </>
         }
         empty={
@@ -264,6 +266,8 @@ function PurchaseReviewList({ admin = false }: { admin?: boolean }) {
       `${base}?after=${encodeURIComponent(after)}&state=${encodeURIComponent(state)}`,
       listingSchema,
     );
+  // R-013: no standing refresh; it re-reads on focus and visibility.
+  useRefreshOnReturn(resource.reload);
   return (
     <section
       aria-label={admin ? "Review moderation queue" : "Purchase reviews"}
@@ -287,13 +291,13 @@ function PurchaseReviewList({ admin = false }: { admin?: boolean }) {
           ),
         ]}
       />
-      <Action
-        variant="secondary"
-        disabled={resource.loading}
-        onClick={resource.reload}
-      >
-        Refresh reviews
-      </Action>
+      {admin && (
+        <StaffRefresh
+          loading={resource.loading}
+          requestedAt={resource.requestedAt}
+          reload={resource.reload}
+        />
+      )}
       <ErrorNotice error={resource.error} />
       {resource.loading && <p role="status">Loading reviews…</p>}
       {resource.data && (
@@ -354,7 +358,7 @@ function History({ id, admin }: { id: string; admin: boolean }) {
     );
   return (
     <section className="catalog-section">
-      <h3>Review revision history</h3>
+      <h2 className="section-heading">Review revision history</h2>
       <ErrorNotice error={resource.error} />
       {resource.data && (
         <>
@@ -422,6 +426,8 @@ function Moderation({
   reload: () => void;
   saved: (value: Review) => void;
 }) {
+  const rejectId = useId();
+  const [rejecting, setRejecting] = useState(false);
   const [note, setNote] = useState(""),
     [reason, setReason] = useState(""),
     [response, setResponse] = useState(value.response),
@@ -433,30 +439,34 @@ function Moderation({
     !!note || !!reason || checked || response !== value.response,
     busy,
   );
+  // The fields each decision needs; a failure names them on the form.
+  function check(action: string) {
+    if (action !== "respond") requireText("note", note);
+    if (action === "respond") requireText("response", response);
+    rejectInvalidFields([
+      ...(["publish", "respond"].includes(action) && !checked
+        ? [
+            {
+              path: "policy_checked",
+              message: "Review and confirm the publication policy.",
+            },
+          ]
+        : []),
+      ...(["hide", "reject"].includes(action) && !reason
+        ? [
+            {
+              path: "reason_code",
+              message: "Choose the documented content-policy violation.",
+            },
+          ]
+        : []),
+    ]);
+  }
   async function change(action: string) {
     setBusy(true);
     setError(null);
     try {
-      if (action !== "respond") requireText("note", note);
-      if (action === "respond") requireText("response", response);
-      rejectInvalidFields([
-        ...(["publish", "respond"].includes(action) && !checked
-          ? [
-              {
-                path: "policy_checked",
-                message: "Review and confirm the publication policy.",
-              },
-            ]
-          : []),
-        ...(["hide", "reject"].includes(action) && !reason
-          ? [
-              {
-                path: "reason_code",
-                message: "Choose the documented content-policy violation.",
-              },
-            ]
-          : []),
-      ]);
+      check(action);
       const result = await post(
         `/admin/reviews/${value.review.id}/${action}`,
         {
@@ -480,8 +490,9 @@ function Moderation({
     return <p>The customer withdrew this review. Staff cannot republish it.</p>;
   return (
     <ActionFields error={error} busy={busy}>
-      <section className="catalog-section">
-        <h3>Publication decision</h3>
+      {/* R-088 (round 10, H1): moderation is not offered on a phone. */}
+      <section className="catalog-section" data-edit-entry>
+        <h2 className="section-heading">Publication decision</h2>
         <ErrorNotice error={error} />
         <fieldset disabled={busy}>
           <legend>Moderation controls</legend>
@@ -533,10 +544,19 @@ function Moderation({
             </Action>
           ) : (
             state !== "rejected" && (
+              // Y6: destructive, so not a jade primary, and it asks first (L8, S3).
               <Action
+                variant="destructive"
                 disabled={busy}
                 onClick={() => {
-                  void change("reject");
+                  // Missing fields are named before the confirm opens.
+                  setError(null);
+                  try {
+                    check("reject");
+                    setRejecting(true);
+                  } catch (cause) {
+                    setError(cause);
+                  }
                 }}
               >
                 Reject customer review
@@ -547,6 +567,48 @@ function Moderation({
             A low rating alone is not a content-policy violation. Customer text
             and ratings cannot be rewritten here.
           </p>
+          {rejecting && (
+            <Dialog
+              role="alertdialog"
+              className="leave-prompt"
+              size="sm"
+              aria-labelledby={`${rejectId}-title`}
+              initialFocus="heading"
+              returnFocus
+              onCancel={() => {
+                setRejecting(false);
+              }}
+            >
+              <h2 id={`${rejectId}-title`} tabIndex={-1}>
+                Reject this review?
+              </h2>
+              <p>It won’t be published.</p>
+              <div className="leave-prompt-actions">
+                <button
+                  type="button"
+                  className="btn"
+                  data-variant="primary"
+                  onClick={() => {
+                    setRejecting(false);
+                  }}
+                >
+                  Keep reviewing
+                </button>
+                <button
+                  type="button"
+                  className="btn leave-prompt-leave"
+                  data-variant="secondary"
+                  disabled={busy}
+                  onClick={() => {
+                    setRejecting(false);
+                    void change("reject");
+                  }}
+                >
+                  Reject customer review
+                </button>
+              </div>
+            </Dialog>
+          )}
           {state === "published" && (
             <>
               <Text
@@ -588,8 +650,11 @@ function ReviewWorkspace({ id, admin }: { id: string; admin: boolean }) {
     reviewSchema,
   );
   const [saved, setSaved] = useState<Review | null>(null);
+  const workspace = useRef<HTMLElement>(null);
   if (denied(resource.error) && saved) setSaved(null);
   else if (!saved && resource.data) setSaved(resource.data);
+  // Round 13 (M3): the document title follows the h1.
+  useDocumentTitle(`Review ${id.slice(0, 8)}`);
   const value = saved,
     stale = !!(
       value &&
@@ -616,132 +681,176 @@ function ReviewWorkspace({ id, admin }: { id: string; admin: boolean }) {
   if (after && /^[a-zA-Z0-9_-]{1,180}$/.test(after)) query.set("after", after);
   const base = admin ? "/admin/reviews" : "/reviews";
   return (
-    <section className="secondary-workspace">
-      <Action
-        variant="secondary"
-        disabled={resource.loading}
-        onClick={resource.reload}
-      >
-        Refresh review
-      </Action>
-      <ErrorNotice error={resource.error} />
-      {resource.loading && <p role="status">Refreshing review…</p>}
-      {!value && !resource.loading && (
-        <Link to={base + (query.size ? `?${query.toString()}` : "")}>
-          Back to review list
-        </Link>
+    <section
+      className="secondary-workspace"
+      ref={workspace}
+      data-review-pending={!value || !!resource.error || undefined}
+    >
+      {stale && !resource.error && (
+        <section role="alert" className="catalog-section">
+          <p>
+            This review has a newer revision. Your unsaved moderation text is
+            preserved. Loading the current review discards those changes.
+          </p>
+          <Action
+            disabled={resource.loading}
+            onClick={() => {
+              if (resource.data) setSaved(resource.data);
+            }}
+          >
+            Discard moderation draft and load current review
+          </Action>
+        </section>
       )}
-      {value && (
-        <div hidden={!!resource.error}>
-          {stale && (
-            <section role="alert" className="catalog-section">
-              <p>
-                This review has a newer revision. Your unsaved moderation text
-                is preserved. Loading the current review discards those changes.
-              </p>
+      {/* Round 13 (M3): the 8-character reference in the h1, as the other
+              records; the full ID stays in the meta line. */}
+      <RecordShell
+        id={id}
+        title="Review"
+        workspace={admin ? "Admin workspace" : "My account"}
+        compactReference
+        status={
+          resource.error ? (
+            <>
+              <ErrorNotice error={resource.error} />
               <Action
+                variant="secondary"
                 disabled={resource.loading}
                 onClick={() => {
-                  if (resource.data) setSaved(resource.data);
+                  workspace.current
+                    ?.querySelector("h1")
+                    ?.focus({ preventScroll: true });
+                  resource.reload();
                 }}
               >
-                Discard moderation draft and load current review
+                {resource.loading ? "Trying again…" : "Try again"}
               </Action>
-            </section>
-          )}
-          <RecordShell
-            id={id}
-            title="Review"
-            workspace={admin ? "Admin workspace" : "My account"}
-            headingLevel={2}
-            status={
+            </>
+          ) : value ? (
+            <>
               <p>
                 {value.review.game} · {value.review.rating}/5 ·{" "}
                 {stateLabel(value.review.state)}
+                {"\u00a0· "}
+                <span className="mono">{id}</span>
               </p>
-            }
-            back={{
-              to: base + (query.size ? `?${query.toString()}` : ""),
-              label: "Back to review list",
-            }}
-            sections={[
-              {
-                id: "overview",
-                label: admin ? "Overview & moderation" : "Overview",
-              },
-              { id: "policy", label: "Accepted policy" },
-              { id: "history", label: "History" },
-            ]}
-            keepMounted={["overview"]}
-          >
-            {(section) => (
-              <fieldset disabled={resource.loading || stale}>
-                {section === "overview" && (
-                  <>
-                    <legend>Purchase review</legend>
-                    <p className="preserve-lines">{value.body}</p>
-                    <dl>
-                      {value.policy.policy.fields.map((field) => {
-                        const answer = value.answers[field.key];
-                        return answer === undefined ? null : (
-                          <div key={field.key}>
-                            <dt>{field.label}</dt>
-                            <dd>{answerText(answer)}</dd>
-                          </div>
-                        );
-                      })}
-                    </dl>
-                    <Link
-                      to={`${admin ? "/admin" : ""}/orders/${value.review.order_id}?section=${admin ? "fulfillment" : "progress"}#purchase-review`}
-                    >
-                      {admin
-                        ? "Review original purchase"
-                        : "Edit or withdraw from your purchase"}
+              {/* Round 14 (S4): Refresh is quiet, in the meta line, as on
+                    the other records; it never heads the page. */}
+              <button
+                type="button"
+                className="btn"
+                data-variant="quiet"
+                data-size="sm"
+                disabled={resource.loading}
+                onClick={resource.reload}
+              >
+                {resource.loading ? "Refreshing review…" : "Refresh review"}
+              </button>
+            </>
+          ) : (
+            <span role="status">Loading review…</span>
+          )
+        }
+        // Round 14 (S4): one way back. On admin the breadcrumb (or its
+        // "← Reviews" on a phone) leads back, as on the order record.
+        back={
+          admin
+            ? undefined
+            : {
+                to: base + (query.size ? `?${query.toString()}` : ""),
+                label: "Back to review list",
+              }
+        }
+        sections={[
+          {
+            id: "overview",
+            label: admin ? "Overview & moderation" : "Overview",
+          },
+          { id: "policy", label: "Accepted policy" },
+          { id: "history", label: "History" },
+        ]}
+        keepMounted={["overview"]}
+      >
+        {(section) =>
+          value && (
+            <fieldset
+              hidden={!!resource.error}
+              disabled={resource.loading || stale}
+            >
+              {section === "overview" && (
+                <>
+                  <legend>Purchase review</legend>
+                  <p className="preserve-lines">{value.body}</p>
+                  <dl>
+                    {value.policy.policy.fields.map((field) => {
+                      const answer = value.answers[field.key];
+                      return answer === undefined ? null : (
+                        <div key={field.key}>
+                          <dt>{field.label}</dt>
+                          <dd>{answerText(answer)}</dd>
+                        </div>
+                      );
+                    })}
+                  </dl>
+                  <Link
+                    to={
+                      // 03 §3.1: a customer's Progress is a path; the staff
+                      // record keeps ?section= (round 37).
+                      (admin
+                        ? `/admin/orders/${value.review.order_id}?section=fulfillment`
+                        : orderSectionPath(value.review.order_id, "progress")) +
+                      "#purchase-review"
+                    }
+                  >
+                    {admin
+                      ? "Review original purchase"
+                      : "Edit or withdraw from your purchase"}
+                  </Link>
+                  <p>
+                    <Link to={`/games/${value.review.slug}/reviews`}>
+                      Published game reviews
                     </Link>
-                    <p>
-                      <Link to={`/games/${value.review.slug}/reviews`}>
-                        Published game reviews
-                      </Link>
-                    </p>
-                    {value.response && (
-                      <section aria-label="PLAYORA response">
-                        <h3>PLAYORA response</h3>
-                        <p className="preserve-lines">{value.response}</p>
-                      </section>
-                    )}
-                    {admin && (
-                      <>
-                        {value.internal_reason && (
-                          <p className="preserve-lines">
-                            Internal moderation note: {value.internal_reason}
-                          </p>
-                        )}
-                        <Moderation
-                          key={value.review.version}
-                          value={value}
-                          reload={resource.reload}
-                          saved={setSaved}
-                        />
-                      </>
-                    )}
-                  </>
-                )}
-                {section === "policy" && (
-                  <section aria-label="Accepted review publication policy">
-                    <h3>Accepted publication policy</h3>
-                    <p className="preserve-lines">
-                      {value.policy.policy.content}
-                    </p>
-                  </section>
-                )}
-                {section === "history" && (
-                  <History key={value.review.version} id={id} admin={admin} />
-                )}
-              </fieldset>
-            )}
-          </RecordShell>
-        </div>
-      )}
+                  </p>
+                  {value.response && (
+                    <section aria-label="PLAYORA response">
+                      <h2 className="section-heading">PLAYORA response</h2>
+                      <p className="preserve-lines">{value.response}</p>
+                    </section>
+                  )}
+                  {admin && (
+                    <>
+                      {value.internal_reason && (
+                        <p className="preserve-lines">
+                          Internal moderation note: {value.internal_reason}
+                        </p>
+                      )}
+                      <Moderation
+                        key={value.review.version}
+                        value={value}
+                        reload={resource.reload}
+                        saved={setSaved}
+                      />
+                    </>
+                  )}
+                </>
+              )}
+              {section === "policy" && (
+                <section aria-label="Accepted review publication policy">
+                  <h2 className="section-heading">
+                    Accepted publication policy
+                  </h2>
+                  <p className="preserve-lines">
+                    {value.policy.policy.content}
+                  </p>
+                </section>
+              )}
+              {section === "history" && (
+                <History key={value.review.version} id={id} admin={admin} />
+              )}
+            </fieldset>
+          )
+        }
+      </RecordShell>
     </section>
   );
 }

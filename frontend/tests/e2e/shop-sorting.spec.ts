@@ -33,6 +33,8 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   await server.close();
 });
+// P-2: a tile's only images are its region flags (the top-left marker).
+const pictures = ".shop-card img:not(.shop-region-badge img)";
 test("streamed products keep controls visible and avoid a second hydration request", async ({
   page,
 }, info) => {
@@ -48,9 +50,12 @@ test("streamed products keep controls visible and avoid a second hydration reque
     await expect(page.getByRole("button", { name: /^Filters/ })).toBeVisible();
     await expect(page.locator(".shop-card")).toHaveCount(3);
     await expect(page.locator("body")).toHaveAttribute("data-shop-reads", "1");
+    // P-2: shop tiles are typographic plates, never pictures, so the first
+    // card paints its amount with no image request.
     await expect(
-      page.locator(".shop-card .shop-artwork img").first(),
-    ).toHaveAttribute("loading", "eager");
+      page.locator(".shop-card").first().locator(".tile-plate-numeral"),
+    ).toHaveText("55");
+    await expect(page.locator(pictures)).toHaveCount(0);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -97,22 +102,22 @@ test("default, filters, all sorts and product return keep context", async ({
   await expect(page.locator(".shop-card h3").first()).toHaveText(
     "55 Diamonds · Global",
   );
-  // An item with only the shared game key art shows its amount instead of
-  // repeating the picture (DESIGN §6.7 ShopItemCard).
+  // P-2 (DESIGN §6.7): every shop tile shows its amount on a plate, with
+  // or without item art, and never repeats a picture.
   const sharedArt = page
     .locator(".shop-card")
     .filter({ hasText: "275 Diamonds · Global" });
-  await expect(sharedArt.locator(".shop-amount-tile")).toHaveText(
-    "275Diamonds",
-  );
-  await expect(sharedArt.locator("img.loading-image-content")).toHaveCount(0);
+  await expect(sharedArt.locator(".tile-plate-numeral")).toHaveText("275");
+  await expect(sharedArt.locator(".tile-plate-unit")).toHaveText("Diamonds");
+  await expect(sharedArt.locator("img")).toHaveCount(0);
   for (const width of [1440, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 1000 });
     await expect(page.getByRole("button", { name: /^Filters/ })).toBeVisible();
+    // The region marker sits top left on the plate (P-2).
     const badge = page.locator(".shop-card .shop-region-badge").first();
     await expect(badge.locator('svg[data-region="global"]')).toBeVisible();
     const artBox = await page
-      .locator(".shop-card .shop-artwork-frame")
+      .locator(".shop-card .tile-plate")
       .first()
       .boundingBox();
     const badgeBox = await badge.boundingBox();
@@ -246,10 +251,12 @@ test("modal drafts, keyboard focus, chips and image loading stay clear", async (
     await imagesReady;
     await route.continue();
   });
-  await page.goto(origin + "/games/example/shop", {
+  // P-2: tiles carry no pictures; item art loads on the product page, in
+  // its aperture, hidden until it has loaded.
+  await page.goto(origin + "/games/example/shop/product-0", {
     waitUntil: "domcontentloaded",
   });
-  const image = page.locator(".shop-card img").first();
+  const image = page.locator(".shop-detail-art img").first();
   await expect(image).toHaveCSS("opacity", "0");
   await expect(image).toHaveAttribute("alt", "Mobile Legends artwork");
   await page.screenshot({
@@ -258,6 +265,7 @@ test("modal drafts, keyboard focus, chips and image loading stay clear", async (
   });
   releaseImages();
   await expect(image).toHaveCSS("opacity", "1");
+  await page.goto(origin + "/games/example/shop");
   const trigger = page.getByRole("button", { name: /^Filters/ });
   for (const width of [1440, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 850 });
@@ -362,9 +370,11 @@ test("news filters and direct boost type links preserve service context", async 
     path: info.outputPath("news-modal.png"),
     fullPage: true,
   });
-  // D8: the old query form answers with a 301 to the boosting path, which
-  // shows the custom boost first and the packages after it.
-  await page.goto(origin + "/games/example?service=boost&path=packages");
+  // D8: the old query form answers with a 301 to the boosting path. The
+  // production server does that redirect (tests/seo.test.mjs, D8 cases);
+  // this client-only fixture opens the boosting path itself, which shows
+  // the custom boost first and the packages after it.
+  await page.goto(origin + "/games/example/boosting");
   await expect(page).toHaveURL(origin + "/games/example/boosting");
   await expect(
     page.getByRole("heading", { name: "Custom boost", exact: true }),
@@ -422,8 +432,16 @@ test("long titles, manual delivery and failed artwork remain readable before ope
       "Bonus applies to eligible first top-ups only. Review this condition before ordering.",
     ),
   ).toBeVisible();
+  // Tiles are plates (P-2), so a failed picture shows on the product page.
   await page.route("**/catalog-assets/**", (route) => route.abort());
   await page.goto(origin + "/games/example/shop?q=review-cases");
+  await expect(page.locator(pictures)).toHaveCount(0);
+  await page
+    .getByRole("link", {
+      name: "View details for 50 + 5 Diamonds · Indonesia — first top-up bonus",
+      exact: true,
+    })
+    .click();
   await expect(page.getByText("Artwork unavailable").first()).toBeVisible();
   await page.screenshot({
     path: info.outputPath("failed-artwork.png"),
@@ -507,14 +525,20 @@ test("uploaded product artwork keeps responsive sources within its reserved fram
     await route.fulfill({ response });
   });
   await page.setViewportSize({ width: 320, height: 850 });
+  // P-2: tiles carry no pictures; the uploaded art shows on the product
+  // page, whose aperture uses the card renditions.
   await page.goto(origin + "/games/example/shop?q=responsive-cases");
-  const image = page.locator(".shop-card img").first();
+  await expect(page.locator(pictures)).toHaveCount(0);
+  await page.goto(origin + "/games/example/shop/product-responsive");
+  const image = page.locator(".shop-detail-art img").first();
   await expect(image).toHaveCSS("opacity", "1");
+  // The product page's art uses the content renditions: "wide-small" up to
+  // 800 px and "wide" above (app/artwork/image.tsx).
   await expect
     .poll(() => image.evaluate((img: HTMLImageElement) => img.currentSrc))
-    .toContain("/thumb");
-  await page.setViewportSize({ width: 768, height: 850 });
+    .toContain("/wide-small");
+  await page.setViewportSize({ width: 1024, height: 850 });
   await expect
     .poll(() => image.evaluate((img: HTMLImageElement) => img.currentSrc))
-    .toContain("/card");
+    .toMatch(/\/wide$/);
 });

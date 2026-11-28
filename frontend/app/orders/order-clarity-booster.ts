@@ -150,7 +150,8 @@ export function boosterClarity(
       );
     return row(
       "Your turn",
-      `You're working on this: ${String(work.progress)}%.`,
+      // R-092: the record's header shows the percentage once.
+      "You're working on this.",
       "Keep the customer updated.",
       updateProgress,
     );

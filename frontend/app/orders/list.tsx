@@ -1,3 +1,4 @@
+import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import { money, offLabel } from "../ui/price";
 import { orderDestination } from "./presentation";
 import { activePortal, sessionEventMatches } from "../identity/portal";
@@ -9,6 +10,7 @@ import {
 } from "../portal-router";
 import type { NavGame } from "../experience/navigation";
 import { RegionError } from "../ui/feedback";
+import { useListRetry } from "../ui/list-retry";
 import {
   listingSchema,
   states,
@@ -16,7 +18,8 @@ import {
   orderStatus,
   orderStatusName,
 } from "./model";
-import { nextAction, orderKind } from "./presentation";
+import { nextAction, orderKind, orderTone } from "./presentation";
+import { useProductNames } from "./product-names";
 import "./order-workspace.css";
 import { AuthorizedIdentity } from "../identity/frame";
 import { useResource } from "./resource";
@@ -32,7 +35,6 @@ import {
   ResultsBar,
   Segments,
   UnreadBadge,
-  type ListTone,
 } from "../ui/list-rows";
 import AdminOrderList from "./admin-list";
 // Only order IDs and filters, never form bodies. Clear at every identity boundary.
@@ -53,6 +55,12 @@ function OrderListView() {
       search: params.get("search") ?? "",
     });
   const resource = useResource(base + "?" + query.toString(), listingSchema);
+  const productOf = useProductNames(resource.data?.orders);
+  const filtered = !!(query.get("search") || query.get("state"));
+  // R-013: no Refresh control; the list re-reads when the visitor returns.
+  useRefreshOnReturn(resource.reload);
+  // Y4: after a keyboard retry, focus the first restored order or the empty state.
+  const { region, retry } = useListRetry(query.toString(), resource);
   const identity = useContext(AuthorizedIdentity);
   // 04 §12.2 empty state: "Browse <game>" while one game is live.
   const root = useContext(UNSAFE_DataRouterStateContext)?.loaderData.root as
@@ -92,32 +100,36 @@ function OrderListView() {
     };
   }, [cacheKey]);
   return (
-    <section className="orders-workspace-list">
-      <ListFilters
-        title="Filter orders"
-        values={{
-          search: params.get("search") ?? "",
-          state: params.get("state") ?? "",
-        }}
-        search={{
-          key: "search",
-          label: "Search game or full order ID",
-          submit: "Search",
-        }}
-        fields={[
-          {
-            key: "state",
-            label: "Order status",
-            options: [
-              ["", "All statuses"],
-              ...states.map((v) => [v, stateOption(v)] as const),
-            ],
-          },
-        ]}
-        apply={(values) => {
-          setParams(values);
-        }}
-      />
+    <section className="orders-workspace-list" ref={region}>
+      {/* R-017: no search or filters before there is a record; they stay
+          while filters are applied so they can be cleared. */}
+      {(filtered || !!resource.data?.orders.length) && (
+        <ListFilters
+          title="Filter orders"
+          values={{
+            search: params.get("search") ?? "",
+            state: params.get("state") ?? "",
+          }}
+          search={{
+            key: "search",
+            label: "Search game or full order ID",
+            submit: "Search",
+          }}
+          fields={[
+            {
+              key: "state",
+              label: "Order status",
+              options: [
+                ["", "All statuses"],
+                ...states.map((v) => [v, stateOption(v)] as const),
+              ],
+            },
+          ]}
+          apply={(values) => {
+            setParams(values);
+          }}
+        />
+      )}
       <>
         {/* A failed first load is one PanelState with "Try again" (§6.6);
             the results bar and its Refresh wait for a list. */}
@@ -127,8 +139,6 @@ function OrderListView() {
             singular="order"
             plural="orders"
             more={!!resource.data.next}
-            loading={resource.loading}
-            reload={resource.reload}
           />
         )}
         {!!resource.error && !!resource.data && (
@@ -144,11 +154,11 @@ function OrderListView() {
             <RegionError
               error={resource.error}
               message="We couldn’t load your orders."
-              retry={resource.reload}
+              retry={retry}
             />
           )
         ) : resource.data.orders.length === 0 ? (
-          query.get("search") || query.get("state") ? (
+          filtered ? (
             <EmptyPanel title="No orders match these filters">
               <button
                 type="button"
@@ -161,7 +171,7 @@ function OrderListView() {
               </button>
             </EmptyPanel>
           ) : (
-            <EmptyPanel title="No orders yet">
+            <EmptyPanel title="No orders yet" icon="receipt">
               <p>Your boosts, purchases and accounts will appear here.</p>
               {onlyGame ? (
                 <Link
@@ -182,9 +192,10 @@ function OrderListView() {
             {resource.data.orders.map((order) => (
               <li key={order.id} data-order-id={order.id}>
                 <Link
+                  data-list-result
                   className="order-card"
                   to={orderDestination(order)}
-                  aria-label={`View order ${order.id} · ${order.game_name} · ${orderStatus(order)}${order.unread ? " · unread messages" : ""}`}
+                  aria-label={`View order ${order.id} · ${productOf(order)} · ${order.game_name} · ${orderStatus(order)}${order.unread ? " · unread messages" : ""}`}
                   state={{ orderListSearch: params.toString() }}
                   onClick={() => {
                     anchor.current = order.id;
@@ -192,8 +203,10 @@ function OrderListView() {
                 >
                   <span className="order-card-main">
                     <span className="order-card-title">
+                      {/* R-076: the product leads; the game moves to the
+                          meta line. */}
                       <strong className="order-card-game">
-                        {order.game_name}
+                        {productOf(order)}
                       </strong>
                       <span className="order-card-badges">
                         <ListPill tone={orderTone(order)}>
@@ -206,7 +219,12 @@ function OrderListView() {
                     </span>
                     <span className="order-card-meta">
                       <Segments>
-                        <span>{orderKind(order.kind)}</span>
+                        {/* Round 8 note: a title that is already the kind
+                            (shop and account orders) doesn't repeat it. */}
+                        {productOf(order) !== orderKind(order.kind) && (
+                          <span>{orderKind(order.kind)}</span>
+                        )}
+                        <span>{order.game_name}</span>
                         {/* The order ID in mono (04 §12.2). */}
                         <span>
                           Ref{" "}
@@ -231,7 +249,13 @@ function OrderListView() {
                         <span className="order-card-price-label">
                           Accepted total
                         </span>{" "}
-                        <span className="ui-price" data-size="inline">
+                        {/* Round 12 (L7): champagne, as on the admin lists
+                            and the record's amount due. */}
+                        <span
+                          className="ui-price"
+                          data-size="inline"
+                          data-tone="champagne"
+                        >
                           <strong className="ui-price-now">
                             {money(
                               order.accepted_price.currency,
@@ -253,7 +277,10 @@ function OrderListView() {
                             )}
                           {order.accepted_price.discount_percent_off !==
                             undefined && (
-                            <span className="ui-price-off">
+                            <span
+                              className="ui-price-off badge"
+                              data-kind="discount"
+                            >
                               {offLabel(
                                 order.accepted_price.discount_percent_off,
                               )}
@@ -305,23 +332,4 @@ export default function OrderList({ admin = false }: { admin?: boolean }) {
   // admin branches inside the customer list.
   if (admin) return <AdminOrderList key={"admin:" + params.toString()} />;
   return <OrderListView key={"customer:" + params.toString()} />;
-}
-
-function orderTone(
-  order: Parameters<typeof orderStatus>[0] & { state: string },
-): ListTone {
-  if (order.kind === "shop" && order.shop_resolution === "failed")
-    return "problem";
-  if (order.kind === "shop" && order.shop_resolution === "processing")
-    return "working";
-  if (
-    ["needs_information", "quoted", "awaiting_payment", "on_hold"].includes(
-      order.state,
-    )
-  )
-    return "action";
-  if (order.state === "completed") return "done";
-  if (["cancelled", "rejected", "expired"].includes(order.state))
-    return "closed";
-  return "working";
 }

@@ -255,20 +255,29 @@ describe("order flow problem codes", () => {
   ])("maps %s", (code, message) => {
     expect(problemMessage(code)).toMatch(message);
   });
-  it("names an unknown code so support can look it up", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(() =>
-        Promise.resolve(
-          new Response(JSON.stringify({ code: "brand_new_code" }), {
-            status: 409,
-          }),
+  it("names a real request ID, never the internal code (R-017)", async () => {
+    const respond = (headers: Record<string, string>) =>
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(() =>
+          Promise.resolve(
+            new Response(JSON.stringify({ code: "brand_new_code" }), {
+              status: 409,
+              headers,
+            }),
+          ),
         ),
-      ),
-    );
+      );
+    respond({ "X-Request-ID": "req-7f3a9c21" });
     await expect(get("/orders/one", z.unknown())).rejects.toThrow(
-      "That didn't go through. Try again. If it happens again, send support this code: brand_new_code.",
+      "That didn't go through. Try again. If it happens again, send support this reference: req-7f3a9c21.",
     );
+    respond({});
+    const failure = get("/orders/one", z.unknown());
+    await expect(failure).rejects.toThrow(
+      /^That didn't go through\. Try again\.$/,
+    );
+    await expect(failure).rejects.not.toThrow("brand_new_code");
     vi.unstubAllGlobals();
   });
   it("tells a connection failure apart and says the text is safe", () => {

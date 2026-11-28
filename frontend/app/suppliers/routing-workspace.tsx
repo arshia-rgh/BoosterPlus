@@ -328,7 +328,7 @@ function PrivateWorkspace({
   const locked = pending || disabled || stale;
   return (
     <section className="routing-workspace" aria-label="Private supplier offers">
-      <h3>Supplier offers</h3>
+      <h2 className="section-heading">Supplier offers</h2>
       <p>
         Review this product’s supplier offer. These controls prepare a private
         draft; they do not publish it or enable purchases.
@@ -481,7 +481,9 @@ function PrivateWorkspace({
           <fieldset disabled={locked}>
             <legend className="sr-only">Supplier offer review</legend>
             <section>
-              <h4>2. Review the supplier offer</h4>
+              <h3 className="subsection-heading">
+                2. Review the supplier offer
+              </h3>
               <p>
                 Each product has one supplier offer. Review it before saving.
               </p>
@@ -666,7 +668,7 @@ function PrivateWorkspace({
             </div>
             {catalog.saved && (
               <section className="routing-review-notice">
-                <h4>Saved imported reference</h4>
+                <h3 className="subsection-heading">Saved imported reference</h3>
                 <p>
                   {catalog.catalog_amount_minor
                     ? `USD ${(BigInt(catalog.catalog_amount_minor) / 100n).toString()}.${(BigInt(catalog.catalog_amount_minor) % 100n).toString().padStart(2, "0")} at quantity ${catalog.catalog_quantity}`

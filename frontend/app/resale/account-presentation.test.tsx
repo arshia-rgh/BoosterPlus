@@ -67,7 +67,13 @@ it("makes rank, region, selected facts and inclusive total scannable without inv
   );
   expect(within(card).getByText("105.00")).toBeVisible();
   expect(within(card).getByText("Includes 5% buyer commission")).toBeVisible();
-  expect(within(card).getByText("No account screenshot")).toBeVisible();
+  // P-2: the card's plate is typographic (rank emblem and skin count),
+  // decorative, and never shared key art or a caption.
+  expect(card.querySelector(".tile-plate-body")).toHaveAttribute(
+    "aria-hidden",
+    "true",
+  );
+  expect(within(card).queryByText(/screenshot/i)).not.toBeInTheDocument();
   expect(within(card).queryByRole("img")).not.toBeInTheDocument();
   expect(
     within(card).getByRole("link", { name: "View account" }),
@@ -78,7 +84,12 @@ it("retains every authored term and feature in the read-only accepted record", (
   render(<ProductTerms listing={listing} />);
   // One gallery (04 §7.2): no separate thumbnail block on the detail.
   expect(screen.queryByText("No account thumbnail")).not.toBeInTheDocument();
-  expect(screen.getByText("No screenshots provided")).toBeVisible();
+  // R-070: the detail shows the typographic card, never stand-in art.
+  expect(document.querySelector(".account-type-card")).toHaveAttribute(
+    "data-size",
+    "detail",
+  );
+  expect(screen.queryByText(/Reviewed screenshot/)).not.toBeInTheDocument();
   expect(screen.getByText("Exact third attribute")).toBeVisible();
   expect(screen.getByText("24–72 hours after verified payment")).toBeVisible();
   expect(
@@ -327,9 +338,10 @@ it("marks cards with a video using readable text and passes staff media to the d
   const card = screen.getByRole("article", { name: "Collector account" });
   // The chip is part of the card's readable text, not decoration.
   expect(within(card).getByText("Video")).toBeVisible();
+  // P-2: screenshots stay in the account's gallery, off the card.
   expect(
-    within(card).getByRole("img", { name: /listing preview/ }),
-  ).toHaveAttribute("src", account.images[0]);
+    within(card).queryByRole("img", { name: /listing preview/ }),
+  ).not.toBeInTheDocument();
   view.unmount();
   render(<ProductTerms listing={account} />);
   // The card-only thumbnail stays on the card: the detail shows one gallery.
@@ -349,4 +361,20 @@ it("keeps the private card preview truthful for staff-built media", () => {
   draft.product.thumbnail_id = "33333333-3333-4333-8333-333333333333";
   render(<AccountCard listing={draft} heading="h4" preview />);
   expect(screen.getByText("Preview image not loaded")).toBeVisible();
+});
+
+it("shows the typographic plate even when the listing has screenshots (P-2)", () => {
+  render(
+    <MemoryRouter>
+      <AccountCard
+        listing={{ ...listing, images: ["/api/v1/accounts/account/images/1"] }}
+      />
+    </MemoryRouter>,
+  );
+  const card = screen.getByRole("article", { name: "Collector account" });
+  expect(card.querySelector(".tile-plate")).not.toBeNull();
+  expect(
+    within(card).queryByRole("img", { name: /listing preview/ }),
+  ).not.toBeInTheDocument();
+  expect(card.querySelector(".account-image-placeholder")).toBeNull();
 });

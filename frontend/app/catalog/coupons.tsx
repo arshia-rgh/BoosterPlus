@@ -20,6 +20,7 @@ import {
   Text,
 } from "./controls";
 import { Disclosure } from "../ui/primitives/disclosure";
+import { LocalTime } from "../ui/local-time";
 
 const strings = z
   .array(z.string())
@@ -111,6 +112,50 @@ function CSV({
       }}
       help={help}
     />
+  );
+}
+
+/** A coupon's terms, read-only: the phone's "View" (R-088). */
+function CouponFacts({ coupon }: { coupon: Coupon }) {
+  const d = coupon.definition;
+  const list = (values: readonly string[]) =>
+    values.length ? values.join(", ") : "All";
+  const facts: [string, string][] = [
+    ["Name", d.name || "None"],
+    [
+      "Status",
+      `${d.enabled ? "Enabled" : "Disabled"} · revision ${String(coupon.version)}`,
+    ],
+    [
+      "Discount",
+      d.kind === "percentage"
+        ? `${d.value}%`
+        : `${d.value} minor units ${d.currency}`.trim(),
+    ],
+    ["Minimum subtotal (minor units)", d.minimum_subtotal || "0"],
+    ["Maximum discount (minor units)", d.maximum_discount || "None"],
+    ["Global usage limit", String(d.global_limit)],
+    ["Per-customer usage limit", String(d.customer_limit)],
+    ["Games", list(d.games)],
+    ["Services", list(d.services)],
+    ["Packages", list(d.packages)],
+    ["Categories", list(d.categories)],
+  ];
+  return (
+    <dl className="coupon-facts">
+      {facts.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+      <div>
+        <dt>Runs</dt>
+        <dd>
+          <LocalTime value={d.starts_at} /> to <LocalTime value={d.ends_at} />
+        </dd>
+      </div>
+    </dl>
   );
 }
 
@@ -301,7 +346,13 @@ export default function Coupons() {
         >
           Refresh coupon list
         </Action>
-        {loading && <p role="status">Loading coupons…</p>}
+        {/* Round 12 (L3): announced, not painted, so the editor below never
+            moves up when the list answers (CLS 0.01–0.02). */}
+        {loading && (
+          <p role="status" className="ui-visually-hidden">
+            Loading coupons…
+          </p>
+        )}
         {selected?.id && (
           <Action
             disabled={busy}
@@ -368,39 +419,52 @@ export default function Coupons() {
         <fieldset disabled={busy || dirty}>
           <legend>Manage coupons</legend>
           {/* The page has no header action: "New coupon" is its primary. */}
-          <Action
-            disabled={locked}
-            onClick={() => {
-              setSelected(emptyCoupon());
-              setIssues([]);
-              setDirty(true);
-              setHistory([]);
-              setError(null);
-              setNotice("");
-            }}
-          >
-            New coupon
-          </Action>
+          {/* R-088: no "New coupon" on a phone. */}
+          <span data-edit-entry>
+            <Action
+              disabled={locked}
+              onClick={() => {
+                setSelected(emptyCoupon());
+                setIssues([]);
+                setDirty(true);
+                setHistory([]);
+                setError(null);
+                setNotice("");
+              }}
+            >
+              New coupon
+            </Action>
+          </span>
           {!loading && !error && items.length === 0 && (
             <p>No coupons have been configured.</p>
           )}
           <ul>
             {items.map((item) => (
               <li key={item.id}>
-                <Action
-                  variant="secondary"
-                  onClick={() => {
-                    setSelected(item);
-                    setIssues([]);
-                    setHistory([]);
-                    setError(null);
-                    setNotice("");
-                  }}
+                {/* R-088: below 768 "Edit" becomes a read-only "View". */}
+                <span data-edit-entry>
+                  <Action
+                    variant="secondary"
+                    onClick={() => {
+                      setSelected(item);
+                      setIssues([]);
+                      setHistory([]);
+                      setError(null);
+                      setNotice("");
+                    }}
+                  >
+                    Edit {item.definition.code}
+                  </Action>{" "}
+                  · {item.definition.enabled ? "Enabled" : "Disabled"} ·
+                  revision {item.version}
+                </span>
+                <Disclosure
+                  className="coupon-view"
+                  data-phone-only
+                  summary={`View ${item.definition.code}`}
                 >
-                  Edit {item.definition.code}
-                </Action>{" "}
-                · {item.definition.enabled ? "Enabled" : "Disabled"} · revision{" "}
-                {item.version}
+                  <CouponFacts coupon={item} />
+                </Disclosure>
               </li>
             ))}
           </ul>
@@ -413,7 +477,7 @@ export default function Coupons() {
         {selected && c && (
           <section key={`${selected.id}:${String(selected.version)}`}>
             <h3>{selected.id ? `Edit ${c.code}` : "Create coupon"}</h3>
-            <fieldset disabled={busy || locked}>
+            <fieldset data-editor-region disabled={busy || locked}>
               <legend>Coupon definition</legend>
               {selected.id ? (
                 <p>Permanent code: {c.code}</p>

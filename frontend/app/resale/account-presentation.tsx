@@ -1,4 +1,10 @@
 import { CurrencyAmount, DiscountedPrice } from "../ui/price";
+import { TitleText } from "../ui/title-text";
+import {
+  AccountPlate,
+  AccountTypeCard,
+  ownScreenshots,
+} from "./account-type-card";
 import { useId, type ReactNode } from "react";
 import { Link } from "../portal-router";
 import { BuyerBreakdown } from "./commission-fields";
@@ -18,6 +24,9 @@ import {
   listedSkinsNote,
   supersededCount,
 } from "./account-summary";
+import { joinSeparators } from "../ui/separators";
+// Re-exported for existing callers (round 8 N-8).
+export { joinSeparators };
 
 export function AccountFacts({
   listing,
@@ -96,41 +105,65 @@ export function AccountCard({
   previewImage?: string | undefined;
 }) {
   const titleID = useId();
-  const image = preview ? previewImage : listing.images[0];
+  // R-070: shared key art is a stand-in, never the account's screenshot.
+  // P-2: only the private staff preview shows an image; public cards use
+  // the typographic plate.
+  const image = preview ? previewImage : undefined;
   return (
-    <article className="account-card immersive-card" aria-labelledby={titleID}>
-      <div
-        className="account-card-media immersive-media aperture"
-        data-size="card"
-      >
-        {listing.video && (
-          <span className="account-video-chip">
-            <MediaGlyph kind="play" />
-            Video
-          </span>
-        )}
-        {image ? (
-          <AccountImage
-            key={image}
-            src={image}
-            title={`${listing.product.title} — ${preview ? "title image" : "listing preview"}`}
-          />
-        ) : (
-          <AccountImagePlaceholder
-            game={listing.game}
-            message={
-              preview &&
-              (listing.product.media_ids.length || listing.product.thumbnail_id)
-                ? "Preview image not loaded"
-                : "No account screenshot"
-            }
-          />
-        )}
-      </div>
+    <article
+      className={
+        preview
+          ? "account-card immersive-card"
+          : "account-card immersive-card plate-card"
+      }
+      aria-labelledby={titleID}
+    >
+      {!preview ? (
+        // P-2: a typographic plate; screenshots stay in the account's gallery.
+        <AccountPlate
+          listing={listing}
+          marker={
+            listing.video && (
+              <span className="account-video-chip">
+                <MediaGlyph kind="play" />
+                Video
+              </span>
+            )
+          }
+        />
+      ) : (
+        <div
+          className="account-card-media immersive-media aperture"
+          data-size="card"
+        >
+          {listing.video && (
+            <span className="account-video-chip">
+              <MediaGlyph kind="play" />
+              Video
+            </span>
+          )}
+          {image ? (
+            <AccountImage
+              key={image}
+              src={image}
+              title={`${listing.product.title} — title image`}
+            />
+          ) : listing.product.media_ids.length ||
+            listing.product.thumbnail_id ? (
+            <AccountImagePlaceholder
+              game={listing.game}
+              message="Preview image not loaded"
+            />
+          ) : (
+            <AccountTypeCard listing={listing} />
+          )}
+        </div>
+      )}
       <div className="account-card-body immersive-copy">
         <p className="account-game-label">{listing.game}</p>
         <Heading id={titleID} className="immersive-title">
-          {listing.product.title}
+          {/* AE5: a wrapped title never starts a line with "·". */}
+          <TitleText text={listing.product.title} />
         </Heading>
         <AccountFacts listing={listing} />
         {listing.product.selling_point && (
@@ -332,7 +365,7 @@ export function AccountTitle({ listing }: { listing: PublicListing }) {
   return (
     <header className="account-detail-title">
       <p className="account-game-label">{listing.game}</p>
-      <h3>{listing.product.title}</h3>
+      <h3>{joinSeparators(listing.product.title)}</h3>
     </header>
   );
 }
@@ -375,19 +408,35 @@ export function ProductTerms({
           role="region"
           aria-label="Account gallery"
         >
-          {gallery ?? (
-            <AccountGallery
-              images={listing.images}
-              title={listing.product.title}
-              thumbnail={listing.thumbnail}
-              video={listing.video}
-            />
-          )}
+          {gallery ??
+            // R-070: without its own screenshots or video the listing shows
+            // the typographic card, never shared key art.
+            (ownScreenshots(listing.images).length || listing.video ? (
+              <AccountGallery
+                images={ownScreenshots(listing.images)}
+                title={listing.product.title}
+                thumbnail={listing.thumbnail}
+                video={listing.video}
+                fallback={
+                  <AccountTypeCard
+                    listing={listing}
+                    size="detail"
+                    accepted={accepted}
+                  />
+                }
+              />
+            ) : (
+              <AccountTypeCard
+                listing={listing}
+                size="detail"
+                accepted={accepted}
+              />
+            ))}
         </div>
         <div className="account-detail-summary">
           <header hidden={review} className="account-detail-title">
             <p className="account-section-label">{listing.game} account</p>
-            <Title>{listing.product.title}</Title>
+            <Title>{joinSeparators(listing.product.title)}</Title>
           </header>
           <div hidden={review} className="account-profile">
             <AccountFacts listing={listing} accepted={accepted} />

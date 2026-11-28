@@ -10,7 +10,15 @@ type Result = {
   couponError?: string;
 };
 
-/** Read-only, debounced price feedback. Submission still validates afresh. */
+/** Rest after the last change before one estimate request (R-045). */
+export const estimateDebounceMs = 400;
+
+/**
+ * Read-only, debounced price feedback. Submission still validates afresh.
+ * While the debounce runs, the last API figure stays (`previous`); once the
+ * request starts the state is "checking" ("Updating…"), then the new figure
+ * (H-BT03-2: old value, "Updating…", new value; money never animates).
+ */
 export function useLiveEstimate({
   enabled,
   complete,
@@ -37,6 +45,7 @@ export function useLiveEstimate({
   });
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
+  const [last, setLast] = useState<Estimate>();
   const identity = JSON.stringify([key, enabled, complete, attempt]);
   const [previousIdentity, setPreviousIdentity] = useState(identity);
   // A -> B -> A must not revive a result whose expiry timer was cancelled.
@@ -88,6 +97,7 @@ export function useLiveEstimate({
             return;
           }
           setResult({ key, state: "ready", estimate });
+          setLast(estimate);
           expiry = setTimeout(
             () => {
               if (current) setResult({ key, state: "expired" });
@@ -117,7 +127,7 @@ export function useLiveEstimate({
                 : "We couldn’t update the estimate. Your selections are still here.",
           });
         });
-    }, 500);
+    }, estimateDebounceMs);
     return () => {
       current = false;
       clearTimeout(timer);
@@ -128,6 +138,8 @@ export function useLiveEstimate({
   return {
     state: !complete ? "incomplete" : (current?.state ?? "checking"),
     estimate: current?.state === "ready" ? current.estimate : undefined,
+    /** The last figure, only while the debounce runs (no request yet). */
+    previous: enabled && complete && !current ? last : undefined,
     message: current?.message,
     couponError: current?.couponError,
     retry: () => {

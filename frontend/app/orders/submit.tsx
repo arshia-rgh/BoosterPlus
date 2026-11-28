@@ -6,7 +6,7 @@ import {
   type ReviewFact,
 } from "./purchase-review-dialog";
 import { ConsentCheckbox } from "../ui/consent-checkbox";
-import { termsPage, useTermsDocument } from "./consent-terms";
+import { termsPage, useTermsRead } from "./consent-terms";
 import { Loading } from "../ui/loading";
 import {
   BoostRequestSteps,
@@ -177,7 +177,8 @@ export default function SubmitOrder({
   ]);
   if (acceptedReview && acceptedReview !== reviewKey) setAcceptedReview("");
   const accepted = !conflict && acceptedReview === reviewKey;
-  const termsDocument = useTermsDocument(session?.terms_version);
+  const terms = useTermsRead(session?.terms_version);
+  const termsDocument = terms.document;
   const signedIn = !!session?.user && !session.mfa_required;
   async function refreshPackage() {
     if (lock.current || !onRefreshPackage) return;
@@ -354,13 +355,15 @@ export default function SubmitOrder({
       close={closeReview}
       back={back?.onClick}
       busy={pending}
+      // Y1: open once sign-in and the terms box have answered.
+      loading={!sessionError && (!session || (signedIn && !terms.settled))}
       buying={
         <>
           {buying.length > 0 && <ReviewFacts facts={buying} />}
           {!variant && estimate?.outcome === "estimated" && (
             <p className="boost-review-estimate">
               Estimate{" "}
-              <strong>
+              <strong className="money">
                 <CurrencyAmount
                   currency={estimate.currency}
                   amount={estimate.amount_minor}

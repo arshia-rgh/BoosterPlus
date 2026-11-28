@@ -1,22 +1,12 @@
 import { Anchor } from "../portal-router";
 import type { HomeContent } from "./model";
+import { BuyingSteps } from "./buying-steps";
 import "./public-info.css";
 
 // Working text (DESIGN §15.2 item 9). 04 §11 asks for this copy to come from
 // the CMS; the published home content has no fields for it yet, so the
 // current wording stays here as the initial content.
 const sections = [
-  {
-    id: "buying",
-    title: "Buying",
-    lead: "Every purchase follows the same four steps: Choose, Details, Review, Pay.",
-    points: [
-      "Choose a game, then a boost, shop item, package or account.",
-      "Add the details the order needs. A custom boost shows an estimate first, then our team sends a quote for you to accept.",
-      "Review the price and terms before you continue to payment.",
-      "Your order keeps its terms, progress, messages and proof together.",
-    ],
-  },
   {
     id: "paying",
     title: "Paying",
@@ -34,8 +24,13 @@ const sections = [
     points: [
       "Game sign-in details go only through protected forms in your order chat.",
       "Sensitive actions ask you to confirm it’s you with a code.",
-      "Refunds and seller payments follow the terms accepted with the order.",
     ],
+  },
+  {
+    id: "refunds",
+    title: "Refunds",
+    lead: "Refunds and seller payments follow the terms accepted with the order.",
+    points: ["To ask about a refund, use Help on the order."],
   },
   {
     id: "selling",
@@ -60,21 +55,29 @@ export default function HowItWorks({ content }: { content: HomeContent }) {
           when you buy, pay or sell.
         </p>
       </header>
-      {sections.map((section) => (
-        <section
-          key={section.id}
-          className="info-section"
-          aria-labelledby={`info-${section.id}`}
-        >
-          <h2 id={`info-${section.id}`}>{section.title}</h2>
-          <p>{section.lead}</p>
-          <ul>
-            {section.points.map((point) => (
-              <li key={point}>{point}</li>
-            ))}
-          </ul>
-        </section>
-      ))}
+      {/* R-074: the same four-step track as home, then two-column rows
+          with 1 px rules; single sentences are paragraphs, not bullets. */}
+      <section className="info-buying" aria-labelledby="info-buying">
+        <h2 id="info-buying">How buying works</h2>
+        <BuyingSteps />
+      </section>
+      <div className="info-rows">
+        {sections.map((section) => (
+          <section
+            key={section.id}
+            className="info-row"
+            aria-labelledby={`info-${section.id}`}
+          >
+            <h2 id={`info-${section.id}`}>{section.title}</h2>
+            <div className="info-row-body">
+              <p className="info-row-lead">{section.lead}</p>
+              {section.points.map((point) => (
+                <p key={point}>{point}</p>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
       <section className="info-section" aria-labelledby="info-contact">
         <h2 id="info-contact">Questions</h2>
         <p>

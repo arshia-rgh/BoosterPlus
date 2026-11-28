@@ -1,4 +1,6 @@
-import { type ReactNode, type RefObject } from "react";
+import { moneyText } from "../ui/money-text";
+export { moneyText } from "../ui/money-text";
+import { type ReactNode, type Ref, type RefObject } from "react";
 import { Link } from "../portal-router";
 import { Disclosure } from "../ui/primitives/disclosure";
 
@@ -8,12 +10,15 @@ export function WalletHistory({
   description,
   children,
   triggerRef,
+  bodyRef,
 }: {
   title: string;
   count?: number | undefined;
   description?: string;
   children: ReactNode;
   triggerRef?: RefObject<HTMLButtonElement | null>;
+  /** The list region a retry restores focus within (useListRetry). */
+  bodyRef?: Ref<HTMLDivElement>;
 }) {
   return (
     <Disclosure
@@ -29,7 +34,9 @@ export function WalletHistory({
         </>
       }
     >
-      <div className="wallet-disclosure-body">{children}</div>
+      <div className="wallet-disclosure-body" ref={bodyRef}>
+        {children}
+      </div>
     </Disclosure>
   );
 }
@@ -50,11 +57,12 @@ export function WalletRecordLink({
   return (
     <article className="wallet-summary-row">
       <div>
-        <h3>{title}</h3>
+        <h3>{moneyText(title)}</h3>
         <p>{description}</p>
         {status && <div className="wallet-row-status">{status}</div>}
       </div>
       <Link
+        data-list-result
         className="wallet-record-link"
         to={href}
         aria-haspopup="dialog"

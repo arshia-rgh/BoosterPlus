@@ -1,6 +1,7 @@
 import type { Location } from "../portal-router";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "../portal-router";
+import { sectionLocation } from "../ui/record-section";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { APIError, post, sessionSchema } from "../identity/api";
 import type { Detail } from "../orders/model";
@@ -219,10 +220,16 @@ export default function OrderMessages({
       <Link
         state={location.state}
         preventScrollReset
-        to={{ pathname: location.pathname, search: "?" + next.toString() }}
-        aria-current={
-          (channel === "coordination") === shared ? "page" : undefined
-        }
+        // Round 36: no ?section= on a customer order's path (round 8, F8).
+        to={sectionLocation(
+          location.pathname,
+          "?" + next.toString(),
+          "messages",
+        )}
+        // Build-38 run: the audience is a view inside the Messages section,
+        // so it is the current item ("true"), not a second current page
+        // beside the section tab.
+        aria-current={(channel === "coordination") === shared || undefined}
       >
         {label}
       </Link>

@@ -1,3 +1,9 @@
+import { networkLabel } from "../payments/routes";
+import { separator } from "../ui/separators";
+import { isAmount } from "../ui/money";
+import { OwnedPageTitle } from "../ui/page-header";
+import { PhoneEditNote } from "../admin/editor-lock";
+import { RecordReturn } from "../ui/record-return";
 import { useEffect, useRef, useState } from "react";
 import { errorMessage } from "../identity/api";
 import { useResource } from "../orders/resource";
@@ -259,9 +265,13 @@ export function SellerRequestReview() {
           <p>{errorMessage(resource.error)}</p>
           <div className="discount-action-row">
             <Button onClick={resource.reload}>Try again</Button>
-            <Link className="ui-button" data-variant="secondary" to={back}>
+            <RecordReturn
+              className="ui-button"
+              data-variant="secondary"
+              to={back}
+            >
               Back to seller requests
-            </Link>
+            </RecordReturn>
           </div>
         </section>
       );
@@ -286,13 +296,13 @@ export function SellerRequestReview() {
       aria-label={`Seller discount request ${request.title ?? ""}`}
     >
       <header className="record-heading discount-record-heading">
-        <Link className="context-back" to={back}>
+        <RecordReturn className="context-back" to={back}>
           ← Seller requests
-        </Link>
+        </RecordReturn>
         <p className="eyebrow">Seller discount request</p>
-        <h2 className="discount-record-title">
+        <OwnedPageTitle className="discount-record-title">
           {request.title || "Seller account"}
-        </h2>
+        </OwnedPageTitle>
         <div className="discount-badges">
           <StatusBadge tone={view.tone}>{view.label}</StatusBadge>
           <span>
@@ -395,17 +405,35 @@ export function SellerRequestReview() {
                     </small>
                   </th>
                   <td data-label="Original agreement">
-                    <span className="account-money">{now.net_amount}</span>
+                    <span
+                      className={
+                        isAmount(now.net_amount) ? "account-money" : undefined
+                      }
+                    >
+                      {now.net_amount}
+                    </span>
                   </td>
                   {showCurrent && (
                     <td data-label="Current">
-                      <span className="account-money">
+                      <span
+                        className={
+                          isAmount(current.net_amount)
+                            ? "account-money"
+                            : undefined
+                        }
+                      >
                         {current.net_amount}
                       </span>
                     </td>
                   )}
                   <td data-label="If approved">
-                    <strong className="account-money">{next.net_amount}</strong>
+                    <strong
+                      className={
+                        isAmount(next.net_amount) ? "account-money" : undefined
+                      }
+                    >
+                      {next.net_amount}
+                    </strong>
                   </td>
                   {!showCurrent && <td className="seller-change" />}
                 </tr>
@@ -422,8 +450,8 @@ export function SellerRequestReview() {
               <p className="discount-hint">
                 Accepted {dateTime(request.consented_at)}. Payout asset:{" "}
                 {request.figures.asset_label ??
-                  request.figures.currency.toUpperCase()}{" "}
-                · network {request.figures.network}.
+                  request.figures.currency.toUpperCase()}
+                {separator}network {networkLabel(request.figures.network)}.
               </p>
             </div>
           </Disclosure>
@@ -560,7 +588,8 @@ function Decision({
   return (
     <section className="discount-panel" aria-labelledby="seller-decision">
       <h2 id="seller-decision">Decision</h2>
-      <div className="discount-action-row">
+      <PhoneEditNote />
+      <div className="discount-action-row" data-edit-entry>
         <Button
           disabled={reserved || !!busy}
           busy={busy === "approve"}
@@ -594,7 +623,7 @@ function Decision({
         </p>
       )}
       {rejecting && (
-        <div className="seller-reject">
+        <div className="seller-reject" data-edit-entry>
           <div className="ui-field">
             <label htmlFor="seller-reason">Reason for the seller</label>
             <textarea

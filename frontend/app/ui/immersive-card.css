@@ -156,7 +156,7 @@
   }
   html .immersive-card .immersive-title {
     font-size: var(--fs-h2);
-    font-weight: 650;
+    font-weight: 600;
     line-height: 1.28;
     letter-spacing: -0.025em;
     margin: 0;
@@ -337,6 +337,16 @@
       transform: none;
     }
   }
+  /* Round 9 (G8): the same for the "Reduce motion" setting. */
+  html:where([data-motion="reduce"]) .immersive-card,
+  html:where([data-motion="reduce"]) .immersive-media .loading-image-content {
+    transition: none;
+  }
+  html:where([data-motion="reduce"])
+    .immersive-card:has(.immersive-link):hover
+    .loading-image-content {
+    transform: none;
+  }
 }
 /* stylelint-enable media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/selector-element-outside-base, playora/token-values, selector-max-specificity */
 
@@ -403,9 +413,7 @@
     inset: 0;
     z-index: var(--z-raised);
     border-radius: inherit;
-    box-shadow:
-      inset 0 0 0 1px var(--rim-outer),
-      inset 0 0 0 3px var(--rim-inner);
+    box-shadow: inset 0 0 0 1px var(--image-hairline);
     pointer-events: none;
   }
   /* stylelint-enable selector-max-specificity */
@@ -514,33 +522,8 @@
     }
     /* stylelint-enable selector-max-specificity */
   }
-  /* Shop grid: 2 / 3 / 4 columns (04 §6.1). */
-  /* Gutters follow the grid (§4.3): 12 · 16 · 20 · 24. */
-  .shop-grid.service-tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3);
-  }
-  @media (min-width: 480px) {
-    .shop-grid.service-tiles {
-      gap: var(--space-4);
-    }
-  }
-  @media (min-width: 768px) {
-    .shop-grid.service-tiles {
-      gap: var(--space-5);
-    }
-  }
-  @media (min-width: 1024px) {
-    .shop-grid.service-tiles {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: var(--space-6);
-    }
-  }
-  @media (min-width: 1280px) {
-    .shop-grid.service-tiles {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-  }
+  /* AE10: the shop grid is the P-2 plate grid (ui/tile-plate.css): one
+     column on phones, two at 768, then auto-fit tracks. */
 }
 
 /* The region badge sits above the art, under the rim (§5.5). */

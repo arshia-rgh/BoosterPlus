@@ -44,6 +44,7 @@ import {
   textIssues,
 } from "./case-labels";
 import { shortDateTime } from "../orders/order-clarity";
+import { PhoneEditNote } from "../admin/editor-lock";
 import "./workspace.css";
 import "./cases.css";
 import "../orders/progressive-details.css";
@@ -93,7 +94,11 @@ function decisionNote(data: CaseDetail | null) {
 }
 function refundLine(refunds: readonly Transfer[], caseID: string) {
   const minor = caseRefundMinor(refunds, caseID);
-  return minor ? `Refund: ${usd(minor)} to your wallet` : "";
+  return minor ? (
+    <>
+      Refund: <span className="money">{usd(minor)}</span> to your wallet
+    </>
+  ) : null;
 }
 
 function Terms({ record }: { record: CaseRecord }) {
@@ -427,6 +432,7 @@ function CaseConversation({
     return (
       <FieldValidation value={fields.validation}>
         <FormDialog
+          money
           title={record ? caseKindLabel(record.kind) : "Your case"}
           className="case-dialog"
           close={() => onClose?.()}
@@ -504,6 +510,10 @@ function CaseConversation({
 
   const decidable = !!record && ["open", "appealed"].includes(record.state);
   const windowOpen = !!record && appealOpen(record.appeal_until, now);
+  const lastDecision = caseOutcomeLabel(
+    record?.outcome ?? "",
+    decisionNote(data) ?? "",
+  );
   return (
     <FieldValidation value={fields.validation}>
       <section
@@ -515,8 +525,13 @@ function CaseConversation({
           <>
             {updates}
             {terms}
+            <div className="order-phone-summary" data-phone-only>
+              {record.state !== "closed" && <PhoneEditNote />}
+              <p>Case: {staffCaseChip(record.state)}</p>
+              {lastDecision && <p>Last decision: {lastDecision}</p>}
+            </div>
             {record.state !== "closed" && (
-              <fieldset disabled={locked}>
+              <fieldset disabled={locked} data-edit-entry>
                 <legend>Respond to this case</legend>
                 {busy && <p role="status">Sending…</p>}
                 <Text

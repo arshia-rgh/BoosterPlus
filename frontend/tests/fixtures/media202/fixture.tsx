@@ -762,10 +762,23 @@ if (!root) throw new Error("Missing fixture root");
 createRoot(root).render(<RouterProvider router={router} />);
 
 /* Scripted states, then a ready marker the review spec waits for. */
+// The scripts number the slots profile 0, seasons 1, other 2, video 3. The
+// dialog now lists the required uploads first (profile, video) and the
+// optional screenshots after them, so slots are found by their titles.
+const dialogSlotTitles = [
+  "Profile",
+  "All seasons match & win rate",
+  "Any other",
+  "Video of Elite and higher skins",
+];
 const dialogSlot = (index: number): HTMLElement => {
-  const card = document
-    .querySelectorAll<HTMLElement>("dialog .media-slot")
-    .item(index);
+  const title = dialogSlotTitles.at(index);
+  const card = [
+    ...document.querySelectorAll<HTMLElement>("dialog .media-slot"),
+  ].find(
+    (slot) =>
+      slot.querySelector(".media-slot-head strong")?.textContent === title,
+  );
   if (!(card instanceof HTMLElement))
     throw new Error(`Missing dialog slot ${String(index)}`);
   return card;

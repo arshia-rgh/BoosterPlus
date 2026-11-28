@@ -122,8 +122,13 @@ test("private pre-sales replies recover across reconnects and keep staff notes p
       fullPage: true,
     });
     await page.getByRole("link", { name: new RegExp(subject) }).click();
+    // The way back is the breadcrumb's "Messages" (R-092; was "← Inbox"),
+    // keeping the inbox search.
     await expect(
-      page.getByRole("link", { name: "← Inbox", exact: true }),
+      page
+        .getByRole("navigation", { name: "Breadcrumb" })
+        .getByRole("link", { name: "Messages", exact: true })
+        .filter({ visible: true }),
     ).toHaveAttribute("href", /search=Pre-sales/);
     // Only synthetic browser fixtures are retained for the independent design review.
     const fixtureData: Record<string, unknown> = {};
@@ -279,21 +284,32 @@ test("private pre-sales replies recover across reconnects and keep staff notes p
     });
     await accessible(buyer);
     await buyer.goto("/notifications");
-    await expect(
-      buyer.getByRole("link", { name: "New support reply · Unread" }),
-    ).toHaveCount(2);
+    // R-016 (BT-02): one row pattern. The whole row is the link, unread is a
+    // dot with ", unread" for screen readers (was "· Unread" text).
+    const replies = buyer.getByRole("link", { name: /^New support reply\b/ });
+    // The link's name joins its parts: "New support reply , unread 27 Nov,
+    // 13:04" (label, the screen-reader ", unread", then the full time).
+    const unreadReplies = buyer.getByRole("link", {
+      name: /^New support reply\b.*, unread\b/,
+    });
+    await expect(unreadReplies).toHaveCount(2);
     await accessible(buyer);
     await buyer.screenshot({
       path: `.cache/activity-${info.project.name}.png`,
       fullPage: true,
     });
-    await buyer
-      .getByRole("button", { name: "Mark read", exact: true })
-      .first()
-      .click();
+    // R-016: one "Mark all read" replaces the per-row "Mark read" buttons.
     await expect(
-      buyer.getByRole("link", { name: "New support reply · Read" }),
-    ).toHaveCount(1);
+      buyer.getByRole("button", { name: "Mark read", exact: true }),
+    ).toHaveCount(0);
+    await buyer
+      .getByRole("button", { name: "Mark all read", exact: true })
+      .click();
+    await expect(unreadReplies).toHaveCount(0);
+    await expect(replies).toHaveCount(2);
+    await expect(
+      buyer.getByRole("button", { name: "Mark all read", exact: true }),
+    ).toHaveCount(0);
     let activityMessageID = "";
     await expect
       .poll(async () => {

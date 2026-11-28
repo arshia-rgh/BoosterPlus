@@ -5,7 +5,7 @@ export function meta() {
 }
 export default function Page() {
   return (
-    <Identity title="Conversation" capability="account">
+    <Identity record title="Conversation" capability="account">
       <Thread />
     </Identity>
   );

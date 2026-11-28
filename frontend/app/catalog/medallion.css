@@ -1,0 +1,45 @@
+/* Endpoint medallion (BT-10b prototype, interface I-1). Implementer A owns
+   this file. The canvas lies over the endpoint box (B's .rank-ladder-emblem,
+   position: relative, round) and never changes layout. The 2D emblem stays
+   visible until the medallion's first frame is drawn, and returns at once
+   when the medallion is removed or its context is lost (A removes
+   data-medallion). No motion here: the turn is drawn frame by frame by the
+   scene, only on a rank change, and never under reduced motion. */
+@layer features {
+  .rank-medallion {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  /* Build 27: a box holding a coin is its containing block (the home pair's
+     boxes are not positioned otherwise). */
+  :where(:has(> .rank-medallion)) {
+    position: relative;
+  }
+
+  /* P-3: the rank-up box has a 2 px jade ring around a 144 px emblem
+     (orders/rank-up.css); the coin covers the emblem, never the ring. */
+  .rank-up-coin > .rank-medallion {
+    /* Centred at the emblem's own size (rank-up.css): a canvas sizes to its
+       pixels when auto, and inset alone measures inside the ring. */
+    margin: auto;
+    inline-size: calc(var(--rank-up-size) - var(--space-4));
+    block-size: calc(var(--rank-up-size) - var(--space-4));
+  }
+
+  [data-medallion="ready"] > .rank-goal-emblem {
+    visibility: hidden;
+  }
+
+  /* Round 10 (H2, threejs F-2): the copy canvas shows only while its
+     endpoint is ready. On a context loss, before the first frame, or in the
+     moment an endpoint re-attaches, the 2D emblem alone shows, never a
+     stale coin frame over it. */
+  :not([data-medallion="ready"]) > .rank-medallion {
+    visibility: hidden;
+  }
+}

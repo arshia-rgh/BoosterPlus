@@ -1,0 +1,73 @@
+/* P-3: the rank-up block in a completed boost's status card. ≥ 1024: the
+   goal emblem in a 160 px box with a 2 px jade ring, the rank beside it in
+   display type; 768: 120 px and --fs-h2; phones: stacked, 96 px, --fs-h2.
+   Static from first paint (D8); A's coin may turn once over it. */
+@layer features {
+  .rank-up {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-3);
+  }
+  .rank-up-coin {
+    --rank-up-size: 96px;
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: var(--rank-up-size);
+    block-size: var(--rank-up-size);
+    border: 2px solid var(--action);
+    border-radius: 50%;
+  }
+  .rank-up-coin .rank-goal-emblem {
+    --emblem-size: calc(var(--rank-up-size) - var(--space-4));
+  }
+  .rank-up-coin[data-missing] {
+    border-color: var(--line-control);
+  }
+  .rank-up-text {
+    display: grid;
+    gap: var(--space-2);
+  }
+  /* AG4: held while the refund and case reads run; same size, rank hidden. */
+  .rank-up[data-held] :is(.rank-up-coin, .rank-up-rank) {
+    visibility: hidden;
+  }
+  /* The card's heading reads as the lead line under the rank. */
+  .rank-up-text h2 {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-lead);
+    font-weight: 400;
+  }
+  .rank-up-rank {
+    margin: 0;
+    color: var(--text);
+    font-size: var(--fs-h2);
+    font-stretch: 112%;
+    font-weight: 560;
+    line-height: 1.1;
+  }
+  @media (min-width: 768px) {
+    .rank-up {
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      gap: var(--space-8);
+    }
+    .rank-up-coin {
+      --rank-up-size: 120px;
+    }
+  }
+  @media (min-width: 1024px) {
+    .rank-up-coin {
+      --rank-up-size: 160px;
+    }
+    .rank-up-rank {
+      font-size: var(--fs-h1);
+    }
+  }
+  @media (forced-colors: active) {
+    .rank-up-coin {
+      border-color: CanvasText;
+    }
+  }
+}

@@ -413,7 +413,6 @@
     margin-top: 3rem;
     padding-top: 2rem;
     border-top: 1px solid var(--line);
-    scroll-margin-top: 6rem;
   }
   .wanted-accounts:focus {
     outline: none;
@@ -536,7 +535,9 @@
 /* Account detail actions: one secondary size (44 px, body text), one left
    edge. The shared favourite button keeps its own size elsewhere. */
 @layer features {
-  .account-detail-help .catalog-actions :is(.button, button) {
+  /* Specificity (0,1,0) so the R-072 text actions below set their own
+     padding (round 8, F1). */
+  :where(.account-detail-help .catalog-actions) :is(.button, button) {
     min-block-size: 44px;
     block-size: auto;
     margin: 0;
@@ -547,6 +548,42 @@
   .account-detail-help .favorite-actions {
     margin: 0;
   }
+  /* R-072: text buttons in one row, wrapping on narrow screens. */
+  .account-text-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-6);
+  }
+  /* Rounds 7–8 (R-072): the three actions are one group of the same text
+     button: 16 px jade text at 500, 44 px targets, no inline padding, so
+     every label starts on the card's edge. "Ask about this account" comes
+     last and wraps first; the group wraps rather than stacks. */
+  .account-text-actions > .favorite-actions {
+    display: contents;
+  }
+  .account-text-actions > :is(button, a),
+  .account-text-actions > .favorite-actions > button {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--action);
+    font: inherit;
+    font-size: var(--fs-body);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  @media (hover: hover) {
+    .account-text-actions > :is(button, a):hover,
+    :where(.account-text-actions > .favorite-actions) > button:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
 }
 
 /* Account price breakdown (DESIGN §6.8, 04 §9.1): Base · PLAYORA fee · Total.
@@ -555,12 +592,16 @@
 @layer features {
   .account-price-breakdown {
     max-inline-size: none;
+    container-type: inline-size;
   }
   .account-price-breakdown dd {
     color: var(--money);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     text-align: end;
+  }
+  .account-price-breakdown dd[data-unpriced] {
+    color: var(--text);
   }
   .account-price-breakdown dd s {
     color: var(--text-subtle);
@@ -573,14 +614,83 @@
     padding-block-start: var(--space-3);
     border-block-start: 1px solid var(--line);
   }
-  .account-price-breakdown > div:last-child strong {
-    font-size: var(--fs-h3);
-    font-weight: 600;
+  /* Round 8 (F2): the total never breaks between "USD" and its figure.
+     In a summary column under 420 px, "Total" sits above the figure
+     instead of beside it. Its size stays the summary's money token
+     (--fs-h2, from the experience layer); nothing moves. */
+  @container (width < 420px) {
+    /* The row is a grid in the summary (a flex row elsewhere); one column
+       stacks it either way. */
+    .account-price-breakdown > div:last-child {
+      grid-template-columns: minmax(0, 1fr);
+      flex-direction: column;
+      align-items: start;
+      gap: var(--space-1);
+    }
+    .account-price-breakdown > div:last-child dd {
+      text-align: start;
+    }
   }
-  /* Enlarged text (§9 1.4.4, 1.4.10): an amount may wrap between its
-     currency and figure rather than push the page sideways. */
   .account-price-breakdown .account-money {
-    white-space: normal;
-    overflow-wrap: anywhere;
+    white-space: nowrap;
+  }
+}
+
+/* Round 13 (M4): a seller offer's headline amount is a money value, so
+   champagne (D1), not jade. */
+@layer features {
+  /* AB2: the amount's .money span is champagne; the network name after it
+     reads as body text. */
+  .seller-offer > .package-price {
+    color: var(--text);
+  }
+}
+
+/* AF4 (P-6): the all-games account list is one full-bleed sunken band
+   under the heading, with the P-6 padding at both ends, and it meets the
+   footer rule directly (the page's own bottom padding is the band's). */
+@layer features {
+  .marketplace:has(> .market-band) {
+    padding-block-end: 0;
+    overflow-x: clip;
+  }
+  /* AG3: the heading keeps the game shell header's distance (about
+     17 px from its text) above the band. */
+  .market-browse-heading:has(+ .market-band) {
+    margin-block-end: var(--space-6);
+  }
+  .market-band > :first-child {
+    margin-block-start: 0;
+  }
+  .market-band > :last-child {
+    margin-block-end: 0;
+  }
+  .market-band {
+    margin-inline: calc(50% - 50vw);
+    padding: var(--space-12) calc(50vw - 50%);
+    background: var(--surface-sunken);
+  }
+  @media (min-width: 768px) {
+    .market-band {
+      padding-block: var(--space-16);
+    }
+  }
+  @media (min-width: 1024px) {
+    .market-band {
+      padding-block: var(--space-24);
+    }
+  }
+  :where(:root:has(.market-band)) .site-footer {
+    margin-block-start: 0;
+  }
+  @media (forced-colors: active) {
+    .market-band {
+      border-block-start: 1px solid CanvasText;
+    }
+  }
+  @media print {
+    .market-band {
+      background: none;
+    }
   }
 }

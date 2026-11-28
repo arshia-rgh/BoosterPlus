@@ -8,7 +8,18 @@ import BoosterHome from "./booster-home";
 
 vi.mock("../orders/resource", () => ({ useResource: vi.fn() }));
 vi.mock("../wallet/balance", () => ({ useWalletBalance: vi.fn() }));
-vi.mock("./agenda", () => ({ default: () => <section>Next session</section> }));
+// The agenda answers at once (R-007: Today waits for it before showing).
+vi.mock("./agenda", async () => {
+  const { useEffect } = await import("react");
+  return {
+    default: function Agenda({ onSettled }: { onSettled?: () => void }) {
+      useEffect(() => {
+        onSettled?.();
+      }, [onSettled]);
+      return <section>Next session</section>;
+    },
+  };
+});
 afterEach(() => vi.resetAllMocks());
 
 type Resource = ReturnType<typeof useResource>;

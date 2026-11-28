@@ -64,7 +64,8 @@ export function StepList({
   const previousBack =
     previous === undefined ? undefined : targets.get(previous);
   return (
-    <div className="purchase-stepper">
+    // `data-step-track`: the hook A's money check uses (H-BT05-1).
+    <div className="purchase-stepper" data-step-track>
       {/* Phones: one line, a back link to the step before and a progress
           bar. From 768 the list replaces all three. */}
       <p className="purchase-steps-compact">

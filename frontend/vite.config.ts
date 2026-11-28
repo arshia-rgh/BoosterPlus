@@ -1,6 +1,7 @@
 import { reactRouter } from "@react-router/dev/vite";
 import { readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
+import { pathToFileURL } from "node:url";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 
 /**
@@ -73,6 +74,21 @@ function previewOnlyDepthMap(): Plugin {
   };
 }
 
+// OA-2 (H-BT10b-3): the shader-chunk prune runs in every storefront build,
+// since the endpoint coins ship there; admin and booster stay unpruned and
+// three-free. Loaded only for the storefront, so a staff build never reads
+// the script (A's, untyped: scripts/ is in no tsconfig project).
+const prune =
+  process.env.FRONTEND_APP !== "admin" && process.env.FRONTEND_APP !== "booster"
+    ? [
+        (
+          (await import(
+            pathToFileURL(resolve("scripts/three-shader-prune.mjs")).href
+          )) as { default: () => Plugin }
+        ).default(),
+      ]
+    : [];
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   const api =
@@ -92,6 +108,7 @@ export default defineConfig(({ mode }) => {
       previewOnlyDepthMap(),
       reactRouter(),
       ...(admin || booster ? [] : [previewAssets()]),
+      ...prune,
     ],
     server: {
       host: "127.0.0.1",

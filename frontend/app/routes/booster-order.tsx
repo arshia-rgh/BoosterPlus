@@ -5,7 +5,7 @@ export function meta() {
 }
 export default function Page() {
   return (
-    <Identity title="Assigned order" capability="booster">
+    <Identity record title="Assigned order" capability="booster">
       <BoosterOrder />
     </Identity>
   );

@@ -26,6 +26,7 @@ import {
   articleDefaults,
   type Definition,
   type Draft,
+  keyLabel,
 } from "./model";
 import { BlocksEditor } from "./blocks";
 import { type FieldIssue, FieldValidation } from "../ui/form-validation";
@@ -334,13 +335,13 @@ function Editor({
             title="Article"
             workspace="Admin workspace"
             compactReference
-            headingLevel={2}
+            pending={suspended}
             status={
               <>
                 <strong>{value.title || "Untitled draft"}</strong>
                 <span>{row.game_name}</span>
                 <span>
-                  {saved.state} ·{" "}
+                  {keyLabel(saved.state)} ·{" "}
                   {dirty
                     ? "Unsaved changes"
                     : `Saved revision ${String(saved.version)}`}
@@ -368,7 +369,9 @@ function Editor({
                 {status && <p role="status">{status}</p>}
                 {stale && (
                   <section role="alert">
-                    <h3>A newer article version is available</h3>
+                    <h2 className="section-heading">
+                      A newer article version is available
+                    </h2>
                     <p>
                       Your working text is preserved below. Review it before
                       replacing it with the current saved revision.
@@ -393,10 +396,15 @@ function Editor({
                   </section>
                 )}
                 {section === "editor" && (
-                  <fieldset disabled={busy || loading || stale || locked}>
+                  <fieldset
+                    data-editor-region
+                    disabled={busy || loading || stale || locked}
+                  >
                     <legend>Working article</legend>
                     <div className="catalog-actions">
+                      {/* Y6: a shortcut to the form's own Save at its end. */}
                       <Action
+                        variant="secondary"
                         disabled={!dirty}
                         onClick={() => {
                           void mutate("draft");
@@ -580,7 +588,9 @@ function Editor({
                 )}
                 {section === "preview" && (
                   <>
-                    <h3>Private preview · saved revision</h3>
+                    <h2 className="section-heading">
+                      Private preview · saved revision
+                    </h2>
                     <p>
                       This preview does not publish.{" "}
                       {dirty
@@ -596,7 +606,7 @@ function Editor({
                 )}
                 {section === "publication" && (
                   <section className="news-publication">
-                    <h3>Publication</h3>
+                    <h2 className="section-heading">Publication</h2>
                     <Action
                       variant="secondary"
                       disabled={busy || loading}
@@ -808,7 +818,7 @@ function ArticleHistory({ id, version }: { id: string; version: number }) {
   const [revision, setRevision] = useState("");
   return (
     <>
-      <h3>Revision & publication history</h3>
+      <h2 className="section-heading">Revision & publication history</h2>
       <ErrorNotice error={r.error} />
       {r.loading && <p role="status">Loading history…</p>}
       {!!r.error && <Action onClick={r.reload}>Retry history</Action>}

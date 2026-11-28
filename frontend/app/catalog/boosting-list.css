@@ -5,18 +5,25 @@
     display: grid;
     gap: var(--space-12);
   }
-  .boost-custom-panel {
+  /* The "Custom boost" band (R-040): full width at the top, with a static,
+     read-only ladder of the ten ranks (no endpoints, no default climb) and
+     the one primary, "Build a custom boost". */
+  .boost-custom-band {
     display: grid;
-    gap: var(--space-3);
+    gap: var(--space-5);
     padding: var(--space-6);
     border: 1px solid var(--line);
     border-radius: var(--radius-md);
     background: var(--surface-1);
   }
-  .boost-custom-panel :is(h2, p) {
+  .boost-custom-text {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .boost-custom-band :is(h2, p) {
     margin: 0;
   }
-  .boost-custom-panel p {
+  .boost-custom-text p {
     max-inline-size: 52ch;
     color: var(--text-muted);
   }
@@ -24,46 +31,25 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-3);
-    margin: var(--space-2) 0 0;
+    margin: 0;
     padding: 0;
     list-style: none;
   }
   @media (min-width: 768px) {
-    .boost-custom-panel {
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: center;
-      column-gap: var(--space-8);
+    .boost-custom-band {
       padding: var(--space-8);
     }
-    .boost-custom-panel > :not(.boost-custom-actions) {
-      grid-column: 1;
-    }
-    .boost-custom-actions {
-      grid-column: 2;
-      grid-row: 1 / span 3;
-      margin: 0;
-    }
   }
-  /* The custom panel's rank stage is a still preview of the configurator's
-     (04 §5.1): no frame of its own inside the panel. */
-  .boost-custom-panel .rank-stage {
-    margin-block: 0 var(--space-2);
-  }
-  /* Packages: one column at 390, two from 768, three from 1280 (04 §5.1). */
-  .package-tiles.service-tiles {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-6);
-  }
-  @media (min-width: 768px) {
-    .package-tiles.service-tiles {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Phones (round 6, all five): no rank strip in the band, only the text
+     and "Build a custom boost"; the hidden ladder leaves no gap. */
+  @media not (min-width: 768px) {
+    .boost-custom-band > .rank-ladder {
+      display: none;
     }
   }
-  @media (min-width: 1280px) {
-    .package-tiles.service-tiles {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
+  /* Packages: the P-2 auto-fit plate grid (ui/tile-plate.css), which
+     supersedes R-040's three columns (AE9: four packages are one row at
+     1440, not 3 + 1). */
   /* PackageCard (§6.7): the rank pair from → to fills the aperture on
      --surface-2, so the climb is the card's visual. */
   .package-card-media[data-visual="ranks"] {
@@ -92,65 +78,17 @@
     inline-size: 88px;
     block-size: 88px;
   }
-  /* "What's included": one plain line, two at most. */
-  .package-card-included {
-    display: -webkit-box;
-    margin: 0;
-    overflow: hidden;
+  /* The whole card is the link (R-040): no underline; the border is the
+     hover cue, as on the service rows (P-4). */
+  .package-tiles .package-card {
+    color: var(--text);
+    text-decoration: none;
+  }
+  /* Three short scope facts, one per line. */
+  .package-card-facts {
+    display: grid;
+    gap: var(--space-1);
     color: var(--text-muted);
     font-size: var(--fs-small);
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-  }
-}
-
-/* Climb preview (threejs-experience-spec §9.1): from 1024 the list takes 8
-   columns and a sticky preview stage the other 4; below 1024 there is no
-   preview stage and every PackageCard keeps its emblem pair. */
-@layer features {
-  .boosting-main {
-    display: grid;
-    gap: var(--space-12);
-    min-inline-size: 0;
-  }
-  .boost-preview {
-    display: none;
-  }
-  @media (min-width: 1024px) {
-    .boosting-list {
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      align-items: start;
-      column-gap: var(--space-6);
-    }
-    .boosting-main {
-      grid-column: 1 / span 8;
-    }
-    .boost-custom-panel .rank-stage {
-      display: none;
-    }
-    .boost-preview {
-      position: sticky;
-      /* Clears the header and the game bar, like the package buy panel. */
-      inset-block-start: calc(
-        var(--header-h) + var(--gamebar-h) + var(--space-6)
-      );
-      display: grid;
-      grid-column: 9 / span 4;
-      gap: var(--space-2);
-    }
-    /* A static emblem pair (no live scene): sized to the pair so its
-       caption sits directly under it. */
-    .boost-preview .ascent-stage {
-      block-size: 220px;
-      margin: 0;
-    }
-    .boost-preview-line {
-      margin: 0;
-      color: var(--text-muted);
-      font-size: var(--fs-small);
-    }
-    .boosting-main .package-tiles.service-tiles {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
   }
 }

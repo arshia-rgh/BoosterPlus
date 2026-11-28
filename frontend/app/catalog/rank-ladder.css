@@ -1,0 +1,607 @@
+/* Rank Ladder (register R-041 to R-059, plan BT-03). Static layout and
+   look only: rank-ladder.motion.css (implementer A) owns the fill's
+   clip-path, animation and transition, and is imported after this file.
+
+   Sizes are owner decision D2: stop / current / goal emblems 56 / 72 / 80
+   px at 1024 and wider, 40 / 56 / 64 px at 768, stops at least 84 px apart
+   on the desktop track. Below 768 the track gives way to the From and To
+   rows and their rank sheets (plan §9.2 PR-6, D16). Jade marks the climb
+   and the goal, amber an invalid goal; no champagne (it is for money). */
+@layer features {
+  .rank-ladder {
+    container: rank-ladder / inline-size;
+    --ladder-stop: 40px;
+    --ladder-current: 56px;
+    --ladder-goal: 64px;
+    --ladder-pitch: 0px;
+    --ladder-ring: 2px;
+    display: grid;
+    gap: var(--space-4);
+    margin-block-start: var(--space-3);
+  }
+  @media (min-width: 1024px) {
+    .rank-ladder {
+      --ladder-stop: 56px;
+      --ladder-current: 72px;
+      --ladder-goal: 80px;
+      --ladder-pitch: 84px;
+    }
+  }
+
+  /* The "Now / Goal" switch (D3): a native radio group drawn as two
+     segments above the track. */
+  .rank-ladder-mode {
+    display: inline-flex;
+    justify-self: start;
+    gap: var(--space-1);
+    margin: 0;
+    padding: var(--space-1);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface-1);
+  }
+  .rank-ladder-mode-option {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-inline-size: 72px;
+    min-block-size: 44px;
+    padding-inline: var(--space-4);
+    border-radius: var(--radius-xs);
+    color: var(--text-muted);
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .rank-ladder-mode-option > input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .rank-ladder-mode-option:has(> input:checked) {
+    background: var(--selection);
+    color: var(--text);
+  }
+  .rank-ladder-mode-option:has(> input:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* The track: one row of equal columns, one per rank family. */
+  /* The board may use the fieldset's side padding (20 px, the legacy
+     configurator fieldset) so ten stops keep their D2 pitch: about 86 px at
+     1440 inside the 8/4 split. */
+  .rank-ladder-board {
+    min-inline-size: 0;
+  }
+  @media (min-width: 1024px) {
+    .rank-ladder-board {
+      margin-inline: -20px;
+    }
+  }
+  .rank-ladder-track {
+    position: relative;
+    display: none;
+    /* Strictly equal columns: a long name or the one-line same-family label
+       must never widen its own column. --ladder-pitch is D2's target: the
+       ladder is full width below 1440 (95–138 px from 1024) and gets 85 px
+       inside the 8/4 split from 1440. */
+    grid-template-columns: repeat(var(--ladder-stops), minmax(0, 1fr));
+    align-items: start;
+  }
+  /* The rail runs from the first stop's centre to the last stop's centre,
+     through the centres of the emblems (which all share the goal row). */
+  .rank-ladder-rail {
+    position: absolute;
+    inset-inline: calc(50% / var(--ladder-stops));
+    inset-block-start: calc(var(--ladder-goal) / 2 - 2px);
+    z-index: var(--z-base);
+    block-size: 4px;
+  }
+  .rank-ladder-line,
+  .rank-ladder-fill {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-xs);
+  }
+  .rank-ladder-line {
+    background: var(--line);
+  }
+  .rank-ladder-fill {
+    background: var(--action);
+  }
+  /* R-042: an invalid goal keeps its place, joined to the current rank by a
+     static amber 45° hatched stretch (the jade fill is hidden). */
+  .rank-ladder-invalid {
+    position: absolute;
+    inset-block: -2px;
+    inset-inline-start: calc(
+      var(--ladder-to) / (var(--ladder-stops) - 1) * 100%
+    );
+    inline-size: calc(
+      (var(--ladder-from) - var(--ladder-to)) / (var(--ladder-stops) - 1) * 100%
+    );
+    background: repeating-linear-gradient(
+      45deg,
+      var(--warning) 0 3px,
+      transparent 3px 6px
+    );
+  }
+
+  .rank-ladder-stop {
+    position: relative;
+    z-index: var(--z-raised);
+    display: grid;
+    /* One column exactly as wide as the stop, so a long name or the
+       same-family line overflows evenly instead of shifting the emblem off
+       the stop's centre (R-050). */
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-content: start;
+    /* 8 px clears the same-family outer ring (6 px outside the emblem). */
+    gap: var(--space-2);
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    padding-block-end: var(--space-2);
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    text-align: center;
+    cursor: pointer;
+  }
+  .rank-ladder[data-read-only] .rank-ladder-stop {
+    cursor: default;
+  }
+  .rank-ladder-stop:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  @media (hover: hover) {
+    .rank-ladder-stop:hover .rank-ladder-name {
+      color: var(--text);
+    }
+  }
+  /* D10: a disabled ladder (a paused service, a busy form) looks like the
+     disabled radios beside it (controls.css): 0.45 and not-allowed. */
+  .rank-ladder[data-disabled] :is(.rank-ladder-stop, .rank-ladder-mode-option) {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .rank-ladder-mode-option > input:disabled {
+    cursor: not-allowed;
+  }
+  @media (hover: hover) {
+    :where(.rank-ladder[data-disabled])
+      .rank-ladder-stop:hover
+      .rank-ladder-name {
+      color: var(--text-muted);
+    }
+  }
+  /* R-043, R-053: stops below the current rank are dimmed while editing
+     the goal, with no repeated text. */
+  .rank-ladder-stop[data-off] {
+    cursor: not-allowed;
+  }
+  .rank-ladder-stop[data-off] .rank-ladder-name {
+    color: var(--text-muted);
+  }
+  /* The image dims, not its backdrop, so the rail stays hidden behind it. */
+  .rank-ladder-stop[data-off] .rank-goal-emblem {
+    opacity: 0.4;
+  }
+
+  /* Every emblem is centred in a row as tall as the goal emblem, so the
+     rail passes through all of them and nothing is offset (R-050). */
+  .rank-ladder-emblem {
+    --emblem-size: var(--ladder-stop);
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: var(--emblem-size);
+    block-size: var(--emblem-size);
+    margin-block: calc((var(--ladder-goal) - var(--emblem-size)) / 2);
+    border-radius: 50%;
+    background: var(--surface-2);
+  }
+  .rank-ladder-stop[data-end="current"] .rank-ladder-emblem {
+    --emblem-size: var(--ladder-current);
+  }
+  .rank-ladder-stop:is([data-end="goal"], [data-end="both"])
+    .rank-ladder-emblem {
+    --emblem-size: var(--ladder-goal);
+  }
+  /* D14 "two rings plus one line": a neutral ring for the current rank, a
+     jade ring for the goal; on a same-family climb both ring the one
+     emblem, the jade one outside. An invalid goal's ring is amber. */
+  .rank-ladder-emblem::before,
+  .rank-ladder-emblem::after {
+    content: "";
+    position: absolute;
+    border: var(--ladder-ring) solid transparent;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .rank-ladder-emblem::before,
+  .rank-ladder-emblem::after {
+    inset: -3px;
+  }
+  .rank-ladder-emblem:is([data-ring="current"], [data-ring="both"])::before {
+    border-color: var(--text-subtle);
+  }
+  .rank-ladder-emblem[data-ring="goal"]::after {
+    border-color: var(--action);
+  }
+  .rank-ladder-emblem[data-ring="both"]::after {
+    inset: -6px;
+    border-color: var(--action);
+  }
+  .rank-ladder-emblem[data-invalid]::after {
+    border-color: var(--warning);
+  }
+
+  /* A name breaks only between words, never inside a word, and stays
+     inside its column (R-049; F-12: no soft hyphen). */
+  .rank-ladder-name {
+    max-inline-size: 100%;
+    font-size: var(--fs-small);
+    line-height: 1.3;
+    text-wrap: balance;
+    -webkit-hyphens: manual;
+    hyphens: manual;
+    overflow-wrap: normal;
+    word-break: normal;
+    /* Every name keeps two lines, so the same-family ticks and line sit
+       below the tallest name ("Mythical Immortal") on every stop (PR-2). */
+    min-block-size: calc(2 * 1.3em);
+  }
+  /* F-12: a long one-word name ("Grandmaster") stays whole. Where its
+     column is narrower than the word, the stop centres it, so it spills
+     evenly into the space beside it (R-050). AF3: the row's size is set
+     for the whole row (below), so every name shares one baseline. */
+  :is(.rank-ladder-name, .rank-sheet-name)[data-long] {
+    max-inline-size: none;
+    /* AG1: about 3 px narrower at the same size, so the word keeps
+       --space-1 from its neighbours on a 65 px ladder stop (768). */
+    letter-spacing: -0.02em;
+  }
+  /* AF3: where a stop is narrower than "Grandmaster" at the small size
+     (about 88 px), the whole row drops to the micro size, which keeps at
+     least --space-1 between neighbouring names (measured at 768). */
+  @container rank-ladder (width < 880px) {
+    .rank-ladder-name {
+      font-size: var(--fs-micro);
+    }
+  }
+  .rank-ladder-stop:is([data-end], [aria-selected="true"]) .rank-ladder-name {
+    color: var(--text);
+  }
+  /* The ends as text (R-049): family, division and stars. */
+  .rank-ladder-end {
+    max-inline-size: 100%;
+    color: var(--text);
+    font-size: var(--fs-small);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+  }
+  /* The same-family line ("Epic V ★0 → Epic I ★3") is wider than a stop:
+     it stays on one line under the names, kept inside the track at the
+     edges. No other end label exists then, so nothing can overlap it. */
+  .rank-ladder-stop[data-end="both"] .rank-ladder-end {
+    justify-self: center;
+    max-inline-size: none;
+    white-space: nowrap;
+  }
+  .rank-ladder-end[data-edge="start"] {
+    justify-self: start;
+  }
+  .rank-ladder-end[data-edge="end"] {
+    justify-self: end;
+  }
+
+  /* Same-family division sub-track (plan §9.2 PR-2): one 6 px tick per
+     division, 12 px apart, centred under the stop, filled jade from the
+     current to the goal division. Not controls. */
+  .rank-ladder-ticks {
+    display: flex;
+    gap: 6px;
+    block-size: 6px;
+  }
+  .rank-ladder-ticks > i {
+    inline-size: 6px;
+    block-size: 6px;
+    border-radius: 50%;
+    background: var(--line);
+  }
+  .rank-ladder-ticks > i[data-on] {
+    background: var(--action);
+  }
+  /* D15 "small filled bar": a stars-only climb fills in proportion. */
+  .rank-ladder-bar {
+    --ladder-bar: 0;
+    position: relative;
+    inline-size: 60px;
+    block-size: 4px;
+    overflow: hidden;
+    border-radius: var(--radius-xs);
+    background: var(--line);
+  }
+  .rank-ladder-bar > i {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: calc(var(--ladder-bar) * 100%);
+    background: var(--action);
+  }
+
+  /* Phones: From and To rows that open the rank sheets, and a 12 px mini
+     track of the climb (PR-6). */
+  .rank-ladder-phone {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .rank-ladder-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-3);
+    min-block-size: 56px;
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface-1);
+    color: var(--text);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+  .rank-ladder-row .rank-goal-emblem {
+    --emblem-size: 40px;
+  }
+  /* The read-only row's endpoint box (I-1, H-BT10b-3): sized by its emblem
+     and round, so a coin can draw over it; the row's layout is unchanged. */
+  .rank-ladder-row-emblem {
+    position: relative;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+  }
+  /* Read-only rows only state the endpoints (R-063). */
+  .rank-ladder-phone[data-read-only] .rank-ladder-row {
+    grid-template-columns: auto minmax(0, 1fr);
+    cursor: default;
+  }
+  @media (hover: hover) {
+    [data-read-only] > .rank-ladder-row:hover {
+      border-color: transparent;
+    }
+  }
+  .rank-ladder-row:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  @media (hover: hover) {
+    .rank-ladder-row:hover {
+      border-color: var(--line-hover);
+    }
+  }
+  .rank-ladder-row-text {
+    display: grid;
+    min-inline-size: 0;
+  }
+  .rank-ladder-row-label {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .rank-ladder-row-value {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .rank-ladder-mini {
+    position: relative;
+    display: block;
+    block-size: 12px;
+  }
+  .rank-ladder-mini > .rank-ladder-rail {
+    inset-block-start: 4px;
+  }
+  @media (min-width: 768px) {
+    .rank-ladder-track {
+      display: grid;
+    }
+    .rank-ladder-phone {
+      display: none;
+    }
+  }
+  @media not (min-width: 768px) {
+    .rank-ladder-mode {
+      display: none;
+    }
+  }
+
+  /* The waiting or problem line, and the invalid goal's one-press fix. */
+  .rank-ladder-message {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    min-block-size: 44px;
+    margin: 0;
+    color: var(--text-muted);
+  }
+  /* Nothing to say (a complete climb): no empty row under the ladder. */
+  .rank-ladder-message[data-empty] {
+    min-block-size: 0;
+  }
+  .rank-ladder-message:focus-visible,
+  .rank-ladder-message-text:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .rank-ladder-message[data-tone="problem"] {
+    color: var(--text);
+  }
+  .rank-ladder-message-icon {
+    color: var(--warning);
+  }
+
+  /* Each side's division and stars, under the ladder. */
+  .rank-ladder-controls {
+    display: grid;
+    gap: var(--space-4);
+  }
+  @media (min-width: 768px) {
+    .rank-ladder-controls {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .rank-ladder-side {
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+  .rank-ladder-side[data-side="goal"] {
+    grid-column: 2;
+  }
+  @media not (min-width: 768px) {
+    .rank-ladder-side[data-side="goal"] {
+      grid-column: auto;
+    }
+  }
+  .rank-ladder-division {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .rank-ladder-division-label {
+    font-weight: 500;
+  }
+  .rank-ladder-division .number-stepper-button[aria-disabled] {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .rank-ladder-division-value {
+    display: grid;
+    flex: 1 1 auto;
+    place-items: center;
+    min-block-size: 44px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* R-059: an unchosen side shows a neutral circle, never a rank. */
+  .rank-ladder-row-empty {
+    inline-size: 40px;
+    block-size: 40px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+  }
+
+  /* The phone rank sheet is a bottom sheet (PR-6, R-041): anchored to the
+     bottom, as tall as its ten cells, with the page visible above it under
+     the scrim. It overrides the full-height sheet every dialog takes below
+     480 px. */
+  .rank-sheet {
+    position: fixed;
+    inline-size: 100%;
+    max-inline-size: 100%;
+    block-size: auto;
+    max-block-size: 85dvh;
+    /* Only the bottom edge is set, so the height is the content's. */
+    inset: auto 0 0;
+    margin: 0;
+    padding-block-end: calc(var(--space-4) + env(safe-area-inset-bottom));
+    border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+    container-type: inline-size;
+  }
+
+  /* The phone rank sheet (D16 "5 × 2 grid"): names under 48 px emblems. */
+  .rank-sheet-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--space-2) var(--space-1);
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .rank-sheet-cell {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: var(--space-1);
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    padding: var(--space-2) 0;
+    border: 2px solid transparent;
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    line-height: 1.25;
+    text-align: center;
+    /* Whole words; never a break inside a word (R-049, D16, F-12). */
+    -webkit-hyphens: manual;
+    hyphens: manual;
+    overflow-wrap: normal;
+    word-break: normal;
+    cursor: pointer;
+  }
+  .rank-sheet-cell > input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .rank-sheet-cell .rank-goal-emblem {
+    --emblem-size: 48px;
+  }
+  .rank-sheet-cell[data-checked] {
+    border-color: var(--action);
+    color: var(--text);
+  }
+  .rank-sheet-cell:has(> input:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .rank-sheet-cell[data-off] {
+    cursor: not-allowed;
+  }
+  .rank-sheet-cell[data-off] .rank-goal-emblem {
+    opacity: 0.4;
+  }
+  /* At 320 px the five columns are 54 px, narrower than "Mythical" at the
+     small size (round 4: the names ran together). Where the sheet is that
+     narrow, its grid uses the sheet's side padding and the names drop one
+     step, so every name fits its cell with room between neighbours. (D16's
+     5 × 2 grid holds from 490 px; below it see AG1 above.) */
+  /* AF3: below about 490 px a cell is narrower than "Grandmaster" at the
+     small size, so the whole sheet's names use the micro size. AG1: five
+     equal columns would still be narrower than the word there, so the
+     cells take at least 5.75rem (92 px; three or four per row), which keeps
+     every name inside its own cell, at least 4 px from its border. */
+  @container (width < 490px) {
+    .rank-sheet-cell {
+      font-size: var(--fs-micro);
+    }
+    .rank-sheet-grid {
+      grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr));
+    }
+    /* Side padding, so a two-word name wraps between its words before it
+       reaches the border. */
+    .rank-sheet-cell {
+      padding-inline: var(--space-1);
+    }
+  }
+  @container (width < 320px) {
+    .rank-sheet-grid {
+      margin-inline: calc(-1 * var(--space-2));
+      column-gap: 0;
+    }
+    .rank-sheet-cell {
+      font-size: var(--fs-micro);
+      letter-spacing: 0;
+    }
+  }
+}

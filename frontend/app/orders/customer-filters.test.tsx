@@ -144,16 +144,24 @@ it("makes the whole order card one link with a status pill, unread badge, price,
   const links = within(item).getAllByRole("link");
   expect(links).toHaveLength(1);
   const card = links[0] as HTMLElement;
+  // R-076: the product leads the name (the kind until the catalog answers).
   expect(card).toHaveAccessibleName(
-    `View order ${order.id} · Mobile Legends · awaiting payment · unread messages`,
+    `View order ${order.id} · Fixed package · Mobile Legends · awaiting payment · unread messages`,
   );
-  expect(card).toHaveAttribute("href", `/orders/${order.id}?section=payment`);
+  expect(card.querySelector(".order-card-game")).toHaveTextContent(
+    "Fixed package",
+  );
+  expect(card).toHaveAttribute("href", `/orders/${order.id}/payment`);
   expect(within(card).getByText("Awaiting payment")).toHaveAttribute(
     "data-tone",
     "action",
   );
   expect(within(card).getByText("Unread messages")).toBeInTheDocument();
   expect(within(card).getByText("USD 24.00")).toBeInTheDocument();
+  // Round 12 (L7): the accepted total is a money value, so champagne.
+  expect(
+    within(card).getByText("USD 24.00").closest(".ui-price"),
+  ).toHaveAttribute("data-tone", "champagne");
   const time = card.querySelector("time");
   expect(time).toHaveAttribute("datetime", order.updated_at);
   expect(time?.textContent).not.toMatch(/:\d\d:\d\d/);
@@ -261,3 +269,45 @@ it("names the one live game in the empty state and shows the order ID in mono (0
     "64b5829c",
   );
 });
+it.each([
+  ["the first restored order", [order]],
+  ["the empty state", []],
+] as const)(
+  "moves focus to %s after a keyboard retry of a failed list (Y4)",
+  (_, orders) => {
+    let state: {
+      data: { orders: unknown[]; next: string } | null;
+      error: unknown;
+      loading: boolean;
+    } = { data: null, error: new Error("503"), loading: false };
+    const reload = vi.fn(() => {
+      state = { data: null, error: null, loading: true };
+    });
+    vi.mocked(useResource).mockImplementation((path: string) =>
+      path.startsWith("/orders?")
+        ? { ...state, reload }
+        : { data: null, error: null, loading: false, reload: vi.fn() },
+    );
+    const view = () => (
+      <MemoryRouter initialEntries={["/orders"]}>
+        <OrderList />
+      </MemoryRouter>
+    );
+    const { rerender } = render(view());
+    const retry = screen.getByRole("button", { name: "Try again" });
+    retry.focus();
+    fireEvent.click(retry);
+    expect(reload).toHaveBeenCalledTimes(1);
+    rerender(view());
+    state = {
+      data: { orders: [...orders], next: "" },
+      error: null,
+      loading: false,
+    };
+    rerender(view());
+    const target = orders.length
+      ? screen.getByRole("link", { name: /^View order 64b5829c/ })
+      : screen.getByText("No orders yet");
+    expect(target).toHaveFocus();
+  },
+);

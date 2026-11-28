@@ -8,6 +8,9 @@ vi.mock("../catalog/loaders.server", () => ({ loadGame: vi.fn() }));
 vi.mock("../orders/favorites", () => ({ FavoriteButton: () => null }));
 vi.mock("../ui/motion", () => ({ useMotionPreference: () => "reduced" }));
 it("loads the published game and renders its child inside the shared identity", async () => {
+  // The hub has the game bar now (R-038), which scrolls its current item
+  // into view; jsdom has no scrollIntoView.
+  Element.prototype.scrollIntoView = vi.fn();
   vi.mocked(loadGame).mockResolvedValue({
     id: "release",
     game_id: "game",

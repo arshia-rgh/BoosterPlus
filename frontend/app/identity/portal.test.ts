@@ -81,6 +81,7 @@ it("rejects cross-portal routes, normalized traversal and secret query data", ()
     expect(portalReturn(path, "customer")).toBeNull();
   expect(portalReturn("/admin/orders", "customer")).toBeNull();
   expect(portalReturn("/booster/orders", "admin")).toBeNull();
+  expect(portalReturn("/booster/orders", "customer")).toBeNull();
   expect(portalReturn("/orders", "booster")).toBeNull();
   expect(
     portalReturn(
@@ -311,4 +312,109 @@ it("preserves an order-scoped staff earnings review through authentication", () 
       "admin",
     ),
   ).toBe(`/admin/finance?view=booster-earnings&order_id=${id}`);
+});
+
+// D15: "Sign in to continue" from a D8 boosting page returns there; the
+// allowlist accepts only those paths and still refuses every unsafe form.
+it("returns a customer to the D8 boosting configurator after sign-in", () => {
+  expect(portalReturn("/games/x/boosting/custom?step=review", "customer")).toBe(
+    "/games/x/boosting/custom?step=review",
+  );
+  expect(portalReturn("/games/x/boosting/rank_boost", "customer")).toBe(
+    "/games/x/boosting/rank_boost",
+  );
+  expect(portalReturn("/games/x/boosting", "customer")).toBe(
+    "/games/x/boosting",
+  );
+  for (const unsafe of [
+    "//evil.example/games/x/boosting",
+    "https://evil.example/games/x/boosting",
+    "/games/x/boosting/../../admin",
+    "/games/x/boosting/custom/extra",
+    "/admin/orders",
+    "/booster/orders",
+    "/games/x\\boosting/custom",
+    "\\\\evil.example/games/x/boosting",
+    "/games/x/boosting%2F..%2F..%2Fadmin",
+    "/games%2Fx/boosting/custom",
+  ])
+    expect(portalReturn(unsafe, "customer"), unsafe).toBeNull();
+});
+
+it("returns a customer to an order section path after sign-in (round 31)", () => {
+  for (const section of ["messages", "progress", "delivery", "payment", "help"])
+    expect(portalReturn(`/orders/abc/${section}`, "customer")).toBe(
+      `/orders/abc/${section}`,
+    );
+  expect(portalReturn("/orders/abc", "customer")).toBe("/orders/abc");
+  for (const unsafe of [
+    "//evil.example/orders/abc/help",
+    "https://evil.example/orders/abc/help",
+    "/orders/abc/../../admin",
+    "/orders/abc/help/extra",
+    "/orders/abc/overview",
+    "/orders/abc/unknown",
+    "/orders/abc\\help",
+    "\\\\evil.example/orders/abc/help",
+    "/orders/abc%2Fhelp",
+    "/orders%2Fabc/help",
+  ])
+    expect(portalReturn(unsafe, "customer"), unsafe).toBeNull();
+  // Staff portals keep their own order routes; a customer path is not one.
+  expect(portalReturn("/orders/abc/help", "admin")).toBeNull();
+  expect(portalReturn("/orders/abc/help", "booster")).toBeNull();
+});
+
+it("keeps the conversation channel on a customer's Messages path through sign-in (round 36, 03 §3.1)", () => {
+  expect(
+    portalReturn(
+      "/orders/owned/messages?channel=coordination&secret=x",
+      "customer",
+    ),
+  ).toBe("/orders/owned/messages?channel=coordination");
+  expect(
+    portalReturn("/orders/owned/progress?channel=coordination", "customer"),
+  ).toBe("/orders/owned/progress");
+  expect(
+    portalReturn("/orders/owned/messages?channel=internal", "customer"),
+  ).toBe("/orders/owned/messages");
+});
+
+it("passes only one literal known channel, on the exact customer Messages path (round 36, D15)", () => {
+  // Only "support" and "coordination", spelled out, once.
+  expect(
+    portalReturn("/orders/owned/messages?channel=support", "customer"),
+  ).toBe("/orders/owned/messages?channel=support");
+  for (const query of [
+    "channel=Support",
+    "channel=support%20",
+    "channel=%73upport",
+    "channel=coordination%00",
+    "channel=support&channel=coordination",
+    "channel=coordination&channel=internal",
+    "channel=",
+  ])
+    expect(portalReturn(`/orders/owned/messages?${query}`, "customer")).toBe(
+      "/orders/owned/messages",
+    );
+  // The query form keeps the same rule.
+  expect(
+    portalReturn(
+      "/orders/owned?section=messages&channel=support&channel=coordination",
+      "customer",
+    ),
+  ).toBe("/orders/owned?section=messages");
+  // Never on another path, a staff portal's customer path, or a near miss.
+  expect(portalReturn("/orders/owned/help?channel=support", "customer")).toBe(
+    "/orders/owned/help",
+  );
+  expect(
+    portalReturn("/orders/owned/messages/x?channel=support", "customer"),
+  ).toBeNull();
+  expect(
+    portalReturn("/orders/owned/messages?channel=support", "admin"),
+  ).toBeNull();
+  expect(
+    portalReturn("/orders/owned/messages?channel=support", "booster"),
+  ).toBeNull();
 });

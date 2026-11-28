@@ -78,10 +78,14 @@ export function isFinancePath(pathname: string) {
  * address.
  */
 export function financeRedirect(pathname: string, search: string) {
-  const match = financePath(pathname);
+  // A client navigation reaches the loader through React Router's single
+  // fetch (`/admin/finance/cases.data?_routes=…`): the same page, whose
+  // own path and parameter never decide or reach the address (round 14, S1).
+  const match = financePath(pathname.replace(/\.data$/, ""));
   if (!match) return null;
   const { base, segment } = match;
   const query = new URLSearchParams(search);
+  query.delete("_routes");
   const known = segment === undefined || isFinanceView(segment);
   if (!query.has("view") && known) return null;
   const requested = query.get("view");

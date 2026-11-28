@@ -1,4 +1,5 @@
-import { LocalTime } from "../ui/local-time";
+import { useRefreshOnReturn } from "../ui/refresh-on-return";
+import { RelativeTime } from "../ui/local-time";
 import "../ui/secondary.css";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "../portal-router";
@@ -7,6 +8,7 @@ import { command } from "../identity/api";
 import { activePortal } from "../identity/portal";
 import { activityReadEvent } from "../account/activity-count";
 import { useResource } from "../orders/resource";
+import { moneyText } from "../ui/money-text";
 import { z } from "../validation";
 // Each notice brings its own fixed text. Older rows without one still read well.
 const noticesSchema = z.object({
@@ -34,7 +36,7 @@ const fallbackLabels = new Map([
 /** The same short reference the order page uses in its heading. */
 function orderReference(href: string) {
   const id = /\/orders\/([^/?#]+)/.exec(href)?.[1];
-  return id ? ` · Order ${id.slice(0, 8)}` : "";
+  return id ? `\u00a0· Order ${id.slice(0, 8)}` : "";
 }
 export default function Notifications() {
   const portal = activePortal();
@@ -58,48 +60,64 @@ export default function Notifications() {
     ),
     [error, setError] = useState<unknown>(null),
     [busy, setBusy] = useState(false);
-  async function read(id: string) {
+  useRefreshOnReturn(resource.reload);
+  // R-016: one "Mark all read" for the notices on this page, through the
+  // existing per-notice read call (there is no bulk endpoint).
+  async function readAll(ids: string[]) {
     setBusy(true);
     setError(null);
     try {
-      await command(`/me/notifications/${id}/read`);
+      for (const id of ids) await command(`/me/notifications/${id}/read`);
       window.dispatchEvent(new Event(activityReadEvent));
-      resource.reload();
     } catch (cause) {
       setError(cause);
     } finally {
+      resource.reload();
       setBusy(false);
     }
   }
+  const unread =
+    resource.data?.notifications.filter((notice) => !notice.read) ?? [];
   return (
     <section>
       <p>
         <Link to={`${root}/account/preferences`}>Manage email preferences</Link>
         . Updates still appear here when email is off.
       </p>
-      <Action
-        variant="secondary"
-        disabled={resource.loading}
-        onClick={resource.reload}
-      >
-        Refresh activity
-      </Action>
       <ErrorNotice error={resource.error ?? error} />
       {!resource.data ? (
-        <p role="status">
-          {resource.loading
-            ? "Loading activity…"
-            : "We couldn’t load your activity. Select Refresh activity to try again."}
-        </p>
+        resource.loading ? (
+          <p role="status">Loading activity…</p>
+        ) : (
+          <p role="status">
+            We couldn’t load your activity.{" "}
+            <Action variant="secondary" onClick={resource.reload}>
+              Try again
+            </Action>
+          </p>
+        )
       ) : (
         <>
           {resource.data.notifications.length === 0 && (
             <p>No activity notices yet.</p>
           )}
-          <ul className="secondary-list activity-list">
+          {unread.length > 0 && (
+            <div className="activity-actions">
+              <Action
+                variant="secondary"
+                disabled={busy || resource.loading}
+                onClick={() => void readAll(unread.map((notice) => notice.id))}
+              >
+                {busy ? "Marking as read…" : "Mark all read"}
+              </Action>
+            </div>
+          )}
+          <ul className="activity-list">
             {resource.data.notifications.map((notice) => (
               <li key={notice.id} data-unread={!notice.read}>
                 <Link
+                  className="activity-row"
+                  data-unread={!notice.read}
                   to={notice.href}
                   onClick={(event) => {
                     if (!staff || notice.read) return;
@@ -139,27 +157,20 @@ export default function Notifications() {
                     });
                   }}
                 >
-                  {notice.label ||
-                    (fallbackLabels.get(notice.kind) ?? "New support reply")}
-                  {staff
-                    ? orderReference(notice.href)
-                    : ` · ${notice.read ? "Read" : "Unread"}`}
-                </Link>
-                {staff && (
-                  <span className="activity-state">
-                    {notice.read ? "Read" : "Unread"}
+                  <span className="activity-dot" aria-hidden="true" />
+                  <span className="activity-label">
+                    {/* R23 (D1): an amount in a label takes the money style. */}
+                    {moneyText(
+                      notice.label ||
+                        (fallbackLabels.get(notice.kind) ??
+                          "New support reply"),
+                    )}
+                    {staff && orderReference(notice.href)}
+                    {!notice.read && <span className="sr-only">, unread</span>}
                   </span>
-                )}
-                <LocalTime value={notice.created_at} style="date-time" />
-                {!notice.read && (
-                  <Action
-                    variant="secondary"
-                    disabled={busy || resource.loading}
-                    onClick={() => void read(notice.id)}
-                  >
-                    Mark read
-                  </Action>
-                )}
+                  {/* A notification feed: relative under 24 h (R-006). */}
+                  <RelativeTime value={notice.created_at} />
+                </Link>
               </li>
             ))}
           </ul>

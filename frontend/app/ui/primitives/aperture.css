@@ -19,10 +19,12 @@
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    box-shadow:
-      inset 0 0 0 1px var(--rim-outer),
-      inset 0 0 0 3px var(--rim-inner);
+    box-shadow: inset 0 0 0 1px var(--image-hairline);
     pointer-events: none;
+  }
+  /* The jade rim (§5.5) is only for real art through a portal (P-2). */
+  .aperture[data-rim]::after {
+    box-shadow: var(--rim-aperture);
   }
   /* Only the art itself: badges, flags and emblems nested deeper in an
      aperture keep their own size. */
@@ -50,16 +52,11 @@
       object-position: var(--art-desktop-x, 50%) var(--art-desktop-y, 30%);
     }
   }
-  /* Failure / no art: the PLAYORA O at 30%, no text (§5.5). */
-  .aperture[data-failed]::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    margin: auto;
-    inline-size: min(30%, 96px);
-    aspect-ratio: 1;
-    background: url("./playora-symbol.svg") center / contain no-repeat;
-    opacity: 0.3;
+  /* A picture that fails to load is hidden (R-030): its box keeps its
+     reserved size so nothing moves, but no mark, text or broken-image glyph
+     is drawn. */
+  .aperture[data-failed] {
+    visibility: hidden;
   }
   @media (hover: hover) {
     a:hover :is(.aperture > picture > img, .aperture > img),

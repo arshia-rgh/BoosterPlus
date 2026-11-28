@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { createServer, type ViteDevServer } from "vite";
 import { fileURLToPath } from "node:url";
@@ -75,6 +75,16 @@ test("draft filters show unprepared offers separately from existing listings", a
       .violations,
   ).toEqual([]);
 });
+/** J2 / R-088: below 768 the admin is for reading; edit entry points hide. */
+async function phoneLocked(page: Page, names: string[]) {
+  await expect(
+    page.getByRole("note").filter({
+      hasText: "Editing needs a larger screen.",
+    }),
+  ).toBeVisible();
+  for (const name of names)
+    await expect(page.getByRole("button", { name, exact: true })).toBeHidden();
+}
 test("private library and exact pricing are readable across responsive layouts", async ({
   page,
 }, info) => {
@@ -92,6 +102,9 @@ test("private library and exact pricing are readable across responsive layouts",
       fullPage: true,
     });
   }
+  // The loop ends at 320, where reviewing an offer is not offered (J2).
+  await phoneLocked(page, ["Review Player ID"]);
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.getByRole("button", { name: "Review Player ID" }).click();
   await expect(
     page.getByRole("heading", { name: "Mobile Legends · 86 Diamonds" }),
@@ -138,6 +151,9 @@ test("private library and exact pricing are readable across responsive layouts",
     });
   }
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  // The loop ends at 320, where the offer form is not shown (R-088).
+  await phoneLocked(page, ["Save private offer"]);
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.getByRole("button", { name: "Save private offer" }).click();
   await expect(
     page.getByText("Private offer saved. Nothing was published."),
@@ -189,6 +205,9 @@ test("failure, conflict, cancelled imports and session expiry preserve clear rec
     .locator(".disclosure-trigger")
     .filter({ hasText: "Refresh supplier catalog" })
     .click();
+  // J2: importing is not offered on a phone; the recovery flow runs at 768.
+  await phoneLocked(page, ["Import private catalog"]);
+  await page.setViewportSize({ width: 768, height: 1000 });
   await page.getByRole("button", { name: "Import private catalog" }).click();
   await page.getByRole("button", { name: "Cancel import" }).click();
   await expect(
@@ -275,6 +294,19 @@ test("live Nexus purchasing has clear owner controls and keeps pause available",
     await expect(
       page.getByText(/Live purchases spend your Nexus balance/),
     ).toBeVisible();
+    if (width < 768) {
+      // J2 / R-088: neither switch is offered on a phone.
+      await phoneLocked(page, [
+        "Enable live purchases",
+        "Pause new live purchases",
+      ]);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      continue;
+    }
     await page.getByRole("button", { name: "Enable live purchases" }).click();
     await expect(page.getByText("Live purchasing enabled")).toBeVisible();
     await page

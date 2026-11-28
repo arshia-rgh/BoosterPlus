@@ -164,3 +164,126 @@ it("keeps focus in the last corrected field after a server validation error", as
     screen.queryByText("Correct the highlighted field."),
   ).not.toBeInTheDocument();
 });
+
+it("keeps one primary when a review exists: withdrawing is secondary danger behind a confirm (round 11, J7)", () => {
+  const value: OrderReview = {
+    order_id: "order",
+    eligible: true,
+    policy: {
+      release_id: "release-v2",
+      policy: { content: "Synthetic publication rules", fields: [], rules: [] },
+      references: [],
+    },
+    review: {
+      review: {
+        id: "review",
+        order_id: "order",
+        version: 3,
+        game: "Mobile Legends",
+        slug: "mobile-legends",
+        state: "published",
+        rating: 5,
+        created_at: "2026-11-01T00:00:00Z",
+        updated_at: "2026-11-02T00:00:00Z",
+      },
+      body: "Fast and careful.",
+      answers: {},
+    } as unknown as NonNullable<OrderReview["review"]>,
+  };
+  vi.mocked(useResource).mockReturnValue({
+    data: value,
+    loading: false,
+    error: null,
+    reload: vi.fn(),
+  });
+  render(
+    <MemoryRouter>
+      <PurchaseReview orderID="order" completed />
+    </MemoryRouter>,
+  );
+  const withdraw = screen.getByRole("button", { name: "Withdraw my review" });
+  expect(withdraw).toHaveAttribute("data-variant", "secondary");
+  expect(withdraw).toHaveClass("review-withdraw");
+  const edit = screen.getByRole("button", {
+    name: "Edit and resubmit my review",
+  });
+  expect(edit).not.toHaveAttribute("data-variant", "secondary");
+  // Round 12 (L10): the primary comes first, in one actions row.
+  const actions = edit.closest(".purchase-review-actions");
+  expect(actions).not.toBeNull();
+  expect(actions).toContainElement(withdraw);
+  expect(
+    edit.compareDocumentPosition(withdraw) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  // Nothing is withdrawn without the confirm. JSDOM has no showModal.
+  const original = Object.getOwnPropertyDescriptor(
+    HTMLDialogElement.prototype,
+    "showModal",
+  );
+  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+    configurable: true,
+    value(this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+    },
+  });
+  try {
+    fireEvent.click(withdraw);
+    expect(
+      screen.getByRole("alertdialog", { name: "Withdraw your review?" }),
+    ).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+  } finally {
+    if (original)
+      Object.defineProperty(HTMLDialogElement.prototype, "showModal", original);
+    else Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+  }
+});
+
+it("brings the review panel into view and focuses its heading when the address names it (rounds 37 and 38)", async () => {
+  vi.mocked(useResource).mockReturnValue({
+    data: {
+      order_id: "order",
+      eligible: true,
+      review: null,
+      policy: {
+        release_id: "release-v2",
+        policy: { content: "Rules", fields: [], rules: [] },
+        references: [],
+      },
+    },
+    loading: false,
+    error: null,
+    reload: vi.fn(),
+  });
+  const scrolled = vi.fn();
+  Element.prototype.scrollIntoView = scrolled;
+  // jsdom lays nothing out: report the panel as shown.
+  vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([
+    new DOMRect(),
+  ] as unknown as DOMRectList);
+  try {
+    render(
+      <MemoryRouter initialEntries={["/orders/order/progress#purchase-review"]}>
+        <PurchaseReview orderID="order" completed />
+      </MemoryRouter>,
+    );
+    // No early anchor for the browser or the router to jump to (round 38).
+    expect(
+      screen.getByRole("region", { name: "Purchase review" }),
+    ).not.toHaveAttribute("id");
+    // Two frames after the panel shows, so the reveal paints first (§11.3).
+    await waitFor(() => {
+      expect(scrolled).toHaveBeenCalledOnce();
+    });
+    const panel = screen.getByRole("region", { name: "Purchase review" });
+    expect(scrolled.mock.contexts[0]).toBe(panel);
+    // The id returns once the arrival is handled (round 38).
+    expect(panel).toHaveAttribute("id", "purchase-review");
+    expect(
+      screen.getByRole("heading", { name: "Your purchase review" }),
+    ).toHaveFocus();
+  } finally {
+    // jsdom has no scrollIntoView of its own.
+    Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+  }
+});

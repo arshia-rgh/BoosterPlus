@@ -60,8 +60,15 @@ function region(decision: typeof payment | null, orderId = "order-a") {
   );
 }
 
+// The played flag is claimed through crypto.subtle, which is asynchronous
+// and slower under a loaded full run than one timer tick. settle() waits for
+// every digest started so far, so a claim never lands after its test (in the
+// next test's storage) and a negative assertion never runs before it.
+const digests: Promise<unknown>[] = [];
+
 async function settle() {
   await act(async () => {
+    while (digests.length) await Promise.allSettled(digests.splice(0));
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
 }
@@ -70,6 +77,13 @@ beforeEach(() => {
   scenes.tier = "light";
   window.localStorage.clear();
   registered.length = 0;
+  digests.length = 0;
+  const digest = crypto.subtle.digest.bind(crypto.subtle);
+  vi.spyOn(crypto.subtle, "digest").mockImplementation((...args) => {
+    const result = digest(...args);
+    digests.push(result);
+    return result;
+  });
 });
 afterEach(() => {
   vi.restoreAllMocks();

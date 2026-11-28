@@ -257,6 +257,46 @@ export function paymentMessage(state: string, issue = "") {
   );
 }
 
+// R-085: the staff queue's wording, with the same facts as the customer's
+// descriptions above but none of the customer's instructions.
+const staffDescriptions = new Map([
+  ["new", "Preparing checkout"],
+  ["creating", "Requesting the payment link"],
+  ["uncertain", "Invoice creation unconfirmed · reconciling"],
+  ["awaiting_payment", "Waiting for the customer to pay"],
+  ["confirming", "Funds detected · provider processing"],
+  ["settled", "Verified and allocated to the order"],
+  ["closed", "Checkout closed"],
+  ["exception", "Needs financial review"],
+  ["underpaid", "Underpaid · needs financial review"],
+  ["overpaid", "Overpaid · order paid, extra recorded for review"],
+  ["network_review", "Funds reported · network being verified"],
+  ["wrong_route", "Different asset or network · needs financial review"],
+  ["timing_review", "Arrived after the checkout window · needs review"],
+  ["retired_contract", "Funds for a closed agreement · order not reactivated"],
+  ["duplicate_payment", "Agreement already funded · extra funds need review"],
+  ["payment_reversed", "Provider reported a reversal · work on hold"],
+  ["invoice_uncertain", "Invoice creation unconfirmed · checking"],
+]);
+
+/**
+ * The staff queue's line for a payment attempt (R-085): staff words, never
+ * the customer's "Contact support". A known issue or state has its staff
+ * line; otherwise the line says what staff must review.
+ */
+export function staffPaymentLine(
+  state: string,
+  issue: string,
+  evidence: readonly { issue: string }[],
+) {
+  const known = staffDescriptions.get(issue) || staffDescriptions.get(state);
+  if (known) return known;
+  const review = evidence.filter((item) => item.issue).length;
+  return review
+    ? `Reconciling · ${String(review)} provider ${review === 1 ? "payment needs" : "payments need"} review`
+    : `Reconciling · state ${state.replaceAll("_", " ")}`;
+}
+
 export function remedyText(
   value: z.infer<typeof remedySchema>,
   key: (typeof remedyLabels)[number][0],

@@ -159,3 +159,51 @@ it("retains a shared draft through visibility checks and transient failure, but 
   );
   view.unmount();
 });
+
+it("marks the shown audience as the current item, never a second current page (build-38 run)", async () => {
+  const order = detail("in_progress");
+  order.contract = { id: "contract", payment_state: "settled", data: price };
+  vi.mocked(get).mockResolvedValue({
+    order_id: order.order.id,
+    coordination_id: "shared-thread",
+  });
+  vi.mocked(post).mockResolvedValue({ id: "private-thread" });
+  const { container } = render(
+    <MemoryRouter
+      initialEntries={["/admin/orders/owned-order?section=messages"]}
+    >
+      <OrderMessages detail={order} visible admin />
+    </MemoryRouter>,
+  );
+  const support = await screen.findByRole("link", { name: "Private support" });
+  expect(support).toHaveAttribute("aria-current", "true");
+  expect(screen.getByRole("link", { name: "Shared chat" })).not.toHaveAttribute(
+    "aria-current",
+  );
+  expect(container.querySelectorAll('[aria-current="page"]')).toHaveLength(0);
+});
+
+it("links a customer's audiences without ?section= on the Messages path (round 36, round 8 F8)", async () => {
+  const order = detail("in_progress");
+  order.contract = { id: "contract", payment_state: "settled", data: price };
+  vi.mocked(get).mockResolvedValue({
+    order_id: order.order.id,
+    coordination_id: "shared-thread",
+  });
+  vi.mocked(post).mockResolvedValue({ id: "private-thread" });
+  render(
+    <MemoryRouter initialEntries={["/orders/owned-order/messages"]}>
+      <OrderMessages detail={order} visible />
+    </MemoryRouter>,
+  );
+  expect(
+    await screen.findByRole("link", { name: "Shared chat" }),
+  ).toHaveAttribute(
+    "href",
+    "/orders/owned-order/messages?channel=coordination",
+  );
+  expect(screen.getByRole("link", { name: "Private support" })).toHaveAttribute(
+    "href",
+    "/orders/owned-order/messages?channel=support",
+  );
+});

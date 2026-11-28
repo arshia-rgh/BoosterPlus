@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { MobileActionBar } from "../ui/mobile-action-bar";
 import { Aperture } from "../ui/primitives/aperture";
 import { DiscountedPrice, money, type PriceView } from "../ui/price";
@@ -11,9 +11,19 @@ import {
   type Service,
   type Variant,
 } from "./model";
-import { RankEmblem, rankArtwork } from "./rank-goal-fields";
+import { RankEmblem, rankArtwork } from "./rank-emblem";
 import "./package-detail.css";
 import { Icon } from "../ui/icon";
+
+/**
+ * A package's own art (owner, A-Q6): pictures bundled under /catalog-assets/
+ * are generated key art, never package art, so they are ignored.
+ */
+export function packageArt(pack: Package) {
+  return pack.asset && !pack.asset.startsWith("/catalog-assets/")
+    ? pack.asset
+    : "";
+}
 
 export function fixedClimb(
   release: Release,
@@ -124,10 +134,10 @@ export function PackageVisual({
         </div>
       ) : (
         <>
-          {pack.asset && (
+          {packageArt(pack) && (
             <Aperture
               className="fixed-aperture"
-              src={pack.asset}
+              src={packageArt(pack)}
               alt={pack.asset_alt ?? ""}
               size="card"
               width={1536}
@@ -147,32 +157,6 @@ export function PackageVisual({
  * The buy panel's body (04 §5.3), after its name and variants: price block,
  * time, the step's action, then favourite and availability alerts.
  */
-/**
- * True while the delivery details form is on screen. The buy panel's
- * "Continue" then steps down to secondary, so the form's "Review order" is
- * the only primary in view (§6.1; 07 design review).
- */
-function useDetailsInView(id: string) {
-  const [inView, setInView] = useState(false);
-  useEffect(() => {
-    // The id names the section's heading; watch the whole section.
-    const heading = document.getElementById(id);
-    const target = heading?.closest("section") ?? heading;
-    if (!target || !("IntersectionObserver" in window)) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        setInView(entry?.isIntersecting ?? false);
-      },
-      { rootMargin: "0px 0px -25% 0px" },
-    );
-    observer.observe(target);
-    return () => {
-      observer.disconnect();
-    };
-  }, [id]);
-  return inView;
-}
-
 export function PackageBuyDetails({
   release,
   pack,
@@ -209,7 +193,6 @@ export function PackageBuyDetails({
         )?.label
       : undefined;
   const availability = packageAvailability(variant, service, active);
-  const detailsInView = useDetailsInView("package-delivery-details");
   return (
     <>
       <h2 className="fixed-receipt-title">Price</h2>
@@ -237,7 +220,9 @@ export function PackageBuyDetails({
           (availability.orderable && (
             <a
               className="btn fixed-jump"
-              data-variant={detailsInView ? "secondary" : "primary"}
+              // F-04: the delivery form's own submit is the page's one
+              // primary; this link only jumps to it.
+              data-variant="secondary"
               href="#package-delivery-details"
             >
               Continue
@@ -294,7 +279,9 @@ export function PackageActionBar({
       price={shown ? money(shown.currency, shown.amount_minor) : price(variant)}
       label="Continue"
       target={target}
-      watch={["package-buy-action", target]}
+      // AE4: the form's own "Review order" row counts too, so one primary
+      // is on screen at a time.
+      watch={["package-buy-action", target, ".configuration-actions"]}
     />
   );
 }

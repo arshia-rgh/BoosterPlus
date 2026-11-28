@@ -3,7 +3,8 @@ import {
   type PublicMetaArgs,
 } from "../brand/public-metadata";
 import { loadCatalog } from "../catalog/loaders.server";
-import { GameCatalog } from "../catalog/public";
+import { loadFigureSeeds } from "../catalog/discovery-loader.server";
+import { GameCatalog } from "../catalog/game-pages";
 export function meta(args: PublicMetaArgs = {}) {
   return [
     ...publicPageMetadata(args),
@@ -14,7 +15,13 @@ export function meta(args: PublicMetaArgs = {}) {
     },
   ];
 }
-export function loader({ request }: { request: Request }) {
-  return loadCatalog(request);
+export async function loader({ request }: { request: Request }) {
+  const listing = await loadCatalog(request);
+  // Round 7: each live game's service counts are in the first HTML.
+  const figures = await loadFigureSeeds(
+    request,
+    listing.games.map((game) => game.slug),
+  );
+  return { ...listing, figures };
 }
 export default GameCatalog;

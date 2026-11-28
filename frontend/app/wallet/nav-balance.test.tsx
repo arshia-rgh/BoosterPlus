@@ -41,13 +41,11 @@ it("shows customer cash and credit, even at zero, without the word Wallet", () =
     name: "Wallet, cash USD 80.00, spending credit USD 0.00",
   });
   expect(chip).toHaveAttribute("popovertarget");
-  // Full text from 1024 px; the compact total shows below (CSS).
-  expect(chip.querySelector(".wallet-chip-full")).toHaveTextContent(
-    /^USD 80\.00 cash · USD 0\.00 credit$/,
-  );
-  expect(chip.querySelector(".wallet-chip-compact")).toHaveTextContent(
+  // R-008: cash only, never cash plus credit; no credit, no dot.
+  expect(chip.querySelector(".wallet-chip-cash")).toHaveTextContent(
     /^USD 80\.00$/,
   );
+  expect(chip.querySelector(".wallet-chip-credit")).toBeNull();
   expect(chip).not.toHaveTextContent("Wallet");
   // The popover breaks the balance down and offers Top up.
   const breakdown = screen.getByRole("dialog", { hidden: true });
@@ -71,8 +69,8 @@ it("hides a zero booster credit, keeps a non-zero one and offers no top-up", () 
   const chip = screen.getByRole("button", {
     name: "Wallet, cash USD 80.00, spending credit USD 0.00",
   });
-  expect(chip.querySelector(".wallet-chip-full")).toHaveTextContent(
-    /^USD 80\.00 cash$/,
+  expect(chip.querySelector(".wallet-chip-cash")).toHaveTextContent(
+    /^USD 80\.00$/,
   );
   expect(
     within(screen.getByRole("dialog", { hidden: true })).queryByRole("link", {
@@ -88,12 +86,13 @@ it("hides a zero booster credit, keeps a non-zero one and offers no top-up", () 
     </MemoryRouter>,
   );
   const credited = screen.getByRole("button", { name: /^Wallet/ });
-  expect(credited.querySelector(".wallet-chip-full")).toHaveTextContent(
-    /^USD 80\.00 cash · USD 5\.00 credit$/,
+  // Cash only, with the credit dot; the 5.00 credit is in the popover.
+  expect(credited.querySelector(".wallet-chip-cash")).toHaveTextContent(
+    /^USD 80\.00$/,
   );
-  // Compact: the total only (DESIGN §6.9).
-  expect(credited.querySelector(".wallet-chip-compact")).toHaveTextContent(
-    /^USD 85\.00$/,
+  expect(credited.querySelector(".wallet-chip-credit")).not.toBeNull();
+  expect(screen.getByRole("dialog", { hidden: true })).toHaveTextContent(
+    "USD 5.00",
   );
   expect(
     within(screen.getByRole("dialog", { hidden: true })).getByRole("link", {

@@ -6,6 +6,10 @@
       opacity: 0;
     }
   }
+  /* A failed picture never shows the browser's broken-image glyph (R-030). */
+  img[data-image-failed="true"] {
+    visibility: hidden;
+  }
   .loading-image-frame {
     position: relative;
     display: block;

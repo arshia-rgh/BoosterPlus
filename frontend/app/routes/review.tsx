@@ -5,7 +5,7 @@ export function meta() {
 }
 export default function Page() {
   return (
-    <Identity title="Purchase review history" capability="account">
+    <Identity record title="Purchase review history" capability="account">
       <ReviewDetail />
     </Identity>
   );

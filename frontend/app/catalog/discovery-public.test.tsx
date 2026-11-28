@@ -59,7 +59,8 @@ it("keeps off services hidden and paused games non-interactive without losing id
     </MemoryRouter>,
   );
   expect(screen.queryByRole("link")).not.toBeInTheDocument();
-  expect(screen.getByRole("heading", { name: "Example" })).toBeVisible();
+  // A paused game keeps its name in the plain "Coming later" list (R-037).
+  expect(screen.getByText("Example · paused")).toBeVisible();
   expect(screen.queryByText("Shop")).not.toBeInTheDocument();
   rerender(
     <MemoryRouter>
@@ -70,6 +71,8 @@ it("keeps off services hidden and paused games non-interactive without losing id
     "href",
     "/games/game?path=custom",
   );
+  expect(screen.getByRole("heading", { name: "Example" })).toBeVisible();
+  expect(screen.queryByText("Shop")).not.toBeInTheDocument();
 });
 it("applies service capabilities and bounded legacy intent", () => {
   expect(
@@ -127,7 +130,8 @@ it("filters featured offers by selected service, expiry and exact release", () =
       <GameDiscovery release={release} selected={null} />
     </MemoryRouter>,
   );
-  expect(screen.getByRole("link", { name: "Review package" })).toHaveAttribute(
+  // R-035: the whole card is one link through its title.
+  expect(screen.getByRole("link", { name: "Scoped offer" })).toHaveAttribute(
     "href",
     "/games/example/packages/pack?variant=basic&coupon=SAVE",
   );

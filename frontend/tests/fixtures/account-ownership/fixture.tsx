@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, Outlet, RouterProvider } from "react-router";
 import AdminShell from "../../../app/admin/shell";
+import OrderList from "../../../app/orders/list";
 import { PageHeader } from "../../../app/ui/page-header";
 import { AuthorizedIdentity } from "../../../app/identity/frame";
 import type { Session } from "../../../app/identity/api";
@@ -362,6 +363,44 @@ window.fetch = async (input, init) => {
   );
   const path = url.pathname.slice("/api/v1".length);
   if (path.endsWith("/session")) return send(session);
+  // Round 29 (D7): the admin order list at 1280–1440, with the columns that
+  // used to break mid-word ("c0ffee0 / 0" in Customer) or spill.
+  if ((path === "/orders" || path === "/admin/orders") && method === "GET")
+    return send({
+      next: "",
+      orders: (
+        [
+          "submitted",
+          "awaiting_payment",
+          "in_progress",
+          "on_hold",
+          "completed",
+          "cancelled",
+        ] as const
+      ).map((state, index) => ({
+        id: `c0ffee00-0000-4000-8000-00000000010${String(index)}`,
+        version: 1,
+        kind: index % 2 ? "custom" : "package",
+        state,
+        slug: "mobile-legends",
+        service: "rank_boost",
+        package: "",
+        variant: "",
+        title: index ? "Epic II to Mythic · account play" : "Custom rank boost",
+        game_name: "Mobile Legends",
+        created_at: "2026-11-20T08:00:00Z",
+        updated_at: "2026-11-25T08:02:00Z",
+        accepted_price: { currency: "USD", amount_minor: "12345" },
+        staff: {
+          customer_id: `c0ffee00-0000-4000-8000-00000000000${String(index)}`,
+          assigned_id:
+            index % 3
+              ? `b0057e20-0000-4000-8000-00000000000${String(index)}`
+              : "",
+          payment_state: index > 1 ? "paid" : "unpaid",
+        },
+      })),
+    });
   if (path === "/admin/catalog/games") return send({ games, next: "" });
   if (path === "/admin/account-agreement-defaults")
     return send(fixtureDefaults);
@@ -524,6 +563,10 @@ createRoot(root).render(
           <Frame title="Account inventory" action={<AddPlayoraAccountLink />} />
         ),
         children: [{ path: "/admin/accounts", element: <AccountInventory /> }],
+      },
+      {
+        element: <Frame title="Orders" />,
+        children: [{ path: "/admin/orders", element: <OrderList admin /> }],
       },
       {
         element: <Frame title="Account listing" />,

@@ -9,7 +9,7 @@
   }
   .snapshot-kicker {
     font-size: var(--fs-small);
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: 0;
   }
   .catalog-snapshot .snapshot-kicker {
@@ -29,7 +29,7 @@
     font-size: var(--fs-display);
     line-height: 1.06;
     letter-spacing: -0.056em;
-    font-weight: 650;
+    font-weight: 600;
   }
   .catalog-snapshot .snapshot-head em {
     font-family: var(--font-sans);
@@ -111,13 +111,13 @@
     font-size: var(--fs-display);
     line-height: 0.95;
     letter-spacing: -0.07em;
-    font-weight: 620;
+    font-weight: 600;
     white-space: nowrap;
   }
   .catalog-snapshot .snapshot-figures dt {
     margin-top: 10px;
     font-size: var(--fs-h3);
-    font-weight: 620;
+    font-weight: 600;
     letter-spacing: -0.02em;
     line-height: 1.2;
     color: var(--text);
@@ -136,7 +136,7 @@
     margin-top: 14px;
     color: var(--action);
     font-size: var(--fs-small);
-    font-weight: 650;
+    font-weight: 600;
     text-decoration: none;
   }
   .snapshot-cta:hover,

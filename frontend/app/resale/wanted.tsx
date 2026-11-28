@@ -2,6 +2,7 @@ import { useRef, type RefObject } from "react";
 import { Link } from "../portal-router";
 import { useResource } from "../orders/resource";
 import { z } from "../validation";
+import { motionReduced } from "../ui/reduced-motion";
 
 // Staff-authored plain text. React renders it as text; markup is never parsed.
 export const wantedPublicSchema = z.object({
@@ -66,9 +67,8 @@ export function WantedTeaser({
         const target = section.current;
         if (!target) return;
         event.preventDefault();
-        const reduced = window.matchMedia(
-          "(prefers-reduced-motion: reduce)",
-        ).matches;
+        // Round 9 (G8): the device or the "Reduce motion" setting.
+        const reduced = motionReduced();
         target.scrollIntoView({
           block: "start",
           behavior: reduced ? "auto" : "smooth",

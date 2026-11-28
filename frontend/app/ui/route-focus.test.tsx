@@ -1,6 +1,7 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { useEffect, useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { Link, Outlet, useSearchParams } from "../portal-router";
 import { RouteFocus } from "./route-focus";
 
@@ -41,7 +42,61 @@ function Record() {
     </>
   );
 }
-function setup() {
+// A list that renders after its client data load, like #wanted-accounts.
+function Accounts() {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setShown(true);
+    }, 20);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, []);
+  return (
+    <>
+      <h1>Accounts</h1>
+      {shown && (
+        <section id="wanted" tabIndex={-1} aria-label="Wanted">
+          Wanted
+        </section>
+      )}
+    </>
+  );
+}
+// A page that lands its own target, like #purchase-review: it focuses its
+// heading, then gives the panel its id.
+function Own() {
+  const [anchored, setAnchored] = useState(false);
+  return (
+    <>
+      <h1>Order</h1>
+      <section id={anchored ? "own" : undefined} aria-label="Own">
+        <h2
+          tabIndex={-1}
+          ref={(element) => {
+            if (!element || anchored) return;
+            element.focus();
+            setTimeout(() => {
+              setAnchored(true);
+            }, 10);
+          }}
+        >
+          Your purchase review
+        </h2>
+      </section>
+    </>
+  );
+}
+const scrolled = vi.fn();
+afterEach(() => {
+  scrolled.mockClear();
+  vi.useRealTimers();
+  // jsdom has no scrollIntoView of its own.
+  Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+});
+function setup(entry = "/games/mlbb") {
+  Element.prototype.scrollIntoView = scrolled;
   const router = createMemoryRouter(
     [
       {
@@ -51,10 +106,12 @@ function setup() {
           { path: "games/mlbb", Component: Hub },
           { path: "games/mlbb/shop", Component: Shop },
           { path: "games/mlbb/record", Component: Record },
+          { path: "games/mlbb/accounts", Component: Accounts },
+          { path: "games/mlbb/own", Component: Own },
         ],
       },
     ],
-    { initialEntries: ["/games/mlbb"] },
+    { initialEntries: [entry] },
   );
   render(<RouterProvider router={router} />);
   return router;
@@ -86,4 +143,54 @@ it("does not fight a page that moves focus itself", async () => {
   const router = setup();
   await act(() => router.navigate("/games/mlbb/record"));
   expect(screen.getByTestId("section")).toHaveFocus();
+});
+
+async function landsOnWanted() {
+  const target = await screen.findByRole("region", { name: "Wanted" });
+  await waitFor(() => {
+    expect(target).toHaveFocus();
+  });
+  expect(scrolled).toHaveBeenCalledOnce();
+  expect(scrolled.mock.contexts[0]).toBe(target);
+  expect(scrolled).toHaveBeenCalledWith({ block: "start" });
+}
+
+it("lands on a #fragment target that renders late, after a client navigation (round 39)", async () => {
+  const router = setup();
+  await act(() => router.navigate("/games/mlbb/accounts#wanted"));
+  await landsOnWanted();
+});
+
+it("lands on a #fragment target that renders late, on the first load (round 39)", async () => {
+  setup("/games/mlbb/accounts#wanted");
+  await landsOnWanted();
+});
+
+it("leaves a target the page lands itself (#purchase-review)", async () => {
+  const router = setup();
+  await act(() => router.navigate("/games/mlbb/own#own"));
+  const heading = screen.getByRole("heading", { name: "Your purchase review" });
+  await waitFor(() => {
+    expect(screen.getByRole("region", { name: "Own" })).toHaveAttribute(
+      "id",
+      "own",
+    );
+  });
+  // Past the two frames the arrival would have waited.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 60)));
+  expect(scrolled).not.toHaveBeenCalled();
+  expect(heading).toHaveFocus();
+});
+
+it("falls back to the h1 when a client navigation's target never appears", async () => {
+  const router = setup();
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  await act(() => router.navigate("/games/mlbb/shop#missing"));
+  const heading = screen.getByRole("heading", { level: 1 });
+  expect(heading).not.toHaveFocus();
+  act(() => {
+    vi.advanceTimersByTime(2000);
+  });
+  expect(heading).toHaveFocus();
+  expect(scrolled).not.toHaveBeenCalled();
 });

@@ -57,7 +57,10 @@ function WalletRefundRow({ record }: { record: Transfer }) {
     <li className="case-refund-row">
       <div className="case-refund-head">
         <strong>
-          {minor ? usd(minor) : `USD ${record.amount}`} to your wallet
+          <span className="money">
+            {minor ? usd(minor) : `USD ${record.amount}`}
+          </span>{" "}
+          to your wallet
         </strong>
         <span
           className="order-turn-chip"

@@ -39,20 +39,49 @@ it("switches reviewed screenshots and clamps selection when a release changes", 
   ).toHaveAttribute("src", "/revised");
   expect(screen.getByText("Reviewed screenshot 1 of 1")).toBeVisible();
 });
-it("handles absent and failed public images without hiding controls", () => {
+it("handles absent and failed public images", () => {
   const view = render(<AccountGallery images={[]} title="Account" />);
   expect(screen.getByText("No screenshots provided")).toBeVisible();
   expect(
     screen.queryByRole("button", { name: "View full screen" }),
   ).not.toBeInTheDocument();
-  view.rerender(<AccountGallery images={["/failed"]} title="Account" />);
+  // Round 7 (R-070): a screenshot that fails leaves the gallery; with none
+  // left the listing's fallback (the typographic card) takes its place,
+  // with no "Reviewed screenshot" label, thumbnail or viewer.
+  view.rerender(
+    <AccountGallery
+      images={["/failed"]}
+      title="Account"
+      fallback={<p>Typographic card</p>}
+    />,
+  );
   fireEvent.error(
     screen.getByRole("img", { name: "Account — reviewed view 1" }),
   );
-  expect(screen.getByText("Image unavailable")).toBeVisible();
+  expect(screen.getByText("Typographic card")).toBeVisible();
+  expect(screen.queryByText(/Reviewed screenshot/)).not.toBeInTheDocument();
   expect(
-    screen.getByRole("button", { name: "View full screen" }),
-  ).toBeVisible();
+    screen.queryByRole("button", { name: "View full screen" }),
+  ).not.toBeInTheDocument();
+  expect(screen.queryByText("Image unavailable")).not.toBeInTheDocument();
+});
+
+it("moves to the next screenshot when one fails and renumbers the rest", () => {
+  render(
+    <AccountGallery
+      images={["/failed", "/b"]}
+      title="Account"
+      fallback={<p>Typographic card</p>}
+    />,
+  );
+  fireEvent.error(
+    screen.getByRole("img", { name: "Account — reviewed view 1" }),
+  );
+  expect(
+    screen.getByRole("img", { name: "Account — reviewed view 1" }),
+  ).toHaveAttribute("src", "/b");
+  expect(screen.getByText("Reviewed screenshot 1 of 1")).toBeVisible();
+  expect(screen.queryByText("Typographic card")).not.toBeInTheDocument();
 });
 
 it("treats the card thumbnail as card-only unless it is the only picture", () => {
@@ -136,7 +165,7 @@ it("opens the viewer at the current picture from the figure and from View full s
   expect(play).not.toHaveBeenCalled();
 });
 
-it("shows the O fallback for a thumbnail that failed before hydration (§5.5)", () => {
+it("drops screenshots whose thumbnails failed before hydration (round 7)", () => {
   // No error event reaches React for an image that failed before it
   // hydrated: the browser reports it complete with no natural width.
   const complete = Object.getOwnPropertyDescriptor(
@@ -148,20 +177,18 @@ it("shows the O fallback for a thumbnail that failed before hydration (§5.5)", 
     get: () => true,
   });
   try {
-    const { container } = render(
+    render(
       <AccountGallery
         images={["/broken-a", "/broken-b"]}
         title="Mythic account"
+        fallback={<p>Typographic card</p>}
       />,
     );
-    const choose = screen.getByRole("group", { name: "Choose screenshot" });
-    expect(choose.querySelectorAll("img")).toHaveLength(0);
+    expect(screen.getByText("Typographic card")).toBeVisible();
     expect(
-      container.querySelectorAll(".gallery-thumbnail-fallback"),
-    ).toHaveLength(2);
-    expect(
-      screen.getAllByRole("button", { name: /^View screenshot/ }),
-    ).toHaveLength(2);
+      screen.queryByRole("button", { name: /^View screenshot/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Reviewed screenshot/)).not.toBeInTheDocument();
   } finally {
     if (complete)
       Object.defineProperty(HTMLImageElement.prototype, "complete", complete);

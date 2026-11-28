@@ -1,4 +1,6 @@
+import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import { Disclosure } from "../ui/primitives/disclosure";
+import { PhoneEditNote } from "../admin/editor-lock";
 import { useEffect, useRef, useState } from "react";
 import {
   Action,
@@ -29,6 +31,7 @@ import { boundedTextIssue, useEditorValidation } from "../ui/editor-validation";
 import { refundProposalIssues } from "./transfer-validation";
 import { SellerSettlementReview } from "../resale/seller-settlement";
 import { walletAmount } from "./amount";
+import { separator } from "../ui/separators";
 import { WorkspaceDialog } from "../ui/detail-dialog";
 import { useRecordDraft } from "../ui/record-drafts";
 import { denied } from "../support/chat-state";
@@ -174,7 +177,10 @@ export function TransferRecord({
     return (
       <article className="finance-review-summary finance-wallet-refund">
         <div className="order-section-heading">
-          <h3>Refund · USD {walletAmount(record.amount)}</h3>
+          <h3>
+            Refund{separator}
+            <span className="money">USD {walletAmount(record.amount)}</span>
+          </h3>
           <strong className="order-state-label">Awaiting approval</strong>
         </div>
         <WalletRefundApproval
@@ -216,8 +222,15 @@ export function TransferRecord({
     <FieldValidation value={validation.validation}>
       <article className="catalog-section transfer-record">
         <h3>
-          {noun} · {wallet ? walletAmount(record.amount) : record.amount}{" "}
-          {record.currency.toUpperCase()} · {destination}
+          {/* Z3: no wrapped line starts with "·". */}
+          {noun}
+          {separator}
+          <span className="money">
+            {wallet ? walletAmount(record.amount) : record.amount}{" "}
+            {record.currency.toUpperCase()}
+          </span>
+          {separator}
+          {destination}
         </h3>
         {compactReview ? (
           <Disclosure
@@ -303,8 +316,11 @@ export function TransferRecord({
         {conversion && (
           <section>
             <h4>
-              Proposed wallet credit · USD{" "}
-              {minorDisplay(conversion.amount_minor)}
+              {/* Round 14 (S5): money is champagne (D1); value unchanged. */}
+              Proposed wallet credit ·{" "}
+              <span className="money">
+                USD {minorDisplay(conversion.amount_minor)}
+              </span>
             </h4>
             <p>{conversion.terms}</p>
             <p>
@@ -341,7 +357,7 @@ export function TransferRecord({
           !(wallet && !seller) &&
           !settlement?.required &&
           (wallet || converted || record.may_convert || (owner && !seller)) && (
-            <fieldset disabled={refreshing || busy}>
+            <fieldset disabled={refreshing || busy} data-edit-entry>
               <legend>
                 {wallet || converted
                   ? "Review wallet credit"
@@ -654,6 +670,7 @@ function WalletRefundApproval({
         {compact ? (
           <>
             <button
+              data-edit-entry
               className="button"
               type="button"
               aria-haspopup="dialog"
@@ -668,6 +685,7 @@ function WalletRefundApproval({
               Review wallet refund
             </button>
             <WorkspaceDialog
+              money
               open={open && visible && !accessDenied}
               title="Approve wallet refund"
               busy={busy}
@@ -974,6 +992,7 @@ export default function Refunds({
     `${admin ? "/admin" : ""}/orders/${orderID}/refunds`,
     transfersSchema,
   );
+  useRefreshOnReturn(resource.reload);
   const reloadRefunds = resource.reload;
   useEffect(() => {
     // The order workspace keeps proposal drafts mounted across refreshes.
@@ -1050,19 +1069,23 @@ export default function Refunds({
               />
             ))}
             {hadCase && (
-              <Disclosure
-                className="order-detail-disclosure"
-                id={`refund-proposal-${orderID}`}
-                summary="Propose another refund"
-              >
-                <Proposal
-                  orderID={orderID}
-                  orderVersion={orderVersion}
-                  caseID={caseID}
-                  reload={resource.reload}
-                  disabled={blocked || !visible}
-                />
-              </Disclosure>
+              <>
+                <PhoneEditNote />
+                <Disclosure
+                  className="order-detail-disclosure"
+                  id={`refund-proposal-${orderID}`}
+                  summary="Propose another refund"
+                  data-edit-entry
+                >
+                  <Proposal
+                    orderID={orderID}
+                    orderVersion={orderVersion}
+                    caseID={caseID}
+                    reload={resource.reload}
+                    disabled={blocked || !visible}
+                  />
+                </Disclosure>
+              </>
             )}
             <Disclosure
               className="order-detail-disclosure"
@@ -1098,13 +1121,17 @@ export default function Refunds({
     <section aria-label="Refund history">
       {!compact && <h3>Refund history</h3>}
       <ErrorNotice error={resource.error} />
-      <Action
-        variant="secondary"
-        disabled={resource.loading}
-        onClick={resource.reload}
-      >
-        Refresh refunds
-      </Action>
+      {/* R-013: no standing Refresh; a retry only after a failed read. The
+          history re-reads when the visitor returns to the page. */}
+      {!!resource.error && (
+        <Action
+          variant="secondary"
+          disabled={resource.loading}
+          onClick={resource.reload}
+        >
+          Refresh refunds
+        </Action>
+      )}
       {!resource.data ? (
         resource.loading ? (
           <p role="status">Loading refunds…</p>

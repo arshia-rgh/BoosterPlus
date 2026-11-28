@@ -55,6 +55,17 @@ function setup(state: string) {
 it("keeps historical transfers read-only until staff offers a conversion", () => {
   setup("recipient_pending");
   render(<Refunds orderID="order" caseID="" admin={false} owner={false} />);
+  const heading = screen.getByRole("heading", {
+    name: "Refund\u00a0· 1.234567890123456789 USDTTRC20\u00a0· Historical agreement",
+  });
+  expect(heading.querySelector(".money")).toHaveTextContent(
+    /^1\.234567890123456789 USDTTRC20$/,
+  );
+  // Z3: each "·" is held to the word before it, so no line starts with it.
+  expect(heading.textContent).not.toMatch(/ ·/);
+  expect(heading.textContent).toMatch(
+    /^Refund\u00a0· .+\u00a0· Historical agreement$/,
+  );
   expect(
     screen.queryByLabelText(/destination address/i),
   ).not.toBeInTheDocument();
@@ -389,6 +400,10 @@ it("keeps an opted-in wallet approval draft on close, invalidates changed source
     </MemoryRouter>,
   );
   const trigger = screen.getByRole("button", { name: "Review wallet refund" });
+  const heading = screen.getByRole("heading", {
+    name: "Refund\u00a0· USD 4.25",
+  });
+  expect(heading.querySelector(".money")).toHaveTextContent(/^USD 4\.25$/);
   expect(
     screen.queryByRole("button", { name: "Credit customer wallet" }),
   ).not.toBeInTheDocument();
@@ -540,7 +555,11 @@ it("keeps an uncertain proposal tied to its original case when the active case c
   const view = render(
     <Refunds orderID="order" caseID="original-case" admin owner layered />,
   );
-  fireEvent.click(screen.getByText("Propose another refund"));
+  const proposal = screen.getByRole("button", {
+    name: "Propose another refund",
+  });
+  expect(proposal.closest("[data-edit-entry]")).not.toBeNull();
+  fireEvent.click(proposal);
   fireEvent.change(screen.getByLabelText("Refund source receipt"), {
     target: { value: "source" },
   });

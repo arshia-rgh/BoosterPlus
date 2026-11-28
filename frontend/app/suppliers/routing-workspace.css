@@ -14,10 +14,12 @@
   .routing-workspace :is(p, strong, span) {
     overflow-wrap: anywhere;
   }
-  .routing-workspace :is(h3, h4) {
+  /* Round 31: the section heading is h2.section-heading and its subheads
+     h3.subsection-heading (were h3 and h4), with the same look. */
+  .routing-workspace :is(h2, h3, h4) {
     margin-block: 1rem 0.65rem;
   }
-  .routing-workspace h4 {
+  .routing-workspace :is(h4, .subsection-heading) {
     font-size: 1rem;
   }
   .routing-workspace-grid {

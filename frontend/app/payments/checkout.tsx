@@ -3,17 +3,11 @@ import { LocalTime } from "../ui/local-time";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Anchor, useLocation } from "../portal-router";
 import { Action, ErrorNotice } from "../catalog/controls";
-import {
-  APIError,
-  errorMessage,
-  post,
-  unknownErrorMessage,
-} from "../identity/api";
+import { APIError, errorMessage, post } from "../identity/api";
 import type { Detail } from "../orders/model";
 import { useResource } from "../orders/resource";
 import { ClarityLink } from "../orders/clarity-link";
 import { shortDateTime } from "../orders/order-clarity-shared";
-import { PurchaseSteps } from "../orders/purchase-steps";
 import { consentIssue } from "../orders/consent-issue";
 import { ActionFields } from "../ui/action-fields";
 import { ConsentCheckbox } from "../ui/consent-checkbox";
@@ -144,11 +138,7 @@ function PaymentRefunds({ detail }: { detail: Detail }) {
 const refused = "That didn't go through. Check the amounts and try again.";
 /** Codes with their own message keep it; anything generic gets one plain line. */
 function refusalMessage(error: unknown): string | undefined {
-  if (error instanceof APIError)
-    return error.message === unknownErrorMessage(error.code) ||
-      error.message === unknownErrorMessage(`http_${String(error.status)}`)
-      ? refused
-      : undefined;
+  if (error instanceof APIError) return error.generic ? refused : undefined;
   return errorMessage(error) === "The service is unavailable. Please try again."
     ? refused
     : undefined;
@@ -194,12 +184,15 @@ function PayTotal({ detail }: { detail: Detail }) {
           {lines.map((line) => (
             <div key={line.key}>
               <dt>{line.label}</dt>
-              <dd>{money(data.currency, line.amount_minor)}</dd>
+              <dd className="money">
+                {money(data.currency, line.amount_minor)}
+              </dd>
             </div>
           ))}
         </dl>
       )}
-      <div className="order-pay-total">
+      {/* The money check (OA-1, BT-08): the amount never moves. */}
+      <div className="order-pay-total" data-money-slot>
         <span>Amount due</span>
         <DiscountedPrice price={price} size="summary" />
       </div>
@@ -228,8 +221,13 @@ function PayCard({
     if (focus) heading.current?.focus();
   }, [focus]);
   return (
-    <section className="catalog-section order-pay" aria-labelledby={id}>
-      <PurchaseSteps current="pay" />
+    <section
+      className="catalog-section order-pay"
+      aria-labelledby={id}
+      data-money-card
+    >
+      {/* F-03: the order record keeps only its order tracker; the purchase
+          stepper belongs to the purchase flow, which is over by now. */}
       <h2 id={id} ref={heading} tabIndex={-1}>
         Payment
       </h2>
@@ -251,7 +249,7 @@ function PayBar({ amount, children }: { amount: string; children: ReactNode }) {
       {/* The same figure is read above as "Amount due"; this is visual. */}
       <p className="order-pay-bar-amount" aria-hidden="true">
         <span>Amount due</span>
-        <strong>{amount}</strong>
+        <strong data-money-slot>{amount}</strong>
       </p>
       {children}
     </div>
@@ -438,29 +436,37 @@ function PayFromWallet({
         <div>
           <dt>Wallet</dt>
           <dd>
-            <span className="order-pay-amount">{usd(cash)}</span> cash ·{" "}
-            <span className="order-pay-amount">{usd(credit)}</span> credit
+            <span className="order-pay-amount" data-money-slot>
+              {usd(cash)}
+            </span>{" "}
+            cash ·{" "}
+            <span className="order-pay-amount" data-money-slot>
+              {usd(credit)}
+            </span>{" "}
+            credit
           </dd>
         </div>
         {promo && (
           <div>
             <dt>Credit used first</dt>
             <dd>
-              <span className="order-pay-amount">{usd(quote.promo_minor)}</span>
+              <span className="order-pay-amount" data-money-slot>
+                {usd(quote.promo_minor)}
+              </span>
             </dd>
           </div>
         )}
         <div>
           <dt>After payment</dt>
           <dd>
-            <span className="order-pay-amount">
+            <span className="order-pay-amount" data-money-slot>
               {cashAfter >= 0n ? usd(cashAfter.toString()) : usd("0")}
             </span>{" "}
             cash
             {promo && (
               <>
                 {" · "}
-                <span className="order-pay-amount">
+                <span className="order-pay-amount" data-money-slot>
                   {usd((creditAfter >= 0n ? creditAfter : 0n).toString())}
                 </span>{" "}
                 credit
@@ -546,13 +552,18 @@ function PaidCard({
   const paid = receiptPaid(receipt);
   const customer = detail.order.staff?.customer_id;
   return (
-    <article className="order-paid">
+    <article className="order-paid" data-money-card>
       <p className="order-paid-line">
         {paid && <Icon name="check-circle" className="order-paid-icon" />}
-        <strong>
+        <strong data-money-slot>
+          {/* R23 (D1): the amount takes the money style; the words don't. */}
+          {paid ? "Paid " : ""}
+          <span className="money">{amount}</span>
           {paid
-            ? `Paid ${amount}${funding ? ` from ${admin ? "their" : "your"} wallet` : ""}`
-            : `${amount} · Being checked`}
+            ? funding
+              ? ` from ${admin ? "their" : "your"} wallet`
+              : ""
+            : " · Being checked"}
         </strong>{" "}
         <time dateTime={receipt.created_at}>
           {shortDateTime(receipt.created_at)}

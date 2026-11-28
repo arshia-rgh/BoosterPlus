@@ -18,6 +18,7 @@ import BoosterWallet from "../../../app/wallet/booster";
 import PersonWallet from "../../../app/wallet/person";
 import { EarningsList, EarningsDetail } from "../../../app/earnings/page";
 import Finance from "../../../app/payments/finance";
+import { financeTitle } from "../../../app/payments/finance-views";
 import Directory from "../../../app/admin/directory";
 import OperationsOverview from "../../../app/operations/overview";
 import { TransferRecord } from "../../../app/payments/refunds";
@@ -102,8 +103,12 @@ function Screen() {
   ) : pathname.endsWith("/earnings") ? (
     <EarningsList />
   ) : /^\/admin\/finance(\/[a-z-]+)?$/.test(pathname) ? (
-    // Finance views are sub-routes, /admin/finance/<view> (03 §3.1).
-    <Finance />
+    // Finance views are sub-routes, /admin/finance/<view> (03 §3.1). The
+    // route's Identity frame titles each view with its h1.
+    <>
+      <h1>{financeTitle(pathname.split("/")[3])}</h1>
+      <Finance />
+    </>
   ) : pathname === "/admin/customers" ? (
     <Directory />
   ) : pathname === "/admin/team/boosters" ? (
@@ -164,7 +169,11 @@ function Screen() {
       </article>
     </>
   ) : scene === "later-refund" ? (
-    <LaterShopRefund order="synthetic-order" changed={() => {}} />
+    // The product renders this inside the order's delivery section (h2).
+    <>
+      <h2>Order delivery</h2>
+      <LaterShopRefund order="synthetic-order" changed={() => {}} />
+    </>
   ) : scene === "staff-failure" ? (
     <SupplierResolution
       orderID="synthetic-order"

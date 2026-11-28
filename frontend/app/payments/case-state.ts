@@ -6,17 +6,20 @@ import { caseListSchema } from "./cases-model";
 /**
  * The state of the customer's open help request, so the order banner can say
  * whose turn it is. Every case change moves the order version, which rereads.
- * A failed read leaves the banner on its work-based wording.
+ * Undefined means the current revision is unconfirmed, null means its read
+ * failed, and an empty string means the read confirmed there is no open case.
  */
 export function useActiveCaseState(
   orderID: string,
   enabled: boolean,
   revision: number,
 ) {
-  const [value, setValue] = useState<{ key: string; state: string } | null>(
-    null,
-  );
+  const [value, setValue] = useState<{
+    key: string;
+    state: string | null;
+  } | null>(null);
   const key = `${orderID}:${String(revision)}`;
+  if (!enabled && value) setValue(null);
   useEffect(() => {
     if (!enabled) return;
     let active = true;
@@ -31,11 +34,11 @@ export function useActiveCaseState(
           });
       })
       .catch(() => {
-        // Keep the last known state; the Help tab shows its own read error.
+        if (active) setValue({ key, state: null });
       });
     return () => {
       active = false;
     };
   }, [orderID, enabled, key]);
-  return enabled && value?.key.startsWith(`${orderID}:`) ? value.state : "";
+  return enabled && value?.key === key ? value.state : undefined;
 }

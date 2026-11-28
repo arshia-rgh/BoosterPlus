@@ -22,10 +22,12 @@ export function ProductPreview({
         {value.variants.map((variant) => (
           <li key={variant.key}>
             <strong>{variant.label || variant.key}</strong> ·{" "}
-            {price({
-              currency: variant.currency,
-              amount_minor: variant.unit_amount_minor,
-            })}{" "}
+            <span className="money">
+              {price({
+                currency: variant.currency,
+                amount_minor: variant.unit_amount_minor,
+              })}
+            </span>{" "}
             {value.supplier ? (
               <>
                 {" "}

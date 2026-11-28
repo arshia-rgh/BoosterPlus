@@ -148,8 +148,11 @@ export default function PricingPreview({
                   <ul>
                     {result.lines.map((line) => (
                       <li key={line.key}>
-                        {line.label}: {result.currency}{" "}
-                        {minorDisplay(line.amount_minor)}
+                        {line.label}:{" "}
+                        {/* R23 (D1): the amount takes the money style. */}
+                        <span className="money">
+                          {result.currency} {minorDisplay(line.amount_minor)}
+                        </span>
                       </li>
                     ))}
                   </ul>

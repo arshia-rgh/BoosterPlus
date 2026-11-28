@@ -3,6 +3,86 @@ import { useLocation } from "../portal-router";
 
 /** How long a client navigation may wait for its page heading to render. */
 const settleMs = 3000;
+/** How long a #fragment arrival may wait for its target to render. */
+const arriveMs = 2000;
+
+function deliberate() {
+  const active = document.activeElement;
+  if (document.querySelector("dialog[open]")) return true;
+  // Page code focused something it made focusable for that purpose.
+  return (
+    active instanceof HTMLElement &&
+    active !== document.body &&
+    active.closest("main") !== null &&
+    active.getAttribute("tabindex") === "-1"
+  );
+}
+
+function focusHeading() {
+  const heading = document.querySelector<HTMLElement>("main h1");
+  if (!heading) return;
+  if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
+  heading.focus({ preventScroll: true });
+}
+
+/**
+ * Lands on a #fragment target that may render after the route (its data
+ * loads on the client, so the browser's own fragment scroll found nothing):
+ * waits up to arriveMs for it, scrolls it to the top (its scroll-margin
+ * applies) and focuses it, or the page h1 when it can't take focus. A page
+ * that handles its own target first (#purchase-review focuses its heading
+ * before its id appears) wins. A client navigation whose target never
+ * appears falls back to the h1; a first load keeps the browser's focus.
+ */
+function arrive(id: string, fallback: boolean) {
+  let frame = 0;
+  const find = () => {
+    try {
+      return document.getElementById(decodeURIComponent(id));
+    } catch {
+      return null; // a malformed escape names nothing
+    }
+  };
+  const land = () => {
+    const target = find();
+    if (!target) return false;
+    if (deliberate()) return true;
+    // Two frames: whatever revealed the target paints first, so the scroll
+    // is never part of that frame's layout shift (§11.3, round 38).
+    frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        if (deliberate() || !target.isConnected) return;
+        target.scrollIntoView({ block: "start" });
+        if (target.hasAttribute("tabindex") || target.tabIndex >= 0)
+          target.focus({ preventScroll: true });
+        else focusHeading();
+      });
+    });
+    return true;
+  };
+  if (land())
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  const observer = new MutationObserver(() => {
+    if (land()) observer.disconnect();
+  });
+  observer.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["id"],
+  });
+  const timer = window.setTimeout(() => {
+    observer.disconnect();
+    if (fallback && !deliberate()) focusHeading();
+  }, arriveMs);
+  return () => {
+    observer.disconnect();
+    window.clearTimeout(timer);
+    cancelAnimationFrame(frame);
+  };
+}
 
 /**
  * Moves focus to the page h1 after every client-side navigation (DESIGN §7.4,
@@ -10,26 +90,18 @@ const settleMs = 3000;
  * search-parameter or hash changes that keep the path keep the page. Pages
  * that move focus themselves win: a record section switch focuses its
  * content, a dialog keeps its own focus, so either leaves the h1 alone.
+ * A destination with a #fragment belongs to its target, as in a browser,
+ * including the first load: see arrive() (round 39).
  */
 export function RouteFocus() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const previous = useRef<string | null>(null);
   useEffect(() => {
     const first = previous.current === null;
     const changed = previous.current !== pathname;
     previous.current = pathname;
+    if (hash && (first || changed)) return arrive(hash.slice(1), !first);
     if (first || !changed) return;
-    const deliberate = () => {
-      const active = document.activeElement;
-      if (document.querySelector("dialog[open]")) return true;
-      // Page code focused something it made focusable for that purpose.
-      return (
-        active instanceof HTMLElement &&
-        active !== document.body &&
-        active.closest("main") !== null &&
-        active.getAttribute("tabindex") === "-1"
-      );
-    };
     const focus = () => {
       if (deliberate()) return true;
       const heading = document.querySelector<HTMLElement>("main h1");
@@ -60,6 +132,7 @@ export function RouteFocus() {
       observer.disconnect();
       window.clearTimeout(timer);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the hash is read for the path change only; a hash-only change keeps the page.
   }, [pathname]);
   return null;
 }

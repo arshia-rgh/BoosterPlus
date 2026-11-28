@@ -1,3 +1,4 @@
+import { orderSectionPath } from "../orders/presentation";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { LocalTime } from "../ui/local-time";
 import { SupplierAttention } from "./supplier-attention";
@@ -248,7 +249,7 @@ function PrivateDelivery({
         <dl className="order-fact-grid">
           <div>
             <dt>Accepted total</dt>
-            <dd>
+            <dd className="money">
               {data.purchase.variant.currency}{" "}
               {minorDisplay(
                 data.purchase.payable_minor ?? data.purchase.amount_minor,
@@ -339,7 +340,7 @@ function PrivateDelivery({
             !data.supplier?.needs_review && (
               <Link
                 className="button"
-                to={`/orders/${data.order_id}?section=payment`}
+                to={orderSectionPath(data.order_id, "payment")}
               >
                 Continue to payment
               </Link>
@@ -356,7 +357,12 @@ function PrivateDelivery({
           <Link
             className="ui-button"
             data-variant="secondary"
-            to={`${admin ? "/admin" : ""}/orders/${data.order_id}?section=messages`}
+            to={
+              // 03 §3.1: a customer order's sections are paths (round 8, F8).
+              admin
+                ? `/admin/orders/${data.order_id}?section=messages`
+                : orderSectionPath(data.order_id, "messages")
+            }
           >
             {admin &&
             data.supplier?.resolution === "completed" &&

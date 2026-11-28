@@ -47,7 +47,11 @@ describe("Stage lifecycle (threejs-experience-spec §4.3, §14.4)", () => {
   it("renders only the aria-hidden poster and requests no host in the Static tier", async () => {
     state.tier = "static";
     const { container } = render(
-      <Stage kind="hero" model={model} poster={<img alt="" src="/p.jpg" />} />,
+      <Stage
+        kind="ascent"
+        model={model}
+        poster={<img alt="" src="/p.jpg" />}
+      />,
     );
     expect(
       container.querySelector(".stage-poster")?.getAttribute("aria-hidden"),
@@ -60,7 +64,7 @@ describe("Stage lifecycle (threejs-experience-spec §4.3, §14.4)", () => {
   it("leaves exactly one live registration after a Strict Mode double mount, and none after unmount", async () => {
     const { unmount } = render(
       <StrictMode>
-        <Stage kind="hero" model={model} poster={<span />} />
+        <Stage kind="ascent" model={model} poster={<span />} />
       </StrictMode>,
     );
     await waitFor(() => {
@@ -76,14 +80,14 @@ describe("Stage lifecycle (threejs-experience-spec §4.3, §14.4)", () => {
 
   it("passes model changes through update() without re-registering", async () => {
     const { rerender } = render(
-      <Stage kind="hero" model={model} poster={<span />} />,
+      <Stage kind="ascent" model={model} poster={<span />} />,
     );
     await waitFor(() => {
       expect(registerStage).toHaveBeenCalledTimes(1);
     });
     rerender(
       <Stage
-        kind="hero"
+        kind="ascent"
         model={{ ...model, view: "shop" }}
         poster={<span />}
       />,

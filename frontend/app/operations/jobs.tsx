@@ -17,6 +17,7 @@ import { Action, ErrorNotice, Text } from "../catalog/controls";
 import { ListFilters } from "../ui/list-filters";
 import { post } from "../identity/api";
 import { useResource } from "../orders/resource";
+import { Skeleton } from "../ui/primitives";
 import {
   jobSchema,
   jobStateSchema,
@@ -94,7 +95,8 @@ function TaskDetail({ job, reload }: { job: Job; reload: () => void }) {
       aria-label={`Task ${job.id}`}
       tabIndex={-1}
     >
-      <h3>{kindLabel(job.kind)}</h3>
+      {/* D2 (round 29): the task is a section under the page's h1. */}
+      <h2 className="section-heading">{kindLabel(job.kind)}</h2>
       <p>
         {stateLabel(job.state)} · {job.attempts} of {job.max_attempts} automatic
         attempts
@@ -295,6 +297,11 @@ export default function BackgroundJobs() {
         />
       )}
       {open && <TaskDetail key={open.id} job={open} reload={resource.reload} />}
+      {selected && !resource.data && !resource.error && (
+        <section className="catalog-section task-pending" aria-hidden="true">
+          <Skeleton label="" lines={6} />
+        </section>
+      )}
       {selected && resource.data && !open && (
         <p role="status">
           That task is not on this page. Choose it again from the list.

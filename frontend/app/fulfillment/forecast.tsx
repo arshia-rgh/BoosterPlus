@@ -10,22 +10,23 @@ import {
   type Forecast,
   type Work,
 } from "./model";
+import { formatTimeRange, useTimeZone } from "../ui/format";
 
 export function ForecastRange({ forecast }: { forecast: Forecast }) {
-  const date = (value: string) =>
-    new Date(value).toLocaleString("en-US", {
-      timeZone: forecast.zone,
-      timeZoneName: "short",
-    });
+  // R-006: each window is one range, the zone once and only when it is not
+  // the viewer's. The viewer's zone comes from the SSR-safe hook.
+  const viewerZone = useTimeZone();
+  const range = (start: string, end: string) =>
+    formatTimeRange(start, end, { timeZone: forecast.zone, viewerZone });
   return (
     <div>
       <p>
-        Estimated start window: {date(forecast.start_earliest)} –{" "}
-        {date(forecast.start_latest)}
+        Estimated start window:{" "}
+        {range(forecast.start_earliest, forecast.start_latest)}
       </p>
       <p>
-        Estimated finish window: {date(forecast.finish_earliest)} –{" "}
-        {date(forecast.finish_latest)}
+        Estimated finish window:{" "}
+        {range(forecast.finish_earliest, forecast.finish_latest)}
       </p>
       <p>
         Operating zone: {forecast.zone}. Calculated{" "}
@@ -108,6 +109,7 @@ export default function ForecastControls({
         </p>
         <ErrorNotice error={error} />
         <Action
+          variant="secondary"
           disabled={busy}
           onClick={() => {
             void calculate();

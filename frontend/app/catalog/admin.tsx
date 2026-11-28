@@ -460,7 +460,7 @@ function Editor({
                     : "Editing does not change published offerings."}
                 </p>
               </div>
-              <div className="catalog-actions">
+              <div className="catalog-actions" data-editor-region>
                 <Action
                   disabled={busy || locked}
                   onClick={() => {
@@ -480,6 +480,7 @@ function Editor({
               </div>
             </div>
             <nav
+              data-editor-region
               className="admin-view-nav catalog-section-nav"
               aria-label="Catalog sections"
             >
@@ -495,7 +496,7 @@ function Editor({
                 </Link>
               ))}
             </nav>
-            <div className="catalog-section-select">
+            <div className="catalog-section-select" data-editor-region>
               <Select
                 label="Catalog section"
                 value={section}
@@ -505,6 +506,7 @@ function Editor({
             </div>
             {status && <p role="status">{status}</p>}
             <fieldset
+              data-editor-region
               disabled={busy || locked}
               className="catalog-editor-fields"
             >
@@ -997,32 +999,58 @@ export default function CatalogAdmin() {
             : "Loading catalog drafts…"}
         </p>
       ) : (
-        <div className="catalog-cards">
+        // R-087: the games are one table, with no primary per game. The
+        // name is the row's one action (the whole row is its target);
+        // below 768 it reads "View", as editing is read-only there (R-088).
+        <>
           {!listing.games.length && (
             <p>No catalog drafts match these filters.</p>
           )}
-          {listing.games.map((game) => (
-            <article className="game-card" key={game.id}>
-              <h2>{game.name}</h2>
-              <p className="quiet">{game.slug}</p>
-              <p>
-                {game.archived
-                  ? "Archived"
-                  : game.published
-                    ? "Published"
-                    : "Draft"}{" "}
-                · revision {game.revision}
-              </p>
-              <Action
-                onClick={() => {
-                  setSelected(game.id);
-                }}
-              >
-                Edit {game.name}
-              </Action>
-            </article>
-          ))}
-        </div>
+          {listing.games.length > 0 && (
+            <table className="catalog-games">
+              <caption className="sr-only">Game catalogs</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Game</th>
+                  <th scope="col">Slug</th>
+                  <th scope="col">Status</th>
+                  <th scope="col" className="catalog-games-number">
+                    Revision
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {listing.games.map((game) => (
+                  <tr key={game.id}>
+                    <th scope="row">
+                      <button
+                        type="button"
+                        className="catalog-games-open"
+                        aria-label={`${locked ? "View" : "Edit"} ${game.name}`}
+                        onClick={() => {
+                          setSelected(game.id);
+                        }}
+                      >
+                        {game.name}
+                      </button>
+                    </th>
+                    <td className="catalog-games-slug">{game.slug}</td>
+                    <td>
+                      {game.archived
+                        ? "Archived"
+                        : game.paused
+                          ? "Paused"
+                          : game.published
+                            ? "Published"
+                            : "Draft"}
+                    </td>
+                    <td className="catalog-games-number">{game.revision}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </>
       )}
       {params.get("after") && (
         <Link
@@ -1038,31 +1066,36 @@ export default function CatalogAdmin() {
           More drafts
         </Link>
       )}
-      <form
-        className="catalog-create"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void create();
-        }}
-      >
-        <fieldset disabled={busy || locked}>
-          <legend>Create a game draft</legend>
-          <div className="catalog-grid">
-            <Text label="New game name" value={name} change={setName} />
-            <Text
-              label="New game slug"
-              value={slug}
-              change={setSlug}
-              help="Permanent lowercase URL slug; letters, numbers and hyphens."
-            />
-          </div>
-          {/* The page has no header action, so creating a draft is its one
+      {/* K4 (round 11): the create form waits for the list, so the list's
+          arrival never pushes it down. */}
+      {listing && (
+        <form
+          className="catalog-create"
+          data-edit-entry
+          onSubmit={(event) => {
+            event.preventDefault();
+            void create();
+          }}
+        >
+          <fieldset disabled={busy || locked}>
+            <legend>Create a game draft</legend>
+            <div className="catalog-grid">
+              <Text label="New game name" value={name} change={setName} />
+              <Text
+                label="New game slug"
+                value={slug}
+                change={setSlug}
+                help="Permanent lowercase URL slug; letters, numbers and hyphens."
+              />
+            </div>
+            {/* The page has no header action, so creating a draft is its one
               primary (§6.1, §13.3). */}
-          <button className="btn" data-variant="primary" type="submit">
-            Create draft
-          </button>
-        </fieldset>
-      </form>
+            <button className="btn" data-variant="primary" type="submit">
+              Create draft
+            </button>
+          </fieldset>
+        </form>
+      )}
     </section>
   );
 }

@@ -15,6 +15,11 @@ import {
   type Query,
   type Report,
 } from "./model";
+/** "needs_information" → "Needs information" (impeccable, round 9). */
+export function statusLabel(value: string) {
+  const words = value.replaceAll("_", " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
 const filters = new Map<Query["kind"], readonly string[]>(
   Object.entries({
     orders: [
@@ -188,7 +193,7 @@ export default function Reports() {
             />
             <Text
               name="from"
-              label="From date (UTC, inclusive)"
+              label="From"
               type="date"
               value={from}
               change={(value) => {
@@ -199,7 +204,7 @@ export default function Reports() {
             />
             <Text
               name="to"
-              label="Until date (UTC, exclusive)"
+              label="Until"
               type="date"
               value={to}
               change={(value) => {
@@ -210,7 +215,7 @@ export default function Reports() {
             />
             <Select
               name="state"
-              label="Current status"
+              label="Status"
               value={state}
               change={(value) => {
                 edit(() => {
@@ -220,13 +225,13 @@ export default function Reports() {
               options={[
                 ["", "All"],
                 ...(filters.get(kind) ?? []).map(
-                  (value) => [value, value] as [string, string],
+                  (value) => [value, statusLabel(value)] as [string, string],
                 ),
               ]}
             />
             <Text
               name="search"
-              label="Search name, alias, action or exact record ID"
+              label="Search"
               value={search}
               change={(value) => {
                 edit(() => {
@@ -234,14 +239,25 @@ export default function Reports() {
                 });
               }}
             />
+            <p className="report-form-help">
+              Dates are UTC: From is included, Until is not. Search matches a
+              name, alias, action or exact record ID.
+            </p>
             {/* The page has no header action: previewing is its primary. */}
             <button type="submit" className="btn" data-variant="primary">
-              Preview report
+              Apply
             </button>
           </fieldset>
         </form>
         <ErrorNotice error={error} />
         {busy && <p role="status">Preparing report…</p>}
+        {/* Round 9 (taste note 2): say what Apply will produce. */}
+        {!preview && !busy && !message && !error && (
+          <p className="report-empty">
+            Choose a report and its filters, then Apply to preview up to 100
+            records.
+          </p>
+        )}
         {message && <p role="status">{message}</p>}
         {preview && (
           <>

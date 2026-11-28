@@ -773,7 +773,7 @@ it("speaks to the customer as you on the form where they enter a password", asyn
     ),
   ).toBeVisible();
   expect(screen.getByText("Waiting for your answer.")).toBeVisible();
-  expect(screen.getByText("Answer by 7 Nov, 05:30.")).toBeVisible();
+  expect(screen.getByText("Answer by 7 Nov 2099, 05:30.")).toBeVisible();
 });
 it("never claims a booster sees answers on a form that isn't shared", async () => {
   const unshared = { ...signInForm, audience: "Recipient and PLAYORA staff" };

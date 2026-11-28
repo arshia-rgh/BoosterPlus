@@ -43,7 +43,7 @@ it.each([false, true])(
       reload,
     });
     const component = (visible: boolean) => (
-      <MemoryRouter initialEntries={["/orders/order?section=delivery"]}>
+      <MemoryRouter initialEntries={["/orders/order/delivery"]}>
         <AccountDelivery
           id="order"
           admin={admin}
@@ -63,7 +63,7 @@ it.each([false, true])(
       }),
     ).toHaveAttribute(
       "href",
-      admin ? "/orders/order?section=payment" : "/orders/order?section=help",
+      admin ? "/orders/order/payment" : "/orders/order/help",
     );
     expect(
       screen.queryByRole("link", {
@@ -447,7 +447,7 @@ it.each([
       null,
     );
     render(
-      <MemoryRouter initialEntries={["/orders/this-order?section=delivery"]}>
+      <MemoryRouter initialEntries={["/orders/this-order/delivery"]}>
         <OrderStatusBanner
           clarity={clarity}
           viewer="customer"
@@ -458,7 +458,10 @@ it.each([
       </MemoryRouter>,
     );
     const banner = within(screen.getByRole("region", { name: "Order status" }));
-    expect(banner.getByText("In progress")).toHaveAttribute("data-neutral");
+    // R-077: the record's one status pill states the status, so the
+    // customer banner shows a chip only when it names a turn; here it
+    // names none.
+    expect(banner.queryByText("In progress")).not.toBeInTheDocument();
     expect(banner.queryByText("Your turn")).not.toBeInTheDocument();
     expect(
       banner.getByRole("heading", { name: "Account delivery is in progress." }),
@@ -506,7 +509,7 @@ it.each([
       reload: vi.fn(),
     });
     render(
-      <MemoryRouter initialEntries={["/orders/this-order?section=delivery"]}>
+      <MemoryRouter initialEntries={["/orders/this-order/delivery"]}>
         <AccountDelivery id="this-order" admin={false} paid changed={vi.fn()} />
       </MemoryRouter>,
     );
@@ -517,10 +520,7 @@ it.each([
     if (ask) {
       expect(
         screen.getByRole("link", { name: "Ask about account access" }),
-      ).toHaveAttribute(
-        "href",
-        "/orders/this-order?section=messages&channel=support",
-      );
+      ).toHaveAttribute("href", "/orders/this-order/messages?channel=support");
       expect(
         screen.getByRole("button", { name: "Review & confirm receipt" }),
       ).toBeEnabled();
@@ -697,3 +697,47 @@ it("retains the acknowledgement draft on close and removes the action when a cas
   ).not.toBeInTheDocument();
   expect(post).not.toHaveBeenCalled();
 });
+
+it.each([
+  [false, "/orders/order/delivery", "/orders/order/messages?channel=support"],
+  [
+    true,
+    "/admin/orders/order?section=fulfillment",
+    "/admin/orders/order?section=messages&channel=support",
+  ],
+])(
+  "links delivered account access help to the record's own chat address (admin=%s, build-38 run)",
+  (admin, at, chat) => {
+    vi.mocked(useResource).mockReturnValue({
+      data: {
+        state: "delivered",
+        version: 2,
+        secret: { state: "active", version: 1 },
+        instructions: "Verify access",
+        dispute_until: null,
+        listing: { product: {} },
+      },
+      loading: false,
+      error: null,
+      reload: vi.fn(),
+    });
+    render(
+      <MemoryRouter initialEntries={[at]}>
+        <AccountDelivery
+          id="order"
+          admin={admin}
+          paid
+          visible
+          changed={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    const links = screen
+      .getAllByRole("link")
+      .filter((link) =>
+        (link.getAttribute("href") ?? "").includes("channel=support"),
+      );
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) expect(link).toHaveAttribute("href", chat);
+  },
+);

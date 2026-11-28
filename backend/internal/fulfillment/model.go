@@ -14,6 +14,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/ordercontract"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/orders"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/vault"
 )
 
@@ -83,6 +84,17 @@ func paid(ctx context.Context, c *ent.Client, id string) (*ent.Order, error) {
 	}
 	return row, nil
 }
+
+// workName names the work from the order's immutable snapshot (orders.Title):
+// package · variant for a fixed package, otherwise the service name. It never
+// reads a current catalog.
+func workName(row *ent.Order, service catalog.ServiceDefinition) string {
+	if name := orders.Title(row); name != "" {
+		return name
+	}
+	return service.Name
+}
+
 func definition(row *ent.Order) (catalog.Release, catalog.ServiceDefinition, catalog.Answers, error) {
 	release, err := decode[catalog.Release](row.Snapshot)
 	if err != nil {
@@ -136,6 +148,13 @@ type View struct {
 	LegacyPay          bool            `json:"legacy_pay,omitempty"`
 	LastChange         *LastChange     `json:"last_change,omitempty"`
 	Next               *NextStep       `json:"next,omitempty"`
+
+	// ServiceName names the work from the order's immutable catalog snapshot
+	// (workName): package · variant for a fixed package, otherwise the service
+	// name, which Service always carries. RankRoute is the order's own climb,
+	// limited to rank and unit fields the release shares with fulfillment.
+	ServiceName string             `json:"service_name"`
+	RankRoute   *catalog.RankRoute `json:"rank_route,omitempty"`
 }
 
 // Assignment binds a staff change to both observed execution and order versions.

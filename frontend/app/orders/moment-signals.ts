@@ -2,22 +2,19 @@ import { useEffect, useState } from "react";
 import { get } from "../identity/api";
 import { activePortal } from "../identity/portal";
 import { caseListSchema, transfersSchema } from "../payments/cases-model";
-import { builtInGame } from "../catalog/artwork";
-import { optionsFor } from "../catalog/model";
-import { rankArtwork } from "../catalog/rank-goal-fields";
-import { momentPlate, tokenAtlas } from "../scenes/assets";
 import type {
   MomentInput,
   MomentEvent,
   MomentReceipts,
 } from "../scenes/moment-state";
-import type { MomentScene } from "../scenes/moment-region";
 import type { Detail } from "./model";
 
 /**
- * Storefront-only projection of a customer order for the confirmation
- * moments (threejs-experience-spec §10.2, §14.6). The scene code never sees
- * the order: it gets kind, variant, target family and the plate URLs.
+ * Projection of a customer order for the confirmation moments
+ * (threejs-experience-spec §10.2, §14.6). BT-08: the moments are the status
+ * card's step-track and ladder fills (orders/moment-runtime.ts); the scene
+ * projection that fed the retired moment region now lives in
+ * moment-wiring.tsx, which nothing imports once the root switches.
  */
 export function momentInput(
   detail: Detail,
@@ -43,48 +40,6 @@ export function momentInput(
   };
 }
 
-/** The ordered target rank's art family, from the order's own answers. */
-function targetFamily(detail: Detail) {
-  const config = detail.offer.configuration;
-  const service = config.services.find(
-    (item) => item.key === detail.order.service,
-  );
-  const rule = service?.rules.find((item) => item.kind === "progression");
-  const field = service?.fields.find(
-    (item) => item.key === rule?.to && item.type === "rank",
-  );
-  if (!field) return;
-  const value = detail.answers[field.key];
-  const option = optionsFor(field, config).find(
-    (candidate) => candidate.key === value,
-  );
-  return option ? rankArtwork(detail.offer.slug, option.label) : undefined;
-}
-
-export function momentScene(detail: Detail): MomentScene {
-  const game = builtInGame(detail.offer.configuration.asset)?.id ?? null;
-  const kind = detail.order.kind;
-  const target =
-    kind === "custom" || kind === "package" ? targetFamily(detail) : undefined;
-  return {
-    variant: game === "mlbb" ? "mlbb" : "neutral",
-    // The shop item's title is not on the order record, so §9.3's diamond
-    // rule cannot be applied here: shop moments show the empty plinth.
-    object:
-      kind === "account"
-        ? "frame"
-        : kind === "shop"
-          ? "empty"
-          : target
-            ? "token"
-            : "path",
-    target,
-    // Live tiers only reach the scene; Light is the smaller plate.
-    plate: momentPlate(game),
-    atlas: tokenAtlas(),
-  };
-}
-
 /**
  * D-3D-4: a completed boost earns its moment only when this view has read
  * the order's refunds and help cases **for the current order revision** and
@@ -93,6 +48,19 @@ export function momentScene(detail: Detail): MomentScene {
  * failed read, refund or case (open, decided or closed) keeps it off.
  */
 export function useBoostClear(
+  orderID: string,
+  revision: number,
+  enabled: boolean,
+) {
+  return useBoostClearState(orderID, revision, enabled).clear;
+}
+
+/**
+ * The same read, also saying whether it is still in flight for this
+ * revision (`checking`), so the order moment can hold a completed boost's
+ * ladder until the answer is in (BT-08).
+ */
+export function useBoostClearState(
   orderID: string,
   revision: number,
   enabled: boolean,
@@ -133,5 +101,8 @@ export function useBoostClear(
       controller.abort();
     };
   }, [orderID, key, enabled]);
-  return enabled && clear?.key === key && clear.value;
+  return {
+    clear: enabled && clear?.key === key && clear.value,
+    checking: enabled && clear?.key !== key,
+  };
 }

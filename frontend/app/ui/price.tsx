@@ -1,6 +1,7 @@
 import "./price.css";
 import "./primitives.css";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import "./primitives/badge.css";
+import type { ReactNode } from "react";
 import { minorAmount, money } from "./money";
 import { LocalTime } from "./local-time";
 
@@ -44,107 +45,6 @@ export function CurrencyAmount({
 /** Exact minor units as "12.34" (the same rule as `minorAmount`). */
 export const minorDisplay = minorAmount;
 
-/** "Money settles" lasts 300 ms (DESIGN §10.3). */
-const settleMs = 300;
-
-/** The one reduced-motion mechanism (§10.2 item 4): OS setting or the SSR flag. */
-function reducedMotion() {
-  if (typeof window === "undefined") return true;
-  if (document.documentElement.dataset.motion === "reduce") return true;
-  return (
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
-
-/**
- * "Money settles" (DESIGN §6.8, §10.3): when the amount changes, the figure
- * counts to its new value in 300 ms, then rests. Reduced motion shows the
- * new value at once. The moving figure is hidden from assistive technology;
- * the final value is read once from hidden text. Hidden copies of the start
- * and final values hold the width, so the count never shifts the layout.
- */
-export function SettlingAmount({
-  currency,
-  minor,
-}: {
-  currency: string;
-  minor: string;
-}) {
-  const text = (value: string) => `${currency} ${minorDisplay(value)}`;
-  const final = text(minor);
-  const [tween, setTween] = useState<{
-    target: string;
-    start: string;
-    shown: string;
-  } | null>(null);
-  const [settled, setSettled] = useState(minor);
-  // The value on screen, so an interrupted count continues from where it is.
-  const shown = useRef(BigInt(minor));
-  if (settled !== minor) {
-    setSettled(minor);
-    if (!reducedMotion()) {
-      // Start from what is on screen: a running count or the last value.
-      const start = tween?.target === settled ? tween.shown : text(settled);
-      setTween({ target: minor, start, shown: start });
-    }
-  }
-  useEffect(() => {
-    const end = BigInt(minor),
-      start = shown.current;
-    if (
-      start === end ||
-      reducedMotion() ||
-      typeof requestAnimationFrame !== "function"
-    ) {
-      shown.current = end;
-      return;
-    }
-    const startText = `${currency} ${minorDisplay(String(start))}`;
-    let frame = 0;
-    let began: number | undefined;
-    const tick = (now: number) => {
-      began ??= now;
-      const progress = Math.min(1, (now - began) / settleMs);
-      const eased = 1 - (1 - progress) ** 3;
-      const value =
-        progress >= 1
-          ? end
-          : start + BigInt(Math.round(Number(end - start) * eased));
-      shown.current = value;
-      // A new state cancels this count and sets its own end (§10.2 item 3).
-      setTween(
-        progress >= 1
-          ? null
-          : {
-              target: minor,
-              start: startText,
-              shown: `${currency} ${minorDisplay(String(value))}`,
-            },
-      );
-      if (progress < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(frame);
-    };
-  }, [minor, currency]);
-  const moving = tween?.target === minor ? tween : null;
-  return (
-    <span
-      className="money-settle"
-      data-final={final}
-      data-start={moving?.start}
-      data-settling={moving ? "true" : undefined}
-    >
-      <span className="money-settle-figure" aria-hidden="true">
-        {moving?.shown ?? final}
-      </span>
-      <span className="sr-only">{final}</span>
-    </span>
-  );
-}
-
 /** A positive saving may be below the server's whole-percent precision. */
 export function percentLabel(percent: number): string {
   return percent === 0 ? "<1%" : `${String(percent)}%`;
@@ -181,7 +81,6 @@ export function DiscountedPrice({
   showSaving = false,
   showEnds = false,
   updating = false,
-  settle = false,
 }: {
   price: PriceView;
   size?: "card" | "hero" | "summary" | "inline";
@@ -190,8 +89,6 @@ export function DiscountedPrice({
   showSaving?: boolean;
   showEnds?: boolean;
   updating?: boolean;
-  /** A live figure (an estimate): changes count to the new value (§10.3). */
-  settle?: boolean;
 }) {
   const discount = priceSaving(price);
   return (
@@ -206,17 +103,7 @@ export function DiscountedPrice({
           <span className="ui-visually-hidden">Discounted price, </span>
         )}
         {prefix}
-        {settle ? (
-          <SettlingAmount
-            currency={price.currency}
-            minor={price.amount_minor}
-          />
-        ) : (
-          <CurrencyAmount
-            currency={price.currency}
-            amount={price.amount_minor}
-          />
-        )}
+        <CurrencyAmount currency={price.currency} amount={price.amount_minor} />
       </span>
       {discount && price.original_minor && (
         <>
@@ -224,7 +111,9 @@ export function DiscountedPrice({
             <span className="ui-visually-hidden">Original price </span>
             {money(price.currency, price.original_minor)}
           </s>
-          <span className="ui-price-off">{offLabel(discount.percent_off)}</span>
+          <span className="ui-price-off badge" data-kind="discount">
+            {offLabel(discount.percent_off)}
+          </span>
           {showSaving && (
             <span className="ui-price-save">
               You save {money(price.currency, discount.amount_off_minor)}
@@ -244,7 +133,11 @@ export function DiscountedPrice({
 
 /** Small "15% off" tag for lists and service cards. */
 export function OfferTag({ children }: { children: ReactNode }) {
-  return <span className="ui-offer-tag">{children}</span>;
+  return (
+    <span className="ui-offer-tag badge" data-kind="discount">
+      {children}
+    </span>
+  );
 }
 
 export type PriceLine = {
@@ -303,7 +196,9 @@ export function PriceLines({
           )}
           <span className="ui-money">{money(currency, total)}</span>
           {reduced && percent !== undefined && (
-            <span className="ui-price-off">{offLabel(percent)}</span>
+            <span className="ui-price-off badge" data-kind="discount">
+              {offLabel(percent)}
+            </span>
           )}
         </dd>
       </div>

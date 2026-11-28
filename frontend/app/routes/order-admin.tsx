@@ -12,7 +12,7 @@ export function meta({ params }: { params?: { id?: string } } = {}) {
 export default function Page() {
   const { id } = useParams();
   return (
-    <Identity title={orderTitle(id)} capability="admin">
+    <Identity record title={orderTitle(id)} capability="admin">
       <OrderDetail admin />
     </Identity>
   );

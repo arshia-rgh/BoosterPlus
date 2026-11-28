@@ -10,10 +10,6 @@
     max-width: 100%;
     overflow-wrap: anywhere;
   }
-  .admin-order-workspace .record-sections a[aria-current]:not(.button) {
-    background: var(--action);
-    color: var(--surface-2);
-  }
   .admin-record-content {
     border: 0;
     padding: 0;
@@ -30,8 +26,8 @@
   .admin-customer-estimate .admin-estimate-amount {
     margin-block: 0.5rem;
     font-size: clamp(1.5rem, 4vw, 2rem);
-    font-weight: 700;
-    color: var(--action-hover);
+    font-weight: 600;
+    color: var(--money);
     font-variant-numeric: tabular-nums;
   }
   .admin-customer-estimate dl > div {
@@ -41,7 +37,7 @@
     flex-wrap: wrap;
     gap: 0.5rem 1rem;
   }
-  .admin-order-workspace .record-heading h2 {
+  .admin-order-workspace .record-heading :is(h1, h2) {
     font-size: clamp(1.3rem, 3vw, 2rem);
     overflow-wrap: anywhere;
   }
@@ -93,8 +89,19 @@
 
   /* Links read as links, wherever they sit in the record. */
   .admin-order-workspace .record-content a:not(.button) {
-    color: var(--info);
+    color: var(--action);
     text-decoration: underline;
     text-underline-offset: 0.2em;
+  }
+}
+
+/* Round 11 (K4): the record replaces its first-load skeleton in place. The
+   record heading's top margin used to collapse through the workspace, so the
+   whole workspace moved down 21–25 px when the skeleton left (CLS
+   0.012–0.016). A block formatting context keeps that margin inside, with the
+   same final position. */
+@layer features {
+  .admin-order-workspace {
+    display: flow-root;
   }
 }

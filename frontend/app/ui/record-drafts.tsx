@@ -3,12 +3,14 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
 } from "react";
 import { useBlocker } from "../portal-router";
-import { Action } from "../catalog/controls";
+import { Dialog } from "./primitives/dialog";
+import "./leave-prompt.css";
 const Drafts = createContext<
   | ((key: string, value: { dirty: boolean; busy: boolean } | null) => void)
   | null
@@ -25,13 +27,13 @@ export function useRecordNavigationBlocked() {
 /** One leave guard owns all kept-mounted local sections of a record. */
 export function RecordDraftBoundary({
   children,
-  record = "order",
   description = "Order sections keep unsent messages and delivery updates. Leaving this order discards them.",
   pendingDescription = "An action is still running. Stay here until it finishes, or follow its recovery steps before you leave.",
   queryKeys = [],
   scope,
 }: {
   children: ReactNode;
+  /** The record's name. The prompt's words no longer name it (round 8). */
   record?: string;
   description?: string;
   pendingDescription?: string;
@@ -46,8 +48,18 @@ export function RecordDraftBoundary({
   const [drafts, setDrafts] = useState<
     Record<string, { dirty: boolean; busy: boolean }>
   >({});
+  // D4: the router asks the blocker on Back as soon as it happens. State
+  // reaches it only after two effect passes, so a Back just after typing
+  // left before the guard knew. The blocker reads this, kept current in the
+  // drafts' layout effects, in the same task as the edit.
+  const live = useRef<Record<string, { dirty: boolean; busy: boolean }>>({});
   const [update] = useState(
     () => (key: string, value: { dirty: boolean; busy: boolean } | null) => {
+      if (value) live.current = { ...live.current, [key]: value };
+      else
+        live.current = Object.fromEntries(
+          Object.entries(live.current).filter(([name]) => name !== key),
+        );
       setDrafts((old) => {
         const next = { ...old };
         if (value) Object.assign(next, { [key]: value });
@@ -63,7 +75,7 @@ export function RecordDraftBoundary({
     busy = Object.values(drafts).some((v) => v.busy);
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      dirty &&
+      Object.values(live.current).some((v) => v.dirty || v.busy) &&
       ((currentLocation.pathname !== nextLocation.pathname &&
         !(scope?.(currentLocation.pathname) && scope(nextLocation.pathname))) ||
         queryKeys.some(
@@ -72,10 +84,7 @@ export function RecordDraftBoundary({
             new URLSearchParams(nextLocation.search).get(key),
         )),
   );
-  const prompt = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (blocker.state === "blocked") prompt.current?.focus();
-  }, [blocker.state]);
+  const id = useId();
   useEffect(() => {
     if (!dirty) return;
     const prevent = (e: BeforeUnloadEvent) => {
@@ -89,34 +98,53 @@ export function RecordDraftBoundary({
   return (
     <NavigationBlocked.Provider value={blocker.state === "blocked"}>
       <Drafts.Provider value={update}>
+        {/* Round 8 (F6): the leave prompt is a modal alert dialog (focus
+            moves in and stays; Escape stays on the page). "Stay" is the one
+            primary; leaving is secondary with danger text. */}
         {blocker.state === "blocked" && (
-          <section
-            role="alert"
-            ref={prompt}
-            tabIndex={-1}
-            className="catalog-section"
+          <Dialog
+            role="alertdialog"
+            className="leave-prompt"
+            size="sm"
+            aria-labelledby={`${id}-title`}
+            aria-describedby={`${id}-body`}
+            initialFocus="heading"
+            returnFocus
+            onCancel={() => {
+              blocker.reset();
+            }}
           >
-            <h2>Keep your {record} drafts?</h2>
-            <p>{description}</p>
-            {busy && <p>{pendingDescription}</p>}
-            <div className="catalog-actions">
-              <Action
+            <h2 id={`${id}-title`} tabIndex={-1}>
+              Leave without saving these changes?
+            </h2>
+            <div id={`${id}-body`}>
+              <p>{description}</p>
+              {busy && <p>{pendingDescription}</p>}
+            </div>
+            <div className="leave-prompt-actions">
+              <button
+                type="button"
+                className="btn"
+                data-variant="primary"
                 onClick={() => {
                   blocker.reset();
                 }}
               >
-                Stay on {record}
-              </Action>
-              <Action
+                Stay
+              </button>
+              <button
+                type="button"
+                className="btn leave-prompt-leave"
+                data-variant="secondary"
                 disabled={busy}
                 onClick={() => {
                   blocker.proceed();
                 }}
               >
-                Discard drafts and leave
-              </Action>
+                Leave without saving
+              </button>
             </div>
-          </section>
+          </Dialog>
         )}
         {children}
       </Drafts.Provider>
@@ -126,7 +154,8 @@ export function RecordDraftBoundary({
 export function useRecordDraft(dirty: boolean, busy = false) {
   const update = useContext(Drafts),
     key = useId();
-  useEffect(() => {
+  // D4: a layout effect, so the boundary's guard knows before any Back.
+  useLayoutEffect(() => {
     update?.(key, { dirty, busy });
     return () => {
       update?.(key, null);

@@ -66,36 +66,48 @@ vi.mock("../orders/resource", () => ({
     },
   }),
 }));
-it("keeps withdrawal queues visible and other zero queues available in a disclosure", () => {
+it("keeps withdrawal queues visible as compact figures and other zero queues in a disclosure (R-083)", () => {
   const view = render(
     <MemoryRouter>
       <OperationsOverview />
     </MemoryRouter>,
   );
-  expect(screen.getByRole("link", { name: "Waiting reviews" })).toHaveAttribute(
-    "href",
-    "/admin/orders?state=submitted",
-  );
-  expect(view.container.querySelectorAll(".operation-metric")).toHaveLength(5);
+  const waiting = screen.getByRole("link", { name: /^Waiting reviews/ });
+  expect(waiting).toHaveAttribute("href", "/admin/orders?state=submitted");
+  expect(view.container.querySelectorAll(".ops-figure")).toHaveLength(5);
   for (const [label, portal, state, amount, age] of [
-    ["Customer", "customer", "pending", "USD 25.00", "Oldest: 1 hr"],
-    ["Customer", "customer", "processing", "USD 0.00", "No waiting requests"],
-    ["Booster", "booster", "pending", "USD 0.00", "No waiting requests"],
-    ["Booster", "booster", "processing", "USD 10.00", "Oldest: 15 min"],
+    ["Customer", "customer", "pending", "USD 25.00", "oldest 1 hr ago"],
+    ["Customer", "customer", "processing", "USD 0.00", ""],
+    ["Booster", "booster", "pending", "USD 0.00", ""],
+    ["Booster", "booster", "processing", "USD 10.00", "oldest 15 min ago"],
   ] as const) {
-    const link = screen.getByRole("link", {
-      name: `${label} withdrawals · ${state === "pending" ? "Awaiting staff" : "Processing"}`,
-    });
-    expect(link).toBeVisible();
-    expect(link).toHaveAttribute(
-      "href",
-      `/admin/finance?view=withdrawals&portal=${portal}&state=${state}`,
+    const stateLabel = state === "pending" ? "Awaiting staff" : "Processing";
+    const stateWord = state === "pending" ? "Awaiting" : "Processing";
+    const link = view.container.querySelector<HTMLAnchorElement>(
+      `a[href="/admin/finance?view=withdrawals&portal=${portal}&state=${state}"]`,
     );
-    expect(link.closest("section")).toHaveTextContent(`${amount} held`);
-    expect(link.closest("section")).toHaveTextContent(age);
+    expect(link).not.toBeNull();
+    // One-line label; the full text, with the held amount, in the title.
+    // Round 9 (taste note 1): the state is in the label, so a portal's two
+    // tiles never share a name; the sub-line is the oldest request's age.
+    expect(link?.querySelector(".ops-figure-label")).toHaveTextContent(
+      // F-08: the distinguishing state leads.
+      `${stateWord} · ${label.toLowerCase()} withdrawals`,
+    );
+    expect(link?.querySelector(".ops-figure-sub")).toHaveTextContent(
+      age ? age.replace(/^o/, "O") : stateLabel,
+    );
+    expect(link).toHaveAttribute(
+      "title",
+      expect.stringContaining(`${amount} held`),
+    );
   }
+  // No failed tasks: no banner.
   expect(
-    screen.getByRole("link", { name: "Quiet queue: 0", hidden: true }),
+    screen.queryByRole("heading", { name: /background task/ }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("link", { name: "Quiet queue", hidden: true }),
   ).not.toBeVisible();
   const quiet = screen.getByRole("button", {
     name: "Queues with no current items (1)",
@@ -103,7 +115,7 @@ it("keeps withdrawal queues visible and other zero queues available in a disclos
   expect(quiet).toHaveAttribute("aria-expanded", "false");
   fireEvent.click(quiet);
   expect(quiet).toHaveAttribute("aria-expanded", "true");
-  expect(screen.getByRole("link", { name: "Quiet queue: 0" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Quiet queue" })).toHaveAttribute(
     "href",
     "/admin/submissions",
   );

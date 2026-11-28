@@ -1,3 +1,6 @@
+import type { ReactNode } from "react";
+import { PageHeader, PageTitleProvider } from "../ui/page-header";
+import { OrderBackLink } from "./back-link";
 import {
   fireEvent,
   render,
@@ -17,6 +20,18 @@ import { detailSchema, states, type Commercial, type Detail } from "./model";
 import CustomerWorkspace from "./customer-workspace";
 import { Decisions } from "./parts";
 import { nextAction } from "./presentation";
+
+// The order route's page header (round 8, F4): "← Order list" above the h1,
+// and the slot under it that the record fills with its pill and meta line.
+function OrderPage({ children }: { children: ReactNode }) {
+  return (
+    <PageTitleProvider>
+      <PageHeader title="Order details" before={<OrderBackLink />} afterSlot />
+      {children}
+    </PageTitleProvider>
+  );
+}
+
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   get: vi.fn(),
@@ -133,6 +148,13 @@ function resources() {
         ),
   );
 }
+// Round 11 (J5): the record waits behind one skeleton for its first reads.
+async function recordReady() {
+  await waitFor(() => {
+    expect(screen.queryByText("Loading order…")).toBeNull();
+  });
+}
+
 it("provides a next action for every lifecycle and keeps account delivery wording distinct", () => {
   for (const state of states)
     expect(nextAction({ state, kind: "custom" })).toBeTruthy();
@@ -151,14 +173,17 @@ it("keeps unquoted requests minimal and restores only local list filters", async
         },
       ]}
     >
-      <CustomerWorkspace
-        detail={detail()}
-        session={session}
-        refreshing={false}
-        reload={vi.fn()}
-      />
+      <OrderPage>
+        <CustomerWorkspace
+          detail={detail()}
+          session={session}
+          refreshing={false}
+          reload={vi.fn()}
+        />
+      </OrderPage>
     </MemoryRouter>,
   );
+  await recordReady();
   expect(screen.getByRole("link", { name: "← Order list" })).toHaveAttribute(
     "href",
     "/orders?state=submitted&search=Game",
@@ -189,7 +214,11 @@ it("leads completed boosts with work and feedback while keeping cases and receip
       />
     </MemoryRouter>,
   );
-  fireEvent.click(screen.getByRole("link", { name: "Progress & sessions" }));
+  // A paid boost shows its record once the first work read answers (R-007).
+  expect(screen.getByText("Loading order…")).toBeInTheDocument();
+  fireEvent.click(
+    await screen.findByRole("link", { name: "Progress & sessions" }),
+  );
   expect(screen.getByText("Work progress and proof")).toBeVisible();
   expect(screen.getByText("Eligible purchase feedback")).toBeVisible();
   expect(screen.queryByText("Formal service cases")).not.toBeInTheDocument();
@@ -218,6 +247,13 @@ it("shows completed account handoff and preserves account-purchase feedback", as
       />
     </MemoryRouter>,
   );
+  await recordReady();
+  // Round 12 (L7): the accepted total is champagne (the .money value).
+  expect(
+    screen
+      .getByRole("region", { name: "Accepted price" })
+      .querySelector("[data-money-slot]"),
+  ).toHaveClass("money");
   fireEvent.click(screen.getByRole("link", { name: "Delivery" }));
   expect(screen.getByText("Protected account handoff")).toBeVisible();
   expect(screen.getByText("Eligible purchase feedback")).toBeVisible();
@@ -340,7 +376,7 @@ it("compares the previous and offered scope, amount and timing without accepting
   );
   expect(post).not.toHaveBeenCalled();
 });
-it("explains saved custom requests without claiming payment or confusing package purchases", () => {
+it("explains saved custom requests without claiming payment or confusing package purchases", async () => {
   resources();
   const view = render(
     <MemoryRouter>
@@ -352,6 +388,7 @@ it("explains saved custom requests without claiming payment or confusing package
       />
     </MemoryRouter>,
   );
+  await recordReady();
   expect(
     screen.getByRole("heading", { name: "We're reviewing your request." }),
   ).toBeVisible();
@@ -410,15 +447,33 @@ it("retains order identity, list context and a local message draft through secti
         },
       ]}
     >
-      <CustomerWorkspace
-        detail={detail()}
-        session={session}
-        refreshing={false}
-        reload={vi.fn()}
-      />
+      <OrderPage>
+        <CustomerWorkspace
+          detail={detail()}
+          session={session}
+          refreshing={false}
+          reload={vi.fn()}
+        />
+      </OrderPage>
     </MemoryRouter>,
   );
-  const heading = screen.getByRole("heading", { name: "Order owned-order" });
+  await recordReady();
+  // R-077: the page's h1 names the product, so the record keeps its
+  // identity as a named region (no heading of its own), with one status
+  // pill, the reference in mono with a copy button, and no Refresh control
+  // or "Updated …" line.
+  const heading = screen.getByRole("region", { name: "Order owned-order" });
+  expect(
+    screen.queryByRole("heading", { name: /^Order owned/ }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: /Refresh order/ }),
+  ).not.toBeInTheDocument();
+  expect(screen.queryByText(/^Updated /)).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "Copy order reference" }),
+  ).toHaveTextContent("Copy");
+  expect(document.querySelector(".order-record-ref")).toHaveClass("mono");
   fireEvent.click(screen.getByRole("link", { name: "Messages" }));
   fireEvent.change(screen.getByLabelText("Private order draft"), {
     target: { value: "Keep this local draft" },
@@ -429,7 +484,7 @@ it("retains order identity, list context and a local message draft through secti
   expect(screen.getByLabelText("Private order draft")).toHaveValue(
     "Keep this local draft",
   );
-  expect(screen.getByRole("heading", { name: "Order owned-order" })).toBe(
+  expect(screen.getByRole("region", { name: "Order owned-order" })).toBe(
     heading,
   );
   expect(screen.getByRole("link", { name: "← Order list" })).toHaveAttribute(
@@ -459,6 +514,7 @@ it("keeps unpaid progress unavailable and reopens checkout from a fresh mount", 
       />
     </MemoryRouter>,
   );
+  await recordReady();
   expect(
     screen.getByText(/Progress and scheduling become available/),
   ).toBeVisible();
@@ -526,7 +582,7 @@ it("distinguishes requested timing from the new agreed quote clock", async () =>
   expect(post).not.toHaveBeenCalled();
 });
 
-it("keeps one pay action: the banner on Overview, the pay card on Payment", () => {
+it("keeps one pay action: the banner on Overview, the pay card on Payment", async () => {
   resources();
   const unpaid = {
     ...detail("awaiting_payment", "package"),
@@ -542,6 +598,7 @@ it("keeps one pay action: the banner on Overview, the pay card on Payment", () =
       />
     </MemoryRouter>,
   );
+  await recordReady();
   const banner = screen.getByRole("region", { name: "Order status" });
   expect(within(banner).getByRole("link", { name: "Pay now" })).toHaveAttribute(
     "href",
@@ -566,6 +623,7 @@ it("keeps one pay action: the banner on Overview, the pay card on Payment", () =
       />
     </MemoryRouter>,
   );
+  await recordReady();
   const paying = screen.getByRole("region", { name: "Order status" });
   expect(paying).toHaveTextContent("Pay to start your order.");
   expect(within(paying).queryByRole("link", { name: "Pay now" })).toBeNull();
@@ -608,12 +666,97 @@ it("leads an accepted price straight on to paying for it", async () => {
     ),
   );
   fireEvent.click(screen.getByRole("button", { name: "Accept quote" }));
+  // 03 §3.1: straight to the Payment path, keeping the state that moves
+  // focus to its heading (a "?section=" redirect would drop it).
   await waitFor(() => {
-    expect(router.state.location.search).toBe("?section=payment");
+    expect(router.state.location.pathname).toBe("/orders/owned-order/payment");
   });
+  expect(router.state.location.search).toBe("");
   expect(done).toHaveBeenCalledOnce();
   expect(router.state.location.state).toEqual({
     orderListSearch: "state=quoted",
     focusPayment: true,
   });
 });
+
+it("names the open accepted agreement as one region (rerun38g, landmark-unique)", async () => {
+  resources();
+  const unpaid = {
+    ...detail("awaiting_payment", "package"),
+    contract: { id: "c", payment_state: "unissued", data: price },
+  };
+  const view = render(
+    <MemoryRouter initialEntries={["/orders/owned-order"]}>
+      <CustomerWorkspace
+        detail={unpaid}
+        session={session}
+        refreshing={false}
+        reload={vi.fn()}
+      />
+    </MemoryRouter>,
+  );
+  await recordReady();
+  const trigger = view.container.querySelector(
+    '[data-order-section="Accepted agreement"] > .disclosure-trigger',
+  );
+  if (!(trigger instanceof HTMLElement)) throw new Error("Missing agreement");
+  fireEvent.click(trigger);
+  expect(
+    screen.getAllByRole("region", { name: "Accepted agreement" }),
+  ).toHaveLength(1);
+  expect(
+    screen.getByRole("heading", { name: "Accepted agreement" }),
+  ).toBeVisible();
+});
+
+it.each([
+  [
+    "shop",
+    "/orders/owned-order/progress#purchase-review",
+    "/orders/owned-order/delivery",
+    "Delivery",
+  ],
+  [
+    "account",
+    "/orders/owned-order/progress#purchase-review",
+    "/orders/owned-order/delivery",
+    "Delivery",
+  ],
+  [
+    "custom",
+    "/orders/owned-order/delivery#purchase-review",
+    "/orders/owned-order/progress",
+    "Progress & sessions",
+  ],
+] as const)(
+  "opens a %s order's purchase review where that kind shows it, keeping the anchor (round 38)",
+  async (kind, at, pathname, tab) => {
+    resources();
+    const router = createMemoryRouter(
+      [
+        {
+          path: "/orders/:id/:section?",
+          element: (
+            <CustomerWorkspace
+              detail={detail("awaiting_payment", kind)}
+              session={session}
+              refreshing={false}
+              reload={vi.fn()}
+            />
+          ),
+        },
+      ],
+      { initialEntries: [at] },
+    );
+    render(<RouterProvider router={router} />);
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(pathname);
+    });
+    expect(router.state.location.hash).toBe("#purchase-review");
+    expect(
+      screen
+        .getByRole("navigation", { name: /sections$/ })
+        .querySelector('[aria-current="page"]'),
+    ).toHaveTextContent(tab);
+  },
+);

@@ -68,11 +68,12 @@
     /* Champagne — money */
     --champagne-300: #e8c98a;
     --champagne-100: #f5e6c4;
-    /* Status */
+    /* Status (register R-004). The done green is a dot colour only: never a
+       fill, pill, text colour or button, and never jade. */
+    --green-dot: #4cc38a;
     --amber-300: #f2b95a;
     --red-300: #ff8f80;
     --sky-300: #8cc8f0;
-    --jade-tint: rgb(91 227 160 / 0.12);
     --amber-tint: rgb(242 185 90 / 0.14);
     --red-tint: rgb(255 143 128 / 0.14);
     --sky-tint: rgb(140 200 240 / 0.12);
@@ -92,8 +93,7 @@
     --on-action: var(--jade-ink);
     --money: var(--champagne-300);
     --money-soft: var(--champagne-100);
-    --success: var(--jade-400);
-    --success-bg: var(--jade-tint);
+    --success: var(--green-dot);
     --warning: var(--amber-300);
     --warning-bg: var(--amber-tint);
     --danger: var(--red-300);
@@ -105,8 +105,12 @@
     --line-hover: var(--green-300);
     --focus: var(--jade-100);
     --scrim: rgb(3 10 7 / 0.72);
-    --rim-outer: rgb(91 227 160 / 0.6);
-    --rim-inner: rgb(6 17 13 / 0.9);
+    /* Pictures carry no jade rim (R-002): radius 12, and a 1 px hairline only
+       when they sit on --surface-1 (containers set --image-hairline). */
+    --image-hairline: transparent;
+    /* Status marks (R-004): the working dot is neutral. */
+    --status-done: var(--green-dot);
+    --status-working: var(--text-subtle);
     --print-ink: #000;
     --print-paper: #fff;
     /* Third-party surfaces that must stay white: Google's sign-in button
@@ -125,8 +129,13 @@
     --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
     --fs-display: clamp(2.75rem, 1.6rem + 4.6vw, 5.5rem);
     --fs-h1: clamp(2rem, 1.4rem + 2.4vw, 3rem);
+    /* P-2: the tile plate numeral (shop amounts, account skins). */
+    --fs-numeral: clamp(2.5rem, 2rem + 2vw, 3.5rem);
     --fs-h2: clamp(1.5rem, 1.25rem + 1vw, 2rem);
     --fs-h3: 1.25rem;
+    /* A fixed 24 / 30 title: the games directory row name only (R-037,
+       settled by all five reviewers in round 6; not in DESIGN §2.2 yet). */
+    --fs-title: 1.5rem;
     --fs-lead: 1.125rem;
     --fs-body: 1rem;
     --fs-small: 0.875rem;
@@ -151,16 +160,28 @@
     --space-stack: 32px;
     --space-inline: 12px;
     --card-pad: 24px;
+    /* Page gutters (R-003): 16 / 24 / 32 / 64 at 390 / 768 / 1024 / 1440. */
     --wrap-margin: 16px;
     --wrap-max: 1312px;
 
-    /* Shape (§5.1) */
+    /* Shape (R-003): controls 8, cards 12, panels and dialogs 16; a nested
+       radius is the outer radius minus the padding, never below 4. Pictures
+       take the card radius (R-002). */
     --radius-xs: 4px;
     --radius-sm: 8px;
     --radius-md: 12px;
-    --radius-aperture: 20px;
-    --radius-aperture-card: 20px;
-    --radius-aperture-thumb: 12px;
+    --radius-lg: 16px;
+    --radius-control: var(--radius-sm);
+    --radius-card: var(--radius-md);
+    --radius-panel: var(--radius-lg);
+    --radius-aperture: var(--radius-md);
+    --radius-aperture-card: var(--radius-md);
+    --radius-aperture-thumb: var(--radius-md);
+    /* P-4: the homepage portal's corner (owner, 28 px). */
+    --radius-portal: 28px;
+    /* §5.5 jade rim, only for real art through a portal (P-4, P-5). */
+    --rim-aperture:
+      inset 0 0 0 1px rgb(91 227 160 / 60%), inset 0 0 0 3px rgb(6 17 13 / 90%);
     --radius-pill: 999px;
 
     /* Elevation (§5.4) */
@@ -180,10 +201,14 @@
     --icon-sm: 16px;
     --icon-md: 20px;
     --icon-lg: 24px;
+    --icon-status: 14px;
+    --status-dot: 8px;
     --header-h: 56px;
     --gamebar-h: 0px;
     --actionbar-h: 0px;
     --rail-w: 240px;
+    /* R-075: every workspace page's content is at most this wide. */
+    --workspace-max: 1120px;
 
     /* Motion (§10.1) */
     --dur-instant: 90ms;
@@ -195,23 +220,30 @@
     --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
     --ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15);
     --ease-linear: linear;
+    /* The redesign's one curve and its three durations (interface I-3,
+       specified by implementer A): hover, value changes, the ladder's one
+       first-view fill. Earlier duration tokens stay until their consumers
+       migrate. */
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --dur-hover: 140ms;
+    --dur-value: 320ms;
+    --dur-fill: 600ms;
   }
 
-  @media (min-width: 480px) {
-    :root {
-      --wrap-margin: 24px;
-    }
-  }
   @media (min-width: 768px) {
     :root {
       --header-h: 64px;
-      --wrap-margin: 32px;
+      --wrap-margin: 24px;
     }
   }
   @media (min-width: 1024px) {
     :root {
-      --wrap-margin: 48px;
-      --radius-aperture: 28px;
+      --wrap-margin: 32px;
+    }
+  }
+  @media (min-width: 1280px) {
+    :root {
+      --wrap-margin: 64px;
     }
   }
 
@@ -252,6 +284,9 @@
       --dur-base: 0.01ms;
       --dur-slow: 0.01ms;
       --dur-world: 0.01ms;
+      --dur-hover: 0.01ms;
+      --dur-value: 0.01ms;
+      --dur-fill: 0.01ms;
     }
   }
   html[data-motion="reduce"] {
@@ -260,5 +295,8 @@
     --dur-base: 0.01ms;
     --dur-slow: 0.01ms;
     --dur-world: 0.01ms;
+    --dur-hover: 0.01ms;
+    --dur-value: 0.01ms;
+    --dur-fill: 0.01ms;
   }
 }

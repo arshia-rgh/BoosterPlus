@@ -17,6 +17,7 @@ import {
   type ChatForm,
 } from "./model";
 import "./forms.css";
+import { formatDate, localZone } from "../../ui/format";
 
 /** The API says who may see a form only through `audience`. */
 const boosterSees = (row: ChatForm) => /booster/i.test(row.audience);
@@ -91,12 +92,7 @@ function stateWording(row: ChatForm, viewer: ChatViewer) {
   return row.state === "cancelled" ? "Form cancelled" : "Form expired";
 }
 const shortDate = (value: string) =>
-  new Date(value).toLocaleString("en-GB", {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  formatDate(value, { style: "date-time", timeZone: localZone() });
 export function ChatFormCard({
   base,
   id,

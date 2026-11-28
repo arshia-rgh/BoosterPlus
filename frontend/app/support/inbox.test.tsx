@@ -385,3 +385,35 @@ it("shows the staff error state with a retry and keeps filters", async () => {
   await screen.findByText("No conversations match these filters");
   expect(vi.mocked(get).mock.calls[1]?.[0]).toContain("kind=presales");
 });
+it.each([
+  ["the first restored conversation", [thread]],
+  ["the empty state", []],
+] as const)(
+  "moves focus to %s after a keyboard retry of a failed inbox (Y4)",
+  async (_, conversations) => {
+    let failed = false;
+    vi.mocked(get).mockImplementation((path: string) => {
+      if (!path.startsWith("/conversations"))
+        return Promise.resolve({ conversations: [], next: "" });
+      if (!failed) {
+        failed = true;
+        return Promise.reject(new Error("503"));
+      }
+      return Promise.resolve({ conversations: [...conversations], next: "" });
+    });
+    render(
+      <MemoryRouter initialEntries={["/support"]}>
+        <Inbox />
+      </MemoryRouter>,
+    );
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    retry.focus();
+    fireEvent.click(retry);
+    const target = conversations.length
+      ? await screen.findByRole("link", { name: /^Owned conversation/ })
+      : await screen.findByText("No conversations yet");
+    await waitFor(() => {
+      expect(target).toHaveFocus();
+    });
+  },
+);

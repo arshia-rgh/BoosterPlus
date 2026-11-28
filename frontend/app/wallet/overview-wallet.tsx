@@ -55,7 +55,8 @@ export default function OverviewWallet({
           </strong>
           {data.held_minor !== "0" && (
             <p className="overview-wallet-caption">
-              {usd(data.held_minor)} held for withdrawals
+              <span className="money">{usd(data.held_minor)}</span> held for
+              withdrawals
             </p>
           )}
         </>
@@ -101,7 +102,9 @@ export default function OverviewWallet({
                 .map(([label, amount]) => (
                   <div key={label}>
                     <dt>{label}</dt>
-                    <dd>Up to {usd(amount)}</dd>
+                    <dd>
+                      Up to <span className="money">{usd(amount)}</span>
+                    </dd>
                   </div>
                 ))}
             </dl>

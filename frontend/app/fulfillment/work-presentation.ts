@@ -1,5 +1,7 @@
-import type { Work } from "./model";
+import { joinSeparators } from "../ui/separators";
+import type { RankRoute, Work } from "./model";
 import { stateOption } from "../orders/model";
+import type { ListTone } from "../ui/list-rows";
 
 /** A short next step for assignment lists, which load no readiness. */
 export function workNextStep(work: Pick<Work, "state" | "completion_pending">) {
@@ -25,4 +27,57 @@ export function workStatus(work: Pick<Work, "state" | "completion_pending">) {
   return work.completion_pending
     ? "Awaiting approval"
     : stateOption(work.state);
+}
+
+/**
+ * Status mark for assignment lists (R-004), from the existing states only:
+ * a hold is rose, closed work is muted, everything PLAYORA or the booster
+ * is still working on is neutral, and approved work gets the done dot.
+ */
+export function workTone(
+  work: Pick<Work, "state" | "completion_pending">,
+): ListTone {
+  if (work.completion_pending) return "working";
+  if (work.state === "on_hold") return "problem";
+  if (work.state === "completed") return "done";
+  if (["cancelled", "rejected", "expired"].includes(work.state))
+    return "closed";
+  return "working";
+}
+
+/**
+ * R-093: a service key as words, "rank_boost" → "Rank boost", for the
+ * fallback when the backend's `service_name` is absent. Never the raw key.
+ */
+export function serviceLabel(key: string) {
+  // Already a name ("Ranked wins"): leave it as written.
+  if (/[A-Z\s]/.test(key)) return key;
+  const words = key.replace(/[_-]+/g, " ").trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : "Boost";
+}
+
+/**
+ * R-093 with H3 (round 10): the backend's public `service_name` when it
+ * sends one, else the key as words.
+ */
+export function serviceTitle(item: {
+  service: string;
+  service_name?: string | undefined;
+}) {
+  // Y5: package names carry " · " (M5); no phone line starts with one.
+  return joinSeparators(
+    item.service_name?.trim() || serviceLabel(item.service),
+  );
+}
+
+/**
+ * H3: the climb as one line, "Legend 3 stars → Mythic", from the backend's
+ * `rank_route` (public labels only). None without a route: it is never
+ * rebuilt from `shared`.
+ */
+export function routeLine(route: RankRoute | undefined) {
+  if (!route) return "";
+  const end = (side: RankRoute["from"]) =>
+    side.units_display ? `${side.label} ${side.units_display}` : side.label;
+  return `${end(route.from)} → ${end(route.to)}`;
 }

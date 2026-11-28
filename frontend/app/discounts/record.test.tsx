@@ -265,7 +265,7 @@ it("edits a live rule with a fresh preview hash and shows the live warning", asy
   );
   open(`/admin/discounts/${rule().id}`);
   expect(
-    await screen.findByRole("heading", { level: 2, name: "Autumn boost sale" }),
+    await screen.findByRole("heading", { level: 1, name: "Autumn boost sale" }),
   ).toBeVisible();
   expect(screen.getByRole("button", { name: "Pause" })).toBeEnabled();
   expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();

@@ -7,7 +7,11 @@ import "../../../app/ui/controls.css";
 import "../../../app/ui/site-chrome.css";
 import { AccountMarket } from "../../../app/resale/market";
 import { NewsIndex } from "../../../app/news/public";
-import { GamePage, GameCatalog } from "../../../app/catalog/public";
+import {
+  BoostingPage,
+  GamePage,
+  GameCatalog,
+} from "../../../app/catalog/public";
 import { configurationSchema } from "../../../app/catalog/model";
 import catalog from "../mlbb-catalog/configuration167.json";
 import account from "../readability/account.json";
@@ -157,27 +161,31 @@ window.fetch = async (input, init) => {
       ].filter(
         (p): p is (typeof products)[number] => !!p && selected.includes(p),
       );
-    const sample = products.at(0);
-    if (q.get("q") === "responsive-cases" && sample)
-      selected = [
-        {
-          ...sample,
-          definition: {
-            ...sample.definition,
-            asset: "/api/v1/artwork/11111111-1111-4111-8111-111111111111/wide",
-          },
-        },
-      ];
+    if (q.get("q") === "responsive-cases" && responsiveProduct)
+      selected = [responsiveProduct];
     return reply({
       items: q.has("after") ? selected.slice(3) : selected.slice(0, 3),
       next: !q.has("after") && selected.length > 3 ? "fixture-next" : "",
     });
   }
-  const product = [...products, ...reviewProducts].find((p) =>
-    url.pathname.endsWith("/" + p.id),
-  );
+  const product = [
+    ...products,
+    ...reviewProducts,
+    ...(responsiveProduct ? [responsiveProduct] : []),
+  ].find((p) => url.pathname.endsWith("/" + p.id));
   if (product) return reply(product);
   return reply({ code: "not_found" }, 404);
+};
+// An item with uploaded artwork (responsive renditions), listed for
+// ?q=responsive-cases and opened at /games/example/shop/product-responsive.
+const responsiveSample = products.at(0);
+const responsiveProduct = responsiveSample && {
+  ...responsiveSample,
+  id: "product-responsive",
+  definition: {
+    ...responsiveSample.definition,
+    asset: "/api/v1/artwork/11111111-1111-4111-8111-111111111111/wide",
+  },
 };
 const release = {
   slug: "example",
@@ -233,6 +241,24 @@ createRoot(root).render(
             <main className="page">
               <h1>Mobile Legends</h1>
               <GamePage />
+            </main>
+          ),
+        },
+        {
+          // D8: the boosting path, as routes/game-boosting.tsx renders it.
+          path: "/games/example/boosting",
+          loader: () => ({
+            ...release,
+            id: "synthetic",
+            game_id: "synthetic",
+            version: 1,
+            created_at: "2026-10-23T00:00:00Z",
+            configuration: configurationSchema.parse(catalog.configuration),
+          }),
+          element: (
+            <main className="page">
+              <h1>Mobile Legends</h1>
+              <BoostingPage />
             </main>
           ),
         },

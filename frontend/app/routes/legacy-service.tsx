@@ -9,6 +9,17 @@ import {
 } from "../catalog/boost-urls";
 
 /**
+ * D12: the route only redirects or answers 404, so its meta is the 404's:
+ * the document needs a title (WCAG 2.4.2) and the page is not indexed.
+ */
+export function meta() {
+  return [
+    { title: "Option unavailable — PLAYORA" },
+    { name: "robots", content: "noindex" },
+  ];
+}
+
+/**
  * `/games/:slug/services/:service` moved to `/boosting/...` (D8; 03 §3.1).
  * Old links keep working through a 301; the guessed `/services/boosting`
  * goes to the boosting list instead of a 404.

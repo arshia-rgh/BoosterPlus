@@ -19,7 +19,7 @@
     color: var(--accent, var(--action));
     font: inherit;
     font-size: 0.9rem;
-    font-weight: 700;
+    font-weight: 600;
     text-decoration: underline;
     text-underline-offset: 0.2em;
     cursor: pointer;
@@ -72,7 +72,7 @@
     border-radius: var(--radius-sm);
     background: color-mix(in srgb, var(--surface-2) 80%, transparent);
     font-size: 0.75rem;
-    font-weight: 700;
+    font-weight: 600;
     pointer-events: none;
   }
   .private-video-failure {

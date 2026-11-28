@@ -1,3 +1,6 @@
+import { separator } from "../ui/separators";
+import { networkLabel } from "./routes";
+import { pillText } from "../ui/list-rows";
 import { useEffect, useState } from "react";
 import { LocalTime } from "../ui/local-time";
 import { Link } from "../portal-router";
@@ -49,7 +52,9 @@ export default function TransferHistory({
             {resource.data.events.map((event) => (
               <li key={event.version}>
                 <strong>
-                  Revision {event.version} · {event.action.replaceAll("_", " ")}
+                  Revision {event.version}
+                  {separator}
+                  {pillText(event.action)}
                 </strong>
                 <time dateTime={event.created_at}>
                   <LocalTime value={event.created_at} />
@@ -57,12 +62,17 @@ export default function TransferHistory({
                 {event.snapshot ? (
                   <>
                     <p>
-                      {event.snapshot.network === "wallet"
-                        ? walletAmount(event.snapshot.amount)
-                        : event.snapshot.amount}{" "}
-                      {event.snapshot.currency.toUpperCase()} ·{" "}
-                      {event.snapshot.network} ·{" "}
-                      {event.snapshot.state.replaceAll("_", " ")}
+                      {/* AB1/AB2: amount in money style, then plain words. */}
+                      <span className="money">
+                        {event.snapshot.network === "wallet"
+                          ? walletAmount(event.snapshot.amount)
+                          : event.snapshot.amount}{" "}
+                        {event.snapshot.currency.toUpperCase()}
+                      </span>
+                      {separator}
+                      {networkLabel(event.snapshot.network)}
+                      {separator}
+                      {pillText(event.snapshot.state)}
                     </p>
                     {event.snapshot.wallet_credit && (
                       <p>
@@ -157,7 +167,9 @@ export default function TransferHistory({
           {resource.data.attempts.map((attempt) => (
             <article key={attempt.id}>
               <p>
-                Attempt {attempt.id} · {attempt.state.replaceAll("_", " ")}
+                Attempt {attempt.id}
+                {separator}
+                {pillText(attempt.state)}
               </p>
               <p>
                 {attempt.provider_id

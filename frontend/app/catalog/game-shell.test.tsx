@@ -7,7 +7,12 @@ import {
 } from "@testing-library/react";
 import { createMemoryRouter, Link, Outlet, RouterProvider } from "react-router";
 import { beforeAll, afterAll, expect, it, vi } from "vitest";
-import { GameShell, GameContentError, GameUnavailable } from "./game-shell";
+import {
+  GameBar,
+  GameShell,
+  GameContentError,
+  GameUnavailable,
+} from "./game-shell";
 import { RouteFocus } from "../ui/route-focus";
 import { emptyConfiguration, type Release } from "./model";
 vi.mock("../orders/favorites", () => ({ FavoriteButton: () => null }));
@@ -258,36 +263,63 @@ it.each(["immediate", "delayed"])(
   },
 );
 
-it("shows the aperture fallback for an SSR image that already failed", () => {
-  const complete = vi
-    .spyOn(HTMLImageElement.prototype, "complete", "get")
-    .mockReturnValue(true);
+it("paints nothing behind the hub: no picture, stage or canvas (R-039)", () => {
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/games/:slug",
+        element: (
+          <GameShell release={release}>
+            <h2>Available services</h2>
+          </GameShell>
+        ),
+      },
+    ],
+    { initialEntries: ["/games/example"] },
+  );
+  const { container } = render(<RouterProvider router={router} />);
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+    "Example game",
+  );
+  // The game's name stands alone until licensed key art exists (asset 3).
+  expect(container.querySelector("img, canvas, picture")).toBeNull();
+  expect(
+    container.querySelector(".game-hub-art, .game-backdrop, [data-stage]"),
+  ).toBeNull();
+});
+
+it("centres the current bar item on its own scroller, never with scrollIntoView (round 7)", () => {
+  // scrollIntoView would move the sequential focus starting point, so the
+  // first Tab would skip the skip link and the header.
+  const intoView = vi.fn();
+  const scrollTo = vi.fn();
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+    value: intoView,
+    configurable: true,
+  });
+  const list = HTMLUListElement.prototype;
+  Object.defineProperty(list, "scrollWidth", {
+    value: 800,
+    configurable: true,
+  });
+  Object.defineProperty(list, "clientWidth", {
+    value: 300,
+    configurable: true,
+  });
+  Object.defineProperty(list, "scrollTo", {
+    value: scrollTo,
+    configurable: true,
+  });
   try {
     const router = createMemoryRouter(
-      [
-        {
-          path: "/games/:slug",
-          element: (
-            <GameShell release={release}>
-              <h2>Available services</h2>
-            </GameShell>
-          ),
-        },
-      ],
-      { initialEntries: ["/games/example"] },
+      [{ path: "*", element: <GameBar release={release} /> }],
+      { initialEntries: ["/games/example/reviews"] },
     );
     render(<RouterProvider router={router} />);
-    // A failed image leaves the aperture with the PLAYORA O, never a
-    // full-page backdrop (DESIGN §5.5).
-    expect(document.querySelector(".game-hub-art")).toHaveAttribute(
-      "data-failed",
-      "true",
-    );
-    expect(document.querySelector(".game-backdrop")).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Example game",
-    );
+    expect(intoView).not.toHaveBeenCalled();
+    expect(scrollTo).toHaveBeenCalledOnce();
   } finally {
-    complete.mockRestore();
+    for (const key of ["scrollWidth", "clientWidth", "scrollTo"])
+      Reflect.deleteProperty(list, key);
   }
 });

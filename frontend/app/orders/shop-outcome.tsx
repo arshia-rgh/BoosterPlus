@@ -40,11 +40,11 @@ export default function ShopOutcome({ order }: { order: Order }) {
           <dl className="order-fact-grid">
             <div>
               <dt>Cash returned</dt>
-              <dd>{usd(order.shop_refund.cash_minor)}</dd>
+              <dd className="money">{usd(order.shop_refund.cash_minor)}</dd>
             </div>
             <div>
               <dt>Spending credit restored</dt>
-              <dd>{usd(order.shop_refund.promo_minor)}</dd>
+              <dd className="money">{usd(order.shop_refund.promo_minor)}</dd>
             </div>
           </dl>
           <p className="quiet">

@@ -18,7 +18,7 @@
   .media-viewer[open] {
     display: grid;
     grid-template-rows: auto minmax(0, 1fr) auto auto;
-    animation: media-viewer-fade 150ms ease-out;
+    animation: media-viewer-fade var(--dur-fast) ease-out;
   }
   .media-viewer::backdrop {
     background: color-mix(in srgb, var(--canvas) 95%, transparent);
@@ -32,7 +32,7 @@
   }
   .media-viewer-counter {
     justify-self: start;
-    font-weight: 700;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
   .media-viewer-zoom {
@@ -57,7 +57,7 @@
     color: var(--text, var(--text));
     font: inherit;
     font-size: 1rem;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1;
     cursor: pointer;
   }
@@ -107,7 +107,7 @@
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     place-items: center;
     padding: 0.5rem 1rem;
-    animation: media-viewer-fade 150ms ease-out;
+    animation: media-viewer-fade var(--dur-fast) ease-out;
   }
   .media-viewer-item img {
     display: block;
@@ -116,7 +116,7 @@
     margin: 0;
     object-fit: contain;
     transform-origin: center;
-    transition: transform 120ms ease-out;
+    transition: transform var(--dur-fast) ease-out;
     cursor: zoom-in;
   }
   .media-viewer-stage[data-zoomed] .media-viewer-item img {
@@ -225,7 +225,7 @@
     height: 100%;
     color: var(--text-muted);
     font-size: 0.7rem;
-    font-weight: 700;
+    font-weight: 600;
   }
   .media-viewer-thumb-video .media-glyph {
     width: 20px;
@@ -309,5 +309,13 @@
     .media-viewer-item img {
       transition: none;
     }
+  }
+  /* Round 9 (G8): the same for the "Reduce motion" setting. */
+  :where(html[data-motion="reduce"]) .media-viewer[open],
+  :where(html[data-motion="reduce"]) .media-viewer-item {
+    animation: none;
+  }
+  :where(html[data-motion="reduce"]) .media-viewer-item img {
+    transition: none;
   }
 }

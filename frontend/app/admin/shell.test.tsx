@@ -1,10 +1,11 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vitest";
-import AdminShell from "./shell";
+import AdminShell, { isEditorPath } from "./shell";
 import { sessionSchema } from "../identity/api";
 import { PageHeader } from "../ui/page-header";
 import { EditorLock } from "./editor-lock";
+import { RecordReturn } from "../ui/record-return";
 
 const base = {
   user: {
@@ -80,7 +81,7 @@ it("shows authorized modules and highlights the order detail's parent", () => {
   );
 });
 
-it("groups modules as Workspace, People, Catalog, Commerce, Money, Content and Operations (03 §2.5)", () => {
+it("groups modules as Work, People, Money, Catalog & shop, Content and System, with only the current group open (R-082)", () => {
   const { container } = render(
     <MemoryRouter initialEntries={["/admin"]}>
       <AdminShell session={sessionSchema.parse(base)} title="Overview">
@@ -88,22 +89,42 @@ it("groups modules as Workspace, People, Catalog, Commerce, Money, Content and O
       </AdminShell>
     </MemoryRouter>,
   );
-  expect(
-    [...container.querySelectorAll(".admin-rail-heading")].map(
-      (node) => node.textContent,
-    ),
-  ).toEqual([
-    "Workspace",
+  const headings = [
+    ...container.querySelectorAll<HTMLButtonElement>(".admin-rail-heading"),
+  ];
+  expect(headings.map((node) => node.textContent)).toEqual([
+    "Work",
     "People",
-    "Catalog",
-    "Commerce",
     "Money",
+    "Catalog & shop",
     "Content",
-    "Operations",
+    "System",
   ]);
+  // Only the current group (Work, for the overview) is open.
+  expect(headings.map((node) => node.getAttribute("aria-expanded"))).toEqual([
+    "true",
+    "false",
+    "false",
+    "false",
+    "false",
+    "false",
+  ]);
+  // A closed group opens on its header, and stays open.
+  const money = screen.getByRole("button", { name: "Money" });
+  fireEvent.click(money);
+  expect(money).toHaveAttribute("aria-expanded", "true");
+  expect(
+    document.getElementById(money.getAttribute("aria-controls") ?? ""),
+  ).toContainElement(
+    container.querySelector<HTMLElement>('[href="/admin/finance"]'),
+  );
+  // The collapse toggle is one icon button in the header.
+  expect(
+    screen.getByRole("button", { name: "Collapse sidebar" }).closest("header"),
+  ).not.toBeNull();
   const nav = screen.getByRole("navigation", { name: "Staff navigation" });
   // Each module has its own icon.
-  const icons = [...nav.querySelectorAll("use")].map((use) =>
+  const icons = [...nav.querySelectorAll(".admin-rail-link use")].map((use) =>
     use.getAttribute("href"),
   );
   expect(new Set(icons).size).toBe(icons.length);
@@ -285,7 +306,13 @@ it("opens the phone menu as a sheet and says editors need a larger screen under 
     expect(menu).toHaveFocus();
     expect(container.querySelector(".admin-body")).not.toHaveAttribute("inert");
     const note = screen.getByRole("note");
-    expect(note).toHaveTextContent("Use a larger screen for editing.");
+    // R-088: a full notice card; editors are read-only on phones.
+    expect(note).toHaveTextContent(
+      "Editing needs a larger screen. Open this page on a computer to make changes.",
+    );
+    expect(container.querySelector(".admin-body")).toHaveAttribute(
+      "data-editor-locked",
+    );
     // The note sits directly under the page header (F7).
     expect(note.previousElementSibling).toHaveClass("page-heading");
   } finally {
@@ -370,6 +397,114 @@ it("keeps the filtered order list in an order's breadcrumb", () => {
     }),
   ).toHaveAttribute("href", "/admin/orders?state=submitted");
 });
+
+it("keeps the review list's filter in a review's breadcrumb (round 14, S4)", () => {
+  render(
+    <MemoryRouter
+      initialEntries={[
+        {
+          pathname: "/admin/reviews/730280b5-4e7a",
+          state: { reviewSearch: "state=pending&after=cursor" },
+        },
+      ]}
+    >
+      <AdminShell session={sessionSchema.parse(base)} title="Review 730280b5">
+        <main>Review</main>
+      </AdminShell>
+    </MemoryRouter>,
+  );
+  const crumbs = screen.getByRole("navigation", { name: "Breadcrumb" });
+  expect(
+    within(crumbs.querySelector("ol") as HTMLElement).getByRole("link", {
+      name: "Reviews",
+    }),
+  ).toHaveAttribute("href", "/admin/reviews?state=pending&after=cursor");
+  // The phone's "← Reviews" is the same way back.
+  expect(crumbs.querySelector(".admin-breadcrumb-parent")).toHaveAttribute(
+    "href",
+    "/admin/reviews?state=pending&after=cursor",
+  );
+});
+
+it.each([
+  ["accounts", "inventorySearch"],
+  ["finance/booster-earnings", "earningsSearch"],
+  ["news", "newsSearch"],
+  ["shop", "shopSearch"],
+  ["discounts", "discountSearch"],
+  ["submissions", "submissionListSearch"],
+  ["support", "inboxSearch"],
+])(
+  "keeps one filtered breadcrumb and any distinct source on %s",
+  (family, key) => {
+    const list = "/admin/" + family;
+    const search = "state=pending&after=cursor";
+    render(
+      <MemoryRouter
+        initialEntries={[
+          { pathname: list + "/record", state: { [key]: search } },
+        ]}
+      >
+        <AdminShell session={sessionSchema.parse(base)} title="Record">
+          <RecordReturn to={list + "?" + search}>Return to list</RecordReturn>
+          <RecordReturn to="/admin/media?state=ready">
+            Return to source media
+          </RecordReturn>
+        </AdminShell>
+      </MemoryRouter>,
+    );
+    const crumb = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(crumb.querySelector("ol li:nth-last-child(2) a")).toHaveAttribute(
+      "href",
+      list + "?" + search,
+    );
+    expect(crumb.querySelector(".admin-breadcrumb-parent")).toHaveAttribute(
+      "href",
+      list + "?" + search,
+    );
+    expect(screen.queryByRole("link", { name: "Return to list" })).toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Return to source media" }),
+    ).toHaveAttribute("href", "/admin/media?state=ready");
+  },
+);
+
+it.each([
+  // Y9: a direct visit also has one return; the breadcrumb leads to Requests.
+  [undefined],
+  [{ discountSearch: "tab=requests&state=pending" }],
+] as const)(
+  "gives a seller request one contextual return, the breadcrumb to its list",
+  (state) => {
+    const requests =
+      "/admin/discounts?" + (state?.discountSearch ?? "tab=requests");
+    render(
+      <MemoryRouter
+        initialEntries={[
+          { pathname: "/admin/discounts/requests/record", state },
+        ]}
+      >
+        <AdminShell session={sessionSchema.parse(base)} title="Seller request">
+          <RecordReturn to={requests}>Back to seller requests</RecordReturn>
+        </AdminShell>
+      </MemoryRouter>,
+    );
+    expect(
+      screen
+        .getByRole("navigation", { name: "Breadcrumb" })
+        .querySelector(".admin-breadcrumb-parent"),
+    ).toHaveAttribute("href", requests);
+    // N-1: the crumb is named for the tab it lands on.
+    expect(
+      screen
+        .getByRole("navigation", { name: "Breadcrumb" })
+        .querySelector(".admin-breadcrumb-parent"),
+    ).toHaveTextContent("Seller requests");
+    expect(
+      screen.queryByRole("link", { name: "Back to seller requests" }),
+    ).not.toBeInTheDocument();
+  },
+);
 
 it("keeps the collapse toggle in the rail and scrolls the current module into view after toggling", () => {
   const frame = vi
@@ -471,3 +606,79 @@ it.each([
     }
   },
 );
+
+it("treats the account listing editor as an editor page (R-088, round 10)", () => {
+  expect(
+    isEditorPath("/admin/accounts/5eed3820-f369-4f85-8d5f-3a627d8098d6"),
+  ).toBe(true);
+  expect(isEditorPath("/admin/accounts")).toBe(false);
+  expect(isEditorPath("/admin/shop/suppliers")).toBe(true);
+  expect(isEditorPath("/admin/shop/orders")).toBe(false);
+  expect(isEditorPath("/admin/account/settings")).toBe(false);
+});
+
+// Round 13 (M1): each admin route mounts its own identity, so on every
+// navigation the session read is pending for a moment. The shell used to
+// swap to its signed-out tree for that read and rebuild itself, dropping
+// route focus (on the page's h1) to <body>.
+it("keeps the shell, and focus in it, while a navigation's session read is pending (round 13, M1)", () => {
+  const authorized = sessionSchema.parse(base);
+  const first = render(
+    <MemoryRouter initialEntries={["/admin/orders"]}>
+      <AdminShell session={authorized} title="Orders">
+        <main>
+          <h1 tabIndex={-1}>Orders</h1>
+        </main>
+      </AdminShell>
+    </MemoryRouter>,
+  );
+  // The next page mounts its own shell, with its read still pending.
+  first.unmount();
+  const page = (session: typeof authorized | null, pending: boolean) => (
+    <MemoryRouter initialEntries={["/admin/orders/synthetic"]}>
+      <AdminShell session={session} pending={pending} title="Order synthetic">
+        <main>
+          <h1 tabIndex={-1}>Order synthetic</h1>
+        </main>
+      </AdminShell>
+    </MemoryRouter>
+  );
+  const next = render(page(null, true));
+  expect(
+    screen.getByRole("complementary", { name: "Staff modules" }),
+  ).toBeInTheDocument();
+  const body = document.querySelector(".admin-body");
+  const heading = screen.getByRole("heading", { name: "Order synthetic" });
+  heading.focus();
+  // The read answers: the same shell, the same body, focus where it was.
+  next.rerender(page(authorized, false));
+  expect(document.querySelector(".admin-body")).toBe(body);
+  expect(document.activeElement).toBe(heading);
+  next.unmount();
+});
+
+it("forgets the last staff session once a read says signed out (round 13, M1)", () => {
+  const signedOut = sessionSchema.parse({
+    ...base,
+    user: null,
+    capabilities: [],
+  });
+  const out = render(
+    <MemoryRouter initialEntries={["/admin/orders"]}>
+      <AdminShell session={signedOut} title="Orders">
+        <main>Sign in</main>
+      </AdminShell>
+    </MemoryRouter>,
+  );
+  out.unmount();
+  render(
+    <MemoryRouter initialEntries={["/admin/orders"]}>
+      <AdminShell session={null} pending title="Orders">
+        <main>Loading</main>
+      </AdminShell>
+    </MemoryRouter>,
+  );
+  expect(
+    screen.queryByRole("complementary", { name: "Staff modules" }),
+  ).not.toBeInTheDocument();
+});

@@ -67,14 +67,22 @@ it("lists live games with their services, then the games still to come", () => {
   ).toBeNull();
 });
 
-it("marks the current section and hides services no live game offers", () => {
-  show("/games/mobile-legends/shop", [
+it("keeps sections out of the header on game pages and hides services no live game offers (R-038)", () => {
+  const ui = show("/games/mobile-legends/shop", [
     { ...mlbb, services: ["boost", "shop"] },
   ]);
-  const nav = screen.getByRole("navigation", { name: "Main navigation" });
+  // Inside a game the game bar carries the sections: the header keeps the
+  // Games menu only, so there is one underline.
+  let nav = screen.getByRole("navigation", { name: "Main navigation" });
+  expect(within(nav).queryByRole("link", { name: "Shop" })).toBeNull();
+  expect(within(nav).queryByRole("link", { name: "Boosting" })).toBeNull();
+  expect(within(nav).getByRole("button", { name: "Games" })).toBeVisible();
+  ui.unmount();
+  show("/", [{ ...mlbb, services: ["boost", "shop"] }]);
+  nav = screen.getByRole("navigation", { name: "Main navigation" });
   expect(within(nav).getByRole("link", { name: "Shop" })).toHaveAttribute(
-    "aria-current",
-    "page",
+    "href",
+    "/games/mobile-legends/shop",
   );
   expect(within(nav).queryByRole("link", { name: "Accounts" })).toBeNull();
   expect(within(nav).queryByRole("link", { name: "News" })).toBeNull();
@@ -160,12 +168,16 @@ it.each(["/login", "/admin/login", "/booster/login", "/login/"])(
 );
 
 it("marks the current destination in the menu sheet and offers sign-in there", () => {
-  const ui = show("/games/mobile-legends/shop");
+  const ui = show("/games/mobile-legends");
   const sheet = ui.container.querySelector("#site-menu") as HTMLElement;
   expect(sheet).toHaveAttribute("aria-modal", "true");
   expect(
-    within(sheet).getByRole("link", { name: "Shop", hidden: true }),
+    within(sheet).getByRole("link", { name: mlbb.name, hidden: true }),
   ).toHaveAttribute("aria-current", "page");
+  // R-038: the game's sections live in its game bar, not in the sheet.
+  expect(
+    within(sheet).queryByRole("link", { name: "Shop", hidden: true }),
+  ).toBeNull();
   expect(
     within(sheet).getByRole("link", { name: "Sign in", hidden: true }),
   ).toHaveAttribute("href", "/login");
@@ -212,14 +224,14 @@ it("asks which game a service is for when two live games offer it (03 §2.2)", (
     "href",
     "/games/mobile-legends/shop",
   );
-  // Inside a game the link points to that game's section.
+  // Inside a game the sections move to the game bar (R-038).
   ui.unmount();
   show("/games/wild-rift", [mlbb, wr, dota]);
   expect(
     within(
       screen.getByRole("navigation", { name: "Main navigation" }),
-    ).getByRole("link", { name: "Boosting" }),
-  ).toHaveAttribute("href", "/games/wild-rift/boosting");
+    ).queryByRole("button", { name: "Boosting" }),
+  ).toBeNull();
 });
 
 it("lists contact channels and payments in text in the footer (§7.3)", () => {
@@ -253,4 +265,20 @@ it("gives the booster header slots for the wallet chip, bell and avatar", () => 
   ui.unmount();
   const entry = show("/booster/login");
   expect(entry.container.querySelector("#customer-activity-slot")).toBeNull();
+});
+
+it("shows a licensed game thumbnail in the Games menu as its 64 × 64 square, and catalog art otherwise (asset 3)", () => {
+  const ui = show("/", [
+    mlbb,
+    { ...dota, live: true, asset: "/catalog-assets/game-dota.jpg" },
+  ]);
+  const menu = ui.container.querySelector("#games-menu") as HTMLElement;
+  const thumbs = [...menu.querySelectorAll(".nav-game-thumb img")];
+  expect(thumbs[0]).toHaveAttribute(
+    "srcset",
+    "/artwork/game-thumbs/mlbb-thumb-160x90.webp 1x, /artwork/game-thumbs/mlbb-thumb-320x180.webp 2x",
+  );
+  expect(thumbs[0]).toHaveAttribute("width", "64");
+  expect(thumbs[0]).toHaveAttribute("height", "64");
+  expect(thumbs[1]?.getAttribute("src")).toMatch(/catalog-assets/);
 });

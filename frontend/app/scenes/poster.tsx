@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 /**
  * Scene posters (threejs-experience-spec §4.1, §16.3): stills rendered from
  * each stage's rest frame by scripts/render-scene-posters.mjs, served AVIF →
@@ -73,6 +73,19 @@ export type PosterName = keyof typeof posterWidths;
  */
 export const previewPosters = import.meta.env.MODE !== "test";
 
+/**
+ * R-030: an image that has finished with no pixels has failed, so it must
+ * never show the broken-image glyph. Counts only an image that has a source
+ * (a deferred poster's sources arrive later from the Static-tier script).
+ */
+export function posterFailed(image: HTMLImageElement) {
+  return (
+    image.complete &&
+    image.naturalWidth === 0 &&
+    !!(image.currentSrc || image.getAttribute("src"))
+  );
+}
+
 export function hasPoster(name: string): name is PosterName {
   return Object.hasOwn(posterWidths, name);
 }
@@ -116,10 +129,21 @@ export function ScenePoster({
   phoneMax?: number;
 }) {
   const fallback = `${base}/${name}-768.jpg`;
+  // R-030: the same failure path as LoadingImage. The error event may fire
+  // before hydration, so a mounted image that finished empty also counts.
+  // Keyed by name, so a different poster starts fresh.
+  const [failedName, setFailedName] = useState<string | null>(null);
+  const failed = failedName === name;
+  const check = useCallback(
+    (image: HTMLImageElement | null) => {
+      if (image && posterFailed(image)) setFailedName(name);
+    },
+    [name],
+  );
   const source = (key: "srcSet" | "src", value: string) =>
     deferred ? { [`data-${key.toLowerCase()}`]: value } : { [key]: value };
   return (
-    <picture>
+    <picture data-poster-failed={failed ? "true" : undefined}>
       {phone}
       {phoneMax !== undefined &&
         (["avif", "webp"] as const).map((ext) => (
@@ -150,6 +174,11 @@ export function ScenePoster({
         }
         sizes={sizes}
         decoding="async"
+        ref={check}
+        data-poster-failed={failed ? "true" : undefined}
+        onError={() => {
+          setFailedName(name);
+        }}
         {...source("srcSet", set(name, "jpg", max))}
         {...source("src", fallback)}
         {...(priority ? { fetchPriority: "high" as const } : {})}

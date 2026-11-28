@@ -1,5 +1,6 @@
 import { z } from "../validation";
 import { money } from "../ui/money";
+import { rankRouteSchema } from "../fulfillment/model";
 const minor = z.string().regex(/^\d+$/);
 export const payAgreementSchema = z.object({
   id: z.string(),
@@ -24,6 +25,10 @@ export const earningsSchema = z.object({
   booster_name: z.string().optional(),
   game: z.string(),
   service: z.string(),
+  // H3: the public service name and the climb.
+  // J1 (round 11): a malformed optional field is dropped, never fatal.
+  service_name: z.string().optional().catch(undefined),
+  rank_route: rankRouteSchema.optional().catch(undefined),
   order_state: z.string(),
   version: z.number().int(),
   current: z.boolean(),

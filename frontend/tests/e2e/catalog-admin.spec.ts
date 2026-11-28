@@ -1,6 +1,6 @@
 import { secondaryCapture } from "./secondary-capture";
 import { randomUUID } from "node:crypto";
-import { expect, test, type Locator } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { enroll, fixture, signIn } from "./identity-fixtures";
 import { closePurchaseReview } from "./purchase-review";
@@ -34,6 +34,32 @@ async function condition(
   await group.getByLabel("Condition values").fill(value);
 }
 
+/**
+ * R-082: the staff sidebar groups its modules (Work, People, Money, Catalog &
+ * shop, Content, System), and a group other than the current page's starts
+ * collapsed. Below 768 the sidebar is a sheet behind Menu.
+ */
+async function catalogModule(page: Page, project: string, name: string) {
+  // Below 768 the staff navigation sits behind "Menu" (DESIGN §6.4).
+  if (project === "mobile" && (page.viewportSize()?.width ?? 1280) < 768)
+    await page.getByRole("button", { name: "Menu", exact: true }).click();
+  const navigation = page.getByRole("navigation", {
+    name: "Staff navigation",
+  });
+  const group = navigation.getByRole("button", {
+    name: "Catalog & shop",
+    exact: true,
+  });
+  // R-082: groups collapse in the full sidebar; the 768–1279 rail lists the
+  // module links directly, with no group buttons.
+  if (
+    (await group.count()) > 0 &&
+    (await group.getAttribute("aria-expanded")) !== "true"
+  )
+    await group.click();
+  await navigation.getByRole("link", { name, exact: true }).click();
+}
+
 test("staff builds, previews, publishes and archives another game through the generic UI", async ({
   page,
   request,
@@ -51,13 +77,28 @@ test("staff builds, previews, publishes and archives another game through the ge
   await enroll(page);
   const couponCode =
     `SAVE-${info.project.name}-${randomUUID().slice(0, 8)}`.toUpperCase();
+  // The overview's h1 is "Overview"; its region keeps the name
+  // "Operations overview".
   await expect(
-    page.getByRole("heading", { name: "Operations overview", exact: true }),
+    page.getByRole("heading", { level: 1, name: "Overview", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Operations overview", exact: true }),
   ).toBeVisible();
 
-  if (info.project.name === "mobile")
-    await page.getByRole("button", { name: "Menu", exact: true }).click();
-  await page.getByRole("link", { name: "Coupons", exact: true }).click();
+  if ((page.viewportSize()?.width ?? 1280) < 768) {
+    // R-088 (round 10, H1): below 768 the admin is for reading. Coupons offer
+    // no create action; the catalog is built from 768.
+    await catalogModule(page, info.project.name, "Coupons");
+    await expect(
+      page.getByText("Editing needs a larger screen.", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "New coupon", exact: true }),
+    ).toBeHidden();
+    await page.setViewportSize({ width: 768, height: 1024 });
+  }
+  await catalogModule(page, info.project.name, "Coupons");
   await page.getByRole("button", { name: "New coupon", exact: true }).click();
   await page.getByLabel("Coupon code", { exact: true }).fill(couponCode);
   await page
@@ -88,9 +129,7 @@ test("staff builds, previews, publishes and archives another game through the ge
     path: `.cache/coupons-${info.project.name}.png`,
     fullPage: true,
   });
-  if (info.project.name === "mobile")
-    await page.getByRole("button", { name: "Menu", exact: true }).click();
-  await page.getByRole("link", { name: "Catalog editor", exact: true }).click();
+  await catalogModule(page, info.project.name, "Catalog editor");
   const installationGames = [
     ["mobile-legends", "Mobile Legends", "mlbb-1536.jpg"],
     ["world-of-warcraft", "World of Warcraft", "wow-1536.jpg"],
@@ -111,9 +150,12 @@ test("staff builds, previews, publishes and archives another game through the ge
   for (const [gameSlug, name, asset] of installationGames) {
     await page.getByLabel("Search catalog name or slug").fill(gameSlug);
     await page.getByRole("button", { name: "Search", exact: true }).click();
+    // The catalog list is a table now (one row per game, its name the row
+    // header's Edit button), not cards.
     const card = page
-      .locator(".game-card")
-      .filter({ has: page.getByText(gameSlug, { exact: true }) });
+      .getByRole("table", { name: "Game catalogs" })
+      .getByRole("row")
+      .filter({ has: page.getByRole("cell", { name: gameSlug, exact: true }) });
     await card
       .getByRole("button", { name: `Edit ${name}`, exact: true })
       .click();
@@ -190,9 +232,12 @@ test("staff builds, previews, publishes and archives another game through the ge
       .click();
   }
   await page.getByRole("button", { name: "Clear all", exact: true }).click();
-  const starter = page.locator(".game-card").filter({
-    has: page.getByText("mobile-legends", { exact: true }),
-  });
+  const starter = page
+    .getByRole("table", { name: "Game catalogs" })
+    .getByRole("row")
+    .filter({
+      has: page.getByRole("cell", { name: "mobile-legends", exact: true }),
+    });
   await expect(starter).toHaveCount(1);
   if (info.project.name === "desktop") {
     const viewport = page.viewportSize();
@@ -218,7 +263,8 @@ test("staff builds, previews, publishes and archives another game through the ge
     const navigation = page.getByRole("navigation", {
       name: "Catalog sections",
     });
-    await expect(selector.or(navigation)).toBeVisible();
+    // Either control may show (both can at some widths); use whichever does.
+    await expect(selector.or(navigation).first()).toBeVisible();
     if (await selector.isVisible()) await selector.selectOption({ label });
     else
       await navigation.getByRole("link", { name: label, exact: true }).click();
@@ -397,13 +443,14 @@ test("staff builds, previews, publishes and archives another game through the ge
     .selectOption("customer");
   await condition(variant, "Variant eligibility", "server", "alpha");
   await section("Game & ranks");
-  // DI11 implements shop; availability is now publishable independently of boost.
+  await disclosure("Service descriptions and availability");
+  // DI11 implements shop; availability is now publishable independently of
+  // boost. The selects sit inside the disclosure opened above.
   await expect(
     page
       .getByLabel("Shop availability")
       .getByRole("option", { name: "Available", exact: true }),
   ).toHaveCount(1);
-  await disclosure("Service descriptions and availability");
   await page.getByLabel("Boosting availability").selectOption("active");
   await page.getByLabel("Accounts availability").selectOption("paused");
   await page
@@ -637,7 +684,8 @@ test("staff builds, previews, publishes and archives another game through the ge
     .locator(".catalog-preview")
     .screenshot({ path: `.cache/catalog-preview-${info.project.name}.png` });
   const originalViewport = page.viewportSize();
-  for (const width of info.project.name === "desktop" ? [1280, 768] : [320]) {
+  // R-088: the editor's fields show from 768, the mobile project's width.
+  for (const width of info.project.name === "desktop" ? [1280, 768] : [768]) {
     await page.setViewportSize({ width, height: 900 });
     await section("Game & ranks");
     await page
@@ -700,45 +748,53 @@ test("staff builds, previews, publishes and archives another game through the ge
     await expect(
       customer.getByRole("heading", { name: "Synthetic UI game", exact: true }),
     ).toBeVisible();
-    await expect(customer.locator(".game-shell")).toHaveAttribute(
-      "data-copy-side",
-      "right",
-    );
-    await expect(customer.locator(".game-shell")).toHaveCSS(
-      "--art-desktop-x",
-      "1%",
-    );
+    // R-039 / P-5: the public hub shows art only as the 21:9 banner of a game
+    // with owner-approved art. This synthetic game has none, so its header is
+    // the h1 alone: no banner, no thumbnail, no empty box, and the catalog's
+    // desktop text placement and framing apply to the editor preview only.
+    const header = customer.locator(".game-hub-header");
+    await expect(header).toBeVisible();
+    await expect(header).not.toHaveAttribute("data-banner");
+    await expect(customer.locator(".game-hub-banner")).toHaveCount(0);
+    await expect(customer.locator(".game-thumbnail")).toHaveCount(0);
+    await expect(customer.locator(".game-stage")).toHaveCount(0);
     expect(
       (await new AxeBuilder({ page: customer }).analyze()).violations,
     ).toEqual([]);
-    await expect(customer.locator(".game-stage-art")).toHaveCSS(
-      "object-position",
-      info.project.name === "mobile" ? "50% 20%" : "1% 30%",
-    );
-    await customer.route("**/catalog-assets/game-placeholder.svg", (route) =>
-      route.abort(),
-    );
-    await customer.reload();
-    await expect(customer.locator(".game-stage-compact")).toBeVisible();
-    await expect(customer.locator(".game-backdrop")).toHaveCount(0);
-    await customer.unroute("**/catalog-assets/game-placeholder.svg");
-    await customer.reload();
-    await expect(customer.locator(".game-stage-art")).toBeVisible();
+    // R-034: the hub's services are whole-row links; the boosting list leads
+    // with its custom boost band (04 §5.1), one service, one link.
     await customer
-      .locator(".game-service-card")
-      .filter({ hasText: "Boosting" })
+      .locator(".service-rows")
+      .getByRole("link", { name: /^Boosting/ })
       .click();
-    await customer.getByRole("link", { name: "Choose Duo boost" }).click();
+    await expect(customer).toHaveURL(new RegExp(`/games/${slug}/boosting$`));
+    await customer
+      .getByRole("link", { name: "Build a custom boost", exact: true })
+      .click();
+    await expect(customer).toHaveURL(
+      new RegExp(`/games/${slug}/boosting/custom$`),
+    );
+    // R-062: the custom boost is three steps (Goal, Details, Review) with one
+    // Continue in the summary card from 1200 px and in the bar below it.
+    const advance = (name: "Continue" | "Review order") =>
+      customer
+        .getByRole("button", { name, exact: true })
+        .filter({ visible: true })
+        .click();
     await customer.getByLabel("Play mode (required)").selectOption("solo");
     await customer.getByLabel("Matches (required)").fill("2");
+    await advance("Continue");
+    // Optional estimate preferences sit on Details (R-062, PR-5).
+    await expect(customer.getByLabel("Play mode (required)")).toHaveCount(0);
+    // 04 §5.2: the win-rate preference is a radio-card group named by the
+    // field's label (was a select).
     await customer
-      .getByLabel("Win-rate preference", { exact: true })
-      .selectOption("range");
+      .getByRole("radiogroup", { name: "Requested win rate", exact: true })
+      .getByRole("radio", { name: "Between two percentages", exact: true })
+      .check();
     await customer.getByLabel("Lower win rate (%)", { exact: true }).fill("80");
     await customer.getByLabel("Upper win rate (%)", { exact: true }).fill("60");
-    await customer
-      .getByRole("button", { name: "Continue", exact: true })
-      .click();
+    await advance("Review order");
     await expect(
       customer.getByLabel("Upper win rate (%)", { exact: true }),
     ).toBeFocused();
@@ -755,20 +811,23 @@ test("staff builds, previews, publishes and archives another game through the ge
     ).toContainText("Between 50% and 60%");
     await customer.getByLabel("Single hero").selectOption("true");
     await expect(customer.getByLabel("Hero (required)")).toBeVisible();
-    await customer
-      .getByRole("button", { name: "Continue", exact: true })
-      .click();
+    await advance("Review order");
     await expect(
       customer.getByText("This field is required.", { exact: true }),
     ).toBeVisible();
     await customer.getByLabel("Hero (required)").selectOption("alpha");
-    await customer
-      .getByRole("button", { name: "Continue", exact: true })
+    await advance("Review order");
+    // Step 3 is the review dialog; "Details (go back)" (on every width; the
+    // phone has no Back button) returns to Details with the choices.
+    const review = customer.getByRole("dialog", {
+      name: "Review your boost request",
+      exact: true,
+    });
+    await expect(review).toContainText("Alpha");
+    await review
+      .getByRole("button", { name: "Details (go back)", exact: true })
       .click();
-    await expect(
-      customer.getByRole("button", { name: "Review order" }),
-    ).toBeVisible();
-    await customer.getByRole("button", { name: "Edit choices" }).click();
+    await expect(review).toHaveCount(0);
     await customer.getByLabel("Single hero").selectOption("false");
     await expect(customer.getByLabel("Hero (required)")).toHaveCount(0);
     expect(
@@ -784,6 +843,10 @@ test("staff builds, previews, publishes and archives another game through the ge
       path: `.cache/pricing-${info.project.name}.png`,
       fullPage: true,
     });
+    // The coupon is on the Goal step, back through the stepper.
+    await customer
+      .getByRole("button", { name: "Goal (go back)", exact: true })
+      .click();
     await customer.getByText("Add a coupon", { exact: true }).click();
     await customer.getByLabel("Coupon code (optional)").fill(couponCode);
     await expect(
@@ -792,26 +855,18 @@ test("staff builds, previews, publishes and archives another game through the ge
         exact: true,
       }),
     ).toBeVisible();
-    const priceDetailsTrigger = customer.getByRole("button", {
-      name: "Price & selections",
-      exact: true,
+    // R-061, R-062: no "Price & selections" sheet; the breakdown is a
+    // disclosure in the summary card (live-estimate.spec covers its keyboard
+    // and focus).
+    const summary = customer.getByRole("complementary", {
+      name: "Selection summary",
     });
-    await priceDetailsTrigger.click();
-    const priceDetailsDialog = customer.getByRole("dialog", {
-      name: "Price & selections",
-      exact: true,
-    });
-    await priceDetailsDialog
-      .getByRole("region", { name: "Price estimate", exact: true })
-      .getByText("Price breakdown", { exact: true })
+    await summary
+      .getByRole("button", { name: "Price breakdown", exact: true })
       .click();
     await expect(
-      customer.getByText(/Checking a coupon doesn’t use it/),
+      summary.getByText(/Checking a coupon doesn’t use it/),
     ).toBeVisible();
-    await priceDetailsDialog
-      .getByRole("button", { name: "Close details", exact: true })
-      .click();
-    await expect(priceDetailsTrigger).toBeFocused();
     expect(
       (await new AxeBuilder({ page: customer }).analyze()).violations,
     ).toEqual([]);

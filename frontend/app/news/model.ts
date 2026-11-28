@@ -17,6 +17,14 @@ export const blockKinds = [
   "table",
   "video",
 ] as const;
+/** Y7: an API key as a sentence-case label ("draft" → "Draft"). */
+export function keyLabel(key: string) {
+  const words = key.replaceAll("_", " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+export function blockKindLabel(kind: string) {
+  return kind === "gallery" ? "Image row" : keyLabel(kind);
+}
 export const blockSchema = z.object({
   kind: z.enum(blockKinds),
   text: z.string(),

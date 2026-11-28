@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/walletledger"
 )
 
@@ -69,6 +70,10 @@ type EarningsView struct {
 	ReleaseBlocks  []string   `json:"release_blocks"`
 	History        []PayEvent `json:"history"`
 	CreatedAt      time.Time  `json:"created_at"`
+
+	// ServiceName and RankRoute name the work without buyer identity; see View.
+	ServiceName string             `json:"service_name"`
+	RankRoute   *catalog.RankRoute `json:"rank_route,omitempty"`
 }
 
 // EarningsPage provides a stable chronological cursor for agreement history.

@@ -37,8 +37,9 @@ export async function qualifyOrderWorkspace(page: Page, project: string) {
   ).toHaveText("USD 12.34");
   await expect(filteredOrder.getByRole("link")).toHaveCount(1);
   await filteredOrder.locator(".order-card-date").click();
-  await expect(page).toHaveURL(/\/orders\/[a-f0-9-]+\?section=payment$/);
-  const id = new URL(page.url()).pathname.split("/").at(-1);
+  await expect(page).toHaveURL(/\/orders\/[a-f0-9-]+\/payment$/);
+  // The address is /orders/{id}/payment (03 §3.1).
+  const id = new URL(page.url()).pathname.split("/")[2];
   if (!id) throw new Error("Missing order reference");
   await page
     .getByRole("navigation", { name: "Order sections", exact: true })
@@ -74,7 +75,7 @@ export async function qualifyOrderWorkspace(page: Page, project: string) {
     exact: true,
   });
   await tabs.getByRole("link", { name: "Messages", exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`/orders/${id}\\?section=messages$`));
+  await expect(page).toHaveURL(new RegExp(`/orders/${id}/messages$`));
   await page
     .getByLabel("Message", { exact: true })
     .fill("Private unsent draft kept inside my order");
@@ -156,9 +157,11 @@ export async function qualifyOrderWorkspace(page: Page, project: string) {
       body: JSON.stringify({ code: "permission_denied" }),
     }),
   );
-  await page
-    .getByRole("button", { name: "Refresh order", exact: true })
-    .click();
+  // R-013: no Refresh control on the customer order; returning to the tab
+  // re-reads it.
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
   const recovery = page.getByRole("region", {
     name: "Order access unavailable",
     exact: true,
@@ -176,7 +179,8 @@ export async function qualifyOrderWorkspace(page: Page, project: string) {
     recovery.getByRole("link", { name: "Customer sign-in", exact: true }),
   ).toHaveAttribute(
     "href",
-    "/login?returnTo=" + encodeURIComponent(`/orders/${id}?section=overview`),
+    // Overview is the bare order path (03 §3.1).
+    "/login?returnTo=" + encodeURIComponent(`/orders/${id}`),
   );
   await expect(page.locator(".customer-order-workspace")).toHaveCount(0);
   await expect(page.locator(".record-heading")).toHaveCount(0);

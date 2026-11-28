@@ -1,5 +1,5 @@
 /* ACCOUNTS175: inventory ownership separation (designer decisions D1–D21). */
-/* stylelint-disable media-feature-name-value-allowed-list, playora/token-values, selector-max-specificity -- legacy, removed with its family (M13) */
+/* stylelint-disable playora/token-values, selector-max-specificity -- legacy, removed with its family (M13) */
 @layer legacy {
   .ownership-chip {
     display: inline-block;
@@ -154,16 +154,29 @@
     outline-offset: 4px;
   }
 }
-/* stylelint-enable media-feature-name-value-allowed-list, playora/token-values, selector-max-specificity */
+/* stylelint-enable playora/token-values, selector-max-specificity */
 
 /* Account inventory as a queue list (04 §14.1 A, §14.2): buyer prices are
    money; the ownership chip and source share one cell. */
 @layer features {
   .account-inventory-price {
-    color: var(--money);
     font-variant-numeric: tabular-nums;
   }
   .account-inventory-outcome {
     font-size: var(--fs-small);
+  }
+  /* Round 29: from 1280 the table must fit its column (data-table.css), and
+     the "Buyer pays" header already names the value; the cell's label stays
+     for screen readers. */
+  @media (min-width: 1280px) {
+    .account-inventory-price-label {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
   }
 }

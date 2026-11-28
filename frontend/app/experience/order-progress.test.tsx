@@ -59,3 +59,89 @@ it("names a custom request's steps, with no agreement to review", () => {
     "Price accepted",
   );
 });
+
+it("names each step and its state for the order moment (I-5)", () => {
+  render(<OrderSteps current={2} />);
+  const items = screen.getAllByRole("listitem");
+  expect(
+    items.map(
+      (item) => `${item.dataset.step ?? ""}=${item.dataset.state ?? ""}`,
+    ),
+  ).toEqual(["ordered=done", "paid=done", "in-progress=current", "done=todo"]);
+  // Every step holds its own jade segment; a reached finished step holds a
+  // still check, a current "In progress" doesn't, and a step not reached has
+  // none.
+  for (const item of items)
+    expect(item.querySelector(".order-step-fill")).not.toBeNull();
+  expect(
+    items.map((item) => !!item.querySelector(".order-step-check")),
+  ).toEqual([true, true, false, false]);
+});
+
+it("names a custom request's steps for the order moment", () => {
+  render(<OrderSteps current={3} custom />);
+  expect(
+    screen.getAllByRole("listitem").map((item) => item.dataset.step),
+  ).toEqual(["requested", "price-accepted", "paid", "done"]);
+});
+
+// Round 12 (L2): a completed boost read "Ordered ✓, Paid ✓, In progress,
+// Done ✓". Every step before the current one is checked, and the checks
+// never run ahead of the order's real state.
+const checks = (step: number | null, custom = false) => {
+  if (step === null) return null;
+  const view = render(<OrderSteps current={step} custom={custom} />);
+  const marks = Array.from(view.container.querySelectorAll("li")).map(
+    (item) => !!item.querySelector(".order-step-check"),
+  );
+  view.unmount();
+  return marks;
+};
+it.each([
+  ["unpaid", detail("awaiting_payment", "unpaid"), [true, false, false, false]],
+  ["paid", detail("queued", "settled"), [true, true, false, false]],
+  ["in progress", detail("in_progress", "settled"), [true, true, false, false]],
+  ["on hold", detail("on_hold", "settled"), [true, true, false, false]],
+  ["done", detail("completed", "settled"), [true, true, true, true]],
+  [
+    "done, then refunded",
+    detail("completed", "refunded"),
+    [true, true, true, true],
+  ],
+  ["cancelled", detail("cancelled", "unpaid"), null],
+  ["cancelled and refunded", detail("cancelled", "refunded"), null],
+] as const)("checks a package's steps when %s", (_name, order, expected) => {
+  expect(checks(orderStep(order))).toEqual(expected);
+});
+it.each([
+  [
+    "requested",
+    detail("quoted", undefined, "custom"),
+    [true, false, false, false],
+  ],
+  [
+    "priced",
+    detail("awaiting_payment", "unpaid", "custom"),
+    [true, true, false, false],
+  ],
+  [
+    "paid",
+    detail("in_progress", "settled", "custom"),
+    [true, true, true, false],
+  ],
+  ["done", detail("completed", "settled", "custom"), [true, true, true, true]],
+  ["cancelled", detail("cancelled", "refunded", "custom"), null],
+] as const)(
+  "checks a custom request's steps when %s",
+  (_name, order, expected) => {
+    expect(checks(orderStep(order), true)).toEqual(expected);
+  },
+);
+it("checks In progress once the work is finished, never while it runs", () => {
+  const view = render(<OrderSteps current={3} />);
+  const progress = view.container.querySelector<HTMLElement>(
+    '[data-step="in-progress"]',
+  );
+  expect(progress?.dataset.state).toBe("done");
+  expect(progress?.querySelector(".order-step-check")).not.toBeNull();
+});

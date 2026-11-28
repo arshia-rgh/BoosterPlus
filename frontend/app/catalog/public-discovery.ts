@@ -1,5 +1,6 @@
 import { z } from "../validation";
 import { publicDiscountSchema } from "../discounts/price-model";
+import { rankRouteSchema } from "../fulfillment/model";
 import { capabilitySchema } from "./discovery-model";
 import type { Release } from "./model";
 
@@ -40,6 +41,10 @@ export const promotionViewSchema = z.object({
   priority: z.number().int(),
   remaining: z.number().int().nonnegative().optional(),
   indicative: z.boolean(),
+  /** AF2 plate facts (backend-fields.md "Featured offer plate fields"). */
+  rank_route: rankRouteSchema.optional().catch(undefined),
+  account_rank: z.string().max(80).optional().catch(undefined),
+  skin_count: z.number().int().min(0).max(10000).optional().catch(undefined),
 });
 export const discoveryViewSchema = z.object({
   game_id: z.string(),

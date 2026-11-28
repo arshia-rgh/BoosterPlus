@@ -16,7 +16,7 @@
     padding: clamp(2rem, 5vw, 5rem);
     min-width: 0;
   }
-  .experience h1 {
+  .experience h1:where(:not(.record-title)) {
     font-size: clamp(2.5rem, 5.5vw, 5rem);
     letter-spacing: -0.06em;
     line-height: 1.04;
@@ -24,11 +24,14 @@
     max-width: 100%;
     overflow-wrap: anywhere;
   }
-  .experience h2 {
+  /* D2: section headings (h2) keep the h3 look, subsections (h3) the h4. */
+  .experience h2:where(:not(.section-heading)),
+  .experience h1:where(.record-title) {
     font-size: clamp(1.35rem, 2.4vw, 2rem);
     letter-spacing: -0.035em;
   }
-  .experience h3 {
+  .experience h3:where(:not(.subsection-heading)),
+  .experience h2:where(.section-heading) {
     letter-spacing: -0.025em;
   }
   .experience .eyebrow {
@@ -180,7 +183,7 @@
     color: var(--text);
     border-radius: var(--radius-md);
     font-size: 1.5rem;
-    font-weight: 700;
+    font-weight: 600;
   }
   .game-hero {
     display: grid;
@@ -206,7 +209,7 @@
   }
   .game-hero-art span {
     font-size: 5rem;
-    font-weight: 800;
+    font-weight: 600;
     color: var(--text-muted);
   }
   .experience .package-summary {
@@ -220,7 +223,7 @@
     background: var(--surface-1);
   }
   .experience .package-price {
-    color: var(--action-hover);
+    color: var(--money);
     letter-spacing: -0.05em;
     font-size: clamp(2rem, 4vw, 3.5rem);
     margin: 0 0 1rem;
@@ -439,7 +442,7 @@
     color: var(--text);
   }
   .order-steps li[aria-current="step"] {
-    font-weight: 700;
+    font-weight: 600;
   }
   .experience .order-agreement {
     background: var(--line);
@@ -564,6 +567,14 @@
       scroll-behavior: auto;
     }
   }
+  /* Round 9 (G8): the same for the "Reduce motion" setting. */
+  :where(html[data-motion="reduce"]) .experience *,
+  :where(html[data-motion="reduce"]) .experience *::before,
+  :where(html[data-motion="reduce"]) .experience *::after {
+    transition: none;
+    animation: none;
+    scroll-behavior: auto;
+  }
 
   .experience .workspace-shortcut {
     display: block;
@@ -598,7 +609,7 @@
     flex: 1;
     width: 30%;
     height: 0.6rem;
-    accent-color: var(--action-hover);
+    accent-color: var(--text-muted);
   }
 
   .experience .catalog-input input:not([type="radio"]):not([type="checkbox"]),
@@ -608,7 +619,9 @@
     border-color: var(--line-control);
     border-radius: var(--radius-md);
   }
-  .experience .identity-page a:not(.button) {
+  /* Classed links (whole rows, cards, tabs) keep the body colour; every
+     unclassed link falls back to jade (R-005). */
+  .experience .identity-page a[class]:not(.button) {
     color: var(--text);
   }
   .experience .identity-page .order-list a {

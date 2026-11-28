@@ -15,8 +15,25 @@ export async function loader({
   request: Request;
   params: Record<string, string | undefined>;
 }) {
-  const initialShop = loadShopPage(request, params.slug);
-  return { ...(await loadGame({ params, context })), initialShop };
+  const shop = loadShopPage(request, params.slug);
+  // Round 7 (CLS): a grid streamed in after first paint replaced its
+  // one-row skeleton and pushed the featured row and FAQ down. The first
+  // products are waited for up to 1.5 s, as the other server reads are, so
+  // they are in the first HTML; a slower read still streams behind the
+  // skeleton.
+  const pending = Symbol("pending");
+  const [game, settled] = await Promise.all([
+    loadGame({ params, context, request }),
+    Promise.race([
+      shop,
+      new Promise<typeof pending>((resolve) => {
+        setTimeout(() => {
+          resolve(pending);
+        }, 1500);
+      }),
+    ]),
+  ]);
+  return { ...game, initialShop: settled === pending ? shop : settled };
 }
 export { GameContentError as ErrorBoundary } from "../catalog/game-shell";
 export function meta(args: PublicMetaArgs = {}) {

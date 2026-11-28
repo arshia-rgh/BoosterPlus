@@ -81,10 +81,11 @@ it("names the order, keeps its state outside the link and marks it read before o
     }),
   );
   page("booster");
+  // R-016: the whole row is the link; unread is a dot, named for readers.
   const link = await screen.findByRole("link", {
-    name: "Booster accepted the pay · Order order",
+    name: /^Booster accepted the pay\u00a0· Order order, unread/,
   });
-  expect(screen.getByText("Unread")).toBeVisible();
+  expect(link.querySelector(".activity-dot")).not.toBeNull();
   const route = screen.getByRole("status", { name: "route" });
   const start = route.textContent;
   fireEvent.click(link);
@@ -156,7 +157,7 @@ it("opens once, and leaves someone who went elsewhere where they are", async () 
 it("leaves customer notices as they were", async () => {
   page("customer");
   const link = await screen.findByRole("link", {
-    name: "Booster accepted the pay · Unread",
+    name: /^Booster accepted the pay, unread/,
   });
   fireEvent.click(link);
   expect(command).not.toHaveBeenCalled();
@@ -187,16 +188,19 @@ it("counts unread notices and drops one when it's marked read", async () => {
   vi.mocked(get).mockResolvedValue({
     notifications: [
       { ...notice, read: true },
-      { ...notice, id: "two" },
+      { ...notice, id: "two", read: true },
     ],
     next: "",
   });
-  const [mark] = await screen.findAllByRole("button", { name: "Mark read" });
+  // R-016: one "Mark all read" marks every unread notice on the page.
+  const mark = await screen.findByRole("button", { name: "Mark all read" });
   await act(async () => {
-    if (mark) fireEvent.click(mark);
+    fireEvent.click(mark);
     await Promise.resolve();
   });
-  expect(await screen.findByText("1")).toBeVisible();
+  expect(command).toHaveBeenCalledWith("/me/notifications/one/read");
+  expect(command).toHaveBeenCalledWith("/me/notifications/two/read");
+  expect(await screen.findByText("none")).toBeVisible();
 });
 
 it("ignores an older poll after a read and hides counts when the viewer changes", async () => {

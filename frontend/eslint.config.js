@@ -42,6 +42,9 @@ export default tseslint.config(
   {
     ignores: [
       "build/**",
+      // The medallion review build's output (BT-10b), kept on disk for the
+      // owner's side-by-side; generated code, like build/.
+      "build-review-medallions/**",
       ".cache/**",
       ".react-router/**",
       "coverage/**",

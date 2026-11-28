@@ -1,3 +1,4 @@
+import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import { RegionError } from "../ui/feedback";
 import "../resale/marketplace.css";
 import { LocalTime } from "../ui/local-time";
@@ -49,6 +50,7 @@ function SellerSubmissionList() {
     `/submissions?after=${encodeURIComponent(after)}&state=${encodeURIComponent(state)}`,
     listingSchema,
   );
+  useRefreshOnReturn(resource.reload);
   return (
     <section aria-label="Your account sales">
       <p>
@@ -76,11 +78,7 @@ function SellerSubmissionList() {
           retry={resource.reload}
           busy={resource.loading}
         />
-      ) : (
-        <Action variant="secondary" onClick={resource.reload}>
-          Refresh submissions
-        </Action>
-      )}
+      ) : null}
       {resource.loading && <p role="status">Loading your submissions…</p>}
       {!resource.error && resource.data && (
         <>
@@ -233,6 +231,7 @@ function SellHost({
     requestedAt?: number,
   ) => (
     <SellAccountDialog
+      page
       release={release}
       value={value}
       valueRequestedAt={requestedAt}
@@ -300,84 +299,88 @@ function SellStart() {
   }, []);
   const games =
     resource.data?.games.filter((g) => g.intake_enabled && !g.paused) ?? [];
+  // R-081: once the form opens it is the page; the chooser steps aside (CSS,
+  // .sell-start:has(.form-page)) and stays for a paused or unknown game.
   return (
     <section className="sell-start">
-      <Link to="/sell">← Selling</Link>
-      <h2>Sell your account</h2>
-      <p>
-        Choose your game. You’ll need a profile screenshot and a video of your
-        Elite and higher skins.
-      </p>
-      {lost && (
-        <section aria-label="Submission access removed">
-          <p role="alert">
-            Access changed. Private details and unsent drafts have been cleared.
-          </p>
-          <div className="sell-recovery-actions">
-            <Link className="button" to="/login">
-              Sign in to this workspace
-            </Link>
-            <Action
-              variant="secondary"
-              onClick={() => {
-                setLost(false);
-              }}
-            >
-              Check submission access
-            </Action>
-          </div>
-        </section>
-      )}
-      <ErrorNotice error={resource.error} />
-      {resource.loading && <p role="status">Loading games…</p>}
-      {!!resource.error && (
-        <Action onClick={resource.reload}>Retry available games</Action>
-      )}
-      {!resource.error && resource.data && (
-        <>
-          <ul className="sell-games">
-            {games.map((game) => (
-              <li key={game.id}>
-                <button
-                  type="button"
-                  className="sell-game"
-                  onClick={() => {
-                    setParams({ slug: game.slug }, { replace: true });
-                  }}
-                >
-                  {game.asset ? (
-                    <LoadingImage frame src={game.asset} alt="" />
-                  ) : (
-                    <span className="sell-game-art" aria-hidden="true" />
-                  )}
-                  <span>{game.name}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          {!games.length && (
-            <p>No games on this page are accepting accounts.</p>
-          )}
-          {resource.data.next && (
-            <Action
-              onClick={() => {
-                setAfter(resource.data?.next ?? "");
-              }}
-            >
-              More games
-            </Action>
-          )}
-        </>
-      )}
-      {after && (
-        <Action
-          onClick={() => {
-            setAfter("");
-          }}
-        >
-          First games
-        </Action>
-      )}
+      <div className="sell-chooser">
+        <h2>Sell your account</h2>
+        <p>
+          Choose your game. You’ll need a profile screenshot and a video of your
+          Elite and higher skins.
+        </p>
+        {lost && (
+          <section aria-label="Submission access removed">
+            <p role="alert">
+              Access changed. Private details and unsent drafts have been
+              cleared.
+            </p>
+            <div className="sell-recovery-actions">
+              <Link className="button" to="/login">
+                Sign in to this workspace
+              </Link>
+              <Action
+                variant="secondary"
+                onClick={() => {
+                  setLost(false);
+                }}
+              >
+                Check submission access
+              </Action>
+            </div>
+          </section>
+        )}
+        <ErrorNotice error={resource.error} />
+        {resource.loading && <p role="status">Loading games…</p>}
+        {!!resource.error && (
+          <Action onClick={resource.reload}>Retry available games</Action>
+        )}
+        {!resource.error && resource.data && (
+          <>
+            <ul className="sell-games">
+              {games.map((game) => (
+                <li key={game.id}>
+                  <button
+                    type="button"
+                    className="sell-game"
+                    onClick={() => {
+                      setParams({ slug: game.slug }, { replace: true });
+                    }}
+                  >
+                    {game.asset ? (
+                      <LoadingImage frame src={game.asset} alt="" />
+                    ) : (
+                      <span className="sell-game-art" aria-hidden="true" />
+                    )}
+                    <span>{game.name}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {!games.length && (
+              <p>No games on this page are accepting accounts.</p>
+            )}
+            {resource.data.next && (
+              <Action
+                onClick={() => {
+                  setAfter(resource.data?.next ?? "");
+                }}
+              >
+                More games
+              </Action>
+            )}
+          </>
+        )}
+        {after && (
+          <Action
+            onClick={() => {
+              setAfter("");
+            }}
+          >
+            First games
+          </Action>
+        )}
+      </div>
       {!lost && slug && (
         <SellHost key={slug} slug={slug} draft={draft} step={step} />
       )}
@@ -389,7 +392,7 @@ export function NewSubmission() {
   return (
     <RecordDraftBoundary
       record="submission"
-      description="Your saved draft stays. Leaving discards unsaved account details."
+      description="Your saved draft stays. Changes since your last save are lost."
       pendingDescription={sellPendingMessage}
     >
       <SellStart />

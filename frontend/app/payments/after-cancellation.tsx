@@ -3,6 +3,8 @@ import { Link } from "../portal-router";
 import { useResource } from "../orders/resource";
 import { earningsPageSchema, type Earnings } from "../earnings/model";
 import { usd } from "../wallet/model";
+import { Icon } from "../ui/icon";
+import { moneyText } from "../ui/money-text";
 import { transfersSchema, type Transfer } from "./cases-model";
 import { refundMinor, walletRefund } from "./refund-rows";
 
@@ -32,7 +34,11 @@ function Row({
   return (
     <li className="case-checklist-row" data-done={done || undefined}>
       <span className="case-checklist-label">{label}</span>
-      <span className="case-checklist-status">{status}</span>
+      <span className="case-checklist-status">
+        {/* AC5: Done is the success status (icon and word); amounts are money. */}
+        {done && <Icon name="check-circle" className="case-checklist-done" />}
+        <span>{moneyText(status)}</span>
+      </span>
       {children && <span className="case-checklist-action">{children}</span>}
     </li>
   );
@@ -190,6 +196,7 @@ export function AfterCancellation({
           <Row label="Customer refund" status="Not proposed">
             {activeCaseID ? (
               <button
+                data-edit-entry
                 type="button"
                 className={
                   refundPrimary ? "button compact" : "button compact secondary"

@@ -1,4 +1,4 @@
-import { rankArtwork, rankFamilyGroups } from "../catalog/rank-goal-fields";
+import { rankArtwork, rankFamilyGroups } from "../catalog/rank-emblem";
 import { optionsFor, type Release } from "../catalog/model";
 import type { RankFamily } from "../scenes/types";
 

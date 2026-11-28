@@ -159,3 +159,21 @@ it("skips per-row checks when no live rule exists in the category", async () => 
   });
   expect(screen.queryByText(/% off/)).toBeNull();
 });
+
+it("checks in the loaded strip's shape, a row then the hint (round 13, M2)", () => {
+  vi.mocked(get).mockReturnValue(new Promise(() => {}));
+  const { container } = render(
+    <MemoryRouter initialEntries={["/admin/accounts/x?section=details"]}>
+      <DiscountRow
+        kind="account_listing"
+        itemRef={listingID}
+        label="the listing"
+      />
+    </MemoryRouter>,
+  );
+  const slot = container.querySelector(".discount-row-slot");
+  expect(slot?.children[0]).toHaveAttribute("data-state", "checking");
+  expect(slot?.children[0]).toHaveAttribute("aria-hidden", "true");
+  expect(slot?.children[1]).toHaveTextContent("Checking discounts…");
+  expect(screen.getByRole("status")).toHaveTextContent("Checking discounts…");
+});

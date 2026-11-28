@@ -80,6 +80,8 @@ export type DialogProps = Omit<
   /** Used when the return target is gone, disabled or hidden. */
   fallbackFocus?: FocusTarget | undefined;
   size?: DialogSize | undefined;
+  /** Monetary figures stay fully visible and stationary when the dialog opens. */
+  money?: boolean | undefined;
   /** Renders the standard header: title plus the close IconButton (§6.4). */
   title?: ReactNode | undefined;
   /** Accessible name of the header close button. */
@@ -103,6 +105,7 @@ export function Dialog({
   returnFocus = false,
   fallbackFocus,
   size,
+  money,
   title,
   closeLabel = "Close",
   closeDisabled = false,
@@ -160,6 +163,7 @@ export function Dialog({
       {...props}
       ref={dialog}
       data-size={size}
+      data-money-dialog={money || undefined}
       aria-labelledby={labelled ? titleId : props["aria-labelledby"]}
       onCancel={(event) => {
         if (!onCancel) return;

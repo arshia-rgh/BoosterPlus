@@ -1,4 +1,7 @@
+import { isAmount } from "../ui/money";
+import { joinSeparators, separator } from "../ui/separators";
 import { Disclosure } from "../ui/primitives/disclosure";
+import { useEditorLock } from "../admin/editor-lock";
 import { LocalTime } from "../ui/local-time";
 import { ShopAutomation } from "./automation";
 import { FormDialog, useFormGuard } from "../support/forms/dialog";
@@ -37,6 +40,17 @@ import {
 } from "./model";
 import "./suppliers.css";
 
+/**
+ * AA1 (D1): a numeric USD amount takes the money style. Anything else the
+ * supplier sends (such as "Ready") stays plain text, unchanged.
+ */
+function usdFigure(value: string) {
+  return isAmount(value) ? (
+    <span className="money">USD {value}</span>
+  ) : (
+    `USD ${value}`
+  );
+}
 export function SupplierLibrary() {
   const identity = useContext(AuthorizedIdentity),
     [lost, setLost] = useState(false);
@@ -158,6 +172,7 @@ function ConnectionLibrary({
     [settingsOpen, setSettingsOpen] = useState(false),
     [notice, setNotice] = useState("");
   const [previousConnection, setPreviousConnection] = useState(id);
+  const locked = useEditorLock();
   if (previousConnection !== id) {
     setPreviousConnection(id);
     setQuery(initialQuery);
@@ -173,6 +188,17 @@ function ConnectionLibrary({
     librarySchema,
   );
   const data = resource.data;
+  // Y2: the summary, automation panel and library appear together, once the
+  // library and automation reads have both answered. Either arriving alone
+  // moved the rest: the summary pushed automation down, and automation opens
+  // itself when a rule needs attention. Automation stays mounted throughout,
+  // so its read starts at once and an unsaved draft survives later reloads.
+  const [automationSettled, setAutomationSettled] = useState(false);
+  const settleAutomation = useCallback(() => {
+    setAutomationSettled(true);
+  }, []);
+  const [ready, setReady] = useState(false);
+  if (!ready && automationSettled && (data || resource.error)) setReady(true);
   useEffect(() => {
     if (denied(resource.error)) accessLost();
   }, [resource.error, accessLost]);
@@ -231,10 +257,10 @@ function ConnectionLibrary({
           Retry supplier library
         </Action>
       )}
-      {resource.loading && !data && (
+      {(!ready || resource.loading) && !data && !resource.error && (
         <Loading compact label="Loading private supplier catalog…" />
       )}
-      {data && (
+      {data && ready && (
         <section className="supplier-summary" aria-label="Catalog status">
           <div>
             <span className="supplier-badge">
@@ -281,346 +307,359 @@ function ConnectionLibrary({
           </div>
         </section>
       )}
-      <ShopAutomation accessLost={accessLost} compact />
-      {edit
-        ? offerEditor
-        : data && (
-            <div key={id}>
-              <div className="supplier-management">
-                <Disclosure
-                  className="supplier-disclosure"
-                  open={settingsOpen}
-                  onToggle={setSettingsOpen}
-                  summary={
-                    <>
-                      Connection settings{" "}
-                      <span>
-                        {centsText(String(data.connection.markup_bps))}% default
-                        markup
-                      </span>
-                    </>
-                  }
-                >
-                  <PurchasingControl
-                    connection={data.connection}
-                    changed={latestSaved}
-                    hideStatus
-                  />
-                  <div className="supplier-actions">
-                    <Action
-                      disabled={resource.loading}
-                      onClick={() => {
-                        setRuleOpen(true);
-                      }}
-                    >
-                      Default markup:{" "}
-                      {centsText(String(data.connection.markup_bps))}%
-                    </Action>
-                    <Action disabled={resource.loading} onClick={latestSaved}>
-                      Reload saved settings
-                    </Action>
-                  </div>
-                </Disclosure>
-                <ImportControl
-                  connection={data.connection}
-                  accessLost={accessLost}
-                  changed={refresh}
+      <div hidden={!ready}>
+        <ShopAutomation
+          accessLost={accessLost}
+          compact
+          onSettled={settleAutomation}
+        />
+      </div>
+      {edit && <div hidden={locked}>{offerEditor}</div>}
+      {(!edit || locked) && data && ready && (
+        <div key={id}>
+          <div className="supplier-management">
+            <Disclosure
+              className="supplier-disclosure"
+              open={settingsOpen}
+              onToggle={setSettingsOpen}
+              summary={
+                <>
+                  Connection settings{" "}
+                  <span>
+                    {centsText(String(data.connection.markup_bps))}% default
+                    markup
+                  </span>
+                </>
+              }
+            >
+              <PurchasingControl
+                connection={data.connection}
+                changed={latestSaved}
+                hideStatus
+              />
+              <div className="supplier-actions">
+                {!locked && (
+                  <Action
+                    disabled={resource.loading}
+                    onClick={() => {
+                      setRuleOpen(true);
+                    }}
+                  >
+                    Default markup:{" "}
+                    {centsText(String(data.connection.markup_bps))}%
+                  </Action>
+                )}
+                <Action disabled={resource.loading} onClick={latestSaved}>
+                  Reload saved settings
+                </Action>
+              </div>
+            </Disclosure>
+            <ImportControl
+              connection={data.connection}
+              accessLost={accessLost}
+              changed={refresh}
+            />
+          </div>
+          {ruleOpen && (
+            <FormDialog
+              title="Default markup"
+              suspended={locked}
+              header={<></>}
+              close={() => {
+                setRuleOpen(false);
+                latestSaved();
+              }}
+            >
+              <DefaultMarkup
+                connection={data.connection}
+                accessLost={accessLost}
+                close={(changed) => {
+                  setRuleOpen(false);
+                  if (changed)
+                    setNotice(
+                      "Default markup saved. Fixed prices and individual overrides were preserved.",
+                    );
+                  latestSaved();
+                }}
+              />
+            </FormDialog>
+          )}
+          {notice && <Feedback>{notice}</Feedback>}
+          <fieldset
+            disabled={ruleOpen || resource.loading}
+            className="supplier-filter-fields"
+          >
+            <legend>Find imported products</legend>
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                update("q", search.trim());
+              }}
+            >
+              <Text
+                label="Search supplier products"
+                value={search}
+                change={setSearch}
+                maxLength={120}
+              />
+              <button type="submit" className="button secondary">
+                Search
+              </button>
+            </form>
+            <Disclosure
+              className="supplier-disclosure supplier-advanced-filters"
+              open={filtersOpen}
+              onToggle={setFiltersOpen}
+              summary={
+                <>
+                  More filters{" "}
+                  <span>
+                    {[
+                      new URLSearchParams(query).get("listing") === "added"
+                        ? "Already added"
+                        : new URLSearchParams(query).get("listing") ===
+                            "not_added"
+                          ? "Not added to drafts"
+                          : "",
+                      new URLSearchParams(query).get("game")
+                        ? (data.games.find(
+                            (game) =>
+                              game.id ===
+                              new URLSearchParams(query).get("game"),
+                          )?.name ?? new URLSearchParams(query).get("game"))
+                        : "",
+                      new URLSearchParams(query).get("category")
+                        ? (data.categories.find(
+                            (category) =>
+                              category.id ===
+                              new URLSearchParams(query).get("category"),
+                          )?.name ?? new URLSearchParams(query).get("category"))
+                        : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || "All offers · All games · All categories"}
+                  </span>
+                </>
+              }
+            >
+              <div className="supplier-filter-grid">
+                <Select
+                  label="PLAYORA drafts"
+                  value={new URLSearchParams(query).get("listing") ?? ""}
+                  change={(value) => {
+                    update("listing", value);
+                  }}
+                  options={[
+                    ["", "All offers"],
+                    ["not_added", "Not added to drafts"],
+                    ["added", "Already added"],
+                  ]}
+                />
+                <Select
+                  label="Supplier game"
+                  value={new URLSearchParams(query).get("game") ?? ""}
+                  change={(value) => {
+                    update("game", value);
+                  }}
+                  options={[
+                    ["", "All supplier games"],
+                    ...data.games.map((game): [string, string] => [
+                      game.id,
+                      `${game.name}${game.closed ? " · unavailable" : ""}`,
+                    ]),
+                  ]}
+                />
+                <Select
+                  label="Supplier category"
+                  value={new URLSearchParams(query).get("category") ?? ""}
+                  change={(value) => {
+                    update("category", value);
+                  }}
+                  options={[
+                    ["", "All categories"],
+                    ...data.categories
+                      .filter(
+                        (category) =>
+                          !new URLSearchParams(query).get("game") ||
+                          category.game_id ===
+                            new URLSearchParams(query).get("game"),
+                      )
+                      .map((category): [string, string] => [
+                        category.id,
+                        category.name,
+                      ]),
+                  ]}
                 />
               </div>
-              {ruleOpen && (
-                <FormDialog
-                  title="Default markup"
-                  header={<></>}
-                  close={() => {
-                    setRuleOpen(false);
-                    latestSaved();
+              <p className="quiet">
+                “Already added” includes private and published listings. Only
+                matching offers appear when a draft filter is selected.
+              </p>
+            </Disclosure>
+          </fieldset>
+          {data.items.length === 0 && (
+            <div className="supplier-empty">
+              <h3>
+                {data.import
+                  ? "No matching products"
+                  : "Start with a private import"}
+              </h3>
+              <p>
+                {data.import
+                  ? "Try another draft status, game, category or search."
+                  : "The catalog will include unavailable products and items that need review. Your own manual products stay unchanged."}
+              </p>
+              {query && (
+                <Action
+                  onClick={() => {
+                    setQuery("");
                   }}
                 >
-                  <DefaultMarkup
-                    connection={data.connection}
-                    accessLost={accessLost}
-                    close={(changed) => {
-                      setRuleOpen(false);
-                      if (changed)
-                        setNotice(
-                          "Default markup saved. Fixed prices and individual overrides were preserved.",
-                        );
-                      latestSaved();
-                    }}
-                  />
-                </FormDialog>
+                  Clear filters
+                </Action>
               )}
-              {notice && <Feedback>{notice}</Feedback>}
-              <fieldset
-                disabled={ruleOpen || resource.loading}
-                className="supplier-filter-fields"
-              >
-                <legend>Find imported products</legend>
-                <form
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    update("q", search.trim());
-                  }}
-                >
-                  <Text
-                    label="Search supplier products"
-                    value={search}
-                    change={setSearch}
-                    maxLength={120}
-                  />
-                  <button type="submit" className="button secondary">
-                    Search
-                  </button>
-                </form>
-                <Disclosure
-                  className="supplier-disclosure supplier-advanced-filters"
-                  open={filtersOpen}
-                  onToggle={setFiltersOpen}
-                  summary={
-                    <>
-                      More filters{" "}
-                      <span>
-                        {[
-                          new URLSearchParams(query).get("listing") === "added"
-                            ? "Already added"
-                            : new URLSearchParams(query).get("listing") ===
-                                "not_added"
-                              ? "Not added to drafts"
-                              : "",
-                          new URLSearchParams(query).get("game")
-                            ? (data.games.find(
-                                (game) =>
-                                  game.id ===
-                                  new URLSearchParams(query).get("game"),
-                              )?.name ?? new URLSearchParams(query).get("game"))
-                            : "",
-                          new URLSearchParams(query).get("category")
-                            ? (data.categories.find(
-                                (category) =>
-                                  category.id ===
-                                  new URLSearchParams(query).get("category"),
-                              )?.name ??
-                              new URLSearchParams(query).get("category"))
-                            : "",
-                        ]
-                          .filter(Boolean)
-                          .join(" · ") ||
-                          "All offers · All games · All categories"}
-                      </span>
-                    </>
-                  }
-                >
-                  <div className="supplier-filter-grid">
-                    <Select
-                      label="PLAYORA drafts"
-                      value={new URLSearchParams(query).get("listing") ?? ""}
-                      change={(value) => {
-                        update("listing", value);
-                      }}
-                      options={[
-                        ["", "All offers"],
-                        ["not_added", "Not added to drafts"],
-                        ["added", "Already added"],
-                      ]}
-                    />
-                    <Select
-                      label="Supplier game"
-                      value={new URLSearchParams(query).get("game") ?? ""}
-                      change={(value) => {
-                        update("game", value);
-                      }}
-                      options={[
-                        ["", "All supplier games"],
-                        ...data.games.map((game): [string, string] => [
-                          game.id,
-                          `${game.name}${game.closed ? " · unavailable" : ""}`,
-                        ]),
-                      ]}
-                    />
-                    <Select
-                      label="Supplier category"
-                      value={new URLSearchParams(query).get("category") ?? ""}
-                      change={(value) => {
-                        update("category", value);
-                      }}
-                      options={[
-                        ["", "All categories"],
-                        ...data.categories
-                          .filter(
-                            (category) =>
-                              !new URLSearchParams(query).get("game") ||
-                              category.game_id ===
-                                new URLSearchParams(query).get("game"),
-                          )
-                          .map((category): [string, string] => [
-                            category.id,
-                            category.name,
-                          ]),
-                      ]}
-                    />
-                  </div>
-                  <p className="quiet">
-                    “Already added” includes private and published listings.
-                    Only matching offers appear when a draft filter is selected.
-                  </p>
-                </Disclosure>
-              </fieldset>
-              {data.items.length === 0 && (
-                <div className="supplier-empty">
-                  <h3>
-                    {data.import
-                      ? "No matching products"
-                      : "Start with a private import"}
-                  </h3>
-                  <p>
-                    {data.import
-                      ? "Try another draft status, game, category or search."
-                      : "The catalog will include unavailable products and items that need review. Your own manual products stay unchanged."}
-                  </p>
-                  {query && (
-                    <Action
-                      onClick={() => {
-                        setQuery("");
-                      }}
-                    >
-                      Clear filters
-                    </Action>
-                  )}
-                </div>
-              )}
-              <ul className="supplier-products" aria-label="Imported products">
-                {data.items.map((product) => (
-                  <li key={product.id}>
-                    <div className="supplier-product-heading">
-                      <h3>{product.name}</h3>
-                      <p>
-                        {data.games.find((game) => game.id === product.game_id)
-                          ?.name ?? "Game needs review"}{" "}
-                        ·{" "}
-                        {data.categories.find(
-                          (category) => category.id === product.category_id,
-                        )?.name ?? "Category needs review"}
-                      </p>
-                    </div>
-                    <SupplierStatus product={product} />
-                    <ProductNotices notices={product.notices} />
-                    {!product.offers.length && (
-                      <p>
-                        No available pricing methods. This product stays
-                        private.
-                      </p>
-                    )}
-                    <ul className="supplier-offers">
-                      {product.offers.map((offer) => (
-                        <li key={offer.id}>
-                          <div>
-                            <strong>{offer.name}</strong>
-                            <span>
-                              {deliveryLabels.get(
-                                offer.pricing.delivery_method ||
-                                  offer.suggested_delivery,
-                              ) ?? "Needs method review"}
-                            </span>
-                            <span className="quiet">
-                              {offer.available
-                                ? "Supplier price available"
-                                : "Supplier unavailable"}{" "}
-                              ·{" "}
-                              {offer.pricing.issues.length
-                                ? "Needs review"
-                                : "Mapping saved"}
-                            </span>
-                            <span>
-                              {offer.pricing.shop_product_id
-                                ? "Added to PLAYORA"
-                                : "Not added to drafts"}
-                            </span>
-                          </div>
-                          <dl>
-                            <div>
-                              <dt>Supplier unit cost</dt>
-                              <dd>
-                                {offer.pricing.cost_usd
-                                  ? `USD ${offer.pricing.cost_usd}`
-                                  : "Unavailable"}
-                              </dd>
-                            </div>
-                            <div>
-                              <dt>
-                                Customer preview · ×
-                                {offer.pricing.preview_quantity || "?"}
-                              </dt>
-                              <dd>
-                                {offer.pricing.preview_amount_minor
-                                  ? `USD ${centsText(offer.pricing.preview_amount_minor)}`
-                                  : "Needs review"}
-                              </dd>
-                            </div>
-                          </dl>
-                          <div>
-                            <span className="supplier-price-rule">
-                              {offer.pricing.override_minor
-                                ? "Fixed price"
-                                : `${centsText(String(offer.pricing.effective_markup_bps))}% ${offer.pricing.markup_bps === null ? "default" : "offer"} markup`}
-                            </span>
-                            <Action
-                              disabled={ruleOpen || resource.loading}
-                              onClick={() => {
-                                setNotice("");
-                                setEdit({
-                                  product,
-                                  offer,
-                                  connection: data.connection,
-                                  importID: data.import?.id ?? "",
-                                });
-                              }}
-                            >
-                              Review {offer.name}
-                            </Action>
-                            <PrepareListing
-                              connection={data.connection}
-                              importID={data.import?.id ?? ""}
-                              product={product}
-                              offer={offer}
-                              disabled={ruleOpen || resource.loading}
-                            />
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  </li>
-                ))}
-              </ul>
-              <div className="supplier-actions">
-                {data.next && (
-                  <Action
-                    disabled={ruleOpen || resource.loading}
-                    onClick={() => {
-                      const next = new URLSearchParams(query);
-                      next.set("after", data.next);
-                      next.set("import", data.import?.id ?? "");
-                      setQuery(next.toString());
-                    }}
-                  >
-                    Next products
-                  </Action>
-                )}
-                {new URLSearchParams(query).has("after") && (
-                  <Action
-                    disabled={ruleOpen || resource.loading}
-                    onClick={() => {
-                      update("after", "");
-                    }}
-                  >
-                    First products
-                  </Action>
-                )}
-                <span className="quiet">
-                  {String(data.items.length)} products on this page
-                </span>
-              </div>
             </div>
           )}
+          <ul className="supplier-products" aria-label="Imported products">
+            {data.items.map((product) => (
+              <li key={product.id}>
+                <div className="supplier-product-heading">
+                  <h3>{product.name}</h3>
+                  <p>
+                    {data.games.find((game) => game.id === product.game_id)
+                      ?.name ?? "Game needs review"}
+                    {separator}
+                    {joinSeparators(
+                      data.categories.find(
+                        (category) => category.id === product.category_id,
+                      )?.name ?? "Category needs review",
+                    )}
+                  </p>
+                </div>
+                <SupplierStatus product={product} />
+                <ProductNotices notices={product.notices} />
+                {!product.offers.length && (
+                  <p>
+                    No available pricing methods. This product stays private.
+                  </p>
+                )}
+                <ul className="supplier-offers">
+                  {product.offers.map((offer) => (
+                    <li key={offer.id}>
+                      <div>
+                        <strong>{offer.name}</strong>
+                        <span>
+                          {deliveryLabels.get(
+                            offer.pricing.delivery_method ||
+                              offer.suggested_delivery,
+                          ) ?? "Needs method review"}
+                        </span>
+                        <span className="quiet">
+                          {offer.available
+                            ? "Supplier price available"
+                            : "Supplier unavailable"}{" "}
+                          ·{" "}
+                          {offer.pricing.issues.length
+                            ? "Needs review"
+                            : "Mapping saved"}
+                        </span>
+                        <span>
+                          {offer.pricing.shop_product_id
+                            ? "Added to PLAYORA"
+                            : "Not added to drafts"}
+                        </span>
+                      </div>
+                      <dl>
+                        <div>
+                          <dt>Supplier unit cost</dt>
+                          <dd>
+                            {/* AA1 (D1): amounts take the money style; the fallbacks stay neutral. */}
+                            {offer.pricing.cost_usd
+                              ? usdFigure(offer.pricing.cost_usd)
+                              : "Unavailable"}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>
+                            Customer preview · ×
+                            {offer.pricing.preview_quantity || "?"}
+                          </dt>
+                          <dd>
+                            {offer.pricing.preview_amount_minor
+                              ? usdFigure(
+                                  centsText(offer.pricing.preview_amount_minor),
+                                )
+                              : "Needs review"}
+                          </dd>
+                        </div>
+                      </dl>
+                      <div>
+                        <span className="supplier-price-rule">
+                          {offer.pricing.override_minor
+                            ? "Fixed price"
+                            : `${centsText(String(offer.pricing.effective_markup_bps))}% ${offer.pricing.markup_bps === null ? "default" : "offer"} markup`}
+                        </span>
+                        {!locked && (
+                          <Action
+                            variant="secondary"
+                            disabled={ruleOpen || resource.loading}
+                            onClick={() => {
+                              setNotice("");
+                              setEdit({
+                                product,
+                                offer,
+                                connection: data.connection,
+                                importID: data.import?.id ?? "",
+                              });
+                            }}
+                          >
+                            Review {offer.name}
+                          </Action>
+                        )}
+                        <PrepareListing
+                          connection={data.connection}
+                          importID={data.import?.id ?? ""}
+                          product={product}
+                          offer={offer}
+                          disabled={ruleOpen || resource.loading}
+                        />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+          <div className="supplier-actions">
+            {data.next && (
+              <Action
+                disabled={ruleOpen || resource.loading}
+                onClick={() => {
+                  const next = new URLSearchParams(query);
+                  next.set("after", data.next);
+                  next.set("import", data.import?.id ?? "");
+                  setQuery(next.toString());
+                }}
+              >
+                Next products
+              </Action>
+            )}
+            {new URLSearchParams(query).has("after") && (
+              <Action
+                disabled={ruleOpen || resource.loading}
+                onClick={() => {
+                  update("after", "");
+                }}
+              >
+                First products
+              </Action>
+            )}
+            <span className="quiet">
+              {String(data.items.length)} products on this page
+            </span>
+          </div>
+        </div>
+      )}
     </>
   );
 }
@@ -881,7 +920,7 @@ function ImportControl({
           )}
           <ErrorNotice error={error} />
         </div>
-        <div className="supplier-actions">
+        <div className="supplier-actions" data-edit-entry>
           <Action
             disabled={busy || pending || !connection.configured}
             onClick={() => {

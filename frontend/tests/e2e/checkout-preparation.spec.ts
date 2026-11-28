@@ -272,8 +272,20 @@ test("failed debit requires review before retrying", async ({ page }) => {
   await page.goto(origin);
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: /Pay USD/ }).click();
-  await expect(page.getByRole("button", { name: /Pay USD/ })).toBeDisabled();
+  // FLOW231: Pay stays pressable; the failed debit clears the consent tick,
+  // so pressing Pay again names the missing tick on the checkbox and sends
+  // nothing.
   await expect(page.getByRole("checkbox")).not.toBeChecked();
+  const pay = page.getByRole("button", { name: /Pay USD/ });
+  await expect(pay).toBeEnabled();
+  await pay.click();
+  await expect(
+    page.getByText("Tick this to agree before paying."),
+  ).toBeVisible();
+  await expect(page.getByRole("checkbox")).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
   expect(state.posts).toBe(1);
   expect(state.departures).toBe(0);
   // The retry needs fresh consent and carries the newly reviewed token.

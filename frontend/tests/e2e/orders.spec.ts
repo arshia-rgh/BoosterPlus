@@ -31,6 +31,12 @@ async function api(page: Page, path: string, body: unknown) {
   );
   return response.json() as Promise<unknown>;
 }
+/** R-013: returning to a customer page re-reads it (visibilitychange). */
+async function returnToTab(page: Page) {
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+}
 async function accessible(page: Page) {
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(
@@ -162,11 +168,22 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
       .getByRole("button", { name: "Review order", exact: true })
       .click();
     await buyer.getByRole("link", { name: "Sign in to continue" }).click();
-    await expect(buyer).toHaveURL(/\/login\?returnTo=/);
+    // D15 (round 33 race): the /login the click opened keeps its exact
+    // returnTo once the page has settled; nothing from the configurator
+    // rewrites it (it was lost to `/login?step=details` in about 9 of 23).
+    const returnTo = `/games/${slug}/boosting/custom?step=review`;
+    await expect(
+      buyer.getByLabel("Email address", { exact: true }),
+    ).toBeVisible();
+    await buyer.waitForLoadState("networkidle");
+    expect(new URL(buyer.url()).pathname).toBe("/login");
+    expect(new URL(buyer.url()).searchParams.get("returnTo")).toBe(returnTo);
     const entry = buyer.url();
     await signIn(buyer, request, fixture(info.project.name, "orders"), entry);
+    // Sign-in returns to the configurator itself. R-044: with the private
+    // text gone it shows Goal and drops `?step`, so the path is what's asserted.
     await expect(buyer).toHaveURL(
-      new RegExp(`/games/${slug}/boosting/custom\\?step=review$`),
+      (url) => url.pathname === `/games/${slug}/boosting/custom`,
     );
     // The private text is gone, so sign-in returns to the form, not the review.
     await expect(buyer.locator("dialog.purchase-review[open]")).toHaveCount(0);
@@ -202,9 +219,10 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
       buyer.getByRole("region", { name: "Page motion" }),
     ).toHaveCount(0);
     await buyer.emulateMedia({ reducedMotion: "reduce" });
-    await expect(buyer.locator(".experience")).toHaveAttribute(
+    // DESIGN §10.2: the motion state is on <html> (was .experience "reduced").
+    await expect(buyer.locator("html")).toHaveAttribute(
       "data-motion",
-      "reduced",
+      "reduce",
     );
     await buyer.getByRole("button", { name: "Continue" }).click();
     await expect(buyer.getByLabel("Play mode (required)")).toHaveCount(0);
@@ -300,18 +318,24 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
     await expect(buyer).toHaveURL(/\/orders\/[a-f0-9-]+$/);
     const orderID = buyer.url().split("/").at(-1);
     if (!orderID) throw new Error("Missing order");
+    // R-077: the h1 names the product; the game is in the meta line, beside
+    // the one status pill (round 8, F3).
     await expect(
-      buyer.getByRole("heading", { name: "Order journey game", exact: true }),
+      buyer.getByRole("heading", { level: 1, name: "Rank boost", exact: true }),
     ).toBeVisible();
-    await expect(buyer.locator(".record-status .status")).toHaveText(
+    await expect(buyer.locator(".order-record-facts")).toContainText(
+      "Order journey game",
+    );
+    await expect(buyer.locator(".order-record-meta .list-pill")).toHaveText(
       "Submitted",
     );
     await expect(
       buyer.locator('.order-steps [aria-current="step"]'),
     ).toHaveText("Requested");
-    await expect(buyer.locator(".experience")).toHaveAttribute(
+    // DESIGN §10.2: the motion state is on <html> (was .experience "reduced").
+    await expect(buyer.locator("html")).toHaveAttribute(
       "data-motion",
-      "reduced",
+      "reduce",
     );
     await buyer.screenshot({
       path: `.cache/r03-order-${info.project.name}.png`,
@@ -321,6 +345,10 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
     const buyerSession = sessionSchema.parse(
       await (await buyer.request.get(authURL(buyer, "session"))).json(),
     );
+    // R-088 (round 10, H1): below 768 the admin hides row action menus and
+    // every edit entry; staff act from 768 for the rest of this journey.
+    if ((page.viewportSize()?.width ?? 1280) < 768)
+      await page.setViewportSize({ width: 768, height: 1024 });
     await page.goto(
       `/admin/media?customer=${buyerSession.user?.id ?? ""}&state=ready`,
     );
@@ -343,10 +371,13 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
     await expect(page).toHaveURL(/\/admin\/media\?.*state=ready/);
     await page.goto("/admin/orders");
     await page.getByLabel("Search game or full order ID").fill(orderID);
+    // LISTS232 ListFilters: the search has its own "Search" button; "Filter
+    // orders" names the filters dialog.
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    // The queue row's link names the short reference ("Order 1a2b3c4d").
     await page
-      .getByRole("button", { name: "Filter orders", exact: true })
+      .getByRole("link", { name: `Order ${orderID.slice(0, 8)}`, exact: true })
       .click();
-    await page.getByRole("link", { name: new RegExp(orderID) }).click();
     await page
       .getByRole("link", { name: "Request & decisions", exact: true })
       .click();
@@ -365,9 +396,9 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
     await expect(page.locator(".record-status .status")).toHaveText(
       "Needs information",
     );
-    await buyer
-      .getByRole("button", { name: "Refresh order", exact: true })
-      .click();
+    // R-013: the customer order has no Refresh control; it re-reads when
+    // the visitor returns to the tab (and every 30 s).
+    await returnToTab(buyer);
     await expect(
       buyer.getByText("Please select duo before review.", { exact: true }),
     ).toBeVisible();
@@ -381,10 +412,15 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
     await buyer
       .getByRole("button", { name: "Save revised request", exact: true })
       .click();
+    // R-077: the h1 names the product; the game is in the meta line, beside
+    // the one status pill (round 8, F3).
     await expect(
-      buyer.getByRole("heading", { name: "Order journey game", exact: true }),
+      buyer.getByRole("heading", { level: 1, name: "Rank boost", exact: true }),
     ).toBeVisible();
-    await expect(buyer.locator(".record-status .status")).toHaveText(
+    await expect(buyer.locator(".order-record-facts")).toContainText(
+      "Order journey game",
+    );
+    await expect(buyer.locator(".order-record-meta .list-pill")).toHaveText(
       "Submitted",
     );
     await page
@@ -439,9 +475,9 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
       page.getByRole("heading", { name: "Current quote · revision 2" }),
     ).toBeVisible();
     await accessible(page);
-    await buyer
-      .getByRole("button", { name: "Refresh order", exact: true })
-      .click();
+    // R-013: the customer order has no Refresh control; it re-reads when
+    // the visitor returns to the tab (and every 30 s).
+    await returnToTab(buyer);
     await expect(
       buyer.getByRole("heading", { name: "Current quote · revision 2" }),
     ).toBeVisible();
@@ -462,7 +498,7 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
       })
       .click();
     // Accepting the price goes straight to paying for it.
-    await expect(buyer).toHaveURL(/\/orders\/[a-f0-9-]+\?section=payment$/);
+    await expect(buyer).toHaveURL(/\/orders\/[a-f0-9-]+\/payment$/);
     await expect(
       buyer.getByRole("heading", { name: "Payment", exact: true }),
     ).toBeFocused();
@@ -508,10 +544,15 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
     await buyer
       .getByRole("button", { name: "Cancel unpaid order", exact: true })
       .click();
+    // R-077: the h1 names the product; the game is in the meta line, beside
+    // the one status pill (round 8, F3).
     await expect(
-      buyer.getByRole("heading", { name: "Order journey game", exact: true }),
+      buyer.getByRole("heading", { level: 1, name: "Rank boost", exact: true }),
     ).toBeVisible();
-    await expect(buyer.locator(".record-status .status")).toHaveText(
+    await expect(buyer.locator(".order-record-facts")).toContainText(
+      "Order journey game",
+    );
+    await expect(buyer.locator(".order-record-meta .list-pill")).toHaveText(
       "Cancelled",
     );
     // Hold application scripts to reproduce a slow first load: server-rendered
@@ -556,22 +597,19 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
     await expect(
       buyer.getByRole("region", { name: "Included in this package" }),
     ).toContainText("Solo");
-    const packageSummary = buyer.getByRole("complementary", {
-      name: "Selection summary",
-    });
-    await expect(packageSummary).toContainText("1 of 1 details added");
-    const detailsAdded = packageSummary.getByRole("progressbar", {
-      name: "Details added",
-      exact: true,
-    });
-    await expect(detailsAdded).toHaveAttribute("value", "1");
-    await expect(detailsAdded).toHaveAttribute("max", "1");
-    await expect(packageSummary).toContainText(
-      "Selections changed. Check again for an updated result.",
+    // F-04 (art director, rounds 23 and 24): a package's price card carries
+    // the price; the "Your package" summary appears only once a coupon has
+    // priced it here, so there is no Selection summary on this page.
+    await expect(
+      buyer.getByRole("complementary", { name: "Selection summary" }),
+    ).toHaveCount(0);
+    await expect(buyer.locator(".package-buy .package-price")).toContainText(
+      "USD 12.34",
     );
-    await expect(packageSummary).not.toContainText(
-      "Synthetic delivery instructions",
-    );
+    // The ordinary instructions stay in their field, never echoed as page text.
+    await expect(
+      buyer.getByText("Synthetic delivery instructions"),
+    ).toHaveCount(0);
     await buyer
       .locator(".dynamic-form")
       .screenshot({ path: info.outputPath("package-ready.png") });
@@ -583,7 +621,7 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
       .getByRole("button", { name: "Continue to payment", exact: true })
       .click();
     // Confirming the order goes straight to paying for it.
-    await expect(buyer).toHaveURL(/\/orders\/[a-f0-9-]+\?section=payment$/);
+    await expect(buyer).toHaveURL(/\/orders\/[a-f0-9-]+\/payment$/);
     await expect(
       buyer.getByRole("heading", { name: "Payment", exact: true }),
     ).toBeFocused();

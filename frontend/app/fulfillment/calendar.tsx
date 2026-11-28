@@ -1,8 +1,18 @@
+import { separator } from "../ui/separators";
+import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import "../ui/secondary.css";
 import Agenda from "./agenda";
 import { WorkspaceDialog } from "../ui/detail-dialog";
 import { useRecordDraft } from "../ui/record-drafts";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { ListSkeleton } from "../ui/list-rows";
+import { RemoveWindow } from "./remove-window";
 import { calendarRange } from "./calendar-range";
 import "./calendar-disclosures.css";
 import { z } from "../validation";
@@ -14,7 +24,6 @@ import { staffSchema } from "./model";
 import {
   calendarSchema,
   profileSchema,
-  timeLabel,
   type CalendarProfile,
 } from "./calendar-model";
 import AvailabilityEditor from "./availability-editor";
@@ -204,10 +213,13 @@ function Calendar({
   base,
   grouped = false,
   onEditState,
+  onSettled,
 }: {
   base: string;
   grouped?: boolean;
   onEditState?: (state: CalendarEditState) => void;
+  /** Called once the calendar has answered (data or error), for R-007. */
+  onSettled?: () => void;
 }) {
   const [after, setAfter] = useState(""),
     [profileSaved, setProfileSaved] = useState(false),
@@ -217,6 +229,11 @@ function Calendar({
       `${base}?after=${encodeURIComponent(after)}`,
       calendarSchema,
     );
+  useRefreshOnReturn(resource.reload);
+  const answered = !!resource.data || !!resource.error;
+  useEffect(() => {
+    if (answered) onSettled?.();
+  }, [answered, onSettled]);
   const [snapshot, setSnapshot] = useState<typeof resource.data>(null);
   const accessDenied = denied(resource.error);
   if (resource.data && resource.data !== snapshot) setSnapshot(resource.data);
@@ -347,17 +364,21 @@ function Calendar({
           ? "Manage your availability"
           : "Staff calendar"}
       </h2>
-      <Action
-        variant="secondary"
-        disabled={
-          resource.loading ||
-          (!!onEditState &&
-            (editorBusy || (publicationUncertain && !resource.error)))
-        }
-        onClick={resource.reload}
-      >
-        Refresh calendar
-      </Action>
+      {/* R-013: no standing Refresh. It returns only when the calendar
+          failed to load or a change needs a fresh read before editing. */}
+      {(!!resource.error || publicationUncertain) && (
+        <Action
+          variant="secondary"
+          disabled={
+            resource.loading ||
+            (!!onEditState &&
+              (editorBusy || (publicationUncertain && !resource.error)))
+          }
+          onClick={resource.reload}
+        >
+          Refresh calendar
+        </Action>
+      )}
       {resource.loading && <p role="status">Checking calendar…</p>}
       <ErrorNotice error={resource.error ?? error} />
       {!!onEditState && !!resource.error && data && (
@@ -415,29 +436,29 @@ function Calendar({
             {data.windows.map((window) => (
               <li key={window.id} data-active={window.active}>
                 <span>
-                  {grouped ? (
-                    calendarRange(
-                      window.starts_at,
-                      window.ends_at,
-                      window.timezone,
-                    )
-                  ) : (
-                    <>
-                      {timeLabel(window.starts_at, window.timezone)} –{" "}
-                      {timeLabel(window.ends_at, window.timezone)}
-                    </>
-                  )}{" "}
-                  · {window.active ? "Available" : "Removed"}
+                  {grouped
+                    ? calendarRange(
+                        window.starts_at,
+                        window.ends_at,
+                        window.timezone,
+                      )
+                    : calendarRange(
+                        window.starts_at,
+                        window.ends_at,
+                        window.timezone,
+                      )}
+                  {separator}
+                  {window.active ? "Available" : "Removed"}
                 </span>
                 {window.active && (
-                  <Action
-                    disabled={!!onEditState && publicationUncertain}
-                    onClick={() => {
-                      void remove(window.id, window.version);
-                    }}
-                  >
-                    Remove window
-                  </Action>
+                  <span data-edit-entry>
+                    <RemoveWindow
+                      disabled={!!onEditState && publicationUncertain}
+                      remove={() => {
+                        void remove(window.id, window.version);
+                      }}
+                    />
+                  </span>
                 )}
               </li>
             ))}
@@ -463,7 +484,9 @@ function Calendar({
             </Action>
           )}
           {grouped && (
-            <div className="calendar-setup-groups">
+            // R-088 (round 10, H1): no availability editing on an admin
+            // phone (the rule is the admin shell's; boosters keep theirs).
+            <div className="calendar-setup-groups" data-edit-entry>
               <CalendarSetup
                 title={onEditState ? "Edit profile" : "Profile settings"}
                 summary={`${data.profile.timezone} · ${data.profile.enabled ? "Accepting bookings" : "Bookings paused"}`}
@@ -525,11 +548,30 @@ function Calendar({
     </section>
   );
 }
+/**
+ * R-007: one placeholder until both the session list and the calendar have
+ * answered. Both render (hidden) meanwhile, so their requests start at once
+ * and nothing shown early is pushed down when the other arrives.
+ */
 export function BoosterCalendar() {
+  const [agenda, setAgenda] = useState(false),
+    [calendar, setCalendar] = useState(false);
+  const agendaReady = useCallback(() => {
+    setAgenda(true);
+  }, []);
+  const calendarReady = useCallback(() => {
+    setCalendar(true);
+  }, []);
+  const settled = agenda && calendar;
   return (
     <>
-      <Agenda />
-      <Calendar base="/booster/calendar" grouped />
+      {!settled && (
+        <ListSkeleton label="Loading your calendar…" variant="cards" />
+      )}
+      <div className="booster-calendar" hidden={!settled}>
+        <Agenda onSettled={agendaReady} />
+        <Calendar base="/booster/calendar" grouped onSettled={calendarReady} />
+      </div>
     </>
   );
 }

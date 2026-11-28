@@ -9,6 +9,7 @@ import {
 } from "../identity/protected-reveal";
 import { useResource } from "../orders/resource";
 import { active, secretSchema, type Work } from "./model";
+import { pillText } from "../ui/list-rows";
 export function CustomerSecret({ work }: { work: Work }) {
   const base = `/fulfillment/${work.order_id}/secret`,
     status = useResource(
@@ -94,7 +95,7 @@ export function CustomerSecret({ work }: { work: Work }) {
       <ErrorNotice error={error ?? status.error} />
       {status.data && (
         <p>
-          Status: {status.data.state}
+          Status: {pillText(status.data.state)}
           {status.data.state === "active" && status.data.expires_at && (
             <>
               {" "}

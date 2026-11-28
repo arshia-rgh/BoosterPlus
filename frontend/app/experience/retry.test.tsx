@@ -11,9 +11,9 @@ vi.mock("../identity/api", async (importOriginal) => ({
 }));
 afterEach(() => vi.clearAllMocks());
 afterEach(() => vi.mocked(get).mockReset());
-for (const [Component, label, response] of [
-  [Notifications, "activity", { notifications: [], next: "" }],
-  [Subscriptions, "alerts", { subscriptions: [], next: "" }],
+// R-013: activity has no standing Refresh; its failed read offers "Try again".
+for (const [Component, label, response, retry] of [
+  [Notifications, "activity", { notifications: [], next: "" }, "Try again"],
 ] as const) {
   it(`offers a real retry for failed ${label} instead of endless loading`, async () => {
     vi.mocked(get)
@@ -28,12 +28,30 @@ for (const [Component, label, response] of [
     expect(screen.getByRole("status")).toHaveTextContent(
       "We couldn’t load your",
     );
-    fireEvent.click(screen.getByRole("button", { name: `Refresh ${label}` }));
+    fireEvent.click(screen.getByRole("button", { name: retry }));
     await screen.findByText(/No .*yet/);
     expect(get).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 }
+it("offers one real retry for failed alerts and no standing refresh (R-013, R-017)", async () => {
+  vi.mocked(get)
+    .mockRejectedValueOnce(new APIError("Temporarily unavailable"))
+    .mockResolvedValueOnce({ subscriptions: [], next: "" });
+  render(
+    <MemoryRouter>
+      <Subscriptions />
+    </MemoryRouter>,
+  );
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "We couldn’t load your alerts.",
+  );
+  expect(screen.queryByRole("button", { name: /refresh/i })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  await screen.findByText(/No .*yet/);
+  expect(get).toHaveBeenCalledTimes(2);
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
 it("offers one real retry for failed saved items instead of endless loading (§6.6)", async () => {
   vi.mocked(get)
     .mockRejectedValueOnce(

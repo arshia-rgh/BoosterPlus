@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { formatWinRate, isWinRateField } from "../catalog/win-rate";
 import {
   matches,
@@ -8,9 +8,9 @@ import {
   type Configuration,
   type Service,
 } from "../catalog/model";
-import { Icon } from "../ui/icon";
-import { Dialog } from "../ui/primitives/dialog";
-import { SettlingAmount } from "../catalog/price-estimate";
+import { CurrencyAmount } from "../ui/price";
+import { Disclosure } from "../ui/primitives/disclosure";
+import { wherePairFor } from "../catalog/where-you-play";
 import { useOnScreenKeyboard } from "./on-screen-keyboard";
 import "./selection-summary.css";
 export function selectedLabel(
@@ -47,11 +47,13 @@ export default function SelectionSummary({
   state = "unchecked",
   compact = false,
   price,
-  priceDetails,
+  pricingHref,
   retry,
   barAction,
   barEstimate,
   barAmount,
+  barBlocked,
+  barDisabled,
 }: {
   config: Configuration;
   service: Service;
@@ -61,14 +63,19 @@ export default function SelectionSummary({
   editableFields?: readonly string[] | undefined;
   compact?: boolean;
   price?: ReactNode;
-  priceDetails?: ReactNode;
+  /** Where "How pricing works" leads, under the estimate (R-062). */
+  pricingHref?: string | undefined;
   retry?: (() => void) | undefined;
   /** Phones: the step's submit inside the bottom bar (04 §5.2, §7.5). */
   barAction?: string | undefined;
   /** Phones: the bar's estimate text, which opens the details sheet. */
   barEstimate?: string | undefined;
-  /** The bar's amount, which settles when it changes (DESIGN §10.3). */
+  /** The bar's amount: the API figure, never animated (H-BT03-2). */
   barAmount?: { currency: string; minor: string } | undefined;
+  /** D1: the id of the reason Continue cannot advance yet, if any. */
+  barBlocked?: string | undefined;
+  /** A chosen image is still being checked: Continue can't submit yet. */
+  barDisabled?: boolean | undefined;
   state?:
     | "unchecked"
     | "checking"
@@ -80,36 +87,13 @@ export default function SelectionSummary({
     | "unavailable"
     | "error";
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [detailsOpen, setDetailsOpen] = useState(false);
-  // The sheet exists only in the compact bar; leaving it closes the sheet.
-  if (!compact && detailsOpen) setDetailsOpen(false);
-  const detailsTitle = useId();
-  const summaryElement = useRef<HTMLElement>(null);
-  const [stickyFits, setStickyFits] = useState(false);
-  // The phone bar steps aside while the on-screen keyboard is open (§7.5).
+  // The bar steps aside while the on-screen keyboard is open (§7.5).
   const keyboard = useOnScreenKeyboard();
+  // A new step starts with the card at its top, estimate first (R-061).
+  const card = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (!compact) return;
-    const node = summaryElement.current;
-    if (!node) return;
-    function measure() {
-      if (!node) return;
-      const height = window.visualViewport?.height ?? window.innerHeight;
-      setStickyFits(node.getBoundingClientRect().height <= height * 0.4);
-    }
-    measure();
-    const observer =
-      typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
-    observer?.observe(node);
-    window.addEventListener("resize", measure);
-    window.visualViewport?.addEventListener("resize", measure);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener("resize", measure);
-      window.visualViewport?.removeEventListener("resize", measure);
-    };
-  }, [compact]);
+    if (card.current) card.current.scrollTop = 0;
+  }, [stage]);
   const fields = service.fields.filter(
     (field) =>
       (!fixed || editableFields?.includes(field.key)) &&
@@ -140,7 +124,37 @@ export default function SelectionSummary({
       ].includes(field.type) &&
       field.stage === "estimate",
   );
-  const choices = (
+  // The card names answers as the form asks them (reviewers' round-4
+  // notes): the climb in the ladder's words, and one "Where you play" row.
+  const climb = service.rules.find((rule) => rule.kind === "progression");
+  const labels = new Map(
+    climb
+      ? [
+          [climb.from, "Current rank"],
+          [climb.to, "Goal rank"],
+          [climb.from_units, "Current stars"],
+          [climb.to_units, "Goal stars"],
+        ]
+      : [],
+  );
+  const where = fixed ? undefined : wherePairFor(service, config);
+  if (where) labels.set(where.child.key, "Where you play");
+  const whereText = (() => {
+    if (!where) return "";
+    const server = selectedLabel(
+      values[where.child.key],
+      optionsFor(where.child, config),
+    );
+    const region = values[where.parent.key];
+    const regionLabel =
+      typeof region === "string" && region !== where.other?.key
+        ? optionsFor(where.parent, config).find((o) => o.key === region)?.label
+        : undefined;
+    return regionLabel && server !== "Not selected"
+      ? `${server} (${regionLabel})`
+      : server;
+  })();
+  const answered = (
     <>
       {fields.length > 0 && (
         <>
@@ -159,23 +173,54 @@ export default function SelectionSummary({
       )}
       {summary.length > 0 && (
         <dl>
-          {summary.map((field) => (
-            <div key={field.key}>
-              <dt>{field.label}</dt>
-              <dd>
-                {isWinRateField(field) && typeof values[field.key] === "string"
-                  ? formatWinRate(values[field.key] as string)
-                  : selectedLabel(values[field.key], optionsFor(field, config))}
-                {!isWinRateField(field) &&
-                field.unit &&
-                values[field.key] !== undefined
-                  ? ` ${field.unit}`
-                  : ""}
-              </dd>
-            </div>
-          ))}
+          {summary
+            .filter((field) => field.key !== where?.parent.key)
+            .map((field) => (
+              <div key={field.key}>
+                <dt>{labels.get(field.key) ?? field.label}</dt>
+                <dd>
+                  {field.key === where?.child.key
+                    ? whereText
+                    : isWinRateField(field) &&
+                        typeof values[field.key] === "string"
+                      ? formatWinRate(values[field.key] as string)
+                      : selectedLabel(
+                          values[field.key],
+                          optionsFor(field, config),
+                        )}
+                  {!isWinRateField(field) &&
+                  field.unit &&
+                  values[field.key] !== undefined
+                    ? ` ${field.unit}`
+                    : ""}
+                </dd>
+              </div>
+            ))}
         </dl>
       )}
+    </>
+  );
+  // R-061: in the live card the status is one short line in a fixed slot,
+  // so changing state never moves the rows around it.
+  const status =
+    state === "unavailable"
+      ? "Not available to order right now."
+      : state === "checking"
+        ? "Checking your selections…"
+        : state === "error"
+          ? "Couldn’t check. Try again."
+          : state === "invalid"
+            ? "Some selections need attention."
+            : state === "changed"
+              ? "Selections changed. Check again."
+              : state === "manual"
+                ? "Needs a manual price review."
+                : state === "valid"
+                  ? "Checked. Review the terms to submit."
+                  : "";
+  const choices = (
+    <>
+      {answered}
       <p className="selection-guidance">
         {state === "unavailable"
           ? "This isn’t available to order right now. You can still look through the choices."
@@ -201,129 +246,107 @@ export default function SelectionSummary({
       </p>
     </>
   );
+  // R-061, R-062: one summary card (sticky beside the form from 1200 px,
+  // in the flow below that) and, below 1200 px, one 64 px bar with the
+  // estimate and the step's Continue. No "Price & selections" sheet.
+  const continueButton = (className: string) =>
+    barAction ? (
+      <button
+        className={`btn ${className}`}
+        data-variant="primary"
+        type="submit"
+        disabled={barDisabled}
+        aria-disabled={barBlocked ? true : undefined}
+        aria-describedby={barBlocked}
+      >
+        {barAction}
+      </button>
+    ) : null;
   return (
-    <aside
-      ref={summaryElement}
-      data-sticky-fits={stickyFits}
-      data-keyboard-open={(compact && keyboard) || undefined}
-      className={`selection-summary${compact ? " selection-summary-live" : ""}`}
-      aria-label="Selection summary"
-    >
-      {/* No uppercase kicker (DESIGN §13.2); one plain heading. */}
-      <h2>{fixed ? "Your package" : "Your boost"}</h2>
-      {price}
-      {compact ? (
-        <>
-          {barEstimate && (
-            // 04 §5.2 "390": tapping the estimate opens the summary sheet.
-            <button
-              className="selection-bar-estimate"
-              type="button"
-              aria-haspopup="dialog"
-              onClick={(event) => {
-                event.currentTarget.focus();
-                setDetailsOpen(true);
-              }}
-            >
-              {(barAmount || /\d/.test(barEstimate)) && (
-                <span className="selection-bar-label">
-                  Estimate{" "}
-                  <span className="selection-bar-label-more">
-                    · staff confirm
-                  </span>
-                </span>
-              )}
-              <span
-                className="selection-bar-figure"
-                data-money={barAmount || /\d/.test(barEstimate) || undefined}
-              >
-                {barAmount ? (
-                  <SettlingAmount
-                    currency={barAmount.currency}
-                    minor={barAmount.minor}
-                  />
-                ) : (
-                  barEstimate
+    <>
+      <aside
+        ref={card}
+        className={`selection-summary${compact ? " selection-summary-live" : ""}`}
+        aria-label="Selection summary"
+        data-money-card
+      >
+        {/* No uppercase kicker (DESIGN §13.2); one plain heading. */}
+        <h2>{fixed ? "Your package" : "Your boost"}</h2>
+        {price}
+        {compact && pricingHref && (
+          <p className="selection-pricing-link">
+            <a href={pricingHref}>How pricing works</a>
+          </p>
+        )}
+        {!compact && choices}
+        {compact && (
+          <>
+            {/* R-061: estimate, then the step's action, then its status;
+                the answers sit in a closed list below, so the card fits
+                the screen and never scrolls the price away. */}
+            {(barAction || retry) && (
+              <div className="selection-summary-actions">
+                {continueButton("selection-card-continue")}
+                {retry && (
+                  <button
+                    className="button secondary compact"
+                    type="button"
+                    onClick={retry}
+                  >
+                    Try again
+                  </button>
                 )}
-              </span>
-              <Icon name="caret-down" size="sm" />
-            </button>
-          )}
-          <div className="selection-summary-actions">
-            {barAction && (
-              <button
-                className="btn selection-bar-continue"
-                data-variant="primary"
-                type="submit"
-              >
-                {barAction}
-              </button>
+              </div>
             )}
-            <button
-              className="button secondary compact"
-              type="button"
-              aria-haspopup="dialog"
-              onClick={(event) => {
-                event.currentTarget.focus();
-                setDetailsOpen(true);
-              }}
-            >
-              Price &amp; selections
-            </button>
-            {retry && (
-              <button
-                className="button secondary compact"
-                type="button"
-                onClick={retry}
+            <p className="selection-status" aria-hidden={!status || undefined}>
+              {status}
+            </p>
+            {fields.length > 0 && (
+              <Disclosure
+                className="selection-answers"
+                summary={`Your selections · ${String(chosen)} of ${String(fields.length)}`}
               >
-                Try again
-              </button>
+                {answered}
+              </Disclosure>
             )}
-          </div>
-          <Dialog
-            ref={dialog}
-            open={detailsOpen}
-            returnFocus
-            onClose={() => {
-              setDetailsOpen(false);
-            }}
-            className="selection-details-dialog"
-            aria-labelledby={detailsTitle}
-            onKeyDown={(event) => {
-              if (event.key !== "Tab") return;
-              const controls = Array.from(
-                event.currentTarget.querySelectorAll<HTMLElement>(
-                  "button:not(:disabled), summary, a[href], [tabindex='0']",
-                ),
-              ).filter((element) => element.getClientRects().length > 0);
-              const first = controls[0],
-                last = controls.at(-1);
-              if (event.shiftKey && document.activeElement === first) {
-                event.preventDefault();
-                last?.focus();
-              } else if (!event.shiftKey && document.activeElement === last) {
-                event.preventDefault();
-                first?.focus();
+          </>
+        )}
+      </aside>
+      {compact && barEstimate && (
+        <div
+          className="selection-bar"
+          data-keyboard-open={keyboard || undefined}
+          data-money-card
+        >
+          {/* The card's live region speaks the estimate; the bar repeats it
+              for sight only. Two rows, so it keeps one height through
+              "No estimate yet", "Updating…" and a figure (R-045). */}
+          <p className="selection-bar-estimate" aria-hidden="true">
+            <span className="selection-bar-label">
+              Estimate{" "}
+              <span className="selection-bar-label-more">· staff confirm</span>
+            </span>
+            <span
+              className="selection-bar-figure"
+              data-money-slot
+              data-updating={barEstimate === "Updating…" || undefined}
+              data-money={
+                barAmount || /\d/.test(barEstimate) ? true : undefined
               }
-            }}
-          >
-            <div className="selection-details-heading">
-              <h2 id={detailsTitle}>Price &amp; selections</h2>
-              <button
-                className="button secondary compact"
-                type="button"
-                onClick={() => dialog.current?.close()}
-              >
-                Close details
-              </button>
-            </div>
-            {priceDetails}
-            {choices}
-          </Dialog>
-        </>
-      ) : (
-        choices
+            >
+              {barAmount ? (
+                <CurrencyAmount
+                  currency={barAmount.currency}
+                  amount={barAmount.minor}
+                />
+              ) : (
+                barEstimate
+              )}
+            </span>
+          </p>
+          {continueButton("selection-bar-continue")}
+        </div>
       )}
-    </aside>
+    </>
   );
 }

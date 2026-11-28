@@ -156,7 +156,13 @@ export function momentFor(
 
 const prefix = "playora.moment.";
 
-async function flagKey(orderId: string, kind: MomentKind) {
+/**
+ * The played-flag key for one order and kind. No order id is stored in
+ * clear. Exported for the order record's step-track moments (BT-08,
+ * `orders/moment-runtime.ts`), which keep the same keys so a moment already
+ * played under the old region is not played again.
+ */
+export async function momentFlagKey(orderId: string, kind: MomentKind) {
   const bytes = new TextEncoder().encode(`${orderId}:${kind}`);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return (
@@ -190,7 +196,7 @@ export async function claimMoment(
 ): Promise<boolean> {
   try {
     if (!store) return false;
-    const key = await flagKey(orderId, kind);
+    const key = await momentFlagKey(orderId, kind);
     if (store.getItem(key) !== null) return false;
     store.setItem(key, "1");
     return store.getItem(key) === "1";

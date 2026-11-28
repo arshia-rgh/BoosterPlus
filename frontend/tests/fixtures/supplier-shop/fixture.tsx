@@ -34,6 +34,10 @@ import "../../../app/ui/design-system.css";
 import "../../../app/ui/champagne.css";
 import "../../../app/admin/admin.css";
 import "../../../app/shop/shop.css";
+// The redesign's shop rules (plates, detail art and its aperture), as the
+// production game route loads them.
+import "../../../app/shop/shop-direction.css";
+import "../../../app/ui/primitives/aperture.css";
 import "../../../app/suppliers/suppliers.css";
 
 const params = new URLSearchParams(location.search);
@@ -600,7 +604,8 @@ createRoot(root).render(
           ),
         },
         {
-          path: "/orders/:id",
+          // 03 §3.1: purchases land on the order's Payment path.
+          path: "/orders/:id/:section?",
           element: (
             <main className="page">
               <h1>Existing payment destination</h1>

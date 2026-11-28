@@ -35,13 +35,13 @@ const report: Report = {
 async function preview() {
   vi.mocked(post).mockResolvedValueOnce(report);
   render(<Reports />);
-  fireEvent.change(screen.getByLabelText("From date (UTC, inclusive)"), {
+  fireEvent.change(screen.getByLabelText("From"), {
     target: { value: "2026-09-01" },
   });
-  fireEvent.change(screen.getByLabelText("Until date (UTC, exclusive)"), {
+  fireEvent.change(screen.getByLabelText("Until"), {
     target: { value: "2026-10-01" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Preview report" }));
+  fireEvent.click(screen.getByRole("button", { name: "Apply" }));
   await screen.findByText("order-id");
 }
 it("downloads the exact reviewed page only after an explicit audit reason", async () => {
@@ -74,7 +74,7 @@ it("invalidates a preview when filters change", async () => {
   expect(
     screen.queryByRole("button", { name: "Download this page (.json)" }),
   ).not.toBeInTheDocument();
-  expect(screen.getByLabelText("Current status")).toHaveValue("");
+  expect(screen.getByLabelText("Status")).toHaveValue("");
 });
 it("rejects stale previews visibly and never downloads a guessed replacement", async () => {
   await preview();

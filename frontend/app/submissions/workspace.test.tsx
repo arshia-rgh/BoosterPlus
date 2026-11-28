@@ -15,19 +15,26 @@ vi.mock("../identity/api", async (original) => ({
   post: vi.fn(),
 }));
 vi.mock("../orders/resource", () => ({ useResource: vi.fn() }));
+// Round 12 (L3): the overview waits for the sale progress's first answer,
+// so the mock answers (an empty progress) unless a test says otherwise.
+const progressState = vi.hoisted(() => ({ answered: true, listingState: "" }));
 vi.mock("./selling-progress", () => ({
   useSellingProgress: () => ({
-    data: null,
+    data: progressState.answered
+      ? { listing_state: progressState.listingState }
+      : null,
     error: null,
-    loading: false,
+    loading: !progressState.answered,
     reload: vi.fn(),
   }),
   SaleProgress: () => <p>Sale progress</p>,
 }));
-vi.mock("./seller-discount", () => ({ default: () => null }));
+vi.mock("./seller-discount", () => ({
+  default: () => <p>Loading price details…</p>,
+}));
 vi.mock("./record-parts", () => ({
   History: () => <p>History</p>,
-  ReviewActions: () => null,
+  ReviewActions: () => <p>Submission options</p>,
 }));
 vi.mock("../support/thread", () => ({
   default: () => <p>Private thread</p>,
@@ -66,7 +73,18 @@ beforeEach(() => {
   vi.mocked(get).mockResolvedValue({ messages: [], next: 0, latest: 0 });
 });
 afterEach(() => {
+  progressState.listingState = "";
   vi.clearAllMocks();
+});
+
+it("places submission options before the optional price panel while its read settles", () => {
+  progressState.listingState = "draft";
+  renderAt(`/sell/${id}?section=overview`, "submitted");
+  expect(
+    screen
+      .getByText("Submission options")
+      .compareDocumentPosition(screen.getByText("Loading price details…")),
+  ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 });
 
 const id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -181,9 +199,11 @@ it("does not open the editor once the account is in review", () => {
 
 it("puts Seller media at the top of the admin account details", () => {
   renderAt(`/admin/submissions/${id}?section=details`, "submitted");
+  // D2: the record's sections are h2 under its h1.
   const headings = screen
-    .getAllByRole("heading", { level: 3 })
+    .getAllByRole("heading", { level: 2 })
     .map((heading) => heading.textContent);
+  expect(headings.indexOf("Seller media")).toBeGreaterThanOrEqual(0);
   expect(headings.indexOf("Seller media")).toBeLessThan(
     headings.indexOf("Private account details"),
   );
@@ -248,4 +268,17 @@ it("passes the workspace read start to the open seller dialog for media freshnes
     "data-requested-at",
     "456",
   );
+});
+
+it("holds the overview behind one skeleton until the sale progress answers (round 12, L3)", () => {
+  progressState.answered = false;
+  try {
+    renderAt(`/admin/submissions/${id}?section=overview`, "submitted");
+    expect(screen.getByText("Loading account sale…")).toBeInTheDocument();
+    expect(screen.queryByText("Sale progress")).not.toBeInTheDocument();
+  } finally {
+    progressState.answered = true;
+  }
+  renderAt(`/admin/submissions/${id}?section=overview`, "submitted");
+  expect(screen.getByText("Sale progress")).toBeInTheDocument();
 });

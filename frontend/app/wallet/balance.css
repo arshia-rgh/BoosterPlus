@@ -1,5 +1,6 @@
-/* Wallet chip (DESIGN §6.9): a secondary-button-style control; champagne
-   only on the amounts. Full text at 1024+, total only below. */
+/* Wallet chip (register R-008): a secondary-button-style control showing
+   cash only, champagne on the amount, and a small credit dot when spending
+   credit is available. The split lives in the popover. */
 @layer features {
   .wallet-chip-button {
     display: inline-flex;
@@ -38,22 +39,20 @@
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
-  .wallet-chip-dot {
-    color: var(--text-subtle);
+  .wallet-chip-cash {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
   }
-  .wallet-chip-full {
-    display: none;
+  /* "Spending credit available": a 6 px champagne dot after the cash. */
+  .wallet-chip-credit {
+    inline-size: 6px;
+    block-size: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--money);
   }
   .wallet-chip-status {
     color: var(--text-muted);
-  }
-  @media (min-width: 1024px) {
-    .wallet-chip-full {
-      display: inline;
-    }
-    .wallet-chip-compact {
-      display: none;
-    }
   }
   @media not (min-width: 480px) {
     .wallet-chip-button {

@@ -1,7 +1,7 @@
 ---
-version: 1.0
-name: PLAYORA — Direction C "Portal"
-description: "A dark green-black storefront for competitive-game services with two registers under one brand. The World (discovery pages) shows full-colour game art only through portals — rounded 2D apertures with a fine jade rim, or the PLAYORA O built as a 3D portal on bounded Three.js stages (docs/redesign/threejs-experience-spec.md). The Ledger (purchase, wallet, orders, workspaces, admin) has no art at all: exact text, tabular figures and calm controls on the same ground. Jade #5BE3A0 means 'you can act'. Champagne #E8C98A means 'money'. Neither is ever decoration. Surfaces separate by tone, not shadow. Type is Playora Sans, a Latin subset of Mona Sans (one variable family, width axis for display) with a Geist Mono subset for identifiers."
+version: 2.0
+name: PLAYORA — Direction C "Portal" (as shipped, build 30)
+description: "A dark green-black storefront for competitive-game services with two registers under one brand. The World (discovery pages) is led by product material: the rank ladder, rank emblems, typographic tile plates and real figures. Game art appears in exactly two places, both through a portal with a fine jade rim: one static portal on the homepage and a 21:9 banner on an approved game hub. The Ledger (purchase, wallet, orders, workspaces, admin) has no art: exact text, tabular figures and calm controls on the same ground. Jade #5BE3A0 means 'you can act or you selected this'. Champagne #E8C98A means 'money'. Neither is ever decoration. Surfaces separate by tone, not shadow; World sections alternate canvas and sunken bands. Three.js survives only as the rank medallion coins on the Full tier. Type is Playora Sans, a Latin subset of Mona Sans, with a Geist Mono subset for identifiers."
 
 colors:
   # Ground and surfaces (green-black ladder)
@@ -14,7 +14,7 @@ colors:
   text: "#EEF3EC"
   text-muted: "#A9BDB1"
   text-subtle: "#86A094"
-  # Action (jade)
+  # Action (jade): actions and selection only
   action: "#5BE3A0"
   action-hover: "#7FEBB6"
   action-pressed: "#3FCB87"
@@ -23,10 +23,10 @@ colors:
   money: "#E8C98A"
   money-soft: "#F5E6C4"
   # Status
+  success: "#4CC38A" # done dot only; never a fill, pill, text colour or button
   warning: "#F2B95A"
   danger: "#FF8F80"
   info: "#8CC8F0"
-  success: "#5BE3A0"
   # Lines and focus
   line: "#2A4237"
   line-control: "#6B8B79"
@@ -50,6 +50,12 @@ typography:
     fontStretch: 112%
     lineHeight: 1.08
     letterSpacing: -0.03em
+  numeral:
+    fontFamily: Playora Sans
+    fontSize: "clamp(2.5rem, 2rem + 2vw, 3.5rem)"
+    fontWeight: 560
+    fontStretch: 118%
+    fontFeature: tnum
   h2:
     fontFamily: Playora Sans
     fontSize: "clamp(1.5rem, 1.25rem + 1vw, 2rem)"
@@ -57,6 +63,11 @@ typography:
     fontStretch: 106%
     lineHeight: 1.15
     letterSpacing: -0.015em
+  title:
+    fontFamily: Playora Sans
+    fontSize: 1.5rem
+    fontWeight: 600
+    lineHeight: 1.25
   h3:
     fontFamily: Playora Sans
     fontSize: 1.25rem
@@ -69,25 +80,21 @@ typography:
     fontSize: 1.125rem
     fontWeight: 400
     lineHeight: 1.6
-    letterSpacing: 0
   body:
     fontFamily: Playora Sans
     fontSize: 1rem
     fontWeight: 400
     lineHeight: 1.55
-    letterSpacing: 0
   small:
     fontFamily: Playora Sans
     fontSize: 0.875rem
     fontWeight: 400
     lineHeight: 1.45
-    letterSpacing: 0
   micro:
     fontFamily: Playora Sans
     fontSize: 0.8125rem
     fontWeight: 500
     lineHeight: 1.4
-    letterSpacing: 0
   money:
     fontFamily: Playora Sans
     fontWeight: 600
@@ -99,11 +106,11 @@ typography:
 
 rounded:
   xs: 4px
-  sm: 8px
-  md: 12px
-  aperture-thumb: 12px
-  aperture-card: 20px
-  aperture: 28px
+  control: 8px
+  card: 12px
+  panel: 16px
+  aperture: 12px
+  portal: 28px
   pill: 999px
 
 spacing:
@@ -128,68 +135,77 @@ components:
     textColor: "{colors.on-action}"
     typography: "{typography.body}"
     fontWeight: 500
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.control}"
     height: 44px
     padding: 0 20px
   button-secondary:
     backgroundColor: transparent
     textColor: "{colors.text}"
     border: "1px solid {colors.line-control}"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.control}"
     height: 44px
   button-quiet:
     backgroundColor: transparent
     textColor: "{colors.action}"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.control}"
     height: 44px
   button-danger:
     backgroundColor: transparent
     textColor: "{colors.danger}"
     border: "1px solid {colors.danger}"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.control}"
     height: 44px
   input:
     backgroundColor: "{colors.surface-2}"
     textColor: "{colors.text}"
     border: "1px solid {colors.line-control}"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.control}"
     height: 44px
     typography: "{typography.body}"
   card-ledger:
     backgroundColor: "{colors.surface-1}"
     border: "1px solid {colors.line}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.card}"
     padding: 16px
-  aperture:
-    rounded: "{rounded.aperture}"
+  tile-plate:
+    backgroundColor: "{colors.surface-2}"
+    rounded: "{rounded.card}"
+    aspectRatio: "4 / 3"
+    padding: 16px
+  portal:
+    rounded: "{rounded.portal}"
     rim: "inset 0 0 0 1px rgb(91 227 160 / .6), inset 0 0 0 3px rgb(6 17 13 / .9)"
+  status-dot:
+    size: 8px
+    rounded: "{rounded.pill}"
   status-pill:
     height: 28px
     rounded: "{rounded.pill}"
     typography: "{typography.micro}"
   dialog:
     backgroundColor: "{colors.surface-2}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.panel}"
     shadow: "0 1px 0 rgb(255 255 255 / 0.04) inset, 0 18px 48px -12px rgb(0 0 0 / 0.65)"
 ---
 
 # PLAYORA design specification — Direction C, "Portal"
 
-12 November 2026 · Implementation-ready consolidation of the approved redesign. **No implementation or deployment is authorized by this document.** The next deliverable is a rendered preview (home, game hub, custom boost, purchase review at 390, 768 and 1440 px) under the senior design gate.
+**27 November 2026 · version 2, as shipped.** This file describes the redesign as it is built in build 30, which all seven independent reviewers and both implementers agreed in round 27 of the review loop (`docs/redesign/review-2026-11-15/implementation/final-report.md`). It replaces the 12 November specification, whose 3D story, portal stages and painted scenery were retired during that review. The owner decided on 26 November that it be rewritten this way ("Yes, rewrite it"). The previous text is kept in [review-2026-11-15/retired/DESIGN-2026-11-15.md](docs/redesign/review-2026-11-15/retired/DESIGN-2026-11-15.md).
+
+**This file authorizes no commit, push, deployment or live test.** Section numbers are kept from version 1, because source comments cite them; a retired subsection keeps its number and says what replaced it.
 
 ## 0. Status, authority and how to use this file
 
 **Authority, in order:**
 
-1. The owner's approval of **Direction C, "Portal"** and decisions **D1–D10** (12 November 2026), recorded in `AGENTS.md` and [docs/redesign/01-visual-directions.md](docs/redesign/01-visual-directions.md) §4 and §6.1.
-2. The audit's **non-negotiable invariants**, [docs/redesign/00-audit.md](docs/redesign/00-audit.md) §5. A visual rule never overrides a behaviour invariant.
-3. The approved specifications: [02-design-system.md](docs/redesign/02-design-system.md) (tokens and components), [03-ux-architecture.md](docs/redesign/03-ux-architecture.md) (structure, URLs, journeys, states) and [04-page-specifications.md](docs/redesign/04-page-specifications.md) (pages).
-4. This file. It consolidates 01–04 into one place, adds the measured contrast matrix, concrete CSS, component anatomy and anti-patterns. It introduces **no new product feature, business rule or owner-decision release**.
-5. **3D, scenes and scene motion:** [docs/redesign/threejs-experience-spec.md](docs/redesign/threejs-experience-spec.md) (owner instruction of 13 November 2026, §15.4). It governs every Three.js stage, scene, scene transition, ambient motion and confirmation moment; §5.6, §10 and §11 here summarize it. On any 3D or scene-motion point it prevails over this file and 01–04; on everything else this file prevails.
+1. **The owner's decisions.** These are Direction C and D1–D10 of 12 November (`AGENTS.md`, [01-visual-directions.md](docs/redesign/01-visual-directions.md) §6.1), and the review's decisions D1–D17 and OA-1/OA-2 ([owner-answers.md](docs/redesign/review-2026-11-15/owner-answers.md)). They also include the art director's adopted proposals P-1 to P-6, the F-12 and D16 rulings and the asset approvals ([owner-decisions.md](docs/redesign/review-2026-11-15/owner-decisions.md)). §15 lists them.
+2. **The audit's non-negotiable invariants**, [00-audit.md](docs/redesign/00-audit.md) §5. A visual rule never overrides a behaviour invariant.
+3. **The review's agreed rules:** the final specs R-001 to R-096 in [register.md](docs/redesign/review-2026-11-15/register.md) §5, as amended by [art-director/proposals-spec.md](docs/redesign/review-2026-11-15/art-director/proposals-spec.md). Where an item says "see decisions", the owner's answer applies.
+4. **This file.** It is the consolidated, implementation-level description of those rules and the tokens in `frontend/app/ui/tokens.css`. It introduces no product feature or business rule.
 
-Where 01–04 disagree with each other, §15 lists the conflict and its resolution. Items in §15.1 were approved by the owner on 12 November 2026 and supersede the conflicting lines in 01–04. Items in §15.2 are still open; this file applies a **provisional rule** for each (always the one that keeps the Direction C principles in 01 §4 and the WCAG rules). Older design documents in `docs/redesign/` (`DESIGN_SYSTEM.md`, `DESIGN_DIRECTION.md`, the DI-stage files) and `docs/ux/` are historical; where they conflict with Direction C, Direction C wins.
+[02-design-system.md](docs/redesign/02-design-system.md), [03-ux-architecture.md](docs/redesign/03-ux-architecture.md) and [04-page-specifications.md](docs/redesign/04-page-specifications.md) still hold structure, URLs and journeys where nothing later changed them. [threejs-experience-spec.md](docs/redesign/threejs-experience-spec.md) is **historical**: its story, portal, item and moment scenes were retired by R-018. Only the medallion coins of §5.6 and §11 remain.
 
-**How to use it.** Reference tokens by name (`--action`, `--fs-h2`, `--space-6`). Never copy a hex value into feature code. Every visual decision in a change should be traceable to a section here; if it is not, it needs the design gate ([docs/redesign/DESIGN_CHANGE_GATE.md](docs/redesign/DESIGN_CHANGE_GATE.md)).
+**How to use it.** Reference tokens by name (`--action`, `--fs-h2`, `--space-6`). Never copy a hex value into feature code. Every visual decision in a change should be traceable to a section here; if it is not, it needs the design gate ([DESIGN_CHANGE_GATE.md](docs/redesign/DESIGN_CHANGE_GATE.md)).
 
 ---
 
@@ -197,49 +213,49 @@ Where 01–04 disagree with each other, §15 lists the conflict and its resoluti
 
 ### 1.1 The idea
 
-The PLAYORA logo's **O is a segmented portal** that separates PLAY from ORA. The system makes that portal its one signature shape, and splits every screen into one of two registers:
+The PLAYORA logo's **O is a segmented portal** that separates PLAY from ORA. The redesign keeps two registers under it:
 
-| Register | Where | Feels like | Art | Density |
+| Register | Where | Feels like | Imagery | Density |
 |---|---|---|---|---|
-| **World** | Home, games, game hub, product lists and product media, news, sign-in (left half) | Looking through a portal into the game | Full-colour game art, **only through a portal**: a 2D aperture, or the opening of the 3D portal on a stage (§5.6) | Generous: 64–120 px between sections |
-| **Ledger** | Purchase review, payment, wallet, orders, messages, selling, settings, booster portal, admin | A calm, exact receipt | **None.** No apertures, no decorative imagery — except the post-confirmation moment regions (§11.2) | Compact: 24–40 px between sections |
+| **World** | Home, games directory, game hub, product lists and product pages, news, How it works | Choosing your next rank | **Product material:** the rank ladder, rank emblems and medallion coins, typographic tile plates, item renders on shop item pages, seller screenshots in the account gallery, news covers, and the approved Accounts service picture. **Game art only through a portal:** the homepage portal (P-4) and the approved hub banner (P-5) | Alternating full-bleed bands, 48 / 64 / 96 px padding (§4.2) |
+| **Ledger** | Sign-in, purchase review, payment, wallet, orders, messages, selling, settings, booster portal, admin | A calm, exact receipt | **None**, except the rank emblem and the rank-up moment on a completed boost (§11.2) | Compact: 24–40 px between sections |
 
-Between them is the **passage**: a game card's aperture expands into the hub header (View Transition), and stepping into review leaves the art behind. You step into the world to choose; you step out of it to pay. On the homepage this passage is told in 3D: the story steps back out through the portal, which flattens into the O, before the payment explanation (§11).
+You step into the world to choose and step out of it to pay. Sign-in carries no art in any portal (R-010).
 
 ### 1.2 Personality
 
 | PLAYORA is | PLAYORA is not |
 |---|---|
-| **Precise** — exact prices, exact steps, whose move it is | Hype, countdown pressure, invented urgency |
-| **Fluent in the game** — ranks, heroes, diamonds shown as the real objects | Generic "gamer" chrome: HUD frames, neon, glitch, terminal type |
-| **Calm about money** — figures rest, nothing moves near a payment | Casino energy, gold glitter, confetti |
-| **Honest** — empty is small, unavailable is quiet, counts start at 10 | Filler sections, fake activity, unpublished claims |
-| **Nocturnal** — comfortable on a phone at night between matches | Bright paper, glare, low-contrast grey-on-black |
+| **Precise:** exact prices, exact steps, whose move it is | Hype, countdown pressure, invented urgency |
+| **Fluent in the game:** ranks, emblems and diamonds shown as the real objects | Generic "gamer" chrome: HUD frames, neon, glitch, terminal type; fantasy paintings |
+| **Calm about money:** figures rest, nothing moves near a payment | Casino energy, gold glitter, confetti |
+| **Honest:** empty is small, unavailable is quiet, counts start at 10 | Filler sections, fake activity, unpublished claims |
+| **Nocturnal:** comfortable on a phone at night between matches | Bright paper, glare, low-contrast grey-on-black |
 
-Voice: plain sentence-case English. Headings name things ("Mobile Legends accounts"). Buttons are a verb and an object ("Continue to payment"). No uppercase tracked kickers, no "Scroll to explore".
+Voice: plain sentence-case English. Headings name things ("Mobile Legends accounts"). Buttons are a verb and an object ("Build this climb", "Continue to payment"). No uppercase tracked kickers, no "Scroll to explore".
 
 ### 1.3 Principles (each is testable)
 
-1. **Task first, atmosphere second.** The primary action of home and the game hub is inside the first screen at 390 × 844 and 1440 × 900.
-2. **Jade means "you can act"; champagne means "money".** No other use of either colour. Not for headlines, not for decoration.
-3. **Game art is seen only through a portal.** One 2D aperture style; on stages, the 3D portal's opening (§5.6). No art behind text, no art on Ledger pages except the confirmation moments (§11.2). The NewsCard overlay (D5) remains the one words-over-art exception.
-4. **Tone, not shadow.** Surfaces separate by the surface ladder. Exactly one shadow exists, for floating layers.
-5. **Motion explains change.** No scroll-reveal of content, no text motion, no full-page ambient drift. Scene motion follows the spec: one live renderer per document, ambient only inside hero/hub stages with a Pause control, every scene settles to a still (§10.2, §11).
-6. **One pattern per job.** One stepper, one consent, one filter bar, one pager, one money formatter, one dialog.
+1. **Task first.** The primary action of home and the game hub is inside the first screen at 390 × 844 and 1440 × 900 (P-1, P-5).
+2. **Jade means "you can act" or "you selected this"; champagne means "money".** No other use of either colour. Jade is never a status colour (R-004).
+3. **The product is the picture.** No generated scenery, characters or backdrops anywhere (R-001). Game art appears only through a portal, and only in the two places of §1.1. Words never sit on art, with two exceptions: the NewsCard overlay for articles with a cover (D5), and the hero pair's labels over the homepage portal, each on its own dark backing (P-4).
+4. **Tone, not shadow.** Surfaces separate by the surface ladder and the World bands. Exactly one shadow exists, for floating layers.
+5. **Motion explains change.** No ambient loops, no scroll-reveal, no text motion, no entrance on hero text (R-033). The authored motions are listed in §10.3. Nothing moves near money.
+6. **One pattern per job.** One ladder, one stepper, one consent, one filter bar, one pager, one money formatter, one date formatter, one dialog, one tile language.
 7. **Honest emptiness.** Empty and unavailable content takes the least space possible; absent sections are removed, not filled.
-8. **Always know who acts next.** Every order, sale and conversation shows whose move it is in words and an icon.
+8. **Always know who acts next.** Every order, sale and conversation shows whose move it is in a word with a status mark.
 
 ### 1.4 What the reference systems contributed
 
-The Awesome Design MD library was studied for principles, not looks. Nothing below changes the approved direction.
+The Awesome Design MD library was studied for principles, not looks.
 
 | Reference | Borrowed principle | Explicitly not borrowed |
 |---|---|---|
-| **Linear** | A strict 4-step dark surface ladder with hairline borders carrying hierarchy instead of shadows; one scarce accent (brand, primary CTA, focus, links only); aggressive negative tracking on display that relaxes to 0 at body | Lavender accent (violet is banned here); eyebrow labels with positive tracking; near-black blue canvas |
-| **Spotify** | "The UI is achromatic; the content supplies the colour" — here the game art in apertures supplies colour, the chrome stays green-black; accent is functional, never decorative | Pill buttons, uppercase letter-spaced button labels, heavy shadows on cards |
-| **Wise** | Green as the colour of trustworthy money movement; surface contrast as the main elevation cue; friendly generous radius on media | Weight-900 display, lime on light sage canvas, pill buttons |
-| **Stripe** | Tabular figures (`tnum`) on every cell that holds money or a count — the quiet "financial" signal | Mesh gradients, light canvas, indigo |
-| **Cohere** | Deep green-black product bands as a credible, sober ground for a technical product | Monospace-feeling display headlines |
+| **Linear** | A strict dark surface ladder with hairline borders carrying hierarchy instead of shadows; one scarce accent; negative tracking on display that relaxes to 0 at body | Lavender accent (violet is banned here); eyebrow labels with positive tracking |
+| **Spotify** | "The UI is achromatic; the content supplies the colour": here the rank emblems and the two portals supply colour, the chrome stays green-black | Pill buttons, uppercase letter-spaced labels, heavy card shadows |
+| **Wise** | Green as the colour of trustworthy money movement; surface contrast as the main elevation cue | Weight-900 display, lime on light canvas, pill buttons |
+| **Stripe** | Tabular figures on every cell that holds money or a count | Mesh gradients, light canvas, indigo |
+| **Cohere** | Deep green-black bands as a sober ground for a technical product | Monospace-feeling display headlines |
 
 ---
 
@@ -249,57 +265,47 @@ The Awesome Design MD library was studied for principles, not looks. Nothing bel
 
 | Token | Family | Axes / subset | File | Use |
 |---|---|---|---|---|
-| `--font-sans` | **Playora Sans**: a Latin subset of Mona Sans variable (SIL OFL), renamed because subsetting modifies a font with the Reserved Font Name "Mona" | `wght` 400–600, `wdth` 100–118 (every weight and width this system uses); `tnum` kept | `playora-sans-latin.woff2` (preloaded); no italic file | Everything: display, headings, body, UI, money |
-| `--font-mono` | **Geist Mono** (SIL OFL) | Default: 0–9, A–F, a–f, x, `- _ : . / #`. Full printable ASCII on demand (§15.1 item 4) | `geist-mono-subset.woff2` (< 10 KB, default); `geist-mono-ascii.woff2` loaded only on pages that reveal protected values or recovery codes | Order IDs, MLBB ID and Zone ID, wallet addresses, transaction hashes, OTP digits, recovery codes |
-| Fallback | `ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif` | — | — | With a metric-adjusted `@font-face` fallback (`size-adjust`, `ascent-override`) to limit layout shift |
+| `--font-sans` | **Playora Sans**: a Latin subset of Mona Sans variable (SIL OFL), renamed because subsetting modifies a font with the Reserved Font Name "Mona" | `wght` 400–600, `wdth` 100–118; `tnum` kept | `playora-sans-latin.woff2` (preloaded); no italic | Everything: display, headings, body, UI, money, plate numerals |
+| `--font-mono` | **Geist Mono** (SIL OFL) | Default: 0–9, A–F, a–f, x, `- _ : . / #` and space. Full printable ASCII on demand (§15.1 item 4) | `geist-mono-subset.woff2` (default); `geist-mono-ascii.woff2` downloads only when a protected value or recovery code needs other characters | Order and assignment refs, MLBB ID and Zone ID, wallet addresses, transaction hashes, OTP digits, recovery codes, news dates |
+| Fallback | `"Playora Sans Fallback"` (metric-adjusted Arial/Helvetica: `size-adjust: 104%`, `ascent-override: 93%`, `descent-override: 24%`), then the system stack | — | — | Limits layout shift while the face loads |
 
-Both families are **self-hosted** (CSP has no font CDN), `font-display: swap`, licence files shipped beside the fonts. The width axis gives the display voice without a second family. Elsewhere in this file "Mona Sans" names the source design; the shipped family is Playora Sans (owner decision, 14 November 2026, `docs/redesign/07-design-review.md` §6).
+Both families are self-hosted (the CSP has no font CDN), `font-display: swap`, with their licence files shipped beside them. The `@font-face` rules live in `ui/tokens.css`; the ASCII face is declared before the subset so the browser tries the small file first.
 
-```css
-@layer tokens {
-  @font-face {
-    font-family: "Playora Sans";
-    src: url("./fonts/playora-sans-latin.woff2") format("woff2-variations");
-    font-weight: 400 600;
-    font-stretch: 100% 118%;
-    font-display: swap;
-  }
-  :root {
-    --font-sans: "Playora Sans", "Playora Sans Fallback", ui-sans-serif, system-ui, sans-serif;
-    --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  }
-}
-```
+### 2.2 Scale — ten sizes
 
-### 2.2 Scale — exactly eight sizes
-
-| Token | Size (min → max) | Line height | Weight | Width (`font-stretch`) | Tracking | Use |
+| Token | Size (min → max) | Line height | Weight | Width | Tracking | Use |
 |---|---|---|---|---|---|---|
-| `--fs-display` | `clamp(2.75rem, 1.6rem + 4.6vw, 5.5rem)` 44 → 88 px | 1.02 | 560 | 118% | −0.045em | Home and game hub h1 only |
-| `--fs-h1` | `clamp(2rem, 1.4rem + 2.4vw, 3rem)` 32 → 48 | 1.08 | 560 | 112% | −0.03em | Page h1 everywhere else |
-| `--fs-h2` | `clamp(1.5rem, 1.25rem + 1vw, 2rem)` 24 → 32 | 1.15 | 560 | 106% | −0.015em | Section headings |
-| `--fs-h3` | 1.25rem / 20 | 1.3 | 600 | 100% | 0 | Card titles, panel and dialog section headings |
-| `--fs-lead` | 1.125rem / 18 | 1.6 | 400 | 100% | 0 | Lead paragraphs; reading body on news, policies, how-it-works |
-| `--fs-body` | 1rem / 16 | 1.55 | 400 | 100% | 0 | Default text, inputs, buttons (500) |
-| `--fs-small` | 0.875rem / 14 | 1.45 | 400 / 500 | 100% | 0 | Help text, table cells, metadata |
-| `--fs-micro` | 0.8125rem / 13 | 1.4 | 500 | 100% | 0 | Badge and status-pill labels only — never paragraphs |
+| `--fs-display` | `clamp(2.75rem, 1.6rem + 4.6vw, 5.5rem)` 44 → 88 px | 1.02 | 560 | 118% | −0.045em | Home and game hub h1 only (`h1.display`) |
+| `--fs-h1` | `clamp(2rem, 1.4rem + 2.4vw, 3rem)` 32 → 48 | 1.08 | 560 | 112% | −0.03em | Storefront page h1 everywhere else; the rank in the rank-up block at ≥ 1024 |
+| `--fs-numeral` | `clamp(2.5rem, 2rem + 2vw, 3.5rem)` 40 → 56 | 1 | 560 | 118% | 0 | Tile plate numerals only (diamond amounts, skin counts; P-2), tabular |
+| `--fs-h2` | `clamp(1.5rem, 1.25rem + 1vw, 2rem)` 24 → 32 | 1.15 | 560 | 106% | −0.015em | Section headings; record titles (`h1.record-title`); prices in a buy panel; plate names for passes and bundles |
+| `--fs-title` | 1.5rem / 24 (line 30) | 1.25 | 600 | 100% | 0 | The games-directory row name only (R-037) |
+| `--fs-h3` | 1.25rem / 20 | 1.3 | 600 | 100% | 0 | Card titles, panel and dialog headings, hero pair labels |
+| `--fs-lead` | 1.125rem / 18 | 1.6 | 400 | 100% | 0 | Lead paragraphs; reading body on news, policies, How it works |
+| `--fs-body` | 1rem / 16 | 1.55 | 400 | 100% | 0 | Default text, inputs, buttons (500), field labels (500) |
+| `--fs-small` | 0.875rem / 14 | 1.45 | 400 / 500 | 100% | 0 | Help text, table cells, metadata, rank-sheet names |
+| `--fs-micro` | 0.8125rem / 13 | 1.4 | 500 | 100% | 0 | Status words, badge labels, phone rank-sheet names below a 490 px grid (~520 px sheet); never paragraphs |
 
-Weights in use: 400 (body), 500 (labels, buttons, pills), 560 (display and headings), 600 (emphasis, h3, money). No 700+.
+**Workspace and admin h1** (R-014): 32 px, weight 600, line height 1.15, in a 64 px page-header row with the h1 at the start, the primary action at the end and a 1 px `--line` rule under it.
+
+Weights in use: 400 (body), 500 (labels, buttons, status words), 560 (display, headings, numerals), 600 (emphasis, h3, money). No 700 or above.
 
 ### 2.3 Rules
 
 - **Body never below 16 px.** Inputs are always 16 px (prevents iOS zoom on focus).
 - **Sentence case everywhere.** `text-transform: uppercase` is banned by lint. No letter-spaced kickers.
-- **Measure:** reading text `max-inline-size: 68ch` (60–72 characters); 35–60 on phones.
-- `text-wrap: balance` on h1–h3, `text-wrap: pretty` on paragraphs.
+- **Measure:** reading text `max-inline-size: 68ch`; 35–60 characters on phones.
+- `text-wrap: balance` on h1–h3 and plate names; `text-wrap: pretty` on paragraphs.
+- **Rank names never break inside a word** (F-12): no soft hyphen, no `hyphens: auto`. "Grandmaster" shows whole on one line; where its cell is narrow the name steps down one size (`--fs-small` → `--fs-micro`), never truncates. Two-word names ("Mythical Glory") may wrap between their words.
 - **Long tokens** (URLs, addresses, user content): `overflow-wrap: anywhere` on a shrinkable child. Never `word-break: break-all` on prose.
-- **Headings:** exactly one h1 per page, focused on route change; levels never skip; card titles in a list are h3 under the section h2; reviews in a list are `article`s with no heading.
+- **Headings:** exactly one h1 per page, focused on route change; the visible product or record title is the h1; levels never skip; a panel never repeats the page title (R-015); reviews in a list are `article`s with no heading.
 
-### 2.4 Numbers and money
+### 2.4 Numbers, money and dates
 
-- Every money figure, count, timer, star value and table number uses `font-variant-numeric: tabular-nums`. If the shipped Mona Sans build lacks `tnum` (verify at R1), money digits use `--font-mono`.
-- One SSR-safe formatter per kind (`formatMoney(minor, "USD")`, `formatDate`, `formatCount`), fixed locale `en-US` and a fixed time zone per surface. Argument-less `toLocale*()` is banned.
-- Money renders as `USD 24.90` (code, space, two decimals). Screen readers hear "USD 24.90", never a symbol alone.
+- Every money figure, count, timer, star value, plate numeral and table number uses `font-variant-numeric: tabular-nums`.
+- One SSR-safe formatter per kind (`formatMoney`, `formatDate`, `formatCount`), fixed locale `en-US`. Argument-less `toLocale*()` is banned.
+- **Money** renders as `USD 24.90`. Screen readers hear "USD 24.90", never a symbol alone.
+- **Dates** (R-006): one format, "15 Nov, 09:12"; the year only outside the current year; never seconds; ranges "15–17 Nov"; the time zone only when it differs from the viewer's; a weekday only on session and schedule times ("Sat 15 Nov, 19:00"). Relative time ("2 h ago", absolute time in `title` and `aria-label`) only in activity and notification feeds and the "Latest update" line; absolute everywhere else, including receipts, schedules and money.
 
 ```css
 .money { color: var(--money); font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -312,36 +318,32 @@ Weights in use: 400 (body), 500 (labels, buttons, pills), 560 (display and headi
 
 ### 3.1 Modes
 
-PLAYORA is **dark only** (`color-scheme: dark`) across all three portals; the owner confirmed no light theme on 12 November 2026 (§15.1 item 6). A light theme is not part of Direction C (it was the rejected Direction B's main weakness for night-time phone use). Two system modes are supported instead:
+PLAYORA is **dark only** (`color-scheme: dark`) in all three portals (§15.1 item 6). Two system modes are supported:
 
-- **Forced colours** (`@media (forced-colors: active)`): controls use system colours (`ButtonText`, `Highlight`, `CanvasText`); aperture rims become 1 px `CanvasText` borders; status pills keep icons and words; focus uses `Highlight` outlines.
-- **Print** (`@media print`): policies and order receipts print black on white; apertures, header, game bar and navigation are hidden; link URLs follow links in policies.
+- **Forced colours** (`@media (forced-colors: active)`): controls use system colours; the portal and banner rims, plates and World bands become 1 px `CanvasText` borders; status words keep their marks; focus uses `Highlight` outlines; images inside the portal keep their colours (`forced-color-adjust: none` on the image only).
+- **Print** (`@media print`): policies and order receipts print black on white (`--print-ink`, `--print-paper`); header, navigation, the portal, the banner and band fills are hidden.
 
 ### 3.2 Primitive tokens (the only place hex values may appear)
+
+`frontend/app/ui/tokens.css` is the only file allowed to contain hex values.
 
 ```css
 @layer tokens {
   :root {
     color-scheme: dark;
-
     /* Green-black ramp */
-    --green-1000: #030A07;  --green-950: #06110D;  --green-900: #0C1A15;
-    --green-850:  #12241D;  --green-800: #1A3027;  --green-700: #2A4237;
-    --green-600:  #3A5647;  --green-500: #6B8B79;  --green-300: #86A094;
-    --green-200:  #A9BDB1;  --green-50:  #EEF3EC;
-
-    /* Jade — action */
-    --jade-400: #5BE3A0;  --jade-300: #7FEBB6;  --jade-500: #3FCB87;
-    --jade-100: #B8F5D3;  --jade-ink: #04140C;
-
-    /* Champagne — money */
-    --champagne-300: #E8C98A;  --champagne-100: #F5E6C4;
-
-    /* Status */
-    --amber-300: #F2B95A;  --red-300: #FF8F80;  --sky-300: #8CC8F0;
-
-    /* Status tints (backgrounds only) */
-    --jade-tint:  rgb(91 227 160 / 0.12);
+    --green-1000: #030a07; --green-950: #06110d; --green-900: #0c1a15;
+    --green-850:  #12241d; --green-800: #1a3027; --green-700: #2a4237;
+    --green-600:  #3a5647; --green-500: #6b8b79; --green-300: #86a094;
+    --green-200:  #a9bdb1; --green-50:  #eef3ec;
+    /* Jade: action and selection */
+    --jade-400: #5be3a0; --jade-300: #7febb6; --jade-500: #3fcb87;
+    --jade-100: #b8f5d3; --jade-ink: #04140c;
+    /* Champagne: money */
+    --champagne-300: #e8c98a; --champagne-100: #f5e6c4;
+    /* Status (R-004). The done green is a dot colour only. */
+    --green-dot: #4cc38a;
+    --amber-300: #f2b95a; --red-300: #ff8f80; --sky-300: #8cc8f0;
     --amber-tint: rgb(242 185 90 / 0.14);
     --red-tint:   rgb(255 143 128 / 0.14);
     --sky-tint:   rgb(140 200 240 / 0.12);
@@ -349,71 +351,84 @@ PLAYORA is **dark only** (`color-scheme: dark`) across all three portals; the ow
 }
 ```
 
+There is no jade tint: jade never fills a status.
+
+Also in the token file, each for one named purpose only: `--print-ink` and `--print-paper` (print), `--google-surface` (Google's sign-in button, which its brand rules keep white), `--qr-quiet-zone` (the white margin a QR code needs to scan) and `--mask-solid` (masks).
+
 ### 3.3 Semantic tokens
 
 | Token | → Primitive | Role |
 |---|---|---|
-| `--canvas` | `--green-950` | Page ground, every portal (D6 replaces `#071611`) |
+| `--canvas` | `--green-950` | Page ground in every portal; World band A |
 | `--surface-1` | `--green-900` | Cards, header, sidebar, rail |
-| `--surface-2` | `--green-850` | Inputs, raised panels, dialogs, skeleton blocks |
+| `--surface-2` | `--green-850` | Inputs, raised panels, dialogs, skeleton blocks, **tile plates**, image loading ground |
 | `--surface-3` | `--green-800` | Hover, selected row, pressed card, own chat bubble |
-| `--surface-sunken` | `--green-1000` | Protected fields, code, chat composer well |
-| `--text` | `--green-50` | Primary text, headlines |
+| `--surface-sunken` | `--green-1000` | Protected fields, code, chat composer well; **World band B** (P-6) |
+| `--text` | `--green-50` | Primary text, headlines, plate text |
 | `--text-muted` | `--green-200` | Secondary text, help |
-| `--text-subtle` | `--green-300` | Metadata only (timestamps, counts, struck price) |
-| `--action` / `-hover` / `-pressed` | `--jade-400` / `300` / `500` | Primary fill, links, selected indicators, aperture rim |
+| `--text-subtle` | `--green-300` | Metadata only (timestamps, counts, struck price, kind glyphs); the neutral "working" status dot |
+| `--action` / `-hover` / `-pressed` | `--jade-400` / `300` / `500` | Primary fill, links, selected indicators, the goal ring and climb stroke, the portal and banner rims, unread dots |
 | `--on-action` | `--jade-ink` | Text and icons on `--action` |
 | `--money` | `--champagne-300` | Every money figure |
-| `--success` + `--success-bg` | `--jade-400` + `--jade-tint` | Always with icon + word |
-| `--warning` + `--warning-bg` | `--amber-300` + `--amber-tint` | |
-| `--danger` + `--danger-bg` | `--red-300` + `--red-tint` | |
-| `--info` + `--info-bg` | `--sky-300` + `--sky-tint` | |
+| `--success` / `--status-done` | `--green-dot` | The "done" dot only |
+| `--status-working` | `--text-subtle` | The "PLAYORA is working" dot |
+| `--warning` + `--warning-bg` | `--amber-300` + `--amber-tint` | "Your move"; the invalid-goal hatch and ring; caution notices |
+| `--danger` + `--danger-bg` | `--red-300` + `--red-tint` | Failed or blocked; errors; destructive actions |
+| `--info` + `--info-bg` | `--sky-300` + `--sky-tint` | Informational notices only, never an order status |
 | `--line` | `--green-700` | Decorative dividers only (never the only boundary of a control) |
-| `--line-control` | `--green-500` | Boundaries that identify a control (inputs, checkboxes, secondary buttons) |
+| `--line-control` | `--green-500` | Boundaries that identify a control; the neutral "Now" ring |
 | `--line-hover` | `--green-300` | Input hover border |
 | `--focus` | `--jade-100` | Focus ring |
-| `--selection` | `--green-600` | Text selection background only (never jade or champagne) |
+| `--selection` | `--green-600` | Text selection background only |
 | `--scrim` | `rgb(3 10 7 / 0.72)` | Behind dialogs and sheets only |
+| `--image-hairline` | `transparent` by default | Set by a `--surface-1` container to draw the picture's 1 px hairline (R-002) |
+| `--rim-aperture` | jade 60% + canvas 90% insets | The portal and banner rim only |
 
-### 3.4 Measured contrast (WCAG 2.x relative luminance, computed for this file)
+### 3.4 Measured contrast (WCAG 2.x relative luminance)
 
 | Foreground ↓ / ground → | canvas | surface-1 | surface-2 | surface-3 | sunken | Allowed use |
 |---|---|---|---|---|---|---|
 | `--text` | 17.07 | 15.90 | 14.41 | 12.48 | 17.77 | Any text |
 | `--text-muted` | 9.69 | 9.03 | 8.18 | 7.09 | 10.09 | Any text |
 | `--text-subtle` | 6.83 | 6.36 | 5.76 | 4.99 | 7.11 | Metadata ≥ 13 px only |
-| `--action` | 11.83 | 11.02 | 9.99 | 8.65 | 12.32 | Links, icons, borders of selected state |
+| `--action` | 11.83 | 11.02 | 9.99 | 8.65 | 12.32 | Links, icons, selected borders |
 | `--money` | 12.03 | 11.20 | 10.15 | 8.79 | 12.52 | Money figures |
-| `--warning` | 10.85 | 10.10 | 9.15 | 7.93 | 11.29 | Status text |
+| `--success` (dot) | 8.67 | 8.07 | 7.32 | 6.34 | 9.03 | Done dot (non-text, ≥ 3:1) |
+| `--warning` | 10.85 | 10.10 | 9.15 | 7.93 | 11.29 | Status text and icon |
 | `--danger` | 8.68 | 8.08 | 7.33 | 6.35 | 9.04 | Error text, danger border |
-| `--info` | 10.64 | 9.91 | 8.98 | 7.78 | 11.08 | Status text |
+| `--info` | 10.64 | 9.91 | 8.98 | 7.78 | 11.08 | Notice text |
 | `--line-control` | 5.11 | 4.76 | 4.32 | 3.74 | 5.33 | Control boundary (≥ 3:1, WCAG 1.4.11) |
-| `--focus` | 15.58 | 14.51 | 13.15 | 11.39 | 16.22 | Focus ring (≥ 3:1) |
+| `--focus` | 15.58 | 14.51 | 13.15 | 11.39 | 16.22 | Focus ring |
 | `--line` | 1.77 | 1.65 | 1.49 | 1.29 | 1.84 | Decoration only, by design |
 
-Other measured pairs: `--on-action` on `--action` **11.65:1** (hover 13.02, pressed 9.10). Status colours on their own tint over canvas: success 9.42, warning 8.37, danger 7.02, info 8.59; `--text` on any tint ≥ 13.18. Aperture rim (jade 60% over canvas) 4.84:1 — the rim is decorative, the card's link has its own focus ring. Selection: `--text` on `--selection` **7.17:1** (`--text-muted` 4.07:1, so selected text is set to `--text`); `--selection` against canvas 2.38:1 and surface-2 2.01:1, visible on every surface of the ladder.
+Other measured pairs: `--on-action` on `--action` **11.65:1** (hover 13.02, pressed 9.10). Status colours on their own tint over canvas: warning 8.37, danger 7.02, info 8.59; `--text` on any tint ≥ 13.18. Portal rim (jade 60% over canvas) 4.84:1; the rim is decorative. `--text` on `--selection` **7.17:1**. Labels over the homepage portal measured ≥ 4.5:1 at their bounding box (P-4 acceptance).
 
-**Rule:** a new foreground/background pair may ship only if it appears in this matrix or is measured and added here. Text on art is never measured against "typical" art — it sits on a solid box (§5.5).
+**Rule:** a new foreground/background pair may ship only if it appears in this matrix or is measured and added here.
 
 ### 3.5 Colour roles in practice
 
-- **Jade** is used for: primary button fill, inline and standalone links, selected indicators (radio card border, tab underline, current nav underline), checkbox fill, aperture rim, success status. Never for headings, body emphasis, backgrounds of sections or illustrations.
-- **Champagne** is used for: prices, balances, totals, fee lines, struck-price context, discount badge text, the wallet chip figures, the "Money settles" animation. Never for buttons, icons that are not money, borders or decoration.
-- **Violet/lavender is banned** everywhere in PLAYORA's own UI (the old "PLAYORA's move" violet becomes sky).
-- **No gradients on UI.** The only gradients: inside game art, the NewsCard overlay (D5), and lighting, fog and shading inside 3D stages (spec §5.2). Scene materials use token primitives only; jade appears in scenes only on the portal's inner edge, selections and the lit climb path; champagne never appears in a scene.
-- Colour never carries meaning alone: every status has an icon and a word.
+- **Jade** is used for: primary button fill, inline and standalone links, selected indicators (radio, checkbox fill, tab underline, current nav underline, the goal ring, the climb stroke, the selected rank cell), unread dots, and the two portal rims. Never for headings, body emphasis, section backgrounds, status words or pills (R-004), or as a "done" tick.
+- **Champagne** is used for every money figure: prices, balances, totals, fee lines, booster pay, struck-price context, discount badge text and the wallet chip figure. Never for buttons, notices (the shop region notice is amber, R-069), icons that are not money, borders, plates or decoration. A discount badge is champagne text because it states a price change on a price; the percentage choices in a control (such as the seller-discount chips) are selection controls, so their pressed state is jade and their figures are body text.
+- **Violet/lavender is banned** in PLAYORA's own UI. The licensed Mythic and Mythical Immortal emblems keep their violet gems (owner, A-Q4).
+- **No gradients on UI.** Two gradients exist, both over art: the NewsCard overlay (D5) and the homepage portal's lower scrim (P-4, §5.5). The portal's rim break is a `conic-gradient` *mask*, not a visible gradient.
+- **Links** (R-005): every link is jade, or underlined when it sits in body copy.
+- Colour never carries meaning alone: every status has a word.
 
-### 3.6 Status pills — "whose move"
+### 3.6 Status — "whose move" (R-004)
 
-| Meaning | Colours | Icon (Phosphor) | Customer wording |
+Lists show the status as **a word plus one 8 px dot** (`--status-dot`). At most one status per row.
+
+| Meaning | Mark | Icon | Customer wording |
 |---|---|---|---|
-| Your move | `--warning` on `--warning-bg` | `hand-pointing` | "Waiting for you" |
-| PLAYORA's move | `--info` on `--info-bg` | `hourglass-medium` | "With support" / "In progress" |
-| Done | `--success` on `--success-bg` | `check-circle` | "Resolved" / "Completed" |
-| Ended | `--text-muted` on `--surface-3` | `minus-circle` | "Cancelled" |
-| Failed | `--danger` on `--danger-bg` | `warning-octagon` | "Failed" |
+| Your move | `--warning` dot; word in `--warning` | 14 px `hand-pointing` | "Waiting for you" |
+| PLAYORA is working | `--status-working` (neutral) dot | none | "With support" / "In progress" |
+| Done | `--success` dot; word in `--text` | none | "Resolved" / "Completed" |
+| Failed or blocked | `--danger` dot; word in `--danger` | 14 px `warning-octagon` | "Failed" |
+| Ended | no dot; word in `--text-muted` | none | "Cancelled" |
 
-Customers never see staff queue words; admin rows keep staff wording.
+- A **tinted pill** (28 px, `--radius-pill`, tint background) appears only in the order-record header, at most one per record.
+- Customers never see staff queue words; admin rows keep staff wording. Admin tables omit the default state.
+- A completed checklist step in a case or payment card uses the done mark and the word "Done"; an amount in it follows §3.5 (champagne), never `--action`.
 
 ---
 
@@ -429,49 +444,53 @@ Customers never see staff queue words; admin rows keep staff wording.
 | `--space-3` | 12 | `--space-10` | 40 | `--space-30` | 120 |
 | `--space-4` | 16 | `--space-12` | 48 | | |
 
-No other spacing values. Arbitrary values (`13px`, `1.1rem`) are rejected by lint.
+No other spacing values. Lint does not enforce this yet; the design gate does (§13.3).
 
 ### 4.2 Register rhythms
 
-| Token | World | Ledger | Compact (admin tables) |
+**World pages** (home, hub, boosting, shop, accounts, news; P-6). Sections after the hero alternate full-bleed bands: **sunken first, then canvas, then sunken**, and so on. On the homepage the section before the footer is always canvas; if the count would end on sunken, the last two share canvas. On pages with a single band (the shop, accounts and news lists, and `/accounts`) the sunken band runs to the footer, and the footer meets it with no gap (AF4). A section that is absent is removed and the alternation is recomputed from what renders (`:nth-child` on rendered sections, never fixed classes). The band is the full viewport width; its content stays in `.wrap`.
+
+| | 390 | 768 | ≥ 1024 |
+|---|---|---|---|
+| Band `padding-block` (symmetric) | `--space-12` 48 | `--space-16` 64 | `--space-24` 96 |
+
+Inside a band: heading row to content `--space-8`; heading to intro `--space-3`. The last child of a band carries no bottom margin or padding, so the space above and below its content is even. Cards on a sunken band stay `--surface-1`.
+
+**Ledger and compact** (unchanged):
+
+| Token | World (inside bands) | Ledger | Compact (admin tables) |
 |---|---|---|---|
 | `--space-section` | `clamp(64px, 8vw, 120px)` | `clamp(24px, 3vw, 40px)` | 24 |
-| `--space-stack` (blocks in a section) | 32 | 16 | 12 |
-| `--space-inline` (related controls) | 12 | 8 | 8 |
-| Card padding | 24 (20 below 768) | 16 | 12 |
+| `--space-stack` | 32 | 16 | 12 |
+| `--space-inline` | 12 | 8 | 8 |
+| `--card-pad` | 24 (20 below 768) | 16 | 12 |
 
-```css
-@layer tokens {
-  [data-register="world"]  { --space-section: clamp(64px, 8vw, 120px); --space-stack: 32px; --space-inline: 12px; }
-  [data-register="ledger"] { --space-section: clamp(24px, 3vw, 40px);  --space-stack: 16px; --space-inline: 8px; }
-  [data-density="compact"] { --space-stack: 12px; --row-h: 40px; }
-  [data-density="comfortable"] { --row-h: 52px; }
-}
-```
+Set through `[data-register="world|ledger"]` and `[data-density="compact|comfortable"]` in the tokens layer. Features read `--space-section`, `--space-stack` and `--card-pad`, never a register's value directly.
 
-Features read `--space-section`, never the register-specific value directly.
+### 4.3 Breakpoints and grid (`min-width` only)
 
-### 4.3 Breakpoints and grid (five, `min-width` only)
-
-| Name | Range | Columns | Margin | Gutter |
+| Name | Range | Columns | Page gutter (`--wrap-margin`) | Gap |
 |---|---|---|---|---|
 | `xs` | 320–479 | 4 | 16 | 12 |
-| `sm` | 480–767 | 4 | 24 | 16 |
-| `md` | 768–1023 | 8 | 32 | 20 |
-| `lg` | 1024–1279 | 12 | 48 | 24 |
-| `xl` | ≥ 1280 | 12 | auto (centred) | 24 |
+| `sm` | 480–767 | 4 | 16 | 16 |
+| `md` | 768–1023 | 8 | 24 | 20 |
+| `lg` | 1024–1279 | 12 | 32 | 24 |
+| `xl` | ≥ 1280 | 12 | 64 | 24 |
 
-- The only media-query values are **480, 768, 1024, 1280**.
-- **Components adapt with container queries** (`container-type: inline-size` on grids, rails, dialogs, buy panels). A card's layout never depends on the viewport.
+- The only media-query values are **480, 768, 1024, 1280**. Container queries may use the widths a component needs (for example the phone rank-sheet grid's 490 px, about a 520 px sheet).
+- "12 columns" means `grid-template-columns: repeat(12, 1fr)` inside `.wrap`, gap `--space-6`.
+- **Components adapt with container queries** (`container-type: inline-size` on grids, rails, dialogs, sheets, buy panels). A card's layout never depends on the viewport.
 - Viewport heights use `svh`/`dvh`, never `100vh`.
 
 ### 4.4 Containers
 
 | Container | Width | Use |
 |---|---|---|
-| `.wrap` | `min(100% - 2 × margin, 1312px)`, centred | Every page; left and right edges equal |
-| Reading column | `68ch` | Articles, policies, how-it-works |
+| `.wrap` | `min(100% - 2 × --wrap-margin, --wrap-max)` (1312 px), centred | Every storefront page; equal left and right edges |
+| Workspace column | `--workspace-max` 1120 px | Every customer and booster workspace page (R-075) |
+| Reading column | `68ch` | Articles, policies, How it works |
 | Purchase dialog | 760 px | Review step at ≥ 768 |
+| Sign-in card | about 400 px | All three sign-in portals (R-010) |
 | Admin full | 100% at `xl` | Data tables only |
 
 ### 4.5 Fixed sizes
@@ -480,12 +499,14 @@ Features read `--space-section`, never the register-specific value directly.
 |---|---|---|
 | `--control-h-sm` | 36 (44 hit area) | Admin dense tables only |
 | `--control-h-md` | 44 | Default buttons, inputs, selects |
-| `--control-h-lg` | 52 | Primary purchase actions, mobile action bar, purchase-form inputs |
+| `--control-h-lg` | 52 | Primary purchase actions, purchase-form inputs |
 | `--icon-sm/md/lg` | 16 / 20 / 24 | |
-| `--header-h` | 64 (56 below 768) | Global header |
-| `--gamebar-h` | 56 | Game bar on game sub-pages |
-| `--actionbar-h` | `72px + env(safe-area-inset-bottom)` | Mobile purchase bar |
-| Rail width | 240 (customer/booster), 64 collapsed (admin) | Workspace navigation |
+| `--icon-status` | 14 | Status icons (amber and rose only) |
+| `--status-dot` | 8 | Status dots |
+| `--header-h` | 56 below 768, 64 from 768 | Global header |
+| `--gamebar-h` | 56 when a game bar renders, else 0 | Game bar on game sub-pages |
+| `--actionbar-h` | 64 + `env(safe-area-inset-bottom)` when present, else 0 | Phone estimate and purchase bar (R-061) |
+| `--rail-w` | 240 | Customer and booster rail |
 
 Every pointer target ≥ 24 × 24 CSS px (WCAG 2.5.8); every touch target outside running text ≥ 44 × 44 with ≥ 8 px to the next.
 
@@ -493,47 +514,50 @@ Every pointer target ≥ 24 × 24 CSS px (WCAG 2.5.8); every touch target outsid
 
 ## 5. Shape, borders, elevation and surfaces
 
-### 5.1 Radius
+### 5.1 Radius (R-003)
 
 | Token | Value | Use |
 |---|---|---|
-| `--radius-xs` | 4 px | Badges, tags |
-| `--radius-sm` | 8 px | Buttons, inputs, menu items, segmented options |
-| `--radius-md` | 12 px | Ledger cards, panels, dialogs, sheets (top corners), toasts |
-| `--radius-aperture` | 28 px at `lg+`, 20 px below | Hero and header apertures |
-| `--radius-aperture-card` | 20 px | Card apertures |
-| `--radius-aperture-thumb` | 12 px | 32–96 px aperture thumbnails (game bar, rows) |
-| `--radius-pill` | 999 px | Filter chips and status pills **only** |
+| `--radius-xs` | 4 px | Badges, tags; the minimum nested radius |
+| `--radius-control` (`--radius-sm`) | 8 px | Buttons, inputs, menu items, segmented options |
+| `--radius-card` (`--radius-md`) | 12 px | Cards, tile plates, pictures, the hub banner, toasts |
+| `--radius-panel` (`--radius-lg`) | 16 px | Panels, dialogs, sheets (top corners) |
+| `--radius-aperture`, `-card`, `-thumb` | 12 px | Kept as aliases of the card radius |
+| `--radius-portal` | 28 px | The homepage portal only (P-4) |
+| `--radius-pill` | 999 px | Filter chips, the record-header status pill and badge counts **only** |
 
-Buttons are never pills. Apertures are the only element with radius above 12 px.
+A nested radius is the outer radius minus the padding, never below 4. Buttons are never pills. **No card inside a card:** use a hairline divider.
 
 ### 5.2 Borders
 
 | Use | Border |
 |---|---|
-| Card, panel, header-after-scroll, table row divider | 1 px `--line` |
-| Input, checkbox, radio, secondary button, linked card on hover | 1 px `--line-control` (checkbox/radio 2 px) |
-| Selected radio card, current tab | 2 px `--action` + a check icon / text weight change |
+| Card, panel, header after scroll, table row divider | 1 px `--line` |
+| Input, checkbox, radio, secondary button, linked card on hover | 1 px `--line-control` (checkbox and radio 2 px) |
+| Selected radio card, current tab, selected rank cell | 2 px `--action` with a weight or check change |
 | Invalid control | 1 px `--danger` + error text |
+| Invalid goal on the ladder | Amber 45° hatched stretch + 2 px `--warning` goal ring (R-042) |
 | Read-only input | 1 px dashed `--line-control`, `--surface-1` background |
-| Featured offer | Standard jade aperture rim + neutral "Featured" Badge; champagne only on the price (§15.1 item 1) |
+| Picture on `--surface-1` | 1 px hairline via `--image-hairline`; elsewhere none (R-002) |
+| Tile plate | None (forced colours: 1 px `CanvasText`) |
+| Portal and hub banner | `--rim-aperture`, inset (§5.5) |
 
 ### 5.3 Surface hierarchy (tone, not shadow)
 
 | Level | Surface | Border | Typical content |
 |---|---|---|---|
-| 0 | `--canvas` | none | Page, header (before scroll), Ledger page body |
-| Sunken | `--surface-sunken` | none | Protected values, chat composer well, code |
+| 0 | `--canvas` | none | Page, header before scroll, Ledger page body, World band A |
+| Sunken | `--surface-sunken` | none | Protected values, chat composer well, code; **World band B** (P-6) |
 | 1 | `--surface-1` | 1 px `--line` | Cards, sidebar, rail, record header, table |
-| 2 | `--surface-2` | 1 px `--line-control` for inputs | Inputs, raised panels, dialogs, popovers |
+| 2 | `--surface-2` | 1 px `--line-control` for inputs | Inputs, raised panels, dialogs, popovers, tile plates |
 | 3 | `--surface-3` | — | Hover, selected row, pressed card, own chat messages |
 | Float | `--surface-2` + `--shadow-float` | — | Menus, popovers, dialogs, sheets, toasts |
 
-Do not skip levels (a surface-3 panel directly on canvas) and do not nest more than two lifted levels.
+Do not skip levels and do not nest more than two lifted levels.
 
 ### 5.4 Elevation and z-index
 
-One shadow exists:
+One shadow exists, used on every floating layer and nowhere else:
 
 ```css
 --shadow-float: 0 1px 0 rgb(255 255 255 / 0.04) inset,
@@ -543,85 +567,69 @@ One shadow exists:
 | Token | Value | Layer |
 |---|---|---|
 | `--z-base` | 0 | Content |
-| `--z-raised` | 10 | Sticky table headers, image overlays |
-| `--z-sticky` | 20 | Game bar, mobile action bar |
+| `--z-raised` | 10 | Sticky table headers, the sticky estimate card |
+| `--z-sticky` | 20 | Game bar, phone bottom bar |
 | `--z-header` | 30 | Global header |
 | `--z-popover` | 40 | Non-top-layer popover fallbacks |
 | `--z-toast` | 50 | Toast region |
 
-Native `<dialog>` and `popover` render in the top layer. **Focus not obscured (2.4.11):**
+Native `<dialog>` and `popover` render in the top layer. **Focus not obscured (2.4.11):** `scroll-padding-top` clears the header and game bar; `scroll-padding-bottom` clears the phone bar; every anchored heading under sticky chrome has `scroll-margin-top` (R-026).
+
+### 5.5 Pictures and the portal
+
+**Pictures** (R-002, R-030): radius `--radius-card`; no rim; a 1 px hairline only on `--surface-1`; full-bleed images have no frame. Native `loading="lazy"` (except above-the-fold art), `srcset`/`sizes`, AVIF then WebP, a reserved `aspect-ratio`, `decoding="async"`, a `--surface-2` placeholder. Never a broken-image icon and never "Artwork unavailable" text. A failed image keeps its reserved box on `--surface-2` (`[data-failed]`), so nothing shifts.
+
+**Where pictures are allowed** (R-001 as amended): rank emblems and medallions; item renders on the shop item page (beside the amount; never on cards, R-066); seller screenshots in the account-detail gallery; news covers; the owner-approved Accounts service-row picture (asset 7); the share image (asset 8, not shown on pages); the game thumbnail of at most 160 × 90 on `/games` rows and in the header Games menu (asset 3; A-Q5); and the two portals below. Nothing else, and never generated scenery.
+
+**The portal** (the signature shape, P-4): one per page at most, only on `/` at ≥ 1024.
 
 ```css
-html {
-  scroll-padding-top: calc(var(--header-h) + var(--gamebar-h, 0px) + 8px);
-  scroll-padding-bottom: var(--actionbar-h, 0px);
+.home-portal {
+  inline-size: 480px; block-size: 480px;       /* 360 × 360 at 1024–1279 */
+  border-radius: var(--radius-portal);         /* 28 px */
+  overflow: hidden;
+  background: var(--surface-2);                /* loading and failure ground */
+}
+.home-portal::after {                          /* the rim sits above the art */
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  box-shadow: var(--rim-aperture);
+  /* one 32 px break at the top-right corner, where the logo's O is cut */
+  mask: conic-gradient(/* … */);
+  pointer-events: none;
+}
+.home-portal::before {                         /* the lower scrim (P-4) */
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(to top, rgb(6 17 13 / 70%), transparent 45%);
 }
 ```
 
-### 5.5 The aperture (the signature shape)
+- It holds the approved emblem-free battleground plate (asset 3b), `alt=""`, `loading="eager"`, `fetchpriority="low"`; the h1 stays the largest contentful paint.
+- The hero's focal pair (§7.4) is drawn **in front**: the Now emblem sits half outside the bottom-left edge and the climb stroke crosses the rim.
+- A lower scrim (canvas at 70% fading to transparent over the bottom 45%) sits over the picture. The pair's labels each sit on their own dark backing (`rgb(6 17 13 / 82%)`, `--radius-sm`, padding `--space-1` `--space-2`), so they read at ≥ 4.5:1 wherever they fall (§3.4).
+- It is static. Nothing in it moves, and it carries no other words.
 
-```html
-<figure class="aperture" data-size="hero|card|thumb" data-focus="center|left|right|top">
-  <picture>
-    <source type="image/avif" srcset="… 480w, … 768w, … 1200w, … 1680w" sizes="…">
-    <img src="….webp" width="1680" height="945" alt="" loading="lazy" decoding="async">
-  </picture>
-</figure>
-```
+**The hub banner** (P-5): on a game with owner-approved art, one 21:9 aperture (`aspect-ratio: 21 / 9`), radius `--radius-aperture` (12 px), with `--rim-aperture`. A game without approved art shows no banner and no empty box.
 
-```css
-@layer primitives {
-  .aperture {
-    position: relative;
-    overflow: clip;
-    border-radius: var(--radius-aperture);
-    background: var(--surface-2);              /* loading + failure ground */
-    aspect-ratio: var(--aperture-ratio, 16 / 9);
-  }
-  .aperture::after {                           /* the rim sits above the art */
-    content: "";
-    position: absolute; inset: 0;
-    border-radius: inherit;
-    box-shadow: inset 0 0 0 1px rgb(91 227 160 / .6),
-                inset 0 0 0 3px rgb(6 17 13 / .9);
-    pointer-events: none;
-  }
-  .aperture[data-size="card"]  { border-radius: var(--radius-aperture-card); }
-  .aperture[data-size="thumb"] { border-radius: var(--radius-aperture-thumb); }
-  .aperture img { inline-size: 100%; block-size: 100%; object-fit: cover; }
-}
-```
+The rim is reserved for real art through a portal: the homepage portal, the hub banner and the account-detail gallery. Plates, thumbnails and every other picture have none.
 
-- **One style.** No overlays on the rim, no glass, no blur, no second rim colour (§15.1 item 1).
-- **Focus position** comes from generated classes (`catalog/artwork-framing.css`), never inline styles.
-- **Loading:** `--surface-2` with the ratio reserved; the image fades in over `--dur-base` once decoded.
-- **Failure / no art:** `--surface-2` with the PLAYORA symbol (the "P" monogram tile from the logo, `ui/primitives/playora-symbol.svg`) at 30% opacity; no "Artwork unavailable" text. The parent card keeps its title. Error pages show the same symbol at 90% as their subject.
-- **Words on art** sit in a solid `--canvas` box with the aperture radius on the calm side of the picture — never on a scrim. Exception: NewsCard (D5).
-- **Alt:** descriptive for content art (an account screenshot); `alt=""` for decorative key art next to a visible title.
-- **Ledger pages contain no apertures.** Order-row and review-line thumbnails (32–48 px) are plain `--radius-xs` images, not apertures.
+**Words on art:** never, except the NewsCard overlay for articles with a cover (D5) and the hero pair labels on their backings over the homepage portal (P-4).
 
-### 5.6 The stage (3D surfaces)
+### 5.6 The medallion coins (the only 3D)
 
-A **stage** is the only place a Three.js scene renders ([threejs-experience-spec.md](docs/redesign/threejs-experience-spec.md) §4). It is a bounded layout region with reserved dimensions and an SSR **poster** (the scene's rest frame) that is the complete static experience. It has no frame and no rim: the scene fogs into `--canvas`, so the stage reads as depth in the page. Inside it, the PLAYORA O stands as a 3D portal and game art is visible only through its opening; original procedural objects (plinths, rank tokens, the climb path, item illustrations) may stand on its terrace.
+Three.js renders only the **rank medallion coins** (OA-2 "Ship 3D coins"): a procedural coin with a dark plate, a steel rim and the licensed emblem face, lit by `RoomEnvironment`. No glTF and no HDR.
 
-- **Where:** home hero and story chapters, game hub header, boosting list Climb preview (≥ 1024), configurator (Goal and Details steps, never sticky), package detail media, shop item media for shared-art diamond items only, and the confirmation moment regions. Nowhere else.
-- **Layout is chosen by width in CSS, never by tier**, so a tier change never shifts layout.
-- **One renderer per document, one live stage at a time**; other stages show their posters.
-- **No text on a stage.** The only overlaid element is one stage control (Pause / Skip) on a solid `--surface-1` button, a sibling of the canvas and poster; `aria-hidden` goes on the canvas and poster only.
-- **Tiers:** Static (posters, CSS RankStage), Light, Full — chosen by capability and preference (spec §4.2).
-- The 2D aperture (§5.5) stays the treatment for cards, thumbnails, the game bar, sign-in and product media without a stage.
+- **Where:** the home hero's focal pair (two coins, 128 and 160 px; P-1); the rank ladder's two endpoints on the configurator and the package page; and one coin in the rank-up block of a completed boost on its first view (P-3). Exactly two coins on any page that shows a ladder or pair, and one on the order record. Nowhere else.
+- **When:** Full tier only, loaded lazily (on home after `load` plus idle; on the order record only when the moment will play), never before the largest contentful paint. Never under reduced motion (device or the Reduce motion setting), Save-Data, forced colours, low memory, without WebGL 2, or on the Light and Static tiers. Otherwise the 2D emblem stands in the same box.
+- **Layout never depends on the tier:** the coin box is reserved by CSS, and the 2D emblem and the coin occupy the same size.
+- **No 3D in the staff apps** (R-019): the admin and booster bundles contain no Three.js or scene code, checked by `scripts/check-scene-budget.mjs --boundary`. A read-only 2D ladder may appear in admin views.
 
 ---
 
 ## 6. Components: anatomy, variants and states
 
-All components live in `frontend/app/ui/primitives/` or `ui/patterns/`, use semantic or component tokens only, take state from real attributes (`:disabled`, `[aria-invalid="true"]`, `[aria-expanded]`, `[aria-current]`, `[aria-selected]`, `[aria-busy]` — no `.is-active` classes), and use `class` + `data-*` for variants:
+All components live in `frontend/app/ui/` (primitives and patterns) or beside their feature, use semantic tokens only, take state from real attributes (`:disabled`, `[aria-invalid="true"]`, `[aria-expanded]`, `[aria-current]`, `[aria-checked]`, `[aria-busy]`; no `.is-active` classes), and use `class` + `data-*` for variants.
 
-```html
-<button class="btn" data-variant="primary" data-size="lg" aria-busy="false">Continue to payment</button>
-```
-
-Universal rules: visible focus ring `outline: 2px solid var(--focus); outline-offset: 2px` (3 px on art), never removed; hover only under `@media (hover: hover)` and never the only carrier of information; target sizes per §4.5.
+Universal rules: visible focus ring `outline: 2px solid var(--focus); outline-offset: 2px`, never removed (script-focused headings hide it with `:focus:not(:focus-visible)`, R-009); hover only under `@media (hover: hover)` and never the only carrier of information; target sizes per §4.5.
 
 ### 6.1 Button
 
@@ -630,144 +638,155 @@ Universal rules: visible focus ring `outline: 2px solid var(--focus); outline-of
 | **Anatomy** | Container · optional leading icon (20) · label · optional trailing icon · busy spinner (16) |
 | **Variants** | `primary` jade fill + `--on-action` · `secondary` transparent + 1 px `--line-control` + `--text` · `quiet` no border + `--action` text · `danger` transparent + 1 px `--danger` + `--danger` text (filled only inside a confirm dialog) |
 | **Sizes** | `sm` 36 (admin, 44 hit area) · `md` 44 · `lg` 52 |
-| **States** | default · hover (bg → hover token, `--dur-fast`) · pressed (`scale(.98)`, `--dur-instant`) · focus-visible · disabled (real `disabled`, `opacity .45`, reason visible nearby) · busy (`aria-busy="true"`, stable label "Confirming…", width held, clicks ignored by ref guard) |
-| **Rules** | One primary per view region. Labels follow §8.4. Full width below 480 px in forms and the action bar. `<a>` for navigation, `<button>` for actions. There is **no "money" variant**. |
+| **States** | default · hover (bg → hover token, `--dur-fast`) · pressed (`scale(.98)`, `--dur-instant`) · focus-visible · disabled (real `disabled`, `opacity .45`, reason visible nearby) · busy (`aria-busy="true"`, stable label, width held, clicks ignored) |
+| **Rules** | **One primary per screen region.** Labels follow §8.4. Full width below 480 px in forms. `<a>` for navigation, `<button>` for actions. There is no "money" variant. Secondary text actions under a primary sit in one row (R-072). |
 
-```css
-@layer primitives {
-  .btn {
-    --btn-bg: transparent; --btn-fg: var(--text); --btn-border: transparent;
-    display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
-    min-block-size: var(--control-h-md); padding-inline: var(--space-5);
-    border: 1px solid var(--btn-border); border-radius: var(--radius-sm);
-    background: var(--btn-bg); color: var(--btn-fg);
-    font: 500 var(--fs-body)/1 var(--font-sans);
-    transition: background-color var(--dur-fast) var(--ease-standard),
-                border-color var(--dur-fast) var(--ease-standard),
-                transform var(--dur-instant) var(--ease-standard);
-  }
-  .btn[data-variant="primary"]   { --btn-bg: var(--action); --btn-fg: var(--on-action); }
-  .btn[data-variant="secondary"] { --btn-border: var(--line-control); }
-  .btn[data-variant="quiet"]     { --btn-fg: var(--action); padding-inline: var(--space-3); }
-  .btn[data-variant="danger"]    { --btn-fg: var(--danger); --btn-border: var(--danger); }
-  .btn[data-size="lg"] { min-block-size: var(--control-h-lg); }
-  @media (hover: hover) {
-    .btn[data-variant="primary"]:hover:not(:disabled) { --btn-bg: var(--action-hover); }
-    .btn[data-variant="secondary"]:hover:not(:disabled) { --btn-bg: var(--surface-3); }
-  }
-  .btn:active:not(:disabled) { transform: scale(.98); }
-  .btn[data-variant="primary"]:active:not(:disabled) { --btn-bg: var(--action-pressed); }
-  .btn:disabled { opacity: .45; cursor: not-allowed; }
-}
-```
+**Not-yet-valid primary** (D1): where the form can explain what is missing (the configurator's Continue), the button is shown dimmed but stays enabled and keyboard-reachable; pressing it moves focus to the first problem and names it. Disable only when the action is truly impossible, with the reason shown.
 
 ### 6.2 IconButton, Link
 
 - **IconButton:** 44 × 44 (36 visual in admin with a 44 hit area). Requires `aria-label`; toggles carry `aria-pressed` or `aria-expanded`. Tooltip with the same name after 500 ms on hover, immediately on focus.
-- **Link:** only the portal-aware wrapper from `portal-router.tsx` (lint bans direct `react-router` imports). Inline links: `--action`, 1 px underline at 0.2em offset, always underlined in running text. Standalone links ("All games →") drop the underline and draw it on hover (`background-size` 0 → 100%, `--dur-fast`). External links carry `arrow-square-out` and hidden "(opens in a new tab)" when they open one.
+- **Link:** only through the portal-aware wrapper (`portal-router.tsx`). Every link is jade, or underlined in running text (R-005). Standalone links ("Browse packages", "All games →") draw their underline on hover. External links carry `arrow-square-out` and hidden "(opens in a new tab)" when they open one.
+- **Refresh** (R-013): customer pages have no refresh control and no staleness line; data refreshes on focus, visibility and after actions. Staff queues (admin orders, support, finance) keep one quiet 16 px refresh IconButton with a "Refresh" tooltip and a muted 13 px "Updated 2 min ago" beside it.
 
 ### 6.3 Field family
 
 ```
-Label  *                     ← visible, above control; "*" + hidden "required", or "(optional)" — one convention per form
+Label  *                     ← visible, above control; one required/optional convention per form
 [ control                 ]
 Help text                    ← persistent, --text-muted, --fs-small, aria-describedby
-⚠ Error text                 ← --danger + warning-circle icon, --fs-small, added to aria-describedby; control gets aria-invalid="true"
+⚠ Error text                 ← --danger + warning-circle icon, --fs-small, in aria-describedby; aria-invalid="true"
 ```
 
 | Control | Spec |
 |---|---|
-| **Input / Textarea** | 44 (52 in purchase forms), `--surface-2`, 1 px `--line-control`, `--radius-sm`, 16 px text. Hover border `--line-hover`; focus border `--action` + ring; invalid border `--danger`; read-only dashed border on `--surface-1`; disabled `opacity .45`. Correct `type`, `inputmode`, `autocomplete` always. |
-| **OTP** | One input, `autocomplete="one-time-code"`, `inputmode="numeric"`, `--font-mono`, spacing by font features — never six boxes. Paste never blocked. |
-| **Wallet address** | `--font-mono`, `spellcheck="false"`, validated against `^0x[0-9a-fA-F]{40}$` (non-zero) 600 ms after typing stops; error says exactly what is wrong. |
-| **Money amount** | `inputmode="decimal"`, visible "USD" suffix inside the field, tabular figures. |
-| **Number stepper** | `[−] value [+]` with direct entry, bounds from the catalog, 44 px buttons; error inline ("Mythic has 0 to 24 stars"). |
-| **Select** | Native `<select>` with `appearance: base-select` where supported, else native + custom chevron. Up to ~12 options. |
-| **Combobox** | ARIA 1.2 combobox, listbox in a popover, `aria-activedescendant`, type-ahead, Escape closes. Multi-select values as removable chips below. |
-| **Checkbox / Radio** | 20 px box, 2 px `--line-control`, checked fill `--action` with `--on-action` mark, 44 px row hit area, grouped in `fieldset`/`legend`. |
-| **Switch** | Only for settings that apply immediately. `role="switch"`, `aria-checked`. Never inside a form submitted later. |
-| **Radio card** | Visually hidden radio inside a card label (`--surface-1`, 1 px `--line`). Selected: 2 px `--action` border **and** a check icon. Disabled cards show the reason in text. |
-| **SegmentedControl** | 2–4 options that change a view or filter immediately; radio group styled as joined buttons; selected = `--surface-3` + `--text`. Not navigation. |
+| **Input / Textarea** | 44 (52 in purchase forms), `--surface-2`, 1 px `--line-control`, `--radius-control`, 16 px text. Hover `--line-hover`; focus `--action` + ring; invalid `--danger`; read-only dashed on `--surface-1`; disabled `opacity .45`. Correct `type`, `inputmode`, `autocomplete` always. Numeric inputs about 12ch wide (R-081). |
+| **OTP** | One input, `autocomplete="one-time-code"`, `inputmode="numeric"`, `--font-mono`; never six boxes; paste never blocked; focused on the step (R-009). |
+| **Wallet address** | `--font-mono`, `spellcheck="false"`, validated 600 ms after typing stops; the error says exactly what is wrong. |
+| **Money amount** | `inputmode="decimal"`, visible "USD" inside the field, tabular. |
+| **Number stepper / stars** | `[−] value [+]` with direct entry, bounds from the catalog, 44 px buttons; the range in the label ("Stars (0–4)"; R-055); default 0; error inline ("Mythic has 0 to 24 stars"); an invalid value is never echoed into the summary. |
+| **Select** | Native `<select>` (with `appearance: base-select` where supported). Up to about 12 options. Time zone is a pre-filled searchable select (R-064). |
+| **Combobox** | ARIA 1.2 combobox; listbox in a popover; type-ahead; Escape closes. |
+| **Checkbox / Radio** | 20 px, 2 px `--line-control`, checked fill `--action` with `--on-action` mark, 44 px row hit area, grouped in `fieldset`/`legend`. |
+| **Switch** | Only for settings that apply immediately. `role="switch"`. |
+| **Radio card** | Visually hidden radio inside a card label. Selected: 2 px `--action` border **and** a check icon. Disabled cards show the reason once, not on every card (R-053). |
+| **SegmentedControl** | 2–4 options that change a view or filter immediately; selected = `--surface-3` + `--text`. Not navigation. |
+
+Accessible names are unique per control ("Current division", "Goal division", "Current stars", "Goal stars"; R-054).
 
 ### 6.4 Overlays
 
 | Component | Anatomy and behaviour |
 |---|---|
-| **Dialog** | Native `<dialog>`; `showModal()` only inside this component. Header (h2, optional description, close IconButton) · scrolling body · footer (actions right-aligned on desktop, stacked full width on phones). Sizes `sm` 420, `md` 560, `lg` 760; below 480 every dialog is a full-height sheet. Opens on the first field, or on the safe action for confirmations. Escape closes unless a draft would be lost (then confirm). Focus returns to the trigger; background inert; body scroll locked. Kinds: `form`, `confirm` (title states the effect, button names it: "Withdraw USD 40.00"), `verify`. Surface `--surface-2`, `--radius-md`, `--shadow-float`, backdrop `--scrim`. |
-| **Sheet** | Same behaviour; anchored bottom (phones) or right (desktop filters, admin previews). Decorative drag handle; closing always possible by button. |
-| **Popover / Menu** | HTML `popover` + CSS anchor positioning (JS fallback for position only). Menu: `role="menu"`, arrow keys, Home/End, type-ahead, Escape returns focus; destructive items separated and in `--danger`. |
+| **Dialog** | Native `<dialog>`; `showModal()` only inside this component. Header (h2, optional description, close IconButton) · scrolling body · footer (actions at the end on desktop, stacked full width on phones). Sizes `sm` 420, `md` 560, `lg` 760; below 480 every dialog is a full-height sheet. Opens on the first field, or on the safe action for confirmations. Escape closes unless a draft would be lost. Focus returns to the trigger; background inert; body scroll locked. Surface `--surface-2`, `--radius-panel`, `--shadow-float`, backdrop `--scrim`. |
+| **Sheet** | Same behaviour; anchored bottom (phones) or end (desktop filters, admin previews); top corners `--radius-panel`; padding includes `env(safe-area-inset-bottom)`. |
+| **Popover / Menu** | HTML `popover` + anchor positioning (JS fallback). Menus: arrow keys, Home/End, type-ahead, Escape returns focus; destructive items separated and in `--danger`. Destructive confirmations name the effect ("Remove this window? Sessions already confirmed stay."; R-095). |
 | **Tooltip** | Text only, never interactive; hover 500 ms, focus immediate, Escape hides; never the only home of information. |
 
 ### 6.5 Navigation-type components
 
-- **Tabs:** in-page panels only (product Overview/Terms). Arrow keys with automatic activation; panel crossfade `--dur-base`; selected = 2 px `--action` underline + `--text`; others `--text-muted`. Record sections are **links with URLs**, styled like tabs.
-- **Disclosure:** `<button aria-expanded>` + region (replaces raw `<details>`). Chevron rotates 180°. Used for FAQ, "What's included", optional groups and long non-consent terms. **Terms the user consents to are never hidden in a disclosure.**
-- **Breadcrumbs:** depth ≥ 3; last item `aria-current="page"`, not a link; phones show only "← Parent".
-- **Stepper (purchase):** Choose → Details → Review → Pay. Ordered list; `aria-current="step"`; completed steps link back with drafts kept. Phones: "Step 2 of 4 · Details" + thin progress bar. One stepper for shop, boosting, packages and accounts. The homepage's "How buying works" draws the same four steps in the stepper's node style: 24 px numbered nodes (1 px `--line-control` ring, `--fs-micro`, tabular) joined by one 1 px `--line-control` hairline, vertical at every width, step title `--fs-h3` beside its node, one muted sentence below — never oversized numerals (§15.6 item 29).
-- **Pagination:** "Load more" for public grids (keeps scroll place, focuses first new item); numbered Previous/Next for admin tables. Count line is truthful ("Showing 50 of 212").
+- **Tabs:** in-page panels only. Selected = 2 px `--action` underline + `--text`; others `--text-muted`. Record sections are **links with URLs**, styled like tabs, and stay sticky under the record header on staff records (R-092).
+- **Disclosure:** `<button aria-expanded>` + region (no raw `<details>`). Used for FAQ, "What's included", optional groups, "How pay works" (R-096) and long non-consent terms. **Terms the user consents to are never hidden in a disclosure.**
+- **Breadcrumbs:** depth ≥ 3; last item `aria-current="page"`; phones show only "← Parent".
+- **Stepper (purchase):** Choose → Details → Review → Pay. Ordered list; `aria-current="step"`; completed steps link back with drafts kept. One stepper for shop, boosting, packages and accounts. The **Paid** step fills once on payment (§10.3). "How buying works" (home and How it works) draws the same four steps as the stepper's node track: 24 px numbered nodes joined by one 1 px `--line-control` hairline, the step title `--fs-h3` beside its node, one muted sentence under it (§15.6 item 29).
+- **Pagination:** "Load more" for public grids (keeps scroll place, focuses the first new item); numbered Previous/Next for admin tables. Count lines are truthful.
+- **Admin sidebar** (R-082): six collapsible groups (Work, People, Money, Catalog & shop, Content, System) with 32 px headers; only the current group expanded; 36 px items; "Collapse sidebar" as a 32 px IconButton; a fade at the top or bottom when the list overflows; ⌘K / Ctrl+K module search. Collapsed (icon-only) rail counts read "9+" from 10 up, with the full count in the accessible name.
 
-### 6.6 Badges, pills, feedback
+### 6.6 Status marks, badges and feedback
 
 | Component | Spec |
 |---|---|
-| **Badge** | `--fs-micro`, `--radius-xs`, padding 2 × 8. Kinds: `neutral` (`--text-muted` on `--surface-3`), `discount` (`−20%`, `--money` on `--surface-3`), `new`. |
-| **StatusPill** | 28 px, `--radius-pill`, icon (16) + word, colours from §3.6. Never colour alone. |
-| **Toast region** | One polite `role="status"` and one assertive `role="alert"` region in the root layout. Bottom-right (desktop) or above the action bar (phones); auto-dismiss 5 s, paused on hover/focus; close button; never takes focus; undo keeps it open. **Field errors and payment outcomes never use toasts.** |
-| **Skeleton** | Static `--surface-2` blocks shaped like final content for loads > 300 ms. **No shimmer.** Exact space reserved (CLS < 0.1). |
-| **Spinner** | 16/20/24, `--ease-linear`, inside buttons and small inline loads only. No full-page spinners. |
-| **Page loader** | Where the final layout is known, a Skeleton (above), never a loader. Where it is not (checkout preparation, access checks, a region whose shape depends on the answer): the PLAYORA symbol inside one rotating `--action` ring, `role="status"` with a visually hidden label, shown only for loads over 300 ms; compact variant inline. One loop only — no pulsing bars, dots or trails; the ring stops under reduced motion (§15.6 item 31). |
-| **PanelState** | Empty (24 px `--text-subtle` icon, one sentence, one real next action, small) · Error (`warning-circle`, plain words, "Try again", support link on repeat) · Offline ("You're offline. We'll refresh when you're back.", auto-retry) · Stale (quiet "Updated 3 min ago" only where timing matters). |
+| **StatusWord** | §3.6: a word + one 8 px dot; 14 px icon only on amber and rose. Lists and tables. |
+| **StatusPill** | Order-record header only, at most one per record: 28 px, `--radius-pill`, tint background, word + mark. |
+| **Badge** | `--fs-micro`, `--radius-xs`, padding 2 × 8. Kinds: `neutral` (`--text-muted` on `--surface-3`), `discount` (`−20%`, `--money` on `--surface-3`). |
+| **Unread** | A 6–8 px jade dot; "Mark all read" once at the top of the list (R-016). |
+| **Toast region** | One polite and one assertive region in the root layout. Auto-dismiss 5 s, paused on hover or focus; never takes focus. **Field errors and payment outcomes never use toasts.** |
+| **Skeleton** | Static `--surface-2` blocks at the final size for loads over 300 ms. **No shimmer.** Workspaces render their frame (nav, h1, a 32 px account placeholder) from first paint and skeleton only the content; never "Sign in" while the session request is pending (R-007). Target CLS 0. |
+| **Spinner** | 16/20/24, inside buttons and small inline loads only. |
+| **Page loader** | Where the final layout is known, a Skeleton. Where it is not (checkout preparation, access checks): the PLAYORA symbol in one rotating `--action` ring, `role="status"`, only for loads over 300 ms; it stops under reduced motion (§15.6 item 31). |
+| **PanelState** | Empty: a centred block of about 360 px, a 40 px icon, a one-line title ("No orders yet"), one sentence and one real next action; search and filters hidden until there is a record (R-017). Error: a rose icon, plain words and a secondary "Try again"; a copyable reference only when it is a real request ID. Offline and paused: a calm notice with what still works. |
 
-### 6.7 Cards
+### 6.7 Cards and tiles
 
-Shared: the whole card is one link (an `<a>` on the title with a `::after` click area), so there is one tab stop and text stays selectable. Hover (pointer only): **no lift** — the border goes to `--line-control` (framed cards) or the card's link draws its underline (product cards on the page ground), `--dur-fast`; art inside its aperture `scale(1.03)`, `--dur-slow` (§15.6 item 32).
+Shared: the whole card is one link (an `<a>` on the title with a `::after` click area), one tab stop, text selectable. Hover (pointer only): **no lift and no zoom on plates**; the title draws its underline, or the border goes to `--line-control` on framed cards, `--dur-fast` (§15.6 item 32).
 
-| Card | Register | Content order | Notes |
+**One tile language (P-2).** Every product tile is a **plate** on top, then its copy (title, price, meta) under it. The plate box is `aspect-ratio: 4 / 3`, `--surface-2`, `--radius-card`, padding `--space-4`, no rim, no image. An optional region marker (flag or globe, 24 px) sits top-left; a 20 px kind glyph in `--text-subtle` sits top-right.
+
+| Kind | Plate content | Glyph |
+|---|---|---|
+| **Diamonds** (amount items) | The amount in `--fs-numeral`, tabular, `--text`, centred; "Diamonds" under it in `--fs-small` `--text-muted` | `coins` |
+| **Passes, memberships** | The item name in `--fs-h2`, 560, width 112%, at most two lines, bottom-left | `ticket` / `identification-badge` |
+| **Bundles** | Like passes; when the bundle has an amount, the numeral in `--fs-h1` above the name | `package` |
+| **Packages** | The 2D emblem pair (64 px each, 48 at 390) with `arrow-right` between, centred; the route ("Epic II → Mythic") under it in `--fs-h3`, width 112% | none |
+| **Accounts** | The listing's rank emblem at 80 px (64 at 390) at the start; the skin count as a numeral with "skins" at the end, only when the listing publishes one (otherwise the emblem is centred) | none |
+| **News without a cover** | The headline in `--fs-h3`, 600, at most four lines, bottom-left; the category word top-left in `--fs-small` `--text-muted` | `newspaper` / `books` |
+| **Featured** | The plate of its underlying kind. Packages take their ranks from the offer's `rank_route`, accounts their emblem and skin count from `account_rank` and `skin_count` (AF2, build 31); when the plate cannot be built from the item, it shows the kind word ("In-game item") instead of a name plate. The copy keeps the struck price, "N remaining" and "Ends in …" (mono). No "Featured" badge; the disclaimer once, under the row (R-035) | as its kind |
+
+- **States:** loading is the 4:3 plate plus three text lines in the same grid (no shift). A missing amount falls back to the name plate; a missing emblem to the name plate with the rank name. Unavailable: plate text in `--text-subtle`, an "Unavailable" line, no jade, no hover. No plate text is ever champagne.
+- **Grid:** one column at 390, two at 768, `repeat(auto-fit, minmax(17rem, 1fr))` from 1024 (at most four across), gap `--space-6`; a short row shares the width and leaves no dead column.
+
+| Other card | Register | Content | Notes |
 |---|---|---|---|
-| **GameCard** | World | Aperture (key art) · name (h3) · up to four service labels ("Boosting · Shop · Accounts · News") | Live first. Unavailable: smaller, art 40% greyscale, "Coming later", **not a link** |
-| **ServiceCard** | World | Aperture (service scene) · name (h3) · one-line description · count only if ≥ 10 ("120+ items") | Phone: 96 px row with thumb aperture left |
-| **PackageCard** | World + Ledger price | Rank emblem pair from → to · name · what's included (2 lines) · time estimate · price block | Real rank pair makes packages distinct |
-| **ShopItemCard** | World + Ledger price | Square item art · name · region flag + region name · price (`--money`, 600) | No "From". Shared-art items show the **amount** at `--fs-h1` + "Diamonds" on `--surface-2` instead (set in data) |
-| **ListingCard** | World + Ledger price | Cover aperture · Video chip if video · rank + region labelled · ≤ 3 attributes as label/value · price incl. 5% fee | |
-| **NewsCard** | World | Art fills card · title + date over a bottom gradient | The **only** words-over-gradient-art in the system (D5); 4.5:1 measured per card against the darkest stop |
-| **ReviewCard** | Either | Stars (icon + "5 out of 5") · quote · "Verified buyer" · date · staff-response disclosure | `article`, no heading |
-| **Ledger card** | Ledger | Optional h3 · content · optional quiet action | `--surface-1`, 1 px `--line`, `--radius-md`, 16 padding |
+| **Games directory row** (R-037) | World | Full-width 120 px row: the 160 × 90 thumbnail (only with approved art), the name in `--fs-title`, services with counts, an "Open" arrow | Coming games: a plain text list |
+| **Service row** (R-034, F-10) | World | A 56 px `--surface-2` square with the kind glyph at 40 px (Boosting: its emblem pair; Accounts: the approved picture) · name · one line · one real figure from catalog data, hidden if absent | Whole-row link |
+| **NewsCard with a cover** | World | Cover fills the card; title and mono date over a bottom gradient | Words over art (D5); the only other case is the hero pair labels over the homepage portal (P-4); 4.5:1 measured per card |
+| **ReviewCard** | Either | Stars (icon + "5 out of 5") · quote · "Verified buyer" · date · staff response disclosure | `article`, no heading |
+| **List row** (R-016, R-076) | Ledger | The whole row is the link, no underline; title = the order or product title (16/600); second line kind · game · mono ref; status word; amount at the end in champagne mono; time at the end | Rows separated by hairlines inside one panel; hover `--surface-2`; 56 px |
+| **Booster order card** (R-093) | Ledger | Title = the service name or the route ("Legend II ★3 → Mythic"); game · play mode · mono ref; status word; progress bar with "%"; next session; pay in champagne with "agreed" | One whole-card link, no inner links |
+| **Ledger card** | Ledger | Optional h3 · content · optional quiet action | `--surface-1`, 1 px `--line`, `--radius-card`, 16 padding |
 
 ### 6.8 Money, counts and prices
 
 | Case | Rendering |
 |---|---|
-| Single price | `USD 24.90` — `--money`, 600, tabular |
-| Range | `USD 4.20 – 96.00` — never "From" |
+| Single price | `USD 24.90`: `--money`, 600, tabular |
+| Range | `USD 4.20 – 96.00`; never "From" |
 | Discount | `<s>` old price in `--text-subtle` with hidden "was" · Badge `−20%` · new price in `--money` |
-| Account price | Total incl. 5% fee as the main figure; breakdown on detail and review: Base · PLAYORA fee (5%) · Total — label and rate from data |
-| Estimate | Labelled "Estimate" + "Staff confirm the final price."; changes use "Money settles" |
-| Credit | Customers always see `USD 0.00 credit`; boosters only when non-zero |
-| Count | `N+` only when N ≥ 10, hidden text "At least N"; loading/failed/stale render nothing; never counts of games, regions or service types |
+| Account price | Total incl. the 5% fee as the main figure; breakdown on detail and review: Base · PLAYORA fee (5%) · Total, label and rate from data |
+| Payment breakdown (order record, review dialog) | One full-width row per line at every width (label at the start, amount at the end), `--space-2` between lines, then a rule and "Amount due" in `--fs-h3` with the amount in money style (AD1) |
+| Estimate | Always the API value, labelled "Estimate"; runs on the Goal step with a 400 ms debounce and a same-height "Updating…" skeleton (R-045); shown only for a valid pair (R-044); invalid values are excluded |
+| Wallet chip (R-008) | The cash balance only ("USD 65.61") in `--money`, with a small dot when spending credit is available; the split in the popover and on the wallet page |
+| Credit | Customers always see `USD 0.00 credit` on the wallet; boosters only when non-zero |
+| Count | `N+` only when N ≥ 10, hidden text "At least N"; loading, failed or stale render nothing; never counts of games, regions or service types |
+
+**Money never moves.** No count-up, no fill, no fade on a figure; a changed figure updates in place. `scripts/check-scene-money.mjs` asserts this.
 
 ### 6.9 Commerce, identity and record patterns
 
 | Pattern | Anatomy |
 |---|---|
-| **ConsentCheckbox** | Scrollable terms box (max 240 px, `--surface-1`, 1 px `--line`) directly above · checkbox whose label includes terms version and date · "Open full terms in a new tab". Never pre-ticked. Bound to `{price, coupon, discountToken, termsVersion}`; any change resets it and announces "Price changed. Please review and accept again." The confirm button **stays enabled**; pressing without consent shows the error on the checkbox and moves focus there. Has a `name`. |
-| **ListFilters** | Search field + "Search" · "Filters" (Sheet on phones, Popover on desktop, grouped controls, "Apply") · applied chips (`--radius-pill`) with remove · "Clear all" · polite result count. State in the URL. |
-| **DataTable** | Sticky header, `aria-sort`, row = one link + actions Menu, density toggle (52 / 40 px rows), column visibility, selection only with bulk actions; < 768 rows become stacked label/value cards. |
-| **Record shell** | Breadcrumbs · header: h1 · ID (mono + copy) · StatusPill · key figure (`--money`) · **next-step banner** (one sentence + one action; hidden when nobody needs to act) · section links with URLs · all sections stay mounted. |
-| **ChatThread / Composer** | Grouped by sender and day; own messages right on `--surface-3`, others left on `--surface-1`; staff labelled "PLAYORA" + O mark; system events centred muted From → To. Composer grows to 6 lines; Enter = newline, Ctrl/⌘+Enter sends (stated); drafts kept per thread across polling and navigation; "3 new messages" button instead of forced scroll. In-chat forms: a card with "Fill in" → form Dialog. |
-| **ProtectedField** | `••••••••` on `--surface-sunken` + lock icon · "Reveal" (existing flow) shows value in `--font-mono` with a visible countdown ring, hides on visibility change · "Copy". Never in logs, titles or notifications. |
-| **Uploader** | Drop zone + "Choose files" (drag never required). Per file: thumbnail, name, size, progress bar with % text, Remove/Replace. Named required slots. During requested changes required files show **Replace**, never Remove. Errors name file and problem. |
-| **MediaGallery / Viewer** | Thumbnail grid → full-screen viewer dialog: prev/next buttons and arrow keys, zoom buttons and pinch, native video controls with captions when supplied, "3 of 5". No auto-advance. |
-| **Wallet chip** | One button: wallet icon + `USD 120.00 cash · USD 5.00 credit` in `--money` → popover breakdown with "Top up". Compact (total only) below 1024. |
-| **Sign-in panel** | Portal mark + name · "Continue with Google" (official asset) · "or" divider · Email + "Send code" · consent sentence below · OTP step in the same panel with "Resend code (available in 0:42)" and "Use a different email" · staff: authenticator step · "Lost access to your email" → Dialog. |
-| **Verify dialog** | Opened by `403 recent_auth_required`. Title "Confirm it's you"; body names the protected action ("to withdraw USD 40.00"); SegmentedControl Authenticator / Email code (only methods the identity has); one OTP input; on success the action retries once while its button stays busy behind the dialog. |
-| **MFA enrollment** | Scan-first modal with backend QR, "Can't scan? Show setup key" disclosure + copy, code input. Recovery codes in a separate modal: mono codes, Copy, Download .txt, acknowledgement checkbox before "Done". |
-| **RankStage** | §11.2. |
+| **Rank Ladder** (R-041; D1–D3, D14–D16) | §6.11. |
+| **ConsentCheckbox** | A scrollable terms box (max 240 px, `--surface-1`, 1 px `--line`) directly above · checkbox whose label includes the terms version and date · "Open full terms in a new tab". Never pre-ticked. Bound to `{price, coupon, discountToken, termsVersion}`; any change resets it and announces "Price changed. Please review and accept again." The confirm button stays enabled; pressing without consent shows the error on the checkbox and moves focus there. |
+| **ListFilters** | Search + "Search" · "Filters" (sheet on phones, popover on desktop, "Apply") · applied chips (`--radius-pill`) with remove · "Clear all" · polite result count. State in the URL. Admin reports use one 12-column filter bar with the preview directly under it (R-086). |
+| **DataTable** | Sticky header, `aria-sort`, row = one link + actions menu, density 52 / 40 px; below 1024, wide admin tables become a card list (title, status, total, updated; R-091); phone admin order rows in three lines (R-089). |
+| **Record shell** | Breadcrumbs · header: h1 = the product title · mono ref with copy · one StatusPill · key figure (`--money`) · **next-step banner** (one sentence + one action; hidden when nobody needs to act) · "Latest update" (newest customer-visible event: From → To chips, the reason in 14 px, "By PLAYORA support · 2 h ago"; R-077) · section links with URLs · all sections stay mounted. On a completed boost the status card leads with the rank-up block (§11.2). |
+| **ChatThread / Composer** | Grouped by sender and day; own messages at the end on `--surface-3`, others at the start on `--surface-1`; staff labelled "PLAYORA"; system events centred, muted, From → To. Composer grows to six lines; drafts kept per thread; "3 new messages" button instead of forced scroll; "Show earlier messages" is a quiet centred text button (R-080). |
+| **ProtectedField** | `••••••••` on `--surface-sunken` + lock icon · "Reveal" shows the value in `--font-mono` with a visible countdown, hides on visibility change · "Copy". Never in logs, titles or notifications. |
+| **Uploader** | Drop zone + "Choose files" (drag never required). Per file: thumbnail, name, size, progress with % text, Remove/Replace. Named required slots; during requested changes required files show **Replace**, never Remove. |
+| **MediaGallery / Viewer** | Account-detail gallery (the one picture grid with a rim): thumbnails → full-screen viewer dialog with prev/next, arrow keys, zoom buttons and pinch, native video controls, "3 of 5". No auto-advance. |
+| **Sign-in card** (R-010) | No art in any portal. One card of about 400 px on `--canvas`, centred horizontally, top-aligned with `padding-block-start: clamp(48px, 12vh, 120px)` so an error grows downward. Order: wordmark, h1, the portal label for staff, email, the terms checkbox above the primary, the primary, "Lost access to your email?". A single-field form shows its error inline only (R-011). Staff authenticator step: focus on the code input, "Verify" the only primary, "Not you? Sign out" as a link under it (R-009). |
+| **Verify dialog** | Opened by `403 recent_auth_required`. "Confirm it's you"; names the protected action; Authenticator / Email code (only methods the identity has); one OTP input; on success the action retries once. |
+| **MFA enrollment** (R-012) | Scan-first dialog with the backend QR, "Can't scan? Show setup key", code input; "Enable authenticator" is the full-width 48 px primary, styled disabled until six digits; "Cancel setup" a neutral text button under it. Recovery codes in a separate dialog: mono codes, Copy, Download, acknowledgement before "Done". |
+| **Sell flow** (R-081) | A full page at `/sell/new` with a three-step stepper (deep-linkable), not a dialog. |
 
 ### 6.10 Iconography and real marks
 
-- **Phosphor Icons, Regular**, one same-origin SVG sprite (`/icons.svg`, only used icons, < 25 KB), `<svg><use href="/icons.svg#name"/></svg>`, `currentColor`, sizes `--icon-*`. Decorative icons `aria-hidden="true"`; lone icons get an accessible name.
-- Admin modules each get a distinct icon (list in 03 §2.5).
-- **No emoji as icons. No drawn imitations of real logos.** Real marks only, full colour from official kits, each with a text label: Google, USDT, BNB Smart Chain, NOWPayments, and game logos where rights are confirmed (otherwise the game name in type).
+- **Phosphor Icons, Regular**, one same-origin SVG sprite (`/icons.svg`, only used icons, names in `ui/icon-names.json`), `currentColor`, sizes `--icon-*`. Decorative icons `aria-hidden="true"`; lone icons get an accessible name.
+- **Rank emblems** are the licensed Moonton set, exported to spec (asset 1). They are product material, not decoration.
+- **No emoji as icons. No drawn imitations of real logos.** Real marks only, each with a text label: Google, USDT, BNB Smart Chain, NOWPayments.
+
+### 6.11 The Rank Ladder (R-041)
+
+One component (`catalog/rank-ladder.tsx`) on the configurator Goal step, reused on the home hero, the package page and the boosting-list band. It is a complete 2D HTML/SVG ladder on every tier, horizontal at every width, and it **is** the picker: there are no separate rank-card grids.
+
+- **Track:** ten stations, one per rank, as native radio groups (`fieldset` per endpoint). Emblems 56 / 72 / 80 px on desktop and 40 / 56 / 64 on tablet (D2), at least 84 px apart.
+- **Editing switch** (D3): a visible two-option radiogroup above the track, **Now / Goal**. It starts on Now, switches to Goal automatically after Now is chosen and announces it. The current endpoint is never a target control (R-052).
+- **Marks:** the current rank in a neutral `--line-control` ring; the goal in a 2 px `--action` ring; the climbed stretch as a solid 2 px `--action` stroke. Same-family climbs show both rings and one label ("Epic V ★0 → Epic I ★3"; D14). A stars-only Mythic climb shows a small filled bar in proportion to the stars climbed (D15).
+- **Invalid goal** (R-042, R-043): the goal is kept and marked (amber 45° hatch, amber goal ring); one inline message under it ("Your goal must be above Epic V") with a one-tap fix; invalid values are excluded from the summary and estimate; Continue never advances and moves focus to the message.
+- **Phone** (< 768): From / To rows that open a bottom **rank sheet**, plus a 12 px mini track. The sheet is a 5 × 2 grid with the name under each emblem where it fits; below a 490 px grid (~520 px sheet) it fills `repeat(auto-fill, minmax(5.75rem, 1fr))` with names at `--fs-micro`. As measured on build 30: 3 across through a sheet of about 411 px, 4 across from about 412 px, 5 × 2 from a sheet of about 520 px. Every name sits at least 4 px inside its own cell, except "Mythical Glory" at 0.5 px on a 522–575 px sheet (open, §15.8) (D16 as amended and clarified, F-12).
+- **Read-only uses:** the boosting-list band shows all ten ranks with no endpoints selected and no default climb (R-040); the package page shows its published endpoints; the Details step shows a one-line recap ("Epic V ★0 → Mythic ★2 · Edit goal"), not the ladder (R-060).
+- **Sticky:** only the estimate summary card, at ≥ 1024, `top: 88px` (R-046). On phones one 64 px bottom bar holds the estimate (champagne, tabular) and Continue from the start, with `scroll-margin-bottom` on the goal card (R-061).
+- **Medallions:** on the Full tier the two endpoint stations draw coins (§5.6); otherwise 2D emblems in the same boxes.
 
 ---
 
@@ -777,11 +796,11 @@ Shared: the whole card is one link (an `<a>` on the title with a `::after` click
 
 | Shell | Structure | Register |
 |---|---|---|
-| **Storefront** | Skip link · Header (sticky) · Game bar (game sub-pages only) · `<main id="main" data-register>` · Footer · Mobile action bar (product/purchase/configurator < 1024) · Toast region | World or Ledger per page |
-| **Workspace** (customer, booster) | Header (portal mark, wallet chip, bell, avatar menu) · Rail 240 px at `lg+` / top tabs at `md` / bottom bar (5 items, labels always shown) below 768 · `<main data-register="ledger">` | Ledger |
-| **Admin** | Header (Admin mark, module search Ctrl/⌘+K, environment label if not production, avatar) · grouped sidebar collapsible to 64 px · breadcrumbs · page header (h1 + primary action) | Ledger, `data-density="compact"` default |
+| **Storefront** | Skip link · Header (sticky) · Game bar (game sub-pages) · `<main id="main" data-register>` · Footer · phone bottom bar (configurator and purchase steps) · Toast region | World or Ledger per page |
+| **Workspace** (customer, booster) | Header (wallet chip, bell, avatar menu) · rail 240 px at `lg+` / top tabs at `md` / bottom bar (five items, labels always shown) below 768 · `<main data-register="ledger">`, content ≤ 1120 px | Ledger |
+| **Admin** | Header (module search, environment label if not production, avatar) · grouped sidebar (§6.5) collapsible to an icon rail · breadcrumbs · page header (h1 + primary action) | Ledger, `data-density="compact"` |
 | **Record** | §6.9 Record shell inside a workspace or admin shell | Ledger |
-| **Sign-in** | Still gate-art aperture 6 cols (≥ 1024 only) · Ledger panel 4 cols | World + Ledger |
+| **Sign-in** | One card, no art (§6.9) | Ledger |
 
 ### 7.2 Storefront header
 
@@ -789,91 +808,97 @@ Shared: the whole card is one link (an `<a>` on the title with a `::after` click
 [logo] [Games ▾] [Boosting] [Shop] [Accounts] [News]          [Help] [Sign in | Wallet chip · Avatar ▾]
 ```
 
-- 64 px, solid `--canvas`; a 1 px `--line` bottom border appears after 8 px of scroll. **No transparency, no blur.** Sticky.
-- **Games** opens a mega-menu popover: live games as large rows with aperture thumbnails and service links, then "More games coming" as a plain list.
-- **Service links** go straight to the live game's section while one game is live; with two or more they open "Shop for which game?" (03 §2.2). Inside a game they point to that game. A service off for every live game is hidden.
+- 56 px (64 from 768), solid `--canvas`; a 1 px `--line` bottom border after 8 px of scroll. No transparency, no blur. Sticky.
+- **Games** opens a menu: live games as rows with their 64 px art (owner, A-Q5) and service links, then the coming games as a plain list.
+- **Service links** go straight to the live game's section while one game is live; with two or more they open "Shop for which game?". A service off for every live game is hidden.
+- **On game pages** (R-038) the header keeps the logo, Games, Help and the account; the game bar carries the sections. One underline marks the current place.
 - **Help** → `/contact`, in the same position on every page (WCAG 3.2.6).
-- Current section: `aria-current="page"` + 2 px `--action` underline.
-- Below 1024: logo, compact wallet chip, **Menu** button → full-screen sheet with the same destinations as large rows.
-- Global search is not shown until its corpus is defined (§15.2 item 7).
+- Below 1024: logo, compact wallet chip, **Menu** button → sheet with the same destinations.
+- No header search until its corpus is defined (§15.2 item 7).
 
 ### 7.3 Game bar, footer, workspace navigation
 
-- **Game bar** (56 px, sticky under header) on `/games/:slug/*` except the hub: 32 px thumb aperture + game name, then Boosting · Shop · Accounts · News · Reviews as tab-looking links with `aria-current`. Phones: horizontal scroll with edge fade hints and the current link scrolled into view. Replaces the full-height hero on sub-pages.
-- **Footer:** four columns at `lg` (Services, Help, Policies, PLAYORA); one column of disclosures on phones. Contact channels from the CMS. Payment marks (NOWPayments, USDT, BNB Smart Chain) with text. "PLAYORA team" operator label. No social-proof numbers.
-- **Customer primary nav:** Overview · Orders (waiting-for-you count) · Messages (unread) · Wallet · Selling. Secondary items in the avatar menu and rail foot.
-- **Booster primary nav:** Home · Orders · Calendar · Earnings · Wallet.
-- **Admin groups:** Workspace, People, Catalog, Commerce, Money, Content, Operations (03 §2.5). Owner-only modules are hidden, not disabled. Finance views are sub-routes.
+- **Game bar** (56 px, sticky under the header) on `/games/:slug/*` except the hub: game name, then Boosting · Shop · Accounts · News · Reviews as tab-looking links with `aria-current`. Phones: horizontal scroll with the current link in view.
+- **Footer:** Services, Help, Policies, PLAYORA; disclosures on phones. Payment marks with text. "PLAYORA team" operator label. "Support answers 24/7" as one 14 px line where the published terms say so (R-036). No social-proof numbers.
+- **Customer nav:** Overview · Orders (waiting-for-you count) · Messages (unread) · Wallet · Selling. Secondary items in the avatar menu and rail foot. Display preferences, including the **Motion** setting (Follow device / Reduce motion; R-018), live in the account settings.
+- **Booster nav:** Home · Orders · Calendar · Earnings · Wallet.
+- **Admin groups:** §6.5. Owner-only modules are hidden, not disabled.
 
 ### 7.4 Page templates
 
-| Template | Layout at 1440 (12 cols) | At 390 |
+| Template | Layout at 1440 (12 columns) | At 390 |
 |---|---|---|
-| **Home hero** | Text box 6 cols (h1 display, fact line, actions, four service rows) · hero stage 6 cols (§15.2 item 12; spec §6.5) | Stage poster 46svh · h1 · fact · 2 × 2 service tiles (88 px) · "Sell your account" |
-| **Home story** (≥ 1024) | Chapter text 6 cols · sticky story stage 6 cols (spec §6.3) | Chapter posters inline; Climb chapter live |
-| **Game hub header** | Stage 7 cols · text box 5 cols, ≈ 40% of first screen | Stage poster 40svh · h1 · services as 96 px rows |
-| **Product list** | h1 · ListFilters · grid (container queries: 3–4 cols) · Load more | 1 col (accounts, packages) or 2 (shop, games) |
-| **Product detail** | Media 7 cols · sticky buy panel 5 cols | Single column + mobile action bar |
+| **Home** (R-020, P-6) | Hero (canvas) → services (sunken) → How buying works (canvas) → featured offers (sunken) → sell your account (canvas) → what buyers say (sunken) → questions, with the "More games coming" line from catalog data (canvas) → footer. Natural section heights; nothing pinned or scroll-linked | Same order, one column |
+| **Home hero** (R-032, P-1, P-4, D4–D6) | `min-block-size: calc(100svh - var(--header-h))`, centred. Columns 1–7: h1 ("Rank boosts, diamonds and accounts for Mobile Legends.", `--fs-display`, `max-inline-size: 14ch`), the quiet service-link row, then "Build this climb" (primary) and "Browse packages" (link). Columns 8–12: the 480 × 480 portal with the **focal pair** in front: Now 128 px lower-left, Goal 160 px upper-right, joined by a 2 px `--action` stroke, labels in `--fs-h3`, `aria-hidden` (the track below speaks the state). Row 2: the interactive ladder. At 1024: pair 96 / 120 px, portal 360 × 360. No price line except the visitor's own real estimate (D5). The h1 is visible at first paint | h1 · links · From/To rows · actions. No portal, no pair. At 768: h1 (≤ 3 lines) then the track |
+| **Games directory** | Full-width rows (§6.7) | Same |
+| **Game hub header** (P-5, R-039) | Columns 1–5: h1 (`--fs-display`), lead (`max-inline-size: 40ch`), "Save game to favorites". Columns 6–12: the 21:9 banner (about 750 × 321). Then "Choose a service" as whole-card rows; the first service row starts above y = 900 | Banner full width, then the h1 (`--fs-h1`) and lead. Without approved art: no banner, the h1 alone |
+| **Boosting list** (R-040) | A full-width "Custom boost" band with the read-only ladder and "Build a custom boost", then package tiles (3 across from 1024, 2 at 768–1023) | One column |
+| **Configurator** (R-062) | Goal step: the ladder and every field the estimate needs; sticky estimate card at the end. Details step: the one-line recap, then the remaining fields (one combined "Where you play" question, D13) | Ladder rows + 64 px bottom bar |
+| **Product list** | h1 · ListFilters · tile grid (§6.7) · Load more | One column |
+| **Product detail** | Media or ladder (7) · sticky buy panel (5). Package: one visual at the top (R-063, R-064). Shop item: the amount, with an item render beside it only where supplied (R-066) | One column |
 | **Purchase review** | Dialog 760 px | Full-page step |
-| **Reading** | 68ch body; policies add 3-col sticky contents | 68ch; "Contents" disclosure |
-| **Workspace page** | Rail + h1 + Ledger sections | Bottom bar + h1 + stacked sections |
-| **Admin A–E** | Queue list · Record workspace · Editor (form 8 + preview 4) · Ledger view · Settings form (04 §14.1) | Read-only below 768 |
+| **Reading** | 68ch body; policies add a sticky contents column. How it works opens with the four-step track, then Paying, Safety and Refunds as two-column rows with 1 px rules (R-074) | 68ch; "Contents" disclosure |
+| **Workspace page** | Rail + 64 px page header + Ledger sections, ≤ 1120 px. Overview at ≥ 1200: main 8/12 + rail 4/12 with only the blocks that have content (R-075) | Bottom bar + h1 + stacked sections |
+| **Booster Today** (R-094) | "Needs you" and assigned work (two thirds) · next session and pay (one third) | Stacked |
+| **Admin overview** (R-083) | One row of four whole-tile KPIs with an age line, then the lists | Stacked |
+| **Admin editors** (R-088) | Form + preview | **Read-only below 768:** a record summary and a full notice card ("Editing needs a larger screen. Open on a computer."), no edit inputs, "Edit" becomes "View" |
 
 Every page: skip link, one h1 focused on route change, landmarks (`header`, labelled `nav`s, one `main`, `footer`).
 
-### 7.5 Mobile action bar
+### 7.5 Phone bottom bar
 
-On product detail, purchase steps and the configurator below 1024: fixed bar with the price or estimate (`--money`) and the step's primary button (`lg`). Height `--actionbar-h`; the page reserves it in `padding-bottom` and `scroll-padding-bottom`; sits above `env(safe-area-inset-bottom)`; hides while the on-screen keyboard is open (`visualViewport` check).
+On the configurator and purchase steps below 768: one 64 px bar, present from the start, with the estimate or price (`--money`) and the step's primary. Height `--actionbar-h`; the page reserves it in `padding-bottom` and `scroll-padding-bottom`; it sits above `env(safe-area-inset-bottom)` and hides while the on-screen keyboard is open. It is the only sticky element on phones.
 
 ---
 
 ## 8. Forms, buttons, cards, tables, dialogs and feedback — behaviour rules
 
-Anatomy is in §6; this section fixes behaviour so every flow feels the same.
-
 ### 8.1 Forms
 
-- Validate **on blur and on submit**, never per keystroke (format masks such as the wallet address validate 600 ms after typing stops).
-- Failed submit with **several** errors → focus the error summary at the top (links to each field). With **one** error → focus that field.
-- Errors say what happened and how to fix it ("That code has expired. Send a new one.").
+- Validate **on blur and on submit**, never per keystroke (format masks validate 600 ms after typing stops).
+- On a failed submit, focus the first wrong field with one message per field; a compact count summary ("4 fields need an answer") appears only with four or more failures (R-081). Single-field forms show the inline error only (R-011).
+- Errors say what happened and how to fix it.
 - Group with `fieldset`/`legend`; labels always visible; placeholders are examples only.
 - Redundant entry (3.3.7): MLBB ID, Zone ID, recipient and contact details are prefilled from the last order and stay editable.
-- Drafts survive polling, navigation and step-up verification. Leave guards are one Dialog, not an inline alert.
-- Prefer **enabled buttons that explain errors**. Disable only when the action is truly impossible (paused checkout), with the reason shown.
+- Drafts survive polling, navigation and step-up verification. Leave guards are one dialog.
+- Prefer enabled buttons that explain errors (§6.1).
 
 ### 8.2 Tables
 
-Rows are links; numeric columns right-aligned and tabular; money in `--money` with sign and word ("Credit" / "Debit"); empty, loading and error states from PanelState; tables wider than the screen scroll inside a labelled region (the only allowed horizontal scroll).
+Rows are links; numeric columns end-aligned and tabular; money in `--money` with a sign and word ("Credit" / "Debit"); empty, loading and error from PanelState; people shown by display name, never UUID prefixes (R-090); a table wider than the screen scrolls inside a labelled region (the only allowed horizontal scroll) or becomes a card list below 1024.
 
 ### 8.3 Dialogs
 
-Use a Dialog for short, focused tasks (review, confirm, verify, in-chat form, top-up, withdraw). Use a **full page** for multi-minute tasks with uploads or long input (selling flow `/sell/new`). Confirmations name the effect and the amount.
+Use a dialog for short, focused tasks (review, confirm, verify, in-chat form, top-up, withdraw). Use a **full page** for multi-minute tasks with uploads or long input (`/sell/new`). Confirmations name the effect and the amount.
 
 ### 8.4 Purchase vocabulary (one label per step)
 
 | Step | Button |
 |---|---|
+| Home hero | "Build this climb" |
 | Choose → Details | "Continue" |
 | Details → Review | "Review order" |
 | Review (all products) | "Continue to payment" |
 | Custom boost review | "Request a quote" |
 | Payment | "Pay USD 24.90" or "Top up USD 4.90" |
-| Quote / Sale offer | "Accept quote" / "Accept offer" |
-| Top-up / Withdraw | "Continue to NOWPayments" / "Withdraw USD 40.00" |
+| Quote / sale offer | "Accept quote" / "Accept offer" |
+| Top-up / withdraw | "Continue to NOWPayments" / "Withdraw USD 40.00" |
+
+Star counts in recaps use the rank format "Epic II ★1 → Mythic ★1"; where stars stay in words, plurals use `Intl.PluralRules` (R-065).
 
 ### 8.5 State catalogue
 
 | State | Treatment |
 |---|---|
-| Loading (page) | SSR first; client regions show Skeletons; nothing under 300 ms |
-| Loading (action) | Button busy with stable label; double submit blocked by ref |
-| Empty | Small PanelState; homepage hides empty sections entirely |
-| Error (region / form / page) | PanelState + Try again / inline + summary / error page with one next action |
-| Success | Inline confirmation in place (icon + sentence); toast only for background actions; **payment success is a page state** |
-| Unavailable | Muted card, "Coming later", not a link |
-| Paused | Calm notice with what still works ("Top-ups are paused. Your balance is safe and orders already paid continue.") — never simulated |
+| Loading (page) | SSR first; client regions show Skeletons at the final size; nothing under 300 ms |
+| Loading (action) | Button busy with a stable label; double submit blocked |
+| Empty | Small PanelState; the homepage removes empty sections |
+| Error (region / form / page) | PanelState + Try again / inline / error page with one next action |
+| Success | Inline confirmation in place; toast only for background actions; **payment success is a page state** |
+| Unavailable | Muted tile, "Unavailable" or "Coming later", not a link |
+| Paused | A calm notice with what still works; never simulated |
 | Changed underneath | Inline notice + consent reset, announced politely |
-| Waiting on someone | StatusPill + one-line next step |
+| Waiting on someone | Status word + one-line next step |
 
 ---
 
@@ -881,28 +906,28 @@ Use a Dialog for short, focused tasks (review, confirm, verify, in-chat form, to
 
 | Criterion | Rule in this system |
 |---|---|
-| 1.1.1 | Aperture alt rules (§5.5); icon naming (§6.10) |
+| 1.1.1 | `alt=""` on the portal, the banner and plate glyphs next to visible titles; descriptive alt on seller screenshots; icon naming (§6.10) |
 | 1.3.1 | Real headings, lists, tables, fieldsets; status in text |
-| 1.4.1 | Icon + word with every status, selection and error |
-| 1.4.3 / 1.4.11 | Only pairs from §3.4; control boundaries use `--line-control` (≥ 3.74:1) |
-| 1.4.4 / 1.4.10 | Usable at 200% zoom and 320 px with no horizontal scroll (tables excepted) |
-| 1.4.12 | **No fixed-height text containers** anywhere (use `min-block-size`) |
+| 1.4.1 | A word with every status, selection and error |
+| 1.4.3 / 1.4.11 | Only pairs from §3.4; control boundaries use `--line-control` |
+| 1.4.4 / 1.4.10 | Usable at 200% zoom and 320 px with no horizontal scroll (table regions excepted) |
+| 1.4.12 | No fixed-height text containers (use `min-block-size`) |
 | 1.4.13 | Tooltips dismissible, hoverable, persistent |
-| 2.1.1 / 2.1.2 | Everything by keyboard; dialogs trap and release |
-| 2.2.2 | Anything moving > 5 s has a visible Pause control, stops off-screen and when the tab is hidden (D3) |
-| 2.4.1 | Skip link to the single layout-owned `<main id="main">` |
+| 2.1.1 / 2.1.2 | Everything by keyboard, including the ladder (native radios); dialogs trap and release |
+| 2.2.2 | Anything moving longer than 5 s has a visible Pause. Nothing shipped moves that long |
+| 2.4.1 | Skip link to the single `<main id="main">` |
 | 2.4.3 | DOM order = visual order; route change focuses the h1 |
-| 2.4.7 / 2.4.11 | Focus ring never removed; scroll padding clears header, game bar and action bar |
-| 2.5.7 | No drag-only actions (uploader, galleries, steppers have buttons) |
+| 2.4.7 / 2.4.11 | Focus ring never removed; scroll padding and margins clear the header, game bar and bottom bar; the last phone tab's ring is not clipped |
+| 2.5.7 | No drag-only actions; the ladder has no drag at all |
 | 2.5.8 | Targets per §4.5 |
 | 3.2.6 | Help in the same header and footer position everywhere |
 | 3.3.1 / 3.3.3 | Specific inline errors with the fix |
 | 3.3.4 | Review step before every payment and withdrawal; confirmations name the amount |
-| 3.3.7 | Prefill from last order |
+| 3.3.7 | Prefill from the last order |
 | 3.3.8 | Passwordless; OTP paste and autofill allowed; Google option |
-| 4.1.3 | One polite + one assertive region; `announce()` helper; complete phrases ("Order 4F2A: PLAYORA sent a message") |
+| 4.1.3 | One polite + one assertive region; complete phrases ("Goal: Mythic. Editing switched to Goal.") |
 
-Testing at R10: axe in every e2e spec, keyboard-only per journey, VoiceOver (Safari/iOS) and NVDA (Firefox), 200% zoom, forced colours, reduced motion, real devices including WebKit.
+Still to do before launch: VoiceOver (Safari/iOS) and NVDA (Firefox), real devices including WebKit. The review measured headless Chromium and emulation only.
 
 ---
 
@@ -912,106 +937,80 @@ Testing at R10: axe in every e2e spec, keyboard-only per journey, VoiceOver (Saf
 
 | Token | Value | Use |
 |---|---|---|
+| `--ease-out` | `cubic-bezier(0.16, 1, 0.3, 1)` | **The redesign's one curve** (interface I-3): ladder fill, value changes, the stroke redraw, the Paid fill |
+| `--dur-hover` | 140 ms | Hover |
+| `--dur-value` | 320 ms | A value change: the ladder stroke and marks, the Paid step fill |
+| `--dur-fill` | 600 ms | The ladder's one first-view fill; the completed-boost fill |
 | `--dur-instant` | 90 ms | Press feedback, checkbox tick |
-| `--dur-fast` | 140 ms | Hover, colour and border changes, tooltip |
-| `--dur-base` | 200 ms | Menus, popovers, disclosure, tab crossfade, image fade-in |
-| `--dur-slow` | 280 ms | Dialog and sheet entry; art zoom on hover |
-| `--dur-world` | 420 ms | Portal passage, hero entrance, rank-stage move |
-| `--ease-standard` | `cubic-bezier(.2, 0, 0, 1)` | Most transitions |
-| `--ease-enter` | `cubic-bezier(.05, .7, .1, 1)` | Arrivals (decelerate) |
-| `--ease-exit` | `cubic-bezier(.3, 0, .8, .15)` | Departures; exit duration = 65% of entry |
-| `--ease-linear` | `linear` | Progress and spinners only |
+| `--dur-fast` | 140 ms | Colour and border changes, tooltip |
+| `--dur-base` | 200 ms | Menus, popovers, disclosure, image fade-in |
+| `--dur-slow` | 280 ms | Dialog and sheet entry |
+| `--dur-world` | 420 ms | Kept for existing consumers; no new use |
+| `--ease-standard` / `--ease-enter` / `--ease-exit` / `--ease-linear` | as in `tokens.css` | Older consumers; `--ease-linear` for spinners only |
 
-Ledger feedback stays within 90–200 ms; World transitions use 240–420 ms.
+The earlier duration tokens stay until their consumers migrate to the three I-3 durations.
 
 ### 10.2 Rules
 
-1. Animate **`transform` and `opacity` only** (colour/border transitions allowed for hover). No layout shift.
-2. **Motion explains a change.** No attention pulses, shimmer, scroll-reveal of content, parallax or motion of text, or tilt of cards and UI. Idle loops and ambient drift are banned **outside stages**; inside the hero and hub stages, the spec's bounded ambient (§12.3: Full tier only, stops after 20 s idle, visible Pause) is the only allowed idle motion.
+1. Animate **`transform` and `opacity` only** (colour and border transitions allowed for hover). No layout shift: CLS 0 on cold loads is the target and the review's measure.
+2. **Motion explains a change.** No ambient loops anywhere, no attention pulses, shimmer, scroll-reveal, parallax, scroll-linked or pinned content, motion of text, entrance on hero text, or tilt of cards and UI.
 3. Interruptible: a new state cancels the old animation and sets the final state explicitly; correctness never depends on `animationend`.
-4. **Reduced motion — one mechanism** in the `tokens` layer: `@media (prefers-reduced-motion: reduce)` and `html[data-motion="reduce"]` (SSR default until hydration) set every duration to `0.01ms`, disable view transitions and scroll-driven animation, and show final states. Nothing stays hidden. The same signal selects the Static scene tier (posters) unless the visitor sets "Animated scenes: On" in the footer (spec §4.4).
-5. Lists stagger 30 ms per item, maximum 8 items.
-6. **Scenes:** one live renderer per document and one live stage at a time (spec §4.3). Scroll may drive a scene's camera only on the home story, through native scrolling (spec §6.4); it never drives text or content. Portal passage is navigation.
-7. No motion near money except "Money settles" and button feedback. No stage in review, consent, payment, wallet or any price figure's region.
-
-```css
-@layer tokens {
-  :root {
-    --dur-instant: 90ms; --dur-fast: 140ms; --dur-base: 200ms; --dur-slow: 280ms; --dur-world: 420ms;
-    --ease-standard: cubic-bezier(.2, 0, 0, 1);
-    --ease-enter: cubic-bezier(.05, .7, .1, 1);
-    --ease-exit: cubic-bezier(.3, 0, .8, .15);
-  }
-  @media (prefers-reduced-motion: reduce) {
-    :root { --dur-instant: .01ms; --dur-fast: .01ms; --dur-base: .01ms; --dur-slow: .01ms; --dur-world: .01ms; }
-  }
-  html[data-motion="reduce"] { --dur-instant: .01ms; --dur-fast: .01ms; --dur-base: .01ms; --dur-slow: .01ms; --dur-world: .01ms; }
-}
-```
+4. **Reduced motion: one mechanism** in the tokens layer. `@media (prefers-reduced-motion: reduce)` and `html[data-motion="reduce"]` (the SSR default until hydration, and the account's **Reduce motion** setting) set every duration to `0.01ms`; final states show at once; nothing stays hidden. The setting can only reduce motion, never add it to a device that asks for less. The same signal keeps the 2D emblems in place of coins.
+5. **Played once:** a first-view motion is marked played only after its region has been at least 50% visible for its full duration (R-078); a reload shows the final state.
+6. **Nothing moves near money.** No motion in review, consent, payment or wallet, and none on any price figure.
 
 ### 10.3 Standard interactions
 
 | Interaction | Behaviour |
 |---|---|
-| Button hover / press | Background to hover token (`--dur-fast`) / `scale(.98)` (`--dur-instant`) |
-| Linked card hover | Border `--line-control` or link underline, `--dur-fast`; no lift (§15.6 item 32) |
-| Art in aperture hover | `scale(1.03)` inside the clip, `--dur-slow` |
-| Text link hover | Underline draws 0 → 100%, `--dur-fast` |
-| Dialog / sheet entry | `@starting-style` from `opacity: 0; translate: 0 12px` / `translate: 0 100%`, `--dur-slow`, `--ease-enter` |
-| Popover / menu entry | From `opacity: 0; scale: .97` at the anchor, `--dur-base` |
-| Tab switch | Crossfade, `--dur-base` |
-| Disclosure | Height via `interpolate-size: allow-keywords` where supported, else instant |
-| Page navigation | None in the same register; aperture morph between World pages with a shared aperture |
-| Home hero entry (once) | Text box rises 12 px + fades (`--dur-world`); on a live stage the portal's arcs turn into place, 900 ms, once per session (spec §6.5). Without a stage poster yet, the aperture opens (clip inset 8% → 0) as before |
-| Money settles | Changed figure counts to its value in 300 ms in `--money`, then rests; instant under reduced motion |
+| Button hover / press | Background to the hover token (`--dur-fast`) / `scale(.98)` (`--dur-instant`) |
+| Card and tile hover | Title underline or `--line-control` border, `--dur-fast`; no lift, no zoom |
+| Text link hover | Underline draws, `--dur-fast` |
+| Dialog / sheet entry | From `opacity: 0; translate: 0 12px` / `translate: 0 100%`, `--dur-slow`, `--ease-enter` |
+| Popover / menu entry | From `opacity: 0; scale: .97`, `--dur-base` |
+| Disclosure | Height via `interpolate-size` where supported, else instant |
+| **Ladder first view** | The climbed stretch fills once over `--dur-fill`, `--ease-out` |
+| **Ladder value change** | Marks and stroke move over `--dur-value`, `--ease-out`. The hero pair changes in the same frame as the track; its stroke redraw over `--dur-value` (P-1) is not built yet (§15.8) |
+| **Paid step** (R-079) | The "Paid" segment of the step track fills over 320 ms once, for every order kind; the amount is static; the check appears with no motion of its own (D8) |
+| **Completed boost** (R-079, P-3, D9, D17) | §11.2 |
+| Shop and account completion | A plain status change with a still check (D9) |
+| Page navigation | None |
 
 ---
 
 ## 11. 3D visual principles and performance constraints
 
-The complete design is [docs/redesign/threejs-experience-spec.md](docs/redesign/threejs-experience-spec.md) ("Through the Portal", owner instruction of 13 November 2026, §15.4). This section summarizes it; the spec prevails on any 3D point.
-
 ### 11.1 Principles
 
-- **The O is a portal you look through, step through and return through.** One world and one object family (portal, terrace, plinths, rank tokens, climb path, item illustrations) across every scene; no unrelated floating objects, particles or generic effects.
-- **The scene shows the state the HTML states.** Scenes illustrate the page's text and real form state; they never hold prices, decisions or order state.
-- **World to choose, Ledger to pay.** Stages only on the surfaces in §5.6. Review, consent, payment, wallet, workspaces, booster and admin stay art-free, except the confirmation moments (§11.2).
-- **Still is a finished state.** Every stage has an SSR poster that is the complete static experience; scenes settle and stop rendering.
-- **Progressive enhancement:** Static, Light and Full tiers (spec §4.2); one renderer per document; demand rendering; posters on any failure.
-- **Input:** bounded camera look on hero and hub stages (fine pointer, Full tier), inspect rotation with button and key equivalents on product stages, plinth selection on the configurator through the same handlers as the HTML controls. No tilt of cards or UI.
+- **3D only where it is the product:** the rank medallion coins (§5.6). No scenes, stages, posters, story, portal stage, item stage, terrain, particles or effects. The retired scene modules stay on disk, unimported, until the owner approves deleting them.
+- **The coin shows the state the HTML states.** It mirrors the rank the ladder or the order already shows; it never holds a price, decision or order state.
+- **Still is the finished state.** A coin renders, settles and stops. The 2D emblem is the complete experience on every other tier.
+- **Progressive enhancement:** Static, Light and Full tiers; coins on Full only; one renderer per document; demand rendering.
 
 ### 11.2 The moments
 
 | Moment | Where | Spec |
 |---|---|---|
-| **Portal stage** | Home hero, game hub header | §6.5, §7: the 3D O with the game's world through its opening; service rows and cards change the view (420 ms dissolve); bounded ambient with Pause in Full |
-| **Home story** | Home, Paths → Climb → How buying works | §6: one sticky stage (≥ 1024) driven by native scroll; posters below 1024; ends by stepping out of the portal and flattening it into the O. Chapters `min-block-size: 60svh`, text centred, chapter switch at 60% of the viewport (owner, 14 November 2026). Climb chapter: below 1024 the stairway poster sits above its selects; at ≥ 1024 on the Static and Light tiers the sticky stage shows the stairway and the text column shows only the compact current → target emblem pair that follows the selects (never a second stairway picture) |
-| **Rank Ascent** | Custom boost (Goal, Details) | §8: ten plinths with division notches, tokens with star pips, a solid jade path one segment per rank level crossed (§15.1 item 2), a loadout tray for chosen options; derived from the real form state; the CSS RankStage is the static tier |
-| **Climb preview / package stage** | Boosting list (≥ 1024); package detail | §9.1–9.2: published endpoints only; the list preview follows the hovered or focused package; the package stage frames once and stays still |
-| **Item stage** | Shop item, shared-art diamond items only | §9.3: crystal cluster sized by a tier of the amount the card already displays; inspect with buttons and arrow keys; amount, region and price stay HTML |
-| **Confirmation moments** | Request confirmation, payment success block, completion block | §10: request received (portal drawn, closed), payment confirmed (portal opens; MLBB lobby-entry variant; camera still; nothing played yet), completed (shop; boost only with a customer-visible refund indicator). Gated on server state — payment: `settled` **and** still `queued`, no assignment, no shop delivery or refund — first observation only, the most advanced state only, removed if the state moves on, fail closed without storage, Skip, text first, no sound, no replay |
-| **Portal passage** | GameCard → hub; ListingCard → listing | View Transitions, unchanged |
+| **Hero pair** (P-1) | Home, ≥ 1024 | Two coins (128 / 160 px; 96 / 120 at 1024) in the focal pair; the track's endpoints are then 2D. No entrance motion |
+| **Ladder endpoints** | Configurator, package page | Two coins at the D2 endpoint sizes |
+| **Rank-up** (P-3, R-079) | `/orders/:id` of a **completed boost** that passes the moment eligibility and refund gates (D9, D17) | The status card leads with the goal emblem in a 160 px box with a 2 px `--action` ring (120 at 768, 96 at 390), then the target rank as data ("Mythic ★0") in `--fs-h1` width 112% (`--fs-h2` below 1024), "Your order is finished." in `--fs-lead`, the proof line, the ladder and the step track. On the first view at Full tier, the coin turns once from the starting rank's face to the goal's (≤ 360 ms, `--ease-out`, the face swaps at half turn) while the ladder fills over 600 ms; the check appears at 600 ms; everything is still by 600 ms. Every later view, other tiers and reduced motion: the 2D emblem, ladder full. Three.js loads only when the moment will play. The card holds no amount. The block's space is reserved from first paint while the refund and case reads run; an ineligible order removes it (a known small shift on slow networks, §15.8) |
 
 ### 11.3 Budgets and performance rules
 
-Targets until measured (spec §15). The 60–90 KB World depth allowance and the "home under 1 MiB" figure are superseded by these categories.
+The byte limits are enforced by the scripts; every limit is frozen; raising one needs an owner decision (OA-3).
 
-| Item | Target |
+| Item | Limit |
 |---|---|
-| Home route JS (incl. scene gate ≤ 2 KiB) | 12 KiB gz (unchanged) |
-| Home CSS / root CSS | 8 KiB gz / 9 KiB gz (unchanged, D7) |
-| Hero poster | ≤ 110 KB AVIF at 1680 w; ≤ 45 KB at 768 w |
-| Shared runtime (`three` + scene host) | ≤ 150 KB gz, counted once per session |
-| World family; each scene module | ≤ 25 KB gz; ≤ 20 KB gz |
-| Automatic deferred code per route | Home Full and Light ≥ 1024 ≤ 235 KB gz; home 768–1023 ≤ 215 KB gz; home phone, configurator, hub, package, item, moment ≤ 195 KB gz |
-| Automatic deferred bytes (code + textures + posters) over each route's measured baseline | Home: Full ≥ 1024 ≤ 635 KB; Light ≥ 1024 ≤ 585 KB; Light 768–1023 ≤ 490 KB; phone ≤ 440 KB; Static ≤ 360 KB (≥ 1024) / 180 KB (< 1024). Configurator and shop item ≤ 220 KB; package ≤ 265 KB; hub ≤ 300 KB; moment ≤ 325 KB (spec §15.1 table, from real file sizes) |
-| Frames | During continuous animation: Full CPU+GPU p95 ≤ 12 ms and rAF p95 ≤ 16.7 ms (desktop reference); Light rAF p95 ≤ 33 ms (phone reference) |
-| Fonts, icons, images | As before: Mona Sans ~45–60 KB; Geist Mono subset < 10 KB; icon sprite < 25 KB; AVIF → WebP → JPEG |
-| Web vitals | LCP ≤ 2.5 s (mid-range phone), CLS < 0.1, INP ≤ 200 ms |
+| Three.js code for the coins | ≤ 130 KB gz, lazily loaded, never before LCP (R-018) |
+| Emblem faces | ≤ 60 KB each, ≤ 600 KB total; first view ≤ 130 KB (D10) |
+| Home route JS / home CSS / root CSS | 12 KiB gz / 8 KiB gz / 9 KiB gz (D7) |
+| Portal plate (asset 3b) | 960² ≤ 180 KB, 480² ≤ 90 KB (the existing hero-artwork ceilings in `check-home-budget.mjs`) |
+| Phone LCP | Within build 26 + 10% on every measured route (the review's baseline; measured by the §4 measurement step, not enforced by a script) |
+| Web vitals | LCP ≤ 2.5 s (mid-range phone), CLS 0 target and < 0.1 limit, INP ≤ 200 ms (targets, measured, not script-enforced) |
 
-Deferred bytes are reported separately and never hidden in shared chunks; localhost desktop figures are never presented as phone performance; a missed target follows the spec's simplification order (§15.4) and, if still missed, becomes an owner decision. Booster and admin builds contain no 3D code.
+Checks: `check-home-budget.mjs`, `check-experience-budget.mjs`, `check-scene-budget.mjs --boundary` (no 3D in admin or booster), `check-scene-lifecycle.mjs` and `check-scene-money.mjs` (no motion on any price or amount). Localhost and emulated figures are never presented as phone or field performance.
 
-CSP: no inline styles in SSR (dynamic values through CSSOM `setProperty` after hydration or generated classes), no font/script/style CDNs, scripts by nonce only; the 3D release uses no workers, WASM or blob URLs.
+CSP: no inline styles in SSR (dynamic values through CSSOM `setProperty` after hydration or generated classes), no font, script or style CDNs, scripts by nonce only; no workers, WASM or blob URLs for 3D.
 
 ---
 
@@ -1020,21 +1019,23 @@ CSP: no inline styles in SSR (dynamic values through CSSOM `setProperty` after h
 | Element | xs–sm (< 768) | md (768–1023) | lg–xl (≥ 1024) |
 |---|---|---|---|
 | Header | Logo · compact wallet chip · Menu sheet | Same + Help | Full links |
-| Home hero | Stage poster 46svh (static), text below, 2 × 2 service tiles | Live stage (Light) 50% beside text | Text 6 cols · stage 6 cols (Full) |
-| Game hub header | Aperture 40svh, services as rows | Aperture 50% beside text | Aperture 7 · text 5, ≈ 40% screen |
+| Home hero | h1 · links · From/To rows · actions | h1 (≤ 3 lines) · links · track · actions | Text 7 cols · portal + focal pair 5 cols · track in row 2 |
+| Game hub header | Banner full width, then h1 | Banner full width, then h1 | h1 5 cols · banner 7 cols |
+| Rank Ladder | From/To rows, rank sheet, 12 px mini track | Horizontal track, 40 / 56 / 64 px | Horizontal track, 56 / 72 / 80 px |
+| Rank sheet | 3 across through a ~411 px sheet, then 4 across; 5 × 2 from a ~520 px sheet | 5 × 2 | — |
+| Sticky elements | The 64 px bottom bar only | None | The estimate card only (`top: 88px`) |
 | Game bar | Scrollable links | All visible | All visible |
-| Grids | 1 col (accounts, packages) / 2 (shop, games) | 2–3 | 3–4 (container queries decide) |
-| Product detail | Single column + action bar | Single column, wider media | Media 7 · sticky buy panel 5 |
+| Tile grids | 1 column | 2 columns | auto-fit, ≥ 17rem, ≤ 4 across |
+| Product detail | Single column + bottom bar | Single column | Media 7 · sticky buy panel 5 |
 | Purchase review | Full page | Dialog 760 | Dialog 760 |
-| Filters | Bottom sheet | Right sheet | Popover |
-| Workspace nav | Bottom bar (5) | Top tabs | Left rail |
-| Admin | Read-only views; editors say "Use a larger screen for editing" | Collapsed sidebar | Full sidebar |
-| Tables | Stacked cards | Scrolling region | Full table |
+| Filters | Bottom sheet | End sheet | Popover |
+| Workspace nav | Bottom bar (5) | Top tabs | Rail |
+| Admin | Read-only views (R-088); lists in three-line rows | Card lists for wide tables; collapsed rail with "9+" counts | Full sidebar and tables from 1024 |
 | Dialogs | Full-height sheets (< 480) | Centred | Centred |
-| Aperture radius | 20 | 20 | 28 |
-| Home sections | Hero per template; others natural height; story chapters show posters, Climb live | As phones, two-column where it fits | Hero `min-block-size: 100svh`; story chapters `min-block-size: 50–60svh` beside the sticky stage (spec §6.3); others natural height (§15.1 item 3) |
+| World bands | 48 px padding | 64 px | 96 px |
+| Home sections | Hero `min-block-size` as §7.4; others natural height | Same | Same |
 
-Also: landscape phones cap aperture heights at 60svh; `touch-action: manipulation` on controls; hover never carries information; the action bar hides with the keyboard.
+Also: `touch-action: manipulation` on controls; hover never carries information; the bottom bar hides with the keyboard.
 
 ---
 
@@ -1042,18 +1043,21 @@ Also: landscape phones cap aperture heights at 60svh; `touch-action: manipulatio
 
 ### 13.1 Never
 
-- Glass panels, `backdrop-filter` blur, translucent overlays over art, scrims behind hero text.
-- Mint/jade headline text; champagne buttons, borders or decoration; violet or lavender anywhere; neon, HUD, terminal or glitch styling.
-- Uppercase letter-spaced kickers or labels; `text-transform: uppercase`.
-- Art on Ledger pages (confirmation moment regions excepted, spec §10); game art outside a portal (2D aperture or 3D portal opening; NewsCard excepted); more than one 2D aperture style; ambient full-page backgrounds; a stage on any surface not listed in §5.6.
-- In scenes: particles, fireflies, sparkles, bokeh, volumetric beams, bloom or other full-screen post-processing, gold or brass materials, champagne, violet, text, spinning objects, idle bobbing, forced camera travel outside the moments, scroll interception, more than one live renderer.
-- Carousels (reviews, games, offers), auto-advancing galleries, captions under pictures, tilt of cards or UI, parallax or any motion of text, scroll-fade-in cards, shimmer skeletons, attention pulses, confetti, flashing.
-- Gradients on UI surfaces or buttons.
-- More than one shadow value; shadows on cards.
-- Pill-shaped buttons; radius above 12 px outside apertures.
-- "From" before a price range; a count below 10; counts of games, regions or service types; invented figures, reviews, guarantees or delivery promises.
-- A consent checkbox that is pre-ticked, hidden in a disclosure, or survives a price/terms change; a disabled confirm button used to signal missing consent.
-- Field errors in toasts; payment success shown only as a toast; full-page spinners.
+- Generated scenery, fantasy paintings, characters or backdrops; game art outside the homepage portal and the hub banner (thumbnails on `/games` rows and in the Games menu excepted); pictures on tiles (P-2); the "P" logo as a card stand-in (R-066).
+- A jade rim on any picture other than the two portals and the account-detail gallery (R-002).
+- Glass panels, `backdrop-filter` blur; translucent overlays or scrims over art, except the NewsCard overlay and the homepage portal's lower scrim; scrims behind the hero h1.
+- Jade headline or status text; jade "done" marks; champagne buttons, notices, borders, plates or decoration; violet or lavender in PLAYORA's own UI; neon, HUD, terminal or glitch styling.
+- Uppercase letter-spaced kickers or labels; `text-transform: uppercase`; soft hyphens in rank names.
+- Several status pills in one row; a pill outside the order-record header (R-004).
+- Ambient loops, scroll-linked or pinned content, scroll-reveal, parallax, motion of text, entrance on hero text, tilt of cards or UI, lift or zoom on hover, carousels, auto-advancing galleries, captions under pictures, shimmer skeletons, attention pulses, confetti, flashing.
+- Any 3D other than the medallion coins; any 3D in the admin or booster apps.
+- Gradients on UI surfaces or buttons (the NewsCard overlay and the portal scrim, both over art, excepted).
+- More than one shadow value; shadows on cards; a card inside a card.
+- Pill-shaped buttons; a radius above 16 px except the 28 px homepage portal.
+- "From" before a price range; a count below 10; counts of games, regions or service types; invented figures, reviews, guarantees or delivery promises; any amount, state or promise not taken from application data.
+- Motion on money.
+- A consent checkbox that is pre-ticked, hidden in a disclosure, or survives a price or terms change; a disabled confirm button used to signal missing consent.
+- Field errors in toasts; payment success only as a toast; full-page spinners; refresh buttons on customer pages.
 - Six-box OTP inputs; blocked paste; placeholder-as-label; validation on every keystroke.
 - Colour as the only signal; hover as the only signal; drag-only actions; removed focus outlines.
 - Fixed-height text containers; `100vh`; horizontal page scroll (except table regions).
@@ -1064,149 +1068,162 @@ Also: landscape phones cap aperture heights at 60svh; `touch-action: manipulatio
 
 | Rule | Where |
 |---|---|
-| `color-no-hex`, `color-named: never` | Everywhere except `tokens/` |
+| `color-no-hex`, `color-named: never` | Everywhere except `ui/tokens.css` |
 | `declaration-no-important` | Everywhere except `overrides` and `forced-colors` blocks |
 | Allowed values only for `font-size`, `border-radius`, `z-index`, `transition-duration`, media-query widths | Tokens only; media widths 480/768/1024/1280 |
-| `selector-max-specificity: 0,3,0`; no `html`-prefixed or element-qualified selectors outside `base` | All layers |
+| `selector-max-specificity: 0,3,0`; no element selectors outside `base` | All layers (older rules carry a reasoned `stylelint-disable` until flattened) |
 | Ban `text-transform: uppercase` | All layers |
 | Ban `style={{…}}`, raw `showModal()`, raw `<details>`, argument-less `toLocale*()` | TSX |
 | `react-router` imports only in `portal-router.tsx` | TSX |
 
 ### 13.3 Consistency checks for the design gate
 
-- Every money figure is champagne + tabular; nothing else is champagne.
-- Every jade element is actionable or a selection/status indicator.
+- Every money figure is champagne + tabular; nothing else is champagne; no money moves.
+- Every jade element is an action, a link or a selection; no status is jade.
 - One primary button per region; labels match §8.4.
-- Status shown with icon + word + colour from §3.6.
-- Spacing values come from §4.1; section gaps from the register rhythm.
-- **"Today, tidied up" check:** a screen that keeps glass, mint headlines, kickers, full-page ambient drift or a full-height hero on a sub-page fails review (01 §4.10).
+- Statuses follow §3.6: a word and one dot, a pill only in the record header.
+- Spacing comes from §4.1; World pages alternate bands from §4.2.
+- Every tile is a plate (§6.7); no tile carries a picture.
+- Cold loads measure CLS 0 at 390 and 1440 on the changed routes.
 
 ---
 
-## 14. Implementation notes (for R1–R3, not authorized yet)
+## 14. Implementation notes
 
 ```css
-@layer reset, tokens, base, primitives, patterns, features, overrides;
+@layer reset, tokens, base, legacy, primitives, patterns, features, overrides;
 ```
 
 | Layer | Contents |
 |---|---|
 | `reset` | Modern reset, no colours |
-| `tokens` | Primitives, semantic tokens, register/portal/density themes, motion, reduced-motion mechanism — the only place for hex |
+| `tokens` | Primitives, semantic tokens, register and density themes, motion, the reduced-motion mechanism: the only place for hex |
 | `base` | Element selectors: `html`, `body`, headings, links, `:focus-visible`, selection, `forced-colors` |
-| `primitives` | One file per primitive (`ui/primitives/`) |
-| `patterns` | One file per pattern (`ui/patterns/`) |
-| `features` | Feature CSS, semantic/component tokens only |
-| `overrides` | Utilities (`.visually-hidden`, `.wrap`), the only `!important` |
+| `legacy` | Pre-redesign CSS still in use, below every redesign layer, so a redesign rule always wins without specificity fights |
+| `primitives` | One file per primitive |
+| `patterns` | One file per pattern |
+| `features` | Feature CSS, semantic tokens only |
+| `overrides` | Utilities (`.visually-hidden`, `.wrap`); the only `!important` |
 
-Markup hooks: `<main data-register="world|ledger">`, `<body data-portal="customer|booster|admin">` (portal identity is shown by name and symbol, never colour), `data-density="compact|comfortable"` on admin tables.
+Markup hooks: `<main data-register="world|ledger">`, `<body data-portal="customer|booster|admin">` (portal identity by name, never colour), `data-density="compact|comfortable"`, `html[data-motion="reduce"]`.
 
-Before implementation (R1): confirm `tnum` in the shipped Mona Sans build; licence files; `appearance: base-select` and anchor-positioning support with the specified fallbacks; measure `--scrim` against real backgrounds; measure NewsCard text per card; measure the 3D experience against spec §15 (S1 slice first).
+Key files: `ui/tokens.css`, `ui/type-scale.css`, `ui/tile-plate.css`, `catalog/rank-ladder.tsx`/`.css`, `home/hero-ladder.tsx`, `home/portal.tsx`, `catalog/game-shell.tsx`/`.css`, `catalog/medallion-*.ts(x)`, `orders/rank-up.tsx`, `orders/moment-slot.tsx`, `ui/reduced-motion.ts`.
 
 ---
 
 ## 15. Design decisions
 
-These came from conflicts between the approved documents or from inputs they leave open.
+Earlier decisions keep their numbers because source comments cite them. A decision that the review changed says so.
 
 ### 15.1 Approved by the owner (12 November 2026)
 
-The owner replied "Accept them" to accepting the provisional rules for items 1–4 and 6. These rules are now part of the specification and **supersede** the conflicting lines in 04 §2.1, §2.3 and §5.2 and 02 §3.1.
-
-| # | Decision | Conflict it resolved | Approved rule |
-|---|---|---|---|
-| 1 | **Featured offer treatment** | 04 §2.3 gave featured cards "a 1 px champagne rim on the aperture"; 01 §4.2 and 02 §2.2 say champagne is for money only, and §5.5 allows one aperture style. | Standard jade aperture rim; a neutral "Featured" Badge; champagne only on the price; "N remaining" and "Ends in 2 days" as `--text-muted` metadata. "Champagne = money" stays absolute. |
-| 2 | **Rank-stage path stroke** | 04 §5.2 specified "a jade gradient stroke"; 01 §4.2 says no gradients on UI. | Solid `--action` stroke; "lit" progress shown by segmented dashes, one per rank step (opacity steps, never a gradient). |
-| 3 | **Homepage sections at ≥ 1024** | 04 §2.1 set `height: 100svh` per section; §9 forbids fixed-height text containers (WCAG 1.4.12 / 1.4.10), and short sections would leave empty screens. | Hero only: `min-block-size: 100svh` (never `height`). All other home sections take their natural height with `--space-section` (World) between them. |
-| 4 | **Geist Mono glyph coverage** | 02 §3.1 subsets Geist Mono to hex digits and a few symbols, but ProtectedField values (arbitrary characters) and recovery codes also use mono. | The < 10 KB hex/digit subset stays the default. ProtectedField reveals and recovery codes use a full printable-ASCII Geist Mono file loaded **on demand**, only on pages that reveal them; its size is measured at R1. |
-| 6 | **Light mode** | The brief asked for light/dark "if appropriate". | Dark only, plus forced-colours and print. No light theme. |
+| # | Decision | Rule now in force |
+|---|---|---|
+| 1 | Featured offer treatment | Champagne only on the price; "N remaining" and "Ends in …" as metadata. **Changed:** no "Featured" badge and no rim; featured tiles use their kind's plate (R-035, P-2). |
+| 2 | Rank path stroke | Solid `--action`, never a gradient. **Changed:** drawn on the 2D Rank Ladder (§6.11), not a rank stage. |
+| 3 | Homepage sections | Hero only takes `min-block-size` (now `calc(100svh - var(--header-h))`, P-1); other sections natural height in World bands. |
+| 4 | Geist Mono coverage | The hex/digit subset by default; the printable-ASCII file only when a protected value or recovery code needs it. Unchanged. |
+| 6 | Light mode | Dark only, plus forced colours and print. Unchanged. |
 
 ### 15.2 Still open
 
-Each has a **provisional rule** this file applies until the owner answers.
-
-| # | Decision | Gap | Provisional rule | Recommendation |
-|---|---|---|---|---|
-| 5 | **World depth source asset** | D4 approves the WebGL hero effect, but it needs a depth map for the MLBB key art; who produces it and its rights review are not specified. | Hero ships with the static image; the effect is added only when a reviewed depth map exists. | Decide the source (generated in-house vs commissioned) under the existing rights review. **Answered 13 Nov 2026 for the preview:** use the existing in-house map for the local implementation and preview only; the key art's publication-rights check stays open (spec §20.1 D-3D-1). |
-| 7 | **Header search** | 02 §6.2 shows "[search?]" in the header; 04 §3 says no search until the API searches all games; no corpus is defined. | No header search. | Decide the corpus (games only, or products and news) before adding it. |
-| 8 | **Placeholder game pages indexing** | 04 §4 leaves open whether placeholder game hubs stay indexed. | Unchanged from today (published, indexed). | Decide index / noindex. |
-| 12 | **Home hero proportions at ≥ 1024** | §7.4 sets text 5 cols · aperture 7 and 04 §2.2 orders actions before the four service rows. At `--fs-display` the 5-col h1 wraps to 5–6 lines, pushing the service rows (the page's primary action, §1.3 principle 1) below the first screen at 1024×768 and 1280×800; §2.2 allows no ninth size to shrink it. | Text 6 cols · aperture 6 from 1024; the four service rows come before "Sell your account"; one-line service descriptions from 1280 (working copy short enough never to be cut). Measured last-row bottom: 638/707/753 px (one live game) and 702/793/814 px (two) at 1024×768/1280×800/1440×900. | Accept 6/6, or keep 5/7 and allow the service rows below the first screen at 1024–1280. |
-| 9 | **Final copy** | 04 §16: headlines and labels are working text. | Working text from 03 §8 and 04. | Owner copy review before the rendered preview is accepted. **13 Nov 2026:** working copy for the 3D preview, reviewed by the owner on screen; amounts, states and promises always from real data (spec §20.1 D-3D-3). |
+| # | Decision | Rule applied until answered |
+|---|---|---|
+| 5 | World depth source asset | **Closed by retirement:** no depth effect ships. The MLBB depth map stays preview-only (D-3D-1) and no build publishes it. |
+| 7 | Header search | No header search until its corpus is defined. |
+| 8 | Placeholder game pages indexing | Unchanged (published, indexed). |
+| 9 | Final copy | Working copy as shipped; amounts, states and promises always from real data. Owner copy review still due. |
+| 12 | Home hero proportions | **Closed by P-1:** text 7 columns, portal and pair 5. |
 
 ### 15.3 Owner instruction: the design decides (12 November 2026)
 
-The owner replied: "do exactly whatever the design saying, dont care about my earlier talks, i want to let the design complete as it decides then at the end i decide all". For the redesign this file now prevails over earlier owner design instructions that conflict with it (recorded in `AGENTS.md`, REDESIGN238 design authority). The audit §5 invariants and the business, financial, security and privacy rules still apply. Conflicts this settles:
+The owner replied: "do exactly whatever the design saying, dont care about my earlier talks, i want to let the design complete as it decides then at the end i decide all". For the redesign this file prevails over earlier owner design instructions that conflict with it (`AGENTS.md`, REDESIGN238). The audit §5 invariants and the business, financial, security and privacy rules still apply.
 
 | # | Earlier instruction | Rule now in force |
 |---|---|---|
-| 10 | CHECKOUT178 and ACCOUNTS166 put consented terms in closed disclosures. | §6.9 ConsentCheckbox: a scrollable terms box directly above the checkbox, "Open full terms in a new tab"; never inside a disclosure (§6.5). |
-| 11 | The 12 November multi-game homepage (generic h1, every-game card section). | 04 §2: h1 names the live game ("…for Mobile Legends", "…and more" with several live games); aperture shows the first live game's key art; one "More games coming" line [D9]. |
-| — | Confirmed: after a preview with a second live game (Dota 2), the owner replied "Its ok, continue with the design spec". | Item 11 stands; the homepage stays built around the first live game. |
+| 10 | CHECKOUT178 and ACCOUNTS166 put consented terms in closed disclosures | §6.9 ConsentCheckbox: a scrollable terms box above the checkbox; never in a disclosure |
+| 11 | The 12 November multi-game homepage | The h1 names the live game; one "More games coming" line from catalog data (D9) |
 
-### 15.4 Owner instruction: the Three.js experience (13 November 2026)
+### 15.4 Owner instruction: the Three.js experience (13 November 2026) — superseded
 
-The owner asked for a much richer Three.js experience — interactive 3D hero, product and service visualizations, dimensional environments, scroll-driven storytelling, input-responsive objects, custom materials and shaders, sophisticated transitions and subtle background depth — and explicitly authorized revising the earlier visual restrictions that prevent it, keeping the recognizable Direction C identity. The permission covers presentation and interaction only; business, financial, security, privacy, authentication and API rules and the audit §5 invariants are unchanged (`AGENTS.md`, THREEJS239). The design is [threejs-experience-spec.md](docs/redesign/threejs-experience-spec.md). Approval of the specification does not authorize implementation; the owner sends the aligned prompt for that.
+The 13 November instruction asked for a much richer Three.js experience, and the THREEJS240–242 work built it: a scroll story, portal stages, item and moment scenes, posters and generated pictures. The 15 November review (owner questions 1 and 2, R-018 to R-031) found that the story and paintings carried no product information and hurt speed and clarity. The owner then accepted the review's direction:
+- **R-018:** remove the story, portal, item and moment scenes and every poster.
+- **R-020:** a ladder-led homepage with natural section heights.
+- **Asset requests 4 and 8:** an intro clip and a scroll video, both declined.
+- **OA-2:** keep only the medallion coins ("Ship 3D coins").
 
-| # | Earlier rule | Rule now in force |
-|---|---|---|
-| 13 | WebGL only for the one-shot home World depth effect (D4; old §11.2) | Three.js on the stage surfaces of §5.6, one shared renderer, Static/Light/Full tiers (spec §4) |
-| 14 | Rank stage is CSS 3D only (old §11.2; 04 §5.2) | Rank Ascent scene (spec §8); the CSS RankStage is the static tier and fallback |
-| 15 | One dealt effect per page (old §10.2 rule 6, §11.1) | One live renderer per document, one live stage at a time (spec §4.3) |
-| 16 | No pointer tilt or pointer-driven objects (old §11.1) | Bounded camera look, inspect and plinth selection with HTML equivalents; no tilt of cards or UI (spec §12.2) |
-| 17 | No idle loops, no ambient drift anywhere (old §1.3 rule 5, §10.2 rule 2) | Ambient only in hero and hub stages, Full tier, stops after 20 s idle, visible Pause (spec §12.3); still banned outside stages |
-| 18 | No scroll-driven animation for 3D (old §10.2; 06 §2 item 6) | Native-scroll-driven scene camera on the home story only; text and content never scroll-driven (spec §6.4) |
-| 19 | Art only inside apertures (old §1.3 rule 3, §5.5) | Game art only through a portal: 2D aperture or the 3D portal opening; procedural objects may stand on the stage terrace (§5.6) |
-| 20 | No art on Ledger pages | Unchanged except the confirmation moment regions, gated on server-confirmed state (spec §10) |
-| 21 | World depth budget 60–90 KB gz; home under 1 MiB (old §11.3, D4) | Budget categories of §11.3 (spec §15), targets until measured |
-| 22 | Home hero art in an aperture | Hero and hub become portal stages with SSR posters; the aperture stays until posters exist (spec §6.5, §16.3) |
-
-**Owner decisions on the specification (13 November 2026, spec §20.1):** the existing in-house depth map may be used for the local implementation and preview only (publication rights still open); featured offers stay after the story; working copy for the preview, with every amount, state, queue and notification statement taken from real data; the boost completion moment only where existing data reliably establishes eligibility including refunds, with no backend or API change; posters, the emblem atlas and the baseline measurement proceed as specified; emulation is reported separately from physical-device results. The owner then instructed that these decisions be recorded only — **implementation has not started.**
-
-**Revision (13 November 2026, owner's revised creative brief):** the dominant portal composition (ring, opening, terrace) is replaced by "Your next rank, made tangible": the game's key art as a layered 2.5D valley the camera moves through, services as places along its path, rank markers as basalt monoliths rising toward the citadel, and moments as an arrival in the valley. Spec §R records the superseded rules; the storyboard is `docs/redesign/threejs-storyboard-2026-11-13.md`. Identity, colour semantics, motion limits and every non-visual rule are unchanged. Local preview only; nothing is committed, published or deployed. The owner then replaced the MLBB key art and the frame objects with seven chosen Pinterest pictures (unlicensed; preview only) and ranks laid onto the paths those pictures paint (spec §R, "Owner art selection"). On 13–14 November the ui-ux-pro-max, design-taste-frontend and Three.js skills set the direction (layered dioramas in hard-edged apertures, one continuous camera flight, current/target emblems only, bounded effects, no live WebGL in the phone story), and the Pinterest pictures were replaced by original generated images, which the owner approved for publication on 14 November (they ship with the 3D experience; its release is still open) (spec §R, "Skill decisions and generated pictures").
-
-**Retained** (spec §2.2): dark only; token palette; jade = action/selection, champagne = money and never in scenes; no violet; no glass, scrims or words on art (D5 excepted); no carousels, card tilt, text motion, scroll-reveal, shimmer, confetti or flashing; no full-page ambient backgrounds; no motion near money; staff panels plain and free of 3D code (invariant 21); natural-height sections other than the hero and the home story's scroll-distance minimums.
-
-Verification items (not owner decisions; resolved by measurement at R1): Mona Sans `tnum`; root CSS within 6 KiB or measured need for D7's 9 KiB; scrim contrast; NewsCard per-card contrast; the 3D budget categories of §11.3 (spec §15); browser support for `base-select`, anchor positioning, `interpolate-size` and View Transitions with the specified fallbacks.
-
+Items 13–22 of the old table are therefore superseded by §5.6 and §11. Still in force from them: dark only; jade for action and selection, champagne for money and never in 3D; no violet; no glass or words on art (D5 and the P-4 pair labels excepted); no carousels, card tilt, text motion, scroll-reveal, shimmer or confetti; no motion near money; staff panels free of 3D code (invariant 21). The full text is in the retired copy of this file.
 
 ### 15.5 Approved after the independent design review (14 November 2026)
 
-From [07-design-review.md](docs/redesign/07-design-review.md) §6. The owner replied "Yes, use 50–60svh" and then "Accept all four DESIGN.md changes, fix remainings".
-
 | # | Decision | Rule now in force |
 |---|---|---|
-| 23 | Home story chapter height | Chapters at ≥ 1024 take `min-block-size: 60svh` with centred text; the chapter switch line is 60% of the viewport. Replaces the one-screen chapters of the 13 November skill decisions (§11.2, §12). |
-| 24 | Font name and axes | The shipped family is Playora Sans, a renamed Latin subset of Mona Sans, `wght` 400–600, `wdth` 100–118 (§2.1). |
-| 25 | Selection colour | `--selection` → `--green-600`, `--text` on it 7.17:1 (§3.3, §3.4). |
-| 26 | Failure mark | Missing or failed art shows the PLAYORA "P" symbol at 30% (§5.5). |
-| 27 | Climb text column at ≥ 1024 without a live scene | Compact emblem pair only; the stairway stays on the sticky stage (§11.2). |
-| 28 | Rank stage composition | The unused part of the 10-step track is split on both sides, so the current → target pair and its lit path sit centred in the stage (transform only). Refines §15.1 item 2, which is otherwise unchanged. |
+| 23 | Home story chapter height | **Superseded:** the story is removed (R-020). |
+| 24 | Font name and axes | Playora Sans, `wght` 400–600, `wdth` 100–118 (§2.1). In force. |
+| 25 | Selection colour | `--selection` → `--green-600` (§3.3). In force. |
+| 26 | Failure mark | **Changed:** failed pictures keep their `--surface-2` box with no mark (§5.5); tiles never use the "P" logo (R-066). The P symbol remains the subject of error pages and the page loader. |
+| 27 | Climb text column | **Superseded** by the Rank Ladder (§6.11). |
+| 28 | Rank stage composition | **Superseded** by the Rank Ladder (§6.11). |
 
 ### 15.6 Approved after the unslop review (14 November 2026)
 
-From [08-unslop-review.md](docs/redesign/08-unslop-review.md) §6. The owner replied "Apply all four".
+| # | Decision | Rule now in force |
+|---|---|---|
+| 29 | "How buying works" | The purchase stepper's node track (§6.5). In force. |
+| 30 | Home story close | **Superseded:** the story is removed; the home order is §7.4. |
+| 31 | Page loader | Skeletons where the layout is known; the single-ring loader elsewhere (§6.6). In force. |
+| 32 | Card hover | No lift on any card; underline or border. **Changed:** no art zoom either, since tiles carry no art (P-2). |
+
+### 15.7 Owner decision: one build (15 November 2026)
 
 | # | Decision | Rule now in force |
 |---|---|---|
-| 29 | "How buying works" | Drawn as the purchase stepper's node track, not oversized numerals (§6.5). |
-| 30 | Home story close | When no featured offer is active, nothing follows the story but the next home section: the "Where to next" fallback (four service links already linked by the header, hero rows and story) is removed under §1.3 rule 7. Supersedes the 13 November ui-ux skill decision that the story falls back to the service links (`docs/redesign/reviews/THREEJS_SKILL_DECISIONS_2026-11-13.md`). "Skip the story" still lands on `#story-end`. |
-| 31 | Page loader | Skeletons where the final layout is known; the single-ring loader elsewhere, one loop only (§6.6). |
-| 32 | Card hover | No lift on any card; border or link underline, with the art zoom kept inside the aperture (§6.7, §10.3). |
+| 33 | One storefront build | Still one build for every visitor; the tier decides only coin or 2D emblem (§5.6). The scenes and posters it shipped are retired (R-018). |
+| 34 | MLBB depth map | Preview-only; no build publishes it. In force. |
 
-### 15.7 Owner decision: one build with the 3D experience (15 November 2026)
+### 15.8 The 15–27 November design review
 
-During the release-readiness review ([10-release-readiness.md](docs/redesign/10-release-readiness.md)) the owner said "I want the final 3d version that has new images, not different builds and versions" and chose "Yes, make 3D the only build".
+The rebuild under `docs/redesign/review-2026-11-15/implementation-plan.md` ran 27 review rounds with five, later seven, independent reviewers and two implementers, and ended with every one of them agreeing on build 30 (27 November 2026). The owner's decisions in that review:
 
-| # | Decision | Rule now in force |
-|---|---|---|
-| 33 | 3D release and the preview switch | Every storefront build serves the 3D experience with the generated pictures (`preview-public/`) and the posters rendered from it. The `VITE_3D_PREVIEW` build flag and the `?3d=preview` switch no longer gate it. The tier still decides what runs: reduced motion, Save-Data, forced colours, low memory, no WebGL 2 or "Animated scenes: Off" keep the Static posters (§10.2 rule 4). Supersedes the "preview only / release still open" lines in §15.4, and resolves the THREEJS240–241 open decisions on releasing the layout, adopting the rendered hero poster and shipping the posters. |
-| 34 | MLBB depth map | Still preview-only (D-3D-1). The released scenes do not use it, and no build publishes it (`vite.config.ts`, `check-home-budget.mjs`). |
+| # | Decision | Owner's answer | Where it applies |
+|---|---|---|---|
+| D1 | Continue while the climb isn't valid | Greyed out but works | §6.1 |
+| D2 | Emblem sizes on the picker | 56 / 72 / 80 desktop, 40 / 56 / 64 tablet, ≥ 84 px apart | §6.11 |
+| D3 | Switch label | Now / Goal | §6.11 |
+| D4 | Service links in the home hero | A quiet text row; kept at ≥ 1024 (design-pro P-2, "Keep the links") | §7.4 |
+| D5 | Price fallback in the home hero | No price line; only the visitor's own estimate | §7.4 |
+| D6 | Homepage headline | "Rank boosts, diamonds and accounts for Mobile Legends." | §7.4 |
+| D7 | Commissioned product pictures | Allowed, each approved by the owner | §5.5 |
+| D8 | Check mark after a step fill | Just appears | §10.3 |
+| D9 | Shop and account completion | Plain status change with a still check; only boosts get the completion moment | §10.3, §11.2 |
+| D10 | 3D emblem limits | 60 KB each, 600 KB total, first view ≤ 130 KB | §11.3 |
+| D13 | "Where you play" | One combined question, servers grouped by region, plus "Other / not listed" | §7.4 |
+| D14 | Same-family climb | Two rings plus one line | §6.11 |
+| D15 | Stars-only Mythic climb | A small filled bar | §6.11 |
+| D16 | Phone rank sheet | 5 × 2 grid; **amended 27 November** "3 across on phones" below a ~490 px sheet; **clarified** "4 across is fine there" on larger phones | §6.11, §12 |
+| D17 | One-rank completion fill | Keep as is | §11.2 |
+| F-12 | Rank names | "No split": no soft hyphen; "Grandmaster" whole, smaller where needed | §2.3 |
+| OA-1 | Check scripts | Retargeted to the shipped design; every numeric limit unchanged | §11.3 |
+| OA-2 | 3D medallions | "Ship 3D coins": procedural coins, Full tier only | §5.6 |
+| OA-3 | Budget increases | Not granted; any increase needs a new owner decision | §11.3 |
+| Assets | 1 emblems (licensed, re-exported) · 3 game thumbnail and 3b emblem-free plate · 7 Accounts service picture · 8 share image: approved. 2 item pictures: approved, then narrowed to item pages by P-2 ("Yes, text plates"). 4 intro clip, 5 glTF coins, 6 HDR, 8-video: declined or not needed. A-Q5: keep 64 px art in the Games menu | §5.5 |
+| P-1 to P-6 | The art director's proposals: the ladder as the hero; one typographic tile language; the rank-up moment; one portal on the homepage; a 21:9 hub banner; section rhythm. Adopted 26 November | §4.2, §5.5, §6.7, §7.4, §11.2 |
+| Rewrite | design-pro P-1: rewrite this file to the shipped system after agreement ("Yes, rewrite it") | This file |
+
+**Open after the review** (not blocking; recorded in the final report):
+- **Rank-up shift on slow networks:** on a refunded or disputed completed boost, the space reserved for the rank-up block is removed after the clearance reads land. On slow networks that is likely after first paint, so the page shifts once (about 0.087 at 390). Closing it needs a layout ruling: an overlay, or a reserved area that never empties.
+- **Admin rail counts:** the "9+" cap on the collapsed admin rail is a product call.
+- **Backend item:** done in build 31: featured offers carry optional `rank_route`, `account_rank` and `skin_count`. Shop amounts are still read from the title, because no structured amount exists (a catalog decision).
+- **Not built yet:** the 80 px ladder object on package pages (F-04); the hero pair's stroke redraw (P-1); the portal's no-climb variant (P-4).
+- **Rank sheet fit:** uneven wrapping of the "Mythical" names at 320; "Mythical Glory" 0.5 px from its border on a 522–575 px sheet.
+- **Not tested:** no physical device, Safari or screen-reader pass.
 
 ---
 
 ## Appendix — sources
 
-- Approved: [01-visual-directions.md](docs/redesign/01-visual-directions.md) §4 (Direction C), §6.1 (D1–D10); [02-design-system.md](docs/redesign/02-design-system.md); [03-ux-architecture.md](docs/redesign/03-ux-architecture.md); [04-page-specifications.md](docs/redesign/04-page-specifications.md); invariants in [00-audit.md](docs/redesign/00-audit.md) §5.
-- Process: [docs/redesign/DESIGN_CHANGE_GATE.md](docs/redesign/DESIGN_CHANGE_GATE.md); repository rules in [AGENTS.md](AGENTS.md).
-- Reference systems studied (Awesome Design MD library, MIT): Linear, Spotify, Wise, Stripe, Cohere — principles only, see §1.4.
-- Contrast values in §3.4 were computed from the token hex values with the WCAG 2.x relative-luminance formula on 12 November 2026.
+- Owner and review records: [owner-answers.md](docs/redesign/review-2026-11-15/owner-answers.md), [owner-decisions.md](docs/redesign/review-2026-11-15/owner-decisions.md), [register.md](docs/redesign/review-2026-11-15/register.md) §5, [art-director/proposals-spec.md](docs/redesign/review-2026-11-15/art-director/proposals-spec.md), [implementation/final-report.md](docs/redesign/review-2026-11-15/implementation/final-report.md).
+- Approved base: [01-visual-directions.md](docs/redesign/01-visual-directions.md) §4, §6.1; [02-design-system.md](docs/redesign/02-design-system.md); [03-ux-architecture.md](docs/redesign/03-ux-architecture.md); [04-page-specifications.md](docs/redesign/04-page-specifications.md); invariants in [00-audit.md](docs/redesign/00-audit.md) §5.
+- Process: [DESIGN_CHANGE_GATE.md](docs/redesign/DESIGN_CHANGE_GATE.md); repository rules in [AGENTS.md](AGENTS.md).
+- Version 1 of this file (12 November 2026, with §15.1–§15.7 in full): [review-2026-11-15/retired/DESIGN-2026-11-15.md](docs/redesign/review-2026-11-15/retired/DESIGN-2026-11-15.md).
+- Contrast values in §3.4 come from the token hex values with the WCAG 2.x relative-luminance formula; the `--success` row was computed on 27 November 2026.

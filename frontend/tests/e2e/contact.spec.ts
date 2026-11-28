@@ -11,8 +11,18 @@ test("public contact stays available before sign-in and preserves the private-su
     page.getByRole("heading", { level: 1, name: "Contact PLAYORA" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "support@playoragames.com" }),
+    page
+      .getByRole("main")
+      .getByRole("link", { name: "support@playoragames.com" }),
   ).toHaveAttribute("href", "mailto:support@playoragames.com");
+  // The footer also carries the support address (R21); its link must match.
+  // On phones the footer folds its sections into disclosures, so the link
+  // is checked by its exact address rather than by visibility.
+  await expect(
+    page
+      .getByRole("contentinfo")
+      .locator('a[href="mailto:support@playoragames.com"]'),
+  ).toHaveCount(1);
   await expect(
     page.getByRole("link", { name: "Email for account access" }),
   ).toHaveAttribute("href", "mailto:support@playoragames.com");
@@ -54,6 +64,8 @@ test("public contact stays available before sign-in and preserves the private-su
   await page.goBack();
   await expect(page).toHaveURL(/\/contact$/);
   await expect(
-    page.getByRole("link", { name: "support@playoragames.com" }),
+    page
+      .getByRole("main")
+      .getByRole("link", { name: "support@playoragames.com" }),
   ).toBeVisible();
 });

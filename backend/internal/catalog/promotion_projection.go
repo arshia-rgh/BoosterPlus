@@ -2,12 +2,15 @@ package catalog
 
 import (
 	"context"
+	"math"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/accountlisting"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/accountlistingrelease"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/coupon"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/couponclaim"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/ordercontract"
@@ -97,6 +100,9 @@ func promotionTarget(ctx context.Context, client *ent.Client, release Release, p
 					continue
 				}
 				view.Service, view.Package, view.Variant = "boost", pack.Key, variant.Key
+				if i := slices.IndexFunc(release.Configuration.Services, func(s ServiceDefinition) bool { return s.Key == pack.Service }); i >= 0 && variant.PresetAnswers != nil {
+					view.RankRoute = PresetRankRoute(release.Configuration, release.Configuration.Services[i], *variant.PresetAnswers)
+				}
 				view.Currency, view.AmountMinor = variant.Currency, variant.AmountMinor
 				if variant.Capacity != nil {
 					count, err := client.OrderContract.Query().Where(ordercontract.GameIDEQ(release.GameID), ordercontract.PackageKeyEQ(pack.Key), ordercontract.VariantKeyEQ(variant.Key), ordercontract.CapacityHeldEQ(true)).Count(ctx)
@@ -134,6 +140,11 @@ func promotionTarget(ctx context.Context, client *ent.Client, release Release, p
 		}
 		view.Service, view.ListingID, view.ReleaseID = "accounts", row.ID, row.CurrentRelease
 		view.Currency, view.AmountMinor = row.PublicCurrency, strconv.FormatInt(row.PublicAmountMinor, 10)
+		facts, err := client.AccountListingRelease.Query().Where(accountlistingrelease.IDEQ(row.CurrentRelease), accountlistingrelease.ListingIDEQ(row.ID)).Select(accountlistingrelease.FieldData).Only(ctx)
+		if err != nil {
+			return view, false, err
+		}
+		view.AccountRank, view.SkinCount = accountPlate(facts.Data)
 		if p.ShowQuantity {
 			remaining := 1
 			view.Remaining = &remaining
@@ -141,6 +152,24 @@ func promotionTarget(ctx context.Context, client *ent.Client, release Release, p
 		return view, true, nil
 	}
 	return view, false, nil
+}
+
+// accountPlate reads only the published rank label and the explicit public
+// skin total from a listing release; a missing or malformed value is left out.
+func accountPlate(data map[string]any) (string, *int) {
+	rank := ""
+	if text, ok := data["rank"].(string); ok {
+		rank = strings.Join(strings.Fields(text), " ")
+	}
+	if len([]rune(rank)) > 80 {
+		rank = ""
+	}
+	count, ok := data["skin_count"].(float64)
+	if !ok || count < 0 || count > 10000 || count != math.Trunc(count) {
+		return rank, nil
+	}
+	skins := int(count)
+	return rank, &skins
 }
 
 func promotionDiscount(ctx context.Context, client *ent.Client, release Release, p Promotion, view *PromotionView, now time.Time) (bool, error) {

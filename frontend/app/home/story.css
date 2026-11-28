@@ -81,6 +81,10 @@
   .story-climb-picture > picture > img {
     object-fit: cover;
   }
+  /* R-030: the frame and the climb stay; the failed picture does not. */
+  .story-climb-picture > picture > img[data-failed] {
+    visibility: hidden;
+  }
   .story-climb-trail {
     fill: none;
     stroke: var(--action);

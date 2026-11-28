@@ -85,7 +85,7 @@
     padding: 0;
     margin-bottom: 1.25rem;
     font-size: 1.2rem;
-    font-weight: 700;
+    font-weight: 600;
   }
   .routing-review :is(select, input:not([type="checkbox"])) {
     display: block;
@@ -190,7 +190,7 @@
     margin-block: 1.5rem 1rem;
   }
   .routing-review-price-facts dd {
-    font-weight: 700;
+    font-weight: 600;
   }
   .routing-review-price-facts > div:last-child dd {
     color: var(--money);

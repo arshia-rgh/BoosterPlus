@@ -13,6 +13,7 @@ import { errorMessage, userSchema, type User } from "../identity/api";
 import { ListFilters, type FilterValues } from "../ui/list-filters";
 import { useResource } from "../orders/resource";
 import { StatusBadge } from "../ui/primitives";
+import { ListPill, pillText } from "../ui/list-rows";
 import {
   DataTable,
   TablePagination,
@@ -86,20 +87,21 @@ function DirectoryView({
     {
       key: "role",
       header: "Role",
-      cell: (user) => user.role,
+      // AB1: a role in plain words, never a raw key.
+      cell: (user) => pillText(user.role),
       defaultHidden: audience !== "admin",
     },
     {
       key: "state",
       header: "Account",
+      // Admin tables omit the default state (R-004): an active account
+      // shows nothing; only the exceptions carry a status.
       cell: (user) =>
         user.deleted ? (
-          <StatusBadge>Profile erased</StatusBadge>
+          <ListPill tone="closed">Profile erased</ListPill>
         ) : user.suspended ? (
           <StatusBadge tone="warning">Suspended</StatusBadge>
-        ) : (
-          <StatusBadge tone="positive">Active</StatusBadge>
-        ),
+        ) : null,
       sortValue: (user) =>
         user.deleted ? "erased" : user.suspended ? "suspended" : "active",
     },
@@ -172,6 +174,7 @@ function DirectoryView({
         identity.session.capabilities.includes("owner") && (
           <Disclosure
             className="staff-invitation-disclosure"
+            data-edit-entry
             summary="Add staff access"
           >
             <StaffInvitation refresh={resource.reload} />
@@ -214,7 +217,14 @@ function DirectoryView({
         }}
       />
       {completed && <p role="status">{completed.message}</p>}
-      {resource.loading && <p role="status">Loading identities…</p>}
+      {/* Round 12 (L3): announced, not painted. The line took a row above
+          the table until the read answered, then went, pulling the table up
+          (CLS 0.01–0.02); the table shows its own skeleton meanwhile. */}
+      {resource.loading && (
+        <p role="status" className="ui-visually-hidden">
+          Loading identities…
+        </p>
+      )}
       <DataTable<User>
         id={`admin-directory-${audience}`}
         label={
@@ -231,6 +241,27 @@ function DirectoryView({
         onRetry={resource.reload}
         rowKey={(user) => user.id}
         rowName={name}
+        // R-091 (round 9, G4): below 1024 a card: the name link, an
+        // account-state pill only for an exception, then the facts that
+        // have a value (no empty "Account" row).
+        card={(user) => ({
+          badge: user.deleted ? (
+            <ListPill tone="closed">Profile erased</ListPill>
+          ) : user.suspended ? (
+            <StatusBadge tone="warning">Suspended</StatusBadge>
+          ) : undefined,
+          lines: [
+            [
+              user.email,
+              audience === "admin" ? pillText(user.role) : "",
+              audience === "customer"
+                ? ""
+                : `Authenticator ${user.mfa_enabled ? "on" : "off"}`,
+            ]
+              .filter(Boolean)
+              .join(" · "),
+          ],
+        })}
         rowLink={(user) => ({
           to: personRecord(user) ?? record.href(user.id),
           label: name(user),

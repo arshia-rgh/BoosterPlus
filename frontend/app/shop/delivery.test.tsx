@@ -1,3 +1,4 @@
+import "../../tests/dialog";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import {
   createMemoryRouter,
@@ -99,9 +100,13 @@ it("shows the leave prompt outside a hidden delivery section and preserves the d
   });
   fireEvent.click(screen.getByRole("link", { name: "Messages" }));
   fireEvent.click(screen.getByRole("link", { name: "Queue" }));
-  expect(await screen.findByRole("alert")).toBeVisible();
-  expect(screen.getByRole("alert")).toHaveFocus();
-  fireEvent.click(screen.getByRole("button", { name: "Stay on order" }));
+  expect(await screen.findByRole("alertdialog")).toBeVisible();
+  expect(
+    screen.getByRole("heading", {
+      name: "Leave without saving these changes?",
+    }),
+  ).toHaveFocus();
+  fireEvent.click(screen.getByRole("button", { name: "Stay" }));
   fireEvent.click(screen.getByRole("link", { name: "Delivery" }));
   expect(screen.getByLabelText("Customer-visible update")).toHaveValue(
     "Unsaved delivery update",
@@ -169,3 +174,58 @@ it("retains notes across a stale delivery revision until an explicit review", as
     "Draft for current customer",
   );
 });
+it("keeps the delivery section's two views secondary and repeats no status tile (round 11, K7)", () => {
+  const { container } = mount();
+  expect(
+    screen.getByRole("button", {
+      name: "View my authorized recipient details",
+    }),
+  ).toHaveClass("secondary");
+  expect(
+    screen.getByRole("link", {
+      name: /View delivery proof in Messages|Open order Messages/,
+    }),
+  ).toHaveClass("secondary");
+  const terms = [...container.querySelectorAll(".account-attributes dt")].map(
+    (term) => term.textContent,
+  );
+  expect(terms).not.toContain("Order");
+  expect(terms).not.toContain("Delivery");
+});
+
+it.each([
+  [false, "/orders/order/delivery", "/orders/order/messages?channel=support"],
+  [
+    true,
+    "/admin/orders/order?section=fulfillment",
+    "/admin/orders/order?section=messages&channel=support",
+  ],
+])(
+  "opens Messages at the record's own address (admin=%s, round 36 AK1)",
+  (admin, at, href) => {
+    const router = createMemoryRouter(
+      [
+        {
+          path: "*",
+          element: (
+            <RecordDraftBoundary>
+              <ShopDeliveryPanel
+                id="order"
+                admin={admin}
+                visible
+                changed={reload}
+              />
+            </RecordDraftBoundary>
+          ),
+        },
+      ],
+      { initialEntries: [at] },
+    );
+    render(<RouterProvider router={router} />);
+    expect(
+      screen.getByRole("link", {
+        name: /View delivery proof in Messages|Open order Messages/,
+      }),
+    ).toHaveAttribute("href", href);
+  },
+);

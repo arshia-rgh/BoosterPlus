@@ -49,8 +49,12 @@ async function open(page: Page, stage = "ready") {
   await page.goto(
     `${origin}/admin/shop/product-86?section=routing&stage=${stage}`,
   );
+  // Below 768 the sourcing region is not shown (R-088), so the ready signal
+  // there is the record's header.
   await expect(
-    workspace(page).getByRole("button", { name: "Review source" }).first(),
+    (page.viewportSize()?.width ?? 1280) >= 768
+      ? workspace(page).getByRole("button", { name: "Review source" }).first()
+      : page.locator("h1.record-title"),
   ).toBeVisible();
 }
 async function review(page: Page, index: number) {
@@ -83,22 +87,27 @@ for (const width of [320, 390, 768, 1440])
       ),
     ).toBe(true);
     if (width < 768) {
-      // Admin editors are read-only below 768 (DESIGN §7.4, 04 §14.1 C):
-      // the sources stay readable, the note says why, nothing can change.
+      // Admin editors are read-only below 768 (DESIGN §7.4, 04 §14.1 C).
+      // R-088 / Round 10 (H1): the record's header and the note stay; the
+      // sourcing region and its actions are not shown, so nothing can change.
       await expect(
         page.getByRole("note").filter({
-          hasText: "Use a larger screen for editing.",
+          hasText: "Editing needs a larger screen.",
         }),
       ).toBeVisible();
-      for (const button of await workspace(page)
-        .getByRole("button", { name: "Review source" })
-        .all())
-        await expect(button).toBeDisabled();
+      await expect(page.locator("h1.record-title")).toBeVisible();
       await expect(
-        workspace(page).getByRole("button", {
-          name: "Save private supplier offer",
+        page.getByText("Mobile Legends · 86 Diamonds · Global", {
+          exact: true,
         }),
-      ).toBeDisabled();
+      ).toBeVisible();
+      await expect(workspace(page)).toBeHidden();
+      await expect(
+        page.getByRole("button", { name: "Review source" }),
+      ).toBeHidden();
+      await expect(
+        page.getByRole("button", { name: "Save private supplier offer" }),
+      ).toBeHidden();
       await page.screenshot({
         path: info.outputPath(`source-read-only-${String(width)}.png`),
         fullPage: true,
@@ -106,7 +115,7 @@ for (const width of [320, 390, 768, 1440])
       expect(
         (
           await new AxeBuilder({ page })
-            .include(".routing-workspace")
+            .include("main")
             .withTags(["wcag2a", "wcag2aa"])
             .analyze()
         ).violations,
@@ -147,6 +156,24 @@ for (const width of [320, 390, 768, 1440])
       ).violations,
     ).toEqual([]);
   });
+// D3 (round 12, L4): exactly one h1 per page state, locked below 768 and
+// editable from 768. It is the record's title, and route focus lands on it
+// after a client-side move into the record.
+for (const width of [390, 1024])
+  test(`the product title is the single h1 and takes route focus at ${String(width)}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${origin}/admin/shop`);
+    await expect(page.locator("h1")).toHaveText(["Private shop catalog"]);
+    await page.getByRole("link", { name: "Open the product" }).click();
+    await expect(page.locator("h1.record-title")).toBeVisible();
+    const heading = page.locator("h1");
+    await expect(heading).toHaveCount(1);
+    await expect(heading).toHaveText(/^Product /);
+    await expect(heading).toBeFocused();
+  });
+
 test("the one supplier offer is confirmed before a private save; existing publication is untouched", async ({
   page,
 }, info) => {

@@ -7,11 +7,15 @@ import {
 } from "@testing-library/react";
 import { useState } from "react";
 import { MemoryRouter } from "react-router";
-import { expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { APIError } from "../identity/api";
 import { ActionFields } from "./action-fields";
 import { ConsentCheckbox, termsStamp } from "./consent-checkbox";
 import { ToastRegion } from "./primitives/toast";
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 function Consent({ binding = "a" }: { binding?: string }) {
   const [checked, setChecked] = useState(false);
@@ -48,13 +52,14 @@ function Consent({ binding = "a" }: { binding?: string }) {
 }
 
 it("shows the terms in a scrollable box above an unticked, named checkbox", () => {
+  vi.useFakeTimers({ now: new Date("2026-11-15T12:00:00Z"), toFake: ["Date"] });
   render(<Consent />);
   const box = screen.getByRole("region", { name: "Order terms" });
   expect(box).toHaveTextContent("Full terms text.");
   expect(box).toHaveAttribute("tabindex", "0");
   expect(box.closest(".disclosure")).toBeNull();
   const checkbox = screen.getByRole("checkbox", {
-    name: /I accept the order terms\. \(version terms-v2, Nov 3, 2026\)/,
+    name: /I accept the order terms\. \(version terms-v2, 3 Nov\)/,
   });
   expect(checkbox).not.toBeChecked();
   expect(checkbox).toHaveAttribute("name", "accept_terms");
@@ -151,7 +156,9 @@ it("says the box is the complete agreement when there is no full-terms page", ()
 });
 
 it("writes the stamp from whichever parts the data has", () => {
+  vi.useFakeTimers({ now: new Date("2026-11-15T12:00:00Z"), toFake: ["Date"] });
   expect(termsStamp("v1")).toBe("(version v1)");
-  expect(termsStamp(undefined, "2026-01-05T00:00:00Z")).toBe("(Jan 5, 2026)");
+  expect(termsStamp(undefined, "2026-01-05T00:00:00Z")).toBe("(5 Jan)");
+  expect(termsStamp(undefined, "2025-01-05T00:00:00Z")).toBe("(5 Jan 2025)");
   expect(termsStamp()).toBe("");
 });

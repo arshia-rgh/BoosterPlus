@@ -20,7 +20,20 @@ export function termsPage(version: string | undefined) {
  * label and the full-terms link still name the version.
  */
 export function useTermsDocument(version: string | undefined) {
-  const [document, setDocument] = useState<TermsDocument | null>(null);
+  return useTermsRead(version).document;
+}
+
+/**
+ * The same read, also saying whether it has answered (Y1): a purchase review
+ * opens only once its terms box is settled, so the total is placed once.
+ * `settled` is true for a missing or invalid version and after a failure.
+ */
+export function useTermsRead(version: string | undefined) {
+  const [read, setRead] = useState<{
+    version: string;
+    document: TermsDocument | null;
+  } | null>(null);
+  const valid = !!version && versionLabel.test(version);
   useEffect(() => {
     if (!version || !versionLabel.test(version)) return;
     const controller = new AbortController();
@@ -40,20 +53,32 @@ export function useTermsDocument(version: string | undefined) {
           typeof data === "object" && data !== null && "text" in data
             ? data.text
             : undefined;
-        if (typeof text === "string" && text.trim())
-          setDocument({
-            version,
-            text: text.trim(),
-            date:
-              typeof content.updated_at === "string" ? content.updated_at : "",
-          });
+        setRead({
+          version,
+          document:
+            typeof text === "string" && text.trim()
+              ? {
+                  version,
+                  text: text.trim(),
+                  date:
+                    typeof content.updated_at === "string"
+                      ? content.updated_at
+                      : "",
+                }
+              : null,
+        });
       })
       .catch(() => {
         // The link to the full terms remains; nothing to show in the box.
+        if (!controller.signal.aborted) setRead({ version, document: null });
       });
     return () => {
       controller.abort();
     };
   }, [version]);
-  return document?.version === version ? document : null;
+  const current = read?.version === version ? read : null;
+  return {
+    document: current?.document ?? null,
+    settled: !valid || current !== null,
+  };
 }

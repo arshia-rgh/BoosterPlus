@@ -5,7 +5,7 @@ export function meta() {
 }
 export default function Page() {
   return (
-    <Identity title="Seller discount request" capability="admin">
+    <Identity record title="Seller discount request" capability="admin">
       <SellerRequestReview />
     </Identity>
   );

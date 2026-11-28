@@ -12,6 +12,8 @@ import {
 } from "./model";
 import { WalletEntryReceipt } from "./activity";
 import { ListFilters } from "../ui/list-filters";
+import { separator } from "../ui/separators";
+import { pillText } from "../ui/list-rows";
 import { SegmentedControl } from "../ui/primitives/segmented-control";
 
 const depositsSchema = z.object({
@@ -131,20 +133,26 @@ function DepositsView() {
               id={`topup-${item.id}`}
             >
               <h3>
-                {usd(item.amount_minor)} ·{" "}
-                {statusLabels[item.state] ?? item.state.replaceAll("_", " ")}
+                {/* AA2 (D1): only the amount takes the money style. */}
+                <span className="money">{usd(item.amount_minor)}</span>
+                {separator}
+                {/* AA3: unmapped states read in sentence case; saved values are unchanged. */}
+                {statusLabels[item.state] ?? pillText(item.state)}
               </h3>
               <PersonLink person={item.person} />
               <p>
                 <LocalTime value={item.created_at} />
               </p>
               <p>
-                {item.rate_mode === "fixed" ? "Fixed" : "Floating"} rate ·{" "}
+                {item.rate_mode === "fixed" ? "Fixed" : "Floating"} rate
+                {separator}
                 {item.fee_mode === "customer" ? "Customer" : "PLAYORA"} pays
                 processing fee
               </p>
+              {/* AA4: no wrapped line starts with "·". */}
               <small>
-                Top-up {item.id} · Accepted settings {item.settings_version}
+                Top-up {item.id}
+                {separator}Accepted settings {item.settings_version}
               </small>
               {["review", "uncertain", "terms_review"].includes(item.state) && (
                 <Link to={financeViewPath("reconcile")}>
@@ -218,8 +226,9 @@ function FinanceWalletActivityView() {
     staffActivitySchema,
   );
   return (
+    // R-015: no h2 repeating the page's h1 "Wallet activity"; each entry is
+    // an h2 under it instead (level 2).
     <section className="catalog-section wallet-admin">
-      <h2>Wallet activity</h2>
       {/* Which wallets: a segmented view switch that applies at once
           (§6.3); person and type are ListFilters (§6.9). */}
       <SegmentedControl
@@ -293,6 +302,7 @@ function FinanceWalletActivityView() {
             <section key={item.id}>
               <PersonLink person={item.person} />
               <WalletEntryReceipt
+                level={2}
                 entry={item}
                 receiptHref={`/admin/finance/wallets/${item.person.id}?entry=${encodeURIComponent(item.id)}`}
               />

@@ -37,6 +37,14 @@ export function routeMatches(route: Policy["routes"][number], search: string) {
     .toLowerCase()
     .includes(search.trim().toLowerCase());
 }
+/** AB1/AB2: a network's readable name ("bsc" → "BNB Smart Chain (BEP20)"). */
+export function networkLabel(network: string) {
+  if (network === "wallet") return "PLAYORA wallet";
+  return (
+    paymentRoutes.find((route) => route.network === network)?.network_label ??
+    network.toUpperCase()
+  );
+}
 export function manualPayoutNetwork(network: string) {
   return ["bsc", "eth", "trx", "sol"].includes(network);
 }

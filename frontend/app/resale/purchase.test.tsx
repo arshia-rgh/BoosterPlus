@@ -14,7 +14,7 @@ import {
   createMemoryRouter,
 } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { get, post } from "../identity/api";
+import { APIError, get, post } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { AccountProduct } from "./market";
 import type { PublicListing } from "./model";
@@ -88,6 +88,63 @@ function mount(search = "") {
     rendered.rerender(view());
   };
 }
+it.each([403, 503])(
+  "focuses recovery after an explicit %s availability failure and restores the refreshed action",
+  (status) => {
+    const reload = vi.fn();
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    let loading = false;
+    let failure: Error | null = null;
+    vi.mocked(useResource).mockImplementation((path) =>
+      path === "/auth/session"
+        ? { data: session, loading: false, error: null, reload }
+        : { data: listing, loading, error: failure, reload },
+    );
+    const rerender = mount();
+    const refresh = screen.getByRole("button", {
+      name: "Refresh availability & terms",
+    });
+    refresh.focus();
+    fireEvent.click(refresh);
+    loading = true;
+    rerender();
+    loading = false;
+    failure = Object.assign(new APIError("Unavailable"), { status });
+    rerender();
+    const retry = screen.getByRole("button", { name: "Try account again" });
+    expect(retry).toHaveFocus();
+    expect(scroll).toHaveBeenCalledWith({ block: "center" });
+    expect(screen.queryByText(listing.product.title)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
+    fireEvent.click(retry);
+    failure = null;
+    rerender();
+    expect(
+      screen.getByRole("button", { name: "Refresh availability & terms" }),
+    ).toHaveFocus();
+    expect(reload).toHaveBeenCalledTimes(2);
+    expect(post).not.toHaveBeenCalled();
+  },
+);
+
+it("offers retry without taking focus on an initial listing error", () => {
+  vi.mocked(useResource).mockReturnValue({
+    data: null,
+    error: new Error("Unavailable"),
+    loading: false,
+    reload: vi.fn(),
+  });
+  mount("?step=review");
+  expect(
+    screen.getByRole("button", { name: "Try account again" }),
+  ).toBeVisible();
+  expect(document.body).toHaveFocus();
+  expect(
+    screen.queryByRole("button", { name: "Continue to payment" }),
+  ).toBeNull();
+});
+
 it("separates inspection from explicit purchase acceptance without creating an order", async () => {
   mount();
   expect(

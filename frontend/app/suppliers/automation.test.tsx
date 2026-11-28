@@ -10,6 +10,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ShopAutomation } from "./automation";
 import type { AutomationRule } from "./automation-model";
 import { AuthorizedIdentity } from "../identity/frame";
+import { EditorLockContext } from "../admin/editor-lock";
 import { post, type Session } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { fixtureSession } from "../../tests/fixtures/seller-offer/data";
@@ -35,7 +36,7 @@ const initial = (): AutomationRule => ({
   issue: "",
 });
 let rule = initial();
-function mount(compact = false) {
+function mount(compact = false, locked = false) {
   const session = {
     ...fixtureSession,
     portal: "admin",
@@ -45,7 +46,9 @@ function mount(compact = false) {
   return render(
     <MemoryRouter>
       <AuthorizedIdentity value={{ session, refresh: async () => {} }}>
-        <ShopAutomation accessLost={accessLost} compact={compact} />
+        <EditorLockContext value={locked}>
+          <ShopAutomation accessLost={accessLost} compact={compact} />
+        </EditorLockContext>
       </AuthorizedIdentity>
     </MemoryRouter>,
   );
@@ -61,6 +64,25 @@ beforeEach(() => {
   vi.mocked(post).mockResolvedValue(rule);
 });
 afterEach(() => vi.clearAllMocks());
+it("keeps the saved rule and catalog figures readable without editing or running automation under the phone lock", () => {
+  rule = { ...rule, enabled: true };
+  mount(false, true);
+  expect(screen.getByText("Automatic updates on")).toBeVisible();
+  expect(screen.getByText(/15.00% markup/)).toBeVisible();
+  expect(
+    screen.getByText("FazerCards published").nextElementSibling,
+  ).toHaveTextContent("4");
+  expect(screen.getByRole("link", { name: "View products" })).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Refresh automation" }),
+  ).toBeEnabled();
+  expect(
+    screen.queryByRole("button", { name: "Manage automation" }),
+  ).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: "Refresh catalog now" }),
+  ).toBeNull();
+});
 it("shows concise run results without enabling purchasing", () => {
   mount();
   expect(

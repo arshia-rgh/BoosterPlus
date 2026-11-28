@@ -1,7 +1,8 @@
+import { ListSkeleton, StaffRefresh } from "../ui/list-rows";
 import { useViewNav } from "../admin/view-nav";
 import { EditorLock } from "../admin/editor-lock";
 import { RecordDraftBoundary } from "../ui/record-drafts";
-import { formatDate } from "../ui/format";
+import { formatDate, localZone } from "../ui/format";
 import SellerPayoutQueue from "../resale/payout-queue";
 import CaseQueue from "./case-queue";
 import { AuthorizedIdentity } from "../identity/frame";
@@ -25,10 +26,10 @@ import {
   isFinanceView,
   type FinanceView,
 } from "./finance-views";
-import { Action, ErrorNotice, Select } from "../catalog/controls";
+import { Action, ErrorNotice } from "../catalog/controls";
 import { minorDisplay } from "../catalog/dynamic-form";
 import { useResource } from "../orders/resource";
-import { financeSchema, paymentMessage } from "./model";
+import { financeSchema, staffPaymentLine } from "./model";
 import IncomingPaymentEvidence from "./incoming-evidence";
 import Reconciliation from "./reconciliation";
 import PaymentPolicyWorkspace from "./policy-workspace";
@@ -153,92 +154,121 @@ function FinanceWorkspace() {
         </p>
         <section className="catalog-section">
           <h2>Payment queue</h2>
-          <Select
-            label="Payment filter"
-            value={filter}
-            change={(value) => {
-              setFilter(value);
-            }}
-            options={[
-              ["exceptions", "Needs attention"],
-              ["", "All attempts"],
-            ]}
-          />
-          <Action
-            variant="secondary"
-            disabled={queue.loading}
-            onClick={queue.reload}
+          {/* R-085: filter chips, as the other admin lists. */}
+          <div
+            className="finance-filter-chips"
+            role="group"
+            aria-label="Payment filter"
           >
-            Refresh finance
-          </Action>
-          {queue.loading && <p role="status">Loading payment queue…</p>}
+            {(
+              [
+                ["exceptions", "Needs attention"],
+                ["", "All attempts"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={filter === value}
+                onClick={() => {
+                  setFilter(value);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <StaffRefresh
+            loading={queue.loading}
+            requestedAt={queue.requestedAt}
+            reload={queue.reload}
+          />
           <ErrorNotice error={queue.error} />
+          {/* J4 (round 11): until the queue's first read answers, one row
+              skeleton stands in and nothing below it is painted, so no
+              section paints and then collapses (CLS 0.29–0.46 before). */}
+          {!queue.data && !queue.error && (
+            <ListSkeleton label="Loading payment queue…" variant="rows" />
+          )}
           {queue.data?.attempts.length === 0 && (
             <p>No matching payment attempts.</p>
           )}
-          <div className="admin-record-grid">
-            {queue.data?.attempts.map((a) => (
-              <article className="catalog-section" key={a.id}>
-                <h3>
-                  <Link
-                    to={`/admin/orders/${a.order_id}?section=payment`}
-                    state={{ financeSearch }}
-                  >
-                    Order {a.order_id.slice(0, 8)}
-                  </Link>
-                </h3>
-                <p>
-                  {a.currency} {minorDisplay(a.amount_minor)} ·{" "}
-                  {a.route.selection === "provider"
-                    ? "Hosted checkout"
-                    : a.route.label}
-                </p>
-                <p>{paymentMessage(a.state, a.issue)}</p>
-                <small>Attempt {a.id}</small>
-                <IncomingPaymentEvidence
-                  evidence={a.evidence}
-                  more={a.more_evidence}
-                  reconcile={selectEvidence}
-                />
-              </article>
-            ))}
-          </div>
-          {after && (
-            <Action
-              onClick={() => {
-                setAfter("");
-              }}
-            >
-              Latest payments
-            </Action>
+          {/* R-085: one row per attempt with hairlines, not cards inside
+              the card. */}
+          {queue.data && (
+            <>
+              <ul className="finance-rows">
+                {queue.data.attempts.map((a) => (
+                  <li key={a.id}>
+                    <h3>
+                      <Link
+                        to={`/admin/orders/${a.order_id}?section=payment`}
+                        state={{ financeSearch }}
+                      >
+                        Order{" "}
+                        <span className="data-table-mono">
+                          {a.order_id.slice(0, 8)}
+                        </span>
+                      </Link>
+                    </h3>
+                    <p>
+                      <span className="data-table-money">
+                        {a.currency} {minorDisplay(a.amount_minor)}
+                      </span>{" "}
+                      ·{" "}
+                      {a.route.selection === "provider"
+                        ? "Hosted checkout"
+                        : a.route.label}
+                    </p>
+                    <p>{staffPaymentLine(a.state, a.issue, a.evidence)}</p>
+                    <small>Attempt {a.id}</small>
+                    <IncomingPaymentEvidence
+                      evidence={a.evidence}
+                      more={a.more_evidence}
+                      reconcile={selectEvidence}
+                    />
+                  </li>
+                ))}
+              </ul>
+              {after && (
+                <Action
+                  onClick={() => {
+                    setAfter("");
+                  }}
+                >
+                  Latest payments
+                </Action>
+              )}
+              {queue.data.next && (
+                <Action
+                  onClick={() => {
+                    setAfter(queue.data?.next ?? "");
+                  }}
+                >
+                  Older payments
+                </Action>
+              )}
+              <h3>Provider records requiring attention</h3>
+              {queue.data.records.length === 0 && (
+                <p>No unresolved provider records.</p>
+              )}
+              {queue.data.records.map((r) => (
+                <article key={r.id}>
+                  <strong>Payment {r.payment_id}</strong>
+                  <p>
+                    {r.issue.replaceAll("_", " ")} · Checked{" "}
+                    {formatDate(r.checked_at, {
+                      style: "date-time",
+                      timeZone: localZone(),
+                    })}
+                  </p>
+                </article>
+              ))}
+            </>
           )}
-          {queue.data?.next && (
-            <Action
-              onClick={() => {
-                setAfter(queue.data?.next ?? "");
-              }}
-            >
-              Older payments
-            </Action>
-          )}
-          {view === "payments" && <TopupExceptions />}
-          <h3>Provider records requiring attention</h3>
-          {queue.data?.records.length === 0 && (
-            <p>No unresolved provider records.</p>
-          )}
-          {queue.data?.records.map((r) => (
-            <article key={r.id}>
-              <strong>Payment {r.payment_id}</strong>
-              <p>
-                {r.issue.replaceAll("_", " ")} · Checked{" "}
-                {formatDate(r.checked_at, {
-                  style: "date-time",
-                  timeZone:
-                    Intl.DateTimeFormat("en-US").resolvedOptions().timeZone,
-                })}
-              </p>
-            </article>
-          ))}
+          {/* Loaded on its own, so it sits last: its rows only extend the
+              page and push nothing down. */}
+          {queue.data && view === "payments" && <TopupExceptions />}
         </section>
       </div>
       <section

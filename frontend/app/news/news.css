@@ -6,6 +6,9 @@
     gap: 1.5rem;
     min-width: 0;
   }
+  .news-editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .news-article {
     width: 100%;
     max-width: 76ch;
@@ -274,7 +277,7 @@
     margin: 0;
     color: var(--text-muted);
     font-size: var(--fs-small);
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0;
   }
   .news-kind span {
@@ -287,7 +290,7 @@
     height: 0.4rem;
     margin-right: 0.5rem;
     border-radius: 50%;
-    background: var(--action-hover);
+    background: var(--text-muted);
   }
   .news-article-header > :is(h1, h2) {
     margin: 0.5rem 0 0;

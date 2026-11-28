@@ -15,6 +15,30 @@ type ActivityIdentity = {
  * Header actions for a verified workspace identity: wallet chip, bell and
  * avatar menu (DESIGN §7.1). Customers and boosters each use their own.
  */
+/** The header chips render for this identity (WorkspaceHeaderActions). */
+function verifiedFor(value: ActivityIdentity | null, booster: boolean) {
+  return (
+    value?.portal === (booster ? "booster" : "customer") &&
+    !!value.user &&
+    !value.mfa_required &&
+    value.capabilities.includes(booster ? "booster" : "account")
+  );
+}
+
+/**
+ * Public pages hold the chips' place while a session cookie is checked
+ * (root loader, `data-session-hint`). Once the session answers without a
+ * signed-in customer, the hint ends and "Sign in" returns to the header.
+ */
+function useSessionHintSettled(settled: boolean, signedIn: boolean) {
+  useEffect(() => {
+    if (!settled || signedIn) return;
+    const root = document.documentElement;
+    if (root.dataset.sessionHint === "checking")
+      root.dataset.sessionHint = "none";
+  }, [settled, signedIn]);
+}
+
 export function WorkspaceHeaderActions({
   session: value,
   booster = false,
@@ -24,10 +48,7 @@ export function WorkspaceHeaderActions({
   booster?: boolean;
   workspace?: boolean;
 }) {
-  return value?.portal === (booster ? "booster" : "customer") &&
-    value.user &&
-    !value.mfa_required &&
-    value.capabilities.includes(booster ? "booster" : "account") ? (
+  return verifiedFor(value, booster) && value?.user ? (
     <Suspense fallback={null}>
       <ActivityWork
         key={value.user.id}
@@ -75,12 +96,12 @@ function ActivitySession() {
       window.removeEventListener("online", check);
     };
   }, [reload, session.loading, session.error]);
-  return (
-    <VerifiedActivity
-      session={session.error ? null : session.data}
-      workspace={false}
-    />
+  const value = session.error ? null : session.data;
+  useSessionHintSettled(
+    !session.loading && (!!session.data || !!session.error),
+    verifiedFor(value, false),
   );
+  return <VerifiedActivity session={value} workspace={false} />;
 }
 
 export default function CustomerActivity({
@@ -91,7 +112,7 @@ export default function CustomerActivity({
   /** Inside the customer workspace, whose rail carries the primary items. */
   workspace?: boolean;
 }) {
-  const { pathname, key } = useLocation();
+  const { pathname, search, key } = useLocation();
   const [blocked, setBlocked] = useState<string | null>(null);
   useEffect(() => {
     const changed = (event: Event) => {
@@ -107,14 +128,16 @@ export default function CustomerActivity({
       window.removeEventListener("focus", focused);
     };
   }, [key]);
-  if (
+  const inactive =
     portalFromPath(pathname) !== "customer" ||
     pathname === "/login" ||
-    blocked === key
-  )
-    return null;
+    blocked === key;
+  // No session read on this page: the header shows "Sign in" as before.
+  useSessionHintSettled(inactive, false);
+  if (inactive) return null;
   return session === undefined ? (
-    <ActivitySession key={key} />
+    // Re-read per page, never per same-page hash change (R-026).
+    <ActivitySession key={pathname + search} />
   ) : (
     <VerifiedActivity session={session} workspace={workspace} />
   );

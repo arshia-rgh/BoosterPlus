@@ -1,8 +1,9 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import GameCards from "./game-cards";
 import type { Listing } from "./model";
+import type { GameFigures } from "./catalog-figures";
 
 type Game = Listing["games"][number];
 function game(name: string, capabilities: Game["capabilities"] = []): Game {
@@ -28,7 +29,26 @@ const activeBoost = {
 };
 const activeNews = { ...activeBoost, service: "news" as const };
 
-it("puts all available games first, preserving order within groups and input data", () => {
+// Each live row reads its game's published figures; none by default.
+beforeEach(() => {
+  vi.spyOn(globalThis, "fetch").mockImplementation(() =>
+    Promise.resolve(new Response(null, { status: 404 })),
+  );
+});
+afterEach(() => vi.restoreAllMocks());
+const figures = {
+  game_id: "game",
+  release_id: "release",
+  as_of: "2026-11-10T00:00:00Z",
+  stale_at: "2099-01-01T00:00:00Z",
+  services: ["boost", "accounts", "shop", "news"],
+  region_examples: [],
+  offer_floor: 100,
+  service_floors: { boost: 12, accounts: 3, shop: 140 },
+  support_24_7: true,
+};
+
+it("puts live games first as whole-row links, and lists games still to come in plain text (R-037)", () => {
   const games = [
     game("Placeholder"),
     { ...game("Paused", [activeBoost]), paused: true },
@@ -37,7 +57,7 @@ it("puts all available games first, preserving order within groups and input dat
     game("MobileLegends", [activeBoost, activeNews]),
   ];
   const original = [...games];
-  render(
+  const { container } = render(
     <MemoryRouter>
       <GameCards games={games} headingLevel={2} intent="?path=custom" />
     </MemoryRouter>,
@@ -45,22 +65,33 @@ it("puts all available games first, preserving order within groups and input dat
   expect(
     screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
   ).toEqual(["NewsOnly", "MobileLegends", "Coming later"]);
-  // Games still to come sit under their own h2 (DESIGN §2.3).
-  expect(
-    screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
-  ).toEqual(["Placeholder", "Paused", "PausedService"]);
-  expect(games).toEqual(original);
-  expect(screen.getAllByRole("link")).toHaveLength(2);
-  expect(screen.getByRole("link", { name: /NewsOnly/ })).toHaveAttribute(
-    "href",
+  // Each live game is one link: Tab lands once per game, ending in "Open".
+  const rows = screen.getAllByRole("link");
+  expect(rows.map((row) => row.getAttribute("href"))).toEqual([
     "/games/newsonly?path=custom",
-  );
-  // Said once, by the group label, not under every card (§1.3 principle 7).
-  expect(screen.getAllByText("Coming later")).toHaveLength(1);
+    "/games/mobilelegends?path=custom",
+  ]);
+  expect(rows[1]).toHaveClass("game-row");
+  expect(rows[1]).toHaveTextContent(/^MobileLegendsBoostingNewsOpen$/);
+  // Games still to come: names in a plain list, no cards, links or art.
+  const later = screen.getByRole("region", { name: "Coming later" });
+  expect(
+    within(later)
+      .getAllByRole("listitem")
+      .map((item) => item.textContent),
+  ).toEqual(["Placeholder", "Paused · paused", "PausedService"]);
+  expect(within(later).queryByRole("link")).toBeNull();
+  expect(container.querySelector("img")).toBeNull();
+  // No alerts exist yet, so there is no "Get notified" (R-037).
+  expect(screen.queryByText(/notif/i)).toBeNull();
+  expect(games).toEqual(original);
 });
 
-it("shows all four offered service labels, including News", () => {
-  const services = ["boost", "accounts", "shop", "news"] as const;
+it("shows every offered service in the shared order, with a count only from ten up", async () => {
+  vi.mocked(globalThis.fetch).mockImplementation(() =>
+    Promise.resolve(Response.json(figures)),
+  );
+  const services = ["news", "shop", "accounts", "boost"] as const;
   render(
     <MemoryRouter>
       <GameCards
@@ -73,17 +104,24 @@ it("shows all four offered service labels, including News", () => {
       />
     </MemoryRouter>,
   );
-  // One link (the title) per card; the labels sit in the same card.
-  const card = screen.getByRole("link").closest("article") as HTMLElement;
-  for (const label of ["Boosting", "Accounts", "Shop", "News"])
-    expect(within(card).getByText(label, { exact: true })).toBeVisible();
-  // Shared order, whatever order the catalog stores them in.
-  expect(card.querySelector(".game-capabilities")).toHaveTextContent(
-    "BoostingShopAccountsNews",
+  const row = screen.getByRole("link");
+  // The figure alone is mono (R-035), so the count spans two text nodes.
+  await waitFor(() => {
+    expect(
+      [...row.querySelectorAll(".game-row-count")].map((count) =>
+        count.textContent.trim(),
+      ),
+    ).toContain("140+ items");
+  });
+  // Shared order, whatever order the catalog stores them in; Accounts (3)
+  // stays under ten, so it carries no count, and News never does.
+  expect(row.querySelector(".game-row-services")).toHaveTextContent(
+    "Boosting 12+ optionsShop 140+ itemsAccountsNews",
   );
+  expect(row.querySelectorAll(".game-row-count")).toHaveLength(2);
 });
 
-it("keeps off services hidden and news-only paused cards noninteractive", () => {
+it("keeps off services hidden and a game with only a paused service out of the live rows", () => {
   render(
     <MemoryRouter>
       <GameCards
@@ -96,8 +134,9 @@ it("keeps off services hidden and news-only paused cards noninteractive", () => 
       />
     </MemoryRouter>,
   );
-  expect(screen.getByText("News · paused")).toBeVisible();
-  expect(screen.queryByText("Boosting")).not.toBeInTheDocument();
+  expect(screen.queryByRole("list", { name: "Live games" })).toBeNull();
+  expect(screen.getByText("News paused")).toBeVisible();
+  expect(screen.queryByText(/Boosting/)).not.toBeInTheDocument();
   expect(screen.queryByRole("link")).not.toBeInTheDocument();
 });
 
@@ -118,18 +157,66 @@ it("preserves legacy capability fallback and reacts to changed availability", ()
       <GameCards games={[{ ...legacy, paused: true }, next]} />
     </MemoryRouter>,
   );
-  expect(screen.getAllByRole("heading").map((el) => el.textContent)).toEqual([
-    "Next",
-    "Legacy",
-  ]);
   expect(screen.getAllByRole("link")).toHaveLength(1);
+  expect(
+    within(screen.getByRole("region", { name: "Coming later" })).getByText(
+      "Legacy · paused",
+    ),
+  ).toBeVisible();
 });
 
-it("renders an empty filtered game list without adding fallback cards", () => {
+it("renders nothing for an empty filtered game list", () => {
   const { container } = render(
     <MemoryRouter>
       <GameCards games={[]} />
     </MemoryRouter>,
   );
-  expect(container.querySelector(".discovery-game-grid")).toBeEmptyDOMElement();
+  expect(container).toBeEmptyDOMElement();
+});
+
+it("shows a server-read count from the first render, with no request (round 7)", () => {
+  const services = ["boost", "shop"] as const;
+  render(
+    <MemoryRouter>
+      <GameCards
+        games={[
+          game(
+            "Mobile Legends",
+            services.map((service) => ({ ...activeBoost, service })),
+          ),
+        ]}
+        figures={{
+          "mobile legends": {
+            path: "/catalog/games/mobile%20legends/figures",
+            data: figures as GameFigures,
+            at: Date.parse("2026-11-10T00:00:00Z"),
+          },
+        }}
+      />
+    </MemoryRouter>,
+  );
+  // The count is there at once, so it never pushes the services line.
+  expect(
+    screen.getByRole("link").querySelector(".game-row-services"),
+  ).toHaveTextContent("Boosting 12+ optionsShop 140+ items");
+  expect(globalThis.fetch).not.toHaveBeenCalled();
+});
+
+it("shows no count from stale figures (round 8, F7)", async () => {
+  vi.mocked(globalThis.fetch).mockImplementation(() =>
+    Promise.resolve(
+      Response.json({ ...figures, stale_at: "2020-01-01T00:00:00Z" }),
+    ),
+  );
+  render(
+    <MemoryRouter>
+      <GameCards
+        games={[game("Mobile Legends", [{ ...activeBoost, service: "shop" }])]}
+      />
+    </MemoryRouter>,
+  );
+  await waitFor(() => {
+    expect(globalThis.fetch).toHaveBeenCalled();
+  });
+  expect(screen.getByRole("link").querySelector(".game-row-count")).toBeNull();
 });

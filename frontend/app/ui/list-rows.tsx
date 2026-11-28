@@ -1,29 +1,43 @@
-import { formatDate, useTimeZone } from "./format";
+import { formatDate, formatUpdated, useTimeZone } from "./format";
+import { useMinuteClock } from "./local-time";
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "./icon";
 import "./list-rows.css";
 
-/** Colour says whose move it is; the pill always carries its own text. */
+/**
+ * Whose move it is (register R-004): amber your move, rose failed or
+ * blocked, a green dot for done, neutral while PLAYORA is working, muted
+ * text with no dot once ended. Jade is never a status colour.
+ */
 export type ListTone = "action" | "working" | "done" | "closed" | "problem";
 
-const toneIcons: Record<ListTone, IconName> = {
+/** Amber and rose carry a 14 px icon in place of the dot; nothing else does. */
+const toneIcons: Partial<Record<ListTone, IconName>> = {
   action: "hand-pointing",
-  working: "hourglass-medium",
-  done: "check-circle",
-  closed: "minus-circle",
   problem: "warning-octagon",
 };
 
 /**
- * Pill words are sentence case (§2.3): "Submitted", "In queue". Raw states
- * such as `in_progress` read as words.
+ * Status words are sentence case: "Submitted", "In queue". Raw states such
+ * as `in_progress` read as words.
  */
 export function pillText(text: string) {
   const words = text.replaceAll("_", " ").trim();
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-/** StatusPill: colour, icon and word together (DESIGN §3.6). */
+export function StatusMark({ tone }: { tone: ListTone }) {
+  // eslint-disable-next-line security/detect-object-injection -- tone is the closed ListTone union.
+  const icon = toneIcons[tone];
+  if (icon) return <Icon name={icon} size="sm" />;
+  if (tone === "closed") return null;
+  return <span className="list-status-dot" aria-hidden="true" />;
+}
+
+/**
+ * The status of a list row or card: one word plus one 8 px dot (R-004).
+ * Every list row and card uses this; the tinted pill is `StatusPill`.
+ */
 export function ListPill({
   tone,
   children,
@@ -33,8 +47,26 @@ export function ListPill({
 }) {
   return (
     <span className="list-pill" data-tone={tone}>
-      {/* eslint-disable-next-line security/detect-object-injection -- tone is the closed ListTone union. */}
-      <Icon name={toneIcons[tone]} size="sm" />
+      <StatusMark tone={tone} />
+      {typeof children === "string" ? pillText(children) : children}
+    </span>
+  );
+}
+
+/**
+ * The one tinted status pill, for the order-record header only, at most
+ * one per record (R-004).
+ */
+export function StatusPill({
+  tone,
+  children,
+}: {
+  tone: ListTone;
+  children: ReactNode;
+}) {
+  return (
+    <span className="status-pill" data-tone={tone}>
+      <StatusMark tone={tone} />
       {typeof children === "string" ? pillText(children) : children}
     </span>
   );
@@ -64,21 +96,9 @@ export function Chevron() {
   );
 }
 
-/** Day, month and time without seconds; the year only when it is not this year. */
+/** "15 Nov, 09:12": the one formatter (R-006); the year only outside this year. */
 export function listDate(iso: string, now = new Date(), timeZone = "UTC") {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  // The viewer's zone comes from useTimeZone (§2.4); UTC until hydrated.
-  return new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    ...(date.getFullYear() === now.getFullYear()
-      ? {}
-      : { year: "numeric" as const }),
-  }).format(date);
+  return formatDate(iso, { style: "date-time", timeZone, now }) || iso;
 }
 
 export function ListTime({
@@ -89,7 +109,11 @@ export function ListTime({
   prefix?: string;
 }) {
   const timeZone = useTimeZone();
-  const full = formatDate(iso, { style: "date-time", timeZone });
+  const full = formatDate(iso, {
+    style: "date-time",
+    timeZone,
+    year: "always",
+  });
   return (
     <time dateTime={iso} title={full || undefined}>
       {prefix}
@@ -118,21 +142,23 @@ function RefreshIcon() {
   );
 }
 
-/** Count on the left, Refresh on the right. The count is hidden when the list is empty. */
+/**
+ * The result count (register R-013): customer lists carry no Refresh control
+ * and re-read their data on return (useRefreshOnReturn). Staff queues pass
+ * `staff` and get one quiet 16 px refresh icon with its "Updated …" line.
+ */
 export function ResultsBar({
   count,
   singular,
   plural,
   more,
-  loading,
-  reload,
+  staff,
 }: {
   count: number | null;
   singular: string;
   plural: string;
   more: boolean;
-  loading: boolean;
-  reload: () => void;
+  staff?: { loading: boolean; reload: () => void };
 }) {
   return (
     <div className="list-results-bar">
@@ -141,15 +167,60 @@ export function ResultsBar({
           ? `${String(count)} ${count === 1 ? singular : plural}${more ? " · more on the next page" : ""}`
           : ""}
       </p>
+      {staff && <StaffRefresh loading={staff.loading} reload={staff.reload} />}
+    </div>
+  );
+}
+
+/**
+ * Staff-queue refresh (R-013, PR-4): a 16 px icon button named and
+ * tooltipped "Refresh", and beside it a muted "Updated 2 min ago" whose
+ * absolute time is in `title` and the accessible name.
+ */
+export function StaffRefresh({
+  loading,
+  reload,
+  requestedAt,
+  disabled = false,
+}: {
+  loading: boolean;
+  reload: () => void;
+  /** `useResource().requestedAt`: when the shown data was requested. */
+  requestedAt?: number | undefined;
+  /** Held while a decision on the queue is being saved. */
+  disabled?: boolean;
+}) {
+  const timeZone = useTimeZone();
+  const now = useMinuteClock();
+  const at =
+    requestedAt === undefined
+      ? null
+      : Math.round(performance.timeOrigin + requestedAt);
+  const updated =
+    at !== null && now !== null
+      ? formatUpdated(at, { now: Math.max(now, at), timeZone })
+      : null;
+  return (
+    <div className="staff-refresh">
       <button
         type="button"
-        className="button secondary compact list-refresh"
-        disabled={loading}
+        className="staff-refresh-button"
+        aria-label="Refresh"
+        title="Refresh"
+        disabled={loading || disabled}
         onClick={reload}
       >
         <RefreshIcon />
-        {loading ? "Refreshing…" : "Refresh"}
       </button>
+      {updated && (
+        <span
+          className="staff-refresh-time"
+          title={updated.label}
+          aria-label={updated.label}
+        >
+          {loading ? "Updating…" : updated.text}
+        </span>
+      )}
     </div>
   );
 }
@@ -162,16 +233,26 @@ export function ListPager({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * The empty block of a list (register R-017): centred, at most 360 px, a
+ * 40 px icon, the title, one line and one action.
+ */
 export function EmptyPanel({
   title,
+  icon,
   children,
 }: {
   title: string;
+  icon?: IconName;
   children?: ReactNode;
 }) {
   return (
     <div className="list-empty">
-      <p className="list-empty-title">{title}</p>
+      {icon && <Icon name={icon} className="list-empty-icon" />}
+      {/* A list's retry focuses this when the result is empty (useListRetry). */}
+      <p className="list-empty-title" data-list-result tabIndex={-1}>
+        {title}
+      </p>
       {children}
     </div>
   );

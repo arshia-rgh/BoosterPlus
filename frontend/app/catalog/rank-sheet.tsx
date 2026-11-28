@@ -1,0 +1,97 @@
+import { useRef } from "react";
+import { Dialog } from "../ui/primitives/dialog";
+import {
+  RankEmblem,
+  rankArtwork,
+  longRankName,
+  type RankFamilyGroup,
+} from "./rank-emblem";
+import type { LadderSide } from "./rank-ladder";
+
+/**
+ * The phone rank sheet (plan §9.2 PR-6, owner D16 "5 × 2 grid"): the ten
+ * rank families as native radios, 48 px emblems with their names under
+ * them, every cell at least 44 × 44 px and the chosen one ringed in jade.
+ * Dialog owns the focus trap, Escape and the return of focus to its row.
+ */
+export function RankSheet({
+  open,
+  side,
+  stops,
+  selected,
+  disabled,
+  choose,
+  close,
+}: {
+  open: boolean;
+  side: LadderSide;
+  stops: readonly {
+    group: RankFamilyGroup;
+    family: ReturnType<typeof rankArtwork>;
+  }[];
+  selected: number;
+  disabled: (index: number) => boolean;
+  choose: (index: number) => void;
+  close: () => void;
+}) {
+  const initial = useRef<HTMLInputElement>(null);
+  const name = side === "current" ? "rank-sheet-current" : "rank-sheet-goal";
+  const first = stops.findIndex((_, index) => !disabled(index));
+  const focusIndex = selected >= 0 ? selected : first;
+  return (
+    <Dialog
+      open={open}
+      inert={!open}
+      returnFocus
+      initialFocus={initial}
+      className="rank-sheet"
+      title={side === "current" ? "Your current rank" : "Your goal rank"}
+      closeLabel="Close rank list"
+      onClose={(event) => {
+        if (!event.currentTarget.open) close();
+      }}
+      onCancel={close}
+    >
+      <fieldset className="rank-sheet-grid">
+        <legend className="sr-only">
+          {side === "current" ? "Current rank" : "Goal rank"}
+        </legend>
+        {stops.map((stop, index) => {
+          const off = disabled(index);
+          return (
+            <label
+              key={stop.group.entries[0]?.option.key ?? stop.group.name}
+              className="rank-sheet-cell"
+              data-checked={index === selected || undefined}
+              data-off={off || undefined}
+            >
+              <input
+                ref={index === focusIndex ? initial : undefined}
+                type="radio"
+                name={name}
+                value={String(index)}
+                checked={index === selected}
+                disabled={off}
+                aria-label={stop.group.name}
+                onChange={() => {
+                  choose(index);
+                }}
+                onClick={() => {
+                  // Choosing the selected family again still closes the sheet.
+                  if (index === selected) close();
+                }}
+              />
+              <RankEmblem source={stop.family} />
+              <span
+                className="rank-sheet-name"
+                data-long={longRankName(stop.group.name) || undefined}
+              >
+                {stop.group.name}
+              </span>
+            </label>
+          );
+        })}
+      </fieldset>
+    </Dialog>
+  );
+}

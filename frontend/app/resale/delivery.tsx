@@ -1,4 +1,5 @@
 import { Link, useLocation, type Location } from "../portal-router";
+import { PhoneEditNote } from "../admin/editor-lock";
 import { LocalTime } from "../ui/local-time";
 import { useEffect, useRef, useState } from "react";
 import { Action, Check, ErrorNotice, Issues, Text } from "../catalog/controls";
@@ -7,12 +8,14 @@ import { APIError, post } from "../identity/api";
 import { FieldValidation, focusValidationTarget } from "../ui/form-validation";
 import { boundedTextIssue, useEditorValidation } from "../ui/editor-validation";
 import { useResource } from "../orders/resource";
+import { pillText } from "../ui/list-rows";
 import { deliverySchema } from "./model";
 import { denied } from "../support/chat-state";
 import { ProductTerms } from "./market";
 import { WorkspaceDialog } from "../ui/detail-dialog";
 import { useRecordDraft } from "../ui/record-drafts";
 import { Disclosure } from "../ui/primitives/disclosure";
+import { sectionLocation } from "../ui/record-section";
 import "../orders/progressive-details.css";
 
 function deliverySummary(
@@ -77,6 +80,15 @@ export default function AccountDelivery({
   changed: () => void;
 }) {
   const location: Location<unknown> = useLocation();
+  // Build-38 run: customer order sections are paths (03 §3.1), staff
+  // records keep ?section=. A bare "?section=…" link left the buyer on
+  // Delivery, so every section link goes through sectionLocation.
+  const sectionTo = (section: string, channel?: string) => {
+    const next = sectionLocation(location.pathname, "", section);
+    if (!channel) return next;
+    const search = `${next.search ? `${next.search}&` : "?"}channel=${channel}`;
+    return { ...next, search };
+  };
   const base = `${admin ? "/admin" : ""}/account-orders/${id}`,
     resource = useResource(`${base}/delivery`, deliverySchema);
   const wasVisible = useRef(visible);
@@ -274,7 +286,7 @@ export default function AccountDelivery({
         {admin && (
           <p>
             <Link
-              to="?section=messages&channel=support"
+              to={sectionTo("messages", "support")}
               state={location.state}
               preventScrollReset
             >
@@ -305,14 +317,14 @@ export default function AccountDelivery({
         {row && (
           <>
             <p className="order-state-label" role="status">
-              {admin ? `Transfer: ${row.state}` : status}
+              {admin ? `Transfer: ${pillText(row.state)}` : status}
             </p>
             <p className="seller-next-step">{nextStep}</p>
             {row.active_case && (
               <p>
                 <Link
                   className="button compact secondary"
-                  to={admin ? "?section=payment" : "?section=help"}
+                  to={sectionTo(admin ? "payment" : "help")}
                   state={location.state}
                   preventScrollReset
                 >
@@ -373,7 +385,7 @@ export default function AccountDelivery({
               <p>
                 <Link
                   className="button compact secondary"
-                  to="?section=messages&channel=support"
+                  to={sectionTo("messages", "support")}
                   state={location.state}
                   preventScrollReset
                 >
@@ -401,7 +413,7 @@ export default function AccountDelivery({
                     !resource.loading && (
                       <Link
                         className={chatAccess ? "button" : "button secondary"}
-                        to="?section=messages&channel=support"
+                        to={sectionTo("messages", "support")}
                         state={location.state}
                         preventScrollReset
                       >
@@ -423,8 +435,18 @@ export default function AccountDelivery({
                 </div>
               </section>
             )}
+            {/* Round 14 (S2): a transfer is never confirmed from a phone
+                (R-088); the transfer state above stays readable. */}
             {paid && !row.active_case && admin && row.state === "pending" && (
-              <fieldset disabled={busy || resource.loading || !visible}>
+              <div data-phone-only>
+                <PhoneEditNote />
+              </div>
+            )}
+            {paid && !row.active_case && admin && row.state === "pending" && (
+              <fieldset
+                disabled={busy || resource.loading || !visible}
+                data-edit-entry
+              >
                 <legend>Confirm protected transfer</legend>
                 <Text
                   name="instructions"
@@ -523,7 +545,7 @@ export default function AccountDelivery({
                   </Disclosure>
                   <Link
                     className="button secondary"
-                    to="?section=messages&channel=support"
+                    to={sectionTo("messages", "support")}
                     state={location.state}
                     preventScrollReset
                   >
@@ -614,7 +636,7 @@ export default function AccountDelivery({
               <p className="order-secondary-links">
                 {!needsAccessHelp && (
                   <Link
-                    to="?section=messages&channel=support"
+                    to={sectionTo("messages", "support")}
                     state={location.state}
                     preventScrollReset
                   >
@@ -623,7 +645,7 @@ export default function AccountDelivery({
                 )}
                 {!needsAccessHelp && " · "}
                 <Link
-                  to="?section=help"
+                  to={sectionTo("help")}
                   state={location.state}
                   preventScrollReset
                 >

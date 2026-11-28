@@ -9,27 +9,34 @@ test("legacy boosting intent survives the game directory, reload and back; form 
   for (const path of ["custom", "packages"] as const) {
     await page.goto(`/games?path=${path}`);
     await page.locator(`a[href="/games/${slug}?path=${path}"]`).first().click();
-    await expect(page).toHaveURL(`/games/${slug}?path=${path}`);
+    // D8: the legacy query moves to its boosting path (301). A game with one
+    // boosting service opens the custom configurator; packages open the
+    // boosting list. The intent now lives in the path itself.
+    const moved =
+      path === "custom"
+        ? `/games/${slug}/boosting/custom`
+        : `/games/${slug}/boosting`;
+    await expect(page).toHaveURL(moved);
     await page.reload();
+    await expect(page).toHaveURL(moved);
+    // R-038: the game bar marks Boosting as the current section (it replaced
+    // the "Boosting type" tabs). P-5: the hub header and its art stay on the
+    // hub.
     await expect(
       page
-        .getByRole("navigation", { name: "Boosting type" })
-        .getByRole("link", {
-          name: path === "custom" ? "Custom boosting" : "Fixed packages",
-        }),
+        .getByRole("navigation", { name: / sections$/ })
+        .getByRole("link", { name: "Boosting", exact: true }),
     ).toHaveAttribute("aria-current", "page");
-    await expect(
-      page.getByRole("heading", {
-        name: path === "custom" ? "Fixed packages" : "Custom boosting",
-        exact: true,
-      }),
-    ).toHaveCount(0);
-    await expect(page.locator(".game-stage-art")).toHaveCount(0);
-    await expect(page.locator(".game-stage-compact")).toBeVisible();
-    await page.getByRole("link", { name: "← All games" }).click();
-    await expect(page).toHaveURL(`/games?path=${path}`);
+    await expect(page.locator(".game-hub-header")).toHaveCount(0);
+    if (path === "custom")
+      await expect(
+        page.getByRole("heading", { name: "Fixed packages", exact: true }),
+      ).toHaveCount(0);
+    // Back returns to the directory with the intent; forward restores it.
     await page.goBack();
-    await expect(page).toHaveURL(`/games/${slug}?path=${path}`);
+    await expect(page).toHaveURL(`/games?path=${path}`);
+    await page.goForward();
+    await expect(page).toHaveURL(moved);
   }
   await page.goto(`/games/${slug}/boosting/custom`);
   // D2 (12 November 2026): the storefront header carries Games and the
@@ -42,11 +49,12 @@ test("legacy boosting intent survives the game directory, reload and back; form 
   await expect(summary).toContainText(
     "Check your selections to update the estimate",
   );
-  await page.getByLabel("Mode (required)").selectOption("duo");
-  await expect(
-    summary.getByText("Updating your estimate…", { exact: true }),
-  ).toBeVisible();
+  // 04 §5.2: the play-mode field (this game's Mode) reads as radio cards.
+  await page.getByRole("radio", { name: "Duo", exact: true }).check();
+  // R-045: the figure's row keeps its height and reads "Updating…" while
+  // the estimate request runs.
   const result = page.getByRole("region", { name: "Price estimate" });
+  await expect(result.getByText("Updating…", { exact: true })).toBeVisible();
   await expect(result).toContainText("manual price review");
   await expect(summary).toContainText(
     "Your selections need a manual price review",

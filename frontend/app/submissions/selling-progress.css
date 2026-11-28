@@ -11,7 +11,7 @@
   .sale-progress > .sale-blockers {
     padding: clamp(1rem, 3vw, 1.6rem);
   }
-  .sale-next h3 {
+  .sale-next :is(h2, h3) {
     margin: 0.25rem 0 0.6rem;
     font-size: clamp(1.25rem, 2.5vw, 1.65rem);
   }
@@ -47,7 +47,7 @@
   }
   .sale-milestones [aria-current] {
     color: var(--text);
-    font-weight: 700;
+    font-weight: 600;
   }
   .sale-milestones [aria-current] > span {
     background: var(--action-hover);
@@ -55,12 +55,12 @@
     border-color: var(--action-hover);
   }
   .sale-milestones [data-complete="true"] > span {
-    color: var(--action-hover);
+    color: var(--text);
   }
   .sale-blockers {
     border-top: 1px solid var(--line);
   }
-  .sale-blockers h4 {
+  .sale-blockers :is(h4, .subsection-heading) {
     margin: 0 0 0.65rem;
   }
   .sale-blockers ul {
@@ -85,15 +85,7 @@
   }
   .sale-refresh {
     margin: 0 1rem 1rem;
-    padding: 0.5rem 0.75rem;
-    color: var(--text);
-    border: 1px solid var(--line-control);
-    border-radius: var(--radius-sm);
-    background: transparent;
     min-height: 44px;
-  }
-  .sale-refresh:hover {
-    background: var(--line);
   }
   .sale-progress a:not(.button) {
     text-decoration: none;
@@ -120,5 +112,14 @@
 
   .sale-progress-error {
     padding: clamp(1rem, 3vw, 1.6rem);
+  }
+}
+
+/* Round 12 (L8): the submission review has one primary, the next-step
+   panel's action. Rejecting is a secondary with danger text, behind a
+   confirm (record-parts.tsx); the progress refresh is quiet. */
+@layer features {
+  .button.secondary.submission-reject {
+    color: var(--danger);
   }
 }

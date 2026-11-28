@@ -5,7 +5,7 @@ export function meta() {
 }
 export default function Page() {
   return (
-    <Identity title="Article editor" capability="admin">
+    <Identity record title="Article editor" capability="admin">
       <ArticleEditor />
     </Identity>
   );

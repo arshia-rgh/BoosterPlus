@@ -1,3 +1,4 @@
+import { isAmount } from "../ui/money";
 import { useState } from "react";
 import { LocalTime } from "../ui/local-time";
 import "../ui/price.css";
@@ -132,7 +133,8 @@ export function SellerBreakdown({
         {asset !== "usd" && (
           <div>
             <dt>Exact crypto you receive</dt>
-            <dd>
+            {/* AB2 (D1): text that is not a number is not money. */}
+            <dd data-unpriced={isAmount(price.net_amount) ? undefined : ""}>
               <strong>
                 {price.net_amount} {asset.toUpperCase()}
               </strong>

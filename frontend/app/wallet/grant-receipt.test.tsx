@@ -35,7 +35,13 @@ it("recovers a fully spent grant with its original value and category restrictio
   expect(
     screen.getByRole("heading", { name: "Spending credit receipt" }),
   ).toHaveFocus();
-  expect(screen.getByText("USD 0.00 remaining of USD 25.00")).toBeVisible();
+  // AB3 (D1): the title reads the same; only its amounts are money.
+  const title = screen.getByRole("heading", {
+    name: "USD 0.00 remaining of USD 25.00",
+  });
+  expect(
+    [...title.querySelectorAll(".money")].map((e) => e.textContent),
+  ).toEqual(["USD 0.00", "USD 25.00"]);
   expect(
     screen.getByText(/For Shop, Accounts. One shared amount/),
   ).toBeVisible();

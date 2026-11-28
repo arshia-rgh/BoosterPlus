@@ -110,7 +110,11 @@
     align-self: center;
     line-height: 1.4;
   }
-  .identity-page:has(.record-shell) > .page-heading {
+  /* The customer order record keeps its visible h1 (R-007, order-workspace.css). */
+  .identity-page:has(.record-shell):not(
+      :has(.customer-order-workspace, .content-editor)
+    )
+    > .page-heading {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -132,7 +136,7 @@
 @layer features {
   /* Catalog editor groups as Disclosures (DESIGN §6.5). */
   :is(.catalog-section, .catalog-item).disclosure > .disclosure-trigger {
-    font-weight: 650;
+    font-weight: 600;
     line-height: 1.5;
   }
   :is(.catalog-section, .catalog-item).disclosure > .disclosure-panel {

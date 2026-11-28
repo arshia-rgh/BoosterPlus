@@ -21,6 +21,12 @@ export const states = [
   "expired",
 ] as const;
 export const summarySchema = z.object({
+  /**
+   * H3 (round 10): the product's name from the order's own immutable
+   * snapshot (backend-fields.md). Optional: old snapshots have none, and the
+   * kind and game stand in then.
+   */
+  title: z.string().max(200).optional().catch(undefined),
   shop_resolution: z.enum(["", "processing", "completed", "failed"]).optional(),
   shop_failure_reason: z.string().optional(),
   shop_refund: z
@@ -35,6 +41,9 @@ export const summarySchema = z.object({
     .object({
       customer_id: z.string(),
       assigned_id: z.string(),
+      // H3: names for the R-090 identity columns (admin reads only).
+      customer_name: z.string().max(100).optional().catch(undefined),
+      assigned_name: z.string().max(100).optional().catch(undefined),
       payment_state: z.string(),
       delivery_state: z.string().optional(),
       supplier_delivery: z.boolean().optional(),

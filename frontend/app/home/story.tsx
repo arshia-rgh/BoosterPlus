@@ -9,7 +9,9 @@ import {
   RankEmblem,
   rankSprite,
   rankSpriteOrder,
-} from "../catalog/rank-goal-fields";
+} from "../catalog/rank-emblem";
+// The climb poster below uses the CSS rank stage's plates.
+import "../catalog/rank-stage.css";
 import { Stage } from "../scenes/stage";
 import { currentSceneState, useSceneState } from "../scenes/gate";
 import { platesFor, sceneAssets, tokenAtlas } from "../scenes/assets";
@@ -171,6 +173,28 @@ function ClimbPoster({
   from: RankFamily;
   to: RankFamily;
 }) {
+  // R-030: a failed backdrop is hidden inside its frame, never a broken-image
+  // glyph; a picture that failed before hydration counts as failed on mount.
+  const [failed, setFailed] = useState(false);
+  const settled = useCallback((image: HTMLImageElement | null) => {
+    if (image?.complete && image.currentSrc && !image.naturalWidth)
+      setFailed(true);
+  }, []);
+  // The two rank emblems are SVG <image>s, which show the broken-image icon
+  // and report no failure; they are drawn only once the sprite has loaded.
+  const [spriteReady, setSpriteReady] = useState(false);
+  useEffect(() => {
+    const probe = new Image();
+    let active = true;
+    probe.onload = () => {
+      if (active && probe.naturalWidth > 0) setSpriteReady(true);
+    };
+    // A cached sprite still fires "load".
+    probe.src = rankSprite;
+    return () => {
+      active = false;
+    };
+  }, []);
   const slot = (family: RankFamily) =>
     families.length > 1 ? families.indexOf(family) / (families.length - 1) : 0;
   const start = slot(from);
@@ -225,6 +249,11 @@ function ClimbPoster({
           height={640}
           loading="lazy"
           decoding="async"
+          ref={settled}
+          data-failed={failed || undefined}
+          onError={() => {
+            setFailed(true);
+          }}
         />
       </picture>
       <svg viewBox="0 0 100 100" className="story-climb-overlay">
@@ -242,8 +271,8 @@ function ClimbPoster({
           );
         })}
         <path className="story-climb-trail" d={trail} />
-        {emblem(from, "current")}
-        {emblem(to, "target")}
+        {spriteReady && emblem(from, "current")}
+        {spriteReady && emblem(to, "target")}
       </svg>
     </div>
   );

@@ -132,6 +132,8 @@ export default function CosmeticsInput({
             help="One per line, up to 120 characters each. Use the skin or hero name so our team can check the collection."
           />
           <Action
+            // Round 14 (S3): removing is not a primary.
+            variant="destructive"
             onClick={() => {
               setKeys((old) => old.filter((_, index) => index !== i));
               change({ groups: groups.filter((_, index) => index !== i) });
@@ -144,7 +146,7 @@ export default function CosmeticsInput({
       ))}
       <button
         type="button"
-        className="button"
+        className={publicReview ? "button secondary" : "button"}
         data-add-skin
         aria-describedby={describedBy}
         disabled={groups.length >= 60}

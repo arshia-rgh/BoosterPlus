@@ -69,30 +69,53 @@
     text-wrap: balance;
     overflow-wrap: break-word;
   }
-  h1 {
+  /* Round 12 (L4): a record's own title is the page's h1 (.record-title)
+     but keeps the h2 look it had, so every h1 rule leaves it out and every
+     h2 rule takes it in, at the same specificity (:where). */
+  h1:where(:not(.record-title)) {
     font-size: var(--fs-h1);
     font-stretch: 112%;
     line-height: 1.08;
     letter-spacing: -0.03em;
   }
-  h2 {
+  h1:where(.record-title) {
+    margin-block: 0.83em;
+  }
+  /* D2 (27 November): a record's or page's section headings are h2 under
+     its h1, but keep the h3 look they had (.section-heading), the mirror
+     of .record-title above, at the same specificity (:where). */
+  h2:where(:not(.section-heading)),
+  h1:where(.record-title) {
     font-size: var(--fs-h2);
     font-stretch: 106%;
     line-height: 1.15;
     letter-spacing: -0.015em;
   }
-  h3 {
+  h3:where(:not(.subsection-heading)),
+  h2:where(.section-heading) {
     font-size: var(--fs-h3);
     font-weight: 600;
     line-height: 1.3;
   }
-  h4 {
+  h2:where(.section-heading) {
+    margin-block: 1em;
+  }
+  h4,
+  h3:where(.subsection-heading) {
     font-size: var(--fs-body);
     font-weight: 600;
     line-height: 1.4;
   }
+  h3:where(.subsection-heading) {
+    margin-block: 1.33em;
+  }
   p {
     text-wrap: pretty;
+  }
+  /* Anchored headings land below the sticky header and game bar
+     (html scroll-padding-top) with room to breathe (R-026). */
+  :is(h1, h2, h3, section)[id] {
+    scroll-margin-top: var(--space-4);
   }
   small {
     font-size: var(--fs-small);
@@ -101,12 +124,17 @@
     color: inherit;
     text-decoration: none;
   }
-  /* Running-text links are always underlined in the action colour. */
-  :is(p, dd, td, label, legend) > a:not([class]) {
+  /* Every link is jade, and underlined in running text (register R-005).
+     Feature rules for nav, buttons and whole-card links still decide. */
+  :is(p, dd, td, li, label, legend) > a:not([class]) {
     color: var(--action);
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 0.2em;
+  }
+  :is(section, article, footer) > a:not([class]),
+  main div > a:not([class]) {
+    color: var(--action);
   }
   :focus-visible {
     outline: 2px solid var(--focus);
@@ -216,6 +244,12 @@
   .skip-link:focus-visible {
     transform: none;
   }
+  /* Headings that receive focus from script after navigation (route focus,
+     record sections) show no ring (R-009): they are not controls, and the
+     ring read as a stray box. Interactive elements keep theirs. */
+  :is(h1, h2, h3, section)[tabindex="-1"]:focus {
+    outline: none;
+  }
 }
 
 @media (forced-colors: active) {
@@ -239,5 +273,25 @@
   .skip-link,
   [data-print="hide"] {
     display: none;
+  }
+}
+
+/* Round 12 (L3): a record page's route heading (PageHeader `concealed`)
+   stays in the accessibility tree but out of the layout from the first
+   paint. The record names itself with its own h1 once it loads; until then
+   this is the page's h1. Overrides layer: the workspace register styles the
+   page heading as a 64 px row in the features layer. */
+@layer overrides {
+  .page-heading[data-concealed] {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    min-block-size: 0;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }

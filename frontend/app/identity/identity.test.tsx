@@ -425,8 +425,11 @@ it("does not expose upstream details for an unrecognized historical payment erro
     ),
   );
   await expect(get("/orders/synthetic/payment", sessionSchema)).rejects.toThrow(
-    "send support this code: payment_below_minimum.",
+    "That didn't go through. Try again.",
   );
+  await expect(
+    get("/orders/synthetic/payment", sessionSchema),
+  ).rejects.not.toThrow("payment_below_minimum");
   await expect(
     get("/orders/synthetic/payment", sessionSchema),
   ).rejects.not.toThrow("private upstream detail");

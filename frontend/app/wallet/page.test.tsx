@@ -46,7 +46,11 @@ const wallet = walletSchema.parse({
 function Query() {
   return <output aria-label="Page query">{useLocation().search}</output>;
 }
-function mount(search = "") {
+function mount(
+  search = "",
+  resource?: (path: string) => ReturnType<typeof useResource>,
+  state?: unknown,
+) {
   const session = sessionSchema.parse({
     user: {
       id: "customer",
@@ -68,22 +72,34 @@ function mount(search = "") {
     terms_version: "test",
     terms_url: "/terms",
   });
-  vi.mocked(useResource).mockImplementation((path) => ({
-    data: path.startsWith("/wallet/activity")
-      ? { entries: [], next: "" }
-      : wallet,
-    error: null,
-    loading: false,
-    reload: vi.fn(),
-  }));
-  render(
-    <MemoryRouter initialEntries={["/account/wallet" + search]}>
+  vi.mocked(useResource).mockImplementation(
+    resource ??
+      ((path) => ({
+        data: path.startsWith("/wallet/activity")
+          ? { entries: [], next: "" }
+          : wallet,
+        error: null,
+        loading: false,
+        reload: vi.fn(),
+      })),
+  );
+  const view = () => (
+    <MemoryRouter
+      initialEntries={[{ pathname: "/account/wallet", search, state }]}
+    >
       <AuthorizedIdentity.Provider value={{ session, refresh: async () => {} }}>
         <WalletPage />
         <Query />
       </AuthorizedIdentity.Provider>
-    </MemoryRouter>,
+    </MemoryRouter>
   );
+  const result = render(view());
+  return {
+    ...result,
+    rerender: () => {
+      result.rerender(view());
+    },
+  };
 }
 it("opens a linked top-up and preserves its stored order return and history cursor on close", () => {
   sessionStorage.setItem(`playora.wallet.return.customer.${id}`, order);
@@ -94,7 +110,7 @@ it("opens a linked top-up and preserves its stored order return and history curs
   // A confirmed top-up leads straight back to paying for the order.
   expect(
     within(dialog).getByRole("link", { name: "Back to your order" }),
-  ).toHaveAttribute("href", `/orders/${order}?section=payment`);
+  ).toHaveAttribute("href", `/orders/${order}/payment`);
   fireEvent.click(screen.getByRole("button", { name: "Close Your top-up" }));
   expect(
     screen.getByText("Recent top-ups", { exact: true }).closest("button"),
@@ -102,13 +118,44 @@ it("opens a linked top-up and preserves its stored order return and history curs
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(
     screen.getByRole("link", { name: "Back to your order" }),
-  ).toHaveAttribute("href", `/orders/${order}?section=payment`);
+  ).toHaveAttribute("href", `/orders/${order}/payment`);
   const params = new URLSearchParams(
     screen.getByLabelText("Page query").textContent,
   );
   expect(params.get("activity_after")).toBe("older");
   expect(params.get("order")).toBe(order);
   expect(params.has("topup")).toBe(false);
+});
+// D5: a top-up handed off from the funding form whose first read is already
+// "terms review" leaves preparation and opens its receipt with the status and
+// the support path. Nothing about the amount or the provider changes.
+it("opens the receipt with a support path when the first read is terms review", () => {
+  const reviewing = walletSchema.parse({
+    ...wallet,
+    topups: [{ ...wallet.topups[0], state: "terms_review" }],
+  });
+  mount(
+    `?topup=${id}`,
+    (path) => ({
+      data: path.startsWith("/wallet/activity")
+        ? { entries: [], next: "" }
+        : reviewing,
+      error: null,
+      loading: false,
+      reload: vi.fn(),
+    }),
+    { prepareWalletTopup: id, walletUser: "customer" },
+  );
+  const dialog = screen.getByRole("dialog", { name: "Your top-up" });
+  expect(dialog).toBeVisible();
+  expect(within(dialog).getByText("Invoice terms under review")).toBeVisible();
+  expect(
+    within(dialog).getByRole("link", { name: "Contact support" }),
+  ).toHaveAttribute("href", "/support");
+  expect(
+    screen.queryByRole("dialog", { name: "Preparing your wallet top-up." }),
+  ).not.toBeInTheDocument();
+  expect(within(dialog).getByText(/USD 20\.00/)).toBeVisible();
 });
 it("starts with top-up history closed and returns focus to the exact receipt link", () => {
   mount();
@@ -185,4 +232,68 @@ it("shows one region error when the wallet cannot load and holds Withdraw with i
   expect(withdraw).toHaveAccessibleDescription(
     "You can withdraw once your balance has loaded.",
   );
+});
+
+it("moves focus to the restored balance after a keyboard retry of a failed wallet (Y4)", () => {
+  let state: { data: unknown; error: unknown; loading: boolean } = {
+    data: null,
+    error: new Error("503"),
+    loading: false,
+  };
+  const reload = vi.fn(() => {
+    state = { data: null, error: null, loading: true };
+  });
+  const { rerender } = mount("", (path) =>
+    path === "/wallet"
+      ? { ...state, reload }
+      : {
+          data: { entries: [], next: "" },
+          error: null,
+          loading: false,
+          reload: vi.fn(),
+        },
+  );
+  const retry = screen.getByRole("button", { name: "Try again" });
+  retry.focus();
+  fireEvent.click(retry);
+  expect(reload).toHaveBeenCalledTimes(1);
+  rerender();
+  state = { data: wallet, error: null, loading: false };
+  rerender();
+  expect(
+    screen.getByText("Available cash").closest("[data-list-result]"),
+  ).toHaveFocus();
+});
+it("moves focus to the empty activity line after a keyboard retry of failed activity (Y4)", () => {
+  let activity: { data: unknown; error: unknown; loading: boolean } = {
+    data: null,
+    error: new Error("503"),
+    loading: false,
+  };
+  const reload = vi.fn(() => {
+    activity = { data: null, error: null, loading: true };
+  });
+  const { rerender } = mount("", (path) =>
+    path.startsWith("/wallet/activity")
+      ? { ...activity, reload }
+      : {
+          data: wallet,
+          error: null,
+          loading: false,
+          reload: vi.fn(),
+        },
+  );
+  const summary = screen
+    .getByText("Recent balance activity", { exact: true })
+    .closest("button");
+  if (summary?.getAttribute("aria-expanded") === "false")
+    fireEvent.click(summary);
+  const retry = screen.getByRole("button", { name: "Refresh activity" });
+  retry.focus();
+  fireEvent.click(retry);
+  expect(reload).toHaveBeenCalledTimes(1);
+  rerender();
+  activity = { data: { entries: [], next: "" }, error: null, loading: false };
+  rerender();
+  expect(screen.getByText("No wallet activity in this page.")).toHaveFocus();
 });

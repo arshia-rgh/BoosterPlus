@@ -119,7 +119,10 @@ function mount(search = "") {
         }),
         element: <GameShop detail />,
       },
-      { path: "/orders/:id", element: <h1>Owned payment destination</h1> },
+      {
+        path: "/orders/:id/:section?",
+        element: <h1>Owned payment destination</h1>,
+      },
       { path: "/games/:slug/shop", element: <h1>Shop destination</h1> },
     ],
     {
@@ -189,7 +192,10 @@ it("locks an uncertain reservation and retries exactly once with its original ke
   await screen.findByText("Owned payment destination");
   expect(post).toHaveBeenCalledTimes(2);
   expect(vi.mocked(post).mock.calls[1]?.[1]).toEqual(initial);
-  expect(router.state.location.search).toBe("?section=payment");
+  // 03 §3.1: the Payment path, with the focus state for its heading.
+  expect(router.state.location.pathname).toMatch(/^\/orders\/[^/]+\/payment$/);
+  expect(router.state.location.search).toBe("");
+  expect(router.state.location.state).toEqual({ focusPayment: true });
 });
 it("retains a draft across transport refresh and requires fresh acceptance after publication changes", async () => {
   const { router } = mount();
@@ -415,7 +421,8 @@ it("identifies and focuses invalid recipient fields while retaining every entere
   fireEvent.change(server, { target: { value: "   " } });
   fireEvent.click(submit);
   await waitFor(() => expect(server).toHaveFocus());
-  expect(server).toHaveAccessibleDescription(/Enter Server ID/);
+  // F8: "Enter your server ID." (the acronym keeps its capitals).
+  expect(server).toHaveAccessibleDescription(/Enter your server ID\./);
   expect(player).not.toHaveAttribute("aria-invalid");
   fireEvent.change(server, { target: { value: "1234" } });
   fireEvent.click(submit);
@@ -524,24 +531,33 @@ it("blocks stale prices during refresh and requires fresh consent for a same-tot
   });
   expect(post).not.toHaveBeenCalled();
 });
-it("keeps cleared and overstock quantities editable, without a misleading price", async () => {
-  product.available.fixture = 1;
-  mount();
+it("offers a Packs stepper only when the quantity can change, without a misleading price (R-066)", async () => {
+  product.available.fixture = 3;
+  const view = mount();
   await screen.findByText("Fixture item");
-  const input = screen.getByLabelText("Quantity");
+  const input = screen.getByRole("spinbutton", { name: "Packs" });
   const summary = screen.getByRole("complementary", { name: "Purchase total" });
   fireEvent.change(input, { target: { value: "" } });
-  expect(input).toHaveValue(null);
-  expect(summary).toHaveTextContent("Enter a whole number from 1 to 1.");
+  expect(input).toHaveValue("");
+  expect(summary).toHaveTextContent("Enter a whole number from 1 to 2.");
   expect(summary).not.toHaveTextContent(/USD|Updating price/);
-  fireEvent.change(input, { target: { value: "2" } });
-  expect(input).toHaveValue(2);
+  fireEvent.change(input, { target: { value: "3" } });
   expect(input).toHaveAccessibleDescription(
-    "Enter a whole number from 1 to 1.",
+    "Enter a whole number from 1 to 2.",
   );
   expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
   fireEvent.change(input, { target: { value: "1" } });
   expect(summary).toHaveTextContent("USD 12.34");
+  expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled();
+  // One pack in stock: nothing to choose, so no stepper; the total stands.
+  view.unmount();
+  product.available.fixture = 1;
+  mount();
+  await screen.findByText("Fixture item");
+  expect(screen.queryByRole("spinbutton", { name: "Packs" })).toBeNull();
+  expect(
+    screen.getByRole("complementary", { name: "Purchase total" }),
+  ).toHaveTextContent("USD 12.34");
   expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled();
 });
 it.each([0, 1])(

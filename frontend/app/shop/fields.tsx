@@ -31,7 +31,7 @@ export function ProductFields({
     <>
       {section === "basics" && (
         <>
-          <h3>Product details</h3>
+          <h2 className="section-heading">Product details</h2>
           <p>
             Describe exactly what the customer receives. These details become
             public after an approved revision is published.
@@ -91,11 +91,11 @@ export function ProductFields({
       {value.supplier &&
         (section === "variants" || section === "recipient") && (
           <section>
-            <h3>
+            <h2 className="section-heading">
               {section === "variants"
                 ? "Reviewed supplier offer"
                 : "Required delivery details"}
-            </h3>
+            </h2>
             <p>{instantDeliveryNames[value.supplier.method]}</p>
             <p>
               Quantity:{" "}
@@ -128,7 +128,7 @@ export function ProductFields({
         )}
       {section === "variants" && !value.supplier && (
         <>
-          <h3>Variants and prices</h3>
+          <h2 className="section-heading">Variants and prices</h2>
           <p>
             Each variant has its own compatibility, quantity limits and stock.
             Keep its key stable once published. Prices are exact minor units:
@@ -181,7 +181,7 @@ export function ProductFields({
       )}
       {section === "recipient" && !value.supplier && (
         <>
-          <h3>Delivery information</h3>
+          <h2 className="section-heading">Delivery information</h2>
           <p>
             Request only identifiers staff need to deliver the item. Never
             request passwords, verification codes or recovery information.
@@ -280,7 +280,7 @@ export function ProductFields({
       )}
       {section === "terms" && (
         <>
-          <h3>Delivery and commercial terms</h3>
+          <h2 className="section-heading">Delivery and commercial terms</h2>
           <p>
             Review the delivery method and approved commercial terms before
             saving.

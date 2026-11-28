@@ -1,3 +1,5 @@
+import { joinSeparators } from "../ui/separators";
+import { pillText } from "../ui/list-rows";
 import { useState } from "react";
 import { LocalTime } from "../ui/local-time";
 import { z } from "../validation";
@@ -51,8 +53,13 @@ export default function Deliveries() {
         {resource.data?.deliveries.map((delivery) => (
           <li key={delivery.id}>
             <span>
-              {delivery.state} · {delivery.attempts} attempts ·{" "}
-              {delivery.last_error || "No recorded failure"}
+              {joinSeparators(
+                [
+                  pillText(delivery.state),
+                  `${String(delivery.attempts)} attempts`,
+                  delivery.last_error || "No recorded failure",
+                ].join(" · "),
+              )}
             </span>
             <time dateTime={delivery.created_at}>
               <LocalTime value={delivery.created_at} />

@@ -331,6 +331,7 @@ export default function QuoteEditor({
                 }}
               />
               <Action
+                variant="destructive"
                 onClick={() => {
                   setReview(null);
                   setApproved(false);
@@ -342,6 +343,7 @@ export default function QuoteEditor({
             </fieldset>
           ))}
           <Action
+            variant="secondary"
             disabled={lines.length >= 20}
             onClick={() => {
               setReview(null);

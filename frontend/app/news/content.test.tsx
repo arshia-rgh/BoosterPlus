@@ -155,3 +155,89 @@ it("offers no viewer when the article has no usable picture", () => {
   expect(screen.queryByRole("button", { name: /Open picture/ })).toBeNull();
   expect(screen.queryByRole("dialog", { hidden: true })).toBeNull();
 });
+
+it("leaves nothing behind for an image block with no picture (round 7)", () => {
+  const { container } = render(
+    <ArticleContent
+      value={{
+        ...emptyDefinition,
+        title: "Fixture",
+        blocks: [
+          { ...emptyBlock("paragraph"), text: "Before" },
+          { ...emptyBlock("image"), text: "", source: "PLAYORA", url: "" },
+          {
+            ...emptyBlock("gallery"),
+            text: "Nothing to show",
+            images: [{ url: "", alt: "", source: "PLAYORA", caption: "" }],
+          },
+          { ...emptyBlock("paragraph"), text: "After" },
+        ],
+      }}
+    />,
+  );
+  // No orphan " · PLAYORA" caption and no empty figure or group.
+  expect(container.querySelector("figure")).toBeNull();
+  expect(container.querySelector("figcaption")).toBeNull();
+  expect(screen.queryByText(/· PLAYORA/)).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("group", { name: "Nothing to show" }),
+  ).not.toBeInTheDocument();
+});
+
+it("captions a shown picture without a leading separator", () => {
+  const { container } = render(
+    <ArticleContent
+      value={{
+        ...emptyDefinition,
+        title: "Fixture",
+        blocks: [
+          {
+            ...emptyBlock("image"),
+            text: "",
+            source: "PLAYORA",
+            url: "/catalog-assets/test.webp",
+            alt: "A picture",
+          },
+        ],
+      }}
+    />,
+  );
+  expect(container.querySelector("figcaption")).toHaveTextContent(/^PLAYORA$/);
+});
+
+it("never skips a heading level when an article starts with a subheading (round 31)", () => {
+  const blocks = [
+    { ...emptyBlock("heading"), level: 3, text: "Early note" },
+    { ...emptyBlock("heading"), level: 2, text: "Main section" },
+    { ...emptyBlock("heading"), level: 3, text: "Inner note" },
+  ];
+  const tags = (container: HTMLElement) =>
+    ["Early note", "Main section", "Inner note"].map((name) => {
+      const node = Array.from(
+        container.querySelectorAll(".news-body :is(h2, h3, h4)"),
+      ).find((heading) => heading.textContent === name);
+      return `${node?.tagName ?? ""}.${node?.className ?? ""}`;
+    });
+  // Preview (no published date): sections h3, subheadings h4.
+  const preview = render(
+    <ArticleContent value={{ ...emptyDefinition, title: "Draft", blocks }} />,
+  );
+  expect(tags(preview.container)).toEqual([
+    "H3.subsection-heading",
+    "H3.",
+    "H4.",
+  ]);
+  preview.unmount();
+  // Published: sections h2, subheadings h3.
+  const published = render(
+    <ArticleContent
+      value={{ ...emptyDefinition, title: "Live", blocks }}
+      publishedAt="2026-11-27T10:00:00Z"
+    />,
+  );
+  expect(tags(published.container)).toEqual([
+    "H2.section-heading news-subheading",
+    "H2.",
+    "H3.",
+  ]);
+});

@@ -73,18 +73,34 @@
     font-size: var(--fs-small);
     line-height: 1.5;
   }
-  .sign-in-panel .portal-sign-in-steps {
-    gap: var(--space-2);
-    margin: 0 0 var(--space-4);
-    font-size: var(--fs-micro);
+  /* The staff portal label, under the h1 (R-010). */
+  .sign-in-panel .sign-in-portal {
+    margin: 0 0 var(--space-6);
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    line-height: 1.5;
   }
-  .sign-in-panel .portal-sign-in-steps li {
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-sm);
-    background: var(--surface-2);
+  .sign-in-panel .sign-in-note,
+  .sign-in-panel .sign-in-switch p {
+    margin: var(--space-3) 0 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    line-height: 1.5;
+  }
+  .sign-in-panel .sign-in-switch .account-text-action {
+    min-block-size: var(--control-h-sm);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--action);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
   }
 
-  /* Methods: Google, then "or", then email. */
+  /* Methods: email (with the terms and its primary), then "or", then
+     Google (R-010). */
   .sign-in-panel .identity-grid {
     display: flex;
     flex-direction: column;
@@ -99,8 +115,8 @@
   /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
   .sign-in-panel
     .identity-grid
-    > form:has(.google-sign-in)
-    + .identity-section {
+    > .identity-section
+    + form:has(.google-sign-in) {
     position: relative;
     padding-block-start: var(--space-5);
     border-block-start: 1px solid var(--line);
@@ -109,8 +125,8 @@
   /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
   .sign-in-panel
     .identity-grid
-    > form:has(.google-sign-in)
-    + .identity-section::before {
+    > .identity-section
+    + form:has(.google-sign-in)::before {
     content: "or";
     content: "or" / "";
     position: absolute;
@@ -175,22 +191,42 @@
     line-height: 1.5;
   }
 
-  /* Consent sentence, below "Send verification code" (UX159). */
+  /* The terms checkbox sits above the primary (R-010): a 24 px box in a
+     44 px row. */
   .sign-in-consent {
-    margin: var(--space-4) 0 var(--space-2);
+    margin: 0;
     font-size: var(--fs-small);
     line-height: 1.5;
   }
   .sign-in-consent label {
     display: flex;
     gap: var(--space-3);
-    align-items: start;
+    align-items: center;
+    min-block-size: var(--control-h-md);
+    cursor: pointer;
   }
   .sign-in-consent input {
     flex-shrink: 0;
-    inline-size: 18px;
-    block-size: 18px;
-    margin-block-start: var(--space-0-5);
+    inline-size: var(--icon-lg);
+    block-size: var(--icon-lg);
+    margin: 0;
+    accent-color: var(--action);
+  }
+  .sign-in-consent .field-error {
+    margin: 0;
+  }
+  /* The email field keeps one error line reserved, so an empty submit shows
+     its inline error without moving the terms or the primary (R-011). */
+  .sign-in-method {
+    --sign-in-error-line: var(--icon-lg);
+  }
+  .sign-in-panel .sign-in-method .field-error {
+    min-block-size: var(--sign-in-error-line);
+    margin: 0;
+  }
+  /* The reserve is the field's own row gap plus one error line. */
+  .sign-in-method .ui-field:not(:has(.field-error)) {
+    padding-block-end: calc(var(--sign-in-error-line) + 0.55rem);
   }
   .sign-in-consent a {
     text-decoration: underline;

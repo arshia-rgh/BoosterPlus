@@ -234,12 +234,18 @@ it("shows a decision openly, with refund and deadline, and accepts without a typ
   const card = screen.getByRole("region", { name: "Active service case" });
   expect(card).toHaveTextContent("Decision: Cancel the order");
   expect(card).toHaveTextContent("Refund: USD 25.00 to your wallet");
+  expect(card.querySelector(".case-card-decision .money")).toHaveTextContent(
+    /^USD 25\.00$/,
+  );
   expect(card).toHaveTextContent("You can appeal until");
   expect(card).toHaveTextContent("You've appealed once.");
   expect(card).not.toHaveTextContent("Proposed outcome");
   expect(card).not.toHaveTextContent("cancel.");
   const refunds = screen.getByRole("region", { name: "Refunds" });
   expect(refunds).toHaveTextContent("USD 25.00 to your wallet");
+  expect(refunds.querySelector(".case-refund-head .money")).toHaveTextContent(
+    /^USD 25\.00$/,
+  );
   expect(refunds).toHaveTextContent("Waiting for approval");
   fireEvent.click(within(card).getByRole("button", { name: "See decision" }));
   const decision = screen.getByRole("region", { name: "Our decision" });
@@ -285,7 +291,7 @@ it("requires a written reason to appeal, at the field", async () => {
 });
 
 it("keeps staff replies inline, retains drafts on close, and guards a case switch without requiring a staff note for replies", async () => {
-  const one = { ...base, state: "open" };
+  const one = { ...base, state: "open", outcome: "unknown" };
   const two = { ...one, id: "case-two", state: "closed" };
   serve({
     "/cases/case-one": { case: one, events: [], next: 0 },
@@ -309,6 +315,11 @@ it("keeps staff replies inline, retains drafts on close, and guards a case switc
   fireEvent.click(screen.getByRole("button", { name: "Review case" }));
   const message = screen.getByLabelText("Message to the customer");
   expect(message).toBeVisible();
+  expect(message.closest("[data-edit-entry]")).not.toBeNull();
+  expect(screen.queryByText(/Last decision:/)).not.toBeInTheDocument();
+  expect(
+    screen.getByText("Case: Reply needed").closest("[data-phone-only]"),
+  ).not.toBeNull();
   expect(screen.getByLabelText("Decision")).toBeVisible();
   expect(
     screen.getByRole("option", { name: "Keep the order as it is" }),

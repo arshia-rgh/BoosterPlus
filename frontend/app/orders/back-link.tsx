@@ -1,0 +1,23 @@
+import { Link, useLocation, type Location } from "../portal-router";
+import { z } from "../validation";
+
+/**
+ * "← Order list" above the order record's h1 (round 8, F4). It keeps the
+ * list's search and filters when the record was opened from the list.
+ */
+export function OrderBackLink() {
+  const location: Location<unknown> = useLocation();
+  const source = z
+    .object({ orderListSearch: z.string().max(2048) })
+    .safeParse(location.state);
+  const to =
+    "/orders" +
+    (source.success
+      ? "?" + new URLSearchParams(source.data.orderListSearch).toString()
+      : "");
+  return (
+    <Link className="context-back" to={to}>
+      ← Order list
+    </Link>
+  );
+}

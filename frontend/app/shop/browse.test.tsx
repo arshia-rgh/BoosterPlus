@@ -87,10 +87,14 @@ it("defaults to ascending diamonds and submits sorting with filters, clearing th
   expect(query.get("region")).toBe("Global");
   expect(query.get("method")).toBe("id");
   expect(query.has("after")).toBe(false);
-  expect(screen.getByRole("link", { name: "Next products" })).toHaveAttribute(
-    "href",
-    expect.stringContaining("sort=price_asc"),
-  );
+  // The next-page link comes from the list reloaded for the new search, which
+  // can land after the URL changes when the whole suite runs in parallel.
+  await waitFor(() => {
+    expect(screen.getByRole("link", { name: "Next products" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("sort=price_asc"),
+    );
+  });
 });
 it.each(["diamonds_desc", "price_asc", "price_desc"])(
   "restores %s from the URL and clears to the default",
@@ -114,3 +118,50 @@ it.each(["diamonds_desc", "price_asc", "price_desc"])(
     expect(screen.getByLabelText("Region")).toHaveValue("");
   },
 );
+
+it("keeps a failed filter-options read quiet: a note above the filters with a text button (R-067)", async () => {
+  const reload = vi.fn();
+  vi.mocked(useResource).mockImplementation((path) => ({
+    data: path.endsWith("/filters") ? null : { items: [], next: "" },
+    loading: false,
+    error: path.endsWith("/filters") ? new Error("unavailable") : null,
+    reload: path.endsWith("/filters") ? reload : vi.fn(),
+  }));
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/games/:slug/shop",
+        element: <GameShop />,
+        loader: () => ({
+          slug: "fixture",
+          configuration: {
+            discovery: { capabilities: [{ service: "shop", state: "active" }] },
+          },
+          paused: false,
+        }),
+      },
+    ],
+    { initialEntries: ["/games/fixture/shop"] },
+  );
+  const view = render(<RouterProvider router={router} />);
+  const note = await screen.findByText(/Filters didn’t load/);
+  // A text button, not a primary, and no alert above the products.
+  const retry = screen.getByRole("button", { name: "Try again" });
+  expect(retry).toHaveClass("list-text-button");
+  expect(
+    screen.queryByRole("button", { name: /Retry filter options/ }),
+  ).toBeNull();
+  expect(view.container.querySelector(".error-notice")).toBeNull();
+  // The note comes before the filters, and the support code waits behind
+  // "Details".
+  const filters = screen.getByRole("button", { name: /Filters/ });
+  expect(
+    note.compareDocumentPosition(filters) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Details" })).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+  fireEvent.click(retry);
+  expect(reload).toHaveBeenCalledTimes(1);
+});

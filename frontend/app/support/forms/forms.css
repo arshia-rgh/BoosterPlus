@@ -296,7 +296,7 @@
   }
   .form-steps [aria-current] {
     color: var(--text, var(--text));
-    font-weight: 700;
+    font-weight: 600;
     box-shadow: 0 2px 0 var(--action);
   }
   .form-choices {
@@ -306,7 +306,7 @@
   }
   .form-choices legend {
     padding: 0;
-    font-weight: 700;
+    font-weight: 600;
     margin-bottom: 0.5rem;
   }
   .form-choice {
@@ -393,5 +393,15 @@
   }
   .form-more > .disclosure-trigger {
     color: var(--action);
+  }
+}
+
+/* Round 12 (L3): a form's bubble takes its full width from the first paint.
+   It used to fit "Loading form…" (137 px wide) and then grow to the loaded
+   card (535 px at 1024), moving the bubble on load (CLS 0.02–0.04). The
+   card already holds its loaded height. */
+@layer features {
+  .chat-workspace .message-bubble:has(> .chat-form-card) {
+    inline-size: 100%;
   }
 }

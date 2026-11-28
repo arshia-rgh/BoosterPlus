@@ -6,9 +6,13 @@ import {
   within,
 } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { NewsIndex } from "./public";
 import { emptyDefinition } from "./model";
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 function article(n: number) {
   return {
@@ -57,6 +61,7 @@ function show(path = "/games/fixture-game/news") {
 }
 
 it("renders one overlay NewsCard per article, with the first as the lead card (04 §8.1)", async () => {
+  vi.useFakeTimers({ now: new Date("2026-11-15T12:00:00Z"), toFake: ["Date"] });
   show();
   const cards = await screen.findAllByRole("article");
   expect(cards).toHaveLength(4);
@@ -67,7 +72,7 @@ it("renders one overlay NewsCard per article, with the first as the lead card (0
     const links = within(card).getAllByRole("link");
     expect(links).toHaveLength(1);
     expect(links[0]?.closest("h3")).not.toBeNull();
-    expect(card).toHaveTextContent("Nov 1, 2026");
+    expect(card).toHaveTextContent("1 Nov");
   }
   expect(
     within(cards[0] as HTMLElement).getByRole("link", {

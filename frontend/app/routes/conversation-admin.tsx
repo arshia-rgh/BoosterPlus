@@ -5,7 +5,7 @@ export function meta() {
 }
 export default function Page() {
   return (
-    <Identity title="Manage conversation" capability="admin">
+    <Identity record title="Manage conversation" capability="admin">
       <Thread admin />
     </Identity>
   );

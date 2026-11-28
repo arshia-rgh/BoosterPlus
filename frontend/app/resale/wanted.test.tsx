@@ -1,5 +1,10 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import {
+  createMemoryRouter,
+  Link,
+  MemoryRouter,
+  RouterProvider,
+} from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { useRef } from "react";
 import { get } from "../identity/api";
@@ -10,7 +15,7 @@ import {
   WantedTeaser,
   type WantedPublic,
 } from "./wanted";
-import { wantedIssues } from "./wanted-admin";
+import { WantedAccountsAdmin, wantedIssues } from "./wanted-admin";
 
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
@@ -128,6 +133,66 @@ for (const [name, setup] of [
     expect(screen.queryByRole("alert")).toBeNull();
     expect(request.textContent).not.toMatch(/\$|USD|price|guarantee|instant/i);
   });
+
+it("keeps the pending staff destination when the wanted game lookup finishes", async () => {
+  const game = {
+    id: "1",
+    slug: "mobile-legends",
+    name: "Mobile Legends",
+    archived: false,
+  };
+  let finishCatalog = () => {};
+  let finishDestination = () => {};
+  const catalog = new Promise<{ games: (typeof game)[]; next: string }>(
+    (resolve) => {
+      finishCatalog = () => {
+        resolve({ games: [game], next: "" });
+      };
+    },
+  );
+  const destination = new Promise<null>((resolve) => {
+    finishDestination = () => {
+      resolve(null);
+    };
+  });
+  vi.mocked(get).mockImplementation((path) =>
+    path.startsWith("/admin/catalog/")
+      ? catalog
+      : Promise.resolve({ items: [] }),
+  );
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/admin/wanted-accounts",
+        element: (
+          <>
+            <Link to="/admin/submissions">Submissions</Link>
+            <WantedAccountsAdmin />
+          </>
+        ),
+      },
+      {
+        path: "/admin/submissions",
+        loader: () => destination,
+        element: <h1>Submissions</h1>,
+      },
+    ],
+    { initialEntries: ["/admin/wanted-accounts"] },
+  );
+  render(<RouterProvider router={router} />);
+  fireEvent.click(screen.getByRole("link", { name: "Submissions" }));
+  expect(router.state.navigation.location?.pathname).toBe("/admin/submissions");
+  await act(async () => {
+    finishCatalog();
+    await catalog;
+  });
+  await act(async () => {
+    finishDestination();
+    await destination;
+  });
+  expect(router.state.location.pathname).toBe("/admin/submissions");
+  expect(screen.getByRole("heading", { name: "Submissions" })).toBeVisible();
+});
 
 it("validates admin text with the published limits", () => {
   expect(

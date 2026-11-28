@@ -1,4 +1,4 @@
-import { PurchaseSteps } from "../orders/purchase-steps";
+import { PurchaseSteps, paymentPage } from "../orders/purchase-steps";
 import { ConsentCheckbox } from "../ui/consent-checkbox";
 import { termsPage } from "../orders/consent-terms";
 import { DetailBreadcrumb } from "../catalog/detail-breadcrumb";
@@ -16,7 +16,8 @@ import { SupplierPurchase } from "./supplier-purchase";
 import { instantDeliveryNames, productDeliveryLabel } from "./delivery-method";
 import { Loading } from "../ui/loading";
 import "../catalog/service-tiles.css";
-import ShopArtwork from "./artwork";
+import { ShopPlate } from "./artwork";
+import { TilePlateSkeleton } from "../ui/tile-plate";
 import { TitleText } from "../ui/title-text";
 import { Suspense, useEffect, useState, useRef } from "react";
 import type { ShopSeed } from "./loaders.server";
@@ -36,8 +37,12 @@ import type { Release } from "../catalog/model";
 import { serviceAvailable } from "../catalog/public-discovery";
 import { Action, ErrorNotice, Text } from "../catalog/controls";
 import { minorDisplay } from "../catalog/dynamic-form";
-import { APIError, post, sessionSchema } from "../identity/api";
+import { APIError, errorMessage, post, sessionSchema } from "../identity/api";
 import { useResource, type ResourceSeed } from "../orders/resource";
+import { NumberStepper } from "../ui/number-stepper";
+import "../ui/list-rows.css";
+import { Icon } from "../ui/icon";
+import { Disclosure } from "../ui/primitives/disclosure";
 import {
   deliverySchema,
   publicPageSchema,
@@ -67,7 +72,7 @@ import "./shop-direction.css";
 export function GameShop({ detail = false }: { detail?: boolean }) {
   const release = useLoaderData<
     Release & {
-      initialShop?: Promise<ShopSeed | null>;
+      initialShop?: Promise<ShopSeed | null> | ShopSeed | null;
       initialProduct?: ResourceSeed<PublicProduct>;
     }
   >();
@@ -111,7 +116,7 @@ function ShopBrowse({
   initialShop,
 }: {
   slug: string;
-  initialShop?: Promise<ShopSeed | null> | undefined;
+  initialShop?: Promise<ShopSeed | null> | ShopSeed | null | undefined;
 }) {
   const [params, setParams] = useSearchParams();
   const navigation = useNavigation();
@@ -128,6 +133,27 @@ function ShopBrowse({
       {/* The game shell's h1 ("{Game} shop") names the page (04 §6.1);
           this h2 keeps the product cards' h3s in order. */}
       <h2 className="sr-only">Products</h2>
+      {/* R-067: a failed filter-options read is a quiet note above the
+          filters with a text button; the products still show, and the
+          support code waits behind "Details". */}
+      {!!facets.error && (
+        <div className="shop-filter-error" role="status">
+          <p>
+            <Icon name="warning-circle" className="shop-filter-error-icon" />
+            Filters didn’t load.{" "}
+            <button
+              type="button"
+              className="list-text-button"
+              onClick={facets.reload}
+            >
+              Try again
+            </button>
+          </p>
+          <Disclosure className="shop-filter-error-details" summary="Details">
+            <p>{errorMessage(facets.error)}</p>
+          </Disclosure>
+        </div>
+      )}
       <ListFilters
         title="Shop filters"
         values={filterValues}
@@ -194,15 +220,17 @@ function ShopBrowse({
           },
         ]}
       />
-      <ErrorNotice error={facets.error} />
-      {!!facets.error && (
-        <Action onClick={facets.reload}>Retry filter options</Action>
-      )}
       {navigation.state !== "idle" &&
         navigation.location.pathname === `/games/${slug}/shop` && (
           <p role="status">Updating products…</p>
         )}
-      {initialShop ? (
+      {/* Round 7 (CLS): products already read render directly. Inside a
+          Suspense boundary React's server renderer outlines a large
+          boundary behind its fallback even when it is ready, then swaps it
+          in after first paint, pushing the featured row and FAQ down. */}
+      {initialShop && !(initialShop instanceof Promise) ? (
+        <ShopResults slug={slug} initial={initialShop} />
+      ) : initialShop ? (
         <Suspense
           key={`${slug}?${params.toString()}`}
           fallback={<ShopGridSkeleton />}
@@ -230,10 +258,13 @@ function ShopBrowse({
  */
 function ShopGridSkeleton() {
   return (
-    <div className="shop-grid service-tiles shop-grid-skeleton" role="status">
+    <div
+      className="shop-grid service-tiles plate-grid shop-grid-skeleton"
+      role="status"
+    >
       <span className="ui-visually-hidden">Loading available products…</span>
       {[0, 1, 2, 3].map((index) => (
-        <div key={index} className="immersive-card" aria-hidden="true" />
+        <TilePlateSkeleton key={index} />
       ))}
     </div>
   );
@@ -280,21 +311,24 @@ function ShopResults({
                 </p>
               </div>
             ) : (
-              <div className="shop-grid service-tiles">
-                {resource.data.items.map((p, index) => (
-                  <article key={p.id} className="shop-card immersive-card">
-                    <div className="immersive-media aperture" data-size="card">
-                      <ShopArtwork
-                        placement="card"
-                        amountTile={p.definition.title}
-                        source={p.definition.asset}
-                        regions={p.definition.variants
-                          .filter((v) => v.enabled)
-                          .map((v) => v.region)}
-                        alt={p.definition.asset_alt}
-                        lazy={index >= 3}
-                      />
-                    </div>
+              <div className="shop-grid service-tiles plate-grid">
+                {resource.data.items.map((p) => (
+                  <article
+                    key={p.id}
+                    className="shop-card immersive-card plate-card"
+                  >
+                    {/* P-2: a typographic plate; item pictures stay off cards. */}
+                    <ShopPlate
+                      title={p.definition.title}
+                      regions={p.definition.variants
+                        .filter((v) => v.enabled)
+                        .map((v) => v.region)}
+                      unavailable={
+                        p.definition.supplier
+                          ? !p.supplier_available
+                          : !Object.values(p.available).some((v) => v > 0)
+                      }
+                    />
                     <div className="immersive-copy">
                       <h3 className="immersive-title">
                         <TitleText text={p.definition.title} />
@@ -643,7 +677,8 @@ function ProductFlow({
       const value = recipientValue(recipient, field.key);
       const message =
         field.required && !value.trim()
-          ? `Enter ${field.label}.`
+          ? // F8: "Enter your player ID." (an acronym keeps its capitals).
+            `Enter your ${field.label.charAt(0).toLowerCase()}${field.label.slice(1)}.`
           : // The API bounds Unicode code points (Go runes), not UTF-16 units.
             Array.from(value).length > field.max_length
             ? `Shorten ${field.label} to ${String(field.max_length)} characters or fewer.`
@@ -725,8 +760,12 @@ function ProductFlow({
       if (generation !== epoch.current) return;
       setRecipient({});
       setPending(null);
-      committed.current = `/orders/${order.order_id}`;
-      await navigate(`${committed.current}?section=payment`);
+      // 03 §3.1, round 8 (F8): the Payment path itself, with the state
+      // that moves focus to its heading (checkout.tsx). The leave guard
+      // lets exactly this committed path through.
+      const payment = paymentPage(order.order_id);
+      committed.current = payment.to;
+      await navigate(payment.to, { state: payment.state });
     } catch (cause) {
       if (generation !== epoch.current) return;
       if (
@@ -926,28 +965,36 @@ function ProductFlow({
                         </p>
                       )}
                     </div>
-                    {variant && (
+                    {/* R-066: a "Packs" stepper only when the quantity can
+                        change; the total below follows it. */}
+                    {variant && maximum > variant.min_quantity && (
                       <div className="catalog-label">
-                        <label htmlFor="shop-quantity">Quantity</label>
-                        <input
+                        <label htmlFor="shop-quantity">Packs</label>
+                        <NumberStepper
                           id="shop-quantity"
-                          type="number"
+                          label="packs"
+                          value={quantityInput}
                           min={variant.min_quantity}
                           max={maximum}
-                          step="1"
-                          aria-invalid={!valid}
-                          aria-describedby="shop-quantity-guidance"
-                          value={quantityInput}
-                          onChange={(e) => {
-                            options(variantKey, e.target.value);
+                          invalid={!valid}
+                          describedBy="shop-quantity-guidance"
+                          change={(value) => {
+                            options(variantKey, value);
                           }}
                         />
                         <p id="shop-quantity-guidance" className="quiet">
                           {quantityIssue ||
-                            `${range} units · ${String(stock)} in stock`}
+                            `${range} packs · ${String(stock)} in stock`}
                         </p>
                       </div>
                     )}
+                    {variant &&
+                      maximum <= variant.min_quantity &&
+                      quantityIssue && (
+                        <p id="shop-quantity-guidance" className="quiet">
+                          {quantityIssue}
+                        </p>
+                      )}
                     {signedIn ? (
                       <Action
                         size="lg"

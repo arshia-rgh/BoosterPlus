@@ -80,7 +80,7 @@
     min-height: 76vh;
     padding: 5rem 5vw;
   }
-  .page h1 {
+  .page h1:where(:not(.record-title)) {
     font-size: clamp(2.5rem, 6vw, 5rem);
     line-height: 1.1;
   }
@@ -105,6 +105,12 @@
     *::after {
       scroll-behavior: auto !important;
     }
+  }
+  /* Round 9 (G8): the same for the "Reduce motion" setting. */
+  :where(html[data-motion="reduce"]) *,
+  :where(html[data-motion="reduce"]) *::before,
+  :where(html[data-motion="reduce"]) *::after {
+    scroll-behavior: auto !important;
   }
 
   .identity-page {
@@ -179,7 +185,7 @@
   }
   .identity-page :is(p, li) > a:not(.button) {
     text-decoration: underline;
-    color: var(--info);
+    color: var(--action);
   }
   .identity-page :focus-visible {
     outline: 3px solid var(--action);
@@ -328,7 +334,7 @@
   }
   .package-price {
     font-size: 2rem;
-    color: var(--accent);
+    color: var(--money);
     overflow-wrap: anywhere;
   }
   .catalog-page :focus-visible {

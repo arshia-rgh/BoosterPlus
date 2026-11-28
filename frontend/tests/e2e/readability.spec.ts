@@ -54,14 +54,23 @@ for (const width of [320, 768, 1440]) {
           nodes.every((node) => getComputedStyle(node).marginLeft === "0px"),
         ),
     ).toBe(true);
-    const region = page.getByLabel("Region (required)", { exact: true });
-    const serverInput = page.getByLabel(/Server.*\(required\)/);
-    if (width >= 768) {
+    // The delivery group asks "Where you play" (region and server in one
+    // choice) beside "Your timezone".
+    const region = page.getByLabel("Where you play (required)", {
+      exact: true,
+    });
+    const serverInput = page.getByLabel("Your timezone (required)", {
+      exact: true,
+    });
+    // The group is one column at every width: its fields share one left
+    // edge and stack in order.
+    {
       const a = await region.boundingBox(),
         b = await serverInput.boundingBox();
       expect(a).not.toBeNull();
       expect(b).not.toBeNull();
-      expect(Math.abs((a?.y ?? 0) - (b?.y ?? 0))).toBeLessThan(2);
+      expect(Math.abs((a?.x ?? 0) - (b?.x ?? 0))).toBeLessThan(2);
+      expect(b?.y ?? 0).toBeGreaterThan((a?.y ?? 0) + (a?.height ?? 0));
     }
     await page.getByRole("button", { name: "Review order" }).click();
     await expect(region).toBeFocused();
@@ -128,10 +137,13 @@ for (const width of [1440, 390]) {
         (input?.y ?? 0) - (text?.y ?? 0) - (text?.height ?? 0),
       ).toBeLessThanOrEqual(10);
     }
-    // Refresh actions outside forms keep the secondary treatment.
-    const refresh = page.getByRole("button", {
-      name: "Refresh privacy requests",
-    });
+    // R-013: no Refresh controls; lists re-read when the visitor returns.
+    await expect(
+      page.getByRole("button", { name: "Refresh privacy requests" }),
+    ).toHaveCount(0);
+    // Actions outside forms keep the secondary treatment ("Complete form"
+    // on the protected-response card).
+    const refresh = page.getByRole("button", { name: "Complete form" });
     expect((await refresh.boundingBox())?.height ?? 0).toBeLessThan(46);
     expect(
       await refresh.evaluate((node) => getComputedStyle(node).backgroundColor),
@@ -274,6 +286,7 @@ test("account descriptions and complete terms remain readable at enlarged text",
 
 for (const viewport of [
   { width: 320, height: 800 },
+  { width: 320, height: 450 },
   { width: 1024, height: 600 },
 ]) {
   test(`SIMPLE234 enlarged purchase review stays reachable at ${String(viewport.width)} by ${String(viewport.height)}`, async ({
@@ -304,6 +317,29 @@ for (const viewport of [
           nodes.every((node) => node.scrollHeight <= node.clientHeight + 1),
         ),
     ).toBe(true);
+    // D8: below 768 the header scrolls away with the body and only the pay
+    // footer stays, so the body always has at least half the viewport.
+    if (viewport.width < 768) {
+      const space = await review.evaluate((node) => {
+        const foot = node.querySelector(".form-dialog-foot");
+        const head = node.querySelector(".form-dialog-head");
+        if (!foot || !head) throw new Error("Missing review parts");
+        return {
+          foot: getComputedStyle(foot).position,
+          head: getComputedStyle(head).position,
+          body: innerHeight - foot.getBoundingClientRect().height,
+          half: innerHeight / 2,
+        };
+      });
+      expect(space.head).not.toBe("sticky");
+      if (viewport.height < 600) {
+        // D16: below 600 px tall the footer scrolls with the sheet too.
+        expect(space.foot).toBe("static");
+      } else {
+        expect(space.foot).toBe("sticky");
+        expect(space.body).toBeGreaterThanOrEqual(space.half);
+      }
+    }
     const delivery = review.getByRole("heading", {
       name: "Delivery & inspection",
     });
@@ -331,6 +367,17 @@ for (const viewport of [
     await expect(consent).toBeFocused();
     await expect(consent).toHaveAttribute("aria-invalid", "true");
     await expect(consent).toBeInViewport();
+    // D16 (WCAG 2.4.11): nothing covers the focused checkbox.
+    expect(
+      await consent.evaluate((node) => {
+        const box = node.getBoundingClientRect();
+        const hit = document.elementFromPoint(
+          box.left + box.width / 2,
+          box.top + box.height / 2,
+        );
+        return hit === node || node.contains(hit);
+      }),
+    ).toBe(true);
     await heading.scrollIntoViewIfNeeded();
     await expect(
       review.getByRole("button", { name: "Close form" }),

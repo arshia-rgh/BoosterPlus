@@ -56,8 +56,11 @@ afterEach(() => {
 });
 /** Staff have no record page: the row's one link opens the access record. */
 async function openAccess() {
+  // The table's link; jsdom also renders the narrow-screen card list.
   fireEvent.click(
-    await screen.findByRole("link", { name: "Target Administrator" }),
+    within(await screen.findByRole("table")).getByRole("link", {
+      name: "Target Administrator",
+    }),
   );
   return screen.findByRole("dialog", {
     name: "Access: Target Administrator",
@@ -501,3 +504,38 @@ it.each([
     );
   },
 );
+
+it("hides recovery decisions on an admin phone and keeps a read-only line with the notice (round 11, J2)", async () => {
+  vi.mocked(get).mockImplementation((path) =>
+    Promise.resolve(
+      path.includes("recoveries")
+        ? {
+            recoveries: [
+              {
+                id: "recovery-two",
+                user_id: "5eed819a-a8d2-4736-81b1-06bfdc29d800",
+                new_email: "recovery@example.test",
+                created_at: "2026-10-08T00:00:00Z",
+              },
+            ],
+          }
+        : { audits: [], next: "" },
+    ),
+  );
+  mount(true, true);
+  await screen.findByText("Requested destination: recovery@example.test");
+  // The decision form (its choice, checkbox and button) is hidden below 768
+  // by the admin shell's `data-edit-entry` rule.
+  const resolve = screen.getByRole("button", { name: "Resolve recovery" });
+  expect(resolve.closest("[data-edit-entry]")).not.toBeNull();
+  for (const box of screen.getAllByRole("checkbox"))
+    expect(box.closest("[data-edit-entry]")).not.toBeNull();
+  // A phone shows the notice card and the request, read-only.
+  const note = screen.getByRole("note");
+  expect(note).toHaveAttribute("data-phone-only");
+  expect(note).toHaveTextContent("Editing needs a larger screen.");
+  const line = document.querySelector(".admin-recovery-summary");
+  expect(line).toHaveAttribute("data-phone-only");
+  expect(line).toHaveTextContent("5eed819a");
+  expect(line?.querySelector("input, textarea, select")).toBeNull();
+});

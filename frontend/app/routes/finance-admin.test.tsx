@@ -56,6 +56,32 @@ it("redirects the older ?view= form to the view's sub-route (03 §3.1)", async (
   expect(location("https://x.example/admin/finance")).toBeNull();
 });
 
+it("never redirects a view's single-fetch data request (round 14, S1)", async () => {
+  const { loader } = await import("./finance-admin");
+  const location = (url: string) => {
+    try {
+      loader({ request: new Request(url) });
+      return null;
+    } catch (error) {
+      expect(error).toBeInstanceOf(Response);
+      return (error as Response).headers.get("Location");
+    }
+  };
+  const routes = "_routes=..%2Fapp%2Froutes%2Ffinance-admin";
+  for (const view of ["cases", "deposits", "withdrawals", "payouts", "policy"])
+    expect(
+      location(`https://x.example/admin/finance/${view}.data?${routes}`),
+    ).toBeNull();
+  expect(location(`https://x.example/admin/finance.data?${routes}`)).toBeNull();
+  // The older form still redirects, to the page address without `_routes`.
+  expect(
+    location(`https://x.example/admin/finance.data?view=deposits&${routes}`),
+  ).toBe("/admin/finance/deposits");
+  expect(
+    location(`https://x.example/admin/finance/bogus.data?${routes}&a=1`),
+  ).toBe("/admin/finance?a=1");
+});
+
 it("does not redirect when no request is available", async () => {
   const { loader } = await import("./finance-admin");
   expect(loader()).toBeNull();

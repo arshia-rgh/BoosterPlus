@@ -129,7 +129,8 @@ for (const width of [320, 390, 768, 1280]) {
     failure = "success";
     await submit.click();
     await expect(
-      page.getByText("Offer: offered", { exact: true }),
+      // Status pills are sentence case (pillText, list-rows.tsx).
+      page.getByText("Offer: Offered", { exact: true }),
     ).toBeVisible();
     expect(calls).toBe(4);
     await page.screenshot({

@@ -1,4 +1,6 @@
+import { pillText } from "../ui/list-rows";
 import { ListFilters } from "../ui/list-filters";
+import { ListSkeleton, StaffRefresh } from "../ui/list-rows";
 import { financeViewPath } from "../payments/finance-views";
 import { LocalTime } from "../ui/local-time";
 import { useContext, useRef, useState } from "react";
@@ -21,6 +23,7 @@ import { minorAmount } from "../ui/price";
 import "./wallet.css";
 import { Link, useSearchParams } from "../portal-router";
 import { PersonLink } from "./staff-history";
+import { separator } from "../ui/separators";
 
 const queueSchema = z.object({
   withdrawals: z.array(withdrawalSchema),
@@ -381,7 +384,7 @@ function WithdrawalReview({
         </p>
       </div>
       <div>
-        <strong>{usd(item.amount_minor)}</strong>
+        <strong className="money">{usd(item.amount_minor)}</strong>
         <p>BNB Smart Chain</p>
       </div>
       <div className="wallet-row-status">
@@ -407,6 +410,7 @@ function WithdrawalReview({
         Review withdrawal
       </button>
       <WorkspaceDialog
+        money
         open={open}
         title={`Review ${usd(item.amount_minor)} withdrawal`}
         busy={busy || takeoverBusy}
@@ -426,9 +430,14 @@ function WithdrawalReview({
           · Requested <LocalTime value={item.created_at} />
         </p>
         <p>
-          Request {item.id} · {item.state}
+          {/* AB1: the state in plain words; no line starts with "·". */}
+          Request {item.id}
+          {separator}
+          {pillText(item.state)}
           {item.claimed_by && (
-            <> · Assigned to {mine ? "you" : item.claimed_by}</>
+            <>
+              {separator}Assigned to {mine ? "you" : item.claimed_by}
+            </>
           )}
         </p>
         {pending && (
@@ -665,113 +674,132 @@ function WithdrawalQueueView() {
         Claim a request before sending funds. One staff member handles the
         transfer and records its proof.
       </p>
-      {queue.data && !queue.error && (
-        <dl className="wallet-queue-summary" aria-label="Requests on this page">
-          <div>
-            <dt>Awaiting staff on this page</dt>
-            <dd>
-              {
-                queue.data.withdrawals.filter(
-                  (item) => item.state === "pending",
-                ).length
-              }
-            </dd>
-          </div>
-          <div>
-            <dt>Cash held on this page</dt>
-            <dd>
-              {usd(
-                queue.data.withdrawals
-                  .filter(
-                    (item) =>
-                      item.state === "pending" || item.state === "processing",
-                  )
-                  .reduce(
-                    (total, item) => total + BigInt(item.amount_minor),
-                    0n,
-                  )
-                  .toString(),
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>Requests on this page</dt>
-            <dd>{queue.data.withdrawals.length}</dd>
-          </div>
-        </dl>
-      )}
-      {/* ListFilters (§6.9): the person ID is the search, the status a
+      {/* Round 12 (L3): one skeleton until the queue's first read answers,
+          and nothing below it painted. The page summary used to arrive
+          above the filters and push them down (CLS 0.01–0.02). */}
+      {!queue.data && !queue.error ? (
+        <ListSkeleton label="Loading withdrawal requests…" variant="rows" />
+      ) : (
+        <>
+          {queue.data && !queue.error && (
+            <dl
+              className="wallet-queue-summary"
+              aria-label="Requests on this page"
+            >
+              <div>
+                <dt>Awaiting staff on this page</dt>
+                <dd>
+                  {
+                    queue.data.withdrawals.filter(
+                      (item) => item.state === "pending",
+                    ).length
+                  }
+                </dd>
+              </div>
+              <div>
+                <dt>Cash held on this page</dt>
+                <dd className="money">
+                  {usd(
+                    queue.data.withdrawals
+                      .filter(
+                        (item) =>
+                          item.state === "pending" ||
+                          item.state === "processing",
+                      )
+                      .reduce(
+                        (total, item) => total + BigInt(item.amount_minor),
+                        0n,
+                      )
+                      .toString(),
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>Requests on this page</dt>
+                <dd>{queue.data.withdrawals.length}</dd>
+              </div>
+            </dl>
+          )}
+          {/* ListFilters (§6.9): the person ID is the search, the status a
           grouped filter; Refresh is one secondary action. */}
-      <ListFilters
-        title="Filter withdrawals"
-        values={Object.fromEntries(
-          (["user_id", "state"] as const).flatMap((key) => {
-            const value = params.get(key);
-            return value ? [[key, value]] : [];
-          }),
-        )}
-        search={{ key: "user_id", label: "Person ID" }}
-        fields={[
-          {
-            key: "state",
-            label: "Withdrawal status",
-            options: [
-              ["", "All statuses"],
-              ["pending", "Awaiting staff"],
-              ["processing", "Claimed / processing"],
-              ["completed", "Sent"],
-              ["failed", "Failed / hold released"],
-            ],
-          },
-        ]}
-        apply={(next) => {
-          filter({ user_id: next.user_id ?? "", state: next.state ?? "" });
-        }}
-      />
-      <div className="admin-list-actions">
-        <Action
-          variant="secondary"
-          disabled={queue.loading}
-          onClick={queue.reload}
-        >
-          Refresh withdrawal queue
-        </Action>
-      </div>
-      <ErrorNotice error={queue.error} />
-      {queue.loading && <p role="status">Checking withdrawal requests…</p>}
-      {queue.data?.withdrawals.length === 0 && <p>No withdrawal requests.</p>}
-      {!queue.error &&
-        queue.data?.withdrawals.map((item) => (
-          <WithdrawalReview
-            key={item.id}
-            item={item}
-            staff={staff}
-            reload={queue.reload}
-            selected={params.get("withdrawal") === item.id}
+          <ListFilters
+            title="Filter withdrawals"
+            values={Object.fromEntries(
+              (["user_id", "state"] as const).flatMap((key) => {
+                const value = params.get(key);
+                return value ? [[key, value]] : [];
+              }),
+            )}
+            search={{ key: "user_id", label: "Person ID" }}
+            fields={[
+              {
+                key: "state",
+                label: "Withdrawal status",
+                options: [
+                  ["", "All statuses"],
+                  ["pending", "Awaiting staff"],
+                  ["processing", "Claimed / processing"],
+                  ["completed", "Sent"],
+                  ["failed", "Failed / hold released"],
+                ],
+              },
+            ]}
+            apply={(next) => {
+              filter({ user_id: next.user_id ?? "", state: next.state ?? "" });
+            }}
           />
-        ))}
-      <div className="wallet-actions">
-        {cursor && (
-          <Action
-            variant="secondary"
-            onClick={() => {
-              setCursor("");
-            }}
-          >
-            Latest requests
-          </Action>
-        )}
-        {queue.data?.next && (
-          <Action
-            variant="secondary"
-            onClick={() => {
-              setCursor(queue.data?.next ?? "");
-            }}
-          >
-            Next requests
-          </Action>
-        )}
-      </div>
+          <div className="admin-list-actions">
+            <Action
+              variant="secondary"
+              disabled={queue.loading}
+              onClick={queue.reload}
+            >
+              Refresh withdrawal queue
+            </Action>
+          </div>
+          <ErrorNotice error={queue.error} />
+          {queue.loading && (
+            <p role="status" className="ui-visually-hidden">
+              Checking withdrawal requests…
+            </p>
+          )}
+          {queue.data?.withdrawals.length === 0 && (
+            <p>No withdrawal requests.</p>
+          )}
+          {!queue.error &&
+            queue.data?.withdrawals.map((item) => (
+              <WithdrawalReview
+                key={item.id}
+                item={item}
+                staff={staff}
+                reload={queue.reload}
+                selected={params.get("withdrawal") === item.id}
+              />
+            ))}
+          <div className="wallet-actions">
+            {cursor && (
+              <Action
+                variant="secondary"
+                onClick={() => {
+                  setCursor("");
+                }}
+              >
+                Latest requests
+              </Action>
+            )}
+            {queue.data?.next && (
+              <Action
+                variant="secondary"
+                onClick={() => {
+                  setCursor(queue.data?.next ?? "");
+                }}
+              >
+                Next requests
+              </Action>
+            )}
+          </div>
+        </>
+      )}
     </section>
   );
 }
@@ -798,19 +826,19 @@ export function TopupExceptions() {
         Check these requests against incoming provider evidence. An uncertain
         invoice may already exist.
       </p>
-      <Action
-        variant="secondary"
-        disabled={queue.loading}
-        onClick={queue.reload}
-      >
-        Refresh top-up exceptions
-      </Action>
+      <StaffRefresh
+        loading={queue.loading}
+        requestedAt={queue.requestedAt}
+        reload={queue.reload}
+      />
       <ErrorNotice error={queue.error} />
       {queue.data?.topups.length === 0 && <p>No top-up exceptions.</p>}
       {queue.data?.topups.map((item) => (
         <article className="wallet-record" key={item.id}>
           <strong>
-            {usd(item.amount_minor)} ·{" "}
+            {/* AA2 (D1): only the amount takes the money style. */}
+            <span className="money">{usd(item.amount_minor)}</span>
+            {separator}
             {item.state === "uncertain"
               ? "Invoice creation uncertain"
               : "Payment review"}

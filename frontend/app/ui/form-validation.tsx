@@ -239,6 +239,7 @@ export function TextField({
   pattern,
   help,
   defaultValue,
+  missing,
 }: {
   name: string;
   label: string;
@@ -250,6 +251,8 @@ export function TextField({
   pattern?: string;
   help?: ReactNode;
   defaultValue?: string | undefined;
+  /** The inline message when the field is left empty ("Enter your email address"). */
+  missing?: string;
 }) {
   const id = useId();
   const validation = useContext(FieldValidation);
@@ -281,6 +284,7 @@ export function TextField({
         maxLength={maxLength}
         inputMode={inputMode}
         pattern={pattern}
+        data-missing={missing}
         aria-invalid={error ? true : undefined}
         aria-describedby={described}
         onChange={() => {
@@ -386,7 +390,7 @@ export function nativeFieldIssues(form: HTMLFormElement): FieldIssue[] {
     const message = element.validity.valueMissing
       ? element instanceof HTMLInputElement && element.type === "checkbox"
         ? "Confirm this before continuing."
-        : "Complete this field."
+        : (element.dataset.missing ?? "Complete this field.")
       : element.validity.typeMismatch
         ? "Enter a valid email address."
         : element.validity.patternMismatch

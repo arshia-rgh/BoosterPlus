@@ -1,6 +1,7 @@
 import { secondaryCapture } from "./secondary-capture";
 import { expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { everySectionAxe } from "./section-axe";
 export async function reviewJourney(
   admin: Page,
   buyer: Page,
@@ -80,6 +81,7 @@ export async function reviewJourney(
   expect((await new AxeBuilder({ page: admin }).analyze()).violations).toEqual(
     [],
   );
+  await everySectionAxe(admin);
   const publicResponse = await buyer.goto(`/games/${slug}/reviews`);
   expect(publicResponse?.status()).toBe(200);
   const html = await publicResponse?.text();
@@ -120,6 +122,7 @@ export async function reviewJourney(
   expect((await new AxeBuilder({ page: buyer }).analyze()).violations).toEqual(
     [],
   );
+  await everySectionAxe(buyer);
   await expect(buyer.getByText(/Private review note:/)).toHaveCount(0);
   await buyer.goto(`/orders/${orderID}?section=progress`);
   await buyer
@@ -138,6 +141,16 @@ export async function reviewJourney(
   await buyer
     .getByRole("button", { name: "Withdraw my review", exact: true })
     .click();
+  // J7 (round 11): withdrawing asks first, in an alert dialog whose heading
+  // takes focus; "Keep my review" is the primary.
+  const confirmWithdraw = buyer.getByRole("alertdialog", {
+    name: "Withdraw your review?",
+  });
+  await expect(confirmWithdraw.getByRole("heading")).toBeFocused();
+  await confirmWithdraw
+    .getByRole("button", { name: "Withdraw my review", exact: true })
+    .click();
+  await expect(confirmWithdraw).toHaveCount(0);
   await expect(
     buyer.getByText("Withdrawn · 1/5", { exact: true }),
   ).toBeVisible();
@@ -147,19 +160,30 @@ export async function reviewJourney(
       "The customer withdrew this review. Staff cannot republish it.",
     ),
   ).toBeVisible();
+  // R-088 (round 10, H1): below 768 an admin row's action menu is hidden;
+  // staff act from 768, so a phone run checks the source links there.
+  const phone = admin.viewportSize();
+  if (phone && phone.width < 768)
+    await admin.setViewportSize({ width: 768, height: 1024 });
   await admin.goto("/admin/media?state=ready");
   await expect(
     admin.getByRole("region", { name: "Media files" }),
   ).toBeVisible();
   await secondaryCapture(admin, "media-directory", device);
-  // Source records are in the row's actions menu (DESIGN §6.9).
-  await admin
-    .getByRole("button", { name: /^Actions for File / })
-    .first()
-    .click();
-  const conversation = admin
-    .getByRole("link", { name: "Open authorized conversation", exact: true })
+  // Source records are in each row's actions menu (DESIGN §6.9). A closed
+  // menu is hidden, so pick the row whose menu holds a conversation link
+  // (the first row may be an order's file), then open that menu.
+  const fileRow = admin
+    .locator("tr")
+    .filter({
+      has: admin.locator("a", { hasText: "Open authorized conversation" }),
+    })
     .first();
+  await fileRow.getByRole("button", { name: /^Actions for File / }).click();
+  const conversation = fileRow.getByRole("link", {
+    name: "Open authorized conversation",
+    exact: true,
+  });
   await expect(conversation).toBeVisible();
   await conversation.click();
   await expect(
@@ -170,6 +194,7 @@ export async function reviewJourney(
     .getByRole("link", { name: "← Media directory", exact: true })
     .click();
   await expect(admin).toHaveURL(/\/admin\/media\?state=ready$/);
+  if (phone && phone.width < 768) await admin.setViewportSize(phone);
   await buyer.goto(`/games/${slug}/reviews`);
   await expect(
     buyer.getByText("Updated honest feedback after the response.", {

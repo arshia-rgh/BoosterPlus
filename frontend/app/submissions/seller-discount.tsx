@@ -128,7 +128,9 @@ export default function SellerDiscount({ id }: { id: string }) {
       className="catalog-section seller-discount"
       aria-labelledby={`price-${id}`}
     >
-      <h3 id={`price-${id}`}>Price and discount</h3>
+      <h2 id={`price-${id}`} className="section-heading">
+        Price and discount
+      </h2>
       {message && <p role="status">{message}</p>}
       <dl className="seller-discount-facts">
         <div>
@@ -285,7 +287,9 @@ function RequestCard({
         data-state="live"
         aria-labelledby={`live-${request.id}`}
       >
-        <h4 id={`live-${request.id}`}>Current discount</h4>
+        <h3 id={`live-${request.id}`} className="subsection-heading">
+          Current discount
+        </h3>
         <p>
           <OfferTag>{offLabel(f.percent_off)}</OfferTag>{" "}
           <StatusBadge tone="positive">Live</StatusBadge>
@@ -302,6 +306,7 @@ function RequestCard({
         {!confirming && <ErrorNotice error={error} />}
         {confirming && (
           <DiscountConfirmation
+            money
             title="Remove discount?"
             busy={busy}
             close={() => {
@@ -360,12 +365,10 @@ function RequestCard({
     );
   const onHold = request.view === "on_hold";
   return (
-    <section
-      className="seller-discount-card"
-      data-state={request.view}
-      aria-labelledby={`request-${request.id}`}
-    >
-      <h4 id={`request-${request.id}`}>Request awaiting review</h4>
+    // Not a landmark: a sale can list more than one request, and each would
+    // be a second region with the same name (axe landmark-unique, as D13).
+    <div className="seller-discount-card" data-state={request.view}>
+      <h3 className="subsection-heading">Request awaiting review</h3>
       <p>
         <StatusBadge tone={onHold ? "info" : "warning"}>
           {onHold ? "On hold" : "Waiting for review"}
@@ -401,7 +404,7 @@ function RequestCard({
       >
         Withdraw request
       </Button>
-    </section>
+    </div>
   );
 }
 
@@ -593,9 +596,9 @@ function DiscountPanel({
   };
   return (
     <div className="seller-discount-panel form-panel">
-      <h4 ref={heading} tabIndex={-1}>
+      <h3 ref={heading} tabIndex={-1} className="subsection-heading">
         Request a discount
-      </h4>
+      </h3>
       <p>Your price changes only after PLAYORA approves.</p>
       {replacing && (
         <p className="quiet">
@@ -721,7 +724,7 @@ function DiscountPanel({
       )}
       {preview && (
         <section aria-label="If approved" className="seller-discount-preview">
-          <h5>If approved</h5>
+          <h4>If approved</h4>
           <p className="quiet">
             Compared with your original agreement. Your current price is shown
             above.

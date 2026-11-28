@@ -72,7 +72,7 @@
   }
   .operation-count {
     font-size: 2rem;
-    font-weight: 700;
+    font-weight: 600;
     margin-block: 0.5rem;
   }
   .wrap-anywhere {
@@ -93,7 +93,7 @@
   .report-scroll caption {
     padding: 1rem;
     text-align: left;
-    font-weight: 700;
+    font-weight: 600;
   }
   .report-scroll th,
   .report-scroll td {
@@ -152,23 +152,26 @@
     padding: 2.5rem clamp(1rem, 3vw, 3rem) 5rem;
     min-width: 0;
   }
-  .admin-app h1 {
+  .admin-app h1:where(:not(.record-title)) {
     font-size: var(--fs-h1);
     font-stretch: 112%;
     letter-spacing: -0.03em;
     line-height: 1.08;
     margin: 0.5rem 0 2rem;
   }
-  .admin-app h2 {
+  /* D2: section headings (h2) keep the h3 size, subsections (h3) the h4. */
+  .admin-app h2:where(:not(.section-heading)),
+  .admin-app h1:where(.record-title) {
     font-size: 1.25rem;
     letter-spacing: -0.025em;
   }
-  .admin-app h3 {
+  .admin-app h3:where(:not(.subsection-heading)),
+  .admin-app h2:where(.section-heading) {
     font-size: 1rem;
   }
   .admin-app .report-preview-title {
     font-size: 1rem;
-    font-weight: 700;
+    font-weight: 600;
     line-height: normal;
     letter-spacing: normal;
     margin: 1em 0;
@@ -323,6 +326,14 @@
       scroll-behavior: auto;
     }
   }
+  /* Round 9 (G8): the same for the "Reduce motion" setting. */
+  :where(html[data-motion="reduce"]) .admin-app *,
+  :where(html[data-motion="reduce"]) .admin-app *::before,
+  :where(html[data-motion="reduce"]) .admin-app *::after {
+    transition: none;
+    animation: none;
+    scroll-behavior: auto;
+  }
 
   .admin-app .sr-only {
     position: absolute;
@@ -388,5 +399,107 @@
     border-block-end-color: var(--action);
     background: none;
     color: var(--text);
+  }
+}
+
+/* R-086: one filter bar. From 1024 the five filters share a 12-column row
+   (Report 3, From 2, To 2, Status 2, Search 3) with "Apply" after it, and
+   the preview starts right under the bar. */
+@layer features {
+  .report-form > fieldset {
+    gap: var(--space-3) var(--space-4);
+    align-items: end;
+    padding: var(--space-4);
+  }
+  .report-form-help {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .report-empty {
+    color: var(--text-muted);
+  }
+  .report-form > fieldset > legend {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  @media (min-width: 1024px) {
+    .report-form > fieldset {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+    :where(.report-form > fieldset) > .catalog-label:nth-of-type(1),
+    :where(.report-form > fieldset) > .catalog-label:nth-of-type(5) {
+      grid-column: span 3;
+    }
+    :where(.report-form > fieldset) > .catalog-label:nth-of-type(2),
+    :where(.report-form > fieldset) > .catalog-label:nth-of-type(3),
+    :where(.report-form > fieldset) > .catalog-label:nth-of-type(4) {
+      grid-column: span 2;
+    }
+    .report-form > fieldset > .report-form-help {
+      grid-column: 1 / 10;
+    }
+    .report-form > fieldset > .btn {
+      grid-column: 10 / -1;
+      justify-self: end;
+    }
+  }
+}
+
+/* R-085: the order payment queue. Filter chips (the content editor's
+   segmented look) and one row per attempt with hairlines, no nested cards. */
+@layer features {
+  .finance-filter-chips {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+  }
+  .finance-filter-chips > button {
+    min-block-size: var(--control-h-sm);
+    padding-inline: var(--space-3);
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: var(--fs-small);
+    cursor: pointer;
+  }
+  .finance-filter-chips > button[aria-pressed="true"] {
+    background: var(--surface-3);
+    color: var(--text);
+  }
+  .finance-filter-chips > button:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+  }
+  .finance-rows {
+    margin: 0;
+    padding: 0;
+    border-block-start: 1px solid var(--line);
+    list-style: none;
+  }
+  .finance-rows > li {
+    display: grid;
+    gap: var(--space-1);
+    padding-block: var(--space-4);
+    border-block-end: 1px solid var(--line);
+  }
+  .finance-rows > li > :is(h3, p) {
+    margin: 0;
+  }
+  .finance-rows > li > h3 {
+    font-size: var(--fs-body);
+  }
+  .finance-rows > li > :is(p, small) {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
   }
 }

@@ -25,7 +25,7 @@
     flex: 1 1 18rem;
     min-width: 0;
   }
-  .wallet-entry h3 {
+  .wallet-entry :is(h3:where(:not(.subsection-heading)), .section-heading) {
     margin-block: 0.25rem;
   }
   .wallet-entry-amounts,
@@ -75,6 +75,7 @@
   .wallet-figure {
     margin-block: 0.25rem;
     font-size: clamp(1.65rem, 4vw, 2.5rem);
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: var(--money);
     overflow-wrap: anywhere;
@@ -201,10 +202,12 @@
     display: block;
     margin-block: 0.4rem;
     font-size: clamp(1.25rem, 3vw, 1.8rem);
+    color: var(--money);
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
   }
-  .wallet-credit-summary h3 {
+  .wallet-credit-summary :is(h2, h3) {
     margin: 0.5rem 0;
     font-size: 1.15rem;
   }
@@ -231,7 +234,7 @@
   }
   .wallet-disclosure-title {
     font-size: 1rem;
-    font-weight: 650;
+    font-weight: 600;
   }
   .wallet-count {
     padding: 0.1rem 0.5rem;
@@ -279,7 +282,6 @@
     align-items: center;
     min-height: 44px;
     padding-block: 0.5rem;
-    color: var(--money);
     text-underline-offset: 0.2em;
   }
   .wallet-row-status {
@@ -338,7 +340,7 @@
     margin: 1rem 0;
   }
   .wallet-admin .workspace-detail-body legend {
-    font-weight: 650;
+    font-weight: 600;
     margin-bottom: 0.5rem;
   }
   @media (max-width: 700px) {
@@ -404,7 +406,7 @@
   .wallet-profile-facts dd {
     margin: 0.35rem 0 0;
     font-size: 1.15rem;
-    font-weight: 700;
+    font-weight: 600;
     overflow-wrap: anywhere;
   }
   @media (max-width: 600px) {
@@ -497,5 +499,36 @@
     margin: var(--space-2) 0 0;
     color: var(--text-muted);
     font-size: var(--fs-small);
+  }
+}
+
+/* R-096: the booster wallet's three figures, each with one line under it,
+   and the rules behind "How pay works". */
+@layer features {
+  .wallet-balance-grid[data-figures="3"] {
+    grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr));
+  }
+  .wallet-overview .wallet-figure-note {
+    margin: var(--space-1) 0 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .wallet-pay-rules {
+    margin-block: 0 var(--space-4);
+  }
+  .wallet-pay-rules p {
+    margin: 0 0 var(--space-3);
+    max-inline-size: 65ch;
+    color: var(--text-muted);
+  }
+  @media (width < 768px) {
+    .wallet-balance-grid[data-figures="3"] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .wallet-balance-grid[data-figures="3"] > div + div {
+      border-left: 0;
+      border-top: 1px solid var(--line);
+      padding: var(--space-3) 0 0;
+    }
   }
 }

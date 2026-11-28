@@ -68,7 +68,9 @@ export default function StaffControls({
   return (
     <ActionFields error={error} busy={busy}>
       <section className="chat-staff-controls">
-        <h3>Manage conversation</h3>
+        {/* Build-36 run: an h2 under the page h1 (axe heading-order); D2
+            keeps the h3 look. */}
+        <h2 className="section-heading">Manage conversation</h2>
         {dirty && observed !== thread.version && (
           <p role="status">
             Conversation changed while you were editing. Review fresh controls

@@ -220,7 +220,9 @@ export function FinalPayPanel({
     <ActionFields error={error} busy={busy}>
       <section className="final-pay" aria-labelledby="final-pay-heading">
         <h3 id="final-pay-heading">Set final pay</h3>
-        <p className="final-pay-agreed">Agreed pay: {usd(agreed)}</p>
+        <p className="final-pay-agreed">
+          Agreed pay: <span className="money">{usd(agreed)}</span>
+        </p>
         {caseOpen ? (
           <p role="alert">
             Close the open case on this order first.{" "}
@@ -290,6 +292,7 @@ export function FinalPayPanel({
         )}
         {confirming && (
           <FormDialog
+            money
             title={
               zero
                 ? `Close ${name}'s pay with nothing?`
@@ -362,7 +365,9 @@ export function FinalPayOutcome({ item }: { item: Earnings }) {
         {usd(amount)}
       </p>
       {item.final_from_minor && (
-        <p className="quiet">Agreed: {usd(item.final_from_minor)}</p>
+        <p className="quiet">
+          Agreed: <span className="money">{usd(item.final_from_minor)}</span>
+        </p>
       )}
       <p>
         <strong>Why:</strong> {reason}

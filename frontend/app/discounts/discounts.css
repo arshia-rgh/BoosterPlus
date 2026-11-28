@@ -21,9 +21,10 @@
   .discount-muted {
     color: var(--muted);
   }
+  /* AB2 (D1): a percentage is not money. */
   .discount-percent {
-    color: var(--money);
-    font-weight: 750;
+    color: var(--text);
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
   .discount-message {
@@ -90,7 +91,7 @@
   .discount-tabs a[aria-current="page"] {
     background: var(--accent);
     color: var(--on-action);
-    font-weight: 700;
+    font-weight: 600;
   }
   .discount-tabs a:focus-visible,
   .discount-open a:focus-visible,
@@ -151,7 +152,7 @@
     background: none;
     color: var(--text);
     font-size: 0.875rem;
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: normal;
     text-transform: none;
   }
@@ -179,7 +180,7 @@
     min-height: 44px;
     min-width: 44px;
     color: var(--text);
-    font-weight: 650;
+    font-weight: 600;
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }
@@ -336,7 +337,7 @@
     padding: 0;
     margin-bottom: 0.6rem;
     font-size: 0.925rem;
-    font-weight: 650;
+    font-weight: 600;
   }
   .discount-grid {
     display: grid;
@@ -384,7 +385,7 @@
     right: 0.9rem;
     transform: translateY(-50%);
     color: var(--text-muted);
-    font-weight: 700;
+    font-weight: 600;
   }
   .discount-choices {
     display: grid;
@@ -578,7 +579,7 @@
   .discount-tiles dd {
     margin: 0.15rem 0 0;
     font-size: 1.15rem;
-    font-weight: 750;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
   .discount-showing {
@@ -728,7 +729,7 @@
   }
   .seller-facts dd {
     margin: 0;
-    font-weight: 650;
+    font-weight: 600;
   }
   .seller-reject {
     display: grid;
@@ -781,7 +782,7 @@
     color: var(--accent);
     font: inherit;
     font-size: 0.875rem;
-    font-weight: 650;
+    font-weight: 600;
     text-decoration: underline;
     text-underline-offset: 0.2em;
     cursor: pointer;
@@ -857,5 +858,31 @@
   .discount-schedule-panel > .disclosure-trigger {
     min-block-size: var(--control-h-md);
     padding-block: 0;
+  }
+}
+
+/* Round 13 (M2): the checking strip holds the loaded strip's height: a row
+   as tall as its 44 px link, then the hint. */
+@layer features {
+  .discount-row-placeholder {
+    display: block;
+    inline-size: min(100%, 16rem);
+    block-size: 44px;
+  }
+}
+
+/* Y8 (D1): on the seller request record, champagne is for the money figures
+   only; the percentage reads as text. A struck "was" figure keeps its tone. */
+@layer features {
+  /* AC3: the seller request queue follows the same rule. */
+  :is(.seller-review, .discount-requests) .account-money {
+    color: var(--money);
+    font-variant-numeric: tabular-nums;
+  }
+  :is(.seller-review, .discount-requests) :is(s, del) .account-money {
+    color: var(--price-was, var(--text-muted));
+  }
+  .seller-review .discount-percent {
+    color: var(--text);
   }
 }

@@ -9,7 +9,7 @@
     max-block-size: calc(100dvh - 2 * var(--space-8));
     container-type: inline-size;
     border: 1px solid var(--line);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-panel);
     background: var(--surface-2);
     box-shadow: var(--shadow-float);
   }
@@ -408,34 +408,44 @@
   }
 
   @media not (min-width: 768px) {
+    /* D8 (27 November): the phone sheet is one scroll surface. The header
+       scrolls away with the body and only the pay footer stays (sticky), so
+       enlarged text no longer leaves the body a 70 px sliver between a
+       pinned header and footer. The footer never scrolls on its own. */
     /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
     .chat-form-dialog.purchase-review.form-dialog-sticky[open] {
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    /* stylelint-enable selector-max-specificity */
-    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-    .chat-form-dialog.purchase-review.form-dialog-sticky > .form-dialog-head {
-      flex: none;
+      display: block;
+      overflow: auto;
+      overscroll-behavior: contain;
     }
     /* stylelint-enable selector-max-specificity */
     /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
     .chat-form-dialog.purchase-review.form-dialog-sticky > .form-dialog-body {
-      flex: 1 1 auto;
-      min-block-size: 0;
-      overflow: auto;
+      min-block-size: auto;
+      overflow: visible;
     }
     /* stylelint-enable selector-max-specificity */
     /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
     .chat-form-dialog.purchase-review.form-dialog-sticky > .form-dialog-foot {
-      flex: none;
-      max-block-size: 50dvh;
-      overflow: auto;
+      position: sticky;
+      inset-block-end: 0;
+      z-index: var(--z-raised);
+      max-block-size: none;
+      overflow: visible;
       padding-block: var(--space-2)
         max(var(--space-2), env(safe-area-inset-bottom));
     }
     /* stylelint-enable selector-max-specificity */
+    /* D16: below 600 px tall the footer scrolls with the sheet. At 200% text
+       it is about 350 px, and pinned on a 450 px screen it covered the
+       focused consent checkbox (WCAG 2.4.11). */
+    @media not (min-height: 600px) {
+      /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+      .chat-form-dialog.purchase-review.form-dialog-sticky > .form-dialog-foot {
+        position: static;
+      }
+      /* stylelint-enable selector-max-specificity */
+    }
     .purchase-review-foot {
       gap: var(--space-2) var(--space-3);
     }

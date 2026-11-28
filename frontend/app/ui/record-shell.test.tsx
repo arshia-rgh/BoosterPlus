@@ -299,3 +299,34 @@ it("replaces a section the record does not have with the one shown", async () =>
     expect(router.state.location.pathname).toBe("/orders/PL-1042");
   });
 });
+
+it("brings a focused tab fully into view in a scrolling row (round 12, L6)", () => {
+  render(
+    <MemoryRouter>
+      <RecordShell
+        id="PL-1042"
+        title="Order"
+        workspace="My account"
+        status="Queued"
+        sections={[
+          { id: "overview", label: "Overview" },
+          { id: "messages", label: "Messages" },
+          { id: "progress", label: "Progress & sessions" },
+        ]}
+      >
+        {() => <p>Record</p>}
+      </RecordShell>
+    </MemoryRouter>,
+  );
+  const nav = screen.getByRole("navigation", { name: "Order sections" });
+  const tab = screen.getByRole("link", { name: "Progress & sessions" });
+  const scroll = vi.fn();
+  tab.scrollIntoView = scroll;
+  // A row that fits leaves the page alone.
+  fireEvent.focus(tab);
+  expect(scroll).not.toHaveBeenCalled();
+  Object.defineProperty(nav, "scrollWidth", { configurable: true, value: 552 });
+  Object.defineProperty(nav, "clientWidth", { configurable: true, value: 358 });
+  fireEvent.focus(tab);
+  expect(scroll).toHaveBeenCalledWith({ block: "nearest", inline: "nearest" });
+});

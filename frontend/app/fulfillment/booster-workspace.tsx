@@ -1,5 +1,8 @@
+import { monoFigures } from "../ui/mono-figures";
+import { useListRetry } from "../ui/list-retry";
+import { RegionError } from "../ui/feedback";
+import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import { Loading } from "../ui/loading";
-import { LocalTime } from "../ui/local-time";
 import { ListFilters } from "../ui/list-filters";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -23,7 +26,15 @@ import { denied } from "../support/chat-state";
 import Thread from "../support/thread";
 import { useResource } from "../orders/resource";
 import { RecordShell } from "../ui/record-shell";
-import { workNextStep, workStatus } from "./work-presentation";
+import {
+  routeLine,
+  serviceTitle,
+  workNextStep,
+  workStatus,
+  workTone,
+} from "./work-presentation";
+import { LatestUpdate } from "../orders/latest-update";
+import { ListPill } from "../ui/list-rows";
 import { listingSchema, workSchema, type Work } from "./model";
 import { WorkSummary } from "./work-summary";
 import { OrderDetailsCard } from "./order-details-card";
@@ -70,8 +81,10 @@ export function BoosterQueue() {
     `/booster/fulfillment?${query.toString()}`,
     listingSchema,
   );
+  const { region, retry } = useListRetry(query.toString(), resource);
+  useRefreshOnReturn(resource.reload);
   return (
-    <section aria-label="Assignment queue">
+    <section aria-label="Assignment queue" ref={region}>
       <p>
         Only your assigned work appears here. Each assignment keeps its
         instructions, progress, messages and sessions together.
@@ -98,21 +111,21 @@ export function BoosterQueue() {
         }}
       />
       <div className="catalog-actions compact-list-utilities">
-        <Action
-          variant="secondary"
-          disabled={resource.loading}
-          onClick={resource.reload}
-        >
-          Refresh queue
-        </Action>
         <Link to="/booster/calendar">My availability</Link>
       </div>
-      <ErrorNotice error={resource.error} />
+      {!!resource.error && (
+        <RegionError
+          error={resource.error}
+          message="Your assignments couldn’t load."
+          retry={retry}
+          busy={resource.loading}
+        />
+      )}
       {resource.loading && <p role="status">Loading assigned work…</p>}
       {resource.data && !resource.error && (
         <>
           {!resource.data.items.length && (
-            <p>
+            <p data-list-result tabIndex={-1}>
               {params.get("state") || params.get("search")
                 ? "No assignments match these filters."
                 : "No assigned work yet. Keep your availability current."}
@@ -120,63 +133,74 @@ export function BoosterQueue() {
           )}
           <ul className="booster-queue">
             {resource.data.items.map((work) => (
+              // R-093: one whole-card link; the title is the service's
+              // public name, never the raw key; pay is plain champagne
+              // text, not a link.
               <li key={work.order_id} className="booster-work-card">
-                <Link
-                  to={`/booster/orders/${work.order_id}`}
-                  state={{ assignmentSearch: params.toString() }}
-                  aria-label={`View assignment ${work.order_id} · ${work.game}`}
-                >
-                  <strong>
-                    {work.game} · {work.service}
-                  </strong>
-                  <small>Assignment {work.order_id.slice(0, 8)}</small>
-                </Link>
-                <span className="status">{workStatus(work)}</span>
-                <p>
-                  {work.mode === "account"
-                    ? "Play on account"
-                    : "Play together"}
+                <p className="booster-work-head">
+                  <Link
+                    className="booster-work-link"
+                    data-list-result
+                    to={`/booster/orders/${work.order_id}`}
+                    state={{ assignmentSearch: params.toString() }}
+                    aria-label={`View assignment ${work.order_id.slice(0, 8)} · ${serviceTitle(work)} · ${work.game}`}
+                  >
+                    {serviceTitle(work)}
+                  </Link>
+                  <ListPill tone={workTone(work)}>{workStatus(work)}</ListPill>
                 </p>
-                <p>{workNextStep(work)}</p>
-                {work.earnings_id && (
-                  <p>
-                    <Link to={`/booster/earnings/${work.earnings_id}`}>
-                      {work.pay_net_minor !== undefined
-                        ? usd(work.pay_net_minor) +
-                          (work.pay_agreement_state === "accepted"
-                            ? " agreed net"
-                            : " proposed net")
-                        : "Net amount unavailable"}{" "}
-                      ·{" "}
-                      {work.pay_agreement_state === "accepted"
-                        ? "Agreement accepted"
-                        : work.pay_agreement_state === "declined"
-                          ? "You declined this offer"
-                          : "Review pay agreement"}
-                    </Link>
+                {/* H3: the climb, from the backend's route only. */}
+                {work.rank_route && (
+                  <p className="booster-work-route">
+                    {routeLine(work.rank_route)}
                   </p>
                 )}
+                <p className="booster-work-meta">
+                  {work.game} ·{" "}
+                  {work.mode === "account"
+                    ? "Play on account"
+                    : "Play together"}{" "}
+                  · <span className="mono">{work.order_id.slice(0, 8)}</span>
+                </p>
+                <p className="booster-work-next">{workNextStep(work)}</p>
+                <span className="record-progress">
+                  <progress
+                    value={work.progress}
+                    max={100}
+                    aria-label={`Reported progress, ${String(work.progress)}%`}
+                  />
+                  <span className="record-progress-value">
+                    {work.progress}%
+                  </span>
+                </span>
                 {work.next_session && (
-                  <p>
-                    Confirmed session:{" "}
+                  <p className="booster-work-meta">
+                    Next session{" "}
                     {sessionTime(
                       work.next_session.starts_at,
                       work.next_session.timezone,
-                    )}{" "}
-                    · {work.next_session.timezone}
+                    )}
                   </p>
                 )}
-                <progress
-                  value={work.progress}
-                  max={100}
-                  aria-label={`${work.game} reported progress`}
-                />
-                <small>
-                  {work.progress}% reported ·{" "}
-                  <time dateTime={work.updated_at}>
-                    <LocalTime value={work.updated_at} />
-                  </time>
-                </small>
+                {work.earnings_id && (
+                  <p className="booster-work-pay">
+                    {work.pay_net_minor !== undefined ? (
+                      <span className="booster-work-money">
+                        {/* uxpro N-5: figures in mono, the subset font. */}
+                        {monoFigures(usd(work.pay_net_minor))}
+                      </span>
+                    ) : (
+                      "Pay unavailable"
+                    )}{" "}
+                    <span className="booster-work-pay-state">
+                      {work.pay_agreement_state === "accepted"
+                        ? "agreed"
+                        : work.pay_agreement_state === "declined"
+                          ? "declined"
+                          : "proposed · review it in Earnings"}
+                    </span>
+                  </p>
+                )}
               </li>
             ))}
           </ul>
@@ -227,29 +251,40 @@ function Assignment({
       id={work.order_id}
       title="Assignment"
       workspace="Booster workspace"
-      headingLevel={2}
       compactReference
+      pending={hidden}
+      // R-092: no kicker; sticky tabs without a repeated status line; the
+      // turn card is a compact action strip, and the latest update and the
+      // step track are in Progress.
+      kicker={false}
+      stickyStatus=""
       banner={
         <OrderStatusBanner
           clarity={clarity}
           viewer="booster"
           orderID={work.order_id}
-          update={work.last_change ? fromLastChange(work.last_change) : null}
-          progress={work.progress}
-          steps={
-            work.state === "cancelled" ? null : (
-              <OrderSteps current={work.state === "completed" ? 3 : 2} />
-            )
-          }
+          update={null}
+          compact
         />
       }
       status={
         <>
-          <strong>
-            {work.game} · {work.service}
-          </strong>
           <span className="status">{workStatus(work)}</span>
-          <span>{work.progress}% reported complete</span>
+          <strong>
+            {serviceTitle(work)} · {work.game}
+          </strong>
+          {work.rank_route && (
+            <span className="record-route">{routeLine(work.rank_route)}</span>
+          )}
+          {/* One progress figure: a 120 px bar and its percentage. */}
+          <span className="record-progress">
+            <progress
+              value={work.progress}
+              max={100}
+              aria-label="Reported progress"
+            />
+            <span className="record-progress-value">{work.progress}%</span>
+          </span>
           <Action variant="secondary" disabled={loading} onClick={reload}>
             Refresh assignment
           </Action>
@@ -288,12 +323,16 @@ function Assignment({
                 <section className="catalog-section">
                   <h3>Your pay agreement</h3>
                   <p>
-                    {work.pay_net_minor !== undefined
-                      ? usd(work.pay_net_minor) +
-                        (work.pay_agreement_state === "accepted"
+                    {work.pay_net_minor !== undefined ? (
+                      <>
+                        <span className="money">{usd(work.pay_net_minor)}</span>
+                        {work.pay_agreement_state === "accepted"
                           ? " agreed net"
-                          : " proposed net")
-                      : "Net amount unavailable"}{" "}
+                          : " proposed net"}
+                      </>
+                    ) : (
+                      "Net amount unavailable"
+                    )}{" "}
                     for this assignment share
                   </p>
                   <Link to={`/booster/earnings/${work.earnings_id}`}>
@@ -323,6 +362,17 @@ function Assignment({
               disabled={loading || hidden}
             >
               <legend className="sr-only">Progress update</legend>
+              {work.state !== "cancelled" && (
+                <OrderSteps current={work.state === "completed" ? 3 : 2} />
+              )}
+              {work.last_change && (
+                <LatestUpdate
+                  update={fromLastChange(work.last_change)}
+                  viewer="booster"
+                  orderID={work.order_id}
+                  progress={work.progress}
+                />
+              )}
               <WorkSummary work={work} />
               <p>
                 The customer sees your updates. Finished work goes to PLAYORA
@@ -517,7 +567,7 @@ function BoosterOrderSession() {
       )}
       {!work && !resource.error && <p role="status">Loading assignment…</p>}
       {work && (
-        <div hidden={suspended}>
+        <div hidden={suspended} data-assignment-state={work.state}>
           <Assignment
             work={work}
             hidden={suspended}

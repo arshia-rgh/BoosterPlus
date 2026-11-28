@@ -46,6 +46,7 @@ export default function RequestDialog({
   return (
     <>
       <Dialog
+        money
         open={!preparing}
         className="wallet-request-dialog"
         aria-labelledby={label}

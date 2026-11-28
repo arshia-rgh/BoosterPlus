@@ -30,9 +30,13 @@ import "./ui/champagne.css";
 import { routingContext } from "./portal/routing.server";
 import { configuredMediaOrigin } from "./media/origin.server";
 import { MediaOriginContext } from "./media/origin";
-import { ScenePreferenceControl } from "./scenes/preference";
-import { AscentStageContext } from "./catalog/ascent-slot";
-import { MomentRegionsContext } from "./orders/moment-slot";
+import { OrderMomentContext } from "./orders/moment-slot";
+import { orderMomentRuntime } from "./orders/moment-runtime";
+import { MedallionContext } from "./catalog/medallion-slot";
+// OA-2 (H-BT10b-3): the endpoint coins ship in the storefront. The loader
+// holds only dynamic import()s and decides on the Full tier, so neither the
+// gate nor three is in the initial graph. Staff roots have no provider.
+import { loadMedallion } from "./catalog/medallion-loader";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const routing = routingContext(request);
@@ -43,19 +47,20 @@ export async function loader({ request }: LoaderFunctionArgs) {
     mediaOrigin: configuredMediaOrigin(),
     // Storefront header and footer destinations (DESIGN §7.2); optional.
     navigation: routing?.portal === "booster" ? null : await loadNavigation(),
+    // A customer session cookie is present (never read or validated here):
+    // the header holds the signed-in chips' place until the session answers,
+    // so it doesn't grow when they arrive (R-007 on public pages).
+    // `playora_review` is the review fixture's session cookie; the hint only
+    // reserves header space, so presence alone is safe to trust.
+    sessionHint:
+      /(?:^|;\s*)(?:(?:__Host-)?bp-customer-session|playora_review)=[^;\s]/.test(
+        request.headers.get("cookie") ?? "",
+      ),
   };
 }
 export function shouldRevalidate() {
   return false;
 }
-
-/**
- * Storefront-only scene slots (threejs-experience-spec §15.5): shared
- * components load the scene wiring through these, so the admin and booster
- * builds never contain it and the root carries only two import() thunks.
- */
-const loadAscentStage = () => import("./catalog/ascent-stage");
-const loadMoments = () => import("./orders/moment-wiring");
 
 export function Layout({ children }: { children: ReactNode }) {
   const data = useRouteLoaderData<typeof loader>("root");
@@ -66,7 +71,11 @@ export function Layout({ children }: { children: ReactNode }) {
     (match) => match.id === "routes/workspace",
   );
   return (
-    <html lang="en" data-motion="reduce">
+    <html
+      lang="en"
+      data-motion="reduce"
+      data-session-hint={data?.sessionHint ? "checking" : undefined}
+    >
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -83,6 +92,13 @@ export function Layout({ children }: { children: ReactNode }) {
           sizes="16x16 32x32 48x48"
           href="/favicon.ico"
         />
+        {/* Asset 9: home-screen icons, exported from the existing symbol. */}
+        <link
+          rel="apple-touch-icon"
+          sizes="180x180"
+          href="/brand/apple-touch-icon-180.png"
+        />
+        <link rel="manifest" href="/site.webmanifest" />
         <BrandIdentity origin={home?.shareOrigin ?? null} nonce={data?.nonce} />
         {data?.mediaOrigin && (
           <meta name="playora-media-origin" content={data.mediaOrigin} />
@@ -94,8 +110,8 @@ export function Layout({ children }: { children: ReactNode }) {
       <body className="storefront-app" data-portal={data?.routing?.portal}>
         <PortalRoutingProvider routing={data?.routing ?? null}>
           <MediaOriginContext.Provider value={data?.mediaOrigin ?? null}>
-            <AscentStageContext.Provider value={loadAscentStage}>
-              <MomentRegionsContext.Provider value={loadMoments}>
+            <OrderMomentContext.Provider value={orderMomentRuntime}>
+              <MedallionContext.Provider value={loadMedallion}>
                 <a className="skip-link" href="#main">
                   Skip to content
                 </a>
@@ -103,10 +119,9 @@ export function Layout({ children }: { children: ReactNode }) {
                 <RouteFocus />
                 <SiteHeader games={data?.navigation} />
                 {children}
-                <SiteFooter
-                  games={data?.navigation}
-                  scenes={<ScenePreferenceControl />}
-                />
+                {/* BT-10a (H-BT10a-1): no scene preference; the motion
+                    setting lives on the preferences pages. */}
+                <SiteFooter games={data?.navigation} />
                 <ActionVerificationDialog />
                 <ToastRegion />
                 {!workspace && data?.routing?.portal !== "booster" && (
@@ -114,8 +129,8 @@ export function Layout({ children }: { children: ReactNode }) {
                 )}
                 <ScrollRestoration nonce={data?.nonce} />
                 <Scripts nonce={data?.nonce} />
-              </MomentRegionsContext.Provider>
-            </AscentStageContext.Provider>
+              </MedallionContext.Provider>
+            </OrderMomentContext.Provider>
           </MediaOriginContext.Provider>
         </PortalRoutingProvider>
       </body>

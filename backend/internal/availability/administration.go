@@ -3,11 +3,14 @@ package availability
 import (
 	"context"
 	"net/http"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/availabilitydelivery"
 	sub "github.com/arshia-rgh/BoosterPlus/backend/ent/availabilitysubscription"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/user"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 )
 
@@ -19,6 +22,9 @@ type StaffView struct {
 	SuppressionReason string     `json:"suppression_reason"`
 	DeliveryState     string     `json:"delivery_state"`
 	LastSentAt        *time.Time `json:"last_sent_at"`
+	// CustomerName is the customer's display name with whitespace normalized,
+	// the rule the admin order list uses; omitted when empty, as after erasure.
+	CustomerName string `json:"customer_name,omitempty"`
 }
 
 // StaffListing is a bounded operational page.
@@ -55,12 +61,16 @@ func (s *Store) StaffList(ctx context.Context, p *identity.Principal, after, use
 			out.Next = rows[49].ID
 			rows = rows[:50]
 		}
+		names, e := customerNames(ctx, tx.Client(), rows)
+		if e != nil {
+			return e
+		}
 		for _, row := range rows {
 			v, readErr := s.view(ctx, tx.Client(), row)
 			if readErr != nil {
 				return readErr
 			}
-			item := StaffView{Subscription: v, UserID: row.UserID, ConsentVersion: row.ConsentVersion, SuppressionReason: row.SuppressionReason}
+			item := StaffView{Subscription: v, UserID: row.UserID, ConsentVersion: row.ConsentVersion, SuppressionReason: row.SuppressionReason, CustomerName: names[row.UserID]}
 			delivery, readErr := tx.AvailabilityDelivery.Query().Where(availabilitydelivery.SubscriptionIDEQ(row.ID)).Order(ent.Desc(availabilitydelivery.FieldCreatedAt), ent.Desc(availabilitydelivery.FieldID)).First(ctx)
 			if readErr != nil && !ent.IsNotFound(readErr) {
 				return readErr
@@ -74,6 +84,28 @@ func (s *Store) StaffList(ctx context.Context, p *identity.Principal, after, use
 		return nil
 	})
 	return out, err
+}
+
+// customerNames reads only display names for one authorized staff page; no
+// email, role or account state is returned.
+func customerNames(ctx context.Context, client *ent.Client, rows []*ent.AvailabilitySubscription) (map[string]string, error) {
+	ids := make([]string, 0, len(rows))
+	for _, row := range rows {
+		ids = append(ids, row.UserID)
+	}
+	slices.Sort(ids)
+	ids = slices.Compact(ids)
+	people, err := client.User.Query().Where(user.IDIn(ids...)).Select(user.FieldID, user.FieldDisplayName).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	result := make(map[string]string, len(people))
+	for _, person := range people {
+		if name := strings.Join(strings.Fields(person.DisplayName), " "); name != "" {
+			result[person.ID] = name
+		}
+	}
+	return result, nil
 }
 
 // Suppress revokes delivery eligibility atomically; staff cannot manufacture customer consent.

@@ -1,16 +1,16 @@
 import {
+  CurrencyAmount,
   DiscountedPrice,
   minorDisplay,
   PriceLines,
-  SettlingAmount,
 } from "../ui/price";
 import type { Estimate } from "./model";
 import { Disclosure } from "../ui/primitives/disclosure";
-import { formatDate } from "../ui/format";
+import { formatDate, localZone } from "../ui/format";
 
-// "Money settles" lives with the price unit so a discounted estimate can
-// settle too (DESIGN §10.3); these names stay importable from here.
-export { minorDisplay, SettlingAmount } from "../ui/price";
+// Money never animates (H-BT03-2): a changed estimate shows the old figure,
+// then the same-height "Updating…" row, then the API's new figure.
+export { minorDisplay } from "../ui/price";
 
 export default function PriceEstimate({
   estimate,
@@ -19,6 +19,7 @@ export default function PriceEstimate({
   retry,
   compact = false,
   context = "",
+  waiting = "",
 }: {
   estimate?: Estimate | null | undefined;
   fixed?: boolean;
@@ -28,23 +29,28 @@ export default function PriceEstimate({
   compact?: boolean;
   /** Read before the price in the live region ("From X to Y."). */
   context?: string;
+  /** What the estimate waits for ("Add your current stars."), PR-3. */
+  waiting?: string | undefined;
 }) {
   return (
     <section className="configuration-price" aria-label="Price estimate">
+      {/* `data-money-slot` (H-BT05-1): the one element the money check
+          follows through a figure, "Updating…" and no estimate. */}
       <div
         className="configuration-price-status"
         aria-live="polite"
         aria-atomic="true"
+        data-money-slot
+        data-updating={state === "checking" || undefined}
       >
         {context && <span className="sr-only">{context} </span>}
         {estimate?.outcome === "estimated" && estimate.sale ? (
-          <div className="configuration-price-amount">
+          <div className="configuration-price-amount" data-money>
             <h3>
               <span>Estimate</span>
             </h3>
             <DiscountedPrice
               size="summary"
-              settle
               updating={state === "checking"}
               price={{
                 currency: estimate.currency,
@@ -62,26 +68,29 @@ export default function PriceEstimate({
             <span className="price-label-short" aria-hidden="true">
               Estimate · staff confirm
             </span>{" "}
-            <SettlingAmount
-              currency={estimate.currency}
-              minor={estimate.amount_minor}
-            />
+            {/* `data-money`: the hook the money check reads (OA-1). */}
+            <span className="configuration-price-figure" data-money>
+              <CurrencyAmount
+                currency={estimate.currency}
+                amount={estimate.amount_minor}
+              />
+            </span>
           </h3>
         ) : estimate?.outcome === "manual_review" ? (
           <p>Your selections need a manual price review.</p>
+        ) : state === "checking" ? (
+          // R-045: the figure's row keeps its height while the request runs.
+          <h3 className="configuration-price-amount" data-updating="true">
+            <span className="price-label-long">Estimate</span>
+            <span className="price-label-short" aria-hidden="true">
+              Estimate
+            </span>{" "}
+            <span className="configuration-price-figure">Updating…</span>
+          </h3>
         ) : (
           <p>
             {state === "unavailable" ? (
               "This isn’t available to order right now."
-            ) : state === "checking" ? (
-              // 04 §5.2 states: a two-line skeleton holds the figure's place.
-              <>
-                <span className="sr-only">Updating your estimate…</span>
-                <span className="estimate-skeleton" aria-hidden="true">
-                  <span />
-                  <span />
-                </span>
-              </>
             ) : state === "invalid" ? (
               "Check your selections to update the estimate."
             ) : state === "error" ? (
@@ -91,7 +100,8 @@ export default function PriceEstimate({
             ) : (
               <>
                 <span className="price-label-long">
-                  Choose your goal and required preferences to see an estimate.
+                  {waiting ||
+                    "Choose your goal and required preferences to see an estimate."}
                 </span>
                 <span className="price-label-short">No estimate yet</span>
               </>
@@ -116,7 +126,19 @@ export default function PriceEstimate({
           Try again
         </button>
       )}
-      {!compact && estimate?.outcome === "estimated" && (
+      {/* R-045: while an update runs, the breakdown's row keeps its place
+          (no old lines are shown), so the block keeps one height. */}
+      {estimate?.outcome !== "estimated" && state === "checking" && (
+        <p
+          className="configuration-price-details configuration-price-wait"
+          aria-hidden="true"
+        >
+          Price breakdown
+        </p>
+      )}
+      {/* The breakdown sits with the figure at every width; the phone sheet
+          that used to hold it is gone (R-062). */}
+      {estimate?.outcome === "estimated" && (
         <Disclosure
           className="configuration-price-details"
           summary="Price breakdown"
@@ -141,8 +163,11 @@ export default function PriceEstimate({
             <ul>
               {estimate.lines.map((line) => (
                 <li key={line.key}>
-                  {line.label}: {estimate.currency}{" "}
-                  {minorDisplay(line.amount_minor)}
+                  {line.label}:{" "}
+                  {/* R23 (D1): the amount takes the money style. */}
+                  <span className="money">
+                    {estimate.currency} {minorDisplay(line.amount_minor)}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -152,7 +177,7 @@ export default function PriceEstimate({
             {formatDate(estimate.expires_at, {
               style: "time",
               // Shown only after the browser fetched the estimate.
-              timeZone: Intl.DateTimeFormat("en-US").resolvedOptions().timeZone,
+              timeZone: localZone(),
             })}
             .
           </p>

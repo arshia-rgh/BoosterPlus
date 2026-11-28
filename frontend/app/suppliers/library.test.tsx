@@ -8,6 +8,7 @@ import {
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useResource } from "../orders/resource";
+import { EditorLockContext } from "../admin/editor-lock";
 import { APIError, post, sessionSchema } from "../identity/api";
 import { AuthorizedIdentity } from "../identity/frame";
 import { fixtureSession } from "../../tests/fixtures/seller-offer/data";
@@ -52,12 +53,19 @@ beforeEach(() => {
   }));
 });
 afterEach(() => vi.clearAllMocks());
-function mount() {
+function mount(locked = false) {
   return render(
     <RouterProvider
       router={createMemoryRouter(
         [
-          { path: "/admin/shop/suppliers", element: <SupplierLibrary /> },
+          {
+            path: "/admin/shop/suppliers",
+            element: (
+              <EditorLockContext value={locked}>
+                <SupplierLibrary />
+              </EditorLockContext>
+            ),
+          },
           {
             path: "/admin/shop",
             element: <h1>Shop products destination</h1>,
@@ -68,6 +76,32 @@ function mount() {
     />,
   );
 }
+it("keeps the library, filters and saved markup readable while write actions are locked", () => {
+  mount(true);
+  expect(screen.getByText("2 imported products · 2 offers")).toBeVisible();
+  expect(screen.getByLabelText("Supplier environment")).toBeEnabled();
+  expect(screen.getByLabelText("Search supplier products")).toBeEnabled();
+  const settings = screen.getByRole("button", { name: /Connection settings/ });
+  fireEvent.click(settings);
+  expect(settings).toHaveTextContent("15.00% default markup");
+  expect(
+    screen.getByText("Reload saved settings", { selector: "button" }),
+  ).toBeEnabled();
+  expect(
+    screen.queryByText(
+      /^Default markup:|^Review |^Refresh draft|^Prepare listing/,
+      { selector: "button" },
+    ),
+  ).toBeNull();
+  fireEvent.click(
+    screen.getByRole("button", { name: /Refresh supplier catalog/ }),
+  );
+  expect(
+    screen
+      .getByText("Import private catalog", { selector: "button" })
+      .closest("[data-edit-entry]"),
+  ).not.toBeNull();
+});
 it("separates environments, private imports and manual products without a purchase action", () => {
   mount();
   expect(screen.getByRole("link", { name: "Shop products" })).toHaveAttribute(
@@ -411,4 +445,113 @@ it("preserves an automation draft across connection changes and transient refres
   expect(
     screen.getByRole("heading", { name: "Admin access changed" }),
   ).toBeVisible();
+});
+it("reveals the summary, automation and library together once both reads answer, then keeps automation (Y2)", () => {
+  let library: Library | null = null;
+  let rules: { rules: unknown[] } | null = null;
+  const rule = {
+    game_id: "mlbb",
+    game: "Mobile Legends",
+    supported: true,
+    version: 3,
+    enabled: false,
+    markup_bps: 1500,
+    templates: {},
+    updated_at: "2026-11-03T12:00:00Z",
+    issue: "",
+  };
+  vi.mocked(useResource).mockImplementation((path) => ({
+    data:
+      path === "/admin/shop/automation"
+        ? rules
+        : path.startsWith("/admin/catalog")
+          ? games
+          : path.endsWith("/suppliers")
+            ? source
+            : library,
+    error: null,
+    loading:
+      !path.endsWith("/suppliers") && path.includes("/library") && !library,
+    reload,
+  }));
+  const session = sessionSchema.parse({
+    ...fixtureSession,
+    portal: "admin",
+    user: { ...fixtureSession.user, portal: "admin", role: "owner" },
+    capabilities: ["admin", "owner"],
+  });
+  const owner = () =>
+    render(
+      <AuthorizedIdentity.Provider value={{ session, refresh: async () => {} }}>
+        <RouterProvider
+          router={createMemoryRouter(
+            [{ path: "/admin/shop/suppliers", element: <SupplierLibrary /> }],
+            { initialEntries: ["/admin/shop/suppliers"] },
+          )}
+        />
+      </AuthorizedIdentity.Provider>,
+    );
+  const rendered = owner();
+  // Pending: only the loader, nothing below it to push down.
+  expect(
+    screen.getByText("Loading private supplier catalog…"),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: /Shop automation/ }),
+  ).not.toBeInTheDocument();
+  rendered.unmount();
+  // The library has answered but automation has not: still nothing revealed,
+  // since automation opening itself later would push the library down.
+  library = data;
+  const waiting = owner();
+  expect(
+    screen.queryByRole("region", { name: "Catalog status" }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: /Shop automation/ }),
+  ).not.toBeInTheDocument();
+  waiting.unmount();
+  rules = { rules: [rule] };
+  const again = owner();
+  expect(screen.getByRole("region", { name: "Catalog status" })).toBeVisible();
+  expect(screen.getByRole("button", { name: /Shop automation/ })).toBeVisible();
+  // A new connection or filter clears the data while it loads; automation stays.
+  library = null;
+  fireEvent.change(screen.getByLabelText("Supplier environment"), {
+    target: { value: "nexus-production" },
+  });
+  expect(screen.getByRole("button", { name: /Shop automation/ })).toBeVisible();
+  again.unmount();
+});
+it("gives supplier amounts the money style and keeps fallbacks and rules neutral (AA1)", () => {
+  const [first, second] = data.items.flatMap((product) => product.offers);
+  if (!first || !second) throw new Error("fixture needs two offers");
+  second.pricing.cost_usd = "";
+  second.pricing.preview_amount_minor = "";
+  mount();
+  const amount = (label: RegExp) =>
+    screen
+      .getAllByText(label, { selector: "dt" })
+      .map((term) => term.nextElementSibling as HTMLElement);
+  const [cost, missingCost] = amount(/^Supplier unit cost$/);
+  const [preview, missingPreview] = amount(/^Customer preview/);
+  expect(cost?.querySelector(".money")).toHaveTextContent(/^USD 10$/);
+  expect(preview?.querySelector(".money")).toHaveTextContent(/^USD 11\.50$/);
+  expect(missingCost).toHaveTextContent("Unavailable");
+  expect(missingPreview).toHaveTextContent("Needs review");
+  expect(missingCost?.querySelector(".money")).toBeNull();
+  expect(missingPreview?.querySelector(".money")).toBeNull();
+  for (const rule of document.querySelectorAll(".supplier-price-rule"))
+    expect(rule.querySelector(".money")).toBeNull();
+});
+it("keeps a non-numeric supplier value plain text, not money (AA1)", () => {
+  const [first] = data.items.flatMap((product) => product.offers);
+  if (!first) throw new Error("fixture needs an offer");
+  first.pricing.cost_usd = "Ready";
+  mount();
+  const cost = screen.getAllByText(/^Supplier unit cost$/, {
+    selector: "dt",
+  })[0]?.nextElementSibling;
+  expect(cost).toHaveTextContent(/^USD Ready$/);
+  expect(cost?.querySelector(".money")).toBeNull();
 });

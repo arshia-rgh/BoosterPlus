@@ -34,10 +34,12 @@
     border: 1px solid var(--line);
     border-radius: var(--radius-md);
   }
-  .customer-order-workspace .catalog-section h2 {
+  /* Round 32: a D2 heading (h2.section-heading, formerly h3) keeps the h3
+     size here, like the wallet heading in round 31. */
+  .customer-order-workspace .catalog-section h2:where(:not(.section-heading)) {
     font-size: 1.25rem;
   }
-  .customer-order-workspace .catalog-section h3 {
+  .customer-order-workspace .catalog-section :is(h3, .section-heading) {
     font-size: 1rem;
   }
   .customer-order-workspace .catalog-section .catalog-section {
@@ -149,7 +151,7 @@
     margin-top: 0.7rem;
   }
   .order-next-label {
-    color: var(--action);
+    color: var(--text);
   }
   .orders-workspace-list .order-list a > .order-list-price {
     display: flex;
@@ -179,9 +181,15 @@
       scroll-behavior: auto;
     }
   }
+  /* Round 9 (G8): the same for the "Reduce motion" setting. */
+  :where(html[data-motion="reduce"]) .customer-order-workspace {
+    scroll-behavior: auto;
+  }
 
+  /* The customer record keeps its visible "Order details" h1 from the first
+     frame to the loaded record, so the heading never vanishes and the page
+     never jumps up under it (R-007). */
   .customer-order-workspace .sr-only,
-  .identity-page:has(.customer-order-workspace) > .page-heading,
   .customer-shell[data-workspace="booster"]
     .identity-page:has(.record-shell)
     > .page-heading {
@@ -268,10 +276,6 @@
     width: 100%;
   }
 
-  .customer-order-workspace .record-sections a[aria-current]:not(.button) {
-    color: var(--surface-2);
-    background: var(--action);
-  }
   .order-primary-actions {
     display: flex;
     gap: 0.75rem;
@@ -320,9 +324,10 @@
     margin: 0;
     max-width: 100%;
   }
+  /* DESIGN §2.2: weights stop at 600; the h3 tier (round 33). */
   .order-status-banner > h2 {
-    font-size: 1.25rem;
-    font-weight: 700;
+    font-size: var(--fs-h3);
+    font-weight: 600;
     line-height: 1.35;
     color: var(--text);
   }
@@ -349,7 +354,7 @@
     border-radius: 999px;
     color: var(--text-muted);
     font-size: 0.75rem;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.02em;
   }
   /* "Your turn" is the §3.6 your-move pill: amber text on the amber tint
@@ -361,11 +366,6 @@
     border-color: var(--warning);
     background: var(--warning-bg);
     color: var(--warning);
-  }
-  /* Self-contained: admin and booster pages don't load the storefront styles. */
-  .order-turn-chip[data-neutral] {
-    border-color: var(--text-subtle);
-    color: var(--text);
   }
   .order-status-banner .order-steps {
     display: grid;
@@ -387,7 +387,7 @@
     color: var(--text);
   }
   .order-status-banner .order-steps li[aria-current="step"] {
-    font-weight: 700;
+    font-weight: 600;
   }
   @media (max-width: 600px) {
     .order-status-banner .order-steps {
@@ -411,19 +411,20 @@
     gap: 0.5rem;
     color: var(--text-muted);
     font-size: 0.875rem;
-    font-weight: 700;
+    font-weight: 600;
   }
+  /* DP2: the "New" badge is neutral, not a jade fill. */
   .latest-update-new {
     padding: 0.05rem 0.45rem;
     border-radius: 999px;
-    background: var(--action);
-    color: var(--surface-2);
+    background: var(--surface-3);
+    color: var(--text-muted);
     font-size: 0.75rem;
-    font-weight: 700;
+    font-weight: 600;
   }
   .latest-update-sentence {
     font-size: 1rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--text);
   }
   .latest-update-note {
@@ -454,19 +455,16 @@
     background: var(--surface-2);
     color: var(--text);
     font-size: 1rem;
-    font-weight: 700;
+    font-weight: 600;
   }
-  .status-chip[data-state="in_progress"],
-  .status-chip[data-state="completed"] {
-    border-color: var(--action);
-    color: var(--action-hover);
-  }
+  /* DP2: jade is never a status colour; in progress and completed stay
+     neutral (the words carry the state). On hold keeps its amber. */
   .status-chip[data-state="on_hold"] {
     border-color: var(--warning);
     color: var(--warning);
   }
   .status-change-arrow {
-    font-weight: 700;
+    font-weight: 600;
   }
   .order-quiet-retry {
     display: flex;
@@ -501,7 +499,7 @@
   }
   .order-details-card > h3 {
     font-size: 1.25rem;
-    font-weight: 700;
+    font-weight: 600;
   }
   .order-details-caption {
     color: var(--text-muted);
@@ -514,12 +512,12 @@
   .order-details-group h4 {
     margin: 0;
     font-size: 1rem;
-    font-weight: 700;
+    font-weight: 600;
   }
   .order-details-card .order-details-group .order-goal {
     margin: 0;
     font-size: 1.125rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--text);
   }
   .order-details-card .order-details-grid {
@@ -568,15 +566,12 @@
     border-left: 2px solid var(--line);
     overflow-wrap: anywhere;
   }
-  .order-timeline li[data-status] {
-    border-left-color: var(--action);
-  }
   .order-timeline p {
     margin: 0;
   }
   .order-timeline-status {
     font-size: 1rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--text);
   }
   .order-timeline-minor {
@@ -737,7 +732,7 @@
   }
   .orders-workspace-list .customer-order-list .order-card-game {
     font-size: 1.05rem;
-    font-weight: 650;
+    font-weight: 600;
     line-height: 1.35;
     color: var(--text);
     overflow-wrap: anywhere;
@@ -759,7 +754,7 @@
     font-size: 0.9375rem;
     font-weight: 600;
     line-height: 1.45;
-    color: var(--action);
+    color: var(--text);
   }
   .orders-workspace-list .customer-order-list .order-card-aside {
     grid-area: aside;
@@ -827,6 +822,20 @@
       .list-chevron {
       transform: none;
     }
+  }
+  /* Round 9 (G8): the same for the "Reduce motion" setting. */
+  :where(html[data-motion="reduce"])
+    .orders-workspace-list
+    .customer-order-list
+    .order-card {
+    transition: none;
+  }
+  :where(html[data-motion="reduce"])
+    .orders-workspace-list
+    .customer-order-list
+    .order-card:is(:hover, :focus-visible)
+    .list-chevron {
+    transform: none;
   }
   @media (forced-colors: active) {
     .orders-workspace-list .customer-order-list .order-card {
@@ -898,5 +907,244 @@
   .order-card-id {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
+  }
+}
+
+/* R-077: the customer record's header. The page h1 names the product; under
+   it one status pill, the kind, game and reference (mono), and a copy
+   button. "Latest update" keeps its chips; the reason is quiet 14 px text. */
+@layer features {
+  .customer-order-workspace .record-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+  }
+  .order-record-facts {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .order-record-ref {
+    color: var(--text);
+  }
+  .order-record-copy {
+    min-block-size: 24px;
+    padding: 0 var(--space-1);
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    color: var(--action);
+    font: inherit;
+    font-size: var(--fs-small);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .order-record-copy:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .order-record-copied {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .order-record-copied:empty {
+    display: none;
+  }
+  .latest-update .latest-update-note {
+    max-inline-size: 70ch;
+    padding: 0;
+    border: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    line-height: 1.5;
+  }
+}
+
+/* The order step track (R-079, interface I-5). Each step is a 3 px rail
+   with its own jade segment (.order-step-fill) for reached steps, and a
+   still check for a reached step that names something finished. Static
+   here; the order moment animates only these two parts, and only inside
+   [data-moment-play] (order-moment.motion.css, imported after this file). */
+@layer features {
+  .order-steps li {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding-block-start: var(--space-3);
+    border-block-start: 3px solid var(--line);
+  }
+  .order-steps .order-step-fill {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: -3px;
+    block-size: 3px;
+    border-radius: var(--radius-xs);
+  }
+  :is([data-state="done"], [data-state="current"]) > .order-step-fill {
+    background: var(--action);
+  }
+  .order-steps .order-step-check {
+    display: inline-flex;
+    flex: none;
+    color: var(--action);
+  }
+}
+
+/* A boost's read-only climb in the status card, above its steps (R-079). */
+@layer features {
+  .order-status-banner .order-status-ladder {
+    inline-size: 100%;
+  }
+}
+
+/* R-092: a staff record's turn card as one compact action strip (about
+   56 px): the turn, the headline, any reason and the one action in a row,
+   so the selected section starts in the first screen. */
+@layer features {
+  .order-status-banner[data-compact] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    min-block-size: 56px;
+    padding: var(--space-2) var(--space-4);
+  }
+  .order-status-banner[data-compact] > * {
+    margin: 0;
+  }
+  .order-status-banner[data-compact] > h2 {
+    font-size: var(--fs-body);
+  }
+  .order-status-banner[data-compact] > .order-status-reason {
+    flex: 1 1 16rem;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .order-status-banner[data-compact] > .order-status-action {
+    margin-inline-start: auto;
+  }
+}
+
+/* R-092: a booster record's one progress figure, in the header row. */
+@layer features {
+  .record-progress {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .record-progress > progress {
+    inline-size: 120px;
+    block-size: 6px;
+    appearance: none;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--line);
+    overflow: hidden;
+  }
+  .record-progress > progress::-webkit-progress-bar {
+    background: var(--line);
+  }
+  .record-progress > progress::-webkit-progress-value {
+    background: var(--action);
+  }
+  .record-progress > progress::-moz-progress-bar {
+    background: var(--action);
+  }
+  .record-progress-value {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Round 8 (F3, F4): the customer record's back link sits above the h1 and
+   its one status pill and meta line directly under it, inside the page
+   header (the line is reserved, so nothing moves when the order loads).
+   The record shell keeps no header of its own there. The current step keeps
+   the track's normal weight. */
+@layer features {
+  .page-heading-before {
+    margin-block-end: var(--space-2);
+  }
+  .page-heading-after:empty {
+    min-block-size: 32px;
+  }
+  .page-heading-after {
+    margin-block-start: var(--space-2);
+  }
+  .order-record-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    min-block-size: 32px;
+  }
+  .customer-order-workspace .record-heading {
+    display: none;
+  }
+  .order-steps li[aria-current="step"] {
+    font-weight: inherit;
+  }
+}
+
+/* Round 8 note: the latest update's From → To chips on the 13 px pill
+   scale, so they never read as buttons. */
+@layer features {
+  .status-change-chips .status-chip {
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-pill);
+    font-size: var(--fs-micro);
+    font-weight: 500;
+    line-height: 1.6;
+  }
+}
+
+/* Round 11 (K6): the customer record's section tabs are one scrolling row
+   on phones, as the staff records' are (G5), never two rows. */
+@layer features {
+  @media (width < 768px) {
+    /* Round 12 (L6): as the staff rows: 8 px of room at each end for the
+       focus ring, pulled out into the gutter so the tabs keep their place,
+       and a focused tab scrolls fully into view (RecordShell). */
+    .customer-order-workspace .record-sections {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      margin-inline: calc(-1 * var(--space-2));
+      padding-inline: var(--space-2);
+      scroll-padding-inline: var(--space-2);
+    }
+    .customer-order-workspace .record-sections a {
+      flex-shrink: 0;
+      max-inline-size: none;
+      white-space: nowrap;
+    }
+  }
+}
+
+/* Round 11 (K8, J5): on phones the order record's h1 steps down one type
+   token (h1 → h2 size), so a long product title takes two lines at most
+   where it took three, and two lines are reserved from the first paint.
+   "Order details" swaps to the product title once the record loads, and
+   the growth from one line to two shifted the page (CLS up to 0.06). The
+   order route's header slot (.page-heading-after) is there from the first
+   paint, so this applies before the swap. */
+@layer features {
+  @media (width < 768px) {
+    .page-heading h1:has(+ .page-heading-after) {
+      /* Round 12 (L1): set the register's own variable, not font-size. The
+         register rule in ui/workspace.css (0,3,1) sets font-size from
+         --fs-h1 and outranks this selector (0,2,1), so a plain font-size
+         here never applied; the variable on the element does. */
+      --fs-h1: var(--fs-h2);
+      min-block-size: 2lh;
+    }
+  }
+}
+
+/* Round 13 (M4): a quote's or agreement's headline price is a money value,
+   so champagne (D1), not jade. */
+@layer features {
+  .order-agreement > .package-price {
+    color: var(--money);
   }
 }

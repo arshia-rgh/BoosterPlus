@@ -136,6 +136,10 @@ type Summary struct {
 	GameName          string                `json:"game_name"`
 	CreatedAt         time.Time             `json:"created_at"`
 	UpdatedAt         time.Time             `json:"updated_at"`
+
+	// Title is the product name from the order's immutable snapshots (see
+	// orderTitle); it is omitted when those snapshots carry no usable name.
+	Title string `json:"title,omitempty"`
 }
 
 // ShopFinancialOutcome is the verified wallet refund total for the paid order.
@@ -155,6 +159,11 @@ type StaffSummary struct {
 	CustomerID        string `json:"customer_id"`
 	AssignedID        string `json:"assigned_id"`
 	PaymentState      string `json:"payment_state"`
+
+	// CustomerName and AssignedName are display names for authorized staff
+	// lists only, omitted when the person has none (or was erased).
+	CustomerName string `json:"customer_name,omitempty"`
+	AssignedName string `json:"assigned_name,omitempty"`
 }
 
 // QuoteView exposes the customer's agreement but excludes internal staff identity.

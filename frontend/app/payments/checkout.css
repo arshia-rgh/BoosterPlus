@@ -39,9 +39,12 @@
     gap: var(--space-1) var(--space-4);
     min-inline-size: 0;
   }
+  /* AD1: one full-width row per line at every width. The order record's
+     ".order-current-data dl" grid would set two lines side by side. */
   .order-pay-split,
   .order-pay-lines {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
     margin: 0;
   }
@@ -233,7 +236,7 @@
     font-weight: 600;
   }
   .order-paid-icon {
-    color: var(--success);
+    color: var(--text-muted);
   }
   .order-paid-line time {
     color: var(--text-muted);

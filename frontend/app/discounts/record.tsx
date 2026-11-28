@@ -1,3 +1,5 @@
+import { RecordReturn } from "../ui/record-return";
+import { OwnedPageTitle } from "../ui/page-header";
 import { EditorLock } from "../admin/editor-lock";
 import { useContext, useMemo, useRef, useState } from "react";
 import { APIError, errorMessage } from "../identity/api";
@@ -317,9 +319,13 @@ export function DiscountRecord() {
           <p>{discountError(resource.error) ?? errorMessage(resource.error)}</p>
           <div className="discount-action-row">
             <Button onClick={resource.reload}>Try again</Button>
-            <Link className="ui-button" data-variant="secondary" to={back.to}>
+            <RecordReturn
+              className="ui-button"
+              data-variant="secondary"
+              to={back.to}
+            >
               Back to discounts
-            </Link>
+            </RecordReturn>
           </div>
         </section>
       );
@@ -338,11 +344,13 @@ export function DiscountRecord() {
         aria-label={`Discount ${rule.definition.name}`}
       >
         <header className="record-heading discount-record-heading">
-          <Link className="context-back" to={back.to}>
+          <RecordReturn className="context-back" to={back.to}>
             ← {back.label}
-          </Link>
+          </RecordReturn>
           <p className="eyebrow">Discount</p>
-          <h2 className="discount-record-title">{rule.definition.name}</h2>
+          <OwnedPageTitle className="discount-record-title">
+            {rule.definition.name}
+          </OwnedPageTitle>
           <div className="discount-badges">
             <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
             <OfferTag>{rule.definition.percent}% off</OfferTag>

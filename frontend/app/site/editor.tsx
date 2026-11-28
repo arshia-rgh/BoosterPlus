@@ -2,6 +2,7 @@ import { useHomeNavigation } from "./home-editor";
 import { EditorLock } from "../admin/editor-lock";
 import { LocalTime } from "../ui/local-time";
 import "../ui/secondary.css";
+import "./content-editor.css";
 import { ActionFields } from "../ui/action-fields";
 import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useBlocker, useSearchParams } from "../portal-router";
@@ -34,28 +35,35 @@ export default function ContentEditor() {
   const selected = params.get("kind") ?? "home";
   const kind = kinds.find((k) => k === selected) ?? "home";
   return (
-    <section>
-      <p>
-        Draft changes stay private. Legal and retention policies require the
-        owner. Publishing requires recent authenticator or email verification.
+    <section className="content-editor">
+      {/* R-084: the h1 "Site content" comes first (the page header); then
+          the editor choice as a segmented control, and the policy as muted
+          help under it. */}
+      <div
+        className="content-editor-kinds"
+        role="group"
+        aria-label="Editor"
+        aria-describedby="content-editor-help"
+      >
+        {kinds
+          .filter((k) => owner || !["legal", "retention"].includes(k))
+          .map((k) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={k === kind}
+              onClick={() => {
+                if (k !== kind) setParams({ kind: k, section: "editor" });
+              }}
+            >
+              {labels.get(k)}
+            </button>
+          ))}
+      </div>
+      <p id="content-editor-help" className="content-editor-help">
+        Drafts stay private. Legal and retention policies need the owner, and
+        publishing needs a recent authenticator or email check.
       </p>
-      <label className="catalog-label">
-        Editor
-        <select
-          value={kind}
-          onChange={(e) => {
-            setParams({ kind: e.target.value, section: "editor" });
-          }}
-        >
-          {kinds
-            .filter((k) => owner || !["legal", "retention"].includes(k))
-            .map((k) => (
-              <option key={k} value={k}>
-                {labels.get(k)}
-              </option>
-            ))}
-        </select>
-      </label>
       {!owner && ["legal", "retention"].includes(kind) ? (
         <p role="alert">Only the owner can review this policy.</p>
       ) : (
@@ -217,6 +225,7 @@ function ContentWorkspace({
           title="Content"
           workspace="Admin workspace"
           headingLevel={2}
+          bare
           status={
             <p>
               {labels.get(saved.kind)} · Saved revision {saved.version}
@@ -227,7 +236,6 @@ function ContentWorkspace({
                   : ""}
             </p>
           }
-          back={{ to: "/admin", label: "Back to operations" }}
           sections={[
             { id: "editor", label: "Write" },
             { id: "preview", label: "Preview & publish" },
@@ -240,7 +248,11 @@ function ContentWorkspace({
               {active === "editor" && (
                 <>
                   <div className="catalog-actions">
-                    <Action disabled={busy || loading} onClick={reload}>
+                    <Action
+                      variant="secondary"
+                      disabled={busy || loading}
+                      onClick={reload}
+                    >
                       Check current draft
                     </Action>
                     {stale && (
@@ -348,7 +360,7 @@ function ContentWorkspace({
               )}
               {active === "preview" && (
                 <>
-                  <h3>Review saved revision</h3>
+                  <h2 className="section-heading">Review saved revision</h2>
                   {dirty && (
                     <p>
                       Unsaved changes are not in this preview. Return to Write
@@ -405,7 +417,7 @@ function ContentWorkspace({
               )}
               {active === "history" && (
                 <>
-                  <h3>Published history</h3>
+                  <h2 className="section-heading">Published history</h2>
                   <ErrorNotice error={history.error} />
                   <Action
                     variant="secondary"

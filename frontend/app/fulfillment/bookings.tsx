@@ -1,3 +1,7 @@
+import { separator } from "../ui/separators";
+import { pillText } from "../ui/list-rows";
+import { orderSectionPath } from "../orders/presentation";
+import { PhoneEditNote } from "../admin/editor-lock";
 import { FieldValidation, ValidationSummary } from "../ui/form-validation";
 import { LocalTime as LocalTimeText } from "../ui/local-time";
 import { useActionValidation } from "../ui/action-validation";
@@ -16,7 +20,6 @@ import {
   bookingSchema,
   bookingsSchema,
   slotsSchema,
-  timeLabel,
   localInput,
   type Booking,
   type LocalTime,
@@ -161,7 +164,7 @@ function Proposal({
                 (slot) =>
                   [
                     `${slot.availability_id}:${slot.starts_at}`,
-                    `${timeLabel(slot.starts_at, slot.timezone)} – ${timeLabel(slot.ends_at, slot.timezone)}`,
+                    calendarRange(slot.starts_at, slot.ends_at, slot.timezone),
                   ] as const,
               ) ?? []),
             ]}
@@ -223,7 +226,7 @@ function Proposal({
               Select an available window before entering session details.{" "}
               <Link
                 state={location.state}
-                to={`/orders/${work.order_id}?section=messages`}
+                to={orderSectionPath(work.order_id, "messages")}
               >
                 Ask about a session
               </Link>
@@ -516,7 +519,7 @@ export default function Bookings({
                 className="catalog-section session-record"
                 key={value.id}
               >
-                <h4>{value.state.replaceAll("_", " ")}</h4>
+                <h4>{pillText(value.state)}</h4>
                 {times(value)}
                 {value.previous_id && (
                   <p>Replacement for an earlier session.</p>
@@ -525,7 +528,10 @@ export default function Bookings({
                   <ol>
                     {value.history.map((event) => (
                       <li key={event.version}>
-                        {event.state.replaceAll("_", " ")} · {event.note} ·{" "}
+                        {pillText(event.state)}
+                        {separator}
+                        {event.note}
+                        {separator}
                         <LocalTimeText value={event.created_at} />
                       </li>
                     ))}
@@ -594,7 +600,7 @@ export default function Bookings({
               <span className="record-id">{work.order_id}</span> · {work.game} ·{" "}
               {work.service}
             </p>
-            <h3>{selected.state.replaceAll("_", " ")}</h3>
+            <h3>{pillText(selected.state)}</h3>
             {times(selected)}
             <p>
               Session reference:{" "}
@@ -616,7 +622,17 @@ export default function Bookings({
               issues={validation.validation.issues}
               fields={validation.validation.fields}
             />
-            <fieldset disabled={controlsDisabled}>
+            {/* Round 14 (S2): staff session decisions are not offered on a
+                phone (R-088); the session above stays readable. */}
+            {audience === "admin" && (
+              <div data-phone-only>
+                <PhoneEditNote />
+              </div>
+            )}
+            <fieldset
+              disabled={controlsDisabled}
+              data-edit-entry={audience === "admin" ? "" : undefined}
+            >
               <legend>Actions for this session</legend>
               <Text
                 name="note"
@@ -688,8 +704,9 @@ export default function Bookings({
                       selected.starts_at,
                       selected.ends_at,
                       selected.timezone,
-                    )}{" "}
-                    · {selected.state.replaceAll("_", " ")}
+                    )}
+                    {separator}
+                    {pillText(selected.state)}
                   </p>
                   <div className="catalog-actions">
                     <Action

@@ -39,3 +39,18 @@ it("preserves normal focus on initial document entry", () => {
   );
   expect(screen.getByRole("heading")).not.toHaveFocus();
 });
+it("leaves a #fragment destination to its target (round 38)", () => {
+  render(
+    <MemoryRouter>
+      <Routes>
+        <Route
+          path="/"
+          element={<Link to="/orders#purchase-review">Your review</Link>}
+        />
+        <Route path="/orders" element={<Workspace ready />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByRole("link", { name: "Your review" }));
+  expect(screen.getByRole("heading", { name: "My orders" })).not.toHaveFocus();
+});

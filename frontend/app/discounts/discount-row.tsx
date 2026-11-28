@@ -120,6 +120,24 @@ function Strip({
   );
 }
 
+/**
+ * Round 13 (M2): "Checking discounts…" takes the loaded strip's shape (a row
+ * as tall as one with its link, then the hint line), so the strip arriving
+ * never pushes the editor's fields down (CLS 0.0115 at 768 on a listing).
+ */
+function Checking() {
+  return (
+    <>
+      <div className="discount-row" data-state="checking" aria-hidden="true">
+        <span className="discount-row-placeholder" />
+      </div>
+      <p className="discount-hint" role="status">
+        Checking discounts…
+      </p>
+    </>
+  );
+}
+
 function Loaded({
   kind,
   itemRef,
@@ -148,12 +166,7 @@ function Loaded({
         </button>
       </div>
     );
-  if (!resource.data)
-    return (
-      <p className="discount-hint" role="status">
-        Checking discounts…
-      </p>
-    );
+  if (!resource.data) return <Checking />;
   return (
     <Strip
       data={resource.data}
@@ -192,11 +205,11 @@ export function DiscountRow({
     >
       {visible && itemRef ? (
         <Loaded kind={kind} itemRef={itemRef} returnState={returnState} />
+      ) : itemRef ? (
+        <Checking />
       ) : (
         <p className="discount-hint">
-          {itemRef
-            ? "Checking discounts…"
-            : "Discounts can be added after this item is saved and published."}
+          Discounts can be added after this item is saved and published.
         </p>
       )}
     </div>

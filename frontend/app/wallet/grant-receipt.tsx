@@ -1,3 +1,4 @@
+import { moneyText } from "./presentation";
 import { useResource } from "../orders/resource";
 import { LocalTime } from "../ui/local-time";
 import { useSearchParams } from "../portal-router";
@@ -14,7 +15,10 @@ export function GrantReceipt({
   return (
     <article className="wallet-record">
       <h3>
-        {usd(grant.remaining_minor)} remaining of {usd(grant.amount_minor)}
+        {/* AB3 (D1): only the amounts take the money style. */}
+        {moneyText(
+          `${usd(grant.remaining_minor)} remaining of ${usd(grant.amount_minor)}`,
+        )}
       </h3>
       <p>
         For {grant.categories.map(creditCategoryLabel).join(", ")}. One shared
@@ -45,6 +49,7 @@ export default function SelectedGrant({
   const resource = useResource(`${endpoint}/grants/${id}`, grantSchema);
   return (
     <WorkspaceDialog
+      money
       open={
         !uuid.test(params.get("entry") ?? "") &&
         !["topup", "withdraw"].includes(params.get("action") ?? "")

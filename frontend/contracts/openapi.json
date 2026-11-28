@@ -35185,6 +35185,16 @@
               },
               "supplier_delivery": {
                 "type": "boolean"
+              },
+              "customer_name": {
+                "type": "string",
+                "maxLength": 100,
+                "description": "Customer display name for authorized staff lists. Omitted when the customer has none or was erased; the customer ID remains the reference."
+              },
+              "assigned_name": {
+                "type": "string",
+                "maxLength": 100,
+                "description": "Staff alias, or else display name, of the assigned booster or staff member. Omitted when nobody is assigned or the person has no name."
               }
             }
           },
@@ -35198,6 +35208,12 @@
           },
           "shop_refund": {
             "$ref": "#/components/schemas/ShopFinancialOutcome"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "What the customer bought, read only from the order's immutable snapshots: the captured catalog service name (custom boosts), package and variant names (packages), the shop product title and variant label (shop), or the reviewed listing title (accounts). Omitted when those snapshots carry no usable name; never a generated label."
           }
         }
       },
@@ -36652,6 +36668,13 @@
           "pay_released": {
             "type": "boolean",
             "description": "Staff reads only: the current booster's pay has been released. Absent otherwise, and never sent to customers."
+          },
+          "service_name": {
+            "type": "string",
+            "description": "Names the work from the order's immutable catalog snapshot: for a fixed package, package name and variant name joined by \" · \" (a variant repeating the package name is not doubled; the service name if the package is missing); otherwise the service name. service always carries the service name."
+          },
+          "rank_route": {
+            "$ref": "#/components/schemas/RankRoute"
           }
         }
       },
@@ -40905,6 +40928,11 @@
           },
           "supplier_delivery": {
             "type": "boolean"
+          },
+          "customer_name": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Customer display name for authorized staff, whitespace normalized. Omitted when the customer has none or was erased; user_id remains the reference."
           }
         },
         "required": [
@@ -41549,6 +41577,21 @@
               },
               "discount": {
                 "$ref": "#/components/schemas/PublicDiscount"
+              },
+              "rank_route": {
+                "$ref": "#/components/schemas/RankRoute",
+                "description": "Package offers only: the climb of the variant's published preset answers, with public option labels, as on the package page's ladder. Omitted when the preset has no climb with two labelled ranks."
+              },
+              "account_rank": {
+                "type": "string",
+                "maxLength": 80,
+                "description": "Account offers only: the listing's published rank label, whitespace normalized. Omitted when empty."
+              },
+              "skin_count": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000,
+                "description": "Account offers only: the listing's published account-wide skin total. Omitted when the listing publishes none."
               }
             },
             "required": [
@@ -50714,6 +50757,51 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "service_name": {
+            "type": "string",
+            "description": "Names the work from the order's immutable catalog snapshot: for a fixed package, package name and variant name joined by \" · \" (a variant repeating the package name is not doubled; the service name if the package is missing); otherwise the service name. service always carries the service name."
+          },
+          "rank_route": {
+            "$ref": "#/components/schemas/RankRoute"
+          }
+        }
+      },
+      "RankRouteEnd": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rank", "label"],
+        "properties": {
+          "rank": {
+            "type": "string",
+            "description": "The rank option key from the order's catalog snapshot."
+          },
+          "label": {
+            "type": "string",
+            "description": "Public rank name, never a raw key."
+          },
+          "units": {
+            "type": "string",
+            "pattern": "^[0-9]{1,6}$",
+            "description": "Stars or points the order recorded for this rank; omitted when the service has no unit field, the release does not share it, or it was not answered."
+          },
+          "units_display": {
+            "type": "string",
+            "description": "What a person reads for the units, for example \"3 stars\"."
+          }
+        }
+      },
+      "RankRoute": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from", "to"],
+        "description": "The order's own climb from its answers, using only rank and unit fields the release shares with fulfillment. Omitted when either rank is unshared, unanswered or no longer has a public label.",
+        "properties": {
+          "from": {
+            "$ref": "#/components/schemas/RankRouteEnd"
+          },
+          "to": {
+            "$ref": "#/components/schemas/RankRouteEnd"
           }
         }
       },

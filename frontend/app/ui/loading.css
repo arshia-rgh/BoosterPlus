@@ -1,4 +1,4 @@
-/* stylelint-disable playora/token-values, selector-max-specificity -- legacy, removed with its family (M13) */
+/* stylelint-disable selector-max-specificity -- legacy, removed with its family (M13) */
 @layer legacy {
   .playora-loading {
     display: flex;
@@ -33,7 +33,9 @@
     border-top-color: var(--action);
     border-right-color: color-mix(in srgb, var(--action) 44%, transparent);
     border-radius: 50%;
-    animation: playora-loading-orbit 2.8s linear infinite;
+    /* Round 9 (G8): a token multiple (10 × 280 ms = 2.8 s), so the motion
+       setting zeroes it too. */
+    animation: playora-loading-orbit calc(var(--dur-slow) * 10) linear infinite;
   }
   .playora-loading-orbit::after {
     content: "";
@@ -80,8 +82,12 @@
       animation: none;
     }
   }
+  /* Round 9 (G8): the same for the "Reduce motion" setting. */
+  :where(html[data-motion="reduce"]) .playora-loading-orbit {
+    animation: none;
+  }
 }
-/* stylelint-enable playora/token-values, selector-max-specificity */
+/* stylelint-enable selector-max-specificity */
 
 /* The loader sits inside whatever panel waits for it: no frame of its own
    and no glow (DESIGN §5.3, §13.1). */

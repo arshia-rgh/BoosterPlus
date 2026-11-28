@@ -6,10 +6,16 @@ import "../../../app/ui/base.css";
 import "../../../app/ui/controls.css";
 import "../../../app/ui/site-chrome.css";
 import { createRoot } from "react-dom/client";
-import { createBrowserRouter, RouterProvider } from "react-router";
+import {
+  createBrowserRouter,
+  Link,
+  Outlet,
+  RouterProvider,
+} from "react-router";
 import AdminShell from "../../../app/admin/shell";
 import { ArticleEditor } from "../../../app/news/editor";
-import { PageHeader } from "../../../app/ui/page-header";
+import { PageHeader, PageTitleProvider } from "../../../app/ui/page-header";
+import { RouteFocus } from "../../../app/ui/route-focus";
 import { sessionSchema } from "../../../app/identity/api";
 import { fixtureSession } from "../seller-offer/data";
 import "../../../app/styles.css";
@@ -22,19 +28,49 @@ const session = sessionSchema.parse({
   ...fixtureSession,
   capabilities: ["admin", "owner"],
 });
+// As in the app: the root layout's RouteFocus, and the Identity frame's
+// PageTitleProvider around the page header, so a record's title is the
+// page's single h1 (round 12, L4).
 const router = createBrowserRouter([
   {
-    path: "/admin/news/:id",
     element: (
-      <AdminShell session={session} title="Article editor">
-        <main id="main" className="page catalog-page">
-          {/* The real route's Identity frame renders the page header, which
-              carries the admin's small-screen editing note. */}
-          <PageHeader title="Article editor" />
-          <ArticleEditor />
-        </main>
-      </AdminShell>
+      <>
+        <RouteFocus />
+        <Outlet />
+      </>
     ),
+    children: [
+      {
+        path: "/admin/news",
+        element: (
+          <AdminShell session={session} title="News">
+            <main id="main" className="page catalog-page">
+              <PageTitleProvider>
+                <PageHeader title="News" />
+                <Link to="/admin/news/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb">
+                  Open the article
+                </Link>
+              </PageTitleProvider>
+            </main>
+          </AdminShell>
+        ),
+      },
+      {
+        path: "/admin/news/:id",
+        element: (
+          <AdminShell session={session} title="Article editor">
+            <main id="main" className="page catalog-page">
+              <PageTitleProvider>
+                {/* The real route's Identity frame renders the page header,
+                    which carries the admin's small-screen editing note. */}
+                <PageHeader title="Article editor" />
+                <ArticleEditor />
+              </PageTitleProvider>
+            </main>
+          </AdminShell>
+        ),
+      },
+    ],
   },
 ]);
 const root = document.getElementById("root");

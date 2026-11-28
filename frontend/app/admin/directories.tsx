@@ -8,6 +8,8 @@ import { errorMessage } from "../identity/api";
 import { Form } from "../identity/identity";
 import { command } from "../identity/api";
 import { StatusBadge } from "../ui/primitives";
+import { pillText } from "../ui/list-rows";
+import { IdentityRef } from "../ui/identity-ref";
 import {
   DataTable,
   TablePagination,
@@ -41,6 +43,9 @@ const alertsSchema = z.object({
       suppression_reason: z.string(),
       delivery_state: z.string(),
       last_sent_at: z.string().nullable(),
+      // Round 13 (M6): the customer's name for staff; omitted when there is
+      // none, and the reference stands in. Malformed, it is dropped (J1).
+      customer_name: z.string().optional().catch(undefined),
     }),
   ),
   next: z.string(),
@@ -107,7 +112,9 @@ export function MediaDirectory() {
       key: "state",
       header: "Status",
       cell: (file) => (
-        <StatusBadge tone={fileTone(file.state)}>{file.state}</StatusBadge>
+        <StatusBadge tone={fileTone(file.state)}>
+          {pillText(file.state)}
+        </StatusBadge>
       ),
       sortValue: (file) => file.state,
     },
@@ -255,7 +262,9 @@ function MediaRecord({
         <div>
           <dt>Status</dt>
           <dd>
-            <StatusBadge tone={fileTone(file.state)}>{file.state}</StatusBadge>
+            <StatusBadge tone={fileTone(file.state)}>
+              {pillText(file.state)}
+            </StatusBadge>
           </dd>
         </div>
         <div>
@@ -327,6 +336,10 @@ function MediaRecord({
   );
 }
 
+/** "suppressed" → "Suppressed" (round 11, J3): statuses read as words. */
+const alertStatus = (state: string) =>
+  state ? state.charAt(0).toUpperCase() + state.slice(1) : state;
+
 const alertTone = (state: string) =>
   state === "active"
     ? "positive"
@@ -358,7 +371,7 @@ export function AlertDirectory() {
       header: "Status",
       cell: (item) => (
         <StatusBadge tone={alertTone(item.subscription.state)}>
-          {item.subscription.state}
+          {alertStatus(item.subscription.state)}
         </StatusBadge>
       ),
       sortValue: (item) => item.subscription.state,
@@ -366,7 +379,14 @@ export function AlertDirectory() {
     {
       key: "customer",
       header: "Customer",
-      cell: (item) => <span className="data-table-mono">{item.user_id}</span>,
+      // J3: the 8-character reference (tooltip and copy), not the full UUID.
+      cell: (item) => (
+        <IdentityRef
+          kind="Customer"
+          id={item.user_id}
+          name={item.customer_name}
+        />
+      ),
     },
     { key: "consent", header: "Consent", cell: (item) => item.consent_version },
     {
@@ -421,6 +441,36 @@ export function AlertDirectory() {
         onRetry={resource.reload}
         rowKey={(item) => item.subscription.id}
         rowName={(item) => item.subscription.label}
+        // R-091 (round 11, J3): below 1024 a card, so the page never scrolls
+        // sideways: the title link, the status, the customer and last sent.
+        card={(item) => ({
+          badge: (
+            <StatusBadge tone={alertTone(item.subscription.state)}>
+              {alertStatus(item.subscription.state)}
+            </StatusBadge>
+          ),
+          lines: [
+            <>
+              {/* K1: the "·" stays with the reference, never starting a line. */}
+              <IdentityRef
+                kind="Customer"
+                id={item.user_id}
+                name={item.customer_name}
+              />
+              {"\u00a0· "}
+              {item.last_sent_at ? (
+                <>
+                  {"Last\u00a0sent\u00a0"}
+                  <time dateTime={item.last_sent_at}>
+                    {localDateTime(item.last_sent_at).replace(/\s/g, "\u00a0")}
+                  </time>
+                </>
+              ) : (
+                "Never sent"
+              )}
+            </>,
+          ],
+        })}
         rowLink={(item) => ({
           to: record.href(item.subscription.id),
           label: item.subscription.label,
@@ -472,7 +522,7 @@ export function AlertDirectory() {
                 <dt>Status</dt>
                 <dd>
                   <StatusBadge tone={alertTone(selected.subscription.state)}>
-                    {selected.subscription.state}
+                    {alertStatus(selected.subscription.state)}
                   </StatusBadge>
                 </dd>
               </div>

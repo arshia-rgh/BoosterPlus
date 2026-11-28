@@ -1,7 +1,16 @@
 import { Disclosure } from "../ui/primitives/disclosure";
 import { usd, type WalletBalance } from "./model";
 
-export function SpendingCreditSummary({ balance }: { balance: WalletBalance }) {
+/** `level` follows the page: 2 straight under the page h1 (customer wallet,
+    R-015), 3 inside a panel with its own h2. The h2 keeps the h3 look (D2). */
+export function SpendingCreditSummary({
+  balance,
+  level = 3,
+}: {
+  balance: WalletBalance;
+  level?: 2 | 3;
+}) {
+  const Heading = level === 2 ? "h2" : "h3";
   if (balance.promo_available_minor === "0") return null;
   const categories = [
     ["shop", "Shop", balance.eligible_promo_by_category.shop],
@@ -10,7 +19,10 @@ export function SpendingCreditSummary({ balance }: { balance: WalletBalance }) {
   ] as const;
   return (
     <div className="wallet-credit-summary">
-      <h3>{usd(balance.promo_available_minor)} spending credit</h3>
+      <Heading className={level === 2 ? "section-heading" : undefined}>
+        <span className="money">{usd(balance.promo_available_minor)}</span>{" "}
+        spending credit
+      </Heading>
       <p>
         Used before cash for eligible purchases. Spending credit cannot be
         withdrawn and has no expiry.
@@ -25,7 +37,9 @@ export function SpendingCreditSummary({ balance }: { balance: WalletBalance }) {
             .map(([key, label, amount]) => (
               <div key={key}>
                 <dt>{label}</dt>
-                <dd>Up to {usd(amount)}</dd>
+                <dd>
+                  Up to <span className="money">{usd(amount)}</span>
+                </dd>
               </div>
             ))}
         </dl>

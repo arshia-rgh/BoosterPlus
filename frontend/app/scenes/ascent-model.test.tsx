@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import prepared from "../../tests/fixtures/mlbb-catalog/configuration.json";
@@ -246,10 +246,10 @@ describe("configurator applies the handoff (spec §6.6)", () => {
       expect(router.state.location.state).toBeNull();
     });
     expect(sessionStorage.getItem("playora.configuration")).toBeNull();
-    const current = screen.getByRole("group", { name: /Starting rank/ });
-    expect(
-      current.querySelector("input:checked")?.closest("label"),
-    ).toHaveTextContent("Epic");
+    // BT-03: the Rank Ladder replaces the rank-card groups; its ends are
+    // listed as text (R-049).
+    const climb = screen.getByRole("list", { name: "Your climb" });
+    expect(within(climb).getByText(/^Current: Epic V/)).toBeInTheDocument();
   });
 
   it("leaves a saved draft in charge", async () => {
@@ -275,8 +275,11 @@ describe("configurator applies the handoff (spec §6.6)", () => {
   });
 });
 
-describe("Details step keeps the Rank Ascent (spec §8.3)", () => {
-  it("renders the stage strip with the CSS RankStage as its poster", async () => {
+// BT-03 (R-056, R-060): the Details step no longer renders the Rank Ascent;
+// BT-04 adds its one-line recap. The stage stays retired even where the
+// storefront root still provides it.
+describe("Details step renders no Rank Ascent (BT-03)", () => {
+  it("renders no stage strip even when the root provides the stage", async () => {
     const { default: DynamicForm } = await import("../catalog/dynamic-form");
     const router = createMemoryRouter(
       [
@@ -313,15 +316,10 @@ describe("Details step keeps the Rank Ascent (spec §8.3)", () => {
       </AscentStageContext.Provider>,
     );
     await waitFor(() => {
-      expect(container.querySelector(".ascent-stage-details")).not.toBeNull();
+      expect(container.querySelector("form, fieldset")).not.toBeNull();
     });
-    const strip = container.querySelector(".ascent-stage.ascent-stage-details");
-    expect(strip).not.toBeNull();
-    const poster = strip?.querySelector(".stage-poster");
-    expect(poster).toHaveAttribute("aria-hidden", "true");
-    expect(poster?.querySelector(".rank-stage")).toHaveAttribute(
-      "data-steps",
-      "1",
-    );
+    expect(container.querySelector(".ascent-stage")).toBeNull();
+    expect(container.querySelector(".stage")).toBeNull();
+    expect(container.querySelector("canvas")).toBeNull();
   });
 });

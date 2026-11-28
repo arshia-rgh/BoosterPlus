@@ -188,3 +188,123 @@ it("suppresses an alert from its record view, then closes it and reports on the 
     screen.getByText("Future deliveries stopped for Weekly pass, Global."),
   ).toHaveAttribute("role", "status");
 });
+
+it("shows alerts as phone cards with a short customer reference and capitalised statuses (round 11, J3)", () => {
+  vi.mocked(useResource).mockReturnValue({
+    data: {
+      subscriptions: [
+        {
+          subscription: {
+            id: "sub-2",
+            version: 1,
+            state: "unsubscribed",
+            slug: "mlbb",
+            package: "pack",
+            variant: "v",
+            label: "Starlight pass",
+            available: true,
+            updated_at: "2026-11-01T10:00:00Z",
+          },
+          user_id: "5eed819a-a8d2-4736-81b1-06bfdc29d800",
+          consent_version: "c1",
+          suppression_reason: "",
+          delivery_state: "",
+          last_sent_at: null,
+        },
+      ],
+      next: "",
+    },
+    error: null,
+    loading: false,
+    reload: vi.fn(),
+  });
+  const { container } = render(
+    <MemoryRouter initialEntries={["/admin/alerts"]}>
+      <AlertDirectory />
+    </MemoryRouter>,
+  );
+  const card = container.querySelector(".data-table-cards .data-table-card");
+  expect(card).not.toBeNull();
+  const text = card?.textContent ?? "";
+  expect(text).toContain("Starlight pass");
+  expect(text).toContain("Unsubscribed");
+  expect(text).not.toContain("unsubscribed");
+  // The 8-character reference, never the full 36-character UUID, which
+  // stays in the tooltip.
+  const reference = card?.querySelector(".identity-ref-button");
+  expect(reference).toHaveTextContent(/^5eed819a$/);
+  expect(text).not.toMatch(/[ \t\n]·/);
+});
+
+it("names the customer on alerts, with the reference kept, and falls back to the reference (round 13, M6)", () => {
+  const row = (
+    id: string,
+    user: string,
+    customer_name?: string,
+    last_sent_at: string | null = null,
+  ) => ({
+    subscription: {
+      id,
+      version: 1,
+      state: "active",
+      slug: "mlbb",
+      package: "pack",
+      variant: "v",
+      label: `Pass ${id}`,
+      available: true,
+      updated_at: "2026-11-01T10:00:00Z",
+    },
+    user_id: user,
+    consent_version: "c1",
+    suppression_reason: "",
+    delivery_state: "",
+    last_sent_at,
+    ...(customer_name ? { customer_name } : {}),
+  });
+  vi.mocked(useResource).mockReturnValue({
+    data: {
+      subscriptions: [
+        row(
+          "sub-a",
+          "5eed819a-a8d2-4736-81b1-06bfdc29d800",
+          "Maya Rahimi",
+          "2026-11-08T16:03:00Z",
+        ),
+        row("sub-b", "7c0ffee0-a8d2-4736-81b1-06bfdc29d801"),
+      ],
+      next: "",
+    },
+    error: null,
+    loading: false,
+    reload: vi.fn(),
+  });
+  const { container } = render(
+    <MemoryRouter initialEntries={["/admin/alerts"]}>
+      <AlertDirectory />
+    </MemoryRouter>,
+  );
+  const [named, unnamed] = Array.from(
+    container.querySelectorAll(".data-table-cards .data-table-card"),
+  );
+  expect(named?.querySelector(".identity-ref-name")).toHaveTextContent(
+    "Maya Rahimi",
+  );
+  expect(named?.querySelector(".identity-ref-button")).toHaveTextContent(
+    /^5eed819a$/,
+  );
+  expect(unnamed?.querySelector(".identity-ref-name")).toBeNull();
+  expect(unnamed?.querySelector(".identity-ref-button")).toHaveTextContent(
+    /^7c0ffee0$/,
+  );
+  // The phone card may wrap after the separator. The whole timestamp stays together.
+  const sent = named?.querySelector("time");
+  expect(sent?.textContent).toMatch(/\d/);
+  expect(sent?.textContent).not.toMatch(/ /);
+  expect(sent?.parentElement?.textContent).toContain(
+    `· Last\u00a0sent\u00a0${sent?.textContent ?? ""}`,
+  );
+  // The table (1024 and wider) names the customer too.
+  expect(
+    container.querySelector(".data-table-region .identity-ref-name"),
+  ).toHaveTextContent("Maya Rahimi");
+});

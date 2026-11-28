@@ -5,7 +5,7 @@ export function meta() {
 }
 export default function Page() {
   return (
-    <Identity title="Review account submission" capability="admin">
+    <Identity record title="Review account submission" capability="admin">
       <SubmissionDetail admin />
     </Identity>
   );

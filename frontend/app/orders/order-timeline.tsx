@@ -1,13 +1,9 @@
 import { useState } from "react";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { stateOption } from "./model";
-import {
-  activitySentence,
-  eventUpdate,
-  relativeTime,
-  whoLabel,
-} from "./order-activity";
-import { shortDateTime, type Role } from "./order-clarity";
+import { activitySentence, eventUpdate, whoLabel } from "./order-activity";
+import type { Role } from "./order-clarity";
+import { RelativeTime } from "../ui/local-time";
 import type { OrderActivity } from "./order-work";
 
 const firstPage = 5;
@@ -42,9 +38,7 @@ export function OrderTimeline({
             const who = whoLabel(viewer, update.byKind, update.byLabel);
             const when = (
               <>
-                {who} ·{" "}
-                <time dateTime={update.at}>{shortDateTime(update.at)}</time> ·{" "}
-                {relativeTime(update.at)}
+                {who} · <RelativeTime value={update.at} />
               </>
             );
             if (update.from && update.to)

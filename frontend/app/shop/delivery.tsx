@@ -1,4 +1,5 @@
 import { Disclosure } from "../ui/primitives/disclosure";
+import { PhoneEditNote } from "../admin/editor-lock";
 import {
   SupplierDelivery,
   SupplierFeedback,
@@ -11,6 +12,7 @@ import {
 } from "../ui/action-fields";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, type Location } from "../portal-router";
+import { sectionLocation } from "../ui/record-section";
 import { useRecordDraft } from "../ui/record-drafts";
 import { Action, ErrorNotice, Text } from "../catalog/controls";
 import { APIError, post, sessionSchema } from "../identity/api";
@@ -167,10 +169,18 @@ function DeliveryWork({
               : "Unclaimed delivery."}
         </p>
         <ErrorNotice error={error} />
+        {/* Round 14 (S2): a delivery decision is never taken from a phone
+            (R-088); the delivery's state above stays readable. */}
+        {active && (
+          <div data-phone-only>
+            <PhoneEditNote />
+          </div>
+        )}
         {active ? (
           <fieldset
             className="catalog-item"
             disabled={busy || unavailable || stale}
+            data-edit-entry
           >
             <legend className="ui-visually-hidden">Delivery action</legend>
             <label className="catalog-label">
@@ -438,26 +448,27 @@ export default function ShopDeliveryPanel({
           <>
             <h4>{data.purchase.product.title}</h4>
             <p>
-              {data.purchase.variant.label} · Quantity {data.purchase.quantity}{" "}
-              · {data.purchase.variant.currency}{" "}
-              {minorDisplay(
-                data.purchase.payable_minor ?? data.purchase.amount_minor,
-              )}
+              {data.purchase.variant.label}
+              {"\u00a0· "}Quantity {data.purchase.quantity}
+              {"\u00a0· "}
+              {/* AB2 (D1): the amount takes the money style. */}
+              <span className="money">
+                {data.purchase.variant.currency}{" "}
+                {minorDisplay(
+                  data.purchase.payable_minor ?? data.purchase.amount_minor,
+                )}
+              </span>
             </p>
+            {/* K7 (round 11): no Order or Delivery tile; they repeated the
+                one status pill, in lower case. */}
             <dl className="account-attributes">
-              <div>
-                <dt>Order</dt>
-                <dd>{data.order_state.replaceAll("_", " ")}</dd>
-              </div>
-              <div>
-                <dt>Delivery</dt>
-                <dd>{data.state.replaceAll("_", " ")}</dd>
-              </div>
               <div>
                 <dt>Compatibility</dt>
                 <dd>
-                  {data.purchase.variant.region} ·{" "}
-                  {data.purchase.variant.platform} ·{" "}
+                  {data.purchase.variant.region}
+                  {"\u00a0· "}
+                  {data.purchase.variant.platform}
+                  {"\u00a0· "}
                   {data.purchase.variant.server}
                 </dd>
               </div>
@@ -521,6 +532,8 @@ export default function ShopDeliveryPanel({
                 </>
               ) : (
                 <Action
+                  // K7: the status card holds the one primary.
+                  variant="secondary"
                   disabled={
                     !visible ||
                     revealing ||
@@ -547,13 +560,16 @@ export default function ShopDeliveryPanel({
               </p>
             </section>
             <Link
-              className="button"
+              className="button secondary"
               preventScrollReset
               state={location.state}
-              to={{
-                pathname: location.pathname,
-                search: "?" + params.toString(),
-              }}
+              // Round 36 (AK1): a customer order's sections are paths (03
+              // §3.1); sectionLocation keeps ?section= for staff only.
+              to={sectionLocation(
+                location.pathname,
+                "?" + params.toString(),
+                "messages",
+              )}
             >
               {data.proof_message_id
                 ? "View delivery proof in Messages"

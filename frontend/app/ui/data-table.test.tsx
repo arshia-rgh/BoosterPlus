@@ -267,3 +267,95 @@ it("shows only the count line when everything fits on one page", () => {
   );
   expect(screen.queryByRole("list")).not.toBeInTheDocument();
 });
+
+it("adds a compact card list for narrow screens when the table has a card (R-089, R-091)", () => {
+  const { container } = render(
+    <RouterProvider
+      router={createMemoryRouter(
+        [
+          {
+            path: "/list",
+            element: (
+              <DataTable<Row>
+                id="cards"
+                label="Things"
+                columns={columns}
+                rows={rows}
+                rowKey={(row) => row.id}
+                rowName={(row) => row.name}
+                rowLink={(row) => ({ to: `/list/${row.id}`, label: row.name })}
+                empty={{ title: "Nothing yet", description: "Add one." }}
+                card={(row) => ({
+                  badge: <span>Open</span>,
+                  lines: [`USD ${String(row.total)}`, "Second line"],
+                })}
+              />
+            ),
+          },
+        ],
+        { initialEntries: ["/list"] },
+      )}
+    />,
+  );
+  expect(container.querySelector("[data-cards]")).not.toBeNull();
+  const cards = screen.getByRole("list", { name: "Things" });
+  const items = within(cards).getAllByRole("listitem");
+  expect(items).toHaveLength(3);
+  // One link per card, to the same record as its row.
+  expect(within(items[0] as HTMLElement).getAllByRole("link")).toHaveLength(1);
+  expect(
+    within(items[0] as HTMLElement).getByRole("link", { name: "Alpha" }),
+  ).toHaveAttribute("href", "/list/a");
+  expect(items[0]).toHaveTextContent("Open");
+  expect(items[0]).toHaveTextContent("USD 30");
+  expect(items[0]).toHaveTextContent("Second line");
+});
+
+it("has no card list without a card", () => {
+  mount();
+  expect(screen.queryByRole("list", { name: "Things" })).toBeNull();
+});
+
+it("keeps a card to one link (no row menu) and drops empty lines (round 9, G4/G6)", () => {
+  render(
+    <RouterProvider
+      router={createMemoryRouter(
+        [
+          {
+            path: "/list",
+            element: (
+              <DataTable<Row>
+                id="cards-menu"
+                label="Things"
+                columns={columns}
+                rows={rows}
+                rowKey={(row) => row.id}
+                rowName={(row) => row.name}
+                rowLink={(row) => ({ to: `/list/${row.id}`, label: row.name })}
+                rowActions={(row) => [
+                  { label: `Shortcut ${row.name}`, to: `/edit/${row.id}` },
+                ]}
+                empty={{ title: "Nothing yet", description: "Add one." }}
+                card={() => ({ lines: ["Shown", ""] })}
+              />
+            ),
+          },
+        ],
+        { initialEntries: ["/list"] },
+      )}
+    />,
+  );
+  const card = within(
+    screen.getByRole("list", { name: "Things" }),
+  ).getAllByRole("listitem")[0] as HTMLElement;
+  expect(within(card).getAllByRole("link")).toHaveLength(1);
+  expect(within(card).queryAllByRole("button")).toHaveLength(0);
+  expect(card.querySelectorAll(".data-table-card-line")).toHaveLength(1);
+  // The table keeps its row menu.
+  expect(
+    within(screen.getByRole("table", { name: "Things" })).getAllByRole(
+      "button",
+      { name: /Actions for/ },
+    ).length,
+  ).toBeGreaterThan(0);
+});

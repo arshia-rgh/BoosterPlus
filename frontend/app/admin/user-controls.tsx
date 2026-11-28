@@ -1,3 +1,5 @@
+import { pillText } from "../ui/list-rows";
+import { joinSeparators } from "../ui/separators";
 import { Confirmation } from "../ui/form-validation";
 import { Link } from "../portal-router";
 import { useState, type Ref } from "react";
@@ -31,8 +33,13 @@ export function UserAccess({
         {user.email}
       </h3>
       <p>
-        {user.display_name || "No display name"} · {user.role} ·{" "}
-        {user.suspended ? "Suspended" : "Active"}
+        {joinSeparators(
+          [
+            user.display_name || "No display name",
+            pillText(user.role),
+            user.suspended ? "Suspended" : "Active",
+          ].join(" · "),
+        )}
       </p>
       <p className="muted">
         Internal ID: {user.id} ·{" "}

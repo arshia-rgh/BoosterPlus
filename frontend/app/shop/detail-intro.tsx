@@ -1,7 +1,5 @@
 import type { ReactNode } from "react";
-import ShopArtwork, { itemAmount, sharedGameArt } from "./artwork";
-import { validArtwork } from "../artwork/model";
-import { ItemStage, diamondTier } from "../scenes/item-stage";
+import ShopArtwork from "./artwork";
 import { TitleText } from "../ui/title-text";
 import { Icon } from "../ui/icon";
 import type { PublicProduct } from "./model";
@@ -80,23 +78,12 @@ export function ShopDetailIntro({
       />
     </div>
   );
-  // The tier comes from the title only, with the card's own tests (§9.3).
-  const crystals = diamondTier(
-    sharedGameArt(definition.asset) || !validArtwork(definition.asset),
-    itemAmount(definition.title),
-  );
   return (
     <div className="shop-product-intro detail-shop-intro">
-      {/* The art in the card aperture (§5.5); shared game art shows the
-          amount tile like the list card (§6.7). */}
-      {crystals ? (
-        // §9.3: shared-art diamond items only, with the scene's own poster.
-        <div className="shop-detail-art">
-          <ItemStage crystals={crystals} />
-        </div>
-      ) : (
-        art
-      )}
+      {/* R-068: no 3D scene and no inspect controls. The art in the card
+          aperture (§5.5): the item's own art, or its asset-2 picture, or
+          the typed amount (shop/artwork.tsx). */}
+      {art}
       {/* The buy panel holds the h1 (DESIGN §7.4 product detail, 04 §6.2). */}
       <section className="shop-detail-summary" aria-label="Product summary">
         <header className="shop-detail-title">

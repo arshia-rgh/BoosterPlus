@@ -154,7 +154,11 @@ export async function availabilityJourney(
     await page
       .getByRole("button", { name: "Stop these availability emails" })
       .click();
-    await expect(page.getByRole("status")).toContainText("emails are stopped");
+    // The page's own confirmation; root.tsx's toast region is a second,
+    // empty polite status on every page.
+    await expect(
+      page.getByRole("status").filter({ hasText: "emails are stopped" }),
+    ).toBeVisible();
     await page.screenshot({
       path: `test-results/availability-unsubscribe-${device}.png`,
       fullPage: true,
@@ -177,12 +181,17 @@ export async function availabilityJourney(
   await admin.goto(
     `/admin/alerts?customer=${encodeURIComponent(customer.user?.id ?? "")}&state=active`,
   );
-  const subscriptions = admin.getByRole("region", {
-    name: "Availability subscriptions",
-  });
-  await expect(
-    subscriptions.getByRole("columnheader", { name: "Latest delivery" }),
-  ).toBeVisible();
+  // R-091 (round 11, J3): below 1024 the directory is a list of cards (the
+  // table is hidden), so a staff phone run at 768 reads the cards.
+  const table = (admin.viewportSize()?.width ?? 1280) >= 1024;
+  const subscriptions = table
+    ? admin.getByRole("region", { name: "Availability subscriptions" })
+    : admin.getByRole("list", { name: "Availability subscriptions" });
+  if (table)
+    await expect(
+      subscriptions.getByRole("columnheader", { name: "Latest delivery" }),
+    ).toBeVisible();
+  else await expect(subscriptions).toBeVisible();
   await secondaryCapture(admin, "alert-consent", device);
   // The row is one link to the subscription's record view (04 §14.1 A).
   await subscriptions.getByRole("link").first().click();
@@ -199,16 +208,18 @@ export async function availabilityJourney(
     admin.getByText(/^Future deliveries stopped for /),
   ).toBeVisible();
   await expect(admin.getByText("No matching subscriptions")).toBeVisible();
-  await admin
+  // LISTS232 ListFilters: the status filter is in the "Filter this list"
+  // dialog; statuses read as words (round 11, J3: "Suppressed").
+  await admin.getByRole("button", { name: /^Filters/ }).click();
+  const filters = admin.getByRole("dialog", { name: "Filter this list" });
+  await filters
     .getByRole("combobox", { name: "Status", exact: true })
     .selectOption("suppressed");
-  await admin
+  await filters
     .getByRole("button", { name: "Apply filters", exact: true })
     .click();
   await expect(
-    admin
-      .getByRole("region", { name: "Availability subscriptions" })
-      .getByText("suppressed", { exact: true }),
+    subscriptions.getByText("Suppressed", { exact: true }),
   ).toBeVisible();
   await secondaryCapture(admin, "alert-suppressed", device);
   await buyer.screenshot({

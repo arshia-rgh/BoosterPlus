@@ -1,4 +1,6 @@
 import { Disclosure } from "../ui/primitives/disclosure";
+import { RegionError } from "../ui/feedback";
+import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import { LocalTime } from "../ui/local-time";
 import { Confirmation } from "../ui/form-validation";
 import { useId, useState } from "react";
@@ -147,6 +149,8 @@ export default function Privacy({ admin = false }: { admin?: boolean }) {
       listingSchema,
     ),
     policy = useResource("/site/retention", contentSchema);
+  // R-013: no standing refresh; it re-reads on focus and visibility.
+  useRefreshOnReturn(resource.reload);
   const parsed = retentionSchema.safeParse(policy.data?.data),
     enabled = parsed.success && parsed.data.enabled;
   return (
@@ -173,15 +177,30 @@ export default function Privacy({ admin = false }: { admin?: boolean }) {
         <DataExport />
       )}
       <ErrorNotice error={policy.error} />
-      {parsed.success && (
-        <Disclosure summary={<>Retention policy · {policy.data?.label}</>}>
-          <div className="legal-text">{parsed.data.policy_text}</div>
-          <p>Backup policy: {parsed.data.backup_policy}</p>
-          <p>
-            Minimum days: financial {parsed.data.financial_days}; disputes{" "}
-            {parsed.data.dispute_days}; audit {parsed.data.audit_days}; support{" "}
-            {parsed.data.support_days}; request grace {parsed.data.grace_days}.
-          </p>
+      {(parsed.success || policy.loading) && (
+        <Disclosure
+          summary={
+            parsed.success ? (
+              <>Retention policy · {policy.data?.label}</>
+            ) : (
+              "Retention policy"
+            )
+          }
+        >
+          {parsed.success ? (
+            <>
+              <div className="legal-text">{parsed.data.policy_text}</div>
+              <p>Backup policy: {parsed.data.backup_policy}</p>
+              <p>
+                Minimum days: financial {parsed.data.financial_days}; disputes{" "}
+                {parsed.data.dispute_days}; audit {parsed.data.audit_days};
+                support {parsed.data.support_days}; request grace{" "}
+                {parsed.data.grace_days}.
+              </p>
+            </>
+          ) : (
+            <p role="status">Loading retention policy…</p>
+          )}
         </Disclosure>
       )}
       {!admin &&
@@ -209,10 +228,14 @@ export default function Privacy({ admin = false }: { admin?: boolean }) {
       <h3>
         {admin ? "Requests awaiting action and history" : "Your requests"}
       </h3>
-      <Action variant="secondary" onClick={resource.reload}>
-        Refresh privacy requests
-      </Action>
-      <ErrorNotice error={resource.error} />
+      {resource.error ? (
+        <RegionError
+          error={resource.error}
+          message="We couldn’t load your privacy requests."
+          retry={resource.reload}
+          busy={resource.loading}
+        />
+      ) : null}
       {resource.data?.requests.length === 0 && <p>No privacy requests.</p>}
       {resource.data?.requests.map((request) => (
         <article className="identity-card" key={request.id}>
@@ -294,10 +317,12 @@ function RequestAction({
       ["erase", "Erase eligible data"],
       ["finalize", "Confirm file purge"],
     ]).get(action) ?? "Review privacy request";
-  return (
+  const form = (
     <Form
       title={admin ? "Review privacy request" : "Cancel deletion request"}
       label={admin ? actionLabel : "Cancel deletion request"}
+      // Y6: one per request in a list, so not the page's primary.
+      variant="secondary"
       submit={async (data) => {
         await post(
           base + "/" + request.id,
@@ -374,4 +399,6 @@ function RequestAction({
       )}
     </Form>
   );
+  // R-088 (round 10, H1): staff privacy actions are not offered on a phone.
+  return admin ? <div data-edit-entry>{form}</div> : form;
 }

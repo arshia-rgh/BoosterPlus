@@ -401,7 +401,7 @@ export function SaleProgress({
   if (resource.error)
     return (
       <section className="sale-progress sale-progress-error">
-        <h3>Sale progress unavailable</h3>
+        <h2 className="section-heading">Sale progress unavailable</h2>
         <ErrorNotice
           error={resource.error}
           message="We could not check the next step. Your saved account details are unchanged."
@@ -455,28 +455,38 @@ export function SaleProgress({
       )}
       <div className="sale-next">
         <p className="eyebrow">Next step · {next.actor}</p>
-        <h3>{next.title}</h3>
+        <h2 className="section-heading">{next.title}</h2>
         <p>{next.body}</p>
-        {edit && next.section === "details" ? (
-          <Action onClick={edit}>{next.label}</Action>
-        ) : next.section === "listing" && admin && !p.listing_id ? (
-          <PrepareListing offerID={p.offer_id} submissionID={id} />
-        ) : (
-          <Link
-            className={
-              !admin && next.actor !== "You" ? "context-back" : "button compact"
-            }
-            to={destination(next.section)}
-            state={next.section === "listing" ? listingContext : location.state}
-            preventScrollReset
-          >
-            {next.label}
-          </Link>
-        )}
+        {/* Round 11 (J2): the next step's action is not offered on an admin
+            phone (the hiding rule is the admin shell's, so sellers keep it). */}
+        <span data-edit-entry>
+          {edit && next.section === "details" ? (
+            <Action onClick={edit}>{next.label}</Action>
+          ) : next.section === "listing" && admin && !p.listing_id ? (
+            <PrepareListing offerID={p.offer_id} submissionID={id} />
+          ) : (
+            <Link
+              className={
+                !admin && next.actor !== "You"
+                  ? "context-back"
+                  : "button compact"
+              }
+              to={destination(next.section)}
+              state={
+                next.section === "listing" ? listingContext : location.state
+              }
+              preventScrollReset
+            >
+              {next.label}
+            </Link>
+          )}
+        </span>
       </div>
       {p.offer_state === "accepted" && blockers.length > 0 && (
         <div className="sale-blockers">
-          <h4>Before this account can go live</h4>
+          <h3 className="subsection-heading">
+            Before this account can go live
+          </h3>
           <ul>
             {blockers.map((code) => {
               const item = publicationBlocker(code, admin, p.payout_state);
@@ -522,7 +532,8 @@ export function SaleProgress({
       {admin && (
         <button
           type="button"
-          className="sale-refresh"
+          className="sale-refresh btn"
+          data-variant="quiet"
           disabled={resource.loading}
           onClick={resource.reload}
         >
@@ -565,7 +576,7 @@ export function ListingReadiness({
   if (resource.error)
     return (
       <section className="sale-progress sale-progress-error">
-        <h3>Publication status unavailable</h3>
+        <h2 className="section-heading">Publication status unavailable</h2>
         <ErrorNotice error={resource.error} />
         <Action onClick={resource.reload}>Retry publication status</Action>
       </section>
@@ -578,7 +589,7 @@ export function ListingReadiness({
   return (
     <section className="sale-progress" aria-label="Publication requirements">
       <div className="sale-blockers">
-        <h3>Before publishing</h3>
+        <h2 className="section-heading">Before publishing</h2>
         <ul>
           {external.map((code) => {
             const b = publicationBlocker(

@@ -1,3 +1,5 @@
+import { orderSectionPath } from "../orders/presentation";
+import { PhoneEditNote } from "../admin/editor-lock";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { LocalTime } from "../ui/local-time";
 import { useRef, useState } from "react";
@@ -41,11 +43,13 @@ export function CustomerFinancialOutcome({
           <dl className="order-fact-grid">
             <div>
               <dt>Cash returned</dt>
-              <dd>{usd(quote.refunded_cash_minor ?? "0")}</dd>
+              <dd className="money">{usd(quote.refunded_cash_minor ?? "0")}</dd>
             </div>
             <div>
               <dt>Spending credit restored</dt>
-              <dd>{usd(quote.refunded_promo_minor ?? "0")}</dd>
+              <dd className="money">
+                {usd(quote.refunded_promo_minor ?? "0")}
+              </dd>
             </div>
           </dl>
           <p className="quiet">
@@ -65,7 +69,7 @@ export function CustomerFinancialOutcome({
         </Disclosure>
       )}
       <p>
-        <Link to={`/orders/${order}?section=help`}>
+        <Link to={orderSectionPath(order, "help")}>
           View refund history or request a review
         </Link>
         {quote.financial_status !== "none" && (
@@ -215,17 +219,32 @@ export function LaterShopRefund({
       >
         Refresh refund review
       </Action>
+      {/* Round 14 (S2): a refund is never decided from a phone (R-088);
+          the remaining amount stays readable there. */}
+      {resource.data?.eligible && (
+        <div data-phone-only>
+          <PhoneEditNote />
+          <p>
+            Remaining refundable:{" "}
+            <span className="money">
+              {usd(saved?.remaining_minor ?? quote?.remaining_minor ?? "0")}
+            </span>
+          </p>
+        </div>
+      )}
       {!open && !saved && resource.data?.eligible && (
-        <Action
-          onClick={() => {
-            setOpen(true);
-          }}
-        >
-          Review remaining {usd(quote?.remaining_minor ?? "0")}
-        </Action>
+        <span data-edit-entry>
+          <Action
+            onClick={() => {
+              setOpen(true);
+            }}
+          >
+            Review remaining {usd(quote?.remaining_minor ?? "0")}
+          </Action>
+        </span>
       )}
       {(open || saved) && (
-        <fieldset disabled={busy}>
+        <fieldset disabled={busy} data-edit-entry>
           <legend>Confirm the remaining wallet refund</legend>
           <p>
             Beneficiary wallet {quote?.user_id} ·{" "}

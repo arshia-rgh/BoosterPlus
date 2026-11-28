@@ -1,55 +1,45 @@
-import { isPlaceholderGame } from "./placeholder";
+// The directory, hub and boosting list live in `game-pages.tsx`; these
+// re-exports keep older imports working. Routes import from there directly.
+import { variantPrice } from "./game-pages";
+export {
+  BoostingPage,
+  GameCatalog,
+  GamePage,
+  offeringPath,
+  Offerings,
+  variantPrice,
+} from "./game-pages";
 import {
   fixedClimb,
   PackageActionBar,
   packageAvailability,
   PackageBuyDetails,
   PackageHowItWorks,
+  packageArt,
   PackageVisual,
 } from "./package-overview";
-import {
-  chooseFamily,
-  previewClimb,
-  RankEmblem,
-  rankArtwork,
-  RankStage,
-} from "./rank-goal-fields";
-import { AscentStage, stageEnds } from "./ascent-stage";
+import { PackageLadder } from "./package-ladder";
+import { chooseFamily } from "./rank-stage";
+import { climbChoiceHandoff } from "./climb-choice";
 import { climbHandoff } from "../scenes/ascent-model";
-import { tokenAtlas } from "../scenes/assets";
 import { draftSnapshot, restoreConfiguration } from "./configuration-draft";
 import { Icon } from "../ui/icon";
 import { Aperture } from "../ui/primitives/aperture";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { DetailBreadcrumb } from "./detail-breadcrumb";
 import { PackageContents } from "./package-scope";
-import ShopArtwork from "../shop/artwork";
-import { ServiceScene } from "./service-scene";
-import { countOf, useLiveFigures, type LiveFigures } from "./live-figures";
-import { useCatalogFigures } from "./use-catalog-figures";
-import { PackageTilePrice } from "./package-tile-price";
 import "../ui/immersive-card.css";
 import "../ui/primitives/aperture.css";
-import { GameShop } from "../shop/public";
-import { CursorPagination } from "../ui/list-navigation";
-import GameCards from "./game-cards";
-import { serviceHref } from "../experience/navigation";
 import { boostingPath, customBoostKey, customBoostPath } from "./boost-urls";
-import {
-  capabilitiesFor,
-  selectedService,
-  serviceAvailable,
-  serviceNames,
-  serviceLabel,
-} from "./public-discovery";
-import { AccountMarket } from "../resale/market";
+import { serviceAvailable } from "./public-discovery";
 import { Subscribe } from "../availability/pages";
-import { useContext, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   Link,
   useLoaderData,
   useLocation,
   useNavigate,
+  useNavigation,
   useParams,
   useRevalidator,
   useSearchParams,
@@ -57,268 +47,12 @@ import {
 import { FavoriteButton } from "../orders/favorites";
 import DynamicForm from "./dynamic-form";
 import { BoostRequestSteps } from "../orders/purchase-steps";
-import { ServiceViewContext } from "../scenes/models";
 import RequestJourney from "../orders/request-recovery";
 import "./discovery.css";
-import "./boosting-list.css";
 import "./configurator.css";
-import {
-  optionsFor,
-  price,
-  type Answers,
-  type Listing,
-  type Release,
-  type Package,
-  type Service,
-  type Variant,
-} from "./model";
-import {
-  DiscountedPrice,
-  OfferTag,
-  offLabel,
-  type PriceView,
-} from "../ui/price";
+import { price, type Release, type Package, type Service } from "./model";
+import { DiscountedPrice } from "../ui/price";
 
-/** The server price of one variant, falling back to the release amount. */
-export function variantPrice(
-  release: Release,
-  pack: string,
-  variant: Pick<Variant, "key" | "amount_minor" | "currency">,
-): PriceView | undefined {
-  const server = release.prices?.[`${pack}/${variant.key}`];
-  if (server) return server;
-  return /^[1-9][0-9]{0,11}$/.test(variant.amount_minor)
-    ? { currency: variant.currency, amount_minor: variant.amount_minor }
-    : undefined;
-}
-
-export function offeringPath(params: URLSearchParams) {
-  const value = params.get("path");
-  return value === "custom" || value === "packages" ? value : "all";
-}
-function pathQuery(path: string) {
-  return path === "all" ? "" : `?path=${path}`;
-}
-
-export function GameCatalog() {
-  const listing = useLoaderData<Listing>();
-  const [params] = useSearchParams();
-  const path = offeringPath(params);
-  // No search box until the API searches every game (04 §3): filtering one
-  // cursor page while claiming a count was misleading.
-  return (
-    <main id="main" className="games-directory wrap" data-register="world">
-      <h1>Games</h1>
-      {listing.games.length ? (
-        <GameCards
-          games={listing.games}
-          intent={pathQuery(path)}
-          headingLevel={2}
-        />
-      ) : (
-        <section className="games-directory-empty">
-          <h2>No games yet</h2>
-          <p>Published games and their available services will appear here.</p>
-        </section>
-      )}
-      <CursorPagination
-        next={listing.next}
-        label="Game pages"
-        nextLabel="Next games"
-      />
-    </main>
-  );
-}
-export function GamePage() {
-  const release = useLoaderData<Release>();
-  const [params] = useSearchParams();
-  const location = useLocation();
-  const selected = selectedService(location.pathname, params);
-  const capabilities = capabilitiesFor(release);
-  const policy = capabilities.find((item) => item.service === selected);
-  if (selected)
-    return (
-      <section className="game-panel">
-        {policy?.state !== "active" ? (
-          <section className="game-service-unavailable">
-            <h2>{serviceLabel(selected)} is currently unavailable</h2>
-            <p>
-              {policy?.reason ||
-                "This service isn’t taking new requests. Your existing orders are still in My account."}
-            </p>
-          </section>
-        ) : selected === "accounts" ? (
-          <AccountMarket gameSlug={release.slug} />
-        ) : selected === "shop" ? (
-          <GameShop />
-        ) : selected === "news" ? (
-          <Link className="button" to={`/games/${release.slug}/news`}>
-            Read news & guides
-          </Link>
-        ) : (
-          // The loader answers ?service=boost with a 301 (D8); this only
-          // renders if a client navigation skipped it.
-          <Link
-            className="btn"
-            data-variant="primary"
-            to={boostingPath(release.slug)}
-          >
-            Open boosting
-          </Link>
-        )}
-      </section>
-    );
-  const offered = capabilities.filter((item) => item.state !== "off");
-  if (isPlaceholderGame(release)) {
-    return (
-      <section
-        className="game-panel game-services"
-        aria-labelledby="game-services-coming"
-      >
-        <h2 id="game-services-coming">Services are not available yet</h2>
-
-        <Link className="button secondary" to="/games">
-          Browse all games
-        </Link>
-      </section>
-    );
-  }
-  // Figures exist only for a game with an active service; others never ask.
-  return offered.some((item) => item.state === "active") ? (
-    <LiveServiceChooser release={release} offered={offered} />
-  ) : (
-    <ServiceChooser release={release} offered={offered} figures={null} />
-  );
-}
-
-type ChooserProps = {
-  release: Release;
-  offered: ReturnType<typeof capabilitiesFor>;
-};
-
-function LiveServiceChooser(props: ChooserProps) {
-  const { revalidate } = useRevalidator();
-  const figures = useLiveFigures(
-    useCatalogFigures(props.release, () => {
-      void revalidate();
-    }),
-  );
-  return <ServiceChooser {...props} figures={figures} />;
-}
-
-/** What a count on a service card is a count of. News has no count. */
-const countNouns = { boost: "options", shop: "items", accounts: "accounts" };
-
-function ServiceChooser({
-  release,
-  offered,
-  figures,
-}: ChooserProps & { figures: LiveFigures | null }) {
-  const bindView = useContext(ServiceViewContext);
-  return (
-    <section
-      className="game-panel game-services"
-      aria-labelledby="choose-game-service"
-    >
-      <div className="game-services-head">
-        <h2 id="choose-game-service">Choose a service</h2>
-        <div className="game-services-support">
-          {figures?.support_24_7 && (
-            <Link to="/support">
-              24/7 support <span aria-hidden="true">→</span>
-            </Link>
-          )}
-        </div>
-      </div>
-      <div className="game-service-grid">
-        {offered.map((item) => {
-          const count =
-            item.state === "active" && item.service !== "news"
-              ? countOf(figures?.service_floors?.[item.service])
-              : undefined;
-          const body = (
-            <>
-              <ServiceScene release={release} kind={item.service} />
-              <div className="game-service-copy">
-                <div className="game-service-title">
-                  <h3>{serviceNames[item.service]}</h3>
-                  {count != null && item.service !== "news" && (
-                    <span className="game-service-count">
-                      <span className="sr-only">
-                        At least {count.toLocaleString("en-US")}{" "}
-                        {countNouns[item.service]}
-                      </span>
-                      <span aria-hidden="true">
-                        {count.toLocaleString("en-US")}+{" "}
-                        {countNouns[item.service]}
-                      </span>
-                    </span>
-                  )}
-                </div>
-                <p>
-                  {item.description ||
-                    (item.service === "boost"
-                      ? "Fixed packages, or a custom boost to the rank you want."
-                      : item.service === "news"
-                        ? "Patch notes, updates and guides from the PLAYORA team."
-                        : item.service === "shop"
-                          ? "Diamonds, passes and other in-game items."
-                          : "Browse reviewed accounts, or submit yours to sell.")}
-                </p>
-                {item.state === "paused" ? (
-                  <p className="status">
-                    {item.reason || "Temporarily unavailable"}
-                  </p>
-                ) : (
-                  <span className="service-card-action">
-                    Explore {serviceNames[item.service].toLowerCase()}{" "}
-                    <span className="service-card-arrow" aria-hidden="true">
-                      →
-                    </span>
-                  </span>
-                )}
-              </div>
-            </>
-          );
-          return item.state === "active" ? (
-            <Link
-              preventScrollReset
-              className="game-service-card"
-              key={item.service}
-              to={serviceHref(release.slug, item.service)}
-              {...(bindView?.(item.service) ?? {})}
-            >
-              {body}
-            </Link>
-          ) : (
-            <article className="game-service-card is-paused" key={item.service}>
-              {body}
-            </article>
-          );
-        })}
-      </div>
-      {!offered.length && <p>No services are published for this game yet.</p>}
-    </section>
-  );
-}
-/** "15% off estimates" (or quotes) while a custom-service discount runs. */
-function ServiceSale({
-  release,
-  service,
-}: {
-  release: Release;
-  service: Service;
-}) {
-  const sale = release.service_sales?.[service.key];
-  if (!sale) return null;
-  return (
-    <p>
-      <OfferTag>
-        {offLabel(sale.percent_off)} {service.pricing ? "estimates" : "quotes"}
-      </OfferTag>
-    </p>
-  );
-}
 /**
  * The configurator intro (04 §5.2 review): the first sentence stays in view;
  * the catalog's pricing detail moves into a disclosure so the rank stage is
@@ -333,312 +67,6 @@ function splitIntro(text: string) {
   return { first, rest: trimmed.slice(first.length).trim() };
 }
 
-/**
- * A package card's aperture (DESIGN §5.5, §6.7 PackageCard): the real rank
- * pair from → to is the visual, so packages that share key art stay
- * distinct; a package without a known climb shows its own artwork.
- */
-function PackageCardMedia({
-  release,
-  pack,
-}: {
-  release: Release;
-  pack: Package;
-}) {
-  const config = release.configuration;
-  const service = config.services.find((item) => item.key === pack.service);
-  const variant = pack.variants[0];
-  const climb = variant && fixedClimb(release, service, variant);
-  const [from, to] = climb ?? [];
-  return (
-    <div
-      className="immersive-media aperture package-card-media"
-      data-size="card"
-      data-visual={from && to ? "ranks" : "art"}
-    >
-      {from && to ? (
-        <span className="package-climb" aria-hidden="true">
-          <span className="package-climb-end">
-            <RankEmblem source={rankArtwork(release.slug, from.rank)} />
-            <span>{from.rank}</span>
-          </span>
-          <Icon name="arrow-right" size="lg" />
-          <span className="package-climb-end">
-            <RankEmblem source={rankArtwork(release.slug, to.rank)} />
-            <span>{to.rank}</span>
-          </span>
-        </span>
-      ) : (
-        <ShopArtwork
-          className="package-card-artwork"
-          source={pack.asset || config.asset}
-          alt={pack.asset ? (pack.asset_alt ?? "") : config.asset_alt}
-          placement="card"
-          lazy
-        />
-      )}
-    </div>
-  );
-}
-
-/**
- * Boosting list `/games/:slug/boosting` (D8; 04 §5.1). The custom boost is
- * the most flexible product, so it leads; fixed packages follow.
- */
-export function BoostingPage() {
-  const release = useLoaderData<Release>();
-  const policy = capabilitiesFor(release).find(
-    (item) => item.service === "boost",
-  );
-  const services = release.configuration.services;
-  const preview = useClimbPreview(release);
-  if (policy?.state !== "active")
-    return (
-      <section className="game-panel game-service-unavailable">
-        <h2>Boosting is currently unavailable</h2>
-        <p>
-          {policy?.reason ||
-            "This service isn’t taking new requests. Your existing orders are still in My account."}
-        </p>
-      </section>
-    );
-  return (
-    <section className="game-panel boosting-list">
-      <div className="boosting-main">
-        {services.length > 0 && (
-          <section
-            className="boost-custom-panel"
-            aria-labelledby="boost-custom-title"
-          >
-            <h2 id="boost-custom-title">Custom boost</h2>
-            {/* Below 1024 the panel keeps its still CSS preview; from 1024
-                the sticky Climb preview stage replaces it (§9.1). */}
-            {preview.still && (
-              <RankStage
-                slug={release.slug}
-                from={preview.still.from}
-                to={preview.still.to}
-                preview
-              />
-            )}
-            <p>
-              Pick your current and target rank. See an estimate as you choose.
-            </p>
-            {services.map((service) => (
-              <ServiceSale
-                key={service.key}
-                release={release}
-                service={service}
-              />
-            ))}
-            <ul className="boost-custom-actions">
-              {services.map((service) => (
-                <li key={service.key}>
-                  {/* One primary per region (§6.1): the first service leads. */}
-                  <Link
-                    className="btn"
-                    data-variant={
-                      service === services[0] ? "primary" : "secondary"
-                    }
-                    data-size="lg"
-                    to={customBoostPath(release.slug, service.key, services)}
-                  >
-                    {services.length === 1
-                      ? "Build a custom boost"
-                      : `Build a ${service.name}`}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        <Offerings release={release} path="packages" cardProps={preview.bind} />
-      </div>
-      {preview.shown && (
-        // §9.1: a sticky Climb preview beside the list from 1024 only; its
-        // visible line is the text equivalent. A 2D emblem pair, never a
-        // live scene (skill decisions, 13 November 2026).
-        <aside className="boost-preview" aria-label="Climb preview">
-          <div className="stage ascent-stage" data-kind="preview">
-            <div className="stage-poster" aria-hidden="true">
-              <RankStage
-                slug={release.slug}
-                from={preview.shown.ends.from}
-                to={preview.shown.ends.to}
-                preview
-              />
-            </div>
-          </div>
-          <p className="boost-preview-line">
-            Preview: {preview.shown.ends.from?.label} to{" "}
-            {preview.shown.ends.to?.label}
-          </p>
-        </aside>
-      )}
-    </section>
-  );
-}
-
-/**
- * §9.1 Climb preview state: the representative custom climb by default; a
- * PackageCard's published endpoints while it is hovered (120 ms intent) or
- * focused, returning to the default 600 ms after it is left.
- */
-function useClimbPreview(release: Release) {
-  const config = release.configuration;
-  const [pack, setPack] = useState<string | null>(null);
-  const timer = useRef(0);
-  useEffect(
-    () => () => {
-      window.clearTimeout(timer.current);
-    },
-    [],
-  );
-  const later = (next: string | null, delay: number) => {
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => {
-      setPack(next);
-    }, delay);
-  };
-  const bind = (item: Package) => ({
-    onPointerEnter: (event: { pointerType: string }) => {
-      if (event.pointerType === "mouse") later(item.key, 120);
-    },
-    onPointerLeave: () => {
-      later(null, 600);
-    },
-    onFocus: () => {
-      window.clearTimeout(timer.current);
-      setPack(item.key);
-    },
-    onBlur: () => {
-      later(null, 600);
-    },
-  });
-  const chosen = pack
-    ? config.packages.find((item) => item.key === pack)
-    : undefined;
-  const packService = chosen
-    ? config.services.find((item) => item.key === chosen.service)
-    : undefined;
-  const packAnswers = chosen?.variants[0]?.preset_answers;
-  let shown:
-    | {
-        service: Service;
-        answers: Answers;
-        ends: ReturnType<typeof stageEnds>;
-      }
-    | undefined;
-  if (packService && packAnswers) {
-    const ends = stageEnds(packService, config, packAnswers);
-    if (ends.from && ends.to)
-      shown = { service: packService, answers: packAnswers, ends };
-  }
-  const first = config.services[0];
-  if (!shown && first) {
-    const climb = previewClimb(first, config);
-    const rule = first.rules.find((item) => item.kind === "progression");
-    const field = first.fields.find((item) => item.key === rule?.from);
-    const options = field ? optionsFor(field, config) : [];
-    const from = options.at(climb?.from.index ?? -1);
-    const to = options.at(climb?.to.index ?? -1);
-    if (rule && from && to) {
-      const answers = { [rule.from]: from.key, [rule.to]: to.key };
-      shown = {
-        service: first,
-        answers,
-        ends: stageEnds(first, config, answers),
-      };
-    }
-  }
-  const still = first ? previewClimb(first, config) : undefined;
-  return { shown, bind, still };
-}
-
-export function Offerings({
-  release,
-  path = "all",
-  cardProps,
-}: {
-  release: Release;
-  path?: string;
-  /** Hover/focus handlers for the boosting list's Climb preview (§9.1). */
-  cardProps?: ((pack: Package) => Record<string, unknown>) | undefined;
-}) {
-  const config = release.configuration;
-  return (
-    <>
-      {path !== "custom" && (
-        <section aria-labelledby="boost-packages-title">
-          <h2 id="boost-packages-title">Packages</h2>
-          {config.packages.length === 0 && (
-            <p>
-              No packages right now.
-              {config.services.length > 0 && " Build a custom boost instead."}
-            </p>
-          )}
-          <div className="catalog-cards service-tiles package-tiles">
-            {config.packages.map((pack) => (
-              <article
-                className="package-card immersive-card"
-                key={pack.key}
-                {...cardProps?.(pack)}
-              >
-                <PackageCardMedia release={release} pack={pack} />
-                <div className="immersive-copy">
-                  <h3 className="immersive-title">{pack.name}</h3>
-                  {pack.description && (
-                    <p className="package-card-included">{pack.description}</p>
-                  )}
-                  <PackageTilePrice pack={pack} prices={release.prices} />
-                  <Link
-                    preventScrollReset
-                    className="immersive-link"
-                    aria-label={`View ${pack.name}`}
-                    to={`/games/${release.slug}/packages/${pack.key}`}
-                  >
-                    View package{" "}
-                    <span className="immersive-arrow" aria-hidden="true">
-                      →
-                    </span>
-                  </Link>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
-      {path !== "packages" && (
-        <section>
-          <h2>Custom boosting</h2>
-          {config.services.length === 0 && (
-            <p>No custom boosts are available yet.</p>
-          )}
-          <div className="catalog-cards">
-            {config.services.map((service) => (
-              <article className="game-card" key={service.key}>
-                <h3>{service.name}</h3>
-                <ServiceSale release={release} service={service} />
-                <p>{service.description}</p>
-                <Link
-                  preventScrollReset
-                  className="button"
-                  to={customBoostPath(
-                    release.slug,
-                    service.key,
-                    config.services,
-                  )}
-                >
-                  Choose {service.name}
-                </Link>
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
-    </>
-  );
-}
 export function ServicePage() {
   const release = useLoaderData<Release>(),
     params = useParams();
@@ -661,45 +89,131 @@ function ServiceDetails({
   service: Service;
 }) {
   const [query, setQuery] = useSearchParams();
+  const navigate = useNavigate();
   const [reviewed, setReviewed] = useState(false);
-  const stage =
-    query.get("step") === "review" && reviewed ? "order" : "estimate";
+  // R-044: `?step=` names the step on screen. No param is Goal, `details` is
+  // Details, and `review` is the review dialog over Details (also the older
+  // links and the sign-in return, which then show Details or Goal). A step
+  // the page can't show yet (a reload, or Forward after the goal changed)
+  // shows Goal and drops the param, so the address never names another step.
+  const step = query.get("step");
+  const later = step === "details" || step === "review";
+  const stage = later && reviewed ? "order" : "estimate";
+  useEffect(() => {
+    if (!later || reviewed) return;
+    const params = new URLSearchParams(query);
+    params.delete("step");
+    setQuery(params, { replace: true, preventScrollReset: true });
+  }, [later, reviewed, query, setQuery]);
   function setStage(next: "estimate" | "order") {
     const params = new URLSearchParams(query);
     if (next === "order") {
       setReviewed(true);
-      params.set("step", "review");
+      params.set("step", "details");
     } else params.delete("step");
     setQuery(params, { preventScrollReset: true });
   }
+  // Round 33 (D15 race): the review's own updates (closing it, or a late
+  // Forward check) may land after the buyer chose to leave, e.g. "Sign in
+  // to continue" while /login is loading. Writing the step then would
+  // replace that navigation and lose its returnTo, so the review only
+  // writes the address while this page is still where the router is going.
+  const { pathname } = useLocation();
+  const navigation = useNavigation();
+  const live = useRef({ navigation, mounted: true, path: "" });
+  useEffect(() => {
+    live.current.navigation = navigation;
+    // The browser's own path for this page, taken while nothing is pending.
+    // After a navigation lands the URL changes before React has swapped the
+    // page out, so a stale write is caught by comparing it too.
+    if (navigation.state === "idle")
+      live.current.path = window.location.pathname;
+  });
+  useEffect(() => {
+    const state = live.current;
+    state.mounted = true;
+    return () => {
+      state.mounted = false;
+    };
+  }, []);
+  const staying = () => {
+    const { navigation: next, mounted, path } = live.current;
+    return (
+      mounted &&
+      (next.state === "idle" || next.location.pathname === pathname) &&
+      (!path || window.location.pathname === path)
+    );
+  };
+  // The review dialog adds `step=review` on top of Details, so Back closes
+  // it; closing it in the page goes back to that same Details entry.
+  const reviewPushed = useRef(false);
+  const reviewRoute = {
+    open: stage === "order" && step === "review",
+    set: (open: boolean) => {
+      if (!staying()) return;
+      const params = new URLSearchParams(query);
+      if (open) {
+        // Already at the review entry (Forward, then Review order): keep
+        // one entry rather than pushing a second.
+        if (step === "review") return;
+        params.set("step", "review");
+        reviewPushed.current = true;
+        setQuery(params, { preventScrollReset: true });
+        return;
+      }
+      if (reviewPushed.current) {
+        reviewPushed.current = false;
+        void navigate(-1);
+        return;
+      }
+      params.set("step", "details");
+      setQuery(params, { replace: true, preventScrollReset: true });
+    },
+    // Forward into the review entry with answers that no longer pass: the
+    // entry becomes Details, so the address names what is on screen.
+    decline: () => {
+      if (!staying()) return;
+      const params = new URLSearchParams(query);
+      params.set("step", "details");
+      reviewPushed.current = false;
+      setQuery(params, { replace: true, preventScrollReset: true });
+    },
+  };
   // §6.6: the home Climb demo's choice arrives as navigation state. It
   // applies only without a saved draft, as unsaved initial choices, and is
   // cleared at once so refresh and Back never re-apply it.
   const location = useLocation();
-  const navigate = useNavigate();
-  const [handoff] = useState(() =>
-    typeof window === "undefined"
-      ? undefined
-      : climbHandoff({
-          state: location.state,
-          hasDraft: !!restoreConfiguration(
-            draftSnapshot(),
-            release.id,
-            service,
-            release.configuration,
-            "",
-            "",
-          ),
-          slug: release.slug,
-          service,
-          config: release.configuration,
-          choose: chooseFamily,
-        }),
-  );
+  const [handoff] = useState(() => {
+    if (typeof window === "undefined") return undefined;
+    const hasDraft = !!restoreConfiguration(
+      draftSnapshot(),
+      release.id,
+      service,
+      release.configuration,
+      "",
+      "",
+    );
+    return (
+      climbChoiceHandoff({
+        state: location.state,
+        hasDraft,
+        service,
+        config: release.configuration,
+      }) ??
+      climbHandoff({
+        state: location.state,
+        hasDraft,
+        slug: release.slug,
+        service,
+        config: release.configuration,
+        choose: chooseFamily,
+      })
+    );
+  });
   const carriesClimb =
     !!location.state &&
     typeof location.state === "object" &&
-    "climbPreview" in location.state;
+    ("climbPreview" in location.state || "climbChoice" in location.state);
   useEffect(() => {
     if (!carriesClimb) return;
     void navigate(`${location.pathname}${location.search}${location.hash}`, {
@@ -743,15 +257,6 @@ function ServiceDetails({
           service={service.key}
         />
       </div>
-      {intro.rest && (
-        <Disclosure
-          className="configurator-pricing"
-          summary="How pricing works"
-          headingLevel={2}
-        >
-          <p>{intro.rest}</p>
-        </Disclosure>
-      )}
       <BoostRequestSteps
         current={stage === "estimate" ? "Goal" : "Details"}
         back={{
@@ -768,12 +273,9 @@ function ServiceDetails({
           {handoff.notice}
         </p>
       )}
-      {query.get("step") === "review" && !reviewed && (
-        <p role="status">
-          Check your restored choices. Private details and consent need to be
-          entered again.
-        </p>
-      )}
+      {/* Round 31: the form's own notice ("We restored your last choices",
+          with Start over, 04 §5.2) is the one restore notice. A page notice
+          here repeated it, and claimed a restore when nothing was saved. */}
       <h2
         ref={stepTitle}
         tabIndex={-1}
@@ -804,8 +306,22 @@ function ServiceDetails({
             },
           }}
           paused={!serviceAvailable(release, "boost")}
+          pricingHref={intro.rest ? "#how-pricing-works" : undefined}
+          reviewRoute={reviewRoute}
         />
       </RequestJourney>
+      {/* R-062: "How pricing works" is a link under the estimate; it leads
+          here, after the form, instead of a disclosure above the steps. */}
+      {intro.rest && (
+        <section
+          id="how-pricing-works"
+          className="configurator-pricing"
+          aria-labelledby="how-pricing-works-title"
+        >
+          <h2 id="how-pricing-works-title">How pricing works</h2>
+          <p>{intro.rest}</p>
+        </section>
+      )}
     </section>
   );
 }
@@ -912,38 +428,16 @@ function PackageDetails({
     >
       {variant && (
         <div className="package-media">
+          {/* F-04: the title leads the left column, above the climb. */}
+          {heading}
           {climb && service && variant.preset_answers ? (
-            // §9.2: the package stage shows exactly the published endpoints,
-            // frames once and is then still. The rank pair is its poster;
-            // the line under it keeps the endpoints in text once the scene
-            // covers the poster.
-            <>
-              <AscentStage
-                slug={release.slug}
-                service={service}
-                config={release.configuration}
-                values={variant.preset_answers}
-                mode="fixed"
-                atlas={tokenAtlas()}
-                className="package-stage"
-                poster={
-                  <PackageVisual
-                    release={release}
-                    pack={pack}
-                    variant={variant}
-                    climb={climb}
-                  />
-                }
-              />
-              <p className="package-stage-line">
-                {climb
-                  .map(
-                    (end, index) =>
-                      `${index === 0 ? "Starting rank" : "Target rank"} ${end.rank}${end.units ? `, ${end.units}` : ""}`,
-                  )
-                  .join(" · ")}
-              </p>
-            </>
+            // R-063: the read-only ladder at the package's two published
+            // endpoints, full column width, no frame and no caption.
+            <PackageLadder
+              release={release}
+              service={service}
+              variant={variant}
+            />
           ) : (
             <PackageVisual
               release={release}
@@ -955,7 +449,7 @@ function PackageDetails({
         </div>
       )}
       <div className="fixed-receipt package-buy">
-        {heading}
+        {!variant && heading}
         {(!variant || pack.variants.length > 1) && variantSelect}
         {variant ? (
           <PackageBuyDetails
@@ -996,10 +490,10 @@ function PackageDetails({
               pack={pack.key}
             />
             <p>{pack.description}</p>
-            {pack.asset && (
+            {packageArt(pack) && (
               <Aperture
                 className="package-detail-artwork"
-                src={pack.asset}
+                src={packageArt(pack)}
                 alt={pack.asset_alt ?? ""}
                 size="card"
                 width={1536}
@@ -1029,16 +523,8 @@ function PackageDetails({
               />
             )}
             {climb && pack.description && <p>{pack.description}</p>}
-            {climb && pack.asset && (
-              <Aperture
-                className="package-detail-artwork"
-                src={pack.asset}
-                alt={pack.asset_alt ?? ""}
-                size="card"
-                width={1536}
-                height={864}
-              />
-            )}
+            {/* R-064: a climb package's one picture is the rank visual at
+                the top; its art is not repeated here. */}
           </Disclosure>
           <Disclosure className="package-how-it-works" summary="How it works">
             <PackageHowItWorks variant={variant} details={needsDetails} />

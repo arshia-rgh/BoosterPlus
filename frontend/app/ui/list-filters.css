@@ -54,7 +54,7 @@
     overflow-wrap: anywhere;
     background: var(--surface-3);
     border: 1px solid var(--line);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-control);
     color: var(--text);
     padding: 0.45rem 0.7rem;
     font: inherit;
@@ -81,7 +81,7 @@
     max-height: calc(100dvh - 2rem);
     padding: 0;
     border: 1px solid var(--line);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-panel);
     background: var(--surface-2);
     color: var(--text);
     box-shadow: var(--shadow-float);
@@ -105,7 +105,7 @@
   }
   .list-filter-close {
     border: 0;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-control);
     color: var(--text);
     background: var(--line);
     font: inherit;
@@ -301,7 +301,7 @@
    same; outside the panel a click closes it. */
 @layer features {
   .list-filter-dialog {
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-panel);
     box-shadow: var(--shadow-float);
   }
   .list-filter-dialog::backdrop {
@@ -312,7 +312,13 @@
       inline-size: 100%;
       max-inline-size: 100%;
       margin: auto 0 0;
-      border-radius: var(--radius-md) var(--radius-md) 0 0;
+      border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+    }
+  }
+  /* Below 480 the sheet fills the screen, so it has no corners (R-003). */
+  @media not (min-width: 480px) {
+    .list-filter-dialog {
+      border-radius: 0;
     }
   }
   @media (min-width: 768px) and (not (min-width: 1024px)) {
@@ -321,7 +327,7 @@
       block-size: 100dvh;
       max-block-size: 100dvh;
       margin: 0 0 0 auto;
-      border-radius: var(--radius-md) 0 0 var(--radius-md);
+      border-radius: var(--radius-panel) 0 0 var(--radius-panel);
     }
     .list-filter-dialog > form {
       block-size: 100%;

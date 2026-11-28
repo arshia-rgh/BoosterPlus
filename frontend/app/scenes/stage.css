@@ -32,6 +32,21 @@
     block-size: 100%;
     object-fit: cover;
   }
+  /* R-030: a failed poster shows nothing: no broken-image glyph, and no
+     empty framed box (the poster's own aperture, the stage's ground and its
+     hairline frame go with it). A live canvas still draws over the stage. */
+  img[data-poster-failed="true"] {
+    visibility: hidden;
+  }
+  .stage-poster:has([data-poster-failed="true"]) {
+    visibility: hidden;
+  }
+  .stage:has(> :where(.stage-poster) [data-poster-failed="true"]) {
+    background: none;
+  }
+  .stage:has(> :where(.stage-poster) [data-poster-failed="true"])::after {
+    content: none;
+  }
   .stage-canvas {
     position: absolute;
     inset: 0;
@@ -106,9 +121,9 @@
     inset: 0;
     z-index: var(--z-base);
     border-radius: inherit;
-    box-shadow:
-      inset 0 0 0 1px var(--rim-outer),
-      inset 0 0 0 3px var(--rim-inner);
+    /* R-002: no jade rim on pictures; a hairline only where the container
+       sets --image-hairline (on --surface-1). */
+    box-shadow: inset 0 0 0 1px var(--image-hairline);
     pointer-events: none;
   }
   /* Selection and inspect input lives on the stage element (§12.2); touch

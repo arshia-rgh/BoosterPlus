@@ -1,6 +1,12 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, onTestFinished, vi } from "vitest";
 import { emptyConfiguration } from "../catalog/model";
 import { APIError, post } from "../identity/api";
 import { detailSchema, type Detail } from "./model";
@@ -117,6 +123,10 @@ it("keeps an open request editor and draft when an admin changes the order", () 
       <RequestDetails detail={detail(2)} admin={false} done={vi.fn()} />
     </MemoryRouter>,
   );
+  // Round 12 (L8): both request actions are secondary; the status card's
+  // "Update your request" is the record's one primary.
+  for (const name of ["Revise request", "Reorder with current catalog"])
+    expect(screen.getByRole("button", { name })).toHaveClass("secondary");
   fireEvent.click(screen.getByRole("button", { name: "Revise request" }));
   const draft = screen.getByLabelText("Draft");
   fireEvent.change(draft, { target: { value: "Half typed" } });
@@ -233,4 +243,87 @@ it("says nothing when no acceptance was lost", () => {
     </MemoryRouter>,
   );
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
+});
+
+it("keeps staff request decisions off an admin phone, with the status and reason (round 14, S2)", () => {
+  const { container } = render(
+    <MemoryRouter>
+      <Decisions
+        detail={detail(2, "submitted")}
+        admin
+        done={vi.fn()}
+        reason="Please confirm your server."
+      />
+    </MemoryRouter>,
+  );
+  // The decision form is an edit entry: not shown below 768 (R-088).
+  for (const control of [
+    screen.getByLabelText("Customer-visible explanation"),
+    screen.getByRole("button", { name: "Request clarification" }),
+    screen.getByRole("button", { name: "Reject request" }),
+  ])
+    expect(control.closest("[data-edit-entry]")).not.toBeNull();
+  // The phone sees the state and the reason instead.
+  const summary = container.querySelector(".order-phone-summary");
+  expect(summary).toHaveAttribute("data-phone-only");
+  expect(summary).toHaveTextContent("Editing needs a larger screen");
+  expect(summary).toHaveTextContent(/Status: /);
+  expect(summary).toHaveTextContent(
+    "Latest explanation: Please confirm your server.",
+  );
+});
+
+it("rejects a request only after the confirm, and never without an explanation (round 14, S3)", async () => {
+  vi.mocked(post).mockResolvedValue(detail(3, "rejected"));
+  // JSDOM has no showModal.
+  const original = Object.getOwnPropertyDescriptor(
+    HTMLDialogElement.prototype,
+    "showModal",
+  );
+  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+    configurable: true,
+    value(this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+    },
+  });
+  onTestFinished(() => {
+    if (original)
+      Object.defineProperty(HTMLDialogElement.prototype, "showModal", original);
+    else Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+  });
+  render(
+    <MemoryRouter>
+      <Decisions detail={detail(2, "submitted")} admin done={vi.fn()} />
+    </MemoryRouter>,
+  );
+  const reject = screen.getByRole("button", { name: "Reject request" });
+  expect(
+    screen.getByRole("button", { name: "Request clarification" }),
+  ).toHaveClass("secondary");
+  expect(reject).toHaveAttribute("data-variant", "destructive");
+  fireEvent.click(reject);
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(post).not.toHaveBeenCalled();
+
+  fireEvent.change(screen.getByLabelText("Customer-visible explanation"), {
+    target: { value: "We can't offer this route." },
+  });
+  fireEvent.click(reject);
+  expect(
+    screen.getByRole("alertdialog", { name: "Reject this request?" }),
+  ).toHaveTextContent("The customer sees your explanation.");
+  fireEvent.click(screen.getByRole("button", { name: "Keep reviewing" }));
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(post).not.toHaveBeenCalled();
+
+  fireEvent.click(reject);
+  const confirm = screen
+    .getByRole("alertdialog")
+    .querySelector<HTMLButtonElement>(".leave-prompt-leave");
+  if (!confirm) throw new Error("no confirm button");
+  fireEvent.click(confirm);
+  await waitFor(() => {
+    expect(post).toHaveBeenCalledTimes(1);
+  });
+  expect(vi.mocked(post).mock.calls[0]?.[0]).toBe("/admin/orders/order/reject");
 });

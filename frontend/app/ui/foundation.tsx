@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { motionReduced, onMotionReduced } from "./reduced-motion";
 import sansFont from "./fonts/playora-sans-latin.woff2?url";
 
 /** Preloads the one upright UI face (DESIGN §2.1, §11.3). */
@@ -19,25 +20,23 @@ export function FoundationHead() {
 
 /**
  * Server HTML renders with html[data-motion="reduce"] so nothing animates
- * before hydration (DESIGN §10.2 rule 4). After hydration the device
- * setting decides, and changes to it apply live.
+ * before hydration (DESIGN §10.2 rule 4). After hydration motion is reduced
+ * when the device asks for it or the motion setting is "Reduce motion"
+ * (I-4, P-7: the setting only ever reduces), and changes to either apply
+ * live.
  */
 export function MotionRoot() {
   useEffect(() => {
     const root = document.documentElement;
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     // Hydration gate for progressive enhancements (e.g. footer disclosures
     // stay open in server HTML and before JavaScript runs).
     root.dataset.hydrated = "";
     const apply = () => {
-      if (media.matches) root.dataset.motion = "reduce";
+      if (motionReduced()) root.dataset.motion = "reduce";
       else delete root.dataset.motion;
     };
     apply();
-    media.addEventListener("change", apply);
-    return () => {
-      media.removeEventListener("change", apply);
-    };
+    return onMotionReduced(apply);
   }, []);
   return null;
 }

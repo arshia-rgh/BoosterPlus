@@ -1,6 +1,10 @@
+import { pillText } from "../ui/list-rows";
+import { Disclosure } from "../ui/primitives/disclosure";
+import { ListSkeleton } from "../ui/list-rows";
+import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import { useContext, useEffect, useRef } from "react";
 import { LocalTime } from "../ui/local-time";
-import { Action, ErrorNotice } from "../catalog/controls";
+import { ErrorNotice } from "../catalog/controls";
 import { AuthorizedIdentity } from "../identity/frame";
 import { Link, useSearchParams } from "../portal-router";
 import { useResource } from "../orders/resource";
@@ -20,7 +24,7 @@ import { DataExport } from "../privacy/pages";
 export default function BoosterWallet() {
   const identity = useContext(AuthorizedIdentity);
   const [params, setParams] = useSearchParams();
-  const heading = useRef<HTMLHeadingElement>(null);
+  const heading = useRef<HTMLElement>(null);
   const withdrawalSummary = useRef<HTMLButtonElement>(null);
   const selected = params.get("withdrawal") ?? "";
   const resource = useResource(
@@ -28,6 +32,7 @@ export default function BoosterWallet() {
     walletSchema,
   );
   const { reload } = resource;
+  useRefreshOnReturn(reload);
   useEffect(() => {
     window.addEventListener(walletChanged, reload);
     return () => {
@@ -36,23 +41,25 @@ export default function BoosterWallet() {
   }, [reload]);
   const data = resource.data;
   const receipt = data?.withdrawals.find((row) => row.id === selected);
+  // R-007: one placeholder until the wallet answers, so the balance and
+  // notices never push the actions and history down after first paint.
+  if (!data && !resource.error)
+    return <ListSkeleton label="Loading your wallet…" variant="cards" />;
   return (
     <div className="wallet-page">
       <ErrorNotice error={resource.error} />
-      <section className="account-panel wallet-overview">
-        <div className="account-panel-heading">
-          <h2 ref={heading} tabIndex={-1}>
-            Your earnings wallet
-          </h2>
-          <Action
-            variant="secondary"
-            disabled={resource.loading}
-            onClick={reload}
-          >
-            Refresh wallet
-          </Action>
-        </div>
-        <div className="wallet-balance-grid">
+      {/* R-015: no panel h2 repeating the page title. */}
+      <section
+        ref={heading}
+        tabIndex={-1}
+        className="account-panel wallet-overview"
+        aria-label="Your earnings wallet"
+      >
+        {/* R-096: one line under each figure; the rules sit in "How pay works". */}
+        <div
+          className="wallet-balance-grid"
+          data-figures={data ? 3 : undefined}
+        >
           <div>
             <p className="wallet-caption">Available earnings</p>
             <strong
@@ -67,6 +74,7 @@ export default function BoosterWallet() {
                   ? "Loading…"
                   : "Unavailable"}
             </strong>
+            {data && <p className="wallet-figure-note">Ready to withdraw</p>}
           </div>
           {data && (
             <div>
@@ -74,32 +82,38 @@ export default function BoosterWallet() {
               <strong className="wallet-secondary-figure">
                 {usd(data.held_minor)}
               </strong>
-              <p className="wallet-caption">
-                Already excluded from available earnings
+              <p className="wallet-figure-note">
+                Held until your withdrawal is sent
+              </p>
+            </div>
+          )}
+          {data && (
+            <div>
+              <p className="wallet-caption">Awaiting release</p>
+              <strong className="wallet-secondary-figure">
+                {usd(data.pending_earnings_minor)}
+              </strong>
+              <p className="wallet-figure-note">
+                Agreed pay, added when staff release it
               </p>
             </div>
           )}
         </div>
         {data && (
-          <div className="wallet-pending-notice">
+          <Disclosure className="wallet-pay-rules" summary="How pay works">
             <p>
-              <strong>
-                {usd(data.pending_earnings_minor)} agreed earnings awaiting
-                release
-              </strong>
-              <br />
-              Not yet withdrawable
+              Each assignment has a pay you agreed to. When the work is
+              accepted, staff approve a separate release, and only then does
+              that pay reach your available earnings.
             </p>
             <p>
-              Accepted work earnings enter your wallet after staff approve a
-              separate release.
+              Asking for a withdrawal holds the amount straight away. Held money
+              is not counted in your available earnings. If a withdrawal fails,
+              the hold is released.
             </p>
-            <Link to="/booster/earnings">View earnings and agreements</Link>
-          </div>
+          </Disclosure>
         )}
-        {!data && (
-          <Link to="/booster/earnings">View earnings and agreements</Link>
-        )}
+        <Link to="/booster/earnings">View earnings and agreements</Link>
         {data?.frozen && (
           <p role="status">
             Withdrawals are paused while Finance reviews your wallet.
@@ -113,6 +127,7 @@ export default function BoosterWallet() {
       </section>
       {uuid.test(selected) && (
         <WorkspaceDialog
+          money
           open={
             !uuid.test(params.get("entry") ?? "") &&
             params.get("action") !== "withdraw"
@@ -162,9 +177,7 @@ export default function BoosterWallet() {
                   <LocalTime value={row.created_at} /> · BNB Smart Chain
                 </>
               }
-              status={
-                withdrawalStatus[row.state] ?? row.state.replaceAll("_", " ")
-              }
+              status={withdrawalStatus[row.state] ?? pillText(row.state)}
               href={walletReceiptHref(params, "withdrawal", row.id)}
               action="View withdrawal"
             />

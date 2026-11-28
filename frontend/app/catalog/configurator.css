@@ -188,242 +188,204 @@
     color: var(--action);
   }
 
-  /* Estimate (DESIGN §6.8): the amount in champagne, tabular. "Money
-     settles" (§10.3) stacks hidden start and final values with the moving
-     figure in one cell, so the count never changes the layout. */
-  .money-settle {
-    display: inline-grid;
+  /* Estimate (DESIGN §6.8): the amount in champagne, tabular. It never
+     animates (H-BT03-2): a change shows "Updating…" in the same row, then
+     the API's new figure. */
+  /* One fixed row (R-045): the figure and "Updating…" share its height, so
+     the card never changes size while a new estimate is fetched. It also
+     overrides the legacy 14 px rule for the amount's direct spans. */
+  .configuration-price-figure {
+    display: block;
+    block-size: calc(var(--fs-h2) * 1.25);
     margin: 0;
     color: var(--money);
-    font-size: inherit;
+    font-size: var(--fs-h2);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-    vertical-align: baseline;
+    line-height: 1.25;
+    white-space: nowrap;
   }
-  .money-settle::before,
-  .money-settle::after,
-  .money-settle > .money-settle-figure {
-    grid-area: 1 / 1;
-  }
-  .money-settle::before {
-    content: attr(data-final);
-    visibility: hidden;
-  }
-  .money-settle[data-start]::after {
-    content: attr(data-start);
-    visibility: hidden;
-  }
-  /* Estimate loading (04 §5.2 states): a static two-line skeleton, no
-     shimmer (§6.6). */
-  .estimate-skeleton {
-    display: grid;
-    gap: var(--space-2);
-    inline-size: min(100%, 12rem);
-  }
-  .estimate-skeleton > span {
-    display: block;
-    block-size: 1rem;
-    border-radius: var(--radius-xs);
-    background: var(--surface-2);
-  }
-  .estimate-skeleton > span:last-child {
-    inline-size: 60%;
-  }
-  .selection-summary .estimate-skeleton > span {
-    background: var(--surface-3);
+  .configuration-price-amount[data-updating] .configuration-price-figure {
+    color: var(--text-muted);
+    font-size: var(--fs-body);
+    font-weight: 500;
+    line-height: calc(var(--fs-h2) * 1.25);
   }
 
-  /* Phones and tablets: the live summary follows the form and sticks to
-     the bottom of the screen, estimate first (04 §5.2 "390"). */
-  @media not (min-width: 1024px) {
-    /* One column below 1024: the 8/4 split returns at lg. */
+  /* Below 1440 (plan §9.2 PR-1, R-061, R-062; D2): one column. The summary card
+     sits in the flow after the step's fields and is never sticky; one 64 px
+     bar sticks to the bottom with the estimate and the step's one Continue.
+     It is inside the form, so it scrolls away with the form's end and never
+     covers the footer. */
+  @media not (min-width: 1440px) {
     .experience .configuration-layout:has(.selection-summary-live) {
       grid-template-columns: minmax(0, 1fr);
     }
-    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-    .experience .configuration-layout:has(.selection-summary-live) > fieldset {
+    .configuration-layout:has(.selection-summary-live)
+      > :is(fieldset, .selection-summary, .selection-bar) {
       grid-column: 1;
-      grid-row: 1;
+      grid-row: auto;
     }
-    /* stylelint-enable selector-max-specificity */
-    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-    .experience
-      .guided-configuration
-      .selection-summary.selection-summary-live {
-      grid-column: 1;
-      grid-row: 2;
-      inset-block: auto 0;
-      margin-block-start: var(--space-4);
-      padding: var(--space-3) var(--space-4);
-      border-radius: var(--radius-md) var(--radius-md) 0 0;
-      background: var(--surface-2);
+    .selection-summary.selection-summary-live {
+      position: static;
+      max-block-size: none;
+      overflow: visible;
       box-shadow: none;
     }
-    /* stylelint-enable selector-max-specificity */
-    /* One row, about 72 px (§7.5): the estimate and the step's primary.
-       The provisional note, status and selections live in the details
-       sheet ("Price & selections"). */
-    :root:has(.selection-summary-live) {
-      --actionbar-h: 88px;
-    }
-    /* Large text wraps Continue below the estimate instead of squeezing it
-       (WCAG 1.4.10); the rem minimum grows with the text. */
-    .selection-summary-live {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: var(--space-2) var(--space-3);
-      max-block-size: 50svh;
-    }
-    .selection-summary-live .configuration-price-status {
-      display: block;
-      min-block-size: 0;
-    }
-    /* The estimate button replaces the price block and the details button;
-       the price block stays for screen readers (its live region). */
-    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-    .selection-summary-live > .configuration-price,
-    .selection-summary-live .selection-summary-actions > .button.secondary {
-      position: absolute;
-      inline-size: 1px;
-      block-size: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-    /* stylelint-enable selector-max-specificity */
-    .selection-bar-estimate {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: center;
-      column-gap: var(--space-2);
-      flex: 1 1 7.5rem;
-      min-inline-size: 0;
-      min-block-size: 44px;
-      padding: var(--space-1) var(--space-2);
-      border: 0;
-      border-radius: var(--radius-sm);
-      background: transparent;
-      color: var(--text);
-      font: inherit;
-      text-align: start;
-      cursor: pointer;
-    }
-    .selection-bar-estimate:hover {
-      background: var(--surface-3);
-    }
-    .selection-bar-estimate > .icon {
-      grid-column: 2;
-      grid-row: 1 / span 2;
-      rotate: 180deg;
-      color: var(--text-muted);
-    }
-    /* Champagne only on an actual amount (D1). */
-    .selection-bar-figure[data-money] {
-      color: var(--money);
-    }
-    .selection-bar-label {
-      color: var(--text-muted);
-      font-size: var(--fs-small);
-      line-height: 1.3;
-      white-space: nowrap;
-    }
-    .selection-bar-figure {
-      color: var(--text);
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-      line-height: 1.3;
-      overflow-wrap: anywhere;
-    }
-    .selection-summary-live
-      :is(.selection-guidance, .configuration-price-note, .selection-progress),
-    .selection-summary-live > p,
-    .selection-summary-live > dl {
+    .selection-card-continue {
       display: none;
     }
-    .selection-summary-live .selection-summary-actions {
+    .selection-bar {
+      position: sticky;
+      inset-block-end: 0;
+      z-index: var(--z-sticky);
       display: flex;
-      flex: 0 0 auto;
-      margin-inline-start: auto;
-      flex-direction: row-reverse;
-      gap: var(--space-2);
-      margin: 0;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      box-sizing: border-box;
+      min-block-size: calc(64px + env(safe-area-inset-bottom));
+      padding: var(--space-2) var(--space-4)
+        calc(var(--space-2) + env(safe-area-inset-bottom));
+      border-block-start: 1px solid var(--line);
+      background: var(--surface-2);
     }
-    .selection-summary-live > h2 {
-      position: absolute;
-      inline-size: 1px;
-      block-size: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
+    /* A focused field or the ladder never sits under the bar. */
+    .configuration-layout:has(.selection-bar)
+      :is(input, select, textarea, button, [tabindex], .rank-ladder) {
+      scroll-margin-block-end: calc(
+        64px + env(safe-area-inset-bottom) + var(--space-4)
+      );
     }
-    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-    .configuration-layout:has(.selection-summary-live)
-      .catalog-input
-      :is(input, select, textarea, button) {
-      scroll-margin-block: calc(var(--header-h) + var(--gamebar-h) + 16px) 40svh;
-    }
-    /* stylelint-enable selector-max-specificity */
   }
+  .selection-bar-estimate {
+    display: grid;
+    min-inline-size: 0;
+    margin: 0;
+  }
+  .selection-bar-label {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+  .selection-bar-figure {
+    color: var(--text);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+  /* Champagne only on an actual amount (D1). */
+  .selection-bar-figure[data-money] {
+    color: var(--money);
+  }
+  /* 44 px, so the bar is 64 px with its 8 px padding and top line. */
+  .selection-bar-continue {
+    flex: 0 0 auto;
+    min-block-size: var(--control-h-md);
+  }
+  /* The short label belonged to the old phone bar; the card always uses
+     the long one. */
   .price-label-short {
     display: none;
   }
-  @media not (min-width: 1024px) {
-    /* Screen readers keep the full wording; the short label is visual. */
-    .selection-summary-live .price-label-long {
-      position: absolute;
-      inline-size: 1px;
-      block-size: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-    .experience
-      .guided-configuration
-      .selection-summary.selection-summary-live
-      .selection-summary-actions
-      > :is(.btn, .button) {
-      min-inline-size: 0;
-      min-block-size: var(--control-h-lg);
-      padding-inline: var(--space-4);
-      font-size: var(--fs-body);
-    }
-    /* stylelint-enable selector-max-specificity */
-    .selection-summary-live .price-label-short {
-      display: inline;
-      color: var(--text-muted);
-      font-size: var(--fs-small);
-      font-weight: 500;
-    }
-    .selection-summary-live .configuration-price-status > p {
-      margin: 0;
-    }
+  .selection-pricing-link {
+    margin: 0;
+    font-size: var(--fs-small);
   }
-  /* From 1024 the estimate button is replaced by the price block, and the
-     step's Continue leads the sticky summary (04 §5.2); below 1024 it sits
-     in the action bar. */
-  @media (min-width: 1024px) {
-    .selection-bar-estimate {
+  /* R-061: the card's status is one line in a fixed slot, so "Checking…"
+     and any later message never move the rows around it. */
+  .selection-summary-live .selection-status {
+    min-block-size: calc(var(--fs-small) * 1.4);
+    margin: 0;
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    line-height: 1.4;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  /* The breakdown row's stand-in during "Updating…": the closed
+     disclosure's height, with no figures (R-045). */
+  .configuration-price-wait {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--control-h-md);
+    margin: 0;
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  /* The answers are a closed list under the action (taste F-1, uxpro N-3). */
+  .selection-summary-live .selection-answers {
+    border-block-start: 1px solid var(--line);
+  }
+  /* From 1440: the 8/4 split, where the ladder's ten stops get ≥ 84 px each
+     (D2; reviewers' round 3, replacing PR-1's 1200). The summary card is
+     the only sticky element (R-046) and holds the step's Continue; it sits
+     below the sticky header and game bar (uxpro F-4). */
+  @media (min-width: 1440px) {
+    /* The 8/4 split (plan §9.2 PR-1) over the legacy 1.5/0.8 grid. */
+    .experience .configuration-layout:has(.selection-summary-live) {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    }
+    .experience .guided-configuration .selection-summary-live {
+      position: sticky;
+      inset-block-start: calc(
+        var(--header-h) + var(--gamebar-h) + var(--space-4)
+      );
+      /* Never taller than the screen below the chrome, so Continue stays
+         reachable; a long list of choices scrolls inside the card. */
+      max-block-size: calc(
+        100svh - var(--header-h) - var(--gamebar-h) - 2 * var(--space-4)
+      );
+    }
+    .selection-bar {
       display: none;
     }
     .selection-summary-live .selection-summary-actions {
       display: grid;
       gap: var(--space-2);
     }
-    .selection-summary-live .selection-bar-continue {
+    .selection-card-continue {
       inline-size: 100%;
       min-block-size: var(--control-h-lg);
     }
   }
 }
 
-/* The phone bar keeps one height (§7.5): on the narrowest screens the label
-   is just "Estimate"; the sheet it opens says staff confirm the price. */
+/* The bar keeps one height (§7.5): on the narrowest screens the label is
+   just "Estimate"; the summary card says staff confirm the price. */
 @layer features {
   @media not (min-width: 480px) {
     .selection-bar-label-more {
       display: none;
     }
+  }
+}
+
+/* D1: on the Goal step Continue looks unavailable but still works
+   (aria-disabled, never disabled): pressing it focuses the reason. The
+   shared 45 % opacity leaves its label at 3.5:1, so it is drawn as an
+   outline with the muted label instead (7.1:1 on surface-3). */
+@layer features {
+  .configuration-actions .button[aria-disabled="true"],
+  .selection-bar-continue[aria-disabled="true"] {
+    --btn-bg: transparent;
+    border: 1px solid var(--line-control);
+    background: transparent;
+    color: var(--text-muted);
+    opacity: 1;
+    cursor: pointer;
+  }
+}
+
+/* The bottom bar's figure keeps the bar's own size: the summary card's
+   rule (type-scale.css, same layer) sets every money span inside
+   .selection-summary to the h2 size, which made the bar grow with an amount
+   and shrink with "Updating…" (R-045). */
+@layer overrides {
+  .selection-bar-figure :is(.ui-money-currency, .ui-money-number) {
+    font-size: inherit;
   }
 }

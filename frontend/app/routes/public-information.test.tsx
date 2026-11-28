@@ -4,6 +4,10 @@ import Policy, { loader as policyLoader } from "./policy";
 import Information, { loader as infoLoader } from "./how-it-works";
 import { defaultHome } from "../site/model";
 import PolicyDocument from "../site/policy-document";
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
@@ -36,6 +40,7 @@ const legal = {
   updated_at: "2026-09-28T00:00:00Z",
 };
 it("reads only published policy sections and preserves requested version navigation", async () => {
+  vi.useFakeTimers({ now: new Date("2026-11-15T12:00:00Z"), toFake: ["Date"] });
   reply(legal);
   const data = await policyLoader({
     request: new Request(
@@ -47,7 +52,7 @@ it("reads only published policy sections and preserves requested version navigat
   expect(screen.getByRole("heading", { name: "Privacy policy" })).toBeVisible();
   // Version and the release's own date sit at the top (04 §11).
   expect(screen.getByText("Version: approved-v2")).toBeVisible();
-  expect(screen.getByText("Sep 28, 2026")).toHaveAttribute(
+  expect(screen.getByText("28 Sep")).toHaveAttribute(
     "datetime",
     "2026-09-28T00:00:00Z",
   );
@@ -89,6 +94,23 @@ it("explains current service flows and shows contact details only when configure
   expect(
     screen.getByRole("heading", { name: "How PLAYORA works" }),
   ).toBeVisible();
+  // R-074: the home page's four-step track first, then two-column rows,
+  // with sentences as paragraphs rather than bullets.
+  const track = view.container.querySelector("ol[data-step-track]");
+  expect(
+    [...(track?.querySelectorAll("h3") ?? [])].map((h) => h.textContent),
+  ).toEqual(["Choose", "Details", "Review", "Pay"]);
+  expect(
+    [...view.container.querySelectorAll(".info-row h2")].map(
+      (h) => h.textContent,
+    ),
+  ).toEqual(["Paying", "Safety", "Refunds", "Selling"]);
+  expect(view.container.querySelector(".info-row ul")).toBeNull();
+  expect(
+    track?.compareDocumentPosition(
+      view.container.querySelector(".info-rows") as Node,
+    ),
+  ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   expect(screen.queryByText(/Support hours:/)).not.toBeInTheDocument();
   view.rerender(
     <Information

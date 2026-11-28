@@ -1,7 +1,15 @@
 import { Icon } from "../ui/icon";
 import { Loading } from "../ui/loading";
 import { mediaReturn } from "../admin/directory-filters";
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 import { Link, useLocation, useParams, type Location } from "../portal-router";
 import { z } from "../validation";
 import { Action, ErrorNotice } from "../catalog/controls";
@@ -31,7 +39,7 @@ import {
   paymentStateName,
   type Detail,
 } from "./model";
-import { useResource } from "./resource";
+import { InitialReadScope, useResource } from "./resource";
 import { Agreement, Decisions, QuoteHistory, RequestDetails } from "./parts";
 import QuoteEditor from "./quote-editor";
 import { OrderSteps, orderStep } from "../experience/order-progress";
@@ -40,12 +48,16 @@ import { BeforeWorkChecklist } from "../fulfillment/readiness";
 import { useOrderActivity, useOrderWork, useWorkReadiness } from "./order-work";
 import { explanation, latestUpdate } from "./order-activity";
 import { clarityOrder, orderClarity } from "./order-clarity";
+import { LatestUpdate } from "./latest-update";
 import { OrderStatusBanner } from "./order-status-banner";
 import { OrderTimeline } from "./order-timeline";
 import { orderKind } from "./presentation";
 import { Disclosure } from "../ui/primitives/disclosure";
 import "./order-workspace.css";
 import "./admin-workspace.css";
+import { productName } from "./product-names";
+import { ListSkeleton } from "../ui/list-rows";
+import { PhoneEditNote } from "../admin/editor-lock";
 const sections = [
   { id: "overview", label: "Overview" },
   { id: "request", label: "Request & decisions" },
@@ -79,7 +91,7 @@ function CustomerEstimate({ detail }: { detail: Detail }) {
                 {estimate.lines.map((line) => (
                   <div key={line.key}>
                     <dt>{line.label}</dt>
-                    <dd>
+                    <dd className="money">
                       {estimate.currency} {minorDisplay(line.amount_minor)}
                     </dd>
                   </div>
@@ -131,6 +143,12 @@ function Workspace({
   });
   const work = workState.work;
   const readiness = useWorkReadiness("admin", work);
+  // K3 (round 11): the record's visible heading is the product where the
+  // admin read has a title; its reference moves to the status line. (The
+  // page h1 is visually hidden on record pages, so it isn't swapped.)
+  const productHeading = detail.order.title?.trim()
+    ? productName(detail.order, undefined)
+    : undefined;
   const step = orderStep(detail);
   const clarity = orderClarity(
     "admin",
@@ -141,7 +159,35 @@ function Workspace({
     work,
     readiness.data,
   );
-  const settling = paid && boost && !workState.checked;
+  const [opened, setOpened] = useState(false);
+  const reads = useRef(0);
+  const [readRevision, recheck] = useReducer((n: number) => n + 1, 0);
+  const trackFirstRead = useCallback(() => {
+    reads.current++;
+    return () => {
+      if (--reads.current === 0) recheck();
+    };
+  }, []);
+  const needsActivity =
+    new URLSearchParams(location.search).get("section") === "history" ||
+    ["cancelled", "rejected", "on_hold", "needs_information"].includes(
+      detail.order.state,
+    );
+  const waitingForBanner =
+    (paid && boost && !workState.checked) ||
+    (!!work && !readiness.data && !readiness.error);
+  // Descendants register in layout effects, including reads mounted by a
+  // previous response. Once open, drafts stay on screen through later reads.
+  useLayoutEffect(() => {
+    if (
+      !opened &&
+      !waitingForBanner &&
+      (!needsActivity || !activity.loading) &&
+      reads.current === 0
+    )
+      setOpened(true);
+  }, [opened, waitingForBanner, needsActivity, activity.loading, readRevision]);
+  const settling = !opened;
   const service = detail.offer.configuration.services.find(
     (candidate) => candidate.key === detail.order.service,
   );
@@ -157,263 +203,324 @@ function Workspace({
   );
   return (
     <div className="admin-order-workspace">
-      <RecordDraftBoundary>
-        <RecordShell
-          id={detail.order.id}
-          title="Order"
-          workspace="Admin workspace"
-          headingLevel={2}
-          stickyStatus={orderStatusName(detail.order)}
-          compactReference
-          back={{
-            to: back,
-            label: back.startsWith("/admin/media")
-              ? "Media"
-              : back.startsWith("/admin/shop")
-                ? "Shop deliveries"
-                : back.startsWith("/admin/finance")
-                  ? "Finance"
-                  : "Orders",
-          }}
-          banner={
-            settling ? (
-              <p className="order-status-pending" role="status">
-                Checking this order…
-              </p>
-            ) : (
-              <OrderStatusBanner
-                clarity={clarity}
-                viewer="admin"
-                orderID={detail.order.id}
-                update={latestUpdate(work?.last_change, activity.events)}
-                progress={work?.progress}
-                steps={
-                  step === null ? null : (
-                    <OrderSteps
-                      current={step}
-                      custom={detail.order.kind === "custom"}
-                    />
-                  )
-                }
-              />
-            )
-          }
-          sections={sections}
-          keepMounted={[
-            "request",
-            "quote",
-            "fulfillment",
-            "messages",
-            "payment",
-          ]}
-          status={
-            <>
-              <strong>{detail.order.game_name}</strong>
-              <span className="status">{orderStatusName(detail.order)}</span>
-              <span>Revision {detail.order.version}</span>
-              <Action variant="secondary" disabled={loading} onClick={reload}>
-                Refresh order
-              </Action>
-            </>
-          }
-        >
-          {(section, visible) => (
-            <fieldset
-              className="admin-record-content"
-              disabled={loading || suspended}
-            >
-              <legend className="sr-only">
-                {sections.find((item) => item.id === section)?.label}
-              </legend>
-              {section === "overview" && (
-                <>
-                  <dl className="order-fact-grid">
-                    <div>
-                      <dt>Reference</dt>
-                      <dd>{detail.order.id}</dd>
-                    </div>
-                    <div>
-                      <dt>Service</dt>
-                      <dd>{service?.name ?? orderKind(detail.order.kind)}</dd>
-                    </div>
-                    <div>
-                      <dt>Type</dt>
-                      <dd>{orderKind(detail.order.kind)}</dd>
-                    </div>
-                    <div>
-                      <dt>Payment</dt>
-                      <dd>
-                        {paymentStateName(detail.contract?.payment_state)}
-                      </dd>
-                    </div>
-                  </dl>
-                  {work && (
-                    <BeforeWorkChecklist
-                      audience="admin"
-                      work={work}
-                      readiness={readiness}
-                      minimum={2}
-                    />
-                  )}
-                  {work && (
-                    <OrderDetailsCard
-                      shared={work.shared}
-                      caption={`${work.alias} can see these details.`}
-                    />
-                  )}
-                  <CustomerEstimate detail={detail} />
-                  <div className="catalog-actions">
-                    {local("messages", "Contact customer")}
-                  </div>
-                </>
-              )}
-              {section === "request" && (
-                <>
-                  <h3>Customer request & decisions</h3>
-                  {detail.order.kind === "shop" ? (
-                    <p>
-                      The accepted item, compatibility, quantity and delivery
-                      terms are retained in this order.{" "}
-                      {local(
-                        "fulfillment",
-                        "Review shop purchase and delivery",
-                      )}
-                      . Recipient identifiers stay protected there.
-                    </p>
-                  ) : (
-                    <RequestDetails detail={detail} admin done={reload} />
-                  )}
-                  <Decisions detail={detail} admin done={reload} />
-                </>
-              )}
-              {section === "quote" && (
-                <>
-                  <h3>Quote & agreement</h3>
-                  <CustomerEstimate detail={detail} />
-                  {agreement ? (
-                    <section
-                      aria-label={
-                        detail.contract ? "Accepted agreement" : "Current quote"
-                      }
-                    >
-                      <h4>
-                        {detail.contract
-                          ? "Accepted agreement"
-                          : `Current quote · revision ${String(agreement.revision)}`}
-                      </h4>
-                      <Agreement
-                        data={agreement}
-                        accepted={!!detail.contract}
-                        staff
-                      />
-                    </section>
-                  ) : (
-                    <p>No final quote has been issued.</p>
-                  )}
-                  {canQuote && <QuoteEditor detail={detail} done={reload} />}
-                </>
-              )}
-              {section === "fulfillment" && (
-                <>
-                  {!boost && <h3>Delivery</h3>}
-                  {!paid ? (
-                    <p>
-                      Verified payment is required before choosing a booster or
-                      delivering this order.
-                    </p>
-                  ) : detail.order.kind === "shop" ? (
-                    <ShopDeliveryPanel
-                      id={detail.order.id}
-                      admin
-                      visible={visible && !suspended && !loading}
-                      changed={reload}
-                    />
-                  ) : detail.order.kind === "account" ? (
-                    <AccountDelivery
-                      visible={visible && !suspended && !loading}
-                      id={detail.order.id}
-                      admin
-                      owner={owner}
-                      paid={["queued", "in_progress", "completed"].includes(
-                        detail.order.state,
-                      )}
-                      changed={reload}
-                    />
-                  ) : (
-                    <>
-                      {work?.earnings_id &&
-                        !work.pay_released &&
-                        ["cancelled", "rejected", "expired"].includes(
-                          detail.order.state,
-                        ) && (
-                          <p className="final-pay-callout" role="status">
-                            This order ended. Decide the booster's final pay.{" "}
-                            <Link
-                              className="button"
-                              to={`/admin/finance/booster-earnings/${work.earnings_id}`}
-                            >
-                              Set final pay
-                            </Link>
-                          </p>
-                        )}
-                      <FulfillmentPanel
-                        detail={detail}
-                        admin
-                        reload={reload}
-                        visible={visible && !suspended}
-                        disabled={loading}
-                        localCoordination
-                        state={workState}
-                        readiness={readiness}
-                      />
-                    </>
-                  )}
-                </>
-              )}
-              {section === "messages" && (
-                <OrderMessages
-                  detail={detail}
-                  admin
-                  visible={visible && !suspended}
+      <InitialReadScope.Provider value={opened ? null : trackFirstRead}>
+        {settling && <ListSkeleton label="Loading order…" variant="cards" />}
+        <div hidden={settling}>
+          <RecordShell
+            id={detail.order.id}
+            title="Order"
+            workspace="Admin workspace"
+            // R-092: the breadcrumb and h1 lead; no kicker, no "← Orders" (the
+            // breadcrumb's Orders link keeps the list's filters), and the
+            // sticky tabs carry no repeated status line.
+            kicker={false}
+            stickyStatus=""
+            compactReference
+            heading={productHeading}
+            pending={settling}
+            back={
+              back.startsWith("/admin/orders")
+                ? undefined
+                : {
+                    to: back,
+                    label: back.startsWith("/admin/media")
+                      ? "Media"
+                      : back.startsWith("/admin/shop")
+                        ? "Shop deliveries"
+                        : "Finance",
+                  }
+            }
+            banner={
+              settling ? (
+                <p className="order-status-pending" role="status">
+                  Checking this order…
+                </p>
+              ) : (
+                // R-092: the turn card is a compact action strip; the latest
+                // update and the step track move into Activity.
+                <OrderStatusBanner
+                  clarity={clarity}
+                  viewer="admin"
+                  orderID={detail.order.id}
+                  update={null}
+                  compact
                 />
-              )}
-              {section === "payment" && (
-                <>
-                  {detail.contract ? (
-                    <Cases
+              )
+            }
+            sections={sections}
+            keepMounted={[
+              "request",
+              "quote",
+              "fulfillment",
+              "messages",
+              "payment",
+            ]}
+            status={
+              <>
+                <span className="status">{orderStatusName(detail.order)}</span>
+                <span>{detail.order.game_name}</span>
+                {productHeading && (
+                  <span className="mono" title={detail.order.id}>
+                    {detail.order.id.slice(0, 8)}
+                  </span>
+                )}
+                <Action variant="secondary" disabled={loading} onClick={reload}>
+                  Refresh order
+                </Action>
+              </>
+            }
+          >
+            {(section, visible) => (
+              <fieldset
+                className="admin-record-content"
+                disabled={loading || suspended}
+              >
+                <legend className="sr-only">
+                  {sections.find((item) => item.id === section)?.label}
+                </legend>
+                {section === "overview" && (
+                  <>
+                    <dl className="order-fact-grid">
+                      <div>
+                        <dt>Reference</dt>
+                        <dd>{detail.order.id}</dd>
+                      </div>
+                      <div>
+                        <dt>Service</dt>
+                        {/* Round 13 (M5): the product the customer bought
+                            ("Mythic to Honor · …"), not the catalog service
+                            a fixed package belongs to ("Custom rank boost"). */}
+                        <dd>
+                          {detail.order.title ??
+                            service?.name ??
+                            orderKind(detail.order.kind)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Type</dt>
+                        <dd>{orderKind(detail.order.kind)}</dd>
+                      </div>
+                      <div>
+                        <dt>Payment</dt>
+                        <dd>
+                          {paymentStateName(detail.contract?.payment_state)}
+                        </dd>
+                      </div>
+                    </dl>
+                    {work && (
+                      <BeforeWorkChecklist
+                        audience="admin"
+                        work={work}
+                        readiness={readiness}
+                        minimum={2}
+                      />
+                    )}
+                    {work && (
+                      <OrderDetailsCard
+                        shared={work.shared}
+                        caption={`${work.alias} can see these details.`}
+                      />
+                    )}
+                    <CustomerEstimate detail={detail} />
+                    <div className="catalog-actions">
+                      {local("messages", "Contact customer")}
+                    </div>
+                  </>
+                )}
+                {section === "request" && (
+                  <>
+                    <h3>Customer request & decisions</h3>
+                    {detail.order.kind === "shop" ? (
+                      <p>
+                        The accepted item, compatibility, quantity and delivery
+                        terms are retained in this order.{" "}
+                        {local(
+                          "fulfillment",
+                          "Review shop purchase and delivery",
+                        )}
+                        . Recipient identifiers stay protected there.
+                      </p>
+                    ) : (
+                      <RequestDetails detail={detail} admin done={reload} />
+                    )}
+                    <Decisions
                       detail={detail}
                       admin
-                      owner={owner}
-                      changed={reload}
-                      visible={visible && !suspended}
-                      disabled={loading}
-                      payment={
-                        <Checkout detail={detail} admin changed={reload} />
+                      done={reload}
+                      reason={
+                        explanation(detail.order.state, activity.events)
+                          ?.message
                       }
                     />
-                  ) : (
-                    <>
-                      <h2>Payment & cases</h2>
+                  </>
+                )}
+                {section === "quote" && (
+                  <>
+                    <h3>Quote & agreement</h3>
+                    <CustomerEstimate detail={detail} />
+                    {agreement ? (
+                      <section
+                        aria-label={
+                          detail.contract
+                            ? "Accepted agreement"
+                            : "Current quote"
+                        }
+                      >
+                        <h4>
+                          {detail.contract
+                            ? "Accepted agreement"
+                            : `Current quote · revision ${String(agreement.revision)}`}
+                        </h4>
+                        <Agreement
+                          data={agreement}
+                          accepted={!!detail.contract}
+                          staff
+                        />
+                      </section>
+                    ) : (
+                      <p>No final quote has been issued.</p>
+                    )}
+                    {canQuote && (
+                      <>
+                        {/* Round 14 (S2): a price is never issued from a
+                            phone (R-088); the quote above stays readable. */}
+                        <div data-edit-entry>
+                          <QuoteEditor detail={detail} done={reload} />
+                        </div>
+                        <div data-phone-only>
+                          <PhoneEditNote />
+                        </div>
+                      </>
+                    )}
+                  </>
+                )}
+                {section === "fulfillment" && (
+                  <>
+                    {!boost && <h3>Delivery</h3>}
+                    {!paid ? (
                       <p>
-                        No accepted agreement yet.{" "}
-                        {local("quote", "Review the quote")}
+                        Verified payment is required before choosing a booster
+                        or delivering this order.
                       </p>
-                    </>
-                  )}
-                </>
-              )}
-              {section === "history" && (
-                <>
-                  <OrderTimeline activity={activity} viewer="admin" />
-                  {boost && (
-                    <QuoteHistory base={base} revision={detail.order.version} />
-                  )}
-                </>
-              )}
-            </fieldset>
-          )}
-        </RecordShell>
-      </RecordDraftBoundary>
+                    ) : detail.order.kind === "shop" ? (
+                      <ShopDeliveryPanel
+                        id={detail.order.id}
+                        admin
+                        visible={visible && !suspended && !loading}
+                        changed={reload}
+                      />
+                    ) : detail.order.kind === "account" ? (
+                      <AccountDelivery
+                        visible={visible && !suspended && !loading}
+                        id={detail.order.id}
+                        admin
+                        owner={owner}
+                        paid={["queued", "in_progress", "completed"].includes(
+                          detail.order.state,
+                        )}
+                        changed={reload}
+                      />
+                    ) : (
+                      <>
+                        {work?.earnings_id &&
+                          !work.pay_released &&
+                          ["cancelled", "rejected", "expired"].includes(
+                            detail.order.state,
+                          ) && (
+                            <p className="final-pay-callout" role="status">
+                              This order ended. Decide the booster's final pay.{" "}
+                              <Link
+                                className="button"
+                                to={`/admin/finance/booster-earnings/${work.earnings_id}`}
+                              >
+                                Set final pay
+                              </Link>
+                            </p>
+                          )}
+                        <FulfillmentPanel
+                          detail={detail}
+                          admin
+                          reload={reload}
+                          visible={visible && !suspended}
+                          disabled={loading}
+                          localCoordination
+                          state={workState}
+                          readiness={readiness}
+                        />
+                      </>
+                    )}
+                  </>
+                )}
+                {section === "messages" && (
+                  <OrderMessages
+                    detail={detail}
+                    admin
+                    visible={visible && !suspended}
+                  />
+                )}
+                {section === "payment" && (
+                  <>
+                    {detail.contract ? (
+                      <Cases
+                        detail={detail}
+                        admin
+                        owner={owner}
+                        changed={reload}
+                        visible={visible && !suspended}
+                        disabled={loading}
+                        payment={
+                          <Checkout detail={detail} admin changed={reload} />
+                        }
+                      />
+                    ) : (
+                      <>
+                        <h2>Payment & cases</h2>
+                        <p>
+                          No accepted agreement yet.{" "}
+                          {local("quote", "Review the quote")}
+                        </p>
+                      </>
+                    )}
+                  </>
+                )}
+                {section === "history" && (
+                  <>
+                    {/* R-092: what the header no longer repeats. */}
+                    {step !== null && (
+                      <OrderSteps
+                        current={step}
+                        custom={detail.order.kind === "custom"}
+                      />
+                    )}
+                    {(() => {
+                      const update = latestUpdate(
+                        work?.last_change,
+                        activity.events,
+                      );
+                      return update ? (
+                        <LatestUpdate
+                          update={update}
+                          viewer="admin"
+                          orderID={detail.order.id}
+                          progress={work?.progress}
+                        />
+                      ) : null;
+                    })()}
+                    <p className="quiet">Revision {detail.order.version}</p>
+                    <OrderTimeline activity={activity} viewer="admin" />
+                    {boost && (
+                      <QuoteHistory
+                        base={base}
+                        revision={detail.order.version}
+                      />
+                    )}
+                  </>
+                )}
+              </fieldset>
+            )}
+          </RecordShell>
+        </div>
+      </InitialReadScope.Provider>
     </div>
   );
 }
@@ -583,14 +690,16 @@ function AdminOrderSession() {
       {!detail && !resource.error && <p role="status">Loading admin order…</p>}
       {detail && (
         <div hidden={suspended}>
-          <Workspace
-            detail={detail}
-            back={back}
-            owner={identity?.session.user?.role === "owner"}
-            loading={manual && resource.loading}
-            suspended={suspended}
-            reload={reload}
-          />
+          <RecordDraftBoundary>
+            <Workspace
+              detail={detail}
+              back={back}
+              owner={identity?.session.user?.role === "owner"}
+              loading={manual && resource.loading}
+              suspended={suspended}
+              reload={reload}
+            />
+          </RecordDraftBoundary>
         </div>
       )}
     </>

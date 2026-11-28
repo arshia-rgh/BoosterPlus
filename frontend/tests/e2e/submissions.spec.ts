@@ -100,9 +100,13 @@ test("seller drafts, clarification and review stay private and create no commerc
     await seller
       .getByRole("button", { name: `Intake ${info.project.name}`, exact: true })
       .click();
-    const dialog = seller.getByRole("dialog", {
-      name: `Sell your Intake ${info.project.name} account`,
-    });
+    // MEDIA202 UX §2: the stepped sell form is a page at /sell/new (a named
+    // region, as selling-flow.spec); "Edit and resubmit" opens the same form
+    // as a modal dialog.
+    const formName = `Sell your Intake ${info.project.name} account`;
+    const dialog = seller
+      .getByRole("region", { name: formName })
+      .or(seller.getByRole("dialog", { name: formName }));
     const draftPosts: string[] = [];
     seller.on("request", (request) => {
       if (
@@ -121,12 +125,12 @@ test("seller drafts, clarification and review stay private and create no commerc
     await expect(region).toBeInViewport();
     await expect(region).toHaveAttribute("aria-invalid", "true");
     await expect(region).toHaveAccessibleDescription("This field is required.");
+    // R-081: a field with its own message has no summary link, and the
+    // count appears only from four failures; the field above carries it.
     await expect(
-      dialog.getByRole("link", {
-        name: "Account region: This field is required.",
-        exact: true,
-      }),
-    ).toBeVisible();
+      dialog.getByRole("link", { name: /^Account region: / }),
+    ).toHaveCount(0);
+    await expect(dialog.locator(".sell-issue-count")).toHaveCount(0);
     expect(draftPosts).toHaveLength(0);
     await seller.screenshot({
       path: `.cache/seller-intake-${info.project.name}.png`,
@@ -207,6 +211,20 @@ test("seller drafts, clarification and review stay private and create no commerc
     );
     await accessible(seller);
     await page.goto("/admin/submissions");
+    if ((page.viewportSize()?.width ?? 1280) < 768) {
+      // R-088 (round 10, H1): staff decide from 768; on a phone the review
+      // decision is not offered.
+      await page.getByRole("link", { name: privateTitle, exact: true }).click();
+      // The record must have opened, so the check below can't pass on the list.
+      await expect(page).toHaveURL(
+        (url) => url.pathname === `/admin/submissions/${id}`,
+      );
+      await expect(
+        page.getByLabel("Seller-visible review reason"),
+      ).toBeHidden();
+      await page.setViewportSize({ width: 768, height: 1024 });
+      await page.goto("/admin/submissions");
+    }
     await page.getByRole("link", { name: privateTitle, exact: true }).click();
     await accessible(page);
     await page

@@ -1,0 +1,7 @@
+# Article preview overflow
+
+The saved article contains a one-line code sample. At a viewport of 768 px the editor’s grid column grew to the minimum width of that sample. The full document reached 840 px. A separate 769 px run reached the same document width. The code block already had its own scroll container. Giving the editor column a shrinkable minimum keeps overflow in that container. [Frozen build observations](build20.jsonl) · [Isolated CSS diagnosis](diagnostic.jsonl)
+
+The first compiled private candidate passed all twelve width and consumer checks. At 768 the root measured 768 px. The code block had 654 px of client width and 766 px of scrollable content. ArrowRight reached the text beyond the visible edge. The tested widths were 390, 767, 768, 769, 1024 and 1440. The phone editor displayed its existing read-only notice. [Private geometry and text](private-1.jsonl) · [Build identity](../combined/identity-1.jsonl)
+
+The four published fixture articles contain no code. The check first measured the unmodified published article, then placed a copy of the admin code sample inside its shared article renderer and verified local keyboard scrolling. The copy existed only in the test browser. The complete code sample kept the same SHA-256 on both builds. All 22 content, editor and public reader tests passed. [Published article inventory](published-inventory-final.json) · [Harness](preview.mjs) · [Focused results](focused.log)

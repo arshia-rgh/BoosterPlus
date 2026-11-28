@@ -7,8 +7,9 @@
 // profile is emulation (4× CPU, Slow 4G), never a physical-device result.
 //
 // Usage: node scripts/measure-scenes.mjs http://127.0.0.1:5211 [--preview]
-//        [--routes=home,hub] [--profiles=desktop,retina,phone]
+//        [--routes=home,hub] [--profiles=desktop,retina,tablet1024,phone]
 import { chromium } from "@playwright/test";
+import assert from "node:assert/strict";
 
 const origin = process.argv[2] ?? "http://127.0.0.1:5211";
 const preview = process.argv.includes("--preview");
@@ -36,6 +37,14 @@ const profiles = {
   retina: {
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 2,
+    cpu: 1,
+    network: null,
+  },
+  // 1024 × 768 (implementation-plan §4 note 2): the range P-1 changes most.
+  // Added for the 427ba50f baseline; the Full tier starts at 1024.
+  tablet1024: {
+    viewport: { width: 1024, height: 768 },
+    deviceScaleFactor: 1,
     cpu: 1,
     network: null,
   },
@@ -88,6 +97,59 @@ const observe = () => {
 // the world family) plus their pictures, layers, posters and depth maps.
 const sceneFile =
   /\/(three\.(module|core)|host|scene-[a-z]+|rig|objects|climb|climb-path|motion|assets|diorama|effects|backdrop|painted-route|materials|geometry|stage)-[^/]*\.js$|\/artwork\/scenes\/|world-depth|mlbb-depth|service-scenes/;
+
+async function measurePhoneGoals(page) {
+  const ladder = page.locator(".rank-ladder").filter({
+    has: page.locator('.rank-ladder-row[data-side="goal"]'),
+  });
+  const current = ladder.locator('.rank-ladder-row[data-side="current"]');
+  const goal = ladder.locator('.rank-ladder-row[data-side="goal"]');
+  const value = goal.locator(".rank-ladder-row-value");
+
+  await current.tap();
+  const currentSheet = page.getByRole("dialog", { name: "Your current rank" });
+  await currentSheet.locator("label:has(input:enabled)").first().tap();
+  const stars = page.getByRole("spinbutton", { name: /^Current stars/ });
+  if ((await stars.isVisible()) && (await stars.inputValue()) === "")
+    await page.getByRole("button", { name: /^Increase current stars/i }).tap();
+
+  const sheet = page.getByRole("dialog", { name: "Your goal rank" });
+  const selections = [];
+  for (let i = 0; i < 20; i += 1) {
+    const before = await value.innerText();
+    await goal.tap();
+    const choices = await sheet.locator("input:enabled").evaluateAll((radios) =>
+      radios.map((radio) => ({
+        name: radio.getAttribute("aria-label"),
+        checked: radio.checked,
+      })),
+    );
+    assert.ok(
+      choices.length >= 2,
+      "The phone goal sheet needs two enabled ranks",
+    );
+    const selected = choices.findIndex((choice) => choice.checked);
+    const next = choices[(selected + 1) % choices.length];
+    // The emblem overlays the radio. Its enclosing label is the touch target.
+    await sheet
+      .locator("label")
+      .filter({
+        has: page.getByRole("radio", { name: next.name, exact: true }),
+      })
+      .tap();
+    await sheet.waitFor({ state: "hidden" });
+    const after = await value.innerText();
+    const endpoint = ladder.locator(
+      '.rank-ladder-stop:is([data-end="goal"], [data-end="both"])',
+    );
+    assert.notEqual(after, before, "The phone To row must show the new rank");
+    assert.equal(await endpoint.getAttribute("aria-label"), next.name);
+    assert.equal(await ladder.getAttribute("data-ladder-state"), "valid");
+    selections.push(after);
+    await page.waitForTimeout(150);
+  }
+  return selections;
+}
 
 async function run(profileName, route, warm) {
   const profile = profiles[profileName];
@@ -158,6 +220,7 @@ async function run(profileName, route, warm) {
   // Stage-related input (INP, §15.1): service-row hovers on the hero, then
   // 20 scripted Climb selection changes.
   let interactions = 0;
+  let phoneGoalSelections;
   if (route === "/") {
     for (const row of await page.locator(".home-service").all()) {
       await row.hover().catch(() => undefined);
@@ -177,9 +240,16 @@ async function run(profileName, route, warm) {
       await page.evaluate(() => scrollTo(0, 0));
     }
   }
-  if (route.endsWith("/boosting/custom")) {
+  if (route.endsWith("/boosting/custom") && profileName === "phone") {
+    phoneGoalSelections = await measurePhoneGoals(page);
+    interactions = phoneGoalSelections.length;
+  } else if (route.endsWith("/boosting/custom")) {
+    // BT-03: the Rank Ladder replaced the rank cards. The same 20 goal
+    // selections, on the ladder's enabled goal stops.
+    const goal = page.locator('.rank-ladder-mode input[value="goal"]');
+    if (await goal.count()) await goal.check().catch(() => undefined);
     const cards = page.locator(
-      '[data-side="target"] .rank-card:not([data-disabled])',
+      ".rank-ladder-track .rank-ladder-stop:not([aria-disabled])",
     );
     const count = await cards.count();
     for (let i = 0; i < 20 && count > 1; i += 1) {
@@ -299,6 +369,7 @@ async function run(profileName, route, warm) {
     cls: Number(after.metrics.cls.toFixed(3)),
     maxEvent: after.metrics.inp,
     interactions,
+    phoneGoalSelections,
     longAnimationFrames: after.metrics.loaf.filter((duration) => duration > 100)
       .length,
     scenes: auto.scenes,
@@ -339,7 +410,7 @@ const profileFilter = process.argv
   .find((arg) => arg.startsWith("--profiles="))
   ?.slice(11)
   .split(",");
-for (const profile of ["desktop", "retina", "phone"].filter(
+for (const profile of ["desktop", "retina", "tablet1024", "phone"].filter(
   (name) => !profileFilter || profileFilter.includes(name),
 ))
   for (const [, route] of routes)

@@ -85,3 +85,47 @@ it("does not offer customer cancellation after live erasure starts", () => {
     screen.getByText(/Exports contain personal information/),
   ).toBeVisible();
 });
+
+it("keeps the retention disclosure in place and shows the published policy when its read finishes", () => {
+  let waiting = true;
+  vi.mocked(useResource).mockImplementation((path) =>
+    path === "/site/retention"
+      ? {
+          data: waiting
+            ? null
+            : { release_id: "policy", label: "v1", data: policy },
+          loading: waiting,
+          error: null,
+          reload: vi.fn(),
+        }
+      : {
+          data: { requests: [], next: "" },
+          loading: false,
+          error: null,
+          reload: vi.fn(),
+        },
+  );
+  const view = () => (
+    <MemoryRouter>
+      <Privacy />
+    </MemoryRouter>
+  );
+  const { rerender } = render(view());
+  const trigger = screen.getByRole("button", { name: "Retention policy" });
+  fireEvent.click(trigger);
+  expect(screen.getByText("Loading retention policy…")).toBeVisible();
+  expect(
+    screen.queryByRole("heading", { name: "Request account deletion" }),
+  ).toBeNull();
+  waiting = false;
+  rerender(view());
+  expect(screen.getByRole("button", { name: "Retention policy · v1" })).toBe(
+    trigger,
+  );
+  expect(trigger).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByText("Reviewed owner policy")).toBeVisible();
+  expect(screen.getByText("Backup policy: Operator policy")).toBeVisible();
+  expect(
+    screen.getByRole("heading", { name: "Request account deletion" }),
+  ).toBeVisible();
+});

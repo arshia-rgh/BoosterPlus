@@ -1,13 +1,14 @@
+import { useCallback, useState } from "react";
+import { ListSkeleton } from "../ui/list-rows";
 import { Link } from "../portal-router";
 import { RegionError } from "../ui/feedback";
 import { Skeleton } from "../ui/primitives";
 import { useResource } from "../orders/resource";
 import { listingSchema, type Work } from "./model";
-import { workNextStep, workStatus } from "./work-presentation";
+import { serviceTitle, workNextStep, workStatus } from "./work-presentation";
 import Agenda from "./agenda";
 import { useWalletBalance } from "../wallet/balance";
 import { usd } from "../wallet/model";
-import { Icon } from "../ui/icon";
 import "../account/overview.css";
 
 /** Work that waits on the booster: opening it is the next step. */
@@ -23,11 +24,13 @@ function WorkRow({ item, action }: { item: Work; action?: string }) {
         state={{ assignmentOrigin: "overview" }}
         aria-label={`View assignment ${item.order_id} · ${item.game}`}
       >
+        {/* R-094: the service as the title, then status (or the next
+            step), game and reference; the action word, if any. */}
         <span className="overview-row-text">
-          <strong>{action ? workNextStep(item) : item.game}</strong>
+          <strong>{serviceTitle(item)}</strong>
           <small>
-            {action ? item.game : workStatus(item)} · Assignment{" "}
-            {item.order_id.slice(0, 8)}
+            {action ? workNextStep(item) : workStatus(item)} · {item.game} ·{" "}
+            <span className="mono">{item.order_id.slice(0, 8)}</span>
           </small>
         </span>
         {action ? (
@@ -60,86 +63,108 @@ export default function BoosterHome() {
   const items = work.data?.items ?? [];
   const needs = items.filter(needsBooster);
   const assigned = items.filter((item) => !needsBooster(item)).slice(0, 5);
+  // R-007: one placeholder until the work list and pay have answered; the
+  // sections render (hidden) meanwhile so every request starts at once and
+  // nothing shown early is pushed down later.
+  const [agendaSettled, setAgendaSettled] = useState(false);
+  const agendaReady = useCallback(() => {
+    setAgendaSettled(true);
+  }, []);
+  const settled =
+    agendaSettled &&
+    (!!work.data || !!work.error) &&
+    (!!wallet.data || !!wallet.error);
   return (
     <div className="booster-home">
-      <div className="overview-layout">
-        <Agenda compact />
-        {!!needs.length && (
-          <section className="account-panel attention-panel">
+      {!settled && <ListSkeleton label="Loading Today…" variant="cards" />}
+      {/* R-094: from 1200 two columns, 8/12 "Needs you" and assigned work
+          beside 4/12 for the next session and pay, within 1120 px. */}
+      <div className="overview-layout" hidden={!settled}>
+        <div className="overview-main">
+          {!!needs.length && (
+            <section className="account-panel attention-panel">
+              <div className="account-panel-heading overview-panel-heading">
+                <h2>Needs you</h2>
+              </div>
+              <ul className="overview-list">
+                {needs.map((item) => (
+                  <WorkRow
+                    key={item.order_id}
+                    item={item}
+                    action="Open order"
+                  />
+                ))}
+              </ul>
+            </section>
+          )}
+          <section className="account-panel">
             <div className="account-panel-heading overview-panel-heading">
-              <h2>Needs you</h2>
+              <h2>Assigned orders</h2>
+              <Link to="/booster/orders">All orders</Link>
             </div>
-            <ul className="overview-list">
-              {needs.map((item) => (
-                <WorkRow key={item.order_id} item={item} action="Open order" />
+            {/* Skeleton while loading (§8.5); one PanelState if it fails. */}
+            {!work.data &&
+              (work.loading ? (
+                <Skeleton label="Loading your assigned orders…" lines={3} />
+              ) : (
+                <RegionError
+                  error={work.error}
+                  message="We couldn’t load your assigned orders."
+                  retry={work.reload}
+                />
               ))}
-            </ul>
-          </section>
-        )}
-        <section className="account-panel">
-          <div className="account-panel-heading overview-panel-heading">
-            <h2>Assigned orders</h2>
-            <Link to="/booster/orders">All orders</Link>
-          </div>
-          {/* Skeleton while loading (§8.5); one PanelState if it fails. */}
-          {!work.data &&
-            (work.loading ? (
-              <Skeleton label="Loading your assigned orders…" lines={3} />
-            ) : (
+            {!!work.data && !!work.error && (
               <RegionError
                 error={work.error}
-                message="We couldn’t load your assigned orders."
+                message="We couldn’t refresh your assigned orders."
                 retry={work.reload}
+                busy={work.loading}
               />
-            ))}
-          {!!work.data && !!work.error && (
-            <RegionError
-              error={work.error}
-              message="We couldn’t refresh your assigned orders."
-              retry={work.reload}
-              busy={work.loading}
-            />
-          )}
-          {work.data && !items.length && (
-            <p>
-              No active assignments.{" "}
-              <Link to="/booster/calendar">Keep your availability current</Link>
-              .
-            </p>
-          )}
-          {!!assigned.length && (
-            <ul className="overview-list">
-              {assigned.map((item) => (
-                <WorkRow key={item.order_id} item={item} />
-              ))}
-            </ul>
-          )}
-        </section>
-        <section className="account-panel booster-pay">
-          <div className="account-panel-heading overview-panel-heading">
-            <h2>Pay</h2>
-            <Link to="/booster/earnings">
-              Earnings <Icon name="arrow-right" size="sm" />
-            </Link>
-          </div>
-          {/* Agreed pay awaiting release: the API has no monthly figure. */}
-          {wallet.data ? (
-            <p className="booster-pay-figure">
-              <span className="booster-pay-amount">
-                {usd(wallet.data.pending_earnings_minor)}
-              </span>{" "}
-              agreed, awaiting release
-            </p>
-          ) : wallet.error && !wallet.loading ? (
-            <RegionError
-              error={wallet.error}
-              message="We couldn’t load your pay."
-              retry={wallet.reload}
-            />
-          ) : (
-            <Skeleton label="Loading pay…" lines={1} />
-          )}
-        </section>
+            )}
+            {work.data && !items.length && (
+              <p>
+                No active assignments.{" "}
+                <Link to="/booster/calendar">
+                  Keep your availability current
+                </Link>
+                .
+              </p>
+            )}
+            {!!assigned.length && (
+              <ul className="overview-list">
+                {assigned.map((item) => (
+                  <WorkRow key={item.order_id} item={item} />
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+        <aside className="overview-rail" aria-label="Next session and pay">
+          <Agenda compact onSettled={agendaReady} />
+          <section className="account-panel booster-pay">
+            <div className="account-panel-heading overview-panel-heading">
+              <h2>Pay</h2>
+              <Link to="/booster/earnings">Earnings</Link>
+            </div>
+            {/* Agreed pay awaiting release: the API has no monthly figure. */}
+            {wallet.data ? (
+              <p className="booster-pay-figure">
+                <span className="booster-pay-amount">
+                  {usd(wallet.data.pending_earnings_minor)}
+                </span>{" "}
+                agreed, awaiting release
+              </p>
+            ) : wallet.error && !wallet.loading ? (
+              <RegionError
+                error={wallet.error}
+                message="We couldn’t load your pay."
+                retry={wallet.reload}
+              />
+            ) : (
+              <Skeleton label="Loading pay…" lines={1} />
+            )}
+          </section>
+        </aside>
       </div>
     </div>
   );

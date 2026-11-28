@@ -5,6 +5,7 @@ import { z } from "zod";
 import { test, expect, type Page } from "@playwright/test";
 import { reviewJourney } from "./review-journey";
 import AxeBuilder from "@axe-core/playwright";
+import { everySectionAxe } from "./section-axe";
 import { signIn, enroll, fixture } from "./identity-fixtures";
 async function accessible(page: Page) {
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -22,7 +23,9 @@ test("paid work supports both modes, narrow booster access and reviewed completi
   // Three portals, both fulfillment modes and multi-viewport captures exceeded
   // 150s on the bounded VPS without a slow/assertion-failing operation. Retain
   // per-action/expectation deadlines while allowing the whole journey to finish.
-  test.setTimeout(240000);
+  // Round 31 adds the section sweep of three order records (about 20 axe
+  // runs) at the end.
+  test.setTimeout(300000);
   await signIn(
     page,
     request,
@@ -53,6 +56,13 @@ test("paid work supports both modes, narrow booster access and reviewed completi
       togetherID = fixture(info.project.name, "work_duo");
     async function assign(id: string) {
       await page.goto(`/admin/orders/${id}?section=fulfillment`);
+      if ((page.viewportSize()?.width ?? 1280) < 768) {
+        // R-088 (round 10, H1): below 768 the admin is for reading, so the
+        // assignment form is not offered. Staff assign from 768.
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await expect(page.getByLabel("Booster", { exact: true })).toBeHidden();
+        await page.setViewportSize({ width: 768, height: 1024 });
+      }
       await page
         .getByLabel("Booster", { exact: true })
         .selectOption(fixture(info.project.name, "workbooster_id"));
@@ -126,8 +136,10 @@ test("paid work supports both modes, narrow booster access and reviewed completi
       ).toBeVisible();
       await decision
         .getByRole("checkbox", {
-          // The label also names the agreement's version and date (§6.9).
-          name: /^I accept USD 10\.00 for this work\. \(version \d+, [A-Z][a-z]{2} \d{1,2}, \d{4}\)$/,
+          // The label also names the agreement's version and date (§6.9), in
+          // the shared date format: "27 Nov", with the year only when it isn't
+          // this year (ui/format.ts).
+          name: /^I accept USD 10\.00 for this work\. \(version \d+, \d{1,2} [A-Z][a-z]{2}(?: \d{4})?\)$/,
         })
         .check();
       const accepted = staff.waitForResponse(
@@ -399,8 +411,13 @@ test("paid work supports both modes, narrow booster access and reviewed completi
     await staff
       .getByRole("button", { name: "Save progress", exact: true })
       .click();
+    // The work summary reads "Reported progress: 80%" with a progress bar,
+    // and the save confirms it (work-summary.tsx, actions.tsx).
     await expect(
-      staff.getByText("80% reported complete", { exact: true }),
+      staff.getByRole("status").filter({ hasText: /^Progress saved: 80%\./ }),
+    ).toBeVisible();
+    await expect(
+      staff.getByText("Reported progress: 80%", { exact: true }).first(),
     ).toBeVisible();
     // Reported progress appears on the customer overview (04 §12.1).
     await buyer.goto("/account");
@@ -415,9 +432,12 @@ test("paid work supports both modes, narrow booster access and reviewed completi
       })
       .click();
     await expect(buyer).toHaveURL(new RegExp(`/orders/${accountID}`));
+    // The record's h1 is the product title (DESIGN record shell); the
+    // record region names the order.
     await expect(
-      buyer.getByRole("heading", { name: `Order ${accountID}`, exact: true }),
+      buyer.getByRole("region", { name: `Order ${accountID}`, exact: true }),
     ).toBeVisible();
+    await expect(buyer.getByRole("heading", { level: 1 })).toBeVisible();
     await buyer
       .getByRole("navigation", { name: "Order sections", exact: true })
       .getByRole("link", { name: "Progress & sessions", exact: true })
@@ -460,6 +480,11 @@ test("paid work supports both modes, narrow booster access and reviewed completi
     await expect(
       page.getByRole("heading", { name: "Approved.", exact: true }),
     ).toBeVisible();
+    // R-092: the latest update moved from the header to the Activity section.
+    await page
+      .getByRole("navigation", { name: "Order sections", exact: true })
+      .getByRole("link", { name: "Activity", exact: true })
+      .click();
     await expect(
       page.getByRole("region", { name: "Latest update" }),
     ).toContainText("Status changed from In progress to Completed.");
@@ -591,7 +616,7 @@ test("paid work supports both modes, narrow booster access and reviewed completi
       .getByRole("button", { name: "Submit session proposal", exact: true })
       .click();
     await expect(
-      buyer.getByRole("heading", { name: "proposed", exact: true }),
+      buyer.getByRole("heading", { name: "Proposed", exact: true }),
     ).toBeVisible();
     // A successful save starts over: no selected window, so no note field.
     await expect(buyer.getByLabel("Session note", { exact: true })).toHaveCount(
@@ -611,9 +636,15 @@ test("paid work supports both modes, narrow booster access and reviewed completi
     await staff
       .getByRole("button", { name: "Confirm session", exact: true })
       .click();
-    await expect(
-      staff.getByRole("heading", { name: "confirmed", exact: true }),
-    ).toBeVisible();
+    // A confirmed session closes "Review session". While it fades out, its
+    // own h3 repeats the state; once closed, the record states it once (its
+    // h4 under "Play-together sessions"). toHaveCount waits for that.
+    const confirmedHeading = staff.getByRole("heading", {
+      name: "Confirmed",
+      exact: true,
+    });
+    await expect(confirmedHeading).toHaveCount(1);
+    await expect(confirmedHeading).toBeVisible();
     await expect(
       staff.getByRole("button", {
         name: "Reveal protected details",
@@ -638,6 +669,13 @@ test("paid work supports both modes, narrow booster access and reviewed completi
       path: `test-results/scheduling-${info.project.name}.png`,
       fullPage: true,
     });
+    // Round 31: every section tab of the three order records, not only the
+    // one each journey ends on.
+    await everySectionAxe(staff);
+    await page.goto(`/admin/orders/${accountID}`);
+    await everySectionAxe(page);
+    await buyer.goto(`/orders/${accountID}`);
+    await everySectionAxe(buyer);
   } finally {
     await buyerContext.close();
     await staffContext.close();

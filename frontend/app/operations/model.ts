@@ -72,7 +72,7 @@ export function kindLabel(kind: string) {
     case "payments.outgoing_reconcile":
       return "Refund and payout evidence reconciliation";
     case "news.publish":
-      return "Publish a reviewed scheduled article";
+      return "Scheduled article publication";
     case "system.ping":
       return "Worker connectivity check";
     case "identity.email":

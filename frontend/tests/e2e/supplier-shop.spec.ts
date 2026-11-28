@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { createServer, type ViteDevServer } from "vite";
 import { fileURLToPath } from "node:url";
+import { everySectionAxe } from "./section-axe";
 let server: ViteDevServer, origin: string;
 test.beforeAll(async () => {
   server = await createServer({
@@ -118,6 +119,16 @@ test("fresh quote, keyboard validation and uncertain reservation retain one requ
   await expect(
     page.getByRole("heading", { name: "Existing payment destination" }),
   ).toBeVisible();
+  // 03 §3.1, round 8 (F8): the Payment path itself, carrying the state that
+  // focuses its heading (paymentPage, checkout.tsx).
+  await expect(page).toHaveURL(/\/orders\/[^/?#]+\/payment$/);
+  expect(
+    await page.evaluate(
+      () =>
+        (window.history.state as { usr?: { focusPayment?: boolean } } | null)
+          ?.usr?.focusPayment,
+    ),
+  ).toBe(true);
   expect(
     await page.evaluate(() => {
       const requests = window.nexusUIRequests.filter((r) =>
@@ -313,9 +324,21 @@ test("linked supplier refresh reads saved version and opens the existing private
   await expect(
     page.getByRole("link", { name: "Open listing draft" }),
   ).toHaveAttribute("href", "/admin/shop/synthetic-product");
-  await page
-    .getByRole("button", { name: "Refresh draft from supplier settings" })
-    .click();
+  const refresh = page.getByRole("button", {
+    name: "Refresh draft from supplier settings",
+  });
+  if ((page.viewportSize()?.width ?? 1280) < 768) {
+    // J2 / R-088: below 768 the admin is for reading; the refresh is not
+    // offered and nothing is sent.
+    await expect(refresh).toBeHidden();
+    expect(
+      await page.evaluate(() =>
+        window.nexusUIRequests.filter((r) => r.method === "POST"),
+      ),
+    ).toEqual([]);
+    return;
+  }
+  await refresh.click();
   await expect(page).toHaveURL(/\/admin\/shop\/synthetic-product$/);
   await expect(
     page.getByRole("heading", { name: "Shop product editor" }),
@@ -362,7 +385,7 @@ test("unpaid, pending, uncertain, partial and cancelled statuses give truthful n
     if (state === "awaiting_payment")
       await expect(
         page.getByRole("link", { name: "Continue to payment" }),
-      ).toHaveAttribute("href", "/orders/synthetic-order?section=payment");
+      ).toHaveAttribute("href", "/orders/synthetic-order/payment");
     if (state === "unresolved")
       await expect(
         page.getByText(
@@ -551,9 +574,16 @@ test("admin list and queue distinguish supplier orders from manual work", async 
     .getByRole("navigation", { name: "Staff navigation" })
     .getByRole("link", { name: "Shop deliveries" })
     .click();
-  // Stacked DataTable cards (< 768) prefix each cell with its column label.
+  // From 768 the queue is a table; below 768 it is a list of rows whose
+  // summary line reads "Game · Status · Delivery" (list rows, LISTS232).
+  const narrow = (page.viewportSize()?.width ?? 1280) < 768;
   const cell = (value: string) =>
-    page.getByRole("cell", { name: new RegExp(`(?:^|\\s)${value}$`) });
+    narrow
+      ? page
+          .getByRole("list", { name: "Shop deliveries" })
+          .getByRole("listitem")
+          .filter({ hasText: value })
+      : page.getByRole("cell", { name: new RegExp(`(?:^|\\s)${value}$`) });
   await expect(cell("Supplier delivery")).toBeVisible();
   await expect(cell("Unclaimed")).toBeVisible();
   // ListFilters (§6.9): the queue is a grouped filter in the dialog.
@@ -607,15 +637,28 @@ test("admin list and queue distinguish supplier orders from manual work", async 
 test("shop editor toolbar actions share one gap and left edge", async ({
   page,
 }) => {
+  // R-088: below 768 the editor's toolbar is not shown, so the narrowest
+  // width that shows it is 768.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(origin + "/admin/shop/synthetic-product");
-  const actions = page.locator(".shop-toolbar > .button");
+  await expect(page.locator(".shop-toolbar")).toBeHidden();
+  await page.setViewportSize({ width: 768, height: 1024 });
+  const actions = page.locator(
+    ".shop-toolbar > :is(.btn, .button, [data-edit-entry])",
+  );
   await expect(actions.first()).toBeVisible();
   expect(
     await actions.evaluateAll((items) =>
       items.map((item) => getComputedStyle(item).marginInlineStart),
     ),
   ).toEqual(Array.from({ length: await actions.count() }, () => "0px"));
+});
+test("every shop editor section keeps heading order (round 31)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(origin + "/admin/shop/synthetic-product");
+  await everySectionAxe(page);
 });
 test("manual products retain recipient checkout and staff claim and proof submission", async ({
   page,
@@ -636,6 +679,16 @@ test("manual products retain recipient checkout and staff claim and proof submis
   await expect(
     page.getByRole("heading", { name: "Existing payment destination" }),
   ).toBeVisible();
+  // 03 §3.1, round 8 (F8): the Payment path itself, carrying the state that
+  // focuses its heading (paymentPage, checkout.tsx).
+  await expect(page).toHaveURL(/\/orders\/[^/?#]+\/payment$/);
+  expect(
+    await page.evaluate(
+      () =>
+        (window.history.state as { usr?: { focusPayment?: boolean } } | null)
+          ?.usr?.focusPayment,
+    ),
+  ).toBe(true);
   expect(
     await page.evaluate(() =>
       window.nexusUIRequests.some((r) =>
@@ -1004,7 +1057,8 @@ for (const width of [320, 768, 1440]) {
         "/games/example/shop/manual-product?stage=manual-expiry" +
         (width === 320 ? "&retry=1" : ""),
     );
-    const qty = page.getByLabel("Quantity", { exact: true });
+    // R-066: the manual shop quantity is a "Packs" stepper.
+    const qty = page.getByLabel("Packs", { exact: true });
     const total = page.getByRole("complementary", { name: "Purchase total" });
     await qty.fill("4");
     await expect(total).toContainText("Enter a whole number from 1 to 3.");

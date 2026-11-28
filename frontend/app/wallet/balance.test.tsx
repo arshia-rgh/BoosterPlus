@@ -28,7 +28,9 @@ it("keeps separate profile balances and actions visible while complete shared-cr
   );
   expect(screen.getByText("USD 80.00")).toBeVisible();
   expect(screen.getByText("USD 15.00")).toBeVisible();
-  expect(screen.getByText("USD 5.00", { exact: true })).toBeVisible();
+  expect(
+    screen.getByText("USD 5.00", { selector: ".wallet-profile-facts dd" }),
+  ).toBeVisible();
   expect(screen.getByText("Can’t be withdrawn")).toBeVisible();
   expect(
     screen.getByText(

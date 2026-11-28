@@ -56,9 +56,9 @@ function History({ id }: { id: string }) {
           <ol className="secondary-list">
             {resource.data.items.map((item) => (
               <li key={`${String(item.generation)}:${String(item.number)}`}>
-                <h4>
+                <h3 className="subsection-heading">
                   Run {item.generation + 1} · Attempt {item.number}
-                </h4>
+                </h3>
                 <p>{outcomeLabels.get(item.outcome)}</p>
                 <p>
                   Started{" "}

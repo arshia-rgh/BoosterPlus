@@ -24,7 +24,7 @@
     display: grid;
     place-items: center;
     color: var(--accent);
-    font-weight: 700;
+    font-weight: 600;
   }
   .ui-panel-state[data-kind="error"] .ui-state-symbol {
     color: var(--danger);
