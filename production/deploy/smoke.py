@@ -10,8 +10,9 @@ def client(ca=None):
 
 def public_smoke(origin, ca=None, *, admin_origin, booster_origin):
     opener = client(ca)
-    routes = ((origin, "/", "PLAYORA"), (origin, "/games", "Find your game."), (origin, "/account", "Your account"),
-              (admin_origin, "/login", "Admin sign-in"), (booster_origin, "/login", "Booster sign-in"))
+    # Page titles shipped by the Portal redesign (REDESIGN43, 29 November 2026).
+    routes = ((origin, "/", "PLAYORA"), (origin, "/games", "Games — PLAYORA"), (origin, "/account", "Your account"),
+              (admin_origin, "/login", "Sign in to PLAYORA Admin"), (booster_origin, "/login", "Sign in to PLAYORA Pro"))
     for host, path, text in routes:
         with opener.open(host + path, timeout=15) as response:
             body = response.read(2 << 20).decode()
