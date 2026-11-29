@@ -5,7 +5,7 @@ import {
   AccountTypeCard,
   ownScreenshots,
 } from "./account-type-card";
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Link } from "../portal-router";
 import { BuyerBreakdown } from "./commission-fields";
 import AccountGallery, {
@@ -106,9 +106,18 @@ export function AccountCard({
 }) {
   const titleID = useId();
   // R-070: shared key art is a stand-in, never the account's screenshot.
-  // P-2: only the private staff preview shows an image; public cards use
-  // the typographic plate.
+  // Owner, 29 November 2026: a public card shows the listing's own
+  // thumbnail in its plate; without one (or when it fails) the typographic
+  // plate stands in.
   const image = preview ? previewImage : undefined;
+  const shot = ownScreenshots(listing.images)[0];
+  const [shotFailed, setShotFailed] = useState(false);
+  const videoChip = listing.video && (
+    <span className="account-video-chip">
+      <MediaGlyph kind="play" />
+      Video
+    </span>
+  );
   return (
     <article
       className={
@@ -118,30 +127,26 @@ export function AccountCard({
       }
       aria-labelledby={titleID}
     >
-      {!preview ? (
-        // P-2: a typographic plate; screenshots stay in the account's gallery.
-        <AccountPlate
-          listing={listing}
-          marker={
-            listing.video && (
-              <span className="account-video-chip">
-                <MediaGlyph kind="play" />
-                Video
-              </span>
-            )
-          }
-        />
+      {!preview && shot && !shotFailed ? (
+        <div className="tile-plate tile-plate-photo">
+          {videoChip && <span className="tile-plate-marker">{videoChip}</span>}
+          <AccountImage
+            key={shot}
+            src={shot}
+            title={`${listing.product.title} — title image`}
+            onFail={() => {
+              setShotFailed(true);
+            }}
+          />
+        </div>
+      ) : !preview ? (
+        <AccountPlate listing={listing} marker={videoChip} />
       ) : (
         <div
           className="account-card-media immersive-media aperture"
           data-size="card"
         >
-          {listing.video && (
-            <span className="account-video-chip">
-              <MediaGlyph kind="play" />
-              Video
-            </span>
-          )}
+          {videoChip}
           {image ? (
             <AccountImage
               key={image}

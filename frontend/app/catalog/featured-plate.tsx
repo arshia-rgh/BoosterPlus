@@ -1,4 +1,4 @@
-import { itemAmount, ShopPlate, shopKind } from "../shop/artwork";
+import { itemAmount, itemPicture, ShopPlate, shopKind } from "../shop/artwork";
 import { Icon } from "../ui/icon";
 import { PlateAmount, PlateName, TilePlate } from "../ui/tile-plate";
 import type { DiscoveryView } from "./public-discovery";
@@ -22,7 +22,10 @@ const kindNames = {
 } as const;
 
 export function FeaturedPlate({ offer, slug }: { offer: Offer; slug: string }) {
-  if (offer.target === "shop" && itemAmount(offer.title))
+  if (
+    offer.target === "shop" &&
+    (itemAmount(offer.title) || itemPicture(offer.title))
+  )
     return <ShopPlate title={offer.title} regions={[]} unavailable={false} />;
   const route = offer.rank_route;
   if (offer.target === "package" && route)

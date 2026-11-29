@@ -70,9 +70,10 @@ function ItemPictureImage({
   const settled = useImageFailureRef(onError);
   const path = (size: 480 | 960, type: "avif" | "webp") =>
     `/artwork/shop-items/${picture}-${String(size)}.${type}`;
+  // On a card the cut-out is drawn at about 62% of the plate (§6.7).
   const sizes =
     placement === "card"
-      ? "(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
+      ? "(min-width: 1024px) 12rem, (min-width: 768px) 13rem, 60vw"
       : "(min-width: 1024px) 40rem, 100vw";
   return (
     <picture>
@@ -207,7 +208,9 @@ export default function ShopArtwork({
  * P-2: a shop item's card plate. Diamond packs (and any title that leads
  * with an amount) show the numeral; passes, memberships and bundles show
  * the item's name, a bundle with its amount above. The region marker sits
- * top left and the kind glyph top right. Asset-2 pictures stay off cards.
+ * top left and the kind glyph top right. Owner, 29 November 2026: the
+ * item's asset-2 picture sits in the plate behind that copy (the amount
+ * stays the largest text on the card); without one the plate is type only.
  */
 /** A shop item's kind and plate glyph, from its title. */
 export function shopKind(title: string) {
@@ -246,12 +249,29 @@ export function ShopPlate({
   const value = itemAmount(title);
   const name = title.split("·")[0]?.trim() || title;
   const { kind, glyph } = shopKind(title);
+  const [failed, setFailed] = useState(false);
+  const picture = failed ? undefined : itemPicture(title);
   return (
     <TilePlate
       glyph={glyph}
       marker={<RegionBadge values={regions} />}
-      align={kind === "amount" ? "center" : "end"}
+      align={kind === "amount" && !picture ? "center" : "end"}
       unavailable={unavailable}
+      art={
+        picture && (
+          // Decorative: the title under the plate names the item.
+          <ItemPictureImage
+            picture={picture}
+            alt=""
+            lazy
+            placement="card"
+            className="tile-plate-picture"
+            onError={() => {
+              setFailed(true);
+            }}
+          />
+        )
+      }
     >
       {kind === "amount" && value ? (
         <PlateAmount amount={value.amount} unit={value.unit} />

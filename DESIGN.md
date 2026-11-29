@@ -579,7 +579,7 @@ Native `<dialog>` and `popover` render in the top layer. **Focus not obscured (2
 
 **Pictures** (R-002, R-030): radius `--radius-card`; no rim; a 1 px hairline only on `--surface-1`; full-bleed images have no frame. Native `loading="lazy"` (except above-the-fold art), `srcset`/`sizes`, AVIF then WebP, a reserved `aspect-ratio`, `decoding="async"`, a `--surface-2` placeholder. Never a broken-image icon and never "Artwork unavailable" text. A failed image keeps its reserved box on `--surface-2` (`[data-failed]`), so nothing shifts.
 
-**Where pictures are allowed** (R-001 as amended): rank emblems and medallions; item renders on the shop item page (beside the amount; never on cards, R-066); seller screenshots in the account-detail gallery; news covers; the owner-approved Accounts service-row picture (asset 7); the share image (asset 8, not shown on pages); the game thumbnail of at most 160 × 90 on `/games` rows and in the header Games menu (asset 3; A-Q5); and the two portals below. Nothing else, and never generated scenery.
+**Where pictures are allowed** (R-001 as amended): rank emblems and medallions; item renders on the shop item page (beside the amount) and, since 29 November 2026, inside shop card plates behind the amount (§6.7); seller screenshots in the account-detail gallery and the listing's own thumbnail in its account card plate (§6.7); news covers; the owner-approved Accounts service-row picture (asset 7); the share image (asset 8, not shown on pages); the game thumbnail of at most 160 × 90 on `/games` rows and in the header Games menu (asset 3; A-Q5); and the two portals below. Nothing else, and never generated scenery.
 
 **The portal** (the signature shape, P-4): one per page at most, only on `/` at ≥ 1024.
 
@@ -714,14 +714,15 @@ Shared: the whole card is one link (an `<a>` on the title with a `::after` click
 
 | Kind | Plate content | Glyph |
 |---|---|---|
-| **Diamonds** (amount items) | The amount in `--fs-numeral`, tabular, `--text`, centred; "Diamonds" under it in `--fs-small` `--text-muted` | `coins` |
+| **Diamonds** (amount items) | The amount in `--fs-numeral`, tabular, `--text`; "Diamonds" under it in `--fs-small` `--text-muted`. With an asset-2 picture (below) bottom-left, otherwise centred | `coins` |
 | **Passes, memberships** | The item name in `--fs-h2`, 560, width 112%, at most two lines, bottom-left | `ticket` / `identification-badge` |
 | **Bundles** | Like passes; when the bundle has an amount, the numeral in `--fs-h1` above the name | `package` |
 | **Packages** | The 2D emblem pair (64 px each, 48 at 390) with `arrow-right` between, centred; the route ("Epic II → Mythic") under it in `--fs-h3`, width 112% | none |
-| **Accounts** | The listing's rank emblem at 80 px (64 at 390) at the start; the skin count as a numeral with "skins" at the end, only when the listing publishes one (otherwise the emblem is centred) | none |
+| **Accounts** | The listing's own thumbnail (its first own screenshot, never the shared game art, R-070) filling the plate edge to edge, `object-fit: cover`, the Video chip as the marker. Without one, or when it fails: the rank emblem at 80 px (64 at 390) at the start and the skin count as a numeral with "skins" at the end, only when the listing publishes one (otherwise the emblem is centred) | none |
 | **News without a cover** | The headline in `--fs-h3`, 600, at most four lines, bottom-left; the category word top-left in `--fs-small` `--text-muted` | `newspaper` / `books` |
 | **Featured** | The plate of its underlying kind. Packages take their ranks from the offer's `rank_route`, accounts their emblem and skin count from `account_rank` and `skin_count` (AF2, build 31); when the plate cannot be built from the item, it shows the kind word ("In-game item") instead of a name plate. The copy keeps the struck price, "N remaining" and "Ends in …" (mono). No "Featured" badge; the disclaimer once, under the row (R-035) | as its kind |
 
+- **Pictures in plates** (owner, 29 November 2026, replacing P-2's "no image" for these two kinds): a shop item with an asset-2 picture (diamond tier, weekly pass, bundle) shows it as a cut-out on the right of the plate, 62% wide, `object-fit: contain`, decorative (`alt=""`); the amount or name stays bottom-left over its edge with a soft `--surface-2` halo and stays the largest text on the card. Items without a picture keep the type-only plate. Account cards follow the Accounts row above. A failed picture drops to the type-only plate. Unavailable items dim the picture to 40%; forced colours hide it. Featured shop tiles with an amount or a picture use this plate. No rim and no hover zoom on either. Packages, news without a cover and featured accounts keep their type plates.
 - **States:** loading is the 4:3 plate plus three text lines in the same grid (no shift). A missing amount falls back to the name plate; a missing emblem to the name plate with the rank name. Unavailable: plate text in `--text-subtle`, an "Unavailable" line, no jade, no hover. No plate text is ever champagne.
 - **Grid:** one column at 390, two at 768, `repeat(auto-fit, minmax(17rem, 1fr))` from 1024 (at most four across), gap `--space-6`; a short row shares the width and leaves no dead column.
 
@@ -1043,7 +1044,7 @@ Also: `touch-action: manipulation` on controls; hover never carries information;
 
 ### 13.1 Never
 
-- Generated scenery, fantasy paintings, characters or backdrops; game art outside the homepage portal and the hub banner (thumbnails on `/games` rows and in the Games menu excepted); pictures on tiles (P-2); the "P" logo as a card stand-in (R-066).
+- Generated scenery, fantasy paintings, characters or backdrops; game art outside the homepage portal and the hub banner (thumbnails on `/games` rows and in the Games menu excepted); pictures on tiles other than the two exceptions in §6.7 (owner, 29 November 2026); the "P" logo as a card stand-in (R-066).
 - A jade rim on any picture other than the two portals and the account-detail gallery (R-002).
 - Glass panels, `backdrop-filter` blur; translucent overlays or scrims over art, except the NewsCard overlay and the homepage portal's lower scrim; scrims behind the hero h1.
 - Jade headline or status text; jade "done" marks; champagne buttons, notices, borders, plates or decoration; violet or lavender in PLAYORA's own UI; neon, HUD, terminal or glitch styling.
@@ -1172,7 +1173,7 @@ Items 13–22 of the old table are therefore superseded by §5.6 and §11. Still
 | 29 | "How buying works" | The purchase stepper's node track (§6.5). In force. |
 | 30 | Home story close | **Superseded:** the story is removed; the home order is §7.4. |
 | 31 | Page loader | Skeletons where the layout is known; the single-ring loader elsewhere (§6.6). In force. |
-| 32 | Card hover | No lift on any card; underline or border. **Changed:** no art zoom either, since tiles carry no art (P-2). |
+| 32 | Card hover | No lift on any card; underline or border. **Changed:** no art zoom either, including on the shop and account plate pictures (§6.7). |
 
 ### 15.7 Owner decision: one build (15 November 2026)
 
@@ -1206,7 +1207,7 @@ The rebuild under `docs/redesign/review-2026-11-15/implementation-plan.md` ran 2
 | OA-1 | Check scripts | Retargeted to the shipped design; every numeric limit unchanged | §11.3 |
 | OA-2 | 3D medallions | "Ship 3D coins": procedural coins, Full tier only | §5.6 |
 | OA-3 | Budget increases | Not granted; any increase needs a new owner decision | §11.3 |
-| Assets | 1 emblems (licensed, re-exported) · 3 game thumbnail and 3b emblem-free plate · 7 Accounts service picture · 8 share image: approved. 2 item pictures: approved, then narrowed to item pages by P-2 ("Yes, text plates"). 4 intro clip, 5 glTF coins, 6 HDR, 8-video: declined or not needed. A-Q5: keep 64 px art in the Games menu | §5.5 |
+| Assets | 1 emblems (licensed, re-exported) · 3 game thumbnail and 3b emblem-free plate · 7 Accounts service picture · 8 share image: approved. 2 item pictures: approved, narrowed to item pages by P-2 ("Yes, text plates"), then returned to shop card plates (owner, 29 November 2026). 4 intro clip, 5 glTF coins, 6 HDR, 8-video: declined or not needed. A-Q5: keep 64 px art in the Games menu | §5.5 |
 | P-1 to P-6 | The art director's proposals: the ladder as the hero; one typographic tile language; the rank-up moment; one portal on the homepage; a 21:9 hub banner; section rhythm. Adopted 26 November | §4.2, §5.5, §6.7, §7.4, §11.2 |
 | Rewrite | design-pro P-1: rewrite this file to the shipped system after agreement ("Yes, rewrite it") | This file |
 

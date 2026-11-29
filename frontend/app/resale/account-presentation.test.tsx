@@ -363,18 +363,42 @@ it("keeps the private card preview truthful for staff-built media", () => {
   expect(screen.getByText("Preview image not loaded")).toBeVisible();
 });
 
-it("shows the typographic plate even when the listing has screenshots (P-2)", () => {
+it("shows the listing's own thumbnail on the card, never the shared game art", () => {
+  const own =
+    "/api/v1/accounts/account/images/0?release=11111111-1111-4111-8111-111111111111";
+  const view = render(
+    <MemoryRouter>
+      <AccountCard listing={{ ...listing, images: [own] }} />
+    </MemoryRouter>,
+  );
+  let card = screen.getByRole("article", { name: "Collector account" });
+  expect(
+    within(card).getByRole("img", { name: "Collector account — title image" }),
+  ).toHaveAttribute("src", own);
+  expect(card.querySelector(".plate-account")).toBeNull();
+  view.rerender(
+    <MemoryRouter>
+      <AccountCard
+        listing={{ ...listing, images: ["/catalog-assets/game-mlbb.avif"] }}
+      />
+    </MemoryRouter>,
+  );
+  card = screen.getByRole("article", { name: "Collector account" });
+  // R-070: the shared key art is not the account; the typographic plate stands in.
+  expect(within(card).queryByRole("img")).not.toBeInTheDocument();
+  expect(card.querySelector(".tile-plate")).not.toBeNull();
+});
+
+it("falls back to the typographic plate when the thumbnail fails", () => {
   render(
     <MemoryRouter>
       <AccountCard
-        listing={{ ...listing, images: ["/api/v1/accounts/account/images/1"] }}
+        listing={{ ...listing, images: ["/api/v1/accounts/account/images/0"] }}
       />
     </MemoryRouter>,
   );
   const card = screen.getByRole("article", { name: "Collector account" });
-  expect(card.querySelector(".tile-plate")).not.toBeNull();
-  expect(
-    within(card).queryByRole("img", { name: /listing preview/ }),
-  ).not.toBeInTheDocument();
-  expect(card.querySelector(".account-image-placeholder")).toBeNull();
+  fireEvent.error(within(card).getByRole("img"));
+  expect(within(card).queryByRole("img")).not.toBeInTheDocument();
+  expect(card.querySelector(".plate-account")).not.toBeNull();
 });

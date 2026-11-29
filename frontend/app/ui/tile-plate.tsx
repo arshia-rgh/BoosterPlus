@@ -9,6 +9,9 @@ import "./tile-plate.css";
  * the title already says, so it is decorative (aria-hidden); a region
  * marker sits top left and the kind glyph top right. No jade rim: the rim
  * is kept for real art through a portal.
+ *
+ * Owner, 29 November 2026: `art` puts a picture in the plate (a shop item's
+ * cut-out behind its amount); the plate copy stays on top of it.
  */
 export function TilePlate({
   glyph,
@@ -16,6 +19,7 @@ export function TilePlate({
   label,
   align = "center",
   unavailable = false,
+  art,
   children,
 }: {
   glyph?:
@@ -32,14 +36,18 @@ export function TilePlate({
   label?: string | undefined;
   align?: "center" | "end";
   unavailable?: boolean;
+  /** A decorative picture drawn under the plate copy. */
+  art?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <div
       className="tile-plate"
       data-align={align}
+      data-art={art ? "" : undefined}
       data-unavailable={unavailable || undefined}
     >
+      {art}
       {marker && <span className="tile-plate-marker">{marker}</span>}
       {!marker && label && (
         <span className="tile-plate-label" aria-hidden="true">

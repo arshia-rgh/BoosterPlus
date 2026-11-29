@@ -1,6 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
-import ShopArtwork, { itemAmount, itemPicture, sharedGameArt } from "./artwork";
+import ShopArtwork, {
+  itemAmount,
+  itemPicture,
+  sharedGameArt,
+  ShopPlate,
+} from "./artwork";
 it("preserves a labeled fallback after media failure and recovers for a different local asset", () => {
   const { rerender } = render(
     <ShopArtwork source="/catalog-assets/item.webp" alt="Item artwork" />,
@@ -224,4 +229,32 @@ it("shows the item picture on pass and bundle cards and keeps diamond cards typo
   );
   expect(screen.getByRole("img", { name: "Item artwork" })).toBeInTheDocument();
   expect(container.querySelector("[data-picture]")).toBeNull();
+});
+
+it("puts the item picture in the card plate under the amount, and drops it on failure", () => {
+  const { container } = render(
+    <ShopPlate title="86 Diamonds · Global" regions={[]} unavailable={false} />,
+  );
+  const picture = container.querySelector("img.tile-plate-picture");
+  expect(picture).toHaveAttribute("data-picture", "diamonds-tier1");
+  // Decorative: the card title names the item.
+  expect(picture).toHaveAttribute("alt", "");
+  expect(container.querySelector(".tile-plate-numeral")).toHaveTextContent(
+    "86",
+  );
+  fireEvent.error(picture as Element);
+  expect(container.querySelector("img.tile-plate-picture")).toBeNull();
+  expect(container.querySelector(".tile-plate-numeral")).toHaveTextContent(
+    "86",
+  );
+});
+
+it("keeps a type-only plate for items without a picture", () => {
+  const { container } = render(
+    <ShopPlate title="Starlight Membership" regions={[]} unavailable={false} />,
+  );
+  expect(container.querySelector("img")).toBeNull();
+  expect(container.querySelector(".tile-plate-name")).toHaveTextContent(
+    "Starlight Membership",
+  );
 });

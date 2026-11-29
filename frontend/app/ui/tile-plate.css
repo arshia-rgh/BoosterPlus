@@ -144,6 +144,70 @@
   .tile-plate-marker .account-video-chip {
     position: static;
   }
+  /* Owner, 29 November 2026: pictures come back inside the plate.
+     Accounts: the listing's own thumbnail fills the plate edge to edge.
+     Shop: the item's asset-2 cut-out sits on the right, with the amount or
+     name over its lower left, still the largest text on the card. No zoom
+     on hover (§15 item 32); the title keeps its underline. */
+  .tile-plate-photo {
+    padding: 0;
+  }
+  .tile-plate-photo > .loading-image-frame,
+  .tile-plate-photo > .account-image-placeholder {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    max-block-size: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    aspect-ratio: auto;
+  }
+  .tile-plate-photo img {
+    inline-size: 100%;
+    block-size: 100%;
+    max-block-size: none;
+    aspect-ratio: auto;
+    object-fit: cover;
+    object-position: center 25%;
+    transform: none;
+    transition: none;
+  }
+  .tile-plate-photo .tile-plate-marker {
+    z-index: var(--z-raised);
+  }
+  .tile-plate .tile-plate-picture {
+    position: absolute;
+    inset-block: var(--space-4);
+    inset-inline-end: var(--space-4);
+    inline-size: 62%;
+    block-size: calc(100% - 2 * var(--space-4));
+    max-block-size: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    aspect-ratio: auto;
+    object-fit: contain;
+    object-position: right center;
+    transform: none;
+    transition: none;
+  }
+  .tile-plate[data-art] .tile-plate-body {
+    position: relative;
+    z-index: var(--z-raised);
+  }
+  /* The copy sits partly over the picture's edge; a soft halo in the plate
+     colour keeps it legible without a scrim. */
+  .tile-plate[data-art] :is(.tile-plate-numeral, .tile-plate-name) {
+    text-shadow:
+      0 0 0.5rem var(--surface-2),
+      0 0 1.25rem var(--surface-2);
+  }
+  .tile-plate[data-unavailable] .tile-plate-picture {
+    opacity: 0.4;
+  }
   .tile-plate[data-unavailable] :is(.tile-plate-body, .tile-plate-label) {
     color: var(--text-subtle);
   }
@@ -209,6 +273,11 @@
     }
     .tile-plate :is(.tile-plate-unit, .tile-plate-label, .tile-plate-glyph) {
       color: CanvasText;
+    }
+    /* The halo is dropped in forced colours, so the cut-out would sit
+       under the numeral unaided; the type carries the card alone. */
+    .tile-plate .tile-plate-picture {
+      display: none;
     }
   }
 }
