@@ -34,7 +34,7 @@ it("shows the winning discount, both prices and a Manage link", async () => {
       "Autumn boost sale · Boost services · until 31 Oct. Customers pay USD 38.25 instead of USD 45.00.",
     ),
   ).toBeVisible();
-  expect(screen.getByText("15% off")).toBeVisible();
+  expect(screen.getByText("−15%")).toBeVisible();
   expect(
     screen.getByRole("link", { name: "Manage discount Autumn boost sale" }),
   ).toHaveAttribute("href", `/admin/discounts/${rule().id}`);
@@ -129,7 +129,7 @@ it("marks list rows only when a live rule lowers them, and flags seller requests
       <SellerRequestBanner listingId={listingID} />
     </MemoryRouter>,
   );
-  expect(await screen.findByText("15% off")).toBeVisible();
+  expect(await screen.findByText("−15%")).toBeVisible();
   expect(screen.getByText("Discount request")).toBeVisible();
   expect(
     await screen.findByText("The seller asked for 10% off."),
@@ -142,7 +142,7 @@ it("marks list rows only when a live rule lowers them, and flags seller requests
       vi.mocked(get).mock.calls.filter(([path]) => path.includes("/effective")),
     ).toHaveLength(1);
   });
-  expect(screen.getAllByText("15% off")).toHaveLength(1);
+  expect(screen.getAllByText("−15%")).toHaveLength(1);
 });
 
 it("skips per-row checks when no live rule exists in the category", async () => {
@@ -157,7 +157,7 @@ it("skips per-row checks when no live rule exists in the category", async () => 
   await waitFor(() => {
     expect(get).toHaveBeenCalledTimes(1);
   });
-  expect(screen.queryByText(/% off/)).toBeNull();
+  expect(screen.queryByText(/−(\d+|<1)%/)).toBeNull();
 });
 
 it("checks in the loaded strip's shape, a row then the hint (round 13, M2)", () => {

@@ -8,7 +8,11 @@ import { useCatalogFigures } from "../catalog/use-catalog-figures";
 import type { ServiceKind } from "../catalog/public-discovery";
 import { serviceHref } from "../experience/navigation";
 import { rankArtwork } from "../catalog/rank-emblem";
-import { accountsPicture, ServiceRows } from "../catalog/service-rows";
+import {
+  accountsPicture,
+  ServiceRows,
+  serviceLines,
+} from "../catalog/service-rows";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { Icon } from "../ui/icon";
 import { HomeFeatured } from "./featured";
@@ -29,20 +33,20 @@ const serviceCopy: Record<
 > = {
   boost: {
     label: "Boosting",
-    line: "Fixed packages, or a custom climb to the rank you want.",
+    line: serviceLines.boost,
     noun: "options",
   },
   shop: {
     label: "Shop",
-    line: "Diamonds, passes and other in-game items.",
+    line: serviceLines.shop,
     noun: "items",
   },
   accounts: {
     label: "Accounts",
-    line: "Accounts reviewed by our team, or sell yours.",
+    line: serviceLines.accounts,
     noun: "accounts",
   },
-  news: { label: "News", line: "Patch notes, updates and guides." },
+  news: { label: "News", line: serviceLines.news },
 };
 
 /**

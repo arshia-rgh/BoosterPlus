@@ -275,7 +275,7 @@ it("keeps a struck price and badge and shows several lines in place", () => {
   expect(document.querySelector(".order-pay-total s")).toHaveTextContent(
     "USD 15.00",
   );
-  expect(screen.getByText("17% off")).toBeVisible();
+  expect(screen.getByText("−17%")).toBeVisible();
   // The parts are what is paid for, so they are visible, not tucked away.
   const lines = document.querySelector(".order-pay-lines");
   expect(lines).toHaveAttribute("aria-label", "Price details");

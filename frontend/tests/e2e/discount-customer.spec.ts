@@ -502,14 +502,14 @@ test("boost cards, service badge and estimate show server discounts", async ({
     "USD 40.50 – 72.00",
   );
   await expect(card.locator("s")).toContainText("USD 45.00 – 80.00");
-  await expect(card.getByText("10% off", { exact: true })).toHaveCount(1);
+  await expect(card.getByText("−10%", { exact: true })).toHaveCount(1);
   await expect(
     page
       .locator(".package-card")
       .filter({ hasText: "Star Pass Rush" })
       .locator("s"),
   ).toHaveCount(0);
-  await expect(page.getByText("15% off estimates")).toBeVisible();
+  await expect(page.getByText("−15% on estimates")).toBeVisible();
   const estimate = page.getByRole("region", { name: "Estimate summary" });
   await expect(estimate).toContainText("USD 63.75");
   await expect(estimate).toContainText(
@@ -629,9 +629,7 @@ test("account price and breakdown add up with the buyer commission", async ({
   await page.goto(origin + "/?view=account");
   await expect(
     page.getByRole("region", { name: "Account card price" }),
-  ).toContainText(
-    "Discounted price, USD 189.00Original price USD 210.0010% off",
-  );
+  ).toContainText("Discounted price, USD 189.00Original price USD 210.00−10%");
   await expect(page.getByLabel("Account price breakdown")).toContainText(
     "Savings included (10%)USD 21.00",
   );
@@ -646,7 +644,7 @@ test("agreement and checkout read only the saved contract", async ({
   await expect(page.getByText("Agreed price").first()).toBeVisible();
   const checkout = page.locator(".order-pay");
   const total = checkout.locator(".order-pay-total");
-  await expect(total).toContainText("15% off");
+  await expect(total).toContainText("−15%");
   await expect(total.locator("s")).toBeVisible();
   await expect(checkout.locator(".ui-price-off")).toHaveCount(1);
   await review(page, "agreement");
@@ -835,12 +833,12 @@ test("positive cent savings remain visible below one percent", async ({
   await isolate(page);
   await page.goto(origin + "/?view=tiny");
   const small = page.getByRole("region", { name: "Small savings" });
-  await expect(small.getByText("<1% off", { exact: true })).toHaveCount(3);
+  await expect(small.getByText("−<1%", { exact: true })).toHaveCount(3);
   await expect(
     small.getByText("Discount (<1%)", { exact: true }),
   ).toBeVisible();
   await expect(small).toContainText("You save USD 0.01");
-  await expect(small).not.toContainText("0% off");
+  await expect(small).not.toContainText("−0%");
   await review(page, "tiny-saving");
 });
 
@@ -887,7 +885,7 @@ test("current immersive package and account cards keep real artwork and matching
   await expect(account.locator(".ui-price-now")).toContainText("USD 189.00");
   await expect(account.locator("s")).toBeVisible();
   await expect(account.locator("s")).toContainText("USD 210.00");
-  await expect(account.getByText("10% off", { exact: true })).toBeVisible();
+  await expect(account.getByText("−10%", { exact: true })).toBeVisible();
   await review(page, "immersive-cards");
   await page.setViewportSize({ width: 390, height: 1000 });
   await page.evaluate(() => {
@@ -905,7 +903,7 @@ test("current immersive package and account cards keep real artwork and matching
     "glory",
   );
   await expect(fallback.locator(".ui-price-now")).toBeVisible();
-  await expect(fallback.getByText("10% off", { exact: true })).toBeVisible();
+  await expect(fallback.getByText("−10%", { exact: true })).toBeVisible();
   expect(
     await fallback.evaluate((node) => {
       const plate = node.querySelector(".tile-plate");
@@ -968,7 +966,7 @@ test("accepted order list shows the saved original and accepted price", async ({
   const price = page.locator(".order-list-price");
   await expect(price).toContainText("USD 63.75");
   await expect(price.locator("s")).toHaveText("Original price USD 75.00");
-  await expect(price.getByText("15% off", { exact: true })).toHaveCount(1);
+  await expect(price.getByText("−15%", { exact: true })).toHaveCount(1);
   await review(page, "accepted-list");
   expect(unexpected).toEqual([]);
 });
@@ -1049,7 +1047,7 @@ test("discounted immersive artwork retains reduced-motion behavior", async ({
         .every((value) => parseFloat(value) <= 0.00001),
     ),
   ).toBe(true);
-  await expect(card.getByText("60% off", { exact: true })).toBeVisible();
+  await expect(card.getByText("−60%", { exact: true })).toBeVisible();
   await page.screenshot({
     path: ".cache/discounts/customer-immersive-reduced-motion-1440.png",
     fullPage: true,

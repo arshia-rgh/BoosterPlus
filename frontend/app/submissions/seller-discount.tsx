@@ -11,7 +11,13 @@ import { ActionFields } from "../ui/action-fields";
 import { consentIssue } from "../orders/consent-issue";
 import { Button, Skeleton, StatusBadge } from "../ui/primitives";
 import "../ui/forms.css";
-import { DiscountedPrice, OfferTag, minorAmount, offLabel } from "../ui/price";
+import {
+  DiscountedPrice,
+  OfferTag,
+  minorAmount,
+  offLabel,
+  percentLabel,
+} from "../ui/price";
 
 const figuresSchema = z.object({
   buyer_total_minor: z.string(),
@@ -381,7 +387,7 @@ function RequestCard({
         </p>
       ) : (
         <p>
-          {offLabel(request.percent)} {ends}. Proposed buyer price:{" "}
+          {percentLabel(request.percent)} off {ends}. Proposed buyer price:{" "}
           {usd(f.if_approved.buyer_total_minor)}; your payout would be{" "}
           {usd(f.if_approved.net_minor)}. Sent{" "}
           {day(request.created_at, timeZone)}.
@@ -425,12 +431,12 @@ function EndedCard({ request }: { request: Request }) {
     ended: [
       "Ended",
       "neutral",
-      `Your ${offLabel(request.percent)} discount ended on ${day(request.ends_at, timeZone)}.`,
+      `Your ${percentLabel(request.percent)} discount ended on ${day(request.ends_at, timeZone)}.`,
     ],
     removed: [
       "Ended",
       "neutral",
-      `You removed your ${offLabel(request.percent)} discount on ${day(request.removed_at, timeZone)}.`,
+      `You removed your ${percentLabel(request.percent)} discount on ${day(request.removed_at, timeZone)}.`,
     ],
     expired: [
       "Expired",

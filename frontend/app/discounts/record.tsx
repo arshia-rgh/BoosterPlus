@@ -12,7 +12,7 @@ import {
   useParams,
   useSearchParams,
 } from "../portal-router";
-import { OfferTag } from "../ui/price";
+import { OfferTag, offLabel } from "../ui/price";
 import { Button, Skeleton, StatusBadge } from "../ui/primitives";
 import { RecordDraftBoundary } from "../ui/record-drafts";
 import {
@@ -353,7 +353,7 @@ export function DiscountRecord() {
           </OwnedPageTitle>
           <div className="discount-badges">
             <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
-            <OfferTag>{rule.definition.percent}% off</OfferTag>
+            <OfferTag>{offLabel(rule.definition.percent)}</OfferTag>
             <span>
               {applies}
               {detail ? ` · ${detail}` : ""}

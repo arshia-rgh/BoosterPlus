@@ -35,6 +35,14 @@ export const accountsPicture = {
   webp: `${accountsCard(800, "webp")} 800w, ${accountsCard(1600, "webp")} 1600w`,
 };
 
+/** Each service's one line, the same on home and the game hub. */
+export const serviceLines = {
+  boost: "Fixed packages, or a custom climb to the rank you want.",
+  shop: "Diamonds, passes and other in-game items.",
+  accounts: "Accounts reviewed by our team, or sell yours.",
+  news: "Patch notes, updates and guides.",
+} as const;
+
 /** P-2 (F-10): the kind glyph of a row with no emblems and no picture. */
 const rowGlyph = {
   boost: "package",

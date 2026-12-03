@@ -3,7 +3,7 @@ import { fixedClimb } from "./package-overview";
 import { rankArtwork, RankEmblem } from "./rank-emblem";
 import RankLadder from "./rank-ladder";
 import { packageFacts } from "./package-facts";
-import { accountsPicture, ServiceRows } from "./service-rows";
+import { accountsPicture, ServiceRows, serviceLines } from "./service-rows";
 import { Icon } from "../ui/icon";
 import { PlateName, TilePlate } from "../ui/tile-plate";
 import { countOf, useLiveFigures, type LiveFigures } from "./live-figures";
@@ -194,14 +194,6 @@ function LiveServiceChooser(props: ChooserProps) {
 /** What a count on a service card is a count of. News has no count. */
 const countNouns = { boost: "options", shop: "items", accounts: "accounts" };
 
-/** The hub's default line for a service without its own description. */
-const serviceLines = {
-  boost: "Fixed packages, or a custom boost to the rank you want.",
-  shop: "Diamonds, passes and other in-game items.",
-  accounts: "Browse reviewed accounts, or submit yours to sell.",
-  news: "Patch notes, updates and guides from the PLAYORA team.",
-} as const;
-
 /**
  * The hub's services (R-039): the shared whole-card rows, text-led, with no
  * painting, no "Explore" link and no hover picture swap. A paused service is
@@ -262,7 +254,7 @@ function ServiceChooser({
     </section>
   );
 }
-/** "15% off estimates" (or quotes) while a custom-service discount runs. */
+/** "−15% on estimates" (or quotes) while a custom-service discount runs. */
 export function ServiceSale({
   release,
   service,
@@ -275,7 +267,8 @@ export function ServiceSale({
   return (
     <p>
       <OfferTag>
-        {offLabel(sale.percent_off)} {service.pricing ? "estimates" : "quotes"}
+        {offLabel(sale.percent_off)} on{" "}
+        {service.pricing ? "estimates" : "quotes"}
       </OfferTag>
     </p>
   );

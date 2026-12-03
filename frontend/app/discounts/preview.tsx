@@ -82,7 +82,7 @@ function Pays({ item }: { item: PreviewItem }) {
     return item.outcome === "excluded" ? (
       <span className="discount-muted">Quote required</span>
     ) : (
-      <strong>{offLabel(item.percent_off)} quotes</strong>
+      <strong>{offLabel(item.percent_off)} on quotes</strong>
     );
   const value =
     item.outcome === "excluded" ? item.amount_minor : item.with_minor;

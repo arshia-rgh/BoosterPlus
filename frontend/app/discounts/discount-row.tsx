@@ -97,7 +97,9 @@ function Strip({
         {saving ? (
           <OfferTag>{offLabel(saving.percent_off)}</OfferTag>
         ) : (
-          !price.currency && <OfferTag>{configured}% off estimates</OfferTag>
+          !price.currency && (
+            <OfferTag>{offLabel(configured)} on estimates</OfferTag>
+          )
         )}
         <p>
           {text}
@@ -284,7 +286,7 @@ function schedule<T>(task: () => Promise<T>): Promise<T> {
   });
 }
 
-/** "15% off" on a list row when a live discount lowers its price. */
+/** "−15%" on a list row when a live discount lowers its price. */
 export function RowDiscountBadge({
   kind,
   itemRef,

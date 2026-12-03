@@ -319,7 +319,7 @@ export const releaseSchema = z.object({
   configuration: configurationSchema,
   /** Server prices by "package/variant"; present on the public game read. */
   prices: z.record(z.string(), priceViewSchema).optional(),
-  /** "N% off" facts for custom services. */
+  /** "−N%" facts for custom services. */
   service_sales: z.record(z.string(), serviceSaleSchema).optional(),
 });
 export const summarySchema = z.object({

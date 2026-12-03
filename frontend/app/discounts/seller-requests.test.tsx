@@ -51,7 +51,7 @@ it("shows exact now and if-approved figures and approves with recent verificatio
   });
   expect(customers).toHaveTextContent(/Discounted price,? USD 189\.00/);
   expect(customers).toHaveTextContent("Original price USD 210.00");
-  expect(customers).toHaveTextContent("10% off");
+  expect(customers).toHaveTextContent("−10%");
   expect(screen.getByRole("link", { name: "Open listing" })).toHaveAttribute(
     "href",
     expect.stringContaining("/admin/accounts/"),

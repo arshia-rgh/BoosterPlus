@@ -13,6 +13,8 @@
     /* D1b: a text-size-aware stack (below). */
     container-type: inline-size;
     display: flex;
+    /* Wraps only when enlarged text gives the text its own line (D1b). */
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-4);
     box-sizing: border-box;
@@ -34,38 +36,30 @@
   .service-row[data-paused] {
     color: var(--text-muted);
   }
-  .service-row-emblems {
-    --emblem-size: 40px;
+  /* Every row leads with the same 96 × 72 --surface-2 plate (4 December):
+     the emblem pair at 32 px, the kind glyph at 40 px or the approved
+     picture, so no row's visual is framed differently or sized apart. */
+  .service-row-emblems,
+  .service-row-glyph,
+  .service-row-picture {
     display: flex;
     flex: none;
     align-items: center;
-    gap: var(--space-1);
-    color: var(--text-subtle);
-  }
-  /* F-10: a row without emblems or a picture shows its kind glyph at 40 px
-     in a 56 px --surface-2 square. */
-  .service-row-glyph {
-    display: grid;
-    flex: none;
-    place-items: center;
-    inline-size: 56px;
-    block-size: 56px;
-    border-radius: var(--radius-sm);
-    background: var(--surface-2);
-    color: var(--text-subtle);
-  }
-  .service-row-glyph .icon {
-    inline-size: 40px;
-    block-size: 40px;
-  }
-  /* An approved 4:3 picture (asset 7), fixed size so nothing moves. */
-  .service-row-picture {
-    flex: none;
+    justify-content: center;
     overflow: hidden;
     inline-size: 96px;
     block-size: 72px;
     border-radius: var(--radius-sm);
     background: var(--surface-2);
+    color: var(--text-subtle);
+  }
+  .service-row-emblems {
+    --emblem-size: 32px;
+    gap: var(--space-1);
+  }
+  .service-row-glyph .icon {
+    inline-size: 40px;
+    block-size: 40px;
   }
   .service-row-picture img {
     display: block;
@@ -97,16 +91,9 @@
   }
   .service-row-go {
     flex: none;
+    /* Stays at the row's end when enlarged text wraps under the plate. */
+    margin-inline-start: auto;
     color: var(--text-subtle);
-  }
-  /* Phones: the emblem pair sits on its own line above the text. */
-  @media not (min-width: 480px) {
-    .service-row {
-      flex-wrap: wrap;
-    }
-    .service-row-emblems {
-      flex-basis: 100%;
-    }
   }
   @media (min-width: 768px) {
     .service-rows {

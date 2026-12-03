@@ -49,9 +49,10 @@ export const minorDisplay = minorAmount;
 export function percentLabel(percent: number): string {
   return percent === 0 ? "<1%" : `${String(percent)}%`;
 }
-/** Called only for an authoritative positive saving or configured service offer. */
+/** The discount badge, "−20%" (DESIGN §6.6). Called only for an
+ * authoritative positive saving or configured service offer. */
 export function offLabel(percent: number): string {
-  return `${percentLabel(percent)} off`;
+  return `−${percentLabel(percent)}`;
 }
 export function priceSaving(price: PriceView): PublicDiscount | undefined {
   return price.original_minor &&
@@ -131,7 +132,7 @@ export function DiscountedPrice({
   );
 }
 
-/** Small "15% off" tag for lists and service cards. */
+/** Small "−15%" tag for lists and service cards. */
 export function OfferTag({ children }: { children: ReactNode }) {
   return (
     <span className="ui-offer-tag badge" data-kind="discount">

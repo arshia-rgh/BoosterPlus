@@ -161,9 +161,7 @@ it("validates, previews and starts a new category discount with the preview hash
   );
   expect(previewPanel).toHaveTextContent("Also covered by 1 offer");
   expect(previewPanel).toHaveTextContent("Limited by supplier cost");
-  expect(previewPanel).toHaveTextContent(
-    "Better offer: Weekend shop · 25% off",
-  );
+  expect(previewPanel).toHaveTextContent("Better offer: Weekend shop · −25%");
   expect(previewPanel).toHaveTextContent("USD 1.70");
   const [, previewBody] = calls("/admin/discounts/preview")[0] ?? [];
   expect(previewBody).toMatchObject({

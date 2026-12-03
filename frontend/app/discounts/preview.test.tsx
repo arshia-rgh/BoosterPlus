@@ -39,7 +39,7 @@ it.each([
       />,
     );
     if (saving) {
-      expect(screen.getByText("<1% off")).toBeVisible();
+      expect(screen.getByText("−<1%")).toBeVisible();
       expect(screen.queryByText("No reduction")).toBeNull();
       expect(
         screen.queryByText("This discount does not lower any price right now."),
@@ -49,7 +49,7 @@ it.each([
       expect(
         screen.getByText("This discount does not lower any price right now."),
       ).toBeVisible();
-      expect(screen.queryByText("<1% off")).toBeNull();
+      expect(screen.queryByText("−<1%")).toBeNull();
     }
   },
 );

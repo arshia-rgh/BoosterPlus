@@ -40,7 +40,7 @@ it("pairs a uniform discount range with the exact same original endpoints", () =
   );
   expect(screen.getByText(/USD 8.00 – 16.00/)).toBeVisible();
   expect(container.querySelector("s")).toHaveTextContent("USD 10.00 – 20.00");
-  expect(screen.getAllByText("20% off")).toHaveLength(1);
+  expect(screen.getAllByText("−20%")).toHaveLength(1);
 });
 it("keeps mixed/reordered price originals with their own endpoint", () => {
   const { container } = render(
@@ -75,7 +75,7 @@ it("uses a single price unit for identical options without duplicating badges", 
       prices={[discounted("800", "1000", 20), discounted("800", "1000", 20)]}
     />,
   );
-  expect(screen.getAllByText("20% off")).toHaveLength(1);
+  expect(screen.getAllByText("−20%")).toHaveLength(1);
   expect(screen.queryByText("Lowest option")).not.toBeInTheDocument();
 });
 
@@ -87,8 +87,8 @@ it("keeps tiny reductions in a matching range without rounding them to no discou
   );
   expect(container).toHaveTextContent("USD 1.00 – 9.99");
   expect(container.querySelector("s")).toHaveTextContent("USD 1.01 – 10.00");
-  expect(screen.getAllByText("<1% off")).toHaveLength(1);
-  expect(container).not.toHaveTextContent("0% off");
+  expect(screen.getAllByText("−<1%")).toHaveLength(1);
+  expect(container).not.toHaveTextContent("−0%");
 });
 
 it("never gives a zero-saving option an original or badge in a mixed range", () => {

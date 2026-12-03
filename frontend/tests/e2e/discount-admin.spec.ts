@@ -169,7 +169,7 @@ for (const width of [1440, 820, 390, 320]) {
     const preview = page.getByRole("region", { name: "Price preview" });
     await expect(preview).toContainText("Lower price");
     await expect(preview).toContainText("Limited by supplier cost");
-    await expect(preview).toContainText("Better offer: Weekend shop · 25% off");
+    await expect(preview).toContainText("Better offer: Weekend shop · −25%");
     await expect(preview).toContainText("Also covered by 1 offer");
     await page.getByText(/^Change schedule/).click();
     await expect(
@@ -254,7 +254,7 @@ for (const width of [1440, 820, 390, 320]) {
     await expect(page.getByText("Waiting for review")).toBeVisible();
     await expect(
       page.getByRole("complementary", { name: "Buyer preview" }),
-    ).toContainText("10% off");
+    ).toContainText("−10%");
     const change = page.locator("th.seller-change");
     if (width <= 1100) await expect(change).toBeHidden();
     else await expect(change).toBeVisible();

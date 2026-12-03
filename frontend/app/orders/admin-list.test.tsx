@@ -149,8 +149,8 @@ it("uses staff no-match recovery for advanced filters", async () => {
 });
 
 it.each([
-  ["6375", "7500", 15, "15% off"],
-  ["100", "101", 0, "<1% off"],
+  ["6375", "7500", 15, "−15%"],
+  ["100", "101", 0, "−<1%"],
 ] as const)(
   "shows saved old and accepted total %s without recalculating from current offers",
   async (amount, original, percent, badge) => {

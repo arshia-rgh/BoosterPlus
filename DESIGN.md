@@ -729,7 +729,7 @@ Shared: the whole card is one link (an `<a>` on the title with a `::after` click
 | Other card | Register | Content | Notes |
 |---|---|---|---|
 | **Games directory row** (R-037) | World | Full-width 120 px row: the 160 × 90 thumbnail (only with approved art), the name in `--fs-title`, services with counts, an "Open" arrow | Coming games: a plain text list |
-| **Service row** (R-034, F-10) | World | A 56 px `--surface-2` square with the kind glyph at 40 px (Boosting: its emblem pair; Accounts: the approved picture) · name · one line · one real figure from catalog data, hidden if absent | Whole-row link |
+| **Service row** (R-034, F-10) | World | The same 96 × 72 `--surface-2` plate on every row (4 December 2026): the kind glyph at 40 px (Boosting: its emblem pair at 32 px; Accounts: the approved picture) · name · one line (home and the hub share a default; the catalog's own service description replaces it on the hub) · one real figure from catalog data, hidden if absent | Whole-row link; with enlarged text the words wrap under the plate |
 | **NewsCard with a cover** | World | Cover fills the card; title and mono date over a bottom gradient | Words over art (D5); the only other case is the hero pair labels over the homepage portal (P-4); 4.5:1 measured per card |
 | **ReviewCard** | Either | Stars (icon + "5 out of 5") · quote · "Verified buyer" · date · staff response disclosure | `article`, no heading |
 | **List row** (R-016, R-076) | Ledger | The whole row is the link, no underline; title = the order or product title (16/600); second line kind · game · mono ref; status word; amount at the end in champagne mono; time at the end | Rows separated by hairlines inside one panel; hover `--surface-2`; 56 px |
