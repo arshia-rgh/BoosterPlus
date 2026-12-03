@@ -54,3 +54,22 @@ The web files are made for the 96 × 72 plate: `{accounts,boosting,shop,news}-ca
   - Other updated files: orders, payments and ui.
 - Also ran: typecheck, ESLint, Prettier and Stylelint.
 - Not rendered: the custom-service sale line and the staff discount screens, because the fixtures do not contain them. Not run: Safari, real devices and screen readers.
+
+## Release
+
+- Signed `f231ab87b7498798dbb4e8a42e339e319ca427b4` has been live since about 23:49 UTC on 3 December 2026 (03:19 Tehran, 4 December). It carries both commits, `1057f303` (badges) and `f231ab87` (pictures). Schema 60 is unchanged and no migration ran.
+- Authority: the owner replied "Yes, deploy both" to "Deploy both commits (badges and pictures) to the live site?". That approval is consumed.
+- Gates, all passed on the first attempt:
+  - The normal full commit hook on both commits.
+  - CI 47225987969.
+  - Image build and scans 47229432794.
+  - Signature, image pulls and server preflight (configuration valid, live dependency probe passed).
+  - Activation, ending in `deployed_verified`.
+- Live checks:
+  - Eight application services are healthy.
+  - On the homepage, all four service pictures load as 240 w AVIF, and the Shop row shows "100+ items" beside its picture.
+  - `/games/mobile-legends/packages/package_1` reads "USD 17.40 · USD 29.00 · −40% · You save USD 11.60 · Discount ends 15 Dec, 23:59", and the boosting list shows "−40%" on all seven discounted cards.
+  - The removed 800 px Accounts file now returns 404, as intended.
+- No pre-release backup was taken, under the standing pause. Rollback is unqualified; never migrate down.
+- Kit: `.cache/badge247-release/` on the Mac and `/srv/playora-qualification/badge247/release/` on the server. Manifest: `/srv/playora/releases/f231ab8/deployment.env`.
+- Not covered: Safari, real devices, screen readers, signed-in seller and staff discount screens.
