@@ -46,6 +46,13 @@ for (const [name, limit] of [
   ["../artwork/portal/mlbb-plate-960.webp", 180000],
   ["../artwork/portal/mlbb-plate-480.avif", 90000],
   ["../artwork/portal/mlbb-plate-480.webp", 90000],
+  // The four service-row pictures, cut for their 96 × 72 plate.
+  ...["accounts", "boosting", "shop", "news"].flatMap((name) =>
+    ["avif", "webp"].flatMap((type) => [
+      [`../artwork/service-cards/${name}-card-240.${type}`, 15000],
+      [`../artwork/service-cards/${name}-card-480.${type}`, 40000],
+    ]),
+  ),
 ]) {
   const path = fileURLToPath(
     new URL(`../public/catalog-assets/${name}`, import.meta.url),

@@ -1,5 +1,5 @@
 /* Service rows (R-034, R-039; home and game hub): whole-card links, text-led
-   with one real figure; Boosting carries the 2D emblem pair. Hover: border
+   with one real figure, each led by its service picture. Hover: border
    jade 40 % over --dur-hover (P-4); no picture swap, no lift. */
 @layer features {
   .service-rows {
@@ -36,30 +36,16 @@
   .service-row[data-paused] {
     color: var(--text-muted);
   }
-  /* Every row leads with the same 96 × 72 --surface-2 plate (4 December):
-     the emblem pair at 32 px, the kind glyph at 40 px or the approved
-     picture, so no row's visual is framed differently or sized apart. */
-  .service-row-emblems,
-  .service-row-glyph,
+  /* Every row leads with its 96 × 72 picture on the same --surface-2 plate
+     (4 December 2026), so no row's visual is framed or sized apart. */
   .service-row-picture {
-    display: flex;
+    display: block;
     flex: none;
-    align-items: center;
-    justify-content: center;
     overflow: hidden;
     inline-size: 96px;
     block-size: 72px;
     border-radius: var(--radius-sm);
     background: var(--surface-2);
-    color: var(--text-subtle);
-  }
-  .service-row-emblems {
-    --emblem-size: 32px;
-    gap: var(--space-1);
-  }
-  .service-row-glyph .icon {
-    inline-size: 40px;
-    block-size: 40px;
   }
   .service-row-picture img {
     display: block;

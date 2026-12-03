@@ -3,7 +3,6 @@ import { useImageFailureRef } from "../ui/image-failure";
 import { Link } from "../portal-router";
 import { Icon } from "../ui/icon";
 import { monoFigures } from "../ui/mono-figures";
-import { RankEmblem, type RankFamily } from "./rank-emblem";
 import type { ServiceKind } from "./public-discovery";
 import "./service-rows.css";
 
@@ -15,25 +14,22 @@ export type ServiceRow = {
   href?: string | undefined;
   /** A real count of 10 or more from catalog figures, with its noun. */
   count?: { value: number; noun: string } | undefined;
-  /** Boosting: the 2D rank emblem pair from the sprite. */
-  emblems?: readonly [RankFamily, RankFamily] | undefined;
   /** Why a paused service can't be opened. */
   paused?: string | undefined;
-  /**
-   * An owner-approved 4:3 picture (D7), decorative: the row's words say
-   * what it is. AVIF and WebP width sets; the row stays text-led if it fails.
-   */
-  picture?: { src: string; avif: string; webp: string } | undefined;
 };
 
-const accountsCard = (width: 800 | 1600, type: "avif" | "webp") =>
-  `/artwork/service-cards/accounts-card-${String(width)}.${type}`;
-/** Asset 7 (owner-approved): the Accounts row's picture, home and hub. */
-export const accountsPicture = {
-  src: accountsCard(800, "webp"),
-  avif: `${accountsCard(800, "avif")} 800w, ${accountsCard(1600, "avif")} 1600w`,
-  webp: `${accountsCard(800, "webp")} 800w, ${accountsCard(1600, "webp")} 1600w`,
-};
+const card = (service: ServiceKind, width: 240 | 480, type: "avif" | "webp") =>
+  `/artwork/service-cards/${service === "boost" ? "boosting" : service}-card-${String(width)}.${type}`;
+/** The owner-approved 4:3 picture of a service (asset 7 and its 4 December
+ * 2026 companions), decorative: the row's words say what it is. Cut at
+ * 240/480 for the 96 px plate (1×–3× screens). */
+function servicePicture(service: ServiceKind) {
+  return {
+    src: card(service, 240, "webp"),
+    avif: `${card(service, 240, "avif")} 240w, ${card(service, 480, "avif")} 480w`,
+    webp: `${card(service, 240, "webp")} 240w, ${card(service, 480, "webp")} 480w`,
+  };
+}
 
 /** Each service's one line, the same on home and the game hub. */
 export const serviceLines = {
@@ -43,26 +39,19 @@ export const serviceLines = {
   news: "Patch notes, updates and guides.",
 } as const;
 
-/** P-2 (F-10): the kind glyph of a row with no emblems and no picture. */
-const rowGlyph = {
-  boost: "package",
-  shop: "coins",
-  accounts: "identification-badge",
-  news: "newspaper",
-} as const;
-
-/** The row's 4:3 thumbnail; it leaves only the text if the file fails. */
-function RowPicture({
-  picture,
-}: {
-  picture: NonNullable<ServiceRow["picture"]>;
-}) {
+/** The row's 4:3 thumbnail; a failed file leaves its empty plate (§5.5),
+ * so the rows stay aligned. */
+function RowPicture({ service }: { service: ServiceKind }) {
   const [failed, setFailed] = useState(false);
   const fail = useCallback(() => {
     setFailed(true);
   }, []);
   const settled = useImageFailureRef(fail);
-  if (failed) return null;
+  if (failed)
+    return (
+      <span className="service-row-picture" aria-hidden="true" data-failed="" />
+    );
+  const picture = servicePicture(service);
   return (
     <span className="service-row-picture" aria-hidden="true">
       <picture>
@@ -86,7 +75,7 @@ function RowPicture({
 
 /**
  * Service rows (R-034, R-039): whole-card links, text-led, each with one real
- * figure when the catalog publishes one. Boosting carries the 2D emblem pair.
+ * figure when the catalog publishes one, each led by its service picture.
  * No hover picture swap, no lift, no separate "Explore" link: the whole row
  * is the link, so Tab lands once per service. Used by the home page and the
  * game hub.
@@ -103,19 +92,7 @@ export function ServiceRows({
       {rows.map((row) => {
         const body = (
           <>
-            {row.picture && <RowPicture picture={row.picture} />}
-            {!row.picture && !row.emblems && (
-              <span className="service-row-glyph" aria-hidden="true">
-                <Icon name={rowGlyph[row.service]} />
-              </span>
-            )}
-            {row.emblems && (
-              <span className="service-row-emblems" aria-hidden="true">
-                <RankEmblem source={row.emblems[0]} />
-                <Icon name="arrow-right" size="sm" />
-                <RankEmblem source={row.emblems[1]} />
-              </span>
-            )}
+            <RowPicture service={row.service} />
             <span className="service-row-text">
               <span className="service-row-name">{row.label}</span>
               <span className="service-row-line">{row.line}</span>

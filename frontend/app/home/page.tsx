@@ -7,12 +7,7 @@ import { countOf, useLiveFigures } from "../catalog/live-figures";
 import { useCatalogFigures } from "../catalog/use-catalog-figures";
 import type { ServiceKind } from "../catalog/public-discovery";
 import { serviceHref } from "../experience/navigation";
-import { rankArtwork } from "../catalog/rank-emblem";
-import {
-  accountsPicture,
-  ServiceRows,
-  serviceLines,
-} from "../catalog/service-rows";
+import { ServiceRows, serviceLines } from "../catalog/service-rows";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { Icon } from "../ui/icon";
 import { HomeFeatured } from "./featured";
@@ -221,8 +216,6 @@ function HomeServiceRows({
   services: ServiceKind[];
   figures: ReturnType<typeof useLiveFigures>;
 }) {
-  const from = rankArtwork(game.slug, "Epic");
-  const to = rankArtwork(game.slug, "Legend");
   return (
     <section className="home-section" aria-labelledby="home-services">
       <div className="wrap">
@@ -252,9 +245,6 @@ function HomeServiceRows({
                 count != null && copy.noun
                   ? { value: count, noun: copy.noun }
                   : undefined,
-              emblems:
-                service === "boost" && from && to ? [from, to] : undefined,
-              picture: service === "accounts" ? accountsPicture : undefined,
             };
           })}
         />

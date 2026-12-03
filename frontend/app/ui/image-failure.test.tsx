@@ -45,7 +45,7 @@ it("hides a game thumbnail that already failed: the name stands alone (asset 3)"
   expect(container).toBeEmptyDOMElement();
 });
 
-it("drops a row picture that already failed: the row is text-only (asset 7)", () => {
+it("keeps the empty plate of a row picture that already failed (service pictures, §5.5)", () => {
   const { container } = render(
     <MemoryRouter>
       <ServiceRows
@@ -55,17 +55,15 @@ it("drops a row picture that already failed: the row is text-only (asset 7)", ()
             label: "Accounts",
             line: "Browse reviewed accounts.",
             href: "/accounts",
-            picture: {
-              src: "/artwork/service-cards/accounts-card-800.webp",
-              avif: "/artwork/service-cards/accounts-card-800.avif 800w",
-              webp: "/artwork/service-cards/accounts-card-800.webp 800w",
-            },
           },
         ]}
       />
     </MemoryRouter>,
   );
-  expect(container.querySelector(".service-row-picture")).toBeNull();
+  expect(container.querySelector(".service-row-picture")).toHaveAttribute(
+    "data-failed",
+  );
+  expect(container.querySelector(".service-row img")).toBeNull();
   expect(container.querySelector(".service-row")).toHaveTextContent("Accounts");
 });
 

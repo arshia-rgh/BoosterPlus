@@ -3,7 +3,7 @@ import { fixedClimb } from "./package-overview";
 import { rankArtwork, RankEmblem } from "./rank-emblem";
 import RankLadder from "./rank-ladder";
 import { packageFacts } from "./package-facts";
-import { accountsPicture, ServiceRows, serviceLines } from "./service-rows";
+import { ServiceRows, serviceLines } from "./service-rows";
 import { Icon } from "../ui/icon";
 import { PlateName, TilePlate } from "../ui/tile-plate";
 import { countOf, useLiveFigures, type LiveFigures } from "./live-figures";
@@ -204,8 +204,6 @@ function ServiceChooser({
   offered,
   figures,
 }: ChooserProps & { figures: LiveFigures | null }) {
-  const from = rankArtwork(release.slug, "Epic");
-  const to = rankArtwork(release.slug, "Legend");
   return (
     <section
       className="game-panel game-services"
@@ -239,10 +237,6 @@ function ServiceChooser({
               count != null && item.service !== "news"
                 ? { value: count, noun: countNouns[item.service] }
                 : undefined,
-            emblems:
-              item.service === "boost" && from && to ? [from, to] : undefined,
-            // F-10: the hub's rows match home's: Accounts keeps asset 7.
-            picture: item.service === "accounts" ? accountsPicture : undefined,
             paused:
               item.state === "paused"
                 ? item.reason || "Temporarily unavailable"

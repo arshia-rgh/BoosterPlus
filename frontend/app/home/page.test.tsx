@@ -172,14 +172,17 @@ it("leads with the D6 headline, the quiet service links and Build this climb (R-
     container.querySelector(".home-story, .stage, canvas, .aperture"),
   ).toBeNull();
   // The only pictures are the rank emblems, the P-4 portal's asset-3b
-  // plate and the approved Accounts picture (asset 7).
+  // plate and the four approved service pictures.
   expect(
     [...container.querySelectorAll("img:not([data-rank])")].map((img) =>
       img.getAttribute("src"),
     ),
   ).toEqual([
     "/artwork/portal/mlbb-plate-480.webp",
-    "/artwork/service-cards/accounts-card-800.webp",
+    "/artwork/service-cards/boosting-card-240.webp",
+    "/artwork/service-cards/shop-card-240.webp",
+    "/artwork/service-cards/accounts-card-240.webp",
+    "/artwork/service-cards/news-card-240.webp",
   ]);
 });
 it("starts on the example climb with ranks only: no steppers, no price, no request (C-1, D5, hero C)", () => {
@@ -296,7 +299,7 @@ it("collapses games still to come into one line, never full cards (D9)", () => {
   ).toHaveAttribute("href", "/games");
 });
 
-it("shows text-led service rows with the Boosting emblem pair and real counts only (R-034)", () => {
+it("shows text-led service rows, each with its picture, and real counts only (R-034)", () => {
   figures.value = { service_floors: { boost: 12, shop: 4, accounts: 30 } };
   const { container } = show();
   const rows = [...container.querySelectorAll(".service-row")];
@@ -306,13 +309,21 @@ it("shows text-led service rows with the Boosting emblem pair and real counts on
     "/games/mobile-legends/accounts",
     "/games/mobile-legends/news",
   ]);
-  expect(rows[0]?.querySelectorAll("img[data-rank]")).toHaveLength(2);
   expect(rows[0]).toHaveTextContent("12+ options");
   // Below 10 a count is never shown; News never has one.
   expect(rows[1]).not.toHaveTextContent(/\+ items/);
   expect(rows[2]).toHaveTextContent("30+ accounts");
-  // Accounts carries its approved picture (asset 7), decorative and fixed
-  // in size; Shop and News stay text.
+  // Every row carries its approved picture, decorative and fixed in size.
+  expect(
+    rows.map((row) =>
+      row.querySelector(".service-row-picture img")?.getAttribute("src"),
+    ),
+  ).toEqual([
+    "/artwork/service-cards/boosting-card-240.webp",
+    "/artwork/service-cards/shop-card-240.webp",
+    "/artwork/service-cards/accounts-card-240.webp",
+    "/artwork/service-cards/news-card-240.webp",
+  ]);
   const picture = rows[2]?.querySelector(".service-row-picture");
   expect(picture).toHaveAttribute("aria-hidden", "true");
   const image = picture?.querySelector("img");
@@ -321,15 +332,15 @@ it("shows text-led service rows with the Boosting emblem pair and real counts on
   expect(image).toHaveAttribute("height", "72");
   expect(picture?.querySelector('source[type="image/avif"]')).toHaveAttribute(
     "srcset",
-    "/artwork/service-cards/accounts-card-800.avif 800w, /artwork/service-cards/accounts-card-1600.avif 1600w",
+    "/artwork/service-cards/accounts-card-240.avif 240w, /artwork/service-cards/accounts-card-480.avif 480w",
   );
-  expect([rows[1], rows[3]].every((row) => !row?.querySelector("img"))).toBe(
-    true,
-  );
-  // A picture that fails leaves the text-led row.
+  // A picture that fails keeps its empty plate, so the rows stay aligned.
   if (!image) throw new Error("Missing Accounts picture");
   fireEvent.error(image);
-  expect(rows[2]?.querySelector(".service-row-picture")).toBeNull();
+  expect(rows[2]?.querySelector(".service-row-picture")).toHaveAttribute(
+    "data-failed",
+  );
+  expect(rows[2]?.querySelector("img")).toBeNull();
   expect(rows[2]).toHaveTextContent("30+ accounts");
   // A plain link to every game, at every width.
   expect(
