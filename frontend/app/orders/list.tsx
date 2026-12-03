@@ -5,7 +5,7 @@ import { activePortal, sessionEventMatches } from "../identity/portal";
 import { useContext, useEffect, useRef } from "react";
 import {
   Link,
-  UNSAFE_DataRouterStateContext,
+  UNSAFE_DataRouterDataContext,
   useSearchParams,
 } from "../portal-router";
 import type { NavGame } from "../experience/navigation";
@@ -63,7 +63,7 @@ function OrderListView() {
   const { region, retry } = useListRetry(query.toString(), resource);
   const identity = useContext(AuthorizedIdentity);
   // 04 §12.2 empty state: "Browse <game>" while one game is live.
-  const root = useContext(UNSAFE_DataRouterStateContext)?.loaderData.root as
+  const root = useContext(UNSAFE_DataRouterDataContext)?.loaderData.root as
     { navigation?: NavGame[] | null } | undefined;
   const live = (root?.navigation ?? []).filter((game) => game.live);
   const onlyGame = live.length === 1 ? live[0] : undefined;

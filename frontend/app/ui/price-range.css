@@ -1,5 +1,6 @@
 @layer legacy {
   .ui-price-range {
+    letter-spacing: normal;
     display: grid;
     gap: 0.4rem;
     min-width: 0;

@@ -385,7 +385,7 @@ export class Pieces {
       geometry.dispose();
     });
     this.materials.forEach((material) => {
-      const map = (material as MeshBasicMaterial).map;
+      const map = (material as { map?: { dispose: () => void } | null }).map;
       // Atlas clones share the image; dispose only the clone's GPU binding.
       if (map) map.dispose();
       material.dispose();

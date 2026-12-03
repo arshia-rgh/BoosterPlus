@@ -10,6 +10,13 @@
     --offer-ink: var(--surface-1);
     --offer-soft-text: var(--money-soft);
   }
+  /* The unit sets its own spacing: an em letter-spacing on a large parent
+     (e.g. `.experience .package-price`) inherits as pixels and crushes the
+     struck price, the saving and the end date. */
+  .ui-price,
+  .ui-price-lines {
+    letter-spacing: normal;
+  }
   .ui-price {
     display: flex;
     flex-wrap: wrap;

@@ -73,6 +73,7 @@ function GameRow({
     <Link
       className="game-row"
       to={`/games/${game.slug}${intent}`}
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- its replacement, React's <ViewTransition>, is not in stable React 19.2; switch when it ships
       viewTransition
     >
       <GameThumbnail slug={game.slug} />

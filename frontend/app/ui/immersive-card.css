@@ -483,6 +483,7 @@
       .shop-published-price strong,
       .package-tile-prices strong,
       .account-total strong,
+      .ui-price-now,
       .ui-money-currency,
       .ui-money-number
     ) {

@@ -10,7 +10,7 @@ import {
   type OrderSummary,
   orderSectionPath,
 } from "../orders/presentation";
-import { Link, UNSAFE_DataRouterStateContext } from "../portal-router";
+import { Link, UNSAFE_DataRouterDataContext } from "../portal-router";
 import { useResource } from "../orders/resource";
 import { overviewSchema } from "./overview-model";
 export { overviewSchema } from "./overview-model";
@@ -181,7 +181,7 @@ export default function AccountOverview({
   const wallet = useWalletBalance();
   const sales = useResource("/submissions?after=&state=", salesSchema);
   // The root loader's navigation, when a data router renders this page.
-  const root = useContext(UNSAFE_DataRouterStateContext)?.loaderData.root as
+  const root = useContext(UNSAFE_DataRouterDataContext)?.loaderData.root as
     { navigation?: NavGame[] | null } | undefined;
   const { reload: reloadWork } = work;
   const { reload: reloadWallet } = wallet;
