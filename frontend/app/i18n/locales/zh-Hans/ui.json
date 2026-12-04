@@ -224,7 +224,8 @@
   },
   "format": {
     "atLeast": "至少{{value}}",
-    "updated": "更新于 {{time}}"
+    "updated": "更新于 {{time}}",
+    "rankRoute": "{{from}} → {{to}}"
   },
   "validation": {
     "maximumCharacters": "最多可输入 {{maximum, number}} 个字符。"

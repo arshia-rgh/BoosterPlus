@@ -617,7 +617,11 @@ export default function RankLadder({
                     aria-hidden="true"
                   >
                     {end === "both"
-                      ? `${endText(fromOption, current.stars)} → ${endText(goalOption, goal.stars)}`
+                      ? t("ui:format.rankRoute", {
+                          defaultValue: "{{from}} → {{to}}",
+                          from: endText(fromOption, current.stars),
+                          to: endText(goalOption, goal.stars),
+                        })
                       : endText(
                           end === "current" ? fromOption : goalOption,
                           end === "current" ? current.stars : goal.stars,

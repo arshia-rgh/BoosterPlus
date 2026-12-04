@@ -224,7 +224,8 @@
   },
   "format": {
     "atLeast": "Minimal {{value}}",
-    "updated": "Diperbarui {{time}}"
+    "updated": "Diperbarui {{time}}",
+    "rankRoute": "{{from}} → {{to}}"
   },
   "validation": {
     "maximumCharacters": "Gunakan paling banyak {{maximum, number}} karakter."

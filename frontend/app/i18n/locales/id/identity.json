@@ -213,7 +213,9 @@
     "enterTheCodeFromYourAuthenticatorApp": "Masukkan kode dari aplikasi autentikator Anda.",
     "notYou": "Bukan Anda?",
     "signingOut": "Sedang keluar…",
-    "googleSignInIsUnavailableRightNow": "Masuk dengan Google sedang tidak tersedia."
+    "googleSignInIsUnavailableRightNow": "Masuk dengan Google sedang tidak tersedia.",
+    "enterYourWorkEmail": "Masukkan email kerja Anda.",
+    "enterYourEmailAddress": "Masukkan alamat email Anda."
   },
   "mfaSetup": {
     "scanThisCodeWithYourAuthenticatorApp": "Pindai kode ini dengan aplikasi autentikator, lalu masukkan kode enam digitnya.",

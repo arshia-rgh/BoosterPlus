@@ -26,7 +26,11 @@ export function packageFacts(
     const [from, to] = climb;
     if (from && to)
       facts.push(
-        `${from.rank}${from.units ? `, ${from.units}` : ""} → ${to.rank}${to.units ? `, ${to.units}` : ""}`,
+        t("ui:format.rankRoute", {
+          defaultValue: "{{from}} → {{to}}",
+          from: `${from.rank}${from.units ? `, ${from.units}` : ""}`,
+          to: `${to.rank}${to.units ? `, ${to.units}` : ""}`,
+        }),
       );
     for (const rule of service.rules)
       if (rule.kind === "progression")

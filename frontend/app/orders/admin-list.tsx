@@ -403,7 +403,7 @@ export default function AdminOrderList() {
         card={(order) => ({
           badge: (
             <ListPill tone={staffTone(order)}>
-              {orderStatusName(order)}
+              {orderStatusName(order, t)}
             </ListPill>
           ),
           lines: [
@@ -422,7 +422,9 @@ export default function AdminOrderList() {
               {/* K2 (round 11): the product, title first. K1: each "·" is
                   joined to the text before it, so it never starts a line. */}
               {"\u00a0· "}
-              {productName(order, undefined, t)}
+              <bdi className="admin-card-product">
+                {productName(order, undefined, t)}
+              </bdi>
               {"\u00a0· "}
               {order.game_name}
             </>,

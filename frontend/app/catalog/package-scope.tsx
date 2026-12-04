@@ -56,22 +56,32 @@ export function PackageContents({
         <dl className="package-specifications">
           {fields.map((field) => (
             <div key={field.key}>
-              <dt>{field.label}</dt>
-              <dd>
-                {isWinRateField(field) &&
-                typeof variant.preset_answers?.[field.key] === "string"
-                  ? formatWinRate(
-                      variant.preset_answers[field.key] as string,
-                      t,
-                      locale,
-                    )
-                  : selectedLabel(
-                      variant.preset_answers?.[field.key],
-                      optionsFor(field, config),
-                      t,
-                      locale,
-                    )}
-                {field.unit && !isWinRateField(field)
+              <dt dir="auto" lang="en">
+                {field.label}
+              </dt>
+              <dd dir="auto">
+                {field.unit === "stars" &&
+                typeof variant.preset_answers?.[field.key] === "string" &&
+                variant.preset_answers[field.key] !== ""
+                  ? t("packageOverview.stars", {
+                      defaultValue: "{{count}} stars",
+                      defaultValue_one: "{{count}} star",
+                      count: Number(variant.preset_answers[field.key]),
+                    })
+                  : isWinRateField(field) &&
+                      typeof variant.preset_answers?.[field.key] === "string"
+                    ? formatWinRate(
+                        variant.preset_answers[field.key] as string,
+                        t,
+                        locale,
+                      )
+                    : selectedLabel(
+                        variant.preset_answers?.[field.key],
+                        optionsFor(field, config),
+                        t,
+                        locale,
+                      )}
+                {field.unit && field.unit !== "stars" && !isWinRateField(field)
                   ? ` ${unitFor(variant.preset_answers?.[field.key], field.unit)}`
                   : ""}
               </dd>

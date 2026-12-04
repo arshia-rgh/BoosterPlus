@@ -176,7 +176,9 @@ export default function OperationsOverview() {
                 {t("overview.inspectAndRecoverBackgroundTasks", {
                   defaultValue: "Inspect and recover tasks",
                 })}{" "}
-                <span aria-hidden="true">→</span>
+                <span aria-hidden="true" data-directional="true">
+                  →
+                </span>
               </Link>
             </section>
           )}
@@ -272,7 +274,9 @@ export default function OperationsOverview() {
                 {t("overview.openTheCompleteOrderQueue", {
                   defaultValue: "View all orders",
                 })}{" "}
-                <span aria-hidden="true">→</span>
+                <span aria-hidden="true" data-directional="true">
+                  →
+                </span>
               </Link>
             </section>
             <section aria-labelledby="ops-sessions-title">
@@ -309,7 +313,9 @@ export default function OperationsOverview() {
                 {t("overview.openStaffCalendars", {
                   defaultValue: "View staff calendars",
                 })}{" "}
-                <span aria-hidden="true">→</span>
+                <span aria-hidden="true" data-directional="true">
+                  →
+                </span>
               </Link>
             </section>
           </div>

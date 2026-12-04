@@ -119,12 +119,12 @@ export function routeNamespaces(pathname: string, portal: Portal): string[] {
     selected = ["admin", ...(new Map(Object.entries(areas)).get(first) ?? [])];
   } else if (workspace === "booster") {
     const areas: Record<string, string[]> = {
-      "": ["fulfillment", "earnings"],
+      "": ["fulfillment", "earnings", "orders"],
       login: ["server"],
       account: ["server"],
-      calendar: ["fulfillment", "earnings", "server"],
+      calendar: ["fulfillment", "earnings", "orders", "server"],
       wallet: ["wallet", "payments", "earnings", "privacy", "server"],
-      earnings: ["earnings", "fulfillment", "payments", "server"],
+      earnings: ["earnings", "fulfillment", "orders", "payments", "server"],
       orders: [
         "experience",
         "resale",

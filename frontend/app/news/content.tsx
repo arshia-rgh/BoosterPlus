@@ -181,7 +181,7 @@ export function ArticleContent({
           </ul>
         </nav>
       )}
-      <div className="news-body">
+      <div className="news-body" dir="auto" lang="en">
         {value.blocks.map((block, index) => (
           <ContentBlock
             key={index}

@@ -142,8 +142,18 @@ export function GameShell({
         })}
       </h2>
       {release.configuration.faqs.map((faq, i) => (
-        <Disclosure key={i} summary={faq.question} headingLevel={3}>
-          <p>{faq.answer}</p>
+        <Disclosure
+          key={i}
+          summary={
+            <bdi dir="auto" lang="en">
+              {faq.question}
+            </bdi>
+          }
+          headingLevel={3}
+        >
+          <p dir="auto" lang="en">
+            {faq.answer}
+          </p>
         </Disclosure>
       ))}
     </section>
@@ -219,7 +229,7 @@ export function GameShell({
                 <h1 className="display">{release.configuration.name}</h1>
               </div>
               {firstSentence(release.configuration.description) && (
-                <p className="game-hub-lead">
+                <p className="game-hub-lead" dir="auto" lang="en">
                   {firstSentence(release.configuration.description)}
                 </p>
               )}

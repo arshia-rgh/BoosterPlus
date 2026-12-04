@@ -220,7 +220,7 @@ export function BoosterQueue() {
                 {/* H3: the climb, from the backend's route only. */}
                 {work.rank_route && (
                   <p className="booster-work-route">
-                    {routeLine(work.rank_route)}
+                    {routeLine(work.rank_route, locale)}
                   </p>
                 )}
                 <p className="booster-work-meta">
@@ -372,12 +372,14 @@ function Assignment({
       }
       status={
         <>
-          <span className="status">{workStatus(work)}</span>
+          <span className="status">{workStatus(work, t)}</span>
           <strong>
             {serviceTitle(work, t)} · {work.game}
           </strong>
           {work.rank_route && (
-            <span className="record-route">{routeLine(work.rank_route)}</span>
+            <span className="record-route">
+              {routeLine(work.rank_route, locale)}
+            </span>
           )}
           {/* One progress figure: a 120 px bar and its percentage. */}
           <span className="record-progress">

@@ -455,7 +455,9 @@ function CustomerInbox() {
             <ListPager>
               {after && (
                 <Link className="button secondary compact" to={firstPage}>
-                  <span aria-hidden="true">←</span>
+                  <span aria-hidden="true" data-directional="true">
+                    ←
+                  </span>
                   {t("support:inbox.first", {
                     defaultValue: "First conversations",
                   })}
@@ -466,7 +468,9 @@ function CustomerInbox() {
                   {t("support:inbox.next", {
                     defaultValue: "Next conversations",
                   })}
-                  <span aria-hidden="true">→</span>
+                  <span aria-hidden="true" data-directional="true">
+                    →
+                  </span>
                 </Link>
               )}
             </ListPager>

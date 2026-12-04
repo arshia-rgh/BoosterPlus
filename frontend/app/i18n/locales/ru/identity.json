@@ -213,7 +213,9 @@
     "enterTheCodeFromYourAuthenticatorApp": "Введите код из приложения-аутентификатора.",
     "notYou": "Это не вы?",
     "signingOut": "Выполняется выход…",
-    "googleSignInIsUnavailableRightNow": "Вход через Google сейчас недоступен."
+    "googleSignInIsUnavailableRightNow": "Вход через Google сейчас недоступен.",
+    "enterYourWorkEmail": "Введите рабочий адрес электронной почты.",
+    "enterYourEmailAddress": "Введите адрес электронной почты."
   },
   "mfaSetup": {
     "scanThisCodeWithYourAuthenticatorApp": "Отсканируйте этот код приложением-аутентификатором и введите полученный шестизначный код.",

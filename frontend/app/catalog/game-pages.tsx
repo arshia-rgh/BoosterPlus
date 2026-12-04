@@ -538,7 +538,9 @@ export function Offerings({
               <article className="game-card" key={service.key}>
                 <h3>{service.name}</h3>
                 <ServiceSale release={release} service={service} />
-                <p>{service.description}</p>
+                <p dir="auto" lang="en">
+                  {service.description}
+                </p>
                 <Link
                   preventScrollReset
                   className="button"

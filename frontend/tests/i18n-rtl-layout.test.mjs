@@ -54,6 +54,8 @@ test("RTL mirrors layout while keeping code, art and physical geometry intact", 
       <code id="code">order-123/ABC</code>
       <span id="mixed" class="bidi-auto">Order 123 — رسالة</span>
       <svg id="back" class="icon" data-directional="true"></svg>
+      <div id="fill" class="rank-ladder-fill"></div>
+      <svg id="stroke" class="home-pair-stroke"></svg>
       <svg id="external" class="icon"></svg>
       <img id="art" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
       <div id="play" class="media-slot-play"></div>
@@ -74,6 +76,8 @@ test("RTL mirrors layout while keeping code, art and physical geometry intact", 
       })),
       mixed: style("mixed").unicodeBidi,
       back: style("back").scale,
+      fill: style("fill").scale,
+      stroke: style("stroke").scale,
       external: style("external").scale,
       art: style("art").transform,
       play: style("play").transform,
@@ -93,6 +97,9 @@ test("RTL mirrors layout while keeping code, art and physical geometry intact", 
     assert.deepEqual(value, { direction: "ltr", bidi: "isolate" });
   assert.equal(result.mixed, "plaintext");
   assert.equal(result.back, "-1 1");
+  // Physical rank geometry follows the mirrored ladder stops.
+  assert.equal(result.fill, "-1 1");
+  assert.equal(result.stroke, "-1 1");
   assert.equal(result.external, "none");
   assert.equal(result.art, "none");
   assert.match(result.play, /^matrix\(1, 0, 0, 1, -24, -24\)$/);
@@ -122,4 +129,21 @@ test("translated action labels wrap without hiding text or shrinking touch targe
     assert.ok(box.scroll <= box.client + 1, `${lang}: label is clipped`);
     assert.match(box.font, /Playora Sans/);
   }
+});
+
+// The locale sheet loads before root.css, so its first layer use would fix
+// the cascade order: it must open with the same order statement as tokens.css.
+test("locale sheet declares the shared layer order first", async () => {
+  const order = (text) => text.match(/^@layer [a-z, ]+;$/m)?.[0];
+  const tokens = await readFile(
+    new URL("../app/ui/tokens.css", import.meta.url),
+    "utf8",
+  );
+  const locale = await readFile(
+    new URL("../app/i18n/locale-scripts.css", import.meta.url),
+    "utf8",
+  );
+  assert.ok(order(tokens));
+  assert.equal(order(locale), order(tokens));
+  assert.ok(locale.indexOf(order(tokens)) < locale.indexOf("@layer tokens {"));
 });

@@ -283,7 +283,11 @@ export function climbRecap(
             stars: starCount(stars, climb.unit, t),
           });
     return {
-      text: `${endText(from, climb.current.stars)} → ${endText(to, climb.goal.stars)}`,
+      text: t("ui:format.rankRoute", {
+        defaultValue: "{{from}} → {{to}}",
+        from: endText(from, climb.current.stars),
+        to: endText(to, climb.goal.stars),
+      }),
       spoken: t("catalog:rankGoalFields.recapSpoken", {
         defaultValue: "{{from}} to {{to}}",
         from: spoken(from.label, climb.current.stars),

@@ -1,6 +1,8 @@
 /* Loaded only when the page language is not English (FoundationHead): script
    font fallbacks and right-to-left mirroring stay out of the shared English
-   sheet, whose gzip budget is capped by owner decision D7. */
+   sheet, whose gzip budget is capped by owner decision D7. This sheet loads
+   before root.css, so it must declare the layer order first (tokens.css). */
+@layer reset, tokens, base, legacy, primitives, patterns, features, overrides;
 @layer tokens {
   :root:dir(rtl) {
     --inline-direction: -1;
@@ -14,6 +16,13 @@
   :root:lang(ar) {
     --font-sans:
       "Playora Sans", "Geeza Pro", "Noto Sans Arabic", "Segoe UI", Tahoma,
+      sans-serif;
+  }
+  /* Playora Sans is Latin only, and its Arial fallback has no 560 weight:
+     Cyrillic takes the system face, which does. */
+  :root:lang(ru) {
+    --font-sans:
+      "Playora Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans",
       sans-serif;
   }
   :root:lang(ja) {
@@ -36,11 +45,83 @@
     letter-spacing: 0;
     line-height: 1.4;
   }
+  /* Arabic display lines stay compact; Cyrillic drops the Latin face's
+     width and tight tracking, which its system face does not share. */
+  :lang(ar) :where(h1, .display) {
+    line-height: 1.25;
+  }
+  :lang(ru) :where(h1, h2, h3, .display) {
+    font-stretch: normal;
+    letter-spacing: -0.01em;
+  }
 
   /* Direction is about meaning, not the shape of every icon. This opt-in also
      composes with hover transforms without reversing brands, charts or images. */
   .icon[data-directional="true"]:dir(rtl),
   .list-chevron:dir(rtl) {
     scale: -1 1;
+  }
+  span[data-directional="true"]:dir(rtl) {
+    display: inline-block;
+    scale: -1 1;
+  }
+  @media not (min-width: 768px) {
+    .detail-breadcrumb-parent:dir(rtl)::before {
+      content: "→" / "";
+    }
+  }
+
+  /* Rank geometry drawn in physical coordinates follows the mirrored stops:
+     the jade ladder fill (clip-path inset() is physical), and the home
+     hero's climb line and its rim gap. Art, emblems and coins never flip. */
+  .rank-ladder-fill:dir(rtl),
+  .home-pair-stroke:dir(rtl),
+  .home-portal:dir(rtl)::after {
+    scale: -1 1;
+  }
+
+  /* A list segment is often a Latin product name or rank inside an RTL row:
+     each one takes its own direction, so "514 Diamonds" keeps its order.
+     Card titles, package facts, catalog form text and policy/note blocks
+     (.payment-policy) are authored the same way. */
+  .list-segments > span > *,
+  .immersive-title,
+  .package-card-facts > span,
+  .payment-policy,
+  .home-offer-detail,
+  .service-row-line,
+  .package-summary .disclosure-panel p,
+  .account-selling-point p,
+  .immersive-excerpt,
+  .shop-product-description p,
+  .dynamic-form :where(label, legend, p) {
+    unicode-bidi: plaintext;
+  }
+
+  /* Japanese and Chinese break between any two characters: keep phrases
+     (ダイヤ, 攻略) whole where the browser can, and balance headings. */
+  :where(:lang(ja), :lang(zh)) :where(h1, h2, h3, .display, p, li, dd) {
+    line-break: strict;
+    word-break: auto-phrase;
+  }
+  :where(:lang(ja), :lang(zh)) :where(h1, h2, h3, .display) {
+    text-wrap: balance;
+  }
+
+  /* Translated tab labels are longer: equal fifths that wrap, never a tab
+     pushed past the screen edge. */
+  @media not (min-width: 768px) {
+    .workspace-nav ul {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+    .workspace-nav-label {
+      line-height: 1.15;
+      hyphens: auto;
+    }
+  }
+
+  /* A wrapped product name stays one piece beside the customer name. */
+  .admin-card-product {
+    display: inline-block;
   }
 }

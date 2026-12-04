@@ -213,7 +213,9 @@
     "enterTheCodeFromYourAuthenticatorApp": "أدخل الرمز من تطبيق المصادقة.",
     "notYou": "لست أنت؟",
     "signingOut": "جارٍ تسجيل الخروج…",
-    "googleSignInIsUnavailableRightNow": "تسجيل الدخول عبر Google غير متاح حاليًا."
+    "googleSignInIsUnavailableRightNow": "تسجيل الدخول عبر Google غير متاح حاليًا.",
+    "enterYourWorkEmail": "أدخل بريد العمل الإلكتروني.",
+    "enterYourEmailAddress": "أدخل عنوان بريدك الإلكتروني."
   },
   "mfaSetup": {
     "scanThisCodeWithYourAuthenticatorApp": "امسح هذا الرمز بتطبيق المصادقة، ثم أدخل رمزه المكوّن من ستة أرقام.",

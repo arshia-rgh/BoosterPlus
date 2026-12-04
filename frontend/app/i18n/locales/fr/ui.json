@@ -226,7 +226,8 @@
   },
   "format": {
     "atLeast": "Au moins {{value}}",
-    "updated": "Mis à jour {{time}}"
+    "updated": "Mis à jour {{time}}",
+    "rankRoute": "{{from}} → {{to}}"
   },
   "validation": {
     "maximumCharacters": "Utilisez {{maximum, number}} caractères au maximum."

@@ -43,7 +43,11 @@ export function FeaturedPlate({ offer, slug }: { offer: Offer; slug: string }) {
           <RankEmblem source={rankArtwork(slug, route.to.label)} />
         </span>
         <span className="plate-ranks-label">
-          {route.from.label} → {route.to.label}
+          {t("public.rankPair", {
+            defaultValue: "{{from}} → {{to}}",
+            from: route.from.label,
+            to: route.to.label,
+          })}
         </span>
       </TilePlate>
     );

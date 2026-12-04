@@ -224,7 +224,8 @@
   },
   "format": {
     "atLeast": "{{value}}以上",
-    "updated": "更新: {{time}}"
+    "updated": "更新: {{time}}",
+    "rankRoute": "{{from}} → {{to}}"
   },
   "validation": {
     "maximumCharacters": "{{maximum, number}}文字以内で入力してください。"

@@ -182,8 +182,14 @@ export function PackageVisual({
               defaultValue: "Package scope",
             })}
           </p>
-          <strong>{variant.name}</strong>
-          {pack.description && <p>{pack.description}</p>}
+          <strong dir="auto" lang="en">
+            {variant.name}
+          </strong>
+          {pack.description && (
+            <p dir="auto" lang="en">
+              {pack.description}
+            </p>
+          )}
         </>
       )}
     </div>
@@ -236,7 +242,11 @@ export function PackageBuyDetails({
       <h2 className="fixed-receipt-title">
         {t("packageOverview.price", { defaultValue: "Price" })}
       </h2>
-      {variant.name !== pack.name && <p>{variant.name}</p>}
+      {variant.name !== pack.name && (
+        <p dir="auto" lang="en">
+          {variant.name}
+        </p>
+      )}
       <div className="package-price">
         {shown ? (
           <DiscountedPrice price={shown} size="hero" showSaving showEnds />
@@ -251,7 +261,7 @@ export function PackageBuyDetails({
           })}
         </small>
       )}
-      {mode && <p>{mode}</p>}
+      {mode && <p dir="auto">{mode}</p>}
       <div className="fixed-delivery">
         <strong>
           {t("packageOverview.deliveryHours", {

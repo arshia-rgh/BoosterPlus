@@ -213,7 +213,9 @@
     "enterTheCodeFromYourAuthenticatorApp": "请输入身份验证器应用中的代码。",
     "notYou": "不是您？",
     "signingOut": "正在退出登录…",
-    "googleSignInIsUnavailableRightNow": "目前无法使用 Google 登录。"
+    "googleSignInIsUnavailableRightNow": "目前无法使用 Google 登录。",
+    "enterYourWorkEmail": "请输入工作邮箱。",
+    "enterYourEmailAddress": "请输入邮箱地址。"
   },
   "mfaSetup": {
     "scanThisCodeWithYourAuthenticatorApp": "使用身份验证器应用扫描此二维码，然后输入其六位数代码。",

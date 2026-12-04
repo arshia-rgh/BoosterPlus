@@ -135,7 +135,9 @@ export default function AdminSubmissionList() {
         // status pill, then the game and when it changed.
         card={(row) => ({
           badge: (
-            <ListPill tone={tone(row.state)}>{stateLabel(row.state)}</ListPill>
+            <ListPill tone={tone(row.state)}>
+              {stateLabel(row.state, t)}
+            </ListPill>
           ),
           lines: [
             <>

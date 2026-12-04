@@ -253,7 +253,7 @@ function OrderListView() {
                     <span className="order-card-title">
                       {/* R-076: the product leads; the game moves to the
                           meta line. */}
-                      <strong className="order-card-game">
+                      <strong className="order-card-game" dir="auto">
                         {productOf(order)}
                       </strong>
                       <span className="order-card-badges">

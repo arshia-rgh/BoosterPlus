@@ -922,7 +922,7 @@ function ThreadSession({
                             }}
                           />
                         ) : (
-                          <p>{message.body}</p>
+                          <p dir="auto">{message.body}</p>
                         )}
                         {message.attachments?.map((file) => (
                           <DownloadImage key={file} id={file} admin={admin} />

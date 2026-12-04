@@ -636,8 +636,12 @@ function EmailFormFields({
               defaultValue={request?.email}
               missing={
                 purpose === "login" && portal !== "customer"
-                  ? "Enter your work email."
-                  : "Enter your email address."
+                  ? t("identity.enterYourWorkEmail", {
+                      defaultValue: "Enter your work email.",
+                    })
+                  : t("identity.enterYourEmailAddress", {
+                      defaultValue: "Enter your email address.",
+                    })
               }
             />
           )}

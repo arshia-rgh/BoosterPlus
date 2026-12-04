@@ -114,9 +114,12 @@ export function serviceTitle(
  * `rank_route` (public labels only). None without a route: it is never
  * rebuilt from `shared`.
  */
-export function routeLine(route: RankRoute | undefined) {
+export function routeLine(route: RankRoute | undefined, locale = "en") {
   if (!route) return "";
   const end = (side: RankRoute["from"]) =>
     side.units_display ? `${side.label} ${side.units_display}` : side.label;
-  return `${end(route.from)} → ${end(route.to)}`;
+  // Right to left: isolate each Latin end (FSI…PDI) and point the arrow on.
+  return locale === "ar"
+    ? `\u2068${end(route.from)}\u2069 ← \u2068${end(route.to)}\u2069`
+    : `${end(route.from)} → ${end(route.to)}`;
 }

@@ -72,6 +72,8 @@ export function HomePage({
     !!lead && services.includes("accounts") && (lead.intake_enabled ?? true);
   const defaultContent =
     content === defaultHome || content.defaultContent === true;
+  // Published home content is authored in English; the defaults are translated.
+  const authored = defaultContent ? undefined : "en";
   const faqKeys = [
     "customBoost",
     "playTogether",
@@ -113,7 +115,13 @@ export function HomePage({
                   ? "Rank boosts, diamonds and accounts for <game>{{game}}</game>."
                   : "Rank boosts, diamonds and accounts."
               }
-              values={{ game: lead?.name }}
+              values={{
+                // The game name never splits across headline lines.
+                game:
+                  locale === "en"
+                    ? lead?.name
+                    : lead?.name.replaceAll(" ", "\u00a0"),
+              }}
               components={{ game: <bdi /> }}
             />
           </h1>
@@ -254,10 +262,16 @@ export function HomePage({
             {faqs.map((faq) => (
               <Disclosure
                 key={faq.question}
-                summary={faq.question}
+                summary={
+                  <bdi dir="auto" lang={authored}>
+                    {faq.question}
+                  </bdi>
+                }
                 headingLevel={3}
               >
-                <p>{faq.answer}</p>
+                <p dir="auto" lang={authored}>
+                  {faq.answer}
+                </p>
               </Disclosure>
             ))}
           </div>
@@ -266,8 +280,16 @@ export function HomePage({
           <p className="wrap home-later">
             {t("page.moreGames", {
               defaultValue: "More games coming: {{games}}.",
-              games: new Intl.ListFormat(locale, { type: "unit" }).format(
-                later.map((game) => game.name),
+              games: new Intl.ListFormat(locale, {
+                // Unit lists join Chinese names with no separator at all.
+                type: locale === "en" ? "unit" : "conjunction",
+              }).format(
+                // A name never splits, and Latin names keep their order in RTL.
+                later.map((game) =>
+                  locale === "en"
+                    ? game.name
+                    : `\u2068${game.name.replaceAll(" ", "\u00a0")}\u2069`,
+                ),
               ),
             })}{" "}
             <Link className="standalone-link" to="/games">
@@ -276,7 +298,11 @@ export function HomePage({
           </p>
         )}
         {content.notice && (
-          <p className="wrap home-notice">
+          <p
+            className="wrap home-notice"
+            dir={defaultContent ? undefined : "auto"}
+            lang={authored}
+          >
             {defaultContent
               ? t("page.defaultNotice", { defaultValue: content.notice })
               : content.notice}

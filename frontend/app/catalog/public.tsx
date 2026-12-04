@@ -251,8 +251,14 @@ function ServiceDetails({
           order (beside them from 768, below them on phones). */}
       <div className="configurator-head">
         <div className="configurator-title">
-          <h1>{service.name}</h1>
-          {intro.first && <p className="configurator-intro">{intro.first}</p>}
+          <h1 dir="auto" lang="en">
+            {service.name}
+          </h1>
+          {intro.first && (
+            <p className="configurator-intro" dir="auto" lang="en">
+              {intro.first}
+            </p>
+          )}
         </div>
         <FavoriteButton
           kind="service"
@@ -332,7 +338,9 @@ function ServiceDetails({
               defaultValue: "How pricing works",
             })}
           </h2>
-          <p>{intro.rest}</p>
+          <p dir="auto" lang="en">
+            {intro.rest}
+          </p>
         </section>
       )}
     </section>

@@ -15,7 +15,11 @@ export function goalLine(
       parts[parts.length - 1] = `${last}, ${field.display}`;
     else parts.push(field.display);
   }
-  return parts.join(locale === "ar" ? " ← " : " → ");
+  // Latin rank names in an RTL line: isolate each end (FSI…PDI) so stars
+  // and points stay with their rank and the arrow points start → goal.
+  return locale === "ar"
+    ? parts.map((part) => `\u2068${part}\u2069`).join(" ← ")
+    : parts.join(" → ");
 }
 
 function Facts({ fields }: { fields: readonly SharedField[] }) {
@@ -23,8 +27,8 @@ function Facts({ fields }: { fields: readonly SharedField[] }) {
     <dl className="order-details-grid">
       {fields.map((field) => (
         <div key={field.key}>
-          <dt>{field.label}</dt>
-          <dd>{field.display}</dd>
+          <dt dir="auto">{field.label}</dt>
+          <dd dir="auto">{field.display}</dd>
         </div>
       ))}
     </dl>

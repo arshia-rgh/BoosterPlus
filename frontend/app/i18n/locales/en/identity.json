@@ -213,7 +213,9 @@
     "enterTheCodeFromYourAuthenticatorApp": "Enter the code from your authenticator app.",
     "notYou": "Not you?",
     "signingOut": "Signing out…",
-    "googleSignInIsUnavailableRightNow": "Google sign-in is unavailable right now."
+    "googleSignInIsUnavailableRightNow": "Google sign-in is unavailable right now.",
+    "enterYourWorkEmail": "Enter your work email.",
+    "enterYourEmailAddress": "Enter your email address."
   },
   "mfaSetup": {
     "scanThisCodeWithYourAuthenticatorApp": "Scan this code with your authenticator app, then enter its six-digit code.",

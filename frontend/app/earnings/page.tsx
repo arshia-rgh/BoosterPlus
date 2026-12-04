@@ -333,7 +333,9 @@ function EarningsListView({ admin }: { admin: boolean }) {
                 </Link>
               </h3>
               {item.rank_route && (
-                <p className="earnings-route">{routeLine(item.rank_route)}</p>
+                <p className="earnings-route">
+                  {routeLine(item.rank_route, locale)}
+                </p>
               )}
               <strong>
                 {item.released ||
@@ -1272,7 +1274,9 @@ export function EarningsDetail({ admin = false }: { admin?: boolean }) {
             {item.game}
           </h2>
           {item.rank_route && (
-            <p className="earnings-route">{routeLine(item.rank_route)}</p>
+            <p className="earnings-route">
+              {routeLine(item.rank_route, locale)}
+            </p>
           )}
           <p className="earnings-sub">
             {admin ? (

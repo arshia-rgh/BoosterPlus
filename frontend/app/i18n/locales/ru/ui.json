@@ -227,7 +227,8 @@
   },
   "format": {
     "atLeast": "Не менее {{value}}",
-    "updated": "Обновлено {{time}}"
+    "updated": "Обновлено {{time}}",
+    "rankRoute": "{{from}} → {{to}}"
   },
   "validation": {
     "maximumCharacters": "Введите не более {{maximum, number}} символов."

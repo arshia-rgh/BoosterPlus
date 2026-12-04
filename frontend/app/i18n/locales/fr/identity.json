@@ -213,7 +213,9 @@
     "enterTheCodeFromYourAuthenticatorApp": "Saisissez le code de votre application d’authentification.",
     "notYou": "Ce n’est pas vous ?",
     "signingOut": "Déconnexion…",
-    "googleSignInIsUnavailableRightNow": "La connexion Google est indisponible pour le moment."
+    "googleSignInIsUnavailableRightNow": "La connexion Google est indisponible pour le moment.",
+    "enterYourWorkEmail": "Saisissez votre e-mail professionnel.",
+    "enterYourEmailAddress": "Saisissez votre adresse e-mail."
   },
   "mfaSetup": {
     "scanThisCodeWithYourAuthenticatorApp": "Scannez ce code avec votre application d’authentification, puis saisissez son code à six chiffres.",

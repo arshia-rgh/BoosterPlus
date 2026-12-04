@@ -213,7 +213,9 @@
     "enterTheCodeFromYourAuthenticatorApp": "認証アプリに表示されたコードを入力してください。",
     "notYou": "ご本人ではありませんか？",
     "signingOut": "ログアウトしています…",
-    "googleSignInIsUnavailableRightNow": "現在、Googleでのログインはご利用いただけません。"
+    "googleSignInIsUnavailableRightNow": "現在、Googleでのログインはご利用いただけません。",
+    "enterYourWorkEmail": "仕事用のメールアドレスを入力してください。",
+    "enterYourEmailAddress": "メールアドレスを入力してください。"
   },
   "mfaSetup": {
     "scanThisCodeWithYourAuthenticatorApp": "認証アプリでこのコードをスキャンして、6桁のコードを入力してください。",
