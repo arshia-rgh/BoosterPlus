@@ -1,12 +1,13 @@
 # Implementation progress
 
-## SIGNIN250 split sign-in page with the moving logo (4 December 2026)
+## SIGNIN250 split sign-in page with the moving logo, delivered (4 December 2026)
 
 - **Request:** the owner asked for a sign-in page with a very nice logo and small motion on one half and the existing sign-in card on the other, decided by the redesign sessions, then implemented and deployed (AGENTS.md SIGNIN250).
 - **Design:** four proposals and the art director's final `SPEC.md` in `docs/redesign/review-2026-11-15/signin-2026-12-04/`. DESIGN.md §1.1, §4.5, §6.9 and §15.9 updated.
 - **Implementation:** `identity/sign-in-layout.tsx` (stage, `ready` prop, one-shot decision), `sign-in-gate.css` (split, keyframes, `--sign-in-bar`), `sign-in.css`, one prop in `identity.tsx`. Deviations in `build-1/NOTES.md` and `build-2/NOTES.md`, all accepted by the reviewers; notably no `playora.scenes` read (scene boundary check).
 - **Reviews:** round 1: five PASS, impeccable FAIL (P2: a session check over 4 s made the revealed logo rebuild; also a 1–14 px phantom scroll). Round 2: all six PASS.
 - **Checks:** typecheck (three apps), ESLint/Stylelint/Prettier on changed files, i18n (no new keys), 470 files / 3,712 unit tests, 26 server tests, `test:portals` 5/5, `sign-in-split.spec.ts` 58/58 on desktop and mobile, budgets (shared CSS 9,210/9,216 unchanged; +791 B gz in the sign-in sheet) and the scene boundary.
+- **Release:** signed `7cbc1c4c` live since 16:09 UTC at unchanged schema 60, no migration (CI 47361757029, image build 47370040271, first-attempt activation). No pre-release backup (standing pause); rollback unqualified; never migrate down. See `docs/signin-release-2026-12-04.md`.
 - **Not covered:** WebKit/Safari, real devices, screen readers, a real window resize across 64rem.
 
 ## LANG249 header language switcher and language in the URL, delivered (4 December 2026)
