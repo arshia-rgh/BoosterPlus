@@ -85,7 +85,8 @@ export function localePrefix(locale: Locale): string {
 
 /** The language a storefront path names, or null for an unprefixed (English) path. */
 export function pathLocale(pathname: string): Locale | null {
-  const first = /^\/([^/]+)/.exec(pathname)?.[1] ?? "";
+  // `/ru.data` is the `/ru` home page's route data.
+  const first = /^\/([^/]+?)(?=\/|\.data$|$)/.exec(pathname)?.[1] ?? "";
   return (
     SUPPORTED_LOCALES.find(
       (locale) =>

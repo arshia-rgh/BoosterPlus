@@ -195,6 +195,9 @@ describe("storefront path languages", () => {
     expect(localePrefix("zh-Hans")).toBe("/zh-hans");
     expect(pathLocale("/zh-hans/games")).toBe("zh-Hans");
     expect(pathLocale("/ru")).toBe("ru");
+    expect(pathLocale("/ru.data")).toBe("ru");
+    expect(pathLocale("/zh-hans.data")).toBe("zh-Hans");
+    expect(pathLocale("/ru/games.data")).toBe("ru");
     expect(pathLocale("/en/games")).toBeNull();
     expect(pathLocale("/RU/games")).toBeNull();
     expect(pathLocale("/games")).toBeNull();
