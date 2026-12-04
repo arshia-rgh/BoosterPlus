@@ -14,6 +14,7 @@ import (
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/accountlisting"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/accountlistingrelease"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/predicate"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/discounts"
 )
@@ -173,8 +174,37 @@ func (s *Store) BrowseFiltered(ctx context.Context, f BrowseFilters) ([]PublicLi
 	if err != nil {
 		return result, "", err
 	}
+	// One read for the page's releases and one availability check per game.
+	releases, available := map[string]*ent.AccountListingRelease{}, map[string]bool{}
+	if len(rows) > 0 {
+		ids := make([]string, len(rows))
+		for i, row := range rows {
+			ids[i] = row.CurrentRelease
+		}
+		found, e := s.client.AccountListingRelease.Query().Where(accountlistingrelease.IDIn(ids...)).All(ctx)
+		if e != nil {
+			return result, "", e
+		}
+		for _, release := range found {
+			releases[release.ID] = release
+		}
+	}
 	for _, row := range rows {
-		value, e := publicListing(ctx, s.client, row)
+		var value PublicListing
+		var e error
+		if release := releases[row.CurrentRelease]; release == nil || release.ListingID != row.ID {
+			// A missing release keeps the single read's own error.
+			value, e = publicListing(ctx, s.client, row)
+		} else {
+			open, known := available[row.GameID]
+			if !known {
+				if open, e = accountsAvailable(ctx, s.client, row.GameID); e != nil {
+					return result, next, e
+				}
+				available[row.GameID] = open
+			}
+			value, _, e = projectRelease(row, release, open)
+		}
 		if e != nil {
 			return result, next, e
 		}

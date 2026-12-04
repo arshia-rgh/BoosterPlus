@@ -13,6 +13,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopstock"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/shortcache"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/supply"
 )
@@ -34,6 +35,9 @@ type Store struct {
 	// priceInterval is the automatic supplier price check cadence.
 	priceInterval     time.Duration
 	automaticCatalogs catalogImporter
+	// filters keeps each game's public filter facets (no prices or stock).
+	// Nil (worker, tests, fixtures) reads live.
+	filters *shortcache.Cache[PublicFilters]
 }
 
 // New constructs a store without running migrations or seeding commercial terms.
@@ -42,6 +46,13 @@ func New(client *ent.Client, auth *identity.Service, now func() time.Time) *Stor
 		now = time.Now
 	}
 	return &Store{client: client, auth: auth, now: now}
+}
+
+// WithFilterCache lets each API process answer a game's public filter facets
+// from its last read for ttl. Product pages, prices and stock always read live.
+func (s *Store) WithFilterCache(ttl time.Duration) *Store {
+	s.filters = shortcache.New[PublicFilters](ttl)
+	return s
 }
 
 // WithSupplier attaches a fixed-environment purchaser without enabling buying.

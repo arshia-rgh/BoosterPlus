@@ -19,6 +19,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/shop"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/shortcache"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/sitecontent"
 )
 
@@ -50,17 +51,30 @@ type ServiceFloors struct {
 type Store struct {
 	client *ent.Client
 	shop   *shop.Store
+
+	// kept answers the HTTP reads: the same milestones for every visitor.
+	// Nil (tests, fixtures) reads live.
+	kept *shortcache.Cache[Figures]
 }
 
 // New binds a figures store to the same database and shop store used by browsing.
-func New(client *ent.Client, store *shop.Store) *Store { return &Store{client, store} }
+func New(client *ent.Client, store *shop.Store) *Store { return &Store{client: client, shop: store} }
+
+// Cached lets each process answer the HTTP reads from one snapshot per scope
+// for ttl, far inside the five minutes a snapshot stays fresh for clients.
+func (s *Store) Cached(ttl time.Duration) *Store {
+	s.kept = shortcache.New[Figures](ttl)
+	return s
+}
 
 // Register keeps the old metrics contracts independently usable.
 func (s *Store) Register(auth *identity.Service) func(*http.ServeMux) {
 	return func(mux *http.ServeMux) {
 		handler := auth.ProtectRate("", "public-figures", 60, time.Minute, func(w http.ResponseWriter, r *http.Request, _ *identity.Principal) error {
 			w.Header().Set("Cache-Control", "no-store")
-			out, err := s.Read(r.Context(), r.PathValue("slug"), time.Now())
+			slug := r.PathValue("slug")
+			// Only published game slugs produce a value, so the keys stay bounded.
+			out, err := s.kept.Get(r.Context(), slug, func(ctx context.Context) (Figures, error) { return s.Read(ctx, slug, time.Now()) })
 			if errors.Is(err, sql.ErrNoRows) {
 				http.NotFound(w, r)
 				return nil

@@ -445,6 +445,27 @@ func projectListing(ctx context.Context, client *ent.Client, row *ent.AccountLis
 	if err != nil {
 		return PublicListing{}, "", err
 	}
+	available := false
+	if row.State == "published" {
+		if available, err = accountsAvailable(ctx, client, row.GameID); err != nil {
+			return PublicListing{}, "", err
+		}
+	}
+	return projectRelease(row, release, available)
+}
+
+// accountsAvailable reports whether the listing's game currently sells accounts.
+func accountsAvailable(ctx context.Context, client *ent.Client, gameID string) (bool, error) {
+	game, err := client.Game.Get(ctx, gameID)
+	if err != nil {
+		return false, err
+	}
+	return catalog.GameAvailable(ctx, client, game, "accounts")
+}
+
+// projectRelease is the projection without reads, so a browse page can load
+// its releases and each game's availability once instead of once per card.
+func projectRelease(row *ent.AccountListing, release *ent.AccountListingRelease, available bool) (PublicListing, string, error) {
 	data, err := decode[Product](release.Data)
 	if err != nil {
 		return PublicListing{}, "", err
@@ -481,18 +502,8 @@ func projectListing(ctx context.Context, client *ent.Client, row *ent.AccountLis
 	data.MediaIDs = []string{}
 	data.CoverMediaID, data.ThumbnailID, data.PictureIDs, data.VideoID = "", "", nil, ""
 	state := row.State
-	if state == "published" {
-		game, e := client.Game.Get(ctx, row.GameID)
-		if e != nil {
-			return PublicListing{}, "", e
-		}
-		available, e := catalog.GameAvailable(ctx, client, game, "accounts")
-		if e != nil {
-			return PublicListing{}, "", e
-		}
-		if !available {
-			state = "unavailable"
-		}
+	if state == "published" && !available {
+		state = "unavailable"
 	}
 	return PublicListing{ID: row.ID, ReleaseID: release.ID, Game: row.GameName, Slug: row.Slug, State: state, Product: data, Images: images, Thumbnail: thumbnail, Video: video}, videoID, nil
 }
