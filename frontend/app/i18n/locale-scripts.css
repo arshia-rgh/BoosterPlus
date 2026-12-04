@@ -90,9 +90,12 @@
 
   /* Rank geometry drawn in physical coordinates follows the mirrored stops:
      the jade ladder fill (clip-path inset() is physical), and the home
-     hero's climb line and its rim gap. Art, emblems and coins never flip. */
+     hero's climb line, its rim gap and its scenery, whose quiet places sit
+     under the pair's ends (it holds no words). Other art, emblems and coins
+     never flip. */
   .rank-ladder-fill:dir(rtl),
   .home-pair-stroke:dir(rtl),
+  .home-portal img:dir(rtl),
   .home-portal:dir(rtl)::after {
     scale: -1 1;
   }

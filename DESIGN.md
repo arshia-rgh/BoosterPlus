@@ -238,7 +238,7 @@ Voice: plain sentence-case English. Headings name things ("Mobile Legends accoun
 
 1. **Task first.** The primary action of home and the game hub is inside the first screen at 390 × 844 and 1440 × 900 (P-1, P-5).
 2. **Jade means "you can act" or "you selected this"; champagne means "money".** No other use of either colour. Jade is never a status colour (R-004).
-3. **The product is the picture.** No generated scenery, characters or backdrops anywhere (R-001). Game art appears only through a portal, and only in the two places of §1.1. Words never sit on art, with two exceptions: the NewsCard overlay for articles with a cover (D5), and the hero pair's labels over the homepage portal, each on its own dark backing (P-4).
+3. **The product is the picture.** No generated scenery, characters or backdrops anywhere (R-001), with one exception: the homepage portal's owner-supplied picture (§15.10). Game art appears only through a portal, and only in the two places of §1.1. Words never sit on art, with one exception: the NewsCard overlay for articles with a cover (D5).
 4. **Tone, not shadow.** Surfaces separate by the surface ladder and the World bands. Exactly one shadow exists, for floating layers.
 5. **Motion explains change.** No ambient loops, no scroll-reveal, no text motion, no entrance on hero text (R-033). The authored motions are listed in §10.3. Nothing moves near money.
 6. **One pattern per job.** One ladder, one stepper, one consent, one filter bar, one pager, one money formatter, one date formatter, one dialog, one tile language.
@@ -280,7 +280,7 @@ Both families are self-hosted (the CSP has no font CDN), `font-display: swap`, w
 | `--fs-numeral` | `clamp(2.5rem, 2rem + 2vw, 3.5rem)` 40 → 56 | 1 | 560 | 118% | 0 | Tile plate numerals only (diamond amounts, skin counts; P-2), tabular |
 | `--fs-h2` | `clamp(1.5rem, 1.25rem + 1vw, 2rem)` 24 → 32 | 1.15 | 560 | 106% | −0.015em | Section headings; record titles (`h1.record-title`); prices in a buy panel; plate names for passes and bundles |
 | `--fs-title` | 1.5rem / 24 (line 30) | 1.25 | 600 | 100% | 0 | The games-directory row name only (R-037) |
-| `--fs-h3` | 1.25rem / 20 | 1.3 | 600 | 100% | 0 | Card titles, panel and dialog headings, hero pair labels |
+| `--fs-h3` | 1.25rem / 20 | 1.3 | 600 | 100% | 0 | Card titles, panel and dialog headings |
 | `--fs-lead` | 1.125rem / 18 | 1.6 | 400 | 100% | 0 | Lead paragraphs; reading body on news, policies, How it works |
 | `--fs-body` | 1rem / 16 | 1.55 | 400 | 100% | 0 | Default text, inputs, buttons (500), field labels (500) |
 | `--fs-small` | 0.875rem / 14 | 1.45 | 400 / 500 | 100% | 0 | Help text, table cells, metadata, rank-sheet names |
@@ -401,7 +401,7 @@ Also in the token file, each for one named purpose only: `--print-ink` and `--pr
 | `--focus` | 15.58 | 14.51 | 13.15 | 11.39 | 16.22 | Focus ring |
 | `--line` | 1.77 | 1.65 | 1.49 | 1.29 | 1.84 | Decoration only, by design |
 
-Other measured pairs: `--on-action` on `--action` **11.65:1** (hover 13.02, pressed 9.10). Status colours on their own tint over canvas: warning 8.37, danger 7.02, info 8.59; `--text` on any tint ≥ 13.18. Portal rim (jade 60% over canvas) 4.84:1; the rim is decorative. `--text` on `--selection` **7.17:1**. Labels over the homepage portal measured ≥ 4.5:1 at their bounding box (P-4 acceptance).
+Other measured pairs: `--on-action` on `--action` **11.65:1** (hover 13.02, pressed 9.10). Status colours on their own tint over canvas: warning 8.37, danger 7.02, info 8.59; `--text` on any tint ≥ 13.18. Portal rim (jade 60% over canvas) 4.84:1; the rim is decorative. `--text` on `--selection` **7.17:1**. The home pair's rings over the portal picture: Goal `--action` and Now `--text-subtle`, each beside its own `--surface-2` disc.
 
 **Rule:** a new foreground/background pair may ship only if it appears in this matrix or is measured and added here.
 
@@ -410,7 +410,7 @@ Other measured pairs: `--on-action` on `--action` **11.65:1** (hover 13.02, pres
 - **Jade** is used for: primary button fill, inline and standalone links, selected indicators (radio, checkbox fill, tab underline, current nav underline, the goal ring, the climb stroke, the selected rank cell), unread dots, and the two portal rims. Never for headings, body emphasis, section backgrounds, status words or pills (R-004), or as a "done" tick.
 - **Champagne** is used for every money figure: prices, balances, totals, fee lines, booster pay, struck-price context, discount badge text and the wallet chip figure. Never for buttons, notices (the shop region notice is amber, R-069), icons that are not money, borders, plates or decoration. A discount badge is champagne text because it states a price change on a price; the percentage choices in a control (such as the seller-discount chips) are selection controls, so their pressed state is jade and their figures are body text.
 - **Violet/lavender is banned** in PLAYORA's own UI. The licensed Mythic and Mythical Immortal emblems keep their violet gems (owner, A-Q4).
-- **No gradients on UI.** Two gradients exist, both over art: the NewsCard overlay (D5) and the homepage portal's lower scrim (P-4, §5.5). The portal's rim break is a `conic-gradient` *mask*, not a visible gradient.
+- **No gradients on UI.** One gradient exists, over art: the NewsCard overlay (D5). The portal's rim break is a `conic-gradient` *mask*, not a visible gradient.
 - **Links** (R-005): every link is jade, or underlined when it sits in body copy.
 - Colour never carries meaning alone: every status has a word.
 
@@ -579,7 +579,7 @@ Native `<dialog>` and `popover` render in the top layer. **Focus not obscured (2
 
 **Pictures** (R-002, R-030): radius `--radius-card`; no rim; a 1 px hairline only on `--surface-1`; full-bleed images have no frame. Native `loading="lazy"` (except above-the-fold art), `srcset`/`sizes`, AVIF then WebP, a reserved `aspect-ratio`, `decoding="async"`, a `--surface-2` placeholder. Never a broken-image icon and never "Artwork unavailable" text. A failed image keeps its reserved box on `--surface-2` (`[data-failed]`), so nothing shifts.
 
-**Where pictures are allowed** (R-001 as amended): rank emblems and medallions; item renders on the shop item page (beside the amount) and, since 29 November 2026, inside shop card plates behind the amount (§6.7); seller screenshots in the account-detail gallery and the listing's own thumbnail in its account card plate (§6.7); news covers; the owner-approved service-row pictures (asset 7 for Accounts and, since 4 December 2026, its Boosting, Shop and News companions in `docs/brand/playora/service-renders-2026-12-04/`); the share image (asset 8, not shown on pages); the game thumbnail of at most 160 × 90 on `/games` rows and in the header Games menu (asset 3; A-Q5); and the two portals below. Nothing else, and never generated scenery.
+**Where pictures are allowed** (R-001 as amended): rank emblems and medallions; item renders on the shop item page (beside the amount) and, since 29 November 2026, inside shop card plates behind the amount (§6.7); seller screenshots in the account-detail gallery and the listing's own thumbnail in its account card plate (§6.7); news covers; the owner-approved service-row pictures (asset 7 for Accounts and, since 4 December 2026, its Boosting, Shop and News companions in `docs/brand/playora/service-renders-2026-12-04/`); the share image (asset 8, not shown on pages); the game thumbnail of at most 160 × 90 on `/games` rows and in the header Games menu (asset 3; A-Q5); and the two portals below. Nothing else, and never generated scenery, except the homepage portal's owner-supplied picture (§15.10).
 
 **The portal** (the signature shape, P-4): one per page at most, only on `/` at ≥ 1024.
 
@@ -597,28 +597,25 @@ Native `<dialog>` and `popover` render in the top layer. **Focus not obscured (2
   mask: conic-gradient(/* … */);
   pointer-events: none;
 }
-.home-portal::before {                         /* the lower scrim (P-4) */
-  content: ""; position: absolute; inset: 0; border-radius: inherit;
-  background: linear-gradient(to top, rgb(6 17 13 / 70%), transparent 45%);
-}
 ```
 
-- It holds the approved emblem-free battleground plate (asset 3b), `alt=""`, `loading="eager"`, `fetchpriority="low"`; the h1 stays the largest contentful paint.
-- The hero's focal pair (§7.4) is drawn **in front**: the Now emblem sits half outside the bottom-left edge and the climb stroke crosses the rim.
-- A lower scrim (canvas at 70% fading to transparent over the bottom 45%) sits over the picture. The pair's labels each sit on their own dark backing (`rgb(6 17 13 / 82%)`, `--radius-sm`, padding `--space-1` `--space-2`), so they read at ≥ 4.5:1 wherever they fall (§3.4).
-- It is static. Nothing in it moves, and it carries no other words.
+- It holds the top square of the owner-supplied climb picture (§15.10): a dark, calm landing in the lower left and a plain gateway in the upper right. `alt=""`, `loading="eager"`, `fetchpriority="low"`.
+- The frame's size, shape and place are the owner's (§15.10). In English the h1 is the largest contentful paint on a cold load (240,845 px² at 1280 and 261,480 at 1440, against the plate's 230,400). Where the headline is shorter (Arabic, Chinese), or once the web font is cached (Latin headline 212,000 at 1280), the picture can be the largest paint, as it could before this change.
+- The hero's focal pair (§7.4) stands **inside** it: the Now disc over the landing, the Goal disc over the gateway.
+- No scrim and no words. In right-to-left pages the picture, the stroke and the rim gap are mirrored (`scale: -1 1`), so the landing stays under Now.
+- It is static. Nothing in the picture moves.
 
 **The hub banner** (P-5): on a game with owner-approved art, one 21:9 aperture (`aspect-ratio: 21 / 9`), radius `--radius-aperture` (12 px), with `--rim-aperture`. A game without approved art shows no banner and no empty box.
 
 The rim is reserved for real art through a portal: the homepage portal, the hub banner and the account-detail gallery. Plates, thumbnails and every other picture have none.
 
-**Words on art:** never, except the NewsCard overlay for articles with a cover (D5) and the hero pair labels on their backings over the homepage portal (P-4).
+**Words on art:** never, except the NewsCard overlay for articles with a cover (D5).
 
 ### 5.6 The medallion coins (the only 3D)
 
 Three.js renders only the **rank medallion coins** (OA-2 "Ship 3D coins"): a procedural coin with a dark plate, a steel rim and the licensed emblem face, lit by `RoomEnvironment`. No glTF and no HDR.
 
-- **Where:** the home hero's focal pair (two coins, 128 and 160 px; P-1); the rank ladder's two endpoints on the configurator and the package page; and one coin in the rank-up block of a completed boost on its first view (P-3). Exactly two coins on any page that shows a ladder or pair, and one on the order record. Nowhere else.
+- **Where:** the home hero's focal pair (two coins, each 80% of its disc: 102 and 128 px; P-1); the rank ladder's two endpoints on the configurator and the package page; and one coin in the rank-up block of a completed boost on its first view (P-3). Exactly two coins on any page that shows a ladder or pair, and one on the order record. Nowhere else.
 - **When:** Full tier only, loaded lazily (on home after `load` plus idle; on the order record only when the moment will play), never before the largest contentful paint. Never under reduced motion (device or the Reduce motion setting), Save-Data, forced colours, low memory, without WebGL 2, or on the Light and Static tiers. Otherwise the 2D emblem stands in the same box.
 - **Layout never depends on the tier:** the coin box is reserved by CSS, and the 2D emblem and the coin occupy the same size.
 - **No 3D in the staff apps** (R-019): the admin and booster bundles contain no Three.js or scene code, checked by `scripts/check-scene-budget.mjs --boundary`. A read-only 2D ladder may appear in admin views.
@@ -730,7 +727,7 @@ Shared: the whole card is one link (an `<a>` on the title with a `::after` click
 |---|---|---|---|
 | **Games directory row** (R-037) | World | Full-width 120 px row: the 160 × 90 thumbnail (only with approved art), the name in `--fs-title`, services with counts, an "Open" arrow | Coming games: a plain text list |
 | **Service row** (R-034, F-10) | World | The service's approved 4:3 picture on the same 96 × 72 `--surface-2` plate in every row (4 December 2026); a failed picture keeps its empty plate · name · one line (home and the hub share a default; the catalog's own service description replaces it on the hub) · one real figure from catalog data, hidden if absent | Whole-row link; with enlarged text the words wrap under the plate |
-| **NewsCard with a cover** | World | Cover fills the card; title and mono date over a bottom gradient | Words over art (D5); the only other case is the hero pair labels over the homepage portal (P-4); 4.5:1 measured per card |
+| **NewsCard with a cover** | World | Cover fills the card; title and mono date over a bottom gradient | Words over art (D5), the only case; 4.5:1 measured per card |
 | **ReviewCard** | Either | Stars (icon + "5 out of 5") · quote · "Verified buyer" · date · staff response disclosure | `article`, no heading |
 | **List row** (R-016, R-076) | Ledger | The whole row is the link, no underline; title = the order or product title (16/600); second line kind · game · mono ref; status word; amount at the end in champagne mono; time at the end | Rows separated by hairlines inside one panel; hover `--surface-2`; 56 px |
 | **Booster order card** (R-093) | Ledger | Title = the service name or the route ("Legend II ★3 → Mythic"); game · play mode · mono ref; status word; progress bar with "%"; next session; pay in champagne with "agreed" | One whole-card link, no inner links |
@@ -830,7 +827,7 @@ One component (`catalog/rank-ladder.tsx`) on the configurator Goal step, reused 
 | Template | Layout at 1440 (12 columns) | At 390 |
 |---|---|---|
 | **Home** (R-020, P-6) | Hero (canvas) → services (sunken) → How buying works (canvas) → featured offers (sunken) → sell your account (canvas) → what buyers say (sunken) → questions, with the "More games coming" line from catalog data (canvas) → footer. Natural section heights; nothing pinned or scroll-linked | Same order, one column |
-| **Home hero** (R-032, P-1, P-4, D4–D6) | `min-block-size: calc(100svh - var(--header-h))`, centred. Columns 1–7: h1 ("Rank boosts, diamonds and accounts for Mobile Legends.", `--fs-display`, `max-inline-size: 14ch`), the quiet service-link row, then "Build this climb" (primary) and "Browse packages" (link). Columns 8–12: the 480 × 480 portal with the **focal pair** in front: Now 128 px lower-left, Goal 160 px upper-right, joined by a 2 px `--action` stroke, labels in `--fs-h3`, `aria-hidden` (the track below speaks the state). Row 2: the interactive ladder. At 1024: pair 96 / 120 px, portal 360 × 360. No price line except the visitor's own real estimate (D5). The h1 is visible at first paint | h1 · links · From/To rows · actions. No portal, no pair. At 768: h1 (≤ 3 lines) then the track |
+| **Home hero** (R-032, P-1, P-4, D4–D6) | `min-block-size: calc(100svh - var(--header-h))`, centred. Columns 1–7: h1 ("Rank boosts, diamonds and accounts for Mobile Legends.", `--fs-display`, `max-inline-size: 14ch`), the quiet service-link row, then "Build this climb" (primary) and "Browse packages" (link). Columns 8–12: the 480 × 480 portal (360 × 360 at 1024), centred beside the text, with the **focal pair** inside it. Each end is the ladder's endpoint mark, enlarged: a `--surface-2` disc with a 2 px ring (Now 128 px, lower at the start side, ring `--text-subtle`; Goal 160 px, upper at the end side, ring `--action`, or `--warning` when the goal is not above Now; 96 and 120 px at 1024; each 10% of the frame in from its corner), holding the emblem or coin at 80% of the disc, so it is never drawn above the sprite's own pixels and a rank change downloads nothing. The ends are joined ring to ring by a 2 px `--action` stroke cut into one piece per rank climbed (one dashed `--warning` line when invalid). No labels: the pair has no words and is `aria-hidden` (the track below speaks the state). **Preview:** resting the mouse on a stop for 80 ms, or focusing it, shows that rank in the end being edited without choosing it; the stroke turns `--line-control` and that end's ring clears, because jade means chosen. Leaving (after 120 ms), blur, a mode switch or a choice ends it. Touch has no preview. The track never changes during a preview. Row 2: the interactive ladder. No price line except the visitor's own real estimate (D5). The h1 is visible at first paint | h1 · links · From/To rows · actions. No portal, no pair. At 768: h1 (≤ 3 lines) then the track |
 | **Games directory** | Full-width rows (§6.7) | Same |
 | **Game hub header** (P-5, R-039) | Columns 1–5: h1 (`--fs-display`), lead (`max-inline-size: 40ch`), "Save game to favorites". Columns 6–12: the 21:9 banner (about 750 × 321). Then "Choose a service" as whole-card rows; the first service row starts above y = 900 | Banner full width, then the h1 (`--fs-h1`) and lead. Without approved art: no banner, the h1 alone |
 | **Boosting list** (R-040) | A full-width "Custom boost" band with the read-only ladder and "Build a custom boost", then package tiles (3 across from 1024, 2 at 768–1023) | One column |
@@ -971,7 +968,7 @@ The earlier duration tokens stay until their consumers migrate to the three I-3 
 | Popover / menu entry | From `opacity: 0; scale: .97`, `--dur-base` |
 | Disclosure | Height via `interpolate-size` where supported, else instant |
 | **Ladder first view** | The climbed stretch fills once over `--dur-fill`, `--ease-out` |
-| **Ladder value change** | Marks and stroke move over `--dur-value`, `--ease-out`. The hero pair changes in the same frame as the track; its stroke redraw over `--dur-value` (P-1) is not built yet (§15.8) |
+| **Ladder value change** | Marks and stroke move over `--dur-value`, `--ease-out`. The hero pair changes in the same frame as the track; its stroke redraw over `--dur-value` (P-1) is not built yet (§15.8). On a preview or a change the coin turns (Full tier) or the 2D emblem fades in on the same element (opacity 0 to 1, scale 0.92 to 1, `--dur-hover`, `--ease-out`; nothing under reduced motion) |
 | **Paid step** (R-079) | The "Paid" segment of the step track fills over 320 ms once, for every order kind; the amount is static; the check appears with no motion of its own (D8) |
 | **Completed boost** (R-079, P-3, D9, D17) | §11.2 |
 | Shop and account completion | A plain status change with a still check (D9) |
@@ -992,7 +989,7 @@ The earlier duration tokens stay until their consumers migrate to the three I-3 
 
 | Moment | Where | Spec |
 |---|---|---|
-| **Hero pair** (P-1) | Home, ≥ 1024 | Two coins (128 / 160 px; 96 / 120 at 1024) in the focal pair; the track's endpoints are then 2D. No entrance motion |
+| **Hero pair** (P-1) | Home, ≥ 1024 | Two coins in the focal pair, each 80% of its disc (102 / 128 px; 77 / 96 at 1024); the track's endpoints are then 2D. A coin never waits for a 320 px face: the sheet cell draws at once. No entrance motion |
 | **Ladder endpoints** | Configurator, package page | Two coins at the D2 endpoint sizes |
 | **Rank-up** (P-3, R-079) | `/orders/:id` of a **completed boost** that passes the moment eligibility and refund gates (D9, D17) | The status card leads with the goal emblem in a 160 px box with a 2 px `--action` ring (120 at 768, 96 at 390), then the target rank as data ("Mythic ★0") in `--fs-h1` width 112% (`--fs-h2` below 1024), "Your order is finished." in `--fs-lead`, the proof line, the ladder and the step track. On the first view at Full tier, the coin turns once from the starting rank's face to the goal's (≤ 360 ms, `--ease-out`, the face swaps at half turn) while the ladder fills over 600 ms; the check appears at 600 ms; everything is still by 600 ms. Every later view, other tiers and reduced motion: the 2D emblem, ladder full. Three.js loads only when the moment will play. The card holds no amount. The block's space is reserved from first paint while the refund and case reads run; an ineligible order removes it (a known small shift on slow networks, §15.8) |
 
@@ -1005,7 +1002,7 @@ The byte limits are enforced by the scripts; every limit is frozen; raising one 
 | Three.js code for the coins | ≤ 130 KB gz, lazily loaded, never before LCP (R-018) |
 | Emblem faces | ≤ 60 KB each, ≤ 600 KB total; first view ≤ 130 KB (D10) |
 | Home route JS / home CSS / root CSS | 12 KiB gz / 8 KiB gz / 9 KiB gz (D7) |
-| Portal plate (asset 3b) | 960² ≤ 180 KB, 480² ≤ 90 KB (the existing hero-artwork ceilings in `check-home-budget.mjs`) |
+| Portal plate (`mlbb-climb`) | 960² ≤ 180 KB, 480² ≤ 90 KB (the existing hero-artwork ceilings in `check-home-budget.mjs`) |
 | Phone LCP | Within build 26 + 10% on every measured route (the review's baseline; measured by the §4 measurement step, not enforced by a script) |
 | Web vitals | LCP ≤ 2.5 s (mid-range phone), CLS 0 target and < 0.1 limit, INP ≤ 200 ms (targets, measured, not script-enforced) |
 
@@ -1044,9 +1041,9 @@ Also: `touch-action: manipulation` on controls; hover never carries information;
 
 ### 13.1 Never
 
-- Generated scenery, fantasy paintings, characters or backdrops; game art outside the homepage portal and the hub banner (thumbnails on `/games` rows and in the Games menu excepted); pictures on tiles other than the two exceptions in §6.7 (owner, 29 November 2026); the "P" logo as a card stand-in (R-066).
+- Generated scenery, fantasy paintings, characters or backdrops (the homepage portal's owner-supplied picture excepted, §15.10); game art outside the homepage portal and the hub banner (thumbnails on `/games` rows and in the Games menu excepted); pictures on tiles other than the two exceptions in §6.7 (owner, 29 November 2026); the "P" logo as a card stand-in (R-066).
 - A jade rim on any picture other than the two portals and the account-detail gallery (R-002).
-- Glass panels, `backdrop-filter` blur; translucent overlays or scrims over art, except the NewsCard overlay and the homepage portal's lower scrim; scrims behind the hero h1.
+- Glass panels, `backdrop-filter` blur; translucent overlays or scrims over art, except the NewsCard overlay; scrims behind the hero h1.
 - Jade headline or status text; jade "done" marks; champagne buttons, notices, borders, plates or decoration; violet or lavender in PLAYORA's own UI; neon, HUD, terminal or glitch styling.
 - Uppercase letter-spaced kickers or labels; `text-transform: uppercase`; soft hyphens in rank names.
 - Several status pills in one row; a pill outside the order-record header (R-004).
@@ -1153,7 +1150,7 @@ The 13 November instruction asked for a much richer Three.js experience, and the
 - **Asset requests 4 and 8:** an intro clip and a scroll video, both declined.
 - **OA-2:** keep only the medallion coins ("Ship 3D coins").
 
-Items 13–22 of the old table are therefore superseded by §5.6 and §11. Still in force from them: dark only; jade for action and selection, champagne for money and never in 3D; no violet; no glass or words on art (D5 and the P-4 pair labels excepted); no carousels, card tilt, text motion, scroll-reveal, shimmer or confetti; no motion near money; staff panels free of 3D code (invariant 21). The full text is in the retired copy of this file.
+Items 13–22 of the old table are therefore superseded by §5.6 and §11. Still in force from them: dark only; jade for action and selection, champagne for money and never in 3D; no violet; no glass or words on art (D5 excepted); no carousels, card tilt, text motion, scroll-reveal, shimmer or confetti; no motion near money; staff panels free of 3D code (invariant 21). The full text is in the retired copy of this file.
 
 ### 15.5 Approved after the independent design review (14 November 2026)
 
@@ -1224,6 +1221,22 @@ The rebuild under `docs/redesign/review-2026-11-15/implementation-plan.md` ran 2
 The owner asked: "for the sign-in page i want to make it better, current sign in modal is ok, but i want those kinds of sign in pages that in the half of the page is very nice logo with some small motions and the other half is the sign in modal, please use the redesign sessions and let them decide about more beatiful sign-in page as i told you and then implement and then deploy".
 
 This releases R-010 for the brand wordmark on the sign-in page only (§1.1, §4.5, §6.9). Game art, characters, scenes and WebGL stay off every sign-in portal. The art director's final specification is [signin-2026-12-04/SPEC.md](docs/redesign/review-2026-11-15/signin-2026-12-04/SPEC.md), with the brief beside it.
+
+### 15.10 Owner decision: the home hero picture and pair (4 December 2026)
+
+The owner said of the home hero's portal: "i dont like this image and also the rank images for first time click not load properly and have delay", asked that two designers (ui-ux-pro-max and design-taste-frontend) "decide about the image and how align with that interactive rank picker", said "the rank picker interactive is good so keep it", accepted a hover preview ("the hover interactive idea is accdeptable"), and said "for new images just give me the prompt and i will bring you the image". The owner then supplied the picture (`docs/brand/playora/battleground-2026-12-04/battleground-v3-1920x2400.png`, made by their own generator from the designers' prompt). Both designers passed a 4:5 build in review round 2. The owner then said of that build: "i dont like the new image position and size and X:X i want the position and size of like the old one". The frame is therefore the old one: 480 × 480 (360 at 1024), centred beside the text. The designers have not reviewed the pair inside the square frame.
+
+What this changes, for the homepage portal and pair only (§1.3, §5.5, §5.6, §7.4, §10.3, §11, §13):
+
+- **The picture.** The asset-3b battleground plate is replaced by the top square of the owner-supplied climb picture: a dark landing under Now, a plain gateway behind Goal. It is the one exception to "no generated scenery" (R-001). Asset 3b is no longer shown anywhere. On export the picture is graded to the page's green, as both designers asked: hue −35°, then each channel's excess above 72 is halved (mean hue 169°; the jade Goal ring keeps at least 3:1 against what is behind it).
+- **The frame.** Unchanged from before: 480 × 480 (360 at 1024), centred beside the text. With it comes the old limit: the picture can be the largest contentful paint where the headline is shorter or the web font is cached (§5.5). The designers' 4:5 frame, which kept the h1 the largest paint in all seven languages, was not adopted.
+- **The pair.** Each end is the ladder's endpoint mark, enlarged (disc and ring), inside the frame; no labels, no scrim, no words on the picture. The stroke is cut into one piece per rank climbed.
+- **Preview.** Hovering or focusing a stop previews that rank in the pair without choosing it (§7.4).
+- **The first-click delay.** It was the coin waiting about 800 ms for a 320 px face file. The pair's emblem is now never drawn above the sprite sheet's own pixels, so at device pixel ratio 2 or less a rank change downloads nothing; a coin that does need a face draws the sheet cell at once; the other faces warm at idle.
+
+Awaiting the owner's word: the coins turning on a hover preview (§10 allows motion only on a user action; a hover is treated as one here); and the pair without rank names. Unchanged by this work: at 1280 × 800 and 1440 × 900 the ladder's lower labels fall below the first screen.
+
+Not covered: Safari, Firefox, real devices, screen readers; the six other languages were measured in the English development page with the headline, `lang`, `dir` and the locale sheet set by hand.
 
 ---
 

@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -238,6 +239,7 @@ export default function RankLadder({
   firstFill = true,
   medallions = false,
   disabled = false,
+  preview,
 }: {
   slug: string;
   options: readonly Option[];
@@ -270,6 +272,13 @@ export default function RankLadder({
    * divs, which a disabled fieldset does not disable by itself.
    */
   disabled?: boolean | undefined;
+  /**
+   * The home pair's preview (owner, 4 December 2026): called with the option
+   * a click on a stop would choose once the pointer rests on it (80 ms) or
+   * focus reaches it, and with undefined when that ends, when the stop is
+   * off, and on any choice. The track itself never changes on a preview.
+   */
+  preview?: ((side: LadderSide, key: string | undefined) => void) | undefined;
 }) {
   const { t } = useI18n("catalog");
   const id = useId();
@@ -353,6 +362,28 @@ export default function RankLadder({
     if (index === toStop) return;
     const pick = goalChoice(stop.group, fromIndex);
     if (pick) change("goal", pick.option.key);
+  };
+
+  const previewTimer = useRef(0);
+  useEffect(
+    () => () => {
+      window.clearTimeout(previewTimer.current);
+    },
+    [],
+  );
+  const show = (index: number | undefined, wait: number) => {
+    if (!preview) return;
+    window.clearTimeout(previewTimer.current);
+    const stop = index === undefined ? undefined : stops.at(index);
+    const key =
+      !stop || lockedNow()
+        ? undefined
+        : mode === "current"
+          ? stop.group.entries[0]?.option.key
+          : goalChoice(stop.group, fromIndex)?.option.key;
+    previewTimer.current = window.setTimeout(() => {
+      preview(mode, key);
+    }, wait);
   };
 
   const selected = mode === "current" ? fromStop : toStop;
@@ -463,6 +494,7 @@ export default function RankLadder({
                 onChange={() => {
                   setMode(side);
                   setFocusStop(undefined);
+                  show(undefined, 0);
                 }}
               />
               <span>
@@ -538,6 +570,37 @@ export default function RankLadder({
                         if (lockedNow()) return;
                         setFocusStop(index);
                         if (!off) choose(mode, index);
+                        show(undefined, 0);
+                      }
+                }
+                // A resting mouse (80 ms) or focus previews; a moving one
+                // does not flicker (the leave waits 120 ms for the next stop).
+                onPointerEnter={
+                  readOnly || !preview
+                    ? undefined
+                    : (event) => {
+                        if (event.pointerType === "mouse") show(index, 80);
+                      }
+                }
+                onPointerLeave={
+                  readOnly || !preview
+                    ? undefined
+                    : (event) => {
+                        if (event.pointerType === "mouse") show(undefined, 120);
+                      }
+                }
+                onFocus={
+                  readOnly || !preview
+                    ? undefined
+                    : () => {
+                        show(index, 0);
+                      }
+                }
+                onBlur={
+                  readOnly || !preview
+                    ? undefined
+                    : () => {
+                        show(undefined, 0);
                       }
                 }
                 onKeyDown={

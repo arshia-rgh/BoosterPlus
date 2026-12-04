@@ -173,14 +173,14 @@ it("leads with the D6 headline, the quiet service links and Build this climb (R-
   expect(
     container.querySelector(".home-story, .stage, canvas, .aperture"),
   ).toBeNull();
-  // The only pictures are the rank emblems, the P-4 portal's asset-3b
-  // plate and the four approved service pictures.
+  // The only pictures are the rank emblems, the P-4 portal's picture and
+  // the four approved service pictures.
   expect(
     [...container.querySelectorAll("img:not([data-rank])")].map((img) =>
       img.getAttribute("src"),
     ),
   ).toEqual([
-    "/artwork/portal/mlbb-plate-480.webp",
+    "/artwork/portal/mlbb-climb-480.webp",
     "/artwork/service-cards/boosting-card-240.webp",
     "/artwork/service-cards/shop-card-240.webp",
     "/artwork/service-cards/accounts-card-240.webp",
@@ -235,6 +235,66 @@ it("carries the visitor's rank pair, without stars, to the configurator", () => 
   );
 });
 
+it("previews a focused stop in the pair without choosing it, one stroke piece per rank climbed", () => {
+  vi.useFakeTimers();
+  try {
+    const { container } = show({ ...defaultHome, catalog, heroClimb: climb });
+    const pair = container.querySelector(".home-pair") as HTMLElement;
+    const goal = () =>
+      pair
+        .querySelector('[data-pair-end="goal"] img')
+        ?.getAttribute("data-rank");
+    const pieces = () => pair.querySelectorAll(".home-pair-stroke line").length;
+    // The example climb, Epic V to Legend V: one rank, one piece, no words.
+    expect([goal(), pieces(), pair.textContent]).toEqual(["legend", 1, ""]);
+    fireEvent.click(screen.getByRole("radio", { name: "Goal" }));
+    const stop = (name: string) => {
+      const found = screen
+        .getAllByRole("option")
+        .find((option) => option.getAttribute("aria-label") === name);
+      if (!found) throw new Error(`expected a ${name} stop`);
+      return found;
+    };
+    fireEvent.focus(stop("Mythical Glory"));
+    act(() => {
+      vi.runAllTimers();
+    });
+    expect([goal(), pieces(), pair.dataset.preview]).toEqual([
+      "glory",
+      4,
+      "goal",
+    ]);
+    // The track and the climb are untouched by a preview.
+    expect(stop("Legend")).toHaveAttribute("aria-selected", "true");
+    expect(
+      screen.getByText("Example climb. Pick your own ranks."),
+    ).toBeVisible();
+    // A stop below the current rank previews nothing.
+    fireEvent.focus(stop("Warrior"));
+    act(() => {
+      vi.runAllTimers();
+    });
+    expect([goal(), pair.dataset.preview]).toEqual(["legend", undefined]);
+    fireEvent.focus(stop("Mythic"));
+    fireEvent.blur(stop("Mythic"));
+    act(() => {
+      vi.runAllTimers();
+    });
+    expect([goal(), pair.dataset.preview]).toEqual(["legend", undefined]);
+    // Choosing it ends the preview on the chosen rank.
+    fireEvent.click(stop("Mythic"));
+    act(() => {
+      vi.runAllTimers();
+    });
+    expect([goal(), pieces(), pair.dataset.preview]).toEqual([
+      "mythic",
+      2,
+      undefined,
+    ]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
 it("makes the climb the visitor's own once an end changes", () => {
   show({ ...defaultHome, catalog, heroClimb: climb });
   fireEvent.click(screen.getByRole("radio", { name: "Goal" }));

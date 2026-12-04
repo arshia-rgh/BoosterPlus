@@ -54,8 +54,9 @@ export function faceCell(family: string) {
 /**
  * A box drawn at more device pixels than the 2D sheet's cell (the 160 px
  * home pair and rank-up coins, D10, build 27) takes this family's own
- * 320 px face file instead of the sheet cell: 13–22 KB each, loaded only
- * for the faces on screen (D10: two shown first, ≤ 130 KB).
+ * 320 px face file instead of the sheet cell: 13–22 KB each, loaded first
+ * for the faces on screen (D10: two shown first, ≤ 130 KB); the home pair
+ * then warms the rest at idle (warmFaces).
  */
 export function faceFile(family: string) {
   return faceCell(family)
@@ -294,25 +295,34 @@ function loadSprite(state: Shared, box: HTMLElement) {
   });
 }
 
+/** Requests a family's 320 px face once; an endpoint showing it redraws. */
+function loadFace(state: Shared, family: string) {
+  const file = faceFile(family);
+  if (!file || state.files.has(family)) return;
+  state.files.set(family, null);
+  new TextureLoader().load(file, (texture) => {
+    texture.colorSpace = SRGBColorSpace;
+    if (shared !== state) {
+      texture.dispose();
+      return;
+    }
+    state.files.set(family, texture);
+    // A warmed face is not on screen: only an endpoint showing it redraws.
+    for (const view of state.views)
+      if (view.family === family || view.shown === family) view.dirty = true;
+    schedule();
+  });
+}
+
 function face(state: Shared, family: string, hi: boolean) {
   const cell = faceCell(family);
   if (!state.sprite || !cell) return null;
-  const file = hi ? faceFile(family) : null;
-  if (file) {
-    if (state.files.has(family)) return state.files.get(family) ?? null;
-    state.files.set(family, null);
-    // A failed file keeps the endpoint on its 2D emblem (no face, no frame).
-    new TextureLoader().load(file, (texture) => {
-      texture.colorSpace = SRGBColorSpace;
-      if (shared !== state) {
-        texture.dispose();
-        return;
-      }
-      state.files.set(family, texture);
-      for (const view of state.views) view.dirty = true;
-      schedule();
-    });
-    return null;
+  if (hi) {
+    loadFace(state, family);
+    const file = state.files.get(family);
+    if (file) return file;
+    // Still loading, or failed: the sheet cell draws meanwhile, so a rank
+    // change never waits for the network (owner, 4 December 2026).
   }
   let texture = state.faces.get(family);
   if (!texture) {
@@ -323,6 +333,23 @@ function face(state: Shared, family: string, hi: boolean) {
     state.faces.set(family, texture);
   }
   return texture;
+}
+
+/**
+ * A picker's coin (inside [data-medallion-warm], the home pair) can turn to
+ * any rank, so once its first frame is drawn the other families' 320 px
+ * faces load at idle: 183 KB in all, and the first view stays the faces on
+ * screen (D10). The first change to a rank then turns sharp, at once.
+ */
+function warmFaces(state: Shared, box: HTMLElement) {
+  if (!box.closest("[data-medallion-warm]")) return;
+  const warm = () => {
+    if (shared === state)
+      for (const family of rankFamilies) loadFace(state, family);
+  };
+  if (typeof window.requestIdleCallback === "function")
+    window.requestIdleCallback(warm, { timeout: 2000 });
+  else window.setTimeout(warm, 200);
 }
 
 function draw(state: Shared, view: View, now: number) {
@@ -390,6 +417,7 @@ function draw(state: Shared, view: View, now: number) {
   if (!view.ready) {
     view.ready = true;
     view.box.dataset.medallion = "ready";
+    if (hi) warmFaces(state, view.box);
   }
   return turning;
 }

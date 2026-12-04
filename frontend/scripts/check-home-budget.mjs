@@ -41,11 +41,11 @@ for (const [name, limit] of [
   ["game-mlbb-640.webp", 90000],
   ["game-mlbb-1536.jpg", 400000],
   ["game-mlbb-640.jpg", 120000],
-  // P-4: the homepage portal's asset-3b plate, under the same ceilings.
-  ["../artwork/portal/mlbb-plate-960.avif", 180000],
-  ["../artwork/portal/mlbb-plate-960.webp", 180000],
-  ["../artwork/portal/mlbb-plate-480.avif", 90000],
-  ["../artwork/portal/mlbb-plate-480.webp", 90000],
+  // P-4: the homepage portal's picture, under the same ceilings.
+  ["../artwork/portal/mlbb-climb-960.avif", 180000],
+  ["../artwork/portal/mlbb-climb-960.webp", 180000],
+  ["../artwork/portal/mlbb-climb-480.avif", 90000],
+  ["../artwork/portal/mlbb-climb-480.webp", 90000],
   // The four service-row pictures, cut for their 96 × 72 plate.
   ...["accounts", "boosting", "shop", "news"].flatMap((name) =>
     ["avif", "webp"].flatMap((type) => [
