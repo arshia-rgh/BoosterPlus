@@ -71,25 +71,22 @@ async function started(child, frontendPort, host) {
 async function healthySignInScene(page) {
   await expect(page.locator(".site-footer")).toHaveCount(0);
   await expect(page.locator(".site-ambient")).toHaveCount(0);
-  // Direction C (DESIGN §7.1): the gate art sits in one aperture beside the
-  // panel from 1024 only; there is no full-page backdrop, rain or lightning
-  // (§5.5, D3). Below 1024 there is no art and it is never downloaded.
-  await expect(page.locator(".sign-in-gate img")).toHaveAttribute(
-    "src",
-    "/artwork/sign-in-gate-carved-1672.jpg",
-  );
+  // Direction C (DESIGN §7.1, R-010): one card on the ground colour with no
+  // art on any portal or viewport; no gate, backdrop, rain or lightning.
   const scene = page.locator(".sign-in-layout");
-  const wide = (page.viewportSize()?.width ?? 0) >= 1024;
-  if (wide) await expect(scene.locator(".sign-in-gate img")).toBeVisible();
-  else {
-    await expect(scene.locator(".sign-in-gate")).toBeHidden();
-    assert.match(
-      await scene
-        .locator(".sign-in-gate img")
-        .evaluate((image) => image.currentSrc),
-      /^data:image\/gif;base64,/,
-    );
-  }
+  await expect(scene).toHaveAttribute("data-layout", "card");
+  await expect(scene.locator(".sign-in-gate")).toHaveCount(0);
+  assert.deepEqual(
+    await scene
+      .locator("img")
+      .evaluateAll((images) =>
+        images
+          .map((image) => new URL(image.src).pathname)
+          .filter((path) => !path.startsWith("/brand/")),
+      ),
+    [],
+    "The sign-in scene shows brand marks only, never artwork",
+  );
   await expect(scene.locator(".sign-in-mark")).toBeVisible();
   const outer = await scene.boundingBox();
   const panel = await scene.locator(".sign-in-panel").boundingBox();
@@ -441,7 +438,7 @@ test(
           ).toBeFocused();
           await expect(
             page.getByLabel("Email address", { exact: true }),
-          ).toHaveAccessibleDescription("Complete this field.");
+          ).toHaveAccessibleDescription("Enter your email address.");
           await healthyPage(page, "customer");
           await page.screenshot({
             path: `${evidenceDirectory}/${viewport.name}-customer-login.png`,
@@ -487,7 +484,7 @@ test(
             );
             await expect(
               page.getByLabel("Work email address"),
-            ).toHaveAccessibleDescription("Complete this field.");
+            ).toHaveAccessibleDescription("Enter your work email.");
             await healthyPage(page, portal);
             await page.screenshot({
               path: `${evidenceDirectory}/${viewport.name}-${portal}-login.png`,
@@ -536,7 +533,7 @@ test(
                     exact: true,
                   })
                 : page.getByRole("link", {
-                    name: `View assignment ${orderID} · Synthetic game`,
+                    name: `View assignment ${orderID.slice(0, 8)} · Boost · Synthetic game`,
                     exact: true,
                   });
             if (portal === "admin") {
@@ -616,9 +613,22 @@ test(
             ).toBeVisible();
             if (portal === "admin") {
               await section(page, title, "Quote & agreement", "quote");
-              await page
-                .getByLabel("Agreed scope", { exact: true })
-                .fill("Synthetic unsaved quote draft");
+              // Below 768 the admin is for reading (R-088): the form is
+              // hidden behind a notice, so only desktop can hold a draft.
+              const phone = viewport.width < 768;
+              if (phone) {
+                await expect(
+                  page.getByText("Editing needs a larger screen.", {
+                    exact: true,
+                  }),
+                ).toBeVisible();
+                await expect(
+                  page.getByLabel("Agreed scope", { exact: true }),
+                ).toBeHidden();
+              } else
+                await page
+                  .getByLabel("Agreed scope", { exact: true })
+                  .fill("Synthetic unsaved quote draft");
               await section(page, title, "Activity", "history");
               await expect(
                 page.getByText("Nothing has happened on this order yet.", {
@@ -626,9 +636,10 @@ test(
                 }),
               ).toBeVisible();
               await section(page, title, "Quote & agreement", "quote");
-              await expect(
-                page.getByLabel("Agreed scope", { exact: true }),
-              ).toHaveValue("Synthetic unsaved quote draft");
+              if (!phone)
+                await expect(
+                  page.getByLabel("Agreed scope", { exact: true }),
+                ).toHaveValue("Synthetic unsaved quote draft");
             } else {
               await section(page, title, "Progress", "progress");
               await page
@@ -665,12 +676,16 @@ test(
               portal === "admin" ? "Quote & agreement" : "Progress",
               portal === "admin" ? "quote" : "progress",
             );
-            await page
-              .getByLabel(
-                portal === "admin" ? "Agreed scope" : "Customer-visible update",
-                { exact: true },
-              )
-              .fill("");
+            // A phone admin never held a draft (its form is hidden, R-088).
+            if (portal !== "admin" || viewport.width >= 768)
+              await page
+                .getByLabel(
+                  portal === "admin"
+                    ? "Agreed scope"
+                    : "Customer-visible update",
+                  { exact: true },
+                )
+                .fill("");
             await page.reload();
             await expect(
               page.getByRole("heading", {
