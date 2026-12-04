@@ -13,10 +13,8 @@ test("game identity leads into focused service and package pages with recovery o
   await heading.evaluate((element) => {
     element.setAttribute("data-persistence-check", "original");
   });
-  await page
-    .locator(".game-service-card")
-    .filter({ hasText: "Boosting" })
-    .click();
+  // R-034: the hub's service cards are whole-card service rows.
+  await page.locator(".service-row").filter({ hasText: "Boosting" }).click();
   await expect(page).toHaveURL(`/games/${slug}/boosting`);
   const custom = page.getByRole("link", {
     name: "Build a custom boost",
@@ -42,23 +40,29 @@ test("game identity leads into focused service and package pages with recovery o
   ).toContainText(name ?? "");
   await page.goBack();
   await expect(page).toHaveURL(`/games/${slug}/boosting`);
-  await expect(heading).toHaveText(name ?? "");
+  // L4 / R-038: each section page's h1 names the game and the section.
+  await expect(heading).toHaveText(`${name ?? ""} boosting`);
   await page.locator(`a[href="/games/${slug}/packages/pack"]`).click();
   await expect(page).toHaveURL(`/games/${slug}/packages/pack`);
   await expect(page.locator(".game-stage")).toHaveCount(0);
   await expect(page.locator(".game-local-content h1")).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(`/games/${slug}/boosting`);
-  await heading.evaluate((element) => {
+  // R-038: the game bar is the persistent part of the game shell (each
+  // section has its own h1, L4), so it is what must survive client-side
+  // moves. The old "← Back to choose a service" link went with the stage;
+  // the bar's game link returns to the hub.
+  const bar = page.getByRole("navigation", { name: `${name ?? ""} sections` });
+  await bar.evaluate((element) => {
     element.setAttribute("data-persistence-check", "returned");
   });
-  await page.goto(`/games/${slug}`);
+  await bar.getByRole("link", { name: name ?? "", exact: true }).click();
   await expect(page).toHaveURL(`/games/${slug}`);
-  await page.locator(`a[href="/games/${slug}/reviews"]`).click();
+  await bar.locator(`a[href="/games/${slug}/reviews"]`).click();
   await expect(page).toHaveURL(`/games/${slug}/reviews`);
-  await expect(heading).toHaveAttribute("data-persistence-check", "returned");
+  await expect(bar).toHaveAttribute("data-persistence-check", "returned");
   await page.reload();
-  await expect(heading).toHaveText(name ?? "");
+  await expect(heading).toHaveText(`${name ?? ""} reviews`);
   // D8: an unknown old address still reports the missing option.
   await page.goto(`/games/${slug}/services/missing`);
   await expect(
@@ -70,7 +74,11 @@ test("game identity leads into focused service and package pages with recovery o
   ).toHaveAttribute("href", `/games/${slug}`);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.getByRole("link", { name: "Back to game services" }).click();
-  await expect(page.locator(".game-local-content h2").first()).toBeFocused();
+  // DESIGN §7.4: a move between game pages focuses the new page's h1
+  // (the shared RouteFocus), here the hub's game name.
+  await expect(page).toHaveURL(`/games/${slug}`);
+  await expect(heading).toHaveText(name ?? "");
+  await expect(heading).toBeFocused();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -86,7 +94,7 @@ test("an unavailable parent game retains an accessible recovery title", async ({
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Game unavailable",
   );
-  await expect(page).toHaveTitle("Game unavailable | PLAYORA");
+  await expect(page).toHaveTitle("Game unavailable — PLAYORA");
   await expect(
     page.getByRole("link", { name: "Choose another game" }),
   ).toHaveAttribute("href", "/games");

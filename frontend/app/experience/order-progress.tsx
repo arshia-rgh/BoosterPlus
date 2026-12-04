@@ -1,8 +1,11 @@
 import { useI18n } from "../i18n/provider";
 import type { Detail } from "../orders/model";
+import { Icon } from "../ui/icon";
 
 // A fixed package (and a shop or account purchase) is bought at a known price,
 // so it has no agreement step. A custom request is priced by PLAYORA first.
+const packageSteps = ["ordered", "paid", "in-progress", "done"] as const;
+const customSteps = ["requested", "price-accepted", "paid", "done"] as const;
 
 /** Where an order sits in its four steps. Null once it has ended early. */
 export function orderStep(detail: Detail): number | null {
@@ -28,18 +31,31 @@ export function OrderSteps({
   custom?: boolean;
 }) {
   const { t } = useI18n("experience");
-  const packageLabels = [
-    t("experience:copy.ordered", { defaultValue: "Ordered" }),
-    t("experience:copy.paid", { defaultValue: "Paid" }),
-    t("experience:copy.inProgress", { defaultValue: "In progress" }),
-    t("experience:copy.done", { defaultValue: "Done" }),
-  ];
-  const customLabels = [
-    t("experience:copy.requested", { defaultValue: "Requested" }),
-    t("experience:copy.priceAccepted", { defaultValue: "Price accepted" }),
-    t("experience:copy.paid", { defaultValue: "Paid" }),
-    t("experience:copy.done", { defaultValue: "Done" }),
-  ];
+  const labels = new Map<string, string>([
+    ["ordered", t("experience:copy.ordered", { defaultValue: "Ordered" })],
+    ["paid", t("experience:copy.paid", { defaultValue: "Paid" })],
+    [
+      "in-progress",
+      t("experience:copy.inProgress", { defaultValue: "In progress" }),
+    ],
+    ["done", t("experience:copy.done", { defaultValue: "Done" })],
+    [
+      "requested",
+      t("experience:copy.requested", { defaultValue: "Requested" }),
+    ],
+    [
+      "price-accepted",
+      t("experience:copy.priceAccepted", { defaultValue: "Price accepted" }),
+    ],
+  ]);
+  // Interface I-5: each step names itself (data-step) and its state, and
+  // holds its jade segment and its check mark as their own elements, so the
+  // order moment (A, order-moment.motion.css) can fill the one segment and
+  // reveal its check. Here both are static. Every step before the current
+  // one is finished and carries the check. The current step carries it too
+  // when it names something finished (Ordered, Paid, Price accepted, Done);
+  // a current "In progress" doesn't, since the work isn't finished
+  // (round 12, L2: a completed boost showed "In progress" unchecked).
   return (
     <ol
       className="order-steps"
@@ -47,13 +63,24 @@ export function OrderSteps({
         defaultValue: "Order steps",
       })}
     >
-      {(custom ? customLabels : packageLabels).map((label, index) => (
+      {(custom ? customSteps : packageSteps).map((key, index) => (
         <li
-          key={index}
+          key={key}
+          data-step={key}
+          data-state={
+            index < current ? "done" : index === current ? "current" : "todo"
+          }
           data-reached={index <= current}
           aria-current={index === current ? "step" : undefined}
         >
-          {label}
+          <span className="order-step-fill" aria-hidden="true" />
+          {(index < current ||
+            (index === current && key !== "in-progress")) && (
+            <span className="order-step-check" aria-hidden="true">
+              <Icon name="check" size="sm" />
+            </span>
+          )}
+          {labels.get(key)}
         </li>
       ))}
     </ol>

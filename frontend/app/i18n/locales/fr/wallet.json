@@ -36,7 +36,7 @@
     "ownerOnlyCreditForOneSharedAmount": "Seul le propriétaire peut accorder ce crédit d’achat à {{name}}. Le montant est partagé entre les catégories sélectionnées. Il n’expire pas et ne peut pas être retiré.",
     "customerWallet2": "{{name}} · Portefeuille client",
     "sharedAcross": "{{value}} partagés entre {{value1}}.",
-    "agreedEarningsAwaitingReleaseNot": "{{amount}} de gains convenus en attente de déblocage · Pas encore retirables",
+    "agreedEarningsAwaitingReleaseNot": "<money>{{amount}}</money> de gains convenus en attente de déblocage · Pas encore retirables",
     "identity": "Identité <code/>",
     "spendingCreditAddedToReference": "{{amount}} de crédit d’achat ajoutés à {{name}}. Référence {{id}}.",
     "noExpiryCannotBe": "{{value}} · Sans expiration · Non retirable",
@@ -47,7 +47,8 @@
     "iReviewedAndTheSelectedCategories": "J’ai vérifié {{name}}, {{value}} et les catégories sélectionnées",
     "remainingOf": "{{amount}} restants sur {{amount1}}",
     "theAmount": "le montant",
-    "selectedCategories": "les catégories sélectionnées"
+    "selectedCategories": "les catégories sélectionnées",
+    "manageAccess": "Gérer l’accès"
   },
   "overviewWallet": {
     "shop": "Boutique",
@@ -67,8 +68,8 @@
     "creditDetails": "Détails du crédit",
     "refreshingBalance": "Actualisation du solde…",
     "refreshBalance": "Actualiser le solde",
-    "heldForWithdrawals": "{{amount}} réservés aux retraits",
-    "upTo": "Jusqu’à {{amount}}",
+    "heldForWithdrawals": "<money>{{amount}}</money> réservés aux retraits",
+    "upTo": "Jusqu’à <money>{{amount}}</money>",
     "youCanWithdrawOnceYourCashIs": "Vous pouvez retirer lorsque vos fonds dépassent {{amount}}."
   },
   "requestDialog": {
@@ -86,11 +87,8 @@
     "yourEarningsWallet": "Votre portefeuille de revenus",
     "loading": "Chargement…",
     "unavailable": "Indisponible",
-    "refreshWallet": "Actualiser le portefeuille",
     "heldForWithdrawals": "Réservé aux retraits",
     "availableEarnings": "Gains disponibles",
-    "alreadyExcludedFromAvailableEarnings": "Déjà exclus des gains disponibles",
-    "acceptedWorkEarningsEnterYourWalletAfter": "Les gains du travail accepté entrent dans votre portefeuille après une approbation de déblocage distincte du personnel.",
     "viewEarningsAndAgreements": "Voir les gains et les accords",
     "withdrawalsArePausedWhileFinanceReviewsYour": "Les retraits sont suspendus pendant l’examen de votre portefeuille par Finance.",
     "yourWithdrawal": "Votre retrait",
@@ -103,9 +101,14 @@
     "loadingWithdrawals": "Chargement des retraits…",
     "refreshYourWalletToCheckWithdrawals": "Actualisez votre portefeuille pour vérifier les retraits.",
     "viewWithdrawal": "Voir le retrait",
-    "agreedEarningsAwaitingRelease": "{{amount}} de gains convenus en attente de déblocage",
-    "notYetWithdrawable": "<amount/> <content/> Pas encore retirable",
-    "withdrawal": "Retrait de {{amount}}"
+    "withdrawal": "Retrait de {{amount}}",
+    "readyToWithdraw": "Prêt à être retiré",
+    "heldUntilYourWithdrawalIsSent": "Réservé jusqu’à l’envoi de votre retrait",
+    "awaitingRelease": "En attente de déblocage",
+    "agreedPayAddedWhenStaffReleaseIt": "Rémunération convenue, ajoutée lorsque le personnel la débloque",
+    "howPayWorks": "Fonctionnement de la rémunération",
+    "payRulesAgreedPay": "Chaque mission a une rémunération que vous avez acceptée. Une fois le travail accepté, le personnel approuve un déblocage distinct, et ce n’est qu’alors que cette rémunération rejoint vos gains disponibles.",
+    "payRulesWithdrawalHold": "Une demande de retrait réserve immédiatement le montant. L’argent réservé n’est pas compté dans vos gains disponibles. Si un retrait échoue, la réservation est levée."
   },
   "activity": {
     "refreshActivity": "Actualiser l’activité",
@@ -135,9 +138,9 @@
     "balanceAndReference": "Solde et référence",
     "viewReceipt": "Voir le reçu",
     "walletReference": "Référence du portefeuille : {{id}}",
-    "cash2": "{{value}} en fonds",
-    "spendingCredit2": "{{value}} en crédit d’achat",
-    "withdrawalHold2": "{{value}} en réserve de retrait",
+    "cash2": "<money>{{value}}</money> en fonds",
+    "spendingCredit2": "<money>{{value}}</money> en crédit d’achat",
+    "withdrawalHold2": "<money>{{value}}</money> en réserve de retrait",
     "sourceReference": "Référence source : <code/>",
     "viewFullReceiptFor": "Voir le reçu complet pour {{value}}",
     "forCategories": "<amount/> · Pour {{categories}}"
@@ -163,10 +166,8 @@
     "networkFee": "Frais de réseau",
     "paidByPLAYORA": "Payés par PLAYORA",
     "availableAfterRequest": "Disponible après la demande",
-    "staffReviewAndSendThisWithdrawalManually": "Le personnel vérifie et envoie ce retrait manuellement. Le montant réservé reste indisponible jusqu’à la réalisation ou la libération de la demande. En cas d’échec, il redevient disponible.",
     "editRequest": "Modifier la demande",
     "tickThisToAcceptTheFundingTerms": "Cochez cette case pour accepter les conditions de financement avant de continuer.",
-    "weCouldNotConfirmTheResultCheck": "Impossible de confirmer le résultat. Consultez l’activité du portefeuille ou vérifiez cette même demande à nouveau.",
     "yourAvailableBalanceChangedReviewTheAmount": "Votre solde disponible a changé. Vérifiez le montant et réessayez.",
     "withdrawFunds": "Retirer des fonds",
     "topUpFunds": "Ajouter des fonds",
@@ -189,7 +190,7 @@
     "yourWalletIsCreditedAfterPayment": "{{value}} {{value1}} Votre portefeuille est crédité après vérification du paiement.",
     "uSDT": "{{value}} USDT",
     "uSDTOnBNBSmartChain": "{{value}} USDT sur BNB Smart Chain",
-    "minimum": "Minimum {{amount}} <content/>",
+    "minimum": "Minimum <money>{{amount}}</money>",
     "walletCreditAfterVerification": "Crédit du portefeuille après vérification <amount/>",
     "receiveOnUseAReceivingAddress": "Recevez <amount/> sur <amount1/>. Utilisez une adresse de réception compatible avec USDT sur ce réseau.",
     "enterAtLeast": "Saisissez au moins {{amount}}.",
@@ -197,7 +198,9 @@
     "yourOrderNeedsTheMinimumTopUp": "Il faut {{amount}} pour votre commande. Le montant prérempli correspond au minimum de recharge de {{amount1}}.",
     "setToTheYourOrderNeeds": "Montant fixé à {{amount}}, nécessaire à votre commande.",
     "withdraw": "Retirer {{amount}}",
-    "availableAmount": " · Disponible {{amount}}"
+    "availableAmount": "· Disponible <money>{{amount}}</money>",
+    "weCouldntConfirmWhetherThisWentThrough": "Nous n’avons pas pu confirmer si l’opération a abouti. Consultez l’activité de votre portefeuille ou vérifiez à nouveau cette même demande.",
+    "ourTeamReviewsAndSendsThisWithdrawalByHand": "Notre équipe vérifie et envoie ce retrait manuellement. Tant qu’il n’est pas envoyé ou libéré, le montant est réservé et vous ne pouvez pas le dépenser. Si le retrait échoue, le montant revient dans vos fonds disponibles."
   },
   "balance": {
     "spendingAndWithdrawalsArePausedForA": "Les dépenses et les retraits sont suspendus pour une vérification de paiement.",
@@ -220,7 +223,7 @@
     "usedBeforeCashForEligiblePurchasesSpending": "Utilisé avant les fonds pour les achats admissibles. Le crédit d’achat ne peut pas être retiré et n’expire pas.",
     "creditDetails": "Détails du crédit",
     "refreshBalance": "Actualiser le solde",
-    "heldForWithdrawals2": "{{amount}} réservés aux retraits",
+    "heldAmountLine": "{{amount}} réservés aux retraits",
     "upTo": "Jusqu’à {{amount}}",
     "cash": "Fonds",
     "walletBalance": "Solde du portefeuille",
@@ -241,7 +244,6 @@
     "walletCashSpendingCredit": "Portefeuille, fonds {{amount}}, crédit d’achat {{amount1}}"
   },
   "staffHistory": {
-    "walletActivity": "Activité du portefeuille",
     "refreshActivity": "Actualiser l’activité",
     "booster": "Booster",
     "customer": "Client",
@@ -289,7 +291,7 @@
   "finance": {
     "walletSettings": "Paramètres du portefeuille",
     "back": "Retour",
-    "customer": "client",
+    "customer": "Client",
     "allStatuses": "Tous les statuts",
     "unsavedChanges": "Modifications non enregistrées",
     "savedRevision": "Révision enregistrée {{version}} · {{value}}",
@@ -336,7 +338,6 @@
     "nextRequests": "Demandes suivantes",
     "walletTopUpsRequiringAttention": "Rechargements du portefeuille à traiter",
     "checkTheseRequestsAgainstIncomingProviderEvidence": "Vérifiez ces demandes avec les preuves entrantes du prestataire. Une facture au résultat incertain peut déjà exister.",
-    "refreshTopUpExceptions": "Actualiser les exceptions de rechargement",
     "noTopUpExceptions": "Aucune exception de rechargement.",
     "enterAPositiveUSDAmountForEach": "Saisissez un montant positif en USD pour chaque minimum.",
     "walletSettingsSavedNewRequestsUseThese": "Paramètres du portefeuille enregistrés. Les nouvelles demandes utilisent ces conditions.",
@@ -375,7 +376,7 @@
     "aNewerRevisionIsAvailable": "Une révision plus récente est disponible. <content/>",
     "requested": "Demandé le <time/>",
     "requested2": "<content/> · Demandé le <time/>",
-    "request": "Demande {{id}} · {{state}} <content/>",
+    "request": "Demande {{id}} · {{state}}",
     "bNBSmartChainCash": "<amount/> · BNB Smart Chain · {{amount1}} de fonds réservés",
     "sendExactlyPLAYORACoversTheNetwork": "Envoyez exactement <amount/>. PLAYORA couvre les frais de réseau. Vérifiez votre historique de transferts avant l’envoi.",
     "receivingAddress": "Adresse de réception <code/>",
@@ -385,9 +386,19 @@
     "reviewWithdrawal2": "Vérifier le retrait de {{amount}}",
     "enterLocalTimeIn": "Saisissez l’heure locale de {{timeZone}}.",
     "you": "vous",
-    "assignedTo": " · Assigné à {{person}}",
+    "assignedTo": "Assigné à {{person}}",
     "booster": "booster",
-    "customerNoun": "client"
+    "customerNoun": "client",
+    "loadingWithdrawalRequests": "Chargement des demandes de retrait…",
+    "withdrawalState": {
+      "pending": "En attente",
+      "processing": "En cours",
+      "completed": "Terminé",
+      "failed": "Échoué",
+      "requested": "Demandé",
+      "claimed": "Pris en charge",
+      "sent": "Envoyé"
+    }
   },
   "summary": {
     "shop": "Boutique",
@@ -395,9 +406,9 @@
     "boosting": "Boosting",
     "categoriesMayShareTheSameCreditThese": "Les catégories peuvent partager le même crédit. Ces limites ne sont pas des soldes distincts.",
     "usedBeforeCashForEligiblePurchasesSpending": "Utilisé avant les fonds pour les achats admissibles. Le crédit d’achat ne peut pas être retiré et n’expire pas.",
-    "upTo": "Jusqu’à {{amount}}",
+    "upTo": "Jusqu’à <money>{{amount}}</money>",
     "eligibleCategoriesAndSharedLimits": "Catégories admissibles et limites partagées",
-    "spendingCredit": "{{amount}} de crédit d’achat"
+    "spendingCredit": "<money>{{amount}}</money> de crédit d’achat"
   },
   "model": {
     "shop": "Boutique",
@@ -415,7 +426,8 @@
     "settled": "Crédité au portefeuille",
     "review": "En cours d’examen",
     "terms_review": "Conditions de la facture en cours d’examen",
-    "uncertain": "Vérification de la facture auprès de NOWPayments"
+    "uncertain": "Vérification de la facture auprès de NOWPayments",
+    "credited": "Crédité au portefeuille"
   },
   "depositStates": {
     "awaiting_payment": "En attente de paiement",
@@ -429,10 +441,6 @@
     "uncertain": "Enquête nécessaire",
     "terms_review": "Vérification des conditions"
   },
-  "labels": {
-    "activity": "Activité du portefeuille",
-    "review": "À vérifier"
-  },
   "activityKinds": {
     "refund": "Remboursement",
     "grant": "Crédit d’achat",
@@ -444,16 +452,15 @@
     "withdrawal_capture": "Retrait envoyé",
     "withdrawal_completed": "Retrait envoyé",
     "withdrawal_release": "Réserve de retrait libérée",
-    "legacy_refund": "Remboursement historique"
+    "legacy_refund": "Remboursement",
+    "legacy_seller_payout": "Produit de la vente du compte"
   },
   "page": {
     "contactSupport": "Contacter le support",
-    "refreshWallet": "Actualiser le portefeuille",
     "availableCash": "Fonds disponibles",
     "heldForWithdrawals": "Réservé aux retraits",
     "viewCreditGrant": "Voir le crédit accordé",
     "remainingOf": "{{amount}} restants sur {{amount1}}",
-    "yourWallet": "Votre portefeuille",
     "yourWithdrawal": "Votre retrait",
     "withdrawalRequests": "Demandes de retrait",
     "heldFundsTransferStatusAndProof": "Fonds réservés, état du transfert et justificatifs",
@@ -480,7 +487,6 @@
     "weCouldnTLoadYourWallet": "Impossible de charger votre portefeuille.",
     "yourTopUp": "Votre rechargement",
     "checkingTheRequest": "Vérification de la demande…",
-    "thisRequestCouldNotBeFoundIn": "Cette demande est introuvable dans votre portefeuille. Contactez le support avec sa référence.",
     "continueTopUp": "Continuer le rechargement",
     "viewTopUp": "Voir le rechargement",
     "topUp": "Rechargement de {{amount}}",
@@ -492,7 +498,8 @@
     "transactionHashRecordedByStaff": "Hash de transaction enregistré par le personnel <code/>",
     "spendingAndWithdrawalsArePausedWhileFinance": "Les paiements et les retraits sont suspendus pendant que notre équipe examine un paiement. <link/>",
     "payForItFromYour": "<link/> · Payez depuis votre portefeuille sur cette page.",
-    "forNoExpiryCannotBe": "Pour {{value}} · Sans expiration · Non retirable"
+    "forNoExpiryCannotBe": "Pour {{value}} · Sans expiration · Non retirable",
+    "weCantFindThisRequestInYourWallet": "Nous ne trouvons pas cette demande dans votre portefeuille. Contactez le support en indiquant sa référence."
   },
   "actions": {
     "topUp": "Recharger",
@@ -501,7 +508,7 @@
   },
   "grantReceipt": {
     "noExpiryCannotBeWithdrawn": "Sans expiration · Non retirable",
-    "remainingOf": "{{amount}} restants sur {{amount1}}",
+    "remainingOf": "<money>{{amount}}</money> restants sur <money>{{amount1}}</money>",
     "noSpendingCreditRemainsFromThisGrant": "Il ne reste aucun crédit d’achat de cette attribution.",
     "spendingCreditReceipt": "Reçu de crédit d’achat",
     "loadingThisCreditReceipt": "Chargement du reçu de crédit…",
@@ -519,7 +526,10 @@
     "failed": "Échec · fonds rendus au portefeuille",
     "pending": "Réservé pour vérification",
     "processing": "Pris en charge par notre équipe",
-    "completed": "Retrait terminé"
+    "completed": "Retrait terminé",
+    "claimed": "Pris en charge par notre équipe",
+    "requested": "Demandé",
+    "sent": "Envoyé"
   },
   "descriptions": {
     "recorded": "Mouvement du portefeuille enregistré.",

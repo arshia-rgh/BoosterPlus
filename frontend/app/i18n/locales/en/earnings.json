@@ -3,7 +3,7 @@
     "loadingEarlierExactAgreementTerms": "Loading earlier exact agreement terms…",
     "retryAgreementHistory": "Retry agreement history",
     "loadOlderAgreements": "Load older agreements",
-    "revisionSummary": "Revision {{revision}} · {{amount}} net · {{state}}",
+    "revisionSummary": "Revision {{revision}} · <money>{{amount}}</money> net · {{state}}",
     "proposedAt": "Proposed <time/>",
     "acceptedAt": "· Accepted <time/>",
     "agreement": "Agreement {{id}}"
@@ -25,9 +25,9 @@
     "why2": "Why:",
     "openWallet": "Open wallet",
     "neverAccepted": "{{name}} never accepted pay for this order, so there is nothing to pay. Withdraw the offer instead.",
-    "agreedAmount": "Agreed pay: {{amount}}",
+    "agreedAmount": "Agreed pay: <money>{{amount}}</money>",
     "closeCaseFirst": "Close the open case on this order first.",
-    "agreedPrevious": "Agreed: {{amount}}",
+    "agreedPrevious": "Agreed: <money>{{amount}}</money>",
     "paidAt": "Paid to your wallet on <time/>.",
     "fullAmount": "Full, {{amount}}",
     "noneAmount": "None, {{amount}}"
@@ -35,7 +35,6 @@
   "page": {
     "openEarningsWallet": "Open earnings wallet",
     "filterBoosterEarnings": "Filter booster earnings",
-    "refreshEarnings": "Refresh earnings",
     "loadingEarnings": "Loading earnings…",
     "wholeOrderBoosterPay": "Whole-order booster pay",
     "allBoosterSharesForThisOrder": "All booster shares for this order",
@@ -68,7 +67,6 @@
     "acceptedOn": "Accepted on",
     "allBoosterPayForThisOrder": "All booster pay for this order",
     "agreementStaff": "Each agreement records the net USD for the booster’s share of the work. Approved completion and wallet release are separate steps.",
-    "agreementBooster": "Each agreement records the net USD for your share of the work. Approved completion and wallet release are separate steps.",
     "assignmentTotals": "{{countLabel}} assignment shares · Totals cover the whole order, including shares on other pages. Unaccepted proposals are excluded.",
     "proposedRevision": "Proposed revision: {{amount}} net",
     "agreementReference": "Agreement {{id}}",
@@ -86,7 +84,14 @@
     "proposedNet": "{{amount}} proposed net",
     "backStaff": "Booster pay",
     "backBooster": "Your earnings",
-    "termsTitle": "Terms for this pay"
+    "termsTitle": "Terms for this pay",
+    "payAgreements": "Pay agreements",
+    "netPayYouAgreedForEachPieceOfWork": "The net pay you agreed for each piece of work.",
+    "howPayWorks": "How pay works",
+    "payRulesAgreedPay": "Each assignment has a pay you agreed to, in net USD. When the work is accepted, staff approve a separate release, and only then does that pay reach your wallet.",
+    "payRulesFinalPay": "If an order is cancelled, refunded or reassigned, staff set your final pay, up to the amount you agreed, and tell you the amount and why.",
+    "yourEarningsCouldntLoad": "Your earnings couldn’t load.",
+    "finalPay": "Final pay · <money>{{amount}}</money>"
   },
   "copy": {
     "alreadyPaidOut": "Already paid out.",
@@ -120,7 +125,6 @@
     "awaitingStaffRelease": "Awaiting staff release",
     "agreedAwaitingWorkReview": "Agreed · awaiting work review",
     "boosterEarnings": "Booster earnings",
-    "yourEarnings": "Your earnings",
     "boosterID": "Booster ID",
     "earningsStatus": "Earnings status",
     "allAgreements": "All agreements",
@@ -211,11 +215,11 @@
     "caseOpen": "A case on this order is open."
   },
   "agreementState": {
-    "proposed": "proposed",
-    "accepted": "accepted",
-    "declined": "declined",
-    "cancelled": "cancelled",
-    "updated": "updated"
+    "proposed": "Proposed",
+    "accepted": "Accepted",
+    "declined": "Declined",
+    "cancelled": "Cancelled",
+    "updated": "Updated"
   },
   "payChip": {
     "done": "Done",

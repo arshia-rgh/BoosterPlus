@@ -81,9 +81,9 @@
     "category": "Skin category {{number}}",
     "chooseCategory": "Choose a category",
     "group": "Skin group {{number}}",
-    "groupInstructions": "Group skins by category. Enter the quantity and name each skin or its associated hero on a separate line. Your names must match the quantity.",
+    "groupInstructions": "Group skins by category. Enter how many, then name each skin or its hero on its own line. The number of names must match the quantity.",
     "names": "Skin or hero names in group {{number}}",
-    "oneItemPerLineUpTo120": "One item per line; up to 120 characters each. Use the skin name or its associated character so staff can verify the collection.",
+    "oneItemPerLineUpTo120": "One per line, up to 120 characters each. Use the skin or hero name so our team can check the collection.",
     "privateReview": "This is private review information.",
     "publicReview": "These reviewed details will be public after publication.",
     "quantity": "Quantity in group {{number}}",
@@ -99,7 +99,7 @@
     "yourGoalYourBoost": "Set your own rank goal."
   },
   "deliveryHours": {
-    "agreedClock": "Elapsed calendar hours after payment is verified and the required delivery information and access are ready.",
+    "agreedClock": "Calendar hours, counted once payment is verified and the required delivery details and access are ready.",
     "requested": "{{minimum}}–{{maximum}} hours requested",
     "requestedClock": "Requested elapsed hours after payment is verified and required delivery information or access is ready. The final quote confirms the agreed timing; this request is not a guarantee."
   },
@@ -131,7 +131,7 @@
     "howYourInformationIsShared": "How your information is shared",
     "imagesAttached_one": "{{count}} image attached",
     "imagesAttached_other": "{{count}} images attached",
-    "javaScriptIsNeededToConfigureAndSubmit": "JavaScript is needed to configure and submit an order.",
+    "javaScriptIsNeededToConfigureAndSubmit": "Turn on JavaScript to set up and submit an order.",
     "keepGamePasswordsAndRecoveryCodesOut": "Keep game passwords and recovery codes out of this form.",
     "keptOpenWhileItShowsAnError": "Kept open while it shows an error.",
     "keptOpenWhileItShowsYourFile": "Kept open while it shows your file.",
@@ -149,20 +149,27 @@
     "requiredField": "{{field}} (required)",
     "requiredMarker": "(required)",
     "reviewOrder": "Review order",
-    "savedCategoriesMatchYourChoicesAllChoices": "Saved categories match your choices. All choices remain available; use the limit button to narrow them.",
+    "savedCategoriesMatchYourChoicesAllChoices": "Your saved categories match these choices. Every option is still shown; use the limit button to narrow the list.",
     "saveRevisedRequest": "Save revised request",
     "selectionsCheckedNoOrderHasBeenCreated": "Selections checked. No order has been created yet.",
     "serviceSelections": "{{service}} selections",
-    "sharedFields": "After payment, your assigned booster can see these selected fields: {{fields}}. Temporary game access is collected separately only for play-on-account work.",
+    "sharedFields": "After payment, your assigned booster can see these fields: {{fields}}. Game access is requested separately, and only when the booster plays on your account.",
     "shareOptionalEvidenceInTheOrderSMessages": "Share optional evidence in the order’s messages after submission.",
-    "staffWillQuote": "Staff will quote",
+    "staffWillQuote": "Our team will quote",
     "startOver": "Start over",
-    "thisOfferingIsCurrentlyUnavailable": "This offering is currently unavailable.",
     "weRestoredYourLastChoicesReEnterPrivate": "We restored your last choices. Re-enter private details and consent before submitting.",
     "yes": "Yes",
     "yourDeliveryInformation": "Your delivery information",
     "yourGoal": "Your goal",
-    "yourPreferences": "Your preferences"
+    "yourPreferences": "Your preferences",
+    "yourGoalSpoken": "Your goal: {{goal}}.",
+    "editGoal": "Edit goal",
+    "whereAndWhen": "Where and when",
+    "moreAboutYourBoost": "More about your boost",
+    "chooseWhereYouPlay": "Choose where you play.",
+    "chooseAnOption": "Choose an option.",
+    "enterAValue": "Enter a value.",
+    "chooseAGoalAboveYourCurrentRank": "Choose a goal above your current rank."
   },
   "featuredTime": {
     "news": {
@@ -189,30 +196,23 @@
     "offerUnderMinute": "Ends in under a minute"
   },
   "gameAccounts": {
-    "noNewPurchases": "This game is not accepting new account purchases. Existing purchases remain available in My account.",
+    "noNewPurchases": "This game isn’t taking new account purchases. Your existing purchases are still in My account.",
     "unavailable": "Accounts are currently unavailable"
   },
   "gameCards": {
     "comingLater": "Coming later",
     "servicePaused": "{{service}} · paused",
-    "servicesFor": "Services for {{game}}"
+    "open": "Open",
+    "liveGames": "Live games",
+    "gamePaused": "{{game}} · paused"
   },
   "gameDiscovery": {
     "couponAdded": "Code <code>{{code}}</code> is added when you continue.",
-    "featured": "Featured",
     "featuredOffers": "Featured offers",
-    "featuredReading": "Featured reading",
     "notReservedPriceAndAvailabilityAreConfirmed": "Not reserved. Price and availability are confirmed when you continue.",
     "originalPrice": "Original price",
-    "readArticle": "Read article",
     "remaining": "{{amount}} remaining",
-    "reviewAccount": "Review account",
-    "reviewPackage": "Review package",
-    "reviewShopItem": "Review shop item",
     "serviceHighlights": "{{service}} highlights",
-    "staffDelivery_one": "For {{amount}} item · Staff delivery",
-    "staffDelivery_other": "For {{amount}} items · Staff delivery",
-    "until": ", until {{date}}",
     "updatingPrice": "Updating price…"
   },
   "gameShell": {
@@ -221,11 +221,11 @@
     "gameTemporarilyUnavailablePLAYORA": "Game temporarily unavailable — PLAYORA",
     "gameUnavailable": "Game unavailable",
     "gameUnavailablePLAYORA": "Game unavailable — PLAYORA",
-    "itMayHaveBeenChangedOrRemoved": "It may have been changed or removed. Your game's other published services are still available.",
+    "itMayHaveBeenChangedOrRemoved": "It may have changed or been removed. This game’s other services are still available.",
     "loadingSection": "Loading section…",
     "orderingIsPausedForThisGame": "Ordering is paused for this game.",
-    "pleaseTryAgainNoOrderOrPayment": "Please try again. No order or payment has been created by opening this page.",
-    "pleaseTryAgainShortlyYourExistingOrders": "Please try again shortly. Your existing orders remain available in My account.",
+    "pleaseTryAgainNoOrderOrPayment": "Try again. Opening this page did not create an order or payment.",
+    "pleaseTryAgainShortlyYourExistingOrders": "Try again shortly. Your existing orders are still in My account.",
     "questionsAbout": "Questions about {{game}}",
     "retryThisSection": "Retry this section",
     "reviews": "Reviews",
@@ -238,7 +238,7 @@
     "serviceUnavailable": "{{service}} isn't available right now",
     "thisGameMayHaveBeenRemovedOr": "This game may have been removed or is not published yet.",
     "thisOptionIsUnavailable": "This option is unavailable",
-    "thisSectionCouldNotLoad": "This section could not load",
+    "thisSectionCouldNotLoad": "This section didn’t load",
     "weCouldnTLoadThisGame": "We couldn't load this game"
   },
   "linkedChoices": {
@@ -246,9 +246,9 @@
     "category": "category",
     "choices": "choices",
     "chooseShared": "Choose a shared role if you want to restrict your selections.",
-    "clearChild": "Matched from your selection. Clear the child choice to remove its category.",
+    "clearChild": "Matched from your selection. Clear that selection to remove its category.",
     "compatibleRole": "Choose a compatible role or clear it to select heroes across roles.",
-    "differentRoles": "Your selections span different roles. The role restriction is unavailable until they share a role.",
+    "differentRoles": "Your selections are in different roles, so you can’t limit them to one role.",
     "filtered": "Filtered by {{category}}.",
     "incompatibleRemoved": "Incompatible selections were removed. Review the available choices below.",
     "limit": "Limit {{choices}} to {{category}}",
@@ -261,7 +261,7 @@
     "updateFailed": "We couldn’t update the estimate. Your selections are still here."
   },
   "model": {
-    "pricePending": "Price pending review",
+    "pricePending": "Price awaiting review",
     "purchaseFeedback": "Purchase feedback"
   },
   "packageOverview": {
@@ -273,11 +273,11 @@
       "reviewed": "This offer is being reviewed. New orders are not yet available.",
       "unavailable": "Currently unavailable."
     },
-    "availabilityNote": "{{availability}} Availability is not a reservation.",
+    "availabilityNote": "{{availability}} This does not reserve a place.",
     "chooseYourPackageAndContinue": "Choose your package and continue.",
     "continue": "Continue",
     "deliveryHours": "{{minimum}}–{{maximum}} hours",
-    "elapsedCalendarHoursFromVerifiedPaymentAnd": "Elapsed calendar hours from verified payment and ready delivery information and access.",
+    "elapsedCalendarHoursFromVerifiedPaymentAnd": "Calendar hours, counted from verified payment once your delivery details and access are ready.",
     "followProgressAndMessagePLAYORAOnYour": "Follow progress and message PLAYORA on your order.",
     "packageScope": "Package scope",
     "price": "Price",
@@ -324,36 +324,32 @@
   "priceEstimate": {
     "checkYourSelectionsToUpdateTheEstimate": "Check your selections to update the estimate.",
     "chooseYourGoalAndRequiredPreferencesTo": "Choose your goal and required preferences to see an estimate.",
-    "couponChecksDoNotReserveAUse": "Coupon checks do not reserve a use. Personal limits apply when signed in; eligibility is checked again when the order becomes payable.",
+    "couponChecksDoNotReserveAUse": "Checking a coupon doesn’t use it. Personal limits apply when you’re signed in, and eligibility is checked again before you pay.",
     "discountQuoteWindow": "Request your quote while this discount runs and we keep it on any quote we send within 30 days.",
     "estimate": "Estimate",
     "estimatedPrice": "Estimated price",
     "estimateStaffConfirm": "Estimate · staff confirm",
-    "expires": "This estimate expires {{time}}.",
-    "noEstimateYet": "No estimate yet",
+    "expires": "This estimate expires {{time}}",
     "packageDiscountIsProvisionalUntilCheckout": "Package discount is provisional until checkout.",
     "priceBreakdown": "Price breakdown",
     "priceEstimate": "Price estimate",
-    "staffConfirmTheFinalPrice": "Staff confirm the final price.",
+    "staffConfirmTheFinalPrice": "Our team confirms the final price.",
     "subtotal": "Subtotal",
     "thisEstimateHasExpiredRefreshItFor": "This estimate has expired. Refresh it for the current price.",
-    "thisOfferingIsCurrentlyUnavailable": "This offering is currently unavailable.",
+    "thisOfferingIsCurrentlyUnavailable": "This isn’t available to order right now.",
     "tryAgain": "Try again",
-    "updatingYourEstimate": "Updating your estimate…",
-    "weCouldnTCalculateAnEstimateYouCan": "We couldn’t calculate an estimate. You can still continue; staff will quote.",
-    "yourSelectionsNeedAManualPriceReview": "Your selections need a manual price review."
+    "weCouldnTCalculateAnEstimateYouCan": "We couldn’t calculate an estimate. You can still continue, and our team will send a quote.",
+    "yourSelectionsNeedAManualPriceReview": "Your selections need a manual price review.",
+    "updating": "Updating…"
   },
   "public": {
     "alwaysSupport": "24/7 support",
     "boosting": "Boosting",
     "boostingIsCurrentlyUnavailable": "Boosting is currently unavailable",
     "browseAllGames": "Browse all games",
-    "browseReviewedAccountsOrSubmitYourOwn": "Browse reviewed accounts or submit your own for review.",
     "buildACustomBoost": "Build a custom boost",
     "buildService": "Build a {{service}}",
-    "checkYourRestoredChoicesPrivateDetailsAnd": "Check your restored choices. Private details and consent need to be entered again.",
     "chooseAService": "Choose a service",
-    "chooseDiamondsPassesAndMoreForYour": "Choose diamonds, passes and more for your next game.",
     "chooseService": "Choose {{service}}",
     "countFloor": {
       "accounts": "{{amount}}+ accounts",
@@ -367,20 +363,13 @@
     },
     "customBoost": "Custom boost",
     "customBoosting": "Custom boosting",
-    "explore": {
-      "accounts": "Explore accounts",
-      "boost": "Explore boosting",
-      "news": "Explore news",
-      "shop": "Explore shop"
-    },
-    "exploreFixedPackagesAndCustomGoalsWith": "Explore fixed packages and custom goals with clear scope and private updates.",
     "fixedPackage": "Fixed package",
     "gamePages": "Game pages",
     "games": "Games",
     "howItWorks": "How it works",
     "howPricingWorks": "How pricing works",
     "nextGames": "Next games",
-    "noCustomBoostingServicesArePublishedYet": "No custom boosting services are published yet.",
+    "noCustomBoostingServicesArePublishedYet": "No custom boosts are available yet.",
     "noPackages": "No packages right now.",
     "noPackagesCustom": "No packages right now. Build a custom boost instead.",
     "noServicesArePublishedForThisGame": "No services are published for this game yet.",
@@ -390,39 +379,39 @@
     "pickYourCurrentAndTargetRankSee": "Pick your current and target rank. See an estimate as you choose.",
     "publishedGamesAndTheirAvailableServicesWill": "Published games and their available services will appear here.",
     "readNewsGuides": "Read news & guides",
-    "readStaffWrittenUpdatesPatchNotesAndGuides": "Read staff-written updates, patch notes and guides.",
-    "saleEstimates": "{{percent}} off estimates",
-    "saleQuotes": "{{percent}} off quotes",
     "servicesAreNotAvailableYet": "Services are not available yet",
     "serviceUnavailable": "{{service}} is currently unavailable",
     "temporarilyUnavailable": "Temporarily unavailable",
     "theLineupIsBeingPrepared": "No games yet",
     "thisPackageVariantIsUnavailableChooseA": "This package variant is unavailable. Choose a current variant and review its price before continuing.",
-    "thisServiceIsNotAcceptingNewRequests": "This service is not accepting new requests. Your existing orders remain available in My account.",
-    "viewNamedPackage": "View {{package}}",
-    "viewPackage": "View package",
+    "thisServiceIsNotAcceptingNewRequests": "This service isn’t taking new requests. Your existing orders are still in My account.",
     "whatSIncluded": "What’s included",
     "yourBoostDetails": "Your boost details",
     "yourDeliveryDetails": "Your delivery details",
-    "yourGoalAndEstimate": "Your goal and estimate"
+    "yourGoalAndEstimate": "Your goal and estimate",
+    "saleOnEstimates": "{{off}} on estimates",
+    "saleOnQuotes": "{{off}} on quotes",
+    "rankPair": "{{from}} → {{to}}"
   },
   "rankGoalFields": {
-    "allowedDivisions": "{{rank}} divisions here are {{divisions}}. We kept {{selected}}.",
     "climb": "From {{from}}{{fromUnits}} to {{to}}{{toUnits}}.",
     "current": "Current",
     "currentRank": "Current rank",
-    "decrease": "Decrease {{label}}",
-    "division": "Division",
-    "higherDivision": "Higher division",
-    "increase": "Increase {{label}}",
-    "lowerDivision": "Lower division",
-    "pickHigherRank": "Pick a rank above your current one",
     "rankBounds": "{{rank}} has {{minimum}} to {{maximum}} {{unit}}.",
     "stars": "stars",
     "starSuffix_one": ", {{count}} star",
     "starSuffix_other": ", {{count}} stars",
     "target": "Target",
-    "targetRank": "Target rank"
+    "targetRank": "Target rank",
+    "chooseCurrentRank": "Choose your current rank",
+    "chooseGoalRank": "Choose your goal rank",
+    "spokenEnd": "{{rank}}, {{stars}}",
+    "recapSpoken": "{{from}} to {{to}}",
+    "goalRank": "Goal rank",
+    "currentStars": "Current stars",
+    "goalStars": "Goal stars",
+    "starCount_one": "{{count}} star",
+    "starCount_other": "{{count}} stars"
   },
   "rankUnits": {
     "help": "{{rank}}: {{minimum}}–{{maximum}} stars. {{help}}",
@@ -442,7 +431,7 @@
     "exact": "Exactly {{percent}}",
     "invalid": "Choose a win-rate preference",
     "legacy": "{{percent}} (previous request)",
-    "range": "Between {{lower}}–{{upper}}"
+    "range": "Between {{lower}} and {{upper}}"
   },
   "winRateInput": {
     "0100UpToOneDecimalPlace": "0–100%, up to one decimal place.",
@@ -469,8 +458,7 @@
     "favoriteCouldNotBeSaved": "Favorite could not be saved",
     "viewFavorites": "View favorites",
     "yourSavedOffers": "Your saved offers",
-    "savedItemsDoNotReserveAvailabilityOr": "Saved items do not reserve availability or prices.",
-    "refreshSavedItems": "Refresh saved items",
+    "savedItemsDoNotReserveAvailabilityOr": "Saving an item doesn’t hold it or its price.",
     "savedItemsCouldNotBeUpdated": "Saved items could not be updated",
     "loadingSavedItems": "Loading saved items…",
     "exploreGames": "Explore games",
@@ -486,5 +474,61 @@
     "noSavedOffers": "No saved offers yet.",
     "unavailableNamed": "{{name}} · Currently unavailable",
     "removeNamed": "Remove {{name}}"
+  },
+  "serviceRows": {
+    "line": {
+      "boost": "Fixed packages, or a custom climb to the rank you want.",
+      "shop": "Diamonds, passes and other in-game items.",
+      "accounts": "Accounts reviewed by our team, or sell yours.",
+      "news": "Patch notes, updates and guides."
+    }
+  },
+  "rankLadder": {
+    "pickCurrentRank": "Pick your current rank",
+    "addCurrentStars": "Add your current stars",
+    "nowPickGoalRank": "Now pick your goal rank",
+    "goalMustBeAbove": "Your goal must be above {{rank}}",
+    "editingGoal": "Editing your goal. Pick your goal rank.",
+    "notChosen": "not chosen",
+    "currentName": "Current: {{rank}}{{stars}}",
+    "goalName": "Goal: {{rank}}{{stars}}",
+    "editing": "Editing",
+    "now": "Now",
+    "goal": "Goal",
+    "climb": "Climb",
+    "yourClimb": "Your climb",
+    "from": "From",
+    "to": "To",
+    "addStarsFor": "{{rank}} · Add your current stars",
+    "setGoalTo": "Set goal to {{rank}}",
+    "currentDivision": "Current division",
+    "goalDivision": "Goal division",
+    "lowerCurrentDivision": "Lower current division",
+    "lowerGoalDivision": "Lower goal division",
+    "raiseCurrentDivision": "Raise current division",
+    "raiseGoalDivision": "Raise goal division"
+  },
+  "rankSheet": {
+    "yourCurrentRank": "Your current rank",
+    "yourGoalRank": "Your goal rank",
+    "closeRankList": "Close rank list"
+  },
+  "whereYouPlay": {
+    "label": "Where you play",
+    "chooseServer": "Choose your server…",
+    "otherNotListed": "Other / not listed"
+  },
+  "featuredPlate": {
+    "skins": "skins",
+    "kind": {
+      "package": "Boost package",
+      "account": "Account",
+      "news": "News",
+      "shop": "In-game item"
+    }
+  },
+  "climbChoice": {
+    "filledExample": "We filled in the example climb, {{from}} to {{to}}. Change anything below.",
+    "filled": "We filled in {{from}} to {{to}}. Change anything below."
   }
 }

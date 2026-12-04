@@ -3,6 +3,9 @@ import { makeMessage, type Message } from "./messages";
 import { translatedLabel } from "./labels";
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
+import { joinSeparators } from "../ui/separators";
+import { separator } from "../ui/separators";
+import { pillText } from "../ui/list-rows";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { LocalTime } from "../ui/local-time";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -599,16 +602,19 @@ export function SupplierAttention({ orderID, onNotice, refresh }: Props) {
               {[...state.attempts, ...older].map((entry) => (
                 <li key={entry.id}>
                   <h5>
-                    {entry.number > 1
-                      ? t("supplierAttention.earlierRequest", {
-                          defaultValue:
-                            "Earlier release \u00b7 request {{number}}",
-                          number: formatNumber(entry.number),
-                        })
-                      : t("supplierAttention.purchaseRequest", {
-                          defaultValue: "Purchase request",
-                        })}{" "}
-                    · {entry.state.replaceAll("_", " ")}
+                    {joinSeparators(
+                      entry.number > 1
+                        ? t("supplierAttention.earlierRequest", {
+                            defaultValue:
+                              "Earlier release · request {{number}}",
+                            number: formatNumber(entry.number),
+                          })
+                        : t("supplierAttention.purchaseRequest", {
+                            defaultValue: "Purchase request",
+                          }),
+                    )}
+                    {separator}
+                    {pillText(entry.state)}
                   </h5>
                   <dl>
                     <div>

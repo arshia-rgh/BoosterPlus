@@ -30,6 +30,9 @@ async function capture(page: Page, name: string, desktop: boolean) {
       ),
     ).toBe(true);
   }
+  // R-088 (round 10, H1): below 768 the admin is for reading, so editing
+  // continues at 768 (the desktop loop already ends there).
+  if (!desktop) await page.setViewportSize({ width: 768, height: 900 });
 }
 test("staff article draft, exact preview, publication, game reading, correction and unpublish", async ({
   page,
@@ -89,6 +92,14 @@ test("staff article draft, exact preview, publication, game reading, correction 
       .getByRole("region", { name: `Article ${id}`, exact: true })
       .getByText("Editorial fixture game", { exact: true }),
   ).toBeVisible();
+  if ((page.viewportSize()?.width ?? 1280) < 768) {
+    // R-088: on a phone the article editor is read-only.
+    await expect(
+      page.getByText("Editing needs a larger screen.", { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Title", { exact: true })).toBeHidden();
+    await page.setViewportSize({ width: 768, height: 900 });
+  }
   await page
     .getByLabel("Title", { exact: true })
     .fill("Synthetic reader guide");
@@ -154,8 +165,12 @@ test("staff article draft, exact preview, publication, game reading, correction 
   await expect(
     page.getByText("Article publish action saved.", { exact: true }),
   ).toBeVisible();
+  // The editor's way back is the breadcrumb's "News", with the list's
+  // filters (R-092; was "Back to articles").
   await page
-    .getByRole("link", { name: "Back to articles", exact: false })
+    .getByRole("navigation", { name: "Breadcrumb" })
+    .getByRole("link", { name: "News", exact: true })
+    .filter({ visible: true })
     .click();
   await expect(page).toHaveURL(new RegExp(`q=${id}`));
   await expect(page.getByText(/No articles match these filters/)).toBeVisible();
@@ -232,7 +247,9 @@ test("staff article draft, exact preview, publication, game reading, correction 
   ).toBeVisible();
   await expect(page.locator(".featured-offer .featured-price")).toHaveCount(0);
   await capture(page, "featured-public", info.project.name === "desktop");
-  await page.getByRole("link", { name: /News.*Read staff-written/ }).click();
+  await page
+    .getByRole("link", { name: /News.*Patch notes, updates and guides/ })
+    .click();
   await page
     .getByLabel("Search news and guides", { exact: true })
     .fill("Synthetic reader");
@@ -327,9 +344,15 @@ test("staff article draft, exact preview, publication, game reading, correction 
     await route.abort();
   });
   await page.reload();
+  // R-073: shared key art is never an article's own picture, so an article
+  // on the game placeholder shows no cover (and so no failed-art fallback).
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(
-    page.getByRole("img", { name: /artwork unavailable/i }).first(),
-  ).toBeVisible();
+    page.locator('article.news-article img[src*="game-placeholder"]'),
+  ).toHaveCount(0);
+  await expect(
+    page.getByText("Artwork unavailable", { exact: true }),
+  ).toHaveCount(0);
   await capture(page, "fallback", info.project.name === "desktop");
   await page.goto(`/admin/news/${id}?section=publication`);
   await page

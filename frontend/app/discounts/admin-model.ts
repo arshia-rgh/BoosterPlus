@@ -6,6 +6,7 @@ import type { Locale } from "../i18n/locale";
 import type { FieldIssue } from "../ui/form-validation";
 import { z } from "../validation";
 import { priceViewSchema } from "./price-model";
+import { formatDate, localZone } from "../ui/format";
 
 /** Staff discount manager contract. Every price, percent and outcome is server-computed. */
 const minor = z.string().regex(/^[1-9][0-9]{0,11}$/);
@@ -547,25 +548,15 @@ export function ruleStatus(
             };
   }
 }
-const dayFormat: Intl.DateTimeFormatOptions = {
-  day: "numeric",
-  month: "short",
-};
 export function shortDate(value: string, locale: Locale = "en") {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? ""
-    : date.toLocaleDateString(locale === "en" ? "en-GB" : locale, dayFormat);
+  return formatDate(value, { style: "date", timeZone: localZone(), locale });
 }
 export function dateTime(value: string, locale: Locale = "en") {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? ""
-    : date.toLocaleString(locale === "en" ? "en-GB" : locale, {
-        ...dayFormat,
-        hour: "2-digit",
-        minute: "2-digit",
-      });
+  return formatDate(value, {
+    style: "date-time",
+    timeZone: localZone(),
+    locale,
+  });
 }
 const day = 86_400_000;
 export function runsSummary(

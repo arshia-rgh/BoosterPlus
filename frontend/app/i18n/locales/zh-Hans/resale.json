@@ -211,13 +211,14 @@
     "hoursAfterEligibility": "符合条件后 {{payoutDelayHours}}／{{payoutDeadlineHours}} 小时",
     "offerExpires": "报价到期：<time/>",
     "noAcceptedAgreementIsReadyForHandover": "没有可进行交接的已接受协议。请<link/>了解下一步。",
-    "walletProceeds": "钱包收益 · {{value}}",
+    "walletProceeds": "钱包收益",
     "payoutDelay_one": "付款延迟：{{count, number}} 小时。",
     "payoutDelay_other": "付款延迟：{{count, number}} 小时。",
     "offerStatus": "报价：{{state}}",
     "payoutTargetHandover": "从先前记录的交接时间起，我们争取在 {{duration}}内开始向卖家付款。",
     "payoutTargetAccountDetails": "通过安全渠道收到账号资料且约定的付款条件都已满足后，我们争取在 {{duration}}内开始向卖家付款。",
-    "payoutTargetConsignment": "买家确认收货、验收期结束、交易完成且所有争议都解决后，我们争取在 {{duration}}内开始向卖家付款。"
+    "payoutTargetConsignment": "买家确认收货、验收期结束、交易完成且所有争议都解决后，我们争取在 {{duration}}内开始向卖家付款。",
+    "noCurrentOffer": "当前没有报价。"
   },
   "payoutQueue": {
     "sellerSettlementNeedsASeparateStaffReview": "卖家结算需经工作人员单独审核后才能发放收益。买家退款独立处理。",
@@ -229,7 +230,6 @@
     "sellerPayoutObligations": "应付给卖家的款项",
     "reviewTheAcceptedAmountAndDueConditions": "记入卖家美元钱包前，请审核已接受金额和到期条件。",
     "checkingPayoutObligations": "正在检查付款义务…",
-    "refreshPayoutQueue": "刷新付款队列",
     "yourPayoutDraftsAreKeptRefreshThe": "付款草稿已保留。记录决定或发放收益前请刷新队列。",
     "noOutstandingSellerObligations": "没有待付给卖家的款项。",
     "moreSellerObligations": "查看更多应付卖家款项",
@@ -243,7 +243,8 @@
     "payoutConditions": "付款条件",
     "acceptedWalletAmountUSDReviewedPayable": "已接受钱包金额：USD {{amount}} · 审核后应付：USD {{amount1}} {{value}}",
     "due": "到期于 <time/>",
-    "transferVersion": "转账 <code/> · 版本 {{version}}"
+    "transferVersion": "转账 <code/> · 版本 {{version}}",
+    "loadingSellerPayouts": "正在加载卖家付款…"
   },
   "ownership": {
     "cancel": "取消",
@@ -349,7 +350,7 @@
     "enterAPositivePriceWithAtMost": "请输入正数价格，最多两位小数。",
     "enterAThreeLetterListingCurrencySuchAs": "请输入三字母商品币种，例如 USD。",
     "enterAListingCurrencyToComparePrices": "请输入商品币种以比较价格。",
-    "currencyHelp": "按价格筛选时，请输入币种，例如 USD。"
+    "currencyHelp": "例如 USD。按价格筛选时必填。"
   },
   "accountPresentation": {
     "region": "地区",
@@ -375,14 +376,12 @@
     "accountGallery": "账号图库",
     "totalPrice": "总价",
     "previewImageNotLoaded": "预览图片未加载",
-    "noAccountScreenshot": "没有账号截图",
     "hoursAfterVerifiedPayment": "付款核验后 {{deliveryMinHours}}–{{deliveryMaxHours}} 小时",
     "hoursAfterYouAcknowledgeDelivery": "您确认交付后 {{disputeHours}} 小时",
     "account": "{{game}} 账号",
     "video": "<content/> 视频",
     "viewAccount": "查看账号 <detail/>",
     "titleImage": "{{title}} — 标题图片",
-    "listingImage": "{{title}} — 商品预览",
     "skinCount_one": "{{count, number}} 个皮肤",
     "skinCount_other": "{{count, number}} 个皮肤",
     "skinCollection": "皮肤收藏"
@@ -462,7 +461,6 @@
     "listingPreview": "{{value}}商品预览",
     "continueTo": "继续前往{{value}}",
     "onSale2": "售出时：{{value}}{{value1}}",
-    "buyerPays2": "买家支付 {{currency}} {{amount}}",
     "characteristicName": "特征 {{value}} 名称",
     "characteristicValue": "特征 {{value}} 值",
     "noAre": "没有状态为{{value1}}的{{value}}。",
@@ -654,9 +652,9 @@
     "accessPaused": "访问已暂停",
     "accountAccessIsPausedWhilePLAYORAReviews": "PLAYORA 审核未结案件期间，账号访问已暂停。已记录的交付和收货保持不变。",
     "accountAccessUnavailable": "账号访问不可用",
-    "paymentMustBeVerifiedAndHoldsResolved": "访问可用前必须核验付款并解除暂停。",
+    "paymentMustBeVerifiedAndHoldsResolved": "您的付款核验通过且所有暂停均已解除后，即可开放访问。",
     "preparingAccountAccess": "正在准备账号访问",
-    "theTeamIsPreparingProtectedAccountAccess": "团队正在准备受保护账号访问。就绪后您可返回此处。",
+    "theTeamIsPreparingProtectedAccountAccess": "我们的团队正在为您准备受保护的账号访问。就绪后请回到此处查看。",
     "receiptConfirmed": "收货已确认",
     "youConfirmedReceiptYourAgreedSupportAnd": "您已确认收货。已商定支持和争议条款仍适用。",
     "accountAccessReady": "账号访问已就绪",

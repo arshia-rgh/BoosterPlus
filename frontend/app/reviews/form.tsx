@@ -6,8 +6,8 @@ import {
   useFormValidation,
   type FieldIssue,
 } from "../ui/form-validation";
-import { useEffect, useRef, useState } from "react";
-import { Link } from "../portal-router";
+import { useEffect, useId, useRef, useState } from "react";
+import { Link, useLocation } from "../portal-router";
 import {
   Action,
   Check,
@@ -33,6 +33,9 @@ import {
   type OrderReview,
 } from "./model";
 import "./form.css";
+import { Dialog } from "../ui/primitives/dialog";
+import "../ui/leave-prompt.css";
+import { reviewChangedEvent } from "./use-reviewed";
 function Editor({ value, reload }: { value: OrderReview; reload: () => void }) {
   const { t, formatNumber } = useI18n("reviews");
   const [body, setBody] = useState(value.review?.body ?? ""),
@@ -101,7 +104,7 @@ function Editor({ value, reload }: { value: OrderReview; reload: () => void }) {
         path: "body",
         message: localizedText(
           "reviews:form.writeYourFeedbackUsing14000Characters",
-          { defaultValue: "Write your feedback using 1–4,000 characters." },
+          { defaultValue: "Write your feedback (up to 4,000 characters)." },
         ),
       });
     if (!accepted)
@@ -134,6 +137,7 @@ function Editor({ value, reload }: { value: OrderReview; reload: () => void }) {
         reviewSchema,
       );
       reload();
+      window.dispatchEvent(new Event(reviewChangedEvent));
     } catch (cause) {
       setError(cause);
       if (cause instanceof APIError) setIssues(cause.issues);
@@ -204,35 +208,35 @@ function Editor({ value, reload }: { value: OrderReview; reload: () => void }) {
               [
                 "5",
                 t("form.ratingExcellent", {
-                  defaultValue: "{{rating}} — Excellent",
+                  defaultValue: "{{rating}} · Excellent",
                   rating: formatNumber(5),
                 }),
               ],
               [
                 "4",
                 t("form.ratingGood", {
-                  defaultValue: "{{rating}} — Good",
+                  defaultValue: "{{rating}} · Good",
                   rating: formatNumber(4),
                 }),
               ],
               [
                 "3",
                 t("form.ratingAverage", {
-                  defaultValue: "{{rating}} — Average",
+                  defaultValue: "{{rating}} · Average",
                   rating: formatNumber(3),
                 }),
               ],
               [
                 "2",
                 t("form.ratingPoor", {
-                  defaultValue: "{{rating}} — Poor",
+                  defaultValue: "{{rating}} · Poor",
                   rating: formatNumber(2),
                 }),
               ],
               [
                 "1",
                 t("form.ratingVerypoor", {
-                  defaultValue: "{{rating}} — Very poor",
+                  defaultValue: "{{rating}} · Very poor",
                   rating: formatNumber(1),
                 }),
               ],
@@ -248,7 +252,7 @@ function Editor({ value, reload }: { value: OrderReview; reload: () => void }) {
             change={setBody}
             help={t("form.upTo4000CharactersStaffMayAdd", {
               defaultValue:
-                "Up to 4,000 characters. Staff may add a labeled reply.",
+                "Up to 4,000 characters. PLAYORA may post a reply, marked as ours.",
             })}
           />
           {service.fields
@@ -327,7 +331,9 @@ function Withdraw({
 }) {
   const { t } = useI18n("reviews");
   const [busy, setBusy] = useState(false),
-    [error, setError] = useState<unknown>(null);
+    [error, setError] = useState<unknown>(null),
+    [confirming, setConfirming] = useState(false);
+  const confirmId = useId();
   const errorRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!busy && error && !document.hidden && document.hasFocus())
@@ -342,7 +348,9 @@ function Withdraw({
         { version: value.review?.review.version },
         reviewSchema,
       );
+      setConfirming(false);
       reload();
+      window.dispatchEvent(new Event(reviewChangedEvent));
     } catch (cause) {
       setError(cause);
     } finally {
@@ -350,16 +358,70 @@ function Withdraw({
     }
   }
   if (!value.review || value.review.review.state === "withdrawn") return null;
+  // J7 (round 11): withdrawing is secondary with danger text, behind the
+  // confirm dialog; "Edit and resubmit" stays the section's primary.
   return (
     <>
-      <Action
+      <button
+        type="button"
+        className="btn review-withdraw"
+        data-variant="secondary"
         disabled={busy}
         onClick={() => {
-          void withdraw();
+          setConfirming(true);
         }}
       >
         {t("form.withdrawMyReview", { defaultValue: "Withdraw my review" })}
-      </Action>
+      </button>
+      {confirming && (
+        <Dialog
+          role="alertdialog"
+          className="leave-prompt"
+          size="sm"
+          aria-labelledby={`${confirmId}-title`}
+          initialFocus="heading"
+          returnFocus
+          onCancel={() => {
+            setConfirming(false);
+          }}
+        >
+          <h2 id={`${confirmId}-title`} tabIndex={-1}>
+            {t("form.withdrawYourReview", {
+              defaultValue: "Withdraw your review?",
+            })}
+          </h2>
+          <p>
+            {t("form.itWillNoLongerBeShown", {
+              defaultValue: "It will no longer be shown.",
+            })}
+          </p>
+          <div className="leave-prompt-actions">
+            <button
+              type="button"
+              className="btn"
+              data-variant="primary"
+              onClick={() => {
+                setConfirming(false);
+              }}
+            >
+              {t("form.keepMyReview", { defaultValue: "Keep my review" })}
+            </button>
+            <button
+              type="button"
+              className="btn leave-prompt-leave"
+              data-variant="secondary"
+              disabled={busy}
+              onClick={() => {
+                void withdraw();
+              }}
+            >
+              {t("form.withdrawMyReview", {
+                defaultValue: "Withdraw my review",
+              })}
+            </button>
+          </div>
+        </Dialog>
+      )}
       <div
         ref={errorRef}
         tabIndex={-1}
@@ -404,6 +466,51 @@ export default function PurchaseReview({
       }
     }
   }, [resource.data, resource.error, resource.loading, orderID]);
+  // Round 37: a link to #purchase-review (the review record's "Edit or
+  // withdraw", an old bookmark) arrives before this panel loads, so the
+  // browser's own fragment scroll found nothing; bring it into view once.
+  const { hash } = useLocation();
+  const panel = useRef<HTMLElement>(null);
+  const shown = !!value;
+  // Round 38: while a #purchase-review arrival is pending the panel has no
+  // id, so neither the browser nor React Router's hash scroll jumps to it in
+  // the frame the record is revealed (a layout shift); our scroll below
+  // does, then the id returns.
+  const [anchored, setAnchored] = useState(hash !== "#purchase-review");
+  useEffect(() => {
+    const target = panel.current;
+    if (!shown || hash !== "#purchase-review" || !target) return;
+    // The record can still be hidden behind its skeleton (R-007), so wait
+    // until the panel has layout before scrolling to it.
+    // Round 38: scroll two frames after the panel shows, so the record's
+    // reveal is painted first (no layout shift, §11.3), then move focus to
+    // the panel heading as focusPayment does for Payment.
+    let frame = 0;
+    const bring = () => {
+      if (!target.getClientRects().length) return false;
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => {
+          if (typeof target.scrollIntoView === "function")
+            target.scrollIntoView({ block: "start" });
+          resultRef.current?.focus({ preventScroll: true });
+          setAnchored(true);
+        });
+      });
+      return true;
+    };
+    const stop = () => {
+      cancelAnimationFrame(frame);
+    };
+    if (bring() || typeof ResizeObserver === "undefined") return stop;
+    const observer = new ResizeObserver(() => {
+      if (bring()) observer.disconnect();
+    });
+    observer.observe(target);
+    return () => {
+      observer.disconnect();
+      stop();
+    };
+  }, [shown, hash]);
   function changed() {
     awaitingResult.current = true;
     resource.reload();
@@ -411,7 +518,8 @@ export default function PurchaseReview({
   if (value && (!completed || !value.eligible) && !value.review) return null;
   return (
     <section
-      id="purchase-review"
+      ref={panel}
+      id={anchored ? "purchase-review" : undefined}
       className="catalog-section purchase-review-panel"
       aria-label={t("form.purchaseReview", { defaultValue: "Purchase review" })}
     >
@@ -465,11 +573,11 @@ export default function PurchaseReview({
                     defaultValue: "PLAYORA response",
                   })}
                 >
-                  <h3>
+                  <h2 className="section-heading">
                     {t("form.pLAYORAResponse", {
                       defaultValue: "PLAYORA response",
                     })}
-                  </h3>
+                  </h2>
                   <p className="preserve-lines" dir="auto">
                     {value.review.response}
                   </p>
@@ -487,27 +595,35 @@ export default function PurchaseReview({
                   })}
                 </Link>
               </p>
+            </>
+          )}
+          {/* Round 12 (L10): the primary comes first. On phones "Edit and
+              resubmit" sits above "Withdraw"; from 768 they sit side by
+              side, primary first, as in the withdraw confirm ("Keep my
+              review", then "Withdraw my review"). */}
+          <div className="purchase-review-actions">
+            {value.eligible ? (
+              <Editor
+                key={`${value.policy?.release_id ?? ""}-${String(value.review?.review.version ?? 0)}`}
+                value={value}
+                reload={changed}
+              />
+            ) : (
+              <p>
+                {t("form.newFeedbackIsNotCurrentlyAvailableFor", {
+                  defaultValue:
+                    "You can’t add new feedback for this purchase right now. You can still view or withdraw your review.",
+                })}
+              </p>
+            )}
+            {value.review && (
               <Withdraw
                 key={value.review.review.version}
                 value={value}
                 reload={changed}
               />
-            </>
-          )}
-          {value.eligible ? (
-            <Editor
-              key={`${value.policy?.release_id ?? ""}-${String(value.review?.review.version ?? 0)}`}
-              value={value}
-              reload={changed}
-            />
-          ) : (
-            <p>
-              {t("form.newFeedbackIsNotCurrentlyAvailableFor", {
-                defaultValue:
-                  "New feedback is not currently available for this purchase. You can still view or withdraw your existing review.",
-              })}
-            </p>
-          )}
+            )}
+          </div>
         </fieldset>
       )}
     </section>

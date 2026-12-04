@@ -1,6 +1,7 @@
 import { useI18n } from "../i18n/provider";
 import { LoadingImage } from "../ui/loading-image";
-import { useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
+import { useImageFailureRef } from "../ui/image-failure";
 import { ServiceIcon } from "../ui/service-icon";
 import { MediaGlyph } from "../media/glyph";
 import { MediaViewer, useMediaViewer, type ViewerItem } from "../media/viewer";
@@ -24,10 +25,29 @@ export function AccountImagePlaceholder({
     </div>
   );
 }
-export function AccountImage({ src, title }: { src: string; title: string }) {
+export function AccountImage({
+  src,
+  title,
+  onFail,
+}: {
+  src: string;
+  title: string;
+  /**
+   * Round 7 (R-070): a screenshot that fails is, for the visitor, a listing
+   * without one. With `onFail` the owner replaces it (the typographic card,
+   * or the next screenshot); without it a quiet placeholder stands in.
+   */
+  onFail?: (() => void) | undefined;
+}) {
   const { t } = useI18n("resale");
   const [failed, setFailed] = useState<string | null>(null);
-  return failed === src ? (
+  const fail = useCallback(() => {
+    setFailed(src);
+    onFail?.();
+  }, [src, onFail]);
+  // Also when it failed before hydration (no error event).
+  const failedRef = useImageFailureRef(fail);
+  return failed === src && !onFail ? (
     <AccountImagePlaceholder
       message={t("gallery.imageUnavailable", {
         defaultValue: "Image unavailable",
@@ -37,14 +57,13 @@ export function AccountImage({ src, title }: { src: string; title: string }) {
     <LoadingImage
       frame
       key={src}
+      ref={failedRef}
       src={src}
       alt={title}
       width={720}
       height={480}
       loading="lazy"
-      onError={() => {
-        setFailed(src);
-      }}
+      onError={fail}
     />
   );
 }
@@ -67,26 +86,36 @@ export default function AccountGallery({
   title,
   thumbnail = false,
   video,
+  fallback,
 }: {
   images: string[];
   title: string;
   thumbnail?: boolean | undefined;
   video?: GalleryVideo | undefined;
+  /**
+   * Round 7 (R-070): shown when no screenshot loads and there is no video,
+   * so a failed screenshot reads as a listing without one (the typographic
+   * card), never a "P" frame labelled "Reviewed screenshot".
+   */
+  fallback?: ReactNode;
 }) {
   const { t } = useI18n("resale");
   const [index, setIndex] = useState(0);
-  const [brokenThumbs, setBrokenThumbs] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  );
-  const markBroken = (image: string) => {
-    setBrokenThumbs((prior) =>
+  // A screenshot that fails (its picture or its thumbnail) leaves the
+  // gallery: no frame, label, thumbnail or viewer item for it.
+  const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set());
+  const markFailed = useCallback((image: string) => {
+    setFailed((prior) =>
       prior.has(image) ? prior : new Set(prior).add(image),
     );
-  };
+  }, []);
   const viewer = useMediaViewer();
   const media = useMediaOrigin();
-  const pictures = galleryPictures(images, thumbnail);
+  const pictures = galleryPictures(images, thumbnail).filter(
+    (image) => !failed.has(image),
+  );
   const count = pictures.length + (video ? 1 : 0);
+  if (!count && fallback !== undefined) return <>{fallback}</>;
   if (!count)
     return (
       <div className="account-gallery-empty">
@@ -150,6 +179,9 @@ export default function AccountGallery({
                 title: title,
                 value: String(activeIndex + 1),
               })}
+              onFail={() => {
+                markFailed(src);
+              }}
             />
             {/* An overlay button keeps the image (and its failure frame) out of the button content. */}
             <button
@@ -224,30 +256,23 @@ export default function AccountGallery({
                 setIndex(i);
               }}
             >
-              {/* A failed thumbnail shows the PLAYORA O on --surface-2 (§5.5),
+              {/* A failed thumbnail takes its screenshot out of the gallery,
                   also when it failed before hydration (no error event). */}
-              {brokenThumbs.has(image) ? (
-                <span
-                  className="gallery-thumbnail-fallback"
-                  aria-hidden="true"
-                />
-              ) : (
-                <img
-                  ref={(element) => {
-                    if (element?.complete && element.naturalWidth === 0)
-                      markBroken(image);
-                  }}
-                  src={image}
-                  alt=""
-                  width={96}
-                  height={64}
-                  loading="lazy"
-                  decoding="async"
-                  onError={() => {
-                    markBroken(image);
-                  }}
-                />
-              )}
+              <img
+                ref={(element) => {
+                  if (element?.complete && element.naturalWidth === 0)
+                    markFailed(image);
+                }}
+                src={image}
+                alt=""
+                width={96}
+                height={64}
+                loading="lazy"
+                decoding="async"
+                onError={() => {
+                  markFailed(image);
+                }}
+              />
             </button>
           ))}
           {video && (

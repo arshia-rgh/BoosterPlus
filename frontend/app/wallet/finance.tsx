@@ -3,10 +3,11 @@ import {
   resolveLocalizedText,
   type LocalizedText,
 } from "../i18n/message";
-import { withdrawalLabel } from "./labels";
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
+import { pillText } from "../ui/list-rows";
 import { ListFilters } from "../ui/list-filters";
+import { ListSkeleton, StaffRefresh } from "../ui/list-rows";
 import { financeViewPath } from "../payments/finance-views";
 import { LocalTime } from "../ui/local-time";
 import { useContext, useRef, useState } from "react";
@@ -28,6 +29,7 @@ import {
 import "./wallet.css";
 import { Link, useSearchParams } from "../portal-router";
 import { PersonLink } from "./staff-history";
+import { joinSeparators, separator } from "../ui/separators";
 
 const queueSchema = z.object({
   withdrawals: z.array(withdrawalSchema),
@@ -473,7 +475,7 @@ function WithdrawalReview({
         </p>
       </div>
       <div>
-        <strong>{usd(item.amount_minor, locale)}</strong>
+        <strong className="money">{usd(item.amount_minor, locale)}</strong>
         <p>{t("finance.bNBSmartChain", { defaultValue: "BNB Smart Chain" })}</p>
       </div>
       <div className="wallet-row-status">
@@ -503,6 +505,7 @@ function WithdrawalReview({
         {t("finance.reviewWithdrawal", { defaultValue: "Review withdrawal" })}
       </button>
       <WorkspaceDialog
+        money
         open={open}
         title={t("finance.reviewWithdrawal2", {
           defaultValue: "Review {{amount}} withdrawal",
@@ -542,30 +545,27 @@ function WithdrawalReview({
           />
         </p>
         <p>
-          <Trans
-            i18n={i18n}
-            t={t}
-            i18nKey="finance.request"
-            defaults="Request {{id}} · {{state}} <content/>"
-            values={{ id: item.id, state: withdrawalLabel(item.state, t) }}
-            components={{
-              content: (
-                <>
-                  {" "}
-                  {item.claimed_by && (
-                    <>
-                      {t("finance.assignedTo", {
-                        defaultValue: " \u00b7 Assigned to {{person}}",
-                        person: mine
-                          ? t("finance.you", { defaultValue: "you" })
-                          : item.claimed_by,
-                      })}
-                    </>
-                  )}{" "}
-                </>
-              ),
-            }}
-          />
+          {/* AB1: the state in plain words; no line starts with "·". */}
+          {joinSeparators(
+            t("finance.request", {
+              defaultValue: "Request {{id}} · {{state}}",
+              id: item.id,
+              state: t(`finance.withdrawalState.${item.state}`, {
+                defaultValue: pillText(item.state),
+              }),
+            }),
+          )}
+          {item.claimed_by && (
+            <>
+              {separator}
+              {t("finance.assignedTo", {
+                defaultValue: "Assigned to {{person}}",
+                person: mine
+                  ? t("finance.you", { defaultValue: "you" })
+                  : item.claimed_by,
+              })}
+            </>
+          )}
         </p>
         {pending && (
           <p>
@@ -928,165 +928,187 @@ function WithdrawalQueueView() {
             "Claim a request before sending funds. One staff member handles the transfer and records its proof.",
         })}
       </p>
-      {queue.data && !queue.error && (
-        <dl
-          className="wallet-queue-summary"
-          aria-label={t("finance.requestsOnThisPage", {
-            defaultValue: "Requests on this page",
+      {/* Round 12 (L3): one skeleton until the queue's first read answers,
+          and nothing below it painted. The page summary used to arrive
+          above the filters and push them down (CLS 0.01–0.02). */}
+      {!queue.data && !queue.error ? (
+        <ListSkeleton
+          label={t("finance.loadingWithdrawalRequests", {
+            defaultValue: "Loading withdrawal requests…",
           })}
-        >
-          <div>
-            <dt>
-              {t("finance.awaitingStaffOnThisPage", {
-                defaultValue: "Awaiting staff on this page",
-              })}
-            </dt>
-            <dd>
-              {
-                queue.data.withdrawals.filter(
-                  (item) => item.state === "pending",
-                ).length
-              }
-            </dd>
-          </div>
-          <div>
-            <dt>
-              {t("finance.cashHeldOnThisPage", {
-                defaultValue: "Cash held on this page",
-              })}
-            </dt>
-            <dd>
-              {usd(
-                queue.data.withdrawals
-                  .filter(
-                    (item) =>
-                      item.state === "pending" || item.state === "processing",
-                  )
-                  .reduce(
-                    (total, item) => total + BigInt(item.amount_minor),
-                    0n,
-                  )
-                  .toString(),
-                locale,
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>
-              {t("finance.requestsOnThisPage", {
+          variant="rows"
+        />
+      ) : (
+        <>
+          {queue.data && !queue.error && (
+            <dl
+              className="wallet-queue-summary"
+              aria-label={t("finance.requestsOnThisPage", {
                 defaultValue: "Requests on this page",
               })}
-            </dt>
-            <dd>{queue.data.withdrawals.length}</dd>
-          </div>
-        </dl>
-      )}
-      {/* ListFilters (§6.9): the person ID is the search, the status a
-          grouped filter; Refresh is one secondary action. */}
-      <ListFilters
-        title={t("finance.filterWithdrawals", {
-          defaultValue: "Filter withdrawals",
-        })}
-        values={Object.fromEntries(
-          (["user_id", "state"] as const).flatMap((key) => {
-            const value = params.get(key);
-            return value ? [[key, value]] : [];
-          }),
-        )}
-        search={{
-          key: "user_id",
-          label: t("finance.personID", { defaultValue: "Person ID" }),
-        }}
-        fields={[
-          {
-            key: "state",
-            label: t("finance.withdrawalStatus", {
-              defaultValue: "Withdrawal status",
-            }),
-            options: [
-              ["", t("finance.allStatuses", { defaultValue: "All statuses" })],
-              [
-                "pending",
-                t("finance.awaitingStaff", { defaultValue: "Awaiting staff" }),
-              ],
-              [
-                "processing",
-                t("finance.claimedProcessing", {
-                  defaultValue: "Claimed / processing",
+            >
+              <div>
+                <dt>
+                  {t("finance.awaitingStaffOnThisPage", {
+                    defaultValue: "Awaiting staff on this page",
+                  })}
+                </dt>
+                <dd>
+                  {
+                    queue.data.withdrawals.filter(
+                      (item) => item.state === "pending",
+                    ).length
+                  }
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  {t("finance.cashHeldOnThisPage", {
+                    defaultValue: "Cash held on this page",
+                  })}
+                </dt>
+                <dd className="money">
+                  {usd(
+                    queue.data.withdrawals
+                      .filter(
+                        (item) =>
+                          item.state === "pending" ||
+                          item.state === "processing",
+                      )
+                      .reduce(
+                        (total, item) => total + BigInt(item.amount_minor),
+                        0n,
+                      )
+                      .toString(),
+                    locale,
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  {t("finance.requestsOnThisPage", {
+                    defaultValue: "Requests on this page",
+                  })}
+                </dt>
+                <dd>{queue.data.withdrawals.length}</dd>
+              </div>
+            </dl>
+          )}
+          {/* ListFilters (§6.9): the person ID is the search, the status a
+              grouped filter; Refresh is one secondary action. */}
+          <ListFilters
+            title={t("finance.filterWithdrawals", {
+              defaultValue: "Filter withdrawals",
+            })}
+            values={Object.fromEntries(
+              (["user_id", "state"] as const).flatMap((key) => {
+                const value = params.get(key);
+                return value ? [[key, value]] : [];
+              }),
+            )}
+            search={{
+              key: "user_id",
+              label: t("finance.personID", { defaultValue: "Person ID" }),
+            }}
+            fields={[
+              {
+                key: "state",
+                label: t("finance.withdrawalStatus", {
+                  defaultValue: "Withdrawal status",
                 }),
-              ],
-              ["completed", t("finance.sent", { defaultValue: "Sent" })],
-              [
-                "failed",
-                t("finance.failedHoldReleased2", {
-                  defaultValue: "Failed / hold released",
-                }),
-              ],
-            ],
-          },
-        ]}
-        apply={(next) => {
-          filter({ user_id: next.user_id ?? "", state: next.state ?? "" });
-        }}
-      />
-      <div className="admin-list-actions">
-        <Action
-          variant="secondary"
-          disabled={queue.loading}
-          onClick={queue.reload}
-        >
-          {t("finance.refreshWithdrawalQueue", {
-            defaultValue: "Refresh withdrawal queue",
-          })}
-        </Action>
-      </div>
-      <ErrorNotice error={queue.error} />
-      {queue.loading && (
-        <p role="status">
-          {t("finance.checkingWithdrawalRequests", {
-            defaultValue: "Checking withdrawal requests…",
-          })}
-        </p>
-      )}
-      {queue.data?.withdrawals.length === 0 && (
-        <p>
-          {t("finance.noWithdrawalRequests", {
-            defaultValue: "No withdrawal requests.",
-          })}
-        </p>
-      )}
-      {!queue.error &&
-        queue.data?.withdrawals.map((item) => (
-          <WithdrawalReview
-            key={item.id}
-            item={item}
-            staff={staff}
-            reload={queue.reload}
-            selected={params.get("withdrawal") === item.id}
+                options: [
+                  [
+                    "",
+                    t("finance.allStatuses", { defaultValue: "All statuses" }),
+                  ],
+                  [
+                    "pending",
+                    t("finance.awaitingStaff", {
+                      defaultValue: "Awaiting staff",
+                    }),
+                  ],
+                  [
+                    "processing",
+                    t("finance.claimedProcessing", {
+                      defaultValue: "Claimed / processing",
+                    }),
+                  ],
+                  ["completed", t("finance.sent", { defaultValue: "Sent" })],
+                  [
+                    "failed",
+                    t("finance.failedHoldReleased2", {
+                      defaultValue: "Failed / hold released",
+                    }),
+                  ],
+                ],
+              },
+            ]}
+            apply={(next) => {
+              filter({ user_id: next.user_id ?? "", state: next.state ?? "" });
+            }}
           />
-        ))}
-      <div className="wallet-actions">
-        {cursor && (
-          <Action
-            variant="secondary"
-            onClick={() => {
-              setCursor("");
-            }}
-          >
-            {t("finance.latestRequests", { defaultValue: "Latest requests" })}
-          </Action>
-        )}
-        {queue.data?.next && (
-          <Action
-            variant="secondary"
-            onClick={() => {
-              setCursor(queue.data?.next ?? "");
-            }}
-          >
-            {t("finance.nextRequests", { defaultValue: "Next requests" })}
-          </Action>
-        )}
-      </div>
+          <div className="admin-list-actions">
+            <Action
+              variant="secondary"
+              disabled={queue.loading}
+              onClick={queue.reload}
+            >
+              {t("finance.refreshWithdrawalQueue", {
+                defaultValue: "Refresh withdrawal queue",
+              })}
+            </Action>
+          </div>
+          <ErrorNotice error={queue.error} />
+          {queue.loading && (
+            <p role="status" className="ui-visually-hidden">
+              {t("finance.checkingWithdrawalRequests", {
+                defaultValue: "Checking withdrawal requests…",
+              })}
+            </p>
+          )}
+          {queue.data?.withdrawals.length === 0 && (
+            <p>
+              {t("finance.noWithdrawalRequests", {
+                defaultValue: "No withdrawal requests.",
+              })}
+            </p>
+          )}
+          {!queue.error &&
+            queue.data?.withdrawals.map((item) => (
+              <WithdrawalReview
+                key={item.id}
+                item={item}
+                staff={staff}
+                reload={queue.reload}
+                selected={params.get("withdrawal") === item.id}
+              />
+            ))}
+          <div className="wallet-actions">
+            {cursor && (
+              <Action
+                variant="secondary"
+                onClick={() => {
+                  setCursor("");
+                }}
+              >
+                {t("finance.latestRequests", {
+                  defaultValue: "Latest requests",
+                })}
+              </Action>
+            )}
+            {queue.data?.next && (
+              <Action
+                variant="secondary"
+                onClick={() => {
+                  setCursor(queue.data?.next ?? "");
+                }}
+              >
+                {t("finance.nextRequests", { defaultValue: "Next requests" })}
+              </Action>
+            )}
+          </div>
+        </>
+      )}
     </section>
   );
 }
@@ -1124,15 +1146,11 @@ export function TopupExceptions() {
             "Check these requests against incoming provider evidence. An uncertain invoice may already exist.",
         })}
       </p>
-      <Action
-        variant="secondary"
-        disabled={queue.loading}
-        onClick={queue.reload}
-      >
-        {t("finance.refreshTopUpExceptions", {
-          defaultValue: "Refresh top-up exceptions",
-        })}
-      </Action>
+      <StaffRefresh
+        loading={queue.loading}
+        requestedAt={queue.requestedAt}
+        reload={queue.reload}
+      />
       <ErrorNotice error={queue.error} />
       {queue.data?.topups.length === 0 && (
         <p>
@@ -1144,7 +1162,9 @@ export function TopupExceptions() {
       {queue.data?.topups.map((item) => (
         <article className="wallet-record" key={item.id}>
           <strong>
-            {usd(item.amount_minor, locale)} ·{" "}
+            {/* AA2 (D1): only the amount takes the money style. */}
+            <span className="money">{usd(item.amount_minor, locale)}</span>
+            {separator}
             {item.state === "uncertain"
               ? t("finance.invoiceCreationUncertain", {
                   defaultValue: "Invoice creation uncertain",

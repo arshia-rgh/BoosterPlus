@@ -5,11 +5,6 @@
     "auditReportsAreRestrictedToTheOwner": "تقارير التدقيق متاحة للمالك فقط.",
     "reportFilters": "مرشحات التقرير",
     "report": "التقرير",
-    "fromDateUTCInclusive": "من تاريخ (UTC، شامل)",
-    "untilDateUTCExclusive": "إلى تاريخ (UTC، غير شامل)",
-    "currentStatus": "الحالة الحالية",
-    "searchNameAliasActionOrExactRecord": "ابحث بالاسم أو الاسم المستعار أو الإجراء أو معرّف السجل الكامل",
-    "previewReport": "معاينة التقرير",
     "preparingReport": "جارٍ إعداد التقرير…",
     "noRecordsMatchTheseFilters": "لا توجد سجلات تطابق هذه المرشحات.",
     "operationalReportTable": "جدول التقرير التشغيلي",
@@ -17,7 +12,14 @@
     "downloadingRequiresRecentAuthenticatorOrEmailVerification": "يتطلب التنزيل تحققًا حديثًا بتطبيق المصادقة أو البريد الإلكتروني. إذا تغيرت السجلات، حدّث المعاينة قبل التنزيل.",
     "downloadThisPageJson": "تنزيل هذه الصفحة (.json)",
     "nextReportPage": "صفحة التقرير التالية",
-    "firstReportPage": "صفحة التقرير الأولى"
+    "firstReportPage": "صفحة التقرير الأولى",
+    "from": "من",
+    "until": "حتى",
+    "status": "الحالة",
+    "search": "بحث",
+    "apply": "تطبيق",
+    "filtersHelp": "التواريخ بتوقيت UTC: يُضمَّن تاريخ «من» ولا يُضمَّن تاريخ «حتى». يطابق البحث اسمًا أو اسمًا مستعارًا أو إجراءً أو معرّف سجل مطابقًا تمامًا.",
+    "chooseAReportThenApply": "اختر تقريرًا وعوامل التصفية الخاصة به، ثم اختر «تطبيق» لمعاينة ما يصل إلى 100 سجل."
   },
   "copy": {
     "accountCreatedUTC": "إنشاء الحساب (UTC)",

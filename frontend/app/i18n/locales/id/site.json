@@ -172,7 +172,7 @@
       "legal": "Ketentuan akun dan privasi (pemilik)",
       "retention": "Kebijakan penyimpanan saat penghapusan (pemilik)"
     },
-    "draftChangesStayPrivateLegalAndRetention": "Perubahan draf tetap privat. Kebijakan hukum dan penyimpanan memerlukan pemilik. Publikasi memerlukan verifikasi terbaru melalui autentikator atau email.",
+    "draftChangesStayPrivateLegalAndRetention": "Draf tetap privat. Kebijakan hukum dan retensi memerlukan pemilik, dan publikasi memerlukan verifikasi autentikator atau email terbaru.",
     "editor": "Editor",
     "onlyTheOwnerCanReviewThisPolicy": "Hanya pemilik yang dapat meninjau kebijakan ini.",
     "contentIsUnavailable": "Konten tidak tersedia.",
@@ -184,7 +184,6 @@
     "discardContentDraftAndLeave": "Buang draf konten dan keluar",
     "content": "Konten",
     "savedRevision": "{{kind}} · Revisi tersimpan {{version}}",
-    "backToOperations": "Kembali ke operasi",
     "write": "Tulis",
     "previewPublish": "Pratinjau & terbitkan",
     "checkCurrentDraft": "Periksa draf saat ini",
@@ -226,18 +225,10 @@
     "sections": {
       "selling": {
         "title": "Penjualan",
-        "lead": "Jual akun melalui peninjauan privat bersama staf PLAYORA.",
+        "lead": "Penjualan akun dimulai dengan tinjauan pribadi oleh tim PLAYORA.",
         "point1": "Ajukan akun secara privat dengan detail dan media yang kami minta.",
-        "point2": "Staf meninjaunya dan mengirim penawaran berisi harga, biaya, dan waktu pembayaran.",
+        "point2": "Tim kami meninjaunya dan mengirim penawaran berisi harga, biaya, dan waktu pembayaran.",
         "point3": "Terima penawaran hanya jika ketentuannya sesuai bagi Anda."
-      },
-      "buying": {
-        "title": "Membeli",
-        "lead": "Setiap pembelian mengikuti empat langkah yang sama: Pilih, Detail, Tinjau, Bayar.",
-        "point1": "Pilih game, lalu boost, item toko, paket, atau akun.",
-        "point2": "Tambahkan detail yang diperlukan pesanan. Boost khusus mendapat perkiraan, lalu penawaran yang ditinjau staf untuk Anda terima.",
-        "point3": "Tinjau harga dan ketentuan sebelum melanjutkan ke pembayaran.",
-        "point4": "Pesanan Anda menyatukan ketentuan, progres, pesan, dan bukti."
       },
       "paying": {
         "title": "Membayar",
@@ -250,19 +241,24 @@
         "title": "Keamanan",
         "lead": "Data privat tetap terlindungi dari pesanan hingga pengiriman.",
         "point1": "Data login game hanya dikirim melalui formulir terlindungi di chat pesanan.",
-        "point2": "Tindakan sensitif meminta Anda mengonfirmasi identitas dengan kode.",
-        "point3": "Pengembalian dana dan pembayaran kepada penjual mengikuti ketentuan yang disetujui saat pemesanan."
+        "point2": "Tindakan sensitif meminta Anda mengonfirmasi identitas dengan kode."
+      },
+      "refunds": {
+        "title": "Pengembalian dana",
+        "lead": "Pengembalian dana dan pembayaran kepada penjual mengikuti ketentuan yang disetujui saat pemesanan.",
+        "point1": "Untuk menanyakan pengembalian dana, gunakan Bantuan pada pesanan."
       }
     },
     "questions": "Pertanyaan",
     "contactPLAYORA": "Hubungi PLAYORA",
     "howPLAYORAWorksPLAYORA": "Cara kerjanya — PLAYORA",
-    "howPLAYORAWorks": "Cara kerja PLAYORA.",
+    "howPLAYORAWorks": "Cara kerja PLAYORA",
     "chooseYourGameReviewTheDetailsAnd": "Anda bisa membaca ketentuan setiap layanan sebelum menyetujuinya. Berikut cara membeli, membayar, atau menjual.",
     "privateQuestions": "Gunakan pesan akun untuk pertanyaan pesanan yang bersifat privat.",
     "emailLabel": "Email:",
     "chooseYourGame": "Pilih game Anda",
-    "termsAndPolicies": "Ketentuan dan kebijakan"
+    "termsAndPolicies": "Ketentuan dan kebijakan",
+    "howBuyingWorks": "Cara membeli"
   },
   "policyDocument": {
     "updated": "Diperbarui <time/>",

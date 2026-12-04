@@ -21,17 +21,17 @@
     "calculateDeliveryForecast": "納品予測を計算",
     "deliveryEstimateReason": "納品見積もりの理由",
     "applyDeliveryForecast": "納品予測を適用",
-    "startRange": "開始予定期間：{{start}} – {{end}}",
-    "finishRange": "完了予定期間：{{start}} – {{end}}",
-    "operatingZoneRich": "運用タイムゾーン：{{zone}}。ルール{{rule}}で<time/>に計算しました。継続した空き状況と必要なゲームアクセスが前提です。合意済みの納品条件は変わりません。"
+    "operatingZoneRich": "運用タイムゾーン：{{zone}}。ルール{{rule}}で<time/>に計算しました。継続した空き状況と必要なゲームアクセスが前提です。合意済みの納品条件は変わりません。",
+    "startWindow": "開始見込み期間：{{range}}",
+    "finishWindow": "完了見込み期間：{{range}}"
   },
   "agenda": {
-    "refreshSessions": "セッションを更新",
     "calendarAvailability": "カレンダーと空き状況",
     "earliestSessions": "直近のセッション",
     "moreSessions": "ほかのセッション",
     "playTogether": "一緒にプレイ",
-    "viewAssignment": "担当作業を表示"
+    "viewAssignment": "担当作業を表示",
+    "loadError": "セッションを読み込めませんでした。"
   },
   "coordination": {
     "sharedChatAndProof": "共有チャットと証拠",
@@ -45,9 +45,7 @@
     "onlyYourAssignedWorkAppearsHereEach": "自分に割り当てられた作業のみ表示されます。各担当作業に指示、進捗、メッセージ、セッションがまとまっています。",
     "searchGameOrFullOrderID": "ゲーム名または注文ID全体で検索",
     "assignmentStatus": "担当作業の状態",
-    "refreshQueue": "キューを更新",
     "myAvailability": "自分の空き状況",
-    "clearFilters": "絞り込みを解除",
     "loadingAssignedWork": "担当作業を読み込んでいます…",
     "newestAssignments": "最新の担当作業",
     "olderAssignments": "以前の担当作業",
@@ -73,17 +71,19 @@
     "assignmentDetailsAreHiddenWhileTheConnection": "接続できない間は担当作業の情報を非表示にします。未送信の通常の下書きはメモリ内に保持されます。",
     "retryAssignment": "担当作業を再試行",
     "loadingAssignment": "担当作業を読み込んでいます…",
-    "appliedSearch": "検索：{{search}}",
-    "appliedState": "状態：{{state}}",
-    "agreedNet": "合意済み手取り {{amount}}",
-    "proposedNet": "提案された手取り {{amount}}",
     "thisShare": "この担当作業の分として",
-    "confirmedSession": "確定済みセッション：{{time}}",
-    "reported": "報告済み {{percent}} · ",
-    "reportedComplete": "完了報告 {{percent}}",
     "refreshFailure": "現在この作業を更新できませんでした。",
     "filterAssignments": "担当作業を絞り込む",
-    "assignmentReference": "担当作業 {{id}}"
+    "assignmentReference": "担当作業 {{id}}",
+    "loadError": "担当作業を読み込めませんでした。",
+    "nextSession": "次のセッション {{time}}",
+    "payUnavailable": "報酬を取得できません",
+    "payAgreed": "合意済み",
+    "payDeclined": "辞退済み",
+    "payProposed": "提案中 · 収益で確認してください",
+    "reportedProgressPercent": "報告済みの進捗：{{percent}}",
+    "agreedNetRich": "合意済み手取り <amount/>",
+    "proposedNetRich": "提案された手取り <amount/>"
   },
   "handoff": {
     "yourGameID": "ゲームID",
@@ -103,7 +103,10 @@
     "allBoosterSharesAndOrderPayTotals": "全ブースターの取り分と注文の報酬総額",
     "tryAgain": "再試行",
     "weReChoosingYourBooster": "担当ブースターを選んでいます。",
-    "loading": "読み込み中…"
+    "loading": "読み込み中…",
+    "boosterLine": "ブースター：{{booster}}",
+    "assigned": "割り当て済み",
+    "notAssigned": "未割り当て"
   },
   "calendar": {
     "staffingProfile": "スタッフ配置プロフィール",
@@ -142,7 +145,8 @@
     "unsavedSwitch": "{{current}}のカレンダーに未保存の変更があります。{{next}}に切り替えると変更は破棄され、別の人にはコピーされません。",
     "thisPerson": "この人",
     "stayWith": "{{name}}のままにする",
-    "zoneRich": "カレンダーのタイムゾーン：<zone>{{zone}}</zone>。"
+    "zoneRich": "カレンダーのタイムゾーン：<zone>{{zone}}</zone>。",
+    "loadingCalendar": "カレンダーを読み込んでいます…"
   },
   "bookings": {
     "aProposalReservesNothingUntilStaffConfirms": "提案はスタッフが確定するまで予約されません。日程を変更すると元のセッションは取り消され、履歴は残ります。ここでは料金や価格の変更はありません。",
@@ -192,7 +196,8 @@
     "reportedProgress": "報告済みの進捗",
     "deliveryForecastNeedsReviewExecutionOrAssigned": "実行状況または割り当て済みの稼働能力が変わったため、完了予測の見直しが必要です。以前の期間は参考用に保持されています。",
     "reportedRich": "報告済みの進捗：<amount>{{percent}}</amount>",
-    "estimateRich": "現在の完了見込み：<start/> – <finish/>。承諾済みの契約は変更されません。"
+    "estimateRich": "現在の完了見込み：<start/> – <finish/>。承諾済みの契約は変更されません。",
+    "customerScheduleChanged": "ブースターのスケジュールが変更されました。新しい完了日をお知らせします。"
   },
   "readiness": {
     "beforeWorkCanStart": "作業開始の前に",
@@ -229,12 +234,13 @@
     "pay": "支払う",
     "earnings": "収益",
     "loadingPay": "報酬を読み込み中…",
-    "assignment": "· 割り当て {{id}}",
     "noneActive": "進行中の割り当てはありません。",
     "awaitingRelease": "合意済み、支払い待ち",
     "loadOrders": "割り当てられた注文を読み込めませんでした。",
     "refreshOrders": "割り当てられた注文を更新できませんでした。",
-    "loadPay": "報酬を読み込めませんでした。"
+    "loadPay": "報酬を読み込めませんでした。",
+    "loadingToday": "「今日」を読み込み中…",
+    "nextSessionAndPay": "次のセッションと報酬"
   },
   "actions": {
     "booster": "ブースター",
@@ -321,10 +327,8 @@
     "sessionAgenda": "セッション予定",
     "yourNextSession": "次のセッション",
     "upcomingSessions": "今後のセッション",
-    "yourNearestConfirmedSessionForACurrentAssignment": "現在の割り当てで最も近い確定済みセッションです。",
     "proposalsNeedYourResponseAProposedTimeIsNotAConfirmedBooking": "提案への返信が必要です。提案された時刻は確定した予約ではありません。",
     "loadingSessions": "セッションを読み込み中…",
-    "sessionsCouldNotBeLoadedRefreshToCheckYourSchedule": "セッションを読み込めませんでした。更新して予定を確認してください。",
     "noUpcomingConfirmedSession": "今後の確定済みセッションはありません。",
     "noUpcomingSessionsOnThisPage": "このページに今後のセッションはありません。",
     "confirmed": "確定済み",
@@ -365,21 +369,11 @@
     "progress": "進捗",
     "messagesProof": "メッセージと証拠",
     "sessions": "セッション",
-    "awaitingCompletionReview": "完了確認待ち",
-    "allStatuses": "すべての状態",
-    "active": "進行中",
-    "queued": "待機中",
-    "inProgress": "進行中",
-    "onHold": "保留中",
-    "completed": "完了",
     "noAssignmentsMatchTheseFilters": "この条件に一致する割り当てはありません。",
     "noAssignedWorkYetKeepYourAvailabilityCurrent": "まだ作業は割り当てられていません。対応可能時間を最新に保ってください。",
     "playOnAccount": "アカウントでプレイ",
     "playTogether": "一緒にプレイ",
     "netAmountUnavailable": "純額を取得できません",
-    "agreementAccepted": "契約承諾済み",
-    "youDeclinedThisOffer": "このオファーを辞退しました",
-    "reviewPayAgreement": "報酬契約を確認",
     "calendarAvailability": "カレンダーと空き状況",
     "boosterOverview": "ブースター概要",
     "assignedWork": "担当業務",
@@ -452,12 +446,12 @@
     "session": "セッション{{value}}：{{time}}。",
     "reviewSession": "セッション{{value}}を確認：{{time}}",
     "viewAssignment": "割り当て{{order_id}}を見る · {{game}}",
-    "reportedProgress": "{{game}}の報告済み進捗",
     "enterYour": "{{label}}を入力してください。",
     "date": "{{label}}の日付",
     "time": "{{label}}の時刻",
     "localTime": "{{label}}（現地時刻）",
-    "repeatedClockHour": "{{label}}：時刻の重複"
+    "repeatedClockHour": "{{label}}：時刻の重複",
+    "viewAssignmentService": "割り当て{{id}}を見る · {{service}} · {{game}}"
   },
   "bookingState": {
     "proposed": "提案済み",
@@ -498,5 +492,13 @@
     "deleted": "削除済み",
     "missing": "未登録",
     "unavailable": "利用不可"
+  },
+  "removeWindow": {
+    "confirm": "この枠を削除しますか？確定済みのセッションはそのまま残ります。",
+    "keep": "残す",
+    "remove": "削除"
+  },
+  "workPresentation": {
+    "boost": "ブースト"
   }
 }

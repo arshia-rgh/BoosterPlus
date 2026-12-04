@@ -7,10 +7,13 @@ There is one frontend translation system. Go-owned email copy uses the existing
 pinned `golang.org/x/text` catalog package.
 
 The work is isolated on `feat/playora-i18n`, starting from committed local main
-`d9a067d9d7d8559104064316f1cf89c402945361`. Its worktree is
+`d9a067d9d7d8559104064316f1cf89c402945361`. On 4 December 2026 the owner asked to
+bring it up to date with main, review it with native speakers and the redesign
+reviewers, then merge and deploy it; main `091aab43` (build 43 through BADGE247)
+was merged in. Main won on behaviour, markup and English wording; the branch's
+translation layer was re-applied on top. Its worktree is
 `/Users/arshia/.codex/worktrees/playora-i18n/boosting`. It does not include the
-other developer's uncommitted work. A feature-branch commit does not authorize
-integration into main, a push, deployment, publication, or live transactions.
+other developer's uncommitted work.
 
 ## Languages
 
@@ -256,6 +259,12 @@ single-line quote can exactly match the default “Quoted scope” row. In that
 case, the translated view includes a disclosure with the original English
 wording. A positive saving recorded at zero whole percent displays as below
 1%; the amount and currency still come from the saved record.
+
+Script font fallbacks (Arabic, Japanese, Chinese), their heading leading and
+the right-to-left mirroring rules live in `app/i18n/locale-scripts.css`.
+`FoundationHead` links it only when the page language is not English, so the
+shared English stylesheet stays within its 9 KiB gzip budget (owner decision
+D7). Put any further language-only CSS there, not in the shared sheet.
 
 The currency code may move onto another line at large text sizes. Keep the digits
 together, follow the locale's currency order and show the exact API price as soon

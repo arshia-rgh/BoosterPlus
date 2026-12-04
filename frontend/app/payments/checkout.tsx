@@ -8,17 +8,11 @@ import { LocalTime } from "../ui/local-time";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Anchor, useLocation } from "../portal-router";
 import { Action, ErrorNotice } from "../catalog/controls";
-import {
-  APIError,
-  errorMessage,
-  post,
-  unknownErrorMessage,
-} from "../identity/api";
+import { APIError, errorMessage, post } from "../identity/api";
 import type { Detail } from "../orders/model";
 import { useResource } from "../orders/resource";
 import { ClarityLink } from "../orders/clarity-link";
 import { shortDateTime } from "../orders/order-clarity-shared";
-import { PurchaseSteps } from "../orders/purchase-steps";
 import { consentIssue } from "../orders/consent-issue";
 import { ActionFields } from "../ui/action-fields";
 import { ConsentCheckbox } from "../ui/consent-checkbox";
@@ -44,6 +38,7 @@ import type { z } from "../validation";
 import { transfersSchema } from "./cases-model";
 import { useOnScreenKeyboard } from "../experience/on-screen-keyboard";
 import { CustomerRefunds } from "./refund-rows";
+import { receiptPaid } from "./receipt-state";
 import "./workspace.css";
 import "./checkout.css";
 
@@ -176,8 +171,7 @@ const refused = "That didn't go through. Check the amounts and try again.";
 /** Codes with their own message keep it; anything generic gets one plain line. */
 function refusalMessage(error: unknown, t?: Translator): string | undefined {
   if (error instanceof APIError)
-    return error.message === unknownErrorMessage(error.code) ||
-      error.message === unknownErrorMessage(`http_${String(error.status)}`)
+    return error.generic
       ? t
         ? t("checkout.refused", {
             defaultValue:
@@ -245,12 +239,15 @@ function PayTotal({ detail }: { detail: Detail }) {
               <dt>
                 <PriceLineText value={lineLabel(line)} />
               </dt>
-              <dd>{formatMoney(line.amount_minor, data.currency)}</dd>
+              <dd className="money">
+                {formatMoney(line.amount_minor, data.currency)}
+              </dd>
             </div>
           ))}
         </dl>
       )}
-      <div className="order-pay-total">
+      {/* The money check (OA-1, BT-08): the amount never moves. */}
+      <div className="order-pay-total" data-money-slot>
         <span>{t("checkout.amountDue", { defaultValue: "Amount due" })}</span>
         <DiscountedPrice price={price} size="summary" />
       </div>
@@ -280,8 +277,13 @@ function PayCard({
     if (focus) heading.current?.focus();
   }, [focus]);
   return (
-    <section className="catalog-section order-pay" aria-labelledby={id}>
-      <PurchaseSteps current="pay" />
+    <section
+      className="catalog-section order-pay"
+      aria-labelledby={id}
+      data-money-card
+    >
+      {/* F-03: the order record keeps only its order tracker; the purchase
+          stepper belongs to the purchase flow, which is over by now. */}
       <h2 id={id} ref={heading} tabIndex={-1}>
         {t("checkout.payment", { defaultValue: "Payment" })}
       </h2>
@@ -304,7 +306,7 @@ function PayBar({ amount, children }: { amount: string; children: ReactNode }) {
       {/* The same figure is read above as "Amount due"; this is visual. */}
       <p className="order-pay-bar-amount" aria-hidden="true">
         <span>{t("checkout.amountDue", { defaultValue: "Amount due" })}</span>
-        <strong>{amount}</strong>
+        <strong data-money-slot>{amount}</strong>
       </p>
       {children}
     </div>
@@ -546,10 +548,12 @@ function PayFromWallet({
               values={{}}
               components={{
                 detail: (
-                  <span className="order-pay-amount">{usd(cash, locale)}</span>
+                  <span className="order-pay-amount" data-money-slot>
+                    {usd(cash, locale)}
+                  </span>
                 ),
                 detail1: (
-                  <span className="order-pay-amount">
+                  <span className="order-pay-amount" data-money-slot>
                     {usd(credit, locale)}
                   </span>
                 ),
@@ -565,7 +569,7 @@ function PayFromWallet({
               })}
             </dt>
             <dd>
-              <span className="order-pay-amount">
+              <span className="order-pay-amount" data-money-slot>
                 {usd(quote.promo_minor, locale)}
               </span>
             </dd>
@@ -576,47 +580,59 @@ function PayFromWallet({
             {t("checkout.afterPayment", { defaultValue: "After payment" })}
           </dt>
           <dd>
-            <Trans
-              i18n={i18n}
-              t={t}
-              i18nKey="checkout.cash"
-              defaults="<detail/> cash <content/>"
-              values={{}}
-              components={{
-                detail: (
-                  <span className="order-pay-amount">
-                    {cashAfter >= 0n
-                      ? usd(cashAfter.toString(), locale)
-                      : usd("0", locale)}
-                  </span>
-                ),
-                content: (
-                  <>
-                    {" "}
-                    {promo && (
-                      <>
-                        {" · "}
-                        <span className="order-pay-amount">
-                          {usd(
-                            (creditAfter >= 0n ? creditAfter : 0n).toString(),
-                            locale,
-                          )}
-                        </span>{" "}
-                        {t("checkout.creditLabel", { defaultValue: "credit" })}
-                      </>
-                    )}{" "}
-                  </>
-                ),
-              }}
-            />
+            {promo ? (
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="checkout.cashCredit"
+                defaults="<detail/> cash · <detail1/> credit"
+                values={{}}
+                components={{
+                  detail: (
+                    <span className="order-pay-amount" data-money-slot>
+                      {usd(
+                        (cashAfter >= 0n ? cashAfter : 0n).toString(),
+                        locale,
+                      )}
+                    </span>
+                  ),
+                  detail1: (
+                    <span className="order-pay-amount" data-money-slot>
+                      {usd(
+                        (creditAfter >= 0n ? creditAfter : 0n).toString(),
+                        locale,
+                      )}
+                    </span>
+                  ),
+                }}
+              />
+            ) : (
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="checkout.cashOnlyRich"
+                defaults="<detail/> cash"
+                values={{}}
+                components={{
+                  detail: (
+                    <span className="order-pay-amount" data-money-slot>
+                      {usd(
+                        (cashAfter >= 0n ? cashAfter : 0n).toString(),
+                        locale,
+                      )}
+                    </span>
+                  ),
+                }}
+              />
+            )}
           </dd>
         </div>
       </dl>
       {expired && (
         <div className="order-pay-expired">
           <p role="status">
-            {t("checkout.thisCheckExpired", {
-              defaultValue: "This check expired.",
+            {t("checkout.walletCheckExpired", {
+              defaultValue: "This wallet check expired.",
             })}
           </p>
           <Action variant="secondary" onClick={check}>
@@ -688,9 +704,6 @@ const attemptState = (t: Translator) =>
     ],
     ["expired", t("checkout.expiredState", { defaultValue: "Expired" })],
   ]);
-/** Receipts read as paid once allocated; anything else is still being checked. */
-const receiptPaid = (receipt: Receipt) =>
-  ["allocated", "settled", "confirmed"].includes(receipt.state);
 
 /** The next step after payment, by what was bought (04 §9.2). */
 function nextStep(detail: Detail, t: Translator) {
@@ -721,7 +734,7 @@ function PaidCard({
   detail: Detail;
   admin: boolean;
 }) {
-  const { t, locale, formatMoney } = useI18n("payments");
+  const { t, i18n, locale, formatMoney } = useI18n("payments");
   const funding = receipt.wallet_funding;
   const amount = funding
     ? usd(
@@ -735,29 +748,35 @@ function PaidCard({
   const paid = receiptPaid(receipt);
   const customer = detail.order.staff?.customer_id;
   return (
-    <article className="order-paid">
+    <article className="order-paid" data-money-card>
       <p className="order-paid-line">
         {paid && <Icon name="check-circle" className="order-paid-icon" />}
-        <strong>
-          {paid
-            ? funding
-              ? admin
-                ? t("checkout.paidFromTheirWallet", {
-                    defaultValue: "Paid {{amount}} from their wallet",
-                    amount,
-                  })
-                : t("checkout.paidFromYourWallet", {
-                    defaultValue: "Paid {{amount}} from your wallet",
-                    amount,
-                  })
-              : t("checkout.paidAmount", {
-                  defaultValue: "Paid {{amount}}",
-                  amount,
-                })
-            : t("checkout.beingChecked2", {
-                defaultValue: "{{amount}} · Being checked",
-                amount: amount,
-              })}
+        <strong data-money-slot>
+          {/* R23 (D1): the amount takes the money style; the words don't. */}
+          <Trans
+            i18n={i18n}
+            t={t}
+            i18nKey={
+              paid
+                ? funding
+                  ? admin
+                    ? "checkout.paidFromTheirWalletRich"
+                    : "checkout.paidFromYourWalletRich"
+                  : "checkout.paidAmountRich"
+                : "checkout.beingCheckedRich"
+            }
+            defaults={
+              paid
+                ? funding
+                  ? admin
+                    ? "Paid <amount/> from their wallet"
+                    : "Paid <amount/> from your wallet"
+                  : "Paid <amount/>"
+                : "<amount/> · Being checked"
+            }
+            values={{}}
+            components={{ amount: <span className="money">{amount}</span> }}
+          />
         </strong>{" "}
         <time dateTime={receipt.created_at}>
           {shortDateTime(receipt.created_at, locale)}
@@ -937,19 +956,37 @@ function focusBanner() {
   document.getElementById("order-banner")?.focus({ preventScroll: false });
 }
 
+/** The payment history as this component loaded it (no second fetch). */
+export type PaymentHistoryState = {
+  data: z.infer<typeof historySchema> | null;
+  error: unknown;
+};
+
 export default function Checkout({
   detail,
   admin,
   changed,
+  onHistory,
 }: {
   detail: Detail;
   admin: boolean;
   changed: () => void;
+  /** Customer confirmation moments read the receipts shown here (§10.1). */
+  onHistory?: ((state: PaymentHistoryState | null) => void) | undefined;
 }) {
   const { t } = useI18n("payments");
   const base = (admin ? "/admin/orders/" : "/orders/") + detail.order.id;
   const resource = useResource(base + "/payments", historySchema);
   const data = resource.data;
+  useEffect(() => {
+    onHistory?.({ data: resource.data, error: resource.error });
+  }, [onHistory, resource.data, resource.error]);
+  useEffect(
+    () => () => {
+      onHistory?.(null);
+    },
+    [onHistory],
+  );
   const pending = detail.order.state === "awaiting_payment";
   const paidHere = useRef(false);
   useEffect(() => {

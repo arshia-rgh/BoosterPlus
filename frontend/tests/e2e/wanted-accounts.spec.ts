@@ -461,13 +461,15 @@ test("admin row actions wrap flush left and the form has no frame", async ({
   for (const [x, y] of starts) lines.set(y, Math.min(lines.get(y) ?? x, x));
   expect(new Set(lines.values()).size).toBe(1);
   // Admin editors are read-only below 768 (DESIGN §7.4, 04 §14.1 C): adding
-  // is offered from 768 up, with a note saying so here.
+  // is offered from 768 up, with a note saying so here. Round 11 (J2): the
+  // entry point is not offered at all below 768 (`data-edit-entry`), rather
+  // than shown disabled.
   await expect(page.getByRole("note")).toHaveText(
-    "Use a larger screen for editing.",
+    "Editing needs a larger screen. Open this page on a computer to make changes.",
   );
   await expect(
     page.getByRole("button", { name: "Add wanted account" }),
-  ).toBeDisabled();
+  ).toBeHidden();
   expect(await noOverflow(page)).toBe(true);
   await page.setViewportSize({ width: 768, height: 900 });
   await page.getByRole("button", { name: "Add wanted account" }).click();

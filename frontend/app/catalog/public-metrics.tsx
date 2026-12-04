@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { formatDate } from "../ui/format";
 
 const serverClock = () => 0;
 
@@ -49,9 +50,5 @@ export function publicTime(value: string) {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? "Unavailable"
-    : date.toLocaleString("en-GB", {
-        timeZone: "UTC",
-        dateStyle: "medium",
-        timeStyle: "short",
-      }) + " UTC";
+    : `${formatDate(date, { style: "date-time", timeZone: "UTC" })} UTC`;
 }

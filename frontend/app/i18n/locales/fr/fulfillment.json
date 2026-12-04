@@ -21,17 +21,17 @@
     "calculateDeliveryForecast": "Calculer la prévision de livraison",
     "deliveryEstimateReason": "Motif de l’estimation de livraison",
     "applyDeliveryForecast": "Appliquer la prévision de livraison",
-    "startRange": "Plage de début estimée : {{start}} – {{end}}",
-    "finishRange": "Plage de fin estimée : {{start}} – {{end}}",
-    "operatingZoneRich": "Fuseau de travail : {{zone}}. Calculé <time/> avec la règle {{rule}}. La disponibilité continue et les accès de jeu requis restent nécessaires. Les conditions de livraison acceptées ne changent pas."
+    "operatingZoneRich": "Fuseau de travail : {{zone}}. Calculé <time/> avec la règle {{rule}}. La disponibilité continue et les accès de jeu requis restent nécessaires. Les conditions de livraison acceptées ne changent pas.",
+    "startWindow": "Fenêtre de début estimée : {{range}}",
+    "finishWindow": "Fenêtre de fin estimée : {{range}}"
   },
   "agenda": {
-    "refreshSessions": "Actualiser les sessions",
     "calendarAvailability": "Calendrier et disponibilités",
     "earliestSessions": "Sessions les plus proches",
     "moreSessions": "Autres sessions",
     "playTogether": "Jouer ensemble",
-    "viewAssignment": "Voir l’affectation"
+    "viewAssignment": "Voir l’affectation",
+    "loadError": "Nous n’avons pas pu charger vos sessions."
   },
   "coordination": {
     "sharedChatAndProof": "Chat partagé et preuves",
@@ -45,9 +45,7 @@
     "onlyYourAssignedWorkAppearsHereEach": "Seuls vos travaux affectés apparaissent ici. Chaque affectation regroupe ses instructions, sa progression, ses messages et ses sessions.",
     "searchGameOrFullOrderID": "Rechercher un jeu ou un identifiant de commande complet",
     "assignmentStatus": "Statut de l’affectation",
-    "refreshQueue": "Actualiser la file",
     "myAvailability": "Mes disponibilités",
-    "clearFilters": "Effacer les filtres",
     "loadingAssignedWork": "Chargement du travail affecté…",
     "newestAssignments": "Affectations les plus récentes",
     "olderAssignments": "Affectations plus anciennes",
@@ -73,17 +71,19 @@
     "assignmentDetailsAreHiddenWhileTheConnection": "Les détails sont masqués pendant l’indisponibilité de la connexion. Vos brouillons ordinaires non envoyés restent en mémoire.",
     "retryAssignment": "Réessayer l’affectation",
     "loadingAssignment": "Chargement de l’affectation…",
-    "appliedSearch": "Recherche : {{search}}",
-    "appliedState": "Statut : {{state}}",
-    "agreedNet": "{{amount}} nets convenus",
-    "proposedNet": "{{amount}} nets proposés",
     "thisShare": "pour cette part de travail",
-    "confirmedSession": "Session confirmée : {{time}}",
-    "reported": "{{percent}} déclarés · ",
-    "reportedComplete": "{{percent}} déclarés terminés",
     "refreshFailure": "Impossible d’actualiser ce travail pour le moment.",
     "filterAssignments": "Filtrer les affectations",
-    "assignmentReference": "Affectation {{id}}"
+    "assignmentReference": "Affectation {{id}}",
+    "loadError": "Impossible de charger vos missions.",
+    "nextSession": "Prochaine session {{time}}",
+    "payUnavailable": "Rémunération indisponible",
+    "payAgreed": "convenu",
+    "payDeclined": "refusé",
+    "payProposed": "proposé · à examiner dans Gains",
+    "reportedProgressPercent": "Progression signalée : {{percent}}",
+    "agreedNetRich": "<amount/> nets convenus",
+    "proposedNetRich": "<amount/> nets proposés"
   },
   "handoff": {
     "yourGameID": "Votre identifiant de jeu",
@@ -103,7 +103,10 @@
     "allBoosterSharesAndOrderPayTotals": "Toutes les parts des boosters et le total de rémunération",
     "tryAgain": "Réessayer",
     "weReChoosingYourBooster": "Nous choisissons votre booster.",
-    "loading": "Chargement…"
+    "loading": "Chargement…",
+    "boosterLine": "Booster : {{booster}}",
+    "assigned": "Assigné",
+    "notAssigned": "Non assigné"
   },
   "calendar": {
     "staffingProfile": "Profil d’affectation",
@@ -142,7 +145,8 @@
     "unsavedSwitch": "Le calendrier de {{current}} comporte des modifications non enregistrées. Passer à {{next}} les abandonne. Elles ne seront pas copiées vers une autre personne.",
     "thisPerson": "cette personne",
     "stayWith": "Rester sur {{name}}",
-    "zoneRich": "Fuseau horaire du calendrier : <zone>{{zone}}</zone>."
+    "zoneRich": "Fuseau horaire du calendrier : <zone>{{zone}}</zone>.",
+    "loadingCalendar": "Chargement de votre calendrier…"
   },
   "bookings": {
     "aProposalReservesNothingUntilStaffConfirms": "Une proposition ne réserve rien avant confirmation par le personnel. La replanification annule l'ancienne session et conserve son historique. Aucun frais ni changement de prix n'est appliqué ici.",
@@ -192,7 +196,8 @@
     "reportedProgress": "Progression signalée",
     "deliveryForecastNeedsReviewExecutionOrAssigned": "La prévision de livraison doit être revue : l'exécution ou la capacité affectée a changé. La plage précédente est conservée à titre de référence.",
     "reportedRich": "Progression signalée : <amount>{{percent}}</amount>",
-    "estimateRich": "Estimation actuelle de livraison : <start/> – <finish/>. Cela ne modifie pas l'accord accepté."
+    "estimateRich": "Estimation actuelle de livraison : <start/> – <finish/>. Cela ne modifie pas l'accord accepté.",
+    "customerScheduleChanged": "Le planning de votre booster a changé. Nous confirmerons une nouvelle date de fin."
   },
   "readiness": {
     "beforeWorkCanStart": "Avant le début du travail",
@@ -230,12 +235,13 @@
     "pay": "Payer",
     "earnings": "Gains",
     "loadingPay": "Chargement de la rémunération…",
-    "assignment": "· Attribution {{id}}",
     "noneActive": "Aucune attribution active.",
     "awaitingRelease": "convenue, en attente de versement",
     "loadOrders": "Nous n'avons pas pu charger vos commandes attribuées.",
     "refreshOrders": "Nous n'avons pas pu actualiser vos commandes attribuées.",
-    "loadPay": "Nous n'avons pas pu charger votre rémunération."
+    "loadPay": "Nous n'avons pas pu charger votre rémunération.",
+    "loadingToday": "Chargement de « Aujourd’hui »…",
+    "nextSessionAndPay": "Prochaine session et rémunération"
   },
   "actions": {
     "booster": "Booster",
@@ -320,12 +326,10 @@
     "saveDeliveryEstimate": "Enregistrer l'estimation de livraison",
     "nextConfirmedSession": "Prochaine session confirmée",
     "sessionAgenda": "Agenda des sessions",
-    "yourNextSession": "Votre prochaine session",
+    "yourNextSession": "Prochaine session",
     "upcomingSessions": "Sessions à venir",
-    "yourNearestConfirmedSessionForACurrentAssignment": "Votre session confirmée la plus proche pour une attribution en cours.",
     "proposalsNeedYourResponseAProposedTimeIsNotAConfirmedBooking": "Les propositions attendent votre réponse. Un horaire proposé n'est pas une réservation confirmée.",
     "loadingSessions": "Chargement des sessions…",
-    "sessionsCouldNotBeLoadedRefreshToCheckYourSchedule": "Impossible de charger les sessions. Actualisez pour vérifier votre planning.",
     "noUpcomingConfirmedSession": "Aucune session confirmée à venir.",
     "noUpcomingSessionsOnThisPage": "Aucune session à venir sur cette page.",
     "confirmed": "Confirmée",
@@ -366,21 +370,11 @@
     "progress": "Progression",
     "messagesProof": "Messages et preuves",
     "sessions": "Sessions",
-    "awaitingCompletionReview": "En attente d'examen de l'achèvement",
-    "allStatuses": "Tous les statuts",
-    "active": "Actif",
-    "queued": "En file d'attente",
-    "inProgress": "En cours",
-    "onHold": "En pause",
-    "completed": "Terminée",
     "noAssignmentsMatchTheseFilters": "Aucune attribution ne correspond à ces filtres.",
     "noAssignedWorkYetKeepYourAvailabilityCurrent": "Aucun travail attribué pour le moment. Gardez vos disponibilités à jour.",
     "playOnAccount": "Jouer sur le compte",
     "playTogether": "Jouer ensemble",
     "netAmountUnavailable": "Montant net indisponible",
-    "agreementAccepted": "Accord accepté",
-    "youDeclinedThisOffer": "Vous avez refusé cette offre",
-    "reviewPayAgreement": "Examiner l'accord de rémunération",
     "calendarAvailability": "Calendrier et disponibilités",
     "boosterOverview": "Aperçu du booster",
     "assignedWork": "Missions attribuées",
@@ -453,12 +447,12 @@
     "session": "Session {{value}} : {{time}}.",
     "reviewSession": "Vérifier la session {{value}} : {{time}}",
     "viewAssignment": "Voir l'attribution {{order_id}} · {{game}}",
-    "reportedProgress": "Progression signalée pour {{game}}",
     "enterYour": "Saisissez votre {{label}}.",
     "date": "Date : {{label}}",
     "time": "Heure : {{label}}",
     "localTime": "{{label}} (heure locale)",
-    "repeatedClockHour": "{{label}} : heure répétée"
+    "repeatedClockHour": "{{label}} : heure répétée",
+    "viewAssignmentService": "Voir l'attribution {{id}} · {{service}} · {{game}}"
   },
   "bookingState": {
     "proposed": "proposée",
@@ -499,5 +493,13 @@
     "deleted": "supprimé",
     "missing": "manquant",
     "unavailable": "indisponible"
+  },
+  "removeWindow": {
+    "confirm": "Supprimer ce créneau ? Les sessions déjà confirmées sont conservées.",
+    "keep": "Conserver",
+    "remove": "Supprimer"
+  },
+  "workPresentation": {
+    "boost": "Boost"
   }
 }

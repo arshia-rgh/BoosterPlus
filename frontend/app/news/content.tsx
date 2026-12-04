@@ -1,17 +1,26 @@
 import { Trans } from "react-i18next";
 import { kindLabel } from "./labels";
 import { useI18n } from "../i18n/provider";
-import { useEffect, useMemo, useState, type MouseEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type MouseEvent,
+} from "react";
+import { useImageFailureRef } from "../ui/image-failure";
 import type { Definition, Block } from "./model";
 import { articleImages, safeLink, videoBlockID } from "./model";
-import { rendition } from "../artwork/model";
+import { rendition, validArtwork } from "../artwork/model";
 import { videoGrant } from "../media/download";
 import { MediaGlyph } from "../media/glyph";
 import { MediaViewer, useMediaViewer, type ViewerItem } from "../media/viewer";
 import { mediaURL, useMediaOrigin } from "../media/origin";
-import ShopArtwork from "../shop/artwork";
+import { sharedGameArt } from "../shop/artwork";
+import { ArtworkImage } from "../artwork/image";
 import "../shop/shop.css";
 import "./news.css";
+import { formatDate } from "../ui/format";
 export function ArticleContent({
   value,
   privateVideos = false,
@@ -34,8 +43,25 @@ export function ArticleContent({
   const headings = value.blocks
     .map((block, index) => ({ block, index }))
     .filter(({ block }) => block.kind === "heading");
+  // A subheading with no section heading before it would skip a level
+  // (axe heading-order), so it takes the section level and keeps the
+  // subheading look (the D2 classes).
+  const firstSection = value.blocks.findIndex(
+    (block) => block.kind === "heading" && block.level !== 3,
+  );
+  const nested = (block: Block, index: number) =>
+    block.kind === "heading" &&
+    block.level === 3 &&
+    firstSection !== -1 &&
+    firstSection < index;
+  const promoted = publishedAt
+    ? "section-heading news-subheading"
+    : "subsection-heading";
   const viewer = useMediaViewer();
   const images = useMemo(() => articleImages(value), [value]);
+  // R-073: shared key art is never an article's own picture.
+  const cover =
+    validArtwork(value.asset) && !sharedGameArt(value.asset) ? value.asset : "";
   const title =
     value.title ||
     t("news:copy.untitledArticle", { defaultValue: "Untitled article" });
@@ -123,16 +149,17 @@ export function ArticleContent({
           )}
         </div>
       </header>
-      {value.asset && (
+      {/* R-073: only the article's own image, with no caption under it;
+          its credit moves to Sources & attribution. */}
+      {cover && (
         <figure className="news-cover">
           <ArticleImage
-            source={value.asset}
+            source={cover}
             alt={value.asset_alt}
             placement="complete"
             position={images.hero}
             open={openImage}
           />
-          <figcaption>{value.asset_source}</figcaption>
         </figure>
       )}
       {headings.length > 1 && (
@@ -160,7 +187,10 @@ export function ArticleContent({
             key={index}
             value={block}
             index={index}
-            heading={block.level === 3 ? Subheading : SectionHeading}
+            heading={nested(block, index) ? Subheading : SectionHeading}
+            headingClass={
+              block.level === 3 && !nested(block, index) ? promoted : undefined
+            }
             privateVideos={privateVideos}
             positions={images.blocks.at(index) ?? []}
             openImage={openImage}
@@ -174,6 +204,14 @@ export function ArticleContent({
           })}
         </SectionHeading>
         <p>{value.source}</p>
+        {cover && value.asset_source && (
+          <p>
+            {t("content.coverImageSource", {
+              defaultValue: "Cover image: {{source}}",
+              source: value.asset_source,
+            })}
+          </p>
+        )}
         {value.source_url && safeLink(value.source_url) && (
           <a href={value.source_url} rel="noopener noreferrer">
             {t("content.readTheSource", { defaultValue: "Read the source" })}
@@ -196,16 +234,12 @@ export function ArticleContent({
 
 function ArticleDate({ value }: { value: string }) {
   const { locale } = useI18n("news");
-  const dateFormat = new Intl.DateTimeFormat(
-    locale === "en" ? "en-GB" : locale,
-    { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" },
-  );
   const date = new Date(value);
   return (
     <time dateTime={value}>
       {Number.isNaN(date.getTime())
         ? value.slice(0, 10)
-        : dateFormat.format(date)}
+        : formatDate(date, { style: "date", timeZone: "UTC", locale })}
     </time>
   );
 }
@@ -218,6 +252,7 @@ function ArticleImage({
   placement = "content",
   position,
   open,
+  caption,
 }: {
   source: string;
   alt: string;
@@ -225,15 +260,35 @@ function ArticleImage({
   placement?: "content" | "complete";
   position: number | undefined;
   open: (position: number, event: MouseEvent<HTMLElement>) => void;
+  /**
+   * An article body picture is a figure with this caption. A missing or
+   * failed picture removes the whole figure, caption included (round 7).
+   */
+  caption?: { text?: string | undefined; source?: string | undefined };
 }) {
   const { t, formatNumber } = useI18n("news");
-  return (
+  // R-073: a picture that fails leaves nothing behind, never "Artwork
+  // unavailable", and no orphan caption either. A server-rendered picture
+  // that failed before hydration is caught on mount.
+  const [failed, setFailed] = useState("");
+  const fail = useCallback(() => {
+    setFailed(source);
+  }, [source]);
+  const failedRef = useImageFailureRef(fail);
+  if (!validArtwork(source) || failed === source) return null;
+  const picture = (
     <div className="news-image">
-      <ShopArtwork
+      <ArtworkImage
+        className="shop-artwork"
         source={source}
-        alt={alt}
-        lazy={lazy}
         placement={placement}
+        data-placement={placement}
+        alt={alt}
+        width="640"
+        height="400"
+        loading={lazy ? "lazy" : "eager"}
+        ref={failedRef}
+        onError={fail}
       />
       {position !== undefined && (
         <button
@@ -255,12 +310,25 @@ function ArticleImage({
       )}
     </div>
   );
+  if (!caption) return picture;
+  // "Text · Source", with the separator only when both exist.
+  const words = [caption.text, caption.source]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <figure>
+      {picture}
+      {words && <figcaption>{words}</figcaption>}
+    </figure>
+  );
 }
 
 function ContentBlock({
   value: b,
   index,
   heading: Heading,
+  headingClass,
   privateVideos,
   positions,
   openImage,
@@ -268,6 +336,7 @@ function ContentBlock({
   value: Block;
   index: number;
   heading: "h2" | "h3" | "h4";
+  headingClass?: string | undefined;
   privateVideos: boolean;
   positions: (number | undefined)[];
   openImage: (position: number, event: MouseEvent<HTMLElement>) => void;
@@ -276,7 +345,12 @@ function ContentBlock({
   switch (b.kind) {
     case "heading":
       return (
-        <Heading id={`article-section-${String(index)}`}>{b.text}</Heading>
+        <Heading
+          id={`article-section-${String(index)}`}
+          className={headingClass}
+        >
+          {b.text}
+        </Heading>
       );
     case "paragraph":
       return <p>{b.text}</p>;
@@ -319,32 +393,31 @@ function ContentBlock({
       );
     case "image":
       return (
-        <figure>
-          <ArticleImage
-            source={b.url}
-            alt={b.alt}
-            lazy
-            position={positions.at(0)}
-            open={openImage}
-          />
-          <figcaption>
-            {b.text}
-            {b.source && ` · ${b.source}`}
-          </figcaption>
-        </figure>
+        <ArticleImage
+          source={b.url}
+          alt={b.alt}
+          lazy
+          position={positions.at(0)}
+          open={openImage}
+          caption={{ text: b.text, source: b.source }}
+        />
       );
     case "video":
       return (
         <figure className="news-video">
           <ArticleVideo url={b.url} label={b.alt} grant={privateVideos} />
-          <figcaption>
-            {b.text}
-            {b.text && b.source ? " · " : ""}
-            {b.source}
-          </figcaption>
+          {(b.text || b.source) && (
+            <figcaption>
+              {b.text}
+              {b.text && b.source ? " · " : ""}
+              {b.source}
+            </figcaption>
+          )}
         </figure>
       );
     case "gallery":
+      // No picture to show: no empty group either.
+      if (!b.images?.some((image) => validArtwork(image.url))) return null;
       return (
         <div
           className="news-image-row"
@@ -354,20 +427,16 @@ function ContentBlock({
             t("news:copy.articleImages", { defaultValue: "Article images" })
           }
         >
-          {b.images?.map((image, i) => (
-            <figure key={i}>
-              <ArticleImage
-                source={image.url}
-                alt={image.alt}
-                lazy
-                position={positions.at(i)}
-                open={openImage}
-              />
-              <figcaption>
-                {image.caption}
-                {image.source && ` · ${image.source}`}
-              </figcaption>
-            </figure>
+          {b.images.map((image, i) => (
+            <ArticleImage
+              key={i}
+              source={image.url}
+              alt={image.alt}
+              lazy
+              position={positions.at(i)}
+              open={openImage}
+              caption={{ text: image.caption, source: image.source }}
+            />
           ))}
         </div>
       );

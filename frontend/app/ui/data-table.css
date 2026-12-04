@@ -458,8 +458,9 @@
     color: var(--text-subtle);
   }
 
-  /* Below 768: each row is a stacked label/value card. */
-  @media not (min-width: 768px) {
+  /* Below 1024 (R-091): each row is a stacked label/value card, unless the
+     table gives its own compact card (data-cards, below). */
+  @media not (min-width: 1024px) {
     /* Rows are cards: density and columns do not apply; saved views
        scroll in one row. */
     .data-table-settings {
@@ -558,6 +559,131 @@
     }
     .data-table tbody tr:has(.data-table-action-cell) {
       padding-inline-end: calc(var(--space-3) + var(--control-h-md));
+    }
+  }
+}
+
+/* R-089, R-091: a table with its own compact card shows the card list below
+   1024 (the link and status on the first line, then two short lines). From
+   1024 (R-090) the table grows with the page, with no inner scroll box, and
+   its header row sticks under the page header. */
+@layer features {
+  .data-table-cards {
+    display: none;
+  }
+  @media not (min-width: 1024px) {
+    .data-table[data-cards] .data-table-region,
+    .data-table[data-cards] .data-table-settings {
+      display: none;
+    }
+    .data-table[data-cards] .data-table-cards {
+      display: grid;
+      gap: 0;
+      margin: 0;
+      padding: 0;
+      border-block-start: 1px solid var(--line);
+      list-style: none;
+    }
+  }
+  .data-table-card {
+    position: relative;
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-3) calc(var(--control-h-md) + var(--space-2))
+      var(--space-3) 0;
+    border-block-end: 1px solid var(--line);
+    font-size: var(--fs-small);
+  }
+  .data-table-card > p {
+    margin: 0;
+  }
+  .data-table-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+  }
+  .data-table-card-link {
+    color: var(--text);
+    font-size: var(--fs-body);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .data-table-card-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .data-table-card-link:focus-visible {
+    outline: none;
+  }
+  /* Round 12 (L6): the ring sits 2 px outside the card, as every other
+     ring does, so it no longer touches the first glyph (the card has no
+     inline padding of its own). */
+  .data-table-card:has(.data-table-card-link:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .data-table-card .list-pill {
+    flex: none;
+    white-space: nowrap;
+  }
+  .data-table-card-line {
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+  }
+  /* The card's own buttons sit above its stretched link. */
+  .data-table-card :is(button, .identity-ref) {
+    position: relative;
+    z-index: var(--z-raised);
+  }
+  .data-table-card > .data-table-actions {
+    position: absolute;
+    inset-block-start: var(--space-2);
+    inset-inline-end: 0;
+    z-index: var(--z-raised);
+  }
+  /* From 1024 every row shows (no inner vertical scroll); a table wider
+     than its column still scrolls sideways there. From 1280 the table fits
+     its column and the header row sticks under the page header. */
+  @media (min-width: 1024px) {
+    .data-table-region {
+      max-block-size: none;
+      /* Round 9 note: only the sideways scroll; the 2 px a cell's focus
+         ring or border adds never makes a vertical scroll box. */
+      overflow-y: clip;
+    }
+  }
+  @media (min-width: 1280px) {
+    .data-table-region {
+      overflow: visible;
+    }
+    /* Ordinary cells may wrap; pills, money and times do not. D7: the row
+       link wraps too, anywhere, so a long name can't push the table past
+       its column (the region no longer scrolls sideways here). */
+    .data-table table {
+      min-inline-size: 0;
+    }
+    .data-table :is(th, td) {
+      white-space: normal;
+    }
+    .data-table td[data-primary],
+    .data-table :where(td)[data-primary] .data-table-row-link {
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+    .data-table :is(td[data-numeric], .list-pill, time) {
+      white-space: nowrap;
+    }
+    .data-table thead th {
+      inset-block-start: var(--header-h);
+    }
+    /* Round 29: headers and reference buttons wrap only between words
+       ("Assigned / booster"), never inside one ("Gam / e", "c0ffee0 / 0");
+       the sort and reference buttons would otherwise take the workspace's
+       overflow-wrap: anywhere (workspace.css). */
+    .data-table :is(thead th, .data-table-sort, .identity-ref-button) {
+      overflow-wrap: normal;
     }
   }
 }

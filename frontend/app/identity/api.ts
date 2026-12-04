@@ -99,18 +99,33 @@ const orderChangedMessage =
   "This order changed while you were viewing it. We've loaded the latest. Check it and try again.";
 const connectionMessage =
   "We couldn't reach PLAYORA. Check your connection and try again. Your text is still here.";
-/** Names a code support can look up, instead of a dead-end "try again". */
-function unknownErrorText(code: string) {
-  return localizedText("identity:errors.unknown", {
-    defaultValue:
-      "That didn't go through. Try again. If it happens again, send support this code: {{code}}.",
-    code,
-  });
+const validRequestID = (requestID?: string | null): requestID is string =>
+  !!requestID && /^[A-Za-z0-9._:-]{6,128}$/.test(requestID);
+/**
+ * The generic failure (register R-017): "try again", plus a reference only
+ * when the response carried a real request ID support can look up. Never
+ * an internal problem code or "unavailable".
+ */
+function unknownErrorText(requestID?: string | null): LocalizedText {
+  return validRequestID(requestID)
+    ? localizedText("identity:errors.tryAgainReference", {
+        defaultValue:
+          "That didn't go through. Try again. If it happens again, send support this reference: {{reference}}.",
+        reference: requestID,
+      })
+    : localizedText("identity:errors.tryAgain", {
+        defaultValue: "That didn't go through. Try again.",
+      });
 }
-export const unknownErrorMessage = (code: string, t?: Translator) =>
+export const unknownErrorMessage = (
+  requestID?: string | null,
+  t?: Translator,
+) =>
   t
-    ? resolveLocalizedText(unknownErrorText(code), t)
-    : `That didn't go through. Try again. If it happens again, send support this code: ${code}.`;
+    ? resolveLocalizedText(unknownErrorText(requestID), t)
+    : validRequestID(requestID)
+      ? `That didn't go through. Try again. If it happens again, send support this reference: ${requestID}.`
+      : "That didn't go through. Try again.";
 const messages = new Map([
   [
     "supplier_balance_low",
@@ -334,7 +349,7 @@ const messages = new Map([
   ["sign_in_required", "Your session ended. Sign in again."],
   [
     "wallet_insufficient",
-    "The available wallet balance is too low. Refresh the balance before continuing.",
+    "Your available balance is too low. Refresh your balance before continuing.",
   ],
   [
     "wallet_funding_changed",
@@ -369,6 +384,10 @@ export class APIError extends Error {
   presentation?: LocalizedMessage;
   code = "";
   status = 0;
+  /** True when the message is the generic failure, not a code's own words. */
+  generic = false;
+  /** The response's X-Request-ID when it is a usable support reference. */
+  requestID?: string;
   retryAt?: number;
   issues: FieldIssue[] = [];
 }
@@ -427,18 +446,21 @@ async function read(
           .optional(),
       })
       .safeParse(result);
+    const known = problem.success ? messages.get(problem.data.code) : undefined;
     const error = new APIError(
-      problem.success
-        ? (messages.get(problem.data.code) ??
-            unknownErrorMessage(problem.data.code))
-        : unknownErrorMessage(`http_${String(response.status)}`),
+      known ?? unknownErrorMessage(response.headers.get("X-Request-ID")),
     );
+    error.generic = known === undefined;
     error.status = response.status;
+    const requestID = response.headers.get("X-Request-ID");
+    if (requestID && /^[A-Za-z0-9._:-]{6,128}$/.test(requestID))
+      error.requestID = requestID;
     if (response.status === 429) {
       const retryAt = retryTime(response.headers.get("Retry-After"));
       if (retryAt !== undefined) {
         error.retryAt = retryAt;
         error.message = `Too many attempts. Try again after ${retryLabel(retryAt)}.`;
+        error.generic = false;
       }
     }
     if (problem.success) {
@@ -665,16 +687,15 @@ export function apiProblemText(error: APIError): LocalizedText {
       ? localizedText(`identity:errors.${error.code}`, {
           defaultValue: fallback ?? error.message,
         })
-      : unknownErrorText(error.code);
+      : unknownErrorText(error.requestID);
   }
   const localKey = localErrorKeys.get(error.message);
   if (localKey)
     return localizedText(`identity:errors.${localKey}`, {
       defaultValue: error.message,
     });
-  const statusCode = `http_${String(error.status)}`;
-  return error.status > 0 && error.message === unknownErrorMessage(statusCode)
-    ? unknownErrorText(statusCode)
+  return error.message === unknownErrorMessage(error.requestID)
+    ? unknownErrorText(error.requestID)
     : error.message;
 }
 

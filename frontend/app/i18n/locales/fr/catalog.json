@@ -83,9 +83,9 @@
     "category": "Catégorie de skins {{number}}",
     "chooseCategory": "Choisir une catégorie",
     "group": "Groupe de skins {{number}}",
-    "groupInstructions": "Regroupez les skins par catégorie. Saisissez la quantité et le nom de chaque skin ou de son héros sur une ligne distincte. Le nombre de noms doit correspondre à la quantité.",
+    "groupInstructions": "Regroupez les skins par catégorie. Indiquez leur nombre, puis le nom de chaque skin ou de son héros sur sa propre ligne. Le nombre de noms doit correspondre à la quantité.",
     "names": "Noms des skins ou héros du groupe {{number}}",
-    "oneItemPerLineUpTo120": "Un élément par ligne, 120 caractères maximum chacun. Utilisez le nom du skin ou du personnage associé pour permettre à l’équipe de vérifier la collection.",
+    "oneItemPerLineUpTo120": "Un par ligne, 120 caractères maximum chacun. Utilisez le nom du skin ou du héros pour que notre équipe puisse vérifier la collection.",
     "privateReview": "Ces informations de vérification restent privées.",
     "publicReview": "Ces détails vérifiés seront publics après publication.",
     "quantity": "Quantité du groupe {{number}}",
@@ -101,7 +101,7 @@
     "yourGoalYourBoost": "Fixez votre objectif de rang."
   },
   "deliveryHours": {
-    "agreedClock": "Heures calendaires écoulées après vérification du paiement et disponibilité des informations et accès nécessaires à la livraison.",
+    "agreedClock": "Heures calendaires, comptées dès que le paiement est vérifié et que les informations et accès nécessaires à la livraison sont prêts.",
     "requested": "Délai demandé : {{minimum}}–{{maximum}} heures",
     "requestedClock": "Délai demandé en heures écoulées après vérification du paiement et disponibilité des informations ou accès nécessaires à la livraison. Le devis final confirme le délai convenu ; cette demande ne constitue pas une garantie."
   },
@@ -134,7 +134,7 @@
     "imagesAttached_many": "{{count, number}} images jointes",
     "imagesAttached_one": "{{count, number}} image jointe",
     "imagesAttached_other": "{{count, number}} images jointes",
-    "javaScriptIsNeededToConfigureAndSubmit": "JavaScript est nécessaire pour configurer et envoyer une commande.",
+    "javaScriptIsNeededToConfigureAndSubmit": "Activez JavaScript pour configurer et envoyer une commande.",
     "keepGamePasswordsAndRecoveryCodesOut": "Ne saisissez pas de mots de passe de jeu ni de codes de récupération dans ce formulaire.",
     "keptOpenWhileItShowsAnError": "Reste ouvert tant qu’une erreur est affichée.",
     "keptOpenWhileItShowsYourFile": "Reste ouvert tant que votre fichier est affiché.",
@@ -152,20 +152,27 @@
     "requiredField": "{{field}} (obligatoire)",
     "requiredMarker": "(obligatoire)",
     "reviewOrder": "Vérifier la commande",
-    "savedCategoriesMatchYourChoicesAllChoices": "Les catégories enregistrées correspondent à vos choix. Tous les choix restent disponibles ; utilisez le bouton de limitation pour les réduire.",
+    "savedCategoriesMatchYourChoicesAllChoices": "Vos catégories enregistrées correspondent à ces choix. Toutes les options restent affichées ; utilisez le bouton de limitation pour réduire la liste.",
     "saveRevisedRequest": "Enregistrer la demande modifiée",
     "selectionsCheckedNoOrderHasBeenCreated": "Choix vérifiés. Aucune commande n’a encore été créée.",
     "serviceSelections": "Choix pour {{service}}",
-    "sharedFields": "Après le paiement, le booster qui vous est attribué peut voir ces champs sélectionnés : {{fields}}. L’accès temporaire au jeu est recueilli séparément, uniquement pour les prestations sur le compte.",
+    "sharedFields": "Après le paiement, le booster qui vous est attribué peut voir ces champs : {{fields}}. L’accès au jeu est demandé séparément, et seulement lorsque le booster joue sur votre compte.",
     "shareOptionalEvidenceInTheOrderSMessages": "Partagez les justificatifs facultatifs dans les messages de la commande après son envoi.",
-    "staffWillQuote": "L’équipe établira un devis",
+    "staffWillQuote": "Notre équipe vous enverra un devis",
     "startOver": "Recommencer",
-    "thisOfferingIsCurrentlyUnavailable": "Cette offre est actuellement indisponible.",
     "weRestoredYourLastChoicesReEnterPrivate": "Vos derniers choix ont été restaurés. Saisissez à nouveau les informations privées et votre consentement avant l’envoi.",
     "yes": "Oui",
     "yourDeliveryInformation": "Vos informations de livraison",
     "yourGoal": "Votre objectif",
-    "yourPreferences": "Vos préférences"
+    "yourPreferences": "Vos préférences",
+    "yourGoalSpoken": "Votre objectif : {{goal}}.",
+    "editGoal": "Modifier l’objectif",
+    "whereAndWhen": "Où et quand",
+    "moreAboutYourBoost": "Plus de détails sur votre boost",
+    "chooseWhereYouPlay": "Choisissez où vous jouez.",
+    "chooseAnOption": "Choisissez une option.",
+    "enterAValue": "Saisissez une valeur.",
+    "chooseAGoalAboveYourCurrentRank": "Choisissez un objectif au-dessus de votre rang actuel."
   },
   "featuredTime": {
     "news": {
@@ -200,31 +207,23 @@
     "offerUnderMinute": "Se termine dans moins d’une minute"
   },
   "gameAccounts": {
-    "noNewPurchases": "Ce jeu n’accepte pas de nouveaux achats de comptes. Les achats existants restent disponibles dans Mon compte.",
+    "noNewPurchases": "Ce jeu n’accepte pas de nouveaux achats de comptes. Vos achats existants restent dans Mon compte.",
     "unavailable": "Les comptes sont actuellement indisponibles"
   },
   "gameCards": {
     "comingLater": "À venir",
     "servicePaused": "{{service}} · en pause",
-    "servicesFor": "Services pour {{game}}"
+    "open": "Ouvrir",
+    "liveGames": "Jeux disponibles",
+    "gamePaused": "{{game}} · en pause"
   },
   "gameDiscovery": {
     "couponAdded": "Le code <code>{{code}}</code> est ajouté lorsque vous continuez.",
-    "featured": "À la une",
     "featuredOffers": "Offres à la une",
-    "featuredReading": "Lectures à la une",
     "notReservedPriceAndAvailabilityAreConfirmed": "Non réservé. Le prix et la disponibilité sont confirmés lorsque vous continuez.",
     "originalPrice": "Prix initial",
-    "readArticle": "Lire l’article",
     "remaining": "{{amount}} restants",
-    "reviewAccount": "Examiner le compte",
-    "reviewPackage": "Examiner le forfait",
-    "reviewShopItem": "Examiner l’article",
     "serviceHighlights": "À la une : {{service}}",
-    "staffDelivery_many": "Pour {{amount}} articles · Livraison par l’équipe",
-    "staffDelivery_one": "Pour {{amount}} article · Livraison par l’équipe",
-    "staffDelivery_other": "Pour {{amount}} articles · Livraison par l’équipe",
-    "until": ", jusqu’au {{date}}",
     "updatingPrice": "Actualisation du prix…"
   },
   "gameShell": {
@@ -233,11 +232,11 @@
     "gameTemporarilyUnavailablePLAYORA": "Jeu temporairement indisponible — PLAYORA",
     "gameUnavailable": "Jeu indisponible",
     "gameUnavailablePLAYORA": "Jeu indisponible — PLAYORA",
-    "itMayHaveBeenChangedOrRemoved": "Cette option a peut-être été modifiée ou supprimée. Les autres services publiés de votre jeu restent disponibles.",
+    "itMayHaveBeenChangedOrRemoved": "Elle a peut-être été modifiée ou supprimée. Les autres services de ce jeu restent disponibles.",
     "loadingSection": "Chargement de la section…",
     "orderingIsPausedForThisGame": "Les commandes sont suspendues pour ce jeu.",
-    "pleaseTryAgainNoOrderOrPayment": "Veuillez réessayer. L’ouverture de cette page n’a créé aucune commande ni aucun paiement.",
-    "pleaseTryAgainShortlyYourExistingOrders": "Veuillez réessayer dans un instant. Vos commandes existantes restent disponibles dans Mon compte.",
+    "pleaseTryAgainNoOrderOrPayment": "Réessayez. L’ouverture de cette page n’a créé ni commande ni paiement.",
+    "pleaseTryAgainShortlyYourExistingOrders": "Réessayez dans un instant. Vos commandes existantes sont toujours dans Mon compte.",
     "questionsAbout": "Questions sur {{game}}",
     "retryThisSection": "Réessayer cette section",
     "reviews": "Avis",
@@ -250,7 +249,7 @@
     "serviceUnavailable": "{{service}} n’est pas disponible pour le moment",
     "thisGameMayHaveBeenRemovedOr": "Ce jeu a peut-être été retiré ou n’est pas encore publié.",
     "thisOptionIsUnavailable": "Cette option est indisponible",
-    "thisSectionCouldNotLoad": "Cette section n’a pas pu être chargée",
+    "thisSectionCouldNotLoad": "Cette section ne s’est pas chargée",
     "weCouldnTLoadThisGame": "Impossible de charger ce jeu"
   },
   "linkedChoices": {
@@ -258,9 +257,9 @@
     "category": "catégorie",
     "choices": "choix",
     "chooseShared": "Choisissez un rôle commun si vous souhaitez limiter vos choix.",
-    "clearChild": "Correspondance établie à partir de votre choix. Effacez le choix enfant pour retirer sa catégorie.",
+    "clearChild": "Correspondance établie à partir de votre choix. Effacez ce choix pour retirer sa catégorie.",
     "compatibleRole": "Choisissez un rôle compatible ou effacez-le pour sélectionner des héros de rôles différents.",
-    "differentRoles": "Vos choix couvrent différents rôles. La restriction de rôle sera disponible lorsqu’ils auront un rôle commun.",
+    "differentRoles": "Vos choix relèvent de rôles différents ; vous ne pouvez donc pas les limiter à un seul rôle.",
     "filtered": "Filtré par {{category}}.",
     "incompatibleRemoved": "Les choix incompatibles ont été retirés. Vérifiez les choix disponibles ci-dessous.",
     "limit": "Limiter {{choices}} à {{category}}",
@@ -273,7 +272,7 @@
     "updateFailed": "Impossible d’actualiser l’estimation. Vos choix sont toujours ici."
   },
   "model": {
-    "pricePending": "Prix en cours de vérification",
+    "pricePending": "Prix en attente de vérification",
     "purchaseFeedback": "Avis d’achat"
   },
   "packageOverview": {
@@ -285,11 +284,11 @@
       "reviewed": "Cette offre est en cours de vérification. Les nouvelles commandes ne sont pas encore disponibles.",
       "unavailable": "Actuellement indisponible."
     },
-    "availabilityNote": "{{availability}} La disponibilité ne constitue pas une réservation.",
+    "availabilityNote": "{{availability}} Cela ne réserve pas de place.",
     "chooseYourPackageAndContinue": "Choisissez votre forfait et continuez.",
     "continue": "Continuer",
     "deliveryHours": "{{minimum}}–{{maximum}} heures",
-    "elapsedCalendarHoursFromVerifiedPaymentAnd": "Heures calendaires écoulées depuis la vérification du paiement et la disponibilité des informations de livraison et de l’accès.",
+    "elapsedCalendarHoursFromVerifiedPaymentAnd": "Heures calendaires, comptées à partir du paiement vérifié dès que vos informations et accès de livraison sont prêts.",
     "followProgressAndMessagePLAYORAOnYour": "Suivez la progression et contactez PLAYORA depuis votre commande.",
     "packageScope": "Contenu du forfait",
     "price": "Prix",
@@ -338,36 +337,32 @@
   "priceEstimate": {
     "checkYourSelectionsToUpdateTheEstimate": "Vérifiez vos choix pour actualiser l’estimation.",
     "chooseYourGoalAndRequiredPreferencesTo": "Choisissez votre objectif et les préférences obligatoires pour obtenir une estimation.",
-    "couponChecksDoNotReserveAUse": "La vérification d’un coupon ne réserve pas d’utilisation. Les limites personnelles s’appliquent une fois connecté ; l’éligibilité est à nouveau vérifiée lorsque la commande devient payable.",
+    "couponChecksDoNotReserveAUse": "Vérifier un coupon ne l’utilise pas. Les limites personnelles s’appliquent une fois connecté, et l’éligibilité est de nouveau vérifiée avant le paiement.",
     "discountQuoteWindow": "Demandez votre devis pendant cette réduction : nous la maintenons sur tout devis envoyé dans les 30 jours.",
     "estimate": "Estimation",
     "estimatedPrice": "Prix estimé",
     "estimateStaffConfirm": "Estimation · à confirmer par l’équipe",
-    "expires": "Cette estimation expire à {{time}}.",
-    "noEstimateYet": "Pas encore d’estimation",
+    "expires": "Cette estimation expire à {{time}}",
     "packageDiscountIsProvisionalUntilCheckout": "La réduction du forfait reste provisoire jusqu’à la validation de la commande.",
     "priceBreakdown": "Détail du prix",
     "priceEstimate": "Estimation du prix",
-    "staffConfirmTheFinalPrice": "L’équipe confirme le prix final.",
+    "staffConfirmTheFinalPrice": "Notre équipe confirme le prix final.",
     "subtotal": "Sous-total",
     "thisEstimateHasExpiredRefreshItFor": "Cette estimation a expiré. Actualisez-la pour obtenir le prix actuel.",
-    "thisOfferingIsCurrentlyUnavailable": "Cette offre est actuellement indisponible.",
+    "thisOfferingIsCurrentlyUnavailable": "Cette offre ne peut pas être commandée pour le moment.",
     "tryAgain": "Réessayer",
-    "updatingYourEstimate": "Actualisation de l’estimation…",
-    "weCouldnTCalculateAnEstimateYouCan": "L’estimation n’a pas pu être calculée. Vous pouvez continuer ; l’équipe établira un devis.",
-    "yourSelectionsNeedAManualPriceReview": "Vos choix nécessitent une vérification manuelle du prix."
+    "weCouldnTCalculateAnEstimateYouCan": "L’estimation n’a pas pu être calculée. Vous pouvez tout de même continuer, et notre équipe vous enverra un devis.",
+    "yourSelectionsNeedAManualPriceReview": "Vos choix nécessitent une vérification manuelle du prix.",
+    "updating": "Mise à jour…"
   },
   "public": {
     "alwaysSupport": "Assistance 24 h/24, 7 j/7",
     "boosting": "Boost",
     "boostingIsCurrentlyUnavailable": "Le boost est actuellement indisponible",
     "browseAllGames": "Parcourir tous les jeux",
-    "browseReviewedAccountsOrSubmitYourOwn": "Parcourez les comptes vérifiés ou soumettez le vôtre à la vérification.",
     "buildACustomBoost": "Créer un boost personnalisé",
     "buildService": "Configurer {{service}}",
-    "checkYourRestoredChoicesPrivateDetailsAnd": "Vérifiez vos choix restaurés. Les informations privées et votre consentement doivent être saisis à nouveau.",
     "chooseAService": "Choisir un service",
-    "chooseDiamondsPassesAndMoreForYour": "Choisissez des diamants, des passes et plus encore pour votre prochaine partie.",
     "chooseService": "Choisir {{service}}",
     "countFloor": {
       "accounts": "{{amount}}+ comptes",
@@ -381,20 +376,13 @@
     },
     "customBoost": "Boost personnalisé",
     "customBoosting": "Boost personnalisé",
-    "explore": {
-      "accounts": "Explorer les comptes",
-      "boost": "Explorer le boost",
-      "news": "Explorer les actualités",
-      "shop": "Explorer la boutique"
-    },
-    "exploreFixedPackagesAndCustomGoalsWith": "Découvrez des forfaits fixes et des objectifs personnalisés, avec un périmètre clair et un suivi privé.",
     "fixedPackage": "Forfait fixe",
     "gamePages": "Pages de jeux",
     "games": "Jeux",
     "howItWorks": "Comment ça marche",
     "howPricingWorks": "Comment le prix est calculé",
     "nextGames": "Jeux suivants",
-    "noCustomBoostingServicesArePublishedYet": "Aucun service de boost personnalisé n’est encore publié.",
+    "noCustomBoostingServicesArePublishedYet": "Aucun boost personnalisé n’est encore disponible.",
     "noPackages": "Aucun forfait pour le moment.",
     "noPackagesCustom": "Aucun forfait pour le moment. Créez un boost personnalisé.",
     "noServicesArePublishedForThisGame": "Aucun service n’est encore publié pour ce jeu.",
@@ -404,40 +392,41 @@
     "pickYourCurrentAndTargetRankSee": "Choisissez votre rang actuel et votre rang cible. L’estimation s’affiche au fil de vos choix.",
     "publishedGamesAndTheirAvailableServicesWill": "Les jeux publiés et leurs services disponibles apparaîtront ici.",
     "readNewsGuides": "Lire les actualités et guides",
-    "readStaffWrittenUpdatesPatchNotesAndGuides": "Lisez les actualités, notes de mise à jour et guides rédigés par l’équipe.",
-    "saleEstimates": "{{percent}} de réduction sur les estimations",
-    "saleQuotes": "{{percent}} de réduction sur les devis",
     "servicesAreNotAvailableYet": "Les services ne sont pas encore disponibles",
     "serviceUnavailable": "{{service}} est actuellement indisponible",
     "temporarilyUnavailable": "Temporairement indisponible",
     "theLineupIsBeingPrepared": "Aucun jeu pour le moment",
     "thisPackageVariantIsUnavailableChooseA": "Cette variante du forfait est indisponible. Choisissez une variante actuelle et vérifiez son prix avant de continuer.",
-    "thisServiceIsNotAcceptingNewRequests": "Ce service n’accepte pas de nouvelles demandes. Vos commandes existantes restent disponibles dans Mon compte.",
-    "viewNamedPackage": "Voir {{package}}",
-    "viewPackage": "Voir le forfait",
+    "thisServiceIsNotAcceptingNewRequests": "Ce service n’accepte pas de nouvelles demandes pour le moment. Vos commandes existantes sont toujours dans Mon compte.",
     "whatSIncluded": "Ce qui est inclus",
     "yourBoostDetails": "Les détails de votre boost",
     "yourDeliveryDetails": "Vos détails de livraison",
-    "yourGoalAndEstimate": "Votre objectif et votre estimation"
+    "yourGoalAndEstimate": "Votre objectif et votre estimation",
+    "saleOnEstimates": "{{off}} sur les estimations",
+    "saleOnQuotes": "{{off}} sur les devis",
+    "rankPair": "{{from}} → {{to}}"
   },
   "rankGoalFields": {
-    "allowedDivisions": "Les divisions de {{rank}} sont {{divisions}}. Nous avons conservé {{selected}}.",
     "climb": "De {{from}}{{fromUnits}} à {{to}}{{toUnits}}.",
     "current": "Actuel",
     "currentRank": "Rang actuel",
-    "decrease": "Diminuer {{label}}",
-    "division": "Division",
-    "higherDivision": "Division supérieure",
-    "increase": "Augmenter {{label}}",
-    "lowerDivision": "Division inférieure",
-    "pickHigherRank": "Choisissez un rang supérieur à votre rang actuel",
     "rankBounds": "{{rank}} comporte de {{minimum}} à {{maximum}} {{unit}}.",
     "stars": "étoiles",
     "starSuffix_many": ", {{count, number}} étoiles",
     "starSuffix_one": ", {{count, number}} étoile",
     "starSuffix_other": ", {{count, number}} étoiles",
     "target": "Cible",
-    "targetRank": "Rang cible"
+    "targetRank": "Rang cible",
+    "starCount_many": "{{count, number}} étoiles",
+    "chooseCurrentRank": "Choisissez votre rang actuel",
+    "chooseGoalRank": "Choisissez votre rang visé",
+    "spokenEnd": "{{rank}}, {{stars}}",
+    "recapSpoken": "De {{from}} à {{to}}",
+    "goalRank": "Rang visé",
+    "currentStars": "Étoiles actuelles",
+    "goalStars": "Étoiles visées",
+    "starCount_one": "{{count, number}} étoile",
+    "starCount_other": "{{count, number}} étoiles"
   },
   "rankUnits": {
     "help": "{{rank}} : {{minimum}}–{{maximum}} étoiles. {{help}}",
@@ -486,8 +475,7 @@
     "favoriteCouldNotBeSaved": "Impossible d’enregistrer le favori",
     "viewFavorites": "Voir les favoris",
     "yourSavedOffers": "Vos offres enregistrées",
-    "savedItemsDoNotReserveAvailabilityOr": "Les éléments enregistrés ne réservent ni disponibilité ni prix.",
-    "refreshSavedItems": "Actualiser les éléments enregistrés",
+    "savedItemsDoNotReserveAvailabilityOr": "Enregistrer un article ne le réserve pas et ne bloque pas son prix.",
     "savedItemsCouldNotBeUpdated": "Impossible de mettre à jour les éléments enregistrés",
     "loadingSavedItems": "Chargement des éléments enregistrés…",
     "nextFavorites": "Favoris suivants",
@@ -501,5 +489,61 @@
     "noSavedOffers": "Aucune offre enregistrée pour le moment.",
     "unavailableNamed": "{{name}} · Actuellement indisponible",
     "removeNamed": "Retirer {{name}}"
+  },
+  "serviceRows": {
+    "line": {
+      "boost": "Des forfaits fixes, ou une ascension sur mesure jusqu’au rang de votre choix.",
+      "shop": "Diamants, passes et autres objets en jeu.",
+      "accounts": "Des comptes vérifiés par notre équipe, ou vendez le vôtre.",
+      "news": "Notes de patch, actualités et guides."
+    }
+  },
+  "rankLadder": {
+    "pickCurrentRank": "Choisissez votre rang actuel",
+    "addCurrentStars": "Indiquez vos étoiles actuelles",
+    "nowPickGoalRank": "Choisissez maintenant votre rang visé",
+    "goalMustBeAbove": "Votre objectif doit être au-dessus de {{rank}}",
+    "editingGoal": "Modification de votre objectif. Choisissez votre rang visé.",
+    "notChosen": "non choisi",
+    "currentName": "Actuel : {{rank}}{{stars}}",
+    "goalName": "Objectif : {{rank}}{{stars}}",
+    "editing": "Modification",
+    "now": "Actuel",
+    "goal": "Objectif",
+    "climb": "Progression",
+    "yourClimb": "Votre progression",
+    "from": "De",
+    "to": "À",
+    "addStarsFor": "{{rank}} · Indiquez vos étoiles actuelles",
+    "setGoalTo": "Viser {{rank}}",
+    "currentDivision": "Division actuelle",
+    "goalDivision": "Division visée",
+    "lowerCurrentDivision": "Baisser la division actuelle",
+    "lowerGoalDivision": "Baisser la division visée",
+    "raiseCurrentDivision": "Monter la division actuelle",
+    "raiseGoalDivision": "Monter la division visée"
+  },
+  "rankSheet": {
+    "yourCurrentRank": "Votre rang actuel",
+    "yourGoalRank": "Votre rang visé",
+    "closeRankList": "Fermer la liste des rangs"
+  },
+  "whereYouPlay": {
+    "label": "Où vous jouez",
+    "chooseServer": "Choisissez votre serveur…",
+    "otherNotListed": "Autre / non listé"
+  },
+  "featuredPlate": {
+    "skins": "skins",
+    "kind": {
+      "package": "Pack de boost",
+      "account": "Compte",
+      "news": "Actualités",
+      "shop": "Objet en jeu"
+    }
+  },
+  "climbChoice": {
+    "filledExample": "Nous avons rempli la progression d’exemple, de {{from}} à {{to}}. Modifiez ce que vous voulez ci-dessous.",
+    "filled": "Nous avons rempli la progression de {{from}} à {{to}}. Modifiez ce que vous voulez ci-dessous."
   }
 }

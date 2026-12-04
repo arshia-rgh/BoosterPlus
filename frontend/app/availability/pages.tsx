@@ -2,6 +2,8 @@ import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
 import type { Translator } from "../i18n/runtime";
 import "../ui/secondary.css";
+import { RegionError } from "../ui/feedback";
+import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import { ActionFields } from "../ui/action-fields";
 import { useState } from "react";
 import { Link, useSearchParams } from "../portal-router";
@@ -147,13 +149,10 @@ function SubscriptionCard({
         </h3>
         <p>
           {item.available
-            ? t(
-                "availability:copy.capacityIsCurrentlyAvailableCheckTheOfferBeforeOrdering",
-                {
-                  defaultValue:
-                    "Capacity is currently available; check the offer before ordering.",
-                },
-              )
+            ? t("availability:copy.placesAreAvailableNow", {
+                defaultValue:
+                  "Places are available now. Check the offer before you order.",
+              })
             : t("availability:copy.currentlyUnavailable", {
                 defaultValue: "Currently unavailable.",
               })}
@@ -172,7 +171,11 @@ function SubscriptionCard({
                 })}
         </p>
         {item.state === "active" ? (
-          <Action disabled={busy} onClick={() => void change(false)}>
+          <Action
+            variant="secondary"
+            disabled={busy}
+            onClick={() => void change(false)}
+          >
             {t("availability:pages.stopFor", {
               defaultValue: "Stop emails for {{label}}",
               label: item.label,
@@ -187,6 +190,7 @@ function SubscriptionCard({
               change={setAccept}
             />
             <Action
+              variant="secondary"
               disabled={busy || !accept}
               onClick={() => void change(true)}
             >
@@ -209,6 +213,8 @@ export function Subscriptions() {
     `/availability?after=${encodeURIComponent(params.get("after") ?? "")}`,
     listingSchema,
   );
+  // R-013: no standing refresh; it re-reads on focus and visibility.
+  useRefreshOnReturn(resource.reload);
   return (
     <section>
       <h2>
@@ -222,28 +228,23 @@ export function Subscriptions() {
             "Alerts don’t reserve a package or price. Up to 50 active.",
         })}
       </p>
-      <Action
-        variant="secondary"
-        disabled={resource.loading}
-        onClick={resource.reload}
-      >
-        {t("pages.refreshAlerts", { defaultValue: "Refresh alerts" })}
-      </Action>
-      <ErrorNotice error={resource.error} />
       {!resource.data ? (
-        <p role="status">
-          {resource.loading
-            ? t("availability:copy.loadingAvailabilityAlerts", {
-                defaultValue: "Loading availability alerts…",
-              })
-            : t(
-                "availability:copy.couldNotLoadAvailabilityAlertsUseRefreshAlertsToTryAgain",
-                {
-                  defaultValue:
-                    "Could not load availability alerts. Use Refresh alerts to try again.",
-                },
-              )}
-        </p>
+        resource.error ? (
+          <RegionError
+            error={resource.error}
+            message={t("pages.couldNotLoadYourAlerts", {
+              defaultValue: "We couldn’t load your alerts.",
+            })}
+            retry={resource.reload}
+            busy={resource.loading}
+          />
+        ) : (
+          <p role="status">
+            {t("availability:copy.loadingAvailabilityAlerts", {
+              defaultValue: "Loading availability alerts…",
+            })}
+          </p>
+        )
       ) : (
         <>
           <ul className="secondary-list availability-list">
@@ -261,7 +262,7 @@ export function Subscriptions() {
                 i18n={i18n}
                 t={t}
                 i18nKey="availability:pages.empty"
-                defaults="No subscriptions yet. <games>Explore games</games>."
+                defaults="No alerts yet. <games>Explore games</games>."
                 components={{ games: <Link to="/games" /> }}
               />
             </p>

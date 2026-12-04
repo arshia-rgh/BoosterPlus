@@ -89,7 +89,7 @@ export function kindLabel(
       });
     case "news.publish":
       return t("operations:copy.publishAReviewedScheduledArticle", {
-        defaultValue: "Publish a reviewed scheduled article",
+        defaultValue: "Scheduled article publication",
       });
     case "system.ping":
       return t("operations:copy.workerConnectivityCheck", {

@@ -20,11 +20,6 @@ export function Loading({
         <span className="playora-loading-orbit" />
         <img src="/brand/playora-symbol.svg" width="64" height="64" alt="" />
       </div>
-      <div className="playora-loading-trail" aria-hidden="true">
-        <span />
-        <span />
-        <span />
-      </div>
     </div>
   );
 }

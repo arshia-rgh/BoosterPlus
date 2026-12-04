@@ -12,6 +12,7 @@ import {
 } from "../identity/protected-reveal";
 import { useResource } from "../orders/resource";
 import { active, secretSchema, type Work } from "./model";
+import { pillText } from "../ui/list-rows";
 export function CustomerSecret({ work }: { work: Work }) {
   const { t, i18n } = useI18n("fulfillment");
   const base = `/fulfillment/${work.order_id}/secret`,
@@ -110,7 +111,7 @@ export function CustomerSecret({ work }: { work: Work }) {
         <p>
           {t("fulfillment:secrets.stateLabel", {
             defaultValue: "Status: {{state}}",
-            state: secretStateLabel(status.data.state, t),
+            state: pillText(secretStateLabel(status.data.state, t)),
           })}
           {status.data.state === "active" && status.data.expires_at && (
             <>

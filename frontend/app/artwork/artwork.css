@@ -14,7 +14,7 @@
     color: var(--text);
   }
   .artwork-upload legend {
-    font-weight: 700;
+    font-weight: 600;
     padding: 0 0.4rem;
   }
   .artwork-upload p {
@@ -125,9 +125,10 @@
     object-position: var(--artwork-x, 50%) var(--artwork-y, 50%);
   }
   .artwork-warning {
-    border-inline-start: 3px solid var(--warning);
-    padding-inline-start: 0.75rem;
+    border: 1px solid var(--warning);
+    padding: var(--space-3) var(--space-4);
     color: var(--warning);
+    border-radius: var(--radius-md);
   }
 
   .artwork-upload[data-purpose="cover"] .artwork-crop.wide {

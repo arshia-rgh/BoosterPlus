@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { createServer, type ViteDevServer } from "vite";
 import { fileURLToPath } from "node:url";
+import { everySectionAxe } from "./section-axe";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import {
@@ -228,7 +229,12 @@ async function open(
   });
   await page.setViewportSize({ width: options.width ?? 1280, height: 900 });
   await page.goto(`${origin}/admin/news/${id}`);
-  await expect(page.getByLabel("Title", { exact: true })).toBeVisible();
+  // Below 768 the editor form is not shown (R-088); the record header is.
+  await expect(
+    (options.width ?? 1280) >= 768
+      ? page.getByLabel("Title", { exact: true })
+      : page.locator("h1.record-title"),
+  ).toBeVisible();
   return { row: () => row, publications: () => publications };
 }
 async function capture(page: Page, name: string) {
@@ -245,8 +251,11 @@ const review = (page: Page) =>
     "I reviewed accuracy, attribution and all media rights for this revision",
   );
 
-// Below 768 the admin is for reading: editors show "Use a larger screen for
-// editing." and lock their form (03 §6 breakpoints table; DESIGN §7.4).
+// Below 768 the admin is for reading (03 §6 breakpoints table; DESIGN §7.4).
+// R-088 and Round 10 (H1): the record's header and the "Editing needs a
+// larger screen." card stay; the form regions, the section tabs and the
+// section content are not shown at all, even from a direct ?section= link,
+// so a phone never sees a disabled form and nothing can be sent.
 for (const width of [320, 390]) {
   test(`editor is read-only with its saved values and sends nothing at ${String(width)}`, async ({
     page,
@@ -256,24 +265,44 @@ for (const width of [320, 390]) {
     await expect(
       page
         .getByRole("note")
-        .filter({ hasText: "Use a larger screen for editing." }),
+        .filter({ hasText: "Editing needs a larger screen." }),
     ).toBeVisible();
-    const title = page.getByLabel("Title", { exact: true });
-    await expect(title).toHaveValue("MLBB: New Hero Guide");
-    await expect(title).toBeDisabled();
+    // The record header keeps the saved article readable.
+    // Round 12 (L4): the record title is the page's h1.
+    await expect(page.locator("h1.record-title")).toHaveText(/^Article/);
     await expect(
-      page.getByRole("button", { name: "Save draft", exact: true }).first(),
-    ).toBeDisabled();
-    await expect(review(page)).toBeDisabled();
-    // Preview still reports what blocks publication, on the locked fields.
-    await page.getByRole("link", { name: "Preview", exact: true }).click();
-    const source = page.getByLabel("Sources and rights", { exact: true });
-    await expect(source).toHaveAttribute("aria-invalid", "true");
-    await expect(source).toBeDisabled();
-    await page.getByRole("link", { name: "Publication", exact: true }).click();
+      page.locator(".record-shell").getByText("MLBB: New Hero Guide", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    // Nothing to edit, save, review or publish is offered.
+    await expect(page.getByLabel("Title", { exact: true })).toBeHidden();
     await expect(
-      page.getByRole("button", { name: "Publish saved revision now" }),
-    ).toBeDisabled();
+      page.getByRole("button", { name: "Save draft", exact: true }),
+    ).toBeHidden();
+    await expect(review(page)).toBeHidden();
+    await expect(
+      page.getByRole("link", { name: "Preview", exact: true }),
+    ).toBeHidden();
+    await expect(
+      page.getByRole("link", { name: "Publication", exact: true }),
+    ).toBeHidden();
+    for (const section of ["preview", "publication"]) {
+      const url = new URL(page.url());
+      url.searchParams.set("section", section);
+      await page.goto(url.toString());
+      await expect(
+        page
+          .getByRole("note")
+          .filter({ hasText: "Editing needs a larger screen." }),
+      ).toBeVisible();
+      await expect(
+        page.getByLabel("Sources and rights", { exact: true }),
+      ).toBeHidden();
+      await expect(
+        page.getByRole("button", { name: "Publish saved revision now" }),
+      ).toBeHidden();
+    }
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -284,6 +313,44 @@ for (const width of [320, 390]) {
     expect(state.publications()).toBe(0);
   });
 }
+// D3 (round 12, L4): exactly one h1 per page state, locked below 768 and
+// editable from 768. It is the record's title, and route focus lands on it
+// after a client-side move into the record.
+for (const width of [390, 1024]) {
+  test(`the record title is the single h1 and takes route focus at ${String(width)}`, async ({
+    page,
+  }) => {
+    await open(page, { width });
+    await page.goto(`${origin}/admin/news`);
+    await expect(page.locator("h1")).toHaveText(["News"]);
+    await page.getByRole("link", { name: "Open the article" }).click();
+    await expect(page).toHaveURL(`${origin}/admin/news/${id}`);
+    const heading = page.locator("h1");
+    await expect(heading).toHaveCount(1);
+    await expect(heading).toHaveText(/^Article /);
+    await expect(heading).toHaveClass(/record-title/);
+    await expect(heading).toBeFocused();
+  });
+}
+
+// D2 (round 29): the Write section, with its body blocks, is checked by axe
+// at every editing width, so a section heading left at h3 under the record's
+// h1 fails here.
+for (const width of [768, 1024, 1440]) {
+  test(`the Write section with its body blocks passes axe at ${String(width)}`, async ({
+    page,
+  }) => {
+    await open(page, { width });
+    await page.goto(`${origin}/admin/news/${id}?section=editor`);
+    await expect(page.getByLabel("Title", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Article body", exact: true }),
+    ).toBeVisible();
+    await expect(page.locator(".news-block").first()).toBeVisible();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  });
+}
+
 for (const width of [768, 1280]) {
   test(`blank defaults are visible, editable and require save and preview at ${String(width)}`, async ({
     page,
@@ -360,6 +427,12 @@ for (const width of [768, 1280]) {
   });
 }
 
+test("every news editor section keeps heading order (round 31)", async ({
+  page,
+}) => {
+  await open(page);
+  await everySectionAxe(page);
+});
 test("prepared uploaded cover reports separate description and credit errors", async ({
   page,
 }) => {

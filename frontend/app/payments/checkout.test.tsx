@@ -135,11 +135,10 @@ it("binds explicit consent to the current contract, price and policy and locks d
   expect(
     screen.getByRole("heading", { level: 2, name: "Payment" }),
   ).toBeVisible();
+  // F-03: the order record shows only its order tracker, no purchase steps.
   expect(
-    screen
-      .getByRole("list", { name: "Checkout steps" })
-      .querySelector('[aria-current="step"]'),
-  ).toHaveTextContent("Pay");
+    screen.queryByRole("list", { name: "Checkout steps" }),
+  ).not.toBeInTheDocument();
   const pay = screen.getByRole("button", { name: "Pay USD 12.34" });
   fireEvent.click(pay);
   expect(post).not.toHaveBeenCalled();
@@ -278,7 +277,7 @@ it("keeps a struck price and badge and shows several lines in place", () => {
   expect(document.querySelector(".order-pay-total s")).toHaveTextContent(
     "USD 15.00",
   );
-  expect(screen.getByText("17% off")).toBeVisible();
+  expect(screen.getByText("−17%")).toBeVisible();
   // The parts are what is paid for, so they are visible, not tucked away.
   const lines = document.querySelector(".order-pay-lines");
   expect(lines).toHaveAttribute("aria-label", "Price details");
@@ -390,7 +389,7 @@ it("clears the tick when the check expires and offers to check again", () => {
     funding: () => fundingFor("2000", { expires_at: "2000-01-01T00:00:00Z" }),
   });
   show(<Checkout detail={detail} admin={false} changed={vi.fn()} />);
-  expect(screen.getByText("This check expired.")).toBeVisible();
+  expect(screen.getByText("This wallet check expired.")).toBeVisible();
   expect(screen.getByRole("checkbox")).toBeDisabled();
   expect(screen.getByRole("checkbox")).not.toBeChecked();
   expect(screen.getByRole("button", { name: "Pay USD 12.34" })).toBeDisabled();
@@ -412,7 +411,8 @@ it("replaces the form when the wallet can't be read, with Try again", () => {
 });
 it("says a generic refusal plainly, keeps mapped messages, and clears the tick", async () => {
   setup("2000");
-  const generic = Object.assign(new APIError(unknownErrorMessage("boom")), {
+  const generic = Object.assign(new APIError(unknownErrorMessage()), {
+    generic: true,
     code: "boom",
     status: 500,
   });
@@ -528,7 +528,14 @@ it("shows a wallet payment once, in plain words, with its IDs closed away", () =
     screen.getByRole("heading", { level: 2, name: "Payment" }),
   ).toBeVisible();
   // Success is a page state: check icon and "Paid … from your wallet".
-  expect(screen.getByText("Paid USD 25.00 from your wallet")).toBeVisible();
+  // R23: the amount is its own money span inside the line.
+  expect(
+    screen.getByText(
+      (_, element) =>
+        element?.tagName === "STRONG" &&
+        element.textContent === "Paid USD 25.00 from your wallet",
+    ),
+  ).toBeVisible();
   expect(document.querySelector(".order-paid-icon")).not.toBeNull();
   expect(
     screen.getByText("Made up of USD 20.00 cash and USD 5.00 credit."),
@@ -588,7 +595,9 @@ it("lists the customer's refunds on the Payment tab", () => {
   });
   show(<Checkout detail={paid} admin={false} changed={vi.fn()} />);
   expect(screen.getByRole("heading", { name: "Refunds" })).toBeVisible();
-  expect(screen.getByText("USD 25.00 to your wallet")).toBeVisible();
+  expect(
+    screen.getByText("to your wallet").querySelector(".money"),
+  ).toHaveTextContent(/^USD 25\.00$/);
   expect(screen.getByText("Sent to your wallet")).toBeVisible();
 });
 it("leaves the Refunds group out when there are none", () => {
@@ -637,7 +646,14 @@ it("gives staff the same paid card with a link to the customer's wallet", () => 
   expect(
     screen.getByRole("heading", { level: 3, name: "Payment" }),
   ).toBeVisible();
-  expect(screen.getByText("Paid USD 25.00 from their wallet")).toBeVisible();
+  // R23: the amount is its own money span inside the line.
+  expect(
+    screen.getByText(
+      (_, element) =>
+        element?.tagName === "STRONG" &&
+        element.textContent === "Paid USD 25.00 from their wallet",
+    ),
+  ).toBeVisible();
   expect(
     screen.getByRole("link", { name: "See it in the customer's wallet" }),
   ).toHaveAttribute("href", "/admin/finance/wallets/customer-1?entry=entry-1");

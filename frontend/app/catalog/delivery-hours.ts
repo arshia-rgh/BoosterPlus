@@ -80,7 +80,7 @@ export function withDeliveryHours(
 }
 
 export const agreedDeliveryClock =
-  "Elapsed calendar hours after payment is verified and the required delivery information and access are ready.";
+  "Calendar hours, counted once payment is verified and the required delivery details and access are ready.";
 export function agreedDeliveryClockText(t?: TFunction) {
   return t
     ? t("deliveryHours.agreedClock", {

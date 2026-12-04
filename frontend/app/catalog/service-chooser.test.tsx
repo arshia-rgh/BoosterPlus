@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
-import { GamePage } from "./public";
+import { GamePage } from "./game-pages";
 import { emptyConfiguration, type Release } from "./model";
 
 vi.mock("../ui/motion", () => ({ useMotionPreference: () => "reduced" }));
@@ -56,10 +56,11 @@ function open(release: Release, response: () => Response) {
   const view = render(<RouterProvider router={router} />);
   return { read, loader, view };
 }
+// One whole-row link (or plain row while paused) per service (R-039).
 function card(name: string) {
-  const title = screen.getByRole("heading", { level: 3, name });
-  const element = title.closest(".game-service-card");
-  if (!(element instanceof HTMLElement)) throw new Error(`No ${name} card`);
+  const title = screen.getByText(name, { selector: ".service-row-name" });
+  const element = title.closest(".service-row");
+  if (!(element instanceof HTMLElement)) throw new Error(`No ${name} row`);
   return within(element);
 }
 afterEach(() => vi.restoreAllMocks());
@@ -67,7 +68,18 @@ afterEach(() => vi.restoreAllMocks());
 it("shows a count only on a service card whose shelf reaches ten, and support hours on the heading row", async () => {
   const { view } = open(game(), () => Response.json(figures));
   expect(await screen.findByText("At least 100 items")).toBeInTheDocument();
-  expect(card("Shop").getByText("100+ items")).toBeInTheDocument();
+  expect(
+    screen
+      .getByText("Shop", { selector: ".service-row-name" })
+      .closest(".service-row")
+      ?.querySelector(".service-row-figure [aria-hidden]"),
+  ).toHaveTextContent("100+ items");
+  // The whole row is the link: no separate "Explore" (R-039).
+  expect(screen.getByRole("link", { name: /^Shop/ })).toHaveAttribute(
+    "href",
+    "/games/example/shop",
+  );
+  expect(screen.queryByText(/Explore|Plan a climb/)).toBeNull();
   for (const name of ["Boosting", "Accounts", "News"])
     expect(card(name).queryByText(/At least/)).not.toBeInTheDocument();
   // The accessible name is the visible label; the arrow is decorative.
@@ -94,6 +106,9 @@ it("applies the same gate to every counted service and never counts news or a pa
   expect(await screen.findByText("At least 10 options")).toBeInTheDocument();
   expect(card("Shop").queryByText(/At least/)).not.toBeInTheDocument();
   expect(card("Accounts").queryByText(/At least/)).not.toBeInTheDocument();
+  // A paused service is a plain row with its reason, never a link.
+  expect(card("Accounts").getByText("Temporarily unavailable")).toBeVisible();
+  expect(screen.queryByRole("link", { name: /^Accounts/ })).toBeNull();
   expect(card("News").queryByText(/At least/)).not.toBeInTheDocument();
   expect(screen.queryByRole("link", { name: /24\/7 support/ })).toBeNull();
   // The line stays reserved so the cards do not move.

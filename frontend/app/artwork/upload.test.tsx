@@ -212,17 +212,17 @@ it("moves the pending image with its article block instead of attaching it to an
     return <BlocksEditor value={blocks} change={setBlocks} />;
   }
   render(<Article />);
-  const first = screen.getByRole("group", { name: "Block 1 · image" });
+  const first = screen.getByRole("group", { name: "Block 1 · Image" });
   await choose(first);
   fireEvent.click(screen.getByRole("button", { name: "Move block 1 down" }));
-  const moved = screen.getByRole("group", { name: "Block 2 · image" });
+  const moved = screen.getByRole("group", { name: "Block 2 · Image" });
   expect(within(moved).getByLabelText("Image description")).toHaveValue(
     "First image",
   );
   expect(within(moved).getByAltText("Large image preview")).toBeInTheDocument();
   expect(
     within(
-      screen.getByRole("group", { name: "Block 1 · image" }),
+      screen.getByRole("group", { name: "Block 1 · Image" }),
     ).queryByAltText("Large image preview"),
   ).toBeNull();
 });

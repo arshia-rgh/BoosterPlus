@@ -29,7 +29,8 @@
     "sourcesAttribution": "Источники и авторство",
     "readTheSource": "Прочитать источник",
     "codeExample": "Пример кода",
-    "videoUnavailable": "Видео недоступно."
+    "videoUnavailable": "Видео недоступно.",
+    "coverImageSource": "Обложка: {{source}}"
   },
   "editor": {
     "checkingArticleAccess": "Проверка доступа к статье…",
@@ -180,8 +181,8 @@
     "archiveAndRemovePublicArticle": "Архивировать и убрать публичную статью",
     "thisArticleIsUnavailable": "Эта статья недоступна",
     "newsCouldNotBeLoaded": "Не удалось загрузить новости",
-    "itMayNoLongerBePublishedYourGameAndNewsFiltersArePreserved": "Возможно, статья больше не опубликована. Фильтры игры и новостей сохранены.",
-    "yourReadingContextIsPreservedRetryWhenTheConnectionIsAvailable": "Контекст чтения сохранён. Повторите попытку, когда появится соединение.",
+    "itMayNoLongerBePublishedYourGameAndNewsFiltersArePreserved": "Возможно, статью сняли с публикации. Фильтры по игре и новостям сохранены.",
+    "yourReadingContextIsPreservedRetryWhenTheConnectionIsAvailable": "Ваше место сохранено. Попробуйте снова, когда появится подключение.",
     "retryNews": "Повторить загрузку новостей",
     "checkingNews": "Проверка новостей…",
     "chooseGame": "Выберите игру",
@@ -328,5 +329,23 @@
     "articleDetails": "Сведения о статье",
     "showingArticles_few": "Показано {{countLabel}} статьи",
     "showingArticles_many": "Показано {{countLabel}} статей"
+  },
+  "card": {
+    "minRead_one": "{{count, number}} минута чтения",
+    "minRead_other": "{{count, number}} минуты чтения",
+    "minRead_few": "{{count, number}} минуты чтения",
+    "minRead_many": "{{count, number}} минут чтения"
+  },
+  "blockTitles": {
+    "paragraph": "Абзац",
+    "heading": "Заголовок",
+    "quote": "Цитата",
+    "code": "Код",
+    "link": "Ссылка",
+    "image": "Изображение",
+    "gallery": "Ряд изображений",
+    "list": "Список",
+    "table": "Таблица",
+    "video": "Видео"
   }
 }

@@ -173,6 +173,7 @@ export function PurchaseReviewDialog({
   uncertain = false,
   uncertainCopy,
   suspended = false,
+  loading = false,
   buying,
   buyingAction,
   summary,
@@ -203,6 +204,12 @@ export function PurchaseReviewDialog({
   uncertainCopy?: DialogConfirmCopy;
   /** The page needs the top layer, for example for a leave prompt. */
   suspended?: boolean;
+  /**
+   * A read the body depends on has not answered (Y1). The dialog stays
+   * mounted but closed until it has, so its first visible frame already has
+   * the whole body and the total is placed once.
+   */
+  loading?: boolean;
   buying: ReactNode;
   buyingAction?: ReactNode;
   /** Price lines from the server (Subtotal, Discount, Coupon, Total). */
@@ -254,6 +261,7 @@ export function PurchaseReviewDialog({
       <span ref={anchor} hidden />
       {originHidden !== null && (
         <FormDialog
+          money
           title={
             title ??
             t("purchaseReviewDialog.reviewYourOrder", {
@@ -263,7 +271,7 @@ export function PurchaseReviewDialog({
           className="purchase-review"
           close={close}
           focusTitle
-          suspended={suspended || originHidden}
+          suspended={suspended || originHidden || loading}
           confirm={uncertainCopy ? { uncertain: uncertainCopy } : undefined}
           header={
             <>

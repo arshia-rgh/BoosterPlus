@@ -5,11 +5,6 @@
     "auditReportsAreRestrictedToTheOwner": "审计报告仅限所有者查看。",
     "reportFilters": "报告筛选",
     "report": "报告",
-    "fromDateUTCInclusive": "起始日期（UTC，含当日）",
-    "untilDateUTCExclusive": "截止日期（UTC，不含当日）",
-    "currentStatus": "当前状态",
-    "searchNameAliasActionOrExactRecord": "搜索名称、别名、操作或完整记录ID",
-    "previewReport": "预览报告",
     "preparingReport": "正在准备报告…",
     "noRecordsMatchTheseFilters": "没有符合这些筛选条件的记录。",
     "operationalReportTable": "运营报告表格",
@@ -17,7 +12,14 @@
     "downloadingRequiresRecentAuthenticatorOrEmailVerification": "下载需要近期完成验证器或邮箱验证。如果记录有变更，请刷新预览后再下载。",
     "downloadThisPageJson": "下载此页（.json）",
     "nextReportPage": "下一页报告",
-    "firstReportPage": "报告首页"
+    "firstReportPage": "报告首页",
+    "from": "起始日期",
+    "until": "截止日期",
+    "status": "状态",
+    "search": "搜索",
+    "apply": "应用",
+    "filtersHelp": "日期采用 UTC：包含起始日期，不包含截止日期。搜索可匹配名称、别名、操作或完全一致的记录 ID。",
+    "chooseAReportThenApply": "选择报告及其筛选条件，然后点击“应用”，即可预览最多 100 条记录。"
   },
   "copy": {
     "accountCreatedUTC": "账户创建时间（UTC）",

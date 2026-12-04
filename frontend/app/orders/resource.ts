@@ -1,7 +1,17 @@
 import { activePortal } from "../identity/portal";
-import { useCallback, useEffect, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useState,
+} from "react";
 import type { z } from "../validation";
 import { actionVerifiedEvent, get } from "../identity/api";
+/** A record can wait for its mounted section's initial reads behind one skeleton. */
+export const InitialReadScope = createContext<(() => () => void) | null>(null);
+
 /** Validated anonymous loader data, scoped to the exact public request URL. */
 export type ResourceSeed<T> = { path: string; data: T };
 // Private data is held in component memory and discarded on route/session unmount.
@@ -83,6 +93,12 @@ export function useResource<T>(
     };
   }, [portal, reload]);
   const failed = failure?.path === scopedPath && failure.revision === revision;
+  const track = useContext(InitialReadScope);
+  const firstRead =
+    !seeded && value?.path !== scopedPath && failure?.path !== scopedPath;
+  useLayoutEffect(() => {
+    if (track && firstRead) return track();
+  }, [track, firstRead]);
   return {
     requestedAt: value?.path === scopedPath ? value.requestedAt : undefined,
     data: seeded

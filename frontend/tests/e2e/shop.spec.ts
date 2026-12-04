@@ -1,6 +1,14 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { signIn, enroll, fixture } from "./identity-fixtures";
+
+/** The editor's way back: the breadcrumb's "Shop products" (was "← Shop products"). */
+function shopProducts(page: Page) {
+  return page
+    .getByRole("navigation", { name: "Breadcrumb" })
+    .getByRole("link", { name: "Shop products", exact: true })
+    .filter({ visible: true });
+}
 test("administrator authors and reviews a shop product with explicit capacity", async ({
   page,
   request,
@@ -13,6 +21,19 @@ test("administrator authors and reviews a shop product with explicit capacity", 
     "/admin/login",
   );
   await enroll(page);
+  if ((page.viewportSize()?.width ?? 1280) < 768) {
+    // R-088 (round 10, H1): below 768 the admin is for reading. No create
+    // entry, and ?new=1 opens no panel. Authoring continues at 768.
+    await page.goto("/admin/shop?new=1");
+    await expect(
+      page.getByRole("heading", { name: "Products", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "New product draft", exact: true }),
+    ).toBeHidden();
+    await expect(page.getByLabel("New product title")).toBeHidden();
+    await page.setViewportSize({ width: 768, height: 1024 });
+  }
   await page.goto("/admin/shop");
   await expect(
     page.getByRole("heading", { name: "Products", exact: true }),
@@ -208,10 +229,11 @@ test("administrator authors and reviews a shop product with explicit capacity", 
   await expect(page.getByLabel("Product description")).toHaveValue(
     "Synthetic browser fixture only, not a commercial offer.",
   );
-  await page
-    .getByRole("link", { name: "← Shop products", exact: true })
-    .click();
-  await expect(page.getByRole("alert")).toBeFocused();
+  await shopProducts(page).click();
+  // The leave guard; the shell's empty live alert region is the other alert.
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Keep your product draft?" }),
+  ).toBeFocused();
   await page.screenshot({
     path: `.cache/shop-leave-guard-${info.project.name}.png`,
     fullPage: true,
@@ -239,7 +261,7 @@ test("administrator authors and reviews a shop product with explicit capacity", 
     .getByRole("button", { name: "Confirm publish", exact: true })
     .click();
   await expect(
-    page.getByText("published · Revision 3", { exact: true }),
+    page.getByText("Published · Revision 3", { exact: true }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Stock", exact: true }).click();
   await page.getByLabel("Total capacity for variant_1").fill("8");
@@ -254,10 +276,35 @@ test("administrator authors and reviews a shop product with explicit capacity", 
     .check();
   await page.getByRole("button", { name: "Update variant_1 capacity" }).click();
   await expect(
-    page.getByText("published · Revision 4", { exact: true }),
+    page.getByText("Published · Revision 4", { exact: true }),
   ).toBeVisible();
   const initialViewport = page.viewportSize();
-  for (const width of info.project.name === "desktop" ? [1440, 768] : [393]) {
+  if (info.project.name !== "desktop") {
+    // R-088 (round 10, H1): at phone width the product is for reading only:
+    // the note, the record header and no section links or fields.
+    await page.setViewportSize({ width: 393, height: 900 });
+    await expect(
+      page.getByText("Editing needs a larger screen.", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Published · Revision 4", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Details", exact: true }),
+    ).toBeHidden();
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      )
+      .toBe(true);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.screenshot({
+      path: ".cache/shop-read-only-393.png",
+      fullPage: true,
+    });
+  }
+  // Staff edit from 768 (R-088), so the phone run walks the sections there.
+  for (const width of info.project.name === "desktop" ? [1440, 768] : [768]) {
     await page.setViewportSize({ width, height: 900 });
     for (const section of [
       "Details",
@@ -304,11 +351,9 @@ test("administrator authors and reviews a shop product with explicit capacity", 
     .getByRole("button", { name: "Confirm pause", exact: true })
     .click();
   await expect(
-    page.getByText("paused · Revision 5", { exact: true }),
+    page.getByText("Paused · Revision 5", { exact: true }),
   ).toBeVisible();
-  await page
-    .getByRole("link", { name: "← Shop products", exact: true })
-    .click();
+  await shopProducts(page).click();
   await expect(search).toHaveValue("Synthetic delivery");
   await expect(page).toHaveURL(/q=Synthetic\+delivery/);
   await expect(
@@ -388,6 +433,6 @@ test("administrator authors and reviews a shop product with explicit capacity", 
     0,
   );
   await expect(
-    page.getByText("paused · Revision 7", { exact: true }),
+    page.getByText("Paused · Revision 7", { exact: true }),
   ).toBeVisible();
 });

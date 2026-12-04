@@ -1,33 +1,59 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { listingSchema } from "../../app/catalog/model";
+import { activeServices } from "../../app/home/live-games";
 
 test("home and game catalog are accessible and navigate correctly", async ({
   page,
 }) => {
   await page.goto("/");
   await expect(page).toHaveTitle(/PLAYORA/);
-  const heading = page.getByRole("heading", { level: 1 });
-  const services = page.locator("#home-services");
-  const name = await heading.locator("bdi").innerText();
-  await expect(services).toHaveAccessibleName(`${name} services`);
-  const paths = await services
-    .getByRole("link")
-    .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
-  const allMobileLegendsServices = ["boosting", "shop", "accounts"].every(
-    (service) => paths.includes(`/games/mobile-legends/${service}`),
-  );
-  await expect(heading).toHaveText(
-    allMobileLegendsServices
-      ? `Rank boosts, diamonds and accounts for ${name}.`
-      : `Services for ${name}`,
+  // D4 and owner decision 2 (13 November): the hero carries every service
+  // link itself, under the h1. The lead game comes from the catalog, so its
+  // name is read from that navigation ("{game} services").
+  const services = page.locator("nav.home-hero-links");
+  const label = (await services.getAttribute("aria-label")) ?? "";
+  expect(label).toMatch(/^.+ services$/);
+  const game = label.replace(/ services$/, "");
+  // 04 §2.2: the h1 names the category and the live game (copy review,
+  // 132cd3c1: "Rank boosts, diamonds and accounts for {game}.").
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    `Rank boosts, diamonds and accounts for ${game}.`,
   );
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("link", { name: "Choose a service" }).click();
-  await expect(page.locator("#home-services")).toBeFocused();
+  // The links are the lead game's active services, in the home page's order
+  // (activeServices), so the expected list comes from the published catalog:
+  // a persisted game may have Shop or News off.
+  const listing = listingSchema.parse(
+    await (await page.request.get("/api/v1/catalog/games")).json(),
+  );
+  const lead = listing.games.find((item) => item.name === game);
+  if (!lead) throw new Error(`The catalog has no game named ${game}`);
+  const active = activeServices(lead);
+  expect(active).toContain("boost");
+  const labels = {
+    boost: "Boosting",
+    shop: "Shop",
+    accounts: "Accounts",
+    news: "News",
+  } as const;
+  await expect(services.getByRole("link")).toHaveText(
+    active.map((service) => labels[service]),
+  );
+  await expect(
+    page.getByRole("link", { name: "Choose a service" }),
+  ).toHaveCount(0);
+  const boosting = services.getByRole("link", { name: "Boosting" });
+  const href = (await boosting.getAttribute("href")) ?? "";
+  expect(href).toMatch(/^\/games\/[^/]+\/boosting$/);
+  await boosting.focus();
+  await expect(boosting).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(href);
   await page.goto("/games");
   await expect(
-    page.getByRole("heading", { name: "Find your game." }),
+    page.getByRole("heading", { level: 1, name: "Games", exact: true }),
   ).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(
@@ -48,7 +74,8 @@ test("missing pages return 404 without reflecting malicious input", async ({
     page.getByRole("heading", { name: "We can’t find that page" }),
   ).toBeVisible();
   await expect(page.getByText("alert(1)")).toHaveCount(0);
-  await page.getByRole("link", { name: "All games" }).click();
+  // The header's Games menu also has "All games" (D2); this is the page's.
+  await page.getByRole("main").getByRole("link", { name: "All games" }).click();
   await expect(page).toHaveURL("/games");
 });
 
@@ -66,7 +93,7 @@ test("keyboard users can skip navigation", async ({ page }, info) => {
 });
 
 for (const [path, title] of [
-  ["/account", "Sign in"],
+  ["/account", "Sign in to PLAYORA"],
   ["/admin", "Sign in to PLAYORA Admin"],
   ["/admin/coupons", "Sign in to PLAYORA Admin"],
   ["/booster", "Sign in to PLAYORA Pro"],

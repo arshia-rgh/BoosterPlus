@@ -43,12 +43,13 @@
     "stoppedFor": "已停止 {{label}} 的后续投递。",
     "uploaderID": "上传者账户 ID",
     "fileMissing": "此文件不在当前页面。请更改筛选条件或翻页查找。",
-    "subscriptionMissing": "此订阅不在当前页面。请更改筛选条件或翻页查找。"
+    "subscriptionMissing": "此订阅不在当前页面。请更改筛选条件或翻页查找。",
+    "lastSentAt": "上次发送 <time>{{date}}</time>",
+    "neverSent": "从未发送"
   },
   "directory": {
     "profileErased": "个人资料已抹除",
     "suspended": "已停用",
-    "active": "进行中",
     "loadingIdentities": "正在加载身份资料…",
     "refreshDirectory": "刷新名录",
     "directoryPages": "名录分页",
@@ -56,7 +57,9 @@
     "filterBoosters": "筛选代练",
     "filterStaff": "筛选员工",
     "accessName": "访问权限：{{name}}",
-    "missing": "此人不在当前页面。请更改搜索条件或翻页查找。"
+    "missing": "此人不在当前页面。请更改搜索条件或翻页查找。",
+    "authenticatorOn": "身份验证器已开启",
+    "authenticatorOff": "身份验证器已关闭"
   },
   "directoryFilters": {
     "filterThisList": "筛选此列表"
@@ -87,7 +90,8 @@
     "approved": "已批准 {{user}} 的恢复请求。",
     "rejected": "已拒绝 {{user}} 的恢复请求。",
     "destination": "请求的目标地址：{{email}}",
-    "decision": "决定"
+    "decision": "决定",
+    "phoneSummary": "<ref/> 的恢复：请求的目标地址 {{email}}。"
   },
   "shell": {
     "staffNavigation": "员工导航",
@@ -105,7 +109,6 @@
     "admin": "管理",
     "staffModules": "员工模块",
     "collapseSidebar": "收起侧栏",
-    "useALargerScreenForEditing": "请使用更大的屏幕进行编辑。",
     "sellerRequests": "{{countLabel}} 个卖家请求待处理",
     "sellerRequests_one": "{{countLabel}} 个卖家请求待处理",
     "sellerRequests_other": "{{countLabel}} 个卖家请求待处理",
@@ -114,7 +117,9 @@
     "moduleCount_one": "{{countLabel}} 个模块",
     "moduleCount_other": "{{countLabel}} 个模块",
     "accountMenu": "账户菜单，{{name}}",
-    "verifiedRole": "{{role}} · 已通过多因素验证"
+    "verifiedRole": "{{role}} · 已通过多因素验证",
+    "editingNeedsALargerScreen": "编辑需要更大的屏幕。",
+    "openThisPageOnAComputer": "请在电脑上打开此页面进行更改。"
   },
   "staffInvitation": {
     "createStaffAccess": "创建员工访问权限",
@@ -229,17 +234,14 @@
     "throughUTCDay": "结束 UTC 日期（含）",
     "system": "系统",
     "notApplicable": "不适用",
-    "workspace": "工作区",
     "overview": "概览",
     "orders": "订单",
     "messages": "消息",
     "calendar": "日历",
     "activity": "动态",
-    "catalog": "目录",
     "catalogEditor": "目录编辑器",
     "coupons": "优惠券",
     "discounts": "折扣",
-    "commerce": "交易",
     "shopProducts": "商店商品",
     "shopDeliveries": "商店交付",
     "suppliers": "供应商",
@@ -254,7 +256,6 @@
     "siteContent": "网站内容",
     "media": "媒体",
     "reviews": "评价",
-    "operations": "运营",
     "reports": "报表",
     "jobs": "后台任务",
     "alerts": "提醒",
@@ -283,7 +284,9 @@
     "suspendAccount": "停用账户",
     "accountAccessRestored": "账户访问权限已恢复。",
     "accountSuspended": "账户已停用。",
-    "customerID": "客户 ID"
+    "customerID": "客户 ID",
+    "work": "工作",
+    "catalogShop": "目录与商店"
   },
   "labels": {
     "identityChanged": "账户身份已更改",

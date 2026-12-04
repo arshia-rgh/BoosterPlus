@@ -1,14 +1,10 @@
 {
   "page": {
-    "sellYourAccount": "Sell your account",
-    "chooseAService": "Choose a service",
-    "moreLiveGames": "More live games",
     "seeAllGames": "See all games",
     "howBuyingWorks": "How buying works",
     "choose": "Choose",
     "pickAPackageAnItemAnAccount": "Pick a package, an item, an account or a custom climb.",
     "details": "Details",
-    "addYourGameIDAndTheChoices": "Enter your game ID and choose your order options.",
     "review": "Review",
     "seeTheExactPriceAndTermsBefore": "See the exact price and terms before anything is charged.",
     "pay": "Pay",
@@ -23,7 +19,6 @@
     "questions": "Questions",
     "headlineGame": "Rank boosts, diamonds and accounts for <game>{{game}}</game>.",
     "headlineGames": "Rank boosts, diamonds and accounts.",
-    "headlineServices": "Services for <game>{{game}}</game>",
     "gameServices": "{{game}} services",
     "noGames": "No games are open yet.",
     "gamesFailed": "Games could not load.",
@@ -36,15 +31,7 @@
       "accounts": "Accounts",
       "news": "News"
     },
-    "serviceDescriptions": {
-      "boost": "Fixed packages, or a custom climb to the rank you want.",
-      "shop": "Diamonds, passes and other in-game items.",
-      "accounts": "Accounts reviewed by our team, or sell yours.",
-      "news": "Patch notes, updates and guides.",
-      "accountsBuyOnly": "Accounts reviewed by our team.",
-      "shopOtherGame": "Browse items for this game."
-    },
-    "defaultNotice": "Check what the offer includes and read its terms before checkout.",
+    "defaultNotice": "Check the scope and terms of each item before checkout.",
     "defaultFaq": {
       "customBoost": {
         "question": "How does custom boosting work?",
@@ -52,7 +39,7 @@
       },
       "playTogether": {
         "question": "Can I play alongside my booster?",
-        "answer": "You can play alongside your booster or have them play on your account. Each service or package lists the modes it offers and what you need for each."
+        "answer": "Both are possible: you can play together with your booster, or the booster can play on your account. Each service or package shows which modes it offers and what it needs."
       },
       "fixedPackages": {
         "question": "How are fixed packages different?",
@@ -60,17 +47,18 @@
       },
       "followOrder": {
         "question": "How will I follow my order?",
-        "answer": "Open your account to see your order history, what you agreed to, status updates and schedules. You can also read private messages and view shared photos of the work."
+        "answer": "Everything is in your account: order history, private messages, the agreed scope, status updates, scheduling and photo proof."
       },
       "sellAccount": {
         "question": "Can I sell a game account?",
-        "answer": "Submit your account privately for review. To sell it, you must accept an offer that states the price, timing, fees and ownership terms."
+        "answer": "Yes. Send it to our team privately for review. Nothing is sold until you accept an offer that states the price, timing, fees and ownership terms."
       }
-    }
+    },
+    "supportAnswers247": "Support answers 24/7",
+    "allGames": "All games"
   },
   "featured": {
     "featuredOffers": "Featured offers",
-    "featured": "Featured",
     "originalPrice": "Original price",
     "notReservedPriceAndAvailabilityAreConfirmed": "Not reserved. Price and availability are confirmed when you continue.",
     "allGameOffers": "All {{game}} offers",
@@ -81,5 +69,20 @@
     "whatBuyersSay": "What buyers say",
     "allReviews": "All reviews",
     "verifiedBuyer": "Verified buyer ·"
+  },
+  "heroLadder": {
+    "exampleClimb": "Example climb. Pick your own ranks.",
+    "yourClimb": "Your climb",
+    "buildThisClimb": "Build this climb",
+    "browsePackages": "Browse packages"
+  },
+  "story": {
+    "skip": "Skip the story",
+    "chapters": "Story chapters",
+    "whatPlayoraDoes": "What PLAYORA does for {{game}} players",
+    "climbTitle": "See a climb before you build it",
+    "climbBody": "Pick where you are and where you want to be. The custom boost form gives the actual price.",
+    "belowCurrent": " (below current)",
+    "detailsBody": "Add your game ID and the choices that shape the order."
   }
 }

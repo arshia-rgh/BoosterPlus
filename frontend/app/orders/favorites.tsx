@@ -1,9 +1,10 @@
 import { useI18n } from "../i18n/provider";
 import "../ui/secondary.css";
+import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "../portal-router";
 import { command, post } from "../identity/api";
-import { Action, ErrorNotice } from "../catalog/controls";
+import { ErrorNotice } from "../catalog/controls";
 import { RegionError } from "../ui/feedback";
 import { favoriteSchema, favoritesSchema, type Favorite } from "./model";
 import { useResource } from "./resource";
@@ -13,12 +14,15 @@ export function FavoriteButton({
   service = "",
   pack = "",
   gameLabel = false,
+  text = false,
 }: {
   kind: string;
   slug: string;
   service?: string;
   pack?: string;
   gameLabel?: boolean;
+  /** A text button, for a row of quiet actions (R-072). */
+  text?: boolean;
 }) {
   const { t } = useI18n("catalog");
   const [saved, setSaved] = useState(false),
@@ -51,7 +55,9 @@ export function FavoriteButton({
   return (
     <div className="catalog-actions favorite-actions">
       <button
-        className="button compact secondary-action"
+        className={
+          text ? "list-text-button" : "button compact secondary-action"
+        }
         type="button"
         disabled={busy || saved}
         onClick={() => void save()}
@@ -134,6 +140,8 @@ export default function Favorites() {
     acted.current = true;
     resource.reload();
   };
+  // R-013: no standing refresh; it re-reads on focus and visibility.
+  useRefreshOnReturn(resource.reload);
   async function remove(id: string) {
     acted.current = true;
     setBusy(true);
@@ -155,20 +163,9 @@ export default function Favorites() {
       </h2>
       <p>
         {t("favorites.savedItemsDoNotReserveAvailabilityOr", {
-          defaultValue: "Saved items do not reserve availability or prices.",
+          defaultValue: "Saving an item doesn’t hold it or its price.",
         })}
       </p>
-      {resource.data && (
-        <Action
-          variant="secondary"
-          disabled={resource.loading}
-          onClick={reload}
-        >
-          {t("favorites.refreshSavedItems", {
-            defaultValue: "Refresh saved items",
-          })}
-        </Action>
-      )}
       <div
         ref={errorRef}
         tabIndex={-1}

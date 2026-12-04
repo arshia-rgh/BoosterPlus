@@ -109,7 +109,7 @@ for (const locale of SUPPORTED_LOCALES) {
       ).toBe(catalog.sourceTitles.topup);
       expect(topupLabel("settled", t)).toBe(catalog.topupStates.settled);
       expect(topupLabel("unknown_private_state", t)).toBe(
-        catalog.labels.review,
+        "Unknown private state",
       );
     });
   });

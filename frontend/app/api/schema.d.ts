@@ -8283,6 +8283,10 @@ export interface components {
         payment_state: string;
         delivery_state?: string;
         supplier_delivery?: boolean;
+        /** @description Customer display name for authorized staff lists. Omitted when the customer has none or was erased; the customer ID remains the reference. */
+        customer_name?: string;
+        /** @description Staff alias, or else display name, of the assigned booster or staff member. Omitted when nobody is assigned or the person has no name. */
+        assigned_name?: string;
       };
       /**
        * @description Explicit staff shop delivery resolution. Supplier failures alone never set this field; financial order state remains independent.
@@ -8291,6 +8295,8 @@ export interface components {
       shop_resolution?: "processing" | "completed" | "failed";
       shop_failure_reason?: string;
       shop_refund?: components["schemas"]["ShopFinancialOutcome"];
+      /** @description What the customer bought, read only from the order's immutable snapshots: the captured catalog service name (custom boosts), package and variant names (packages), the shop product title and variant label (shop), or the reviewed listing title (accounts). Omitted when those snapshots carry no usable name; never a generated label. */
+      title?: string;
     };
     OrderCommercial: {
       quote_id: string;
@@ -8765,6 +8771,9 @@ export interface components {
       next?: components["schemas"]["FulfillmentNextStep"];
       /** @description Staff reads only: the current booster's pay has been released. Absent otherwise, and never sent to customers. */
       pay_released?: boolean;
+      /** @description Names the work from the order's immutable catalog snapshot: for a fixed package, package name and variant name joined by " · " (a variant repeating the package name is not doubled; the service name if the package is missing); otherwise the service name. service always carries the service name. */
+      service_name?: string;
+      rank_route?: components["schemas"]["RankRoute"];
     };
     FulfillmentListing: {
       items: components["schemas"]["FulfillmentView"][];
@@ -9982,6 +9991,8 @@ export interface components {
       /** Format: date-time */
       last_sent_at: string | null;
       supplier_delivery?: boolean;
+      /** @description Customer display name for authorized staff, whitespace normalized. Omitted when the customer has none or was erased; user_id remains the reference. */
+      customer_name?: string;
     };
     StaffAvailabilityPage: {
       subscriptions: components["schemas"]["StaffAvailability"][];
@@ -10158,6 +10169,12 @@ export interface components {
           article_id?: string;
           article_slug?: string;
           discount?: components["schemas"]["PublicDiscount"];
+          /** @description Package offers only: the climb of the variant's published preset answers, with public option labels, as on the package page's ladder. Omitted when the preset has no climb with two labelled ranks. */
+          rank_route?: components["schemas"]["RankRoute"];
+          /** @description Account offers only: the listing's published rank label, whitespace normalized. Omitted when empty. */
+          account_rank?: string;
+          /** @description Account offers only: the listing's published account-wide skin total. Omitted when the listing publishes none. */
+          skin_count?: number;
         }
       | {
           key: string;
@@ -12574,6 +12591,24 @@ export interface components {
       history: components["schemas"]["PayEvent"][];
       /** Format: date-time */
       created_at: string;
+      /** @description Names the work from the order's immutable catalog snapshot: for a fixed package, package name and variant name joined by " · " (a variant repeating the package name is not doubled; the service name if the package is missing); otherwise the service name. service always carries the service name. */
+      service_name?: string;
+      rank_route?: components["schemas"]["RankRoute"];
+    };
+    RankRouteEnd: {
+      /** @description The rank option key from the order's catalog snapshot. */
+      rank: string;
+      /** @description Public rank name, never a raw key. */
+      label: string;
+      /** @description Stars or points the order recorded for this rank; omitted when the service has no unit field, the release does not share it, or it was not answered. */
+      units?: string;
+      /** @description What a person reads for the units, for example "3 stars". */
+      units_display?: string;
+    };
+    /** @description The order's own climb from its answers, using only rank and unit fields the release shares with fulfillment. Omitted when either rank is unshared, unanswered or no longer has a public label. */
+    RankRoute: {
+      from: components["schemas"]["RankRouteEnd"];
+      to: components["schemas"]["RankRouteEnd"];
     };
     EarningsPage: {
       earnings: components["schemas"]["EarningsView"][];

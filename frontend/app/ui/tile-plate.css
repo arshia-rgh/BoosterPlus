@@ -1,0 +1,283 @@
+/* P-2: one typographic tile language for browse cards (shop, packages,
+   accounts, news without a cover, featured rows). A tile is a 4:3 plate on
+   --surface-2, then the copy in normal flow under it. No rim, no lift and no
+   zoom; the title keeps its underline on hover. World register. */
+@layer features {
+  .tile-plate {
+    position: relative;
+    display: grid;
+    aspect-ratio: 4 / 3;
+    padding: var(--space-4);
+    overflow: hidden;
+    border-radius: var(--radius-card);
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  .tile-plate-body {
+    display: grid;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+  .tile-plate[data-align="center"] .tile-plate-body {
+    place-self: center;
+    justify-items: center;
+    text-align: center;
+  }
+  .tile-plate[data-align="end"] .tile-plate-body {
+    align-self: end;
+    justify-self: start;
+    justify-items: start;
+    max-inline-size: 100%;
+  }
+  .tile-plate-marker,
+  .tile-plate-label {
+    position: absolute;
+    inset-block-start: var(--space-4);
+    inset-inline-start: var(--space-4);
+  }
+  .tile-plate-label {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  /* The shipped region flag or globe, 24 px, top left. */
+  .tile-plate-marker .shop-region-badge {
+    position: static;
+    max-inline-size: none;
+    min-block-size: 0;
+  }
+  .tile-plate-marker .shop-region-badge img {
+    display: block;
+    inline-size: 1.5rem;
+    block-size: 1.125rem;
+    margin: 0;
+    border-radius: var(--radius-xs);
+  }
+  .tile-plate-glyph.icon {
+    position: absolute;
+    inset-block-start: var(--space-4);
+    inset-inline-end: var(--space-4);
+    inline-size: var(--icon-md);
+    block-size: var(--icon-md);
+    color: var(--text-subtle);
+  }
+  .tile-plate-numeral {
+    font-size: var(--fs-numeral);
+    font-stretch: 118%;
+    font-variant-numeric: tabular-nums;
+    font-weight: 560;
+    line-height: 1;
+  }
+  .tile-plate-numeral[data-size="h1"] {
+    font-size: var(--fs-h1);
+  }
+  .tile-plate-unit {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .tile-plate-name,
+  .tile-plate-headline {
+    display: -webkit-box;
+    /* AE10: the tight display line height lets ascenders and descenders
+       pass the line box; this room inside the clamp keeps them uncut. */
+    padding-block: 0.15em;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  .tile-plate-name {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    font-size: var(--fs-h2);
+    font-stretch: 112%;
+    font-weight: 560;
+    line-height: 1.1;
+  }
+  .tile-plate-headline {
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  /* Packages: the 2D rank pair, 48 px on phones and 64 px from 768. */
+  .plate-ranks {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    color: var(--text-muted);
+  }
+  .plate-ranks .rank-goal-emblem {
+    --emblem-size: 48px;
+  }
+  .plate-ranks-label {
+    font-size: var(--fs-h3);
+    font-stretch: 112%;
+    font-weight: 560;
+  }
+  @media (min-width: 768px) {
+    .plate-ranks .rank-goal-emblem {
+      --emblem-size: 64px;
+    }
+  }
+  /* Accounts: the rank emblem (64 px on phones, 80 px from 768), with the
+     published skin count to its right. */
+  .plate-account {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+  }
+  .plate-account .rank-goal-emblem {
+    --emblem-size: 64px;
+  }
+  .plate-account-count {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-1);
+  }
+  @media (min-width: 768px) {
+    .plate-account .rank-goal-emblem {
+      --emblem-size: 80px;
+    }
+  }
+  /* The account video chip as the plate's marker. */
+  .tile-plate-marker .account-video-chip {
+    position: static;
+  }
+  /* Owner, 29 November 2026: pictures come back inside the plate.
+     Accounts: the listing's own thumbnail fills the plate edge to edge.
+     Shop: the item's asset-2 cut-out sits on the right, with the amount or
+     name over its lower left, still the largest text on the card. No zoom
+     on hover (§15 item 32); the title keeps its underline. */
+  .tile-plate-photo {
+    padding: 0;
+  }
+  .tile-plate-photo > .loading-image-frame,
+  .tile-plate-photo > .account-image-placeholder {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    max-block-size: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    aspect-ratio: auto;
+  }
+  .tile-plate-photo img {
+    inline-size: 100%;
+    block-size: 100%;
+    max-block-size: none;
+    aspect-ratio: auto;
+    object-fit: cover;
+    object-position: center 25%;
+    transform: none;
+    transition: none;
+  }
+  .tile-plate-photo .tile-plate-marker {
+    z-index: var(--z-raised);
+  }
+  .tile-plate .tile-plate-picture {
+    position: absolute;
+    inset-block: var(--space-4);
+    inset-inline-end: var(--space-4);
+    inline-size: 62%;
+    block-size: calc(100% - 2 * var(--space-4));
+    max-block-size: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    aspect-ratio: auto;
+    object-fit: contain;
+    object-position: right center;
+    transform: none;
+    transition: none;
+  }
+  .tile-plate[data-art] .tile-plate-body {
+    position: relative;
+    z-index: var(--z-raised);
+  }
+  /* The copy sits partly over the picture's edge; a soft halo in the plate
+     colour keeps it legible without a scrim. */
+  .tile-plate[data-art] :is(.tile-plate-numeral, .tile-plate-name) {
+    text-shadow:
+      0 0 0.5rem var(--surface-2),
+      0 0 1.25rem var(--surface-2);
+  }
+  .tile-plate[data-unavailable] .tile-plate-picture {
+    opacity: 0.4;
+  }
+  .tile-plate[data-unavailable] :is(.tile-plate-body, .tile-plate-label) {
+    color: var(--text-subtle);
+  }
+  .tile-plate[data-unavailable] .tile-plate-unit {
+    color: var(--text-subtle);
+  }
+
+  /* The card around a plate: plate, then copy, in normal flow. Overrides
+     the legacy full-image overlay card (legacy layer). */
+  .plate-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-block-size: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    isolation: auto;
+  }
+  .plate-card::before,
+  .plate-card::after {
+    content: none;
+  }
+  .plate-card > .immersive-copy {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: 0;
+  }
+  .plate-card-skeleton > span {
+    block-size: 1em;
+    border-radius: var(--radius-xs);
+    background: var(--surface-2);
+  }
+  .plate-card-skeleton > span:last-child {
+    inline-size: 60%;
+  }
+
+  /* P-2 grid: one column, two at 768, then as many 17rem tracks as fit
+     (four across at 1440). Fewer items than columns share the row. */
+  .plate-grid.plate-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+  @media (min-width: 768px) {
+    .plate-grid.plate-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1024px) {
+    .plate-grid.plate-grid {
+      grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+    }
+  }
+
+  @media (forced-colors: active) {
+    .tile-plate {
+      border: 1px solid CanvasText;
+      color: CanvasText;
+    }
+    .tile-plate :is(.tile-plate-unit, .tile-plate-label, .tile-plate-glyph) {
+      color: CanvasText;
+    }
+    /* The halo is dropped in forced colours, so the cut-out would sit
+       under the numeral unaided; the type carries the card alone. */
+    .tile-plate .tile-plate-picture {
+      display: none;
+    }
+  }
+}

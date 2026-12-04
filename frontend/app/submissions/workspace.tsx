@@ -1,4 +1,5 @@
 import { useI18n } from "../i18n/provider";
+import { RecordReturn } from "../ui/record-return";
 import { SaleProgress, useSellingProgress } from "./selling-progress";
 import SellerDiscount from "./seller-discount";
 import { Loading } from "../ui/loading";
@@ -19,6 +20,7 @@ import { AuthorizedIdentity } from "../identity/frame";
 import { sessionEventMatches } from "../identity/portal";
 import { denied } from "../support/chat-state";
 import { RecordShell } from "../ui/record-shell";
+import { ListSkeleton } from "../ui/list-rows";
 import Thread from "../support/thread";
 import { financeReturn, relatedRecord } from "../payments/finance-context";
 import SellerOffers from "../resale/offers";
@@ -128,7 +130,6 @@ function Workspace({
       <RecordShell
         id={row.id}
         title={t("workspace.accountSale", { defaultValue: "Account sale" })}
-        headingLevel={2}
         compactReference
         stickyStatus={
           progress.data?.listing_state === "published"
@@ -158,19 +159,32 @@ function Workspace({
             <strong>{row.title}</strong>
             <span>{row.game}</span>
             <span className="status">{stateLabel(row.state, t)}</span>
-            <Action
-              {...(admin ? {} : { variant: "secondary" as const })}
-              disabled={loading || (!admin && progress.loading)}
-              onClick={admin ? reload : refresh}
-            >
-              {admin
-                ? t("workspace.refreshSubmission", {
-                    defaultValue: "Refresh submission",
-                  })
-                : t("workspace.refreshAccountSale", {
-                    defaultValue: "Refresh account sale",
-                  })}
-            </Action>
+            {admin ? (
+              // Round 12 (L8): quiet, so the next-step action stays the
+              // record's one primary.
+              <button
+                type="button"
+                className="btn"
+                data-variant="quiet"
+                data-size="sm"
+                disabled={loading}
+                onClick={reload}
+              >
+                {t("workspace.refreshSubmission", {
+                  defaultValue: "Refresh submission",
+                })}
+              </button>
+            ) : (
+              <Action
+                variant="secondary"
+                disabled={loading || progress.loading}
+                onClick={refresh}
+              >
+                {t("workspace.refreshAccountSale", {
+                  defaultValue: "Refresh account sale",
+                })}
+              </Action>
+            )}
           </>
         }
       >
@@ -182,46 +196,60 @@ function Workspace({
             <legend className="sr-only">
               {sections.find((item) => item.id === section)?.label}
             </legend>
-            {section === "overview" && (
-              <>
-                {submittedNotice && visible && <SubmittedNotice />}
-                {row.state === "needs_information" && value.note && (
-                  <section className="catalog-section">
-                    <h3>
-                      {t("workspace.requestedChanges", {
-                        defaultValue: "Requested changes",
-                      })}
-                    </h3>
-                    <p>{value.note}</p>
-                  </section>
-                )}
-                <SaleProgress
-                  id={row.id}
-                  admin={admin}
-                  owner={identity?.session.user?.role === "owner"}
-                  resource={progress}
-                  edit={
-                    editable
-                      ? () => {
-                          setEditing(true);
-                        }
-                      : undefined
-                  }
-                />
-                {!admin && progress.data?.listing_state && (
-                  <SellerDiscount id={row.id} />
-                )}
-                <ReviewActions value={value} admin={admin} reload={refresh} />
-              </>
+            {/* Round 12 (L3): the overview waits once, behind one
+                skeleton, for the sale progress's first answer. The small
+                loading line used to be replaced by the taller progress
+                panel, pushing the review decision down after first paint
+                (CLS 0.07 at 1440, 0.13 at 768). */}
+            {section === "overview" && !progress.data && !progress.error && (
+              <ListSkeleton
+                label={t("workspace.loadingAccountSale", {
+                  defaultValue: "Loading account sale…",
+                })}
+                variant="cards"
+              />
             )}
+            {section === "overview" &&
+              (!!progress.data || !!progress.error) && (
+                <>
+                  {submittedNotice && visible && <SubmittedNotice />}
+                  {row.state === "needs_information" && value.note && (
+                    <section className="catalog-section">
+                      <h2 className="section-heading">
+                        {t("workspace.requestedChanges", {
+                          defaultValue: "Requested changes",
+                        })}
+                      </h2>
+                      <p>{value.note}</p>
+                    </section>
+                  )}
+                  <SaleProgress
+                    id={row.id}
+                    admin={admin}
+                    owner={identity?.session.user?.role === "owner"}
+                    resource={progress}
+                    edit={
+                      editable
+                        ? () => {
+                            setEditing(true);
+                          }
+                        : undefined
+                    }
+                  />
+                  <ReviewActions value={value} admin={admin} reload={refresh} />
+                  {!admin && progress.data?.listing_state && (
+                    <SellerDiscount id={row.id} />
+                  )}
+                </>
+              )}
             {section === "details" && (
               <>
                 {admin && <AdminSellerMedia value={value} />}
-                <h3>
+                <h2 className="section-heading">
                   {t("workspace.privateAccountDetails", {
                     defaultValue: "Private account details",
                   })}
-                </h3>
+                </h2>
                 {row.state === "needs_information" && value.note && (
                   <section className="catalog-section">
                     <h3>
@@ -269,11 +297,11 @@ function Workspace({
                         );
                       })}
                     </dl>
-                    <h4>
+                    <h3 className="subsection-heading">
                       {t("workspace.sellerNotes", {
                         defaultValue: "Seller notes",
                       })}
-                    </h4>
+                    </h3>
                     <p>
                       {value.ownership_notes ||
                         t("workspace.notProvided", {
@@ -449,11 +477,11 @@ function Session({ admin }: { admin: boolean }) {
               defaultValue: "Check submission access",
             })}
           </Action>
-          <Link to={back}>
+          <RecordReturn to={back}>
             {t("workspace.returnToSubmissions", {
               defaultValue: "Return to submissions",
             })}
-          </Link>
+          </RecordReturn>
         </div>
       </section>
     );

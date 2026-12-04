@@ -8,6 +8,7 @@ import { useHomeNavigation } from "./home-editor";
 import { EditorLock } from "../admin/editor-lock";
 import { LocalTime } from "../ui/local-time";
 import "../ui/secondary.css";
+import "./content-editor.css";
 import { ActionFields } from "../ui/action-fields";
 import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useBlocker, useSearchParams } from "../portal-router";
@@ -41,35 +42,37 @@ export default function ContentEditor() {
   const selected = params.get("kind") ?? "home";
   const kind = kinds.find((k) => k === selected) ?? "home";
   return (
-    <section>
-      <p>
+    <section className="content-editor">
+      {/* R-084: the h1 "Site content" comes first (the page header); then
+          the editor choice as a segmented control, and the policy as muted
+          help under it. */}
+      <div
+        className="content-editor-kinds"
+        role="group"
+        aria-label={t("editor.editor", { defaultValue: "Editor" })}
+        aria-describedby="content-editor-help"
+      >
+        {kinds
+          .filter((k) => owner || !["legal", "retention"].includes(k))
+          .map((k) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={k === kind}
+              onClick={() => {
+                if (k !== kind) setParams({ kind: k, section: "editor" });
+              }}
+            >
+              {t(`editor.kinds.${k}`, { defaultValue: labels.get(k) ?? k })}
+            </button>
+          ))}
+      </div>
+      <p id="content-editor-help" className="content-editor-help">
         {t("editor.draftChangesStayPrivateLegalAndRetention", {
           defaultValue:
-            "Draft changes stay private. Legal and retention policies require the owner. Publishing requires recent authenticator or email verification.",
+            "Drafts stay private. Legal and retention policies need the owner, and publishing needs a recent authenticator or email check.",
         })}
       </p>
-      <label className="catalog-label">
-        {t("editor.editor", { defaultValue: "Editor" })}
-        <select
-          value={kind}
-          onChange={(e) => {
-            setParams((previous) => {
-              const next = new URLSearchParams(previous);
-              next.set("kind", e.target.value);
-              next.set("section", "editor");
-              return next;
-            });
-          }}
-        >
-          {kinds
-            .filter((k) => owner || !["legal", "retention"].includes(k))
-            .map((k) => (
-              <option key={k} value={k}>
-                {t(`editor.kinds.${k}`, { defaultValue: labels.get(k) ?? k })}
-              </option>
-            ))}
-        </select>
-      </label>
       {!owner && ["legal", "retention"].includes(kind) ? (
         <p role="alert">
           {t("editor.onlyTheOwnerCanReviewThisPolicy", {
@@ -260,6 +263,7 @@ function ContentWorkspace({
           title={t("editor.content", { defaultValue: "Content" })}
           workspace="Admin workspace"
           headingLevel={2}
+          bare
           status={
             <p>
               {t("editor.savedRevision", {
@@ -278,12 +282,6 @@ function ContentWorkspace({
                   : ""}
             </p>
           }
-          back={{
-            to: "/admin",
-            label: t("editor.backToOperations", {
-              defaultValue: "Back to operations",
-            }),
-          }}
           sections={[
             {
               id: "editor",
@@ -307,7 +305,11 @@ function ContentWorkspace({
               {active === "editor" && (
                 <>
                   <div className="catalog-actions">
-                    <Action disabled={busy || loading} onClick={reload}>
+                    <Action
+                      variant="secondary"
+                      disabled={busy || loading}
+                      onClick={reload}
+                    >
                       {t("editor.checkCurrentDraft", {
                         defaultValue: "Check current draft",
                       })}
@@ -436,11 +438,11 @@ function ContentWorkspace({
               )}
               {active === "preview" && (
                 <>
-                  <h3>
+                  <h2 className="section-heading">
                     {t("editor.reviewSavedRevision", {
                       defaultValue: "Review saved revision",
                     })}
-                  </h3>
+                  </h2>
                   {dirty && (
                     <p>
                       {t("editor.unsavedChangesAreNotInThisPreview", {
@@ -516,11 +518,11 @@ function ContentWorkspace({
               )}
               {active === "history" && (
                 <>
-                  <h3>
+                  <h2 className="section-heading">
                     {t("editor.publishedHistory", {
                       defaultValue: "Published history",
                     })}
-                  </h3>
+                  </h2>
                   <ErrorNotice error={history.error} />
                   <Action
                     variant="secondary"

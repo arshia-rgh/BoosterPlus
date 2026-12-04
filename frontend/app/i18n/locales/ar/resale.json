@@ -218,14 +218,15 @@
     "payoutTargetConsignment": "المدة المستهدفة لبدء صرف مستحقات البائع هي {{duration}}. يبدأ حسابها بعد أن يؤكد المشتري الاستلام وتنتهي مهلة الفحص وتكتمل عملية البيع وتُحل أي نزاعات.",
     "offerExpires": "انتهاء العرض: <time/>",
     "noAcceptedAgreementIsReadyForHandover": "لا توجد اتفاقية مقبولة جاهزة للتسليم. <link/> لمعرفة الخطوة التالية.",
-    "walletProceeds": "عائدات المحفظة · {{value}}",
+    "walletProceeds": "عائدات المحفظة",
     "payoutDelay_one": "تأخير الصرف: ساعة واحدة.",
     "payoutDelay_other": "تأخير الصرف: {{count, number}} ساعة.",
     "offerStatus": "العرض: {{state}}",
     "payoutDelay_zero": "لا يوجد تأخير للصرف.",
     "payoutDelay_two": "تأخير الصرف: ساعتان.",
     "payoutDelay_few": "تأخير الصرف: {{count, number}} ساعات.",
-    "payoutDelay_many": "تأخير الصرف: {{count, number}} ساعة."
+    "payoutDelay_many": "تأخير الصرف: {{count, number}} ساعة.",
+    "noCurrentOffer": "لا يوجد عرض حالي."
   },
   "payoutQueue": {
     "sellerSettlementNeedsASeparateStaffReview": "تتطلب تسوية البائع مراجعة منفصلة من الموظفين قبل صرف العائدات. تُعالج مبالغ رد الأموال للمشترين بشكل مستقل.",
@@ -237,7 +238,6 @@
     "sellerPayoutObligations": "التزامات الدفع للبائعين",
     "reviewTheAcceptedAmountAndDueConditions": "راجع المبلغ المقبول وشروط الاستحقاق قبل الإضافة إلى محفظة البائع بالدولار.",
     "checkingPayoutObligations": "جارٍ فحص التزامات الدفع…",
-    "refreshPayoutQueue": "تحديث قائمة المدفوعات",
     "yourPayoutDraftsAreKeptRefreshThe": "مسودات المدفوعات محفوظة. حدّث القائمة قبل تسجيل قرار أو صرف العائدات.",
     "noOutstandingSellerObligations": "لا توجد التزامات معلّقة للبائعين.",
     "moreSellerObligations": "المزيد من الالتزامات بالدفع للبائعين",
@@ -251,7 +251,8 @@
     "payoutConditions": "شروط الصرف",
     "acceptedWalletAmountUSDReviewedPayable": "مبلغ المحفظة المقبول: USD {{amount}} · المستحق بعد المراجعة: USD {{amount1}} {{value}}",
     "due": "مستحق <time/>",
-    "transferVersion": "التحويل <code/> · النسخة {{version}}"
+    "transferVersion": "التحويل <code/> · النسخة {{version}}",
+    "loadingSellerPayouts": "جارٍ تحميل مدفوعات البائعين…"
   },
   "ownership": {
     "cancel": "إلغاء",
@@ -357,7 +358,7 @@
     "enterAPositivePriceWithAtMost": "أدخل سعرًا موجبًا بمنزلتين عشريتين كحد أقصى.",
     "enterAThreeLetterListingCurrencySuchAs": "أدخل عملة الإعلان بثلاثة أحرف، مثل USD.",
     "enterAListingCurrencyToComparePrices": "أدخل عملة الإعلان لمقارنة الأسعار.",
-    "currencyHelp": "لتصفية النتائج حسب السعر، أدخل رمز العملة مثل USD."
+    "currencyHelp": "مثل USD. مطلوب للتصفية حسب السعر."
   },
   "accountPresentation": {
     "region": "المنطقة",
@@ -383,14 +384,12 @@
     "accountGallery": "معرض الحساب",
     "totalPrice": "السعر الإجمالي",
     "previewImageNotLoaded": "لم تُحمّل صورة المعاينة",
-    "noAccountScreenshot": "لا توجد لقطة شاشة للحساب",
     "hoursAfterVerifiedPayment": "{{deliveryMinHours}}–{{deliveryMaxHours}} ساعة بعد التحقق من الدفع",
     "hoursAfterYouAcknowledgeDelivery": "{{disputeHours}} ساعة بعد إقرارك بالتسليم",
     "account": "حساب {{game}}",
     "video": "<content/> فيديو",
     "viewAccount": "عرض الحساب <detail/>",
     "titleImage": "{{title}} — صورة العنوان",
-    "listingImage": "{{title}} — معاينة الإعلان",
     "skinCount_one": "مظهر واحد",
     "skinCount_other": "{{count, number}} مظهر",
     "skinCollection": "مجموعة الأشكال",
@@ -474,7 +473,6 @@
     "listingPreview": "{{value}} معاينة الإعلان",
     "continueTo": "المتابعة إلى {{value}}",
     "onSale2": "عند البيع: {{value}}{{value1}}",
-    "buyerPays2": "يدفع المشتري {{currency}} {{amount}}",
     "characteristicName": "اسم الخاصية {{value}}",
     "characteristicValue": "قيمة الخاصية {{value}}",
     "noAre": "لا توجد {{value}} بحالة {{value1}}.",
@@ -668,9 +666,9 @@
     "accessPaused": "الوصول معلّق",
     "accountAccessIsPausedWhilePLAYORAReviews": "الوصول إلى الحساب معلّق أثناء مراجعة PLAYORA للقضية المفتوحة. لم يتغير سجل التسليم والاستلام.",
     "accountAccessUnavailable": "الوصول إلى الحساب غير متاح",
-    "paymentMustBeVerifiedAndHoldsResolved": "يجب التحقق من الدفع وحل التعليقات قبل إتاحة الوصول.",
+    "paymentMustBeVerifiedAndHoldsResolved": "يُتاح الوصول بعد التحقق من دفعتك وحل أي تعليق.",
     "preparingAccountAccess": "جارٍ إعداد الوصول إلى الحساب",
-    "theTeamIsPreparingProtectedAccountAccess": "يُعدّ الفريق الوصول المحمي إلى الحساب. يمكنك العودة هنا عندما يصبح جاهزًا.",
+    "theTeamIsPreparingProtectedAccountAccess": "يُعدّ فريقنا وصولك المحمي إلى الحساب. عُد إلى هنا عندما يصبح جاهزًا.",
     "receiptConfirmed": "تأكّد الاستلام",
     "youConfirmedReceiptYourAgreedSupportAnd": "أكّدت الاستلام. تبقى شروط الدعم والنزاع المتفق عليها سارية.",
     "accountAccessReady": "الوصول إلى الحساب جاهز",

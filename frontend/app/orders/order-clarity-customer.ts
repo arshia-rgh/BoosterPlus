@@ -73,16 +73,27 @@ function customerMessages(t: Translator, locale: Locale) {
       );
     switch (state) {
       case "completed":
-        return row(
-          "Finished",
-          t("orders:clarity.yourOrderIsFinished", {
-            defaultValue: "Your order is finished.",
-          }),
-          t("orders:clarity.seeTheProofAndLeaveAReview", {
-            defaultValue: "See the proof and leave a review.",
-          }),
-          reviewAction(order),
-        );
+        // J7: never ask for a review that already exists.
+        return order.reviewed
+          ? row(
+              "Finished",
+              t("orders:clarity.yourOrderIsFinished", {
+                defaultValue: "Your order is finished.",
+              }),
+              t("orders:clarity.seeTheProofAndYourReview", {
+                defaultValue: "See the proof and your review.",
+              }),
+            )
+          : row(
+              "Finished",
+              t("orders:clarity.yourOrderIsFinished", {
+                defaultValue: "Your order is finished.",
+              }),
+              t("orders:clarity.seeTheProofAndLeaveAReview", {
+                defaultValue: "See the proof and leave a review.",
+              }),
+              reviewAction(order),
+            );
       case "cancelled":
         return row(
           "Closed",
@@ -92,7 +103,7 @@ function customerMessages(t: Translator, locale: Locale) {
           sentences(
             reasonLine(order.note, t),
             t("orders:clarity.refundNewsIsUnderHelp", {
-              defaultValue: "Refund news is under Help.",
+              defaultValue: "Refund updates are under Help.",
             }),
           ),
           openHelp,
@@ -432,11 +443,40 @@ function customerMessages(t: Translator, locale: Locale) {
     if (closed) return closed;
     const early = beforePayment(order, state);
     if (early) return early;
+    if (order.case_check === "pending")
+      return row(
+        "PLAYORA's turn",
+        t("orders:clarity.checkingHelpRequestStatus", {
+          defaultValue: "Checking help request status…",
+        }),
+      );
+    if (order.case_check === "failed")
+      return row(
+        "PLAYORA's turn",
+        t("orders:clarity.helpRequestStatusCouldNotLoad", {
+          defaultValue: "Help request status couldn't load.",
+        }),
+        t("orders:clarity.refreshThePageToCheckAgain", {
+          defaultValue: "Refresh the page to check again.",
+        }),
+        openHelp,
+      );
     // With or without a booster: the case, not the work, decides the turn.
     if (order.case_state && order.case_state !== "closed")
       return caseRow(order.case_state);
     if (!isBoost(order)) return deliveryRow(order, state);
     if (!work) {
+      // J1: a failed read says so; it never claims there is no booster.
+      if (order.work_unavailable)
+        return row(
+          "PLAYORA's turn",
+          t("orders:clarity.progressCannotLoadRightNow", {
+            defaultValue: "Progress can't load right now.",
+          }),
+          t("orders:clarity.refreshThePageOrTryAgainInAMoment", {
+            defaultValue: "Refresh the page, or try again in a moment.",
+          }),
+        );
       if (state === "on_hold") return pausedRow(order.note);
       const fields = order.detail_fields ?? [];
       return row(

@@ -2,7 +2,12 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { I18nProvider } from "../i18n/provider";
 import { loadRequestI18n } from "../i18n/request.server";
-import ShopArtwork, { itemAmount, sharedGameArt } from "./artwork";
+import ShopArtwork, {
+  itemAmount,
+  itemPicture,
+  sharedGameArt,
+  ShopPlate,
+} from "./artwork";
 it("preserves a labeled fallback after media failure and recovers for a different local asset", () => {
   const { rerender } = render(
     <ShopArtwork source="/catalog-assets/item.webp" alt="Item artwork" />,
@@ -10,7 +15,7 @@ it("preserves a labeled fallback after media failure and recovers for a differen
   fireEvent.error(screen.getByRole("img", { name: "Item artwork" }));
   expect(
     screen.getByRole("img", { name: "Item artwork — artwork unavailable" }),
-  ).toBeEmptyDOMElement();
+  ).toHaveTextContent("Artwork unavailable");
   rerender(
     <ShopArtwork source="/catalog-assets/next.webp" alt="New artwork" />,
   );
@@ -111,16 +116,21 @@ it("shows a shared-art card item's amount instead of the game picture (§6.7)", 
   expect(container.querySelector(".shop-amount-tile")).toHaveTextContent(
     "55Diamonds",
   );
-  // Without an amount the card shows the PLAYORA O fallback, no words.
+  // Without an amount or an item picture the card shows the item's name in
+  // type (R-066), drawn from an attribute so it isn't repeated as page text;
+  // never the "P" mark.
   rerender(
     <ShopArtwork
       placement="card"
       source="/catalog-assets/game-mlbb-640.jpg"
       alt=""
-      amountTile="Weekly Diamond Pass"
+      amountTile="Starlight Membership · Malaysia"
     />,
   );
-  expect(container.querySelector(".card-art-fallback")).toBeEmptyDOMElement();
+  const tile = container.querySelector(".shop-amount-tile");
+  expect(tile).toHaveAttribute("data-name", "Starlight Membership");
+  expect(tile).toBeEmptyDOMElement();
+  expect(container.querySelector(".card-art-fallback")).toBeNull();
   // Items with their own art keep it.
   rerender(
     <ShopArtwork
@@ -147,5 +157,123 @@ it("uses the news page translations for unavailable artwork and preserves the au
     screen.getByRole("img", {
       name: "My original caption — illustration indisponible",
     }),
-  ).toBeEmptyDOMElement();
+  ).toHaveTextContent("Illustration indisponible");
+});
+
+it("maps titles to the asset 2 item pictures by kind and diamond tier", () => {
+  expect(itemPicture("19 Diamonds · Indonesia")).toBe("diamonds-tier1");
+  expect(itemPicture("86 Diamonds · Global")).toBe("diamonds-tier1");
+  expect(itemPicture("100 Diamonds")).toBe("diamonds-tier2");
+  expect(itemPicture("344 Diamonds · Global")).toBe("diamonds-tier2");
+  expect(itemPicture("514 Diamonds")).toBe("diamonds-tier3");
+  expect(itemPicture("1,412 Diamonds")).toBe("diamonds-tier3");
+  expect(itemPicture("2,195 Diamonds")).toBe("diamonds-tier4");
+  expect(itemPicture("6000 Diamonds · Global")).toBe("diamonds-tier4");
+  expect(itemPicture("Weekly Diamond Pass")).toBe("pass-weekly");
+  expect(itemPicture("Elite Bundle")).toBe("bundle");
+  expect(itemPicture("Collector Bundle · Global")).toBe("bundle");
+  for (const title of [
+    "Twilight Pass",
+    "Starlight Membership",
+    "55 Tickets",
+    "0 Diamonds",
+    "Diamonds",
+  ])
+    expect(itemPicture(title)).toBeUndefined();
+});
+
+it("shows the item picture on pass and bundle cards and keeps diamond cards typographic (R-066)", () => {
+  const { container, rerender } = render(
+    <ShopArtwork
+      placement="card"
+      source="/catalog-assets/game-mlbb-640.jpg"
+      alt="Mobile Legends key art"
+      amountTile="Weekly Diamond Pass"
+    />,
+  );
+  const image = container.querySelector("img");
+  expect(image).toHaveAttribute("data-picture", "pass-weekly");
+  // Decorative: the card title names the item.
+  expect(image).toHaveAttribute("alt", "");
+  expect(image).toHaveAttribute(
+    "srcset",
+    "/artwork/shop-items/pass-weekly-480.webp 480w, /artwork/shop-items/pass-weekly-960.webp 960w",
+  );
+  expect(container.querySelector('source[type="image/avif"]')).toHaveAttribute(
+    "srcset",
+    "/artwork/shop-items/pass-weekly-480.avif 480w, /artwork/shop-items/pass-weekly-960.avif 960w",
+  );
+  // A picture that fails to load falls back to the typed name.
+  if (!image) throw new Error("Missing item picture");
+  fireEvent.error(image);
+  expect(container.querySelector("img")).toBeNull();
+  expect(container.querySelector(".shop-amount-tile")).toHaveAttribute(
+    "data-name",
+    "Weekly Diamond Pass",
+  );
+  rerender(
+    <ShopArtwork placement="card" source="" alt="" amountTile="Elite Bundle" />,
+  );
+  expect(container.querySelector("img")).toHaveAttribute(
+    "data-picture",
+    "bundle",
+  );
+  // Diamond packs keep the typed amount on cards.
+  rerender(
+    <ShopArtwork
+      placement="card"
+      source=""
+      alt=""
+      amountTile="275 Diamonds · Global"
+    />,
+  );
+  expect(container.querySelector("img")).toBeNull();
+  expect(container.querySelector(".shop-amount-tile")).toHaveTextContent(
+    "275Diamonds",
+  );
+  // On the item's own page a diamond pack shows its tier picture.
+  rerender(<ShopArtwork source="" alt="" amountTile="275 Diamonds · Global" />);
+  expect(container.querySelector("img")).toHaveAttribute(
+    "data-picture",
+    "diamonds-tier2",
+  );
+  // Staff-uploaded artwork still wins.
+  rerender(
+    <ShopArtwork
+      placement="card"
+      source="/catalog-assets/item.webp"
+      alt="Item artwork"
+      amountTile="Weekly Diamond Pass"
+    />,
+  );
+  expect(screen.getByRole("img", { name: "Item artwork" })).toBeInTheDocument();
+  expect(container.querySelector("[data-picture]")).toBeNull();
+});
+
+it("puts the item picture in the card plate under the amount, and drops it on failure", () => {
+  const { container } = render(
+    <ShopPlate title="86 Diamonds · Global" regions={[]} unavailable={false} />,
+  );
+  const picture = container.querySelector("img.tile-plate-picture");
+  expect(picture).toHaveAttribute("data-picture", "diamonds-tier1");
+  // Decorative: the card title names the item.
+  expect(picture).toHaveAttribute("alt", "");
+  expect(container.querySelector(".tile-plate-numeral")).toHaveTextContent(
+    "86",
+  );
+  fireEvent.error(picture as Element);
+  expect(container.querySelector("img.tile-plate-picture")).toBeNull();
+  expect(container.querySelector(".tile-plate-numeral")).toHaveTextContent(
+    "86",
+  );
+});
+
+it("keeps a type-only plate for items without a picture", () => {
+  const { container } = render(
+    <ShopPlate title="Starlight Membership" regions={[]} unavailable={false} />,
+  );
+  expect(container.querySelector("img")).toBeNull();
+  expect(container.querySelector(".tile-plate-name")).toHaveTextContent(
+    "Starlight Membership",
+  );
 });

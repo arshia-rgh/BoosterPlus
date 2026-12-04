@@ -36,7 +36,7 @@
     "ownerOnlyCreditForOneSharedAmount": "رصيد يمنحه المالك فقط لصالح {{name}}. مبلغ واحد مشترك بين الفئات المحددة، بلا انتهاء صلاحية. لا يمكن سحبه.",
     "customerWallet2": "{{name}} · محفظة العميل",
     "sharedAcross": "{{value}} مشتركة بين {{value1}}.",
-    "agreedEarningsAwaitingReleaseNot": "{{amount}} أرباح متفق عليها بانتظار الصرف · غير قابلة للسحب بعد",
+    "agreedEarningsAwaitingReleaseNot": "<money>{{amount}}</money> أرباح متفق عليها بانتظار الصرف · غير قابلة للسحب بعد",
     "identity": "الهوية <code/>",
     "spendingCreditAddedToReference": "أُضيف {{amount}} رصيد إنفاق إلى {{name}}. المرجع {{id}}.",
     "noExpiryCannotBe": "{{value}} · بلا انتهاء صلاحية · لا يمكن سحبه",
@@ -47,7 +47,8 @@
     "iReviewedAndTheSelectedCategories": "راجعت {{name}} و{{value}} والفئات المحددة",
     "remainingOf": "متبقٍ {{amount}} من {{amount1}}",
     "theAmount": "المبلغ",
-    "selectedCategories": "الفئات المحددة"
+    "selectedCategories": "الفئات المحددة",
+    "manageAccess": "إدارة الوصول"
   },
   "overviewWallet": {
     "shop": "المتجر",
@@ -67,8 +68,8 @@
     "creditDetails": "تفاصيل الرصيد",
     "refreshingBalance": "جارٍ تحديث الرصيد…",
     "refreshBalance": "تحديث الرصيد",
-    "heldForWithdrawals": "{{amount}} محجوز للسحب",
-    "upTo": "حتى {{amount}}",
+    "heldForWithdrawals": "<money>{{amount}}</money> محجوز للسحب",
+    "upTo": "حتى <money>{{amount}}</money>",
     "youCanWithdrawOnceYourCashIs": "يمكنك السحب عندما يتجاوز نقدك {{amount}}."
   },
   "requestDialog": {
@@ -86,11 +87,8 @@
     "yourEarningsWallet": "محفظة أرباحك",
     "loading": "جارٍ التحميل…",
     "unavailable": "غير متاح",
-    "refreshWallet": "تحديث المحفظة",
     "heldForWithdrawals": "محجوز للسحب",
     "availableEarnings": "الأرباح المتاحة",
-    "alreadyExcludedFromAvailableEarnings": "مستبعدة بالفعل من الأرباح المتاحة",
-    "acceptedWorkEarningsEnterYourWalletAfter": "تدخل أرباح العمل المقبول إلى محفظتك بعد موافقة الموظفين على صرف منفصل.",
     "viewEarningsAndAgreements": "عرض الأرباح والاتفاقيات",
     "withdrawalsArePausedWhileFinanceReviewsYour": "السحب متوقف مؤقتاً أثناء مراجعة المالية لمحفظتك.",
     "yourWithdrawal": "طلب سحبك",
@@ -103,9 +101,14 @@
     "loadingWithdrawals": "جارٍ تحميل السحوبات…",
     "refreshYourWalletToCheckWithdrawals": "حدّث محفظتك للتحقق من السحوبات.",
     "viewWithdrawal": "عرض السحب",
-    "agreedEarningsAwaitingRelease": "{{amount}} أرباح متفق عليها بانتظار الصرف",
-    "notYetWithdrawable": "<amount/> <content/> غير قابل للسحب بعد",
-    "withdrawal": "سحب {{amount}}"
+    "withdrawal": "سحب {{amount}}",
+    "readyToWithdraw": "جاهز للسحب",
+    "heldUntilYourWithdrawalIsSent": "محجوز إلى أن يُرسَل السحب",
+    "awaitingRelease": "بانتظار الصرف",
+    "agreedPayAddedWhenStaffReleaseIt": "الأجر المتفق عليه، ويُضاف عندما يصرفه الموظفون",
+    "howPayWorks": "كيف يُصرف الأجر",
+    "payRulesAgreedPay": "لكل مهمة أجر وافقت عليه. عند قبول العمل يوافق الموظفون على صرف منفصل، وعندها فقط يصل هذا الأجر إلى أرباحك المتاحة.",
+    "payRulesWithdrawalHold": "يؤدي طلب السحب إلى حجز المبلغ فوراً. لا يُحتسب المال المحجوز ضمن أرباحك المتاحة. إذا فشل السحب، يُلغى الحجز."
   },
   "activity": {
     "refreshActivity": "تحديث النشاط",
@@ -135,9 +138,9 @@
     "balanceAndReference": "الرصيد والمرجع",
     "viewReceipt": "عرض الإيصال",
     "walletReference": "مرجع المحفظة: {{id}}",
-    "cash2": "{{value}} نقداً",
-    "spendingCredit2": "{{value}} رصيد إنفاق",
-    "withdrawalHold2": "{{value}} محجوز للسحب",
+    "cash2": "<money>{{value}}</money> نقداً",
+    "spendingCredit2": "<money>{{value}}</money> رصيد إنفاق",
+    "withdrawalHold2": "<money>{{value}}</money> محجوز للسحب",
     "sourceReference": "مرجع المصدر: <code/>",
     "viewFullReceiptFor": "عرض الإيصال الكامل لـ{{value}}",
     "forCategories": "<amount/> · لـ{{categories}}"
@@ -163,10 +166,8 @@
     "networkFee": "رسوم الشبكة",
     "paidByPLAYORA": "تدفعها PLAYORA",
     "availableAfterRequest": "المتاح بعد الطلب",
-    "staffReviewAndSendThisWithdrawalManually": "يراجع الموظفون هذا السحب ويرسلونه يدوياً. يظل المبلغ المحجوز غير متاح حتى اكتمال الطلب أو تحريره. إذا فشل الطلب، يعود إلى أموالك المتاحة.",
     "editRequest": "تعديل الطلب",
     "tickThisToAcceptTheFundingTerms": "حدد هذا المربع لقبول شروط التمويل قبل المتابعة.",
-    "weCouldNotConfirmTheResultCheck": "تعذر تأكيد النتيجة. تحقق من نشاط المحفظة أو من الطلب نفسه مجدداً.",
     "yourAvailableBalanceChangedReviewTheAmount": "تغيّر رصيدك المتاح. راجع المبلغ وحاول مجدداً.",
     "withdrawFunds": "سحب الأموال",
     "topUpFunds": "إضافة الأموال",
@@ -189,7 +190,7 @@
     "yourWalletIsCreditedAfterPayment": "{{value}} {{value1}} يُضاف الرصيد إلى محفظتك بعد التحقق من الدفع.",
     "uSDT": "{{value}} USDT",
     "uSDTOnBNBSmartChain": "{{value}} USDT على BNB Smart Chain",
-    "minimum": "الحد الأدنى {{amount}} <content/>",
+    "minimum": "الحد الأدنى <money>{{amount}}</money>",
     "walletCreditAfterVerification": "رصيد المحفظة بعد التحقق <amount/>",
     "receiveOnUseAReceivingAddress": "استلم <amount/> على <amount1/>. استخدم عنوان استلام يدعم USDT على هذه الشبكة.",
     "enterAtLeast": "أدخل {{amount}} على الأقل.",
@@ -197,7 +198,9 @@
     "yourOrderNeedsTheMinimumTopUp": "يحتاج طلبك إلى {{amount}}. الحد الأدنى للشحن هو {{amount1}}، لذا اختير هذا المبلغ.",
     "setToTheYourOrderNeeds": "ضُبط على {{amount}} التي يحتاجها طلبك.",
     "withdraw": "سحب {{amount}}",
-    "availableAmount": " · المتاح {{amount}}"
+    "availableAmount": "· المتاح <money>{{amount}}</money>",
+    "weCouldntConfirmWhetherThisWentThrough": "تعذّر علينا التأكد مما إذا تمّت العملية. راجع نشاط محفظتك، أو تحقّق من الطلب نفسه مرة أخرى.",
+    "ourTeamReviewsAndSendsThisWithdrawalByHand": "يراجع فريقنا هذا السحب ويرسله يدوياً. إلى أن يُرسَل أو يُحرَّر، يبقى المبلغ محجوزاً ولا يمكنك إنفاقه. إذا فشل السحب، يعود المبلغ إلى نقدك المتاح."
   },
   "balance": {
     "spendingAndWithdrawalsArePausedForA": "تم تعليق الإنفاق والسحب لمراجعة الدفع.",
@@ -220,7 +223,7 @@
     "usedBeforeCashForEligiblePurchasesSpending": "يُستخدم قبل النقد للمشتريات المؤهلة. لا يمكن سحب رصيد الإنفاق وليس له انتهاء صلاحية.",
     "creditDetails": "تفاصيل الرصيد",
     "refreshBalance": "تحديث الرصيد",
-    "heldForWithdrawals2": "{{amount}} محجوز للسحب",
+    "heldAmountLine": "{{amount}} محجوز للسحب",
     "upTo": "حتى {{amount}}",
     "cash": "النقد",
     "walletBalance": "رصيد المحفظة",
@@ -241,7 +244,6 @@
     "walletCashSpendingCredit": "المحفظة، نقد {{amount}}، رصيد إنفاق {{amount1}}"
   },
   "staffHistory": {
-    "walletActivity": "نشاط المحفظة",
     "refreshActivity": "تحديث النشاط",
     "booster": "معزّز",
     "customer": "العميل",
@@ -336,7 +338,6 @@
     "nextRequests": "الطلبات التالية",
     "walletTopUpsRequiringAttention": "عمليات شحن المحفظة التي تحتاج إلى اهتمام",
     "checkTheseRequestsAgainstIncomingProviderEvidence": "طابق هذه الطلبات مع أدلة المزود الواردة. قد تكون هناك فاتورة موجودة بالفعل رغم عدم تأكيدها.",
-    "refreshTopUpExceptions": "تحديث استثناءات الشحن",
     "noTopUpExceptions": "لا توجد استثناءات شحن.",
     "enterAPositiveUSDAmountForEach": "أدخل مبلغاً موجباً بالدولار لكل حد أدنى.",
     "walletSettingsSavedNewRequestsUseThese": "حُفظت إعدادات المحفظة. تستخدم الطلبات الجديدة هذه الشروط.",
@@ -375,7 +376,7 @@
     "aNewerRevisionIsAvailable": "يتوفر إصدار أحدث. <content/>",
     "requested": "طُلب <time/>",
     "requested2": "<content/> · طُلب <time/>",
-    "request": "الطلب {{id}} · {{state}} <content/>",
+    "request": "الطلب {{id}} · {{state}}",
     "bNBSmartChainCash": "<amount/> · BNB Smart Chain · {{amount1}} نقداً محجوزاً",
     "sendExactlyPLAYORACoversTheNetwork": "أرسل <amount/> بالضبط. تتحمل PLAYORA رسوم الشبكة. تحقق من سجل تحويلاتك قبل الإرسال.",
     "receivingAddress": "عنوان الاستلام <code/>",
@@ -385,9 +386,19 @@
     "reviewWithdrawal2": "مراجعة سحب {{amount}}",
     "enterLocalTimeIn": "أدخل التوقيت المحلي في {{timeZone}}.",
     "you": "أنت",
-    "assignedTo": " · معين إلى {{person}}",
+    "assignedTo": "معين إلى {{person}}",
     "booster": "لاعب التعزيز",
-    "customerNoun": "العميل"
+    "customerNoun": "العميل",
+    "loadingWithdrawalRequests": "جارٍ تحميل طلبات السحب…",
+    "withdrawalState": {
+      "pending": "قيد الانتظار",
+      "processing": "قيد المعالجة",
+      "completed": "مكتمل",
+      "failed": "فشل",
+      "requested": "مطلوب",
+      "claimed": "مُستلَم",
+      "sent": "أُرسل"
+    }
   },
   "summary": {
     "shop": "المتجر",
@@ -395,9 +406,9 @@
     "boosting": "رفع التصنيف",
     "categoriesMayShareTheSameCreditThese": "قد تتشارك الفئات الرصيد نفسه. هذه الحدود ليست أرصدة منفصلة.",
     "usedBeforeCashForEligiblePurchasesSpending": "يُستخدم قبل النقد للمشتريات المؤهلة. لا يمكن سحب رصيد الإنفاق وليس له انتهاء صلاحية.",
-    "upTo": "حتى {{amount}}",
+    "upTo": "حتى <money>{{amount}}</money>",
     "eligibleCategoriesAndSharedLimits": "الفئات المؤهلة والحدود المشتركة",
-    "spendingCredit": "{{amount}} رصيد إنفاق"
+    "spendingCredit": "<money>{{amount}}</money> رصيد إنفاق"
   },
   "model": {
     "shop": "المتجر",
@@ -415,7 +426,8 @@
     "settled": "أُضيف إلى المحفظة",
     "review": "قيد المراجعة",
     "terms_review": "شروط الفاتورة قيد المراجعة",
-    "uncertain": "جارٍ فحص الفاتورة لدى NOWPayments"
+    "uncertain": "جارٍ فحص الفاتورة لدى NOWPayments",
+    "credited": "أُضيف إلى المحفظة"
   },
   "depositStates": {
     "awaiting_payment": "بانتظار الدفع",
@@ -429,10 +441,6 @@
     "uncertain": "يحتاج إلى تحقيق",
     "terms_review": "مراجعة الشروط"
   },
-  "labels": {
-    "activity": "نشاط المحفظة",
-    "review": "يحتاج إلى مراجعة"
-  },
   "activityKinds": {
     "refund": "رد الأموال",
     "grant": "رصيد الإنفاق",
@@ -444,16 +452,15 @@
     "withdrawal_capture": "أُرسل السحب",
     "withdrawal_completed": "أُرسل السحب",
     "withdrawal_release": "حُرر حجز السحب",
-    "legacy_refund": "رد أموال تاريخي"
+    "legacy_refund": "رد الأموال",
+    "legacy_seller_payout": "عائدات بيع الحساب"
   },
   "page": {
     "contactSupport": "التواصل مع الدعم",
-    "refreshWallet": "تحديث المحفظة",
     "availableCash": "النقد المتاح",
     "heldForWithdrawals": "محجوز للسحب",
     "viewCreditGrant": "عرض منحة الرصيد",
     "remainingOf": "متبقٍ {{amount}} من {{amount1}}",
-    "yourWallet": "محفظتك",
     "yourWithdrawal": "طلب سحبك",
     "withdrawalRequests": "طلبات السحب",
     "heldFundsTransferStatusAndProof": "الأموال المحجوزة وحالة التحويل والإثبات",
@@ -480,7 +487,6 @@
     "weCouldnTLoadYourWallet": "تعذر تحميل محفظتك.",
     "yourTopUp": "عملية شحنك",
     "checkingTheRequest": "جارٍ فحص الطلب…",
-    "thisRequestCouldNotBeFoundIn": "تعذر العثور على هذا الطلب في محفظتك. تواصل مع الدعم واذكر مرجعه.",
     "continueTopUp": "متابعة الشحن",
     "viewTopUp": "عرض الشحن",
     "topUp": "شحن {{amount}}",
@@ -492,7 +498,8 @@
     "transactionHashRecordedByStaff": "هاش المعاملة المسجّل من الموظفين <code/>",
     "spendingAndWithdrawalsArePausedWhileFinance": "أوقفنا الإنفاق والسحب مؤقتًا إلى أن ينتهي فريقنا من مراجعة إحدى الدفعات. <link/>",
     "payForItFromYour": "<link/> · ادفع قيمته من محفظتك هناك.",
-    "forNoExpiryCannotBe": "لـ{{value}} · بلا انتهاء صلاحية · لا يمكن سحبه"
+    "forNoExpiryCannotBe": "لـ{{value}} · بلا انتهاء صلاحية · لا يمكن سحبه",
+    "weCantFindThisRequestInYourWallet": "لم نعثر على هذا الطلب في محفظتك. تواصل مع الدعم وأرفق مرجعه."
   },
   "actions": {
     "topUp": "شحن",
@@ -501,7 +508,7 @@
   },
   "grantReceipt": {
     "noExpiryCannotBeWithdrawn": "بلا انتهاء صلاحية · لا يمكن سحبه",
-    "remainingOf": "متبقٍ {{amount}} من {{amount1}}",
+    "remainingOf": "متبقٍ <money>{{amount}}</money> من <money>{{amount1}}</money>",
     "noSpendingCreditRemainsFromThisGrant": "لم يتبقَ رصيد إنفاق من هذه المنحة.",
     "spendingCreditReceipt": "إيصال رصيد الإنفاق",
     "loadingThisCreditReceipt": "جارٍ تحميل إيصال الرصيد…",
@@ -519,7 +526,10 @@
     "failed": "تعذّر السحب · أُعيد المبلغ إلى المحفظة",
     "pending": "محجوز للمراجعة",
     "processing": "يتابع فريقنا عملية السحب",
-    "completed": "اكتمل السحب"
+    "completed": "اكتمل السحب",
+    "claimed": "يتابع فريقنا عملية السحب",
+    "requested": "مطلوب",
+    "sent": "أُرسل"
   },
   "descriptions": {
     "recorded": "حركة محفظة مسجلة.",

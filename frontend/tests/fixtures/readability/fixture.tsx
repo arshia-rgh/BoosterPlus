@@ -206,6 +206,28 @@ window.fetch = async (input, init) => {
       },
     });
   if (url.pathname === "/api/v1/games") return send({ games: [], next: "" });
+  // One order, so the order list renders its filter bar (R-017: no search
+  // or filters before there is a record).
+  if (url.pathname === "/api/v1/orders")
+    return send({
+      orders: [
+        {
+          id: "synthetic-order",
+          version: 1,
+          title: "Epic to Legend",
+          kind: "package",
+          state: "awaiting_payment",
+          slug: "mobile-legends",
+          service: "rank_boost",
+          package: "epic_to_legend",
+          variant: "standard",
+          game_name: "Mobile Legends",
+          created_at: "2026-10-23T10:00:00Z",
+          updated_at: "2026-10-23T10:00:00Z",
+        },
+      ],
+      next: "",
+    });
   if (url.pathname.endsWith("/favorites")) return send({ items: [], next: "" });
   return send({ code: "fixture_unavailable" }, 404);
 };

@@ -9,8 +9,10 @@ test("account overview, settings and mobile menu preserve focus, privacy and pre
   request,
 }, info) => {
   await signIn(page, request, `account-ux-${randomUUID()}@example.test`);
+  // Copy review (132cd3c1): a new customer's empty overview is "Start with
+  // a game", with a start link for each live game's services.
   await expect(
-    page.getByRole("heading", { name: "No active orders" }),
+    page.getByRole("heading", { name: "Start with a game", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Profile", exact: true }),
@@ -22,9 +24,10 @@ test("account overview, settings and mobile menu preserve focus, privacy and pre
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
-    // Workspace header (DESIGN §7.1): wallet chip, bell, avatar menu.
+    // Workspace header (DESIGN §7.1): wallet chip, bell, avatar menu. The
+    // rail also links Notifications, so the bell is found in the header.
     await expect(
-      page.getByRole("link", { name: /^Notifications/ }),
+      page.getByRole("banner").getByRole("link", { name: /^Notifications/ }),
     ).toBeVisible();
     const avatar = page.getByRole("button", {
       name: "Account menu",
@@ -90,6 +93,11 @@ test("account overview, settings and mobile menu preserve focus, privacy and pre
     page.getByRole("link", { name: "Return to your task" }),
   ).toHaveAttribute("href", "/orders");
   await page.goto("/account/security?returnTo=https%3A%2F%2Fevil.test");
+  // The return link renders with these settings links, so the page is ready
+  // and the absence below is real (the h1 can render before them).
+  await expect(
+    page.getByRole("navigation", { name: "Account settings", exact: true }),
+  ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Return to your task" }),
   ).toHaveCount(0);

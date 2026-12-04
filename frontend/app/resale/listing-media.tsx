@@ -247,9 +247,9 @@ export function ListingMediaEditor({
 
   const editor = (
     <div className="listing-media-staff">
-      <h3>
+      <h2 className="section-heading">
         {t("listingMedia.listingMedia", { defaultValue: "Listing media" })}
-      </h3>
+      </h2>
       <p>
         {t("listingMedia.uploadsStayPrivateUntilTheListingIs", {
           defaultValue: "Uploads stay private until the listing is published.",
@@ -313,9 +313,9 @@ export function ListingMediaEditor({
         className="listing-media-group"
         aria-labelledby={`${id}-pictures-title`}
       >
-        <h4 id={`${id}-pictures-title`}>
+        <h3 id={`${id}-pictures-title`} className="subsection-heading">
           {t("listingMedia.pictures", { defaultValue: "Pictures" })}
-        </h4>
+        </h3>
         <p className="listing-media-help">
           {t("listingMedia.shownOnTheAccountPageInThis", {
             defaultValue: "Shown on the account page in this order.",
@@ -543,12 +543,12 @@ function EarlierPictures({
       className="listing-media-earlier"
       aria-labelledby={`${id}-title`}
     >
-      <h4 id={`${id}-title`}>
+      <h3 id={`${id}-title`} className="subsection-heading">
         {t("listingMedia.earlierPictures2", {
           defaultValue: "Earlier pictures ({{length}})",
           length: ordered.length,
         })}
-      </h4>
+      </h3>
       <p className="listing-media-help">
         {t("listingMedia.thePublishedListingKeepsTheseUntilYou", {
           defaultValue:
@@ -694,11 +694,11 @@ function SellerOriginalsPanel({ originals }: { originals: SellerOriginals }) {
   );
   return wide ? (
     <aside className="listing-originals" aria-labelledby={headingId}>
-      <h3 id={headingId}>
+      <h2 id={headingId} className="section-heading">
         {t("listingMedia.sellerOriginals", {
           defaultValue: "Seller originals",
         })}
-      </h3>
+      </h2>
       {body}
     </aside>
   ) : (

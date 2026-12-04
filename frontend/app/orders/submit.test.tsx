@@ -12,6 +12,10 @@ import { afterEach, expect, it, vi } from "vitest";
 import SubmitOrder from "./submit";
 import { get, post, APIError, type Session } from "../identity/api";
 import { emptyVariant } from "../catalog/model";
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 vi.mock("../identity/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../identity/api")>()),
   get: vi.fn(),
@@ -505,6 +509,10 @@ it("reviews an estimate as provisional and gives quote-specific consent feedback
   expect(
     within(review).getByRole("region", { name: "Your request" }),
   ).toHaveTextContent(/Estimate.*24.00/);
+  expect(
+    review.querySelector(".boost-review-estimate .money"),
+  ).toHaveTextContent(/^USD 24\.00$/);
+  expect(review).toHaveAttribute("data-money-dialog");
   expect(review).toHaveTextContent(
     "You’ll review the final price before deciding whether to pay.",
   );
@@ -645,6 +653,7 @@ it("keeps Continue pressable and points at the empty consent box", async () => {
 });
 
 it("shows the versioned terms in the consent box and the server's discount lines", async () => {
+  vi.useFakeTimers({ now: new Date("2026-11-15T12:00:00Z"), toFake: ["Date"] });
   vi.mocked(get).mockImplementation((path) =>
     Promise.resolve(
       path.startsWith("/site/legal/versions/")
@@ -654,7 +663,7 @@ it("shows the versioned terms in the consent box and the server's discount lines
             release_id: "release-4",
             label: "terms-v2",
             data: { text: "Section 1. Orders are bound to the agreed price." },
-            updated_at: "2002-11-03T10:00:00Z",
+            updated_at: "2026-11-03T10:00:00Z",
           }
         : path.includes("/me/order-requests/")
           ? { order_id: "" }
@@ -685,7 +694,7 @@ it("shows the versioned terms in the consent box and the server's discount lines
   expect(box.closest(".disclosure")).toBeNull();
   expect(
     within(dialog).getByRole("checkbox", {
-      name: "I accept the order terms and this price. (version terms-v2, 3 Nov 2002)",
+      name: "I accept the order terms and this price. (version terms-v2, 3 Nov)",
     }),
   ).not.toBeChecked();
   const lines = within(dialog)
@@ -773,4 +782,77 @@ it("sends a custom request back to its goal step", async () => {
     within(steps).getByRole("button", { name: "Details (go back)" }),
   );
   expect(onClose).toHaveBeenCalledOnce();
+});
+it("opens the review only once sign-in and the terms box have answered, so the total is placed once (Y1)", async () => {
+  let answerTerms: (value: unknown) => void = () => undefined;
+  const terms = new Promise((resolve) => {
+    answerTerms = resolve;
+  });
+  vi.mocked(get).mockImplementation((path) =>
+    path.startsWith("/site/legal/versions/")
+      ? terms
+      : Promise.resolve(
+          path.includes("/me/order-requests/") ? { order_id: "" } : session,
+        ),
+  );
+  const { baseElement } = render(
+    <MemoryRouter>
+      <SubmitOrder {...packageProps} variant={variant} />
+    </MemoryRouter>,
+  );
+  const dialog = () => baseElement.querySelector("dialog.purchase-review");
+  await waitFor(() => {
+    expect(get).toHaveBeenCalledWith(
+      "/site/legal/versions/terms-v2",
+      expect.anything(),
+      undefined,
+      expect.anything(),
+    );
+  });
+  // Mounted, but not shown: the terms box would arrive after the first frame.
+  expect(dialog()).not.toHaveAttribute("open");
+  await act(async () => {
+    answerTerms({
+      kind: "legal",
+      version: 4,
+      release_id: "release-4",
+      label: "terms-v2",
+      data: { text: "Section 1. Orders are bound to the agreed price." },
+      updated_at: "2026-11-03T10:00:00Z",
+    });
+    await terms;
+  });
+  await waitFor(() => {
+    expect(dialog()).toHaveAttribute("open");
+  });
+  expect(
+    within(dialog() as HTMLElement).getByRole("region", {
+      name: "Order terms",
+    }),
+  ).toHaveTextContent("Section 1. Orders are bound to the agreed price.");
+  expect(
+    screen.getByRole("heading", { name: "Review your order" }),
+  ).toHaveFocus();
+});
+it("still opens the review when the terms read fails (Y1)", async () => {
+  vi.mocked(get).mockImplementation((path) =>
+    path.startsWith("/site/legal/versions/")
+      ? Promise.reject(new APIError("unavailable"))
+      : Promise.resolve(
+          path.includes("/me/order-requests/") ? { order_id: "" } : session,
+        ),
+  );
+  const { baseElement } = render(
+    <MemoryRouter>
+      <SubmitOrder {...packageProps} variant={variant} />
+    </MemoryRouter>,
+  );
+  await waitFor(() => {
+    expect(baseElement.querySelector("dialog.purchase-review")).toHaveAttribute(
+      "open",
+    );
+  });
+  expect(
+    screen.getByRole("link", { name: /full terms|terms/i }),
+  ).toBeInTheDocument();
 });

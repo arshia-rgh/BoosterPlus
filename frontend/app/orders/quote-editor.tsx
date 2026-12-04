@@ -312,7 +312,7 @@ export default function QuoteEditor({
             <p>
               {t("quoteEditor.deliveryClock", {
                 defaultValue:
-                  "Elapsed calendar hours after payment is verified and the required delivery information and access are ready. This start condition will be included in the customer’s quote and accepted agreement.",
+                  "Calendar hours, counted once payment is verified and the required delivery details and access are ready. This start condition will be included in the customer’s quote and accepted agreement.",
               })}
             </p>
             <p>
@@ -431,6 +431,7 @@ export default function QuoteEditor({
                 }}
               />
               <Action
+                variant="destructive"
                 onClick={() => {
                   setReview(null);
                   setApproved(false);
@@ -445,6 +446,7 @@ export default function QuoteEditor({
             </fieldset>
           ))}
           <Action
+            variant="secondary"
             disabled={lines.length >= 20}
             onClick={() => {
               setReview(null);

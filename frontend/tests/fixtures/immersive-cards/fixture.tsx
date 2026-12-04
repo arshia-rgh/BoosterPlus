@@ -2,6 +2,8 @@
 import "../../../app/ui/tokens.css";
 import "../../../app/ui/base.css";
 import "../../../app/ui/controls.css";
+// Every root renders the site chrome, which carries the base .icon size.
+import "../../../app/ui/site-chrome.css";
 // Isolated synthetic storefront; no live API, purchases or customer data.
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, Outlet, RouterProvider } from "react-router";

@@ -173,53 +173,73 @@ for (const width of [320, 390, 820, 1440])
         );
         const cards = page.locator(".immersive-card");
         await expect(cards.first()).toBeVisible();
-        if (!failedImages)
-          expect(await cards.locator("img").count()).toBeGreaterThan(0);
+        // P-2: every tile is a plate, never a picture. Its only images are
+        // the rank emblems of packages (two) and accounts (one) and the
+        // shop's region flags; news here has only shared key art, so its
+        // cards are text-led (R-073), as the accounts' are typographic (R-070).
+        const emblems = { boosting: 2, accounts: 1, shop: 0, news: 0 }[section];
         for (const card of await cards.all()) {
           await card.scrollIntoViewIfNeeded();
-          if (failedImages) {
-            // PackageCards show the from → to rank emblems (DESIGN §6.7); a
-            // failed emblem keeps the neutral icon (RANK198).
-            if (section === "boosting")
-              await expect(
-                card.locator(".rank-goal-emblem:not(:has(img))"),
-              ).toHaveCount(2);
-            else
+          // The staff "account card preview" shows the uploaded picture so
+          // staff see the card; it keeps the original picture checks.
+          if (
+            !(await card.evaluate((node) =>
+              node.classList.contains("plate-card"),
+            ))
+          ) {
+            if (failedImages)
               await expect(
                 card.locator(
                   ".shop-artwork-unavailable, .loading-image-fallback, .account-image-placeholder",
                 ),
               ).toHaveCount(1);
-            await expect
-              .poll(() =>
-                card
-                  .locator("img")
-                  .evaluateAll((images) =>
-                    images.every(
-                      (image) =>
-                        image instanceof HTMLImageElement && image.complete,
+            else
+              await expect
+                .poll(() =>
+                  card
+                    .locator("img")
+                    .evaluateAll(
+                      (images) =>
+                        images.length > 0 &&
+                        images.every(
+                          (image) =>
+                            image instanceof HTMLImageElement &&
+                            image.complete &&
+                            image.naturalWidth > 0,
+                        ),
                     ),
-                  ),
-              )
-              .toBe(true);
-          } else {
-            if (!(await card.locator(".account-image-placeholder").count()))
-              expect(await card.locator("img").count()).toBeGreaterThan(0);
-            await expect
-              .poll(() =>
-                card
-                  .locator("img")
-                  .evaluateAll((images) =>
-                    images.every(
-                      (image) =>
-                        image instanceof HTMLImageElement &&
-                        image.complete &&
-                        image.naturalWidth > 0,
-                    ),
-                  ),
-              )
-              .toBe(true);
+                )
+                .toBe(true);
+            continue;
           }
+          await expect(card.locator(".tile-plate")).toHaveCount(1);
+          await expect(
+            card.locator(
+              "img:not(.rank-goal-emblem img, .shop-region-badge img)",
+            ),
+          ).toHaveCount(0);
+          await expect(card.getByText("Artwork unavailable")).toHaveCount(0);
+          const emblem = card.locator(".tile-plate .rank-goal-emblem");
+          await expect(emblem).toHaveCount(emblems ?? 0);
+          if (failedImages)
+            // A failed emblem keeps the neutral icon (RANK198).
+            await expect(
+              card.locator(".tile-plate .rank-goal-emblem:not(:has(img))"),
+            ).toHaveCount(emblems ?? 0);
+          await expect
+            .poll(() =>
+              card
+                .locator("img")
+                .evaluateAll((images) =>
+                  images.every(
+                    (image) =>
+                      image instanceof HTMLImageElement &&
+                      image.complete &&
+                      (image.naturalWidth > 0 || !image.isConnected),
+                  ),
+                ),
+            )
+            .toBe(true);
         }
         await page.evaluate(() => document.fonts.ready);
         for (const scale of [100, 200]) {

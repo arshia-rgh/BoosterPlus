@@ -157,7 +157,7 @@ async function gamePage(page: Page, width: number, promotions = variants) {
   });
   await page.goto(`${game}/games/mobile-legends`);
   const section = page.getByRole("region", { name: "Featured offers" });
-  await expect(section.locator(".featured-offer")).toHaveCount(
+  await expect(section.locator(".home-offer.plate-card")).toHaveCount(
     promotions.length,
   );
   await section.scrollIntoViewIfNeeded();
@@ -173,9 +173,7 @@ for (const width of [320, 768, 1280]) {
       .getByRole("article")
       .filter({ hasText: "Count-only offer" });
     await expect(countOnly.getByText("4 remaining")).toBeVisible();
-    await expect(countOnly.locator(".featured-offer-chips time")).toHaveCount(
-      0,
-    );
+    await expect(countOnly.locator(".home-offer-meta time")).toHaveCount(0);
     await expect(countOnly.getByText(/Discount ends/)).toBeVisible();
     await expect(section).toContainText("1 remaining");
     await expect(section).toContainText("Ends in 5 hours");
@@ -186,11 +184,13 @@ for (const width of [320, 768, 1280]) {
       section.getByRole("article").filter({ hasText: "Discounted rank push" }),
     ).not.toContainText("Discount ends");
     await expect(section.getByText("SPRINGWEEKEND2026")).toBeVisible();
-    const head = section.locator(".featured-offer-head").first();
-    const title = section.locator(".featured-offer h3").first();
+    // R-035 / P-2: the metadata line ("N remaining", "Ends in …") replaced
+    // the badge and chip head.
+    const head = section.locator(".home-offer-meta").first();
+    const title = section.locator(".home-offer h3").first();
     // DESIGN §6.7: card content runs name (h3) first, then its labels, so the
-    // badge and chips now sit below the title and visual order matches the
-    // reading order (no CSS `order` reversal).
+    // metadata sits below the title and visual order matches the reading
+    // order (no CSS `order` reversal).
     expect((await head.boundingBox())?.y ?? 0).toBeGreaterThan(
       (await title.boundingBox())?.y ?? 0,
     );
@@ -223,8 +223,10 @@ test("hover and keyboard focus on priced and news cards", async ({
   page,
 }, info) => {
   const section = await gamePage(page, 1280);
-  const priced = section.locator(".featured-offer").first();
-  const news = section.locator(".featured-offer-news");
+  const priced = section.locator(".home-offer.plate-card").first();
+  const news = section
+    .locator(".home-offer.plate-card")
+    .filter({ hasText: "Patch notes" });
   await priced.hover();
   await page.waitForTimeout(300);
   await section.screenshot({ path: info.outputPath("hover-priced.png") });
@@ -236,10 +238,14 @@ test("hover and keyboard focus on priced and news cards", async ({
   ).toBe("none");
   await section.screenshot({ path: info.outputPath("hover-news.png") });
   await page.mouse.move(0, 0);
-  // DESIGN §6: visible 2 px focus ring on every focused action.
+  // DESIGN §6: visible 2 px focus ring on every focused action. R-035: the
+  // whole card is the link, so the ring is drawn on the card while its link
+  // has keyboard focus.
   const ring = (link: Locator) =>
     link.evaluate((node) => {
-      const style = getComputedStyle(node);
+      const card = node.closest(".home-offer");
+      if (!card) return null;
+      const style = getComputedStyle(card);
       return { style: style.outlineStyle, width: style.outlineWidth };
     });
   const pricedLink = priced.getByRole("link");
@@ -261,12 +267,13 @@ test("hover and keyboard focus on priced and news cards", async ({
 });
 
 // DESIGN §15.1 item 1 / 05 M5: the sheen is gone, so nothing sweeps over the
-// card's body text; the footnote and price stay readable at rest.
+// card's body text; the price and the row's note (R-035: once, under the
+// row, replacing the per-card footnote) stay readable at rest.
 test("no sheen sweeps over body text", async ({ page }, info) => {
   const section = await gamePage(page, 1280, [
     offer({ remaining: 3, remaining_basis: "limit" }),
   ]);
-  const card = section.locator(".featured-offer").first();
+  const card = section.locator(".home-offer.plate-card").first();
   for (const pseudo of ["::before", "::after"])
     expect(
       await card.evaluate((node, which) => {
@@ -274,16 +281,17 @@ test("no sheen sweeps over body text", async ({ page }, info) => {
         return { content: style.content, animation: style.animationName };
       }, pseudo),
     ).toEqual({ content: "none", animation: "none" });
-  await expect(card.locator(".featured-footnote")).toBeVisible();
+  const note = section.locator(".home-offer-note");
+  await expect(note).toHaveCount(1);
+  await expect(note).toBeVisible();
+  await expect(card.locator(".home-offer-price")).toBeVisible();
   await card.screenshot({ path: info.outputPath("card-at-rest.png") });
-  await card
-    .locator(".featured-footnote")
-    .screenshot({ path: info.outputPath("card-footnote.png") });
+  await note.screenshot({ path: info.outputPath("card-footnote.png") });
   await page.clock.resume();
   expect(
     (
       await new AxeBuilder({ page })
-        .include(".featured-offer")
+        .include(".featured-offers")
         .withRules(["color-contrast"])
         .analyze()
     ).violations,
@@ -300,7 +308,9 @@ test("reduced motion and forced colours", async ({ page }, info) => {
   });
   await page.reload();
   section = page.getByRole("region", { name: "Featured offers" });
-  await expect(section.locator(".featured-offer")).toHaveCount(variants.length);
+  await expect(section.locator(".home-offer.plate-card")).toHaveCount(
+    variants.length,
+  );
   await section.screenshot({ path: info.outputPath("forced-colors.png") });
 });
 

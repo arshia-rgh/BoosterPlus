@@ -308,13 +308,30 @@ async function fixture(
         ],
         next: "",
       });
-    if (p === "/admin/finance/wallet-activity")
+    if (p === "/admin/finance/wallet-activity") {
+      // Two entries that spent restricted credit list their original sources
+      // inline, so a repeated sources landmark would show (round 29).
+      const spent = {
+        grant_id: ids.grant,
+        amount_minor: "500",
+        categories: ["shop", "accounts"],
+        customer_message: grant.customer_message,
+        href: "/admin/finance/wallets/" + ids.customer + "?grant=" + ids.grant,
+      };
       return send({
         entries: [
           {
             ...entry,
             person,
             source: { ...entry.source, href: "/admin/orders/synthetic-order" },
+            sources: [spent],
+          },
+          {
+            ...entry,
+            id: "second-credit-purchase",
+            person,
+            source: { ...entry.source, href: "/admin/orders/synthetic-order" },
+            sources: [spent],
           },
           {
             ...entry,
@@ -350,6 +367,7 @@ async function fixture(
         ],
         next: "",
       });
+    }
     if (p === "/admin/finance/withdrawals")
       return send({
         withdrawals: [
@@ -513,6 +531,21 @@ async function fixture(
   });
   return { requests, unexpected, walletFilters };
 }
+/**
+ * J2 / R-088: below 768 the admin is for reading. A decision's entry point is
+ * not shown; the "Editing needs a larger screen." note card is.
+ */
+async function phoneDecisionsHidden(page: Page, names: (string | RegExp)[]) {
+  await expect(
+    page.getByRole("note").filter({
+      hasText: "Editing needs a larger screen.",
+    }),
+  ).toBeVisible();
+  for (const name of names)
+    await expect(
+      page.getByRole("button", { name, exact: typeof name === "string" }),
+    ).toBeHidden();
+}
 async function capture(page: Page, name: string) {
   await expect(page.getByRole("alert")).toHaveCount(0);
   // Dialogs and disclosures fade in (DESIGN §10); axe must read settled
@@ -529,6 +562,16 @@ async function capture(page: Page, name: string) {
       .analyze()
   ).violations;
   expect(violations).toEqual([]);
+  // Two best-practice rules outside the WCAG tags above (round 29: the credit
+  // summary heading on /account/wallet, the credit sources landmark on
+  // wallet activity).
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .withRules(["heading-order", "landmark-unique"])
+        .analyze()
+    ).violations,
+  ).toEqual([]);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth + 1,
@@ -609,6 +652,11 @@ for (const width of [390, 1440]) {
         name: /Wallet, cash USD 80.00, spending credit USD 5.00/,
       }),
     ).toBeVisible();
+    // The wallet itself, with its spending credit summary (round 29).
+    await expect(
+      page.getByRole("heading", { name: "USD 5.00 spending credit" }),
+    ).toBeVisible();
+    await capture(page, `customer-wallet-credit-${String(width)}`);
     await page.getByText("Recent balance activity", { exact: true }).click();
     await page
       .getByRole("link", { name: /View receipt: MLBB/ })
@@ -642,8 +690,12 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 960 });
     const state = await fixture(page, "booster");
     await page.goto(origin + "/booster/wallet");
+    // R-096: the agreed pay awaiting release is its own figure.
     await expect(
-      page.getByText(/USD 25.00 agreed earnings awaiting release/),
+      page
+        .getByText("Awaiting release", { exact: true })
+        .locator("xpath=..")
+        .getByText("USD 25.00"),
     ).toBeVisible();
     await expect(page.getByRole("button", { name: "Top up" })).toHaveCount(0);
     await capture(page, `booster-wallet-${String(width)}`);
@@ -684,7 +736,9 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 960 });
     const state = await fixture(page, "admin");
     for (const [url, heading, name] of [
-      ["/admin", "Operations overview", "admin-overview"],
+      // The overview's h1 is "Overview"; its region keeps the name
+      // "Operations overview".
+      ["/admin", "Overview", "admin-overview"],
       ["/admin/finance/deposits", "Wallet deposits", "deposits"],
       ["/admin/finance/wallet-activity", "Wallet activity", "finance-history"],
       [
@@ -704,25 +758,37 @@ for (const width of [390, 1440]) {
       await expect(
         page.getByRole("heading", { name: heading, exact: true }).last(),
       ).toBeVisible();
-      if (name === "person-wallet")
+      // R-015 (round 31): the page title is not repeated as a panel h2.
+      if (name === "finance-history")
+        await expect(
+          page.getByRole("heading", { name: heading, exact: true }),
+        ).toHaveCount(1);
+      const grants = name === "person-wallet" && width >= 768;
+      if (name === "person-wallet" && !grants)
+        await phoneDecisionsHidden(page, ["Grant spending credit"]);
+      if (grants)
         await page
           .getByRole("button", { name: "Grant spending credit", exact: true })
           .click();
       await capture(page, `${name}-${String(width)}`);
-      if (name === "person-wallet")
+      if (grants)
         await page
           .getByRole("button", { name: "Close Grant spending credit" })
           .click();
     }
     if (width === 390) {
-      await page.getByRole("button", { name: "Menu", exact: true }).click();
-      const dialog = page.getByRole("dialog");
-      await expect(dialog).toBeVisible();
+      // DESIGN §6.4: below 768 the staff menu is a sheet behind Menu
+      // (aria-expanded, the rest of the page inert), not a dialog. Escape
+      // closes it and returns focus to Menu.
+      const menu = page.getByRole("button", { name: "Menu", exact: true });
+      await menu.click();
+      const sheet = page.getByRole("navigation", { name: "Staff navigation" });
+      await expect(menu).toHaveAttribute("aria-expanded", "true");
+      await expect(sheet).toBeVisible();
       await page.keyboard.press("Escape");
-      await expect(dialog).not.toBeVisible();
-      await expect(
-        page.getByRole("button", { name: "Menu", exact: true }),
-      ).toBeFocused();
+      await expect(sheet).not.toBeVisible();
+      await expect(menu).toHaveAttribute("aria-expanded", "false");
+      await expect(menu).toBeFocused();
     }
     expect(state.requests).toEqual([]);
     expect(state.unexpected).toEqual([]);
@@ -753,13 +819,19 @@ for (const width of [390, 1440]) {
     ).toBeVisible();
     await capture(page, `refund-source-review-${String(width)}`);
     await page.goto(origin + "/admin/review?scene=later-refund");
-    await page
-      .getByRole("button", { name: "Review remaining USD 12.34" })
-      .click();
-    await expect(
-      page.getByRole("button", { name: "Confirm wallet refund" }),
-    ).toBeDisabled();
+    if (width < 768)
+      await phoneDecisionsHidden(page, ["Review remaining USD 12.34"]);
+    else {
+      await page
+        .getByRole("button", { name: "Review remaining USD 12.34" })
+        .click();
+      await expect(
+        page.getByRole("button", { name: "Confirm wallet refund" }),
+      ).toBeDisabled();
+    }
     await capture(page, `later-shop-refund-${String(width)}`);
+    // Opening the settlement review is reading, so it stays available on a
+    // phone; recording the decision stays disabled until it is complete.
     await page.goto(origin + "/admin/review?scene=settlement");
     await page
       .getByRole("button", { name: "Review seller settlement" })
@@ -777,6 +849,12 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 960 });
     const state = await fixture(page, "admin", true);
     await page.goto(origin + "/admin/finance/booster-earnings/" + ids.earning);
+    if (width < 768) {
+      await phoneDecisionsHidden(page, [/^Pay .* USD 25\.00$/]);
+      expect(state.requests).toEqual([]);
+      expect(state.unexpected).toEqual([]);
+      return;
+    }
     await page.getByRole("button", { name: /^Pay .* USD 25\.00$/ }).click();
     const release = page.getByRole("dialog", { name: /^Pay .* USD 25\.00\?$/ });
     await expect(release.getByLabel("Staff note")).toBeVisible();
@@ -828,6 +906,11 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     const state = await fixture(page, "admin");
     await page.goto(origin + "/admin/finance/wallets/" + ids.customer);
+    if (width < 768) {
+      await phoneDecisionsHidden(page, ["Grant spending credit"]);
+      expect(state.unexpected).toEqual([]);
+      return;
+    }
     await page
       .getByRole("button", { name: "Grant spending credit", exact: true })
       .click();
@@ -929,15 +1012,30 @@ for (const [width, height] of [
 test("refund actions share a left edge when wrapped on phones", async ({
   page,
 }) => {
+  // J2: on a phone the refund decision is not offered at all.
   await page.setViewportSize({ width: 390, height: 844 });
   await fixture(page, "admin");
   await page.goto(origin + "/admin/review?scene=later-refund");
-  const actions = page.locator(".wallet-financial-review > .button");
-  await expect(actions).toHaveCount(2);
-  const lefts = await actions.evaluateAll((items) =>
-    items.map((item) => item.getBoundingClientRect().left),
+  await phoneDecisionsHidden(page, ["Review remaining USD 12.34"]);
+  // At 768, the narrowest width with both actions, with text enlarged so
+  // they wrap: wrapped actions share one left edge.
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  const actions = page.locator(
+    ".wallet-financial-review > :is(.btn, .button, [data-edit-entry])",
   );
-  expect(lefts[0]).toBe(lefts[1]);
+  await expect(actions).toHaveCount(2);
+  const boxes = await actions.evaluateAll((items) =>
+    items.map((item) => {
+      const box = item.getBoundingClientRect();
+      return { left: box.left, top: box.top };
+    }),
+  );
+  if (boxes[0]?.top === boxes[1]?.top)
+    throw new Error("The actions did not wrap at 768 and 200% text");
+  expect(boxes[0]?.left).toBe(boxes[1]?.left);
 });
 test("print omits the workspace rail", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -1093,6 +1191,9 @@ test("failure without a refund requires a reviewed public explanation", async ({
   await page.setViewportSize({ width: 390, height: 960 });
   const state = await fixture(page, "admin");
   await page.goto(origin + "/admin/review?scene=staff-failure");
+  // J2: the decision is not offered on a phone; it runs from 768.
+  await phoneDecisionsHidden(page, ["Mark order failed"]);
+  await page.setViewportSize({ width: 768, height: 960 });
   await page.getByRole("button", { name: "Mark order failed" }).click();
   await expect(
     page.getByRole("checkbox", { name: /Refund the remaining paid amount/ }),

@@ -48,8 +48,10 @@ import { FormDialog, useFormGuard } from "../support/forms/dialog";
 import {
   FieldValidation,
   fieldIssueMessage,
+  issueField,
   useFormValidation,
   type FieldIssue,
+  type RegisteredField,
 } from "../ui/form-validation";
 import { submissionSchema, type Submission } from "./model";
 import {
@@ -215,6 +217,52 @@ function GuardReporter({
 }) {
   useFormGuard(dirty, sending, unknown);
   return null;
+}
+
+/**
+ * R-081: every wrong field carries its own message and the first one takes
+ * focus, so the summary stays out of the way. A compact count appears only
+ * with four or more failures; an issue with no field on screen still shows
+ * its message here.
+ */
+function SellIssues({
+  issues,
+  shown,
+  fields,
+  titleEmpty,
+}: {
+  issues: readonly FieldIssue[];
+  /** The same issues with display text; `issues` keeps the required sentinel. */
+  shown: readonly FieldIssue[];
+  fields: readonly RegisteredField[];
+  /** An empty title is a missing answer, though its message says more. */
+  titleEmpty: boolean;
+}) {
+  const { t } = useI18n("submissions");
+  const placed = issues.filter((issue) => issueField(issue.path, fields));
+  const loose = shown.filter((issue) => !issueField(issue.path, fields));
+  const answers = placed.every(
+    (issue) =>
+      issue.message === REQUIRED || (issue.path === "title" && titleEmpty),
+  );
+  return (
+    <>
+      {placed.length >= 4 && (
+        <p role="alert" className="sell-issue-count">
+          {answers
+            ? t("sellDialog.fieldsNeedAnswer", {
+                defaultValue: "{{count, number}} fields need an answer",
+                count: placed.length,
+              })
+            : t("sellDialog.fieldsNeedAttention", {
+                defaultValue: "{{count, number}} fields need attention",
+                count: placed.length,
+              })}
+        </p>
+      )}
+      <Issues issues={loose} />
+    </>
+  );
 }
 
 function Stepper({
@@ -432,9 +480,12 @@ export type SellAccountDialogProps = {
   /** Closed; `value` is the draft when one exists. */
   onClose: (value: Submission | null) => void;
   onSubmitted: (value: Submission) => void;
+  /** R-081: `/sell/new` shows the form as the page, not a modal. */
+  page?: boolean | undefined;
 };
 
-/** "Sell your account" stepped modal (MEDIA202 UX §2). */
+/** "Sell your account" stepped form (MEDIA202 UX §2): a page at /sell/new
+    (R-081), a modal when editing a submission. */
 export function SellAccountDialog({
   release,
   value: given,
@@ -446,8 +497,15 @@ export function SellAccountDialog({
   onSaved,
   onClose,
   onSubmitted,
+  page = false,
 }: SellAccountDialogProps) {
   const { t, i18n, locale, formatNumber } = useI18n("submissions");
+  // D2: on the /sell/new page the steps sit directly under the page h1, so
+  // they are h2 (h3 inside the dialog, under its h2 title), keeping the look.
+  const Step = page ? "h2" : "h3";
+  const stepClass = page ? "section-heading" : undefined;
+  const Sub = page ? "h3" : "h4";
+  const subClass = page ? "subsection-heading" : undefined;
   const callbacks = useRef({ onCreated, onStep, onSaved, onSubmitted });
   const mounted = useRef(false);
   useLayoutEffect(() => {
@@ -888,6 +946,7 @@ export function SellAccountDialog({
         title={t("sellDialog.sellYourAccount", {
           defaultValue: "Sell your account",
         })}
+        page={page}
         close={() => {
           onClose(current);
         }}
@@ -1378,6 +1437,7 @@ export function SellAccountDialog({
         game,
       })}
       className="sell-dialog"
+      page={page}
       suspended={suspended}
       close={() => {
         onClose(current);
@@ -1416,7 +1476,7 @@ export function SellAccountDialog({
         }),
         uncertain: {
           title: t("sellDialog.creationWasNotConfirmed", {
-            defaultValue: "Creation was not confirmed",
+            defaultValue: "Submission not confirmed",
           }),
           body: t("sellDialog.keepThisPageOpenAndRetryTo", {
             defaultValue:
@@ -1453,7 +1513,12 @@ export function SellAccountDialog({
       </p>
       <FieldValidation value={validation}>
         <ErrorNotice error={error} hideIssues />
-        <Issues issues={shownIssues} />
+        <SellIssues
+          issues={issues}
+          shown={shownIssues}
+          fields={validation.fields}
+          titleEmpty={!title.trim()}
+        />
 
         <section
           className="sell-step-panel"
@@ -1461,7 +1526,8 @@ export function SellAccountDialog({
           hidden={step !== "account"}
           aria-labelledby={generated + "-account"}
         >
-          <h3
+          <Step
+            className={stepClass}
             id={generated + "-account"}
             tabIndex={-1}
             ref={(node) => {
@@ -1470,7 +1536,7 @@ export function SellAccountDialog({
             }}
           >
             {t("sellDialog.account", { defaultValue: "Account" })}
-          </h3>
+          </Step>
           {!requested && (
             <p>
               {t("sellDialog.describeYourAccountThenAddYourProfile", {
@@ -1486,11 +1552,11 @@ export function SellAccountDialog({
                 defaultValue: "Requested changes",
               })}
             >
-              <h4>
+              <Sub className={subClass}>
                 {t("sellDialog.requestedChanges", {
                   defaultValue: "Requested changes",
                 })}
-              </h4>
+              </Sub>
               <p>{current.note}</p>
             </section>
           )}
@@ -1597,7 +1663,7 @@ export function SellAccountDialog({
             <p role="status">
               {t("sellDialog.creationWasNotConfirmedKeepThisPage", {
                 defaultValue:
-                  "We couldn’t confirm that your submission was created. Keep this page open and try again to recover the same submission. You can’t change the game while the request is unresolved.",
+                  "We couldn’t confirm your submission was saved. Keep this page open and retry to recover the same submission. You can’t change the game until then.",
               })}
             </p>
           )}
@@ -1617,7 +1683,8 @@ export function SellAccountDialog({
           hidden={step !== "media"}
           aria-labelledby={generated + "-media"}
         >
-          <h3
+          <Step
+            className={stepClass}
             id={generated + "-media"}
             tabIndex={-1}
             ref={(node) => {
@@ -1626,7 +1693,7 @@ export function SellAccountDialog({
             }}
           >
             {t("sellDialog.photosVideo", { defaultValue: "Photos & video" })}
-          </h3>
+          </Step>
           {requested && (
             <Disclosure
               className="sell-requested sell-requested-compact"
@@ -1707,7 +1774,8 @@ export function SellAccountDialog({
           hidden={step !== "review"}
           aria-labelledby={generated + "-review"}
         >
-          <h3
+          <Step
+            className={stepClass}
             id={generated + "-review"}
             tabIndex={-1}
             ref={(node) => {
@@ -1716,7 +1784,7 @@ export function SellAccountDialog({
             }}
           >
             {t("sellDialog.review", { defaultValue: "Review" })}
-          </h3>
+          </Step>
           {blockers.some((issue) => issue.path !== "ownership_declared") && (
             <div
               ref={summary}
@@ -1770,9 +1838,9 @@ export function SellAccountDialog({
                 })}
               >
                 <div className="sell-review-head">
-                  <h4>
+                  <Sub className={subClass}>
                     {t("sellDialog.account", { defaultValue: "Account" })}
-                  </h4>
+                  </Sub>
                   <button
                     type="button"
                     className="chat-text-button"
@@ -1831,11 +1899,11 @@ export function SellAccountDialog({
                 })}
               >
                 <div className="sell-review-head">
-                  <h4>
+                  <Sub className={subClass}>
                     {t("sellDialog.photosVideo", {
                       defaultValue: "Photos & video",
                     })}
-                  </h4>
+                  </Sub>
                   <button
                     type="button"
                     className="chat-text-button"

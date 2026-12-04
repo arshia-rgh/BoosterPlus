@@ -1,5 +1,94 @@
 import { reactRouter } from "@react-router/dev/vite";
-import { defineConfig, loadEnv } from "vite";
+import { readFile } from "node:fs/promises";
+import { extname, resolve, sep } from "node:path";
+import { pathToFileURL } from "node:url";
+import { defineConfig, loadEnv, type Plugin } from "vite";
+
+/**
+ * Serves the 3D experience's scene files (preview-public/: the generated
+ * scene pictures, their layers and the posters rendered from them) on the
+ * storefront dev server.
+ * Builds get them through scripts/copy-preview-assets.mjs.
+ */
+function previewAssets(): Plugin {
+  const root = resolve("preview-public");
+  const types: Record<string, string> = {
+    ".avif": "image/avif",
+    ".webp": "image/webp",
+    ".jpg": "image/jpeg",
+    ".json": "application/json",
+  };
+  return {
+    name: "playora-preview-assets",
+    apply: "serve",
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const path = (request.url ?? "").split("?")[0] ?? "";
+        if (
+          !path.startsWith("/artwork/scenes/preview/") &&
+          !path.startsWith("/artwork/scenes/posters/") &&
+          path !== "/artwork/scenes/posters.json"
+        ) {
+          next();
+          return;
+        }
+        const file = resolve(root, `.${decodeURIComponent(path)}`);
+        const type = types[extname(file)];
+        if (!file.startsWith(root + sep) || !type) {
+          next();
+          return;
+        }
+        readFile(file).then(
+          (body) => {
+            response.setHeader("Content-Type", type);
+            response.end(body);
+          },
+          () => {
+            next();
+          },
+        );
+      });
+    },
+  };
+}
+/**
+ * The MLBB depth map is approved for the local implementation and preview
+ * only (owner decision D-3D-1, 13 November 2026) and the released scenes do
+ * not use it, so builds must not emit it as a public asset: its import
+ * resolves to an empty URL, which `allowed()` treats as unavailable. The dev
+ * server keeps it for the preserved experiments. check-home-budget.mjs fails
+ * a build that still contains it.
+ */
+function previewOnlyDepthMap(): Plugin {
+  const stub = "\0playora-preview-only-depth-map";
+  return {
+    name: "playora-preview-only-depth-map",
+    apply: "build",
+    enforce: "pre",
+    resolveId(source) {
+      return /(^|\/)mlbb-depth-768\.jpg$/.test(source) ? stub : null;
+    },
+    load(id) {
+      return id === stub ? 'export default "";' : null;
+    },
+  };
+}
+
+// OA-2 (H-BT10b-3): the shader-chunk prune runs in every storefront build,
+// since the endpoint coins ship there; admin and booster stay unpruned and
+// three-free. Loaded only for the storefront, so a staff build never reads
+// the script (A's, untyped: scripts/ is in no tsconfig project).
+const prune =
+  process.env.FRONTEND_APP !== "admin" && process.env.FRONTEND_APP !== "booster"
+    ? [
+        (
+          (await import(
+            pathToFileURL(resolve("scripts/three-shader-prune.mjs")).href
+          )) as { default: () => Plugin }
+        ).default(),
+      ]
+    : [];
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   const api =
@@ -15,7 +104,12 @@ export default defineConfig(({ mode }) => {
       : booster
         ? "node_modules/.vite-booster"
         : "node_modules/.vite-storefront",
-    plugins: [reactRouter()],
+    plugins: [
+      previewOnlyDepthMap(),
+      reactRouter(),
+      ...(admin || booster ? [] : [previewAssets()]),
+      ...prune,
+    ],
     server: {
       host: "127.0.0.1",
       port: admin ? 5174 : booster ? 5175 : 5173,

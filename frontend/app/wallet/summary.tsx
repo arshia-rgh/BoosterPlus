@@ -1,9 +1,19 @@
+import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { usd, type WalletBalance } from "./model";
 
-export function SpendingCreditSummary({ balance }: { balance: WalletBalance }) {
-  const { t, locale } = useI18n("wallet");
+/** `level` follows the page: 2 straight under the page h1 (customer wallet,
+    R-015), 3 inside a panel with its own h2. The h2 keeps the h3 look (D2). */
+export function SpendingCreditSummary({
+  balance,
+  level = 3,
+}: {
+  balance: WalletBalance;
+  level?: 2 | 3;
+}) {
+  const { t, i18n, locale } = useI18n("wallet");
+  const Heading = level === 2 ? "h2" : "h3";
   if (balance.promo_available_minor === "0") return null;
   const categories = [
     [
@@ -24,12 +34,16 @@ export function SpendingCreditSummary({ balance }: { balance: WalletBalance }) {
   ] as const;
   return (
     <div className="wallet-credit-summary">
-      <h3>
-        {t("summary.spendingCredit", {
-          defaultValue: "{{amount}} spending credit",
-          amount: usd(balance.promo_available_minor, locale),
-        })}
-      </h3>
+      <Heading className={level === 2 ? "section-heading" : undefined}>
+        <Trans
+          i18n={i18n}
+          t={t}
+          i18nKey="summary.spendingCredit"
+          defaults="<money>{{amount}}</money> spending credit"
+          values={{ amount: usd(balance.promo_available_minor, locale) }}
+          components={{ money: <span className="money" /> }}
+        />
+      </Heading>
       <p>
         {t("summary.usedBeforeCashForEligiblePurchasesSpending", {
           defaultValue:
@@ -49,10 +63,14 @@ export function SpendingCreditSummary({ balance }: { balance: WalletBalance }) {
               <div key={key}>
                 <dt>{label}</dt>
                 <dd>
-                  {t("summary.upTo", {
-                    defaultValue: "Up to {{amount}}",
-                    amount: usd(amount, locale),
-                  })}
+                  <Trans
+                    i18n={i18n}
+                    t={t}
+                    i18nKey="summary.upTo"
+                    defaults="Up to <money>{{amount}}</money>"
+                    values={{ amount: usd(amount, locale) }}
+                    components={{ money: <span className="money" /> }}
+                  />
                 </dd>
               </div>
             ))}

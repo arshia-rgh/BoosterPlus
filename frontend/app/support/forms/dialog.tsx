@@ -16,6 +16,7 @@ import {
   useRecordNavigationBlocked,
 } from "../../ui/record-drafts";
 import { Dialog, DialogClose } from "../../ui/primitives/dialog";
+import { usePageTitle } from "../../ui/page-header";
 const Guard = createContext<
   | ((state: { dirty: boolean; busy: boolean; uncertain: boolean }) => void)
   | null
@@ -109,7 +110,9 @@ export function FormDialog({
   header,
   footer,
   focusTitle = false,
+  money,
   suspended = false,
+  page = false,
 }: {
   title: string;
   close: () => void;
@@ -119,10 +122,19 @@ export function FormDialog({
   header?: ReactNode;
   footer?: ReactNode;
   focusTitle?: boolean | undefined;
+  money?: boolean;
   suspended?: boolean | undefined;
+  /**
+   * R-081: render the same form as the page itself instead of a modal. The
+   * title becomes the page's h1 and there is no close button: the page's
+   * own back link and the record's leave guard (RecordDraftBoundary) ask
+   * before unsaved work or an upload is left behind.
+   */
+  page?: boolean;
 }) {
   const { t } = useI18n("support");
   const defaults = defaultCopy(t);
+  usePageTitle(page ? title : null);
   const navigationBlocked = useRecordNavigationBlocked();
   const titleElement = useRef<HTMLHeadingElement>(null),
     label = useId();
@@ -210,9 +222,47 @@ export function FormDialog({
       disabled={guard.busy && !busyPrompts}
     />
   );
+  if (page)
+    return (
+      <Guard value={update}>
+        <section
+          className={["form-page", className ?? ""].filter(Boolean).join(" ")}
+          aria-label={title}
+        >
+          <p
+            className="ui-visually-hidden"
+            aria-live="polite"
+            data-announcer=""
+          />
+          {header !== undefined && (
+            <header
+              className="form-page-head"
+              hidden={!!confirm}
+              inert={!!confirm}
+            >
+              {header}
+            </header>
+          )}
+          {prompt}
+          <div ref={content} hidden={!!confirm} inert={!!confirm}>
+            {children}
+          </div>
+          {footer !== undefined && (
+            <footer
+              className="form-page-foot"
+              hidden={!!confirm}
+              inert={!!confirm}
+            >
+              {footer}
+            </footer>
+          )}
+        </section>
+      </Guard>
+    );
   return createPortal(
     <Guard value={update}>
       <Dialog
+        money={money}
         suspended={navigationBlocked || suspended}
         initialFocus={focusTitle ? titleElement : undefined}
         returnFocus={restoreOpener}

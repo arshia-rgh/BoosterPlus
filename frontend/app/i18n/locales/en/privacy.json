@@ -1,13 +1,12 @@
 {
   "pages": {
     "downloadYourData": "Download your data",
-    "downloadYourDataOneCategoryAtA": "Download one category at a time, with up to 100 records per download. Keep the files private because they contain your personal information.",
+    "downloadYourDataOneCategoryAtA": "Download your data one category at a time (up to 100 records each). Exports contain personal information, so store them privately.",
     "activeOrdersDisputesUnsettledPayoutsInventoryAnd": "Active orders, disputes, unsettled payouts, inventory and unresolved support hold deletion. Owner review and all retention deadlines must pass. Financial agreements, dispute evidence and audit history remain preserved under the approved policy. File cleanup is tracked separately; backups follow the operator's published policy.",
     "manageOwnerRetentionPolicy": "Manage owner retention policy",
     "requestAccountDeletion": "Request account deletion",
     "iReadTheCurrentRetentionPolicyAnd": "I read the current retention policy and request removal of my profile and eligible private content, subject to its retained-evidence and backup rules.",
     "accountDeletionRequestsAreCurrentlyUnavailable": "Account deletion requests are currently unavailable.",
-    "refreshPrivacyRequests": "Refresh privacy requests",
     "noPrivacyRequests": "No privacy requests.",
     "liveDataErasureHasStartedPrivateFileCleanup": "Live-data erasure has started. Private file cleanup is pending; retained evidence and backups follow the published policy. This request can no longer be cancelled.",
     "nextPrivacyRequests": "Next privacy requests",
@@ -19,7 +18,8 @@
     "confirmPrivateFilesHaveBeenPurged": "Confirm private files have been purged",
     "ownerHoldReason": "Owner hold reason",
     "iReviewedThisActionCurrentPolicyAnd": "I reviewed this action, current policy and retained records.",
-    "cancelMyPendingRequestBeforeErasureBegins": "Cancel my pending request before erasure begins"
+    "cancelMyPendingRequestBeforeErasureBegins": "Cancel my pending request before erasure begins",
+    "couldNotLoadPrivacyRequests": "We couldn’t load your privacy requests."
   },
   "copy": {
     "profile": "Profile",
@@ -79,7 +79,9 @@
     "cancelDeletionRequest": "Cancel deletion request",
     "erasureRevokesSignInAndRemovesEligibleLivePrivateDataFinancialDisputeAndAuditEvidenceRemainsFilesMay": "Erasure revokes sign-in and removes eligible live private data. Financial, dispute and audit evidence remains; files may still need purging and backups follow the published policy.",
     "confirmOnlyAfterPrivateObjectPurgesAreVerifiedRetainedEvidenceAndBackupsRemainGovernedByThePublished": "Confirm only after private object purges are verified. Retained evidence and backups remain governed by the published policy.",
-    "recheckCurrentHoldsAndPolicyBeforeProceeding": "Recheck current holds and policy before proceeding."
+    "recheckCurrentHoldsAndPolicyBeforeProceeding": "Recheck current holds and policy before proceeding.",
+    "retentionPolicy": "Retention policy",
+    "loadingRetentionPolicy": "Loading retention policy…"
   },
   "messages": {
     "dataCategory": "Data category",

@@ -3,6 +3,10 @@ import { eventNote } from "../i18n/event-note";
 import { Trans } from "react-i18next";
 import { createTranslator, type Translator } from "../i18n/runtime";
 import { useI18n } from "../i18n/provider";
+import { separator } from "../ui/separators";
+import { pillText } from "../ui/list-rows";
+import { orderSectionPath } from "../orders/presentation";
+import { PhoneEditNote } from "../admin/editor-lock";
 import { FieldValidation, ValidationSummary } from "../ui/form-validation";
 import { LocalTime as LocalTimeText } from "../ui/local-time";
 import { useActionValidation } from "../ui/action-validation";
@@ -21,7 +25,6 @@ import {
   bookingSchema,
   bookingsSchema,
   slotsSchema,
-  timeLabel,
   localInput,
   type Booking,
   type LocalTime,
@@ -199,7 +202,12 @@ function Proposal({
                 (slot) =>
                   [
                     `${slot.availability_id}:${slot.starts_at}`,
-                    `${timeLabel(slot.starts_at, slot.timezone, locale)} – ${timeLabel(slot.ends_at, slot.timezone, locale)}`,
+                    calendarRange(
+                      slot.starts_at,
+                      slot.ends_at,
+                      slot.timezone,
+                      locale,
+                    ),
                   ] as const,
               ) ?? []),
             ]}
@@ -276,7 +284,7 @@ function Proposal({
               })}{" "}
               <Link
                 state={location.state}
-                to={`/orders/${work.order_id}?section=messages`}
+                to={orderSectionPath(work.order_id, "messages")}
               >
                 {t("bookings.askAboutASession", {
                   defaultValue: "Ask about a session",
@@ -671,7 +679,7 @@ export default function Bookings({
                 className="catalog-section session-record"
                 key={value.id}
               >
-                <h4>{bookingStateLabel(value.state, t)}</h4>
+                <h4>{pillText(bookingStateLabel(value.state, t))}</h4>
                 {times(value)}
                 {value.previous_id && (
                   <p>
@@ -688,7 +696,8 @@ export default function Bookings({
                   <ol>
                     {value.history.map((event) => (
                       <li key={event.version}>
-                        {bookingStateLabel(event.state, t)} ·{" "}
+                        {pillText(bookingStateLabel(event.state, t))}
+                        {separator}
                         <bdi dir="auto">
                           {eventNote(
                             "booking",
@@ -697,8 +706,9 @@ export default function Bookings({
                             t,
                             locale,
                           )}
-                        </bdi>{" "}
-                        · <LocalTimeText value={event.created_at} />
+                        </bdi>
+                        {separator}
+                        <LocalTimeText value={event.created_at} />
                       </li>
                     ))}
                   </ol>
@@ -790,7 +800,7 @@ export default function Bookings({
               <span className="record-id">{work.order_id}</span> · {work.game} ·{" "}
               {work.service}
             </p>
-            <h3>{bookingStateLabel(selected.state, t)}</h3>
+            <h3>{pillText(bookingStateLabel(selected.state, t))}</h3>
             {times(selected)}
             <p>
               <Trans
@@ -827,7 +837,17 @@ export default function Bookings({
               issues={validation.validation.issues}
               fields={validation.validation.fields}
             />
-            <fieldset disabled={controlsDisabled}>
+            {/* Round 14 (S2): staff session decisions are not offered on a
+                phone (R-088); the session above stays readable. */}
+            {audience === "admin" && (
+              <div data-phone-only>
+                <PhoneEditNote />
+              </div>
+            )}
+            <fieldset
+              disabled={controlsDisabled}
+              data-edit-entry={audience === "admin" ? "" : undefined}
+            >
               <legend>
                 {t("bookings.actionsForThisSession", {
                   defaultValue: "Actions for this session",
@@ -950,8 +970,9 @@ export default function Bookings({
                       selected.ends_at,
                       selected.timezone,
                       locale,
-                    )}{" "}
-                    · {bookingStateLabel(selected.state, t)}
+                    )}
+                    {separator}
+                    {pillText(bookingStateLabel(selected.state, t))}
                   </p>
                   <div className="catalog-actions">
                     <Action

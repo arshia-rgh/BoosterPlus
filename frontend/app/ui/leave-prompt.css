@@ -1,0 +1,49 @@
+/* Round 8 (F6): the record leave prompt. Heading at section size, body in
+   muted text, one jade primary ("Stay"), and leaving as a secondary with
+   danger text. */
+@layer features {
+  .leave-prompt {
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+    padding: var(--space-6);
+  }
+  .leave-prompt h2 {
+    margin: 0;
+    font-size: var(--fs-h3);
+  }
+  .leave-prompt p {
+    margin: 0;
+    color: var(--text-muted);
+  }
+  .leave-prompt-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-block-start: var(--space-2);
+  }
+  .leave-prompt .leave-prompt-leave {
+    color: var(--danger);
+  }
+  .leave-prompt-actions > .btn {
+    min-block-size: var(--control-h-md);
+  }
+
+  /* Round 9 (G3): on a phone a short confirm (an alert dialog) is a bottom
+     sheet as tall as its content, like the rank sheet, never the
+     full-height sheet every other dialog takes below 480 px. The page
+     stays visible above it under the scrim. */
+  @media not (min-width: 480px) {
+    dialog:modal[role="alertdialog"] {
+      inline-size: 100%;
+      max-inline-size: 100%;
+      block-size: auto;
+      max-block-size: 85dvh;
+      /* Only the bottom edge is set, so the height is the content's. */
+      inset: auto 0 0;
+      margin: 0;
+      padding-block-end: calc(var(--space-6) + env(safe-area-inset-bottom));
+      border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+    }
+  }
+}

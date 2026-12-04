@@ -18,8 +18,13 @@ it("shows an exact strong published price without From even when buying is disab
   expect(container).not.toHaveTextContent(/from|quantity/i);
 });
 it("does not multiply an already published fractional supplier quantity again", () => {
-  render(<PublishedPrice product={supplierProduct("id")} />);
+  const { rerender } = render(
+    <PublishedPrice product={supplierProduct("id")} />,
+  );
   expect(screen.getByText("USD 5.75")).toBeInTheDocument();
+  // R-066: a card never says "For quantity …"; the item page does.
+  expect(screen.queryByText(/For quantity/)).toBeNull();
+  rerender(<PublishedPrice product={supplierProduct("id")} detail />);
   expect(screen.getByText("For quantity 0.5")).toBeInTheDocument();
 });
 it("shows a range for differing manual options, ignores disabled prices and separates currencies", () => {

@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { APIError, post } from "../identity/api";
-import { useLiveEstimate } from "./live-estimate";
+import { estimateDebounceMs, useLiveEstimate } from "./live-estimate";
 import type { Estimate } from "./model";
 
 vi.mock("../identity/api", async (original) => ({
@@ -41,20 +41,49 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-it("debounces rapid changes and requests only the current provisional estimate", async () => {
+it("debounces rapid changes for 400 ms and requests only the current provisional estimate (R-045)", async () => {
+  expect(estimateDebounceMs).toBe(400);
   vi.mocked(post).mockResolvedValue(estimate());
   const view = renderHook(useLiveEstimate, { initialProps: base });
-  await tick(400);
+  await tick(300);
   view.rerender({ ...base, answers: { rank: "diamond" } });
-  await tick(400);
+  await tick(399);
   expect(post).not.toHaveBeenCalled();
-  await tick(100);
+  await tick(1);
   expect(post).toHaveBeenCalledExactlyOnceWith(
     "/catalog/games/game/estimate",
     { release_id: "r1", service: "boost", answers: { rank: "diamond" } },
     expect.anything(),
   );
   expect(view.result.current.estimate?.amount_minor).toBe("301");
+});
+
+it("keeps the last figure only while the debounce runs, then shows Updating (H-BT03-2)", async () => {
+  let finish: ((value: Estimate) => void) | undefined;
+  vi.mocked(post)
+    .mockResolvedValueOnce(estimate("100"))
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+  const view = renderHook(useLiveEstimate, { initialProps: base });
+  await tick(400);
+  expect(view.result.current.estimate?.amount_minor).toBe("100");
+  view.rerender({ ...base, answers: { rank: "diamond" } });
+  // Debounce: no request yet, the old figure stays.
+  expect(view.result.current.estimate).toBeUndefined();
+  expect(view.result.current.previous?.amount_minor).toBe("100");
+  await tick(400);
+  // Request running: "checking", and no old figure.
+  expect(view.result.current.state).toBe("checking");
+  expect(view.result.current.previous).toBeUndefined();
+  await act(async () => {
+    finish?.(estimate("200"));
+    await Promise.resolve();
+  });
+  expect(view.result.current.estimate?.amount_minor).toBe("200");
 });
 
 it("hides stale prices immediately and ignores an older response arriving last", async () => {

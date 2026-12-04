@@ -24,32 +24,31 @@
     "manageAvailabilityAlerts": "إدارة تنبيهات التوفر",
     "yourAvailabilityAlerts": "تنبيهات التوفر الخاصة بك",
     "alertsDonTReserveAPackageOrPrice": "التنبيهات لا تحجز باقة أو سعرًا. حتى 50 تنبيهًا نشطًا.",
-    "refreshAlerts": "تحديث التنبيهات",
     "nextAvailabilityAlerts": "تنبيهات التوفر التالية",
     "newestAvailabilityAlerts": "أحدث تنبيهات التوفر",
     "stopFor": "إيقاف رسائل {{label}}",
     "reactivateFor": "إعادة تفعيل رسائل {{label}}",
-    "empty": "لا توجد اشتراكات بعد. <games>استكشف الألعاب</games>."
+    "empty": "لا توجد تنبيهات بعد. <games>استكشف الألعاب</games>.",
+    "couldNotLoadYourAlerts": "تعذّر علينا تحميل تنبيهاتك."
   },
   "unsubscribe": {
     "stopPackageAvailabilityEmails": "إيقاف رسائل توفر الباقات",
     "checkingThisUnsubscribeLink": "جارٍ التحقق من رابط إلغاء الاشتراك…",
-    "confirmToStopEmailsForThePackage": "أكّد إلغاء اشتراكك في رسائل التوفر الخاصة بالباقة المرتبطة بهذا الرابط. تظل إعدادات إشعارات الطلبات في حسابك كما هي.",
+    "confirmToStopEmailsForThePackage": "أكّد لإيقاف رسائل التوفر الإلكترونية الخاصة بالباقة الواردة في هذا الرابط. لن تتأثر رسائل تحديثات طلباتك.",
     "stopTheseAvailabilityEmails": "إيقاف رسائل التوفر هذه",
     "theseAvailabilityEmailsAreStoppedAnEmail": "ألغيت اشتراكك في رسائل التوفر هذه. قد تصلك رسالة أُرسلت قبل الإلغاء.",
-    "thisLinkIsNoLongerCurrentOr": "هذا الرابط لم يعد صالحًا أو استُخدم بالفعل.",
+    "thisLinkIsNoLongerCurrentOr": "انتهت صلاحية هذا الرابط أو سبق استخدامه.",
     "retryLinkCheck": "إعادة التحقق من الرابط",
     "signInToManageAllPackageAlerts": "سجّل الدخول لإدارة جميع تنبيهات الباقات"
   },
   "copy": {
     "useAPriceWithUpToTwoDecimalPlaces": "استخدم سعرًا بمنزلتين عشريتين كحد أقصى.",
-    "capacityIsCurrentlyAvailableCheckTheOfferBeforeOrdering": "الطاقة متاحة حاليًا؛ راجع العرض قبل الطلب.",
     "currentlyUnavailable": "غير متاح حاليًا.",
     "emailAlertsOn": "تنبيهات البريد مفعلة",
     "emailAlertsPaused": "تنبيهات البريد متوقفة مؤقتًا",
     "emailAlertsOff": "تنبيهات البريد معطلة",
     "loadingAvailabilityAlerts": "جارٍ تحميل تنبيهات التوفر…",
-    "couldNotLoadAvailabilityAlertsUseRefreshAlertsToTryAgain": "تعذر تحميل تنبيهات التوفر. استخدم «تحديث التنبيهات» للمحاولة مجددًا."
+    "placesAreAvailableNow": "توجد أماكن متاحة الآن. تحقق من العرض قبل أن تطلب."
   },
   "consent": {
     "variant": "أرسل لي بريدًا عندما يتوفر هذا الخيار مجددًا. أفهم أن ذلك لا يحجز مكانًا ولا يضمن سعرًا."

@@ -103,6 +103,7 @@ func projectView(row *ent.Order, work *ent.Fulfillment, target *ent.User, thread
 		result.AssignedID = work.AssignedID
 	}
 	result.Shared = catalog.SharedFields(release.Configuration, service, answers)
+	result.ServiceName, result.RankRoute = workName(row, service), catalog.RankRouteFor(release.Configuration, service, answers)
 	return result, nil
 }
 

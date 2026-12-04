@@ -150,11 +150,13 @@ for (const embedded of [false, true]) {
         </MemoryRouter>,
       );
       await screen.findByRole("heading", { name: conversation.subject });
-      fireEvent.click(
-        screen.getByRole("button", {
-          name: admin ? "Details & actions" : "Details",
-        }),
-      );
+      const details = screen.getByRole("button", {
+        name: admin ? "Details & actions" : "Details",
+      });
+      const room = view.container.querySelector(".chat-room");
+      expect(room).not.toHaveAttribute("data-staff-details-open");
+      fireEvent.click(details);
+      expect(room?.hasAttribute("data-staff-details-open")).toBe(admin);
       if (label) {
         expect(view.container.querySelector(".chat-state")).toHaveTextContent(
           label,

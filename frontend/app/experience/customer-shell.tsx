@@ -19,12 +19,17 @@ export default function CustomerShell({
     !!session?.user &&
     !session.mfa_required &&
     session.capabilities.includes(booster ? "booster" : "account");
+  // R-007: while the session request is pending on a workspace page, the
+  // frame (navigation, h1, header placeholder) is already the signed-in one,
+  // and the header keeps its placeholder until the account chips load.
+  const pending = !session && !!navigation;
   return (
     <div
       data-workspace={booster ? "booster" : "customer"}
       data-register="ledger"
+      data-session={pending ? "pending" : signedIn ? "signed-in" : undefined}
       className={
-        signedIn
+        signedIn || pending
           ? "customer-shell account-layout"
           : "customer-entry account-entry"
       }

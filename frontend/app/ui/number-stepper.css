@@ -1,0 +1,46 @@
+/* Number stepper (DESIGN §6.3): [−] value [+], shared by the rank form and
+   the shop's "Packs" stepper (R-066). */
+@layer features {
+  .number-stepper {
+    display: flex;
+    align-items: stretch;
+    gap: var(--space-1);
+    inline-size: min(100%, 16rem);
+  }
+  .number-stepper > input {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    min-block-size: 44px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+  .number-stepper-button {
+    display: grid;
+    place-items: center;
+    flex: 0 0 44px;
+    inline-size: 44px;
+    min-block-size: 44px;
+    padding: 0;
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--fs-h3);
+    line-height: 1;
+    cursor: pointer;
+    transition: border-color var(--dur-fast) var(--ease-standard);
+  }
+  .number-stepper-button:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  .number-stepper-button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  @media (hover: hover) {
+    .number-stepper-button:hover:not(:disabled) {
+      border-color: var(--line-hover);
+    }
+  }
+}

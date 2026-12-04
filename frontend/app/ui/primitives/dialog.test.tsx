@@ -54,6 +54,7 @@ it("opens modally, focuses the first field and returns focus to the opener", () 
   expect(show).toHaveBeenCalledTimes(1);
   expect(dialog).toHaveAttribute("open");
   expect(dialog).toHaveAttribute("data-size", "sm");
+  expect(dialog).not.toHaveAttribute("data-money-dialog");
   expect(screen.getByRole("textbox", { name: "Name" })).toHaveFocus();
   fireEvent.click(screen.getByRole("button", { name: "Close name editor" }));
   expect(dialog).not.toHaveAttribute("open");

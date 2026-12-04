@@ -128,6 +128,12 @@ app.use((req, res, next) => {
     "/brand/playora-logo-512.png",
     "/brand/playora-symbol.svg",
     "/brand/playora-share.jpg",
+    "/brand/playora-share-v2.jpg",
+    "/brand/apple-touch-icon-180.png",
+    "/brand/icon-192.png",
+    "/brand/icon-maskable-192.png",
+    "/brand/icon-maskable-512.png",
+    "/site.webmanifest",
   ]).has(req.path);
   const publicPath =
     publicBrandAsset ||

@@ -6,8 +6,13 @@ export async function operationsJourney(
   taskID: string,
   device: string,
 ) {
+  // The overview's h1 is "Overview"; its region keeps the name
+  // "Operations overview".
   await expect(
-    page.getByRole("heading", { name: "Operations overview", exact: true }),
+    page.getByRole("heading", { level: 1, name: "Overview", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Operations overview", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", {
@@ -15,10 +20,10 @@ export async function operationsJourney(
       exact: true,
     }),
   ).toHaveCount(0);
+  // The alert heading counts the failed tasks (R-083).
   await expect(
     page.getByRole("heading", {
-      name: "Background tasks needing attention",
-      exact: true,
+      name: /^(1 background task needs|\d+ background tasks need) attention$/,
     }),
   ).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -47,9 +52,24 @@ export async function operationsJourney(
     exact: true,
   });
   await card.getByText("Review and retry this task", { exact: true }).click();
-  await expect(
-    card.getByRole("button", { name: "Queue another attempt", exact: true }),
-  ).toBeDisabled();
+  // Actions stay enabled and check on press (forms rule, FLOW231): without a
+  // reason nothing is sent, and the reason field is marked and focused.
+  let early = 0;
+  const count = (request: { url: () => string; method: () => string }) => {
+    if (
+      new URL(request.url()).pathname === `/api/v1/admin/jobs/${taskID}/retry`
+    )
+      early++;
+  };
+  page.on("request", count);
+  await card
+    .getByRole("button", { name: "Queue another attempt", exact: true })
+    .click();
+  const reason = card.getByLabel("Reason for retry", { exact: true });
+  await expect(reason).toHaveAttribute("aria-invalid", "true");
+  await expect(reason).toBeFocused();
+  page.off("request", count);
+  expect(early).toBe(0);
   await card
     .getByLabel("Reason for retry", { exact: true })
     .fill("Connectivity checked; retrying the synthetic worker check.");

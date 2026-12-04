@@ -141,7 +141,7 @@
     padding: 0.7rem;
   }
   .configuration-resumed {
-    border-inline-start: 3px solid var(--action-hover);
+    border: 1px solid var(--line);
     padding: 1rem;
     background: var(--surface-3);
     color: var(--text);
@@ -263,8 +263,7 @@
       padding: 0.75rem 1rem;
       max-height: none;
       overflow: visible;
-      box-shadow: 0 8px 24px
-        color-mix(in srgb, var(--surface-1) 33%, transparent);
+      box-shadow: var(--shadow-float);
     }
     .experience .configuration-layout:has(.selection-summary-live) > fieldset {
       grid-row: 2;
@@ -439,7 +438,7 @@
   }
   .win-rate-preference legend {
     padding: 0 0.4rem;
-    font-weight: 650;
+    font-weight: 600;
   }
   .win-rate-preference .catalog-grid {
     margin-top: 0.8rem;

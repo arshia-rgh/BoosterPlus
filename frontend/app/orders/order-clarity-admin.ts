@@ -313,6 +313,7 @@ function adminMessages(t: Translator, locale: Locale) {
               defaultValue: "Prepare quote",
             }),
             section: "quote",
+            edit: true,
           },
         );
       case "needs_information":
@@ -339,12 +340,11 @@ function adminMessages(t: Translator, locale: Locale) {
       case "awaiting_payment":
         return row(
           "Customer's turn",
-          t("orders:clarity.waitingForPayment", {
-            defaultValue: "Waiting for payment.",
+          // R-092: staff words; nothing is asked of staff yet.
+          t("orders:clarity.nothingToDoUntilTheCustomerPays", {
+            defaultValue: "Nothing to do until the customer pays.",
           }),
-          t("orders:clarity.youCanChooseABoosterOnceItSPaid", {
-            defaultValue: "You can choose a booster once it's paid.",
-          }),
+          "",
           {
             label: t("orders:clarity.checkPayment", {
               defaultValue: "Check payment",
@@ -428,6 +428,7 @@ function adminMessages(t: Translator, locale: Locale) {
             defaultValue: "Choose booster",
           }),
           section: workSection,
+          edit: true,
         },
       );
     const alias =
@@ -446,6 +447,7 @@ function adminMessages(t: Translator, locale: Locale) {
             defaultValue: "Review work",
           }),
           section: workSection,
+          edit: true,
         },
       );
     if (state === "in_progress") {
@@ -510,6 +512,7 @@ function adminMessages(t: Translator, locale: Locale) {
               defaultValue: "Resume work",
             }),
             section: workSection,
+            edit: true,
           },
         )
       : row(

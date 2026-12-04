@@ -71,6 +71,13 @@ type PromotionView struct {
 	// RemainingBasis is "limit" or "inventory", present only with Remaining.
 	RemainingBasis string `json:"remaining_basis,omitempty"`
 	Indicative     bool   `json:"indicative"`
+	// RankRoute is a package's climb from its variant's published preset
+	// answers, as on the package page's ladder.
+	RankRoute *RankRoute `json:"rank_route,omitempty"`
+	// AccountRank and SkinCount are the account listing's published rank label
+	// and its public skin total, from the listing's current release.
+	AccountRank string `json:"account_rank,omitempty"`
+	SkinCount   *int   `json:"skin_count,omitempty"`
 }
 
 // expired treats an omitted end as open only for a purchase-limited offer.

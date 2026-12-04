@@ -7,7 +7,7 @@
     border-bottom: 1px solid var(--line);
     padding-bottom: 1.5rem;
   }
-  .record-heading h1 {
+  .record-heading h1:where(:not(.record-title)) {
     font-size: clamp(1.75rem, 3vw, 2.6rem);
     line-height: 1.2;
     letter-spacing: -0.035em;
@@ -43,10 +43,27 @@
     padding: 0.6rem 0.85rem;
     border-radius: var(--radius-md);
   }
-  /* Keep selected text readable above generic customer-theme link/hover colors. */
-  .record-shell .record-sections a[aria-current="page"]:not(.button) {
-    background: var(--accent);
-    color: var(--on-action);
+  /* F-02 (DESIGN §6.5): the selected section is a tab, not a button: text
+     in --text at 600 with a 2 px jade underline, as the game bar. */
+  .record-shell .record-sections a[aria-current]:not(.button) {
+    position: relative;
+    background: none;
+    color: var(--text);
+    font-weight: 600;
+  }
+  .record-shell .record-sections a[aria-current]:not(.button)::after {
+    content: "";
+    position: absolute;
+    inset-inline: var(--space-3);
+    inset-block-end: 4px;
+    block-size: 2px;
+    border-radius: var(--radius-xs);
+    background: var(--action);
+  }
+  @media (forced-colors: active) {
+    .record-shell .record-sections a[aria-current]:not(.button)::after {
+      background: CanvasText;
+    }
   }
   .record-content {
     min-width: 0;

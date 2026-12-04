@@ -78,7 +78,7 @@ function UnsubscribeLink({ fragment }: { fragment: string }) {
           <p>
             {t("unsubscribe.confirmToStopEmailsForThePackage", {
               defaultValue:
-                "Confirm to stop availability emails for the package linked here. Your order update preferences will stay the same.",
+                "Confirm to stop availability emails for the package in this link. Your order update emails aren’t affected.",
             })}
           </p>
           <Action disabled={busy} onClick={() => void confirm()}>
@@ -99,8 +99,7 @@ function UnsubscribeLink({ fragment }: { fragment: string }) {
       {(!input || state === "invalid") && (
         <p>
           {t("unsubscribe.thisLinkIsNoLongerCurrentOr", {
-            defaultValue:
-              "This link is no longer current or has already been used.",
+            defaultValue: "This link has expired or has already been used.",
           })}
         </p>
       )}

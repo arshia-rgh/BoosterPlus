@@ -29,7 +29,8 @@
     "sourcesAttribution": "Sources & attribution",
     "readTheSource": "Read the source",
     "codeExample": "Code example",
-    "videoUnavailable": "Video unavailable."
+    "videoUnavailable": "Video unavailable.",
+    "coverImageSource": "Cover image: {{source}}"
   },
   "editor": {
     "checkingArticleAccess": "Checking article access…",
@@ -180,8 +181,8 @@
     "archiveAndRemovePublicArticle": "Archive and remove public article",
     "thisArticleIsUnavailable": "This article is unavailable",
     "newsCouldNotBeLoaded": "News could not be loaded",
-    "itMayNoLongerBePublishedYourGameAndNewsFiltersArePreserved": "It may no longer be published. Your game and news filters are preserved.",
-    "yourReadingContextIsPreservedRetryWhenTheConnectionIsAvailable": "Your reading context is preserved. Retry when the connection is available.",
+    "itMayNoLongerBePublishedYourGameAndNewsFiltersArePreserved": "It may have been taken down. Your game and news filters are kept.",
+    "yourReadingContextIsPreservedRetryWhenTheConnectionIsAvailable": "Your place is kept. Try again when you’re back online.",
     "retryNews": "Retry news",
     "checkingNews": "Checking news…",
     "chooseGame": "Choose game",
@@ -326,5 +327,21 @@
     "previewEvent": "Preview revision from event {{version}}",
     "bodyBlock": "Body block {{number}}",
     "articleDetails": "Article details"
+  },
+  "card": {
+    "minRead_one": "{{count, number}} min read",
+    "minRead_other": "{{count, number}} min read"
+  },
+  "blockTitles": {
+    "paragraph": "Paragraph",
+    "heading": "Heading",
+    "quote": "Quote",
+    "code": "Code",
+    "link": "Link",
+    "image": "Image",
+    "gallery": "Image row",
+    "list": "List",
+    "table": "Table",
+    "video": "Video"
   }
 }

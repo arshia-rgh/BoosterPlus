@@ -36,12 +36,16 @@ export function PublishedPrice({
   if (!prices.size) return null;
   const quantities = new Set(variants.map((v) => v.min_quantity));
   const minimum = variants[0]?.min_quantity ?? 1;
+  // R-066: cards never carry "For quantity …"; the item page states the
+  // quantity its price is for.
   const note =
     supplier && supplier.quantity.kind !== "one"
-      ? t("publishedPrice.forQuantity", {
-          defaultValue: "For quantity {{quantity}}",
-          quantity: formatQuantity(supplier.quantity.min, locale),
-        })
+      ? detail
+        ? t("publishedPrice.forQuantity", {
+            defaultValue: "For quantity {{quantity}}",
+            quantity: formatQuantity(supplier.quantity.min, locale),
+          })
+        : ""
       : !supplier && quantities.size === 1 && minimum > 1
         ? t("publishedPrice.forItems", {
             defaultValue_one: "For {{amount}} item",

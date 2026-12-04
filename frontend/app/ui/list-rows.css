@@ -1,56 +1,166 @@
 /* stylelint-disable playora/selector-element-outside-base, playora/token-values, selector-max-specificity -- legacy, removed with its family (M13) */
-/* LISTS232 shared list pieces: pills, results bar, pager, empty and loading panels. */
-@layer legacy {
-  /* StatusPill — whose move, always icon + word (DESIGN §3.6, §6.6). */
+/* Status (register R-004): a word plus one 8 px dot in every list row and
+   card; amber and rose carry a 14 px icon in its place; ended is muted text
+   with no mark. The tinted pill exists only in the order-record header. */
+@layer patterns {
   .list-pill,
+  .status-pill {
+    --status-mark: var(--status-working);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-inline-size: 100%;
+    color: var(--text);
+    font-size: var(--fs-micro);
+    font-weight: 500;
+    line-height: 1.4;
+    text-decoration: none;
+    /* Status words never truncate; they wrap. */
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+  :is(.list-pill, .status-pill)[data-tone="action"] {
+    --status-mark: var(--warning);
+  }
+  :is(.list-pill, .status-pill)[data-tone="problem"] {
+    --status-mark: var(--danger);
+  }
+  :is(.list-pill, .status-pill)[data-tone="done"] {
+    --status-mark: var(--status-done);
+  }
+  :is(.list-pill, .status-pill)[data-tone="closed"] {
+    color: var(--text-muted);
+  }
+  /* The dot sits centred in the same 14 px box as the amber and rose icons,
+     so every status word in a list starts on one column (R-004). */
+  .list-status-dot {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--icon-status);
+    block-size: var(--icon-status);
+  }
+  .list-status-dot::before {
+    content: "";
+    inline-size: var(--status-dot);
+    block-size: var(--status-dot);
+    border-radius: var(--radius-pill);
+    background: var(--status-mark);
+  }
+  :is(.list-pill, .status-pill) > .icon {
+    flex: none;
+    inline-size: var(--icon-status);
+    block-size: var(--icon-status);
+    color: var(--status-mark);
+  }
+  /* Unread (R-016): an 8 px jade dot before the words, never a filled
+     badge. */
   .list-unread {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-1);
-    max-width: 100%;
-    min-height: 28px;
-    border: 0;
-    border-radius: var(--radius-pill);
-    padding-block: var(--space-0-5);
-    padding-inline: var(--space-2) var(--space-3);
+    gap: var(--space-2);
+    color: var(--text);
     font-size: var(--fs-micro);
     font-weight: 500;
     line-height: 1.4;
     white-space: nowrap;
-    text-decoration: none;
   }
-  .list-pill .icon {
+  .list-unread::before {
+    content: "";
+    flex: none;
+    inline-size: var(--status-dot);
+    block-size: var(--status-dot);
+    border-radius: var(--radius-pill);
+    background: var(--text);
+  }
+  /* Loading placeholders reserve a full screen (R-007), so the footer never
+     shows during loading and is never pushed away when the list arrives. */
+  .list-skeleton {
+    min-block-size: 100svh;
+    align-content: start;
+  }
+  /* Empty list (R-017): a centred block of at most 360 px with a 40 px
+     icon; no card around it. */
+  .list-empty {
+    max-inline-size: 360px;
+    margin: var(--space-12) auto;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .list-empty-icon {
+    inline-size: var(--space-10);
+    block-size: var(--space-10);
+    color: var(--text-subtle);
+  }
+  /* The order-record header's one tinted pill. */
+  .status-pill {
+    min-block-size: 28px;
+    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+  }
+  .status-pill[data-tone="action"] {
+    background: var(--warning-bg);
+  }
+  .status-pill[data-tone="problem"] {
+    background: var(--danger-bg);
+  }
+  @media (forced-colors: active) {
+    .list-status-dot::before,
+    .list-unread::before {
+      background: CanvasText;
+    }
+    .status-pill {
+      border: 1px solid CanvasText;
+    }
+  }
+}
+/* Staff-queue refresh (R-013, PR-4): one quiet 16 px icon button and a muted
+   13 px "Updated …" line beside it. Customer pages have neither. */
+@layer patterns {
+  .staff-refresh {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-inline-start: auto;
+  }
+  .staff-refresh-button {
+    display: inline-grid;
+    place-items: center;
+    inline-size: var(--control-h-sm);
+    block-size: var(--control-h-sm);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background-color var(--dur-hover) var(--ease-out);
+  }
+  .staff-refresh-button svg {
     inline-size: var(--icon-sm);
     block-size: var(--icon-sm);
   }
-  .list-pill[data-tone="action"] {
-    background: var(--warning-bg);
-    color: var(--warning);
+  @media (hover: hover) {
+    .staff-refresh-button:hover:not(:disabled) {
+      background: var(--surface-3);
+      color: var(--text);
+    }
   }
-  .list-pill[data-tone="working"] {
-    background: var(--info-bg);
-    color: var(--info);
+  .staff-refresh-button:disabled {
+    cursor: wait;
+    opacity: 0.45;
   }
-  .list-pill[data-tone="done"] {
-    background: var(--success-bg);
-    color: var(--success);
-  }
-  .list-pill[data-tone="closed"] {
-    background: var(--surface-3);
-    color: var(--text-muted);
-  }
-  .list-pill[data-tone="problem"] {
-    background: var(--danger-bg);
-    color: var(--danger);
-  }
-  .list-unread {
-    min-height: 20px;
-    padding-inline: var(--space-2);
-    background: var(--action);
-    color: var(--on-action);
-    font-weight: 600;
+  .staff-refresh-time {
+    color: var(--text-subtle);
+    font-size: var(--fs-micro);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
+}
+/* LISTS232 shared list pieces: pills, results bar, pager, empty and loading panels. */
+@layer legacy {
   /* Separated segments: the separator sits in each segment's leading padding, and the
    first segment on every line has its separator clipped by the outer wrapper, so a
    separator never starts or ends a line. */
@@ -148,7 +258,7 @@
     margin: 0;
   }
   .list-empty .list-empty-title {
-    font-weight: 650;
+    font-weight: 600;
     font-size: 1.05rem;
     color: var(--text);
   }
@@ -221,10 +331,8 @@
       transition: none;
     }
   }
-  @media (forced-colors: active) {
-    .list-pill,
-    .list-unread {
-      border: 1px solid CanvasText;
-    }
+  /* Round 9 (G8): the same for the "Reduce motion" setting. */
+  :where(html[data-motion="reduce"]) .list-chevron {
+    transition: none;
   }
 }

@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -134,9 +135,11 @@ it("updates the price beside the choices without changing focus or advancing the
   expect(router.state.location.search).toBe("");
   expect(screen.queryByLabelText("Instructions")).toBeNull();
   fireEvent.change(choice, { target: { value: "solo" } });
+  // The last figure stays while the debounce runs, then the new API figure
+  // replaces it; it never counts between them (H-BT03-2).
   expect(
-    screen.queryByRole("heading", { name: "Estimate USD 30.00" }),
-  ).toBeNull();
+    screen.getByRole("heading", { name: "Estimate USD 30.00" }),
+  ).toBeVisible();
   expect(
     await screen.findByRole("heading", { name: "Estimate USD 25.00" }),
   ).toBeVisible();
@@ -157,14 +160,11 @@ it("updates the price beside the choices without changing focus or advancing the
 });
 it("requires validation before review and preserves private in-memory details through editing", async () => {
   const router = await setup();
-  vi.mocked(post).mockResolvedValueOnce({
-    answers: {},
-    issues: [
-      { path: "mode", code: "required", message: "Choose a play mode." },
-    ],
-  });
+  // R-061: the Goal step names a missing required answer itself, before
+  // any request; the server still checks what is sent.
   fireEvent.click(button());
-  await screen.findByText("Choose a play mode.", { selector: ".field-error" });
+  await screen.findByText("Choose an option.", { selector: ".field-error" });
+  expect(post).not.toHaveBeenCalled();
   expect(screen.queryByLabelText("Instructions")).toBeNull();
   expect(router.state.location.search).toBe("");
   fireEvent.change(screen.getByLabelText("Play mode (required)"), {
@@ -178,7 +178,8 @@ it("requires validation before review and preserves private in-memory details th
       screen.getByRole("heading", { name: "Your boost details" }),
     ).toHaveFocus();
   });
-  expect(router.state.location.search).toBe("?step=review");
+  // R-044: Details is `?step=details`; `review` is only the review dialog.
+  expect(router.state.location.search).toBe("?step=details");
   expect(screen.queryByLabelText("Play mode (required)")).toBeNull();
   expect(
     screen.getByRole("region", { name: "Price estimate" }),
@@ -204,8 +205,20 @@ it("requires validation before review and preserves private in-memory details th
 });
 it("a direct review URL requires current validation and a late response cannot reopen a departed form", async () => {
   const router = await setup("/games/game/boosting/custom?step=review");
-  expect(screen.getByText(/Check your restored choices/)).toBeVisible();
+  // Nothing was saved, so nothing claims a restore (round 31).
+  expect(
+    screen.queryByText(
+      /restored your last choices|Check your restored choices/,
+    ),
+  ).toBeNull();
+  // The page shows Goal, so the address drops the step it can't show yet.
+  await waitFor(() => {
+    expect(router.state.location.search).toBe("");
+  });
   expect(screen.queryByLabelText("Instructions")).toBeNull();
+  fireEvent.change(screen.getByLabelText("Play mode (required)"), {
+    target: { value: "duo" },
+  });
   let finish: ((value: unknown) => void) | undefined;
   vi.mocked(post).mockImplementationOnce(
     () =>
@@ -287,7 +300,11 @@ it("retired variants require an explicit current selection and preserve history"
   await act(async () => {
     await router.navigate(-1);
   });
-  expect(checked()).toBe("");
+  // The back navigation re-renders the picker; under a loaded worker that
+  // can land a tick after act() returns, so wait for the same state.
+  await waitFor(() => {
+    expect(checked()).toBe("");
+  });
   expect(
     screen
       .queryAllByRole("button", { name: "Review order" })
@@ -434,7 +451,7 @@ it("leads the boosting list with the custom boost, then the packages", async () 
   ).toBeNull();
 });
 
-it("marks each package card with its from → to rank emblems", async () => {
+it("leads with a read-only custom boost band, then whole-card packages with three facts (R-040)", async () => {
   const { default: prepared } =
     await import("../../tests/fixtures/mlbb-catalog/configuration.json");
   const mlbb: Release = {
@@ -454,23 +471,84 @@ it("marks each package card with its from → to rank emblems", async () => {
   );
   const { container } = render(<RouterProvider router={router} />);
   await screen.findByRole("heading", { name: "Packages" });
-  const climbs = container.querySelectorAll(".package-climb");
-  expect(climbs).toHaveLength(mlbb.configuration.packages.length);
-  for (const climb of climbs) {
-    expect(climb).toHaveAttribute("aria-hidden", "true");
-    expect(climb.querySelectorAll("img[data-rank]")).toHaveLength(2);
-  }
-  // The custom panel leads with a still rank stage preview (04 §5.1).
-  const panel = screen.getByRole("region", { name: "Custom boost" });
-  const stage = panel.querySelector(".rank-stage[data-preview]");
-  expect(stage).toHaveAttribute("aria-hidden", "true");
-  expect(stage?.querySelectorAll("img[data-rank]")).toHaveLength(2);
-  expect(stage?.querySelector("[data-steps]") ?? stage).toHaveAttribute(
-    "data-steps",
-    // Warrior → Immortal crosses nine rank levels: one dash each (§11.2).
-    "9",
-  );
+  // The band: a static ladder with no endpoints and nothing to operate,
+  // and one primary action. No floating aside and no stage (R-040).
+  const band = screen.getByRole("region", { name: "Custom boost" });
+  const ladder = within(band).getByRole("group", { name: "Climb" });
+  expect(within(ladder).queryAllByRole("option")).toHaveLength(0);
+  expect(within(band).queryAllByRole("button")).toHaveLength(0);
+  expect(band.querySelector(".rank-ladder-phone")).toBeNull();
   expect(
-    panel.querySelector(".rank-stage + .sr-only, .rank-stage ~ .sr-only"),
+    within(band).getByRole("link", { name: "Build a custom boost" }),
+  ).toHaveAttribute("data-variant", "primary");
+  expect(container.querySelector("aside, canvas, [data-stage]")).toBeNull();
+  // Each package is one link holding its rank pair, its facts and its price.
+  const cards = [...container.querySelectorAll<HTMLElement>(".package-card")];
+  expect(cards).toHaveLength(mlbb.configuration.packages.length);
+  for (const [index, card] of cards.entries()) {
+    const pack = mlbb.configuration.packages.at(index);
+    expect(card.tagName).toBe("A");
+    expect(card).toHaveAttribute(
+      "href",
+      `/games/mobile-legends/packages/${pack?.key ?? ""}`,
+    );
+    // P-2: the plate carries the 2D rank pair; it is decorative.
+    const climb = card.querySelector(".tile-plate-body");
+    expect(climb).toHaveAttribute("aria-hidden", "true");
+    expect(climb?.querySelectorAll("img[data-rank]")).toHaveLength(2);
+    const facts = card.querySelectorAll(".package-card-facts > span");
+    expect(facts.length).toBeGreaterThan(0);
+    expect(facts.length).toBeLessThanOrEqual(3);
+    expect(facts[0]?.textContent).toMatch(/ → /);
+    expect(within(card).queryAllByRole("link")).toHaveLength(0);
+  }
+});
+
+it("shows a climb package as the read-only ladder at its two endpoints, with no stage (R-063)", async () => {
+  const { default: prepared } =
+    await import("../../tests/fixtures/mlbb-catalog/configuration.json");
+  const mlbb: Release = {
+    ...release,
+    slug: "mobile-legends",
+    configuration: configurationSchema.parse(prepared.configuration),
+  };
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/games/:slug/packages/:pack",
+        loader: () => mlbb,
+        Component: PackagePage,
+      },
+    ],
+    { initialEntries: ["/games/mobile-legends/packages/epic_to_legend"] },
+  );
+  const { container } = render(<RouterProvider router={router} />);
+  const media = await waitFor(() => {
+    const found = container.querySelector(".package-media");
+    if (!found) throw new Error("no media yet");
+    return found as HTMLElement;
+  });
+  // The ladder at Epic V → Legend V, with nothing to operate.
+  const ladder = within(media).getByRole("group", { name: "Climb" });
+  expect(within(ladder).queryAllByRole("option")).toHaveLength(0);
+  expect(within(media).queryAllByRole("button")).toHaveLength(0);
+  expect(
+    [...media.querySelectorAll("[data-end]")].map((stop) =>
+      stop.getAttribute("data-end"),
+    ),
+  ).toEqual(["current", "goal"]);
+  // No stage, frame or caption, and no scene picture.
+  expect(
+    container.querySelector(
+      ".ascent-stage, .package-stage, .package-stage-line, .fixed-aperture, canvas",
+    ),
   ).toBeNull();
+  // Phones get the same endpoints as plain rows.
+  expect(
+    [
+      ...media.querySelectorAll(
+        ".rank-ladder-phone[data-read-only] .rank-ladder-row-value",
+      ),
+    ].map((value) => value.textContent),
+  ).toEqual(["Epic V ★0", "Legend V ★0"]);
 });

@@ -24,32 +24,31 @@
     "manageAvailabilityAlerts": "Manage availability alerts",
     "yourAvailabilityAlerts": "Your availability alerts",
     "alertsDonTReserveAPackageOrPrice": "Alerts don’t reserve a package or price. Up to 50 active.",
-    "refreshAlerts": "Refresh alerts",
     "nextAvailabilityAlerts": "Next availability alerts",
     "newestAvailabilityAlerts": "Newest availability alerts",
     "stopFor": "Stop emails for {{label}}",
     "reactivateFor": "Reactivate emails for {{label}}",
-    "empty": "No subscriptions yet. <games>Explore games</games>."
+    "empty": "No alerts yet. <games>Explore games</games>.",
+    "couldNotLoadYourAlerts": "We couldn’t load your alerts."
   },
   "unsubscribe": {
     "stopPackageAvailabilityEmails": "Stop package availability emails",
     "checkingThisUnsubscribeLink": "Checking this unsubscribe link…",
-    "confirmToStopEmailsForThePackage": "Confirm to stop availability emails for the package linked here. Your order update preferences will stay the same.",
+    "confirmToStopEmailsForThePackage": "Confirm to stop availability emails for the package in this link. Your order update emails aren’t affected.",
     "stopTheseAvailabilityEmails": "Stop these availability emails",
     "theseAvailabilityEmailsAreStoppedAnEmail": "You’ve unsubscribed from these availability emails. An email already on its way may still arrive.",
-    "thisLinkIsNoLongerCurrentOr": "This link is no longer current or has already been used.",
+    "thisLinkIsNoLongerCurrentOr": "This link has expired or has already been used.",
     "retryLinkCheck": "Retry link check",
     "signInToManageAllPackageAlerts": "Sign in to manage all package alerts"
   },
   "copy": {
     "useAPriceWithUpToTwoDecimalPlaces": "Use a price with up to two decimal places.",
-    "capacityIsCurrentlyAvailableCheckTheOfferBeforeOrdering": "Capacity is currently available; check the offer before ordering.",
     "currentlyUnavailable": "Currently unavailable.",
     "emailAlertsOn": "Email alerts on",
     "emailAlertsPaused": "Email alerts paused",
     "emailAlertsOff": "Email alerts off",
     "loadingAvailabilityAlerts": "Loading availability alerts…",
-    "couldNotLoadAvailabilityAlertsUseRefreshAlertsToTryAgain": "Could not load availability alerts. Use Refresh alerts to try again."
+    "placesAreAvailableNow": "Places are available now. Check the offer before you order."
   },
   "consent": {
     "variant": "Email me when this variant becomes available again. I understand this does not reserve a place or guarantee a price."

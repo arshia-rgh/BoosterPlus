@@ -80,7 +80,7 @@ it("requires a current available window before presenting session detail inputs"
   ).toBeDisabled();
   expect(
     screen.getByRole("link", { name: "Ask about a session" }),
-  ).toHaveAttribute("href", "/orders/synthetic-order?section=messages");
+  ).toHaveAttribute("href", "/orders/synthetic-order/messages");
   available = true;
   fireEvent.click(screen.getByRole("button", { name: "Refresh availability" }));
   await waitFor(() => {
@@ -653,7 +653,7 @@ it("updates the confirmation state and session range if the language changes aft
       t("sentences.session", {
         value: bookingStateLabel(confirmed.state, t),
         time,
-      }),
+      }).replace(/\s+/g, " "),
     ),
   ).toBeVisible();
   expect(post).toHaveBeenCalledOnce();

@@ -99,12 +99,11 @@ export function formatWinRate(
       return t
         ? t("winRate.range", {
             ns: "catalog",
-            defaultValue: "Between {{lower}}–{{upper}}",
-            lower:
-              locale === "en" ? preference.lower : percent(preference.lower),
+            defaultValue: "Between {{lower}} and {{upper}}",
+            lower: percent(preference.lower),
             upper: percent(preference.upper),
           })
-        : `Between ${preference.lower}–${preference.upper}%`;
+        : `Between ${preference.lower}% and ${preference.upper}%`;
     case "below":
       return t
         ? t("winRate.below", {

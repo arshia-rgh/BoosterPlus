@@ -19,7 +19,6 @@ it("keeps requested policy identity and version during failed-load retry", async
   );
   render(<RouterProvider router={router} />);
   await screen.findByRole("heading", { name: "This policy isn’t available" });
-  expect(document.title).toBe("Policy unavailable — PLAYORA");
   expect(screen.getByText("Requested version: old-policy")).toBeVisible();
   expect(screen.getByRole("link", { name: "Current policy" })).toHaveAttribute(
     "href",

@@ -2,6 +2,7 @@ import { createFormatters } from "../i18n/format";
 import type { Locale } from "../i18n/locale";
 import { createTranslator, type Translator } from "../i18n/runtime";
 import { z } from "../validation";
+import { rankRouteSchema } from "../fulfillment/model";
 const minor = z.string().regex(/^\d+$/);
 export const payAgreementSchema = z.object({
   id: z.string(),
@@ -26,6 +27,10 @@ export const earningsSchema = z.object({
   booster_name: z.string().optional(),
   game: z.string(),
   service: z.string(),
+  // H3: the public service name and the climb.
+  // J1 (round 11): a malformed optional field is dropped, never fatal.
+  service_name: z.string().optional().catch(undefined),
+  rank_route: rankRouteSchema.optional().catch(undefined),
   order_state: z.string(),
   version: z.number().int(),
   current: z.boolean(),
@@ -238,23 +243,23 @@ export function agreementState(
   const labels = new Map([
     [
       "proposed",
-      t("earnings:agreementState.proposed", { defaultValue: "proposed" }),
+      t("earnings:agreementState.proposed", { defaultValue: "Proposed" }),
     ],
     [
       "accepted",
-      t("earnings:agreementState.accepted", { defaultValue: "accepted" }),
+      t("earnings:agreementState.accepted", { defaultValue: "Accepted" }),
     ],
     [
       "declined",
-      t("earnings:agreementState.declined", { defaultValue: "declined" }),
+      t("earnings:agreementState.declined", { defaultValue: "Declined" }),
     ],
     [
       "cancelled",
-      t("earnings:agreementState.cancelled", { defaultValue: "cancelled" }),
+      t("earnings:agreementState.cancelled", { defaultValue: "Cancelled" }),
     ],
   ]);
   return (
     labels.get(state) ??
-    t("earnings:agreementState.updated", { defaultValue: "updated" })
+    t("earnings:agreementState.updated", { defaultValue: "Updated" })
   );
 }

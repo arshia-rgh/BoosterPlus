@@ -14,6 +14,7 @@ import { errorMessage } from "../identity/api";
 import { Form } from "../identity/identity";
 import { command } from "../identity/api";
 import { StatusBadge } from "../ui/primitives";
+import { IdentityRef } from "../ui/identity-ref";
 import {
   DataTable,
   TablePagination,
@@ -47,6 +48,9 @@ const alertsSchema = z.object({
       suppression_reason: z.string(),
       delivery_state: z.string(),
       last_sent_at: z.string().nullable(),
+      // Round 13 (M6): the customer's name for staff; omitted when there is
+      // none, and the reference stands in. Malformed, it is dropped (J1).
+      customer_name: z.string().optional().catch(undefined),
     }),
   ),
   next: z.string(),
@@ -143,7 +147,7 @@ export function MediaDirectory() {
       header: t("admin:copy.status", { defaultValue: "Status" }),
       cell: (file) => (
         <StatusBadge tone={fileTone(file.state)}>
-          {directoryState(file.state, t)}
+          {directoryState(file.state, t, true)}
         </StatusBadge>
       ),
       sortValue: (file) => file.state,
@@ -354,7 +358,7 @@ function MediaRecord({
           <dt>{t("directories.status", { defaultValue: "Status" })}</dt>
           <dd>
             <StatusBadge tone={fileTone(file.state)}>
-              {directoryState(file.state, t)}
+              {directoryState(file.state, t, true)}
             </StatusBadge>
           </dd>
         </div>
@@ -467,7 +471,7 @@ const alertTone = (state: string) =>
  * delivery. Only the customer can give new consent.
  */
 export function AlertDirectory() {
-  const { t, locale } = useI18n("admin");
+  const { t, locale, i18n } = useI18n("admin");
   const { query, apply } = useDirectoryFilters();
   const resource = useResource("/admin/availability?" + query, alertsSchema);
   const record = useRecordParam("subscription");
@@ -486,7 +490,7 @@ export function AlertDirectory() {
       header: t("admin:copy.status", { defaultValue: "Status" }),
       cell: (item) => (
         <StatusBadge tone={alertTone(item.subscription.state)}>
-          {directoryState(item.subscription.state, t)}
+          {directoryState(item.subscription.state, t, true)}
         </StatusBadge>
       ),
       sortValue: (item) => item.subscription.state,
@@ -494,7 +498,14 @@ export function AlertDirectory() {
     {
       key: "customer",
       header: t("admin:copy.customer", { defaultValue: "Customer" }),
-      cell: (item) => <span className="data-table-mono">{item.user_id}</span>,
+      // J3: the 8-character reference (tooltip and copy), not the full UUID.
+      cell: (item) => (
+        <IdentityRef
+          kind={t("admin:copy.customer", { defaultValue: "Customer" })}
+          id={item.user_id}
+          name={item.customer_name}
+        />
+      ),
     },
     {
       key: "consent",
@@ -567,6 +578,43 @@ export function AlertDirectory() {
         onRetry={resource.reload}
         rowKey={(item) => item.subscription.id}
         rowName={(item) => item.subscription.label}
+        // R-091 (round 11, J3): below 1024 a card, so the page never scrolls
+        // sideways: the title link, the status, the customer and last sent.
+        card={(item) => ({
+          badge: (
+            <StatusBadge tone={alertTone(item.subscription.state)}>
+              {directoryState(item.subscription.state, t, true)}
+            </StatusBadge>
+          ),
+          lines: [
+            <>
+              {/* K1: the "·" stays with the reference, never starting a line. */}
+              <IdentityRef
+                kind={t("admin:copy.customer", { defaultValue: "Customer" })}
+                id={item.user_id}
+                name={item.customer_name}
+              />
+              {"\u00a0· "}
+              {item.last_sent_at ? (
+                <Trans
+                  i18n={i18n}
+                  t={t}
+                  i18nKey="admin:directories.lastSentAt"
+                  defaults={"Last\u00a0sent\u00a0<time>{{date}}</time>"}
+                  values={{
+                    date: localDateTime(item.last_sent_at, locale).replace(
+                      /\s/g,
+                      "\u00a0",
+                    ),
+                  }}
+                  components={{ time: <time dateTime={item.last_sent_at} /> }}
+                />
+              ) : (
+                t("directories.neverSent", { defaultValue: "Never sent" })
+              )}
+            </>,
+          ],
+        })}
         rowLink={(item) => ({
           to: record.href(item.subscription.id),
           label: item.subscription.label,
@@ -634,7 +682,7 @@ export function AlertDirectory() {
                 <dt>{t("directories.status", { defaultValue: "Status" })}</dt>
                 <dd>
                   <StatusBadge tone={alertTone(selected.subscription.state)}>
-                    {directoryState(selected.subscription.state, t)}
+                    {directoryState(selected.subscription.state, t, true)}
                   </StatusBadge>
                 </dd>
               </div>

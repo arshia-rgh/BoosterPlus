@@ -11,10 +11,16 @@ import ChoiceInput from "./choice-input";
 import { BoostConfigurationFields } from "./boost-preferences";
 import PriceEstimate from "./price-estimate";
 import {
+  climbIssues,
+  climbRecap,
+  starCount,
+  climbMessageId,
+  climbSummaryValues,
   climbWords,
   NumberStepper,
-  RankPicker,
   rankUnitsMessage,
+  climbsBelow,
+  type AnswerPatch,
   type FieldPresentation,
 } from "./rank-goal-fields";
 import { percentLabel, type PriceView } from "../ui/price";
@@ -67,6 +73,12 @@ import {
 } from "./configuration-draft";
 import "./discovery.css";
 import SubmitOrder from "../orders/submit";
+import WhereYouPlay, { wherePairFor } from "./where-you-play";
+import TimezoneInput, {
+  isKnownZone,
+  isTimezoneField,
+  zoneMessage,
+} from "./timezone-input";
 import { Action, Text } from "./controls";
 import { APIError, post } from "../identity/api";
 import { ErrorNotice, Issues } from "./controls";
@@ -80,6 +92,7 @@ import {
   visibleAnswers,
   type Answers,
   type Configuration,
+  type Condition,
   type Field,
   type Service,
   type Variant,
@@ -105,7 +118,19 @@ function answerText(
   if (isWinRateField(field) && typeof value === "string")
     return formatWinRate(value, t, locale);
   const text = selectedLabel(value, optionsFor(field, config), t, locale);
-  return field.unit ? `${text} ${field.unit}` : text;
+  const unit = shownUnit(field);
+  // R-065: "1 star", "2 stars" (plural rules), never "1 stars".
+  if (unit && /^\d+$/.test(text)) return starCount(Number(text), unit, t);
+  return unit ? `${text} ${unit}` : text;
+}
+/**
+ * The unit a field names, or "" when it names none. An authored unit that
+ * is only a number ("1" on the sell form's counts) is not a unit, so it
+ * never shows as "Hero · 1" (R-081).
+ */
+export function shownUnit(field: Pick<Field, "unit">) {
+  const unit = field.unit.trim();
+  return /\p{L}/u.test(unit) ? unit : "";
 }
 function answerFacts(
   fields: readonly Field[],
@@ -133,22 +158,25 @@ function answerFacts(
             label: t("dynamicForm.goal", { defaultValue: "Goal" }),
             wide: true,
             lead: true,
-            value: goalLine(
-              goal.map((field) => ({
-                key: field.key,
-                label: field.label,
-                type: field.type,
-                group: "goal" as const,
-                value: values[field.key] ?? "",
-                display: answerText(
-                  field,
-                  values[field.key],
-                  config,
-                  t,
-                  locale,
-                ),
-              })),
-            ),
+            // R-065: the recap form "Epic II ★1 → Mythic ★1".
+            value:
+              climbRecap(service, config, values, t)?.text ??
+              goalLine(
+                goal.map((field) => ({
+                  key: field.key,
+                  label: field.label,
+                  type: field.type,
+                  group: "goal" as const,
+                  value: values[field.key] ?? "",
+                  display: answerText(
+                    field,
+                    values[field.key],
+                    config,
+                    t,
+                    locale,
+                  ),
+                })),
+              ),
           },
         ]
       : []),
@@ -197,6 +225,12 @@ export function Input({
   const { t, locale } = useI18n("catalog");
   const validation = useContext(FieldValidation);
   const name = validationName ?? field.key;
+  // The Rank Ladder's steppers carry their own name and range (R-054,
+  // R-055); the range in the label replaces the hint.
+  const named =
+    presentation?.kind === "stepper" ? presentation.label : undefined;
+  const fieldLabel = named ?? field.label;
+  const help = named ? "" : field.help;
   const change = (next: Answers[string] | undefined) => {
     changeValue(next);
     validation?.correct(name);
@@ -218,13 +252,13 @@ export function Input({
         return register({
           name,
           id: id + "-field",
-          label: field.label,
+          label: fieldLabel,
         });
     },
-    [name, field.label, id, register],
+    [name, fieldLabel, id, register],
   );
   const description = [
-    field.help || choiceState?.hint ? helpId : "",
+    help || choiceState?.hint ? helpId : "",
     error ? errorId : "",
   ]
     .filter(Boolean)
@@ -232,14 +266,17 @@ export function Input({
   const label = required
     ? t("dynamicForm.requiredField", {
         defaultValue: "{{field}} (required)",
-        field: field.label,
+        field: fieldLabel,
       })
-    : field.label;
+    : fieldLabel;
   // One convention per form (DESIGN §6.3): optional fields are marked;
   // "required" stays in the accessible name without being drawn.
   const labelContent = (
     <>
-      {field.label}
+      {fieldLabel}
+      {presentation?.kind === "stepper" && presentation.range
+        ? ` (${presentation.range})`
+        : ""}
       {required ? (
         <span className="field-flag" data-flag="required">
           {" "}
@@ -334,21 +371,6 @@ export function Input({
         </select>
       </>
     );
-  else if (field.type === "rank" && presentation?.kind === "rank-cards")
-    control = (
-      <RankPicker
-        id={id}
-        legend={labelContent}
-        options={options}
-        value={scalar}
-        change={change}
-        describedBy={description || undefined}
-        invalid={!!error}
-        disabled={choiceState?.disabled}
-        slug={presentation.slug}
-        floor={presentation.floor}
-      />
-    );
   else if (field.type === "select" || field.type === "rank")
     control = (
       <>
@@ -417,13 +439,15 @@ export function Input({
       <>
         <label htmlFor={id}>
           {labelContent}
-          {field.unit &&
-            !field.label.toLowerCase().includes(field.unit.toLowerCase()) &&
-            ` · ${field.unit}`}
+          {shownUnit(field) &&
+            !fieldLabel
+              .toLowerCase()
+              .includes(shownUnit(field).toLowerCase()) &&
+            ` · ${shownUnit(field)}`}
         </label>
         <NumberStepper
           id={id}
-          label={field.label}
+          label={named ? fieldLabel.toLowerCase() : field.label}
           value={scalar}
           min={Number.isFinite(low) ? low : 0}
           max={Number.isFinite(high) && field.max !== "" ? high : 1_000_000}
@@ -441,7 +465,19 @@ export function Input({
         />
       </>
     );
-  } else if (field.type === "long_text")
+  } else if (isTimezoneField(field))
+    control = (
+      <TimezoneInput
+        id={id}
+        label={labelContent}
+        value={scalar}
+        change={change}
+        describedBy={common["aria-describedby"]}
+        invalid={!!error}
+        disabled={choiceState?.disabled}
+      />
+    );
+  else if (field.type === "long_text")
     control = (
       <>
         <label htmlFor={id}>{labelContent}</label>
@@ -460,9 +496,11 @@ export function Input({
       <>
         <label htmlFor={id}>
           {labelContent}
-          {field.unit &&
-            !field.label.toLowerCase().includes(field.unit.toLowerCase()) &&
-            ` · ${field.unit}`}
+          {shownUnit(field) &&
+            !field.label
+              .toLowerCase()
+              .includes(shownUnit(field).toLowerCase()) &&
+            ` · ${shownUnit(field)}`}
         </label>
         <input
           {...common}
@@ -524,9 +562,9 @@ export function Input({
           {choiceState.restriction.label}
         </Action>
       )}
-      {(field.help || choiceState?.hint) && (
+      {(help || choiceState?.hint) && (
         <p id={helpId} className="quiet">
-          {field.help} {choiceState?.hint}
+          {help} {choiceState?.hint}
         </p>
       )}
       {error && !isWinRateField(field) && field.type !== "cosmetics" && (
@@ -645,6 +683,8 @@ function ConfigurationForm({
   refreshPackage,
   variantPrice,
   salePercent,
+  pricingHref,
+  reviewRoute,
 }: {
   config: Configuration;
   service: Service;
@@ -667,6 +707,15 @@ function ConfigurationForm({
   variantPrice?: PriceView | undefined;
   /** Percent of a running discount, so coupon copy can explain best-of. */
   salePercent?: number | undefined;
+  /** Where the summary's "How pricing works" link leads (R-062). */
+  pricingHref?: string | undefined;
+  /**
+   * R-044: the review dialog as `?step=review`. `open` is what the address
+   * says; `set` records the dialog opening or closing in it.
+   */
+  reviewRoute?:
+    | { open: boolean; set: (open: boolean) => void; decline: () => void }
+    | undefined;
 }) {
   const { t, locale, formatMoney, formatNumber } = useI18n("catalog");
   // Server-rendered controls must not accept input before React can retain it.
@@ -689,6 +738,9 @@ function ConfigurationForm({
     [estimate, setEstimate] = useState<Estimate | null>(null),
     [coupon, setCoupon] = useState(initialCoupon);
   const [changed, setChanged] = useState(false);
+  // DP1: "Selections changed" means an edit after a check. A prefill (the
+  // timezone from the device) or an edit before any check is not one.
+  const checked = useRef(false);
   const [couponOpen, setCouponOpen] = useState(!!initialCoupon);
   const simplePackage =
     !!variant && !variant.required_fields.length && !previewPath && !onCommit;
@@ -703,10 +755,24 @@ function ConfigurationForm({
             defaultValue: "Check selections",
           });
   const continueButton = useRef<HTMLButtonElement>(null);
+  // The visible Continue: the form's own, or the summary card's or the bar's
+  // for the custom boost (one is shown at a time, R-062).
+  const focusContinue = useCallback(() => {
+    const own = continueButton.current;
+    const others = Array.from(
+      form.current?.querySelectorAll<HTMLButtonElement>(
+        ".selection-card-continue, .selection-bar-continue",
+      ) ?? [],
+    );
+    const shown = [own, ...others].find(
+      (button) => !!button && button.getClientRects().length > 0,
+    );
+    (shown ?? own ?? others[0])?.focus();
+  }, []);
   const [packageRefreshed, setPackageRefreshed] = useState(false);
   useEffect(() => {
-    if (packageRefreshed && !busy) continueButton.current?.focus();
-  }, [packageRefreshed, busy]);
+    if (packageRefreshed && !busy) focusContinue();
+  }, [packageRefreshed, busy, focusContinue]);
   const reviewClosed = useRef(false);
 
   const [automaticParents, setAutomaticParents] = useState<ReadonlySet<string>>(
@@ -721,7 +787,7 @@ function ConfigurationForm({
           "catalog:dynamicForm.savedCategoriesMatchYourChoicesAllChoices",
           {
             defaultValue:
-              "Saved categories match your choices. All choices remain available; use the limit button to narrow them.",
+              "Your saved categories match these choices. Every option is still shown; use the limit button to narrow the list.",
           },
         )
       : "",
@@ -771,9 +837,9 @@ function ConfigurationForm({
   useEffect(() => {
     if (!valid && reviewClosed.current) {
       reviewClosed.current = false;
-      continueButton.current?.focus();
+      focusContinue();
     }
-  }, [valid]);
+  }, [valid, focusContinue]);
   const form = useRef<HTMLFormElement>(null);
   const validation = useFormValidation(
     issues,
@@ -802,38 +868,98 @@ function ConfigurationForm({
       uploads[field.key],
   );
   const liveSummary = !!journey && !variant && !previewPath && !onCommit;
+  // R-062, PR-5: a custom boost's Goal step holds what the estimate needs;
+  // optional estimate preferences go to Details, where the live estimate
+  // runs as well. Forms without the journey (packages, previews) keep one
+  // list.
+  const split = !!journey && !variant;
+  // D13: one "Where you play" question where the catalog allows it.
+  const where = wherePairFor(service, config);
+  const wherePair = !!where;
+  const preferenceCandidate = (field: Field) =>
+    split &&
+    field.stage === "estimate" &&
+    !isRankGoalField(service, field) &&
+    service.fulfillment?.field !== field.key &&
+    !field.required;
+  // Build-36 run: a field that only an optional preference reveals and
+  // requires ("Hero" behind "Single hero") stays beside it on Details, so
+  // choosing it never adds a required answer to a step already left.
+  const revealedByPreference = (field: Field) => {
+    const controls = conditionFields(field.visible_when);
+    return (
+      controls.length > 0 &&
+      controls.every((key) => {
+        const control = service.fields.find((item) => item.key === key);
+        return (
+          !!control &&
+          control !== field &&
+          preferenceCandidate(control) &&
+          !control.required_when
+        );
+      })
+    );
+  };
+  const optionalPreference = (field: Field) =>
+    preferenceCandidate(field) &&
+    (!field.required_when || revealedByPreference(field));
+  // The Rank Ladder's step (BT-03): the estimate stage of a custom boost.
+  const ladderStep = stage === "estimate" && !variant;
+  const goalProblems = ladderStep
+    ? climbIssues(service, config, values, t)
+    : [];
+  const goalRule = service.rules.find((rule) => rule.kind === "progression");
+  // D11: a paused or unavailable service names its note the same way, and
+  // pressing Continue then moves focus to that note.
+  const unavailableNote = `${useId()}-unavailable`;
+  // D1: Continue looks unavailable but still works, and names the reason.
+  const goalBlocked = unavailable
+    ? unavailableNote
+    : goalProblems.length > 0 && goalRule
+      ? // The message text only, not the fix button beside it.
+        `${climbMessageId(goalRule)}-text`
+      : undefined;
   const estimateAnswers = visibleAnswers(service, raw, "estimate");
-  const complete = service.fields
-    .filter(
-      (field) =>
-        field.stage === "estimate" &&
-        matches(field.visible_when, estimateAnswers, service.fields),
-    )
-    .every((field) => {
-      const value = estimateAnswers[field.key];
-      const required =
-        field.required ||
-        (!!field.required_when &&
-          matches(field.required_when, estimateAnswers, service.fields));
-      if (
-        required &&
-        (value === undefined ||
-          value === "" ||
-          (Array.isArray(value) && value.length === 0))
+  const recap = split
+    ? climbRecap(service, config, estimateAnswers, t)
+    : undefined;
+  const complete =
+    service.fields
+      .filter(
+        (field) =>
+          field.stage === "estimate" &&
+          matches(field.visible_when, estimateAnswers, service.fields),
       )
-        return false;
-      if (
-        isWinRateField(field) &&
-        typeof value === "string" &&
-        ["invalid", "legacy"].includes(parseWinRate(value).kind)
-      )
-        return false;
-      return !rankUnitsError(service, config, field, estimateAnswers, t);
-    });
+      .every((field) => {
+        const value = estimateAnswers[field.key];
+        const required =
+          field.required ||
+          (!!field.required_when &&
+            matches(field.required_when, estimateAnswers, service.fields));
+        if (
+          required &&
+          (value === undefined ||
+            value === "" ||
+            (Array.isArray(value) && value.length === 0))
+        )
+          return false;
+        if (
+          isWinRateField(field) &&
+          typeof value === "string" &&
+          ["invalid", "legacy"].includes(parseWinRate(value).kind)
+        )
+          return false;
+        return !rankUnitsError(service, config, field, estimateAnswers, t);
+      }) &&
+    // No estimate request without a valid climb (R-044, PR-3).
+    (!!variant ||
+      climbIssues(service, config, estimateAnswers, t).length === 0);
   const live = useLiveEstimate({
+    // On Details it runs only once a preference there changed the figure
+    // (PR-5); arriving on Details sends no second request.
     enabled:
       liveSummary &&
-      stage === "estimate" &&
+      (stage === "estimate" || (stage === "order" && !estimate)) &&
       hydrated &&
       !unavailable &&
       !busy &&
@@ -856,8 +982,12 @@ function ConfigurationForm({
     setCouponRevealed(couponReveal);
     if (couponReveal) setCouponOpen(true);
   }
+  // The last figure stays while the debounce runs (H-BT03-2).
   const shownEstimate =
-    estimate ?? (!issues.length && !error && !busy ? live.estimate : undefined);
+    estimate ??
+    (!issues.length && !error && !busy
+      ? (live.estimate ?? live.previous)
+      : undefined);
   const priceState = unavailable
     ? "unavailable"
     : busy
@@ -879,11 +1009,83 @@ function ConfigurationForm({
       fixed={!!variant}
       compact={liveSummary}
       context={climbWords(service, config, values, t)}
+      waiting={goalProblems[0]?.message}
       state={priceState}
       message={live.message}
       retry={retryEstimate}
     />
   );
+  /**
+   * Applies answer changes together (one field, or the Rank Ladder's rank
+   * and its stars), each through the linked-choice rules, then clears what
+   * the change made stale.
+   */
+  function changeAnswers(patch: AnswerPatch) {
+    let next = values;
+    let automatic = automaticParents;
+    let notice: LocalizedText = "";
+    for (const [key, value] of Object.entries(patch)) {
+      const linked = changeLinkedChoice(
+        service,
+        next,
+        key,
+        value,
+        automatic,
+        t,
+      );
+      next = linked.answers;
+      automatic = linked.automatic;
+      notice = linked.noticeMessage || notice;
+    }
+    setAutomaticParents(automatic);
+    setChoiceNotice(notice);
+    setRaw(retainOrderDetails(visibleAnswers(service, next, stage)));
+    if (stage === "estimate") journey?.invalidate();
+    setChanged(checked.current);
+    setError(null);
+    const keys = new Set(Object.keys(patch));
+    // A submitted climb error belongs to one field but describes both endpoints.
+    const nextGoalProblems =
+      issues.length && goalProblems.length
+        ? climbIssues(service, config, next, t)
+        : [];
+    setIssues((current) =>
+      current
+        .filter(
+          (issue) =>
+            !keys.has(issue.path) &&
+            (!service.fields.some(
+              (candidate) => candidate.key === issue.path,
+            ) ||
+              service.fields.some(
+                (candidate) =>
+                  candidate.key === issue.path &&
+                  matches(candidate.visible_when, next, service.fields),
+              )),
+        )
+        .flatMap((issue) =>
+          goalProblems.some(
+            (problem) =>
+              problem.path === issue.path && problem.message === issue.message,
+          )
+            ? nextGoalProblems.filter((problem) => problem.path === issue.path)
+            : [issue],
+        ),
+    );
+    setValid(false);
+    // PR-5: on Details, an estimate-stage preference changes the price, so
+    // the Goal step's figure goes and the live estimate takes over.
+    if (
+      !journey ||
+      stage === "estimate" ||
+      Object.keys(patch).some((key) =>
+        service.fields.some(
+          (field) => field.key === key && field.stage === "estimate",
+        ),
+      )
+    )
+      setEstimate(null);
+  }
   function retainOrderDetails(next: Answers): Answers {
     if (!journey || stage !== "estimate") return next;
     const details = Object.fromEntries(
@@ -901,7 +1103,11 @@ function ConfigurationForm({
     quiet = false,
   ) {
     event?.preventDefault();
-    if (!hydrated || busy || unavailable || uploadPending) return;
+    if (unavailable) {
+      document.getElementById(unavailableNote)?.focus();
+      return;
+    }
+    if (!hydrated || busy || uploadPending) return;
     const preferenceIssues = service.fields
       .filter(
         (field) =>
@@ -921,9 +1127,86 @@ function ConfigurationForm({
           },
         ),
       }));
-    if (preferenceIssues.length) {
-      if (!quiet) setIssues(preferenceIssues);
+    // R-042, R-044: on the Goal step a missing rank, an invalid goal or
+    // missing current stars never reaches the server, gets no price and
+    // never advances; later steps still refuse a goal below the current rank.
+    const whereKeys = where ? [where.parent.key, where.child.key] : [];
+    const goalIssues = ladderStep
+      ? [
+          ...climbIssues(service, config, values, t),
+          // R-061: an early Continue names every other required answer on
+          // the Goal step and focuses the first; the server still checks.
+          ...(split
+            ? service.fields
+                .filter(
+                  (field) =>
+                    field.stage === "estimate" &&
+                    !isRankGoalField(service, field) &&
+                    !optionalPreference(field) &&
+                    matches(field.visible_when, values, service.fields) &&
+                    (field.required ||
+                      (!!field.required_when &&
+                        matches(
+                          field.required_when,
+                          values,
+                          service.fields,
+                        ))) &&
+                    (values[field.key] === undefined ||
+                      values[field.key] === "" ||
+                      (Array.isArray(values[field.key]) &&
+                        (values[field.key] as unknown[]).length === 0)),
+                )
+                .map((field) => ({
+                  path: field.key,
+                  message:
+                    where &&
+                    [where.parent.key, where.child.key].includes(field.key)
+                      ? t("dynamicForm.chooseWhereYouPlay", {
+                          defaultValue: "Choose where you play.",
+                        })
+                      : ["select", "radio", "multiselect", "boolean"].includes(
+                            field.type,
+                          )
+                        ? t("dynamicForm.chooseAnOption", {
+                            defaultValue: "Choose an option.",
+                          })
+                        : t("dynamicForm.enterAValue", {
+                            defaultValue: "Enter a value.",
+                          }),
+                }))
+                // "Where you play" is one question: name it once.
+                .filter(
+                  (issue, index, all) =>
+                    !whereKeys.includes(issue.path) ||
+                    all.findIndex((other) => whereKeys.includes(other.path)) ===
+                      index,
+                )
+            : []),
+        ]
+      : climbsBelow(service, config, values).map((rule) => ({
+          path: rule.to,
+          message: t("dynamicForm.chooseAGoalAboveYourCurrentRank", {
+            defaultValue: "Choose a goal above your current rank.",
+          }),
+        }));
+    // R-064: a time zone answer must be a real zone (uxpro round 4 F-2).
+    const zoneIssues = service.fields
+      .filter(
+        (field) =>
+          isTimezoneField(field) &&
+          stageIndex(field.stage) <= stageIndex(stage) &&
+          matches(field.visible_when, values, service.fields) &&
+          typeof values[field.key] === "string" &&
+          values[field.key] !== "" &&
+          !isKnownZone(values[field.key] as string),
+      )
+      .map((field) => ({ path: field.key, message: zoneMessage }));
+    if (preferenceIssues.length || goalIssues.length || zoneIssues.length) {
+      if (!quiet)
+        setIssues([...preferenceIssues, ...goalIssues, ...zoneIssues]);
       setValid(false);
+      if (goalIssues.length && (!journey || stage === "estimate"))
+        setEstimate(null);
       return;
     }
     const sequence = ++requestSequence.current;
@@ -950,6 +1233,7 @@ function ConfigurationForm({
         validationSchema,
       );
       if (sequence !== requestSequence.current) return;
+      checked.current = true;
       if (!quiet) setIssues(result.issues);
       if (result.issues.length === 0)
         setRaw(retainOrderDetails(result.answers));
@@ -958,7 +1242,9 @@ function ConfigurationForm({
         !onCommit &&
         ((coupon.trim() !== "" &&
           (stage === "estimate" || variant || service.pricing)) ||
-          (!variant && stage === "estimate"))
+          (!variant && stage === "estimate") ||
+          // A preference changed on Details: price the new answers too.
+          (!variant && !!journey && stage === "order" && !estimate))
       ) {
         const price = await post(
           coupon.trim() !== ""
@@ -969,7 +1255,12 @@ function ConfigurationForm({
           {
             release_id: releaseID,
             service: service.key,
-            answers: result.answers,
+            // An estimate on Details prices the estimate answers only, as
+            // the live estimate does; a coupon check keeps the full set.
+            answers:
+              stage === "order" && coupon.trim() === ""
+                ? visibleAnswers(service, result.answers, "estimate")
+                : result.answers,
             ...(coupon.trim() !== ""
               ? {
                   code: coupon.trim(),
@@ -1014,6 +1305,56 @@ function ConfigurationForm({
       setBusy(false);
     }
   }
+  // The review dialog is open while the checked order is shown for review.
+  const reviewOpen =
+    valid &&
+    !uploadPending &&
+    stage === "order" &&
+    !previewPath &&
+    !unavailable &&
+    !onCommit;
+  const routeOpen = reviewRoute?.open ?? false;
+  const setRoute = reviewRoute?.set;
+  const declineRoute = reviewRoute?.decline;
+  const lastReview = useRef({ dialog: false, route: false });
+  // Forward into the review entry runs the same check as Review order; once
+  // it settles, `forwardChecked` counts up so the outcome can be read.
+  const [forwardChecked, setForwardChecked] = useState(0);
+  // The count that marks this check as settled (0: none is waiting).
+  const forwardPending = useRef(0);
+  const submitRef = useRef(submit);
+  useEffect(() => {
+    submitRef.current = submit;
+  });
+  useEffect(() => {
+    if (!setRoute) return;
+    const last = lastReview.current;
+    lastReview.current = { dialog: reviewOpen, route: routeOpen };
+    if (reviewOpen && !last.dialog && !routeOpen) setRoute(true);
+    else if (!reviewOpen && last.dialog && routeOpen) setRoute(false);
+    // Back (or any address change) left the review: close the dialog.
+    else if (reviewOpen && last.route && !routeOpen) {
+      reviewClosed.current = true;
+      setValid(false);
+    }
+    // Forward (or any address change) arrived at the review entry with the
+    // dialog closed: check the order as Review order does. It passes and the
+    // dialog opens, or it fails, the issues show and the entry is Details.
+    else if (routeOpen && !last.route && !reviewOpen && stage === "order") {
+      forwardPending.current = forwardChecked + 1;
+      queueMicrotask(() => {
+        void submitRef.current(undefined, false).finally(() => {
+          setForwardChecked((count) => count + 1);
+        });
+      });
+    }
+  }, [reviewOpen, routeOpen, setRoute, stage, forwardChecked]);
+  useEffect(() => {
+    if (!forwardPending.current || forwardChecked < forwardPending.current)
+      return;
+    forwardPending.current = 0;
+    if (routeOpen && !reviewOpen) declineRoute?.();
+  }, [forwardChecked, routeOpen, reviewOpen, declineRoute]);
   // Returning from sign-in reopens a package's review when its restored answers
   // still pass. Private details are never saved, so a failed check here stays
   // quiet and the customer simply completes the form.
@@ -1039,8 +1380,11 @@ function ConfigurationForm({
         }
         noValidate
       >
+        {/* Announced, not drawn: the disabled fieldset already shows the
+            form isn't ready, and a visible line here would be removed at
+            hydration and pull the form up 51 px (BT-03 §8.2 CLS). */}
         {!hydrated && (
-          <p role="status">
+          <p role="status" className="sr-only">
             {t("dynamicForm.preparingYourForm", {
               defaultValue: "Preparing your form…",
             })}
@@ -1048,8 +1392,7 @@ function ConfigurationForm({
         )}
         <noscript>
           {t("dynamicForm.javaScriptIsNeededToConfigureAndSubmit", {
-            defaultValue:
-              "JavaScript is needed to configure and submit an order.",
+            defaultValue: "Turn on JavaScript to set up and submit an order.",
           })}
         </noscript>
         <div className="configuration-layout">
@@ -1067,6 +1410,27 @@ function ConfigurationForm({
             {choiceNotice && (
               <p role="status">
                 {resolveLocalizedText(choiceNotice, t, locale)}
+              </p>
+            )}
+            {/* R-060: Details opens with the climb as one line, not a stage,
+                so the first Details field is in the first screen. */}
+            {journey && stage === "order" && !variant && recap && (
+              <p className="configuration-recap">
+                <span aria-hidden="true">{recap.text}</span>
+                <span className="sr-only">
+                  {t("dynamicForm.yourGoalSpoken", {
+                    defaultValue: "Your goal: {{goal}}.",
+                    goal: recap.spoken,
+                  })}
+                </span>
+                <span aria-hidden="true"> · </span>
+                <button
+                  type="button"
+                  className="list-text-button"
+                  onClick={journey.edit}
+                >
+                  {t("dynamicForm.editGoal", { defaultValue: "Edit goal" })}
+                </button>
               </p>
             )}
             {[
@@ -1088,16 +1452,41 @@ function ConfigurationForm({
               },
               {
                 id: "preferences",
-                title: t("dynamicForm.yourPreferences", {
-                  defaultValue: "Your preferences",
-                }),
+                // R-062: with the Goal / Details split, only the required
+                // estimate fields stay here; optional ones move to Details.
+                title: split
+                  ? wherePair
+                    ? t("dynamicForm.whereAndWhen", {
+                        defaultValue: "Where and when",
+                      })
+                    : t("dynamicForm.moreAboutYourBoost", {
+                        defaultValue: "More about your boost",
+                      })
+                  : t("dynamicForm.yourPreferences", {
+                      defaultValue: "Your preferences",
+                    }),
                 fields: service.fields.filter(
                   (field) =>
                     !isRankGoalField(service, field) &&
                     service.fulfillment?.field !== field.key &&
-                    field.stage === "estimate",
+                    field.stage === "estimate" &&
+                    !optionalPreference(field),
                 ),
               },
+              // On Details the order's own fields come first, so the first
+              // screen holds "Your timezone" (R-060); optional preferences
+              // follow.
+              ...(stage === "order"
+                ? []
+                : [
+                    {
+                      id: "optional-preferences",
+                      title: t("dynamicForm.yourPreferences", {
+                        defaultValue: "Your preferences",
+                      }),
+                      fields: service.fields.filter(optionalPreference),
+                    },
+                  ]),
               {
                 id: "details",
                 title: t("dynamicForm.orderDetails", {
@@ -1110,6 +1499,17 @@ function ConfigurationForm({
                     field.stage !== "estimate",
                 ),
               },
+              ...(stage === "order"
+                ? [
+                    {
+                      id: "optional-preferences",
+                      title: t("dynamicForm.yourPreferences", {
+                        defaultValue: "Your preferences",
+                      }),
+                      fields: service.fields.filter(optionalPreference),
+                    },
+                  ]
+                : []),
             ]
               .map((group) => ({
                 ...group,
@@ -1118,8 +1518,11 @@ function ConfigurationForm({
                     (!variant || variant.required_fields.includes(field.key)) &&
                     stageIndex(field.stage) <= stageIndex(stage) &&
                     (!journey ||
-                      stage !== "order" ||
-                      field.stage === "order") &&
+                      (stage === "estimate"
+                        ? !optionalPreference(field)
+                        : stage !== "order" ||
+                          field.stage === "order" ||
+                          optionalPreference(field))) &&
                     matches(field.visible_when, values, service.fields),
                 ),
               }))
@@ -1135,14 +1538,23 @@ function ConfigurationForm({
                     // Catalog structure, not the game's slug, decides these
                     // groupings (audit §7.2).
                     preferences={
-                      stage === "estimate" &&
                       !variant &&
-                      group.id === "preferences"
+                      (group.id === "optional-preferences" ||
+                        (group.id === "preferences" && !split))
                     }
                     countingHelp={
                       stage === "estimate" && !variant && group.id === "goal"
                     }
                     issues={issues}
+                    change={changeAnswers}
+                    issueFor={(key) =>
+                      fieldIssueMessage(
+                        issues.find((issue) => issue.path === key)?.message ??
+                          "",
+                        t,
+                        locale,
+                      ) || undefined
+                    }
                     fields={group.fields}
                     service={service}
                     config={config}
@@ -1151,146 +1563,133 @@ function ConfigurationForm({
                     enhanced={
                       group.id === "goal" && stage === "estimate" && !variant
                     }
-                    renderField={(field, presentation) => (
-                      <Input
-                        key={`${field.key}:${String(uploadEpoch)}`}
-                        presentation={
-                          presentation ??
-                          // Play mode reads as radio cards (04 §5.2).
-                          (field.key === service.fulfillment?.field &&
-                          field.type === "select" &&
-                          stage === "estimate"
-                            ? { kind: "choice-cards" }
-                            : undefined)
-                        }
-                        field={rankUnitsField(
-                          service,
-                          config,
-                          // The counting help moves into "How to count stars".
-                          stage === "estimate" &&
-                            !variant &&
-                            service.rules.some(
-                              (rule) =>
-                                rule.kind === "progression" &&
-                                [rule.from_units, rule.to_units].includes(
-                                  field.key,
-                                ),
-                            )
-                            ? { ...field, help: "" }
-                            : repeatsHelp(group.fields, field)
-                              ? { ...field, help: "" }
-                              : field,
-                          values,
-                          t,
-                        )}
-                        intake={
-                          !previewPath &&
-                          field.type === "attachment" &&
-                          (!onCommit || intakeScope)
-                            ? {
-                                scope: uploadScope,
-                                onSignIn: () => {
-                                  saveConfigurationDraft(
-                                    releaseID,
-                                    service,
-                                    config,
-                                    pack,
-                                    variant?.key ?? "",
-                                    values,
-                                    automaticParents,
-                                  );
-                                },
-                                pending: (pending) => {
-                                  setUploads((previous) =>
-                                    previous[field.key] === pending
-                                      ? previous
-                                      : { ...previous, [field.key]: pending },
-                                  );
-                                },
-                              }
-                            : undefined
-                        }
-                        config={config}
-                        choiceState={packageChoiceState(
-                          service,
-                          config,
-                          field,
-                          values,
-                          automaticParents,
-                          variant,
-                          t,
-                        )}
-                        value={values[field.key]}
-                        required={
-                          field.required ||
-                          (!!field.required_when &&
-                            matches(
-                              field.required_when,
-                              values,
-                              service.fields,
-                            )) ||
-                          (variant?.required_fields.includes(field.key) ??
-                            false)
-                        }
-                        change={(value) => {
-                          const linked = changeLinkedChoice(
+                    renderField={(field, presentation) =>
+                      where &&
+                      [where.parent.key, where.child.key].includes(field.key) &&
+                      group.fields.includes(where.parent) &&
+                      group.fields.includes(where.child) ? (
+                        field.key === where.parent.key ? (
+                          <WhereYouPlay
+                            key="where-you-play"
+                            pair={where}
+                            values={values}
+                            change={changeAnswers}
+                            disabled={!hydrated || busy || unavailable}
+                            error={
+                              fieldIssueMessage(
+                                issues.find(
+                                  (issue) =>
+                                    issue.path === where.parent.key ||
+                                    issue.path === where.child.key,
+                                )?.message ?? "",
+                                t,
+                                locale,
+                              ) || undefined
+                            }
+                          />
+                        ) : null
+                      ) : (
+                        <Input
+                          key={`${field.key}:${String(uploadEpoch)}`}
+                          presentation={
+                            presentation ??
+                            // Play mode reads as radio cards (04 §5.2).
+                            (field.key === service.fulfillment?.field &&
+                            field.type === "select" &&
+                            stage === "estimate"
+                              ? { kind: "choice-cards" }
+                              : undefined)
+                          }
+                          field={rankUnitsField(
                             service,
+                            config,
+                            // The counting help moves into "How to count stars".
+                            stage === "estimate" &&
+                              !variant &&
+                              service.rules.some(
+                                (rule) =>
+                                  rule.kind === "progression" &&
+                                  [rule.from_units, rule.to_units].includes(
+                                    field.key,
+                                  ),
+                              )
+                              ? { ...field, help: "" }
+                              : repeatsHelp(group.fields, field)
+                                ? { ...field, help: "" }
+                                : field,
                             values,
-                            field.key,
-                            value,
+                            t,
+                          )}
+                          intake={
+                            !previewPath &&
+                            field.type === "attachment" &&
+                            (!onCommit || intakeScope)
+                              ? {
+                                  scope: uploadScope,
+                                  onSignIn: () => {
+                                    saveConfigurationDraft(
+                                      releaseID,
+                                      service,
+                                      config,
+                                      pack,
+                                      variant?.key ?? "",
+                                      values,
+                                      automaticParents,
+                                    );
+                                  },
+                                  pending: (pending) => {
+                                    setUploads((previous) =>
+                                      previous[field.key] === pending
+                                        ? previous
+                                        : { ...previous, [field.key]: pending },
+                                    );
+                                  },
+                                }
+                              : undefined
+                          }
+                          config={config}
+                          choiceState={packageChoiceState(
+                            service,
+                            config,
+                            field,
+                            values,
                             automaticParents,
+                            variant,
                             t,
-                          );
-                          const next = linked.answers;
-                          setAutomaticParents(linked.automatic);
-                          setChoiceNotice(linked.noticeMessage);
-                          setRaw(
-                            retainOrderDetails(
-                              visibleAnswers(service, next, stage),
-                            ),
-                          );
-                          if (stage === "estimate") journey?.invalidate();
-                          setChanged(true);
-                          setError(null);
-                          setIssues((current) =>
-                            current.filter(
-                              (issue) =>
-                                issue.path !== field.key &&
-                                (!service.fields.some(
-                                  (candidate) => candidate.key === issue.path,
-                                ) ||
-                                  service.fields.some(
-                                    (candidate) =>
-                                      candidate.key === issue.path &&
-                                      matches(
-                                        candidate.visible_when,
-                                        next,
-                                        service.fields,
-                                      ),
-                                  )),
-                            ),
-                          );
-                          setValid(false);
-                          if (!journey || stage === "estimate")
-                            setEstimate(null);
-                        }}
-                        rangeError={rankUnitsMessage(
-                          service,
-                          config,
-                          field,
-                          values,
-                          t,
-                        )}
-                        error={
-                          fieldIssueMessage(
-                            issues.find((issue) => issue.path === field.key)
-                              ?.message ?? "",
+                          )}
+                          value={values[field.key]}
+                          required={
+                            field.required ||
+                            (!!field.required_when &&
+                              matches(
+                                field.required_when,
+                                values,
+                                service.fields,
+                              )) ||
+                            (variant?.required_fields.includes(field.key) ??
+                              false)
+                          }
+                          change={(value) => {
+                            changeAnswers({ [field.key]: value });
+                          }}
+                          rangeError={rankUnitsMessage(
+                            service,
+                            config,
+                            field,
+                            values,
                             t,
-                            locale,
-                          ) || undefined
-                        }
-                      />
-                    )}
+                          )}
+                          error={
+                            fieldIssueMessage(
+                              issues.find((issue) => issue.path === field.key)
+                                ?.message ?? "",
+                              t,
+                              locale,
+                            ) || undefined
+                          }
+                        />
+                      )
+                    }
                   />
                 </section>
               ))}
@@ -1333,7 +1732,7 @@ function ConfigurationForm({
                     change={(code) => {
                       setCoupon(code);
                       journey?.invalidate();
-                      setChanged(true);
+                      setChanged(checked.current);
                       setEstimate(null);
                       setValid(false);
                       setError(null);
@@ -1383,18 +1782,24 @@ function ConfigurationForm({
                 })}
               </p>
             )}
-            <div className="configuration-actions">
-              <button
-                className="button"
-                ref={continueButton}
-                type="submit"
-                disabled={uploadPending}
-              >
-                {busy
-                  ? t("dynamicForm.checking", { defaultValue: "Checking…" })
-                  : submitLabel}
-              </button>
-            </div>
+            {/* R-062: one Continue. The custom boost's is in the summary
+                card (from 1200 px) and the bottom bar (below it). */}
+            {!liveSummary && (
+              <div className="configuration-actions">
+                <button
+                  className="button"
+                  ref={continueButton}
+                  type="submit"
+                  disabled={uploadPending}
+                  aria-disabled={goalBlocked ? true : undefined}
+                  aria-describedby={goalBlocked}
+                >
+                  {busy
+                    ? t("dynamicForm.checking", { defaultValue: "Checking…" })
+                    : submitLabel}
+                </button>
+              </div>
+            )}
             {packageRefreshed && (
               <p role="status">
                 {t("dynamicForm.packageRefreshedCheckTheCurrentDetailsAnd", {
@@ -1413,7 +1818,7 @@ function ConfigurationForm({
                 <p>
                   {t("dynamicForm.sharedFields", {
                     defaultValue:
-                      "After payment, your assigned booster can see these selected fields: {{fields}}. Temporary game access is collected separately only for play-on-account work.",
+                      "After payment, your assigned booster can see these fields: {{fields}}. Game access is requested separately, and only when the booster plays on your account.",
                     fields:
                       service.fields
                         .filter((field) =>
@@ -1427,88 +1832,91 @@ function ConfigurationForm({
               </Disclosure>
             )}
           </fieldset>
-          {!previewPath && !onCommit && !simplePackage && (
-            <SelectionSummary
-              config={config}
-              service={service}
-              values={values}
-              stage={stage}
-              fixed={!!variant}
-              editableFields={variant?.required_fields}
-              compact={liveSummary}
-              price={priceView}
-              priceDetails={
-                liveSummary && (
-                  <PriceEstimate
-                    estimate={shownEstimate}
-                    hasSurcharges={!!service.pricing?.surcharges?.length}
-                    state={priceState}
-                    message={live.message}
-                    retry={retryEstimate}
-                  />
-                )
-              }
-              retry={liveSummary ? retryEstimate : undefined}
-              barAmount={
-                liveSummary && shownEstimate?.outcome === "estimated"
-                  ? {
-                      currency: shownEstimate.currency,
-                      minor: shownEstimate.amount_minor,
-                    }
-                  : undefined
-              }
-              barEstimate={
-                liveSummary
-                  ? shownEstimate?.outcome === "estimated"
-                    ? formatMoney(
-                        shownEstimate.amount_minor,
-                        shownEstimate.currency,
-                      )
-                    : shownEstimate?.outcome === "manual_review"
-                      ? t("dynamicForm.staffWillQuote", {
-                          defaultValue: "Staff will quote",
+          {/* F-04: on a package page the price card carries the price, so
+              "Your package" shows only when a coupon priced it here. */}
+          {!previewPath &&
+            !onCommit &&
+            !simplePackage &&
+            (!variant || estimate) && (
+              <SelectionSummary
+                config={config}
+                service={service}
+                values={climbSummaryValues(service, config, values)}
+                barBlocked={goalBlocked}
+                barDisabled={uploadPending}
+                stage={stage}
+                fixed={!!variant}
+                editableFields={variant?.required_fields}
+                compact={liveSummary}
+                price={priceView}
+                pricingHref={liveSummary ? pricingHref : undefined}
+                retry={liveSummary ? retryEstimate : undefined}
+                barAmount={
+                  liveSummary && shownEstimate?.outcome === "estimated"
+                    ? {
+                        currency: shownEstimate.currency,
+                        minor: shownEstimate.amount_minor,
+                      }
+                    : undefined
+                }
+                barEstimate={
+                  liveSummary
+                    ? shownEstimate?.outcome === "estimated"
+                      ? formatMoney(
+                          shownEstimate.amount_minor,
+                          shownEstimate.currency,
+                        )
+                      : shownEstimate?.outcome === "manual_review"
+                        ? t("dynamicForm.staffWillQuote", {
+                            defaultValue: "Our team will quote",
+                          })
+                        : // The card's rule on both steps (R-045): a price
+                          // being worked out reads Updating…, never "none".
+                          priceState === "checking"
+                          ? t("priceEstimate.updating", {
+                              defaultValue: "Updating…",
+                            })
+                          : t("dynamicForm.noEstimateYet", {
+                              defaultValue: "No estimate yet",
+                            })
+                    : undefined
+                }
+                barAction={
+                  liveSummary
+                    ? stage === "estimate"
+                      ? t("dynamicForm.continue", { defaultValue: "Continue" })
+                      : t("dynamicForm.reviewOrder", {
+                          defaultValue: "Review order",
                         })
-                      : t("dynamicForm.noEstimateYet", {
-                          defaultValue: "No estimate yet",
-                        })
-                  : undefined
-              }
-              barAction={
-                liveSummary
-                  ? stage === "estimate"
-                    ? t("dynamicForm.continue", { defaultValue: "Continue" })
-                    : t("dynamicForm.reviewOrder", {
-                        defaultValue: "Review order",
-                      })
-                  : undefined
-              }
-              state={
-                unavailable
-                  ? "unavailable"
-                  : busy
-                    ? "checking"
-                    : error
-                      ? "error"
-                      : issues.length
-                        ? "invalid"
-                        : shownEstimate?.outcome === "manual_review"
-                          ? "manual"
-                          : shownEstimate?.outcome === "estimated"
-                            ? "estimated"
-                            : valid
-                              ? "valid"
-                              : liveSummary && live.state === "checking"
-                                ? "checking"
-                                : liveSummary && live.state === "error"
-                                  ? "error"
-                                  : liveSummary && live.state === "invalid"
-                                    ? "invalid"
-                                    : changed
-                                      ? "changed"
-                                      : "unchecked"
-              }
-            />
-          )}
+                    : undefined
+                }
+                state={
+                  unavailable
+                    ? "unavailable"
+                    : busy
+                      ? "checking"
+                      : error
+                        ? "error"
+                        : issues.length
+                          ? "invalid"
+                          : shownEstimate?.outcome === "manual_review"
+                            ? "manual"
+                            : shownEstimate?.outcome === "estimated"
+                              ? "estimated"
+                              : valid
+                                ? "valid"
+                                : liveSummary && live.state === "checking"
+                                  ? "checking"
+                                  : liveSummary && live.state === "error"
+                                    ? "error"
+                                    : liveSummary && live.state === "invalid"
+                                      ? "invalid"
+                                      : changed
+                                        ? "changed"
+                                        : "unchecked"
+                }
+              />
+            )}
         </div>
         <Issues issues={issues} />
         <ErrorNotice error={error} hideIssues />
@@ -1705,15 +2113,24 @@ function ConfigurationForm({
             />
           ))}
         {unavailable && (
-          <p role="status">
-            {t("dynamicForm.thisOfferingIsCurrentlyUnavailable", {
-              defaultValue: "This offering is currently unavailable.",
+          <p role="status" id={unavailableNote} tabIndex={-1}>
+            {t("priceEstimate.thisOfferingIsCurrentlyUnavailable", {
+              defaultValue: "This isn’t available to order right now.",
             })}
           </p>
         )}
       </form>
     </FieldValidation>
   );
+}
+
+/** The field keys a visibility or requirement condition reads. */
+function conditionFields(condition: Condition | undefined): string[] {
+  if (!condition) return [];
+  return [
+    ...(condition.field ? [condition.field] : []),
+    ...condition.children.flatMap(conditionFields),
+  ];
 }
 
 export default function DynamicForm(

@@ -1,4 +1,3 @@
-import { relativeTime } from "../i18n/date";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -12,6 +11,7 @@ import {
 } from "./order-activity";
 import { OrderStatusBanner } from "./order-status-banner";
 import { OrderTimeline } from "./order-timeline";
+import { formatRelative } from "../ui/format";
 import type { OrderEvent } from "./model";
 import type { OrderActivity } from "./order-work";
 
@@ -142,13 +142,25 @@ it("names the viewer, the booster and support correctly", () => {
   expect(whoLabel("admin", "system", "PLAYORA")).toBe("PLAYORA");
 });
 
-it("counts time in plain words", () => {
+it("counts time in plain words under 24 hours only (R-006)", () => {
   const now = Date.parse("2026-11-06T14:32:00Z");
-  expect(relativeTime("2026-11-06T14:31:50Z", now)).toBe("just now");
-  expect(relativeTime("2026-11-06T14:29:00Z", now)).toBe("3 min ago");
-  expect(relativeTime("2026-11-06T11:32:00Z", now)).toBe("3 h ago");
-  expect(relativeTime("2026-11-05T14:32:00Z", now)).toBeNull();
-  expect(relativeTime("2026-11-01T14:32:00Z", now)).toBeNull();
+  expect(formatRelative("2026-11-06T14:31:50Z", now)).toBe("just now");
+  expect(formatRelative("2026-11-06T14:29:00Z", now)).toBe("3 min ago");
+  expect(formatRelative("2026-11-06T11:32:00Z", now)).toBe("3 h ago");
+  expect(formatRelative("2026-11-05T14:32:00Z", now)).toBeNull();
+  expect(formatRelative("2026-11-07T14:32:00Z", now)).toBeNull();
+});
+
+it("gives a relative time its absolute time as title and name", () => {
+  vi.useFakeTimers({ now: new Date("2026-11-06T14:35:00Z") });
+  render(<LatestUpdate update={update} viewer="customer" orderID="order" />);
+  const time = screen.getByText("3 min ago");
+  expect(time.tagName).toBe("TIME");
+  expect(time).toHaveAttribute(
+    "title",
+    expect.stringMatching(/^6 Nov, \d\d:\d\d$/),
+  );
+  expect(time).toHaveAttribute("aria-label", time.getAttribute("title"));
 });
 
 it("maps every action to a sentence, with a fallback", () => {
@@ -289,7 +301,9 @@ it("banner: one primary action, a filled chip for your turn and a blocked edge",
   expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
     "Add your Zone ID.",
   );
-  expect(screen.getByText("Your turn")).toHaveAttribute("data-mine", "true");
+  // Round 8 (F3): the customer's banner has no chip; the pill by the h1
+  // states whose move it is.
+  expect(screen.queryByText("Your turn")).toBeNull();
   // Earlier channel and form params never leak into another section's link.
   expect(screen.getByRole("link", { name: "Add details" })).toHaveAttribute(
     "href",
@@ -298,23 +312,69 @@ it("banner: one primary action, a filled chip for your turn and a blocked edge",
   expect(container.querySelectorAll("a.button")).toHaveLength(1);
 });
 
-it("banner: other turns are outlined, with no button when none is needed", () => {
-  render(
+it("banner: a staff decision's way in is an edit entry, hidden on an admin phone (round 14, S2)", () => {
+  const banner = (edit?: boolean) =>
+    render(
+      <MemoryRouter initialEntries={["/admin/orders/one"]}>
+        <OrderStatusBanner
+          clarity={{
+            chip: "Your turn",
+            headline: "New request to price.",
+            reason: "The customer is waiting.",
+            action: {
+              label: "Prepare quote",
+              section: "quote",
+              ...(edit ? { edit } : {}),
+            },
+            blocked: false,
+          }}
+          viewer="admin"
+          orderID="one"
+          update={null}
+        />
+      </MemoryRouter>,
+    ).container;
+  expect(
+    banner(true).querySelector(".order-status-action[data-edit-entry]"),
+  ).not.toBeNull();
+  expect(
+    banner().querySelector(".order-status-action[data-edit-entry]"),
+  ).toBeNull();
+});
+
+it("banner: staff see the turn chip; other turns are outlined, with no button when none is needed", () => {
+  const { rerender } = render(
     <MemoryRouter>
       <OrderStatusBanner
         clarity={{
-          chip: "PLAYORA's turn",
-          headline: "We're confirming your suggested time.",
+          chip: "Your turn",
+          headline: "Assign a booster.",
           reason: "",
-          blocked: true,
+          blocked: false,
         }}
-        viewer="customer"
+        viewer="admin"
         orderID="one"
         update={null}
       />
     </MemoryRouter>,
   );
-  expect(screen.getByText("PLAYORA's turn")).not.toHaveAttribute("data-mine");
+  expect(screen.getByText("Your turn")).toHaveAttribute("data-mine", "true");
+  rerender(
+    <MemoryRouter>
+      <OrderStatusBanner
+        clarity={{
+          chip: "Customer's turn",
+          headline: "Nothing to do until the customer pays.",
+          reason: "",
+          blocked: true,
+        }}
+        viewer="admin"
+        orderID="one"
+        update={null}
+      />
+    </MemoryRouter>,
+  );
+  expect(screen.getByText("Customer's turn")).not.toHaveAttribute("data-mine");
   expect(screen.queryByRole("link")).not.toBeInTheDocument();
 });
 
@@ -344,5 +404,82 @@ it("banner: the sign-in link carries the agreed chat parameters", () => {
   ).toHaveAttribute(
     "href",
     "/admin/orders/one?section=messages&channel=coordination&form=game_access",
+  );
+});
+
+it("staff banner chip only names a turn, never repeats the status (round 9, G7)", () => {
+  for (const chip of ["Finished", "Closed", "Paused", "In progress"] as const) {
+    const { unmount } = render(
+      <MemoryRouter>
+        <OrderStatusBanner
+          clarity={{ chip, headline: "Status.", reason: "", blocked: false }}
+          viewer="admin"
+          orderID="one"
+          update={null}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText(chip)).toBeNull();
+    unmount();
+  }
+});
+
+it("banner: its action steps back to secondary on the section it leads to (Y6)", () => {
+  const banner = (entry: string) =>
+    render(
+      <MemoryRouter initialEntries={[entry]}>
+        <OrderStatusBanner
+          clarity={{
+            chip: "Your turn",
+            headline: "Work is paused.",
+            reason: "",
+            action: { label: "Resume work", section: "fulfillment" },
+            blocked: false,
+          }}
+          viewer="admin"
+          orderID="one"
+          update={null}
+        />
+      </MemoryRouter>,
+    ).container.querySelector(".order-status-action a");
+  // Elsewhere it is the record's one primary.
+  expect(banner("/admin/orders/one")).toHaveAttribute("class", "button");
+  // On the Work section, that section's own control is the primary.
+  expect(banner("/admin/orders/one?section=fulfillment")).toHaveAttribute(
+    "class",
+    "button secondary",
+  );
+});
+
+it("banner: on a staff record's working section, a link elsewhere steps back but a decision stays primary (Y6)", () => {
+  const banner = (entry: string, edit: boolean) =>
+    render(
+      <MemoryRouter initialEntries={[entry]}>
+        <OrderStatusBanner
+          clarity={{
+            chip: "Your turn",
+            headline: "Waiting on you.",
+            reason: "",
+            action: edit
+              ? { label: "Prepare quote", section: "quote", edit: true }
+              : { label: "Message customer", section: "messages" },
+            blocked: false,
+          }}
+          viewer="admin"
+          orderID="one"
+          update={null}
+        />
+      </MemoryRouter>,
+    ).container.querySelector(".order-status-action a");
+  // A link elsewhere: primary on Overview, secondary on the Quote section.
+  expect(banner("/admin/orders/one", false)).toHaveAttribute("class", "button");
+  expect(banner("/admin/orders/one?section=quote", false)).toHaveAttribute(
+    "class",
+    "button secondary",
+  );
+  // A decision stays the primary on another section (Request).
+  expect(banner("/admin/orders/one?section=request", true)).toHaveAttribute(
+    "class",
+    "button",
   );
 });

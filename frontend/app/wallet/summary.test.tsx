@@ -11,9 +11,11 @@ it("shows one shared credit total while explaining overlapping category limits",
     eligible_promo_by_category: { shop: "0", accounts: "500", boosting: "500" },
   });
   render(<SpendingCreditSummary balance={balance} />);
-  expect(
-    screen.getByRole("heading", { name: "USD 5.00 spending credit" }),
-  ).toBeVisible();
+  const heading = screen.getByRole("heading", {
+    name: "USD 5.00 spending credit",
+  });
+  expect(heading).toBeVisible();
+  expect(heading.querySelector(".money")).toHaveTextContent(/^USD 5\.00$/);
   expect(
     screen.getByText(/cannot be withdrawn and has no expiry/),
   ).toBeVisible();
@@ -21,7 +23,12 @@ it("shows one shared credit total while explaining overlapping category limits",
     screen.getByText(/These limits are not separate balances/),
   ).not.toBeVisible();
   fireEvent.click(screen.getByText("Eligible categories and shared limits"));
-  expect(screen.getAllByText("Up to USD 5.00")).toHaveLength(2);
+  const limits = screen.getAllByRole("definition");
+  expect(limits).toHaveLength(2);
+  for (const limit of limits) {
+    expect(limit).toHaveTextContent(/^Up to USD 5\.00$/);
+    expect(limit.querySelector(".money")).toHaveTextContent(/^USD 5\.00$/);
+  }
   expect(
     screen.getByText(/These limits are not separate balances/),
   ).toBeVisible();

@@ -2,6 +2,8 @@ import { createTranslator, type Translator } from "../i18n/runtime";
 import type { Locale } from "../i18n/locale";
 import { createFormatters } from "../i18n/format";
 import type { PriceReview } from "./model";
+import { formatDate } from "../i18n/date";
+import { localZone } from "../ui/format";
 
 // Automatic supplier price check formatting. Amounts are never rounded: supplier
 // totals keep every supplied decimal and our prices are exact cents.
@@ -121,25 +123,18 @@ export function intervalLabel(
   });
 }
 
+// The one formatter (R-006), in the runtime's own zone as before.
 export function shortTime(
   iso: string,
   now = new Date(),
   locale: Locale = "en",
 ): string {
-  const value = new Date(iso);
-  if (Number.isNaN(value.getTime())) return "";
-  const options: Intl.DateTimeFormatOptions = {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  };
-  if (value.getFullYear() !== now.getFullYear()) options.year = "numeric";
-  return new Intl.DateTimeFormat(
-    locale === "en" ? "en-GB" : locale,
-    options,
-  ).format(value);
+  return formatDate(iso, {
+    style: "date-time",
+    timeZone: localZone(),
+    now,
+    locale,
+  });
 }
 
 export function shortDate(
@@ -147,27 +142,11 @@ export function shortDate(
   now = new Date(),
   locale: Locale = "en",
 ): string {
-  const value = new Date(iso);
-  if (Number.isNaN(value.getTime())) return "";
-  const options: Intl.DateTimeFormatOptions = {
-    day: "numeric",
-    month: "short",
-  };
-  if (value.getFullYear() !== now.getFullYear()) options.year = "numeric";
-  return new Intl.DateTimeFormat(
-    locale === "en" ? "en-GB" : locale,
-    options,
-  ).format(value);
+  return formatDate(iso, { style: "date", timeZone: localZone(), now, locale });
 }
 
 export function clockTime(iso: string, locale: Locale = "en"): string {
-  const value = new Date(iso);
-  if (Number.isNaN(value.getTime())) return "";
-  return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : locale, {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(value);
+  return formatDate(iso, { style: "time", timeZone: localZone(), locale });
 }
 
 type Tone = "warning" | "danger" | "neutral";

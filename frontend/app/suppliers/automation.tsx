@@ -6,6 +6,7 @@ import {
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
+import { useEditorLock } from "../admin/editor-lock";
 import {
   useContext,
   useEffect,
@@ -41,13 +42,20 @@ import "./automation.css";
 export function ShopAutomation({
   accessLost,
   compact = false,
+  onSettled,
 }: {
   accessLost: () => void;
   compact?: boolean;
+  /** Called once the rules read has answered (Y2: the page reveals together). */
+  onSettled?: () => void;
 }) {
   const { t } = useI18n("suppliers");
   const identity = useContext(AuthorizedIdentity);
   const resource = useResource("/admin/shop/automation", automationRulesSchema);
+  const settled = !!resource.data || !!resource.error;
+  useEffect(() => {
+    if (settled) onSettled?.();
+  }, [settled, onSettled]);
   const enabledGames =
     resource.data?.rules.filter((rule) => rule.enabled).length ?? 0;
   const [editing, setEditing] = useState<string | null>(null);
@@ -223,6 +231,7 @@ function AutomationGame({
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState<LocalizedText>("");
   const manage = useRef<HTMLButtonElement>(null);
+  const locked = useEditorLock();
   const previousEditing = useRef(editing);
   useEffect(() => {
     if (previousEditing.current && !editing) manage.current?.focus();
@@ -309,27 +318,31 @@ function AutomationGame({
             }}
           />
         </p>
-      ) : editing ? (
-        <AutomationEditor
-          key={rule.game_id}
-          rule={rule}
-          changed={changed}
-          close={(saved) => {
-            if (saved)
-              setNotice(
-                localizedText(
-                  "suppliers:automation.automationSettingsSavedPurchasingControlsAreUnchanged",
-                  {
-                    defaultValue:
-                      "Automation settings saved. Purchasing controls are unchanged.",
-                  },
-                ),
-              );
-            close();
-          }}
-          accessLost={accessLost}
-        />
-      ) : (
+      ) : null}
+      {rule.supported && editing && (
+        <div hidden={locked}>
+          <AutomationEditor
+            key={rule.game_id}
+            rule={rule}
+            changed={changed}
+            close={(saved) => {
+              if (saved)
+                setNotice(
+                  localizedText(
+                    "suppliers:automation.automationSettingsSavedPurchasingControlsAreUnchanged",
+                    {
+                      defaultValue:
+                        "Automation settings saved. Purchasing controls are unchanged.",
+                    },
+                  ),
+                );
+              close();
+            }}
+            accessLost={accessLost}
+          />
+        </div>
+      )}
+      {rule.supported && (!editing || locked) && (
         <>
           <p className="quiet">
             {t("automation.markupFixedPricesAndStaff", {
@@ -407,32 +420,37 @@ function AutomationGame({
             <p role="status">{resolveLocalizedText(notice, t, locale)}</p>
           )}
           <div className="button-row">
-            <button
-              ref={manage}
-              type="button"
-              className="button compact"
-              disabled={busy || otherEditing}
-              onClick={() => {
-                setNotice("");
-                edit();
-              }}
-            >
-              {t("automation.manageAutomation", {
-                defaultValue: "Manage automation",
-              })}
-            </button>
-            <Action
-              disabled={busy || otherEditing || !rule.enabled}
-              onClick={() => void run()}
-            >
-              {busy
-                ? t("automation.requestingRefresh", {
-                    defaultValue: "Requesting refresh…",
-                  })
-                : t("automation.refreshCatalogNow", {
-                    defaultValue: "Refresh catalog now",
+            {!locked && (
+              <>
+                <button
+                  ref={manage}
+                  type="button"
+                  className="button compact secondary"
+                  disabled={busy || otherEditing}
+                  onClick={() => {
+                    setNotice("");
+                    edit();
+                  }}
+                >
+                  {t("automation.manageAutomation", {
+                    defaultValue: "Manage automation",
                   })}
-            </Action>
+                </button>
+                <Action
+                  variant="secondary"
+                  disabled={busy || otherEditing || !rule.enabled}
+                  onClick={() => void run()}
+                >
+                  {busy
+                    ? t("automation.requestingRefresh", {
+                        defaultValue: "Requesting refresh…",
+                      })
+                    : t("automation.refreshCatalogNow", {
+                        defaultValue: "Refresh catalog now",
+                      })}
+                </Action>
+              </>
+            )}
             <Link
               className="button secondary"
               to={`/admin/shop?game=${rule.game_id}`}

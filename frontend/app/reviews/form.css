@@ -25,3 +25,47 @@
     border-top: 1px solid var(--line, var(--line));
   }
 }
+
+/* Round 11 (J7): withdrawing a review is secondary with danger text, behind
+   a confirm; "Edit and resubmit" stays the section's primary. */
+@layer features {
+  /* R-026's anchored room, also while the arrival scroll runs before the
+     panel has its id (round 38). */
+  .purchase-review-panel {
+    scroll-margin-top: var(--space-4);
+  }
+  .btn.review-withdraw {
+    color: var(--danger);
+  }
+}
+
+/* Round 12 (L10): the primary first. Stacked on phones (Edit and resubmit
+   above Withdraw); from 768 side by side, primary first, as in the withdraw
+   confirm. The open editor and the ineligible note take the full row. */
+@layer features {
+  .purchase-review-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+    margin-block-start: var(--space-4);
+  }
+  .purchase-review-actions > :is(.purchase-review-editor, p, [role="group"]) {
+    align-self: stretch;
+    margin-block: 0;
+  }
+  /* Withdraw's error region takes no space until it has an error. */
+  .purchase-review-actions > [role="group"]:empty {
+    display: none;
+  }
+  @media (width >= 768px) {
+    .purchase-review-actions {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .purchase-review-actions > :is(.purchase-review-editor, p, [role="group"]) {
+      flex-basis: 100%;
+    }
+  }
+}

@@ -15,6 +15,7 @@ import { errorMessage, userSchema, type User } from "../identity/api";
 import { ListFilters, type FilterValues } from "../ui/list-filters";
 import { useResource } from "../orders/resource";
 import { StatusBadge } from "../ui/primitives";
+import { ListPill, pillText } from "../ui/list-rows";
 import {
   DataTable,
   TablePagination,
@@ -97,26 +98,25 @@ function DirectoryView({
     {
       key: "role",
       header: t("admin:copy.role", { defaultValue: "Role" }),
-      cell: (user) => roleLabel(user.role, t),
+      // AB1: a role in plain words, never a raw key.
+      cell: (user) => pillText(roleLabel(user.role, t)),
       defaultHidden: audience !== "admin",
     },
     {
       key: "state",
       header: t("admin:copy.account", { defaultValue: "Account" }),
+      // Admin tables omit the default state (R-004): an active account
+      // shows nothing; only the exceptions carry a status.
       cell: (user) =>
         user.deleted ? (
-          <StatusBadge>
+          <ListPill tone="closed">
             {t("directory.profileErased", { defaultValue: "Profile erased" })}
-          </StatusBadge>
+          </ListPill>
         ) : user.suspended ? (
           <StatusBadge tone="warning">
             {t("directory.suspended", { defaultValue: "Suspended" })}
           </StatusBadge>
-        ) : (
-          <StatusBadge tone="positive">
-            {t("directory.active", { defaultValue: "Active" })}
-          </StatusBadge>
-        ),
+        ) : null,
       sortValue: (user) =>
         user.deleted ? "erased" : user.suspended ? "suspended" : "active",
     },
@@ -237,6 +237,7 @@ function DirectoryView({
         identity.session.capabilities.includes("owner") && (
           <Disclosure
             className="staff-invitation-disclosure"
+            data-edit-entry
             summary={t("admin:copy.addStaffAccess", {
               defaultValue: "Add staff access",
             })}
@@ -316,8 +317,11 @@ function DirectoryView({
         }}
       />
       {completed && <p role="status">{completed.message}</p>}
+      {/* Round 12 (L3): announced, not painted. The line took a row above
+          the table until the read answered, then went, pulling the table up
+          (CLS 0.01–0.02); the table shows its own skeleton meanwhile. */}
       {resource.loading && (
-        <p role="status">
+        <p role="status" className="ui-visually-hidden">
           {t("directory.loadingIdentities", {
             defaultValue: "Loading identities…",
           })}
@@ -341,6 +345,37 @@ function DirectoryView({
         onRetry={resource.reload}
         rowKey={(user) => user.id}
         rowName={name}
+        // R-091 (round 9, G4): below 1024 a card: the name link, an
+        // account-state pill only for an exception, then the facts that
+        // have a value (no empty "Account" row).
+        card={(user) => ({
+          badge: user.deleted ? (
+            <ListPill tone="closed">
+              {t("directory.profileErased", { defaultValue: "Profile erased" })}
+            </ListPill>
+          ) : user.suspended ? (
+            <StatusBadge tone="warning">
+              {t("directory.suspended", { defaultValue: "Suspended" })}
+            </StatusBadge>
+          ) : undefined,
+          lines: [
+            [
+              user.email,
+              audience === "admin" ? pillText(roleLabel(user.role, t)) : "",
+              audience === "customer"
+                ? ""
+                : user.mfa_enabled
+                  ? t("directory.authenticatorOn", {
+                      defaultValue: "Authenticator on",
+                    })
+                  : t("directory.authenticatorOff", {
+                      defaultValue: "Authenticator off",
+                    }),
+            ]
+              .filter(Boolean)
+              .join(" · "),
+          ],
+        })}
         rowLink={(user) => ({
           to: personRecord(user) ?? record.href(user.id),
           label: name(user),

@@ -47,7 +47,6 @@
     "payFromYourWallet": "Bayar dari dompet Anda",
     "creditUsedFirst": "Kredit digunakan terlebih dahulu",
     "afterPayment": "Setelah pembayaran",
-    "thisCheckExpired": "Pemeriksaan ini kedaluwarsa.",
     "checkAgain": "Periksa lagi",
     "earlierCryptoCheckout": "Pembayaran kripto sebelumnya",
     "supportCanCheckTheOriginalPaymentPlease": "Jangan bayar pesanan ini untuk kedua kalinya. Tim bantuan dapat memeriksa pembayaran pertama.",
@@ -73,9 +72,6 @@
     "madeUpOf": "Terdiri dari {{value}}.",
     "topUpsHaveAMinimumAmount": "<amount/> Isi ulang memiliki jumlah minimum.",
     "cashCredit": "<detail/> tunai · <detail1/> kredit",
-    "cash": "<detail/> tunai <content/>",
-    "beingChecked2": "{{amount}} · Sedang diperiksa",
-    "creditLabel": "kredit",
     "refused": "Proses tidak berhasil. Periksa jumlahnya dan coba lagi.",
     "payAmount": "Bayar {{amount}}",
     "nextBoost": "Berikutnya: PLAYORA menugaskan booster. Ikuti perkembangannya di pesanan Anda.",
@@ -84,20 +80,23 @@
     "cashAndCredit": "{{cash}} tunai dan {{credit}} kredit",
     "cashOnly": "{{cash}} tunai",
     "creditFirst": "Kredit digunakan terlebih dahulu. Pengembalian dana kembali ke sumber tunai dan kredit yang sama.",
-    "paidFromTheirWallet": "{{amount}} dibayar dari dompet mereka",
-    "paidFromYourWallet": "{{amount}} dibayar dari dompet Anda",
-    "paidAmount": "{{amount}} dibayar"
+    "beingCheckedRich": "<amount/> · Sedang diperiksa",
+    "paidAmountRich": "<amount/> dibayar",
+    "paidFromYourWalletRich": "<amount/> dibayar dari dompet Anda",
+    "paidFromTheirWalletRich": "<amount/> dibayar dari dompet mereka",
+    "cashOnlyRich": "<detail/> tunai",
+    "walletCheckExpired": "Pemeriksaan dompet ini sudah kedaluwarsa."
   },
   "refundRows": {
     "refunds": "Pengembalian dana",
     "cancelled": "Dibatalkan",
     "seeItInYourWallet": "Lihat di dompet Anda",
     "refundTerms": "Ketentuan pengembalian dana",
-    "toYourWallet": "{{value}} ke dompet Anda",
     "sentToWallet": "Dikirim ke dompet Anda",
     "waitingForApproval": "Menunggu persetujuan",
     "cashAndCreditBack": "{{cash}} tunai dan {{credit}} kredit dikembalikan.",
-    "cashBackOnly": "{{cash}} tunai dikembalikan."
+    "cashBackOnly": "{{cash}} tunai dikembalikan.",
+    "toYourWalletRich": "<amount/> ke dompet Anda"
   },
   "refunds": {
     "refunds": "Pengembalian dana",
@@ -177,12 +176,10 @@
     "retryExactRefundProposal": "Coba ulang usulan pengembalian dana yang sama",
     "proposeRefund": "Usulkan pengembalian dana",
     "proposeAnotherRefund": "Usulkan pengembalian dana lain",
-    "refundUSD": "Pengembalian dana · USD {{value}}",
     "wallet": "Dompet {{beneficiaryId}}",
     "acceptedWalletAmountUSDReviewedSettlement": "Jumlah yang disepakati untuk dompet: USD {{amount}}. Penyelesaian yang ditinjau: USD {{amount1}} {{value}}",
     "creditedToWalletUSD": "Dikreditkan ke dompet · USD {{credit}}",
     "cashRestoredUSDRestrictedSpendingCredit": "Tunai dipulihkan: USD {{amount}} · Kredit belanja terbatas dipulihkan: USD {{amount1}}. Kredit belanja mempertahankan batasan kategori aslinya.",
-    "proposedWalletCreditUSD2": "Kredit dompet yang diusulkan · USD {{amount}}",
     "wallet2": "{{value}} · Dompet {{id}}",
     "totalRefundUSDCashRestoredUSD": "Total pengembalian dana: USD {{amount}} · Tunai dipulihkan: USD {{amount1}} · Kredit belanja dipulihkan: USD {{amount2}}.",
     "spendingCreditKeepsItsOriginalCategoryRestrictions2": "Kredit belanja mempertahankan batasan kategori aslinya dan tidak dapat ditarik. {{value}}",
@@ -196,12 +193,12 @@
     "iReviewedTheEligibilityAndExactCredit": "Saya telah meninjau kelayakan dan kredit tepat USD {{credit}} ke dompet {{value}}",
     "iAgreeToReceiveUSDInMy": "Saya setuju menerima USD {{credit}} di dompet PLAYORA untuk kewajiban awal {{amount}} {{value}}",
     "iReviewedUSDCashAndUSDSpending": "Saya meninjau USD {{value}} tunai dan USD {{value1}} kredit belanja untuk {{value2}} (dompet {{id}})",
-    "pendingReview_one": "{{count, number}} catatan pengembalian dana perlu ditinjau. Buka riwayat untuk status terkini dan usulan kredit dompet.",
-    "pendingReview_other": "{{count, number}} catatan pengembalian dana perlu ditinjau. Buka riwayat untuk status terkini dan usulan kredit dompet.",
     "walletShownInRecord": "yang ditampilkan dalam catatan ini",
     "creditSellerWallet": "Kreditkan dompet penjual",
     "thisCustomer": "pelanggan ini",
-    "cancelledAfterReview": " · Dibatalkan setelah ditinjau."
+    "cancelledAfterReview": " · Dibatalkan setelah ditinjau.",
+    "proposedWalletCreditRich": "Kredit dompet yang diusulkan · <amount/>",
+    "stillOpen_other": "{{count, number}} pengembalian dana masih terbuka. Buka riwayat pengembalian dana untuk melihat status dan kredit dompet yang ditawarkan kepada Anda."
   },
   "cases": {
     "tryAgain": "Coba lagi",
@@ -288,19 +285,19 @@
     "youAlreadyHaveAnOpenCaseReply": "Anda sudah memiliki kasus terbuka. Balas di sana. <content/>",
     "pLAYORASupport2": "Dukungan PLAYORA · <content/>",
     "pastCases": "Kasus sebelumnya · {{count, number}}",
-    "refundToWallet": "Pengembalian dana: {{amount}} ke dompet Anda",
     "afterAcknowledgement": "setelah pengakuan; tenggat lebih lambat yang sudah ada dipertahankan",
-    "fromDelivery": "sejak pengiriman"
+    "fromDelivery": "sejak pengiriman",
+    "refundToWalletRich": "Pengembalian dana: <amount/> ke dompet Anda",
+    "phoneCaseState": "Kasus: {{state}}",
+    "phoneLastDecision": "Keputusan terakhir: {{decision}}"
   },
   "finance": {
     "finance": "Keuangan",
-    "order": "Pesanan {{value}}",
     "financeSectionsKeepUnsavedPolicyPayoutAnd": "Bagian Keuangan menyimpan detail kebijakan, pembayaran, dan penyelesaian yang belum disimpan. Keluar dari Keuangan atau mengganti halaman pembayaran akan membuang draf tersebut.",
     "financeViews": "Tampilan keuangan",
     "reviewReceivedFundsPaymentExceptionsAndCheckout": "Tinjau dana diterima, pengecualian pembayaran, dan kebijakan pembayaran. Harga pesanan dan tanda terima kripto tetap terpisah.",
     "paymentQueue": "Antrean pembayaran",
     "paymentFilter": "Filter pembayaran",
-    "refreshFinance": "Perbarui keuangan",
     "loadingPaymentQueue": "Memuat antrean pembayaran…",
     "noMatchingPaymentAttempts": "Tidak ada percobaan pembayaran yang cocok.",
     "latestPayments": "Pembayaran terbaru",
@@ -313,7 +310,8 @@
     "hostedCheckout": "Pembayaran terhosting",
     "attempt": "Percobaan {{id}}",
     "payment": "Pembayaran {{paymentId}}",
-    "checked": "{{value}} · Diperiksa {{value1}}"
+    "checked": "{{value}} · Diperiksa {{value1}}",
+    "orderReferenceRich": "Pesanan <id/>"
   },
   "afterCancellation": {
     "done": "Selesai",
@@ -553,25 +551,24 @@
     "noObservationRecorded": "Tidak ada pengamatan tercatat",
     "theLatestProviderCheckFailedAnyAmounts": "Pemeriksaan penyedia terbaru gagal. Jumlah yang ditampilkan berasal dari pengamatan sebelumnya di atas.",
     "usePaymentForReconciliation": "Gunakan pembayaran {{paymentId}} untuk rekonsiliasi",
-    "providerPaymentSummary": "Pembayaran penyedia {{reference}} · {{status}}"
+    "providerPayment": "Pembayaran penyedia {{reference}}"
   },
   "caseQueue": {
     "openServiceCases": "Kasus layanan terbuka",
-    "refreshCaseQueue": "Perbarui antrean kasus",
     "noOpenCases": "Tidak ada kasus terbuka.",
     "firstCases": "Kasus pertama",
     "moreCases": "Kasus lainnya",
     "outgoingExceptions": "Pengecualian transfer keluar",
-    "refreshOutgoingExceptions": "Perbarui pengecualian transfer keluar",
     "noOutgoingExceptionsRecorded": "Tidak ada pengecualian transfer keluar tercatat.",
     "firstOutgoingExceptions": "Pengecualian keluar pertama",
     "moreOutgoingExceptions": "Pengecualian keluar lainnya",
-    "order": "{{value}} · Pesanan {{value1}}",
     "automaticProviderTransfersProviderObservationsCannot": "Transfer otomatis penyedia: {{value}}. Pengamatan penyedia tidak dapat menghasilkan persetujuan.",
     "inspectProviderTransfer": "Periksa transfer penyedia {{paymentId}}",
     "enabled": "aktif",
     "paused": "dijeda",
-    "statusUnavailable": "status tidak tersedia"
+    "statusUnavailable": "status tidak tersedia",
+    "orderReference": "Pesanan {{id}}",
+    "loadingServiceCases": "Memuat kasus layanan…"
   },
   "manualPayout": {
     "payoutCompletionRecordedByStaff": "Penyelesaian pembayaran dicatat staf",
@@ -603,16 +600,16 @@
     "noProviderReferenceConfirmed": "Belum ada referensi penyedia terkonfirmasi.",
     "notRecorded": "Tidak tercatat",
     "transfer": "Transfer {{id}}.",
-    "revision": "Revisi {{version}} · {{value}}",
     "actualWalletCreditUSDCashUSD": "Kredit dompet aktual: USD {{amount}} · Tunai: USD {{amount1}} · Kredit terbatas: USD {{amount2}}.",
     "reviewedSellerPayableUSDOriginalAccepted": "Jumlah terutang penjual yang ditinjau: USD {{amount}}. Nilai bersih awal yang disetujui: USD {{amount1}}.",
-    "attempt": "Percobaan {{id}} · {{value}}",
     "evidenceRequiresReview": "Bukti perlu ditinjau: {{value}}.",
     "inspectOutgoingReference": "Periksa referensi keluar {{providerId}}",
     "staffRecordedTransactionCompletedNotAutomatically": "Transaksi dicatat staf: {{transactionHash}} · Selesai <time/>. Tidak diverifikasi otomatis di blockchain.",
     "lastMatchedProviderCheck": "Pemeriksaan penyedia cocok terakhir: <content/>",
     "destinationAtThisRevision": "Tujuan pada revisi ini: {{address}}",
-    "providerReference": "Referensi penyedia {{providerId}}"
+    "providerReference": "Referensi penyedia {{providerId}}",
+    "revisionNumber": "Revisi {{version}}",
+    "attemptId": "Percobaan {{id}}"
   },
   "policyWorkspace": {
     "checkingPaymentPolicy": "Memeriksa kebijakan pembayaran…",
@@ -811,5 +808,26 @@
     "missed_target": "Ketentuan target tidak tercapai",
     "refund_basis": "Ketentuan perhitungan pengembalian dana",
     "refund_fees": "Ketentuan biaya pengembalian dana"
+  },
+  "staffLine": {
+    "unknownState": "Sedang direkonsiliasi · status {{state}}",
+    "new": "Menyiapkan checkout",
+    "creating": "Meminta tautan pembayaran",
+    "uncertain": "Pembuatan faktur belum terkonfirmasi · sedang direkonsiliasi",
+    "awaiting_payment": "Menunggu pelanggan membayar",
+    "confirming": "Dana terdeteksi · diproses penyedia",
+    "settled": "Terverifikasi dan dialokasikan ke pesanan",
+    "closed": "Checkout ditutup",
+    "exception": "Perlu tinjauan keuangan",
+    "underpaid": "Kurang bayar · perlu tinjauan keuangan",
+    "overpaid": "Kelebihan bayar · pesanan lunas, kelebihan dicatat untuk ditinjau",
+    "network_review": "Dana dilaporkan · jaringan sedang diverifikasi",
+    "wrong_route": "Aset atau jaringan berbeda · perlu tinjauan keuangan",
+    "timing_review": "Tiba setelah batas waktu checkout · perlu ditinjau",
+    "retired_contract": "Dana untuk perjanjian yang ditutup · pesanan tidak diaktifkan kembali",
+    "duplicate_payment": "Perjanjian sudah didanai · dana tambahan perlu ditinjau",
+    "payment_reversed": "Penyedia melaporkan pembatalan · pekerjaan ditahan",
+    "invoice_uncertain": "Pembuatan faktur belum terkonfirmasi · sedang diperiksa",
+    "reviewCount_other": "Sedang direkonsiliasi · {{count, number}} pembayaran penyedia perlu ditinjau"
   }
 }

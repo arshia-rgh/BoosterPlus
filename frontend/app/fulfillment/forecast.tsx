@@ -1,4 +1,3 @@
-import { formatDate, useTimeZone } from "../ui/format";
 import { createTranslator, type Translator } from "../i18n/runtime";
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
@@ -14,31 +13,31 @@ import {
   type Forecast,
   type Work,
 } from "./model";
+import { formatTimeRange, useTimeZone } from "../ui/format";
 
 export function ForecastRange({ forecast }: { forecast: Forecast }) {
   const { t, locale, i18n } = useI18n("fulfillment");
+  // R-006: each window is one range, the zone once and only when it is not
+  // the viewer's. The viewer's zone comes from the SSR-safe hook.
   const viewerZone = useTimeZone();
-  const date = (value: string) =>
-    formatDate(value, {
-      style: "date-time",
-      locale,
+  const range = (start: string, end: string) =>
+    formatTimeRange(start, end, {
       timeZone: forecast.zone,
       viewerZone,
+      locale,
     });
   return (
     <div>
       <p>
-        {t("fulfillment:forecast.startRange", {
-          defaultValue: "Estimated start window: {{start}} – {{end}}",
-          start: date(forecast.start_earliest),
-          end: date(forecast.start_latest),
+        {t("fulfillment:forecast.startWindow", {
+          defaultValue: "Estimated start window: {{range}}",
+          range: range(forecast.start_earliest, forecast.start_latest),
         })}
       </p>
       <p>
-        {t("fulfillment:forecast.finishRange", {
-          defaultValue: "Estimated finish window: {{start}} – {{end}}",
-          start: date(forecast.finish_earliest),
-          end: date(forecast.finish_latest),
+        {t("fulfillment:forecast.finishWindow", {
+          defaultValue: "Estimated finish window: {{range}}",
+          range: range(forecast.finish_earliest, forecast.finish_latest),
         })}
       </p>
       <p>
@@ -131,6 +130,7 @@ export default function ForecastControls({
         </p>
         <ErrorNotice error={error} />
         <Action
+          variant="secondary"
           disabled={busy}
           onClick={() => {
             void calculate();

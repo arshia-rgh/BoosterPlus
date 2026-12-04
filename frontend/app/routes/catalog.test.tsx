@@ -13,7 +13,12 @@ import Package, {
   loader as packageLoader,
   meta as packageMeta,
 } from "./package";
-import { loader as legacyLoader } from "./legacy-service";
+import { loader as legacyLoader, meta as legacyMeta } from "./legacy-service";
+import { loader as shellLoader } from "./game-shell";
+import {
+  loadDiscoverySeed,
+  loadFigureSeeds,
+} from "../catalog/discovery-loader.server";
 import {
   loader as boostingLoader,
   meta as boostingMeta,
@@ -25,12 +30,18 @@ vi.mock("../catalog/loaders.server", () => ({
   loadGame: vi.fn(),
   loadOffering: vi.fn(),
 }));
+vi.mock("../catalog/discovery-loader.server", () => ({
+  loadDiscoverySeed: vi.fn(() => Promise.resolve(null)),
+  loadFigureSeeds: vi.fn(() => Promise.resolve({})),
+}));
 vi.mock("../catalog/public", () => ({
+  ServicePage: () => <h1>Service page</h1>,
+  PackagePage: () => <h1>Package page</h1>,
+}));
+vi.mock("../catalog/game-pages", () => ({
   GameCatalog: () => null,
   GamePage: () => <h1>Game page</h1>,
-  ServicePage: () => <h1>Service page</h1>,
   BoostingPage: () => <h1>Boosting page</h1>,
-  PackagePage: () => <h1>Package page</h1>,
 }));
 vi.mock("../catalog/coupons", () => ({ default: () => <p>Coupon child</p> }));
 vi.mock("../catalog/admin", () => ({ default: () => <p>Catalog child</p> }));
@@ -60,7 +71,7 @@ it("renders the games description in the negotiated document language", async ()
   expect(gamesMeta({ matches })).toContainEqual({
     name: "description",
     content:
-      "Parcourez les jeux publiés, les services de boosting sur mesure et les forfaits prédéfinis.",
+      "Parcourez les jeux PLAYORA, les boosts sur mesure et les forfaits de rang prédéfinis.",
   });
 });
 const twoServices = {
@@ -85,6 +96,10 @@ async function moved(run: () => Promise<unknown>) {
 
 it("routes catalog requests through authoritative loaders", async () => {
   vi.mocked(loadGame).mockResolvedValue(oneService as never);
+  vi.mocked(loadCatalog).mockResolvedValue({
+    games: [{ slug: "test" }],
+    next: "",
+  } as never);
   const request = new Request("http://localhost/games");
   await gamesLoader({ request });
   await gameLoader({ params: { slug: "test" } });
@@ -334,6 +349,51 @@ it("covers the remaining boosting addresses and the list page", async () => {
   ).resolves.toHaveProperty("public_origin");
   expect(boostingMeta()).toEqual([
     { title: "Boosting — PLAYORA" },
+    { name: "robots", content: "noindex" },
+  ]);
+});
+
+it("reads featured offers and figures once, where each page shows them (round 7)", async () => {
+  vi.mocked(loadGame).mockResolvedValue(oneService as never);
+  vi.mocked(loadCatalog).mockResolvedValue({
+    games: [{ slug: "test" }, { slug: "other" }],
+    next: "",
+  } as never);
+  vi.mocked(loadDiscoverySeed).mockClear();
+  // /games reads each listed game's figures.
+  await gamesLoader({ request: new Request("http://localhost/games") });
+  expect(loadFigureSeeds).toHaveBeenLastCalledWith(expect.any(Request), [
+    "test",
+    "other",
+  ]);
+  const at = (path: string) => new Request(`http://localhost${path}`);
+  // The hub reads its own offers; the layout skips it.
+  await gameLoader({ params: { slug: "test" }, request: at("/games/test") });
+  await shellLoader({ params: { slug: "test" }, request: at("/games/test") });
+  expect(loadDiscoverySeed).toHaveBeenCalledTimes(1);
+  // A list page's offers come from the layout only.
+  await gameLoader({
+    params: { slug: "test" },
+    request: at("/games/test/shop"),
+  });
+  await shellLoader({
+    params: { slug: "test" },
+    request: at("/games/test/shop"),
+  });
+  expect(loadDiscoverySeed).toHaveBeenCalledTimes(2);
+  // A detail page shows no featured row, so nothing is read.
+  await shellLoader({
+    params: { slug: "test" },
+    request: at("/games/test/shop/item"),
+  });
+  await shellLoader({ params: { slug: "test" } });
+  expect(loadDiscoverySeed).toHaveBeenCalledTimes(2);
+});
+
+// D12: the legacy service 404 names the document and is not indexed.
+it("gives the legacy service 404 a document title", () => {
+  expect(legacyMeta()).toEqual([
+    { title: "Option unavailable — PLAYORA" },
     { name: "robots", content: "noindex" },
   ]);
 });

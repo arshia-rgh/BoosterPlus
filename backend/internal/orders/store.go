@@ -45,7 +45,7 @@ func New(client *ent.Client, auth *identity.Service, now func() time.Time) *Stor
 }
 func (s *Store) instant() time.Time { return s.now().UTC().Truncate(time.Microsecond) }
 func summary(row *ent.Order) Summary {
-	return Summary{ID: row.ID, Version: row.Version, Kind: string(row.Kind), State: string(row.State), Slug: row.Slug, Service: row.Service, Package: row.PackageKey, Variant: row.VariantKey, GameName: row.GameName, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt}
+	return Summary{ID: row.ID, Version: row.Version, Kind: string(row.Kind), State: string(row.State), Slug: row.Slug, Service: row.Service, Package: row.PackageKey, Variant: row.VariantKey, GameName: row.GameName, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt, Title: orderTitle(row)}
 }
 func view(ctx context.Context, client *ent.Client, row *ent.Order) (Detail, error) {
 	result := Detail{Order: summary(row), CouponCode: row.CouponCode}
@@ -206,7 +206,7 @@ func (s *Store) List(ctx context.Context, p *identity.Principal, admin bool, cur
 		}
 		q.Where(order.Or(order.CreatedAtLT(at), order.And(order.CreatedAtEQ(at), order.IDLT(parts[1]))))
 	}
-	q.Select(order.FieldCurrentContract, order.FieldUserID, order.FieldID, order.FieldVersion, order.FieldKind, order.FieldState, order.FieldSlug, order.FieldService, order.FieldPackageKey, order.FieldVariantKey, order.FieldGameName, order.FieldCreatedAt, order.FieldUpdatedAt)
+	q.Select(order.FieldCurrentContract, order.FieldUserID, order.FieldID, order.FieldVersion, order.FieldKind, order.FieldState, order.FieldSlug, order.FieldService, order.FieldPackageKey, order.FieldVariantKey, order.FieldGameName, order.FieldCreatedAt, order.FieldUpdatedAt, order.FieldShopSnapshot, order.FieldAccountSnapshot)
 	rows, err := q.All(ctx)
 	if err != nil {
 		return result, err

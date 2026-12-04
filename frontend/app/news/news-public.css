@@ -117,9 +117,7 @@
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    box-shadow:
-      inset 0 0 0 1px var(--rim-outer),
-      inset 0 0 0 3px var(--rim-inner);
+    box-shadow: inset 0 0 0 1px var(--image-hairline);
     pointer-events: none;
   }
   .news-cover .news-image-open {
@@ -156,7 +154,9 @@
   .news-article .news-body h2 {
     font-size: var(--fs-h2);
   }
-  .news-article .news-body :is(h3, h4) {
+  /* A subheading promoted to h2 (no section heading before it) keeps the
+     subheading size. */
+  .news-article .news-body :is(h3, h4, .news-subheading) {
     font-size: var(--fs-h3);
   }
   .news-article .news-body a {

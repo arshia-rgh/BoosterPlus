@@ -155,7 +155,6 @@
     "noSavingSummary": "{{name}} ({{percent}}) · no saving: limited by {{floor}}.",
     "summary": "{{name}} · {{scope}}{{until}}.",
     "priceChange": " Customers pay {{current}} instead of {{original}}.",
-    "offEstimates": "{{percent}} off estimates",
     "manageNamed": "Manage discount {{name}}",
     "manageDiscount": "Manage discount",
     "supplierItemsNeverSellBelowCostTheDiscount": "Supplier items never sell below cost; the discount shrinks automatically when the cost rises.",
@@ -171,7 +170,8 @@
     "discountRequestWaiting": "Discount request waiting",
     "sellerRequested": "The seller asked for {{percent}} off.",
     "reviewRequest": "Review the {{percent}} discount request",
-    "review": "Review"
+    "review": "Review",
+    "onEstimates": "{{offer}} on estimates"
   },
   "editor": {
     "discount": "Discount",
@@ -241,7 +241,6 @@
     "notIncluded": "Not included",
     "quoteRequired": "Quote required",
     "priceReviewRequired": "Price review required",
-    "discountedQuotes": "{{offer}} quotes",
     "pricePreview": "Price preview",
     "theBestAvailablePriceAppliesDiscountsDo": "The best available price applies. Discounts do not combine.",
     "completeTheDiscountDetailsToPreviewPrices": "Complete the discount details to preview prices.",
@@ -266,7 +265,8 @@
     "showingTruncated": "Showing {{shown}} of {{total}} (the preview covers the first items only)",
     "showing": "Showing {{shown}} of {{total}}",
     "loading": "Loading…",
-    "showMore": "Show more"
+    "showMore": "Show more",
+    "onQuotes": "{{offer}} on quotes"
   },
   "table": {
     "item": "Item",
@@ -376,8 +376,8 @@
     "expiresAt": "Expires {{date}}",
     "openListing": "Open listing",
     "priceChange": "Price change",
-    "proposalUntil": "The seller asked for <offer>{{offer}}</offer> their original price, until {{date}}.",
-    "proposalSold": "The seller asked for <offer>{{offer}}</offer> their original price, until it sells.",
+    "proposalUntil": "The seller asked for <offer>{{percent}} off</offer> their original price, until {{date}}.",
+    "proposalSold": "The seller asked for <offer>{{percent}} off</offer> their original price, until it sells.",
     "originalAgreementAndProposedAmounts": "Original agreement and proposed amounts",
     "amount": "Amount",
     "originalAgreement": "Original agreement",

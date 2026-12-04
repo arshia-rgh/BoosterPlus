@@ -224,7 +224,8 @@
     "yourPurchaseReviews": "您的购买评价"
   },
   "submissionNew": {
-    "submitAnAccount": "提交账号"
+    "submitAnAccount": "提交账号",
+    "backToSelling": "出售"
   },
   "discountsAdminRequest": {
     "sellerDiscountRequest": "卖家折扣申请"
@@ -247,7 +248,7 @@
   "home": {
     "title": "PLAYORA Games | 游戏充值、代练及账号",
     "description": "在 PLAYORA Games 给游戏充值，查找代练服务或浏览在售的游戏账号。您可以查看支持哪些游戏，以及价格和交付详情。",
-    "imageAlt": "米娅、伊利丹和阿狸置身于PLAYORA绿色奇幻神殿插画中"
+    "shareImageAlt": "深绿色背景上，一堆青蓝色宝石摆在一张深色游戏账号卡旁，一道细细的翡翠色光线掠过"
   },
   "contact": {
     "description": "通过电子邮件联系PLAYORA团队，查看我们的社交渠道，或打开您的私信。"
@@ -287,6 +288,6 @@
     "account": "您的账号"
   },
   "games": {
-    "description": "浏览已发布的游戏、自定义代练服务和固定套餐。"
+    "description": "浏览 PLAYORA 的游戏、自定义代练和固定段位套餐。"
   }
 }

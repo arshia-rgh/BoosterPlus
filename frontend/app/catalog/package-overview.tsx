@@ -13,9 +13,19 @@ import {
   type Service,
   type Variant,
 } from "./model";
-import { RankEmblem, rankArtwork } from "./rank-goal-fields";
+import { RankEmblem, rankArtwork } from "./rank-emblem";
 import "./package-detail.css";
 import { Icon } from "../ui/icon";
+
+/**
+ * A package's own art (owner, A-Q6): pictures bundled under /catalog-assets/
+ * are generated key art, never package art, so they are ignored.
+ */
+export function packageArt(pack: Package) {
+  return pack.asset && !pack.asset.startsWith("/catalog-assets/")
+    ? pack.asset
+    : "";
+}
 
 export function fixedClimb(
   release: Release,
@@ -157,10 +167,10 @@ export function PackageVisual({
         </div>
       ) : (
         <>
-          {pack.asset && (
+          {packageArt(pack) && (
             <Aperture
               className="fixed-aperture"
-              src={pack.asset}
+              src={packageArt(pack)}
               alt={pack.asset_alt ?? ""}
               size="card"
               width={1536}
@@ -253,7 +263,7 @@ export function PackageBuyDetails({
         <small>
           {t("packageOverview.elapsedCalendarHoursFromVerifiedPaymentAnd", {
             defaultValue:
-              "Elapsed calendar hours from verified payment and ready delivery information and access.",
+              "Calendar hours, counted from verified payment once your delivery details and access are ready.",
           })}
         </small>
       </div>
@@ -262,7 +272,9 @@ export function PackageBuyDetails({
           (availability.orderable && (
             <a
               className="btn fixed-jump"
-              data-variant="primary"
+              // F-04: the delivery form's own submit is the page's one
+              // primary; this link only jumps to it.
+              data-variant="secondary"
               href="#package-delivery-details"
             >
               {t("packageOverview.continue", { defaultValue: "Continue" })}
@@ -271,7 +283,7 @@ export function PackageBuyDetails({
       </div>
       <small>
         {t("packageOverview.availabilityNote", {
-          defaultValue: "{{availability}} Availability is not a reservation.",
+          defaultValue: "{{availability}} This does not reserve a place.",
           availability: availability.text,
         })}
       </small>
@@ -351,7 +363,9 @@ export function PackageActionBar({
       }
       label={t("packageOverview.continue", { defaultValue: "Continue" })}
       target={target}
-      watch={["package-buy-action", target]}
+      // AE4: the form's own "Review order" row counts too, so one primary
+      // is on screen at a time.
+      watch={["package-buy-action", target, ".configuration-actions"]}
     />
   );
 }

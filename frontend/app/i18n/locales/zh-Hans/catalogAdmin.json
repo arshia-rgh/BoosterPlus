@@ -85,7 +85,6 @@
     "reviewAndPublication": "审核与发布",
     "reviewPublish": "审核与发布",
     "reviewSavedDraft": "发布前请检查已保存草稿及其发布检查结果。",
-    "revisionSuffix": "· 修订版本 {{revision}}",
     "saveChanges": "保存更改",
     "savedDraftPreview": "已保存草稿预览",
     "savedRevisionNumber": "已保存修订版本 {{revision}}",
@@ -101,7 +100,13 @@
     "variantSummary": "{{name}} · {{price}} · {{minimum}}–{{maximum}}小时",
     "viewReleaseHistory": "查看版本历史",
     "waitForTheCurrentActionToFinish": "请等待当前操作完成后再离开。",
-    "youHaveUnsavedCatalogEdits": "目录有未保存的更改。"
+    "youHaveUnsavedCatalogEdits": "目录有未保存的更改。",
+    "gameCatalogs": "游戏目录",
+    "gamesColumnGame": "游戏",
+    "gamesColumnSlug": "网址标识",
+    "gamesColumnStatus": "状态",
+    "gamesColumnRevision": "修订版本",
+    "viewGame": "查看{{game}}"
   },
   "articlePromotionTarget": {
     "checkingSelectedArticle": "正在检查已选文章…",
@@ -209,7 +214,25 @@
     "statusRevision": "· {{status}} · 修订版本 {{revision}}",
     "theEndInstantIsExclusiveEnterAn": "不包含结束时刻。请输入带时区的ISO时间戳。",
     "yourDraftIsBasedOnTheLatest": "您的草稿基于最新保存的修订版本。",
-    "zeroMeansUnlimitedHeldAndRedeemedUses": "零表示无限制。预留和已核销次数跨所有修订版本累计；编辑或退款不会重置优惠券使用次数。"
+    "zeroMeansUnlimitedHeldAndRedeemedUses": "零表示无限制。预留和已核销次数跨所有修订版本累计；编辑或退款不会重置优惠券使用次数。",
+    "viewCode": "查看{{code}}",
+    "facts": {
+      "all": "全部",
+      "none": "无",
+      "name": "名称",
+      "status": "状态",
+      "statusValue": "{{status}} · 修订版本 {{revision}}",
+      "discount": "折扣",
+      "fixedAmount": "{{value}} 最小货币单位 {{currency}}",
+      "minimumSubtotal": "最低小计（最小货币单位）",
+      "maximumDiscount": "最高折扣（最小货币单位）",
+      "games": "游戏",
+      "services": "服务",
+      "packages": "套餐",
+      "categories": "类别",
+      "runs": "有效期",
+      "runsRange": "<start/>至<end/>"
+    }
   },
   "couponValidation": {
     "chooseAtLeastOneCategory": "请至少选择一个类别。",

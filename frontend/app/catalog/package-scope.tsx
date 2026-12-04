@@ -16,6 +16,15 @@ import {
   type Variant,
 } from "./model";
 
+/** Catalog units are authored plural ("stars"); a value of exactly one reads
+ * "1 star", never "1 stars". Other units are left as authored. */
+export function unitFor(value: unknown, unit: string): string {
+  const one = typeof value === "number" ? value === 1 : value === "1";
+  return one && unit.length > 1 && unit.endsWith("s")
+    ? unit.slice(0, -1)
+    : unit;
+}
+
 export function PackageContents({
   service,
   config,
@@ -62,7 +71,9 @@ export function PackageContents({
                       t,
                       locale,
                     )}
-                {field.unit && !isWinRateField(field) ? ` ${field.unit}` : ""}
+                {field.unit && !isWinRateField(field)
+                  ? ` ${unitFor(variant.preset_answers?.[field.key], field.unit)}`
+                  : ""}
               </dd>
             </div>
           ))}

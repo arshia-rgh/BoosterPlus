@@ -1,0 +1,23 @@
+{
+  "asset": "accounts",
+  "layer": "background",
+  "generator": "OpenAI built-in image_gen.imagegen",
+  "model_version": "not exposed",
+  "source_path": "/Users/arshia/.codex/generated_images/01a1d68e-427e-73f3-8362-1a456c99eae2/exec-9ea59ffb-44af-4ff0-a027-e4756d9199ff.png",
+  "output_path": "/Users/arshia/Projects/sites/boosting/docs/brand/playora/scenes/generated-2026-11-13/layers/accounts-background.png",
+  "edit_target": "/Users/arshia/Projects/sites/boosting/docs/brand/playora/scenes/generated-2026-11-13/accounts.png",
+  "prompt_file": "prompts/accounts-background.txt",
+  "prompt": "Use case: precise-object-edit. The supplied image is the exact edit target. Create the matching clean background plate for this same scene by removing only all five foreground heroes and all their garments, weapons and props, including the bow, arrows, light wisps, swords and hammer, and removing their shadows and reflections.\nPaint the vacated regions with seamless continuations of the same empty raised stone dais, hazy hall, windows and floor behind them. Keep the dais, steps, background statues, plain banners, lamps, trees and hall intact. Keep the full 1672 \u00d7 941 canvas, camera, horizon, arches, lighting, geometry, cool palette and all unaffected content aligned to the input. Do not zoom, crop, resize, move, recompose or redesign the scene. The result is the same empty hall and dais without foreground heroes or weapons. No new props, labels, lettering, symbols or text. Output one opaque PNG at the exact input canvas size.\n",
+  "actual_dimensions": [
+    1672,
+    941
+  ],
+  "sha256": "eaa9bba55a2e7142c70243c10a4669bacd316cfb446dadfb9d3578c015b2ea74",
+  "color_space": "untagged RGB/RGBA; no embedded ICC or sRGB profile",
+  "upscaled": false,
+  "terms_record": "../TERMS.md",
+  "notes": [
+    "Generative edit, not a pixel-exact mask. Small edge color artifacts and painted-detail differences remain.",
+    "Initial oversized cutout is preserved at drafts/accounts-subject-first.png. The attempted alignment correction by a helper did not complete; no output is claimed for prompts/accounts-subject-alignment.txt."
+  ]
+}

@@ -1,117 +1,51 @@
 import { expect, test, type Route } from "@playwright/test";
 import { fixture } from "./identity-fixtures";
 
-// The homepage character switcher is retired. Exercise the current game shell
-// under delayed media and discovery responses without making navigation wait.
+const name = "Mobile Legends";
+
+// The homepage character switcher and the hub's stage art are retired
+// (P-5): the hub's pictures are its header banner or thumbnail and the
+// service rows' pictures. Holding every hub picture must not hold up
+// navigation, and the game bar (R-038) stays mounted throughout.
 test("delayed game artwork does not block service navigation", async ({
   page,
 }, info) => {
   const held: Route[] = [];
-  await page.route("**/catalog-assets/game-mlbb-1536.jpg", (route) => {
-    held.push(route);
-  });
+  const hold = (route: Route) => {
+    if (route.request().resourceType() === "image") held.push(route);
+    else void route.fallback();
+  };
+  await page.route(/\.(avif|webp|jpe?g|png)(\?.*)?$/, hold);
   const slug = fixture(info.project.name, "discovery_mlbb");
   await page.goto(`/games/${slug}`, { waitUntil: "domcontentloaded" });
-  const heading = page.getByRole("heading", {
-    level: 1,
-    name: "Mobile Legends",
-  });
+  const heading = page.getByRole("heading", { level: 1, name, exact: true });
   await expect(heading).toBeVisible();
-  await expect.poll(() => held.length).toBeGreaterThan(0);
-  await heading.evaluate((element) => {
+  // A game without approved art may show no picture at all; when it does,
+  // its pictures are held until navigation is done.
+  if ((await page.locator("main img").count()) > 0)
+    await expect.poll(() => held.length).toBeGreaterThan(0);
+  const bar = page.getByRole("navigation", { name: `${name} sections` });
+  await bar.evaluate((element) => {
     element.dataset.identity = "preserved";
   });
   await page
-    .locator(".game-service-card")
+    .locator(".game-services a.service-row")
     .filter({ hasText: "Boosting" })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Boosting for Mobile Legends" }),
+    page.getByRole("heading", { level: 1, name: `${name} boosting` }),
   ).toBeFocused();
-  await expect(heading).toHaveAttribute("data-identity", "preserved");
-  for (const route of held) await route.continue();
-  await page.unroute("**/catalog-assets/game-mlbb-1536.jpg");
-  await expect
-    .poll(() =>
-      page
-        .locator(".game-stage-art")
-        .evaluate(
-          (element) =>
-            element instanceof HTMLImageElement &&
-            element.complete &&
-            element.naturalWidth > 0,
-        ),
-    )
-    .toBe(true);
-  await expect(heading).toHaveAttribute("data-identity", "preserved");
-  await page.getByRole("link", { name: "← Back to choose a service" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Choose a service" }),
-  ).toBeFocused();
+  await expect(bar).toHaveAttribute("data-identity", "preserved");
+  await page.unroute(/\.(avif|webp|jpe?g|png)(\?.*)?$/, hold);
+  // Navigation cancels pictures of the page it left; the rest load now.
+  for (const route of held) await route.continue().catch(() => undefined);
+  await expect(bar).toHaveAttribute("data-identity", "preserved");
+  // DESIGN §7.4: returning to the hub focuses its h1 (shared RouteFocus).
+  await bar.getByRole("link", { name, exact: true }).click();
+  await expect(heading).toBeFocused();
 });
 
-test("discovery failures and mismatched releases recover without hiding game services", async ({
-  page,
-}, info) => {
-  const slug = fixture(info.project.name, "discovery_mlbb");
-  let held: Route | undefined;
-  let attempt = 0;
-  await page.route(
-    `**/api/v1/catalog/games/${slug}/discovery?metrics=off`,
-    async (route) => {
-      attempt += 1;
-      if (attempt === 1) {
-        held = route;
-        return;
-      }
-      if (attempt === 2) {
-        const response = await route.fetch();
-        const data = (await response.json()) as Record<string, unknown>;
-        await route.fulfill({
-          response,
-          json: { ...data, release_id: "superseded-release" },
-        });
-        return;
-      }
-      await route.continue();
-    },
-  );
-  await page.goto(`/games/${slug}`);
-  const heading = page.getByRole("heading", {
-    level: 1,
-    name: "Mobile Legends",
-  });
-  await expect.poll(() => !!held).toBe(true);
-  await expect(page.getByText("Checking featured offers…")).toBeVisible();
-  await page
-    .locator(".game-service-card")
-    .filter({ hasText: "Boosting" })
-    .click();
-  await expect(heading).toBeVisible();
-  await expect(page.locator(".game-faq")).toBeVisible();
-  if (!held) throw new Error("Discovery request was not intercepted");
-  await held.fulfill({
-    status: 503,
-    contentType: "application/json",
-    body: "{}",
-  });
-  await expect(
-    page.getByText(/Featured offers are temporarily unavailable/),
-  ).toBeVisible();
-  await expect(page.locator(".featured-offers")).toHaveCount(0);
-  await page.getByRole("button", { name: "Retry featured offers" }).click();
-  await expect.poll(() => attempt).toBe(2);
-  await expect(
-    page.getByText(/Featured offers are temporarily unavailable/),
-  ).toBeVisible();
-  await expect(page.locator(".featured-offers")).toHaveCount(0);
-  await page.getByRole("button", { name: "Retry featured offers" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Boosting highlights" }),
-  ).toBeVisible();
-  await expect(
-    page.getByText(/Featured offers are temporarily unavailable/),
-  ).toHaveCount(0);
-  await expect(heading).toBeVisible();
-  await expect(page.locator(".game-faq")).toBeVisible();
-});
+// "discovery failures and mismatched releases recover without hiding game
+// services" moved to app/catalog/featured-offers.test.tsx: the hub's and the
+// service pages' offers are now read on the server with the page (BT-06,
+// round 7), so a browser can no longer fail that read on its own.

@@ -85,7 +85,6 @@
     "reviewAndPublication": "المراجعة والنشر",
     "reviewPublish": "المراجعة والنشر",
     "reviewSavedDraft": "راجع المسودة المحفوظة وفحوص نشرها قبل النشر.",
-    "revisionSuffix": "· المراجعة {{revision}}",
     "saveChanges": "حفظ التغييرات",
     "savedDraftPreview": "معاينة المسودة المحفوظة",
     "savedRevisionNumber": "المراجعة المحفوظة {{revision}}",
@@ -101,7 +100,13 @@
     "variantSummary": "{{name}} · {{price}} · {{minimum}}–{{maximum}} ساعة",
     "viewReleaseHistory": "عرض سجل الإصدارات",
     "waitForTheCurrentActionToFinish": "انتظر اكتمال الإجراء الحالي قبل المغادرة.",
-    "youHaveUnsavedCatalogEdits": "لديك تعديلات غير محفوظة على الكتالوج."
+    "youHaveUnsavedCatalogEdits": "لديك تعديلات غير محفوظة على الكتالوج.",
+    "gameCatalogs": "كتالوجات الألعاب",
+    "gamesColumnGame": "اللعبة",
+    "gamesColumnSlug": "المعرّف في الرابط",
+    "gamesColumnStatus": "الحالة",
+    "gamesColumnRevision": "المراجعة",
+    "viewGame": "عرض {{game}}"
   },
   "articlePromotionTarget": {
     "checkingSelectedArticle": "جارٍ التحقق من المقال المحدد…",
@@ -209,7 +214,25 @@
     "statusRevision": "· {{status}} · المراجعة {{revision}}",
     "theEndInstantIsExclusiveEnterAn": "لحظة النهاية غير مشمولة. أدخل طابعًا زمنيًا ISO مع المنطقة الزمنية.",
     "yourDraftIsBasedOnTheLatest": "تستند مسودتك إلى أحدث مراجعة محفوظة.",
-    "zeroMeansUnlimitedHeldAndRedeemedUses": "الصفر يعني بلا حد. تُحسب الاستخدامات المحجوزة والمستعملة عبر جميع المراجعات؛ تعديل القسيمة أو رد قيمتها لا يعيد ضبط استخدامها."
+    "zeroMeansUnlimitedHeldAndRedeemedUses": "الصفر يعني بلا حد. تُحسب الاستخدامات المحجوزة والمستعملة عبر جميع المراجعات؛ تعديل القسيمة أو رد قيمتها لا يعيد ضبط استخدامها.",
+    "viewCode": "عرض {{code}}",
+    "facts": {
+      "all": "الكل",
+      "none": "لا شيء",
+      "name": "الاسم",
+      "status": "الحالة",
+      "statusValue": "{{status}} · المراجعة {{revision}}",
+      "discount": "الخصم",
+      "fixedAmount": "{{value}} من الوحدات الصغرى {{currency}}",
+      "minimumSubtotal": "الحد الأدنى للمجموع الفرعي (بالوحدات الصغرى)",
+      "maximumDiscount": "الحد الأقصى للخصم (بالوحدات الصغرى)",
+      "games": "الألعاب",
+      "services": "الخدمات",
+      "packages": "الباقات",
+      "categories": "الفئات",
+      "runs": "فترة السريان",
+      "runsRange": "من <start/> إلى <end/>"
+    }
   },
   "couponValidation": {
     "chooseAtLeastOneCategory": "اختر فئة واحدة على الأقل.",

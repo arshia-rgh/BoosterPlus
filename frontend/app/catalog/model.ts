@@ -348,7 +348,7 @@ export const releaseSchema = z.object({
   configuration: configurationSchema,
   /** Server prices by "package/variant"; present on the public game read. */
   prices: z.record(z.string(), priceViewSchema).optional(),
-  /** "N% off" facts for custom services. */
+  /** "−N%" facts for custom services. */
   service_sales: z.record(z.string(), serviceSaleSchema).optional(),
 });
 export const summarySchema = z.object({
@@ -583,9 +583,9 @@ export function price(
     return t
       ? t("model.pricePending", {
           ns: "catalog",
-          defaultValue: "Price pending review",
+          defaultValue: "Price awaiting review",
         })
-      : "Price pending review";
+      : "Price awaiting review";
   if (locale !== "en")
     return createFormatters(locale).formatMoney(
       variant.amount_minor,

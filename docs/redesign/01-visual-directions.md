@@ -278,6 +278,8 @@ Tabular figures (`font-variant-numeric: tabular-nums`) must be confirmed in the 
 5. **Nothing loops longer than 5 seconds without a pause control.** This conflicts with the 7 October owner decision, so an owner decision is needed (§6). The design itself has no ambient loops at all; only optional video and the optional hero effect could loop.
 6. **Reduced motion** (OS setting, plus the SSR default of reduced motion until hydration) replaces every movement with an instant change or a 1-frame crossfade. Nothing stays hidden.
 
+> **Revised 13 November 2026 (owner instruction, `DESIGN.md` §15.4).** Principle 5's "no ambient loops at all" is narrowed: bounded ambient motion is allowed inside the hero and hub stages only (Full tier, stops after 20 s idle, visible Pause), and the home story's scene camera follows native scrolling. Principles 1–4 and 6 stand. See [threejs-experience-spec.md](threejs-experience-spec.md) §12.
+
 ### 4.6 Signature moments and 3D
 
 | Moment | Where | What it does | Technique | Needs |
@@ -288,6 +290,8 @@ Tabular figures (`font-variant-numeric: tabular-nums`) must be confirmed in the 
 | **Money settles** | Wallet after top-up; live estimate | The changed figure counts to its new value in 300 ms, in champagne, then rests | Tiny JS on the existing number. Instant under reduced motion | Nothing |
 
 There is one dealt effect per page at most: World depth on home, Rank stage on custom boost, and none elsewhere.
+
+> **Revised 13 November 2026 (owner instruction, `DESIGN.md` §15.4).** This table is the approved 12 November state and stays as the record. It is superseded for 3D by [threejs-experience-spec.md](threejs-experience-spec.md): World depth is replaced by the portal stage (home hero, hub), the CSS Rank stage becomes the static tier of the Three.js Rank Ascent, the home gains a scroll-driven story, product stages and post-confirmation moments are added, and "one dealt effect per page" becomes "one live renderer per document". Portal passage and Money settles are unchanged.
 
 ### 4.7 Sample screens
 
@@ -370,6 +374,8 @@ The owner accepted all ten recommended answers on 12 November 2026 ("Accept all 
 | D8 | Service URLs | **Unify** as `/games/:slug/boosting` with a 301 from `?service=boost`. See 03 §3. | Accepted as recommended (12 Nov) |
 | D9 | Unavailable games on the homepage | **Collapse** into one "More games coming" row on the homepage. Full cards stay on `/games`. | Accepted as recommended (12 Nov) |
 | D10 | Fonts | **Adopt** Mona Sans and Geist Mono, self-hosted. | Accepted as recommended (12 Nov) |
+
+> **Revised 13 November 2026.** D3 and D4 were answered for the 12 November design. The owner's instruction of 13 November (`DESIGN.md` §15.4, `AGENTS.md` THREEJS239) revises them for the redesign: **D3** — ambient motion is allowed only inside hero and hub stages with a visible Pause (WCAG 2.2.2 still met); **D4** — Three.js is allowed on the stage surfaces of `DESIGN.md` §5.6 with the budget categories of the spec §15, replacing the World-depth-only release and its 60–90 KB gz allowance. The answers above remain the historical record.
 
 The audit's other open question — whether to wait for the other session's uncommitted frontend work (§13, Q6) — is a scheduling decision, not a design decision. It affects when implementation starts, not this document.
 

@@ -9,7 +9,7 @@ afterEach(() => {
 });
 
 it.each(["customer", "admin", "booster"])(
-  "keeps %s consent below email submission and required for both methods",
+  "puts %s consent above the primary and requires it for both methods (R-010)",
   async (portal) => {
     const fetcher = vi.fn((url: string) =>
       Promise.resolve(
@@ -48,17 +48,29 @@ it.each(["customer", "admin", "booster"])(
       name: "Send verification code",
     });
     const consent = screen.getByRole("checkbox", { name: /account terms/ });
-    expect(send.compareDocumentPosition(consent)).toBe(
+    const email = screen.getByLabelText(
+      portal === "customer" ? "Email address" : "Work email address",
+    );
+    // Wordmark, h1, (staff label), email, terms, primary, then Google.
+    expect(email.compareDocumentPosition(consent)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
+    expect(consent.compareDocumentPosition(send)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(
+      send.compareDocumentPosition(
+        screen.getByRole("button", { name: "Continue with Google" }),
+      ),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(screen.queryByText(/or use email/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/no password/i)).not.toBeInTheDocument();
     if (portal === "customer") {
-      expect(screen.getByText("Sign in or create your account")).toBeVisible();
+      expect(screen.queryByText("Sign in or create your account")).toBeNull();
     } else {
       expect(
         screen.getByText(
-          `Use the account the owner added to the ${portal} workspace. After email or Google verification, confirm your identity with your authenticator.`,
+          `Use your invited ${portal} account. Email or Google verification is followed by your authenticator.`,
         ),
       ).toBeVisible();
     }

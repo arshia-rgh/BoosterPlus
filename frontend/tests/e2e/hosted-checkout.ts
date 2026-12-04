@@ -74,6 +74,8 @@ export async function payFromFixtureWallet(page: Page) {
     .check();
   await page.getByRole("button", { name: /^Pay USD [\d,.]+$/ }).click();
   await expect(page.locator(".order-paid-line strong")).toHaveText(
-    /^Paid USD [\d,.]+$/,
+    // The paid line names the source (checkout.tsx: "Paid USD 25.00 from
+    // your wallet").
+    /^Paid USD [\d,.]+ from your wallet$/,
   );
 }

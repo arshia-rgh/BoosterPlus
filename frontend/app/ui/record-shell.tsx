@@ -1,9 +1,11 @@
 import { Icon } from "./icon";
 import { useI18n } from "../i18n/provider";
+import { RecordReturn } from "./record-return";
 import "../catalog/form-rhythm.css";
 import type { Location } from "../portal-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "../portal-router";
+import { useDocumentTitle, useOwnPageHeading } from "./page-header";
 import { readSection, sectionLocation } from "./record-section";
 
 export interface RecordSection {
@@ -25,12 +27,24 @@ export function RecordShell({
   compactReference = false,
   stickyStatus,
   banner,
+  bare = false,
+  kicker = true,
+  heading,
+  pending = false,
+  aliases,
 }: {
   id: string;
   title: string;
+  /**
+   * Round 11 (K3): the visible heading text when the record has a better
+   * name than "{title} {ref}" (an order's product title). The region keeps
+   * "{title} {id}" as its name, and the caller shows the reference nearby.
+   */
+  heading?: string | undefined;
   workspace: "My account" | "Booster workspace" | "Admin workspace";
   status: ReactNode;
-  back: { to: string; label: string; state?: unknown };
+  /** Omitted where the breadcrumb or the sidebar already leads back. */
+  back?: { to: string; label: string; state?: unknown } | undefined;
   sections: readonly RecordSection[];
   children: (section: string, visible: boolean) => ReactNode;
   headingLevel?: 1 | 2;
@@ -39,6 +53,26 @@ export function RecordShell({
   stickyStatus?: string;
   /** Sits between the record heading and its section tabs. */
   banner?: ReactNode;
+  /**
+   * The page's own h1 names the record (R-077, customer order), so the
+   * shell shows no eyebrow or heading of its own, only the status line.
+   */
+  bare?: boolean;
+  /**
+   * R-092: a staff record leaves out the workspace kicker; its breadcrumb
+   * already says where it is.
+   */
+  kicker?: boolean;
+  /**
+   * Mounted but not shown yet (behind its caller's skeleton): the page
+   * header keeps its h1 until the record shows (round 12, L4).
+   */
+  pending?: boolean;
+  /**
+   * A section this record names differently: a customer order has either
+   * Progress or Delivery, so a link to the other one shows this record's.
+   */
+  aliases?: Readonly<Record<string, string>>;
 }) {
   const { t } = useI18n("ui");
   const workspaceLabel =
@@ -50,8 +84,10 @@ export function RecordShell({
             defaultValue: "Booster workspace",
           });
   const location: Location<unknown> = useLocation();
-  const { pathname, search, state } = location;
-  const selected = readSection(pathname, search);
+  const { pathname, search, hash, state } = location;
+  const asked = readSection(pathname, search);
+  const selected =
+    (asked && new Map(Object.entries(aliases ?? {})).get(asked)) ?? asked;
   const active =
     sections.find((section) => section.id === selected)?.id ??
     sections[0]?.id ??
@@ -59,21 +95,29 @@ export function RecordShell({
   const navigate = useNavigate();
   // A section this record does not have (an account order has Delivery, not
   // Progress) is replaced by the one shown, so the address stays honest.
+  // Round 38: the hash stays (#purchase-review on an aliased section).
   useEffect(() => {
-    if (selected && selected !== active)
-      void navigate(sectionLocation(pathname, search, active), {
-        replace: true,
-        state,
-        preventScrollReset: true,
-      });
-  }, [selected, active, pathname, search, state, navigate]);
+    if (asked && asked !== active)
+      void navigate(
+        { ...sectionLocation(pathname, search, active), hash },
+        { replace: true, state, preventScrollReset: true },
+      );
+  }, [asked, active, pathname, search, hash, state, navigate]);
   const Heading = headingLevel === 1 ? "h1" : "h2";
+  // Round 12 (L4): a record's visible title is the page's single h1. The
+  // page header's own h1 is then left out (it used to stay as a hidden
+  // second h1), and the document is named after the record when it has a
+  // better name than the route's ("{heading} — PLAYORA").
+  const owns = !bare && headingLevel === 1 && !pending;
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  useOwnPageHeading(owns, titleRef);
+  useDocumentTitle(owns && heading ? heading : null);
   const [visited, setVisited] = useState([active]);
   if (!visited.includes(active)) setVisited([...visited, active]);
   const content = useRef<HTMLDivElement>(null);
   const sectionNavigation = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (!stickyStatus) return;
+    if (stickyStatus === undefined) return;
     const navigation = sectionNavigation.current;
     const selectedLink =
       navigation?.querySelector<HTMLElement>("[aria-current]");
@@ -122,20 +166,45 @@ export function RecordShell({
   return (
     <section className="record-shell" aria-label={`${title} ${id}`}>
       <header className="record-heading">
-        <Link className="context-back" to={back.to} state={back.state}>
-          <Icon name="arrow-left" directional /> {back.label}
-        </Link>
-        <p className="eyebrow">{workspaceLabel}</p>
-        <Heading
-          tabIndex={-1}
-          aria-label={compactReference ? `${title} ${id}` : undefined}
-        >
-          {title} {compactReference && id.length === 36 ? id.slice(0, 8) : id}
-        </Heading>
+        {back && (
+          <RecordReturn
+            className="context-back"
+            to={back.to}
+            state={back.state}
+          >
+            <Icon name="arrow-left" directional /> {back.label}
+          </RecordReturn>
+        )}
+        {!bare && (
+          <>
+            {kicker && <p className="eyebrow">{workspaceLabel}</p>}
+            {heading ? (
+              <Heading ref={titleRef} className="record-title" tabIndex={-1}>
+                {heading}
+              </Heading>
+            ) : (
+              <Heading
+                ref={titleRef}
+                className="record-title"
+                tabIndex={-1}
+                aria-label={compactReference ? `${title} ${id}` : undefined}
+              >
+                {title}{" "}
+                {compactReference && id.length === 36 ? id.slice(0, 8) : id}
+              </Heading>
+            )}
+          </>
+        )}
         <div className="record-status">{status}</div>
       </header>
       {banner}
-      <div className={stickyStatus ? "record-sticky-context" : undefined}>
+      {/* An empty stickyStatus keeps the tabs sticky with no repeated
+          status line under them (R-092). */}
+      <div
+        className={
+          stickyStatus !== undefined ? "record-sticky-context" : undefined
+        }
+      >
         {stickyStatus && (
           <p className="record-context-line">
             <strong>
@@ -151,6 +220,18 @@ export function RecordShell({
             defaultValue: "{{title}} sections",
             title,
           })}
+          // Round 12 (L6): a tab reached by keyboard in a scrolling row is
+          // brought fully into view (the row's scroll-padding leaves room
+          // for its ring), not left half off the edge until the next Tab.
+          onFocus={(event) => {
+            const tab = event.target;
+            if (
+              tab !== event.currentTarget &&
+              typeof tab.scrollIntoView === "function" &&
+              event.currentTarget.scrollWidth > event.currentTarget.clientWidth
+            )
+              tab.scrollIntoView({ block: "nearest", inline: "nearest" });
+          }}
         >
           {sections.map((section) => {
             return (

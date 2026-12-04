@@ -10,7 +10,10 @@ import {
 } from "./model";
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
+import { isAmount } from "../ui/money";
+import { joinSeparators, separator } from "../ui/separators";
 import { Disclosure } from "../ui/primitives/disclosure";
+import { useEditorLock } from "../admin/editor-lock";
 import { LocalTime } from "../ui/local-time";
 import { ShopAutomation } from "./automation";
 import { FormDialog, useFormGuard } from "../support/forms/dialog";
@@ -46,6 +49,14 @@ import {
   type Product,
 } from "./model";
 import "./suppliers.css";
+
+/**
+ * AA1 (D1): a numeric USD amount takes the money style. Anything else the
+ * supplier sends (such as "Ready") stays plain text, unchanged.
+ */
+function usdFigure(value: string, text: string) {
+  return isAmount(value) ? <span className="money">{text}</span> : text;
+}
 
 export function SupplierLibrary() {
   const { t } = useI18n("suppliers");
@@ -190,6 +201,7 @@ function ConnectionLibrary({
     [settingsOpen, setSettingsOpen] = useState(false),
     [notice, setNotice] = useState<LocalizedText>("");
   const [previousConnection, setPreviousConnection] = useState(id);
+  const locked = useEditorLock();
   if (previousConnection !== id) {
     setPreviousConnection(id);
     setQuery(initialQuery);
@@ -205,6 +217,17 @@ function ConnectionLibrary({
     librarySchema,
   );
   const data = resource.data;
+  // Y2: the summary, automation panel and library appear together, once the
+  // library and automation reads have both answered. Either arriving alone
+  // moved the rest: the summary pushed automation down, and automation opens
+  // itself when a rule needs attention. Automation stays mounted throughout,
+  // so its read starts at once and an unsaved draft survives later reloads.
+  const [automationSettled, setAutomationSettled] = useState(false);
+  const settleAutomation = useCallback(() => {
+    setAutomationSettled(true);
+  }, []);
+  const [ready, setReady] = useState(false);
+  if (!ready && automationSettled && (data || resource.error)) setReady(true);
   useEffect(() => {
     if (denied(resource.error)) accessLost();
   }, [resource.error, accessLost]);
@@ -274,7 +297,7 @@ function ConnectionLibrary({
           })}
         </Action>
       )}
-      {resource.loading && !data && (
+      {(!ready || resource.loading) && !data && !resource.error && (
         <Loading
           compact
           label={t("library.loadingPrivateSupplierCatalog", {
@@ -282,7 +305,7 @@ function ConnectionLibrary({
           })}
         />
       )}
-      {data && (
+      {data && ready && (
         <section
           className="supplier-summary"
           aria-label={t("library.catalogStatus", {
@@ -374,507 +397,511 @@ function ConnectionLibrary({
           </div>
         </section>
       )}
-      <ShopAutomation accessLost={accessLost} compact />
-      {edit
-        ? offerEditor
-        : data && (
-            <div key={id}>
-              <div className="supplier-management">
-                <Disclosure
-                  className="supplier-disclosure"
-                  open={settingsOpen}
-                  onToggle={setSettingsOpen}
-                  summary={
-                    <>
-                      {t("library.connectionSettings", {
-                        defaultValue: "Connection settings",
-                      })}{" "}
-                      <span>
-                        {t("library.defaultMarkup3", {
-                          defaultValue: "{{value}}% default markup",
-                          value: centsText(String(data.connection.markup_bps)),
-                        })}
-                      </span>
-                    </>
-                  }
-                >
-                  <PurchasingControl
-                    connection={data.connection}
-                    changed={latestSaved}
-                    hideStatus
-                  />
-                  <div className="supplier-actions">
-                    <Action
-                      disabled={resource.loading}
-                      onClick={() => {
-                        setRuleOpen(true);
-                      }}
-                    >
-                      {t("library.defaultMarkup4", {
-                        defaultValue: "Default markup: {{value}}%",
-                        value: centsText(String(data.connection.markup_bps)),
+      <div hidden={!ready}>
+        <ShopAutomation
+          accessLost={accessLost}
+          compact
+          onSettled={settleAutomation}
+        />
+      </div>
+      {edit && <div hidden={locked}>{offerEditor}</div>}
+      {(!edit || locked) && data && ready && (
+        <div key={id}>
+          <div className="supplier-management">
+            <Disclosure
+              className="supplier-disclosure"
+              open={settingsOpen}
+              onToggle={setSettingsOpen}
+              summary={
+                <>
+                  {t("library.connectionSettings", {
+                    defaultValue: "Connection settings",
+                  })}{" "}
+                  <span>
+                    {t("library.defaultMarkup3", {
+                      defaultValue: "{{value}}% default markup",
+                      value: centsText(String(data.connection.markup_bps)),
+                    })}
+                  </span>
+                </>
+              }
+            >
+              <PurchasingControl
+                connection={data.connection}
+                changed={latestSaved}
+                hideStatus
+              />
+              <div className="supplier-actions">
+                {!locked && (
+                  <Action
+                    disabled={resource.loading}
+                    onClick={() => {
+                      setRuleOpen(true);
+                    }}
+                  >
+                    {t("library.defaultMarkup4", {
+                      defaultValue: "Default markup: {{value}}%",
+                      value: centsText(String(data.connection.markup_bps)),
+                    })}
+                  </Action>
+                )}
+                <Action disabled={resource.loading} onClick={latestSaved}>
+                  {t("library.reloadSavedSettings", {
+                    defaultValue: "Reload saved settings",
+                  })}
+                </Action>
+              </div>
+            </Disclosure>
+            <ImportControl
+              connection={data.connection}
+              accessLost={accessLost}
+              changed={refresh}
+            />
+          </div>
+          {ruleOpen && (
+            <FormDialog
+              title={t("library.defaultMarkup", {
+                defaultValue: "Default markup",
+              })}
+              suspended={locked}
+              header={<></>}
+              close={() => {
+                setRuleOpen(false);
+                latestSaved();
+              }}
+            >
+              <DefaultMarkup
+                connection={data.connection}
+                accessLost={accessLost}
+                close={(changed) => {
+                  setRuleOpen(false);
+                  if (changed)
+                    setNotice(
+                      localizedText(
+                        "suppliers:library.defaultMarkupSavedFixedPricesAndIndividual",
+                        {
+                          defaultValue:
+                            "Default markup saved. Fixed prices and individual overrides were preserved.",
+                        },
+                      ),
+                    );
+                  latestSaved();
+                }}
+              />
+            </FormDialog>
+          )}
+          {notice && (
+            <Feedback>{resolveLocalizedText(notice, t, locale)}</Feedback>
+          )}
+          <fieldset
+            disabled={ruleOpen || resource.loading}
+            className="supplier-filter-fields"
+          >
+            <legend>
+              {t("library.findImportedProducts", {
+                defaultValue: "Find imported products",
+              })}
+            </legend>
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                update("q", search.trim());
+              }}
+            >
+              <Text
+                label={t("library.searchSupplierProducts", {
+                  defaultValue: "Search supplier products",
+                })}
+                value={search}
+                change={setSearch}
+                maxLength={120}
+              />
+              <button type="submit" className="button secondary">
+                {t("library.search", { defaultValue: "Search" })}
+              </button>
+            </form>
+            <Disclosure
+              className="supplier-disclosure supplier-advanced-filters"
+              open={filtersOpen}
+              onToggle={setFiltersOpen}
+              summary={
+                <>
+                  {t("library.moreFilters", {
+                    defaultValue: "More filters",
+                  })}{" "}
+                  <span>
+                    {[
+                      new URLSearchParams(query).get("listing") === "added"
+                        ? t("library.alreadyAdded", {
+                            defaultValue: "Already added",
+                          })
+                        : new URLSearchParams(query).get("listing") ===
+                            "not_added"
+                          ? t("library.notAddedToDrafts", {
+                              defaultValue: "Not added to drafts",
+                            })
+                          : "",
+                      new URLSearchParams(query).get("game")
+                        ? (data.games.find(
+                            (game) =>
+                              game.id ===
+                              new URLSearchParams(query).get("game"),
+                          )?.name ?? new URLSearchParams(query).get("game"))
+                        : "",
+                      new URLSearchParams(query).get("category")
+                        ? (data.categories.find(
+                            (category) =>
+                              category.id ===
+                              new URLSearchParams(query).get("category"),
+                          )?.name ?? new URLSearchParams(query).get("category"))
+                        : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") ||
+                      t("library.allOffersAllGamesAll", {
+                        defaultValue: "All offers · All games · All categories",
                       })}
-                    </Action>
-                    <Action disabled={resource.loading} onClick={latestSaved}>
-                      {t("library.reloadSavedSettings", {
-                        defaultValue: "Reload saved settings",
-                      })}
-                    </Action>
-                  </div>
-                </Disclosure>
-                <ImportControl
-                  connection={data.connection}
-                  accessLost={accessLost}
-                  changed={refresh}
+                  </span>
+                </>
+              }
+            >
+              <div className="supplier-filter-grid">
+                <Select
+                  label={t("library.pLAYORADrafts", {
+                    defaultValue: "PLAYORA drafts",
+                  })}
+                  value={new URLSearchParams(query).get("listing") ?? ""}
+                  change={(value) => {
+                    update("listing", value);
+                  }}
+                  options={[
+                    [
+                      "",
+                      t("library.allOffers", {
+                        defaultValue: "All offers",
+                      }),
+                    ],
+                    [
+                      "not_added",
+                      t("library.notAddedToDrafts", {
+                        defaultValue: "Not added to drafts",
+                      }),
+                    ],
+                    [
+                      "added",
+                      t("library.alreadyAdded", {
+                        defaultValue: "Already added",
+                      }),
+                    ],
+                  ]}
+                />
+                <Select
+                  label={t("library.supplierGame", {
+                    defaultValue: "Supplier game",
+                  })}
+                  value={new URLSearchParams(query).get("game") ?? ""}
+                  change={(value) => {
+                    update("game", value);
+                  }}
+                  options={[
+                    [
+                      "",
+                      t("library.allSupplierGames", {
+                        defaultValue: "All supplier games",
+                      }),
+                    ],
+                    ...data.games.map((game): [string, string] => [
+                      game.id,
+                      `${game.name}${game.closed ? " · unavailable" : ""}`,
+                    ]),
+                  ]}
+                />
+                <Select
+                  label={t("library.supplierCategory", {
+                    defaultValue: "Supplier category",
+                  })}
+                  value={new URLSearchParams(query).get("category") ?? ""}
+                  change={(value) => {
+                    update("category", value);
+                  }}
+                  options={[
+                    [
+                      "",
+                      t("library.allCategories", {
+                        defaultValue: "All categories",
+                      }),
+                    ],
+                    ...data.categories
+                      .filter(
+                        (category) =>
+                          !new URLSearchParams(query).get("game") ||
+                          category.game_id ===
+                            new URLSearchParams(query).get("game"),
+                      )
+                      .map((category): [string, string] => [
+                        category.id,
+                        category.name,
+                      ]),
+                  ]}
                 />
               </div>
-              {ruleOpen && (
-                <FormDialog
-                  title={t("library.defaultMarkup", {
-                    defaultValue: "Default markup",
-                  })}
-                  header={<></>}
-                  close={() => {
-                    setRuleOpen(false);
-                    latestSaved();
-                  }}
-                >
-                  <DefaultMarkup
-                    connection={data.connection}
-                    accessLost={accessLost}
-                    close={(changed) => {
-                      setRuleOpen(false);
-                      if (changed)
-                        setNotice(
-                          localizedText(
-                            "suppliers:library.defaultMarkupSavedFixedPricesAndIndividual",
-                            {
-                              defaultValue:
-                                "Default markup saved. Fixed prices and individual overrides were preserved.",
-                            },
-                          ),
-                        );
-                      latestSaved();
-                    }}
-                  />
-                </FormDialog>
-              )}
-              {notice && (
-                <Feedback>{resolveLocalizedText(notice, t, locale)}</Feedback>
-              )}
-              <fieldset
-                disabled={ruleOpen || resource.loading}
-                className="supplier-filter-fields"
-              >
-                <legend>
-                  {t("library.findImportedProducts", {
-                    defaultValue: "Find imported products",
-                  })}
-                </legend>
-                <form
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    update("q", search.trim());
-                  }}
-                >
-                  <Text
-                    label={t("library.searchSupplierProducts", {
-                      defaultValue: "Search supplier products",
-                    })}
-                    value={search}
-                    change={setSearch}
-                    maxLength={120}
-                  />
-                  <button type="submit" className="button secondary">
-                    {t("library.search", { defaultValue: "Search" })}
-                  </button>
-                </form>
-                <Disclosure
-                  className="supplier-disclosure supplier-advanced-filters"
-                  open={filtersOpen}
-                  onToggle={setFiltersOpen}
-                  summary={
-                    <>
-                      {t("library.moreFilters", {
-                        defaultValue: "More filters",
-                      })}{" "}
-                      <span>
-                        {[
-                          new URLSearchParams(query).get("listing") === "added"
-                            ? t("library.alreadyAdded", {
-                                defaultValue: "Already added",
-                              })
-                            : new URLSearchParams(query).get("listing") ===
-                                "not_added"
-                              ? t("library.notAddedToDrafts", {
-                                  defaultValue: "Not added to drafts",
-                                })
-                              : "",
-                          new URLSearchParams(query).get("game")
-                            ? (data.games.find(
-                                (game) =>
-                                  game.id ===
-                                  new URLSearchParams(query).get("game"),
-                              )?.name ?? new URLSearchParams(query).get("game"))
-                            : "",
-                          new URLSearchParams(query).get("category")
-                            ? (data.categories.find(
-                                (category) =>
-                                  category.id ===
-                                  new URLSearchParams(query).get("category"),
-                              )?.name ??
-                              new URLSearchParams(query).get("category"))
-                            : "",
-                        ]
-                          .filter(Boolean)
-                          .join(" · ") ||
-                          t("library.allOffersAllGamesAll", {
-                            defaultValue:
-                              "All offers · All games · All categories",
-                          })}
-                      </span>
-                    </>
-                  }
-                >
-                  <div className="supplier-filter-grid">
-                    <Select
-                      label={t("library.pLAYORADrafts", {
-                        defaultValue: "PLAYORA drafts",
-                      })}
-                      value={new URLSearchParams(query).get("listing") ?? ""}
-                      change={(value) => {
-                        update("listing", value);
-                      }}
-                      options={[
-                        [
-                          "",
-                          t("library.allOffers", {
-                            defaultValue: "All offers",
-                          }),
-                        ],
-                        [
-                          "not_added",
-                          t("library.notAddedToDrafts", {
-                            defaultValue: "Not added to drafts",
-                          }),
-                        ],
-                        [
-                          "added",
-                          t("library.alreadyAdded", {
-                            defaultValue: "Already added",
-                          }),
-                        ],
-                      ]}
-                    />
-                    <Select
-                      label={t("library.supplierGame", {
-                        defaultValue: "Supplier game",
-                      })}
-                      value={new URLSearchParams(query).get("game") ?? ""}
-                      change={(value) => {
-                        update("game", value);
-                      }}
-                      options={[
-                        [
-                          "",
-                          t("library.allSupplierGames", {
-                            defaultValue: "All supplier games",
-                          }),
-                        ],
-                        ...data.games.map((game): [string, string] => [
-                          game.id,
-                          `${game.name}${game.closed ? " · unavailable" : ""}`,
-                        ]),
-                      ]}
-                    />
-                    <Select
-                      label={t("library.supplierCategory", {
-                        defaultValue: "Supplier category",
-                      })}
-                      value={new URLSearchParams(query).get("category") ?? ""}
-                      change={(value) => {
-                        update("category", value);
-                      }}
-                      options={[
-                        [
-                          "",
-                          t("library.allCategories", {
-                            defaultValue: "All categories",
-                          }),
-                        ],
-                        ...data.categories
-                          .filter(
-                            (category) =>
-                              !new URLSearchParams(query).get("game") ||
-                              category.game_id ===
-                                new URLSearchParams(query).get("game"),
-                          )
-                          .map((category): [string, string] => [
-                            category.id,
-                            category.name,
-                          ]),
-                      ]}
-                    />
-                  </div>
-                  <p className="quiet">
-                    {t(
-                      "library.alreadyAddedIncludesPrivateAndPublishedListings",
-                      {
-                        defaultValue:
-                          "“Already added” includes private and published listings. Only matching offers appear when a draft filter is selected.",
-                      },
-                    )}
-                  </p>
-                </Disclosure>
-              </fieldset>
-              {data.items.length === 0 && (
-                <div className="supplier-empty">
-                  <h3>
-                    {data.import
-                      ? t("library.noMatchingProducts", {
-                          defaultValue: "No matching products",
-                        })
-                      : t("library.startWithAPrivateImport", {
-                          defaultValue: "Start with a private import",
-                        })}
-                  </h3>
-                  <p>
-                    {data.import
-                      ? t("library.tryAnotherDraftStatusGameCategoryOr", {
-                          defaultValue:
-                            "Try another draft status, game, category or search.",
-                        })
-                      : t(
-                          "library.theCatalogWillIncludeUnavailableProductsAnd",
-                          {
-                            defaultValue:
-                              "The catalog will include unavailable products and items that need review. Your own manual products stay unchanged.",
-                          },
-                        )}
-                  </p>
-                  {query && (
-                    <Action
-                      onClick={() => {
-                        setQuery("");
-                      }}
-                    >
-                      {t("library.clearFilters", {
-                        defaultValue: "Clear filters",
-                      })}
-                    </Action>
-                  )}
-                </div>
-              )}
-              <ul
-                className="supplier-products"
-                aria-label={t("library.importedProducts", {
-                  defaultValue: "Imported products",
+              <p className="quiet">
+                {t("library.alreadyAddedIncludesPrivateAndPublishedListings", {
+                  defaultValue:
+                    "“Already added” includes private and published listings. Only matching offers appear when a draft filter is selected.",
                 })}
-              >
-                {data.items.map((product) => (
-                  <li key={product.id}>
-                    <div className="supplier-product-heading">
-                      <h3>{product.name}</h3>
-                      <p>
-                        {data.games.find((game) => game.id === product.game_id)
-                          ?.name ??
-                          t("library.gameNeedsReview", {
-                            defaultValue: "Game needs review",
-                          })}{" "}
-                        ·{" "}
-                        {data.categories.find(
-                          (category) => category.id === product.category_id,
-                        )?.name ??
-                          t("library.categoryNeedsReview", {
-                            defaultValue: "Category needs review",
-                          })}
-                      </p>
-                    </div>
-                    <SupplierStatus product={product} />
-                    <ProductNotices notices={product.notices} />
-                    {!product.offers.length && (
-                      <p>
-                        {t(
-                          "library.noAvailablePricingMethodsThisProductStays",
-                          {
-                            defaultValue:
-                              "No available pricing methods. This product stays private.",
-                          },
-                        )}
-                      </p>
-                    )}
-                    <ul className="supplier-offers">
-                      {product.offers.map((offer) => (
-                        <li key={offer.id}>
-                          <div>
-                            <strong>{offer.name}</strong>
-                            <span>
-                              {deliveryMethodLabel(
-                                offer.pricing.delivery_method ||
-                                  offer.suggested_delivery,
-                                t,
-                              )}
-                            </span>
-                            <span className="quiet">
-                              {offer.available
-                                ? t("library.supplierPriceAvailable", {
-                                    defaultValue: "Supplier price available",
-                                  })
-                                : t("library.supplierUnavailable", {
-                                    defaultValue: "Supplier unavailable",
-                                  })}{" "}
-                              ·{" "}
-                              {offer.pricing.issues.length
-                                ? t("library.needsReview", {
-                                    defaultValue: "Needs review",
-                                  })
-                                : t("library.mappingSaved", {
-                                    defaultValue: "Mapping saved",
-                                  })}
-                            </span>
-                            <span>
-                              {offer.pricing.shop_product_id
-                                ? t("library.addedToPLAYORA", {
-                                    defaultValue: "Added to PLAYORA",
-                                  })
-                                : t("library.notAddedToDrafts", {
-                                    defaultValue: "Not added to drafts",
-                                  })}
-                            </span>
-                          </div>
-                          <dl>
-                            <div>
-                              <dt>
-                                {t("library.supplierUnitCost", {
-                                  defaultValue: "Supplier unit cost",
-                                })}
-                              </dt>
-                              <dd>
-                                {offer.pricing.cost_usd
-                                  ? t("library.uSD", {
-                                      defaultValue: "USD {{costUsd}}",
-                                      costUsd: formatDecimal(
-                                        offer.pricing.cost_usd,
-                                      ),
-                                    })
-                                  : t("library.unavailable", {
-                                      defaultValue: "Unavailable",
-                                    })}
-                              </dd>
-                            </div>
-                            <div>
-                              <dt>
-                                {t("library.customerPreview", {
-                                  defaultValue:
-                                    "Customer preview · × {{value}}",
-                                  value:
-                                    formatDecimal(
-                                      offer.pricing.preview_quantity,
-                                    ) || "?",
-                                })}
-                              </dt>
-                              <dd>
-                                {offer.pricing.preview_amount_minor
-                                  ? t("library.uSD2", {
-                                      defaultValue: "USD {{value}}",
-                                      value: centsText(
-                                        offer.pricing.preview_amount_minor,
-                                      ),
-                                    })
-                                  : t("library.needsReview", {
-                                      defaultValue: "Needs review",
-                                    })}
-                              </dd>
-                            </div>
-                          </dl>
-                          <div>
-                            <span className="supplier-price-rule">
-                              {offer.pricing.override_minor
-                                ? t("library.fixedPrice", {
-                                    defaultValue: "Fixed price",
-                                  })
-                                : t("library.markup", {
-                                    defaultValue:
-                                      "{{value}}% {{value1}} markup",
-                                    value: centsText(
-                                      String(
-                                        offer.pricing.effective_markup_bps,
-                                      ),
-                                    ),
-                                    value1:
-                                      offer.pricing.markup_bps === null
-                                        ? "default"
-                                        : "offer",
-                                  })}
-                            </span>
-                            <Action
-                              disabled={ruleOpen || resource.loading}
-                              onClick={() => {
-                                setNotice("");
-                                setEdit({
-                                  product,
-                                  offer,
-                                  connection: data.connection,
-                                  importID: data.import?.id ?? "",
-                                });
-                              }}
-                            >
-                              {t("library.review", {
-                                defaultValue: "Review {{name}}",
-                                name: offer.name,
-                              })}
-                            </Action>
-                            <PrepareListing
-                              connection={data.connection}
-                              importID={data.import?.id ?? ""}
-                              product={product}
-                              offer={offer}
-                              disabled={ruleOpen || resource.loading}
-                            />
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  </li>
-                ))}
-              </ul>
-              <div className="supplier-actions">
-                {data.next && (
-                  <Action
-                    disabled={ruleOpen || resource.loading}
-                    onClick={() => {
-                      const next = new URLSearchParams(query);
-                      next.set("after", data.next);
-                      next.set("import", data.import?.id ?? "");
-                      setQuery(next.toString());
-                    }}
-                  >
-                    {t("library.nextProducts", {
-                      defaultValue: "Next products",
+              </p>
+            </Disclosure>
+          </fieldset>
+          {data.items.length === 0 && (
+            <div className="supplier-empty">
+              <h3>
+                {data.import
+                  ? t("library.noMatchingProducts", {
+                      defaultValue: "No matching products",
+                    })
+                  : t("library.startWithAPrivateImport", {
+                      defaultValue: "Start with a private import",
                     })}
-                  </Action>
-                )}
-                {new URLSearchParams(query).has("after") && (
-                  <Action
-                    disabled={ruleOpen || resource.loading}
-                    onClick={() => {
-                      update("after", "");
-                    }}
-                  >
-                    {t("library.firstProducts", {
-                      defaultValue: "First products",
+              </h3>
+              <p>
+                {data.import
+                  ? t("library.tryAnotherDraftStatusGameCategoryOr", {
+                      defaultValue:
+                        "Try another draft status, game, category or search.",
+                    })
+                  : t("library.theCatalogWillIncludeUnavailableProductsAnd", {
+                      defaultValue:
+                        "The catalog will include unavailable products and items that need review. Your own manual products stay unchanged.",
                     })}
-                  </Action>
-                )}
-                <span className="quiet">
-                  {t("library.productsOnThisPage", {
-                    defaultValue: "{{value}} products on this page",
-                    value: String(data.items.length),
+              </p>
+              {query && (
+                <Action
+                  onClick={() => {
+                    setQuery("");
+                  }}
+                >
+                  {t("library.clearFilters", {
+                    defaultValue: "Clear filters",
                   })}
-                </span>
-              </div>
+                </Action>
+              )}
             </div>
           )}
+          <ul
+            className="supplier-products"
+            aria-label={t("library.importedProducts", {
+              defaultValue: "Imported products",
+            })}
+          >
+            {data.items.map((product) => (
+              <li key={product.id}>
+                <div className="supplier-product-heading">
+                  <h3>{product.name}</h3>
+                  <p>
+                    {data.games.find((game) => game.id === product.game_id)
+                      ?.name ??
+                      t("library.gameNeedsReview", {
+                        defaultValue: "Game needs review",
+                      })}
+                    {separator}
+                    {joinSeparators(
+                      data.categories.find(
+                        (category) => category.id === product.category_id,
+                      )?.name ??
+                        t("library.categoryNeedsReview", {
+                          defaultValue: "Category needs review",
+                        }),
+                    )}
+                  </p>
+                </div>
+                <SupplierStatus product={product} />
+                <ProductNotices notices={product.notices} />
+                {!product.offers.length && (
+                  <p>
+                    {t("library.noAvailablePricingMethodsThisProductStays", {
+                      defaultValue:
+                        "No available pricing methods. This product stays private.",
+                    })}
+                  </p>
+                )}
+                <ul className="supplier-offers">
+                  {product.offers.map((offer) => (
+                    <li key={offer.id}>
+                      <div>
+                        <strong>{offer.name}</strong>
+                        <span>
+                          {deliveryMethodLabel(
+                            offer.pricing.delivery_method ||
+                              offer.suggested_delivery,
+                            t,
+                          )}
+                        </span>
+                        <span className="quiet">
+                          {offer.available
+                            ? t("library.supplierPriceAvailable", {
+                                defaultValue: "Supplier price available",
+                              })
+                            : t("library.supplierUnavailable", {
+                                defaultValue: "Supplier unavailable",
+                              })}{" "}
+                          ·{" "}
+                          {offer.pricing.issues.length
+                            ? t("library.needsReview", {
+                                defaultValue: "Needs review",
+                              })
+                            : t("library.mappingSaved", {
+                                defaultValue: "Mapping saved",
+                              })}
+                        </span>
+                        <span>
+                          {offer.pricing.shop_product_id
+                            ? t("library.addedToPLAYORA", {
+                                defaultValue: "Added to PLAYORA",
+                              })
+                            : t("library.notAddedToDrafts", {
+                                defaultValue: "Not added to drafts",
+                              })}
+                        </span>
+                      </div>
+                      <dl>
+                        <div>
+                          <dt>
+                            {t("library.supplierUnitCost", {
+                              defaultValue: "Supplier unit cost",
+                            })}
+                          </dt>
+                          <dd>
+                            {/* AA1 (D1): amounts take the money style; the fallbacks stay neutral. */}
+                            {offer.pricing.cost_usd
+                              ? usdFigure(
+                                  offer.pricing.cost_usd,
+                                  t("library.uSD", {
+                                    defaultValue: "USD {{costUsd}}",
+                                    costUsd: formatDecimal(
+                                      offer.pricing.cost_usd,
+                                    ),
+                                  }),
+                                )
+                              : t("library.unavailable", {
+                                  defaultValue: "Unavailable",
+                                })}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>
+                            {t("library.customerPreview", {
+                              defaultValue: "Customer preview · × {{value}}",
+                              value:
+                                formatDecimal(offer.pricing.preview_quantity) ||
+                                "?",
+                            })}
+                          </dt>
+                          <dd>
+                            {offer.pricing.preview_amount_minor
+                              ? usdFigure(
+                                  centsText(offer.pricing.preview_amount_minor),
+                                  t("library.uSD2", {
+                                    defaultValue: "USD {{value}}",
+                                    value: centsText(
+                                      offer.pricing.preview_amount_minor,
+                                    ),
+                                  }),
+                                )
+                              : t("library.needsReview", {
+                                  defaultValue: "Needs review",
+                                })}
+                          </dd>
+                        </div>
+                      </dl>
+                      <div>
+                        <span className="supplier-price-rule">
+                          {offer.pricing.override_minor
+                            ? t("library.fixedPrice", {
+                                defaultValue: "Fixed price",
+                              })
+                            : t("library.markup", {
+                                defaultValue: "{{value}}% {{value1}} markup",
+                                value: centsText(
+                                  String(offer.pricing.effective_markup_bps),
+                                ),
+                                value1:
+                                  offer.pricing.markup_bps === null
+                                    ? "default"
+                                    : "offer",
+                              })}
+                        </span>
+                        {!locked && (
+                          <Action
+                            variant="secondary"
+                            disabled={ruleOpen || resource.loading}
+                            onClick={() => {
+                              setNotice("");
+                              setEdit({
+                                product,
+                                offer,
+                                connection: data.connection,
+                                importID: data.import?.id ?? "",
+                              });
+                            }}
+                          >
+                            {t("library.review", {
+                              defaultValue: "Review {{name}}",
+                              name: offer.name,
+                            })}
+                          </Action>
+                        )}
+                        <PrepareListing
+                          connection={data.connection}
+                          importID={data.import?.id ?? ""}
+                          product={product}
+                          offer={offer}
+                          disabled={ruleOpen || resource.loading}
+                        />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+          <div className="supplier-actions">
+            {data.next && (
+              <Action
+                disabled={ruleOpen || resource.loading}
+                onClick={() => {
+                  const next = new URLSearchParams(query);
+                  next.set("after", data.next);
+                  next.set("import", data.import?.id ?? "");
+                  setQuery(next.toString());
+                }}
+              >
+                {t("library.nextProducts", {
+                  defaultValue: "Next products",
+                })}
+              </Action>
+            )}
+            {new URLSearchParams(query).has("after") && (
+              <Action
+                disabled={ruleOpen || resource.loading}
+                onClick={() => {
+                  update("after", "");
+                }}
+              >
+                {t("library.firstProducts", {
+                  defaultValue: "First products",
+                })}
+              </Action>
+            )}
+            <span className="quiet">
+              {t("library.productsOnThisPage", {
+                defaultValue: "{{value}} products on this page",
+                value: String(data.items.length),
+              })}
+            </span>
+          </div>
+        </div>
+      )}
     </>
   );
 }
@@ -1207,7 +1234,7 @@ function ImportControl({
           )}
           <ErrorNotice error={error} />
         </div>
-        <div className="supplier-actions">
+        <div className="supplier-actions" data-edit-entry>
           <Action
             disabled={busy || pending || !connection.configured}
             onClick={() => {

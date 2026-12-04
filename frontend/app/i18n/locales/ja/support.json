@@ -51,13 +51,15 @@
   },
   "notifications": {
     "manageEmailPreferences": "メール設定を管理",
-    "refreshActivity": "アクティビティを更新",
     "noActivityNoticesYet": "アクティビティ通知はまだありません。",
-    "markRead": "既読にする",
     "nextNotices": "次の通知",
     "newestActivity": "最新のアクティビティ",
-    "emailDisabled": "。メールを無効にしても更新はここに残ります。",
-    "orderReference": " · 注文 {{id}}"
+    "orderReference": " · 注文 {{id}}",
+    "emailOffNote": "。メールをオフにしても、更新はここに表示されます。",
+    "loadFailed": "アクティビティを読み込めませんでした。",
+    "unreadSuffix": "、未読",
+    "markingAllRead": "既読にしています…",
+    "markAllRead": "すべて既読にする"
   },
   "new": {
     "loading": "読み込み中…",
@@ -341,9 +343,7 @@
     "retrySameConversation": "同じ会話を再試行",
     "startConversation": "会話を開始",
     "loadingActivity": "アクティビティを読み込んでいます…",
-    "couldNotLoadActivityUseRefreshActivityToTryAgain": "アクティビティを読み込めませんでした。「アクティビティを更新」で再試行してください。",
     "newSupportReply": "サポートからの新しい返信",
-    "read": "既読",
     "privateTheCustomerAndPLAYORASupportInternalNotesStayStaffOnly": "非公開：顧客とPLAYORAサポート。内部メモはスタッフのみ閲覧できます。",
     "privateOnlyYouAndPLAYORASupportCanReadThis": "非公開：あなたとPLAYORAサポートのみ閲覧できます。",
     "sharedTheCustomerTheAssignedBoosterAndPLAYORASupportInternalNotesStayStaffOnly": "共有：顧客、担当ブースター、PLAYORAサポート。内部メモはスタッフのみ閲覧できます。",
@@ -364,7 +364,6 @@
     "detailsActions": "詳細と操作",
     "details": "詳細",
     "loadingEarlierMessages": "以前のメッセージを読み込んでいます…",
-    "earlierMessages": "以前のメッセージ",
     "staffProofInternal": "スタッフ用証拠 · 内部用",
     "publishedProof": "公開済みの証拠",
     "yourSessionChangedSignInAgainToReopenThisConversation": "セッションが変更されました。この会話を再開するには再度ログインしてください。",
@@ -418,8 +417,6 @@
     "openConversation": "会話を開く",
     "openLinkedOrder": "関連する注文を開く",
     "openLinkedSubmission": "関連する申請を開く",
-    "refreshingInbox": "受信トレイを更新しています…",
-    "refreshInbox": "受信トレイを更新",
     "noConversationsMatchTheseFilters": "条件に一致する会話はありません",
     "clearOrChangeTheFiltersToSeeMoreConversations": "ほかの会話を表示するには絞り込みを解除または変更してください。",
     "noMoreConversations": "これ以上会話はありません",
@@ -446,7 +443,8 @@
     "yourFinalPayWasSet": "最終報酬が確定しました",
     "yourPayWasReleased": "報酬が解放されました",
     "yourPlaySessionWasConfirmed": "プレイセッションが確定しました",
-    "yourWorkWasApproved": "作業が承認されました"
+    "yourWorkWasApproved": "作業が承認されました",
+    "showEarlierMessages": "以前のメッセージを表示"
   },
   "chatState": {
     "boosterAlias": "{{alias}}（ブースター）",

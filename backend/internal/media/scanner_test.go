@@ -24,7 +24,9 @@ func TestScannerFailsClosed(t *testing.T) {
 		{name: "limits", reply: "INSTREAM size limit exceeded. ERROR\x00"},
 		{name: "truncated", reply: "stream: OK"},
 		{name: "false positive substring", reply: "error: stream: OK\x00"},
-		{name: "stale", age: 96 * time.Hour, reply: "stream: OK\x00"},
+		{name: "stale", age: media.MaxDefinitionAge + time.Hour, reply: "stream: OK\x00"},
+		// Four-day-old definitions were refused under the old 72-hour limit.
+		{name: "older than three days", age: 96 * time.Hour, reply: "stream: OK\x00", clean: true},
 	} {
 		t.Run(scenario.name, func(t *testing.T) {
 			listener, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
@@ -40,7 +42,7 @@ func TestScannerFailsClosed(t *testing.T) {
 			go func() {
 				defer close(done)
 				rounds := 2
-				if scenario.age > 72*time.Hour {
+				if scenario.age > media.MaxDefinitionAge {
 					rounds = 1
 				}
 				for round := range rounds {

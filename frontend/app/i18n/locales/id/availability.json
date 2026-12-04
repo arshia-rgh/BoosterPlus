@@ -24,32 +24,31 @@
     "manageAvailabilityAlerts": "Kelola notifikasi ketersediaan",
     "yourAvailabilityAlerts": "Notifikasi ketersediaan Anda",
     "alertsDonTReserveAPackageOrPrice": "Notifikasi tidak memesan paket atau menjamin harga. Maksimal 50 notifikasi aktif.",
-    "refreshAlerts": "Perbarui notifikasi",
     "nextAvailabilityAlerts": "Notifikasi ketersediaan berikutnya",
     "newestAvailabilityAlerts": "Notifikasi ketersediaan terbaru",
     "stopFor": "Hentikan email untuk {{label}}",
     "reactivateFor": "Aktifkan kembali email untuk {{label}}",
-    "empty": "Belum ada langganan. <games>Jelajahi game</games>."
+    "empty": "Belum ada peringatan. <games>Jelajahi game</games>.",
+    "couldNotLoadYourAlerts": "Kami tidak dapat memuat peringatan Anda."
   },
   "unsubscribe": {
     "stopPackageAvailabilityEmails": "Hentikan email ketersediaan paket",
     "checkingThisUnsubscribeLink": "Memeriksa tautan berhenti berlangganan…",
-    "confirmToStopEmailsForThePackage": "Setelah Anda mengonfirmasi, kami akan berhenti mengirim email ketersediaan untuk paket pada tautan ini. Pengaturan notifikasi pesanan Anda tetap sama.",
+    "confirmToStopEmailsForThePackage": "Konfirmasi untuk menghentikan email ketersediaan untuk paket di tautan ini. Email pembaruan pesanan Anda tidak terpengaruh.",
     "stopTheseAvailabilityEmails": "Hentikan email ketersediaan ini",
     "theseAvailabilityEmailsAreStoppedAnEmail": "Anda sudah berhenti berlangganan email pemberitahuan ketersediaan ini. Email yang sedang dalam proses pengiriman mungkin masih Anda terima.",
-    "thisLinkIsNoLongerCurrentOr": "Tautan ini sudah tidak berlaku atau telah digunakan.",
+    "thisLinkIsNoLongerCurrentOr": "Tautan ini sudah kedaluwarsa atau sudah digunakan.",
     "retryLinkCheck": "Ulangi pemeriksaan tautan",
     "signInToManageAllPackageAlerts": "Masuk untuk mengelola semua notifikasi paket"
   },
   "copy": {
     "useAPriceWithUpToTwoDecimalPlaces": "Gunakan harga dengan maksimal dua angka desimal.",
-    "capacityIsCurrentlyAvailableCheckTheOfferBeforeOrdering": "Kapasitas saat ini tersedia; periksa penawaran sebelum memesan.",
     "currentlyUnavailable": "Saat ini tidak tersedia.",
     "emailAlertsOn": "Notifikasi email aktif",
     "emailAlertsPaused": "Notifikasi email dijeda",
     "emailAlertsOff": "Notifikasi email nonaktif",
     "loadingAvailabilityAlerts": "Memuat notifikasi ketersediaan…",
-    "couldNotLoadAvailabilityAlertsUseRefreshAlertsToTryAgain": "Tidak dapat memuat notifikasi ketersediaan. Gunakan Perbarui notifikasi untuk mencoba lagi."
+    "placesAreAvailableNow": "Tempat tersedia sekarang. Periksa penawarannya sebelum memesan."
   },
   "consent": {
     "variant": "Kirim email saat varian ini tersedia kembali. Saya memahami bahwa ini tidak memesan tempat atau menjamin harga."

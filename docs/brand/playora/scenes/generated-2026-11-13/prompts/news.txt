@@ -1,0 +1,18 @@
+Original high-end fantasy action-game splash illustration, painterly yet crisp digital painting, cinematic composition, volumetric god rays and atmospheric haze, rich depth with clear foreground / midground / background separation, cool deep shadows in teal, slate and midnight blue with selective luminous highlights, subtle emerald-jade accent light, ultra detailed, 8k quality, professional key-art finish A painted fantasy world map of an original continent seen from a high oblique angle, rendered as a three-dimensional relief: mountain ranges with snowy peaks, a great river delta, dense green forests, a desert in the south, a volcanic region glowing faintly red-orange, scattered tiny castles and towers, ocean in deep teal-blue around the coast, soft clouds drifting over parts of the land, subtle parchment texture at the edges fading into the ocean, cinematic top-left sunlight, no labels
+
+Use case: stylized-concept. Asset type: original fantasy website key art, a single finished scene, not a mockup or a contact sheet.
+Output: 3200 × 1800 pixels, landscape 16:9, PNG, sRGB. Produce at this native resolution if supported.
+
+Composition.
+- The continent fills 15%–85% of the width and 15%–85% of the height, roughly centred.
+- Its most interesting landmark (for example the snowy peaks with a citadel) is near 50% x, 40% y.
+- Ocean and clouds reach every edge.
+- No compass rose, no labels, no grid.
+
+Depth. Clouds in front, mountains rising, ocean low.
+
+
+Composition priority: Follow the scene-specific coordinates above over the generic crop guidance. Maintain readable central subject and scenery at the edges for wide, square and phone crops. Clear foreground silhouette, midground, and hazy background, no busy detail touching silhouettes.
+Colour: cool deep shadows, selective luminous highlights and subtle jade accents. No large purple, magenta, gold or champagne areas.
+Originality: invent every character, location and prop; do not borrow recognizable characters, costumes, logos, maps, artwork or interfaces.
+Avoid: text, letters, numbers, watermark, signature, logo, UI, HUD, frame, border, currency symbol, dollar sign, existing game characters, celebrity likeness, purple-dominant palette, magenta, oversaturated gold, blurry, low resolution, jpeg artefacts, extra limbs, deformed hands, cropped subject, subject touching image edge.

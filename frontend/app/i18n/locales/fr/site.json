@@ -172,7 +172,7 @@
       "legal": "Conditions de compte et confidentialité (propriétaire)",
       "retention": "Politique de conservation et de suppression (propriétaire)"
     },
-    "draftChangesStayPrivateLegalAndRetention": "Les modifications du brouillon restent privées. Les politiques juridiques et de conservation nécessitent le propriétaire. La publication requiert une vérification récente par authentificateur ou e-mail.",
+    "draftChangesStayPrivateLegalAndRetention": "Les brouillons restent privés. Les politiques légales et de conservation relèvent du propriétaire, et la publication nécessite une vérification récente par application d’authentification ou e-mail.",
     "editor": "Éditeur",
     "onlyTheOwnerCanReviewThisPolicy": "Seul le propriétaire peut examiner cette politique.",
     "contentIsUnavailable": "Le contenu est indisponible.",
@@ -184,7 +184,6 @@
     "discardContentDraftAndLeave": "Abandonner le brouillon et quitter",
     "content": "Contenu",
     "savedRevision": "{{kind}} · Révision enregistrée {{version}}",
-    "backToOperations": "Retour aux opérations",
     "write": "Rédiger",
     "previewPublish": "Aperçu et publication",
     "checkCurrentDraft": "Vérifier le brouillon actuel",
@@ -226,18 +225,10 @@
     "sections": {
       "selling": {
         "title": "Ventes",
-        "lead": "Vendez un compte après un examen privé avec l’équipe PLAYORA.",
+        "lead": "La vente d’un compte commence par un examen privé réalisé par l’équipe PLAYORA.",
         "point1": "Soumettez le compte en privé avec les informations et médias demandés.",
-        "point2": "L’équipe l’examine et envoie une offre précisant le prix, les frais et le calendrier de paiement.",
+        "point2": "Notre équipe l’examine et envoie une offre précisant le prix, les frais et le calendrier de paiement.",
         "point3": "N’acceptez l’offre que si ses conditions vous conviennent."
-      },
-      "buying": {
-        "title": "Acheter",
-        "lead": "Chaque achat suit les mêmes quatre étapes : Choix, Informations, Vérification, Paiement.",
-        "point1": "Choisissez un jeu, puis un boost, un article, un forfait ou un compte.",
-        "point2": "Ajoutez les informations nécessaires. Les boosts sur mesure reçoivent une estimation, puis un devis vérifié par l’équipe que vous acceptez.",
-        "point3": "Vérifiez le prix et les conditions avant de passer au paiement.",
-        "point4": "Votre commande réunit ses conditions, sa progression, ses messages et ses preuves."
       },
       "paying": {
         "title": "Payer",
@@ -250,19 +241,24 @@
         "title": "Sécurité",
         "lead": "Les informations privées restent protégées de la commande à la livraison.",
         "point1": "Les identifiants de jeu passent uniquement par les formulaires protégés du chat de votre commande.",
-        "point2": "Les actions sensibles demandent un code pour confirmer votre identité.",
-        "point3": "Les remboursements et paiements aux vendeurs suivent les conditions acceptées avec la commande."
+        "point2": "Les actions sensibles demandent un code pour confirmer votre identité."
+      },
+      "refunds": {
+        "title": "Remboursements",
+        "lead": "Les remboursements et paiements aux vendeurs suivent les conditions acceptées avec la commande.",
+        "point1": "Pour toute question sur un remboursement, utilisez Aide dans la commande."
       }
     },
     "questions": "Questions",
     "contactPLAYORA": "Contacter PLAYORA",
     "howPLAYORAWorksPLAYORA": "Comment ça marche — PLAYORA",
-    "howPLAYORAWorks": "Comment fonctionne PLAYORA.",
+    "howPLAYORAWorks": "Comment fonctionne PLAYORA",
     "chooseYourGameReviewTheDetailsAnd": "Chaque service présente ses conditions avant que vous vous engagiez. Voici comment acheter, payer ou vendre.",
     "privateQuestions": "Utilisez les messages de votre compte pour les questions privées sur vos commandes.",
     "emailLabel": "E-mail :",
     "chooseYourGame": "Choisissez votre jeu",
-    "termsAndPolicies": "Conditions et politiques"
+    "termsAndPolicies": "Conditions et politiques",
+    "howBuyingWorks": "Comment acheter"
   },
   "policyDocument": {
     "updated": "Mis à jour <time/>",

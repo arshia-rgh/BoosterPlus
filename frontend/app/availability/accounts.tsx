@@ -17,7 +17,8 @@ export default function AccountAlerts({
   listingID?: string;
 }) {
   const { t, i18n } = useI18n("availability");
-  const games = useResource("/games", gamesSchema),
+  // R-071: the public game list is `GET /api/v1/catalog/games`.
+  const games = useResource("/catalog/games", gamesSchema),
     [saved, setSaved] = useState(false);
   return (
     <section className="catalog-section">

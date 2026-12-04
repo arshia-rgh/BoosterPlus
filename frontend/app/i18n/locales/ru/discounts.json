@@ -157,7 +157,6 @@
     "singleItem": "Одна позиция"
   },
   "discountRow": {
-    "offEstimates": "Скидка {{percent}} на оценки",
     "tryAgain": "Повторить",
     "discount": "Скидка",
     "review": "Проверка",
@@ -181,7 +180,8 @@
     "discountRequest": "Заявка на скидку",
     "discountRequestWaiting": "Заявка на скидку ожидает рассмотрения",
     "sellerRequested": "Продавец запросил скидку {{percent}}.",
-    "reviewRequest": "Рассмотреть заявку на скидку {{percent}}"
+    "reviewRequest": "Рассмотреть заявку на скидку {{percent}}",
+    "onEstimates": "{{offer}} на оценки"
   },
   "editor": {
     "discount": "Скидка",
@@ -257,7 +257,6 @@
     "notIncluded": "Не включено",
     "quoteRequired": "Требуется расчёт цены",
     "priceReviewRequired": "Требуется проверка цены",
-    "discountedQuotes": "Расчёты цены: {{offer}}",
     "pricePreview": "Предпросмотр цен",
     "theBestAvailablePriceAppliesDiscountsDo": "Применяется лучшая доступная цена. Скидки не суммируются.",
     "completeTheDiscountDetailsToPreviewPrices": "Заполните сведения о скидке для предпросмотра цен.",
@@ -280,7 +279,8 @@
     "overlapCount_one": "Также действует {{countLabel}} предложение",
     "overlapCount_few": "Также действуют {{countLabel}} предложения",
     "overlapCount_many": "Также действуют {{countLabel}} предложений",
-    "overlapCount_other": "Также действуют {{countLabel}} предложения"
+    "overlapCount_other": "Также действуют {{countLabel}} предложения",
+    "onQuotes": "{{offer}} на расчёты цены"
   },
   "table": {
     "item": "Позиция",
@@ -395,8 +395,8 @@
     "expiresAt": "Истекает: {{date}}",
     "openListing": "Открыть объявление",
     "priceChange": "Изменение цены",
-    "proposalUntil": "Продавец запросил <offer>{{offer}}</offer> от исходной цены до {{date}}.",
-    "proposalSold": "Продавец запросил <offer>{{offer}}</offer> от исходной цены до продажи.",
+    "proposalUntil": "Продавец запросил <offer>скидку {{percent}}</offer> от исходной цены до {{date}}.",
+    "proposalSold": "Продавец запросил <offer>скидку {{percent}}</offer> от исходной цены до продажи.",
     "originalAgreementAndProposedAmounts": "Исходное соглашение и предлагаемые суммы",
     "payoutAmount": "Сумма выплаты",
     "agreementRate": "{{asset}} · согласованный курс",

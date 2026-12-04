@@ -35,7 +35,7 @@ export async function qualifyChat(buyer: Page, staff: Page, project: string) {
     );
   const before = await offset();
   await buyer
-    .getByRole("button", { name: "Earlier messages", exact: true })
+    .getByRole("button", { name: "Show earlier messages", exact: true })
     .click();
   await expect(rows).toHaveCount(100);
   await expect
@@ -167,6 +167,30 @@ export async function qualifyChat(buyer: Page, staff: Page, project: string) {
     buyer.getByRole("button", { name: "Attach image", exact: true }),
   ).toBeFocused();
   await expect(buyer.getByLabel("Choose image")).toBeHidden();
+  const details = staff.getByRole("button", { name: "Details & actions" });
+  const attach = staff.getByRole("button", {
+    name: "Attach image",
+    exact: true,
+  });
+  const limits = staff.getByRole("button", {
+    name: "Image limits",
+    exact: true,
+  });
+  for (const [first, second] of [
+    [details, attach],
+    [attach, details],
+  ] as const) {
+    await first.click();
+    await second.click();
+    await limits.click();
+    await expect(limits).toHaveAttribute("aria-expanded", "true");
+    await limits.click();
+    await expect(limits).toHaveAttribute("aria-expanded", "false");
+    await staff.getByRole("button", { name: "Close attachments" }).click();
+    await expect(attach).toBeFocused();
+    await details.press("Escape");
+    await expect(details).toBeFocused();
+  }
   await staff.getByLabel("Message audience").selectOption("internal");
   await expect(staff.getByLabel("Internal note", { exact: true })).toHaveValue(
     "Separate staff-only draft",

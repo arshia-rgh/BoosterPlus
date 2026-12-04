@@ -84,3 +84,26 @@ it("keeps the edited revision across incoming messages and requires review after
     expect.anything(),
   );
 });
+
+it("titles the controls with an h2, so they follow the page h1 in order (build-36 run)", async () => {
+  vi.mocked(get).mockResolvedValue({ users: [] });
+  const thread: Conversation = {
+    id: "heading-thread",
+    kind: "presales",
+    subject: "Service question",
+    state: "open",
+    version: 1,
+    sequence: 1,
+    unread: 0,
+    booster_shared: false,
+    order_id: "",
+    linked_order_id: "",
+    slug: "",
+    created_at: "2026-09-13T10:00:00Z",
+    updated_at: "2026-09-13T10:00:00Z",
+  };
+  render(<StaffControls thread={thread} done={vi.fn()} />);
+  expect(
+    await screen.findByRole("heading", { name: "Manage conversation" }),
+  ).toHaveProperty("tagName", "H2");
+});

@@ -44,21 +44,24 @@ for (const kind of ["delivery", "settings"]) {
     const note = page.getByLabel("Decision note");
     await note.fill("Keep this unsent decision for review.");
     await page.goBack();
-    const guard = page.getByRole("alert");
+    // Round 8 (F6): the leave prompt is a modal alert dialog over the review,
+    // its heading takes focus, "Stay" is the primary and leaving is
+    // secondary.
+    const guard = page.getByRole("alertdialog", {
+      name: "Leave without saving these changes?",
+    });
     await expect(guard).toBeVisible();
-    await expect(guard).toBeFocused();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(guard.getByRole("heading")).toBeFocused();
     await expect(
-      page.getByRole("button", { name: "Discard drafts and leave" }),
+      guard.getByRole("button", { name: "Leave without saving" }),
     ).toBeEnabled();
-    await page.getByRole("button", { name: "Stay on review" }).click();
+    await guard.getByRole("button", { name: "Stay", exact: true }).click();
+    await expect(guard).toHaveCount(0);
     await expect(page.getByRole("dialog")).toBeVisible();
     await expect(note).toHaveValue("Keep this unsent decision for review.");
     await expect(note).toBeFocused();
     await page.goBack();
-    await page
-      .getByRole("button", { name: "Discard drafts and leave" })
-      .click();
+    await guard.getByRole("button", { name: "Leave without saving" }).click();
     await expect(
       page.getByRole("heading", { name: "Outside workspace" }),
     ).toBeVisible();
@@ -73,11 +76,14 @@ for (const kind of ["delivery", "settings"]) {
     await page.getByLabel("Decision note").fill("Pending request context");
     await page.getByRole("button", { name: "Simulate pending state" }).click();
     await page.goBack();
-    await expect(page.getByRole("alert")).toBeFocused();
+    const guard = page.getByRole("alertdialog", {
+      name: "Leave without saving these changes?",
+    });
+    await expect(guard.getByRole("heading")).toBeFocused();
     await expect(
-      page.getByRole("button", { name: "Discard drafts and leave" }),
+      guard.getByRole("button", { name: "Leave without saving" }),
     ).toBeDisabled();
-    await page.getByRole("button", { name: "Stay on review" }).click();
+    await guard.getByRole("button", { name: "Stay", exact: true }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await expect(page.getByLabel("Decision note")).toHaveValue(
       "Pending request context",
@@ -87,7 +93,7 @@ for (const kind of ["delivery", "settings"]) {
       .click();
     await page.goBack();
     await expect(
-      page.getByRole("button", { name: "Discard drafts and leave" }),
+      guard.getByRole("button", { name: "Leave without saving" }),
     ).toBeEnabled();
   });
 }

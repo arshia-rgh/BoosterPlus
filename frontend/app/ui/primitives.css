@@ -65,40 +65,6 @@
     outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
-  .ui-status-badge {
-    display: inline-flex;
-    align-items: center;
-    max-width: 100%;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    padding: 0.25rem 0.65rem;
-    font-size: 0.8rem;
-    line-height: 1.5;
-    font-weight: 650;
-    background: var(--surface-2);
-    color: var(--text);
-    overflow-wrap: anywhere;
-  }
-  .ui-status-badge[data-tone="positive"] {
-    background: var(--line);
-    border-color: var(--line-control);
-    color: var(--action-hover);
-  }
-  .ui-status-badge[data-tone="warning"] {
-    background: var(--warning-bg);
-    border-color: var(--warning);
-    color: var(--warning);
-  }
-  .ui-status-badge[data-tone="danger"] {
-    background: var(--danger-bg);
-    border-color: var(--danger);
-    color: var(--text);
-  }
-  .ui-status-badge[data-tone="info"] {
-    background: var(--info-bg);
-    border-color: var(--line-control);
-    color: var(--text);
-  }
   .ui-skeleton {
     width: 100%;
     border: 1px solid var(--line);

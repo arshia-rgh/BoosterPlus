@@ -5,10 +5,13 @@ import {
 } from "../i18n/message";
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
+import { separator } from "../ui/separators";
 import { Text as EditableText } from "../catalog/controls";
+import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import { Confirmation } from "../ui/form-validation";
 import { SignInLayout } from "./sign-in-layout";
 import { Loading } from "../ui/loading";
+import { ListSkeleton } from "../ui/list-rows";
 import { Anchor } from "../portal-router";
 import { DisplayPreferences } from "./display-preferences";
 import { MFASetup } from "./mfa-setup";
@@ -51,7 +54,11 @@ import { useResource } from "../orders/resource";
 import { RetryButton, useRetryPending } from "../ui/retry-button";
 import { Feedback, PanelState, RegionError } from "../ui/feedback";
 import "../ui/feedback.css";
-import { PageHeader } from "../ui/page-header";
+import {
+  PageDocumentTitle,
+  PageHeader,
+  PageTitleProvider,
+} from "../ui/page-header";
 import { createContext, createElement, useContext } from "react";
 import { AuthorizedIdentity, IdentityFrame } from "./frame";
 import {
@@ -95,6 +102,8 @@ const EntryProgress = createContext<{
   setRetryAt: (time: number | undefined) => void;
   consent?: boolean;
   checkConsent?: () => boolean;
+  /** The shared terms checkbox, drawn by the email form above its primary (R-010). */
+  consentField?: ReactNode;
 } | null>(null);
 function AuthEntryProgress({
   children,
@@ -131,6 +140,43 @@ function AuthEntryProgress({
     lock.current = false;
     setBusy(false);
   }, []);
+  const consentField = requireConsent ? (
+    <div className="sign-in-consent">
+      <label>
+        <input
+          ref={consentRef}
+          type="checkbox"
+          name="terms"
+          checked={consent}
+          disabled={busy}
+          aria-invalid={consentError || undefined}
+          aria-describedby={consentError ? "sign-in-terms-error" : undefined}
+          onChange={(event) => {
+            setConsent(event.target.checked);
+            setConsentError(false);
+          }}
+        />
+        <span>
+          <Trans
+            i18n={i18n}
+            t={t}
+            i18nKey="identity.acceptAccountTerms"
+            defaults="I accept the <terms>account terms</terms>."
+            components={{
+              terms: <Link to="/terms" target="_blank" rel="noreferrer" />,
+            }}
+          />
+        </span>
+      </label>
+      {consentError && (
+        <p className="field-error" id="sign-in-terms-error">
+          {t("identity.acceptTheAccountTermsToContinue", {
+            defaultValue: "Accept the account terms to continue.",
+          })}
+        </p>
+      )}
+    </div>
+  ) : undefined;
   return (
     <EntryProgress
       value={{
@@ -139,49 +185,10 @@ function AuthEntryProgress({
         release,
         retryAt,
         setRetryAt,
-        ...(requireConsent ? { consent, checkConsent } : {}),
+        ...(requireConsent ? { consent, checkConsent, consentField } : {}),
       }}
     >
       {children}
-      {requireConsent && (
-        <div className="sign-in-consent">
-          <label>
-            <input
-              ref={consentRef}
-              type="checkbox"
-              name="terms"
-              checked={consent}
-              disabled={busy}
-              aria-invalid={consentError || undefined}
-              aria-describedby={
-                consentError ? "sign-in-terms-error" : undefined
-              }
-              onChange={(event) => {
-                setConsent(event.target.checked);
-                setConsentError(false);
-              }}
-            />
-            <span>
-              <Trans
-                i18n={i18n}
-                t={t}
-                i18nKey="identity.acceptAccountTerms"
-                defaults="I accept the <terms>account terms</terms>."
-                components={{
-                  terms: <Link to="/terms" target="_blank" rel="noreferrer" />,
-                }}
-              />
-            </span>
-          </label>
-          {consentError && (
-            <p className="field-error" id="sign-in-terms-error">
-              {t("identity.acceptTheAccountTermsToContinue", {
-                defaultValue: "Accept the account terms to continue.",
-              })}
-            </p>
-          )}
-        </div>
-      )}
     </EntryProgress>
   );
 }
@@ -259,11 +266,15 @@ export function Form({
     !busy && !entry?.busy,
   );
   const fields = validation.fields;
-  const inlineFailure = Boolean(
-    failureField &&
-    issues.length > 0 &&
-    issues.every((issue) => issue.path === failureField),
-  );
+  // A form with one field shows its error inline only, once (R-011).
+  const singleField = fields.length <= 1;
+  const inlineFailure =
+    (singleField && issues.length > 0) ||
+    Boolean(
+      failureField &&
+      issues.length > 0 &&
+      issues.every((issue) => issue.path === failureField),
+    );
   const lock = useRef(false);
   const feedback = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -282,9 +293,11 @@ export function Form({
     if (invalid.length) {
       setIssues(invalid);
       setMessage(
-        localizedText("identity:identity.checkTheHighlightedFields", {
-          defaultValue: "Check the highlighted fields.",
-        }),
+        singleField
+          ? ""
+          : localizedText("identity:identity.checkTheHighlightedFields", {
+              defaultValue: "Check the highlighted fields.",
+            }),
       );
       setFailed(true);
       return;
@@ -356,6 +369,11 @@ export function Form({
             ? "identity-session-action"
             : `identity-card${entryMethod ? " sign-in-method" : ""}`
         }
+        data-method-divider={
+          google && entryMethod
+            ? t("identity.methodDivider", { defaultValue: "or" })
+            : undefined
+        }
         onSubmit={(event) => void send(event)}
       >
         {!compact && (
@@ -418,6 +436,8 @@ type EmailFormProps = {
   termsVersion?: string;
   email?: string;
   refresh: Refresh;
+  /** A note under the first step only, hidden once a code is sent (R-009). */
+  note?: ReactNode;
 };
 function EmailForm(props: EmailFormProps) {
   const entry = useContext(EntryProgress);
@@ -434,6 +454,7 @@ function EmailFormFields({
   purpose,
   email = "",
   refresh,
+  note,
 }: EmailFormProps) {
   const { t, locale, i18n } = useI18n("identity");
   const portal = portalFromPath(useLocation().pathname);
@@ -524,14 +545,7 @@ function EmailFormFields({
     ]).get(purpose) ??
     t("identity.verifyEmail", { defaultValue: "Verify email" });
   return (
-    <section
-      className="identity-section"
-      data-method-divider={
-        purpose === "login"
-          ? t("identity.methodDivider", { defaultValue: "or" })
-          : undefined
-      }
-    >
+    <section className="identity-section">
       {!challenge && resendProblem !== null && (
         <p role="alert" ref={entryFeedback} tabIndex={-1}>
           {errorMessage(resendProblem, t, locale)}
@@ -620,8 +634,14 @@ function EmailFormFields({
               type="email"
               autoComplete="email"
               defaultValue={request?.email}
+              missing={
+                purpose === "login" && portal !== "customer"
+                  ? "Enter your work email."
+                  : "Enter your email address."
+              }
             />
           )}
+          {purpose === "login" && entry?.consentField}
           {purpose === "login" && entry?.consent === undefined && (
             <Confirmation name="terms">
               <Trans
@@ -645,6 +665,7 @@ function EmailFormFields({
           )}
         </Form>
       )}
+      {!challenge && note}
       {challenge && !done && (
         <div ref={codeContainer}>
           <Form
@@ -914,11 +935,16 @@ function Security({
       window.clearTimeout(timer);
     };
   }, [enrollment]);
-  const heading = useRef<HTMLHeadingElement>(null);
+  const codeStep = useRef<HTMLDivElement>(null);
   const pending = session.mfa_required;
+  // The authenticator step puts focus in the code field (R-009).
   useEffect(() => {
-    if (pending) heading.current?.focus();
+    if (pending)
+      codeStep.current?.querySelector<HTMLInputElement>("input")?.focus();
   }, [pending]);
+  // Numbers by default; letters only once the visitor opens the recovery-code
+  // help, because recovery codes are typed into the same field.
+  const [recovery, setRecovery] = useState(false);
   const user = session.user;
   if (!user) return null;
   async function begin() {
@@ -1046,46 +1072,48 @@ function Security({
                   key={enrollment.expiresAt}
                   enrollment={enrollment.value}
                 />
-                <Form
-                  compact
-                  title={t("identity.enableAuthenticator", {
-                    defaultValue: "Enable authenticator",
-                  })}
-                  busyLabel={t("identity.verifying", {
-                    defaultValue: "Verifying…",
-                  })}
-                  failureField="code"
-                  submit={async (data) => {
-                    const current = presentation.current.revision;
-                    setVerifying(true);
-                    try {
-                      const result = await post(
-                        "/auth/mfa/verify",
-                        { code: value(data, "code") },
-                        codesSchema,
-                      );
-                      if (current !== presentation.current.revision) return;
-                      setEnrollment(null);
-                      setSetupExpired(false);
-                      onCodes(result.recovery_codes);
-                      await refresh();
-                    } finally {
-                      if (current === presentation.current.revision)
-                        setVerifying(false);
-                    }
-                  }}
-                >
-                  <Text
-                    name="code"
-                    label={t("identity.sixDigitAuthenticatorCode", {
-                      defaultValue: "Six-digit authenticator code",
+                <div className="mfa-enable">
+                  <Form
+                    compact
+                    title={t("identity.enableAuthenticator", {
+                      defaultValue: "Enable authenticator",
                     })}
-                    autoComplete="one-time-code"
-                    maxLength={6}
-                    inputMode="numeric"
-                    pattern="[0-9]{6}"
-                  />
-                </Form>
+                    busyLabel={t("identity.verifying", {
+                      defaultValue: "Verifying…",
+                    })}
+                    failureField="code"
+                    submit={async (data) => {
+                      const current = presentation.current.revision;
+                      setVerifying(true);
+                      try {
+                        const result = await post(
+                          "/auth/mfa/verify",
+                          { code: value(data, "code") },
+                          codesSchema,
+                        );
+                        if (current !== presentation.current.revision) return;
+                        setEnrollment(null);
+                        setSetupExpired(false);
+                        onCodes(result.recovery_codes);
+                        await refresh();
+                      } finally {
+                        if (current === presentation.current.revision)
+                          setVerifying(false);
+                      }
+                    }}
+                  >
+                    <Text
+                      name="code"
+                      label={t("identity.sixDigitAuthenticatorCode", {
+                        defaultValue: "Six-digit authenticator code",
+                      })}
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      inputMode="numeric"
+                      pattern="[0-9]{6}"
+                    />
+                  </Form>
+                </div>
               </>
             )
           )}
@@ -1097,31 +1125,37 @@ function Security({
         </MFADialog>
       )}
       {pending && user.mfa_enabled && (
-        <Form
-          title={t("identity.verifyAuthenticator", {
-            defaultValue: "Verify authenticator",
-          })}
-          titleRef={heading}
-          submit={async (data) => {
-            const result = await post(
-              "/auth/mfa/verify",
-              { code: value(data, "code") },
-              codesSchema,
-            );
-            onCodes(result.recovery_codes);
-            await refresh();
-          }}
-        >
-          <Text
-            name="code"
-            label={t("identity.authenticatorOrRecoveryCode", {
-              defaultValue: "Authenticator or recovery code",
+        <div ref={codeStep}>
+          <Form
+            title={t("identity.verifyAuthenticator", {
+              defaultValue: "Verify authenticator",
             })}
-            autoComplete="one-time-code"
-            maxLength={26}
-            inputMode="text"
-          />
-        </Form>
+            label={t("identity.verify", { defaultValue: "Verify" })}
+            failureField="code"
+            submit={async (data) => {
+              const result = await post(
+                "/auth/mfa/verify",
+                { code: value(data, "code") },
+                codesSchema,
+              );
+              onCodes(result.recovery_codes);
+              await refresh();
+            }}
+          >
+            <Text
+              name="code"
+              label={t("identity.authenticatorOrRecoveryCode", {
+                defaultValue: "Authenticator or recovery code",
+              })}
+              autoComplete="one-time-code"
+              maxLength={26}
+              inputMode={recovery ? "text" : "numeric"}
+              missing={t("identity.enterTheCodeFromYourAuthenticatorApp", {
+                defaultValue: "Enter the code from your authenticator app.",
+              })}
+            />
+          </Form>
+        </div>
       )}
       {session.mfa_required && user.mfa_enabled && (
         <Disclosure
@@ -1129,6 +1163,7 @@ function Security({
           summary={t("identity.canTUseYourAuthenticator", {
             defaultValue: "Can’t use your authenticator?",
           })}
+          onToggle={setRecovery}
         >
           <p>
             {t("identity.useOneOfYourUnusedRecoveryCodes", {
@@ -1138,15 +1173,13 @@ function Security({
           </p>
           <p>
             {session.portal === "customer" ? (
-              <>
-                <Trans
-                  i18n={i18n}
-                  t={t}
-                  i18nKey="identity.customerRecoveryAssistance"
-                  defaults="If you have no codes left, PLAYORA support must review your recovery. See the <terms>account terms</terms>, or reply to an earlier email from PLAYORA, for help."
-                  components={{ terms: <Link to="/terms" /> }}
-                />
-              </>
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="identity.customerRecoveryAssistance"
+                defaults="If you have no codes left, PLAYORA support must review your recovery. See the <terms>account terms</terms>, or reply to an earlier email from PLAYORA, for help."
+                components={{ terms: <Link to="/terms" /> }}
+              />
             ) : (
               t("identity.ifYouHaveNoRemainingCodesContact", {
                 defaultValue:
@@ -1249,6 +1282,8 @@ function SessionList({
 }) {
   const { t } = useI18n("identity");
   const resource = useResource("/me/sessions", sessionsSchema);
+  // R-013: no standing refresh; the list re-reads on return and after actions.
+  useRefreshOnReturn(resource.reload);
   const wrongPortal =
     resource.data?.sessions.some((item) => item.portal !== session.portal) ??
     false;
@@ -1279,20 +1314,17 @@ function SessionList({
           retry={resource.reload}
         />
       ) : (
-        <RetryButton
-          deadline={undefined}
-          busy={resource.loading}
-          onRetry={resource.reload}
-          secondary
-        >
-          {resource.loading
-            ? t("identity.loadingSessions", {
-                defaultValue: "Loading sessions…",
-              })
-            : t("identity.refreshSessions", {
-                defaultValue: "Refresh sessions",
-              })}
-        </RetryButton>
+        // Round 12 (L3): one skeleton until the list answers, and "Sign out
+        // everywhere" painted only after it, so the sessions arriving never
+        // push it down (CLS 0.12 at 1024).
+        !resource.data && (
+          <ListSkeleton
+            label={t("identity.loadingSessions", {
+              defaultValue: "Loading sessions…",
+            })}
+            variant="cards"
+          />
+        )
       )}
       {wrongPortal && (
         <p role="alert">
@@ -1308,7 +1340,7 @@ function SessionList({
             <p role="status">
               {t("identity.noActiveSessionsWereReturnedRefreshTo", {
                 defaultValue:
-                  "No active sessions were returned. Refresh to check your sign-in.",
+                  "No active sessions found. Refresh to check your sign-in.",
               })}
             </p>
           )}
@@ -1343,9 +1375,11 @@ function SessionList({
             >
               <p>
                 {t("identity.lastActive", { defaultValue: "Last active" })}{" "}
-                <LocalTime value={item.last_seen_at} /> ·{" "}
+                <LocalTime value={item.last_seen_at} />
+                {separator}
                 {t("identity.started", { defaultValue: "Started" })}{" "}
-                <LocalTime value={item.created_at} /> ·{" "}
+                <LocalTime value={item.created_at} />
+                {separator}
                 {t("identity.expires", { defaultValue: "Expires" })}{" "}
                 <LocalTime value={item.expires_at} />
               </p>
@@ -1353,29 +1387,31 @@ function SessionList({
           ))}
         </>
       )}
-      <Form
-        title={t("identity.signOutEverywhere", {
-          defaultValue: "Sign out everywhere",
-        })}
-        label={t("identity.signOutThisAccountEverywhere", {
-          defaultValue: "Sign out this account everywhere",
-        })}
-        variant="destructive"
-        submit={async () => {
-          await command("/auth/sessions/revoke", { id: "", all: true });
-          await refresh();
-        }}
-      >
-        <Confirmation>
-          {t("identity.endWorkspaceSessions", {
-            defaultValue:
-              "End every session for this {{portal}} account, including this device",
-            portal: t(`portal.${session.portal}`, {
-              defaultValue: session.portal,
-            }),
+      {(!!resource.data || !!resource.error) && (
+        <Form
+          title={t("identity.signOutEverywhere", {
+            defaultValue: "Sign out everywhere",
           })}
-        </Confirmation>
-      </Form>
+          label={t("identity.signOutThisAccountEverywhere", {
+            defaultValue: "Sign out this account everywhere",
+          })}
+          variant="destructive"
+          submit={async () => {
+            await command("/auth/sessions/revoke", { id: "", all: true });
+            await refresh();
+          }}
+        >
+          <Confirmation>
+            {t("identity.endWorkspaceSessions", {
+              defaultValue:
+                "End every session for this {{portal}} account, including this device",
+              portal: t(`portal.${session.portal}`, {
+                defaultValue: session.portal,
+              }),
+            })}
+          </Confirmation>
+        </Form>
+      )}
     </section>
   );
 }
@@ -1705,6 +1741,17 @@ function Account({
 }
 type IdentityProps = {
   title: string;
+  /** Above the h1, in the page header: a back link (round 8, F4). */
+  before?: ReactNode;
+  /** A reserved line under the h1 that the page fills (usePageHeaderAfter). */
+  afterSlot?: boolean;
+  /**
+   * Round 12 (L3): a record page whose record names itself (RecordShell's
+   * h1). Its route heading stays in the accessibility tree but out of the
+   * layout from the first paint, so the record arriving never pulls the
+   * page up by the heading's height.
+   */
+  record?: boolean;
   view?:
     | "overview"
     | "profile"
@@ -1729,8 +1776,47 @@ export default function Identity(props: IdentityProps) {
   const portal = portalFromPath(useLocation().pathname);
   return <PortalIdentity key={portal} {...props} portal={portal} />;
 }
+/** "Not you? Sign out" under the sign-in primary (R-009): the existing sign-out, as a text link. */
+function NotYou({ signOut }: { signOut: () => Promise<void> }) {
+  const { t, locale } = useI18n("identity");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<unknown>(null);
+  return (
+    <div className="sign-in-switch">
+      <p>
+        {t("identity.notYou", { defaultValue: "Not you?" })}{" "}
+        <button
+          type="button"
+          className="account-text-action"
+          disabled={busy}
+          onClick={() => {
+            setBusy(true);
+            setProblem(null);
+            signOut()
+              .catch((error: unknown) => {
+                setProblem(error);
+              })
+              .finally(() => {
+                setBusy(false);
+              });
+          }}
+        >
+          {busy
+            ? t("identity.signingOut", { defaultValue: "Signing out…" })
+            : t("identity.signOut", { defaultValue: "Sign out" })}
+        </button>
+      </p>
+      {problem != null && (
+        <p role="alert">{errorMessage(problem, t, locale)}</p>
+      )}
+    </div>
+  );
+}
 function PortalIdentity({
   title,
+  before,
+  afterSlot,
+  record = false,
   capability = "account",
   children,
   action,
@@ -1746,21 +1832,14 @@ function PortalIdentity({
       title = t("identity.signInToPLAYORAAdmin", {
         defaultValue: "Sign in to PLAYORA Admin",
       });
-      documentTitle = t("identity.adminSignInTitle", {
-        defaultValue: "Admin sign-in",
-      });
     } else if (portal === "booster") {
       title = t("identity.signInToPLAYORAPro", {
         defaultValue: "Sign in to PLAYORA Pro",
-      });
-      documentTitle = t("identity.proSignInTitle", {
-        defaultValue: "Pro sign-in",
       });
     } else {
       title = t("identity.signInToPLAYORA", {
         defaultValue: "Sign in to PLAYORA",
       });
-      documentTitle = t("metadata:login.signIn", { defaultValue: "Sign in" });
     }
   }
   const Frame = useContext(IdentityFrame);
@@ -1877,25 +1956,27 @@ function PortalIdentity({
       cancelRefresh();
     };
   }, [refresh, cancelRefresh, portal]);
-  if (!entry && session && (!session.user || session.mfa_required)) {
-    const target =
-      safeReturnPath(location.pathname + location.search, portal) ??
-      portalHome(portal);
-    return (
-      <Navigate
-        replace
-        to={`${portalLogin(portal)}?returnTo=${encodeURIComponent(target)}`}
-      />
-    );
-  }
-  return createElement(Frame, {
-    session: entry ? null : session,
+  // Round 12 (L3): a signed-out visit to a private page is sent to sign-in,
+  // and until that navigation lands the page keeps its pending frame (the
+  // workspace skeleton) instead of rendering nothing. The empty frame let
+  // the footer jump up into view for a frame (CLS 0.08–0.14).
+  const redirect =
+    !entry && session && (!session.user || session.mfa_required)
+      ? `${portalLogin(portal)}?returnTo=${encodeURIComponent(
+          safeReturnPath(location.pathname + location.search, portal) ??
+            portalHome(portal),
+        )}`
+      : null;
+  const shown = redirect ? null : session;
+  const frame = createElement(Frame, {
+    session: entry ? null : shown,
+    pending: !entry && !session && !failure,
     title,
     navigation:
-      session?.user && !entry && portal !== "admin" ? (
+      shown?.user && !entry && portal !== "admin" ? (
         <AccountNavigation
-          key={`${portal}:${session.user.id}`}
-          session={session}
+          key={`${portal}:${shown.user.id}`}
+          session={shown}
           action={
             <Form
               compact
@@ -1910,7 +1991,15 @@ function PortalIdentity({
             />
           }
         />
-      ) : session?.user && !entry && portal === "admin" ? (
+      ) : !shown && !failure && !entry && portal !== "admin" ? (
+        // R-007: the workspace frame renders from first paint, before the
+        // shown answers; its links are the same static destinations.
+        <AccountNavigation
+          key={`${portal}:pending`}
+          session={null}
+          action={null}
+        />
+      ) : shown?.user && !entry && portal === "admin" ? (
         <Form
           compact
           title={t("identity.signOut", { defaultValue: "Sign out" })}
@@ -1931,9 +2020,9 @@ function PortalIdentity({
       >
         <SignInReturn
           ready={
-            !!session?.user &&
-            !session.mfa_required &&
-            session.capabilities.includes(capability) &&
+            !!shown?.user &&
+            !shown.mfa_required &&
+            shown.capabilities.includes(capability) &&
             codes.length === 0
           }
         />
@@ -1946,323 +2035,333 @@ function PortalIdentity({
             }}
           />
         )}
-        <title>{`${documentTitle ?? title} — PLAYORA`}</title>
-        <SignInLayout enabled={entry} portal={portal}>
-          <PageHeader
-            title={title}
-            // 04 §1.2–1.3: the page header is the h1 (and a primary action);
-            // the shell header already names the workspace.
-            eyebrow=""
-          >
-            {!entry &&
-              !failure &&
-              !!children &&
-              !!session?.user &&
-              !session.mfa_required &&
-              session.capabilities.includes(capability) &&
-              action}
-          </PageHeader>
-          {entry && (portal !== "customer" || session?.mfa_required) && (
-            <ol
-              className="portal-sign-in-steps"
-              aria-label={t("identity.signInSteps", {
-                defaultValue: "Sign-in steps",
-              })}
+        <PageTitleProvider>
+          {/* Round 12 (L4): inside the provider, so a record can name the
+              document once its data has loaded. */}
+          <PageDocumentTitle
+            fallback={entry ? title : (documentTitle ?? title)}
+          />
+          <SignInLayout enabled={entry} portal={portal}>
+            <PageHeader
+              title={title}
+              before={entry ? undefined : before}
+              afterSlot={!entry && !!afterSlot}
+              concealed={!entry && record}
+              // 04 §1.2–1.3: the page header is the h1 (and a primary action);
+              // the shell header already names the workspace.
+              eyebrow=""
             >
-              <li aria-current={!session?.user ? "step" : undefined}>
-                {t("identity.1VerifyEmailOrGoogle", {
-                  defaultValue: "1 · Verify email or Google",
+              {!entry &&
+                !failure &&
+                !!children &&
+                !!shown?.user &&
+                !shown.mfa_required &&
+                shown.capabilities.includes(capability) &&
+                action}
+            </PageHeader>
+            {entry && portal !== "customer" && (
+              // The staff portal label (R-010): which workspace, and that the
+              // authenticator follows email or Google.
+              <p className="sign-in-portal">
+                {t("identity.staffSignInInstructions", {
+                  defaultValue:
+                    "Use your invited {{portal}} account. Email or Google verification is followed by your authenticator.",
+                  portal: t(`portal.${portal}`, { defaultValue: portal }),
                 })}
-              </li>
-              {(portal !== "customer" || session?.mfa_required) && (
-                <li aria-current={session?.mfa_required ? "step" : undefined}>
-                  {t("identity.2VerifyAuthenticator", {
-                    defaultValue: "2 · Verify authenticator",
-                  })}
-                </li>
-              )}
-            </ol>
-          )}
-          {googleError && <p role="alert">{googleError}</p>}
-          {failure ? (
-            <PanelState
-              kind="error"
-              title={
-                failureStatus === 429
-                  ? t("identity.pleaseWaitBeforeTryingAgain", {
-                      defaultValue: "Please wait before trying again",
-                    })
-                  : t("identity.connectionUnavailable", {
-                      defaultValue: "Connection unavailable",
-                    })
-              }
-              description={errorMessage(failure, t, locale)}
-            >
-              <RetryButton
-                deadline={retryAt}
-                busy={refreshing}
-                onRetry={() => {
-                  void refresh(false);
-                }}
+              </p>
+            )}
+            {googleError && <p role="alert">{googleError}</p>}
+            {failure ? (
+              <PanelState
+                kind="error"
+                title={
+                  failureStatus === 429
+                    ? t("identity.pleaseWaitBeforeTryingAgain", {
+                        defaultValue: "Please wait before trying again",
+                      })
+                    : t("identity.connectionUnavailable", {
+                        defaultValue: "Connection unavailable",
+                      })
+                }
+                description={errorMessage(failure, t, locale)}
               >
-                {refreshing
-                  ? t("identity.checkingConnection", {
-                      defaultValue: "Checking connection…",
-                    })
-                  : t("identity.retryConnection", {
-                      defaultValue: "Retry connection",
-                    })}
-              </RetryButton>
-            </PanelState>
-          ) : !session ? (
-            <Loading
-              label={t("identity.loadingYourWorkspace", {
-                defaultValue: "Loading your workspace…",
-              })}
-            />
-          ) : (
-            <>
-              {!session.user ? (
-                <>
-                  <p>
-                    {portal === "customer"
-                      ? t("identity.signInOrCreateYourAccount", {
-                          defaultValue: "Sign in or create your account",
-                        })
-                      : t("identity.staffSignInInstructions", {
-                          defaultValue:
-                            "Use the account the owner added to the {{portal}} workspace. After email or Google verification, confirm your identity with your authenticator.",
-                          portal: t(`portal.${portal}`, {
-                            defaultValue: portal,
-                          }),
-                        })}
-                  </p>
-                  <AuthEntryProgress requireConsent>
-                    <div className="identity-grid">
-                      {session.google_enabled ? (
-                        <Google
-                          session={session}
+                <RetryButton
+                  deadline={retryAt}
+                  busy={refreshing}
+                  onRetry={() => {
+                    void refresh(false);
+                  }}
+                >
+                  {refreshing
+                    ? t("identity.checkingConnection", {
+                        defaultValue: "Checking connection…",
+                      })
+                    : t("identity.retryConnection", {
+                        defaultValue: "Retry connection",
+                      })}
+                </RetryButton>
+              </PanelState>
+            ) : !shown ? (
+              entry ? (
+                <Loading
+                  label={t("identity.loadingYourWorkspace", {
+                    defaultValue: "Loading your workspace…",
+                  })}
+                />
+              ) : (
+                // Content placeholders only; the frame and the h1 are real.
+                <ListSkeleton
+                  label={t("identity.loadingYourWorkspace", {
+                    defaultValue: "Loading your workspace…",
+                  })}
+                  variant="cards"
+                />
+              )
+            ) : (
+              <>
+                {!shown.user ? (
+                  <>
+                    {/* R-010 order: email, terms above the primary, primary;
+                      then Google, then "Lost access to your email?". */}
+                    <AuthEntryProgress requireConsent>
+                      <div className="identity-grid">
+                        <EmailForm
                           purpose="login"
                           refresh={refresh}
+                          termsVersion={shown.terms_version}
+                          note={
+                            shown.google_enabled ? undefined : (
+                              <p className="sign-in-note">
+                                {t(
+                                  "identity.googleSignInIsUnavailableRightNow",
+                                  {
+                                    defaultValue:
+                                      "Google sign-in is unavailable right now.",
+                                  },
+                                )}
+                              </p>
+                            )
+                          }
                         />
-                      ) : (
+                        {shown.google_enabled && (
+                          <Google
+                            session={shown}
+                            purpose="login"
+                            refresh={refresh}
+                          />
+                        )}
+                      </div>
+                    </AuthEntryProgress>
+                    <EmailRecoveryDialog>
+                      <EmailForm purpose="recovery" refresh={refresh} />
+                    </EmailRecoveryDialog>
+                    {portal !== "customer" && (
+                      <Disclosure
+                        summary={t("identity.needAccessToThisWorkspace", {
+                          defaultValue: "Need access to this workspace?",
+                        })}
+                      >
                         <p>
+                          {/* Names the owner's actual menu path (People →
+                              Boosters/Staff), not a stale label. */}
+                          {t("identity.askWorkspaceAccess", {
+                            defaultValue:
+                              "Ask the owner to add your email through {{group}} → {{section}}, selecting the {{portal}} workspace. An account in another workspace does not give access here.",
+                            group: t("ui:workspaceNavigation.people", {
+                              defaultValue: "People",
+                            }),
+                            section:
+                              portal === "booster"
+                                ? t("ui:workspaceNavigation.boosters", {
+                                    defaultValue: "Boosters",
+                                  })
+                                : t("ui:workspaceNavigation.staff", {
+                                    defaultValue: "Staff",
+                                  }),
+                            portal:
+                              portal === "booster"
+                                ? t("identity.booster", {
+                                    defaultValue: "Booster",
+                                  })
+                                : t("identity.admin", {
+                                    defaultValue: "Admin",
+                                  }),
+                          })}
+                        </p>
+                      </Disclosure>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    {shown.mfa_required ? (
+                      <>
+                        <p role="status">
                           {t(
-                            "identity.googleSignInIsCurrentlyUnavailableContinueWith",
+                            "identity.enterYourAuthenticatorCodeToFinishSigning",
                             {
                               defaultValue:
-                                "Google sign-in is currently unavailable. Continue with email.",
+                                "Enter your authenticator code to finish signing in.",
                             },
                           )}
                         </p>
-                      )}
-                      <EmailForm
-                        purpose="login"
-                        refresh={refresh}
-                        termsVersion={session.terms_version}
-                      />
-                    </div>
-                  </AuthEntryProgress>
-                  {portal !== "customer" && (
-                    <Disclosure
-                      summary={t("identity.needAccessToThisWorkspace", {
-                        defaultValue: "Need access to this workspace?",
-                      })}
-                    >
-                      <p>
-                        {t("identity.askWorkspaceAccess", {
-                          defaultValue:
-                            "Ask the owner to add your email through {{group}} → {{section}}, selecting the {{portal}} workspace. An account in another workspace does not give access here.",
-                          group: t("ui:workspaceNavigation.people", {
-                            defaultValue: "People",
-                          }),
-                          section:
-                            portal === "booster"
-                              ? t("ui:workspaceNavigation.boosters", {
-                                  defaultValue: "Boosters",
-                                })
-                              : t("ui:workspaceNavigation.staff", {
-                                  defaultValue: "Staff",
-                                }),
-                          portal:
-                            portal === "booster"
-                              ? t("identity.booster", {
-                                  defaultValue: "Booster",
-                                })
-                              : t("identity.admin", { defaultValue: "Admin" }),
-                        })}
-                      </p>
-                    </Disclosure>
-                  )}
-                  <EmailRecoveryDialog>
-                    <EmailForm purpose="recovery" refresh={refresh} />
-                  </EmailRecoveryDialog>
-                </>
-              ) : (
-                <>
-                  {entry && (
-                    <Form
-                      compact
-                      title={t("identity.signOut", {
-                        defaultValue: "Sign out",
-                      })}
-                      submit={async () => {
-                        await command("/auth/logout");
-                        clearGoogleReturn(portal);
-                        if (portal === "customer") clearConfigurationDraft();
-                        setCodes([]);
-                        await refresh();
-                      }}
-                    />
-                  )}
-                  {session.mfa_required ? (
-                    <>
-                      <p role="status">
-                        {t(
-                          "identity.enterYourAuthenticatorCodeToFinishSigning",
-                          {
-                            defaultValue:
-                              "Enter your authenticator code to finish signing in.",
-                          },
-                        )}
-                      </p>
-                      <Security
-                        key={`${session.portal}:${session.user.id}:${session.user.email}:${String(session.user.mfa_enabled)}`}
-                        session={session}
-                        refresh={refresh}
-                        onCodes={setCodes}
-                      />
-                    </>
-                  ) : !session.capabilities.includes(capability) ? (
-                    <p role="alert">
-                      {t("identity.youDoNotHaveAccessToThis", {
-                        defaultValue: "You do not have access to this portal.",
-                      })}
-                    </p>
-                  ) : entry ? (
-                    <p role="status">
-                      {codes.length
-                        ? t("identity.saveYourRecoveryCodesToFinishSigning", {
-                            defaultValue:
-                              "Save your recovery codes to finish signing in.",
-                          })
-                        : t("identity.openingYourWorkspace", {
-                            defaultValue: "Opening your workspace…",
-                          })}
-                    </p>
-                  ) : children ? (
-                    <AuthorizedIdentity
-                      key={`${portal}:${session.user.id}`}
-                      value={{ session, refresh }}
-                    >
-                      {children}
-                    </AuthorizedIdentity>
-                  ) : capability === "booster" && view === "overview" ? (
-                    <section
-                      className="booster-start"
-                      aria-label={t("identity.boosterWorkspaceShortcuts", {
-                        defaultValue: "Booster workspace shortcuts",
-                      })}
-                    >
-                      <h2>
-                        {t("identity.yourWorkInFocus", {
-                          defaultValue: "Your work, in focus.",
-                        })}
-                      </h2>
-                      <p>
-                        <Trans
-                          i18n={i18n}
-                          t={t}
-                          i18nKey="identity.boosterDestinations"
-                          defaults="Open your <orders>assigned-order workspace</orders> or your <calendar>availability calendar</calendar>."
-                          components={{
-                            orders: <Link to="/booster/orders" />,
-                            calendar: <Link to="/booster/calendar" />,
-                          }}
+                        <Security
+                          key={`${shown.portal}:${shown.user.id}:${shown.user.email}:${String(shown.user.mfa_enabled)}`}
+                          session={shown}
+                          refresh={refresh}
+                          onCodes={setCodes}
                         />
+                      </>
+                    ) : !shown.capabilities.includes(capability) ? (
+                      <p role="alert">
+                        {t("identity.youDoNotHaveAccessToThis", {
+                          defaultValue:
+                            "You do not have access to this portal.",
+                        })}
                       </p>
-                      <div className="catalog-cards">
-                        <Link
-                          className="workspace-shortcut"
-                          to="/booster/orders"
-                        >
-                          <span className="eyebrow">
-                            {t("identity.01AssignedWork", {
-                              defaultValue: "01 · Assigned work",
+                    ) : entry ? (
+                      <p role="status">
+                        {codes.length
+                          ? t("identity.saveYourRecoveryCodesToFinishSigning", {
+                              defaultValue:
+                                "Save your recovery codes to finish signing in.",
+                            })
+                          : t("identity.openingYourWorkspace", {
+                              defaultValue: "Opening your workspace…",
                             })}
-                          </span>
-                          <h3>
-                            {t("identity.pickUpWhereYouLeftOff", {
-                              defaultValue: "Pick up where you left off ↗",
-                            })}
-                          </h3>
-                          <p>
-                            {t(
-                              "identity.reviewTheAgreedScopeUpdateProgressAnd",
-                              {
-                                defaultValue:
-                                  "Review the agreed scope, update progress and coordinate in the fulfillment conversation.",
-                              },
-                            )}
-                          </p>
-                        </Link>
-                        <Link
-                          className="workspace-shortcut"
-                          to="/booster/calendar"
-                        >
-                          <span className="eyebrow">
-                            {t("identity.02YourSchedule", {
-                              defaultValue: "02 · Your schedule",
-                            })}
-                          </span>
-                          <h3>
-                            {t("identity.makeRoomForGoodWork", {
-                              defaultValue: "Make room for good work ↗",
-                            })}
-                          </h3>
-                          <p>
-                            {t(
-                              "identity.manageAvailabilityAndProposedSessionsWithAn",
-                              {
-                                defaultValue:
-                                  "Manage availability and proposed sessions with an explicit time zone.",
-                              },
-                            )}
-                          </p>
-                        </Link>
-                      </div>
-                    </section>
-                  ) : view === "overview" ? (
-                    <AccountOverview
-                      key={`${portal}:${session.user.id}`}
-                      user={session.user.id}
-                    />
-                  ) : (
-                    <>
-                      <Account
-                        key={`${portal}:${session.user.id}`}
-                        section={view}
-                        session={session}
-                        refresh={refresh}
-                        onCodes={setCodes}
+                      </p>
+                    ) : children ? (
+                      <AuthorizedIdentity
+                        key={`${portal}:${shown.user.id}`}
+                        value={{ session: shown, refresh }}
+                      >
+                        {children}
+                      </AuthorizedIdentity>
+                    ) : capability === "booster" && view === "overview" ? (
+                      <section
+                        className="booster-start"
+                        aria-label={t("identity.boosterWorkspaceShortcuts", {
+                          defaultValue: "Booster workspace shortcuts",
+                        })}
+                      >
+                        <h2>
+                          {t("identity.yourWorkInFocus", {
+                            defaultValue: "Your work, in focus.",
+                          })}
+                        </h2>
+                        <p>
+                          <Trans
+                            i18n={i18n}
+                            t={t}
+                            i18nKey="identity.boosterDestinations"
+                            defaults="Open your <orders>assigned-order workspace</orders> or your <calendar>availability calendar</calendar>."
+                            components={{
+                              orders: <Link to="/booster/orders" />,
+                              calendar: <Link to="/booster/calendar" />,
+                            }}
+                          />
+                        </p>
+                        <div className="catalog-cards">
+                          <Link
+                            className="workspace-shortcut"
+                            to="/booster/orders"
+                          >
+                            <span className="eyebrow">
+                              {t("identity.01AssignedWork", {
+                                defaultValue: "01 · Assigned work",
+                              })}
+                            </span>
+                            <h3>
+                              {t("identity.pickUpWhereYouLeftOff", {
+                                defaultValue: "Pick up where you left off ↗",
+                              })}
+                            </h3>
+                            <p>
+                              {t(
+                                "identity.reviewTheAgreedScopeUpdateProgressAnd",
+                                {
+                                  defaultValue:
+                                    "Review the agreed scope, update progress and coordinate in the fulfillment conversation.",
+                                },
+                              )}
+                            </p>
+                          </Link>
+                          <Link
+                            className="workspace-shortcut"
+                            to="/booster/calendar"
+                          >
+                            <span className="eyebrow">
+                              {t("identity.02YourSchedule", {
+                                defaultValue: "02 · Your schedule",
+                              })}
+                            </span>
+                            <h3>
+                              {t("identity.makeRoomForGoodWork", {
+                                defaultValue: "Make room for good work ↗",
+                              })}
+                            </h3>
+                            <p>
+                              {t(
+                                "identity.manageAvailabilityAndProposedSessionsWithAn",
+                                {
+                                  defaultValue:
+                                    "Manage availability and proposed sessions with an explicit time zone.",
+                                },
+                              )}
+                            </p>
+                          </Link>
+                        </div>
+                      </section>
+                    ) : view === "overview" ? (
+                      <AccountOverview
+                        key={`${portal}:${shown.user.id}`}
+                        user={shown.user.id}
                       />
-                    </>
-                  )}
-                </>
-              )}
-            </>
-          )}
-          {entry && portal !== "customer" && (
-            <p className="portal-entry-help">
-              <Anchor href="/">
-                {t("identity.visitThePLAYORAWebsite", {
-                  defaultValue: "Visit the PLAYORA website ↗",
-                })}
-              </Anchor>
-            </p>
-          )}
-        </SignInLayout>
+                    ) : (
+                      <>
+                        <Account
+                          key={`${portal}:${shown.user.id}`}
+                          section={view}
+                          session={shown}
+                          refresh={refresh}
+                          onCodes={setCodes}
+                        />
+                      </>
+                    )}
+                    {entry && (
+                      <NotYou
+                        signOut={async () => {
+                          await command("/auth/logout");
+                          clearGoogleReturn(portal);
+                          if (portal === "customer") clearConfigurationDraft();
+                          setCodes([]);
+                          await refresh();
+                        }}
+                      />
+                    )}
+                  </>
+                )}
+              </>
+            )}
+            {entry && portal !== "customer" && (
+              <p className="portal-entry-help">
+                <Anchor href="/">
+                  {t("identity.visitThePLAYORAWebsite", {
+                    defaultValue: "Visit the PLAYORA website ↗",
+                  })}
+                </Anchor>
+              </p>
+            )}
+          </SignInLayout>
+        </PageTitleProvider>
       </main>
     ),
   });
+  return redirect ? (
+    <>
+      <Navigate replace to={redirect} />
+      {frame}
+    </>
+  ) : (
+    frame
+  );
 }

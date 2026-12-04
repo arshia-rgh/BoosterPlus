@@ -9,6 +9,14 @@
     min-block-size: 100dvh;
     background: var(--canvas);
   }
+  /* F-07: the footer's top margin showed the body's lighter surface as a
+     band above the footer; the shell keeps that space in its own canvas. */
+  .admin-shell + .site-footer {
+    margin-block-start: 0;
+  }
+  .admin-shell:has(+ .site-footer) {
+    padding-block-end: var(--space-16);
+  }
 
   /* Header */
   .admin-header {
@@ -385,6 +393,17 @@
     font-variant-numeric: tabular-nums;
     font-weight: 600;
     text-align: center;
+    /* AE2: "12" and "99+" stay on one line; the pill grows instead. */
+    white-space: nowrap;
+  }
+  /* AF1: the tint sits on an opaque canvas fill, so an icon under the
+     pill never shows through the digits. */
+  .admin-sidebar .admin-rail-count {
+    background: var(--canvas);
+    box-shadow: inset 0 0 0 99px var(--warning-bg);
+  }
+  .admin-rail-count-short {
+    display: none;
   }
   /* The collapse toggle stays pinned to the bottom of the rail, so it is
      always in view however long the module list is. */
@@ -487,6 +506,14 @@
       block-size: calc(100dvh - var(--header-h));
       overflow-y: auto;
       padding: var(--space-3) var(--space-2);
+      /* F-07: the sticky rail is one screen tall, so a tint on it ended at
+         the first screen. The rail is untinted; its divider is the content
+         column's edge, which runs to the footer (as the customer shell). */
+      background: none;
+      border-inline-end: 0;
+    }
+    .admin-shell > .admin-body {
+      border-inline-start: 1px solid var(--line);
     }
   }
   @media (min-width: 1024px) {
@@ -496,18 +523,30 @@
     .admin-shell[data-collapsed] {
       grid-template-columns: 64px minmax(0, 1fr);
     }
+    /* The links scroll inside the nav and the collapse bar sits below it, so
+       the bar never covers a link (WCAG 2.4.11 focus not obscured, 2.5.8
+       target size). The 4 px inset keeps focus rings inside the scroll area;
+       collapsed-rail tooltips are anchor-positioned and escape it. */
     .admin-collapse-bar {
       display: block;
-      position: sticky;
-      inset-block-end: 0;
+      flex: none;
       margin-block-start: auto;
       padding-block: var(--space-2);
-      background: var(--surface-1);
+      background: var(--canvas);
       border-block-start: 1px solid var(--line);
     }
     .admin-sidebar {
+      overflow-y: hidden;
       padding-inline: var(--space-3);
       padding-block-end: 0;
+    }
+    .admin-sidebar .admin-rail-nav {
+      flex: 1 1 auto;
+      min-block-size: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      margin: calc(-1 * var(--space-1));
+      padding: var(--space-1);
     }
     .admin-shell[data-collapsed] .admin-sidebar {
       padding-inline: var(--space-2);
@@ -530,12 +569,29 @@
       justify-content: center;
       padding-inline: 0;
     }
+    /* F-16: the badge sits on the icon's top-right corner, 16 px high,
+       overlapping the glyph by 6 px only, with a 2 px ring in the rail
+       colour so it separates from the glyph. */
     .admin-sidebar .admin-rail-count {
       position: absolute;
-      inset-block-start: 2px;
-      inset-inline-end: 2px;
-      min-inline-size: 18px;
-      padding: 0 2px;
+      inset-block-start: calc(50% - var(--icon-md) / 2 - 4px);
+      /* AF1: with the count capped at "9+" here, the widest pill (about
+         19 px) still ends inside the rail's scroll box, so every count
+         keeps F-16's 6 px corner overlap and nothing is clipped. */
+      inset-inline-start: calc(50% + var(--icon-md) / 2 - 6px);
+      min-inline-size: 16px;
+      block-size: 16px;
+      padding: 0 1px;
+      line-height: 14px;
+      box-shadow:
+        inset 0 0 0 99px var(--warning-bg),
+        0 0 0 2px var(--canvas);
+    }
+    .admin-sidebar .admin-rail-count-full {
+      display: none;
+    }
+    .admin-sidebar .admin-rail-count-short {
+      display: inline;
     }
     .admin-sidebar .admin-rail-nav {
       gap: var(--space-2);
@@ -569,12 +625,26 @@
     /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
     .admin-shell[data-collapsed] .admin-sidebar .admin-rail-count {
       position: absolute;
-      inset-block-start: 2px;
-      inset-inline-end: 2px;
-      min-inline-size: 18px;
-      padding: 0 2px;
+      inset-block-start: calc(50% - var(--icon-md) / 2 - 4px);
+      /* AF1: with the count capped at "9+" here, the widest pill (about
+         19 px) still ends inside the rail's scroll box, so every count
+         keeps F-16's 6 px corner overlap and nothing is clipped. */
+      inset-inline-start: calc(50% + var(--icon-md) / 2 - 6px);
+      min-inline-size: 16px;
+      block-size: 16px;
+      padding: 0 1px;
+      line-height: 14px;
+      box-shadow:
+        inset 0 0 0 99px var(--warning-bg),
+        0 0 0 2px var(--canvas);
     }
     /* stylelint-enable selector-max-specificity */
+    .admin-shell[data-collapsed] .admin-rail-count-full {
+      display: none;
+    }
+    .admin-shell[data-collapsed] .admin-rail-count-short {
+      display: inline;
+    }
     /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
     .admin-shell[data-collapsed] .admin-sidebar .admin-rail-nav {
       gap: var(--space-2);
@@ -771,19 +841,20 @@
   }
   /* stylelint-enable selector-max-specificity */
   /* Edge fade hints where more views scroll in (§7.3, like the game bar);
-     set by useViewNav from the scroll position. */
+     set by useViewNav from the scroll position. 32 px, like the game bar,
+     so a clipped label reads as "more" (07 design review). */
   .admin-app .admin-view-nav[data-more-start] {
     mask-image: linear-gradient(
       var(--inline-start-fade),
       transparent,
-      var(--mask-solid) var(--space-6)
+      var(--mask-solid) var(--space-8)
     );
   }
   .admin-app .admin-view-nav[data-more-end] {
     mask-image: linear-gradient(
       var(--inline-end-fade),
       transparent,
-      var(--mask-solid) var(--space-6)
+      var(--mask-solid) var(--space-8)
     );
   }
   /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
@@ -791,8 +862,8 @@
     mask-image: linear-gradient(
       to right,
       transparent,
-      var(--mask-solid) var(--space-6),
-      var(--mask-solid) calc(100% - var(--space-6)),
+      var(--mask-solid) var(--space-8),
+      var(--mask-solid) calc(100% - var(--space-8)),
       transparent
     );
   }
@@ -817,6 +888,13 @@
     text-align: center;
     text-decoration: none;
   }
+  /* R-010: the Button primitive stacks its idle and busy labels in one
+     grid cell, so the visible label stays centred; inline-flex above would
+     put the hidden "Please wait…" beside it. */
+  .admin-app .ui-button.ui-button {
+    display: inline-grid;
+  }
+
   .admin-app .button.compact {
     padding-inline: var(--space-4);
   }
@@ -974,5 +1052,193 @@
   /* stylelint-enable selector-max-specificity */
   .admin-app .account-inventory-filters .ownership-filter {
     margin-block-end: 0;
+  }
+}
+
+/* R-082: six collapsible groups. Each group header is a 32 px button; only
+   the current group is open. Items are 36 px. The collapse toggle is a
+   32 px icon button in the header (from 1024), and the list fades at its
+   top or bottom when it scrolls. ⌘K is unchanged. */
+@layer features {
+  .admin-rail-nav {
+    align-content: start;
+    gap: var(--space-1);
+  }
+  .admin-rail-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    inline-size: 100%;
+    min-block-size: 32px;
+    margin: 0;
+    padding-inline: var(--space-3);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-subtle);
+    font: inherit;
+    font-size: var(--fs-micro);
+    font-weight: 600;
+    text-align: start;
+    cursor: pointer;
+  }
+  .admin-rail-heading:hover {
+    color: var(--text);
+  }
+  .admin-rail-heading:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+  .admin-rail-caret {
+    color: var(--text-subtle);
+  }
+  .admin-rail-group[data-open] .admin-rail-caret {
+    transform: rotate(180deg);
+  }
+  .admin-rail-group:not([data-open]) > .admin-rail-list {
+    display: none;
+  }
+  .admin-rail-link {
+    min-block-size: 36px;
+  }
+
+  /* The fade: a mask at the scrolling edge only. */
+  .admin-rail-nav[data-fade-top] {
+    mask-image: linear-gradient(to bottom, transparent, var(--canvas) 24px);
+  }
+  .admin-rail-nav[data-fade-bottom] {
+    mask-image: linear-gradient(to top, transparent, var(--canvas) 24px);
+  }
+  .admin-rail-nav[data-fade-top][data-fade-bottom] {
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      var(--canvas) 24px,
+      var(--canvas) calc(100% - 24px),
+      transparent
+    );
+  }
+
+  /* The header toggle: from 1024 only, where the rail can collapse. */
+  .admin-header > .admin-collapse {
+    display: none;
+    flex: none;
+    place-items: center;
+    inline-size: 32px;
+    min-block-size: 32px;
+    block-size: 32px;
+    padding: 0;
+  }
+  .admin-header > .admin-collapse[aria-pressed="true"] {
+    color: var(--text);
+  }
+  @media (min-width: 1024px) {
+    .admin-header > .admin-collapse {
+      display: grid;
+    }
+  }
+
+  /* Icon-only rails (768–1023, and collapsed from 1024) show every module:
+     no group headers to open, a rule between groups as before. */
+  @media (min-width: 768px) and (not (min-width: 1024px)) {
+    /* The list scrolls inside the rail here too, so it can show the fade. */
+    .admin-sidebar {
+      overflow-y: hidden;
+    }
+    .admin-sidebar .admin-rail-nav {
+      flex: 1 1 auto;
+      min-block-size: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .admin-sidebar .admin-rail-heading {
+      display: none;
+    }
+    .admin-sidebar .admin-rail-group > .admin-rail-list {
+      display: grid;
+    }
+  }
+  @media (min-width: 1024px) {
+    .admin-shell[data-collapsed] .admin-rail-heading {
+      display: none;
+    }
+    .admin-shell[data-collapsed] .admin-rail-list {
+      display: grid;
+    }
+  }
+}
+
+/* R-088: below 768 an admin editor is read-only. Its form regions and its
+   edit tabs are not shown; the notice is a full card with an icon. */
+@layer features {
+  /* Round 10 (H1): the record's whole content area too, so a direct
+     ?section= link (a publication or images section) shows nothing to edit;
+     the record's header and the notice card remain. */
+  .admin-body[data-editor-locked]
+    :is([data-editor-region], .record-sections, .record-content) {
+    display: none;
+  }
+  .admin-small-screen {
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    color: var(--text);
+    font-size: var(--fs-body);
+  }
+  .admin-small-screen > p {
+    margin: 0;
+  }
+  .admin-small-screen > p > strong {
+    display: block;
+  }
+  .admin-small-screen > .icon {
+    flex: none;
+    margin-block-start: 2px;
+    color: var(--warning);
+  }
+}
+
+/* R-088 (round 9, G1): below 768 the admin offers no way into editing on
+   any page, editor or list: add, create, save, move, hide and delete
+   controls are marked `data-edit-entry` and not shown. A card's "Edit"
+   has a phone-only read-only "View" (`data-phone-only`) beside it. Search,
+   filters, refresh and navigation are never marked. Pure CSS, so nothing
+   flashes before the shell's lock is known. Server checks are unchanged.
+   In the overrides layer, so a component's own display (a button's grid)
+   never brings an entry back. */
+@layer overrides {
+  @media (width < 768px) {
+    .admin-body [data-edit-entry] {
+      display: none;
+    }
+  }
+  @media (width >= 768px) {
+    .admin-body [data-phone-only] {
+      display: none;
+    }
+  }
+}
+@layer features {
+  .coupon-facts {
+    display: grid;
+    gap: var(--space-2);
+    margin: var(--space-3) 0 0;
+  }
+  .coupon-facts > div {
+    display: grid;
+    gap: var(--space-1);
+  }
+  .coupon-facts dt {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .coupon-facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  } /* Round 11 (J2): the read-only recovery line on a phone wraps a long
+     e-mail address instead of widening the page. */
+  .admin-recovery-summary {
+    overflow-wrap: anywhere;
   }
 }

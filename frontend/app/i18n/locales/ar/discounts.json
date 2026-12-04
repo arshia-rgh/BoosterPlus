@@ -167,7 +167,6 @@
     "singleItem": "عنصر واحد"
   },
   "discountRow": {
-    "offEstimates": "خصم {{percent}} على التقديرات",
     "tryAgain": "حاول مرة أخرى",
     "discount": "الخصم",
     "review": "راجع",
@@ -191,7 +190,8 @@
     "discountRequest": "طلب خصم",
     "discountRequestWaiting": "طلب خصم بانتظار المراجعة",
     "sellerRequested": "طلب البائع خصمًا بنسبة {{percent}}.",
-    "reviewRequest": "مراجعة طلب الخصم بنسبة {{percent}}"
+    "reviewRequest": "مراجعة طلب الخصم بنسبة {{percent}}",
+    "onEstimates": "{{offer}} على التقديرات"
   },
   "editor": {
     "discount": "الخصم",
@@ -269,7 +269,6 @@
     "notIncluded": "غير مشمول",
     "quoteRequired": "يلزم عرض سعر",
     "priceReviewRequired": "يلزم مراجعة السعر",
-    "discountedQuotes": "عروض أسعار بخصم {{offer}}",
     "pricePreview": "معاينة الأسعار",
     "theBestAvailablePriceAppliesDiscountsDo": "يُطبّق أفضل سعر متاح. لا تُجمع الخصومات.",
     "completeTheDiscountDetailsToPreviewPrices": "أكمل تفاصيل الخصم لمعاينة الأسعار.",
@@ -294,7 +293,8 @@
     "overlapCount_two": "عدد العروض الأخرى التي تشمل هذا العنصر: {{countLabel}}",
     "overlapCount_few": "مشمول أيضًا بـ {{countLabel}} عروض",
     "overlapCount_many": "مشمول أيضًا بـ {{countLabel}} عرضًا",
-    "overlapCount_other": "مشمول أيضًا بـ {{countLabel}} عرض"
+    "overlapCount_other": "مشمول أيضًا بـ {{countLabel}} عرض",
+    "onQuotes": "{{offer}} على عروض الأسعار"
   },
   "table": {
     "item": "العنصر",
@@ -409,8 +409,8 @@
     "expiresAt": "ينتهي {{date}}",
     "openListing": "فتح الإعلان",
     "priceChange": "تغيير السعر",
-    "proposalUntil": "طلب البائع <offer>{{offer}}</offer> من السعر الأصلي حتى {{date}}.",
-    "proposalSold": "طلب البائع <offer>{{offer}}</offer> من السعر الأصلي حتى البيع.",
+    "proposalUntil": "طلب البائع <offer>خصم {{percent}}</offer> من السعر الأصلي حتى {{date}}.",
+    "proposalSold": "طلب البائع <offer>خصم {{percent}}</offer> من السعر الأصلي حتى البيع.",
     "originalAgreementAndProposedAmounts": "الاتفاق الأصلي والمبالغ المقترحة",
     "payoutAmount": "مبلغ المستحقات",
     "agreementRate": "{{asset}} · سعر الاتفاق",

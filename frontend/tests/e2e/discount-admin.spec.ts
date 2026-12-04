@@ -1,3 +1,4 @@
+import { tableFitProblems } from "./table-fit";
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { mkdirSync } from "node:fs";
@@ -88,23 +89,33 @@ async function targets(page: Page) {
 }
 
 /**
- * Admin editors are read-only below 768 (DESIGN §7.4, 04 §14.1 C): the page
- * says so, keeps the saved values readable and offers no way to change them.
+ * Admin editors are read-only below 768 (DESIGN §7.4, 04 §14.1 C). R-088 and
+ * Round 10 (H1): the page says so in a note card, and the editor's form
+ * region and record content are not shown at all, so nothing can change.
  */
 async function readOnlyEditor(page: Page) {
   await expect(
     page.getByRole("note").filter({
-      hasText: "Use a larger screen for editing.",
+      hasText: "Editing needs a larger screen.",
     }),
   ).toBeVisible();
-  await expect(page.getByLabel("Name")).toBeDisabled();
-  await expect(page.getByLabel("Discount", { exact: true })).toBeDisabled();
-  for (const name of ["Start discount", "Save changes"]) {
-    const action = page.getByRole("button", { name });
-    if ((await action.count()) > 0) await expect(action).toBeDisabled();
-  }
+  await expect(page.getByLabel("Name")).toBeHidden();
+  await expect(page.getByLabel("Discount", { exact: true })).toBeHidden();
+  for (const name of ["Start discount", "Save changes"])
+    await expect(page.getByRole("button", { name })).toBeHidden();
   expect(await noOverflow(page)).toBe(true);
   await accessible(page);
+}
+
+/** J2: below 768 a decision form is not shown; its note card is. */
+async function decisionsHidden(page: Page) {
+  await expect(
+    page.getByRole("note").filter({
+      hasText: "Editing needs a larger screen.",
+    }),
+  ).toBeVisible();
+  for (const name of ["Approve discount", "Reject"])
+    await expect(page.getByRole("button", { name, exact: true })).toBeHidden();
 }
 
 for (const width of [1440, 820, 390, 320]) {
@@ -131,12 +142,18 @@ for (const width of [1440, 820, 390, 320]) {
     await accessible(page);
     await shot(page, "list", width);
 
-    await page.getByRole("link", { name: "New discount" }).first().click();
     if (width < 768) {
+      // R-088: no way into a new discount on a phone; a direct link shows
+      // the note and no form.
+      await expect(
+        page.getByRole("link", { name: "New discount" }),
+      ).toBeHidden();
+      await page.goto(`${origin}/admin/discounts/new`);
       await readOnlyEditor(page);
       await shot(page, "editor-read-only", width);
       return;
     }
+    await page.getByRole("link", { name: "New discount" }).first().click();
     await page.getByLabel("Name").fill("Shop week");
     await page.getByLabel("Discount", { exact: true }).fill("60");
     await page.getByRole("button", { name: "Start discount" }).click();
@@ -152,7 +169,7 @@ for (const width of [1440, 820, 390, 320]) {
     const preview = page.getByRole("region", { name: "Price preview" });
     await expect(preview).toContainText("Lower price");
     await expect(preview).toContainText("Limited by supplier cost");
-    await expect(preview).toContainText("Better offer: Weekend shop · 25% off");
+    await expect(preview).toContainText("Better offer: Weekend shop · −25%");
     await expect(preview).toContainText("Also covered by 1 offer");
     await page.getByText(/^Change schedule/).click();
     await expect(
@@ -176,8 +193,9 @@ for (const width of [1440, 820, 390, 320]) {
     await shot(page, "editor", width);
     await page.getByRole("button", { name: "Start discount" }).click();
     await expect(page.getByText("Discount started.")).toBeVisible();
+    // Round 12 (L4): the record's title is the page's h1.
     await expect(
-      page.getByRole("heading", { level: 2, name: "Shop week" }),
+      page.getByRole("heading", { level: 1, name: "Shop week" }),
     ).toBeVisible();
 
     await page.getByLabel("Discount", { exact: true }).fill("20");
@@ -236,7 +254,7 @@ for (const width of [1440, 820, 390, 320]) {
     await expect(page.getByText("Waiting for review")).toBeVisible();
     await expect(
       page.getByRole("complementary", { name: "Buyer preview" }),
-    ).toContainText("10% off");
+    ).toContainText("−10%");
     const change = page.locator("th.seller-change");
     if (width <= 1100) await expect(change).toBeHidden();
     else await expect(change).toBeVisible();
@@ -244,6 +262,11 @@ for (const width of [1440, 820, 390, 320]) {
     await targets(page);
     await accessible(page);
     await shot(page, "review", width);
+    if (width < 768) {
+      // J2: the request stays readable on a phone; deciding needs 768+.
+      await decisionsHidden(page);
+      return;
+    }
     await page.getByRole("button", { name: "Approve discount" }).click();
     await expect(
       page.getByText("Discount approved. The listing price is updated."),
@@ -288,9 +311,11 @@ for (const width of [1440, 820, 390, 320]) {
     await accessible(page);
     await shot(page, "rows", width);
     await page.getByRole("link", { name: "Add a discount" }).click();
-    await expect(
-      page.getByRole("list", { name: "Chosen items" }),
-    ).toContainText("Mythical Glory · 132 heroes");
+    if (width < 768) await readOnlyEditor(page);
+    else
+      await expect(
+        page.getByRole("list", { name: "Chosen items" }),
+      ).toContainText("Mythical Glory · 132 heroes");
     await expect(
       page.getByRole("link", { name: "← Back to this item" }),
     ).toBeVisible();
@@ -301,10 +326,22 @@ async function noEffect(page: Page, width: number) {
   await page.goto(
     `${origin}/admin/discounts/00000000-0000-4000-8000-000000000001?case=no-effect`,
   );
-  await expect(
-    page.getByText("This discount does not lower any price right now."),
-  ).toBeVisible();
-  await expect(page.getByText("No reduction").first()).toBeVisible();
+  const message = page.getByText(
+    "This discount does not lower any price right now.",
+  );
+  if (width < 768) {
+    // Round 10 (H1): below 768 the record's content is not shown, only its
+    // header and the note.
+    await expect(
+      page.getByRole("note").filter({
+        hasText: "Editing needs a larger screen.",
+      }),
+    ).toBeVisible();
+    await expect(message).toBeHidden();
+  } else {
+    await expect(message).toBeVisible();
+    await expect(page.getByText("No reduction").first()).toBeVisible();
+  }
   await shot(page, "no-effect", width);
 }
 
@@ -339,18 +376,21 @@ for (const width of [1440, 820, 390, 320]) {
     await page.goto(
       `${origin}/admin/discounts/requests/00000000-0000-4000-8000-000000000300?case=held`,
     );
-    await expect(
-      page.getByRole("button", { name: "Approve discount" }),
-    ).toBeDisabled();
-    await expect(page.getByText(/its review time is paused/)).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Approve discount" }),
-    ).toHaveAccessibleDescription(
-      "A buyer has reserved this account. Approval is available when the reservation ends; its review time is paused.",
-    );
-    await expect(
-      page.getByRole("button", { name: "Reject", exact: true }),
-    ).toBeEnabled();
+    if (width < 768) await decisionsHidden(page);
+    else {
+      await expect(
+        page.getByRole("button", { name: "Approve discount" }),
+      ).toBeDisabled();
+      await expect(page.getByText(/its review time is paused/)).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Approve discount" }),
+      ).toHaveAccessibleDescription(
+        "A buyer has reserved this account. Approval is available when the reservation ends; its review time is paused.",
+      );
+      await expect(
+        page.getByRole("button", { name: "Reject", exact: true }),
+      ).toBeEnabled();
+    }
     await shot(page, "held", width);
     await page.goto(
       `${origin}/admin/discounts/requests/00000000-0000-4000-8000-000000000300?case=replacement`,
@@ -462,3 +502,16 @@ test("below-floor published prices require review in the staff preview", async (
   await accessible(page);
   await shot(page, "below-floor", 820);
 });
+
+// D7 and round 29: from 1280 the discounts table fits its region, keeps the
+// sticky header, and breaks no header ("Reduction") mid-word.
+for (const width of [1280, 1366, 1440])
+  test(`/admin/discounts table fits its region at ${String(width)}px`, async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== "desktop", "desktop widths");
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${origin}/admin/discounts`);
+    await expect(page.locator(".data-table tbody tr").first()).toBeVisible();
+    expect(await tableFitProblems(page)).toEqual([]);
+  });

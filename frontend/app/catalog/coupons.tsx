@@ -1,4 +1,5 @@
 import { useI18n } from "../i18n/provider";
+import { Trans } from "react-i18next";
 import { useEditorLock } from "../admin/editor-lock";
 import {
   FieldValidation,
@@ -21,6 +22,7 @@ import {
   Text,
 } from "./controls";
 import { Disclosure } from "../ui/primitives/disclosure";
+import { LocalTime } from "../ui/local-time";
 
 const strings = z
   .array(z.string())
@@ -112,6 +114,116 @@ function CSV({
       }}
       help={help}
     />
+  );
+}
+
+/** A coupon's terms, read-only: the phone's "View" (R-088). */
+function CouponFacts({ coupon }: { coupon: Coupon }) {
+  const { t, i18n, formatNumber } = useI18n("catalogAdmin");
+  const d = coupon.definition;
+  const list = (values: readonly string[]) =>
+    values.length
+      ? values.join(", ")
+      : t("coupons.facts.all", { defaultValue: "All" });
+  const none = t("coupons.facts.none", { defaultValue: "None" });
+  const facts: [string, string, string][] = [
+    ["name", t("coupons.facts.name", { defaultValue: "Name" }), d.name || none],
+    [
+      "status",
+      t("coupons.facts.status", { defaultValue: "Status" }),
+      t("coupons.facts.statusValue", {
+        defaultValue: "{{status}} · revision {{revision}}",
+        status: d.enabled
+          ? t("coupons.enabled", { defaultValue: "Enabled" })
+          : t("coupons.disabled", { defaultValue: "Disabled" }),
+        revision: formatNumber(coupon.version),
+      }),
+    ],
+    [
+      "discount",
+      t("coupons.facts.discount", { defaultValue: "Discount" }),
+      d.kind === "percentage"
+        ? formatNumber(Number(d.value) / 100, {
+            style: "percent",
+            maximumFractionDigits: 6,
+          })
+        : t("coupons.facts.fixedAmount", {
+            defaultValue: "{{value}} minor units {{currency}}",
+            value: d.value,
+            currency: d.currency,
+          }).trim(),
+    ],
+    [
+      "minimum",
+      t("coupons.facts.minimumSubtotal", {
+        defaultValue: "Minimum subtotal (minor units)",
+      }),
+      d.minimum_subtotal || "0",
+    ],
+    [
+      "maximum",
+      t("coupons.facts.maximumDiscount", {
+        defaultValue: "Maximum discount (minor units)",
+      }),
+      d.maximum_discount || none,
+    ],
+    [
+      "global",
+      t("coupons.globalUsageLimit", { defaultValue: "Global usage limit" }),
+      formatNumber(d.global_limit),
+    ],
+    [
+      "customer",
+      t("coupons.perCustomerUsageLimit", {
+        defaultValue: "Per-customer usage limit",
+      }),
+      formatNumber(d.customer_limit),
+    ],
+    [
+      "games",
+      t("coupons.facts.games", { defaultValue: "Games" }),
+      list(d.games),
+    ],
+    [
+      "services",
+      t("coupons.facts.services", { defaultValue: "Services" }),
+      list(d.services),
+    ],
+    [
+      "packages",
+      t("coupons.facts.packages", { defaultValue: "Packages" }),
+      list(d.packages),
+    ],
+    [
+      "categories",
+      t("coupons.facts.categories", { defaultValue: "Categories" }),
+      list(d.categories),
+    ],
+  ];
+  return (
+    <dl className="coupon-facts">
+      {facts.map(([key, label, value]) => (
+        <div key={key}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+      <div>
+        <dt>{t("coupons.facts.runs", { defaultValue: "Runs" })}</dt>
+        <dd>
+          <Trans
+            i18n={i18n}
+            t={t}
+            i18nKey="coupons.facts.runsRange"
+            defaults="<start/> to <end/>"
+            components={{
+              start: <LocalTime value={d.starts_at} />,
+              end: <LocalTime value={d.ends_at} />,
+            }}
+          />
+        </dd>
+      </div>
+    </dl>
   );
 }
 
@@ -327,8 +439,10 @@ export default function Coupons() {
             defaultValue: "Refresh coupon list",
           })}
         </Action>
+        {/* Round 12 (L3): announced, not painted, so the editor below never
+            moves up when the list answers (CLS 0.01–0.02). */}
         {loading && (
-          <p role="status">
+          <p role="status" className="ui-visually-hidden">
             {t("coupons.loadingCoupons", { defaultValue: "Loading coupons…" })}
           </p>
         )}
@@ -419,19 +533,22 @@ export default function Coupons() {
             {t("coupons.manageCoupons", { defaultValue: "Manage coupons" })}
           </legend>
           {/* The page has no header action: "New coupon" is its primary. */}
-          <Action
-            disabled={locked}
-            onClick={() => {
-              setSelected(emptyCoupon());
-              setIssues([]);
-              setDirty(true);
-              setHistory([]);
-              setError(null);
-              setNotice("");
-            }}
-          >
-            {t("coupons.newCoupon", { defaultValue: "New coupon" })}
-          </Action>
+          {/* R-088: no "New coupon" on a phone. */}
+          <span data-edit-entry>
+            <Action
+              disabled={locked}
+              onClick={() => {
+                setSelected(emptyCoupon());
+                setIssues([]);
+                setDirty(true);
+                setHistory([]);
+                setError(null);
+                setNotice("");
+              }}
+            >
+              {t("coupons.newCoupon", { defaultValue: "New coupon" })}
+            </Action>
+          </span>
           {!loading && !error && items.length === 0 && (
             <p>
               {t("coupons.noCouponsHaveBeenConfigured", {
@@ -442,28 +559,41 @@ export default function Coupons() {
           <ul>
             {items.map((item) => (
               <li key={item.id}>
-                <Action
-                  variant="secondary"
-                  onClick={() => {
-                    setSelected(item);
-                    setIssues([]);
-                    setHistory([]);
-                    setError(null);
-                    setNotice("");
-                  }}
-                >
-                  {t("coupons.editCode", {
-                    defaultValue: "Edit {{code}}",
+                {/* R-088: below 768 "Edit" becomes a read-only "View". */}
+                <span data-edit-entry>
+                  <Action
+                    variant="secondary"
+                    onClick={() => {
+                      setSelected(item);
+                      setIssues([]);
+                      setHistory([]);
+                      setError(null);
+                      setNotice("");
+                    }}
+                  >
+                    {t("coupons.editCode", {
+                      defaultValue: "Edit {{code}}",
+                      code: item.definition.code,
+                    })}
+                  </Action>{" "}
+                  {t("coupons.statusRevision", {
+                    defaultValue: "· {{status}} · revision {{revision}}",
+                    status: item.definition.enabled
+                      ? t("coupons.enabled", { defaultValue: "Enabled" })
+                      : t("coupons.disabled", { defaultValue: "Disabled" }),
+                    revision: item.version,
+                  })}
+                </span>
+                <Disclosure
+                  className="coupon-view"
+                  data-phone-only
+                  summary={t("coupons.viewCode", {
+                    defaultValue: "View {{code}}",
                     code: item.definition.code,
                   })}
-                </Action>{" "}
-                {t("coupons.statusRevision", {
-                  defaultValue: "· {{status}} · revision {{revision}}",
-                  status: item.definition.enabled
-                    ? t("coupons.enabled", { defaultValue: "Enabled" })
-                    : t("coupons.disabled", { defaultValue: "Disabled" }),
-                  revision: item.version,
-                })}
+                >
+                  <CouponFacts coupon={item} />
+                </Disclosure>
               </li>
             ))}
           </ul>
@@ -483,7 +613,7 @@ export default function Coupons() {
                   })
                 : t("coupons.createCoupon", { defaultValue: "Create coupon" })}
             </h3>
-            <fieldset disabled={busy || locked}>
+            <fieldset data-editor-region disabled={busy || locked}>
               <legend>
                 {t("coupons.couponDefinition", {
                   defaultValue: "Coupon definition",

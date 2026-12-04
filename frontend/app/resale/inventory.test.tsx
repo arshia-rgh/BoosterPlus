@@ -88,6 +88,20 @@ function mount() {
   );
   return { ...render(<RouterProvider router={router} />), router };
 }
+it("keeps Save account listing primary while editing listing details", () => {
+  row.draft.skin_collection = { groups: [] };
+  mount();
+  const primaries = () =>
+    [...screen.getAllByRole("button"), ...screen.getAllByRole("link")].filter(
+      (node) => node.matches(".button:not(.secondary):not([data-variant])"),
+    );
+  const save = screen.getByRole("button", { name: "Save account listing" });
+  expect(primaries()).toEqual([save]);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Mark skin details as not known" }),
+  );
+  expect(primaries()).toEqual([save]);
+});
 it("keeps the edited base and one validation summary when the server rejects a consignment reprice", async () => {
   row.draft.dispute_hours = 168;
   vi.mocked(post).mockRejectedValueOnce(

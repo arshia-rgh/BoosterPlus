@@ -5,6 +5,7 @@ import { translatedLabel } from "./labels";
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
+import { PhoneEditNote } from "../admin/editor-lock";
 import {
   useCallback,
   useContext,
@@ -464,8 +465,14 @@ export function SupplierResolution({
       {!choices.length && !value.state && (
         <p className="quiet">{blockedGuidance(value.blocked, t)}</p>
       )}
+      {/* Round 14 (S2): not offered on a phone (R-088). */}
       {choices.length > 0 && (
-        <div className="button-row">
+        <div data-phone-only>
+          <PhoneEditNote />
+        </div>
+      )}
+      {choices.length > 0 && (
+        <div className="button-row" data-edit-entry>
           {choices.map((choice) => (
             <button
               key={choice}
@@ -504,6 +511,7 @@ export function SupplierResolution({
         </p>
       )}
       <WorkspaceDialog
+        money={action === "fail"}
         open={reviewOpen && !!action}
         title={
           translatedLabel(

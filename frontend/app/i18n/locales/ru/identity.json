@@ -82,7 +82,7 @@
     "replaceMyExistingRecoveryCodes": "Заменить мои текущие коды восстановления",
     "activeSessions": "Активные сеансы",
     "sessionInformationDidNotMatchThisWorkspace": "Данные сеанса не соответствуют этому рабочему пространству. Обновите страницу перед повторной попыткой.",
-    "noActiveSessionsWereReturnedRefreshTo": "Активные сеансы не получены. Обновите страницу, чтобы проверить вход.",
+    "noActiveSessionsWereReturnedRefreshTo": "Активные сеансы не найдены. Обновите страницу, чтобы проверить вход.",
     "signOutEverywhere": "Выйти на всех устройствах",
     "signOutThisAccountEverywhere": "Выйти из этого аккаунта на всех устройствах",
     "accountSettings": "Настройки аккаунта",
@@ -112,11 +112,7 @@
     "yourVerifiedEmailRemainsAvailableAllSessions": "Подтверждённая почта останется доступной. Все сеансы будут завершены.",
     "disconnectGoogleAndSignOut": "Отключить Google и выйти",
     "signOut": "Выйти",
-    "signInSteps": "Этапы входа",
-    "1VerifyEmailOrGoogle": "1 · Подтвердить почту или Google",
-    "2VerifyAuthenticator": "2 · Подтвердить аутентификатор",
     "loadingYourWorkspace": "Загружаем рабочее пространство…",
-    "googleSignInIsCurrentlyUnavailableContinueWith": "Вход через Google сейчас недоступен. Продолжите через почту.",
     "enterYourAuthenticatorCodeToFinishSigning": "Введите код аутентификатора, чтобы завершить вход.",
     "youDoNotHaveAccessToThis": "У вас нет доступа к этому порталу.",
     "boosterWorkspaceShortcuts": "Ярлыки рабочего пространства бустера",
@@ -162,7 +158,6 @@
     "ifYouHaveNoRemainingCodesContact": "Если кодов не осталось, свяжитесь с администратором PLAYORA через установленный канал связи для сотрудников, чтобы проверить право доступа.",
     "weCouldnTLoadYourSessions": "Не удалось загрузить ваши сеансы.",
     "loadingSessions": "Загрузка сеансов…",
-    "refreshSessions": "Обновить сеансы",
     "thisDevice": "Это устройство",
     "otherSession": "Другой сеанс",
     "signOutThisDevice": "Выйти на этом устройстве",
@@ -175,8 +170,6 @@
     "emailPreferencesSaved": "Настройки электронной почты сохранены.",
     "activeSessionsAndSignOutOptions": "Активные сеансы и варианты выхода",
     "emailAndLinkedGoogleAccount": "Электронная почта и связанный аккаунт Google",
-    "adminSignInTitle": "Вход в панель администратора",
-    "proSignInTitle": "Вход в кабинет бустера",
     "signInToPLAYORAAdmin": "Войти в PLAYORA Admin",
     "signInToPLAYORAPro": "Войти в PLAYORA Pro",
     "signInToPLAYORA": "Войти в PLAYORA",
@@ -189,7 +182,6 @@
     "connectionUnavailable": "Соединение недоступно",
     "checkingConnection": "Проверка соединения…",
     "retryConnection": "Повторить подключение",
-    "signInOrCreateYourAccount": "Войдите или создайте аккаунт",
     "needAccessToThisWorkspace": "Нужен доступ к этому рабочему пространству?",
     "saveYourRecoveryCodesToFinishSigning": "Сохраните коды восстановления, чтобы завершить вход.",
     "openingYourWorkspace": "Открытие рабочего пространства…",
@@ -214,9 +206,14 @@
     "verified": "Подтверждено",
     "emailOrderUpdates": "Присылать обновления заказов по электронной почте",
     "googleWorkspaceUnavailable": "У этого аккаунта Google нет доступа к рабочему пространству «{{portal}}». Попросите владельца добавить ваш аккаунт в это пространство или восстановить доступ.",
-    "staffSignInInstructions": "Для входа в рабочее пространство «{{portal}}» используйте аккаунт, который добавил владелец. После проверки по электронной почте или через Google для подтверждения входа понадобится приложение-аутентификатор.",
+    "staffSignInInstructions": "Используйте аккаунт «{{portal}}», на который вас пригласили. После проверки по почте или через Google потребуется приложение-аутентификатор.",
     "askWorkspaceAccess": "Попросите владельца открыть раздел «{{group}}» → «{{section}}», выбрать рабочее пространство «{{portal}}» и добавить ваш адрес электронной почты. Аккаунт в другом рабочем пространстве не даёт доступа к этому.",
-    "boosterDestinations": "Откройте <orders>рабочее пространство назначенных заказов</orders> или <calendar>календарь доступности</calendar>."
+    "boosterDestinations": "Откройте <orders>рабочее пространство назначенных заказов</orders> или <calendar>календарь доступности</calendar>.",
+    "verify": "Подтвердить",
+    "enterTheCodeFromYourAuthenticatorApp": "Введите код из приложения-аутентификатора.",
+    "notYou": "Это не вы?",
+    "signingOut": "Выполняется выход…",
+    "googleSignInIsUnavailableRightNow": "Вход через Google сейчас недоступен."
   },
   "mfaSetup": {
     "scanThisCodeWithYourAuthenticatorApp": "Отсканируйте этот код приложением-аутентификатором и введите полученный шестизначный код.",
@@ -230,7 +227,11 @@
   },
   "displayPreferences": {
     "languageAndTimes": "Язык и время",
-    "datesAndTimesUseYourDeviceSTimezone": "Дата и время показаны в часовом поясе вашего устройства, если рядом не указано UTC."
+    "datesAndTimesUseYourDeviceSTimezone": "Дата и время показаны в часовом поясе вашего устройства, если рядом не указано UTC.",
+    "motion": "Анимация",
+    "appliesAtOnce": "Применяется сразу.",
+    "followDevice": "Как на устройстве",
+    "reduceMotion": "Уменьшить анимацию"
   },
   "privateCopy": {
     "copied": "Скопировано.",
@@ -315,7 +316,6 @@
     "terms_required": "Примите действующие условия аккаунта, чтобы продолжить.",
     "identity_conflict": "Эту учётную запись нельзя связать или изменить. Сначала войдите существующим способом.",
     "rate_limited": "Слишком много попыток. Подождите несколько минут и попробуйте снова.",
-    "unknown": "Операция не выполнена. Попробуйте снова. Если это повторится, отправьте поддержке код: {{code}}.",
     "unavailable": "Сервис недоступен. Повторите попытку.",
     "connection": "Не удалось связаться с PLAYORA. Проверьте соединение и попробуйте снова. Ваш текст сохранён здесь.",
     "retryAfter": "Слишком много попыток. Попробуйте снова после {{time}}.",
@@ -329,7 +329,9 @@
     "local_identity_confirmed_select_reveal_again_to": "Ваша личность подтверждена. Снова выберите «Показать», чтобы увидеть эти сведения.",
     "local_finish_signing_in_to_this_workspace": "Сначала завершите вход в это рабочее пространство.",
     "local_verification_cancelled_you_can_continue_when": "Проверка отменена. Вы можете продолжить, когда будете готовы.",
-    "local_your_sign_in_changed_review_this": "Ваш вход изменился. Проверьте эту страницу снова."
+    "local_your_sign_in_changed_review_this": "Ваш вход изменился. Проверьте эту страницу снова.",
+    "tryAgain": "Не получилось. Попробуйте снова.",
+    "tryAgainReference": "Не получилось. Попробуйте снова. Если это повторится, отправьте поддержке этот номер: {{reference}}."
   },
   "portal": {
     "customer": "клиент",

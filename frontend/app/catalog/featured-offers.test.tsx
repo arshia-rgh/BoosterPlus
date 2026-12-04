@@ -106,7 +106,21 @@ function show(promotions: unknown[]) {
   );
 }
 
-it("shows relative end and remaining chips instead of absolute dates", () => {
+/** The meta line of each card ("3 remaining", "Ends in 2 days"). */
+function meta() {
+  return [...document.querySelectorAll(".home-offer-meta > *")].map(
+    (item) => item.textContent,
+  );
+}
+function endTime(text: string) {
+  const found = [...document.querySelectorAll(".home-offer-meta time")].find(
+    (item) => item.textContent === text,
+  );
+  if (!found) throw new Error(`No end time "${text}"`);
+  return found;
+}
+
+it("shows relative ends and remaining counts with mono figures, and the note once (R-035)", () => {
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
   show([
@@ -124,16 +138,27 @@ it("shows relative end and remaining chips instead of absolute dates", () => {
       remaining_basis: "limit",
     }),
   ]);
-  const chip = screen.getAllByText("Ends in 2 days")[0];
-  const time = chip?.closest("time");
+  const time = endTime("Ends in 2 days");
   expect(time).toHaveAttribute("datetime", at(2 * DAY + 5 * HOUR));
-  expect(time).toHaveAttribute("title", "1 Nov 2026, 17:00 UTC");
-  expect(time).toHaveTextContent("Ends in 2 days, until 1 Nov 2026, 17:00 UTC");
-  expect(time).not.toHaveClass("featured-chip-urgent");
-  expect(screen.getByText("3 remaining")).toHaveClass("featured-chip-urgent");
-  expect(screen.getByText("4 remaining")).not.toHaveClass(
-    "featured-chip-urgent",
-  );
+  expect(time).toHaveAttribute("title", "1 Nov, 17:00 UTC");
+  expect(meta()).toEqual([
+    "3 remaining",
+    "Ends in 2 days",
+    "4 remaining",
+    "Ends in 2 days",
+  ]);
+  // Only the figures are in Geist Mono (the subset font).
+  expect(
+    [...document.querySelectorAll(".home-offer-meta .mono")].map(
+      (item) => item.textContent,
+    ),
+  ).toEqual(["3", "2", "4", "2"]);
+  // No badge and no chips; the whole card is the title's link.
+  expect(document.querySelector(".badge, .featured-chip")).toBeNull();
+  expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
+    "Weekend rank push",
+    "Calm offer",
+  ]);
   expect(screen.queryByText("Sold out offer")).not.toBeInTheDocument();
   expect(
     screen.queryByText(/Featured until|at last check/),
@@ -141,6 +166,12 @@ it("shows relative end and remaining chips instead of absolute dates", () => {
   expect(
     screen.getAllByText(
       "Not reserved. Price and availability are confirmed when you continue.",
+    ),
+  ).toHaveLength(1);
+  // Money-check hooks on each price (OA-1).
+  expect(
+    document.querySelectorAll(
+      ".home-offer-price[data-money-slot][data-money-card]",
     ),
   ).toHaveLength(2);
 });
@@ -162,8 +193,7 @@ it("keeps a count-only card visible and refreshes its price when a sale expires"
     },
   });
   const page = show([card]);
-  expect(screen.getByText("2 remaining")).toBeVisible();
-  expect(screen.queryByText(/^Ends in/)).not.toBeInTheDocument();
+  expect(meta()).toEqual(["2 remaining"]);
   act(() => {
     vi.advanceTimersByTime(MIN + 20);
   });
@@ -173,20 +203,19 @@ it("keeps a count-only card visible and refreshes its price when a sale expires"
   page.unmount();
   show([offer({ ends_at: undefined, remaining: 2, amount_minor: "2000" })]);
   expect(screen.getByText("USD 20.00")).toBeVisible();
-  expect(screen.getByText("2 remaining")).toBeVisible();
+  expect(meta()).toEqual(["2 remaining"]);
 });
 
-it("advances the label at the exact boundary with one timer and marks the last day urgent", () => {
+it("advances the end label at the exact boundary with one timer", () => {
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
   show([offer({ ends_at: at(DAY + 2 * MIN) })]);
-  expect(screen.getByText("Ends in 1 day")).toBeVisible();
+  expect(endTime("Ends in 1 day")).toBeVisible();
   expect(vi.getTimerCount()).toBe(1);
   act(() => {
     vi.advanceTimersByTime(2 * MIN + 20);
   });
-  const chip = screen.getByText("Ends in 23 hours").closest("time");
-  expect(chip).toHaveClass("featured-chip-urgent");
+  expect(endTime("Ends in 23 hours")).toBeVisible();
   expect(vi.getTimerCount()).toBe(1);
   act(() => {
     vi.advanceTimersByTime(DAY);
@@ -194,7 +223,7 @@ it("advances the label at the exact boundary with one timer and marks the last d
   expect(screen.queryByText("Weekend rank push")).not.toBeInTheDocument();
 });
 
-it("keeps news calm without a footnote and never repeats a discount end", () => {
+it("keeps news calm, states the note once and never repeats a discount end", () => {
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
   show([
@@ -218,8 +247,7 @@ it("keeps news calm without a footnote and never repeats a discount end", () => 
       },
     }),
   ]);
-  const news = screen.getByText("Featured for 3 more days").closest("time");
-  expect(news).not.toHaveClass("featured-chip-urgent");
+  expect(endTime("Featured for 3 more days")).toBeVisible();
   expect(screen.getAllByText(/^Not reserved/)).toHaveLength(1);
   // The server already shortens ends_at to an earlier discount end, so the
   // card states one end time only.
@@ -242,4 +270,88 @@ it("shows a coupon price new-first with a labelled struck original", () => {
   expect(price?.querySelector("del")).toHaveTextContent(
     "Original price USD 25.00",
   );
+});
+
+it("renders the hub's server-read offers in the first, server-side render (BT-06, CLS)", async () => {
+  const { renderToString } = await import("react-dom/server");
+  state.data = {
+    game_id: release.game_id,
+    release_id: release.id,
+    capabilities: [],
+    promotions: [offer({})],
+  };
+  const page = (seed?: { at: number }) =>
+    renderToString(
+      <MemoryRouter>
+        <GameDiscovery
+          release={release}
+          selected={null}
+          discoverySeed={
+            seed && {
+              path: "/catalog/games/example/discovery?metrics=off",
+              data: state.data as never,
+              at: seed.at,
+            }
+          }
+        />
+      </MemoryRouter>,
+    );
+  // With the server's read time the offer is in the first HTML, labelled at
+  // that instant, so nothing below it moves when the page hydrates.
+  const seeded = page({ at: NOW });
+  expect(seeded).toContain("Featured offers");
+  expect(seeded).toContain("Weekend rank push");
+  // Without a seed (other game pages) the offers wait for the browser clock.
+  expect(page()).not.toContain("Featured offers");
+});
+
+// §1.3 principle 7 and F-09 (moved from scene-switching.spec, whose hub and
+// service pages now read the offers on the server): a failed or mismatched
+// read shows nothing and never hides the page's own content; the next good
+// read shows a service page's highlights from two offers on.
+it("shows nothing for a failed or mismatched read and recovers on the next one", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(NOW);
+  const page = () =>
+    render(
+      <MemoryRouter>
+        <GameDiscovery
+          release={release}
+          selected="boost"
+          after={<p>Game questions</p>}
+        >
+          <p>Boost options</p>
+        </GameDiscovery>
+      </MemoryRouter>,
+    );
+  const views = (promotions: unknown[], release_id = release.id) => ({
+    release_id,
+    game_id: release.game_id,
+    capabilities: [],
+    metrics: [],
+    promotions,
+  });
+  const steps: [unknown, unknown, boolean][] = [
+    [null, new Error("unavailable"), false],
+    [
+      views([offer({}), offer({ key: "second" })], "superseded-release"),
+      null,
+      false,
+    ],
+    [views([offer({})]), null, false],
+    [views([offer({}), offer({ key: "second" })]), null, true],
+  ];
+  for (const [data, error, highlights] of steps) {
+    state.data = data;
+    state.error = error;
+    const view = page();
+    expect(screen.getByText("Boost options")).toBeVisible();
+    expect(screen.getByText("Game questions")).toBeVisible();
+    expect(screen.queryByText(/temporarily unavailable/i)).toBeNull();
+    expect(
+      screen.queryByRole("heading", { name: "Boosting highlights" }) !== null,
+    ).toBe(highlights);
+    view.unmount();
+  }
+  state.error = null;
 });

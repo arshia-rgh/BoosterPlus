@@ -1,5 +1,11 @@
 import { fieldIssueMessage } from "../ui/form-validation";
-import { articleKinds, kindLabel, stateLabel, actionLabel } from "./labels";
+import {
+  articleKinds,
+  kindLabel,
+  stateLabel,
+  actionLabel,
+  upperFirst,
+} from "./labels";
 import { useI18n } from "../i18n/provider";
 import {
   resolveLocalizedText,
@@ -394,7 +400,7 @@ function Editor({
             title={t("editor.article", { defaultValue: "Article" })}
             workspace="Admin workspace"
             compactReference
-            headingLevel={2}
+            pending={suspended}
             status={
               <>
                 <strong>
@@ -405,7 +411,7 @@ function Editor({
                 </strong>
                 <span>{row.game_name}</span>
                 <span>
-                  {stateLabel(saved.state, t)} ·{" "}
+                  {upperFirst(stateLabel(saved.state, t), locale)} ·{" "}
                   {dirty
                     ? t("news:copy.unsavedChanges", {
                         defaultValue: "Unsaved changes",
@@ -444,11 +450,11 @@ function Editor({
                 )}
                 {stale && (
                   <section role="alert">
-                    <h3>
+                    <h2 className="section-heading">
                       {t("editor.aNewerArticleVersionIsAvailable", {
                         defaultValue: "A newer article version is available",
                       })}
-                    </h3>
+                    </h2>
                     <p>
                       {t("editor.yourWorkingTextIsPreservedBelowReview", {
                         defaultValue:
@@ -479,14 +485,19 @@ function Editor({
                   </section>
                 )}
                 {section === "editor" && (
-                  <fieldset disabled={busy || loading || stale || locked}>
+                  <fieldset
+                    data-editor-region
+                    disabled={busy || loading || stale || locked}
+                  >
                     <legend>
                       {t("editor.workingArticle", {
                         defaultValue: "Working article",
                       })}
                     </legend>
                     <div className="catalog-actions">
+                      {/* Y6: a shortcut to the form's own Save at its end. */}
                       <Action
+                        variant="secondary"
                         disabled={!dirty}
                         onClick={() => {
                           void mutate("draft");
@@ -745,11 +756,11 @@ function Editor({
                 )}
                 {section === "preview" && (
                   <>
-                    <h3>
+                    <h2 className="section-heading">
                       {t("editor.privatePreviewSavedRevision", {
                         defaultValue: "Private preview · saved revision",
                       })}
-                    </h3>
+                    </h2>
                     <p>
                       {dirty
                         ? t("news:messages.privatePreviewDirty", {
@@ -770,9 +781,9 @@ function Editor({
                 )}
                 {section === "publication" && (
                   <section className="news-publication">
-                    <h3>
+                    <h2 className="section-heading">
                       {t("editor.publication", { defaultValue: "Publication" })}
-                    </h3>
+                    </h2>
                     <Action
                       variant="secondary"
                       disabled={busy || loading}
@@ -1096,11 +1107,11 @@ function ArticleHistory({ id, version }: { id: string; version: number }) {
   const [revision, setRevision] = useState("");
   return (
     <>
-      <h3>
+      <h2 className="section-heading">
         {t("editor.revisionPublicationHistory", {
           defaultValue: "Revision & publication history",
         })}
-      </h3>
+      </h2>
       <ErrorNotice error={r.error} />
       {r.loading && (
         <p role="status">

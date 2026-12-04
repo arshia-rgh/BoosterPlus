@@ -42,7 +42,7 @@
     "accounts": "Accounts",
     "availabilityNotifications": "Availability notifications",
     "inThisView": "{{length}} {{value}} in this view {{value1}}",
-    "thisAccountIsItCannotBe": "This account is {{state}}. It cannot be reserved right now.",
+    "thisAccountIsItCannotBe": "This account is {{state}} and can’t be reserved right now.",
     "deliveryInHours": "Delivery in {{deliveryMinHours}}–{{deliveryMaxHours}} hours",
     "accountResults_one": "{{count, number}} account in this view",
     "accountResults_other": "{{count, number}} accounts in this view",
@@ -214,10 +214,11 @@
     "payoutTargetConsignment": "Once the buyer has acknowledged delivery, the inspection period has ended, the sale is complete and any disputes are resolved, we aim to start the seller’s payout within {{duration}}.",
     "offerExpires": "Offer expires: <time/>",
     "noAcceptedAgreementIsReadyForHandover": "No accepted agreement is ready for handover. <link/> for the next step.",
-    "walletProceeds": "Wallet proceeds · {{value}}",
+    "walletProceeds": "Wallet proceeds",
     "payoutDelay_one": "Payout delay: {{count, number}} hour.",
     "payoutDelay_other": "Payout delay: {{count, number}} hours.",
-    "offerStatus": "Offer: {{state}}"
+    "offerStatus": "Offer: {{state}}",
+    "noCurrentOffer": "No current offer."
   },
   "payoutQueue": {
     "sellerSettlementNeedsASeparateStaffReview": "Seller settlement needs a separate staff review before proceeds can be released. Buyer refunds are handled independently.",
@@ -225,7 +226,6 @@
     "sellerPayoutObligations": "Seller payout obligations",
     "reviewTheAcceptedAmountAndDueConditions": "Review the accepted amount and due conditions before crediting the seller’s USD wallet.",
     "checkingPayoutObligations": "Checking payout obligations…",
-    "refreshPayoutQueue": "Refresh payout queue",
     "yourPayoutDraftsAreKeptRefreshThe": "Your payout drafts are kept. Refresh the queue before recording a decision or releasing proceeds.",
     "noOutstandingSellerObligations": "No outstanding seller obligations.",
     "moreSellerObligations": "More seller obligations",
@@ -243,7 +243,8 @@
     "due": "Due <time/>",
     "transferVersion": "Transfer <code/> · Version {{version}}",
     "uSD": "USD {{value}}",
-    "uSD2": "USD {{amount}}"
+    "uSD2": "USD {{amount}}",
+    "loadingSellerPayouts": "Loading seller payouts…"
   },
   "summaryFields": {
     "accountCardSummary": "Account card summary",
@@ -382,9 +383,9 @@
     "accessPaused": "Access paused",
     "accountAccessIsPausedWhilePLAYORAReviews": "Account access is paused while PLAYORA reviews the open case. Your recorded delivery and receipt remain unchanged.",
     "accountAccessUnavailable": "Account access unavailable",
-    "paymentMustBeVerifiedAndHoldsResolved": "Payment must be verified and holds resolved before access is available.",
+    "paymentMustBeVerifiedAndHoldsResolved": "Access opens after your payment is verified and any hold is resolved.",
     "preparingAccountAccess": "Preparing account access",
-    "theTeamIsPreparingProtectedAccountAccess": "The team is preparing protected account access. You can return here when it is ready.",
+    "theTeamIsPreparingProtectedAccountAccess": "Our team is preparing your protected account access. Check back here when it’s ready.",
     "receiptConfirmed": "Receipt confirmed",
     "youConfirmedReceiptYourAgreedSupportAnd": "You confirmed receipt. Your agreed support and dispute terms still apply.",
     "accountAccessReady": "Account access ready",
@@ -459,7 +460,7 @@
     "enterAPositivePriceWithAtMost": "Enter a positive price with at most two decimal places.",
     "enterAThreeLetterListingCurrencySuchAs": "Enter a three-letter listing currency, such as USD.",
     "enterAListingCurrencyToComparePrices": "Enter a listing currency to compare prices.",
-    "currencyHelp": "Enter a currency such as USD to filter by price."
+    "currencyHelp": "For example, USD. Needed to filter by price."
   },
   "accountPresentation": {
     "rank": "Rank",
@@ -485,14 +486,12 @@
     "totalPrice": "Total price",
     "priceAwaitingReview": "Price awaiting review",
     "previewImageNotLoaded": "Preview image not loaded",
-    "noAccountScreenshot": "No account screenshot",
     "hoursAfterVerifiedPayment": "{{deliveryMinHours}}–{{deliveryMaxHours}} hours after verified payment",
     "hoursAfterYouAcknowledgeDelivery": "{{disputeHours}} hours after you acknowledge delivery",
     "account": "{{game}} account",
     "video": "<content/> Video",
     "viewAccount": "View account <detail/>",
     "titleImage": "{{title}} — title image",
-    "listingImage": "{{title}} — listing preview",
     "skinCount_one": "{{count, number}} skin",
     "skinCount_other": "{{count, number}} skins",
     "skinCollection": "Skin collection"
@@ -572,7 +571,6 @@
     "listingPreview": "{{value}} listing preview",
     "continueTo": "Continue to {{value}}",
     "onSale2": "On sale: {{value}}{{value1}}",
-    "buyerPays2": "Buyer pays {{currency}} {{amount}}",
     "characteristicName": "Characteristic {{value}} name",
     "characteristicValue": "Characteristic {{value}} value",
     "noAre": "No {{value}} are {{value1}}.",

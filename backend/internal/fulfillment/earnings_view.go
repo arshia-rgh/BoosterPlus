@@ -14,6 +14,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/moneytransfer"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/servicecase"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/walletledger"
 )
@@ -103,11 +104,11 @@ func earningsProjection(ctx context.Context, client *ent.Client, assignment payA
 	if err != nil {
 		return EarningsView{}, err
 	}
-	_, service, _, err := definition(row)
+	release, service, answers, err := definition(row)
 	if err != nil {
 		return EarningsView{}, err
 	}
-	out := EarningsView{ID: assignment.id, OrderID: row.ID, Game: row.GameName, Service: service.Name, OrderState: string(row.State), Version: assignment.version, Current: assignment.current.Valid, WorkApproved: assignment.workApproved.Valid, Agreement: agreement.PayAgreement, Released: released, CreatedAt: assignment.createdAt, History: []PayEvent{}, ReleaseBlocks: []string{}, Agreements: []PayAgreement{}}
+	out := EarningsView{ID: assignment.id, OrderID: row.ID, Game: row.GameName, Service: service.Name, ServiceName: workName(row, service), RankRoute: catalog.RankRouteFor(release.Configuration, service, answers), OrderState: string(row.State), Version: assignment.version, Current: assignment.current.Valid, WorkApproved: assignment.workApproved.Valid, Agreement: agreement.PayAgreement, Released: released, CreatedAt: assignment.createdAt, History: []PayEvent{}, ReleaseBlocks: []string{}, Agreements: []PayAgreement{}}
 	if agreement.State == "accepted" {
 		out.AcceptedAgreement = &out.Agreement
 	} else if agreement.ReplacesID != "" {

@@ -37,6 +37,7 @@ import {
   usdCents,
   usdDecimal,
 } from "./price-format";
+import { ListSkeleton } from "../ui/list-rows";
 
 const recentWindow = 7 * 24 * 60 * 60 * 1000;
 const refreshHintDefault =
@@ -506,10 +507,23 @@ export function PriceChecks({
       item.status,
     ),
   );
+  // K4 (round 11): until the supplier checks first answer, one skeleton is
+  // painted and the summary, tabs and list wait hidden (still mounted, so
+  // the list's own read starts at once). The summary grew from one line to
+  // several and pushed the list down (CLS 0.05–0.14 before).
+  const waiting = !!children && !data && !resource.error;
   return (
     <>
+      {waiting && (
+        <ListSkeleton
+          label={t("priceAlerts.loadingSupplierChecks", {
+            defaultValue: "Loading supplier checks…",
+          })}
+          variant="rows"
+        />
+      )}
       {children && (
-        <>
+        <div hidden={waiting}>
           <section
             className="shop-attention-summary"
             aria-label={t("priceAlerts.supplierCheckSummary", {
@@ -517,13 +531,6 @@ export function PriceChecks({
             })}
           >
             {data && <StatusLine data={data} alerts={count} />}
-            {!data && resource.loading && (
-              <p role="status">
-                {t("priceAlerts.loadingSupplierChecks", {
-                  defaultValue: "Loading supplier checks…",
-                })}
-              </p>
-            )}
             {!data && !!resource.error && (
               <>
                 <ErrorNotice
@@ -602,7 +609,7 @@ export function PriceChecks({
           <div id={tabsId + "-products"} hidden={section !== "products"}>
             {children}
           </div>
-        </>
+        </div>
       )}
       <section
         id={tabsId + "-attention"}
@@ -760,6 +767,7 @@ export function PriceChecks({
                         />
                       </button>
                       <WorkspaceDialog
+                        money
                         open={selected === review.product_id}
                         title={title}
                         onClose={() => {
@@ -1131,11 +1139,11 @@ export function EditorPriceNotice({
           className="price-checks price-editor"
           aria-labelledby={headingId}
         >
-          <h3 id={headingId}>
+          <h2 id={headingId} className="section-heading">
             {t("priceAlerts.supplierStatus", {
               defaultValue: "Supplier status",
             })}
-          </h3>
+          </h2>
           <AutomationStatus review={review} />
         </section>
       );
@@ -1191,10 +1199,10 @@ export function EditorPriceNotice({
       data-prominent="true"
       aria-labelledby={headingId}
     >
-      <h3 id={headingId}>
+      <h2 id={headingId} className="section-heading">
         {badge?.label ??
           t("priceAlerts.supplierPrice", { defaultValue: "Supplier price" })}
-      </h3>
+      </h2>
       <p>
         {alertBody(review, t, locale)}
         {hint && (

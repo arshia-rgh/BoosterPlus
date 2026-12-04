@@ -392,7 +392,16 @@ const surfaces: Surface[] = [
   {
     view: "detail-none",
     async check(page) {
-      await expect(page.getByText("No screenshots provided")).toBeVisible();
+      // R-070: without its own screenshots or video the listing shows its
+      // typographic card (rank emblem and counts, decorative), never a
+      // "No screenshots" frame.
+      const gallery = page.getByRole("region", { name: "Account gallery" });
+      await expect(gallery.locator(".account-type-card")).toBeVisible();
+      await expect(gallery.locator(".account-type-card")).toHaveAttribute(
+        "aria-hidden",
+        "true",
+      );
+      await expect(page.getByText("No screenshots provided")).toHaveCount(0);
       await expect(
         page.getByRole("button", { name: "View full screen" }),
       ).toHaveCount(0);
@@ -401,11 +410,18 @@ const surfaces: Surface[] = [
   {
     view: "detail-failures",
     async check(page) {
+      // R-070 (round 7): a screenshot that fails leaves the gallery (no
+      // frame, label, thumbnail or viewer item); the picture that loads and
+      // the video remain.
+      const gallery = page.getByRole("region", { name: "Account screenshots" });
+      await expect(gallery.locator("figcaption")).toHaveText(
+        "Reviewed screenshot 1 of 2",
+      );
       await expect(
-        page
-          .getByRole("region", { name: "Account screenshots" })
-          .locator("figcaption"),
-      ).toHaveText("Reviewed screenshot 1 of 3");
+        gallery
+          .getByRole("group", { name: "Choose screenshot" })
+          .getByRole("button"),
+      ).toHaveCount(2);
     },
   },
   {
@@ -451,9 +467,12 @@ const surfaces: Surface[] = [
       await expect(
         page.locator('[data-group="empty"]').getByLabel("Profile: Add picture"),
       ).toBeAttached();
-      await expect(
-        page.locator('[data-group="empty"]').getByText("Required"),
-      ).toBeVisible();
+      // Profile and the skins video are both required uploads.
+      const required = page
+        .locator('[data-group="empty"]')
+        .getByText("Required", { exact: true });
+      await expect(required).toHaveCount(2);
+      for (const tag of await required.all()) await expect(tag).toBeVisible();
 
       const profile = slot(page, "invalid", 0);
       await expect(profile).toContainText("Add a profile picture.");
@@ -1155,7 +1174,8 @@ for (const viewport of viewports) {
     await page.getByRole("button", { name: "View full screen" }).click();
     const viewer = page.getByRole("dialog", { name: "Account media" });
     await page.keyboard.press("End");
-    await expect(viewer.getByRole("status")).toHaveText("Video, 3 of 3");
+    // R-070: the failed picture is not a viewer item.
+    await expect(viewer.getByRole("status")).toHaveText("Video, 2 of 2");
     const failure = viewer.getByRole("alert");
     await expect(failure).toContainText("Video can’t play here.");
     await accessible(page);
@@ -1176,12 +1196,14 @@ for (const viewport of viewports) {
     await expect(
       viewer.getByRole("button", { name: "Try again" }),
     ).toBeFocused();
-    await viewer
-      .getByRole("group", { name: "Choose item" })
-      .getByRole("button", { name: "Picture 2" })
-      .click();
-    await expect(viewer.getByRole("status")).toHaveText("Picture 2 of 3");
-    await expect(viewer.getByText("Picture unavailable")).toBeVisible();
+    // R-070: the picture that failed in the gallery is not offered here.
+    const choose = viewer.getByRole("group", { name: "Choose item" });
+    await expect(choose.getByRole("button")).toHaveCount(2);
+    await expect(choose.getByRole("button", { name: "Picture 2" })).toHaveCount(
+      0,
+    );
+    await choose.getByRole("button", { name: "Picture 1" }).click();
+    await expect(viewer.getByRole("status")).toHaveText("Picture 1 of 2");
     await shot(
       page,
       info,
@@ -2093,12 +2115,12 @@ test("R2-04 a failed strip thumbnail shows the neutral glyph at 1280px", async (
   await page.getByRole("button", { name: "View full screen" }).click();
   const viewer = page.getByRole("dialog", { name: "Account media" });
   await page.keyboard.press("End");
-  await expect(viewer.getByRole("status")).toHaveText("Video, 3 of 3");
-  const failed = viewer
-    .getByRole("group", { name: "Choose item" })
-    .getByRole("button", { name: "Picture 2" });
-  await expect(failed.locator(".media-viewer-thumb-failed svg")).toBeVisible();
-  await expect(failed.locator("img")).toHaveCount(0);
+  // R-070 (round 7) supersedes R2-04: a failed screenshot leaves the strip
+  // altogether, so no failed thumbnail (glyph or picture) is shown.
+  await expect(viewer.getByRole("status")).toHaveText("Video, 2 of 2");
+  const strip = viewer.getByRole("group", { name: "Choose item" });
+  await expect(strip.getByRole("button", { name: "Picture 2" })).toHaveCount(0);
+  await expect(viewer.locator(".media-viewer-thumb-failed")).toHaveCount(0);
   await shot(page, info, browserName, "r2-04-viewer-failed-thumbnail", 1280, {
     fullPage: false,
   });
@@ -2133,7 +2155,9 @@ test("R2-02 and R2-06 sell dialog footer and requested changes at 320px", async 
       const previous = await backButton.boundingBox();
       if (!previous) throw new Error("Missing Back");
       expect(await lineCount(backButton)).toBe(1);
-      expect(previous.width).toBeGreaterThanOrEqual(96);
+      // DESIGN §9: a 44 px target (the older 96 px floor is not in the
+      // redesigned button system).
+      expect(previous.width).toBeGreaterThanOrEqual(44);
       expect(Math.abs(previous.x - (frame.x + 16))).toBeLessThan(2);
       expect(Math.abs(previous.y - next.y)).toBeLessThan(2);
     } else expect(Math.abs(next.x - (frame.x + 16))).toBeLessThan(2);
@@ -2225,7 +2249,8 @@ for (const width of [320, 1280] as const)
       name: "Sell your Mobile Legends account",
     });
     const head = dialog.locator(".form-dialog-head");
-    const summary = dialog.getByRole("list", { name: "Fields to check" });
+    // R-081: four or more failures add one compact count line, not a list.
+    const summary = dialog.locator(".sell-issue-count");
     const next = dialog
       .locator(".form-dialog-foot")
       .getByRole("button", { name: "Save and add photos", exact: true });
@@ -2252,15 +2277,15 @@ for (const width of [320, 1280] as const)
     await title.fill("");
     await next.click();
     await expect(title).toBeFocused();
-    await expect(summary.getByRole("listitem")).toHaveCount(5);
-    for (const label of [
-      "Account title",
-      "Region",
-      "Platform",
-      "Server ID",
-      "Modes you play",
-    ])
-      await expect(summary).toContainText(label);
+    await expect(summary).toHaveRole("alert");
+    await expect(summary).toHaveText("5 fields need an answer");
+    // Each of the five is marked on the field itself.
+    for (const field of [title, region, serverId])
+      await expect(field).toHaveAttribute("aria-invalid", "true");
+    for (const group of [platform, modes])
+      await expect(
+        group.locator('[aria-invalid="true"]').first(),
+      ).toBeAttached();
     await belowHeader(title);
     await expect(
       dialog.getByRole("heading", { name: "Account", exact: true }),
@@ -2287,8 +2312,8 @@ for (const width of [320, 1280] as const)
     await expect(region).not.toHaveAttribute("aria-invalid", /.*/);
     expect(await ringed(region)).toBe(false);
     expect(await noteFor(region)).toBeNull();
-    await expect(summary).not.toContainText("Region");
-    await expect(summary.getByRole("listitem")).toHaveCount(3);
+    // Three failures remain, under R-081's four, so the count line goes.
+    await expect(summary).toHaveCount(0);
     await take("m203-6-field-fixed");
 
     // 2: a missing radio group — note under the group, no per-option boxes.
@@ -2323,11 +2348,12 @@ for (const width of [320, 1280] as const)
     await expect(phone).toBeVisible();
     await next.click();
     await expect(phone).toBeFocused();
-    await expect(summary).toContainText("Phone model");
+    await expect(phone).toHaveAttribute("aria-invalid", "true");
     await page.getByRole("radio", { name: "PC emulator" }).check();
     await expect(phone).toHaveCount(0);
-    await expect(summary).not.toContainText("Phone model");
-    await expect(summary.getByRole("listitem")).toHaveCount(2);
+    // No orphan message for the hidden field, and no count line (two left).
+    await expect(dialog.getByText(/Phone model/)).toHaveCount(0);
+    await expect(summary).toHaveCount(0);
     await take("m203-7-dependent-hidden");
 
     // 3: a missing text field with a help line — note right after the help.
@@ -2362,7 +2388,8 @@ for (const width of [320, 1280] as const)
     for (const option of await modes.getByRole("checkbox").all())
       expect(await ringed(option)).toBe(false);
     expect(await noteFor(modes)).not.toBeNull();
-    await expect(summary.getByRole("listitem")).toHaveCount(1);
+    // One failure left: its note only, no count line (R-081, R-011).
+    await expect(summary).toHaveCount(0);
     expect(await noOverflow(page)).toBe(true);
     await accessible(page);
     await take("m203-4-missing-checkbox-group");
@@ -2389,9 +2416,10 @@ test("MEDIA203 several problems at 200% text size at 1280px", async ({
     .getByRole("button", { name: "Save and add photos", exact: true })
     .click();
   await expect(title).toBeFocused();
-  await expect(
-    dialog.getByRole("list", { name: "Fields to check" }).getByRole("listitem"),
-  ).toHaveCount(5);
+  // R-081: the five failures give one compact count line.
+  await expect(dialog.locator(".sell-issue-count")).toHaveText(
+    "5 fields need an answer",
+  );
   const [bar, box] = await Promise.all([
     dialog.locator(".form-dialog-head").boundingBox(),
     title.boundingBox(),

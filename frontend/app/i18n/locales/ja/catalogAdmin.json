@@ -85,7 +85,6 @@
     "reviewAndPublication": "確認と公開",
     "reviewPublish": "確認と公開",
     "reviewSavedDraft": "公開する前に保存済み下書きと公開前の確認結果を確認してください。",
-    "revisionSuffix": "· リビジョン {{revision}}",
     "saveChanges": "変更を保存",
     "savedDraftPreview": "保存済み下書きのプレビュー",
     "savedRevisionNumber": "保存済みリビジョン {{revision}}",
@@ -101,7 +100,13 @@
     "variantSummary": "{{name}} · {{price}} · {{minimum}}～{{maximum}}時間",
     "viewReleaseHistory": "リリース履歴を表示",
     "waitForTheCurrentActionToFinish": "現在の操作が完了してから移動してください。",
-    "youHaveUnsavedCatalogEdits": "カタログに未保存の変更があります。"
+    "youHaveUnsavedCatalogEdits": "カタログに未保存の変更があります。",
+    "gameCatalogs": "ゲームカタログ",
+    "gamesColumnGame": "ゲーム",
+    "gamesColumnSlug": "スラッグ",
+    "gamesColumnStatus": "ステータス",
+    "gamesColumnRevision": "リビジョン",
+    "viewGame": "{{game}}を表示"
   },
   "articlePromotionTarget": {
     "checkingSelectedArticle": "選択した記事を確認中…",
@@ -209,7 +214,25 @@
     "statusRevision": "· {{status}} · リビジョン {{revision}}",
     "theEndInstantIsExclusiveEnterAn": "終了時刻は対象に含まれません。タイムゾーン付きのISO日時を入力してください。",
     "yourDraftIsBasedOnTheLatest": "下書きは最新の保存済みリビジョンに基づいています。",
-    "zeroMeansUnlimitedHeldAndRedeemedUses": "0は無制限です。確保済みと利用済みの回数は全リビジョンで合算されます。クーポンの編集や返金で使用回数はリセットされません。"
+    "zeroMeansUnlimitedHeldAndRedeemedUses": "0は無制限です。確保済みと利用済みの回数は全リビジョンで合算されます。クーポンの編集や返金で使用回数はリセットされません。",
+    "viewCode": "{{code}}を表示",
+    "facts": {
+      "all": "すべて",
+      "none": "なし",
+      "name": "名前",
+      "status": "ステータス",
+      "statusValue": "{{status}} · リビジョン {{revision}}",
+      "discount": "割引",
+      "fixedAmount": "{{value}} 最小通貨単位 {{currency}}",
+      "minimumSubtotal": "最低小計（最小通貨単位）",
+      "maximumDiscount": "最大割引額（最小通貨単位）",
+      "games": "ゲーム",
+      "services": "サービス",
+      "packages": "パッケージ",
+      "categories": "カテゴリー",
+      "runs": "有効期間",
+      "runsRange": "<start/>～<end/>"
+    }
   },
   "couponValidation": {
     "chooseAtLeastOneCategory": "カテゴリを1つ以上選択してください。",

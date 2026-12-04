@@ -36,6 +36,29 @@ export function blockLabel(
     ]).get(kind) ?? kind
   );
 }
+/** Sentence-case block name for menus and block legends ("Image row"). */
+export function blockTitle(
+  kind: string,
+  t: Translator = createTranslator("en"),
+) {
+  return (
+    new Map([
+      [
+        "paragraph",
+        t("news:blockTitles.paragraph", { defaultValue: "Paragraph" }),
+      ],
+      ["heading", t("news:blockTitles.heading", { defaultValue: "Heading" })],
+      ["quote", t("news:blockTitles.quote", { defaultValue: "Quote" })],
+      ["code", t("news:blockTitles.code", { defaultValue: "Code" })],
+      ["link", t("news:blockTitles.link", { defaultValue: "Link" })],
+      ["image", t("news:blockTitles.image", { defaultValue: "Image" })],
+      ["gallery", t("news:blockTitles.gallery", { defaultValue: "Image row" })],
+      ["list", t("news:blockTitles.list", { defaultValue: "List" })],
+      ["table", t("news:blockTitles.table", { defaultValue: "Table" })],
+      ["video", t("news:blockTitles.video", { defaultValue: "Video" })],
+    ]).get(kind) ?? kind
+  );
+}
 export function stateLabel(
   state: string,
   t: Translator = createTranslator("en"),
@@ -111,4 +134,8 @@ export function actionLabel(
       ],
     ]).get(action) ?? action
   );
+}
+/** Sentence case for a lower-case label ("draft" → "Draft"), per locale. */
+export function upperFirst(text: string, locale: string) {
+  return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
 }

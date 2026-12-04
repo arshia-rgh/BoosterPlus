@@ -29,7 +29,8 @@
     "sourcesAttribution": "来源与署名",
     "readTheSource": "阅读来源",
     "codeExample": "代码示例",
-    "videoUnavailable": "视频不可用。"
+    "videoUnavailable": "视频不可用。",
+    "coverImageSource": "封面图片：{{source}}"
   },
   "editor": {
     "checkingArticleAccess": "正在检查文章访问权限…",
@@ -180,8 +181,8 @@
     "archiveAndRemovePublicArticle": "归档并移除公开文章",
     "thisArticleIsUnavailable": "此文章不可用",
     "newsCouldNotBeLoaded": "无法加载新闻",
-    "itMayNoLongerBePublishedYourGameAndNewsFiltersArePreserved": "文章可能已取消发布。您的游戏和新闻筛选条件已保留。",
-    "yourReadingContextIsPreservedRetryWhenTheConnectionIsAvailable": "您的阅读上下文已保留。连接恢复后请重试。",
+    "itMayNoLongerBePublishedYourGameAndNewsFiltersArePreserved": "该文章可能已被撤下。您的游戏和新闻筛选条件已保留。",
+    "yourReadingContextIsPreservedRetryWhenTheConnectionIsAvailable": "已为您保留阅读位置。恢复联网后请重试。",
     "retryNews": "重试新闻",
     "checkingNews": "正在检查新闻…",
     "chooseGame": "选择游戏",
@@ -326,5 +327,21 @@
     "previewEvent": "预览事件 {{version}} 中的修订版",
     "bodyBlock": "正文区块 {{number}}",
     "articleDetails": "文章详情"
+  },
+  "card": {
+    "minRead_one": "阅读时长 {{count, number}} 分钟",
+    "minRead_other": "阅读时长 {{count, number}} 分钟"
+  },
+  "blockTitles": {
+    "paragraph": "段落",
+    "heading": "标题",
+    "quote": "引用",
+    "code": "代码",
+    "link": "链接",
+    "image": "图片",
+    "gallery": "图片行",
+    "list": "列表",
+    "table": "表格",
+    "video": "视频"
   }
 }

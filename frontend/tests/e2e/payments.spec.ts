@@ -20,7 +20,17 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
   await page.goto("/admin/finance?view=policy");
   // Older ?view= links redirect to the view's sub-route (03 §3.1).
   await expect(page).toHaveURL(/\/admin\/finance\/policy$/);
-  await page.getByText("Payment wording", { exact: true }).click();
+  const wording = page.getByText("Payment wording", { exact: true });
+  if ((page.viewportSize()?.width ?? 1280) < 768) {
+    // R-088 (round 10, H1): below 768 the policy is for reading; the page
+    // says so and offers no editor. Staff edit from 768.
+    await expect(
+      page.getByText("Editing needs a larger screen.", { exact: true }),
+    ).toBeVisible();
+    await expect(wording).toBeHidden();
+    await page.setViewportSize({ width: 768, height: 1024 });
+  }
+  await wording.click();
   await page
     .getByLabel("Policy title")
     .fill("Synthetic browser payment agreement");
@@ -120,7 +130,11 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
     expect(
       (await new AxeBuilder({ page: customer }).analyze()).violations,
     ).toEqual([]);
-    await customer.getByRole("link", { name: "Help", exact: true }).click();
+    // The header also has a Help link (/contact); this is the order's section.
+    await customer
+      .getByRole("navigation", { name: "Order sections" })
+      .getByRole("link", { name: "Help", exact: true })
+      .click();
     await customer
       .getByRole("button", { name: "Report a problem", exact: true })
       .click();
@@ -132,9 +146,10 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
     await expect(
       customer.getByRole("region", { name: "Active service case" }),
     ).toBeVisible();
-    const openedCase = customer.getByRole("dialog");
-    if (await openedCase.isVisible())
-      await openedCase.getByRole("button", { name: /^Close / }).click();
+    // Once the case is active the report dialog closes itself
+    // (cases.tsx: open only while no case is active). Waiting for that,
+    // rather than clicking Close, avoids racing its fade-out.
+    await expect(customer.getByRole("dialog")).toHaveCount(0);
     await page.goto(`/admin/orders/${id}?section=payment`);
     await page
       .getByRole("button", { name: "Review case", exact: true })

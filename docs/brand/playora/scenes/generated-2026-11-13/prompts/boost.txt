@@ -1,0 +1,17 @@
+Original high-end fantasy action-game splash illustration, painterly yet crisp digital painting, cinematic composition, volumetric god rays and atmospheric haze, rich depth with clear foreground / midground / background separation, cool deep shadows in teal, slate and midnight blue with selective luminous highlights, subtle emerald-jade accent light, ultra detailed, 8k quality, professional key-art finish A monumental stone staircase rising straight up the centre of a grand celestial arena toward a radiant throne-gate at the summit, tall pillars and banners on both sides, a column of light falling onto the throne from above, four original fantasy champions charging up the flanks of the stairs from both sides (a swordsman in a long coat, an archer, a heavy-armoured warrior with a round shield, a nimble assassin), all in motion and leaning toward the summit, dust and sparks in the air, embers drifting upward, epic upward perspective from the foot of the stairs
+
+Use case: stylized-concept. Asset type: original fantasy website key art, a single finished scene, not a mockup or a contact sheet.
+Output: 3200 × 1800 pixels, landscape 16:9, PNG, sRGB. Produce at this native resolution if supported.
+
+Composition.
+- The staircase centre line is a clear, empty band from about 50% x, 90% y (bottom step) up to about 50% x, 42% y (top step, at the throne base). It is about 12% of the width wide at the bottom and 5% at the top.
+- The champions stay in the left 15%–40% and right 60%–85% of the width, never on the central steps.
+- The throne-gate sits at about 50% x, 25%–35% y.
+
+Depth. Champions in the foreground and midground, stairs receding, throne and light far back.
+
+
+Composition priority: Follow the scene-specific coordinates above over the generic crop guidance. Maintain readable central subject and scenery at the edges for wide, square and phone crops. Clear foreground silhouette, midground, and hazy background, no busy detail touching silhouettes.
+Colour: cool deep shadows, selective luminous highlights and subtle jade accents. No large purple, magenta, gold or champagne areas.
+Originality: invent every character, location and prop; do not borrow recognizable characters, costumes, logos, maps, artwork or interfaces.
+Avoid: text, letters, numbers, watermark, signature, logo, UI, HUD, frame, border, currency symbol, dollar sign, existing game characters, celebrity likeness, purple-dominant palette, magenta, oversaturated gold, blurry, low resolution, jpeg artefacts, extra limbs, deformed hands, cropped subject, subject touching image edge.

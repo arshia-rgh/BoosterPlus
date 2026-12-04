@@ -29,7 +29,8 @@
     "sourcesAttribution": "Sumber dan atribusi",
     "readTheSource": "Baca sumber",
     "codeExample": "Contoh kode",
-    "videoUnavailable": "Video tidak tersedia."
+    "videoUnavailable": "Video tidak tersedia.",
+    "coverImageSource": "Gambar sampul: {{source}}"
   },
   "editor": {
     "checkingArticleAccess": "Memeriksa akses artikel…",
@@ -180,8 +181,8 @@
     "archiveAndRemovePublicArticle": "Arsipkan dan hapus artikel publik",
     "thisArticleIsUnavailable": "Artikel ini tidak tersedia",
     "newsCouldNotBeLoaded": "Berita tidak dapat dimuat",
-    "itMayNoLongerBePublishedYourGameAndNewsFiltersArePreserved": "Artikel mungkin tidak lagi diterbitkan. Filter game dan berita Anda dipertahankan.",
-    "yourReadingContextIsPreservedRetryWhenTheConnectionIsAvailable": "Konteks membaca Anda dipertahankan. Coba lagi saat koneksi tersedia.",
+    "itMayNoLongerBePublishedYourGameAndNewsFiltersArePreserved": "Artikel ini mungkin sudah diturunkan. Filter game dan berita Anda tetap tersimpan.",
+    "yourReadingContextIsPreservedRetryWhenTheConnectionIsAvailable": "Posisi Anda tetap tersimpan. Coba lagi saat Anda kembali online.",
     "retryNews": "Coba ulang berita",
     "checkingNews": "Memeriksa berita…",
     "chooseGame": "Pilih game",
@@ -326,5 +327,21 @@
     "previewEvent": "Pratinjau revisi dari peristiwa {{version}}",
     "bodyBlock": "Blok isi {{number}}",
     "articleDetails": "Detail artikel"
+  },
+  "card": {
+    "minRead_one": "{{count, number}} menit baca",
+    "minRead_other": "{{count, number}} menit baca"
+  },
+  "blockTitles": {
+    "paragraph": "Paragraf",
+    "heading": "Judul",
+    "quote": "Kutipan",
+    "code": "Kode",
+    "link": "Tautan",
+    "image": "Gambar",
+    "gallery": "Baris gambar",
+    "list": "Daftar",
+    "table": "Tabel",
+    "video": "Video"
   }
 }

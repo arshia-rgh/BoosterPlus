@@ -21,17 +21,17 @@
     "calculateDeliveryForecast": "Hitung perkiraan pengiriman",
     "deliveryEstimateReason": "Alasan perkiraan pengiriman",
     "applyDeliveryForecast": "Terapkan perkiraan pengiriman",
-    "startRange": "Rentang mulai perkiraan: {{start}} – {{end}}",
-    "finishRange": "Rentang selesai perkiraan: {{start}} – {{end}}",
-    "operatingZoneRich": "Zona operasional: {{zone}}. Dihitung <time/> dengan aturan {{rule}}. Ketersediaan berkelanjutan dan akses game yang diperlukan tetap wajib. Ketentuan pengiriman yang disetujui tidak berubah."
+    "operatingZoneRich": "Zona operasional: {{zone}}. Dihitung <time/> dengan aturan {{rule}}. Ketersediaan berkelanjutan dan akses game yang diperlukan tetap wajib. Ketentuan pengiriman yang disetujui tidak berubah.",
+    "startWindow": "Perkiraan rentang mulai: {{range}}",
+    "finishWindow": "Perkiraan rentang selesai: {{range}}"
   },
   "agenda": {
-    "refreshSessions": "Muat ulang sesi",
     "calendarAvailability": "Kalender dan ketersediaan",
     "earliestSessions": "Sesi terdekat",
     "moreSessions": "Sesi lainnya",
     "playTogether": "Bermain bersama",
-    "viewAssignment": "Lihat penugasan"
+    "viewAssignment": "Lihat penugasan",
+    "loadError": "Kami tidak dapat memuat sesi Anda."
   },
   "coordination": {
     "sharedChatAndProof": "Chat bersama dan bukti",
@@ -45,9 +45,7 @@
     "onlyYourAssignedWorkAppearsHereEach": "Hanya pekerjaan yang ditugaskan kepada Anda yang muncul di sini. Setiap penugasan menyatukan instruksi, progres, pesan, dan sesinya.",
     "searchGameOrFullOrderID": "Cari game atau ID pesanan lengkap",
     "assignmentStatus": "Status penugasan",
-    "refreshQueue": "Segarkan antrean",
     "myAvailability": "Ketersediaan saya",
-    "clearFilters": "Hapus filter",
     "loadingAssignedWork": "Memuat pekerjaan yang ditugaskan…",
     "newestAssignments": "Penugasan terbaru",
     "olderAssignments": "Penugasan sebelumnya",
@@ -73,17 +71,19 @@
     "assignmentDetailsAreHiddenWhileTheConnection": "Detail penugasan disembunyikan saat koneksi tidak tersedia. Draf biasa yang belum dikirim tetap dalam memori.",
     "retryAssignment": "Coba lagi penugasan",
     "loadingAssignment": "Memuat penugasan…",
-    "appliedSearch": "Pencarian: {{search}}",
-    "appliedState": "Status: {{state}}",
-    "agreedNet": "{{amount}} neto disepakati",
-    "proposedNet": "{{amount}} neto diusulkan",
     "thisShare": "untuk bagian penugasan ini",
-    "confirmedSession": "Sesi terkonfirmasi: {{time}}",
-    "reported": "{{percent}} dilaporkan · ",
-    "reportedComplete": "{{percent}} dilaporkan selesai",
     "refreshFailure": "Pekerjaan ini belum dapat diperbarui sekarang.",
     "filterAssignments": "Filter penugasan",
-    "assignmentReference": "Penugasan {{id}}"
+    "assignmentReference": "Penugasan {{id}}",
+    "loadError": "Penugasan Anda tidak dapat dimuat.",
+    "nextSession": "Sesi berikutnya {{time}}",
+    "payUnavailable": "Bayaran tidak tersedia",
+    "payAgreed": "disepakati",
+    "payDeclined": "ditolak",
+    "payProposed": "diusulkan · tinjau di Penghasilan",
+    "reportedProgressPercent": "Progres yang dilaporkan, {{percent}}",
+    "agreedNetRich": "<amount/> neto disepakati",
+    "proposedNetRich": "<amount/> neto diusulkan"
   },
   "handoff": {
     "yourGameID": "ID game Anda",
@@ -103,7 +103,10 @@
     "allBoosterSharesAndOrderPayTotals": "Semua bagian booster dan total bayaran pesanan",
     "tryAgain": "Coba lagi",
     "weReChoosingYourBooster": "Kami sedang memilih booster Anda.",
-    "loading": "Memuat…"
+    "loading": "Memuat…",
+    "boosterLine": "Booster: {{booster}}",
+    "assigned": "Ditugaskan",
+    "notAssigned": "Belum ditugaskan"
   },
   "calendar": {
     "staffingProfile": "Profil staf",
@@ -142,7 +145,8 @@
     "unsavedSwitch": "{{current}} memiliki perubahan kalender yang belum disimpan. Beralih ke {{next}} membuang perubahan tersebut. Perubahan tidak akan disalin ke orang lain.",
     "thisPerson": "orang ini",
     "stayWith": "Tetap pada {{name}}",
-    "zoneRich": "Zona waktu kalender: <zone>{{zone}}</zone>."
+    "zoneRich": "Zona waktu kalender: <zone>{{zone}}</zone>.",
+    "loadingCalendar": "Memuat kalender Anda…"
   },
   "bookings": {
     "aProposalReservesNothingUntilStaffConfirms": "Usulan tidak memesan waktu sebelum dikonfirmasi staf. Penjadwalan ulang membatalkan sesi lama dan menyimpan riwayatnya. Tidak ada biaya atau perubahan harga di sini.",
@@ -192,7 +196,8 @@
     "reportedProgress": "Progres yang dilaporkan",
     "deliveryForecastNeedsReviewExecutionOrAssigned": "Perkiraan penyelesaian perlu ditinjau: pelaksanaan atau kapasitas yang ditugaskan berubah. Rentang sebelumnya disimpan sebagai referensi.",
     "reportedRich": "Progres yang dilaporkan: <amount>{{percent}}</amount>",
-    "estimateRich": "Perkiraan penyelesaian saat ini: <start/> – <finish/>. Ini tidak mengubah perjanjian yang diterima."
+    "estimateRich": "Perkiraan penyelesaian saat ini: <start/> – <finish/>. Ini tidak mengubah perjanjian yang diterima.",
+    "customerScheduleChanged": "Jadwal booster Anda berubah. Kami akan mengonfirmasi tanggal selesai yang baru."
   },
   "readiness": {
     "beforeWorkCanStart": "Sebelum pekerjaan dimulai",
@@ -229,12 +234,13 @@
     "pay": "Bayar",
     "earnings": "Penghasilan",
     "loadingPay": "Memuat upah…",
-    "assignment": "· Penugasan {{id}}",
     "noneActive": "Tidak ada penugasan aktif.",
     "awaitingRelease": "disepakati, menunggu pencairan",
     "loadOrders": "Kami tidak dapat memuat pesanan yang ditugaskan kepada Anda.",
     "refreshOrders": "Kami tidak dapat memperbarui pesanan yang ditugaskan kepada Anda.",
-    "loadPay": "Kami tidak dapat memuat upah Anda."
+    "loadPay": "Kami tidak dapat memuat upah Anda.",
+    "loadingToday": "Memuat Hari ini…",
+    "nextSessionAndPay": "Sesi berikutnya dan bayaran"
   },
   "actions": {
     "booster": "Booster",
@@ -319,12 +325,10 @@
     "saveDeliveryEstimate": "Simpan perkiraan penyelesaian",
     "nextConfirmedSession": "Sesi terkonfirmasi berikutnya",
     "sessionAgenda": "Agenda sesi",
-    "yourNextSession": "Sesi Anda berikutnya",
+    "yourNextSession": "Sesi berikutnya",
     "upcomingSessions": "Sesi mendatang",
-    "yourNearestConfirmedSessionForACurrentAssignment": "Sesi terkonfirmasi terdekat untuk penugasan saat ini.",
     "proposalsNeedYourResponseAProposedTimeIsNotAConfirmedBooking": "Usulan memerlukan tanggapan Anda. Waktu yang diusulkan bukan pemesanan terkonfirmasi.",
     "loadingSessions": "Memuat sesi…",
-    "sessionsCouldNotBeLoadedRefreshToCheckYourSchedule": "Sesi tidak dapat dimuat. Muat ulang untuk memeriksa jadwal Anda.",
     "noUpcomingConfirmedSession": "Tidak ada sesi terkonfirmasi mendatang.",
     "noUpcomingSessionsOnThisPage": "Tidak ada sesi mendatang di halaman ini.",
     "confirmed": "Dikonfirmasi",
@@ -365,21 +369,11 @@
     "progress": "Progres",
     "messagesProof": "Pesan dan bukti",
     "sessions": "Sesi",
-    "awaitingCompletionReview": "Menunggu tinjauan penyelesaian",
-    "allStatuses": "Semua status",
-    "active": "Aktif",
-    "queued": "Dalam antrean",
-    "inProgress": "Sedang dikerjakan",
-    "onHold": "Ditangguhkan",
-    "completed": "Selesai",
     "noAssignmentsMatchTheseFilters": "Tidak ada penugasan yang cocok dengan filter ini.",
     "noAssignedWorkYetKeepYourAvailabilityCurrent": "Belum ada pekerjaan yang ditugaskan. Selalu perbarui ketersediaan Anda.",
     "playOnAccount": "Bermain di akun",
     "playTogether": "Bermain bersama",
     "netAmountUnavailable": "Jumlah bersih tidak tersedia",
-    "agreementAccepted": "Perjanjian diterima",
-    "youDeclinedThisOffer": "Anda menolak penawaran ini",
-    "reviewPayAgreement": "Tinjau perjanjian upah",
     "calendarAvailability": "Kalender dan ketersediaan",
     "boosterOverview": "Ringkasan booster",
     "assignedWork": "Pekerjaan yang ditugaskan",
@@ -452,12 +446,12 @@
     "session": "Sesi {{value}}: {{time}}.",
     "reviewSession": "Tinjau sesi {{value}}: {{time}}",
     "viewAssignment": "Lihat penugasan {{order_id}} · {{game}}",
-    "reportedProgress": "Progres {{game}} yang dilaporkan",
     "enterYour": "Masukkan {{label}} Anda.",
     "date": "Tanggal {{label}}",
     "time": "Waktu {{label}}",
     "localTime": "{{label}} (waktu lokal)",
-    "repeatedClockHour": "{{label}}: jam berulang"
+    "repeatedClockHour": "{{label}}: jam berulang",
+    "viewAssignmentService": "Lihat penugasan {{id}} · {{service}} · {{game}}"
   },
   "bookingState": {
     "proposed": "diusulkan",
@@ -498,5 +492,13 @@
     "deleted": "dihapus",
     "missing": "tidak ada",
     "unavailable": "tidak tersedia"
+  },
+  "removeWindow": {
+    "confirm": "Hapus jendela ini? Sesi yang sudah dikonfirmasi tetap ada.",
+    "keep": "Simpan",
+    "remove": "Hapus"
+  },
+  "workPresentation": {
+    "boost": "Boost"
   }
 }

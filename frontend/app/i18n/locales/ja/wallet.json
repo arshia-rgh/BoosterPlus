@@ -36,7 +36,7 @@
     "ownerOnlyCreditForOneSharedAmount": "{{name}}へのクレジット付与はオーナーのみが行えます。選択したカテゴリ間で共通の1つの金額を使い、有効期限はありません。出金はできません。",
     "customerWallet2": "{{name}} · 購入者のウォレット",
     "sharedAcross": "{{value1}}で共通の{{value}}。",
-    "agreedEarningsAwaitingReleaseNot": "合意済み報酬{{amount}}の解放待ち · まだ出金できません",
+    "agreedEarningsAwaitingReleaseNot": "合意済み報酬<money>{{amount}}</money>の解放待ち · まだ出金できません",
     "identity": "識別情報 <code/>",
     "spendingCreditAddedToReference": "{{name}}に利用クレジット{{amount}}を追加しました。参照{{id}}。",
     "noExpiryCannotBe": "{{value}} · 有効期限なし · 出金不可",
@@ -47,7 +47,8 @@
     "iReviewedAndTheSelectedCategories": "{{name}}、{{value}}、選択したカテゴリを確認しました",
     "remainingOf": "{{amount1}}中、残り{{amount}}",
     "theAmount": "金額",
-    "selectedCategories": "選択したカテゴリ"
+    "selectedCategories": "選択したカテゴリ",
+    "manageAccess": "アクセスを管理"
   },
   "overviewWallet": {
     "shop": "ショップ",
@@ -67,8 +68,8 @@
     "creditDetails": "クレジットの詳細",
     "refreshingBalance": "残高を更新中…",
     "refreshBalance": "残高を更新",
-    "heldForWithdrawals": "出金用保留額{{amount}}",
-    "upTo": "最大{{amount}}",
+    "heldForWithdrawals": "出金用保留額<money>{{amount}}</money>",
+    "upTo": "最大<money>{{amount}}</money>",
     "youCanWithdrawOnceYourCashIs": "現金残高が{{amount}}を超えると出金できます。"
   },
   "requestDialog": {
@@ -86,11 +87,8 @@
     "yourEarningsWallet": "報酬ウォレット",
     "loading": "読み込み中…",
     "unavailable": "利用できません",
-    "refreshWallet": "ウォレットを更新",
     "heldForWithdrawals": "出金用保留額",
     "availableEarnings": "利用可能な報酬",
-    "alreadyExcludedFromAvailableEarnings": "利用可能な報酬から除外済み",
-    "acceptedWorkEarningsEnterYourWalletAfter": "合意済み作業の報酬は、スタッフが別途解放を承認した後にウォレットへ入ります。",
     "viewEarningsAndAgreements": "報酬と契約を確認",
     "withdrawalsArePausedWhileFinanceReviewsYour": "財務担当によるウォレット確認の間、出金は一時停止されます。",
     "yourWithdrawal": "出金申請",
@@ -103,9 +101,14 @@
     "loadingWithdrawals": "出金を読み込み中…",
     "refreshYourWalletToCheckWithdrawals": "ウォレットを更新して出金を確認してください。",
     "viewWithdrawal": "出金を確認",
-    "agreedEarningsAwaitingRelease": "合意済み報酬{{amount}}の解放待ち",
-    "notYetWithdrawable": "<amount/> <content/> まだ出金できません",
-    "withdrawal": "出金{{amount}}"
+    "withdrawal": "出金{{amount}}",
+    "readyToWithdraw": "出金可能",
+    "heldUntilYourWithdrawalIsSent": "出金の送金まで保留",
+    "awaitingRelease": "解放待ち",
+    "agreedPayAddedWhenStaffReleaseIt": "合意済みの報酬。スタッフが解放すると加算されます",
+    "howPayWorks": "報酬の仕組み",
+    "payRulesAgreedPay": "各担当には合意済みの報酬があります。作業が承認されると、スタッフが別途解放を承認し、その時点で初めて報酬が利用可能な報酬に加算されます。",
+    "payRulesWithdrawalHold": "出金を申請すると、その金額はすぐに保留されます。保留中の金額は利用可能な報酬に含まれません。出金が失敗した場合、保留は解除されます。"
   },
   "activity": {
     "refreshActivity": "アクティビティを更新",
@@ -135,9 +138,9 @@
     "balanceAndReference": "残高と参照",
     "viewReceipt": "領収書を表示",
     "walletReference": "ウォレット参照：{{id}}",
-    "cash2": "現金{{value}}",
-    "spendingCredit2": "利用クレジット{{value}}",
-    "withdrawalHold2": "出金保留額{{value}}",
+    "cash2": "現金<money>{{value}}</money>",
+    "spendingCredit2": "利用クレジット<money>{{value}}</money>",
+    "withdrawalHold2": "出金保留額<money>{{value}}</money>",
     "sourceReference": "出所の参照：<code/>",
     "viewFullReceiptFor": "{{value}}の領収書全体を表示",
     "forCategories": "<amount/> · 対象：{{categories}}"
@@ -163,10 +166,8 @@
     "networkFee": "ネットワーク手数料",
     "paidByPLAYORA": "PLAYORAが負担",
     "availableAfterRequest": "申請後の利用可能額",
-    "staffReviewAndSendThisWithdrawalManually": "スタッフがこの出金を確認し、手動で送金します。申請が完了または解除されるまで、保留額は利用できません。申請が失敗した場合は利用可能残高に戻ります。",
     "editRequest": "申請を編集",
     "tickThisToAcceptTheFundingTerms": "続行する前に、チェックを入れて資金提供条件に同意してください。",
-    "weCouldNotConfirmTheResultCheck": "結果を確認できませんでした。ウォレット履歴を確認するか、同じ申請を再確認してください。",
     "yourAvailableBalanceChangedReviewTheAmount": "利用可能残高が変更されました。金額を確認して、もう一度お試しください。",
     "withdrawFunds": "資金を出金",
     "topUpFunds": "資金を入金",
@@ -189,7 +190,7 @@
     "yourWalletIsCreditedAfterPayment": "{{value}} {{value1}} 支払いの検証後にウォレットへ入金されます。",
     "uSDT": "{{value}} USDT",
     "uSDTOnBNBSmartChain": "BNB Smart Chainで{{value}} USDT",
-    "minimum": "最低額{{amount}} <content/>",
+    "minimum": "最低額<money>{{amount}}</money>",
     "walletCreditAfterVerification": "検証後のウォレット入金額 <amount/>",
     "receiveOnUseAReceivingAddress": "<amount1/>で<amount/>を受け取ります。このネットワークのUSDTに対応した受取アドレスを使用してください。",
     "enterAtLeast": "{{amount}}以上を入力してください。",
@@ -197,7 +198,9 @@
     "yourOrderNeedsTheMinimumTopUp": "ご注文には{{amount}}が必要です。最低入金額が{{amount1}}のため、その金額に設定されています。",
     "setToTheYourOrderNeeds": "ご注文に必要な{{amount}}に設定されています。",
     "withdraw": "{{amount}}を出金",
-    "availableAmount": " · 利用可能{{amount}}"
+    "availableAmount": "· 利用可能<money>{{amount}}</money>",
+    "weCouldntConfirmWhetherThisWentThrough": "処理が完了したか確認できませんでした。ウォレット履歴を確認するか、同じ申請をもう一度確認してください。",
+    "ourTeamReviewsAndSendsThisWithdrawalByHand": "この出金はチームが確認し、手動で送金します。送金または解除されるまで金額は保留され、使うことはできません。出金が失敗した場合、金額は利用可能な現金残高に戻ります。"
   },
   "balance": {
     "spendingAndWithdrawalsArePausedForA": "支払い確認のため、利用と出金が一時停止されています。",
@@ -220,7 +223,7 @@
     "usedBeforeCashForEligiblePurchasesSpending": "対象の購入では現金より先に使用されます。利用クレジットは出金できず、有効期限もありません。",
     "creditDetails": "クレジットの詳細",
     "refreshBalance": "残高を更新",
-    "heldForWithdrawals2": "出金用保留額{{amount}}",
+    "heldAmountLine": "出金用保留額{{amount}}",
     "upTo": "最大{{amount}}",
     "cash": "現金",
     "walletBalance": "ウォレット残高",
@@ -241,7 +244,6 @@
     "walletCashSpendingCredit": "ウォレット、現金{{amount}}、利用クレジット{{amount1}}"
   },
   "staffHistory": {
-    "walletActivity": "ウォレットの履歴",
     "refreshActivity": "アクティビティを更新",
     "booster": "ブースター",
     "customer": "顧客",
@@ -336,7 +338,6 @@
     "nextRequests": "次の申請",
     "walletTopUpsRequiringAttention": "対応が必要なウォレット入金",
     "checkTheseRequestsAgainstIncomingProviderEvidence": "決済事業者からの入金証拠とこれらの申請を照合してください。結果が不明な請求書がすでに存在する可能性があります。",
-    "refreshTopUpExceptions": "入金の例外を更新",
     "noTopUpExceptions": "入金の例外はありません。",
     "enterAPositiveUSDAmountForEach": "各最低額に正のUSD金額を入力してください。",
     "walletSettingsSavedNewRequestsUseThese": "ウォレット設定を保存しました。新しい申請にはこれらの条件が適用されます。",
@@ -375,7 +376,7 @@
     "aNewerRevisionIsAvailable": "新しい改訂版があります。<content/>",
     "requested": "申請日時 <time/>",
     "requested2": "<content/> · 申請日時<time/>",
-    "request": "申請{{id}} · {{state}} <content/>",
+    "request": "申請{{id}} · {{state}}",
     "bNBSmartChainCash": "<amount/> · BNB Smart Chain · 現金保留額{{amount1}}",
     "sendExactlyPLAYORACoversTheNetwork": "正確に<amount/>を送金してください。ネットワーク手数料はPLAYORAが負担します。送金前に送金履歴を確認してください。",
     "receivingAddress": "受取アドレス <code/>",
@@ -385,9 +386,19 @@
     "reviewWithdrawal2": "{{amount}}の出金を確認",
     "enterLocalTimeIn": "{{timeZone}}の現地時刻を入力してください。",
     "you": "あなた",
-    "assignedTo": " · 担当：{{person}}",
+    "assignedTo": "担当：{{person}}",
     "booster": "ブースター",
-    "customerNoun": "顧客"
+    "customerNoun": "顧客",
+    "loadingWithdrawalRequests": "出金申請を読み込み中…",
+    "withdrawalState": {
+      "pending": "保留中",
+      "processing": "処理中",
+      "completed": "完了",
+      "failed": "失敗",
+      "requested": "申請済み",
+      "claimed": "担当者決定",
+      "sent": "送金済み"
+    }
   },
   "summary": {
     "shop": "ショップ",
@@ -395,9 +406,9 @@
     "boosting": "ブースティング",
     "categoriesMayShareTheSameCreditThese": "カテゴリ間で同じクレジットを共有する場合があります。これらの上限は別々の残高ではありません。",
     "usedBeforeCashForEligiblePurchasesSpending": "対象の購入では現金より先に使用されます。利用クレジットは出金できず、有効期限もありません。",
-    "upTo": "最大{{amount}}",
+    "upTo": "最大<money>{{amount}}</money>",
     "eligibleCategoriesAndSharedLimits": "対象カテゴリと共通上限",
-    "spendingCredit": "利用クレジット{{amount}}"
+    "spendingCredit": "利用クレジット<money>{{amount}}</money>"
   },
   "model": {
     "shop": "ショップ",
@@ -415,7 +426,8 @@
     "settled": "ウォレット入金済み",
     "review": "確認中",
     "terms_review": "請求条件を確認中",
-    "uncertain": "NOWPaymentsで請求書を確認中"
+    "uncertain": "NOWPaymentsで請求書を確認中",
+    "credited": "ウォレット入金済み"
   },
   "depositStates": {
     "awaiting_payment": "支払い待ち",
@@ -429,10 +441,6 @@
     "uncertain": "調査が必要",
     "terms_review": "条件の確認"
   },
-  "labels": {
-    "activity": "ウォレットの履歴",
-    "review": "要確認"
-  },
   "activityKinds": {
     "refund": "返金",
     "grant": "利用クレジット",
@@ -444,16 +452,15 @@
     "withdrawal_capture": "出金送金済み",
     "withdrawal_completed": "出金送金済み",
     "withdrawal_release": "出金保留解除済み",
-    "legacy_refund": "過去の返金"
+    "legacy_refund": "返金",
+    "legacy_seller_payout": "アカウント販売代金"
   },
   "page": {
     "contactSupport": "サポートに連絡",
-    "refreshWallet": "ウォレットを更新",
     "availableCash": "利用可能な現金",
     "heldForWithdrawals": "出金用保留額",
     "viewCreditGrant": "付与されたクレジットを確認",
     "remainingOf": "{{amount1}}中、残り{{amount}}",
-    "yourWallet": "ウォレット",
     "yourWithdrawal": "出金申請",
     "withdrawalRequests": "出金申請",
     "heldFundsTransferStatusAndProof": "保留資金、送金状況、証明",
@@ -480,7 +487,6 @@
     "weCouldnTLoadYourWallet": "ウォレットを読み込めませんでした。",
     "yourTopUp": "入金申請",
     "checkingTheRequest": "申請を確認中…",
-    "thisRequestCouldNotBeFoundIn": "この申請はウォレットに見つかりませんでした。参照番号を添えてサポートにお問い合わせください。",
     "continueTopUp": "入金を続行",
     "viewTopUp": "入金を確認",
     "topUp": "入金{{amount}}",
@@ -492,7 +498,8 @@
     "transactionHashRecordedByStaff": "スタッフ記録の取引ハッシュ <code/>",
     "spendingAndWithdrawalsArePausedWhileFinance": "当チームが決済を確認する間、ウォレットでの支払いと出金は一時停止されます。 <link/>",
     "payForItFromYour": "<link/> · その画面でウォレットからお支払いください。",
-    "forNoExpiryCannotBe": "対象：{{value}} · 有効期限なし · 出金不可"
+    "forNoExpiryCannotBe": "対象：{{value}} · 有効期限なし · 出金不可",
+    "weCantFindThisRequestInYourWallet": "この申請がウォレットに見つかりません。参照番号を添えてサポートにお問い合わせください。"
   },
   "actions": {
     "topUp": "入金",
@@ -501,7 +508,7 @@
   },
   "grantReceipt": {
     "noExpiryCannotBeWithdrawn": "有効期限なし · 出金不可",
-    "remainingOf": "{{amount1}}中、残り{{amount}}",
+    "remainingOf": "<money>{{amount1}}</money>中、残り<money>{{amount}}</money>",
     "noSpendingCreditRemainsFromThisGrant": "この付与分に利用クレジットは残っていません。",
     "spendingCreditReceipt": "利用クレジットの領収書",
     "loadingThisCreditReceipt": "クレジットの領収書を読み込み中…",
@@ -519,7 +526,10 @@
     "failed": "出金失敗 · 資金はウォレットに返却済み",
     "pending": "確認のため保留",
     "processing": "チームが対応中",
-    "completed": "出金完了"
+    "completed": "出金完了",
+    "claimed": "チームが対応中",
+    "requested": "申請済み",
+    "sent": "送金済み"
   },
   "descriptions": {
     "recorded": "ウォレットの取引が記録されました。",

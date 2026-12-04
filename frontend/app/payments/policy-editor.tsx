@@ -335,7 +335,10 @@ export default function PaymentPolicyEditor({
         {notice && (
           <p role="status">{resolveLocalizedText(notice, t, locale)}</p>
         )}
-        <fieldset disabled={busy || stale || unavailable || locked}>
+        <fieldset
+          data-editor-region
+          disabled={busy || stale || unavailable || locked}
+        >
           <legend>
             {t("policyEditor.editSavedRevision", {
               defaultValue: "Edit saved revision {{version}}",
@@ -354,6 +357,7 @@ export default function PaymentPolicyEditor({
               })}
             </Action>
             <Action
+              variant="secondary"
               disabled={dirty}
               onClick={() => {
                 setPreview(true);

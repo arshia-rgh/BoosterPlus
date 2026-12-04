@@ -65,13 +65,21 @@ export default function AgreementHistory({
           key={agreement.id}
           summary={
             <>
-              {t("earnings:history.revisionSummary", {
-                defaultValue:
-                  "Revision {{revision}} · {{amount}} net · {{state}}",
-                revision: formatNumber(agreement.revision),
-                amount: formatMoney(agreement.net_minor),
-                state: agreementState(agreement.state, t),
-              })}
+              {/* AB1: sentence-case state, no-break separators. */}
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="earnings:history.revisionSummary"
+                defaults={
+                  "Revision {{revision}}\u00a0· <money>{{amount}}</money> net\u00a0· {{state}}"
+                }
+                values={{
+                  revision: formatNumber(agreement.revision),
+                  amount: formatMoney(agreement.net_minor),
+                  state: agreementState(agreement.state, t),
+                }}
+                components={{ money: <span className="money" /> }}
+              />
             </>
           }
         >
@@ -92,7 +100,7 @@ export default function AgreementHistory({
                   i18n={i18n}
                   t={t}
                   i18nKey="earnings:history.acceptedAt"
-                  defaults="\u00b7 Accepted <time/>"
+                  defaults="· Accepted <time/>"
                   components={{
                     time: <LocalTime value={agreement.accepted_at} />,
                   }}

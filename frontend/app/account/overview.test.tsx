@@ -1,8 +1,19 @@
 import { I18nProvider } from "../i18n/provider";
 import { loadResources } from "../i18n/runtime";
 import { SUPPORTED_LOCALES } from "../i18n/locale";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import {
+  createMemoryRouter,
+  MemoryRouter,
+  Outlet,
+  RouterProvider,
+} from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import AccountOverview from "./overview";
 
@@ -50,9 +61,11 @@ it("shows a useful empty state without fictional wallet or success data", async 
       <AccountOverview />
     </MemoryRouter>,
   );
-  expect(screen.getByRole("heading", { name: "Your wallet" })).toBeVisible();
+  // R-007: one placeholder while loading; the wallet panel waits for it.
   expect(screen.getByText("Loading your work…")).toBeVisible();
+  expect(screen.queryByRole("heading", { name: "Your wallet" })).toBeNull();
   await screen.findByRole("heading", { name: "Start with a game" });
+  expect(screen.getByRole("heading", { name: "Your wallet" })).toBeVisible();
   // Without root navigation data the start panel falls back to the games.
   expect(screen.getByRole("link", { name: "Browse games" })).toHaveAttribute(
     "href",
@@ -67,6 +80,8 @@ it("shows a useful empty state without fictional wallet or success data", async 
   ).not.toBeInTheDocument();
   expect(screen.queryByText(/↗/)).not.toBeInTheDocument();
   expect(screen.queryByRole("heading", { name: /messages/i })).toBeNull();
+  // Rail blocks without content are absent.
+  expect(screen.queryByRole("heading", { name: "Next session" })).toBeNull();
 });
 it("distinguishes quote review, active work and proposed sessions", async () => {
   vi.stubGlobal(
@@ -106,7 +121,13 @@ it("distinguishes quote review, active work and proposed sessions", async () => 
   expect(action.tagName).toBe("STRONG");
   const status = screen.getByText("Waiting for our review");
   expect(status.closest("strong")).toBeNull();
-  expect(screen.getByText("Proposed · awaiting confirmation")).toBeVisible();
+  // R-075: the first upcoming session is the rail's "Next session".
+  const session = screen.getByText("Proposed · awaiting confirmation");
+  expect(session).toBeVisible();
+  expect(
+    screen.getByRole("complementary", { name: "Wallet and updates" }),
+  ).toContainElement(session);
+  expect(screen.getByRole("heading", { name: "Next session" })).toBeVisible();
   expect(screen.queryByText("Confirmed session")).not.toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "In progress" })).toBeVisible();
 });
@@ -218,7 +239,7 @@ function walletPage(minimum: string) {
     topups: [],
   };
 }
-function respond(overview: unknown, balance: unknown, minimum = "1000") {
+function stubFetch(overview: unknown, balance: unknown, minimum = "1000") {
   vi.stubGlobal(
     "fetch",
     vi.fn((path: string) =>
@@ -241,6 +262,9 @@ function respond(overview: unknown, balance: unknown, minimum = "1000") {
       ),
     ),
   );
+}
+function respond(overview: unknown, balance: unknown, minimum = "1000") {
+  stubFetch(overview, balance, minimum);
   render(
     <MemoryRouter>
       <AccountOverview />
@@ -292,13 +316,18 @@ it("hides empty held rows, keeps zero cash plain and always shows credit", async
 it("keeps the complete spending credit terms behind Credit details", async () => {
   respond(empty, wallet);
   await screen.findByText("Spending credit");
-  expect(screen.getByText("USD 25.00 held for withdrawals")).toBeVisible();
+  const hold = screen.getByText("held for withdrawals");
+  expect(hold).toHaveTextContent(/^USD 25\.00 held for withdrawals$/);
+  expect(hold.querySelector(".money")).toHaveTextContent(/^USD 25\.00$/);
   expect(screen.getByText("Cannot be withdrawn")).toBeVisible();
   expect(screen.getByText(/has no expiry/)).not.toBeVisible();
   fireEvent.click(screen.getByText("Credit details"));
-  expect(
-    screen.getAllByText("Up to USD 20.00", { selector: "dd" }),
-  ).toHaveLength(2);
+  const limits = screen.getAllByText("Up to", { selector: "dd" });
+  expect(limits).toHaveLength(2);
+  for (const limit of limits) {
+    expect(limit).toHaveTextContent(/^Up to USD 20\.00$/);
+    expect(limit.querySelector(".money")).toHaveTextContent(/^USD 20\.00$/);
+  }
   expect(screen.getByText(/has no expiry/)).toBeVisible();
   expect(screen.getByText(/not separate balances/)).toBeVisible();
 });
@@ -496,13 +525,29 @@ it("leads needs-you rows with the action and lists sales and help (04 §12.1)", 
     </MemoryRouter>,
   );
   const needs = await screen.findByRole("heading", { name: "Needs you" });
+  // R-075: the row names the product (the kind until the catalog answers),
+  // never the order's hex reference.
   const pay = screen.getByRole("link", {
-    name: /Pay for order 4f2a9c1e · USD 22\.92/,
+    name: /Pay for Custom boost · USD 22\.92/,
   });
   expect(pay).toHaveTextContent("Pay");
+  expect(pay.querySelector("strong")).not.toHaveTextContent("4f2a9c1e");
+  // AB3 (D1): only the total in the row is money.
+  expect(pay.querySelector("strong .money")).toHaveTextContent(/^USD 22\.92$/);
+  expect(pay.querySelector("strong")).not.toHaveClass("money");
+  // Messages live in the rail, not in "Needs you".
+  const reply = screen.getByRole("link", {
+    name: /Reply to PLAYORA · Rank check/,
+  });
+  expect(reply).toHaveAttribute("href", "/support/thread-1");
+  const rail = screen.getByRole("complementary", {
+    name: "Wallet and updates",
+  });
+  expect(rail).toContainElement(reply);
   expect(
-    screen.getByRole("link", { name: /Reply to PLAYORA · Rank check/ }),
-  ).toHaveAttribute("href", "/support/thread-1");
+    screen.getByRole("heading", { name: "Recent messages" }),
+  ).toBeVisible();
+  expect(needs.closest("section")).not.toContainElement(reply);
   const progress = screen.getByRole("heading", { name: "In progress" });
   expect(
     needs.compareDocumentPosition(progress) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -521,7 +566,7 @@ it("leads needs-you rows with the action and lists sales and help (04 §12.1)", 
 });
 
 it.each(SUPPORTED_LOCALES)(
-  "renders both upcoming session states in %s without changing session links",
+  "renders the next session state in %s without changing its link",
   async (locale) => {
     const resources = await loadResources(locale, ["account"]);
     vi.stubGlobal(
@@ -533,7 +578,7 @@ it.each(SUPPORTED_LOCALES)(
               path.endsWith("/me/overview")
                 ? {
                     ...empty,
-                    upcoming: ["confirmed", "proposed"].map((state, index) => ({
+                    upcoming: ["proposed", "confirmed"].map((state, index) => ({
                       id: `session-${String(index)}`,
                       order_id: order.id,
                       state,
@@ -557,16 +602,6 @@ it.each(SUPPORTED_LOCALES)(
     );
     // The locale is one of the fixed supported test cases.
     // eslint-disable-next-line security/detect-object-injection
-    const confirmed = {
-      en: "Confirmed session",
-      ar: "جلسة مؤكدة",
-      fr: "Session confirmée",
-      id: "Sesi dikonfirmasi",
-      ja: "確定済みセッション",
-      "zh-Hans": "已确认的场次",
-      ru: "Подтверждённая сессия",
-    }[locale];
-    // eslint-disable-next-line security/detect-object-injection
     const proposed = {
       en: "Proposed · awaiting confirmation",
       ar: "مقترحة · بانتظار التأكيد",
@@ -576,10 +611,87 @@ it.each(SUPPORTED_LOCALES)(
       "zh-Hans": "已提议 · 等待确认",
       ru: "Предложена · ожидает подтверждения",
     }[locale];
-    expect(await screen.findByText(confirmed)).toBeVisible();
-    expect(screen.getByText(proposed)).toBeVisible();
+    // Only the next session shows; later ones live on each order.
+    expect(await screen.findByText(proposed)).toBeVisible();
     expect(
-      screen.getByText(confirmed).closest("a")?.getAttribute("href"),
-    ).toContain(`/orders/${order.id}?section=progress`);
+      screen.getByText(proposed).closest("a")?.getAttribute("href"),
+    ).toContain(`/orders/${order.id}/progress`);
   },
 );
+
+it("waits for the wallet balance before showing the page, so nothing is pushed down (round 14, S8)", async () => {
+  let release: (value: Response) => void = () => {};
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((path: string) =>
+      path.endsWith("/wallet/balance")
+        ? new Promise<Response>((resolve) => {
+            release = resolve;
+          })
+        : Promise.resolve(
+            new Response(
+              JSON.stringify(
+                path.endsWith("/me/overview")
+                  ? { ...empty, attention: [order] }
+                  : path.endsWith("/wallet")
+                    ? walletPage("1000")
+                    : { conversations: [], next: "" },
+              ),
+            ),
+          ),
+    ),
+  );
+  render(
+    <MemoryRouter>
+      <AccountOverview />
+    </MemoryRouter>,
+  );
+  // The work has answered, the balance hasn't: still the one placeholder.
+  await waitFor(() => {
+    expect(vi.mocked(fetch).mock.calls.length).toBeGreaterThan(1);
+  });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(screen.getByText("Loading your work…")).toBeVisible();
+  expect(screen.queryByText("Review your quote")).toBeNull();
+  expect(screen.queryByRole("heading", { name: "Your wallet" })).toBeNull();
+  release(new Response(JSON.stringify(wallet)));
+  // Both answered: the work and the wallet arrive together, in full.
+  await screen.findByText("Review your quote");
+  expect(screen.getByRole("heading", { name: "Your wallet" })).toBeVisible();
+  expect(screen.getByText("Spending credit")).toBeVisible();
+});
+
+// D13: the start panel is one landmark, and each game is a list named by
+// its game, so two live games with one name never repeat a landmark.
+it("keeps one start landmark when two live games share a name", async () => {
+  stubFetch(empty, wallet);
+  const game = (slug: string) => ({
+    slug,
+    name: "Dota 2",
+    asset: "",
+    live: true,
+    services: ["boost" as const, "accounts" as const],
+  });
+  const router = createMemoryRouter(
+    [
+      {
+        id: "root",
+        path: "/",
+        loader: () => ({ navigation: [game("dota-a"), game("dota-b")] }),
+        HydrateFallback: () => null,
+        children: [{ index: true, element: <AccountOverview /> }],
+        element: <Outlet />,
+      },
+    ],
+    { initialEntries: ["/"] },
+  );
+  render(<RouterProvider router={router} />);
+  await screen.findByRole("heading", { name: "Start with a game" });
+  expect(screen.getAllByRole("navigation")).toHaveLength(1);
+  const start = screen.getByRole("navigation", { name: "Start with a game" });
+  const lists = within(start).getAllByRole("list", { name: "Dota 2" });
+  expect(lists).toHaveLength(2);
+  expect(
+    within(lists[1] as HTMLElement).getByRole("link", { name: "Boosting" }),
+  ).toHaveAttribute("href", "/games/dota-b/boosting");
+});

@@ -9,7 +9,7 @@
     :is(h1, h2, h3, p, a, button, legend, label, dd) {
     overflow-wrap: anywhere;
   }
-  :is(.workspace-experience, .admin-app) .page-heading {
+  :is(.workspace-experience, .admin-app) .page-heading:not(.sign-in-panel *) {
     display: flex;
     flex-wrap: wrap;
     gap: 1rem;
@@ -18,7 +18,9 @@
     margin-block: 0 1.5rem;
   }
   /* The h1 type token (§2.2) with its weight, stretch and tracking. */
-  :is(.workspace-experience, .admin-app) .page-heading h1 {
+  :is(.workspace-experience, .admin-app)
+    .page-heading:not(.sign-in-panel *)
+    h1 {
     font-size: var(--fs-h1);
     font-weight: 560;
     font-stretch: 112%;
@@ -190,6 +192,98 @@
     .admin-app
       :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
       font-size: max(1rem, 16px);
+    }
+  }
+}
+
+/* Workspace and admin page header (register R-014): a 64 px row with the
+   h1 left at 32 / 600 / 1.15, the primary action right and a 1 px line
+   under it. The h1 size is a register-scoped --fs-h1, not a ninth token. */
+@layer features {
+  :is(.workspace-experience, .admin-app) .page-heading:not(.sign-in-panel *) {
+    --fs-h1: 2rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+    min-block-size: var(--space-16);
+    margin-block: 0 var(--space-6);
+    padding-block: var(--space-2);
+    border-block-end: 1px solid var(--line);
+  }
+  :is(.workspace-experience, .admin-app)
+    .page-heading:not(.sign-in-panel *)
+    h1 {
+    margin: 0;
+    font-size: var(--fs-h1);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+}
+
+/* Page gutters (register R-003): 16 / 24 / 32 / 64 px at 390 / 768 / 1024 /
+   1440, from the one --wrap-margin token, on every workspace and admin page. */
+@layer features {
+  :is(.workspace-experience, .admin-app) .page,
+  .account-layout .identity-page {
+    padding-inline: var(--wrap-margin);
+  }
+  /* R-075: one 1120 px maximum content width on every customer and booster
+     workspace page, left-aligned beside the rail. The extra space goes to
+     the end gutter (a padding percentage is of the page's own column). */
+  .account-layout .identity-page {
+    padding-inline-end: max(
+      var(--wrap-margin),
+      100% - var(--workspace-max) - var(--wrap-margin)
+    );
+  }
+}
+
+/* Every link is jade or underlined (register R-005): record titles that
+   link from a workspace or admin list read as links. Whole-row links that
+   carry their own class still decide. */
+@layer features {
+  :is(.workspace-experience, .admin-app) :is(h2, h3, h4) > a:not([class]),
+  .availability-windows li a:not([class]) {
+    color: var(--action);
+  }
+}
+
+/* R-092 (round 9, G5): a record's section tabs stay in view below the
+   sticky app header, in both staff apps and the customer record, with the
+   page ground behind them so content never shows through. Short screens
+   (under 600 px tall) keep them in the flow, as before. */
+@layer features {
+  .record-shell .record-sticky-context {
+    position: sticky;
+    inset-block-start: var(--header-h);
+    z-index: var(--z-sticky);
+    background: var(--canvas);
+  }
+  /* One scrolling row, so the sticky bar stays one line tall on a phone;
+     the record shell centres the current tab in it. */
+  /* Round 12 (L6): the row scrolls, so it clips anything outside it,
+     including a focused tab's ring (2 px, 3 px out). The row gets 8 px of
+     room at each end, pulled out into the page gutter so the tabs keep
+     their place, and RecordShell scrolls a focused tab fully into view. */
+  .record-shell .record-sticky-context .record-sections {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-inline: calc(-1 * var(--space-2));
+    padding-inline: var(--space-2);
+    scroll-padding-inline: var(--space-2);
+  }
+  .record-shell .record-sticky-context .record-sections a {
+    flex-shrink: 0;
+    max-inline-size: none;
+    white-space: nowrap;
+  }
+  @media (max-height: 600px) {
+    .record-shell .record-sticky-context {
+      position: static;
     }
   }
 }

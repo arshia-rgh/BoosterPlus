@@ -16,9 +16,9 @@
     "why2": "Alasan:",
     "openWallet": "Buka dompet",
     "neverAccepted": "{{name}} belum pernah menerima bayaran untuk pesanan ini, jadi tidak ada yang perlu dibayar. Tarik penawarannya.",
-    "agreedAmount": "Bayaran yang disepakati: {{amount}}",
+    "agreedAmount": "Bayaran yang disepakati: <money>{{amount}}</money>",
     "closeCaseFirst": "Tutup kasus terbuka pada pesanan ini terlebih dahulu.",
-    "agreedPrevious": "Disepakati: {{amount}}",
+    "agreedPrevious": "Disepakati: <money>{{amount}}</money>",
     "paidAt": "Dibayarkan ke dompet Anda pada <time/>.",
     "fullAmount": "Penuh, {{amount}}",
     "noneAmount": "Tidak ada, {{amount}}"
@@ -36,7 +36,6 @@
     "agreementReference": "Kesepakatan {{id}}",
     "openEarningsWallet": "Buka dompet penghasilan",
     "filterBoosterEarnings": "Filter penghasilan booster",
-    "refreshEarnings": "Perbarui penghasilan",
     "loadingEarnings": "Memuat penghasilan…",
     "wholeOrderBoosterPay": "Bayaran booster untuk seluruh pesanan",
     "allBoosterSharesForThisOrder": "Semua bagian booster untuk pesanan ini",
@@ -64,7 +63,6 @@
     "acceptedOn": "Diterima pada",
     "allBoosterPayForThisOrder": "Semua bayaran booster untuk pesanan ini",
     "agreementStaff": "Setiap kesepakatan mencatat jumlah bersih dalam USD untuk bagian pekerjaan booster. Persetujuan penyelesaian dan pencairan ke dompet adalah langkah terpisah.",
-    "agreementBooster": "Setiap kesepakatan mencatat jumlah bersih dalam USD untuk bagian pekerjaan Anda. Persetujuan penyelesaian dan pencairan ke dompet adalah langkah terpisah.",
     "assignmentTotals": "Bagian penugasan: {{countLabel}} · Total mencakup seluruh pesanan, termasuk bagian di halaman lain. Usulan yang belum diterima tidak disertakan.",
     "proposedRevision": "Revisi yang diajukan: {{amount}} bersih",
     "irreversibleWallet": "Tindakan ini tidak dapat dibatalkan. Uang masuk ke dompet {{name}}.",
@@ -77,7 +75,14 @@
     "reference": "Referensi {{id}}",
     "agreedNet": "{{amount}} bersih disepakati",
     "proposedNet": "{{amount}} bersih diajukan",
-    "termsTitle": "Ketentuan bayaran ini"
+    "termsTitle": "Ketentuan bayaran ini",
+    "payAgreements": "Kesepakatan bayaran",
+    "netPayYouAgreedForEachPieceOfWork": "Bayaran bersih yang Anda sepakati untuk setiap pekerjaan.",
+    "howPayWorks": "Cara kerja bayaran",
+    "payRulesAgreedPay": "Setiap penugasan memiliki bayaran yang Anda setujui, dalam USD bersih. Saat pekerjaan diterima, staf menyetujui pelepasan terpisah, dan baru setelah itu bayaran tersebut masuk ke dompet Anda.",
+    "payRulesFinalPay": "Jika pesanan dibatalkan, dikembalikan dananya, atau dialihkan, staf menetapkan bayaran akhir Anda, paling banyak sebesar jumlah yang Anda sepakati, dan memberi tahu jumlah serta alasannya.",
+    "yourEarningsCouldntLoad": "Penghasilan Anda tidak dapat dimuat.",
+    "finalPay": "Bayaran akhir · <money>{{amount}}</money>"
   },
   "copy": {
     "accepted": "Diterima",
@@ -87,7 +92,6 @@
     "declined2": "Ditolak.",
     "proposalCancelled": "Usulan dibatalkan",
     "boosterEarnings": "Penghasilan booster",
-    "yourEarnings": "Penghasilan Anda",
     "booster": "Booster",
     "inProgress": "Sedang dikerjakan",
     "onHold": "Ditangguhkan",
@@ -206,7 +210,7 @@
     "loadingEarlierExactAgreementTerms": "Memuat ketentuan persis dari kesepakatan sebelumnya…",
     "retryAgreementHistory": "Coba lagi riwayat kesepakatan",
     "loadOlderAgreements": "Muat kesepakatan yang lebih lama",
-    "revisionSummary": "Revisi {{revision}} · {{amount}} bersih · {{state}}",
+    "revisionSummary": "Revisi {{revision}} · <money>{{amount}}</money> bersih · {{state}}",
     "proposedAt": "Diajukan pada <time/>",
     "acceptedAt": "· Diterima pada <time/>",
     "agreement": "Kesepakatan {{id}}"
@@ -217,10 +221,10 @@
     "caseOpen": "Ada kasus terbuka pada pesanan ini."
   },
   "agreementState": {
-    "proposed": "diajukan",
-    "accepted": "diterima",
-    "declined": "ditolak",
-    "cancelled": "dibatalkan",
-    "updated": "diperbarui"
+    "proposed": "Diajukan",
+    "accepted": "Diterima",
+    "declined": "Ditolak",
+    "cancelled": "Dibatalkan",
+    "updated": "Diperbarui"
   }
 }

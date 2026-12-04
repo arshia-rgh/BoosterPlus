@@ -1,6 +1,6 @@
 import { useI18n } from "../i18n/provider";
 import { Trans } from "react-i18next";
-import { Icon } from "../ui/icon";
+import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import { RegionError } from "../ui/feedback";
 import "../resale/marketplace.css";
 import { LocalTime } from "../ui/local-time";
@@ -53,6 +53,7 @@ function SellerSubmissionList() {
     `/submissions?after=${encodeURIComponent(after)}&state=${encodeURIComponent(state)}`,
     listingSchema,
   );
+  useRefreshOnReturn(resource.reload);
   return (
     <section
       aria-label={t("pages.yourAccountSales", {
@@ -90,17 +91,11 @@ function SellerSubmissionList() {
           retry={resource.reload}
           busy={resource.loading}
         />
-      ) : (
-        <Action variant="secondary" onClick={resource.reload}>
-          {t("pages.refreshSubmissions", {
-            defaultValue: "Refresh submissions",
-          })}
-        </Action>
-      )}
+      ) : null}
       {resource.loading && (
         <p role="status">
           {t("pages.loadingPrivateSubmissions", {
-            defaultValue: "Loading private submissions…",
+            defaultValue: "Loading your submissions…",
           })}
         </p>
       )}
@@ -202,7 +197,9 @@ function ReleaseLoader({
   if (!resource.data)
     return resource.loading ? (
       <p role="status">
-        {t("pages.loadingIntakeForm", { defaultValue: "Loading intake form…" })}
+        {t("pages.loadingIntakeForm", {
+          defaultValue: "Loading the sell form…",
+        })}
       </p>
     ) : null;
   if (resource.data.paused || !resource.data.configuration.intake)
@@ -251,7 +248,9 @@ function DraftLoader({
   if (!value)
     return resource.loading ? (
       <p role="status">
-        {t("pages.loadingIntakeForm", { defaultValue: "Loading intake form…" })}
+        {t("pages.loadingIntakeForm", {
+          defaultValue: "Loading the sell form…",
+        })}
       </p>
     ) : null;
   return editable ? children(value, resource.requestedAt) : null;
@@ -293,6 +292,7 @@ function SellHost({
     requestedAt?: number,
   ) => (
     <SellAccountDialog
+      page
       release={release}
       value={value}
       valueRequestedAt={requestedAt}
@@ -361,114 +361,114 @@ function SellStart() {
   }, []);
   const games =
     resource.data?.games.filter((g) => g.intake_enabled && !g.paused) ?? [];
+  // R-081: once the form opens it is the page; the chooser steps aside (CSS,
+  // .sell-start:has(.form-page)) and stays for a paused or unknown game.
   return (
     <section className="sell-start">
-      <Link to="/sell">
-        <Icon name="arrow-left" directional />{" "}
-        {t("pages.selling", { defaultValue: "Selling" })}
-      </Link>
-      <h2>
-        {t("pages.sellYourAccount", { defaultValue: "Sell your account" })}
-      </h2>
-      <p>
-        {t("pages.chooseYourGameYouLlNeedAProfile", {
-          defaultValue:
-            "Choose your game. You’ll need a profile screenshot and a video of your Elite and higher skins.",
-        })}
-      </p>
-      {lost && (
-        <section
-          aria-label={t("pages.submissionAccessRemoved", {
-            defaultValue: "Submission access removed",
+      <div className="sell-chooser">
+        <h2>
+          {t("pages.sellYourAccount", { defaultValue: "Sell your account" })}
+        </h2>
+        <p>
+          {t("pages.chooseYourGameYouLlNeedAProfile", {
+            defaultValue:
+              "Choose your game. You’ll need a profile screenshot and a video of your Elite and higher skins.",
           })}
-        >
-          <p role="alert">
-            {t("pages.accessChangedPrivateDetailsAndUnsentDrafts", {
-              defaultValue:
-                "Access changed. Private details and unsent drafts have been cleared.",
-            })}
-          </p>
-          <div className="sell-recovery-actions">
-            <Link className="button" to="/login">
-              {t("pages.signInToThisWorkspace", {
-                defaultValue: "Sign in to this workspace",
-              })}
-            </Link>
-            <Action
-              variant="secondary"
-              onClick={() => {
-                setLost(false);
-              }}
-            >
-              {t("pages.checkSubmissionAccess", {
-                defaultValue: "Check submission access",
-              })}
-            </Action>
-          </div>
-        </section>
-      )}
-      <ErrorNotice error={resource.error} />
-      {resource.loading && (
-        <p role="status">
-          {t("pages.loadingGames", { defaultValue: "Loading games…" })}
         </p>
-      )}
-      {!!resource.error && (
-        <Action onClick={resource.reload}>
-          {t("pages.retryAvailableGames", {
-            defaultValue: "Retry available games",
-          })}
-        </Action>
-      )}
-      {!resource.error && resource.data && (
-        <>
-          <ul className="sell-games">
-            {games.map((game) => (
-              <li key={game.id}>
-                <button
-                  type="button"
-                  className="sell-game"
-                  onClick={() => {
-                    setParams({ slug: game.slug }, { replace: true });
-                  }}
-                >
-                  {game.asset ? (
-                    <LoadingImage frame src={game.asset} alt="" />
-                  ) : (
-                    <span className="sell-game-art" aria-hidden="true" />
-                  )}
-                  <span>{game.name}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          {!games.length && (
-            <p>
-              {t("pages.noGamesOnThisPageAreAccepting", {
-                defaultValue: "No games on this page are accepting accounts.",
+        {lost && (
+          <section
+            aria-label={t("pages.submissionAccessRemoved", {
+              defaultValue: "Submission access removed",
+            })}
+          >
+            <p role="alert">
+              {t("pages.accessChangedPrivateDetailsAndUnsentDrafts", {
+                defaultValue:
+                  "Access changed. Private details and unsent drafts have been cleared.",
               })}
             </p>
-          )}
-          {resource.data.next && (
-            <Action
-              onClick={() => {
-                setAfter(resource.data?.next ?? "");
-              }}
-            >
-              {t("pages.moreGames", { defaultValue: "More games" })}
-            </Action>
-          )}
-        </>
-      )}
-      {after && (
-        <Action
-          onClick={() => {
-            setAfter("");
-          }}
-        >
-          {t("pages.firstGames", { defaultValue: "First games" })}
-        </Action>
-      )}
+            <div className="sell-recovery-actions">
+              <Link className="button" to="/login">
+                {t("pages.signInToThisWorkspace", {
+                  defaultValue: "Sign in to this workspace",
+                })}
+              </Link>
+              <Action
+                variant="secondary"
+                onClick={() => {
+                  setLost(false);
+                }}
+              >
+                {t("pages.checkSubmissionAccess", {
+                  defaultValue: "Check submission access",
+                })}
+              </Action>
+            </div>
+          </section>
+        )}
+        <ErrorNotice error={resource.error} />
+        {resource.loading && (
+          <p role="status">
+            {t("pages.loadingGames", { defaultValue: "Loading games…" })}
+          </p>
+        )}
+        {!!resource.error && (
+          <Action onClick={resource.reload}>
+            {t("pages.retryAvailableGames", {
+              defaultValue: "Retry available games",
+            })}
+          </Action>
+        )}
+        {!resource.error && resource.data && (
+          <>
+            <ul className="sell-games">
+              {games.map((game) => (
+                <li key={game.id}>
+                  <button
+                    type="button"
+                    className="sell-game"
+                    onClick={() => {
+                      setParams({ slug: game.slug }, { replace: true });
+                    }}
+                  >
+                    {game.asset ? (
+                      <LoadingImage frame src={game.asset} alt="" />
+                    ) : (
+                      <span className="sell-game-art" aria-hidden="true" />
+                    )}
+                    <span>{game.name}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {!games.length && (
+              <p>
+                {t("pages.noGamesOnThisPageAreAccepting", {
+                  defaultValue: "No games on this page are accepting accounts.",
+                })}
+              </p>
+            )}
+            {resource.data.next && (
+              <Action
+                onClick={() => {
+                  setAfter(resource.data?.next ?? "");
+                }}
+              >
+                {t("pages.moreGames", { defaultValue: "More games" })}
+              </Action>
+            )}
+          </>
+        )}
+        {after && (
+          <Action
+            onClick={() => {
+              setAfter("");
+            }}
+          >
+            {t("pages.firstGames", { defaultValue: "First games" })}
+          </Action>
+        )}
+      </div>
       {!lost && slug && (
         <SellHost key={slug} slug={slug} draft={draft} step={step} />
       )}
@@ -483,7 +483,7 @@ export function NewSubmission() {
       record="submission"
       description={t("pages.yourSavedDraftStaysLeavingDiscardsUnsaved", {
         defaultValue:
-          "Your saved draft stays. Leaving discards unsaved account details.",
+          "Your saved draft stays. Changes since your last save are lost.",
       })}
       pendingDescription={sellPendingText(t)}
     >

@@ -70,8 +70,13 @@ for (const path of ["/account", "/admin", "/booster"]) {
       });
     });
     await page.goto(origin + path);
-    const loading = page.locator(".playora-loading");
+    // Workspace content loads behind skeleton rows; the frame and h1 are real
+    // (DESIGN §15.6 item 31: Skeletons or the single-ring loader).
+    const loading = page.getByRole("status").filter({
+      hasText: "Loading your workspace…",
+    });
     await expect(loading).toBeVisible();
+    await expect(loading).toHaveClass(/\blist-skeleton\b/);
     await expect(page.getByText("Authorized workspace content")).toHaveCount(0);
     await expect(
       page.getByRole("button", { name: "Send verification code" }),
@@ -101,17 +106,14 @@ for (const path of ["/account", "/admin", "/booster"]) {
       ),
     ).toBe(true);
     await page.emulateMedia({ reducedMotion: "reduce" });
+    // Skeleton rows never move (no shimmer), with or without reduced motion.
     expect(
-      await page
-        .locator(".playora-loading-orbit")
-        .evaluate((el) => getComputedStyle(el).animationName),
-    ).toBe("none");
-    expect(
-      await page
-        .locator(".playora-loading-trail span")
-        .first()
-        .evaluate((el) => getComputedStyle(el).animationName),
-    ).toBe("none");
+      await loading.evaluate((root) =>
+        [root, ...root.querySelectorAll("*")].every(
+          (el) => getComputedStyle(el).animationName === "none",
+        ),
+      ),
+    ).toBe(true);
     finish("failed");
     await expect(
       page.getByRole("heading", { name: "Connection unavailable" }),
@@ -130,6 +132,15 @@ test("compact loading fits a narrow purchase surface", async ({
   await page.setViewportSize({ width: 320, height: 760 });
   await page.goto(origin + "/account?compact");
   await expect(page.getByRole("status")).toContainText("Checking sign-in");
+  // The single-ring loader turns, and stops under reduced motion.
+  const orbit = page.locator(".playora-loading-orbit");
+  expect(
+    await orbit.evaluate((el) => getComputedStyle(el).animationName),
+  ).not.toBe("none");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await orbit.evaluate((el) => getComputedStyle(el).animationName)).toBe(
+    "none",
+  );
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

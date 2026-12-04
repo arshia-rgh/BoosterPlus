@@ -89,34 +89,45 @@ for (const portal of ["customer", "booster", "admin"] as const) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(portal === "customer" ? "/orders" : `/${portal}/orders`);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    const filters = page.locator(
-      portal === "admin"
-        ? ".order-filters"
-        : portal === "customer"
-          ? ".list-filter-bar"
-          : ".compact-list-filters",
-    );
+    if (portal === "customer") {
+      // R-017: no search or filters before there is a record; they show
+      // while a filter is applied so it can be cleared.
+      await expect(page.locator(".list-filter-bar")).toHaveCount(0);
+      await expect(page.getByText("No orders yet")).toBeVisible();
+      await page.goto("/orders?search=mobile");
+    }
+    // LISTS232: every queue uses the shared ListFilters (search, Search, a
+    // Filters modal and removable chips).
+    const filters = page.getByRole("region", {
+      name: portal === "booster" ? "Filter assignments" : "Filter orders",
+    });
     await expect(filters).toBeVisible();
     expect((await filters.boundingBox())?.height).toBeLessThan(390);
     if (portal === "admin") {
-      const more = page.locator(".order-advanced-filters");
-      await expect(more).not.toHaveAttribute("data-open", "");
-      await more.getByText("More filters", { exact: true }).click();
-      await page
+      await filters.getByRole("button", { name: /^Filters/ }).click();
+      const dialog = page.getByRole("dialog", { name: "Filter orders" });
+      await dialog
         .getByLabel("Game slug", { exact: true })
         .fill("mobile-legends");
-      await page
-        .getByRole("button", { name: "Filter orders", exact: true })
+      await dialog
+        .getByRole("button", { name: "Apply filters", exact: true })
         .click();
       await expect(page).toHaveURL(/game=mobile-legends/);
-      await expect(page.getByLabel("Game slug", { exact: true })).toBeVisible();
-      await expect(page.getByLabel("Game slug", { exact: true })).toHaveValue(
-        "mobile-legends",
-      );
+      // The applied value stays visible as a removable chip.
+      await expect(
+        page.getByRole("button", {
+          name: "Remove game slug filter: mobile-legends",
+        }),
+      ).toBeVisible();
       await page
-        .getByRole("button", { name: "Clear order filters", exact: true })
+        .getByRole("button", { name: "Clear all", exact: true })
         .click();
-      await expect(more).not.toHaveAttribute("data-open", "");
+      await expect(page).not.toHaveURL(/game=/);
+      await expect(
+        page.getByRole("button", {
+          name: "Remove game slug filter: mobile-legends",
+        }),
+      ).toHaveCount(0);
     } else {
       // Workspace header (DESIGN §7.1): portal mark, wallet chip, bell and
       // avatar menu; no storefront links or Menu sheet.

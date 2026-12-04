@@ -1,4 +1,4 @@
-import { FeedTime } from "../ui/local-time";
+import { RelativeTime } from "../ui/local-time";
 import { useI18n } from "../i18n/provider";
 import { useEffect, useState } from "react";
 import { stateOption } from "./model";
@@ -123,7 +123,7 @@ export function LatestUpdate({
           }}
           components={{
             actor: <bdi />,
-            time: <FeedTime value={update.at} />,
+            time: <RelativeTime value={update.at} />,
           }}
         />
       </p>

@@ -1,5 +1,5 @@
-/* GameCard and the games directory (DESIGN §6.7; 04 §3). Live games are
-   large linked cards; games still to come are small muted cards, not links. */
+/* The games directory (R-037; 04 §3). Live games are full-width 120 px rows,
+   each one link to its hub; games still to come are a plain list. */
 @layer features {
   .games-directory {
     padding-block: var(--space-8) var(--space-12);
@@ -10,144 +10,116 @@
   .games-directory-empty p {
     color: var(--text-muted);
   }
-  .discovery-game-grid {
+  .game-rows {
     display: grid;
-    gap: var(--space-5);
-  }
-  .discovery-game-card {
-    position: relative;
-    display: grid;
-    align-content: start;
-    gap: var(--space-4);
-    min-inline-size: 0;
-  }
-  .discovery-game-card .aperture {
-    --aperture-ratio: 16 / 10;
-  }
-  .game-card-identity {
-    display: grid;
-    gap: var(--space-1);
-  }
-  .game-card-identity :is(h2, h3) {
+    gap: var(--space-3);
     margin: 0;
-    font-size: var(--fs-h3);
-    font-weight: 600;
-    font-stretch: 100%;
-    letter-spacing: 0;
-  }
-  /* One tab stop: the title link covers the card (§6.7). */
-  .game-card-link::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: var(--radius-aperture-card);
-  }
-  .game-card-link:focus-visible {
-    outline: none;
-  }
-  .game-card-link:focus-visible::after {
-    outline: 2px solid var(--focus);
-    outline-offset: 3px;
-  }
-  .game-capabilities {
-    display: flex;
-    flex-wrap: wrap;
-    margin: 0;
-    color: var(--text-muted);
-    font-size: var(--fs-small);
-  }
-  .game-capabilities span + span::before {
-    content: "·";
-    padding-inline: var(--space-2);
-    color: var(--text-subtle);
-  }
-  /* Home: open services as links above the card's title overlay. */
-  .game-service-links {
-    position: relative;
-    /* stylelint-disable-next-line playora/token-values -- predates the M13 lint; no stacking token is 1 */
-    z-index: 1;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-5);
-    margin: var(--space-1) 0 0;
     padding: 0;
     list-style: none;
   }
-  .game-service-links span {
-    color: var(--text-subtle);
-    font-size: var(--fs-small);
+  .game-row {
+    /* D14: a text-size-aware stack, as the service rows (D1b). The text's
+       flex basis is 0, so the wrap never triggers at normal sizes. */
+    container-type: inline-size;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-6);
+    box-sizing: border-box;
+    min-block-size: 120px;
+    padding: var(--space-5) var(--card-pad);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface-1);
+    color: var(--text);
+    text-decoration: none;
+    transition: border-color var(--dur-hover) var(--ease-out);
   }
-  .game-card-initial {
-    display: grid;
-    place-items: center;
-    aspect-ratio: 16 / 10;
-    border-radius: var(--radius-aperture-card);
-    background: var(--surface-2);
-    color: var(--text-subtle);
-    font-size: var(--fs-h1);
-    font-weight: 560;
+  /* R-037 (round 6): from 768 px the row is 120 px tall: the 90 px
+     thumbnail centred with 15 px above and below inside the border. */
+  @media (min-width: 768px) {
+    .game-row {
+      block-size: 120px;
+      padding-block: 0;
+    }
   }
   @media (hover: hover) {
-    .discovery-game-card:not([data-paused]):hover {
-      translate: 0 -2px;
+    .game-row:hover {
+      border-color: color-mix(in srgb, var(--action) 40%, transparent);
     }
-    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-    .discovery-game-card:not([data-paused]):hover .aperture img {
-      scale: 1.03;
-    }
-    /* stylelint-enable selector-max-specificity */
   }
-  .discovery-game-card {
-    transition: translate var(--dur-fast) var(--ease-standard);
+  .game-row-text {
+    display: grid;
+    flex: 1;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+  /* D14: narrow in em means enlarged text (a 320 px phone's row is 18em at
+     100%, 9em at 200%); then the text takes its own line under the
+     thumbnail instead of widening the page. */
+  @container (inline-size < 12em) {
+    .game-row-text {
+      flex-basis: 100%;
+    }
+  }
+  /* R-037: the name is a fixed 24 / 30 at every width (round 6). */
+  .game-row-name {
+    margin: 0;
+    font-size: var(--fs-title);
+    font-weight: 600;
+    line-height: 1.25;
+  }
+  .game-row-services {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  /* Round 8 (F7, threejs): a service label never breaks inside itself. */
+  .game-row-services > span {
+    white-space: nowrap;
+  }
+  .game-row-count {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    /* "10+ items" never breaks (round 8, F7). */
+    white-space: nowrap;
+  }
+  .game-row-open {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  /* Round 8 (F7, threejs): on phones the whole row is the link, so the
+     separate "Open →" column goes and the services get its width (480 px is
+     the scale's step nearest the asked-for 500). */
+  @media (width < 480px) {
+    .game-row-open {
+      display: none;
+    }
   }
 
-  /* Coming later: smaller, art at 40% greyscale, not links. */
-  .discovery-later {
+  /* Coming later: a plain list, never cards or links (R-037, D9). */
+  .game-later {
     margin-block-start: var(--space-12);
   }
-  .discovery-later-label {
-    margin: 0 0 var(--space-4);
+  .game-later-label {
+    margin: 0 0 var(--space-3);
     color: var(--text-muted);
+    font-size: var(--fs-body);
     font-weight: 500;
   }
-  .discovery-later-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4);
-  }
-  .discovery-later-grid .discovery-game-card {
-    gap: var(--space-2);
-  }
-  .discovery-later-grid .aperture img {
-    filter: grayscale(0.4);
-    opacity: 0.8;
-  }
-  .discovery-later-grid .game-card-identity :is(h2, h3) {
-    font-size: var(--fs-body);
-  }
-  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-  .discovery-game-grid > .discovery-game-card .game-card-identity :is(h2, h3) {
-    font-size: var(--fs-h2);
-    font-weight: 560;
-    font-stretch: 106%;
-  }
-  /* stylelint-enable selector-max-specificity */
-  @media (min-width: 768px) {
-    .discovery-game-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--space-6);
-    }
-    /* One live game: the card spans the row, art 7 · text 5. */
-    .discovery-game-grid:has(> :only-child) {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .discovery-game-grid > .discovery-game-card:only-child {
-      grid-template-columns: 7fr 5fr;
-      align-items: center;
-      gap: var(--space-8);
-    }
-    .discovery-later-grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
+  .game-later-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    margin: 0;
+    padding: 0;
+    color: var(--text-muted);
+    list-style: none;
   }
 }

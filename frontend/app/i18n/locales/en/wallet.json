@@ -41,7 +41,7 @@
     "ownerOnlyCreditForOneSharedAmount": "Owner-only credit for {{name}}. One shared amount across selected categories, with no expiry. It cannot be withdrawn.",
     "customerWallet2": "{{name}} · Customer wallet",
     "sharedAcross": "{{value}} shared across {{value1}}.",
-    "agreedEarningsAwaitingReleaseNot": "{{amount}} agreed earnings awaiting release · Not yet withdrawable",
+    "agreedEarningsAwaitingReleaseNot": "<money>{{amount}}</money> agreed earnings awaiting release · Not yet withdrawable",
     "identity": "Identity <code/>",
     "spendingCreditAddedToReference": "{{amount}} spending credit added to {{name}}. Reference {{id}}.",
     "noExpiryCannotBe": "{{value}} · No expiry · Cannot be withdrawn",
@@ -52,7 +52,8 @@
     "iReviewedAndTheSelectedCategories": "I reviewed {{name}}, {{value}} and the selected categories",
     "remainingOf": "{{amount}} remaining of {{amount1}}",
     "theAmount": "the amount",
-    "selectedCategories": "the selected categories"
+    "selectedCategories": "the selected categories",
+    "manageAccess": "Manage access"
   },
   "overviewWallet": {
     "yourWallet": "Your wallet",
@@ -72,8 +73,8 @@
     "boosting": "Boosting",
     "refreshingBalance": "Refreshing balance…",
     "refreshBalance": "Refresh balance",
-    "heldForWithdrawals": "{{amount}} held for withdrawals",
-    "upTo": "Up to {{amount}}",
+    "heldForWithdrawals": "<money>{{amount}}</money> held for withdrawals",
+    "upTo": "Up to <money>{{amount}}</money>",
     "youCanWithdrawOnceYourCashIs": "You can withdraw once your cash is above {{amount}}."
   },
   "requestDialog": {
@@ -89,11 +90,8 @@
   },
   "booster": {
     "yourEarningsWallet": "Your earnings wallet",
-    "refreshWallet": "Refresh wallet",
     "availableEarnings": "Available earnings",
     "heldForWithdrawals": "Held for withdrawals",
-    "alreadyExcludedFromAvailableEarnings": "Already excluded from available earnings",
-    "acceptedWorkEarningsEnterYourWalletAfter": "Accepted work earnings enter your wallet after staff approve a separate release.",
     "viewEarningsAndAgreements": "View earnings and agreements",
     "withdrawalsArePausedWhileFinanceReviewsYour": "Withdrawals are paused while Finance reviews your wallet.",
     "yourWithdrawal": "Your withdrawal",
@@ -108,9 +106,14 @@
     "loadingWithdrawals": "Loading withdrawals…",
     "refreshYourWalletToCheckWithdrawals": "Refresh your wallet to check withdrawals.",
     "viewWithdrawal": "View withdrawal",
-    "agreedEarningsAwaitingRelease": "{{amount}} agreed earnings awaiting release",
-    "notYetWithdrawable": "<amount/> <content/> Not yet withdrawable",
-    "withdrawal": "{{amount}} withdrawal"
+    "withdrawal": "{{amount}} withdrawal",
+    "readyToWithdraw": "Ready to withdraw",
+    "heldUntilYourWithdrawalIsSent": "Held until your withdrawal is sent",
+    "awaitingRelease": "Awaiting release",
+    "agreedPayAddedWhenStaffReleaseIt": "Agreed pay, added when staff release it",
+    "howPayWorks": "How pay works",
+    "payRulesAgreedPay": "Each assignment has a pay you agreed to. When the work is accepted, staff approve a separate release, and only then does that pay reach your available earnings.",
+    "payRulesWithdrawalHold": "Asking for a withdrawal holds the amount straight away. Held money is not counted in your available earnings. If a withdrawal fails, the hold is released."
   },
   "grantReceipt": {
     "noSpendingCreditRemainsFromThisGrant": "No spending credit remains from this grant.",
@@ -118,7 +121,7 @@
     "spendingCreditReceipt": "Spending credit receipt",
     "loadingThisCreditReceipt": "Loading this credit receipt…",
     "checkThisCreditReceiptAgain": "Check this credit receipt again",
-    "remainingOf": "{{amount}} remaining of {{amount1}}",
+    "remainingOf": "<money>{{amount}}</money> remaining of <money>{{amount1}}</money>",
     "forOneSharedAmountAcrossThese": "For {{value}}. One shared amount across these categories.",
     "grantReference": "Grant reference: {{id}}",
     "addedAt": "Added <time/>"
@@ -151,9 +154,9 @@
     "balanceAndReference": "Balance and reference",
     "viewReceipt": "View receipt",
     "walletReference": "Wallet reference: {{id}}",
-    "cash2": "{{value}} cash",
-    "spendingCredit2": "{{value}} spending credit",
-    "withdrawalHold2": "{{value}} withdrawal hold",
+    "cash2": "<money>{{value}}</money> cash",
+    "spendingCredit2": "<money>{{value}}</money> spending credit",
+    "withdrawalHold2": "<money>{{value}}</money> withdrawal hold",
     "sourceReference": "Source reference: <code/>",
     "viewFullReceiptFor": "View full receipt for {{value}}",
     "forCategories": "<amount/> · For {{categories}}"
@@ -176,10 +179,8 @@
     "networkFee": "Network fee",
     "paidByPLAYORA": "Paid by PLAYORA",
     "availableAfterRequest": "Available after request",
-    "staffReviewAndSendThisWithdrawalManually": "Staff review and send this withdrawal manually. The held amount is unavailable until this request is completed or released. If the request fails, it returns to your available funds.",
     "editRequest": "Edit request",
     "tickThisToAcceptTheFundingTerms": "Tick this to accept the funding terms before you continue.",
-    "weCouldNotConfirmTheResultCheck": "We could not confirm the result. Check wallet activity or check this same request again.",
     "yourAvailableBalanceChangedReviewTheAmount": "Your available balance changed. Review the amount and try again.",
     "withdrawFunds": "Withdraw funds",
     "topUpFunds": "Top up funds",
@@ -205,7 +206,7 @@
     "yourWalletIsCreditedAfterPayment": "{{value}} {{value1}} Your wallet is credited after payment verification.",
     "uSDT": "{{value}} USDT",
     "uSDTOnBNBSmartChain": "{{value}} USDT on BNB Smart Chain",
-    "minimum": "Minimum {{amount}} <content/>",
+    "minimum": "Minimum <money>{{amount}}</money>",
     "walletCreditAfterVerification": "Wallet credit after verification <amount/>",
     "receiveOnUseAReceivingAddress": "Receive <amount/> on <amount1/>. Use a receiving address that supports USDT on this network.",
     "enterAtLeast": "Enter at least {{amount}}.",
@@ -213,7 +214,9 @@
     "yourOrderNeedsTheMinimumTopUp": "Your order needs {{amount}}. The minimum top-up is {{amount1}}, so the amount is set to that.",
     "setToTheYourOrderNeeds": "Set to the {{amount}} your order needs.",
     "withdraw": "Withdraw {{amount}}",
-    "availableAmount": " · Available {{amount}}"
+    "availableAmount": "· Available <money>{{amount}}</money>",
+    "weCouldntConfirmWhetherThisWentThrough": "We couldn’t confirm whether this went through. Check your wallet activity, or check this same request again.",
+    "ourTeamReviewsAndSendsThisWithdrawalByHand": "Our team reviews and sends this withdrawal by hand. Until it is sent or released, the amount is held and you can’t spend it. If the withdrawal fails, the amount goes back to your available cash."
   },
   "balance": {
     "walletBalance": "Wallet balance",
@@ -226,7 +229,7 @@
     "yourWallet": "Your wallet",
     "availableCash": "Available cash",
     "alreadyExcludedFromAvailableCash": "Already excluded from available cash",
-    "cannotBeWithdrawn": "Cannot be withdrawn",
+    "cannotBeWithdrawn": "Can’t be withdrawn",
     "categoriesMayShareTheSameCreditThese": "Categories may share the same credit. These limits are not separate balances.",
     "usedBeforeCashForEligiblePurchasesSpending": "Used before cash for eligible purchases. Spending credit cannot be withdrawn and has no expiry.",
     "refreshBalance": "Refresh balance",
@@ -247,7 +250,7 @@
     "loading": "Loading…",
     "categoryLimit": "{{label}} category limit",
     "upTo": "Up to {{amount}}",
-    "heldForWithdrawals2": "{{amount}} held for withdrawals",
+    "heldAmountLine": "{{amount}} held for withdrawals",
     "agreedEarningsAwaitingReleaseTheseFunds": "{{amount}} agreed earnings awaiting release. These funds are not available to withdraw.",
     "cash2": "<detail/> cash <content/>",
     "credit": "Credit <content/>",
@@ -268,7 +271,6 @@
     "financeHistoryPages": "Finance history pages",
     "newestRecords": "Newest records",
     "olderRecords": "Older records",
-    "walletActivity": "Wallet activity",
     "walletIdentity": "Wallet identity",
     "filterWalletActivity": "Filter wallet activity",
     "refreshActivity": "Refresh activity",
@@ -343,13 +345,12 @@
     "nextRequests": "Next requests",
     "walletTopUpsRequiringAttention": "Wallet top-ups requiring attention",
     "checkTheseRequestsAgainstIncomingProviderEvidence": "Check these requests against incoming provider evidence. An uncertain invoice may already exist.",
-    "refreshTopUpExceptions": "Refresh top-up exceptions",
     "noTopUpExceptions": "No top-up exceptions.",
     "enterAPositiveUSDAmountForEach": "Enter a positive USD amount for each minimum.",
     "walletSettingsSavedNewRequestsUseThese": "Wallet settings saved. New requests use these terms.",
     "unsavedChanges": "Unsaved changes",
     "currentSettings": "Current settings",
-    "customer": "customer",
+    "customer": "Customer",
     "fixed": "Fixed",
     "floating": "Floating",
     "saving": "Saving…",
@@ -391,7 +392,7 @@
     "aNewerRevisionIsAvailable": "A newer revision is available. <content/>",
     "requested": "Requested <time/>",
     "requested2": "<content/> · Requested <time/>",
-    "request": "Request {{id}} · {{state}} <content/>",
+    "request": "Request {{id}} · {{state}}",
     "bNBSmartChainCash": "<amount/> · BNB Smart Chain · {{amount1}} cash held",
     "sendExactlyPLAYORACoversTheNetwork": "Send exactly <amount/>. PLAYORA covers the network fee. Check your transfer history before sending.",
     "receivingAddress": "Receiving address <code/>",
@@ -401,17 +402,25 @@
     "reviewWithdrawal2": "Review {{amount}} withdrawal",
     "enterLocalTimeIn": "Enter local time in {{timeZone}}.",
     "you": "you",
-    "assignedTo": " · Assigned to {{person}}",
+    "assignedTo": "Assigned to {{person}}",
     "booster": "booster",
-    "customerNoun": "customer"
+    "customerNoun": "customer",
+    "loadingWithdrawalRequests": "Loading withdrawal requests…",
+    "withdrawalState": {
+      "pending": "Pending",
+      "processing": "Processing",
+      "completed": "Completed",
+      "failed": "Failed",
+      "requested": "Requested",
+      "claimed": "Claimed",
+      "sent": "Sent"
+    }
   },
   "page": {
     "contactSupport": "Contact support",
     "continueToNOWPayments": "Continue to NOWPayments",
     "loadingYourWallet": "Loading your wallet…",
     "yourWalletBalance": "Your wallet balance",
-    "yourWallet": "Your wallet",
-    "refreshWallet": "Refresh wallet",
     "availableCash": "Available cash",
     "heldForWithdrawals": "Held for withdrawals",
     "alreadyExcludedFromAvailableCash": "Already excluded from available cash",
@@ -433,7 +442,6 @@
     "yourTopUp": "Your top-up",
     "yourWithdrawal": "Your withdrawal",
     "checkingTheRequest": "Checking the request…",
-    "thisRequestCouldNotBeFoundIn": "This request could not be found in your wallet. Contact support with its reference.",
     "continueTopUp": "Continue top-up",
     "viewTopUp": "View top-up",
     "viewWithdrawal": "View withdrawal",
@@ -451,7 +459,8 @@
     "payForItFromYour": "<link/> · Pay for it from your wallet there.",
     "forNoExpiryCannotBe": "For {{value}} · No expiry · Cannot be withdrawn",
     "remainingOf": "{{amount}} remaining of {{amount1}}",
-    "you": "you"
+    "you": "you",
+    "weCantFindThisRequestInYourWallet": "We can’t find this request in your wallet. Contact support and include its reference."
   },
   "summary": {
     "usedBeforeCashForEligiblePurchasesSpending": "Used before cash for eligible purchases. Spending credit cannot be withdrawn and has no expiry.",
@@ -460,8 +469,8 @@
     "accounts": "Accounts",
     "boosting": "Boosting",
     "eligibleCategoriesAndSharedLimits": "Eligible categories and shared limits",
-    "spendingCredit": "{{amount}} spending credit",
-    "upTo": "Up to {{amount}}"
+    "spendingCredit": "<money>{{amount}}</money> spending credit",
+    "upTo": "Up to <money>{{amount}}</money>"
   },
   "model": {
     "shop": "Shop",
@@ -479,13 +488,17 @@
     "terms_review": "Invoice terms under review",
     "uncertain": "Checking invoice with NOWPayments",
     "failed": "Failed",
-    "expired": "Expired"
+    "expired": "Expired",
+    "credited": "Credited to wallet"
   },
   "withdrawalStates": {
     "pending": "Held for review",
     "processing": "With our team",
     "completed": "Withdrawal completed",
-    "failed": "Failed · funds returned"
+    "failed": "Failed · funds returned",
+    "claimed": "With our team",
+    "requested": "Requested",
+    "sent": "Sent"
   },
   "depositStates": {
     "new": "Preparing invoice",
@@ -510,7 +523,8 @@
     "withdrawal_capture": "Withdrawal sent",
     "withdrawal_completed": "Withdrawal sent",
     "withdrawal_release": "Withdrawal hold released",
-    "legacy_refund": "Historical refund"
+    "legacy_refund": "Refund",
+    "legacy_seller_payout": "Account sale proceeds"
   },
   "descriptions": {
     "recorded": "Recorded wallet movement.",
@@ -529,9 +543,5 @@
     "topup": "Confirmed wallet top-up",
     "withdrawal": "Wallet withdrawal",
     "unknown": "Historical wallet activity"
-  },
-  "labels": {
-    "review": "Needs review",
-    "activity": "Wallet activity"
   }
 }

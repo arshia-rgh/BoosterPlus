@@ -47,7 +47,6 @@
     "payFromYourWallet": "Оплатить из кошелька",
     "creditUsedFirst": "Кредит используется первым",
     "afterPayment": "После оплаты",
-    "thisCheckExpired": "Срок действия проверки истёк.",
     "checkAgain": "Проверить снова",
     "earlierCryptoCheckout": "Предыдущая оплата криптовалютой",
     "supportCanCheckTheOriginalPaymentPlease": "Не оплачивайте заказ повторно. Поддержка может проверить первый платёж.",
@@ -73,9 +72,6 @@
     "madeUpOf": "Состоит из {{value}}.",
     "topUpsHaveAMinimumAmount": "<amount/> Для пополнения установлена минимальная сумма.",
     "cashCredit": "<detail/> денежными средствами · <detail1/> кредитом",
-    "cash": "<detail/> денежными средствами <content/>",
-    "beingChecked2": "{{amount}} · Проверяется",
-    "creditLabel": "кредит",
     "refused": "Операция не прошла. Проверьте суммы и повторите попытку.",
     "payAmount": "Оплатить {{amount}}",
     "nextBoost": "Далее PLAYORA назначит бустера. Следите за статусом в заказе.",
@@ -84,20 +80,23 @@
     "cashAndCredit": "{{cash}} денежными средствами и {{credit}} кредитом",
     "cashOnly": "{{cash}} денежными средствами",
     "creditFirst": "Кредит используется первым. Возврат поступает на те же денежные средства и кредит.",
-    "paidFromTheirWallet": "Оплачено {{amount}} из кошелька клиента",
-    "paidFromYourWallet": "Оплачено {{amount}} из вашего кошелька",
-    "paidAmount": "Оплачено {{amount}}"
+    "beingCheckedRich": "<amount/> · Проверяется",
+    "paidAmountRich": "Оплачено <amount/>",
+    "paidFromYourWalletRich": "Оплачено <amount/> из вашего кошелька",
+    "paidFromTheirWalletRich": "Оплачено <amount/> из кошелька клиента",
+    "cashOnlyRich": "<detail/> денежными средствами",
+    "walletCheckExpired": "Срок проверки кошелька истёк."
   },
   "refundRows": {
     "refunds": "Возвраты",
     "cancelled": "Отменён",
     "seeItInYourWallet": "Посмотреть в вашем кошельке",
     "refundTerms": "Условия возврата",
-    "toYourWallet": "{{value}} в ваш кошелёк",
     "sentToWallet": "Отправлено в ваш кошелёк",
     "waitingForApproval": "Ожидает одобрения",
     "cashAndCreditBack": "Возвращено {{cash}} денежными средствами и {{credit}} кредитом.",
-    "cashBackOnly": "Возвращено {{cash}} денежными средствами."
+    "cashBackOnly": "Возвращено {{cash}} денежными средствами.",
+    "toYourWalletRich": "<amount/> в ваш кошелёк"
   },
   "refunds": {
     "refunds": "Возвраты",
@@ -177,12 +176,10 @@
     "retryExactRefundProposal": "Повторить то же предложение возврата",
     "proposeRefund": "Предложить возврат",
     "proposeAnotherRefund": "Предложить ещё один возврат",
-    "refundUSD": "Возврат · USD {{value}}",
     "wallet": "Кошелёк {{beneficiaryId}}",
     "acceptedWalletAmountUSDReviewedSettlement": "Принятая сумма зачисления: USD {{amount}}. Проверенный расчёт: USD {{amount1}} {{value}}",
     "creditedToWalletUSD": "Зачислено в кошелёк · USD {{credit}}",
     "cashRestoredUSDRestrictedSpendingCredit": "Возвращено денежных средств: USD {{amount}} · Ограниченного кредита: USD {{amount1}}. Кредит сохраняет исходные ограничения по категориям.",
-    "proposedWalletCreditUSD2": "Предлагаемое зачисление · USD {{amount}}",
     "wallet2": "{{value}} · Кошелёк {{id}}",
     "totalRefundUSDCashRestoredUSD": "Всего возврат: USD {{amount}} · Денежные средства: USD {{amount1}} · Кредит для покупок: USD {{amount2}}.",
     "spendingCreditKeepsItsOriginalCategoryRestrictions2": "Кредит для покупок сохраняет исходные ограничения по категориям и не подлежит выводу. {{value}}",
@@ -196,16 +193,17 @@
     "iReviewedTheEligibilityAndExactCredit": "Я проверил право на возврат и точное зачисление USD {{credit}} в кошелёк {{value}}",
     "iAgreeToReceiveUSDInMy": "Я согласен получить USD {{credit}} в кошелёк PLAYORA вместо исходного обязательства {{amount}} {{value}}",
     "iReviewedUSDCashAndUSDSpending": "Я проверил USD {{value}} денежных средств и USD {{value1}} кредита для {{value2}} (кошелёк {{id}})",
-    "pendingReview_one": "{{count, number}} запись возврата требует проверки. Откройте историю возвратов, чтобы узнать текущий статус и предложенное зачисление в кошелёк.",
-    "pendingReview_other": "{{count, number}} записей возврата требуют проверки. Откройте историю возвратов, чтобы узнать текущий статус и предложенное зачисление в кошелёк.",
     "walletShownInRecord": "указанный в этой записи",
     "creditSellerWallet": "Зачислить в кошелёк продавца",
     "thisCustomer": "этого клиента",
     "historyCount_few": "История возвратов · {{count, number}} записи",
     "historyCount_many": "История возвратов · {{count, number}} записей",
-    "pendingReview_few": "{{count, number}} записи возврата требуют проверки. Откройте историю возвратов, чтобы узнать текущий статус и предложенное зачисление в кошелёк.",
-    "pendingReview_many": "{{count, number}} записей возврата требуют проверки. Откройте историю возвратов, чтобы узнать текущий статус и предложенное зачисление в кошелёк.",
-    "cancelledAfterReview": " · Отменено после проверки."
+    "cancelledAfterReview": " · Отменено после проверки.",
+    "proposedWalletCreditRich": "Предлагаемое зачисление · <amount/>",
+    "stillOpen_one": "{{count, number}} возврат ещё не завершён. Откройте историю возвратов, чтобы увидеть статус и предложенное вам зачисление в кошелёк.",
+    "stillOpen_few": "{{count, number}} возврата ещё не завершены. Откройте историю возвратов, чтобы увидеть статус и предложенное вам зачисление в кошелёк.",
+    "stillOpen_many": "{{count, number}} возвратов ещё не завершены. Откройте историю возвратов, чтобы увидеть статус и предложенное вам зачисление в кошелёк.",
+    "stillOpen_other": "{{count, number}} возврата ещё не завершены. Откройте историю возвратов, чтобы увидеть статус и предложенное вам зачисление в кошелёк."
   },
   "cases": {
     "tryAgain": "Повторить",
@@ -292,19 +290,19 @@
     "youAlreadyHaveAnOpenCaseReply": "У вас уже есть открытое обращение. Ответьте в нём. <content/>",
     "pLAYORASupport2": "Поддержка PLAYORA · <content/>",
     "pastCases": "Прошлые обращения · {{count, number}}",
-    "refundToWallet": "Возврат: {{amount}} в ваш кошелёк",
     "afterAcknowledgement": "после подтверждения; более поздний действующий срок сохраняется",
-    "fromDelivery": "с момента доставки"
+    "fromDelivery": "с момента доставки",
+    "refundToWalletRich": "Возврат: <amount/> в ваш кошелёк",
+    "phoneCaseState": "Обращение: {{state}}",
+    "phoneLastDecision": "Последнее решение: {{decision}}"
   },
   "finance": {
     "finance": "Финансы",
-    "order": "Заказ {{value}}",
     "financeSectionsKeepUnsavedPolicyPayoutAnd": "Разделы финансов сохраняют несохранённые данные правил, выплат и расчётов. Выход из финансов или смена страниц выплат удаляет эти черновики.",
     "financeViews": "Разделы финансов",
     "reviewReceivedFundsPaymentExceptionsAndCheckout": "Проверяйте полученные средства, исключения оплаты и правила расчётов. Цены заказов и криптоквитанции остаются раздельными.",
     "paymentQueue": "Очередь платежей",
     "paymentFilter": "Фильтр платежей",
-    "refreshFinance": "Обновить финансы",
     "loadingPaymentQueue": "Загружаем очередь платежей…",
     "noMatchingPaymentAttempts": "Подходящих попыток оплаты нет.",
     "latestPayments": "Последние платежи",
@@ -317,7 +315,8 @@
     "hostedCheckout": "Платёжная страница провайдера",
     "attempt": "Попытка {{id}}",
     "payment": "Платёж {{paymentId}}",
-    "checked": "{{value}} · Проверено {{value1}}"
+    "checked": "{{value}} · Проверено {{value1}}",
+    "orderReferenceRich": "Заказ <id/>"
   },
   "afterCancellation": {
     "done": "Готово",
@@ -559,25 +558,24 @@
     "noObservationRecorded": "Наблюдения не записаны",
     "theLatestProviderCheckFailedAnyAmounts": "Последняя проверка провайдера не удалась. Показанные суммы взяты из предыдущего наблюдения выше.",
     "usePaymentForReconciliation": "Использовать платёж {{paymentId}} для сверки",
-    "providerPaymentSummary": "Платёж провайдера {{reference}} · {{status}}"
+    "providerPayment": "Платёж провайдера {{reference}}"
   },
   "caseQueue": {
     "openServiceCases": "Открытые обращения по услугам",
-    "refreshCaseQueue": "Обновить очередь обращений",
     "noOpenCases": "Открытых обращений нет.",
     "firstCases": "Первые обращения",
     "moreCases": "Другие обращения",
     "outgoingExceptions": "Исключения исходящих переводов",
-    "refreshOutgoingExceptions": "Обновить исключения исходящих переводов",
     "noOutgoingExceptionsRecorded": "Исключения исходящих переводов не зарегистрированы.",
     "firstOutgoingExceptions": "Первые исключения исходящих переводов",
     "moreOutgoingExceptions": "Другие исключения исходящих переводов",
-    "order": "{{value}} · Заказ {{value1}}",
     "automaticProviderTransfersProviderObservationsCannot": "Автоматические переводы провайдера: {{value}}. Наблюдения провайдера не могут создать одобрение.",
     "inspectProviderTransfer": "Проверить перевод провайдера {{paymentId}}",
     "enabled": "включены",
     "paused": "приостановлены",
-    "statusUnavailable": "статус недоступен"
+    "statusUnavailable": "статус недоступен",
+    "orderReference": "Заказ {{id}}",
+    "loadingServiceCases": "Загрузка обращений по услугам…"
   },
   "manualPayout": {
     "payoutCompletionRecordedByStaff": "Завершение выплаты записано сотрудником",
@@ -609,16 +607,16 @@
     "noProviderReferenceConfirmed": "Ссылка провайдера не подтверждена.",
     "notRecorded": "Не записано",
     "transfer": "Перевод {{id}}.",
-    "revision": "Редакция {{version}} · {{value}}",
     "actualWalletCreditUSDCashUSD": "Фактическое зачисление: USD {{amount}} · Денежные средства: USD {{amount1}} · Ограниченный кредит: USD {{amount2}}.",
     "reviewedSellerPayableUSDOriginalAccepted": "Проверенная сумма продавцу: USD {{amount}}. Исходная принятая чистая сумма: USD {{amount1}}.",
-    "attempt": "Попытка {{id}} · {{value}}",
     "evidenceRequiresReview": "Данные требуют проверки: {{value}}.",
     "inspectOutgoingReference": "Проверить исходящую ссылку {{providerId}}",
     "staffRecordedTransactionCompletedNotAutomatically": "Транзакция записана сотрудником: {{transactionHash}} · Завершена <time/>. Автоматической проверки в блокчейне не было.",
     "lastMatchedProviderCheck": "Последняя совпавшая проверка провайдера: <content/>",
     "destinationAtThisRevision": "Адрес назначения в этой редакции: {{address}}",
-    "providerReference": "Ссылка провайдера {{providerId}}"
+    "providerReference": "Ссылка провайдера {{providerId}}",
+    "revisionNumber": "Редакция {{version}}",
+    "attemptId": "Попытка {{id}}"
   },
   "policyWorkspace": {
     "checkingPaymentPolicy": "Проверяем правила оплаты…",
@@ -817,5 +815,29 @@
     "missed_target": "Условия при недостижении цели",
     "refund_basis": "Условия расчёта возврата",
     "refund_fees": "Условия комиссий за возврат"
+  },
+  "staffLine": {
+    "unknownState": "Сверка · состояние {{state}}",
+    "new": "Подготовка оплаты",
+    "creating": "Запрос ссылки на оплату",
+    "uncertain": "Создание счёта не подтверждено · сверка",
+    "awaiting_payment": "Ожидание оплаты от клиента",
+    "confirming": "Средства обнаружены · обрабатываются провайдером",
+    "settled": "Проверено и зачислено на заказ",
+    "closed": "Оплата закрыта",
+    "exception": "Требуется финансовая проверка",
+    "underpaid": "Недоплата · требуется финансовая проверка",
+    "overpaid": "Переплата · заказ оплачен, излишек записан для проверки",
+    "network_review": "Средства зафиксированы · сеть проверяется",
+    "wrong_route": "Другой актив или сеть · требуется финансовая проверка",
+    "timing_review": "Поступило после окна оплаты · требуется проверка",
+    "retired_contract": "Средства по закрытому соглашению · заказ не возобновлён",
+    "duplicate_payment": "Соглашение уже оплачено · лишние средства требуют проверки",
+    "payment_reversed": "Провайдер сообщил об отмене платежа · работа приостановлена",
+    "invoice_uncertain": "Создание счёта не подтверждено · проверка",
+    "reviewCount_one": "Сверка · {{count, number}} платёж провайдера требует проверки",
+    "reviewCount_few": "Сверка · {{count, number}} платежа провайдера требуют проверки",
+    "reviewCount_many": "Сверка · {{count, number}} платежей провайдера требуют проверки",
+    "reviewCount_other": "Сверка · {{count, number}} платежа провайдера требуют проверки"
   }
 }

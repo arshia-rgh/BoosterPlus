@@ -79,8 +79,10 @@ export function endsWithinDay(endsAt: string, now: number) {
 export function useFeaturedClock(
   ends: readonly string[],
   snapshot: object | null,
+  /** A server read time, so offers render before hydration (BT-06). */
+  initial = 0,
 ) {
-  const [now, setNow] = useState(0);
+  const [now, setNow] = useState(initial);
   const signature = ends.join("|");
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;

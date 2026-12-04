@@ -86,11 +86,11 @@ for (const [language, catalog] of Object.entries(catalogs)) {
             ),
           ),
         ).toBeVisible();
-        const tab =
+        const heading =
           portal === "admin"
-            ? catalog.identity.adminSignInTitle
-            : catalog.identity.proSignInTitle;
-        expect(document.title).toBe(`${tab} — PLAYORA`);
+            ? catalog.identity.signInToPLAYORAAdmin
+            : catalog.identity.signInToPLAYORAPro;
+        expect(document.title).toBe(`${heading} — PLAYORA`);
         fireEvent.click(
           screen.getByRole("button", {
             name: catalog.identity.needAccessToThisWorkspace,
@@ -121,7 +121,6 @@ for (const [language, catalog] of Object.entries(catalogs)) {
         "identity",
         "metadata",
       ]);
-      const t = createTranslator(locale, loginResources, "metadata");
       render(
         <I18nProvider locale={locale} resources={loginResources}>
           <MemoryRouter initialEntries={["/login"]}>
@@ -134,13 +133,14 @@ for (const [language, catalog] of Object.entries(catalogs)) {
           name: catalog.identity.sendVerificationCode,
         }),
       ).toBeVisible();
-      expect(document.title).toBe(`${t("login.signIn")} — PLAYORA`);
+      expect(document.title).toBe(
+        `${catalog.identity.signInToPLAYORA} — PLAYORA`,
+      );
       const email = screen.getByLabelText(catalog.identity.emailAddress);
       expect(email).toHaveAttribute("type", "email");
-      expect(email.closest(".identity-section")).toHaveAttribute(
-        "data-method-divider",
-        catalog.identity.methodDivider,
-      );
+      expect(
+        document.querySelector(".google-sign-in")?.closest("form"),
+      ).toHaveAttribute("data-method-divider", catalog.identity.methodDivider);
       const consent = screen.getByRole("checkbox");
       expect(consent.closest("label")).toHaveTextContent(
         catalog.identity.acceptAccountTerms.replace(/<\/?terms>/g, ""),

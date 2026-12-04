@@ -85,7 +85,6 @@
     "reviewAndPublication": "Review and publication",
     "reviewPublish": "Review & publish",
     "reviewSavedDraft": "Review the saved draft and its publication checks before publishing.",
-    "revisionSuffix": "· revision {{revision}}",
     "saveChanges": "Save changes",
     "savedDraftPreview": "Saved draft preview",
     "savedRevisionNumber": "Saved revision {{revision}}",
@@ -101,7 +100,13 @@
     "variantSummary": "{{name}} · {{price}} · {{minimum}}–{{maximum}} hours",
     "viewReleaseHistory": "View release history",
     "waitForTheCurrentActionToFinish": "Wait for the current action to finish before leaving.",
-    "youHaveUnsavedCatalogEdits": "You have unsaved catalog edits."
+    "youHaveUnsavedCatalogEdits": "You have unsaved catalog edits.",
+    "gameCatalogs": "Game catalogs",
+    "gamesColumnGame": "Game",
+    "gamesColumnSlug": "Slug",
+    "gamesColumnStatus": "Status",
+    "gamesColumnRevision": "Revision",
+    "viewGame": "View {{game}}"
   },
   "articlePromotionTarget": {
     "checkingSelectedArticle": "Checking selected article…",
@@ -209,7 +214,25 @@
     "statusRevision": "· {{status}} · revision {{revision}}",
     "theEndInstantIsExclusiveEnterAn": "The end instant is exclusive. Enter an ISO timestamp with a timezone.",
     "yourDraftIsBasedOnTheLatest": "Your draft is based on the latest saved revision.",
-    "zeroMeansUnlimitedHeldAndRedeemedUses": "Zero means unlimited. Held and redeemed uses count across every revision; editing or refunding a coupon does not reset its usage."
+    "zeroMeansUnlimitedHeldAndRedeemedUses": "Zero means unlimited. Held and redeemed uses count across every revision; editing or refunding a coupon does not reset its usage.",
+    "viewCode": "View {{code}}",
+    "facts": {
+      "all": "All",
+      "none": "None",
+      "name": "Name",
+      "status": "Status",
+      "statusValue": "{{status}} · revision {{revision}}",
+      "discount": "Discount",
+      "fixedAmount": "{{value}} minor units {{currency}}",
+      "minimumSubtotal": "Minimum subtotal (minor units)",
+      "maximumDiscount": "Maximum discount (minor units)",
+      "games": "Games",
+      "services": "Services",
+      "packages": "Packages",
+      "categories": "Categories",
+      "runs": "Runs",
+      "runsRange": "<start/> to <end/>"
+    }
   },
   "couponValidation": {
     "chooseAtLeastOneCategory": "Choose at least one category.",

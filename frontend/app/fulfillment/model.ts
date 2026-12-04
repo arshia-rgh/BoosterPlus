@@ -48,6 +48,26 @@ const nextStepSchema = z.object({
   fields: z.array(z.string()).optional(),
   case_open: z.boolean().optional(),
 });
+/**
+ * H3 (round 10): an order's climb from its shared answers (backend-fields.md
+ * "Rank route"). `rank` is the option key for the emblem, `label` the public
+ * name; absent when either end isn't shared.
+ */
+const rankRouteEndSchema = z.object({
+  rank: z.string(),
+  label: z.string(),
+  units: z
+    .string()
+    .regex(/^[0-9]{1,6}$/)
+    .optional(),
+  units_display: z.string().optional(),
+});
+export const rankRouteSchema = z.object({
+  from: rankRouteEndSchema,
+  to: rankRouteEndSchema,
+});
+export type RankRoute = z.infer<typeof rankRouteSchema>;
+
 export const workSchema = z.object({
   earnings_id: z.string().optional(),
   pay_agreement_state: z.string().optional(),
@@ -74,6 +94,10 @@ export const workSchema = z.object({
   version: z.number().int(),
   game: z.string(),
   service: z.string(),
+  // H3: the public service name and the climb (booster and admin reads).
+  // J1 (round 11): a malformed optional field is dropped, never fatal.
+  service_name: z.string().optional().catch(undefined),
+  rank_route: rankRouteSchema.optional().catch(undefined),
   state: z.string(),
   mode: z.enum(["account", "together"]),
   secret_hours: z.number().int(),

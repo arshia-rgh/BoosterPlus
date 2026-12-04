@@ -4,12 +4,21 @@ import { Icon } from "../ui/icon";
 import { createFormatters } from "../i18n/format";
 import type { Locale } from "../i18n/locale";
 import { createTranslator, type Translator } from "../i18n/runtime";
+import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
+import { separator } from "../ui/separators";
+import { RecordReturn } from "../ui/record-return";
+import { useListRetry } from "../ui/list-retry";
+import { RegionError } from "../ui/feedback";
+import { StaffRefresh } from "../ui/list-rows";
+import { useRefreshOnReturn } from "../ui/refresh-on-return";
+import { routeLine, serviceTitle } from "../fulfillment/work-presentation";
 import { ListFilters } from "../ui/list-filters";
 import { formatDate, useTimeZone } from "../ui/format";
 import { financeViewPath } from "../payments/finance-views";
 import { LocalTime } from "../ui/local-time";
 import { Disclosure } from "../ui/primitives/disclosure";
+import { PhoneEditNote } from "../admin/editor-lock";
 import { useState, useRef } from "react";
 import { Link, useParams, useSearchParams } from "../portal-router";
 import { useResource } from "../orders/resource";
@@ -47,7 +56,7 @@ export function EarningsList({ admin = false }: { admin?: boolean }) {
   return <EarningsListView admin={admin} key={params.toString()} />;
 }
 function EarningsListView({ admin }: { admin: boolean }) {
-  const { t, locale, formatMoney, formatNumber } = useI18n("earnings");
+  const { t, i18n, locale, formatMoney, formatNumber } = useI18n("earnings");
   const [params, setParams] = useSearchParams();
   const order = admin ? (params.get("order_id") ?? "") : "";
   const query = new URLSearchParams({
@@ -65,31 +74,62 @@ function EarningsListView({ admin }: { admin: boolean }) {
     prefix(admin) + "?" + query.toString(),
     earningsPageSchema,
   );
+  const { region, retry } = useListRetry(query.toString(), resource);
+  useRefreshOnReturn(resource.reload);
   const changePage = (after: string) => {
     setParams({ ...Object.fromEntries(params), after });
   };
   return (
-    <section className="catalog-section wallet-admin">
+    <section className="catalog-section wallet-admin" ref={region}>
+      {/* The booster page h1 is already "Your earnings"; the section names
+          what it lists instead of repeating it (07 review R13). */}
       <h2>
         {admin
           ? t("earnings:copy.boosterEarnings", {
               defaultValue: "Booster earnings",
             })
-          : t("earnings:copy.yourEarnings", { defaultValue: "Your earnings" })}
-      </h2>
-      <p>
-        {admin
-          ? t("earnings:page.agreementStaff", {
-              defaultValue:
-                "Each agreement records the net USD for the booster’s share of the work. Approved completion and wallet release are separate steps.",
-            })
-          : t("earnings:page.agreementBooster", {
-              defaultValue:
-                "Each agreement records the net USD for your share of the work. Approved completion and wallet release are separate steps.",
+          : t("earnings:page.payAgreements", {
+              defaultValue: "Pay agreements",
             })}
-      </p>
+      </h2>
+      {admin ? (
+        <p>
+          {t("earnings:page.agreementStaff", {
+            defaultValue:
+              "Each agreement records the net USD for the booster’s share of the work. Approved completion and wallet release are separate steps.",
+          })}
+        </p>
+      ) : (
+        <>
+          {/* R-096: one line here; the rules sit in "How pay works". */}
+          <p>
+            {t("earnings:page.netPayYouAgreedForEachPieceOfWork", {
+              defaultValue: "The net pay you agreed for each piece of work.",
+            })}
+          </p>
+          <Disclosure
+            className="earnings-pay-rules"
+            summary={t("earnings:page.howPayWorks", {
+              defaultValue: "How pay works",
+            })}
+          >
+            <p>
+              {t("earnings:page.payRulesAgreedPay", {
+                defaultValue:
+                  "Each assignment has a pay you agreed to, in net USD. When the work is accepted, staff approve a separate release, and only then does that pay reach your wallet.",
+              })}
+            </p>
+            <p>
+              {t("earnings:page.payRulesFinalPay", {
+                defaultValue:
+                  "If an order is cancelled, refunded or reassigned, staff set your final pay, up to the amount you agreed, and tell you the amount and why.",
+              })}
+            </p>
+          </Disclosure>
+        </>
+      )}
       {!admin && (
-        <Link to="/booster/wallet">
+        <Link className="standalone-link" to="/booster/wallet">
           {t("page.openEarningsWallet", {
             defaultValue: "Open earnings wallet",
           })}
@@ -152,16 +192,31 @@ function EarningsListView({ admin }: { admin: boolean }) {
           }}
         />
       )}
-      <div className="admin-list-actions">
-        <Action
-          variant="secondary"
-          disabled={resource.loading}
-          onClick={resource.reload}
-        >
-          {t("page.refreshEarnings", { defaultValue: "Refresh earnings" })}
-        </Action>
-      </div>
-      <ErrorNotice error={resource.error} />
+      {/* R-013: the admin earnings list is a finance queue and keeps the
+          staff refresh; the booster's own page re-reads on return. */}
+      {admin && (
+        <div className="admin-list-actions">
+          <StaffRefresh
+            loading={resource.loading}
+            requestedAt={resource.requestedAt}
+            reload={resource.reload}
+          />
+        </div>
+      )}
+      {admin ? (
+        <ErrorNotice error={resource.error} />
+      ) : (
+        !!resource.error && (
+          <RegionError
+            error={resource.error}
+            message={t("page.yourEarningsCouldntLoad", {
+              defaultValue: "Your earnings couldn’t load.",
+            })}
+            retry={retry}
+            busy={resource.loading}
+          />
+        )
+      )}
       {resource.loading && (
         <p role="status">
           {t("page.loadingEarnings", { defaultValue: "Loading earnings…" })}
@@ -212,7 +267,11 @@ function EarningsListView({ admin }: { admin: boolean }) {
                           defaultValue: "Accepted net across all shares",
                         })}
                       </dt>
-                      <dd>{formatMoney(resource.data.totals.agreed_minor)}</dd>
+                      <dd>
+                        <span className="money">
+                          {formatMoney(resource.data.totals.agreed_minor)}
+                        </span>
+                      </dd>
                     </div>
                     <div>
                       <dt>
@@ -221,7 +280,9 @@ function EarningsListView({ admin }: { admin: boolean }) {
                         })}
                       </dt>
                       <dd>
-                        {formatMoney(resource.data.totals.released_minor)}
+                        <span className="money">
+                          {formatMoney(resource.data.totals.released_minor)}
+                        </span>
                       </dd>
                     </div>
                     <div>
@@ -230,7 +291,11 @@ function EarningsListView({ admin }: { admin: boolean }) {
                           defaultValue: "Agreed, not yet released",
                         })}
                       </dt>
-                      <dd>{formatMoney(resource.data.totals.pending_minor)}</dd>
+                      <dd>
+                        <span className="money">
+                          {formatMoney(resource.data.totals.pending_minor)}
+                        </span>
+                      </dd>
                     </div>
                   </dl>
                 </>
@@ -245,7 +310,7 @@ function EarningsListView({ admin }: { admin: boolean }) {
             </section>
           )}
           {!resource.data.earnings.length && (
-            <p>
+            <p data-list-result tabIndex={-1}>
               {t("page.noPayAgreementsInThisViewWork", {
                 defaultValue:
                   "No pay agreements in this view. Work assigned before earnings agreements were introduced does not create an inferred balance.",
@@ -255,37 +320,78 @@ function EarningsListView({ admin }: { admin: boolean }) {
           {resource.data.earnings.map((item) => (
             <article className="wallet-record" key={item.id}>
               <h3>
-                <Link to={prefix(admin) + "/" + item.id}>
-                  {item.game} · {item.service}
+                <Link
+                  data-list-result
+                  to={prefix(admin) + "/" + item.id}
+                  state={
+                    admin ? { earningsSearch: params.toString() } : undefined
+                  }
+                >
+                  {serviceTitle(item, t)}
+                  {separator}
+                  {item.game}
                 </Link>
               </h3>
+              {item.rank_route && (
+                <p className="earnings-route">{routeLine(item.rank_route)}</p>
+              )}
               <strong>
                 {item.released ||
                 item.accepted_agreement ||
-                item.agreement.state === "accepted"
-                  ? t("earnings:page.agreedNet", {
-                      defaultValue: "{{amount}} agreed net",
+                item.agreement.state === "accepted" ? (
+                  <Trans
+                    i18n={i18n}
+                    t={t}
+                    i18nKey="earnings:page.agreedNet"
+                    defaults="<money>{{amount}}</money> agreed net"
+                    values={{
                       amount: formatMoney(
                         item.released?.net_minor ??
                           item.accepted_agreement?.net_minor ??
                           item.agreement.net_minor,
                       ),
-                    })
-                  : t("earnings:page.proposedNet", {
-                      defaultValue: "{{amount}} proposed net",
-                      amount: formatMoney(item.agreement.net_minor),
-                    })}
+                    }}
+                    components={{ money: <span className="money" /> }}
+                  />
+                ) : (
+                  <Trans
+                    i18n={i18n}
+                    t={t}
+                    i18nKey="earnings:page.proposedNet"
+                    defaults="<money>{{amount}}</money> proposed net"
+                    values={{ amount: formatMoney(item.agreement.net_minor) }}
+                    components={{ money: <span className="money" /> }}
+                  />
+                )}
               </strong>
               {item.accepted_agreement &&
                 item.agreement.state === "proposed" && (
                   <p>
-                    {t("earnings:page.proposedRevision", {
-                      defaultValue: "Proposed revision: {{amount}} net",
-                      amount: formatMoney(item.agreement.net_minor),
-                    })}
+                    <Trans
+                      i18n={i18n}
+                      t={t}
+                      i18nKey="earnings:page.proposedRevision"
+                      defaults="Proposed revision: <money>{{amount}}</money> net"
+                      values={{ amount: formatMoney(item.agreement.net_minor) }}
+                      components={{ money: <span className="money" /> }}
+                    />
                   </p>
                 )}
-              <p>{earningsStatus(item, t, locale)}</p>
+              {item.final ? (
+                // AA2 (D1): the final amount takes the money style.
+                <p>
+                  <Trans
+                    i18n={i18n}
+                    t={t}
+                    i18nKey="earnings:page.finalPay"
+                    defaults={"Final pay\u00a0· <money>{{amount}}</money>"}
+                    values={{ amount: formatMoney(item.agreement.net_minor) }}
+                    components={{ money: <span className="money" /> }}
+                  />
+                </p>
+              ) : (
+                <p>{earningsStatus(item, t, locale)}</p>
+              )}
               {admin && (
                 <p>
                   {item.booster_name ||
@@ -595,6 +701,7 @@ function ReleaseDialog({
   }
   return (
     <FormDialog
+      money
       title={t("earnings:sentences.pay2", {
         defaultValue: "Pay {{name}} {{amount}}?",
         name: name,
@@ -1121,7 +1228,7 @@ function WithdrawOffer({
 }
 
 export function EarningsDetail({ admin = false }: { admin?: boolean }) {
-  const { t, locale, formatMoney } = useI18n("earnings");
+  const { t, i18n, locale, formatMoney } = useI18n("earnings");
   const id = useParams().id ?? "";
   const resource = useResource(prefix(admin) + "/" + id, earningsSchema);
   const item = resource.data;
@@ -1134,14 +1241,14 @@ export function EarningsDetail({ admin = false }: { admin?: boolean }) {
   return (
     <section className="catalog-section wallet-admin earnings-detail">
       <div className="earnings-utilities">
-        <Link
+        <RecordReturn
           to={admin ? financeViewPath("booster-earnings") : "/booster/earnings"}
         >
           <Icon name="arrow-left" directional />
           {admin
             ? t("earnings:page.backStaff", { defaultValue: "Booster pay" })
             : t("earnings:page.backBooster", { defaultValue: "Your earnings" })}
-        </Link>
+        </RecordReturn>
         <button
           type="button"
           className="text-button"
@@ -1160,8 +1267,13 @@ export function EarningsDetail({ admin = false }: { admin?: boolean }) {
       {item && status && !resource.error && (
         <>
           <h2>
-            {item.game} · {item.service}
+            {serviceTitle(item, t)}
+            {separator}
+            {item.game}
           </h2>
+          {item.rank_route && (
+            <p className="earnings-route">{routeLine(item.rank_route)}</p>
+          )}
           <p className="earnings-sub">
             {admin ? (
               <>
@@ -1197,12 +1309,17 @@ export function EarningsDetail({ admin = false }: { admin?: boolean }) {
               <p role="status">{status.line}</p>
             </div>
           )}
-          <AgreementActions
-            key={item.id + ":" + String(item.version)}
-            item={item}
-            admin={admin}
-            reload={resource.reload}
-          />
+          {admin && !item.released && <PhoneEditNote />}
+          {!item.released && (
+            <div data-edit-entry={admin ? "" : undefined}>
+              <AgreementActions
+                key={item.id + ":" + String(item.version)}
+                item={item}
+                admin={admin}
+                reload={resource.reload}
+              />
+            </div>
+          )}
           <dl className="earnings-status-facts">
             <div>
               <dt>
@@ -1213,13 +1330,20 @@ export function EarningsDetail({ admin = false }: { admin?: boolean }) {
                     })}
               </dt>
               <dd>
-                {formatMoney(agreedPay(item) || item.agreement.net_minor)}
+                <span className="money">
+                  {formatMoney(agreedPay(item) || item.agreement.net_minor)}
+                </span>
                 {item.final && item.final_from_minor && (
                   <small>
-                    {t("earnings:page.agreedParenthesis", {
-                      defaultValue: " (agreed {{amount}})",
-                      amount: formatMoney(item.final_from_minor),
-                    })}
+                    {" "}
+                    <Trans
+                      i18n={i18n}
+                      t={t}
+                      i18nKey="earnings:page.agreedParenthesis"
+                      defaults="(agreed <money>{{amount}}</money>)"
+                      values={{ amount: formatMoney(item.final_from_minor) }}
+                      components={{ money: <span className="money" /> }}
+                    />
                   </small>
                 )}
               </dd>
@@ -1227,9 +1351,13 @@ export function EarningsDetail({ admin = false }: { admin?: boolean }) {
             <div>
               <dt>{t("page.paidOut", { defaultValue: "Paid out" })}</dt>
               <dd>
-                {item.released
-                  ? formatMoney(item.released.net_minor)
-                  : t("earnings:copy.notYet", { defaultValue: "Not yet" })}
+                {item.released ? (
+                  <span className="money">
+                    {formatMoney(item.released.net_minor)}
+                  </span>
+                ) : (
+                  t("earnings:copy.notYet", { defaultValue: "Not yet" })
+                )}
               </dd>
             </div>
             <div>
@@ -1264,10 +1392,14 @@ export function EarningsDetail({ admin = false }: { admin?: boolean }) {
               item.agreement.id !== item.accepted_agreement.id && (
                 <>
                   <h3>
-                    {t("earnings:page.newOffer", {
-                      defaultValue: "New offer · {{amount}}",
-                      amount: formatMoney(item.agreement.net_minor),
-                    })}
+                    <Trans
+                      i18n={i18n}
+                      t={t}
+                      i18nKey="earnings:page.newOffer"
+                      defaults="New offer · <money>{{amount}}</money>"
+                      values={{ amount: formatMoney(item.agreement.net_minor) }}
+                      components={{ money: <span className="money" /> }}
+                    />
                   </h3>
                   <p className="payment-policy">{item.agreement.terms}</p>
                 </>

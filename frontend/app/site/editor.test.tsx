@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  within,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, expect, it, vi } from "vitest";
 import { useResource } from "../orders/resource";
@@ -61,9 +67,16 @@ it("preserves a dirty content draft across preview and prompts before changing k
   expect(await screen.findByLabelText("Headline", { exact: true })).toHaveValue(
     "Unsent headline",
   );
-  fireEvent.change(screen.getByLabelText("Editor", { exact: true }), {
-    target: { value: "retention" },
-  });
+  // R-084: the editor is a segmented button group.
+  const editors = screen.getByRole("group", { name: "Editor" });
+  expect(
+    within(editors).getByRole("button", { name: "Homepage" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(
+    within(editors).getByRole("button", {
+      name: "Deletion retention policy (owner)",
+    }),
+  );
   await screen.findByText("Keep your content draft?");
   fireEvent.click(screen.getByRole("button", { name: "Keep editing content" }));
   expect(screen.getByLabelText("Headline", { exact: true })).toHaveValue(

@@ -35,6 +35,7 @@ export function NewArticleLink() {
   return (
     <Link
       className="ui-button"
+      data-edit-entry
       to={`?${next.toString()}`}
       preventScrollReset
       aria-disabled={params.get("new") === "1" || undefined}
@@ -69,6 +70,7 @@ function CreateArticle({ search }: { search: string }) {
       aria-label={t("list.createAnArticle", {
         defaultValue: "Create an article",
       })}
+      data-edit-entry
     >
       <div className="news-create-panel">
         <h2 ref={heading} tabIndex={-1}>

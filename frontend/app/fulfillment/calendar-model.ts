@@ -1,4 +1,5 @@
 import { z } from "../validation";
+import { formatDate } from "../i18n/date";
 import type { Locale } from "../i18n/locale";
 export const localTimeSchema = z.object({
   local: z.string(),
@@ -76,18 +77,17 @@ export function localInput(instant: string, zone: string) {
     parts.find((p) => p.type === type)?.value ?? "";
   return `${part("year")}-${part("month")}-${part("day")}T${part("hour")}:${part("minute")}`;
 }
+/** "Sat 15 Nov, 19:00", with the zone only when it is not the viewer's (R-006). */
 export function timeLabel(
   instant: string,
   zone: string,
   locale: Locale = "en",
+  viewerZone = Intl.DateTimeFormat().resolvedOptions().timeZone,
 ) {
-  return (
-    new Intl.DateTimeFormat(locale === "en" ? "en-US" : locale, {
-      timeZone: zone,
-      dateStyle: "medium",
-      timeStyle: "short",
-    }).format(new Date(instant)) +
-    " · " +
-    zone
-  );
+  return formatDate(instant, {
+    locale,
+    style: "session",
+    timeZone: zone,
+    viewerZone,
+  });
 }

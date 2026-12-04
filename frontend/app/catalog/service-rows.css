@@ -1,0 +1,99 @@
+/* Service rows (R-034, R-039; home and game hub): whole-card links, text-led
+   with one real figure, each led by its service picture. Hover: border
+   jade 40 % over --dur-hover (P-4); no picture swap, no lift. */
+@layer features {
+  .service-rows {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .service-row {
+    /* D1b: a text-size-aware stack (below). */
+    container-type: inline-size;
+    display: flex;
+    /* Wraps only when enlarged text gives the text its own line (D1b). */
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+    box-sizing: border-box;
+    block-size: 100%;
+    min-block-size: 88px;
+    padding: var(--card-pad);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface-1);
+    color: var(--text);
+    text-decoration: none;
+    transition: border-color var(--dur-hover) var(--ease-out);
+  }
+  @media (hover: hover) {
+    .service-row:not([data-paused]):hover {
+      border-color: color-mix(in srgb, var(--action) 40%, transparent);
+    }
+  }
+  .service-row[data-paused] {
+    color: var(--text-muted);
+  }
+  /* Every row leads with its 96 × 72 picture on the same --surface-2 plate
+     (4 December 2026), so no row's visual is framed or sized apart. */
+  .service-row-picture {
+    display: block;
+    flex: none;
+    overflow: hidden;
+    inline-size: 96px;
+    block-size: 72px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+  }
+  .service-row-picture img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+  .service-row-text {
+    display: grid;
+    flex: 1;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+  .service-row-name {
+    font-size: var(--fs-h3);
+    font-weight: 600;
+  }
+  .service-row-line {
+    color: var(--text-muted);
+  }
+  .service-row-figure {
+    color: var(--text);
+    font-size: var(--fs-small);
+    font-variant-numeric: tabular-nums;
+  }
+  .service-row-paused {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .service-row-go {
+    flex: none;
+    /* Stays at the row's end when enlarged text wraps under the plate. */
+    margin-inline-start: auto;
+    color: var(--text-subtle);
+  }
+  @media (min-width: 768px) {
+    .service-rows {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  /* D1b (27 November): narrow in em means enlarged text (at 100% a 320 px
+     phone's row is 18em, at 200% 9em). Then the text takes its own line
+     under the picture instead of pushing past the row; normal sizes never
+     reach this. */
+  @container (inline-size < 12em) {
+    .service-row-text {
+      flex-basis: 100%;
+      min-inline-size: 0;
+    }
+  }
+}

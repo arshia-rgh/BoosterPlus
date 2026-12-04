@@ -82,7 +82,7 @@
     "replaceMyExistingRecoveryCodes": "更换我现有的恢复代码",
     "activeSessions": "活跃会话",
     "sessionInformationDidNotMatchThisWorkspace": "会话信息与此工作区不匹配。请刷新此页面后重试。",
-    "noActiveSessionsWereReturnedRefreshTo": "未返回活跃会话。请刷新以检查登录状态。",
+    "noActiveSessionsWereReturnedRefreshTo": "未找到活跃会话。请刷新以检查登录状态。",
     "signOutEverywhere": "退出所有设备",
     "signOutThisAccountEverywhere": "将此账户从所有设备退出",
     "accountSettings": "账户设置",
@@ -112,11 +112,7 @@
     "yourVerifiedEmailRemainsAvailableAllSessions": "已验证的邮箱仍可使用。所有会话都将结束。",
     "disconnectGoogleAndSignOut": "解除 Google 关联并退出",
     "signOut": "退出登录",
-    "signInSteps": "登录步骤",
-    "1VerifyEmailOrGoogle": "1 · 验证邮箱或 Google",
-    "2VerifyAuthenticator": "2 · 验证身份验证器",
     "loadingYourWorkspace": "正在加载您的工作区…",
-    "googleSignInIsCurrentlyUnavailableContinueWith": "目前无法通过 Google 登录。请使用邮箱继续。",
     "enterYourAuthenticatorCodeToFinishSigning": "请输入身份验证器代码以完成登录。",
     "youDoNotHaveAccessToThis": "您无权访问此门户。",
     "boosterWorkspaceShortcuts": "代练工作区快捷方式",
@@ -162,7 +158,6 @@
     "ifYouHaveNoRemainingCodesContact": "如果没有剩余代码，请通过既有的员工联系渠道联系 PLAYORA 管理员，申请访问权限审核。",
     "weCouldnTLoadYourSessions": "无法加载您的会话。",
     "loadingSessions": "正在加载会话…",
-    "refreshSessions": "刷新会话",
     "thisDevice": "此设备",
     "otherSession": "其他会话",
     "signOutThisDevice": "退出此设备",
@@ -175,8 +170,6 @@
     "emailPreferencesSaved": "电子邮件偏好已保存。",
     "activeSessionsAndSignOutOptions": "活动会话和退出选项",
     "emailAndLinkedGoogleAccount": "电子邮件和关联的 Google 账户",
-    "adminSignInTitle": "管理员登录",
-    "proSignInTitle": "Pro 门户登录",
     "signInToPLAYORAAdmin": "登录 PLAYORA Admin",
     "signInToPLAYORAPro": "登录 PLAYORA Pro",
     "signInToPLAYORA": "登录 PLAYORA",
@@ -189,7 +182,6 @@
     "connectionUnavailable": "连接不可用",
     "checkingConnection": "正在检查连接…",
     "retryConnection": "重试连接",
-    "signInOrCreateYourAccount": "登录或创建账户",
     "needAccessToThisWorkspace": "需要访问此工作区？",
     "saveYourRecoveryCodesToFinishSigning": "请保存恢复代码以完成登录。",
     "openingYourWorkspace": "正在打开您的工作区…",
@@ -214,9 +206,14 @@
     "verified": "已验证",
     "emailOrderUpdates": "通过电子邮件接收订单更新",
     "googleWorkspaceUnavailable": "此 Google 账户无法访问{{portal}}工作区。请让所有者在此工作区中添加或恢复您的账户。",
-    "staffSignInInstructions": "请使用所有者添加到{{portal}}工作区的账户。通过电子邮件或 Google 验证后，请使用身份验证器确认身份。",
+    "staffSignInInstructions": "请使用受邀的{{portal}}账户。完成电子邮件或 Google 验证后，还需使用身份验证器确认。",
     "askWorkspaceAccess": "请让所有者在“{{group}} → {{section}}”中选择{{portal}}工作区并添加您的电子邮件地址。其他工作区的账户无法访问此处。",
-    "boosterDestinations": "打开您的<orders>已分配订单工作区</orders>或<calendar>可用时间日历</calendar>。"
+    "boosterDestinations": "打开您的<orders>已分配订单工作区</orders>或<calendar>可用时间日历</calendar>。",
+    "verify": "验证",
+    "enterTheCodeFromYourAuthenticatorApp": "请输入身份验证器应用中的代码。",
+    "notYou": "不是您？",
+    "signingOut": "正在退出登录…",
+    "googleSignInIsUnavailableRightNow": "目前无法使用 Google 登录。"
   },
   "mfaSetup": {
     "scanThisCodeWithYourAuthenticatorApp": "使用身份验证器应用扫描此二维码，然后输入其六位数代码。",
@@ -230,7 +227,11 @@
   },
   "displayPreferences": {
     "languageAndTimes": "语言和时间",
-    "datesAndTimesUseYourDeviceSTimezone": "除非标注为 UTC，否则日期和时间均使用您设备的时区。"
+    "datesAndTimesUseYourDeviceSTimezone": "除非标注为 UTC，否则日期和时间均使用您设备的时区。",
+    "motion": "动效",
+    "appliesAtOnce": "立即生效。",
+    "followDevice": "跟随设备",
+    "reduceMotion": "减少动效"
   },
   "privateCopy": {
     "copied": "已复制。",
@@ -315,7 +316,6 @@
     "terms_required": "请接受当前账户条款以继续。",
     "identity_conflict": "无法关联或更改此身份。请先使用现有方式登录。",
     "rate_limited": "尝试次数过多。请等待几分钟后重试。",
-    "unknown": "操作未成功。请重试。如果再次发生，请将此代码发送给支持：{{code}}。",
     "unavailable": "服务不可用。请重试。",
     "connection": "无法连接到 PLAYORA。请检查连接后重试。您的文字仍保留在此。",
     "retryAfter": "尝试次数过多。请在 {{time}} 后重试。",
@@ -329,7 +329,9 @@
     "local_identity_confirmed_select_reveal_again_to": "身份已确认。请再次选择“显示”以查看此信息。",
     "local_finish_signing_in_to_this_workspace": "请先完成此工作区的登录。",
     "local_verification_cancelled_you_can_continue_when": "验证已取消。您准备好后可以继续。",
-    "local_your_sign_in_changed_review_this": "您的登录状态已更改。请重新检查此页面。"
+    "local_your_sign_in_changed_review_this": "您的登录状态已更改。请重新检查此页面。",
+    "tryAgain": "操作未成功。请重试。",
+    "tryAgainReference": "操作未成功。请重试。如果再次发生，请将此参考编号发送给支持：{{reference}}。"
   },
   "portal": {
     "customer": "客户",

@@ -18,6 +18,7 @@ import { Action, ErrorNotice, Text } from "../catalog/controls";
 import { ListFilters } from "../ui/list-filters";
 import { post } from "../identity/api";
 import { useResource } from "../orders/resource";
+import { Skeleton } from "../ui/primitives";
 import {
   jobSchema,
   jobStateSchema,
@@ -115,7 +116,8 @@ function TaskDetail({ job, reload }: { job: Job; reload: () => void }) {
       })}
       tabIndex={-1}
     >
-      <h3>{kindLabel(job.kind, t)}</h3>
+      {/* D2 (round 29): the task is a section under the page's h1. */}
+      <h2 className="section-heading">{kindLabel(job.kind, t)}</h2>
       <p>
         {t("operations:messages.automaticAttempts", {
           defaultValue:
@@ -368,6 +370,11 @@ export default function BackgroundJobs() {
         />
       )}
       {open && <TaskDetail key={open.id} job={open} reload={resource.reload} />}
+      {selected && !resource.data && !resource.error && (
+        <section className="catalog-section task-pending" aria-hidden="true">
+          <Skeleton label="" lines={6} />
+        </section>
+      )}
       {selected && resource.data && !open && (
         <p role="status">
           {t("jobs.thatTaskIsNotOnThisPage", {

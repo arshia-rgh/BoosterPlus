@@ -171,8 +171,9 @@ const normalStates: Case[] = [
     order: before("awaiting_payment"),
     row: [
       "Customer's turn",
-      "Waiting for payment.",
-      "You can choose a booster once it's paid.",
+      // R-092: staff words; nothing is asked of staff yet.
+      "Nothing to do until the customer pays.",
+      "",
       "Check payment",
     ],
   },
@@ -255,7 +256,8 @@ const normalStates: Case[] = [
     blockers: [],
     row: [
       "Your turn",
-      "You're working on this: 40%.",
+      // R-092: the percentage is the record's progress bar, not the line.
+      "You're working on this.",
       "Keep the customer updated.",
       "Update progress",
     ],
@@ -478,7 +480,7 @@ const normalStates: Case[] = [
     row: [
       "Closed",
       "This order was cancelled.",
-      "Reason: Too slow. Refund news is under Help.",
+      "Reason: Too slow. Refund updates are under Help.",
       "Open Help",
     ],
   },
@@ -994,6 +996,27 @@ describe.each([
 });
 
 describe("what the banner leads with", () => {
+  it("marks a staff decision's way in, so an admin phone never offers it (round 14, S2)", () => {
+    const quote = orderClarity("admin", before("submitted"), null, null);
+    expect(quote.action).toEqual({
+      label: "Prepare quote",
+      section: "quote",
+      edit: true,
+    });
+    // Navigation to a conversation is not a decision.
+    const waiting = orderClarity(
+      "admin",
+      before("needs_information"),
+      null,
+      null,
+    );
+    expect(waiting.action?.edit).toBeUndefined();
+    // A customer's action is never marked.
+    expect(
+      orderClarity("customer", before("submitted"), null, null).action?.edit,
+    ).toBeUndefined();
+  });
+
   it("points a decided help request to Help even before a booster is assigned", () => {
     // Regression: with no work record the banner said "We're choosing your
     // booster." while the Help card asked the customer to act.
@@ -1160,5 +1183,41 @@ describe("the line under Start and Resume", () => {
     expect(resumeNeeds({ mode: "together" })).toContain(
       "a confirmed play time",
     );
+  });
+});
+
+describe("a failed work read (round 11, J1)", () => {
+  it("never claims there is no booster when the work read failed", () => {
+    const said = orderClarity(
+      "customer",
+      order({ work_unavailable: true }),
+      null,
+      null,
+    );
+    expect(said.headline).toBe("Progress can't load right now.");
+    expect(said.headline).not.toMatch(/choosing your booster/);
+  });
+});
+
+describe("a finished order with a review (round 11, J7)", () => {
+  it("never asks for a review that already exists", () => {
+    const said = orderClarity(
+      "customer",
+      order({ state: "completed", reviewed: true }),
+      work({ state: "completed" }),
+      null,
+    );
+    expect(said.headline).toBe("Your order is finished.");
+    expect(said.action).toBeUndefined();
+    expect(JSON.stringify(said)).not.toMatch(/leave a review/i);
+  });
+  it("still asks when there is none", () => {
+    const said = orderClarity(
+      "customer",
+      order({ state: "completed", reviewed: false }),
+      work({ state: "completed" }),
+      null,
+    );
+    expect(said.action?.label).toBe("Leave a review");
   });
 });

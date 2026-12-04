@@ -11,9 +11,10 @@ import {
   stateOption,
   states,
 } from "./model";
-import { orderKind } from "./presentation";
+import { productName } from "./product-names";
 import { ListFilters, type FilterValues } from "../ui/list-filters";
-import { ListPill, type ListTone } from "../ui/list-rows";
+import { IdentityRef } from "../ui/identity-ref";
+import { ListPill, type ListTone, StaffRefresh } from "../ui/list-rows";
 import {
   DataTable,
   SavedViews,
@@ -37,8 +38,53 @@ const filterKeys = [
   "from",
   "to",
 ] as const;
-// Only order IDs, never form bodies. Cleared at every identity boundary.
-const anchors = new Map<string, string>();
+// Only order IDs and where their row sat on screen, never form bodies.
+// Cleared at every identity boundary.
+type Anchor = { id: string; top: number };
+const anchors = new Map<string, Anchor>();
+
+/** The row, or its card below 1024: whichever is shown. */
+function shownRow(id: string) {
+  const matches = [
+    ...document.querySelectorAll<HTMLElement>(
+      `[data-order-id="${CSS.escape(id)}"]`,
+    ),
+  ];
+  return (
+    matches.find((element) => element.getClientRects().length > 0) ?? matches[0]
+  );
+}
+
+/** The sticky app header's height, so a row never lands under it. */
+function headerHeight() {
+  const value = parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue("--header-h"),
+  );
+  return Number.isFinite(value) ? value : 64;
+}
+
+/**
+ * R-090 (round 9, G2): back on the list, the row you opened returns to the
+ * place it had on screen, and its link has focus. If that place no longer
+ * fits (another width, or the list changed), the row is centred below the
+ * sticky header instead.
+ */
+export function restoreRow(anchor: Anchor) {
+  const row = shownRow(anchor.id);
+  if (!row) return false;
+  const rect = row.getBoundingClientRect();
+  const header = headerHeight();
+  const fits =
+    anchor.top >= header && anchor.top + rect.height <= window.innerHeight;
+  const target = fits
+    ? anchor.top
+    : header + Math.max(0, (window.innerHeight - header - rect.height) / 2);
+  window.scrollBy({ top: rect.top - target, behavior: "instant" });
+  row
+    .querySelector<HTMLElement>("a.data-table-row-link, a.data-table-card-link")
+    ?.focus({ preventScroll: true });
+  return true;
+}
 let epoch = 0;
 if (typeof window !== "undefined")
   window.addEventListener("boosterplus:session-changed", (event) => {
@@ -106,15 +152,21 @@ export default function AdminOrderList() {
   const resource = useResource(`${base}?${query.toString()}`, listingSchema);
   const listSearch = params.toString();
   const cacheKey = `${activePortal()}:${base}?${listSearch}`;
-  const anchor = useRef("");
+  const anchor = useRef<Anchor | null>(null);
+  // Once per visit: a later poll or refresh never moves the page.
+  const restored = useRef("");
   useEffect(() => {
     const remembered = anchors.get(cacheKey);
-    if (resource.data && remembered)
-      document
-        .querySelector<HTMLElement>(
-          `[data-order-id="${CSS.escape(remembered)}"]`,
-        )
-        ?.scrollIntoView({ block: "nearest" });
+    if (!resource.data || !remembered || restored.current === cacheKey) return;
+    restored.current = cacheKey;
+    // After the rows and the sticky header have their final layout, and
+    // after the router's own scroll restoration.
+    const frame = requestAnimationFrame(() => {
+      restoreRow(remembered);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+    };
   }, [cacheKey, resource.data]);
   useEffect(() => {
     const key = cacheKey,
@@ -138,7 +190,10 @@ export default function AdminOrderList() {
   );
   const filtered = Object.keys(values).length > 0;
   const remember = (order: Order) => () => {
-    anchor.current = order.id;
+    anchor.current = {
+      id: order.id,
+      top: shownRow(order.id)?.getBoundingClientRect().top ?? -1,
+    };
   };
   const record = (order: Order, section?: string) =>
     `${base}/${order.id}${section ? `?section=${section}` : ""}`;
@@ -153,9 +208,11 @@ export default function AdminOrderList() {
       header: t("adminList.customer", { defaultValue: "Customer" }),
       cell: (order) =>
         order.staff ? (
-          <span className="data-table-mono">
-            {order.staff.customer_id.slice(0, 8)}
-          </span>
+          <IdentityRef
+            kind="Customer"
+            id={order.staff.customer_id}
+            name={order.staff.customer_name}
+          />
         ) : (
           t("adminList.unavailable", { defaultValue: "Unavailable" })
         ),
@@ -163,14 +220,17 @@ export default function AdminOrderList() {
     {
       key: "game",
       header: t("adminList.game", { defaultValue: "Game" }),
+      // The product names the game in most views; shown from Columns.
+      defaultHidden: true,
       cell: (order) => order.game_name,
       sortValue: (order) => order.game_name,
     },
     {
       key: "product",
       header: t("adminList.product", { defaultValue: "Product" }),
-      cell: (order) => orderKind(order.kind, t),
-      sortValue: (order) => orderKind(order.kind, t),
+      // H3: the product's own name from the order snapshot, else its kind.
+      cell: (order) => productName(order, undefined, t),
+      sortValue: (order) => productName(order, undefined, t),
     },
     {
       key: "status",
@@ -206,9 +266,11 @@ export default function AdminOrderList() {
       }),
       cell: (order) =>
         order.staff?.assigned_id ? (
-          <span className="data-table-mono">
-            {order.staff.assigned_id.slice(0, 8)}
-          </span>
+          <IdentityRef
+            kind="Booster"
+            id={order.staff.assigned_id}
+            name={order.staff.assigned_name}
+          />
         ) : (
           <span className="data-table-quiet">
             {t("adminList.unassigned", { defaultValue: "Unassigned" })}
@@ -336,6 +398,54 @@ export default function AdminOrderList() {
           })
         }
         rowData={(order) => ({ "data-order-id": order.id })}
+        // R-089: a phone or tablet row is three lines: the reference and
+        // status, then customer · product, then the total and update time.
+        card={(order) => ({
+          badge: (
+            <ListPill tone={staffTone(order)}>
+              {orderStatusName(order)}
+            </ListPill>
+          ),
+          lines: [
+            <>
+              {order.staff ? (
+                <IdentityRef
+                  kind="Customer"
+                  id={order.staff.customer_id}
+                  name={order.staff.customer_name}
+                />
+              ) : (
+                t("adminList.customerUnavailable", {
+                  defaultValue: "Customer unavailable",
+                })
+              )}
+              {/* K2 (round 11): the product, title first. K1: each "·" is
+                  joined to the text before it, so it never starts a line. */}
+              {"\u00a0· "}
+              {productName(order, undefined, t)}
+              {"\u00a0· "}
+              {order.game_name}
+            </>,
+            <>
+              {order.accepted_price ? (
+                <span className="data-table-money">
+                  {formatMoney(
+                    order.accepted_price.amount_minor,
+                    order.accepted_price.currency,
+                  )}
+                </span>
+              ) : (
+                <span className="data-table-quiet">
+                  {t("adminList.notAgreed", { defaultValue: "Not agreed" })}
+                </span>
+              )}{" "}
+              · {t("adminList.updated", { defaultValue: "Updated" })}{" "}
+              <time dateTime={order.updated_at}>
+                {localDateTime(order.updated_at, locale)}
+              </time>
+            </>,
+          ],
+        })}
         rowLink={(order) => ({
           to: record(order),
           state: { orderListSearch: listSearch },
@@ -382,15 +492,11 @@ export default function AdminOrderList() {
                 current: currentView === view,
               }))}
             />
-            <button
-              type="button"
-              className="btn"
-              data-variant="secondary"
-              disabled={resource.loading}
-              onClick={resource.reload}
-            >
-              {t("adminList.refreshOrders", { defaultValue: "Refresh orders" })}
-            </button>
+            <StaffRefresh
+              loading={resource.loading}
+              requestedAt={resource.requestedAt}
+              reload={resource.reload}
+            />
           </>
         }
         empty={

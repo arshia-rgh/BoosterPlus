@@ -1,9 +1,10 @@
 import { submissionEventMessage } from "./event-message";
 import { roleLabel } from "../admin/labels";
 import { useI18n } from "../i18n/provider";
+import { separator } from "../ui/separators";
 import { ActionFields, requireText } from "../ui/action-fields";
 import { LocalTime } from "../ui/local-time";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Action, ErrorNotice, Text } from "../catalog/controls";
 import { post } from "../identity/api";
 import { useResource } from "../orders/resource";
@@ -11,9 +12,13 @@ import {
   historySchema,
   submissionSchema,
   actionLabel,
+  stateLabel,
   type Submission,
 } from "./model";
+import { PhoneEditNote } from "../admin/editor-lock";
 import { Disclosure } from "../ui/primitives/disclosure";
+import { Dialog } from "../ui/primitives/dialog";
+import "../ui/leave-prompt.css";
 export function History({ id, admin }: { id: string; admin: boolean }) {
   const { t } = useI18n("submissions");
   const [after, setAfter] = useState(0),
@@ -23,11 +28,11 @@ export function History({ id, admin }: { id: string; admin: boolean }) {
     );
   return (
     <section className="catalog-section">
-      <h3>
+      <h2 className="section-heading">
         {t("recordParts.submissionHistory", {
           defaultValue: "Submission history",
         })}
-      </h3>
+      </h2>
       <ErrorNotice error={resource.error} />
       {!resource.error && resource.data && (
         <>
@@ -35,8 +40,10 @@ export function History({ id, admin }: { id: string; admin: boolean }) {
             {resource.data.events.map((event) => (
               <li key={event.version}>
                 <p>
-                  {actionLabel(event.action, t)} ·{" "}
-                  {roleLabel(event.actor_role, t)} ·{" "}
+                  {actionLabel(event.action, t)}
+                  {separator}
+                  {roleLabel(event.actor_role, t)}
+                  {separator}
                   <LocalTime value={event.created_at} />
                 </p>
                 <p>{submissionEventMessage(event.action, event.message, t)}</p>
@@ -80,6 +87,8 @@ export function ReviewActions({
     [error, setError] = useState<unknown>(null),
     [busy, setBusy] = useState(false),
     [withdrawing, setWithdrawing] = useState(false),
+    [rejecting, setRejecting] = useState(false),
+    rejectId = useId(),
     row = value.submission;
   async function change(action: string) {
     setBusy(true);
@@ -105,10 +114,10 @@ export function ReviewActions({
     (admin && row.state === "draft")
   )
     return null;
-  return (
+  const form = (
     <ActionFields error={error} busy={busy}>
       <section className="catalog-section">
-        <h3>
+        <h2 className="section-heading">
           {admin
             ? t("recordParts.reviewDecision", {
                 defaultValue: "Review decision",
@@ -116,7 +125,7 @@ export function ReviewActions({
             : t("recordParts.beforeCommercialAcceptance", {
                 defaultValue: "Before commercial acceptance",
               })}
-        </h3>
+        </h2>
         <ErrorNotice error={error} />
         {admin ? (
           <>
@@ -129,6 +138,9 @@ export function ReviewActions({
               change={setNote}
               multiline
             />
+            {/* Round 12 (L8): every decision is secondary; the next-step
+                panel's action is the record's one primary. Reject has danger
+                text and asks first, as withdrawing a review does (J7). */}
             <fieldset disabled={busy}>
               <legend>
                 {t("recordParts.reviewActions", {
@@ -137,6 +149,7 @@ export function ReviewActions({
               </legend>
               {row.state !== "needs_information" && (
                 <Action
+                  variant="secondary"
                   onClick={() => {
                     void change("clarify");
                   }}
@@ -146,17 +159,9 @@ export function ReviewActions({
                   })}
                 </Action>
               )}
-              <Action
-                onClick={() => {
-                  void change("reject");
-                }}
-              >
-                {t("recordParts.rejectAccountSubmission", {
-                  defaultValue: "Reject account submission",
-                })}
-              </Action>
               {row.state === "submitted" && (
                 <Action
+                  variant="secondary"
                   onClick={() => {
                     void change("approve_review");
                   }}
@@ -166,7 +171,79 @@ export function ReviewActions({
                   })}
                 </Action>
               )}
+              <button
+                type="button"
+                className="button compact secondary submission-reject"
+                onClick={() => {
+                  // The reason is checked first, so the confirm never opens
+                  // for a decision the server would refuse.
+                  try {
+                    requireText("note", note);
+                  } catch (cause) {
+                    setError(cause);
+                    return;
+                  }
+                  setError(null);
+                  setRejecting(true);
+                }}
+              >
+                {t("recordParts.rejectAccountSubmission", {
+                  defaultValue: "Reject account submission",
+                })}
+              </button>
             </fieldset>
+            {rejecting && (
+              <Dialog
+                role="alertdialog"
+                className="leave-prompt"
+                size="sm"
+                aria-labelledby={`${rejectId}-title`}
+                initialFocus="heading"
+                returnFocus
+                onCancel={() => {
+                  setRejecting(false);
+                }}
+              >
+                <h2 id={`${rejectId}-title`} tabIndex={-1}>
+                  {t("recordParts.rejectThisAccountSubmission", {
+                    defaultValue: "Reject this account submission?",
+                  })}
+                </h2>
+                <p>
+                  {t("recordParts.theSellerSeesYourReason", {
+                    defaultValue: "The seller sees your reason.",
+                  })}
+                </p>
+                <div className="leave-prompt-actions">
+                  <button
+                    type="button"
+                    className="btn"
+                    data-variant="primary"
+                    onClick={() => {
+                      setRejecting(false);
+                    }}
+                  >
+                    {t("recordParts.keepReviewing", {
+                      defaultValue: "Keep reviewing",
+                    })}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn leave-prompt-leave"
+                    data-variant="secondary"
+                    disabled={busy}
+                    onClick={() => {
+                      setRejecting(false);
+                      void change("reject");
+                    }}
+                  >
+                    {t("recordParts.rejectAccountSubmission", {
+                      defaultValue: "Reject account submission",
+                    })}
+                  </button>
+                </div>
+              </Dialog>
+            )}
             <p>
               {t("recordParts.thisDecisionDoesNotVerifyATransfer", {
                 defaultValue:
@@ -234,5 +311,35 @@ export function ReviewActions({
         )}
       </section>
     </ActionFields>
+  );
+  if (!admin) return form;
+  // Round 11 (J2): on an admin phone the decision is not offered; the
+  // review's status and any reason already given stay readable.
+  return (
+    <>
+      <div data-edit-entry>{form}</div>
+      <section className="catalog-section" data-phone-only>
+        <h2 className="section-heading">
+          {t("recordParts.reviewDecision", {
+            defaultValue: "Review decision",
+          })}
+        </h2>
+        <PhoneEditNote />
+        <p>
+          {t("recordParts.statusValue", {
+            defaultValue: "Status: {{status}}",
+            status: stateLabel(row.state, t),
+          })}
+        </p>
+        {value.note.trim() && (
+          <p dir="auto">
+            {t("recordParts.reasonGiven", {
+              defaultValue: "Reason given: {{reason}}",
+              reason: value.note,
+            })}
+          </p>
+        )}
+      </section>
+    </>
   );
 }

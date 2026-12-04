@@ -351,6 +351,159 @@ export function paymentMessage(state: string, issue = "", t?: Translator) {
   );
 }
 
+// R-085: the staff queue's wording, with the same facts as the customer's
+// descriptions above but none of the customer's instructions.
+const staffDescriptions = (t?: Translator) =>
+  new Map([
+    ["new", copy(t, "payments:staffLine.new", "Preparing checkout")],
+    [
+      "creating",
+      copy(t, "payments:staffLine.creating", "Requesting the payment link"),
+    ],
+    [
+      "uncertain",
+      copy(
+        t,
+        "payments:staffLine.uncertain",
+        "Invoice creation unconfirmed · reconciling",
+      ),
+    ],
+    [
+      "awaiting_payment",
+      copy(
+        t,
+        "payments:staffLine.awaiting_payment",
+        "Waiting for the customer to pay",
+      ),
+    ],
+    [
+      "confirming",
+      copy(
+        t,
+        "payments:staffLine.confirming",
+        "Funds detected · provider processing",
+      ),
+    ],
+    [
+      "settled",
+      copy(
+        t,
+        "payments:staffLine.settled",
+        "Verified and allocated to the order",
+      ),
+    ],
+    ["closed", copy(t, "payments:staffLine.closed", "Checkout closed")],
+    [
+      "exception",
+      copy(t, "payments:staffLine.exception", "Needs financial review"),
+    ],
+    [
+      "underpaid",
+      copy(
+        t,
+        "payments:staffLine.underpaid",
+        "Underpaid · needs financial review",
+      ),
+    ],
+    [
+      "overpaid",
+      copy(
+        t,
+        "payments:staffLine.overpaid",
+        "Overpaid · order paid, extra recorded for review",
+      ),
+    ],
+    [
+      "network_review",
+      copy(
+        t,
+        "payments:staffLine.network_review",
+        "Funds reported · network being verified",
+      ),
+    ],
+    [
+      "wrong_route",
+      copy(
+        t,
+        "payments:staffLine.wrong_route",
+        "Different asset or network · needs financial review",
+      ),
+    ],
+    [
+      "timing_review",
+      copy(
+        t,
+        "payments:staffLine.timing_review",
+        "Arrived after the checkout window · needs review",
+      ),
+    ],
+    [
+      "retired_contract",
+      copy(
+        t,
+        "payments:staffLine.retired_contract",
+        "Funds for a closed agreement · order not reactivated",
+      ),
+    ],
+    [
+      "duplicate_payment",
+      copy(
+        t,
+        "payments:staffLine.duplicate_payment",
+        "Agreement already funded · extra funds need review",
+      ),
+    ],
+    [
+      "payment_reversed",
+      copy(
+        t,
+        "payments:staffLine.payment_reversed",
+        "Provider reported a reversal · work on hold",
+      ),
+    ],
+    [
+      "invoice_uncertain",
+      copy(
+        t,
+        "payments:staffLine.invoice_uncertain",
+        "Invoice creation unconfirmed · checking",
+      ),
+    ],
+  ]);
+
+/**
+ * The staff queue's line for a payment attempt (R-085): staff words, never
+ * the customer's "Contact support". A known issue or state has its staff
+ * line; otherwise the line says what staff must review.
+ */
+export function staffPaymentLine(
+  state: string,
+  issue: string,
+  evidence: readonly { issue: string }[],
+  t?: Translator,
+) {
+  const descriptions = staffDescriptions(t);
+  const known = descriptions.get(issue) || descriptions.get(state);
+  if (known) return known;
+  const review = evidence.filter((item) => item.issue).length;
+  if (!t)
+    return review
+      ? `Reconciling · ${String(review)} provider ${review === 1 ? "payment needs" : "payments need"} review`
+      : `Reconciling · state ${state.replaceAll("_", " ")}`;
+  return review
+    ? t("payments:staffLine.reviewCount", {
+        count: review,
+        defaultValue_one:
+          "Reconciling · {{count, number}} provider payment needs review",
+        defaultValue_other:
+          "Reconciling · {{count, number}} provider payments need review",
+      })
+    : t("payments:staffLine.unknownState", {
+        defaultValue: "Reconciling · state {{state}}",
+        state: state.replaceAll("_", " "),
+      });
+}
+
 export function remedyText(
   value: z.infer<typeof remedySchema>,
   key: (typeof remedyLabels)[number][0],

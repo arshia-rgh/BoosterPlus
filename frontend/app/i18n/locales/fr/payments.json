@@ -47,7 +47,6 @@
     "payFromYourWallet": "Payer depuis votre portefeuille",
     "creditUsedFirst": "Crédit utilisé en premier",
     "afterPayment": "Après le paiement",
-    "thisCheckExpired": "Cette vérification a expiré.",
     "checkAgain": "Vérifier à nouveau",
     "earlierCryptoCheckout": "Paiement crypto précédent",
     "supportCanCheckTheOriginalPaymentPlease": "Ne payez pas cette commande une deuxième fois. L’assistance peut vérifier le premier paiement.",
@@ -73,9 +72,6 @@
     "madeUpOf": "Composé de {{value}}.",
     "topUpsHaveAMinimumAmount": "<amount/> Les rechargements ont un montant minimum.",
     "cashCredit": "<detail/> en espèces · <detail1/> en crédit",
-    "cash": "<detail/> en espèces <content/>",
-    "beingChecked2": "{{amount}} · Vérification en cours",
-    "creditLabel": "crédit",
     "refused": "L’opération n’a pas abouti. Vérifiez les montants et réessayez.",
     "payAmount": "Payer {{amount}}",
     "nextBoost": "Ensuite, PLAYORA affecte un booster. Suivez l’avancement sur votre commande.",
@@ -84,20 +80,23 @@
     "cashAndCredit": "{{cash}} en espèces et {{credit}} en crédit",
     "cashOnly": "{{cash}} en espèces",
     "creditFirst": "Le crédit est utilisé en premier. Un remboursement retourne aux mêmes fonds et crédits.",
-    "paidFromTheirWallet": "{{amount}} payés depuis son portefeuille",
-    "paidFromYourWallet": "{{amount}} payés depuis votre portefeuille",
-    "paidAmount": "{{amount}} payés"
+    "beingCheckedRich": "<amount/> · Vérification en cours",
+    "paidAmountRich": "<amount/> payés",
+    "paidFromYourWalletRich": "<amount/> payés depuis votre portefeuille",
+    "paidFromTheirWalletRich": "<amount/> payés depuis son portefeuille",
+    "cashOnlyRich": "<detail/> en espèces",
+    "walletCheckExpired": "Cette vérification du portefeuille a expiré."
   },
   "refundRows": {
     "refunds": "Remboursements",
     "cancelled": "Annulée",
     "seeItInYourWallet": "Voir dans votre portefeuille",
     "refundTerms": "Conditions de remboursement",
-    "toYourWallet": "{{value}} vers votre portefeuille",
     "sentToWallet": "Envoyé vers votre portefeuille",
     "waitingForApproval": "En attente d’approbation",
     "cashAndCreditBack": "{{cash}} en espèces et {{credit}} en crédit remboursés.",
-    "cashBackOnly": "{{cash}} en espèces remboursés."
+    "cashBackOnly": "{{cash}} en espèces remboursés.",
+    "toYourWalletRich": "<amount/> vers votre portefeuille"
   },
   "refunds": {
     "refunds": "Remboursements",
@@ -177,12 +176,10 @@
     "retryExactRefundProposal": "Réessayer cette proposition exacte",
     "proposeRefund": "Proposer un remboursement",
     "proposeAnotherRefund": "Proposer un autre remboursement",
-    "refundUSD": "Remboursement · USD {{value}}",
     "wallet": "Portefeuille {{beneficiaryId}}",
     "acceptedWalletAmountUSDReviewedSettlement": "Montant accepté pour le portefeuille : USD {{amount}}. Règlement vérifié : USD {{amount1}} {{value}}",
     "creditedToWalletUSD": "Crédité au portefeuille · USD {{credit}}",
     "cashRestoredUSDRestrictedSpendingCredit": "Fonds restitués : USD {{amount}} · Crédit d’achat restreint restitué : USD {{amount1}}. Le crédit conserve ses restrictions de catégories initiales.",
-    "proposedWalletCreditUSD2": "Crédit de portefeuille proposé · USD {{amount}}",
     "wallet2": "{{value}} · Portefeuille {{id}}",
     "totalRefundUSDCashRestoredUSD": "Remboursement total : USD {{amount}} · Fonds restitués : USD {{amount1}} · Crédit d’achat restitué : USD {{amount2}}.",
     "spendingCreditKeepsItsOriginalCategoryRestrictions2": "Le crédit d’achat conserve ses restrictions de catégories et ne peut pas être retiré. {{value}}",
@@ -196,14 +193,15 @@
     "iReviewedTheEligibilityAndExactCredit": "J’ai vérifié l’éligibilité et le crédit exact de USD {{credit}} vers le portefeuille {{value}}",
     "iAgreeToReceiveUSDInMy": "J’accepte de recevoir USD {{credit}} dans mon portefeuille PLAYORA pour l’obligation initiale de {{amount}} {{value}}",
     "iReviewedUSDCashAndUSDSpending": "J’ai vérifié USD {{value}} en espèces et USD {{value1}} en crédit d’achat pour {{value2}} (portefeuille {{id}})",
-    "pendingReview_one": "{{count, number}} remboursement doit être vérifié. Ouvrez l’historique pour consulter son état et tout crédit de portefeuille proposé.",
-    "pendingReview_other": "{{count, number}} remboursements doivent être vérifiés. Ouvrez l’historique pour consulter leur état et tout crédit de portefeuille proposé.",
     "walletShownInRecord": "indiqué dans cet enregistrement",
     "creditSellerWallet": "Créditer le portefeuille du vendeur",
     "thisCustomer": "ce client",
     "historyCount_many": "Historique des remboursements · {{count, number}} enregistrements",
-    "pendingReview_many": "{{count, number}} remboursements doivent être vérifiés. Ouvrez l’historique pour consulter leur état et tout crédit de portefeuille proposé.",
-    "cancelledAfterReview": " · Annulé après vérification."
+    "cancelledAfterReview": " · Annulé après vérification.",
+    "proposedWalletCreditRich": "Crédit de portefeuille proposé · <amount/>",
+    "stillOpen_one": "{{count, number}} remboursement est toujours en cours. Ouvrez l’historique des remboursements pour voir son état et tout crédit de portefeuille proposé.",
+    "stillOpen_many": "{{count, number}} remboursements sont toujours en cours. Ouvrez l’historique des remboursements pour voir leur état et tout crédit de portefeuille proposé.",
+    "stillOpen_other": "{{count, number}} remboursements sont toujours en cours. Ouvrez l’historique des remboursements pour voir leur état et tout crédit de portefeuille proposé."
   },
   "cases": {
     "tryAgain": "Réessayer",
@@ -290,19 +288,19 @@
     "youAlreadyHaveAnOpenCaseReply": "Vous avez déjà un dossier ouvert. Répondez-y. <content/>",
     "pLAYORASupport2": "Support PLAYORA · <content/>",
     "pastCases": "Anciens dossiers · {{count, number}}",
-    "refundToWallet": "Remboursement : {{amount}} vers votre portefeuille",
     "afterAcknowledgement": "après confirmation ; toute échéance existante plus tardive est conservée",
-    "fromDelivery": "à partir de la livraison"
+    "fromDelivery": "à partir de la livraison",
+    "refundToWalletRich": "Remboursement : <amount/> vers votre portefeuille",
+    "phoneCaseState": "Dossier : {{state}}",
+    "phoneLastDecision": "Dernière décision : {{decision}}"
   },
   "finance": {
     "finance": "Finances",
-    "order": "Commande {{value}}",
     "financeSectionsKeepUnsavedPolicyPayoutAnd": "Les sections Finance conservent les détails non enregistrés des politiques, paiements et règlements. Quitter Finance ou changer de page de paiements supprime ces brouillons.",
     "financeViews": "Vues Finance",
     "reviewReceivedFundsPaymentExceptionsAndCheckout": "Examinez les fonds reçus, les exceptions de paiement et la politique de paiement. Les prix des commandes et les reçus crypto restent distincts.",
     "paymentQueue": "File des paiements",
     "paymentFilter": "Filtre des paiements",
-    "refreshFinance": "Actualiser Finance",
     "loadingPaymentQueue": "Chargement de la file des paiements…",
     "noMatchingPaymentAttempts": "Aucune tentative de paiement correspondante.",
     "latestPayments": "Derniers paiements",
@@ -315,7 +313,8 @@
     "hostedCheckout": "Paiement hébergé",
     "attempt": "Tentative {{id}}",
     "payment": "Paiement {{paymentId}}",
-    "checked": "{{value}} · Vérifié {{value1}}"
+    "checked": "{{value}} · Vérifié {{value1}}",
+    "orderReferenceRich": "Commande <id/>"
   },
   "afterCancellation": {
     "done": "Terminé",
@@ -556,25 +555,24 @@
     "noObservationRecorded": "Aucune observation enregistrée",
     "theLatestProviderCheckFailedAnyAmounts": "La dernière vérification du prestataire a échoué. Les montants affichés proviennent de l’observation précédente ci-dessus.",
     "usePaymentForReconciliation": "Utiliser le paiement {{paymentId}} pour le rapprochement",
-    "providerPaymentSummary": "Paiement du prestataire {{reference}} · {{status}}"
+    "providerPayment": "Paiement du prestataire {{reference}}"
   },
   "caseQueue": {
     "openServiceCases": "Dossiers de service ouverts",
-    "refreshCaseQueue": "Actualiser la file des dossiers",
     "noOpenCases": "Aucun dossier ouvert.",
     "firstCases": "Premiers dossiers",
     "moreCases": "Plus de dossiers",
     "outgoingExceptions": "Exceptions des transferts sortants",
-    "refreshOutgoingExceptions": "Actualiser les exceptions sortantes",
     "noOutgoingExceptionsRecorded": "Aucune exception sortante enregistrée.",
     "firstOutgoingExceptions": "Premières exceptions sortantes",
     "moreOutgoingExceptions": "Plus d’exceptions sortantes",
-    "order": "{{value}} · Commande {{value1}}",
     "automaticProviderTransfersProviderObservationsCannot": "Transferts automatiques du prestataire : {{value}}. Les observations du prestataire ne constituent pas une approbation.",
     "inspectProviderTransfer": "Inspecter le transfert du prestataire {{paymentId}}",
     "enabled": "activés",
     "paused": "suspendus",
-    "statusUnavailable": "état indisponible"
+    "statusUnavailable": "état indisponible",
+    "orderReference": "Commande {{id}}",
+    "loadingServiceCases": "Chargement des dossiers de service…"
   },
   "manualPayout": {
     "payoutCompletionRecordedByStaff": "Paiement terminé enregistré par le personnel",
@@ -606,16 +604,16 @@
     "noProviderReferenceConfirmed": "Aucune référence du prestataire confirmée.",
     "notRecorded": "Non enregistré",
     "transfer": "Transfert {{id}}.",
-    "revision": "Révision {{version}} · {{value}}",
     "actualWalletCreditUSDCashUSD": "Crédit réel du portefeuille : USD {{amount}} · Fonds : USD {{amount1}} · Crédit restreint : USD {{amount2}}.",
     "reviewedSellerPayableUSDOriginalAccepted": "Montant dû au vendeur vérifié : USD {{amount}}. Net initial accepté : USD {{amount1}}.",
-    "attempt": "Tentative {{id}} · {{value}}",
     "evidenceRequiresReview": "Les preuves nécessitent une vérification : {{value}}.",
     "inspectOutgoingReference": "Inspecter la référence sortante {{providerId}}",
     "staffRecordedTransactionCompletedNotAutomatically": "Transaction enregistrée par le personnel : {{transactionHash}} · Terminée <time/>. Non vérifiée automatiquement sur la blockchain.",
     "lastMatchedProviderCheck": "Dernière vérification correspondante du prestataire : <content/>",
     "destinationAtThisRevision": "Destination dans cette révision : {{address}}",
-    "providerReference": "Référence du prestataire {{providerId}}"
+    "providerReference": "Référence du prestataire {{providerId}}",
+    "revisionNumber": "Révision {{version}}",
+    "attemptId": "Tentative {{id}}"
   },
   "policyWorkspace": {
     "checkingPaymentPolicy": "Vérification de la politique de paiement…",
@@ -814,5 +812,28 @@
     "missed_target": "Conditions d’objectif non atteint",
     "refund_basis": "Conditions de calcul du remboursement",
     "refund_fees": "Conditions des frais de remboursement"
+  },
+  "staffLine": {
+    "unknownState": "Rapprochement en cours · état {{state}}",
+    "new": "Préparation du paiement",
+    "creating": "Demande du lien de paiement",
+    "uncertain": "Création de la facture non confirmée · rapprochement en cours",
+    "awaiting_payment": "En attente du paiement du client",
+    "confirming": "Fonds détectés · traitement par le prestataire",
+    "settled": "Vérifié et affecté à la commande",
+    "closed": "Paiement clôturé",
+    "exception": "Examen financier requis",
+    "underpaid": "Paiement insuffisant · examen financier requis",
+    "overpaid": "Trop-perçu · commande payée, excédent enregistré pour examen",
+    "network_review": "Fonds signalés · réseau en cours de vérification",
+    "wrong_route": "Actif ou réseau différent · examen financier requis",
+    "timing_review": "Arrivé après la fenêtre de paiement · examen requis",
+    "retired_contract": "Fonds pour un accord clôturé · commande non réactivée",
+    "duplicate_payment": "Accord déjà financé · fonds supplémentaires à examiner",
+    "payment_reversed": "Le prestataire a signalé une annulation · travail suspendu",
+    "invoice_uncertain": "Création de la facture non confirmée · vérification en cours",
+    "reviewCount_one": "Rapprochement en cours · {{count, number}} paiement du prestataire à examiner",
+    "reviewCount_many": "Rapprochement en cours · {{count, number}} paiements du prestataire à examiner",
+    "reviewCount_other": "Rapprochement en cours · {{count, number}} paiements du prestataire à examiner"
   }
 }

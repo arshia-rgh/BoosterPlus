@@ -1,0 +1,21 @@
+/* Shop item stage (threejs-experience-spec §9.3): the stage keeps the card
+   aperture's 16:10 box; the inspect buttons sit below it, 44 px, 8 px
+   apart (§13 2.5.8). */
+@layer features {
+  .shop-item-stage {
+    aspect-ratio: 16 / 10;
+    align-self: start;
+  }
+  .shop-item-stage > .stage-poster > .aperture {
+    --aperture-ratio: auto;
+  }
+  .shop-item-inspect {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-block-start: var(--space-3);
+  }
+  .shop-item-inspect .btn {
+    min-block-size: 44px;
+  }
+}

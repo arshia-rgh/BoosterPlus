@@ -131,6 +131,22 @@ export default function AdminSubmissionList() {
         onRetry={resource.reload}
         rowKey={(row) => row.id}
         rowName={(row) => row.title}
+        // R-091 (round 9, G4): below 1024 a card: the title link, the
+        // status pill, then the game and when it changed.
+        card={(row) => ({
+          badge: (
+            <ListPill tone={tone(row.state)}>{stateLabel(row.state)}</ListPill>
+          ),
+          lines: [
+            <>
+              {row.game ? `${row.game} · ` : ""}
+              {t("adminList.updated", { defaultValue: "Updated" })}{" "}
+              <time dateTime={row.updated_at}>
+                {localDateTime(row.updated_at)}
+              </time>
+            </>,
+          ],
+        })}
         rowLink={(row) => ({
           to: record(row),
           state: { submissionListSearch: listSearch },

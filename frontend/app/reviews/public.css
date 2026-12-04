@@ -71,7 +71,7 @@
     border: 0;
     border-radius: var(--radius-pill);
     background: var(--surface-3);
-    color: var(--action);
+    color: var(--text-muted);
     overflow: clip;
   }
   .reviews-histogram progress::-webkit-progress-bar {
@@ -80,11 +80,11 @@
   }
   .reviews-histogram progress::-webkit-progress-value {
     border-radius: var(--radius-pill);
-    background: var(--action);
+    background: var(--text-muted);
   }
   .reviews-histogram progress::-moz-progress-bar {
     border-radius: var(--radius-pill);
-    background: var(--action);
+    background: var(--text-muted);
   }
   @media (min-width: 768px) {
     .reviews-summary {
@@ -171,7 +171,7 @@
     color: var(--text);
   }
   .review-meta .icon {
-    color: var(--success);
+    color: var(--text-muted);
   }
   .review-disclosure {
     border-block-start: 1px solid var(--line);

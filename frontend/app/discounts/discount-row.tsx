@@ -141,9 +141,9 @@ function Strip({
         ) : (
           !price.currency && (
             <OfferTag>
-              {t("discountRow.offEstimates", {
-                defaultValue: "{{percent}} off estimates",
-                percent: percentLabel(configured, locale),
+              {t("discountRow.onEstimates", {
+                defaultValue: "{{offer}} on estimates",
+                offer: offLabel(configured, t, locale),
               })}
             </OfferTag>
           )
@@ -173,6 +173,27 @@ function Strip({
               defaultValue:
                 "Editing the base price here updates the discounted price automatically.",
             })}
+      </p>
+    </>
+  );
+}
+
+/**
+ * Round 13 (M2): "Checking discounts…" takes the loaded strip's shape (a row
+ * as tall as one with its link, then the hint line), so the strip arriving
+ * never pushes the editor's fields down (CLS 0.0115 at 768 on a listing).
+ */
+function Checking() {
+  const { t } = useI18n("discounts");
+  return (
+    <>
+      <div className="discount-row" data-state="checking" aria-hidden="true">
+        <span className="discount-row-placeholder" />
+      </div>
+      <p className="discount-hint" role="status">
+        {t("discountRow.checkingDiscounts", {
+          defaultValue: "Checking discounts…",
+        })}
       </p>
     </>
   );
@@ -213,14 +234,7 @@ function Loaded({
         </button>
       </div>
     );
-  if (!resource.data)
-    return (
-      <p className="discount-hint" role="status">
-        {t("discountRow.checkingDiscounts", {
-          defaultValue: "Checking discounts…",
-        })}
-      </p>
-    );
+  if (!resource.data) return <Checking />;
   return (
     <Strip
       data={resource.data}
@@ -263,16 +277,14 @@ export function DiscountRow({
     >
       {visible && itemRef ? (
         <Loaded kind={kind} itemRef={itemRef} returnState={returnState} />
+      ) : itemRef ? (
+        <Checking />
       ) : (
         <p className="discount-hint">
-          {itemRef
-            ? t("discountRow.checkingDiscounts", {
-                defaultValue: "Checking discounts…",
-              })
-            : t("discountRow.discountsCanBeAddedAfterThisItemIs", {
-                defaultValue:
-                  "Discounts can be added after this item is saved and published.",
-              })}
+          {t("discountRow.discountsCanBeAddedAfterThisItemIs", {
+            defaultValue:
+              "Discounts can be added after this item is saved and published.",
+          })}
         </p>
       )}
     </div>
@@ -347,7 +359,7 @@ function schedule<T>(task: () => Promise<T>): Promise<T> {
   });
 }
 
-/** "15% off" on a list row when a live discount lowers its price. */
+/** "−15%" on a list row when a live discount lowers its price. */
 export function RowDiscountBadge({
   kind,
   itemRef,

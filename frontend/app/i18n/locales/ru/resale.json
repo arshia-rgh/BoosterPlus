@@ -216,12 +216,13 @@
     "payoutTargetConsignment": "Целевой срок для начала выплаты продавцу: {{duration}}. Отсчёт начинается после того, как покупатель подтвердит получение аккаунта, истечёт срок проверки, продажа завершится и все споры будут урегулированы.",
     "offerExpires": "Предложение истекает: <time/>",
     "noAcceptedAgreementIsReadyForHandover": "Нет принятого договора, готового к передаче. <link/> для следующего шага.",
-    "walletProceeds": "Выручка в кошельке · {{value}}",
+    "walletProceeds": "Выручка в кошельке",
     "payoutDelay_one": "Задержка выплаты: {{count, number}} час.",
     "payoutDelay_other": "Задержка выплаты: {{count, number}} часа.",
     "offerStatus": "Предложение: {{state}}",
     "payoutDelay_few": "Задержка выплаты: {{count, number}} часа.",
-    "payoutDelay_many": "Задержка выплаты: {{count, number}} часов."
+    "payoutDelay_many": "Задержка выплаты: {{count, number}} часов.",
+    "noCurrentOffer": "Текущего предложения нет."
   },
   "payoutQueue": {
     "sellerSettlementNeedsASeparateStaffReview": "Расчёт с продавцом требует отдельной проверки сотрудником перед выплатой выручки. Возвраты покупателям обрабатываются независимо.",
@@ -233,7 +234,6 @@
     "sellerPayoutObligations": "Обязательства выплат продавцам",
     "reviewTheAcceptedAmountAndDueConditions": "Проверьте согласованную сумму и условия выплаты перед зачислением в USD-кошелёк продавца.",
     "checkingPayoutObligations": "Проверка обязательств выплат…",
-    "refreshPayoutQueue": "Обновить очередь выплат",
     "yourPayoutDraftsAreKeptRefreshThe": "Черновики выплат сохранены. Обновите очередь перед записью решения или выплатой выручки.",
     "noOutstandingSellerObligations": "Нет невыполненных обязательств перед продавцами.",
     "moreSellerObligations": "Другие обязательства перед продавцами",
@@ -247,7 +247,8 @@
     "payoutConditions": "Условия выплаты",
     "acceptedWalletAmountUSDReviewedPayable": "Согласованная сумма кошелька: USD {{amount}} · Проверено к выплате: USD {{amount1}} {{value}}",
     "due": "Срок <time/>",
-    "transferVersion": "Перевод <code/> · Версия {{version}}"
+    "transferVersion": "Перевод <code/> · Версия {{version}}",
+    "loadingSellerPayouts": "Загрузка выплат продавцам…"
   },
   "ownership": {
     "cancel": "Отмена",
@@ -353,7 +354,7 @@
     "enterAPositivePriceWithAtMost": "Введите положительную цену, не более двух знаков после запятой.",
     "enterAThreeLetterListingCurrencySuchAs": "Введите трёхбуквенную валюту объявления, например USD.",
     "enterAListingCurrencyToComparePrices": "Введите валюту объявления для сравнения цен.",
-    "currencyHelp": "Чтобы отфильтровать предложения по цене, укажите валюту, например USD."
+    "currencyHelp": "Например, USD. Нужна для фильтра по цене."
   },
   "accountPresentation": {
     "region": "Регион",
@@ -379,14 +380,12 @@
     "accountGallery": "Галерея аккаунта",
     "totalPrice": "Общая цена",
     "previewImageNotLoaded": "Изображение предпросмотра не загружено",
-    "noAccountScreenshot": "Нет снимка экрана аккаунта",
     "hoursAfterVerifiedPayment": "{{deliveryMinHours}}–{{deliveryMaxHours}} ч. после подтверждения оплаты",
     "hoursAfterYouAcknowledgeDelivery": "{{disputeHours}} ч. после подтверждения доставки",
     "account": "Аккаунт {{game}}",
     "video": "<content/> Видео",
     "viewAccount": "Посмотреть аккаунт <detail/>",
     "titleImage": "{{title}} — заглавное изображение",
-    "listingImage": "{{title}} — предпросмотр объявления",
     "skinCount_one": "{{count, number}} образ",
     "skinCount_other": "{{count, number}} образа",
     "skinCollection": "Коллекция обликов",
@@ -468,7 +467,6 @@
     "listingPreview": "{{value}} предпросмотр объявления",
     "continueTo": "Перейти к {{value}}",
     "onSale2": "При продаже: {{value}}{{value1}}",
-    "buyerPays2": "Покупатель платит {{currency}} {{amount}}",
     "characteristicName": "Название характеристики {{value}}",
     "characteristicValue": "Значение характеристики {{value}}",
     "noAre": "Нет записей «{{value}}» со статусом «{{value1}}».",
@@ -662,9 +660,9 @@
     "accessPaused": "Доступ приостановлен",
     "accountAccessIsPausedWhilePLAYORAReviews": "Доступ к аккаунту приостановлен, пока PLAYORA проверяет открытое обращение. Записи доставки и получения не меняются.",
     "accountAccessUnavailable": "Доступ к аккаунту недоступен",
-    "paymentMustBeVerifiedAndHoldsResolved": "Для доступа нужно подтвердить оплату и снять блокировки.",
+    "paymentMustBeVerifiedAndHoldsResolved": "Доступ откроется после подтверждения оплаты и снятия всех блокировок.",
     "preparingAccountAccess": "Подготовка доступа к аккаунту",
-    "theTeamIsPreparingProtectedAccountAccess": "Команда готовит защищённый доступ к аккаунту. Вернитесь сюда, когда он будет готов.",
+    "theTeamIsPreparingProtectedAccountAccess": "Наша команда готовит ваш защищённый доступ к аккаунту. Загляните сюда, когда он будет готов.",
     "receiptConfirmed": "Получение подтверждено",
     "youConfirmedReceiptYourAgreedSupportAnd": "Вы подтвердили получение. Согласованные условия поддержки и споров продолжают действовать.",
     "accountAccessReady": "Доступ к аккаунту готов",

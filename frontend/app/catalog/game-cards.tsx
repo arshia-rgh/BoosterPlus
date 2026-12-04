@@ -1,18 +1,22 @@
+import { useId } from "react";
 import { useI18n } from "../i18n/provider";
-import { builtInGame, cardArtwork } from "./artwork";
-import { GameArtSources } from "./artwork-sources";
+import { useEvidenceClock } from "./public-metrics";
 import { Link } from "../portal-router";
-import { defaultHeroLayout, type Listing } from "./model";
+import { type Listing } from "./model";
 import { serviceNames, serviceLabel } from "./public-discovery";
-import { serviceHref } from "../experience/navigation";
-import "./artwork-framing.css";
+import { gameFiguresSchema, type GameFigures } from "./catalog-figures";
+import { countOf } from "./live-figures";
+import { useResource, type ResourceSeed } from "../orders/resource";
+import { Icon } from "../ui/icon";
+import { monoFigures } from "../ui/mono-figures";
+import { GameThumbnail } from "./game-thumbnail";
 import "./public-discovery.css";
-import { Aperture } from "../ui/primitives/aperture";
 
 type Game = Listing["games"][number];
 
 // One service order everywhere (§1.3 principle 6), as in the header.
 const serviceOrder = Object.keys(serviceNames) as (keyof typeof serviceNames)[];
+const countNouns = { boost: "options", shop: "items", accounts: "accounts" };
 
 function offeredServices(game: Game) {
   return (
@@ -39,166 +43,158 @@ function gameAvailable(game: Game) {
   );
 }
 
-function GameCard({
+/**
+ * A live game (R-037): one full-width 120 px row that is the link to its
+ * hub, with the name, its services and a real count beside each where the
+ * catalog publishes one (10 or more), and an "Open" arrow. A game with a
+ * licensed thumbnail (asset 3) shows it at 160 × 90 before its name; any
+ * other game's name stands alone.
+ */
+function GameRow({
   game,
   intent,
   headingLevel,
-  serviceLinks,
+  seed,
 }: {
   game: Game;
   intent: string;
   headingLevel: 2 | 3;
-  serviceLinks: boolean;
+  /** The figures read by the `/games` loader (round 7, CLS). */
+  seed?: (ResourceSeed<GameFigures> & { at: number }) | undefined;
 }) {
-  const { t } = useI18n("catalog");
+  const { t, formatNumber } = useI18n("catalog");
   const Heading = headingLevel === 2 ? "h2" : "h3";
-  const framing = game.hero_layout ?? defaultHeroLayout;
+  const read = useResource(
+    `/catalog/games/${encodeURIComponent(game.slug)}/figures`,
+    gameFiguresSchema,
+    seed,
+  ).data;
+  const figures = useFreshFigures(read, seed?.at);
   const offered = offeredServices(game);
-  const paused = !gameAvailable(game);
-  const identity = (
-    <div className="game-card-identity">
-      <Heading>
-        {paused ? (
-          game.name
-        ) : (
-          <Link
-            className="game-card-link"
-            to={`/games/${game.slug}${intent}`}
-            viewTransition
-          >
-            {game.name}
-          </Link>
-        )}
-      </Heading>
-      {offered.length > 0 &&
-        (serviceLinks && !paused ? (
-          // Home (owner, 12 Nov 2026): each open service is one tap away.
-          <ul
-            className="game-service-links"
-            aria-label={t("gameCards.servicesFor", {
-              defaultValue: "Services for {{game}}",
-              game: game.name,
-            })}
-          >
-            {offered.map((item) => (
-              <li key={item.service}>
-                {item.state === "active" ? (
-                  <Link
-                    className="standalone-link"
-                    to={serviceHref(game.slug, item.service)}
-                  >
-                    {serviceLabel(item.service, t)}
-                  </Link>
-                ) : (
-                  <span>
-                    {t("gameCards.servicePaused", {
-                      defaultValue: "{{service}} · paused",
-                      service: serviceLabel(item.service, t),
-                    })}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="game-capabilities">
-            {offered.map((item) => (
-              <span key={item.service}>
-                {item.state === "paused"
-                  ? t("gameCards.servicePaused", {
-                      defaultValue: "{{service}} · paused",
-                      service: serviceLabel(item.service, t),
-                    })
-                  : serviceLabel(item.service, t)}
-              </span>
-            ))}
-          </p>
-        ))}
-    </div>
-  );
-  // The whole card is one link through the title (DESIGN §6.7); unavailable
-  // games are not links.
   return (
-    <article className="discovery-game-card" data-paused={paused || undefined}>
-      {game.asset ? (
-        <Aperture
-          size="card"
-          src={cardArtwork(game.asset)}
-          sources={
-            builtInGame(game.asset) ? (
-              <GameArtSources source={game.asset} variant="card" />
-            ) : undefined
-          }
-          width={640}
-          height={400}
-          framing={framing}
-          transitionName={paused ? undefined : `game-${game.slug}`}
-        />
-      ) : (
-        <span className="game-card-initial" aria-hidden="true">
-          {game.name.slice(0, 1)}
-        </span>
-      )}
-      {identity}
-    </article>
+    <Link
+      className="game-row"
+      to={`/games/${game.slug}${intent}`}
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- its replacement, React's <ViewTransition>, is not in stable React 19.2; switch when it ships
+      viewTransition
+    >
+      <GameThumbnail slug={game.slug} />
+      <span className="game-row-text">
+        <Heading className="game-row-name">{game.name}</Heading>
+        {offered.length > 0 && (
+          <span className="game-row-services">
+            {offered.map((item) => {
+              const count =
+                item.state === "active" && item.service !== "news"
+                  ? countOf(figures?.service_floors?.[item.service])
+                  : undefined;
+              return (
+                <span key={item.service}>
+                  {item.state === "paused"
+                    ? t("gameCards.servicePaused", {
+                        defaultValue: "{{service}} · paused",
+                        service: serviceLabel(item.service, t),
+                      })
+                    : serviceLabel(item.service, t)}
+                  {count != null && item.service !== "news" && (
+                    <span className="game-row-count">
+                      {/* Mono figures only: the subset font (R-035). */}{" "}
+                      {monoFigures(
+                        t(`public.countFloor.${item.service}`, {
+                          defaultValue: `{{amount}}+ ${countNouns[item.service]}`,
+                          amount: formatNumber(count),
+                        }),
+                      )}
+                    </span>
+                  )}
+                </span>
+              );
+            })}
+          </span>
+        )}
+      </span>
+      <span className="game-row-open">
+        {t("gameCards.open", { defaultValue: "Open" })}{" "}
+        <Icon name="arrow-right" size="sm" directional />
+      </span>
+    </Link>
   );
 }
+
+/**
+ * Round 8 (F7, STATS234): stale figures show nothing. The evidence clock is
+ * 0 while the server renders and the page hydrates; then "now" is the
+ * server's read time, so both render the same counts. After that the clock
+ * moves at the deadline and the counts go once `stale_at` passes.
+ */
+function useFreshFigures(
+  figures: GameFigures | null,
+  readAt: number | undefined,
+) {
+  const clock = useEvidenceClock([figures?.stale_at ?? ""]);
+  const now = clock === 0 ? (readAt ?? 0) : clock;
+  return figures && now > 0 && Date.parse(figures.stale_at) > now
+    ? figures
+    : null;
+}
+
 export default function GameCards({
   games,
   intent = "",
   headingLevel = 3,
-  serviceLinks = false,
+  figures,
 }: {
   games: Listing["games"];
   intent?: string;
   headingLevel?: 2 | 3;
-  /** Show each live game's open services as direct links (home). */
-  serviceLinks?: boolean;
+  figures?:
+    Record<string, ResourceSeed<GameFigures> & { at: number }> | undefined;
 }) {
-  const { t } = useI18n("catalog");
   // Preserve the catalog's order within each availability group without
-  // mutating shared loader data used by the homepage and game directory.
-  const orderedGames = [...games].sort(
-    (a, b) => Number(gameAvailable(b)) - Number(gameAvailable(a)),
-  );
-  const live = orderedGames.filter(gameAvailable);
-  const later = orderedGames.filter((game) => !gameAvailable(game));
+  // mutating shared loader data.
+  const live = games.filter(gameAvailable);
+  const later = games.filter((game) => !gameAvailable(game));
+  const { t } = useI18n("catalog");
+  const laterTitle = useId();
+  const LaterHeading = headingLevel === 2 ? "h2" : "h3";
   return (
     <>
-      <div className="discovery-game-grid">
-        {live.map((game) => (
-          <GameCard
-            key={game.id + game.asset}
-            game={game}
-            intent={intent}
-            headingLevel={headingLevel}
-            serviceLinks={serviceLinks}
-          />
-        ))}
-      </div>
-      {later.length > 0 && (
-        <div className="discovery-later">
-          {headingLevel === 2 ? (
-            <h2 className="discovery-later-label">
-              {t("gameCards.comingLater", { defaultValue: "Coming later" })}
-            </h2>
-          ) : (
-            <p className="discovery-later-label">
-              {t("gameCards.comingLater", { defaultValue: "Coming later" })}
-            </p>
-          )}
-          <div className="discovery-later-grid">
-            {later.map((game) => (
-              <GameCard
-                key={game.id + game.asset}
+      {live.length > 0 && (
+        <ul
+          className="game-rows"
+          aria-label={t("gameCards.liveGames", { defaultValue: "Live games" })}
+        >
+          {live.map((game) => (
+            <li key={game.id}>
+              <GameRow
                 game={game}
                 intent={intent}
-                headingLevel={3}
-                serviceLinks={false}
+                headingLevel={headingLevel}
+                seed={figures?.[game.slug]}
               />
+            </li>
+          ))}
+        </ul>
+      )}
+      {later.length > 0 && (
+        // R-037: games still to come are a plain list, not cards.
+        <section className="game-later" aria-labelledby={laterTitle}>
+          <LaterHeading id={laterTitle} className="game-later-label">
+            {t("gameCards.comingLater", { defaultValue: "Coming later" })}
+          </LaterHeading>
+          <ul className="game-later-list">
+            {later.map((game) => (
+              <li key={game.id}>
+                {game.paused
+                  ? t("gameCards.gamePaused", {
+                      defaultValue: "{{game}} · paused",
+                      game: game.name,
+                    })
+                  : game.name}
+              </li>
             ))}
-          </div>
-        </div>
+          </ul>
+        </section>
       )}
     </>
   );

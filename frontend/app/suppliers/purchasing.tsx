@@ -1,5 +1,6 @@
 import { useI18n } from "../i18n/provider";
 import { useContext, useEffect, useRef, useState } from "react";
+import { useEditorLock } from "../admin/editor-lock";
 import { AuthorizedIdentity } from "../identity/frame";
 import { post } from "../identity/api";
 import { Action, ErrorNotice } from "../catalog/controls";
@@ -26,6 +27,7 @@ export function PurchasingControl({
     };
   }, []);
   const owner = identity?.session.user?.role === "owner";
+  const locked = useEditorLock();
   const environment = connection.testing
     ? t("purchasing.sandbox", { defaultValue: "Sandbox" })
     : "live";
@@ -121,7 +123,7 @@ export function PurchasingControl({
           </p>
         )}
       <ErrorNotice error={error} />
-      {owner && supported && (
+      {owner && supported && !locked && (
         <Action
           disabled={
             busy ||

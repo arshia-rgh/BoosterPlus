@@ -1,13 +1,12 @@
 {
   "pages": {
     "downloadYourData": "下载您的数据",
-    "downloadYourDataOneCategoryAtA": "请逐类下载数据，每次最多 100 条记录。文件含有您的个人信息，请保存在只有您能访问的地方。",
+    "downloadYourDataOneCategoryAtA": "请逐个类别下载您的数据（每次最多 100 条记录）。导出文件包含个人信息，请妥善私密保存。",
     "activeOrdersDisputesUnsettledPayoutsInventoryAnd": "活跃订单、争议、未结清付款、库存及未解决的支持请求会阻止删除。必须完成所有者审核并满足全部保留期限。财务协议、争议证据和审计记录按已批准政策保留。文件清理单独跟踪，备份遵循运营方公布的政策。",
     "manageOwnerRetentionPolicy": "管理所有者保留政策",
     "requestAccountDeletion": "申请删除账户",
     "iReadTheCurrentRetentionPolicyAnd": "我已阅读当前保留政策，并申请按其中的证据保留和备份规则删除个人资料及符合条件的私密内容。",
     "accountDeletionRequestsAreCurrentlyUnavailable": "目前无法申请删除账户。",
-    "refreshPrivacyRequests": "刷新隐私请求",
     "noPrivacyRequests": "暂无隐私请求。",
     "liveDataErasureHasStartedPrivateFileCleanup": "在线数据已开始删除。私密文件清理仍待处理；保留的证据和备份遵循公布的政策。此请求已无法取消。",
     "nextPrivacyRequests": "下一页隐私请求",
@@ -19,7 +18,8 @@
     "confirmPrivateFilesHaveBeenPurged": "确认私密文件已彻底清除",
     "ownerHoldReason": "所有者保留原因",
     "iReviewedThisActionCurrentPolicyAnd": "我已审核此操作、当前政策及保留记录。",
-    "cancelMyPendingRequestBeforeErasureBegins": "在删除开始前取消待处理请求"
+    "cancelMyPendingRequestBeforeErasureBegins": "在删除开始前取消待处理请求",
+    "couldNotLoadPrivacyRequests": "无法加载您的隐私请求。"
   },
   "copy": {
     "profile": "个人资料",
@@ -79,7 +79,9 @@
     "cancelDeletionRequest": "取消删除请求",
     "erasureRevokesSignInAndRemovesEligibleLivePrivateDataFinancialDisputeAndAuditEvidenceRemainsFilesMay": "删除将撤销登录权限并移除符合条件的在线私密数据。财务、争议和审计证据会保留；文件可能仍需彻底清理，备份遵循公布的政策。",
     "confirmOnlyAfterPrivateObjectPurgesAreVerifiedRetainedEvidenceAndBackupsRemainGovernedByThePublished": "仅在核实私密对象已彻底清除后确认。保留的证据和备份仍遵循公布的政策。",
-    "recheckCurrentHoldsAndPolicyBeforeProceeding": "继续前请重新检查当前限制和政策。"
+    "recheckCurrentHoldsAndPolicyBeforeProceeding": "继续前请重新检查当前限制和政策。",
+    "retentionPolicy": "保留政策",
+    "loadingRetentionPolicy": "正在加载保留政策…"
   },
   "messages": {
     "dataCategory": "数据类别",

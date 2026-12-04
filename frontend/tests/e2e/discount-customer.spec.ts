@@ -241,6 +241,9 @@ async function isolate(page: Page, seller = "") {
             {
               id: "saved-order",
               version: 1,
+              // H3: current orders carry their product name from the order's
+              // own snapshot, so the list reads no catalog.
+              title: "Rank boost",
               kind: "custom",
               state: "awaiting_payment",
               slug: "mobile-legends",
@@ -491,21 +494,22 @@ test("boost cards, service badge and estimate show server discounts", async ({
 }) => {
   const unexpected = await isolate(page);
   await page.goto(origin + "/?view=boost");
+  // P-2: a package tile is one whole-card link (.package-card).
   const card = page
-    .getByRole("article")
+    .locator(".package-card")
     .filter({ hasText: "Mythic Placement" });
   await expect(card.locator(".ui-price-range")).toContainText(
     "USD 40.50 – 72.00",
   );
   await expect(card.locator("s")).toContainText("USD 45.00 – 80.00");
-  await expect(card.getByText("10% off", { exact: true })).toHaveCount(1);
+  await expect(card.getByText("−10%", { exact: true })).toHaveCount(1);
   await expect(
     page
-      .getByRole("article")
+      .locator(".package-card")
       .filter({ hasText: "Star Pass Rush" })
       .locator("s"),
   ).toHaveCount(0);
-  await expect(page.getByText("15% off estimates")).toBeVisible();
+  await expect(page.getByText("−15% on estimates")).toBeVisible();
   const estimate = page.getByRole("region", { name: "Estimate summary" });
   await expect(estimate).toContainText("USD 63.75");
   await expect(estimate).toContainText(
@@ -600,13 +604,13 @@ test("shop prices each quantity on the server", async ({ page }) => {
   await page.goto(origin + `/games/mobile-legends/shop/${product.id}`);
   const summary = page.getByRole("complementary", { name: "Purchase total" });
   await expect(summary).toContainText("USD 1.70");
-  await page.getByLabel("Quantity").fill("5");
+  await page.getByLabel("Packs", { exact: true }).fill("5");
   await expect(summary).toContainText("USD 8.50");
   await expect(summary).toContainText("Discount (15%)");
   await review(page, "shop");
   // A slow re-price keeps the last price visible, dimmed, with a status.
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.getByLabel("Quantity").fill("7");
+  await page.getByLabel("Packs", { exact: true }).fill("7");
   await expect(summary.getByRole("status")).toHaveText("Updating price…");
   await expect(
     summary.locator('.shop-total[data-updating="true"]'),
@@ -625,9 +629,7 @@ test("account price and breakdown add up with the buyer commission", async ({
   await page.goto(origin + "/?view=account");
   await expect(
     page.getByRole("region", { name: "Account card price" }),
-  ).toContainText(
-    "Discounted price, USD 189.00Original price USD 210.0010% off",
-  );
+  ).toContainText("Discounted price, USD 189.00Original price USD 210.00−10%");
   await expect(page.getByLabel("Account price breakdown")).toContainText(
     "Savings included (10%)USD 21.00",
   );
@@ -642,7 +644,7 @@ test("agreement and checkout read only the saved contract", async ({
   await expect(page.getByText("Agreed price").first()).toBeVisible();
   const checkout = page.locator(".order-pay");
   const total = checkout.locator(".order-pay-total");
-  await expect(total).toContainText("15% off");
+  await expect(total).toContainText("−15%");
   await expect(total.locator("s")).toBeVisible();
   await expect(checkout.locator(".ui-price-off")).toHaveCount(1);
   await review(page, "agreement");
@@ -799,7 +801,7 @@ test("reserved removal preserves a separate pending request and restores focus",
     page.getByRole("region", { name: "Current discount" }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("region", { name: "Request awaiting review" }),
+    page.getByRole("heading", { name: "Request awaiting review" }),
   ).toBeVisible();
   expect(unexpected).toEqual([]);
 });
@@ -831,12 +833,12 @@ test("positive cent savings remain visible below one percent", async ({
   await isolate(page);
   await page.goto(origin + "/?view=tiny");
   const small = page.getByRole("region", { name: "Small savings" });
-  await expect(small.getByText("<1% off", { exact: true })).toHaveCount(3);
+  await expect(small.getByText("−<1%", { exact: true })).toHaveCount(3);
   await expect(
     small.getByText("Discount (<1%)", { exact: true }),
   ).toBeVisible();
   await expect(small).toContainText("You save USD 0.01");
-  await expect(small).not.toContainText("0% off");
+  await expect(small).not.toContainText("−0%");
   await review(page, "tiny-saving");
 });
 
@@ -845,32 +847,34 @@ test("current immersive package and account cards keep real artwork and matching
 }) => {
   const unexpected = await isolate(page);
   await page.goto(origin + "/?view=cards");
+  // P-2: a package tile is one whole-card link with a typographic plate.
   const mixed = page
-    .getByRole("article")
+    .locator(".package-card")
     .filter({ hasText: "Mixed option discounts" });
-  await expect(mixed).toHaveClass(/immersive-card/);
+  await expect(mixed).toHaveClass(/plate-card/);
   await expect(mixed.getByText("Lowest option").locator("..")).toContainText(
     "USD 8.00Original price USD 20.00",
   );
   await expect(mixed.getByText("Highest option").locator("..")).toContainText(
     "USD 9.00Original price USD 10.00",
   );
-  for (const image of await page.locator(".immersive-media img").all())
-    await image.scrollIntoViewIfNeeded();
+  // P-2: package plates carry no pictures; the account plates' rank emblems
+  // are the only tile images, and each one loads.
+  await expect(page.locator(".package-card img")).toHaveCount(0);
+  const emblems = page.locator(".account-card .tile-plate img");
+  for (const image of await emblems.all()) await image.scrollIntoViewIfNeeded();
   await expect
     .poll(() =>
-      page
-        .locator(".immersive-media img")
-        .evaluateAll(
-          (images) =>
-            images.length > 0 &&
-            images.every(
-              (image) =>
-                image instanceof HTMLImageElement &&
-                image.complete &&
-                image.naturalWidth > 0,
-            ),
-        ),
+      emblems.evaluateAll(
+        (images) =>
+          images.length > 0 &&
+          images.every(
+            (image) =>
+              image instanceof HTMLImageElement &&
+              image.complete &&
+              image.naturalWidth > 0,
+          ),
+      ),
     )
     .toBe(true);
   await expect(page.getByText("From", { exact: true })).toHaveCount(0);
@@ -881,27 +885,31 @@ test("current immersive package and account cards keep real artwork and matching
   await expect(account.locator(".ui-price-now")).toContainText("USD 189.00");
   await expect(account.locator("s")).toBeVisible();
   await expect(account.locator("s")).toContainText("USD 210.00");
-  await expect(account.getByText("10% off", { exact: true })).toBeVisible();
+  await expect(account.getByText("−10%", { exact: true })).toBeVisible();
   await review(page, "immersive-cards");
   await page.setViewportSize({ width: 390, height: 1000 });
   await page.evaluate(() => {
     document.documentElement.style.fontSize = "200%";
   });
+  // An account without screenshots still shows its rank plate (P-2); its
+  // long copy starts below the plate and stays inside the card.
   const fallback = page
     .locator(".account-card")
-    .filter({ has: page.locator(".account-image-placeholder") })
+    .filter({ hasText: "Long collection title with a missing image" })
     .first();
   await fallback.scrollIntoViewIfNeeded();
+  await expect(fallback.locator(".tile-plate img")).toHaveAttribute(
+    "data-rank",
+    "glory",
+  );
   await expect(fallback.locator(".ui-price-now")).toBeVisible();
-  await expect(fallback.getByText("10% off", { exact: true })).toBeVisible();
+  await expect(fallback.getByText("−10%", { exact: true })).toBeVisible();
   expect(
     await fallback.evaluate((node) => {
-      const label = node.querySelector(
-        ".account-image-placeholder > span:not(.account-placeholder-icon)",
-      );
+      const plate = node.querySelector(".tile-plate");
       const copy = node.querySelector(".immersive-copy");
-      if (!label || !copy) return false;
-      const bottom = label.getBoundingClientRect().bottom;
+      if (!plate || !copy) return false;
+      const bottom = plate.getBoundingClientRect().bottom;
       return (
         [...copy.children].every(
           (child) => child.getBoundingClientRect().top >= bottom + 8,
@@ -929,36 +937,23 @@ test("shop cards keep real artwork and no-From mixed option ranges", async ({
   const mixed = page
     .getByRole("article")
     .filter({ hasText: "Mixed region pass options" });
-  await expect(mixed).toHaveClass(/immersive-card/);
+  await expect(mixed).toHaveClass(/plate-card/);
   await expect(mixed.getByText("Lowest option").locator("..")).toContainText(
     "USD 8.00Original price USD 20.00",
   );
-  for (const image of await page.locator(".immersive-media img").all())
-    await image.scrollIntoViewIfNeeded();
-  await expect
-    .poll(() =>
-      page
-        .locator(".immersive-media img")
-        .evaluateAll(
-          (images) =>
-            images.length > 0 &&
-            images.every(
-              (image) =>
-                image instanceof HTMLImageElement &&
-                image.complete &&
-                image.naturalWidth > 0,
-            ),
-        ),
-    )
-    .toBe(true);
+  // P-2: shop tiles are plates; their only images are region flags.
+  await expect(
+    page.locator(".shop-card img:not(.shop-region-badge img)"),
+  ).toHaveCount(0);
   await expect(page.getByText("From", { exact: true })).toHaveCount(0);
-  // The pass only has the shared game art, so its card shows the O fallback
-  // (no amount in its title) instead of repeating the key art (§6.7).
+  // A pass has no amount in its title, so its plate names the item (§6.7
+  // "Passes, memberships") instead of repeating the key art.
   const shared = page
     .getByRole("article")
     .filter({ hasText: "Weekly Diamond Pass" });
-  await expect(shared.locator(".immersive-media img")).toHaveCount(0);
-  await expect(shared.locator(".card-art-fallback")).toBeAttached();
+  await expect(shared.locator(".tile-plate-name")).toHaveText(
+    "Weekly Diamond Pass",
+  );
   await review(page, "immersive-shop");
   expect(unexpected).toEqual([]);
 });
@@ -971,7 +966,7 @@ test("accepted order list shows the saved original and accepted price", async ({
   const price = page.locator(".order-list-price");
   await expect(price).toContainText("USD 63.75");
   await expect(price.locator("s")).toHaveText("Original price USD 75.00");
-  await expect(price.getByText("15% off", { exact: true })).toHaveCount(1);
+  await expect(price.getByText("−15%", { exact: true })).toHaveCount(1);
   await review(page, "accepted-list");
   expect(unexpected).toEqual([]);
 });
@@ -1016,21 +1011,12 @@ test("discounted immersive artwork retains reduced-motion behavior", async ({
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(origin + "/?view=cards");
+  // DESIGN §6.7: no lift and no zoom on plates; the tile's plate stands in
+  // for the old card picture.
   const card = page
-    .getByRole("article")
+    .locator(".package-card")
     .filter({ hasText: "Mixed option discounts" });
-  const image = card.locator(".immersive-media img").first();
-  await image.scrollIntoViewIfNeeded();
-  await expect
-    .poll(() =>
-      image.evaluate(
-        (node) =>
-          node instanceof HTMLImageElement &&
-          node.complete &&
-          node.naturalWidth > 0,
-      ),
-    )
-    .toBe(true);
+  const image = card.locator(".tile-plate");
   await card.scrollIntoViewIfNeeded();
   const bounds = await image.boundingBox();
   await card.hover();
@@ -1053,10 +1039,15 @@ test("discounted immersive artwork retains reduced-motion behavior", async ({
       }),
     ),
   ).toBe(true);
+  // DESIGN §10: reduced motion collapses every duration token to 0.01 ms.
   expect(
-    await card.evaluate((node) => getComputedStyle(node).transitionDuration),
-  ).toBe("0s");
-  await expect(card.getByText("60% off", { exact: true })).toBeVisible();
+    await card.evaluate((node) =>
+      getComputedStyle(node)
+        .transitionDuration.split(",")
+        .every((value) => parseFloat(value) <= 0.00001),
+    ),
+  ).toBe(true);
+  await expect(card.getByText("−60%", { exact: true })).toBeVisible();
   await page.screenshot({
     path: ".cache/discounts/customer-immersive-reduced-motion-1440.png",
     fullPage: true,

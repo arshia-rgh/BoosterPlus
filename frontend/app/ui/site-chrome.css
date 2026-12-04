@@ -12,7 +12,8 @@
      scroll-driven animation; elsewhere it is always shown. */
   @supports (animation-timeline: scroll()) {
     @media (prefers-reduced-motion: no-preference) {
-      .site-header {
+      /* Round 9 (G8): not with the "Reduce motion" setting either. */
+      :where(html:not([data-motion="reduce"])) .site-header {
         animation: header-edge linear both;
         animation-timeline: scroll(root);
         animation-range: 0 8px;
@@ -380,9 +381,7 @@
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    box-shadow:
-      inset 0 0 0 1px var(--rim-outer),
-      inset 0 0 0 3px var(--rim-inner);
+    box-shadow: inset 0 0 0 1px var(--image-hairline);
     pointer-events: none;
   }
   .nav-game-thumb img {
@@ -623,6 +622,10 @@
     display: inline-flex;
     align-items: center;
     min-block-size: var(--control-h-md);
+    /* The support address is one long word: at 200% text in a half-width
+       column it must break instead of widening the page (WCAG 1.4.10). */
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
     color: var(--text-muted);
     text-decoration: none;
     transition: color var(--dur-fast) var(--ease-standard);
@@ -864,4 +867,43 @@
       display: inline;
     }
   }
+}
+
+/* R-007 on public pages (round 6): when the request carried a customer
+   session cookie (root loader, `data-session-hint="checking"`), the header
+   holds the signed-in chips' widths from the first frame, as invisible
+   space (F-14: a visitor never sees a signed-in chip's outline or avatar
+   disc). "Sign in" stays hidden until the session answers; a signed-out
+   answer clears the hint and "Sign in" returns. */
+@layer features {
+  /* stylelint-disable selector-max-specificity -- must outrank the slots' own id rules that hide them while empty */
+  :root[data-session-hint="checking"]
+    :is(.header-sign-in, .site-menu-signed-out) {
+    display: none;
+  }
+  :root[data-session-hint="checking"] .site-header #customer-wallet-slot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-inline-size: 122px;
+    block-size: var(--control-h-md);
+  }
+  /* The account slot joins the row from the first frame too (its gap
+     counts even while the avatar inside is hidden below 1024 px). */
+  :root[data-session-hint="checking"] .site-header #customer-activity-slot {
+    display: flex;
+    align-items: center;
+    block-size: var(--control-h-md);
+  }
+  @media (min-width: 768px) {
+    :root[data-session-hint="checking"] .site-header #customer-wallet-slot {
+      min-inline-size: 134px;
+    }
+  }
+  @media (min-width: 1024px) {
+    :root[data-session-hint="checking"] .site-header #customer-activity-slot {
+      min-inline-size: 68px;
+    }
+  }
+  /* stylelint-enable selector-max-specificity */
 }

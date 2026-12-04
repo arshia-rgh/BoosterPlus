@@ -10,11 +10,11 @@ const keys = new Map<string, string>([
   ["Replacement cancelled", "media:messages.replacementCancelled"],
   ["Upload cancelled", "media:messages.uploadCancelled"],
   [
-    "Choose a JPEG, PNG, or WebP image no larger than 4 MB (4,194,304 bytes).",
+    "Choose a JPEG, PNG or WebP image up to 4 MB.",
     "media:messages.chooseAJPEGPNGOrWebPImageNoLargerThan4MB4194304Bytes",
   ],
   [
-    "Image upload failed. Retry the same image when your connection recovers.",
+    "The image didn’t upload. Try the same image again when your connection is back.",
     "media:messages.imageUploadFailedRetryTheSameImageWhenYourConnectionRecovers",
   ],
   [

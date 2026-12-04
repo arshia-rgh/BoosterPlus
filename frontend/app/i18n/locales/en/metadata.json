@@ -224,7 +224,8 @@
     "yourPurchaseReviews": "Your purchase reviews"
   },
   "submissionNew": {
-    "submitAnAccount": "Submit an account"
+    "submitAnAccount": "Submit an account",
+    "backToSelling": "Selling"
   },
   "discountsAdminRequest": {
     "sellerDiscountRequest": "Seller discount request"
@@ -247,7 +248,7 @@
   "home": {
     "title": "PLAYORA Games | Game Top-Ups, Boosting & Accounts",
     "description": "Shop game top-ups, explore boosting services and browse game accounts at PLAYORA Games. See available games, prices and delivery details.",
-    "imageAlt": "Miya, Illidan and Ahri in PLAYORA’s green fantasy temple artwork"
+    "shareImageAlt": "A heap of cyan-blue gems beside a dark game account card, with a thin line of jade light, on a dark green background"
   },
   "contact": {
     "description": "Contact the PLAYORA team by email, find our social channels, or open your private messages."
@@ -287,6 +288,6 @@
     "account": "Your account"
   },
   "games": {
-    "description": "Browse published games, custom boosting services and fixed packages."
+    "description": "Browse PLAYORA games, custom boosts and fixed rank packages."
   }
 }

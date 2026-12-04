@@ -55,6 +55,7 @@ import {
   textIssues,
 } from "./case-labels";
 import { shortDateTime } from "../orders/order-clarity";
+import { PhoneEditNote } from "../admin/editor-lock";
 import "./workspace.css";
 import "./cases.css";
 import "../orders/progressive-details.css";
@@ -102,15 +103,22 @@ function refundLine(
   refunds: readonly Transfer[],
   caseID: string,
   t: Translator,
+  i18n: ReturnType<typeof useI18n>["i18n"],
   locale: Locale,
 ) {
   const minor = caseRefundMinor(refunds, caseID);
-  return minor
-    ? t("cases.refundToWallet", {
-        defaultValue: "Refund: {{amount}} to your wallet",
-        amount: usd(minor, locale),
-      })
-    : "";
+  return minor ? (
+    <Trans
+      i18n={i18n}
+      t={t}
+      i18nKey="payments:cases.refundToWalletRich"
+      defaults="Refund: <amount/> to your wallet"
+      values={{}}
+      components={{
+        amount: <span className="money">{usd(minor, locale)}</span>,
+      }}
+    />
+  ) : null;
 }
 
 function Terms({ record }: { record: CaseRecord }) {
@@ -441,7 +449,9 @@ function CaseConversation({
     const decided = record?.state === "decided";
     const replying =
       !!record && record.state !== "closed" && (!decided || canAppeal);
-    const refund = record ? refundLine(refunds, record.id, t, locale) : "";
+    const refund = record
+      ? refundLine(refunds, record.id, t, i18n, locale)
+      : null;
     const footer = record && record.state !== "closed" && (
       <div className="case-dialog-foot">
         {!!serverError(error) && <ErrorNotice error={error} hideIssues />}
@@ -489,6 +499,7 @@ function CaseConversation({
     return (
       <FieldValidation value={fields.validation}>
         <FormDialog
+          money
           title={
             record
               ? caseKindLabel(record.kind, t)
@@ -614,6 +625,11 @@ function CaseConversation({
 
   const decidable = !!record && ["open", "appealed"].includes(record.state);
   const windowOpen = !!record && appealOpen(record.appeal_until, now);
+  const lastDecision = caseOutcomeLabel(
+    record?.outcome ?? "",
+    t,
+    decisionNote(data) ?? "",
+  );
   return (
     <FieldValidation value={fields.validation}>
       <section
@@ -625,8 +641,25 @@ function CaseConversation({
           <>
             {updates}
             {terms}
+            <div className="order-phone-summary" data-phone-only>
+              {record.state !== "closed" && <PhoneEditNote />}
+              <p>
+                {t("cases.phoneCaseState", {
+                  defaultValue: "Case: {{state}}",
+                  state: staffCaseChip(record.state, t),
+                })}
+              </p>
+              {lastDecision && (
+                <p>
+                  {t("cases.phoneLastDecision", {
+                    defaultValue: "Last decision: {{decision}}",
+                    decision: lastDecision,
+                  })}
+                </p>
+              )}
+            </div>
             {record.state !== "closed" && (
-              <fieldset disabled={locked}>
+              <fieldset disabled={locked} data-edit-entry>
                 <legend>
                   {t("cases.respondToThisCase", {
                     defaultValue: "Respond to this case",
@@ -946,7 +979,7 @@ function ActiveCaseCard({
   const status = customerCaseStatus(record.state, account, t);
   const support = latestSupport(detail);
   const decided = record.state === "decided";
-  const refund = refundLine(refunds, record.id, t, locale);
+  const refund = refundLine(refunds, record.id, t, i18n, locale);
   return (
     <section
       className="order-case-summary"

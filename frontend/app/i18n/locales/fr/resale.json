@@ -215,11 +215,12 @@
     "payoutTargetConsignment": "Nous visons un délai de {{duration}} pour lancer le versement au vendeur. Ce délai commence une fois que l’acheteur a confirmé la réception, que la période d’inspection a pris fin, que la vente est conclue et que tout litige est réglé.",
     "offerExpires": "Expiration de l’offre : <time/>",
     "noAcceptedAgreementIsReadyForHandover": "Aucun accord accepté n’est prêt pour la remise. <link/> pour connaître l’étape suivante.",
-    "walletProceeds": "Part du vendeur sur le portefeuille · {{value}}",
+    "walletProceeds": "Part du vendeur sur le portefeuille",
     "payoutDelay_one": "Délai de versement : {{count, number}} heure.",
     "payoutDelay_other": "Délai de versement : {{count, number}} heures.",
     "offerStatus": "Offre : {{state}}",
-    "payoutDelay_many": "Délai de versement : {{count, number}} heures."
+    "payoutDelay_many": "Délai de versement : {{count, number}} heures.",
+    "noCurrentOffer": "Aucune offre en cours."
   },
   "payoutQueue": {
     "sellerSettlementNeedsASeparateStaffReview": "Le règlement vendeur nécessite une vérification distincte du personnel avant le déblocage des fonds. Les remboursements aux acheteurs sont traités séparément.",
@@ -231,7 +232,6 @@
     "sellerPayoutObligations": "Obligations de versement vendeur",
     "reviewTheAcceptedAmountAndDueConditions": "Vérifiez le montant accepté et les conditions d’exigibilité avant de créditer le portefeuille USD du vendeur.",
     "checkingPayoutObligations": "Vérification des obligations de versement…",
-    "refreshPayoutQueue": "Actualiser la file des versements",
     "yourPayoutDraftsAreKeptRefreshThe": "Vos brouillons de versement sont conservés. Actualisez la file avant d’enregistrer une décision ou de verser les produits.",
     "noOutstandingSellerObligations": "Aucune obligation de paiement envers les vendeurs en attente.",
     "moreSellerObligations": "Autres obligations de paiement envers les vendeurs",
@@ -245,7 +245,8 @@
     "payoutConditions": "Conditions de versement",
     "acceptedWalletAmountUSDReviewedPayable": "Montant portefeuille accepté : USD {{amount}} · Montant payable examiné : USD {{amount1}} {{value}}",
     "due": "Dû <time/>",
-    "transferVersion": "Transfert <code/> · Version {{version}}"
+    "transferVersion": "Transfert <code/> · Version {{version}}",
+    "loadingSellerPayouts": "Chargement des versements aux vendeurs…"
   },
   "ownership": {
     "cancel": "Annuler",
@@ -351,7 +352,7 @@
     "enterAPositivePriceWithAtMost": "Saisissez un prix positif avec deux décimales au maximum.",
     "enterAThreeLetterListingCurrencySuchAs": "Saisissez une devise à trois lettres, comme USD.",
     "enterAListingCurrencyToComparePrices": "Saisissez une devise d’annonce pour comparer les prix.",
-    "currencyHelp": "Indiquez une devise, par exemple USD, pour filtrer les résultats par prix."
+    "currencyHelp": "Par exemple USD. Nécessaire pour filtrer par prix."
   },
   "accountPresentation": {
     "region": "Région",
@@ -377,14 +378,12 @@
     "accountGallery": "Galerie du compte",
     "totalPrice": "Prix total",
     "previewImageNotLoaded": "Image d’aperçu non chargée",
-    "noAccountScreenshot": "Aucune capture du compte",
     "hoursAfterVerifiedPayment": "{{deliveryMinHours}}–{{deliveryMaxHours}} heures après vérification du paiement",
     "hoursAfterYouAcknowledgeDelivery": "{{disputeHours}} heures après votre accusé de réception",
     "account": "Compte {{game}}",
     "video": "<content/> Vidéo",
     "viewAccount": "Voir le compte <detail/>",
     "titleImage": "{{title}} — image de couverture",
-    "listingImage": "{{title}} — aperçu de l’annonce",
     "skinCount_one": "{{count, number}} skin",
     "skinCount_other": "{{count, number}} skins",
     "skinCollection": "Collection de skins",
@@ -465,7 +464,6 @@
     "listingPreview": "{{value}} l’aperçu de l’annonce",
     "continueTo": "Continuer vers {{value}}",
     "onSale2": "À la vente : {{value}}{{value1}}",
-    "buyerPays2": "L’acheteur paie {{currency}} {{amount}}",
     "characteristicName": "Nom de la caractéristique {{value}}",
     "characteristicValue": "Valeur de la caractéristique {{value}}",
     "noAre": "Aucune entrée « {{value}} » à l’état « {{value1}} ».",
@@ -659,9 +657,9 @@
     "accessPaused": "Accès suspendu",
     "accountAccessIsPausedWhilePLAYORAReviews": "L’accès au compte est suspendu pendant l’examen du dossier ouvert par PLAYORA. Vos enregistrements de livraison et de réception restent inchangés.",
     "accountAccessUnavailable": "Accès au compte indisponible",
-    "paymentMustBeVerifiedAndHoldsResolved": "Le paiement doit être vérifié et les blocages levés avant que l’accès soit disponible.",
+    "paymentMustBeVerifiedAndHoldsResolved": "L’accès s’ouvre une fois votre paiement vérifié et tout blocage levé.",
     "preparingAccountAccess": "Préparation de l’accès au compte",
-    "theTeamIsPreparingProtectedAccountAccess": "L’équipe prépare l’accès protégé au compte. Vous pouvez revenir ici lorsqu’il sera prêt.",
+    "theTeamIsPreparingProtectedAccountAccess": "Notre équipe prépare votre accès protégé au compte. Revenez ici lorsqu’il sera prêt.",
     "receiptConfirmed": "Réception confirmée",
     "youConfirmedReceiptYourAgreedSupportAnd": "Vous avez confirmé la réception. Vos conditions convenues d’assistance et de litige restent applicables.",
     "accountAccessReady": "Accès au compte prêt",

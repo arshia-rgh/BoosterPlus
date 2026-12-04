@@ -82,7 +82,7 @@
     "replaceMyExistingRecoveryCodes": "Ganti kode pemulihan saya saat ini",
     "activeSessions": "Sesi aktif",
     "sessionInformationDidNotMatchThisWorkspace": "Informasi sesi tidak cocok dengan ruang kerja ini. Muat ulang halaman sebelum mencoba lagi.",
-    "noActiveSessionsWereReturnedRefreshTo": "Tidak ada sesi aktif yang diterima. Muat ulang untuk memeriksa status masuk Anda.",
+    "noActiveSessionsWereReturnedRefreshTo": "Tidak ada sesi aktif yang ditemukan. Muat ulang untuk memeriksa status masuk Anda.",
     "signOutEverywhere": "Keluar dari semua perangkat",
     "signOutThisAccountEverywhere": "Keluarkan akun ini dari semua perangkat",
     "accountSettings": "Pengaturan akun",
@@ -112,11 +112,7 @@
     "yourVerifiedEmailRemainsAvailableAllSessions": "Email terverifikasi Anda tetap dapat digunakan. Semua sesi akan berakhir.",
     "disconnectGoogleAndSignOut": "Putuskan Google dan keluar",
     "signOut": "Keluar",
-    "signInSteps": "Langkah masuk",
-    "1VerifyEmailOrGoogle": "1 · Verifikasi email atau Google",
-    "2VerifyAuthenticator": "2 · Verifikasi autentikator",
     "loadingYourWorkspace": "Memuat ruang kerja Anda…",
-    "googleSignInIsCurrentlyUnavailableContinueWith": "Masuk dengan Google sedang tidak tersedia. Lanjutkan dengan email.",
     "enterYourAuthenticatorCodeToFinishSigning": "Masukkan kode autentikator untuk menyelesaikan proses masuk.",
     "youDoNotHaveAccessToThis": "Anda tidak memiliki akses ke portal ini.",
     "boosterWorkspaceShortcuts": "Pintasan ruang kerja booster",
@@ -162,7 +158,6 @@
     "ifYouHaveNoRemainingCodesContact": "Jika tidak ada kode tersisa, hubungi administrator PLAYORA melalui saluran kontak staf yang biasa digunakan untuk peninjauan akses.",
     "weCouldnTLoadYourSessions": "Sesi Anda tidak dapat dimuat.",
     "loadingSessions": "Memuat sesi…",
-    "refreshSessions": "Muat ulang sesi",
     "thisDevice": "Perangkat ini",
     "otherSession": "Sesi lain",
     "signOutThisDevice": "Keluar dari perangkat ini",
@@ -175,8 +170,6 @@
     "emailPreferencesSaved": "Preferensi email disimpan.",
     "activeSessionsAndSignOutOptions": "Sesi aktif dan opsi keluar",
     "emailAndLinkedGoogleAccount": "Email dan akun Google yang terhubung",
-    "adminSignInTitle": "Masuk ke panel admin",
-    "proSignInTitle": "Masuk ke portal Pro",
     "signInToPLAYORAAdmin": "Masuk ke PLAYORA Admin",
     "signInToPLAYORAPro": "Masuk ke PLAYORA Pro",
     "signInToPLAYORA": "Masuk ke PLAYORA",
@@ -189,7 +182,6 @@
     "connectionUnavailable": "Koneksi tidak tersedia",
     "checkingConnection": "Memeriksa koneksi…",
     "retryConnection": "Coba hubungkan lagi",
-    "signInOrCreateYourAccount": "Masuk atau buat akun Anda",
     "needAccessToThisWorkspace": "Perlu akses ke ruang kerja ini?",
     "saveYourRecoveryCodesToFinishSigning": "Simpan kode pemulihan Anda untuk menyelesaikan proses masuk.",
     "openingYourWorkspace": "Membuka ruang kerja Anda…",
@@ -214,9 +206,14 @@
     "verified": "Terverifikasi",
     "emailOrderUpdates": "Kirim pembaruan pesanan melalui email",
     "googleWorkspaceUnavailable": "Akses {{portal}} tidak tersedia untuk akun Google ini. Minta pemilik menambahkan atau memulihkan akun Anda di ruang kerja ini.",
-    "staffSignInInstructions": "Gunakan akun yang telah ditambahkan oleh pemilik ke ruang kerja {{portal}}. Setelah verifikasi melalui email atau Google, konfirmasikan identitas Anda dengan aplikasi autentikator.",
+    "staffSignInInstructions": "Gunakan akun {{portal}} yang diundang untuk Anda. Setelah verifikasi email atau Google, lanjutkan dengan autentikator Anda.",
     "askWorkspaceAccess": "Minta pemilik menambahkan email Anda melalui {{group}} → {{section}}, lalu memilih ruang kerja {{portal}}. Akun di ruang kerja lain tidak memberikan akses ke sini.",
-    "boosterDestinations": "Buka <orders>ruang kerja pesanan yang ditugaskan</orders> atau <calendar>kalender ketersediaan</calendar> Anda."
+    "boosterDestinations": "Buka <orders>ruang kerja pesanan yang ditugaskan</orders> atau <calendar>kalender ketersediaan</calendar> Anda.",
+    "verify": "Verifikasi",
+    "enterTheCodeFromYourAuthenticatorApp": "Masukkan kode dari aplikasi autentikator Anda.",
+    "notYou": "Bukan Anda?",
+    "signingOut": "Sedang keluar…",
+    "googleSignInIsUnavailableRightNow": "Masuk dengan Google sedang tidak tersedia."
   },
   "mfaSetup": {
     "scanThisCodeWithYourAuthenticatorApp": "Pindai kode ini dengan aplikasi autentikator, lalu masukkan kode enam digitnya.",
@@ -230,7 +227,11 @@
   },
   "displayPreferences": {
     "languageAndTimes": "Bahasa dan waktu",
-    "datesAndTimesUseYourDeviceSTimezone": "Tanggal dan waktu mengikuti zona waktu perangkat Anda, kecuali jika diberi label UTC."
+    "datesAndTimesUseYourDeviceSTimezone": "Tanggal dan waktu mengikuti zona waktu perangkat Anda, kecuali jika diberi label UTC.",
+    "motion": "Gerakan",
+    "appliesAtOnce": "Langsung diterapkan.",
+    "followDevice": "Ikuti perangkat",
+    "reduceMotion": "Kurangi gerakan"
   },
   "privateCopy": {
     "copied": "Disalin.",
@@ -315,7 +316,6 @@
     "terms_required": "Setujui ketentuan akun yang berlaku untuk melanjutkan.",
     "identity_conflict": "Identitas ini tidak dapat dihubungkan atau diubah. Masuk menggunakan metode yang sudah ada terlebih dahulu.",
     "rate_limited": "Terlalu banyak percobaan. Tunggu beberapa menit sebelum mencoba lagi.",
-    "unknown": "Proses tidak berhasil. Coba lagi. Jika terjadi lagi, kirim kode ini ke dukungan: {{code}}.",
     "unavailable": "Layanan tidak tersedia. Silakan coba lagi.",
     "connection": "Kami tidak dapat terhubung ke PLAYORA. Periksa koneksi dan coba lagi. Teks Anda masih ada.",
     "retryAfter": "Terlalu banyak percobaan. Coba lagi setelah {{time}}.",
@@ -329,7 +329,9 @@
     "local_identity_confirmed_select_reveal_again_to": "Identitas Anda telah dikonfirmasi. Pilih Tampilkan sekali lagi untuk melihat informasi ini.",
     "local_finish_signing_in_to_this_workspace": "Selesaikan masuk ke ruang kerja ini terlebih dahulu.",
     "local_verification_cancelled_you_can_continue_when": "Verifikasi dibatalkan. Anda dapat melanjutkan saat siap.",
-    "local_your_sign_in_changed_review_this": "Status masuk Anda berubah. Tinjau halaman ini lagi."
+    "local_your_sign_in_changed_review_this": "Status masuk Anda berubah. Tinjau halaman ini lagi.",
+    "tryAgain": "Proses tidak berhasil. Coba lagi.",
+    "tryAgainReference": "Proses tidak berhasil. Coba lagi. Jika terjadi lagi, kirim referensi ini ke dukungan: {{reference}}."
   },
   "portal": {
     "customer": "pelanggan",

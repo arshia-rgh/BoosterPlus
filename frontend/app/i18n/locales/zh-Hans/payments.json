@@ -47,7 +47,6 @@
     "payFromYourWallet": "使用钱包付款",
     "creditUsedFirst": "优先使用消费额度",
     "afterPayment": "付款后",
-    "thisCheckExpired": "此检查已过期。",
     "checkAgain": "重新检查",
     "earlierCryptoCheckout": "先前的加密货币付款",
     "supportCanCheckTheOriginalPaymentPlease": "请勿再次支付此订单。客服可以核查首次付款。",
@@ -73,9 +72,6 @@
     "madeUpOf": "由 {{value}} 组成。",
     "topUpsHaveAMinimumAmount": "<amount/> 充值设有最低金额。",
     "cashCredit": "<detail/> 现金 · <detail1/> 消费额度",
-    "cash": "<detail/> 现金 <content/>",
-    "beingChecked2": "{{amount}} · 正在检查",
-    "creditLabel": "消费额度",
     "refused": "操作未成功。请检查金额并重试。",
     "payAmount": "支付 {{amount}}",
     "nextBoost": "下一步：PLAYORA 分配代练。请在订单中跟进。",
@@ -84,20 +80,23 @@
     "cashAndCredit": "{{cash}} 现金和 {{credit}} 消费额度",
     "cashOnly": "{{cash}} 现金",
     "creditFirst": "优先使用消费额度。退款将退回原现金和消费额度来源。",
-    "paidFromTheirWallet": "已从其钱包支付 {{amount}}",
-    "paidFromYourWallet": "已从您的钱包支付 {{amount}}",
-    "paidAmount": "已支付 {{amount}}"
+    "beingCheckedRich": "<amount/> · 正在检查",
+    "paidAmountRich": "已支付 <amount/>",
+    "paidFromYourWalletRich": "已从您的钱包支付 <amount/>",
+    "paidFromTheirWalletRich": "已从其钱包支付 <amount/>",
+    "cashOnlyRich": "<detail/> 现金",
+    "walletCheckExpired": "此次钱包检查已过期。"
   },
   "refundRows": {
     "refunds": "退款",
     "cancelled": "已取消",
     "seeItInYourWallet": "在您的钱包中查看",
     "refundTerms": "退款条款",
-    "toYourWallet": "{{value}} 至您的钱包",
     "sentToWallet": "已转入您的钱包",
     "waitingForApproval": "等待批准",
     "cashAndCreditBack": "退回 {{cash}} 现金和 {{credit}} 消费额度。",
-    "cashBackOnly": "退回 {{cash}} 现金。"
+    "cashBackOnly": "退回 {{cash}} 现金。",
+    "toYourWalletRich": "<amount/> 至您的钱包"
   },
   "refunds": {
     "refunds": "退款",
@@ -177,12 +176,10 @@
     "retryExactRefundProposal": "重试相同退款方案",
     "proposeRefund": "提出退款方案",
     "proposeAnotherRefund": "提出另一退款方案",
-    "refundUSD": "退款 · USD {{value}}",
     "wallet": "钱包 {{beneficiaryId}}",
     "acceptedWalletAmountUSDReviewedSettlement": "已接受的钱包金额：USD {{amount}}。已审核结算：USD {{amount1}} {{value}}",
     "creditedToWalletUSD": "已入账钱包 · USD {{credit}}",
     "cashRestoredUSDRestrictedSpendingCredit": "退回现金：USD {{amount}} · 退回受限消费额度：USD {{amount1}}。消费额度保留原有类别限制。",
-    "proposedWalletCreditUSD2": "拟议钱包入账 · USD {{amount}}",
     "wallet2": "{{value}} · 钱包 {{id}}",
     "totalRefundUSDCashRestoredUSD": "退款总额：USD {{amount}} · 退回现金：USD {{amount1}} · 退回消费额度：USD {{amount2}}。",
     "spendingCreditKeepsItsOriginalCategoryRestrictions2": "消费额度保留原有类别限制且不可提现。{{value}}",
@@ -196,12 +193,12 @@
     "iReviewedTheEligibilityAndExactCredit": "我已审核资格及向钱包 {{value}} 入账 USD {{credit}} 的确切金额",
     "iAgreeToReceiveUSDInMy": "我同意就原 {{amount}} {{value}} 付款义务，在 PLAYORA 钱包中接收 USD {{credit}}",
     "iReviewedUSDCashAndUSDSpending": "我已审核 {{value2}}（钱包 {{id}}）的 USD {{value}} 现金及 USD {{value1}} 消费额度",
-    "pendingReview_one": "{{count, number}} 条退款记录需要审核。打开退款历史可查看当前状态及拟议钱包入账。",
-    "pendingReview_other": "{{count, number}} 条退款记录需要审核。打开退款历史可查看当前状态及拟议钱包入账。",
     "walletShownInRecord": "此记录中显示的钱包",
     "creditSellerWallet": "为卖家钱包入账",
     "thisCustomer": "此客户",
-    "cancelledAfterReview": " · 审核后已取消。"
+    "cancelledAfterReview": " · 审核后已取消。",
+    "proposedWalletCreditRich": "拟议钱包入账 · <amount/>",
+    "stillOpen_other": "仍有 {{count, number}} 笔退款未结。打开退款记录查看状态以及向您提供的任何钱包入账。"
   },
   "cases": {
     "tryAgain": "重试",
@@ -288,19 +285,19 @@
     "youAlreadyHaveAnOpenCaseReply": "您已有未结案件，请在那里回复。<content/>",
     "pLAYORASupport2": "PLAYORA 支持 · <content/>",
     "pastCases": "历史案件 · {{count, number}}",
-    "refundToWallet": "退款：{{amount}} 至您的钱包",
     "afterAcknowledgement": "自确认后起；保留现有的更晚截止时间",
-    "fromDelivery": "自交付起"
+    "fromDelivery": "自交付起",
+    "refundToWalletRich": "退款：<amount/> 至您的钱包",
+    "phoneCaseState": "案件：{{state}}",
+    "phoneLastDecision": "最近决定：{{decision}}"
   },
   "finance": {
     "finance": "财务",
-    "order": "订单 {{value}}",
     "financeSectionsKeepUnsavedPolicyPayoutAnd": "财务各分区会保留未保存的政策、付款和结算详情。离开财务或切换付款页面会丢弃这些草稿。",
     "financeViews": "财务视图",
     "reviewReceivedFundsPaymentExceptionsAndCheckout": "审核已收资金、付款异常及结账政策。订单价格与加密货币收据保持分开。",
     "paymentQueue": "付款队列",
     "paymentFilter": "付款筛选",
-    "refreshFinance": "刷新财务",
     "loadingPaymentQueue": "正在加载付款队列…",
     "noMatchingPaymentAttempts": "没有匹配的付款尝试。",
     "latestPayments": "最新付款",
@@ -313,7 +310,8 @@
     "hostedCheckout": "托管结账页",
     "attempt": "尝试 {{id}}",
     "payment": "付款 {{paymentId}}",
-    "checked": "{{value}} · 检查于 {{value1}}"
+    "checked": "{{value}} · 检查于 {{value1}}",
+    "orderReferenceRich": "订单 <id/>"
   },
   "afterCancellation": {
     "done": "完成",
@@ -553,25 +551,24 @@
     "noObservationRecorded": "无已记录的观测",
     "theLatestProviderCheckFailedAnyAmounts": "最近的服务商检查失败。显示的金额来自上方较早的观测记录。",
     "usePaymentForReconciliation": "使用付款 {{paymentId}} 进行核对",
-    "providerPaymentSummary": "服务商付款 {{reference}} · {{status}}"
+    "providerPayment": "服务商付款 {{reference}}"
   },
   "caseQueue": {
     "openServiceCases": "未结服务案件",
-    "refreshCaseQueue": "刷新案件队列",
     "noOpenCases": "没有未结案件。",
     "firstCases": "第一页案件",
     "moreCases": "更多案件",
     "outgoingExceptions": "出款异常",
-    "refreshOutgoingExceptions": "刷新出款异常",
     "noOutgoingExceptionsRecorded": "没有已记录的出款异常。",
     "firstOutgoingExceptions": "第一页出款异常",
     "moreOutgoingExceptions": "更多出款异常",
-    "order": "{{value}} · 订单 {{value1}}",
     "automaticProviderTransfersProviderObservationsCannot": "服务商自动转账：{{value}}。服务商观测结果不能产生批准。",
     "inspectProviderTransfer": "检查服务商转账 {{paymentId}}",
     "enabled": "已启用",
     "paused": "已暂停",
-    "statusUnavailable": "状态不可用"
+    "statusUnavailable": "状态不可用",
+    "orderReference": "订单 {{id}}",
+    "loadingServiceCases": "正在加载服务案件…"
   },
   "manualPayout": {
     "payoutCompletionRecordedByStaff": "工作人员已记录付款完成",
@@ -603,16 +600,16 @@
     "noProviderReferenceConfirmed": "未确认服务商参考编号。",
     "notRecorded": "未记录",
     "transfer": "转账 {{id}}。",
-    "revision": "版本 {{version}} · {{value}}",
     "actualWalletCreditUSDCashUSD": "实际钱包入账：USD {{amount}} · 现金：USD {{amount1}} · 受限额度：USD {{amount2}}。",
     "reviewedSellerPayableUSDOriginalAccepted": "已审核卖家应收：USD {{amount}}。原已接受净额：USD {{amount1}}。",
-    "attempt": "尝试 {{id}} · {{value}}",
     "evidenceRequiresReview": "凭证需要审核：{{value}}。",
     "inspectOutgoingReference": "检查出款参考编号 {{providerId}}",
     "staffRecordedTransactionCompletedNotAutomatically": "工作人员记录的交易：{{transactionHash}} · 完成于 <time/>。未经链上自动验证。",
     "lastMatchedProviderCheck": "最近匹配的服务商检查：<content/>",
     "destinationAtThisRevision": "此版本的收款地址：{{address}}",
-    "providerReference": "服务商参考编号 {{providerId}}"
+    "providerReference": "服务商参考编号 {{providerId}}",
+    "revisionNumber": "版本 {{version}}",
+    "attemptId": "尝试 {{id}}"
   },
   "policyWorkspace": {
     "checkingPaymentPolicy": "正在检查付款政策…",
@@ -811,5 +808,26 @@
     "missed_target": "未达目标条款",
     "refund_basis": "退款计算条款",
     "refund_fees": "退款手续费条款"
+  },
+  "staffLine": {
+    "unknownState": "正在对账 · 状态 {{state}}",
+    "new": "正在准备结账",
+    "creating": "正在请求付款链接",
+    "uncertain": "发票创建未确认 · 正在对账",
+    "awaiting_payment": "等待客户付款",
+    "confirming": "已检测到资金 · 服务商处理中",
+    "settled": "已验证并分配至订单",
+    "closed": "结账已关闭",
+    "exception": "需要财务审核",
+    "underpaid": "付款不足 · 需要财务审核",
+    "overpaid": "多付 · 订单已付款，多出部分已记录待审核",
+    "network_review": "已报告资金 · 正在验证网络",
+    "wrong_route": "资产或网络不同 · 需要财务审核",
+    "timing_review": "在结账时限之后到账 · 需要审核",
+    "retired_contract": "已关闭协议的资金 · 订单未重新激活",
+    "duplicate_payment": "协议已付款 · 额外资金需要审核",
+    "payment_reversed": "服务商报告冲正 · 工作已暂停",
+    "invoice_uncertain": "发票创建未确认 · 正在检查",
+    "reviewCount_other": "正在对账 · {{count, number}} 笔服务商付款需要审核"
   }
 }

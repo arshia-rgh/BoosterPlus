@@ -1,3 +1,4 @@
+import { formatDate, localZone } from "../ui/format";
 import { type ValidationCopy, localizedText } from "../i18n/message";
 import type { Locale } from "../i18n/locale";
 import type { Translator } from "../i18n/runtime";
@@ -71,9 +72,14 @@ export const getCaseOutcomeOptions = (t?: Translator) => [
   ...outcomes(t).entries(),
 ];
 export const caseOutcomeOptions = getCaseOutcomeOptions();
-export function caseOutcomeLabel(outcome: string, t?: Translator) {
+export function caseOutcomeLabel(
+  outcome: string,
+  t?: Translator,
+  fallback?: string,
+) {
   return (
     outcomes(t).get(outcome) ??
+    fallback ??
     copy(t, "payments:caseLabels.seeTheNoteBelow", "See the note below")
   );
 }
@@ -290,34 +296,21 @@ export function appealsLine(count: number, t?: Translator) {
     : `You've appealed ${String(count)} times.`;
 }
 
-/** Uses the caller's locale and timezone without changing the deadline. */
+/** "Mon 9 Nov, 12:44": a schedule time, so it carries the weekday (R-006). */
 export function deadline(
   value: string,
   locale: Locale = "en",
-  timeZone?: string,
+  timeZone = localZone(),
 ) {
-  return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : locale, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-    ...(timeZone ? { timeZone } : {}),
-  })
-    .format(new Date(value))
-    .replace(/^(\w+),/, "$1");
+  return formatDate(value, { style: "session", timeZone, locale });
 }
+/** "6 Nov". */
 export function shortDay(
   value: string,
   locale: Locale = "en",
-  timeZone?: string,
+  timeZone = localZone(),
 ) {
-  return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : locale, {
-    day: "numeric",
-    month: "short",
-    ...(timeZone ? { timeZone } : {}),
-  }).format(new Date(value));
+  return formatDate(value, { style: "date", timeZone, locale });
 }
 
 /** "At least 10 characters" style issues, with the designer's wording. */

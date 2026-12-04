@@ -382,12 +382,16 @@ test(
     const built = await readdir(
       new URL("../build/storefront/client/assets/", import.meta.url),
     );
+    // The game hub's service scenes left with its painting (BT-06, R-039),
+    // as the home's "Sell your account" scene did in BT-05 (R-001): no
+    // hashed copy of them is built any more.
+    assert.equal(
+      built.some((file) => /^boost-v1-960-.+\.jpg$/.test(file)),
+      false,
+    );
     for (const pattern of [
-      // The home's "Sell your account" scene (04 §2.5); the hero shows the
-      // live game's catalog art, served from its own public path.
-      /^accounts-v1-800-.+\.webp$/,
-      // Game-hub service scenes (the home service explorer was retired).
-      /^boost-v1-960-.+\.jpg$/,
+      // A content-hashed binary the build still carries: the text face.
+      /^playora-sans-latin-.+\.woff2$/,
     ]) {
       const name = built.find((file) => pattern.test(file));
       assert.ok(name, "missing content-hashed build copy " + pattern);
@@ -810,13 +814,10 @@ for (const application of ["storefront", "admin", "both"]) {
             /class="service-explorer"|class="home-hero"/,
           );
           if (route === "/admin/login") {
-            // Direction C: the gate art in one aperture, no slogan block.
-            assert.match(html, /data-layout="gate"/);
+            // R-010: one sign-in card, no art and no slogan block.
+            assert.match(html, /data-layout="card"/);
             assert.doesNotMatch(html, /class="sign-in-story"/);
-            assert.match(
-              html,
-              /src="\/artwork\/sign-in-gate-carved-1672\.jpg"/,
-            );
+            assert.doesNotMatch(html, /sign-in-gate-carved/);
           }
           const assets = [
             ...html.matchAll(/(?:src|href)="(\/admin\/assets\/[^"?]+)"/g),

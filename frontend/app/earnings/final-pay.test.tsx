@@ -77,6 +77,9 @@ function view(data: unknown, admin = true) {
 
 it("lets staff pay part of the agreed pay after a cancellation, naming every wrong field first", async () => {
   view(base);
+  expect(
+    screen.getByText(/^Agreed pay:/).querySelector(".money"),
+  ).toHaveTextContent(/^USD 15\.00$/);
   expect(screen.getByText("Your turn")).toBeVisible();
   expect(
     screen.getByText(
@@ -270,7 +273,9 @@ it("shows the booster the final amount, the agreed amount and why", () => {
   expect(
     screen.getByText("Final pay", { selector: ".status-chip" }),
   ).toBeVisible();
-  expect(screen.getByText("Agreed: USD 15.00")).toBeVisible();
+  expect(screen.getByText("Agreed:").querySelector(".money")).toHaveTextContent(
+    /^USD 15\.00$/,
+  );
   expect(
     screen.getByText("Half the games were played before the cancellation"),
   ).toBeVisible();
@@ -334,7 +339,13 @@ it("keeps a running order on the normal offer path, even after a refund", () => 
     release_blocks: ["work_not_approved", "settlement_review_required"],
   });
   expect(screen.queryByRole("heading", { name: "Set final pay" })).toBeNull();
+  const changePay = screen.getByRole("button", { name: "Change pay offer" });
+  expect(changePay.closest("[data-edit-entry]")).not.toBeNull();
+  fireEvent.click(changePay);
   expect(
-    screen.getByRole("button", { name: "Change pay offer" }),
-  ).toBeVisible();
+    screen.getByLabelText("New pay (USD)").closest("[data-edit-entry]"),
+  ).not.toBeNull();
+  expect(
+    screen.getByText("Agreed pay").closest("[data-edit-entry]"),
+  ).toBeNull();
 });

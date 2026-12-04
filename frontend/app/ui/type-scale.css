@@ -4,19 +4,21 @@
    sit in :where() so any feature rule naming a class still decides. */
 @layer features {
   /* Page h1 everywhere except home and the game hub (display). */
-  :where(.experience) h1:where(:not(.display)) {
+  :where(.experience) h1:where(:not(.display, .record-title)) {
     font-size: var(--fs-h1);
     font-stretch: 112%;
     line-height: 1.08;
     letter-spacing: -0.03em;
   }
-  :where(.experience) h2 {
+  :where(.experience) h2:where(:not(.section-heading)),
+  :where(.experience) h1:where(.record-title) {
     font-size: var(--fs-h2);
     font-stretch: 106%;
     line-height: 1.15;
     letter-spacing: -0.015em;
   }
-  :where(.experience) :is(h3, h4) {
+  :where(.experience) :is(h3, h4),
+  :where(.experience) h2:where(.section-heading) {
     font-size: var(--fs-h3);
     font-stretch: 100%;
     line-height: 1.3;

@@ -1,52 +1,50 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { fixture } from "./identity-fixtures";
 test.use({ video: { mode: "on", size: { width: 1280, height: 720 } } });
-test("records native homepage reveals and persistent game atmosphere", async ({
+
+/** Running animations that loop or last over 5 s (D3: none outside stages). */
+function ambient(page: Page) {
+  return page.evaluate(
+    () =>
+      document.getAnimations().filter((animation) => {
+        const timing = animation.effect?.getTiming();
+        return (
+          animation.playState === "running" &&
+          (timing?.iterations === Infinity || Number(timing?.duration) > 5000)
+        );
+      }).length,
+  );
+}
+
+// The homepage's scroll reveals ("explorer-enter") and the hub's drifting
+// backdrop are retired (R-033 no entrance animation, D3 no ambient loops,
+// P-5 no stage). This keeps the video record of both pages and checks the
+// rules that replaced them, with and without reduced motion.
+test("records the homepage and a game hub under the current motion rules", async ({
   page,
 }, info) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
-  for (const [index, kind] of [
-    "boost",
-    "accounts",
-    "shop",
-    "payment",
-    "news",
-  ].entries()) {
-    await page
-      .getByRole("tablist", { name: "Explore PLAYORA services" })
-      .getByRole("tab")
-      .nth(index)
-      .click();
-    const section = page.locator(`.introduction-${kind}`);
-    await section.scrollIntoViewIfNeeded();
-    await expect(section).toHaveCSS("animation-name", "explorer-enter");
-    // Record one complete finite entry interval. This is video evidence, not a
-    // sleep used to make a functional assertion pass.
-    await page.evaluate(
-      async () =>
-        new Promise<void>((resolve) => {
-          let frames = 0;
-          const frame = () => {
-            if (++frames === 50) resolve();
-            else requestAnimationFrame(frame);
-          };
-          requestAnimationFrame(frame);
-        }),
-    );
-  }
-  await page.getByRole("link", { name: "Choose your game" }).last().click();
-  await expect(page.locator("#game-selection-title")).toBeFocused();
-  await page
-    .locator(`a[href="/games/${fixture(info.project.name, "discovery_wow")}"]`)
-    .click();
-  await expect(page.locator(".game-backdrop img")).toHaveCSS(
-    "animation-name",
-    "game-background-drift",
+  await expect(page.locator("html")).toHaveAttribute("data-hydrated", "");
+  expect(await ambient(page)).toBe(0);
+  // Scroll the whole page for the recording: finite frames, not a sleep.
+  await page.evaluate(
+    async () =>
+      new Promise<void>((resolve) => {
+        const step = () => {
+          window.scrollBy(0, innerHeight / 3);
+          if (scrollY + innerHeight >= document.body.scrollHeight - 1)
+            resolve();
+          else requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }),
   );
+  expect(await ambient(page)).toBe(0);
+  await page.goto(`/games/${fixture(info.project.name, "discovery_wow")}`);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  expect(await ambient(page)).toBe(0);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(page.locator(".game-backdrop img")).toHaveCSS(
-    "animation-name",
-    "none",
-  );
+  await expect(page.locator("html")).toHaveAttribute("data-motion", "reduce");
+  expect(await ambient(page)).toBe(0);
 });

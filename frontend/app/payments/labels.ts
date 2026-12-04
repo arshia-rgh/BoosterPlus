@@ -1,4 +1,5 @@
 import type { Translator } from "../i18n/runtime";
+import { pillText } from "../ui/list-rows";
 const states = new Map([
   ["new", "New"],
   ["creating", "Preparing"],
@@ -114,7 +115,16 @@ function label(
 }
 export const paymentStateLabel = (state: string, t?: Translator) =>
   label(states, "states", state, t);
+/** A known state's label; any other provider value, in sentence case (AB1). */
+export const paymentStateWords = (state: string, t?: Translator) =>
+  pillText(states.has(state) ? paymentStateLabel(state, t) : state);
+/** A known issue's label; any other provider value, in sentence case (AB1). */
+export const paymentIssueWords = (issue: string, t?: Translator) =>
+  pillText(issues.has(issue) ? paymentIssueLabel(issue, t) : issue);
 export const paymentIssueLabel = (issue: string, t?: Translator) =>
   label(issues, "issues", issue || "none", t);
+/** A known action's label; any other value, in sentence case (AB1). */
+export const transferEventWords = (event: string, t?: Translator) =>
+  pillText(events.has(event) ? transferEventLabel(event, t) : event);
 export const transferEventLabel = (event: string, t?: Translator) =>
   label(events, "events", event, t, "Update");

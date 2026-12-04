@@ -1,13 +1,12 @@
 {
   "pages": {
     "downloadYourData": "تنزيل بياناتك",
-    "downloadYourDataOneCategoryAtA": "نزّل بيانات كل فئة على حدة، بحد أقصى 100 سجل في كل تنزيل. تحتوي الملفات على معلوماتك الشخصية، فاحتفظ بها في مكان خاص.",
+    "downloadYourDataOneCategoryAtA": "نزّل بياناتك فئةً واحدة في كل مرة (حتى 100 سجل لكل فئة). تحتوي الملفات المُصدَّرة على معلومات شخصية، لذا احفظها في مكان خاص.",
     "activeOrdersDisputesUnsettledPayoutsInventoryAnd": "تمنع الطلبات والنزاعات النشطة والمدفوعات غير المسوّاة والمخزون وطلبات الدعم غير المحلولة الحذف. يلزم إتمام مراجعة المالك وانقضاء جميع مدد الاحتفاظ. تُحفظ الاتفاقيات المالية وأدلة النزاعات وسجل التدقيق وفق السياسة المعتمدة. يُتابع حذف الملفات منفصلًا، وتتبع النسخ الاحتياطية سياسة المشغّل المنشورة.",
     "manageOwnerRetentionPolicy": "إدارة سياسة الاحتفاظ الخاصة بالمالك",
     "requestAccountDeletion": "طلب حذف الحساب",
     "iReadTheCurrentRetentionPolicyAnd": "قرأت سياسة الاحتفاظ الحالية وأطلب إزالة ملفي الشخصي والمحتوى الخاص المؤهل، مع مراعاة قواعد الاحتفاظ بالأدلة والنسخ الاحتياطية.",
     "accountDeletionRequestsAreCurrentlyUnavailable": "طلبات حذف الحساب غير متاحة حاليًا.",
-    "refreshPrivacyRequests": "تحديث طلبات الخصوصية",
     "noPrivacyRequests": "لا توجد طلبات خصوصية.",
     "liveDataErasureHasStartedPrivateFileCleanup": "بدأ محو البيانات الحالية. ما زال حذف الملفات الخاصة قيد الانتظار؛ تخضع الأدلة المحتفظ بها والنسخ الاحتياطية للسياسة المنشورة. لم يعد إلغاء هذا الطلب ممكنًا.",
     "nextPrivacyRequests": "طلبات الخصوصية التالية",
@@ -19,7 +18,8 @@
     "confirmPrivateFilesHaveBeenPurged": "تأكيد حذف الملفات الخاصة نهائيًا",
     "ownerHoldReason": "سبب قيد المالك",
     "iReviewedThisActionCurrentPolicyAnd": "راجعت هذا الإجراء والسياسة الحالية والسجلات المحتفظ بها.",
-    "cancelMyPendingRequestBeforeErasureBegins": "إلغاء طلبي المعلق قبل بدء المحو"
+    "cancelMyPendingRequestBeforeErasureBegins": "إلغاء طلبي المعلق قبل بدء المحو",
+    "couldNotLoadPrivacyRequests": "تعذّر تحميل طلبات الخصوصية الخاصة بك."
   },
   "copy": {
     "profile": "الملف الشخصي",
@@ -79,7 +79,9 @@
     "cancelDeletionRequest": "إلغاء طلب الحذف",
     "erasureRevokesSignInAndRemovesEligibleLivePrivateDataFinancialDisputeAndAuditEvidenceRemainsFilesMay": "يلغي المحو إمكانية تسجيل الدخول ويزيل البيانات الخاصة الحالية المؤهلة. تبقى الأدلة المالية وأدلة النزاعات والتدقيق؛ قد يلزم حذف الملفات نهائيًا، وتخضع النسخ الاحتياطية للسياسة المنشورة.",
     "confirmOnlyAfterPrivateObjectPurgesAreVerifiedRetainedEvidenceAndBackupsRemainGovernedByThePublished": "أكّد فقط بعد التحقق من حذف العناصر الخاصة نهائيًا. تظل الأدلة المحتفظ بها والنسخ الاحتياطية خاضعة للسياسة المنشورة.",
-    "recheckCurrentHoldsAndPolicyBeforeProceeding": "أعد فحص القيود الحالية والسياسة قبل المتابعة."
+    "recheckCurrentHoldsAndPolicyBeforeProceeding": "أعد فحص القيود الحالية والسياسة قبل المتابعة.",
+    "retentionPolicy": "سياسة الاحتفاظ",
+    "loadingRetentionPolicy": "جارٍ تحميل سياسة الاحتفاظ…"
   },
   "messages": {
     "dataCategory": "فئة البيانات",

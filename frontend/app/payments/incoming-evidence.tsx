@@ -1,5 +1,8 @@
-import { paymentStateLabel, paymentIssueLabel } from "./labels";
+import { paymentIssueWords, paymentStateWords } from "./labels";
 import { useI18n } from "../i18n/provider";
+import { separator } from "../ui/separators";
+import { isAmount } from "../ui/money";
+import { networkLabel } from "./routes";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { LocalTime } from "../ui/local-time";
 import { Action } from "../catalog/controls";
@@ -28,15 +31,20 @@ export default function IncomingPaymentEvidence({
       {evidence.map((item) => (
         <Disclosure
           key={item.payment_id}
-          summary={t("incomingEvidence.providerPaymentSummary", {
-            defaultValue: "Provider payment {{reference}} \u00b7 {{status}}",
-            reference: item.payment_id,
-            status: item.issue
-              ? t("incomingEvidence.needsReview", {
-                  defaultValue: "Needs review",
-                })
-              : paymentStateLabel(item.state, t),
-          })}
+          summary={
+            <>
+              {t("incomingEvidence.providerPayment", {
+                defaultValue: "Provider payment {{reference}}",
+                reference: item.payment_id,
+              })}
+              {separator}
+              {item.issue
+                ? t("incomingEvidence.needsReview", {
+                    defaultValue: "Needs review",
+                  })
+                : paymentStateWords(item.state, t)}
+            </>
+          }
         >
           <p>
             {t("incomingEvidence.observedAmountsAreSeparateFromOrderPricing", {
@@ -52,11 +60,20 @@ export default function IncomingPaymentEvidence({
                 })}
               </dt>
               <dd>
-                {item.expected_amount
-                  ? `${item.expected_amount} ${item.currency.toUpperCase()}`
-                  : t("incomingEvidence.noMatchingAmountEvidence", {
-                      defaultValue: "No matching amount evidence",
-                    })}
+                {/* AB2 (D1): a provider amount takes the money style. */}
+                {item.expected_amount ? (
+                  <span
+                    className={
+                      isAmount(item.expected_amount) ? "money" : undefined
+                    }
+                  >
+                    {item.expected_amount} {item.currency.toUpperCase()}
+                  </span>
+                ) : (
+                  t("incomingEvidence.noMatchingAmountEvidence", {
+                    defaultValue: "No matching amount evidence",
+                  })
+                )}
               </dd>
             </div>
             <div>
@@ -66,11 +83,19 @@ export default function IncomingPaymentEvidence({
                 })}
               </dt>
               <dd>
-                {item.received_amount
-                  ? `${item.received_amount} ${item.currency.toUpperCase()}`
-                  : t("incomingEvidence.noMatchingAmountEvidence", {
-                      defaultValue: "No matching amount evidence",
-                    })}
+                {item.received_amount ? (
+                  <span
+                    className={
+                      isAmount(item.received_amount) ? "money" : undefined
+                    }
+                  >
+                    {item.received_amount} {item.currency.toUpperCase()}
+                  </span>
+                ) : (
+                  t("incomingEvidence.noMatchingAmountEvidence", {
+                    defaultValue: "No matching amount evidence",
+                  })
+                )}
               </dd>
             </div>
             <div>
@@ -80,10 +105,11 @@ export default function IncomingPaymentEvidence({
                 })}
               </dt>
               <dd>
-                {item.network ||
-                  t("incomingEvidence.notReported", {
-                    defaultValue: "Not reported",
-                  })}
+                {item.network
+                  ? networkLabel(item.network)
+                  : t("incomingEvidence.notReported", {
+                      defaultValue: "Not reported",
+                    })}
               </dd>
             </div>
             <div>
@@ -92,7 +118,7 @@ export default function IncomingPaymentEvidence({
                   defaultValue: "Provider state",
                 })}
               </dt>
-              <dd>{paymentStateLabel(item.state, t)}</dd>
+              <dd>{paymentStateWords(item.state, t)}</dd>
             </div>
             <div>
               <dt>
@@ -148,7 +174,7 @@ export default function IncomingPaymentEvidence({
                   })
                 : t("incomingEvidence.evidenceRequiresReview", {
                     defaultValue: "Evidence requires review: {{value}}.",
-                    value: paymentIssueLabel(item.issue, t),
+                    value: paymentIssueWords(item.issue, t),
                   })}
             </p>
           )}

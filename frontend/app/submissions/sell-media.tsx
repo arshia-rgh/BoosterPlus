@@ -628,9 +628,9 @@ export function AdminSellerMedia({ value }: { value: Submission }) {
   if (draft) return null;
   return (
     <section className="sell-media-admin" aria-labelledby={headingId}>
-      <h3 id={headingId}>
+      <h2 id={headingId} className="section-heading">
         {t("sellMedia.sellerMedia", { defaultValue: "Seller media" })}
-      </h3>
+      </h2>
       {legacy && (
         <p className="quiet">
           {t("sellMedia.earlierScreenshotsAreInMessages", {

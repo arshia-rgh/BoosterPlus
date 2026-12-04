@@ -4,6 +4,7 @@ import { createFormatters } from "../i18n/format";
 import { useI18n } from "../i18n/provider";
 import "./price.css";
 import "./primitives.css";
+import "./primitives/badge.css";
 import type { ReactNode } from "react";
 import { minorAmount } from "./money";
 import { LocalTime } from "./local-time";
@@ -58,14 +59,16 @@ export function CurrencyAmount({
 /** Exact minor units as "12.34" (the same rule as `minorAmount`). */
 export const minorDisplay = minorAmount;
 
-/** Called only for an authoritative positive saving or configured service offer. */
+/** The discount badge, "−20%" (DESIGN §6.6). Called only for an
+ * authoritative positive saving or configured service offer. Prose uses
+ * `percentLabel` instead. */
 export function offLabel(
   percent: number,
   t: Translator = createTranslator(),
   locale: Locale = "en",
 ): string {
   return t("ui:price.off", {
-    defaultValue: "{{percent}} off",
+    defaultValue: "−{{percent}}",
     percent: percentLabel(percent, locale),
   });
 }
@@ -151,7 +154,7 @@ export function DiscountedPrice({
               amount={price.original_minor}
             />
           </s>
-          <span className="ui-price-off">
+          <span className="ui-price-off badge" data-kind="discount">
             {offLabel(discount.percent_off, t, locale)}
           </span>
           {showSaving && (
@@ -174,9 +177,13 @@ export function DiscountedPrice({
   );
 }
 
-/** Small "15% off" tag for lists and service cards. */
+/** Small "−15%" tag for lists and service cards. */
 export function OfferTag({ children }: { children: ReactNode }) {
-  return <span className="ui-offer-tag">{children}</span>;
+  return (
+    <span className="ui-offer-tag badge" data-kind="discount">
+      {children}
+    </span>
+  );
 }
 
 /** Breakdown lines with a final total row; discount lines use the offer tone. */
@@ -239,7 +246,9 @@ export function PriceLines({
             <CurrencyAmount currency={currency} amount={total} />
           </span>
           {reduced && percent !== undefined && (
-            <span className="ui-price-off">{offLabel(percent, t, locale)}</span>
+            <span className="ui-price-off badge" data-kind="discount">
+              {offLabel(percent, t, locale)}
+            </span>
           )}
         </dd>
       </div>

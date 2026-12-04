@@ -51,13 +51,15 @@
   },
   "notifications": {
     "manageEmailPreferences": "Настроить почтовые уведомления",
-    "refreshActivity": "Обновить активность",
     "noActivityNoticesYet": "Уведомлений об активности пока нет.",
-    "markRead": "Отметить прочитанным",
     "nextNotices": "Следующие уведомления",
     "newestActivity": "Последняя активность",
-    "emailDisabled": ". Обновления остаются здесь, даже если письма отключены.",
-    "orderReference": " · Заказ {{id}}"
+    "orderReference": " · Заказ {{id}}",
+    "emailOffNote": ". Обновления по-прежнему появляются здесь, даже если письма отключены.",
+    "loadFailed": "Не удалось загрузить вашу активность.",
+    "unreadSuffix": ", не прочитано",
+    "markingAllRead": "Отмечаем как прочитанное…",
+    "markAllRead": "Отметить все как прочитанные"
   },
   "new": {
     "loading": "Загрузка…",
@@ -343,9 +345,7 @@
     "retrySameConversation": "Повторить открытие того же чата",
     "startConversation": "Начать чат",
     "loadingActivity": "Загружаем активность…",
-    "couldNotLoadActivityUseRefreshActivityToTryAgain": "Не удалось загрузить активность. Нажмите «Обновить активность» для повтора.",
     "newSupportReply": "Новый ответ поддержки",
-    "read": "Прочитано",
     "privateTheCustomerAndPLAYORASupportInternalNotesStayStaffOnly": "Приватно: клиент и поддержка PLAYORA. Внутренние заметки доступны только сотрудникам.",
     "privateOnlyYouAndPLAYORASupportCanReadThis": "Приватно: читать можете только вы и поддержка PLAYORA.",
     "sharedTheCustomerTheAssignedBoosterAndPLAYORASupportInternalNotesStayStaffOnly": "Общий: клиент, назначенный бустер и поддержка PLAYORA. Внутренние заметки доступны только сотрудникам.",
@@ -366,7 +366,6 @@
     "detailsActions": "Подробности и действия",
     "details": "Детали",
     "loadingEarlierMessages": "Загружаем предыдущие сообщения…",
-    "earlierMessages": "Предыдущие сообщения",
     "staffProofInternal": "Подтверждение для сотрудников · внутреннее",
     "publishedProof": "Опубликованное подтверждение",
     "yourSessionChangedSignInAgainToReopenThisConversation": "Ваша сессия изменилась. Войдите снова, чтобы открыть этот чат.",
@@ -420,8 +419,6 @@
     "openConversation": "Открыть чат",
     "openLinkedOrder": "Открыть связанный заказ",
     "openLinkedSubmission": "Открыть связанную заявку",
-    "refreshingInbox": "Обновляем входящие…",
-    "refreshInbox": "Обновить входящие",
     "noConversationsMatchTheseFilters": "Нет чатов, соответствующих фильтрам",
     "clearOrChangeTheFiltersToSeeMoreConversations": "Сбросьте или измените фильтры, чтобы увидеть больше чатов.",
     "noMoreConversations": "Больше чатов нет",
@@ -448,7 +445,8 @@
     "yourFinalPayWasSet": "Итоговая оплата установлена",
     "yourPayWasReleased": "Ваша оплата разблокирована",
     "yourPlaySessionWasConfirmed": "Ваша игровая сессия подтверждена",
-    "yourWorkWasApproved": "Ваша работа одобрена"
+    "yourWorkWasApproved": "Ваша работа одобрена",
+    "showEarlierMessages": "Показать более ранние сообщения"
   },
   "chatState": {
     "boosterAlias": "{{alias}} (бустер)",

@@ -294,7 +294,8 @@ it("keeps the payout trigger, duration and comparison status of each recorded of
   fireEvent.click(
     screen.getByRole("button", { name: "Read the accepted terms" }),
   );
-  expect(screen.getAllByText("10.00000001 USDTBSC · bsc")[0]).toBeVisible();
+  // AB2: the amount and the network name are separate elements.
+  expect(screen.getAllByText("10.00000001 USDTBSC")[0]).toBeVisible();
   view.rerender(component("ru"));
   const table = within(screen.getByRole("table"));
   for (const [, state, , , duration, key] of records) {
@@ -311,7 +312,7 @@ it("keeps the payout trigger, duration and comparison status of each recorded of
     .closest("article");
   if (!accepted) throw new Error("Missing accepted offer");
   expect(within(accepted).getByText(terms.proceeds_basis)).toBeVisible();
-  expect(within(accepted).getByText("10,00000001 USDTBSC · bsc")).toBeVisible();
+  expect(within(accepted).getAllByText("10,00000001 USDTBSC")[0]).toBeVisible();
   expect(
     table.getAllByRole("cell", { name: "10,00000001 USDTBSC" }),
   ).toHaveLength(records.length);
@@ -352,9 +353,14 @@ it.each(["owner", "administrator"])(
         />
       </MemoryRouter>,
     );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Propose exact seller terms" }),
-    );
+    const propose = screen.getByRole("button", {
+      name: "Propose exact seller terms",
+    });
+    expect(propose.closest("[data-edit-entry]")).not.toBeNull();
+    expect(
+      screen.getByText("No current offer.").closest("[data-phone-only]"),
+    ).not.toBeNull();
+    fireEvent.click(propose);
     await waitFor(() =>
       expect(
         screen.getByLabelText("Agreed account base price (USD)"),

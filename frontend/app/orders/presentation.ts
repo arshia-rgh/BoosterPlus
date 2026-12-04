@@ -1,5 +1,6 @@
 import type { Translator } from "../i18n/runtime";
-import type { summarySchema } from "./model";
+import type { ListTone } from "../ui/list-rows";
+import type { orderStatus, summarySchema } from "./model";
 import type { z } from "../validation";
 export type OrderSummary = z.infer<typeof summarySchema>;
 export function orderKind(kind: OrderSummary["kind"], t?: Translator) {
@@ -135,5 +136,39 @@ export function orderDestination(
           : order.state === "on_hold"
             ? "help"
             : "overview";
-  return `/orders/${order.id}?section=${section}`;
+  // Customer order sections are paths (03 §3.1). Linking to the path, not
+  // `?section=`, means a client-side click never meets the loader's
+  // `?section=` redirect (round 7 / build 10: that redirect was built from
+  // the single-fetch `/orders/:id.data` path).
+  return section === "overview"
+    ? `/orders/${order.id}`
+    : `/orders/${order.id}/${section}`;
+}
+
+/** Whose move a customer order is (DESIGN §3.6): the list and the record. */
+export function orderTone(
+  order: Parameters<typeof orderStatus>[0] & { state: string },
+): ListTone {
+  if (order.kind === "shop" && order.shop_resolution === "failed")
+    return "problem";
+  if (order.kind === "shop" && order.shop_resolution === "processing")
+    return "working";
+  if (
+    ["needs_information", "quoted", "awaiting_payment", "on_hold"].includes(
+      order.state,
+    )
+  )
+    return "action";
+  if (order.state === "completed") return "done";
+  if (["cancelled", "rejected", "expired"].includes(order.state))
+    return "closed";
+  return "working";
+}
+
+/**
+ * A customer order section's address (03 §3.1): `/orders/:id/<section>`,
+ * Overview at `/orders/:id`. Never `?section=` (round 8, F8).
+ */
+export function orderSectionPath(id: string, section = "overview") {
+  return section === "overview" ? `/orders/${id}` : `/orders/${id}/${section}`;
 }

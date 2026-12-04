@@ -1,0 +1,85 @@
+/* Rank Ladder fill motion (interface I-2; register R-041, §4.7). Implementer
+   A owns this file; B owns the ladder markup and its static styling in
+   rank-ladder.css, and imports this file after it.
+
+   Contract with B's markup:
+   - the root `.rank-ladder` carries
+     data-fill="none|pending|initial|change|still"
+     (from useFirstView: no climb → none; "pending" → pending; "now" →
+     initial; "done" → change; a read-only ladder without its first fill →
+     still), data-ladder-state and, inline, the stop
+     indices --ladder-from and --ladder-to (0-based) and --ladder-stops (the
+     number of stops, normally 10);
+   - `.rank-ladder-fill` is the jade stretch, laid out by B to span exactly
+     from the first stop's centre to the last stop's centre of its track
+     (the main track and the 12 px phone mini track alike). Only this file
+     sets its clip-path, animation and transition.
+
+   One curve, three durations, all from the motion tokens, so reduced motion
+   (device or html[data-motion="reduce"]) makes every rule here instant with
+   no rule of its own. Nothing here touches a price. */
+@layer features {
+  .rank-ladder {
+    --ladder-from: 0;
+    --ladder-to: 0;
+    --ladder-stops: 10;
+    /* The visible stretch, as insets from each end of the fill element. */
+    --ladder-fill-start: calc(
+      var(--ladder-from) / (var(--ladder-stops) - 1) * 100%
+    );
+    --ladder-fill-end: calc(
+      100% - var(--ladder-to) / (var(--ladder-stops) - 1) * 100%
+    );
+  }
+
+  /* Later changes: the stretch moves to its new ends over 320 ms. */
+  .rank-ladder-fill {
+    clip-path: inset(0 var(--ladder-fill-end) 0 var(--ladder-fill-start));
+    transition: clip-path var(--dur-value) var(--ease-out);
+  }
+
+  /* A read-only ladder that is not filling (BT-08: the order record's
+     ladder, outside its completed moment): the complete stretch, with no
+     transition, so leaving a held "pending" state (a completed boost whose
+     refund read found a refund) shows it at once instead of growing. */
+  .rank-ladder[data-fill="still"] .rank-ladder-fill {
+    transition: none;
+  }
+
+  /* Nothing to fill: the empty ladder, and an invalid goal (B draws the
+     static amber hatched stretch instead, R-042). */
+  .rank-ladder:is([data-fill="none"], [data-ladder-state="invalid"])
+    .rank-ladder-fill {
+    visibility: hidden;
+    transition: none;
+  }
+
+  /* Before the first view the stretch waits, collapsed at the current
+     rank, so the first fill grows from there. Only with scripting: without
+     JavaScript the complete stretch shows from the first paint. */
+  @media (scripting: enabled) {
+    .rank-ladder[data-fill="pending"] .rank-ladder-fill {
+      clip-path: inset(
+        0 calc(100% - var(--ladder-fill-start)) 0 var(--ladder-fill-start)
+      );
+      transition: none;
+    }
+  }
+
+  /* The one first-view fill: 600 ms, once per mount (useFirstView never
+     returns to "now"). Its end moves the ladder to data-fill="change". */
+  .rank-ladder[data-fill="initial"] .rank-ladder-fill {
+    animation: rank-ladder-first-fill var(--dur-fill) var(--ease-out) both;
+  }
+
+  @keyframes rank-ladder-first-fill {
+    from {
+      clip-path: inset(
+        0 calc(100% - var(--ladder-fill-start)) 0 var(--ladder-fill-start)
+      );
+    }
+    to {
+      clip-path: inset(0 var(--ladder-fill-end) 0 var(--ladder-fill-start));
+    }
+  }
+}

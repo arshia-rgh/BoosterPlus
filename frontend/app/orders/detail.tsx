@@ -17,6 +17,8 @@ import { detailSchema, type Detail } from "./model";
 import { useResource } from "./resource";
 import CustomerWorkspace from "./customer-workspace";
 import "./order-workspace.css";
+import { ListSkeleton } from "../ui/list-rows";
+import { RegionError } from "../ui/feedback";
 function OrderSession() {
   const { t } = useI18n("orders");
   const { id = "" } = useParams(),
@@ -115,7 +117,7 @@ function OrderSession() {
           new APIError(
             t("detail.verifyYourIdentityAgainThenReturnToThis", {
               defaultValue:
-                "Verify your identity again, then return to this order. Private details and unsent drafts have been cleared; access will be checked again before they can be shown.",
+                "Confirm it’s you, then come back to this order. For safety, private details and unsent drafts were cleared. We check your access again before showing them.",
             }),
           ),
           { code: verification, status: 403 },
@@ -144,7 +146,7 @@ function OrderSession() {
             ? recovery.message
             : t("detail.orderAccessNeedsToBeCheckedPrivateDetails", {
                 defaultValue:
-                  "Order access needs to be checked. Private details and unsent drafts have been cleared. Check access again or sign in to your customer account.",
+                  "We need to check your access to this order. For safety, private details and unsent drafts were cleared. Check access again, or sign in to your account.",
               })}
         </p>
         <div className="catalog-actions">
@@ -228,24 +230,30 @@ function OrderSession() {
       </>
     );
   }
+  // R-007, R-013, R-017: a skeleton until the order exists, with no refresh
+  // control; a failed read is one region error with "Try again".
+  if (!(resource.error || session.error))
+    return (
+      <ListSkeleton
+        label={t("detail.loadingOrder", { defaultValue: "Loading order…" })}
+        variant="cards"
+      />
+    );
   return (
     <section>
+      <RegionError
+        error={resource.error ?? session.error}
+        message={t("detail.couldNotLoadThisOrder", {
+          defaultValue: "We couldn’t load this order.",
+        })}
+        retry={reload}
+        busy={resource.loading || session.loading}
+      />
       <Link to={back}>
         {t("detail.returnToOrderList", {
           defaultValue: "Return to order list",
         })}
       </Link>
-      <Action variant="secondary" onClick={reload}>
-        {t("detail.refreshOrder", { defaultValue: "Refresh order" })}
-      </Action>
-      <ErrorNotice error={resource.error ?? session.error} />
-      <p role="status">
-        {resource.error || session.error
-          ? t("detail.orderUnavailableRefreshToCheckAccessAgain", {
-              defaultValue: "Order unavailable. Refresh to check access again.",
-            })
-          : t("detail.loadingOrder", { defaultValue: "Loading order…" })}
-      </p>
     </section>
   );
 }

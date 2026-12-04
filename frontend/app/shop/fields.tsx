@@ -34,9 +34,9 @@ export function ProductFields({
     <>
       {section === "basics" && (
         <>
-          <h3>
+          <h2 className="section-heading">
             {t("fields.productDetails", { defaultValue: "Product details" })}
-          </h3>
+          </h2>
           <p>
             {t("fields.describeExactlyWhatTheCustomerReceivesThese", {
               defaultValue:
@@ -106,7 +106,7 @@ export function ProductFields({
       {value.supplier &&
         (section === "variants" || section === "recipient") && (
           <section>
-            <h3>
+            <h2 className="section-heading">
               {section === "variants"
                 ? t("fields.reviewedSupplierOffer", {
                     defaultValue: "Reviewed supplier offer",
@@ -114,7 +114,7 @@ export function ProductFields({
                 : t("fields.requiredDeliveryDetails", {
                     defaultValue: "Required delivery details",
                   })}
-            </h3>
+            </h2>
             <p>{instantDeliveryLabel(value.supplier.method, t)}</p>
             <p>
               {value.supplier.quantity.kind === "one"
@@ -175,11 +175,11 @@ export function ProductFields({
         )}
       {section === "variants" && !value.supplier && (
         <>
-          <h3>
+          <h2 className="section-heading">
             {t("fields.variantsAndPrices", {
               defaultValue: "Variants and prices",
             })}
-          </h3>
+          </h2>
           <p>
             {t("fields.eachVariantHasItsOwnCompatibilityQuantity", {
               defaultValue:
@@ -233,11 +233,11 @@ export function ProductFields({
       )}
       {section === "recipient" && !value.supplier && (
         <>
-          <h3>
+          <h2 className="section-heading">
             {t("fields.deliveryInformation", {
               defaultValue: "Delivery information",
             })}
-          </h3>
+          </h2>
           <p>
             {t("fields.requestOnlyIdentifiersStaffNeedToDeliver", {
               defaultValue:
@@ -354,11 +354,11 @@ export function ProductFields({
       )}
       {section === "terms" && (
         <>
-          <h3>
+          <h2 className="section-heading">
             {t("fields.deliveryAndCommercialTerms", {
               defaultValue: "Delivery and commercial terms",
             })}
-          </h3>
+          </h2>
           <p>
             {t("fields.reviewTheDeliveryMethodAndApprovedCommercial", {
               defaultValue:

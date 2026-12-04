@@ -35,6 +35,13 @@ import { I18nProvider } from "./i18n/provider";
 import { createTranslator } from "./i18n/runtime";
 import { localeDirection, shouldRevalidateLocale } from "./i18n/locale";
 import { loadRequestI18n } from "./i18n/request.server";
+import { OrderMomentContext } from "./orders/moment-slot";
+import { orderMomentRuntime } from "./orders/moment-runtime";
+import { MedallionContext } from "./catalog/medallion-slot";
+// OA-2 (H-BT10b-3): the endpoint coins ship in the storefront. The loader
+// holds only dynamic import()s and decides on the Full tier, so neither the
+// gate nor three is in the initial graph. Staff roots have no provider.
+import { loadMedallion } from "./catalog/medallion-loader";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const routing = routingContext(request);
@@ -46,6 +53,15 @@ export async function loader({ request }: LoaderFunctionArgs) {
     mediaOrigin: configuredMediaOrigin(),
     // Storefront header and footer destinations (DESIGN §7.2); optional.
     navigation: routing?.portal === "booster" ? null : await loadNavigation(),
+    // A customer session cookie is present (never read or validated here):
+    // the header holds the signed-in chips' place until the session answers,
+    // so it doesn't grow when they arrive (R-007 on public pages).
+    // `playora_review` is the review fixture's session cookie; the hint only
+    // reserves header space, so presence alone is safe to trust.
+    sessionHint:
+      /(?:^|;\s*)(?:(?:__Host-)?bp-customer-session|playora_review)=[^;\s]/.test(
+        request.headers.get("cookie") ?? "",
+      ),
   };
 }
 export const shouldRevalidate = shouldRevalidateLocale;
@@ -61,11 +77,16 @@ export function Layout({ children }: { children: ReactNode }) {
     (match) => match.id === "routes/workspace",
   );
   return (
-    <html lang={locale} dir={localeDirection(locale)} data-motion="reduce">
+    <html
+      lang={locale}
+      dir={localeDirection(locale)}
+      data-motion="reduce"
+      data-session-hint={data?.sessionHint ? "checking" : undefined}
+    >
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <FoundationHead />
+        <FoundationHead locale={locale} />
         <link
           rel="icon"
           type="image/png"
@@ -78,6 +99,13 @@ export function Layout({ children }: { children: ReactNode }) {
           sizes="16x16 32x32 48x48"
           href="/favicon.ico"
         />
+        {/* Asset 9: home-screen icons, exported from the existing symbol. */}
+        <link
+          rel="apple-touch-icon"
+          sizes="180x180"
+          href="/brand/apple-touch-icon-180.png"
+        />
+        <link rel="manifest" href="/site.webmanifest" />
         <BrandIdentity
           origin={home?.shareOrigin ?? null}
           nonce={data?.nonce}
@@ -97,21 +125,27 @@ export function Layout({ children }: { children: ReactNode }) {
         <I18nProvider locale={locale} resources={data?.resources ?? {}}>
           <PortalRoutingProvider routing={data?.routing ?? null}>
             <MediaOriginContext.Provider value={data?.mediaOrigin ?? null}>
-              <a className="skip-link" href="#main">
-                {t("skipToContent")}
-              </a>
-              <MotionRoot />
-              <RouteFocus />
-              <SiteHeader games={data?.navigation} />
-              {children}
-              <SiteFooter games={data?.navigation} />
-              <ActionVerificationDialog />
-              <ToastRegion />
-              {!workspace && data?.routing?.portal !== "booster" && (
-                <CustomerActivity />
-              )}
-              <ScrollRestoration nonce={data?.nonce} />
-              <Scripts nonce={data?.nonce} />
+              <OrderMomentContext.Provider value={orderMomentRuntime}>
+                <MedallionContext.Provider value={loadMedallion}>
+                  <a className="skip-link" href="#main">
+                    {t("skipToContent")}
+                  </a>
+                  <MotionRoot />
+                  <RouteFocus />
+                  <SiteHeader games={data?.navigation} />
+                  {children}
+                  {/* BT-10a (H-BT10a-1): no scene preference; the motion
+                      setting lives on the preferences pages. */}
+                  <SiteFooter games={data?.navigation} />
+                  <ActionVerificationDialog />
+                  <ToastRegion />
+                  {!workspace && data?.routing?.portal !== "booster" && (
+                    <CustomerActivity />
+                  )}
+                  <ScrollRestoration nonce={data?.nonce} />
+                  <Scripts nonce={data?.nonce} />
+                </MedallionContext.Provider>
+              </OrderMomentContext.Provider>
             </MediaOriginContext.Provider>
           </PortalRoutingProvider>
         </I18nProvider>

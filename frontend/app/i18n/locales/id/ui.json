@@ -162,10 +162,10 @@
     "pages": "Halaman",
     "resultsMore": "{{value}} {{noun}} · lainnya di halaman berikutnya",
     "results": "{{value}} {{noun}}",
-    "refreshing": "Memperbarui…",
     "refresh": "Perbarui",
     "resultCount": "Hasil: {{value}}",
-    "resultCountMore": "Hasil: {{value}} · lainnya di halaman berikutnya"
+    "resultCountMore": "Hasil: {{value}} · lainnya di halaman berikutnya",
+    "updating": "Memperbarui…"
   },
   "loadingImage": {
     "artworkUnavailable": "Gambar tidak tersedia",
@@ -182,7 +182,7 @@
     "discountedPrice": "Harga diskon,",
     "originalPrice": "Harga awal",
     "originalTotal": "Total awal",
-    "off": "Diskon {{percent}}",
+    "off": "−{{percent}}",
     "optionDiscount": "{{label}} · {{now}} ({{discount}}, sebelumnya {{original}})",
     "youSave": "Anda hemat {{amount}}",
     "discountEnds": "Diskon berakhir",
@@ -203,12 +203,11 @@
     "dismiss": "Tutup"
   },
   "recordDrafts": {
-    "discardDraftsAndLeave": "Buang draf dan keluar",
-    "order": "pesanan",
     "description": "Pesan yang belum dikirim dan pembaruan pengiriman tetap tersimpan selama Anda berpindah bagian dalam pesanan. Jika Anda meninggalkan pesanan ini, drafnya akan hilang.",
     "pending": "Ada proses yang masih berjalan. Tunggu di sini hingga selesai, atau ikuti langkah pemulihannya sebelum meninggalkan halaman.",
-    "keepDrafts": "Simpan draf {{record}} Anda?",
-    "stay": "Tetap di {{record}}"
+    "leaveTitle": "Keluar tanpa menyimpan perubahan ini?",
+    "stayButton": "Tetap di sini",
+    "leaveWithoutSaving": "Keluar tanpa menyimpan"
   },
   "loading": {
     "page": "Memuat halaman Anda…"
@@ -224,7 +223,8 @@
     "sections": "Bagian {{title}}"
   },
   "format": {
-    "atLeast": "Setidaknya {{value}}"
+    "atLeast": "Setidaknya {{value}}",
+    "updated": "Diperbarui {{time}}"
   },
   "validation": {
     "maximumCharacters": "Gunakan paling banyak {{maximum, number}} karakter."
@@ -249,5 +249,40 @@
     "support": "dukungan",
     "media": "media"
   },
-  "unknown": "Tidak diketahui"
+  "unknown": "Tidak diketahui",
+  "identityRef": {
+    "namedLabel": "{{kind}} {{name}}, referensi {{reference}}, salin ID lengkap",
+    "label": "{{kind}} {{reference}}, salin ID lengkap",
+    "copied": "Disalin",
+    "fullId": "ID {{kind}} {{id}}",
+    "copiedStatus": "ID {{kind}} disalin."
+  },
+  "numberStepper": {
+    "decrease": "Kurangi {{label}}",
+    "increase": "Tambah {{label}}"
+  },
+  "scenes": {
+    "skipAnimation": "Lewati animasi",
+    "playScene": "Putar adegan",
+    "pauseScene": "Jeda adegan",
+    "rotateItem": "Putar item",
+    "turnLeft": "Putar ke kiri",
+    "turnRight": "Putar ke kanan",
+    "resetView": "Atur ulang tampilan",
+    "animatedScenes": "Adegan animasi",
+    "preferenceAuto": "Otomatis",
+    "preferenceOn": "Aktif",
+    "preferenceOff": "Nonaktif"
+  },
+  "preview3d": {
+    "play": "Putar adegan 3D",
+    "pause": "Jeda adegan 3D",
+    "title": "Pratinjau 3D eksperimental; bukan desain yang disetujui",
+    "badge": "Pratinjau 3D",
+    "turnOff": "Matikan"
+  },
+  "editorLock": {
+    "title": "Pengeditan memerlukan layar yang lebih besar.",
+    "body": "Buka halaman ini di komputer untuk membuat perubahan."
+  }
 }

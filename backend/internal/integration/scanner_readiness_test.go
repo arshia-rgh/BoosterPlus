@@ -46,8 +46,8 @@ func awaitFixtureScanner(ctx context.Context, checks fixtureScannerChecks) error
 		if errors.Is(last, media.ErrInfected) {
 			return fmt.Errorf("scanner fixture rejected clean control: %w", last)
 		}
-		// This exact private diagnostic comes from media.Clamd's unchanged 72h
-		// freshness check. A reload acknowledgement is never a readiness pass.
+		// This exact private diagnostic comes from media.Clamd's unchanged
+		// MaxDefinitionAge freshness check. A reload acknowledgement is never a readiness pass.
 		if last.Error() == "scanner definitions stale" && reloads < 3 && !checks.now().Before(nextReload) {
 			reloads++
 			if err := checks.reload(ctx); err != nil {

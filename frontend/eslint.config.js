@@ -42,6 +42,9 @@ export default tseslint.config(
   {
     ignores: [
       "build/**",
+      // The medallion review build's output (BT-10b), kept on disk for the
+      // owner's side-by-side; generated code, like build/.
+      "build-review-medallions/**",
       ".cache/**",
       ".react-router/**",
       "coverage/**",
@@ -85,6 +88,33 @@ export default tseslint.config(
     rules: {
       "no-restricted-imports": ["error", routerImports],
       "no-restricted-syntax": ["error", ...markupRules, showModalRule],
+    },
+  },
+  {
+    // Scene modules import no order, payment, wallet, identity or API
+    // module (threejs-experience-spec §14.6); they receive view models only.
+    files: ["app/scenes/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          ...routerImports,
+          patterns: [
+            {
+              group: [
+                "**/orders/**",
+                "**/payments/**",
+                "**/wallet/**",
+                "**/identity/**",
+                "**/api/**",
+              ],
+              message:
+                "Scene code receives view models only (threejs-experience-spec §14.6).",
+            },
+          ],
+        },
+      ],
     },
   },
   {

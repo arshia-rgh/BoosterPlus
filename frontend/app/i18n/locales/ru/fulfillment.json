@@ -21,17 +21,17 @@
     "calculateDeliveryForecast": "Рассчитать прогноз доставки",
     "deliveryEstimateReason": "Причина оценки срока доставки",
     "applyDeliveryForecast": "Применить прогноз доставки",
-    "startRange": "Ожидаемый период начала: {{start}} – {{end}}",
-    "finishRange": "Ожидаемый период завершения: {{start}} – {{end}}",
-    "operatingZoneRich": "Рабочий часовой пояс: {{zone}}. Рассчитано <time/> по правилу {{rule}}. Необходимы постоянная доступность и требуемый доступ к игре. Принятые условия доставки не меняются."
+    "operatingZoneRich": "Рабочий часовой пояс: {{zone}}. Рассчитано <time/> по правилу {{rule}}. Необходимы постоянная доступность и требуемый доступ к игре. Принятые условия доставки не меняются.",
+    "startWindow": "Ожидаемое окно начала: {{range}}",
+    "finishWindow": "Ожидаемое окно завершения: {{range}}"
   },
   "agenda": {
-    "refreshSessions": "Обновить сеансы",
     "calendarAvailability": "Календарь и доступность",
     "earliestSessions": "Ближайшие сессии",
     "moreSessions": "Другие сессии",
     "playTogether": "Совместная игра",
-    "viewAssignment": "Открыть назначение"
+    "viewAssignment": "Открыть назначение",
+    "loadError": "Не удалось загрузить ваши сеансы."
   },
   "coordination": {
     "sharedChatAndProof": "Общий чат и подтверждения",
@@ -45,9 +45,7 @@
     "onlyYourAssignedWorkAppearsHereEach": "Здесь показана только назначенная вам работа. В каждом назначении собраны инструкции, прогресс, сообщения и сессии.",
     "searchGameOrFullOrderID": "Поиск по игре или полному ID заказа",
     "assignmentStatus": "Статус назначения",
-    "refreshQueue": "Обновить очередь",
     "myAvailability": "Моя доступность",
-    "clearFilters": "Сбросить фильтры",
     "loadingAssignedWork": "Загружаем назначенную работу…",
     "newestAssignments": "Последние назначения",
     "olderAssignments": "Предыдущие назначения",
@@ -73,17 +71,19 @@
     "assignmentDetailsAreHiddenWhileTheConnection": "Данные назначения скрыты при отсутствии соединения. Обычные неотправленные черновики остаются в памяти.",
     "retryAssignment": "Повторить загрузку назначения",
     "loadingAssignment": "Загружаем назначение…",
-    "appliedSearch": "Поиск: {{search}}",
-    "appliedState": "Статус: {{state}}",
-    "agreedNet": "Согласовано к выплате: {{amount}}",
-    "proposedNet": "Предложено к выплате: {{amount}}",
     "thisShare": "за эту долю работы",
-    "confirmedSession": "Подтверждённая сессия: {{time}}",
-    "reported": "Заявлено {{percent}} · ",
-    "reportedComplete": "Заявлено о выполнении {{percent}}",
     "refreshFailure": "Сейчас не удалось обновить эту работу.",
     "filterAssignments": "Фильтровать назначения",
-    "assignmentReference": "Назначение {{id}}"
+    "assignmentReference": "Назначение {{id}}",
+    "loadError": "Не удалось загрузить ваши назначения.",
+    "nextSession": "Следующая сессия: {{time}}",
+    "payUnavailable": "Оплата недоступна",
+    "payAgreed": "согласовано",
+    "payDeclined": "отклонено",
+    "payProposed": "предложено · проверьте в разделе «Заработок»",
+    "reportedProgressPercent": "Указанный прогресс: {{percent}}",
+    "agreedNetRich": "Согласовано к выплате: <amount/>",
+    "proposedNetRich": "Предложено к выплате: <amount/>"
   },
   "handoff": {
     "yourGameID": "Ваш ID в игре",
@@ -103,7 +103,10 @@
     "allBoosterSharesAndOrderPayTotals": "Все доли бустеров и общая оплата заказа",
     "tryAgain": "Повторить",
     "weReChoosingYourBooster": "Мы подбираем вам бустера.",
-    "loading": "Загрузка…"
+    "loading": "Загрузка…",
+    "boosterLine": "Бустер: {{booster}}",
+    "assigned": "Назначен",
+    "notAssigned": "Не назначен"
   },
   "calendar": {
     "staffingProfile": "Профиль назначения",
@@ -142,7 +145,8 @@
     "unsavedSwitch": "В календаре {{current}} есть несохранённые изменения. Переход к {{next}} отменит их. Они не будут скопированы другому сотруднику.",
     "thisPerson": "этот сотрудник",
     "stayWith": "Остаться с {{name}}",
-    "zoneRich": "Часовой пояс календаря: <zone>{{zone}}</zone>."
+    "zoneRich": "Часовой пояс календаря: <zone>{{zone}}</zone>.",
+    "loadingCalendar": "Загрузка вашего календаря…"
   },
   "bookings": {
     "aProposalReservesNothingUntilStaffConfirms": "Предложение не резервирует время до подтверждения сотрудником. Перенос отменяет старую сессию и сохраняет её историю. Здесь нет сборов или изменения цены.",
@@ -192,7 +196,8 @@
     "reportedProgress": "Заявленный прогресс",
     "deliveryForecastNeedsReviewExecutionOrAssigned": "Прогноз завершения требует проверки: изменились выполнение или выделенные ресурсы. Предыдущий диапазон сохранён для справки.",
     "reportedRich": "Заявленный прогресс: <amount>{{percent}}</amount>",
-    "estimateRich": "Текущий прогноз завершения: <start/> – <finish/>. Это не меняет принятое соглашение."
+    "estimateRich": "Текущий прогноз завершения: <start/> – <finish/>. Это не меняет принятое соглашение.",
+    "customerScheduleChanged": "Расписание вашего бустера изменилось. Мы подтвердим новую дату завершения."
   },
   "readiness": {
     "beforeWorkCanStart": "Перед началом работы",
@@ -231,12 +236,13 @@
     "pay": "Оплата",
     "earnings": "Доходы",
     "loadingPay": "Загрузка оплаты…",
-    "assignment": "· Назначение {{id}}",
     "noneActive": "Нет активных назначений.",
     "awaitingRelease": "согласовано, ожидает выплаты",
     "loadOrders": "Не удалось загрузить назначенные вам заказы.",
     "refreshOrders": "Не удалось обновить назначенные вам заказы.",
-    "loadPay": "Не удалось загрузить вашу оплату."
+    "loadPay": "Не удалось загрузить вашу оплату.",
+    "loadingToday": "Загрузка раздела «Сегодня»…",
+    "nextSessionAndPay": "Следующая сессия и оплата"
   },
   "actions": {
     "booster": "Бустер",
@@ -321,12 +327,10 @@
     "saveDeliveryEstimate": "Сохранить прогноз завершения",
     "nextConfirmedSession": "Следующая подтверждённая сессия",
     "sessionAgenda": "Расписание сессий",
-    "yourNextSession": "Ваша следующая сессия",
+    "yourNextSession": "Следующая сессия",
     "upcomingSessions": "Предстоящие сеансы",
-    "yourNearestConfirmedSessionForACurrentAssignment": "Ближайшая подтверждённая сессия по текущему назначению.",
     "proposalsNeedYourResponseAProposedTimeIsNotAConfirmedBooking": "Предложения ждут вашего ответа. Предложенное время не является подтверждённым бронированием.",
     "loadingSessions": "Загрузка сеансов…",
-    "sessionsCouldNotBeLoadedRefreshToCheckYourSchedule": "Не удалось загрузить сессии. Обновите, чтобы проверить расписание.",
     "noUpcomingConfirmedSession": "Нет предстоящих подтверждённых сессий.",
     "noUpcomingSessionsOnThisPage": "На этой странице нет предстоящих сессий.",
     "confirmed": "Подтверждена",
@@ -367,21 +371,11 @@
     "progress": "Прогресс",
     "messagesProof": "Сообщения и подтверждения",
     "sessions": "Сессии",
-    "awaitingCompletionReview": "Ожидает проверки завершения",
-    "allStatuses": "Все статусы",
-    "active": "Активен",
-    "queued": "В очереди",
-    "inProgress": "В работе",
-    "onHold": "Приостановлен",
-    "completed": "Завершён",
     "noAssignmentsMatchTheseFilters": "Нет назначений, соответствующих фильтрам.",
     "noAssignedWorkYetKeepYourAvailabilityCurrent": "Работа ещё не назначена. Поддерживайте доступное время актуальным.",
     "playOnAccount": "Игра на аккаунте",
     "playTogether": "Совместная игра",
     "netAmountUnavailable": "Чистая сумма недоступна",
-    "agreementAccepted": "Соглашение принято",
-    "youDeclinedThisOffer": "Вы отклонили это предложение",
-    "reviewPayAgreement": "Проверить соглашение об оплате",
     "calendarAvailability": "Календарь и доступность",
     "boosterOverview": "Обзор бустера",
     "assignedWork": "Назначенные задания",
@@ -454,12 +448,12 @@
     "session": "Сессия {{value}}: {{time}}.",
     "reviewSession": "Проверить сессию {{value}}: {{time}}",
     "viewAssignment": "Посмотреть назначение {{order_id}} · {{game}}",
-    "reportedProgress": "Заявленный прогресс в {{game}}",
     "enterYour": "Введите {{label}}.",
     "date": "Дата: {{label}}",
     "time": "Время: {{label}}",
     "localTime": "{{label}} (местное время)",
-    "repeatedClockHour": "{{label}}: повторяющийся час"
+    "repeatedClockHour": "{{label}}: повторяющийся час",
+    "viewAssignmentService": "Посмотреть назначение {{id}} · {{service}} · {{game}}"
   },
   "bookingState": {
     "proposed": "предложена",
@@ -500,5 +494,13 @@
     "deleted": "удалено",
     "missing": "отсутствует",
     "unavailable": "недоступно"
+  },
+  "removeWindow": {
+    "confirm": "Удалить это окно? Уже подтверждённые сессии сохранятся.",
+    "keep": "Оставить",
+    "remove": "Удалить"
+  },
+  "workPresentation": {
+    "boost": "Буст"
   }
 }

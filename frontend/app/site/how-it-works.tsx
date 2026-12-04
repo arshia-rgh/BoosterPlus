@@ -1,23 +1,13 @@
 import { useI18n } from "../i18n/provider";
 import { Anchor } from "../portal-router";
 import type { HomeContent } from "./model";
+import { BuyingSteps } from "./buying-steps";
 import "./public-info.css";
 
 // Working text (DESIGN §15.2 item 9). 04 §11 asks for this copy to come from
 // the CMS; the published home content has no fields for it yet, so the
 // current wording stays here as the initial content.
 const sections = [
-  {
-    id: "buying",
-    title: "Buying",
-    lead: "Every purchase follows the same four steps: Choose, Details, Review, Pay.",
-    points: [
-      "Choose a game, then a boost, shop item, package or account.",
-      "Add the details the order needs. Custom boosts get an estimate, then a staff-reviewed quote you accept.",
-      "Review the price and terms before you continue to payment.",
-      "Your order keeps its terms, progress, messages and proof together.",
-    ],
-  },
   {
     id: "paying",
     title: "Paying",
@@ -35,16 +25,21 @@ const sections = [
     points: [
       "Game sign-in details go only through protected forms in your order chat.",
       "Sensitive actions ask you to confirm it’s you with a code.",
-      "Refunds and seller payments follow the terms accepted with the order.",
     ],
+  },
+  {
+    id: "refunds",
+    title: "Refunds",
+    lead: "Refunds and seller payments follow the terms accepted with the order.",
+    points: ["To ask about a refund, use Help on the order."],
   },
   {
     id: "selling",
     title: "Selling",
-    lead: "Sell an account through a private review with PLAYORA staff.",
+    lead: "Selling an account starts with a private review by the PLAYORA team.",
     points: [
       "Submit the account privately with the details and media we ask for.",
-      "Staff review it and send an offer with the price, fees and payment timing.",
+      "Our team reviews it and sends an offer with the price, fees and payment timing.",
       "Accept the offer only when its terms work for you.",
     ],
   },
@@ -62,7 +57,7 @@ export default function HowItWorks({ content }: { content: HomeContent }) {
       <header className="info-header">
         <h1>
           {t("howItWorks.howPLAYORAWorks", {
-            defaultValue: "How PLAYORA works.",
+            defaultValue: "How PLAYORA works",
           })}
         </h1>
         <p className="reading-lead">
@@ -72,36 +67,46 @@ export default function HowItWorks({ content }: { content: HomeContent }) {
           })}
         </p>
       </header>
-      {sections.map((section) => (
-        <section
-          key={section.id}
-          className="info-section"
-          aria-labelledby={`info-${section.id}`}
-        >
-          <h2 id={`info-${section.id}`}>
-            {t(`howItWorks.sections.${section.id}.title`, {
-              defaultValue: section.title,
-            })}
-          </h2>
-          <p>
-            {t(`howItWorks.sections.${section.id}.lead`, {
-              defaultValue: section.lead,
-            })}
-          </p>
-          <ul>
-            {section.points.map((point, index) => (
-              <li key={point}>
-                {t(
-                  `howItWorks.sections.${section.id}.point${String(index + 1)}`,
-                  {
-                    defaultValue: point,
-                  },
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+      {/* R-074: the same four-step track as home, then two-column rows
+          with 1 px rules; single sentences are paragraphs, not bullets. */}
+      <section className="info-buying" aria-labelledby="info-buying">
+        <h2 id="info-buying">
+          {t("howItWorks.howBuyingWorks", {
+            defaultValue: "How buying works",
+          })}
+        </h2>
+        <BuyingSteps />
+      </section>
+      <div className="info-rows">
+        {sections.map((section) => (
+          <section
+            key={section.id}
+            className="info-row"
+            aria-labelledby={`info-${section.id}`}
+          >
+            <h2 id={`info-${section.id}`}>
+              {t(`howItWorks.sections.${section.id}.title`, {
+                defaultValue: section.title,
+              })}
+            </h2>
+            <div className="info-row-body">
+              <p className="info-row-lead">
+                {t(`howItWorks.sections.${section.id}.lead`, {
+                  defaultValue: section.lead,
+                })}
+              </p>
+              {section.points.map((point, index) => (
+                <p key={point}>
+                  {t(
+                    `howItWorks.sections.${section.id}.point${String(index + 1)}`,
+                    { defaultValue: point },
+                  )}
+                </p>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
       <section className="info-section" aria-labelledby="info-contact">
         <h2 id="info-contact">
           {t("howItWorks.questions", { defaultValue: "Questions" })}

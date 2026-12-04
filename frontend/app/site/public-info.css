@@ -55,12 +55,43 @@
     padding-block-start: var(--space-6);
     border-block-start: 1px solid var(--line);
   }
-  .info-section ul {
+  /* R-074: the buying track, then two-column rows with 1 px rules: the
+     title in the narrow column, its sentences in the wide one. */
+  .info-buying {
+    display: grid;
+    gap: var(--space-4);
+    max-inline-size: 68ch;
+  }
+  .info-rows {
+    display: grid;
+    max-inline-size: 68rem;
+  }
+  .info-row {
+    display: grid;
+    gap: var(--space-2) var(--space-8);
+    padding-block: var(--space-6);
+    border-block-start: 1px solid var(--line);
+  }
+  .info-row h2 {
+    margin: 0;
+    font-size: var(--fs-h3);
+  }
+  .info-row-body {
     display: grid;
     gap: var(--space-2);
+    max-inline-size: 68ch;
+  }
+  .info-row-body p {
     margin: 0;
-    padding-inline-start: var(--space-5);
-    line-height: 1.7;
+    color: var(--text-muted);
+  }
+  .info-row-body .info-row-lead {
+    color: var(--text);
+  }
+  @media (min-width: 768px) {
+    .info-row {
+      grid-template-columns: minmax(10rem, 1fr) minmax(0, 3fr);
+    }
   }
   .info-actions {
     display: flex;

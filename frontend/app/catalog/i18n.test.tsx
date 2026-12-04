@@ -124,7 +124,7 @@ it("localizes public price and coupon presentation while retaining exact authori
     price({ amount_minor: "123456789012", currency: "USD" }, t, "fr"),
   ).toContain("1 234 567 890,12");
   expect(price({ amount_minor: "0", currency: "USD" }, t, "fr")).toBe(
-    "Prix en cours de vérification",
+    "Prix en attente de vérification",
   );
   const estimate = {
     coupon_outcome: "discount_better",

@@ -193,8 +193,9 @@ test("@global-policy customer purchases shop item and staff reviews scanned manu
       )
       .check();
     await buyer.getByRole("button", { name: "Continue to payment" }).click();
-    await expect(buyer).toHaveURL(/\/orders\/[^/]+\?section=payment$/);
-    const order = new URL(buyer.url()).pathname.split("/").at(-1) ?? "";
+    await expect(buyer).toHaveURL(/\/orders\/[^/]+\/payment$/);
+    // The address is /orders/{id}/payment (03 §3.1).
+    const order = new URL(buyer.url()).pathname.split("/")[2] ?? "";
     await payFromFixtureWallet(buyer);
     await capture(buyer, "shop-payment", width);
     await integratedCapture(
@@ -225,6 +226,19 @@ test("@global-policy customer purchases shop item and staff reviews scanned manu
     await page
       .getByRole("link", { name: `Order ${order.slice(0, 8)}`, exact: true })
       .click();
+    // The record must have opened: a failed navigation fails here, and the
+    // phone check below can't pass on the list (build-42 mobile run).
+    await expect(page).toHaveURL(
+      (url) => url.pathname === `/admin/orders/${order}`,
+    );
+    if ((page.viewportSize()?.width ?? 1280) < 768) {
+      // R-088 (round 10, H1): staff act on deliveries from 768; on a phone
+      // the action is not offered.
+      await expect(
+        page.getByRole("combobox", { name: "Action", exact: true }),
+      ).toBeHidden();
+      await page.setViewportSize({ width: 768, height: 1024 });
+    }
     await page
       .getByRole("combobox", { name: "Action", exact: true })
       .selectOption("claim");
@@ -251,16 +265,24 @@ test("@global-policy customer purchases shop item and staff reviews scanned manu
     await tabs
       .getByRole("link", { name: "Messages & proof", exact: true })
       .click();
+    // The way back is the breadcrumb's "Shop deliveries" (R-092), with the
+    // queue's filters.
     await page
-      .getByRole("link", { name: "← Shop deliveries", exact: true })
+      .getByRole("navigation", { name: "Breadcrumb" })
+      .getByRole("link", { name: "Shop deliveries", exact: true })
+      .filter({ visible: true })
       .click();
-    await expect(
-      page.getByRole("alert").filter({ hasText: "Keep your order drafts?" }),
-    ).toBeFocused();
+    // Round 8 (F6): the leave prompt is the shared modal alert dialog; its
+    // heading takes focus and "Stay" is the primary.
+    const guard = page.getByRole("alertdialog", {
+      name: "Leave without saving these changes?",
+    });
+    await expect(guard.getByRole("heading")).toBeFocused();
     await capture(page, "shop-leave-guard", width);
-    await page
-      .getByRole("button", { name: "Stay on order", exact: true })
-      .click();
+    // R-088: the phone captures end at phone width; staff act from 768.
+    if (width < 768) await page.setViewportSize({ width: 768, height: 1024 });
+    await guard.getByRole("button", { name: "Stay", exact: true }).click();
+    await expect(guard).toHaveCount(0);
     await tabs.getByRole("link", { name: "Work", exact: true }).click();
     await expect(page.getByLabel("Customer-visible update")).toHaveValue(
       "Draft retained while reviewing customer messages.",
@@ -276,6 +298,8 @@ test("@global-policy customer purchases shop item and staff reviews scanned manu
     ).toBeVisible();
     await page.getByRole("button", { name: "Hide recipient details" }).click();
     await capture(page, "shop-delivery", width);
+    // R-088: the phone captures end at phone width; staff act from 768.
+    if (width < 768) await page.setViewportSize({ width: 768, height: 1024 });
     await tabs
       .getByRole("link", { name: "Messages & proof", exact: true })
       .click();
@@ -311,6 +335,8 @@ test("@global-policy customer purchases shop item and staff reviews scanned manu
       .getByRole("combobox", { name: "Delivery evidence", exact: true })
       .selectOption({ index: 1 });
     await capture(page, "shop-evidence", width);
+    // R-088: the phone captures end at phone width; staff act from 768.
+    if (width < 768) await page.setViewportSize({ width: 768, height: 1024 });
     await page
       .getByRole("button", { name: "Confirm: Submit delivery for review" })
       .click();
@@ -329,11 +355,22 @@ test("@global-policy customer purchases shop item and staff reviews scanned manu
       ),
     ).toBeVisible();
     await buyer.goto(`/orders/${order}?section=delivery`);
+    // K7 (round 11): the delivery section has no Order or Delivery tiles;
+    // the status is said once, in the pill by the h1 (round 8, F3), and the
+    // status card names the outcome.
+    await expect(buyer.locator(".order-record-meta .list-pill")).toHaveText(
+      "Completed",
+    );
+    await expect(
+      buyer
+        .getByRole("region", { name: "Order status" })
+        .getByRole("heading", { name: "Your order is finished.", exact: true }),
+    ).toBeVisible();
     await expect(
       buyer
         .getByRole("region", { name: "Shop delivery" })
         .getByText("completed", { exact: true }),
-    ).toHaveCount(2);
+    ).toHaveCount(0);
     await expect(
       buyer.getByText("Synthetic delivered item proof."),
     ).toHaveCount(0);

@@ -1,3 +1,4 @@
+import "../../tests/dialog";
 import { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider, Link } from "react-router";
@@ -46,14 +47,18 @@ it("aggregates independent local drafts without replacing another section's leav
     target: { value: "" },
   });
   fireEvent.click(screen.getByRole("link", { name: "Queue" }));
-  expect(await screen.findByRole("alert")).toHaveFocus();
-  fireEvent.click(screen.getByRole("button", { name: "Stay on order" }));
+  // Round 8 (F6): a modal alert dialog, its heading focused.
+  expect(await screen.findByRole("alertdialog")).toBeVisible();
+  expect(
+    screen.getByRole("heading", {
+      name: "Leave without saving these changes?",
+    }),
+  ).toHaveFocus();
+  fireEvent.click(screen.getByRole("button", { name: "Stay" }));
   expect(screen.getByLabelText("Public reply")).toHaveValue(
     "Unsent customer reply",
   );
   fireEvent.click(screen.getByRole("link", { name: "Queue" }));
-  fireEvent.click(
-    screen.getByRole("button", { name: "Discard drafts and leave" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Leave without saving" }));
   expect(await screen.findByText("Queue destination")).toBeVisible();
 });

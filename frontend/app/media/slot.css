@@ -51,7 +51,7 @@
     border-radius: 999px;
     color: var(--text-muted);
     font-size: 0.75rem;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.02em;
   }
   .media-slot-error {
@@ -121,7 +121,7 @@
     gap: 0.4rem;
     border: 1.5px dashed var(--line-control);
     color: var(--accent, var(--action));
-    font-weight: 700;
+    font-weight: 600;
     cursor: pointer;
     text-align: center;
   }
@@ -230,10 +230,10 @@
     background: color-mix(in srgb, var(--surface-2) 80%, transparent);
     color: var(--text, var(--text));
     font-size: 0.75rem;
-    font-weight: 700;
+    font-weight: 600;
   }
   .media-slot-chip[data-ready] {
-    color: var(--accent, var(--action));
+    color: var(--text);
   }
   .media-slot-progress {
     position: absolute;
@@ -285,7 +285,7 @@
     color: var(--accent, var(--action));
     font: inherit;
     font-size: 0.9rem;
-    font-weight: 700;
+    font-weight: 600;
     text-decoration: underline;
     text-underline-offset: 0.2em;
     cursor: pointer;
@@ -352,6 +352,11 @@
       transition: none !important;
     }
   }
+  /* Round 9 (G8): the same for the "Reduce motion" setting. */
+  :where(html[data-motion="reduce"]) .media-slot,
+  :where(html[data-motion="reduce"]) .media-slot * {
+    transition: none !important;
+  }
 }
 /* stylelint-enable playora/declaration-no-important, playora/selector-element-outside-base, playora/token-values, selector-max-specificity */
 @layer features {
@@ -360,7 +365,7 @@
   :is(.media-disclosure, .media-disclosure > .disclosure-head)
     > .disclosure-trigger {
     color: var(--action);
-    font-weight: 700;
+    font-weight: 600;
   }
   /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
   :is(.media-disclosure, .media-disclosure > .disclosure-head)

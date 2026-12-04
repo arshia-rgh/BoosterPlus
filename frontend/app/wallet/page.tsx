@@ -1,11 +1,15 @@
 import { topupLabel, withdrawalLabel } from "./labels";
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
+import { orderSectionPath } from "../orders/presentation";
+import { ListSkeleton } from "../ui/list-rows";
+import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import { LocalTime } from "../ui/local-time";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { useContext, useEffect, useRef, useState } from "react";
 import { Action } from "../catalog/controls";
 import { RegionError } from "../ui/feedback";
+import { useListRetry } from "../ui/list-retry";
 import { AuthorizedIdentity } from "../identity/frame";
 import {
   Link,
@@ -33,39 +37,25 @@ import { WorkspaceDialog } from "../ui/detail-dialog";
 import {
   WalletHistory,
   WalletRecordLink,
+  moneyText,
   walletReceiptHref,
 } from "./presentation";
 import "../payments/workspace.css";
 import "./wallet.css";
 
-export const topupStatus: Record<string, string> = {
-  new: "Preparing your invoice",
-  creating: "Preparing your invoice",
-  awaiting_payment: "Awaiting payment",
-  confirming: "Verifying payment",
-  settled: "Credited to wallet",
-  review: "Under review",
-  terms_review: "Invoice terms under review",
-  uncertain: "Checking invoice with NOWPayments",
-  failed: "Failed",
-  expired: "Expired",
-};
-export const withdrawalStatus: Record<string, string> = {
-  pending: "Held for review",
-  processing: "With our team",
-  completed: "Withdrawal completed",
-  failed: "Failed · funds returned",
-};
+export { topupStatus, withdrawalStatus } from "./labels";
 function TopupRow({ item }: { item: Topup }) {
   const { t, locale, i18n } = useI18n("wallet");
   const canPay = item.state === "awaiting_payment" && !!item.checkout_url;
   return (
     <article className="wallet-record">
       <h3>
-        {t("page.topUp", {
-          defaultValue: "{{amount}} top-up",
-          amount: usd(item.amount_minor, locale),
-        })}
+        {moneyText(
+          t("page.topUp", {
+            defaultValue: "{{amount}} top-up",
+            amount: usd(item.amount_minor, locale),
+          }),
+        )}
       </h3>
       <p>{topupLabel(item.state, t)}</p>
       <p>
@@ -124,10 +114,12 @@ export function WithdrawalRow({ item }: { item: Withdrawal }) {
   return (
     <article className="wallet-record">
       <h3>
-        {t("page.withdrawal", {
-          defaultValue: "{{amount}} withdrawal",
-          amount: usd(item.amount_minor, locale),
-        })}
+        {moneyText(
+          t("page.withdrawal", {
+            defaultValue: "{{amount}} withdrawal",
+            amount: usd(item.amount_minor, locale),
+          }),
+        )}
       </h3>
       <p>{withdrawalLabel(item.state, t)}</p>
       <p>
@@ -225,14 +217,21 @@ function AutoCheckout({
   });
   const used = useRef(false),
     consumed = useRef(false);
+  // D5: clear the hand-off whenever it names this top-up, not only while
+  // armed. A first read already in review disarms during render, and a
+  // state left behind kept the receipt dialog closed (autoPreparing).
+  const handedOff =
+    !!id &&
+    (location.state as { prepareWalletTopup?: unknown } | null)
+      ?.prepareWalletTopup === id;
   useEffect(() => {
-    if (!armed || consumed.current) return;
+    if (!handedOff || consumed.current) return;
     consumed.current = true;
     void navigate(location.pathname + location.search, {
       replace: true,
       state: null,
     });
-  }, [armed, location.pathname, location.search, navigate]);
+  }, [handedOff, location.pathname, location.search, navigate]);
   const ready = topup?.state === "awaiting_payment" && topup.checkout_url;
   const reviewing =
     topup && !["new", "creating", "awaiting_payment"].includes(topup.state);
@@ -303,7 +302,7 @@ export default function WalletPage() {
       state.walletUser === user
     );
   });
-  const returnFocus = useRef<HTMLHeadingElement>(null);
+  const returnFocus = useRef<HTMLElement>(null);
   const topupSummary = useRef<HTMLButtonElement>(null);
   const withdrawalSummary = useRef<HTMLButtonElement>(null);
   const topupID = params.get("topup") ?? "";
@@ -331,6 +330,14 @@ export default function WalletPage() {
   );
   const data = wallet.data;
   const { reload } = wallet;
+  // Y4: after a keyboard retry, focus the restored balance.
+  const { region, retry } = useListRetry<HTMLDivElement>(
+    "/wallet?" + selected.toString(),
+    wallet,
+  );
+  // R-013: no Refresh control; the wallet re-reads on return, and pending
+  // top-ups keep their own polling below.
+  useRefreshOnReturn(reload);
   const preparing = data?.topups.some(
     (v) => v.id === topupID && ["new", "creating"].includes(v.state),
   );
@@ -364,8 +371,19 @@ export default function WalletPage() {
   const selectedWithdrawal = data?.withdrawals.find(
     (v) => v.id === withdrawalID,
   );
+  // R-007: one placeholder until the wallet answers, so the balance never
+  // pushes the actions and history down after first paint.
+  if (!data && !wallet.error)
+    return (
+      <ListSkeleton
+        label={t("page.loadingYourWallet", {
+          defaultValue: "Loading your wallet…",
+        })}
+        variant="cards"
+      />
+    );
   return (
-    <div className="wallet-page">
+    <div className="wallet-page" ref={region}>
       {!data && wallet.loading && (
         <p role="status" className="ui-visually-hidden">
           {t("page.loadingYourWallet", {
@@ -373,27 +391,16 @@ export default function WalletPage() {
           })}
         </p>
       )}
+      {/* R-015: no panel h2 repeating the page title; the labelled section
+          is the focus target after a dialog closes. */}
       <section
+        ref={returnFocus}
+        tabIndex={-1}
         className="account-panel wallet-overview"
         aria-label={t("page.yourWalletBalance", {
           defaultValue: "Your wallet balance",
         })}
       >
-        <div className="account-panel-heading">
-          <h2 ref={returnFocus} tabIndex={-1}>
-            {t("page.yourWallet", { defaultValue: "Your wallet" })}
-          </h2>
-          {data && (
-            <button
-              className="account-text-action"
-              type="button"
-              disabled={wallet.loading}
-              onClick={reload}
-            >
-              {t("page.refreshWallet", { defaultValue: "Refresh wallet" })}
-            </button>
-          )}
-        </div>
         {/* One PanelState for the failed region (§6.6): no page banner and
             no second refresh. */}
         {!data && !wallet.loading && (
@@ -402,11 +409,15 @@ export default function WalletPage() {
             message={t("page.weCouldnTLoadYourWallet", {
               defaultValue: "We couldn’t load your wallet.",
             })}
-            retry={reload}
+            retry={retry}
           />
         )}
         {(data || wallet.loading) && (
-          <div className="wallet-balance-grid">
+          <div
+            className="wallet-balance-grid"
+            data-list-result={data ? "" : undefined}
+            tabIndex={data ? -1 : undefined}
+          >
             <div>
               <p className="wallet-caption">
                 {t("page.availableCash", { defaultValue: "Available cash" })}
@@ -437,7 +448,7 @@ export default function WalletPage() {
             )}
           </div>
         )}
-        {data && <SpendingCreditSummary balance={data} />}
+        {data && <SpendingCreditSummary balance={data} level={2} />}
         {data?.frozen && (
           <p role="alert">
             <Trans
@@ -458,7 +469,14 @@ export default function WalletPage() {
             />
           </p>
         )}
-        <WalletActions user={user} frozen={data?.frozen} unknown={!data} />
+        {/* R-017: while the wallet failed to load, "Try again" is the one
+            primary and Top up steps back. */}
+        <WalletActions
+          user={user}
+          frozen={data?.frozen}
+          unknown={!data}
+          topupVariant={!data && !!wallet.error ? "secondary" : "primary"}
+        />
       </section>
       {order && (
         <p>
@@ -470,7 +488,7 @@ export default function WalletPage() {
             values={{}}
             components={{
               link: (
-                <Link to={`/orders/${order}?section=payment`}>
+                <Link to={orderSectionPath(order, "payment")}>
                   {t("page.backToYourOrder", {
                     defaultValue: "Back to your order",
                   })}
@@ -494,6 +512,7 @@ export default function WalletPage() {
       )}
       {(topupID || withdrawalID) && (
         <WorkspaceDialog
+          money
           open={
             !checkoutActive &&
             !autoPreparing &&
@@ -522,7 +541,7 @@ export default function WalletPage() {
                 <p>
                   <Link
                     className="button"
-                    to={`/orders/${order}?section=payment`}
+                    to={orderSectionPath(order, "payment")}
                   >
                     {t("page.backToYourOrder", {
                       defaultValue: "Back to your order",
@@ -539,9 +558,9 @@ export default function WalletPage() {
                 ? t("page.checkingTheRequest", {
                     defaultValue: "Checking the request…",
                   })
-                : t("page.thisRequestCouldNotBeFoundIn", {
+                : t("page.weCantFindThisRequestInYourWallet", {
                     defaultValue:
-                      "This request could not be found in your wallet. Contact support with its reference.",
+                      "We can’t find this request in your wallet. Contact support and include its reference.",
                   })}
             </p>
           )}

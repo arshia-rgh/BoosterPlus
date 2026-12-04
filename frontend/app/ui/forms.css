@@ -172,7 +172,7 @@
     padding: 0;
     margin-bottom: 0.75rem;
     font-size: var(--fs-lead);
-    font-weight: 650;
+    font-weight: 600;
   }
   body.storefront-app
     :is(
@@ -446,7 +446,7 @@
   }
   body.storefront-app .catalog-section > .identity-card > h2 {
     font-size: var(--fs-lead);
-    font-weight: 650;
+    font-weight: 600;
     margin: 1rem 0 0.75rem;
   }
   body.storefront-app .account-purchase fieldset {
@@ -462,7 +462,7 @@
     padding: 0;
     margin-bottom: 0.75rem;
     font-size: var(--fs-lead);
-    font-weight: 650;
+    font-weight: 600;
   }
   .check-hint {
     margin-block: 0.25rem 0;

@@ -11,3 +11,11 @@ export function money(currency: string, value: string): string {
     ? `−${currency} ${minorAmount(value.slice(1))}`
     : `${currency} ${minorAmount(value)}`;
 }
+
+/**
+ * AA1/AB2 (D1): true for a numeric amount ("12.99", "1,250"). A value an API
+ * sends in a money slot that is not a number ("Ready") stays plain text.
+ */
+export function isAmount(value: string): boolean {
+  return /^\d[\d.,]*$/.test(value.trim());
+}

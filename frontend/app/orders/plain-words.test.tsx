@@ -136,8 +136,14 @@ const session = {
   portal: "customer",
   terms_version: "terms-v1",
 } as Session;
-function serve(paid: Detail) {
+function serve(
+  paid: Detail,
+  caseRead = () =>
+    Promise.resolve<{ cases: { state: string }[] }>({ cases: [] }),
+  currentWork = work,
+) {
   vi.mocked(get).mockImplementation((path) => {
+    if (path.endsWith("/cases")) return caseRead();
     if (path.includes("/readiness")) return Promise.resolve(readiness);
     if (path.includes("/events"))
       return Promise.resolve({
@@ -159,7 +165,7 @@ function serve(paid: Detail) {
       return Promise.resolve({ staff: [] });
     if (path.includes("/slots"))
       return Promise.resolve({ items: [], next: "" });
-    if (path.includes("/fulfillment/")) return Promise.resolve(work);
+    if (path.includes("/fulfillment/")) return Promise.resolve(currentWork);
     return Promise.resolve(paid);
   });
 }
@@ -285,3 +291,71 @@ describe("source text", () => {
     },
   );
 });
+
+it.each(["payment", "progress"])(
+  "uses the current case read before offering game sign-in on %s",
+  async (section) => {
+    const order = detail("on_hold");
+    const eligible: Work = { ...work, next: { code: "complete_access_form" } };
+    type Cases = { cases: { state: string }[] };
+    let finish!: (value: Cases) => void;
+    let fail!: (error: Error) => void;
+    serve(
+      order,
+      () =>
+        new Promise<Cases>((resolve, reject) => {
+          finish = resolve;
+          fail = reject;
+        }),
+      eligible,
+    );
+    function workspace(version: number) {
+      return (
+        <MemoryRouter initialEntries={[`/orders/order/${section}`]}>
+          <CustomerWorkspace
+            detail={{ ...order, order: { ...order.order, version } }}
+            session={session}
+            refreshing={false}
+            reload={vi.fn()}
+          />
+        </MemoryRouter>
+      );
+    }
+    const view = render(workspace(1));
+    await waitFor(() => {
+      expect(get).toHaveBeenCalledWith(
+        "/orders/order/cases",
+        expect.anything(),
+        "customer",
+      );
+    });
+    expect(screen.getByText("Loading order…")).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Open form" })).toBeNull();
+    finish({ cases: [] });
+    expect(
+      await screen.findByRole("link", { name: "Open form" }),
+    ).toBeVisible();
+
+    view.rerender(workspace(2));
+    expect(screen.queryByRole("link", { name: "Open form" })).toBeNull();
+    fail(new Error("temporarily unavailable"));
+    expect(
+      await screen.findByRole("heading", {
+        name: /help request status couldn.t load/i,
+      }),
+    ).toBeVisible();
+    expect(screen.queryByText(/share your game sign-in/i)).toBeNull();
+
+    view.rerender(workspace(3));
+    finish({ cases: [{ state: "open" }] });
+    expect(
+      await screen.findByRole("link", { name: "Open Help" }),
+    ).toBeVisible();
+
+    view.rerender(workspace(4));
+    finish({ cases: [{ state: "closed" }] });
+    expect(
+      await screen.findByRole("link", { name: "Open form" }),
+    ).toBeVisible();
+  },
+);

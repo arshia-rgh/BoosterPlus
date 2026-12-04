@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 	"strconv"
+	"strings"
 
 	"entgo.io/ent/dialect/sql"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopdelivery"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierpurchase"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierroutingplan"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/user"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/communication"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 )
@@ -115,6 +117,13 @@ func (s *Store) listContext(ctx context.Context, p *identity.Principal, admin bo
 	if err != nil {
 		return err
 	}
+	if err = s.boostSnapshots(ctx, rows); err != nil {
+		return err
+	}
+	names, err := s.staffNames(ctx, admin, rows, assignments)
+	if err != nil {
+		return err
+	}
 	for _, row := range rows {
 		item := summary(row)
 		if row.Kind == order.KindShop {
@@ -129,7 +138,8 @@ func (s *Store) listContext(ctx context.Context, p *identity.Principal, admin bo
 			item.ShopRefund = refunds[row.ID]
 		}
 		if admin {
-			item.Staff = &StaffSummary{SupplierDelivery: supplierOrders[row.ID], SupplierAttention: attention[row.ID], DeliveryState: deliveryStates[row.ID], CustomerID: row.UserID, AssignedID: assignments[row.ID], PaymentState: "no_agreement"}
+			assigned := assignments[row.ID]
+			item.Staff = &StaffSummary{SupplierDelivery: supplierOrders[row.ID], SupplierAttention: attention[row.ID], DeliveryState: deliveryStates[row.ID], CustomerID: row.UserID, AssignedID: assigned, PaymentState: "no_agreement", CustomerName: names[row.UserID].customer, AssignedName: names[assigned].staff}
 		}
 		flag := flags[row.ID]
 		item.Unread = &flag
@@ -184,4 +194,66 @@ func acceptedListPrice(price Commercial) *ListPrice {
 	percent := int(saved * 100 / before)
 	view.OriginalMinor, view.DiscountPercentOff = original, &percent
 	return view
+}
+
+// boostSnapshots loads the catalog snapshot only for boost and package rows of
+// an already authorized page, so the list can name them (orderTitle). Shop and
+// account titles come from their own smaller snapshots in the page query.
+func (s *Store) boostSnapshots(ctx context.Context, rows []*ent.Order) error {
+	byID := map[string]*ent.Order{}
+	for _, row := range rows {
+		if row.Kind == order.KindCustom || row.Kind == order.KindPackage {
+			byID[row.ID] = row
+		}
+	}
+	if len(byID) == 0 {
+		return nil
+	}
+	ids := make([]string, 0, len(byID))
+	for id := range byID {
+		ids = append(ids, id)
+	}
+	records, err := s.client.Order.Query().Where(order.IDIn(ids...)).Select(order.FieldID, order.FieldSnapshot).Limit(50).All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, record := range records {
+		if row := byID[record.ID]; row != nil {
+			row.Snapshot = record.Snapshot
+		}
+	}
+	return nil
+}
+
+type personNames struct{ customer, staff string }
+
+// staffNames reads display names for an administrative page only. Customer
+// lists never query them, and no email, role or account state is returned.
+func (s *Store) staffNames(ctx context.Context, admin bool, rows []*ent.Order, assignments map[string]string) (map[string]personNames, error) {
+	result := map[string]personNames{}
+	if !admin {
+		return result, nil
+	}
+	ids := make([]string, 0, len(rows)*2)
+	for _, row := range rows {
+		ids = append(ids, row.UserID)
+		if assigned := assignments[row.ID]; assigned != "" {
+			ids = append(ids, assigned)
+		}
+	}
+	slices.Sort(ids)
+	ids = slices.Compact(ids)
+	people, err := s.client.User.Query().Where(user.IDIn(ids...)).Select(user.FieldID, user.FieldDisplayName, user.FieldStaffAlias).Limit(100).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, person := range people {
+		name := strings.Join(strings.Fields(person.DisplayName), " ")
+		staff := strings.Join(strings.Fields(person.StaffAlias), " ")
+		if staff == "" {
+			staff = name
+		}
+		result[person.ID] = personNames{customer: name, staff: staff}
+	}
+	return result, nil
 }

@@ -43,12 +43,13 @@
     "stoppedFor": "Les prochains envois pour {{label}} sont arrêtés.",
     "uploaderID": "ID du compte de l'expéditeur",
     "fileMissing": "Ce fichier n'est pas sur la page actuelle. Modifiez les filtres ou la page pour le retrouver.",
-    "subscriptionMissing": "Cet abonnement n'est pas sur la page actuelle. Modifiez les filtres ou la page pour le retrouver."
+    "subscriptionMissing": "Cet abonnement n'est pas sur la page actuelle. Modifiez les filtres ou la page pour le retrouver.",
+    "lastSentAt": "Dernier envoi <time>{{date}}</time>",
+    "neverSent": "Jamais envoyé"
   },
   "directory": {
     "profileErased": "Profil effacé",
     "suspended": "Suspendu",
-    "active": "Actif",
     "loadingIdentities": "Chargement des identités…",
     "refreshDirectory": "Actualiser l'annuaire",
     "directoryPages": "Pages de l'annuaire",
@@ -56,7 +57,9 @@
     "filterBoosters": "Filtrer les boosters",
     "filterStaff": "Filtrer le personnel",
     "accessName": "Accès : {{name}}",
-    "missing": "Cette personne n'est pas sur la page actuelle. Modifiez la recherche ou la page pour la retrouver."
+    "missing": "Cette personne n'est pas sur la page actuelle. Modifiez la recherche ou la page pour la retrouver.",
+    "authenticatorOn": "Authentificateur activé",
+    "authenticatorOff": "Authentificateur désactivé"
   },
   "directoryFilters": {
     "filterThisList": "Filtrer cette liste"
@@ -87,7 +90,8 @@
     "approved": "Récupération pour {{user}} approuvée.",
     "rejected": "Récupération pour {{user}} rejetée.",
     "destination": "Destination demandée : {{email}}",
-    "decision": "Décision"
+    "decision": "Décision",
+    "phoneSummary": "Récupération pour <ref/> : destination demandée {{email}}."
   },
   "shell": {
     "staffNavigation": "Navigation du personnel",
@@ -105,7 +109,6 @@
     "admin": "Administration",
     "staffModules": "Modules du personnel",
     "collapseSidebar": "Réduire la barre latérale",
-    "useALargerScreenForEditing": "Utilisez un écran plus grand pour modifier.",
     "sellerRequests": "{{countLabel}} demandes de vendeurs en attente",
     "sellerRequests_one": "{{countLabel}} demande de vendeur en attente",
     "sellerRequests_other": "{{countLabel}} demandes de vendeurs en attente",
@@ -116,7 +119,9 @@
     "accountMenu": "Menu du compte, {{name}}",
     "verifiedRole": "{{role}} · authentification multifacteur vérifiée",
     "sellerRequests_many": "{{countLabel}} demandes de vendeurs en attente",
-    "moduleCount_many": "{{countLabel}} modules"
+    "moduleCount_many": "{{countLabel}} modules",
+    "editingNeedsALargerScreen": "La modification nécessite un écran plus grand.",
+    "openThisPageOnAComputer": "Ouvrez cette page sur un ordinateur pour la modifier."
   },
   "staffInvitation": {
     "createStaffAccess": "Créer un accès au personnel",
@@ -231,17 +236,14 @@
     "throughUTCDay": "Jusqu'au jour UTC inclus",
     "system": "Système",
     "notApplicable": "Sans objet",
-    "workspace": "Espace de travail",
     "overview": "Vue d’ensemble",
     "orders": "Commandes",
     "messages": "Messages",
     "calendar": "Calendrier",
     "activity": "Activité",
-    "catalog": "Catalogue",
     "catalogEditor": "Éditeur du catalogue",
     "coupons": "Codes promo",
     "discounts": "Réductions",
-    "commerce": "Commerce",
     "shopProducts": "Produits de la boutique",
     "shopDeliveries": "Livraisons de la boutique",
     "suppliers": "Fournisseurs",
@@ -256,7 +258,6 @@
     "siteContent": "Contenu du site",
     "media": "Médias",
     "reviews": "Avis",
-    "operations": "Opérations",
     "reports": "Rapports",
     "jobs": "Tâches",
     "alerts": "Alertes",
@@ -285,7 +286,9 @@
     "suspendAccount": "Suspendre le compte",
     "accountAccessRestored": "Accès au compte rétabli.",
     "accountSuspended": "Compte suspendu.",
-    "customerID": "Identifiant du client"
+    "customerID": "Identifiant du client",
+    "work": "Travail",
+    "catalogShop": "Catalogue et boutique"
   },
   "labels": {
     "identityChanged": "Identité du compte modifiée",

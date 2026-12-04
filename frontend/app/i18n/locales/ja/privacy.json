@@ -1,13 +1,12 @@
 {
   "pages": {
     "downloadYourData": "データをダウンロード",
-    "downloadYourDataOneCategoryAtA": "データはカテゴリ別に、1回につき100件までダウンロードできます。個人情報が含まれるため、他の人がアクセスできない場所に保管してください。",
+    "downloadYourDataOneCategoryAtA": "データはカテゴリーごとにダウンロードできます（各100件まで）。エクスポートには個人情報が含まれるため、非公開の場所に保管してください。",
     "activeOrdersDisputesUnsettledPayoutsInventoryAnd": "進行中の注文、紛争、未精算の支払い、在庫、未解決のサポートがある場合は削除が保留されます。オーナーの審査とすべての保存期限の満了が必要です。財務上の契約、紛争の証拠、監査履歴は承認済みポリシーに従い保存されます。ファイル削除は別途追跡され、バックアップには運営者の公開ポリシーが適用されます。",
     "manageOwnerRetentionPolicy": "オーナーの保存ポリシーを管理",
     "requestAccountDeletion": "アカウント削除を申請",
     "iReadTheCurrentRetentionPolicyAnd": "現行の保存ポリシーを読み、証拠の保持とバックアップの規則に従って、プロフィールと削除対象の非公開コンテンツの削除を申請します。",
     "accountDeletionRequestsAreCurrentlyUnavailable": "現在、アカウント削除の申請は利用できません。",
-    "refreshPrivacyRequests": "プライバシー申請を更新",
     "noPrivacyRequests": "プライバシー申請はありません。",
     "liveDataErasureHasStartedPrivateFileCleanup": "稼働中のデータの消去が開始されました。非公開ファイルの削除は保留中です。保持する証拠とバックアップには公開ポリシーが適用されます。この申請は取り消せません。",
     "nextPrivacyRequests": "次のプライバシー申請",
@@ -19,7 +18,8 @@
     "confirmPrivateFilesHaveBeenPurged": "非公開ファイルの完全削除を確認",
     "ownerHoldReason": "オーナー保留の理由",
     "iReviewedThisActionCurrentPolicyAnd": "この操作、現行ポリシー、保持される記録を確認しました。",
-    "cancelMyPendingRequestBeforeErasureBegins": "消去開始前に保留中の申請を取り消す"
+    "cancelMyPendingRequestBeforeErasureBegins": "消去開始前に保留中の申請を取り消す",
+    "couldNotLoadPrivacyRequests": "プライバシーに関するリクエストを読み込めませんでした。"
   },
   "copy": {
     "profile": "プロフィール",
@@ -79,7 +79,9 @@
     "cancelDeletionRequest": "削除申請を取り消す",
     "erasureRevokesSignInAndRemovesEligibleLivePrivateDataFinancialDisputeAndAuditEvidenceRemainsFilesMay": "消去によりログインが無効になり、対象の稼働中の非公開データが削除されます。財務・紛争・監査の証拠は残ります。ファイルの完全削除が別途必要な場合があり、バックアップには公開ポリシーが適用されます。",
     "confirmOnlyAfterPrivateObjectPurgesAreVerifiedRetainedEvidenceAndBackupsRemainGovernedByThePublished": "非公開オブジェクトの完全削除を検証した後にのみ確認してください。保持する証拠とバックアップには引き続き公開ポリシーが適用されます。",
-    "recheckCurrentHoldsAndPolicyBeforeProceeding": "続行前に現在の保留とポリシーを再確認してください。"
+    "recheckCurrentHoldsAndPolicyBeforeProceeding": "続行前に現在の保留とポリシーを再確認してください。",
+    "retentionPolicy": "保存ポリシー",
+    "loadingRetentionPolicy": "保存ポリシーを読み込み中…"
   },
   "messages": {
     "dataCategory": "データカテゴリ",

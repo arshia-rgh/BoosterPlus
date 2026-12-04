@@ -1,14 +1,13 @@
 import type { HomeContent } from "./model";
 export const defaultHome: HomeContent = {
-  headline: "Your next level.",
-  accent: "Closer than ever.",
-  description:
-    "Boost your progress. Find your next account.\nDiscover more of the games you love.",
-  notice: "Check what the offer includes and read its terms before checkout.",
+  headline: "Boosting, accounts and top-ups",
+  accent: "for your games",
+  description: "Rank up, buy or sell an account, and top up in-game items.",
+  notice: "Check the scope and terms of each item before checkout.",
   start_rank: "Warrior",
   end_rank: "Mythical Glory",
   scene_description:
-    "Every climb starts somewhere. Choose where yours goes next—with a boost shaped around your goals.",
+    "Choose your current rank and your target. The custom boost form gives you an estimate.",
   artwork: "ascension",
   show_scene: true,
   show_pathways: true,
@@ -25,7 +24,7 @@ export const defaultHome: HomeContent = {
     {
       question: "Can I play alongside my booster?",
       answer:
-        "You can play alongside your booster or have them play on your account. Each service or package lists the modes it offers and what you need for each.",
+        "Both are possible: you can play together with your booster, or the booster can play on your account. Each service or package shows which modes it offers and what it needs.",
     },
     {
       question: "How are fixed packages different?",
@@ -35,12 +34,12 @@ export const defaultHome: HomeContent = {
     {
       question: "How will I follow my order?",
       answer:
-        "Open your account to see your order history, what you agreed to, status updates and schedules. You can also read private messages and view shared photos of the work.",
+        "Everything is in your account: order history, private messages, the agreed scope, status updates, scheduling and photo proof.",
     },
     {
       question: "Can I sell a game account?",
       answer:
-        "Submit your account privately for review. To sell it, you must accept an offer that states the price, timing, fees and ownership terms.",
+        "Yes. Send it to our team privately for review. Nothing is sold until you accept an offer that states the price, timing, fees and ownership terms.",
     },
   ],
 };

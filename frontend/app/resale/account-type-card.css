@@ -1,0 +1,41 @@
+/* R-070: the typographic account card, filling its media box on
+   --surface-2; the emblem at 64 px, counts in tabular figures. */
+@layer features {
+  .account-type-card {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: var(--space-3);
+    background: var(--surface-2);
+    color: var(--text-muted);
+    text-align: center;
+  }
+  .account-type-card .rank-goal-emblem {
+    --emblem-size: 64px;
+  }
+  .account-type-card[data-size="detail"] {
+    position: relative;
+    inset: auto;
+    aspect-ratio: 16 / 10;
+    border-radius: var(--radius-aperture-card);
+  }
+  .account-type-counts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-1) var(--space-4);
+    font-size: var(--fs-small);
+  }
+  .account-type-counts > [data-count]::before {
+    content: attr(data-count) " ";
+    color: var(--text);
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .account-type-counts > [data-count]::after {
+    content: attr(data-noun);
+  }
+}

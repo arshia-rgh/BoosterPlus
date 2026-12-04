@@ -13,16 +13,14 @@ vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   get: vi.fn(),
 }));
+// R-090 (round 9, G2): the list restores the row's place with scrollBy.
 const scrollToRow = vi.fn();
 beforeEach(() => {
-  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
-    value: scrollToRow,
-    configurable: true,
-  });
+  vi.spyOn(window, "scrollBy").mockImplementation(scrollToRow);
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.clearAllMocks();
-  Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
 });
 const order = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -61,8 +59,9 @@ it("shows staff triage in the queue table and returns from a named action to the
   );
   const table = await screen.findByRole("table", { name: "Orders" });
   const row = within(table).getAllByRole("row")[1] as HTMLElement;
-  // 04 §14.2 columns: order, customer, game, product, status, total,
-  // assigned booster, updated.
+  // 04 §14.2 columns: order, customer, product, status, total, assigned
+  // booster, updated. Game is hidden by default (R-090, BT-09) and stays
+  // available in the column chooser.
   expect(
     within(table)
       .getAllByRole("columnheader")
@@ -70,7 +69,6 @@ it("shows staff triage in the queue table and returns from a named action to the
   ).toEqual([
     "Order",
     "Customer",
-    "Game",
     "Product",
     "Status",
     "Total",
@@ -109,6 +107,13 @@ it("shows staff triage in the queue table and returns from a named action to the
   await waitFor(() => {
     expect(scrollToRow).toHaveBeenCalled();
   });
+  // Focus is back on the row's own link, so a keyboard keeps its place.
+  const returned = screen.getByRole("table", { name: "Orders" });
+  await waitFor(() => {
+    expect(
+      within(returned).getByRole("link", { name: "Order 11111111" }),
+    ).toHaveFocus();
+  });
 });
 it("offers saved views that the order API can filter", async () => {
   vi.mocked(get).mockResolvedValue({ orders: [order], next: "" });
@@ -144,8 +149,8 @@ it("uses staff no-match recovery for advanced filters", async () => {
 });
 
 it.each([
-  ["6375", "7500", 15, "15% off"],
-  ["100", "101", 0, "<1% off"],
+  ["6375", "7500", 15, "−15%"],
+  ["100", "101", 0, "−<1%"],
 ] as const)(
   "shows saved old and accepted total %s without recalculating from current offers",
   async (amount, original, percent, badge) => {
@@ -178,3 +183,33 @@ it.each([
     expect(price?.querySelectorAll(".ui-price-off")).toHaveLength(1);
   },
 );
+
+it("names the product, title first, on the phone card, and never starts a line with · (round 11, K1/K2)", async () => {
+  vi.mocked(get).mockResolvedValue({
+    orders: [
+      {
+        ...order,
+        kind: "package",
+        title: "Mythic to Honor · 25-star climb · account play",
+        staff: { ...order.staff, customer_name: "Maya Lestari" },
+      },
+    ],
+    next: "",
+  });
+  const { container } = render(
+    <MemoryRouter initialEntries={["/admin/orders"]}>
+      <Routes>
+        <Route path="/admin/orders" element={<OrderList admin />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  await screen.findByRole("table", { name: "Orders" });
+  const line = container.querySelector(
+    ".data-table-cards .data-table-card-line",
+  );
+  const text = line?.textContent ?? "";
+  expect(text).toContain("Mythic to Honor");
+  expect(text).not.toContain("Fixed package");
+  // Every "·" is joined to the text before it with a no-break space.
+  expect(text).not.toMatch(/[ \t\n]·/);
+});

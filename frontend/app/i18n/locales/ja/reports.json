@@ -5,11 +5,6 @@
     "auditReportsAreRestrictedToTheOwner": "監査レポートはオーナーのみ利用できます。",
     "reportFilters": "レポートの絞り込み",
     "report": "レポート",
-    "fromDateUTCInclusive": "開始日（UTC、当日を含む）",
-    "untilDateUTCExclusive": "終了日（UTC、当日を除く）",
-    "currentStatus": "現在の状態",
-    "searchNameAliasActionOrExactRecord": "名前・別名・操作・完全なレコードIDで検索",
-    "previewReport": "レポートをプレビュー",
     "preparingReport": "レポートを準備中…",
     "noRecordsMatchTheseFilters": "この条件に一致する記録はありません。",
     "operationalReportTable": "運用レポート表",
@@ -17,7 +12,14 @@
     "downloadingRequiresRecentAuthenticatorOrEmailVerification": "ダウンロードには認証アプリまたはメールによる直近の確認が必要です。記録が変更された場合は、ダウンロード前にプレビューを更新してください。",
     "downloadThisPageJson": "このページをダウンロード（.json）",
     "nextReportPage": "次のレポートページ",
-    "firstReportPage": "最初のレポートページ"
+    "firstReportPage": "最初のレポートページ",
+    "from": "開始日",
+    "until": "終了日",
+    "status": "ステータス",
+    "search": "検索",
+    "apply": "適用",
+    "filtersHelp": "日付は UTC です。開始日は含まれ、終了日は含まれません。検索では名前、別名、操作、または完全一致のレコード ID を照合します。",
+    "chooseAReportThenApply": "レポートとフィルターを選び、「適用」を押すと最大 100 件のレコードをプレビューできます。"
   },
   "copy": {
     "accountCreatedUTC": "アカウント作成日時（UTC）",

@@ -14,7 +14,7 @@ import { Link, useLocation } from "../portal-router";
 import { Icon } from "./icon";
 import { PanelState } from "./feedback";
 import { TableRegion } from "./primitives";
-import { formatDate } from "./format";
+import { formatDate, localZone } from "./format";
 import "./data-table.css";
 
 /**
@@ -50,6 +50,11 @@ export type RowAction = {
   state?: unknown;
   onSelect?: () => void;
 };
+/**
+ * A row as a compact card below 1024 (R-089, R-091): the row's link and an
+ * optional badge (a status pill) on the first line, then a few short lines.
+ */
+export type RowCard = { badge?: ReactNode; lines: ReactNode[] };
 export type BulkAction = {
   /** Stable semantic identity when actions can be reordered. */
   id?: string;
@@ -171,7 +176,7 @@ export function localDateTime(value: string, locale: Locale = "en") {
   return formatDate(value, {
     style: "date-time",
     locale,
-    timeZone: Intl.DateTimeFormat("en-US").resolvedOptions().timeZone,
+    timeZone: localZone(),
   });
 }
 
@@ -254,6 +259,7 @@ export function DataTable<Row>({
   onRetry,
   empty,
   toolbar,
+  card,
 }: {
   /** Stable name: stores this table's density and columns per browser. */
   id: string;
@@ -276,6 +282,11 @@ export function DataTable<Row>({
   empty: { title: string; description: string; action?: ReactNode };
   /** Controls before the table settings (saved views, refresh). */
   toolbar?: ReactNode;
+  /**
+   * The row as a compact card below 1024. Without it, rows there become
+   * stacked label/value cards.
+   */
+  card?: ((row: Row) => RowCard) | undefined;
 }) {
   const { t, locale } = useI18n("ui");
   const [stored, setStored] = useStoredPreference(`playora.table.${id}`);
@@ -337,7 +348,11 @@ export function DataTable<Row>({
           : "empty"
         : "rows";
   return (
-    <div className="data-table" data-density={density}>
+    <div
+      className="data-table"
+      data-density={density}
+      data-cards={card ? "" : undefined}
+    >
       <div className="data-table-toolbar">
         {toolbar && <div className="data-table-toolbar-main">{toolbar}</div>}
         {/* Display settings only matter while there are rows to show. */}
@@ -577,7 +592,11 @@ export function DataTable<Row>({
                   </th>
                 ))}
                 {rowActions && (
-                  <th scope="col" className="data-table-action-cell">
+                  <th
+                    scope="col"
+                    className="data-table-action-cell"
+                    data-edit-entry
+                  >
                     <span className="sr-only">
                       {t("dataTable.actions", { defaultValue: "Actions" })}
                     </span>
@@ -639,7 +658,10 @@ export function DataTable<Row>({
                       </td>
                     ))}
                     {rowActions && (
-                      <td className="data-table-action-cell">
+                      // R-088 (round 10, H1): the row menu's shortcuts
+                      // are not offered on an admin phone; the row's link
+                      // stays (the hiding rule is the admin shell's).
+                      <td className="data-table-action-cell" data-edit-entry>
                         <RowActions name={name} actions={rowActions(row)} />
                       </td>
                     )}
@@ -649,6 +671,40 @@ export function DataTable<Row>({
             </tbody>
           </table>
         </TableRegion>
+      )}
+      {state === "rows" && card && (
+        <ul className="data-table-cards" aria-label={label}>
+          {(sorted ?? []).map((row) => {
+            const key = rowKey(row);
+            const link = rowLink(row);
+            const view = card(row);
+            return (
+              <li key={key} className="data-table-card" {...rowData?.(row)}>
+                <p className="data-table-card-head">
+                  <Link
+                    className="data-table-card-link"
+                    to={link.to}
+                    state={link.state}
+                    onClick={link.onClick}
+                  >
+                    {link.label}
+                  </Link>
+                  {view.badge}
+                </p>
+                {/* Round 9 (threejs F-2): one link per card. The row
+                    menu's shortcuts stay on the table from 1024; on a
+                    card, the record's own banner carries the next step. */}
+                {view.lines
+                  .filter((line) => line !== "" && line != null)
+                  .map((line, index) => (
+                    <p key={index} className="data-table-card-line">
+                      {line}
+                    </p>
+                  ))}
+              </li>
+            );
+          })}
+        </ul>
       )}
     </div>
   );

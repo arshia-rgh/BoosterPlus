@@ -85,9 +85,9 @@
     "category": "Категория скинов {{number}}",
     "chooseCategory": "Выберите категорию",
     "group": "Группа скинов {{number}}",
-    "groupInstructions": "Сгруппируйте скины по категориям. Укажите количество и на отдельной строке название каждого скина или связанного героя. Число названий должно совпадать с количеством.",
+    "groupInstructions": "Сгруппируйте скины по категориям. Укажите количество, затем название каждого скина или его героя на отдельной строке. Число названий должно совпадать с количеством.",
     "names": "Названия скинов или героев в группе {{number}}",
-    "oneItemPerLineUpTo120": "Один элемент на строку, до 120 символов. Укажите название скина или связанного персонажа, чтобы сотрудники могли проверить коллекцию.",
+    "oneItemPerLineUpTo120": "По одному на строку, до 120 символов. Укажите название скина или героя, чтобы наша команда могла проверить коллекцию.",
     "privateReview": "Это конфиденциальные данные для проверки.",
     "publicReview": "После публикации эти проверенные сведения станут общедоступными.",
     "quantity": "Количество в группе {{number}}",
@@ -103,7 +103,7 @@
     "yourGoalYourBoost": "Выберите ранг, которого хотите достичь."
   },
   "deliveryHours": {
-    "agreedClock": "Календарные часы с момента подтверждения оплаты и готовности необходимых данных и доступа для выполнения заказа.",
+    "agreedClock": "Календарные часы; отсчёт начинается, когда оплата подтверждена, а необходимые данные и доступ для выполнения заказа готовы.",
     "requested": "Запрошено {{minimum}}–{{maximum}} ч",
     "requestedClock": "Запрошенное количество часов с момента подтверждения оплаты и готовности необходимых данных или доступа для выполнения заказа. Окончательное предложение подтверждает согласованные сроки; запрос не является гарантией."
   },
@@ -137,7 +137,7 @@
     "imagesAttached_many": "Прикреплено {{count, number}} изображений",
     "imagesAttached_one": "Прикреплено {{count, number}} изображение",
     "imagesAttached_other": "Прикреплено {{count, number}} изображения",
-    "javaScriptIsNeededToConfigureAndSubmit": "Для настройки и отправки заказа требуется JavaScript.",
+    "javaScriptIsNeededToConfigureAndSubmit": "Включите JavaScript, чтобы настроить и отправить заказ.",
     "keepGamePasswordsAndRecoveryCodesOut": "Не указывайте в этой форме пароли от игры и коды восстановления.",
     "keptOpenWhileItShowsAnError": "Остаётся открытым, пока отображается ошибка.",
     "keptOpenWhileItShowsYourFile": "Остаётся открытым, пока отображается файл.",
@@ -155,20 +155,27 @@
     "requiredField": "{{field}} (обязательно)",
     "requiredMarker": "(обязательно)",
     "reviewOrder": "Проверить заказ",
-    "savedCategoriesMatchYourChoicesAllChoices": "Сохранённые категории соответствуют выбору. Все варианты доступны; кнопка ограничения позволяет сузить их.",
+    "savedCategoriesMatchYourChoicesAllChoices": "Сохранённые категории соответствуют этим вариантам. Показаны все варианты; чтобы сузить список, нажмите кнопку ограничения.",
     "saveRevisedRequest": "Сохранить исправленный запрос",
     "selectionsCheckedNoOrderHasBeenCreated": "Выбор проверен. Заказ ещё не создан.",
     "serviceSelections": "Выбор для {{service}}",
-    "sharedFields": "После оплаты назначенный бустер сможет видеть выбранные поля: {{fields}}. Временный доступ к игре собирается отдельно только для работы на аккаунте.",
+    "sharedFields": "После оплаты назначенный бустер увидит эти поля: {{fields}}. Доступ к игре запрашивается отдельно и только если бустер играет на вашем аккаунте.",
     "shareOptionalEvidenceInTheOrderSMessages": "Необязательные подтверждения можно отправить в сообщениях заказа после его создания.",
-    "staffWillQuote": "Сотрудники подготовят предложение",
+    "staffWillQuote": "Наша команда пришлёт цену",
     "startOver": "Начать заново",
-    "thisOfferingIsCurrentlyUnavailable": "Это предложение сейчас недоступно.",
     "weRestoredYourLastChoicesReEnterPrivate": "Последний выбор восстановлен. Перед отправкой заново введите конфиденциальные данные и подтвердите согласие.",
     "yes": "Да",
     "yourDeliveryInformation": "Ваши сведения для выполнения",
     "yourGoal": "Ваша цель",
-    "yourPreferences": "Ваши предпочтения"
+    "yourPreferences": "Ваши предпочтения",
+    "yourGoalSpoken": "Ваша цель: {{goal}}.",
+    "editGoal": "Изменить цель",
+    "whereAndWhen": "Где и когда",
+    "moreAboutYourBoost": "Подробнее о вашем бусте",
+    "chooseWhereYouPlay": "Выберите, где вы играете.",
+    "chooseAnOption": "Выберите вариант.",
+    "enterAValue": "Введите значение.",
+    "chooseAGoalAboveYourCurrentRank": "Выберите цель выше текущего ранга."
   },
   "featuredTime": {
     "news": {
@@ -211,32 +218,23 @@
     "offerUnderMinute": "Закончится меньше чем через минуту"
   },
   "gameAccounts": {
-    "noNewPurchases": "Новые покупки аккаунтов для этой игры не принимаются. Существующие покупки доступны в разделе «Мой аккаунт».",
+    "noNewPurchases": "Новые покупки аккаунтов для этой игры сейчас не принимаются. Ваши существующие покупки по-прежнему в разделе «Мой аккаунт».",
     "unavailable": "Аккаунты сейчас недоступны"
   },
   "gameCards": {
     "comingLater": "Позже",
     "servicePaused": "{{service}} · приостановлено",
-    "servicesFor": "Услуги для {{game}}"
+    "open": "Открыть",
+    "liveGames": "Доступные игры",
+    "gamePaused": "{{game}} · приостановлено"
   },
   "gameDiscovery": {
     "couponAdded": "Код <code>{{code}}</code> будет добавлен при продолжении.",
-    "featured": "Рекомендуемое",
     "featuredOffers": "Рекомендуемые предложения",
-    "featuredReading": "Рекомендуемые статьи",
     "notReservedPriceAndAvailabilityAreConfirmed": "Не зарезервировано. Цена и доступность подтверждаются при продолжении.",
     "originalPrice": "Исходная цена",
-    "readArticle": "Читать статью",
     "remaining": "Осталось: {{amount}}",
-    "reviewAccount": "Посмотреть аккаунт",
-    "reviewPackage": "Посмотреть пакет",
-    "reviewShopItem": "Посмотреть товар",
     "serviceHighlights": "Рекомендуемое: {{service}}",
-    "staffDelivery_few": "За {{amount}} товара · Доставка сотрудником",
-    "staffDelivery_many": "За {{amount}} товаров · Доставка сотрудником",
-    "staffDelivery_one": "За {{amount}} товар · Доставка сотрудником",
-    "staffDelivery_other": "За {{amount}} товара · Доставка сотрудником",
-    "until": ", до {{date}}",
     "updatingPrice": "Обновление цены…"
   },
   "gameShell": {
@@ -245,11 +243,11 @@
     "gameTemporarilyUnavailablePLAYORA": "Игра временно недоступна — PLAYORA",
     "gameUnavailable": "Игра недоступна",
     "gameUnavailablePLAYORA": "Игра недоступна — PLAYORA",
-    "itMayHaveBeenChangedOrRemoved": "Вариант мог быть изменён или удалён. Другие опубликованные услуги игры по-прежнему доступны.",
+    "itMayHaveBeenChangedOrRemoved": "Возможно, вариант изменён или удалён. Другие услуги этой игры по-прежнему доступны.",
     "loadingSection": "Загрузка раздела…",
     "orderingIsPausedForThisGame": "Приём заказов для этой игры приостановлен.",
-    "pleaseTryAgainNoOrderOrPayment": "Попробуйте ещё раз. Открытие страницы не создало заказ или платёж.",
-    "pleaseTryAgainShortlyYourExistingOrders": "Повторите немного позже. Существующие заказы доступны в разделе «Мой аккаунт».",
+    "pleaseTryAgainNoOrderOrPayment": "Попробуйте ещё раз. Открытие этой страницы не создало заказ или платёж.",
+    "pleaseTryAgainShortlyYourExistingOrders": "Повторите попытку чуть позже. Ваши существующие заказы по-прежнему в разделе «Мой аккаунт».",
     "questionsAbout": "Вопросы о {{game}}",
     "retryThisSection": "Повторить загрузку раздела",
     "reviews": "Отзывы",
@@ -262,7 +260,7 @@
     "serviceUnavailable": "{{service}} сейчас недоступно",
     "thisGameMayHaveBeenRemovedOr": "Игра могла быть удалена или ещё не опубликована.",
     "thisOptionIsUnavailable": "Этот вариант недоступен",
-    "thisSectionCouldNotLoad": "Не удалось загрузить раздел",
+    "thisSectionCouldNotLoad": "Раздел не загрузился",
     "weCouldnTLoadThisGame": "Не удалось загрузить игру"
   },
   "linkedChoices": {
@@ -270,9 +268,9 @@
     "category": "категория",
     "choices": "варианты",
     "chooseShared": "Выберите общую роль, если хотите ограничить выбор.",
-    "clearChild": "Подобрано по вашему выбору. Очистите дочерний вариант, чтобы убрать его категорию.",
+    "clearChild": "Подобрано по вашему выбору. Очистите этот вариант, чтобы убрать его категорию.",
     "compatibleRole": "Выберите совместимую роль или очистите её, чтобы выбирать героев разных ролей.",
-    "differentRoles": "Выбраны разные роли. Ограничение по роли недоступно, пока у вариантов не будет общей роли.",
+    "differentRoles": "Выбранные варианты относятся к разным ролям, поэтому ограничить их одной ролью нельзя.",
     "filtered": "Фильтр: {{category}}.",
     "incompatibleRemoved": "Несовместимые варианты удалены. Проверьте доступные варианты ниже.",
     "limit": "Ограничить {{choices}} категорией {{category}}",
@@ -285,7 +283,7 @@
     "updateFailed": "Не удалось обновить оценку. Ваши выбранные варианты сохранены."
   },
   "model": {
-    "pricePending": "Цена на проверке",
+    "pricePending": "Цена ожидает проверки",
     "purchaseFeedback": "Отзыв о покупке"
   },
   "packageOverview": {
@@ -297,11 +295,11 @@
       "reviewed": "Предложение проверяется. Новые заказы пока недоступны.",
       "unavailable": "Сейчас недоступно."
     },
-    "availabilityNote": "{{availability}} Доступность не означает резервирование.",
+    "availabilityNote": "{{availability}} Это не резервирует место.",
     "chooseYourPackageAndContinue": "Выберите пакет и продолжите.",
     "continue": "Продолжить",
     "deliveryHours": "{{minimum}}–{{maximum}} ч",
-    "elapsedCalendarHoursFromVerifiedPaymentAnd": "Календарные часы с подтверждения оплаты и готовности сведений для выполнения и доступа.",
+    "elapsedCalendarHoursFromVerifiedPaymentAnd": "Календарные часы, отсчитываемые с подтверждения оплаты, когда ваши данные и доступ для выполнения заказа готовы.",
     "followProgressAndMessagePLAYORAOnYour": "Следите за ходом выполнения и пишите PLAYORA в заказе.",
     "packageScope": "Состав пакета",
     "price": "Цена",
@@ -352,36 +350,32 @@
   "priceEstimate": {
     "checkYourSelectionsToUpdateTheEstimate": "Проверьте выбор, чтобы обновить оценку.",
     "chooseYourGoalAndRequiredPreferencesTo": "Выберите цель и обязательные предпочтения, чтобы увидеть оценку.",
-    "couponChecksDoNotReserveAUse": "Проверка купона не резервирует использование. Личные лимиты применяются после входа; право на использование проверяется снова, когда заказ можно оплатить.",
+    "couponChecksDoNotReserveAUse": "Проверка купона не расходует его. Личные лимиты применяются после входа, а право на использование проверяется снова перед оплатой.",
     "discountQuoteWindow": "Запросите предложение во время действия скидки, и мы сохраним её в любом предложении, отправленном в течение 30 дней.",
     "estimate": "Оценка",
     "estimatedPrice": "Ориентировочная цена",
     "estimateStaffConfirm": "Оценка · подтвердят сотрудники",
-    "expires": "Эта оценка действует до {{time}}.",
-    "noEstimateYet": "Оценки пока нет",
+    "expires": "Эта оценка действует до {{time}}",
     "packageDiscountIsProvisionalUntilCheckout": "Скидка на пакет предварительная до оформления.",
     "priceBreakdown": "Расшифровка цены",
     "priceEstimate": "Оценка стоимости",
-    "staffConfirmTheFinalPrice": "Окончательную цену подтверждают сотрудники.",
+    "staffConfirmTheFinalPrice": "Окончательную цену подтверждает наша команда.",
     "subtotal": "Промежуточный итог",
     "thisEstimateHasExpiredRefreshItFor": "Срок оценки истёк. Обновите её, чтобы узнать текущую цену.",
-    "thisOfferingIsCurrentlyUnavailable": "Это предложение сейчас недоступно.",
+    "thisOfferingIsCurrentlyUnavailable": "Сейчас это нельзя заказать.",
     "tryAgain": "Повторить",
-    "updatingYourEstimate": "Обновление оценки…",
-    "weCouldnTCalculateAnEstimateYouCan": "Не удалось рассчитать примерную цену. Вы можете продолжить, и сотрудники подготовят предложение.",
-    "yourSelectionsNeedAManualPriceReview": "Для вашего выбора требуется ручная проверка цены."
+    "weCouldnTCalculateAnEstimateYouCan": "Не удалось рассчитать примерную цену. Вы всё равно можете продолжить, и наша команда пришлёт расчёт стоимости.",
+    "yourSelectionsNeedAManualPriceReview": "Для вашего выбора требуется ручная проверка цены.",
+    "updating": "Обновление…"
   },
   "public": {
     "alwaysSupport": "Круглосуточная поддержка",
     "boosting": "Буст",
     "boostingIsCurrentlyUnavailable": "Буст сейчас недоступен",
     "browseAllGames": "Все игры",
-    "browseReviewedAccountsOrSubmitYourOwn": "Посмотрите проверенные аккаунты или отправьте свой на проверку.",
     "buildACustomBoost": "Создать индивидуальный буст",
     "buildService": "Настроить {{service}}",
-    "checkYourRestoredChoicesPrivateDetailsAnd": "Проверьте восстановленный выбор. Конфиденциальные данные и согласие нужно указать заново.",
     "chooseAService": "Выберите услугу",
-    "chooseDiamondsPassesAndMoreForYour": "Выберите алмазы, пропуска и другое для следующей игры.",
     "chooseService": "Выбрать {{service}}",
     "countFloor": {
       "accounts": "{{amount}}+ аккаунтов",
@@ -395,20 +389,13 @@
     },
     "customBoost": "Индивидуальный буст",
     "customBoosting": "Индивидуальный буст",
-    "explore": {
-      "accounts": "Посмотреть аккаунты",
-      "boost": "Посмотреть буст",
-      "news": "Посмотреть новости",
-      "shop": "Посмотреть магазин"
-    },
-    "exploreFixedPackagesAndCustomGoalsWith": "Изучите фиксированные пакеты и индивидуальные цели с ясным составом и приватными обновлениями.",
     "fixedPackage": "Фиксированный пакет",
     "gamePages": "Страницы игр",
     "games": "Игры",
     "howItWorks": "Как это работает",
     "howPricingWorks": "Как рассчитывается цена",
     "nextGames": "Следующие игры",
-    "noCustomBoostingServicesArePublishedYet": "Услуги индивидуального буста пока не опубликованы.",
+    "noCustomBoostingServicesArePublishedYet": "Индивидуальных бустов пока нет.",
     "noPackages": "Сейчас пакетов нет.",
     "noPackagesCustom": "Сейчас пакетов нет. Создайте индивидуальный буст.",
     "noServicesArePublishedForThisGame": "Услуги для этой игры пока не опубликованы.",
@@ -418,33 +405,24 @@
     "pickYourCurrentAndTargetRankSee": "Выберите текущий и целевой ранги. Оценка обновляется по мере выбора.",
     "publishedGamesAndTheirAvailableServicesWill": "Здесь появятся опубликованные игры и доступные услуги.",
     "readNewsGuides": "Читать новости и руководства",
-    "readStaffWrittenUpdatesPatchNotesAndGuides": "Читайте обновления, заметки к патчам и руководства от сотрудников.",
-    "saleEstimates": "Скидка {{percent}} на оценки",
-    "saleQuotes": "Скидка {{percent}} на предложения",
     "servicesAreNotAvailableYet": "Услуги пока недоступны",
     "serviceUnavailable": "{{service}} сейчас недоступно",
     "temporarilyUnavailable": "Временно недоступно",
     "theLineupIsBeingPrepared": "Игр пока нет",
     "thisPackageVariantIsUnavailableChooseA": "Этот вариант пакета недоступен. Выберите актуальный вариант и проверьте цену перед продолжением.",
-    "thisServiceIsNotAcceptingNewRequests": "Услуга не принимает новые запросы. Существующие заказы доступны в разделе «Мой аккаунт».",
-    "viewNamedPackage": "Посмотреть {{package}}",
-    "viewPackage": "Посмотреть пакет",
+    "thisServiceIsNotAcceptingNewRequests": "Эта услуга сейчас не принимает новые запросы. Ваши существующие заказы по-прежнему в разделе «Мой аккаунт».",
     "whatSIncluded": "Что включено",
     "yourBoostDetails": "Детали вашего буста",
     "yourDeliveryDetails": "Ваши данные для выполнения",
-    "yourGoalAndEstimate": "Ваша цель и оценка"
+    "yourGoalAndEstimate": "Ваша цель и оценка",
+    "saleOnEstimates": "{{off}} на оценки",
+    "saleOnQuotes": "{{off}} на расчёты стоимости",
+    "rankPair": "{{from}} → {{to}}"
   },
   "rankGoalFields": {
-    "allowedDivisions": "Доступные дивизионы {{rank}}: {{divisions}}. Сохранён {{selected}}.",
     "climb": "От {{from}}{{fromUnits}} до {{to}}{{toUnits}}.",
     "current": "Текущий",
     "currentRank": "Текущий ранг",
-    "decrease": "Уменьшить {{label}}",
-    "division": "Дивизион",
-    "higherDivision": "Дивизион выше",
-    "increase": "Увеличить {{label}}",
-    "lowerDivision": "Дивизион ниже",
-    "pickHigherRank": "Выберите ранг выше текущего",
     "rankBounds": "В {{rank}} от {{minimum}} до {{maximum}} {{unit}}.",
     "stars": "звёзд",
     "starSuffix_few": ", {{count, number}} звезды",
@@ -452,7 +430,18 @@
     "starSuffix_one": ", {{count, number}} звезда",
     "starSuffix_other": ", {{count, number}} звезды",
     "target": "Целевой",
-    "targetRank": "Целевой ранг"
+    "targetRank": "Целевой ранг",
+    "starCount_few": "{{count, number}} звезды",
+    "starCount_many": "{{count, number}} звёзд",
+    "chooseCurrentRank": "Выберите текущий ранг",
+    "chooseGoalRank": "Выберите целевой ранг",
+    "spokenEnd": "{{rank}}, {{stars}}",
+    "recapSpoken": "С {{from}} до {{to}}",
+    "goalRank": "Целевой ранг",
+    "currentStars": "Текущие звёзды",
+    "goalStars": "Целевые звёзды",
+    "starCount_one": "{{count, number}} звезда",
+    "starCount_other": "{{count, number}} звезды"
   },
   "rankUnits": {
     "help": "{{rank}}: {{minimum}}–{{maximum}} звёзд. {{help}}",
@@ -501,8 +490,7 @@
     "favoriteCouldNotBeSaved": "Не удалось сохранить в избранное",
     "viewFavorites": "Посмотреть избранное",
     "yourSavedOffers": "Ваши сохранённые предложения",
-    "savedItemsDoNotReserveAvailabilityOr": "Сохранение не резервирует наличие и цену.",
-    "refreshSavedItems": "Обновить сохранённые предложения",
+    "savedItemsDoNotReserveAvailabilityOr": "Сохранение товара не резервирует ни сам товар, ни его цену.",
     "savedItemsCouldNotBeUpdated": "Не удалось обновить сохранённые предложения",
     "loadingSavedItems": "Загрузка сохранённых предложений…",
     "nextFavorites": "Следующие избранные",
@@ -516,5 +504,61 @@
     "noSavedOffers": "Сохранённых предложений пока нет.",
     "unavailableNamed": "{{name}} · Сейчас недоступно",
     "removeNamed": "Удалить {{name}}"
+  },
+  "serviceRows": {
+    "line": {
+      "boost": "Готовые пакеты или индивидуальный подъём до нужного ранга.",
+      "shop": "Алмазы, пропуски и другие внутриигровые предметы.",
+      "accounts": "Аккаунты, проверенные нашей командой, или продайте свой.",
+      "news": "Описания патчей, обновления и гайды."
+    }
+  },
+  "rankLadder": {
+    "pickCurrentRank": "Выберите текущий ранг",
+    "addCurrentStars": "Укажите текущие звёзды",
+    "nowPickGoalRank": "Теперь выберите целевой ранг",
+    "goalMustBeAbove": "Цель должна быть выше {{rank}}",
+    "editingGoal": "Изменение цели. Выберите целевой ранг.",
+    "notChosen": "не выбран",
+    "currentName": "Текущий: {{rank}}{{stars}}",
+    "goalName": "Цель: {{rank}}{{stars}}",
+    "editing": "Изменение",
+    "now": "Сейчас",
+    "goal": "Цель",
+    "climb": "Подъём",
+    "yourClimb": "Ваш подъём",
+    "from": "С",
+    "to": "До",
+    "addStarsFor": "{{rank}} · Укажите текущие звёзды",
+    "setGoalTo": "Сделать целью {{rank}}",
+    "currentDivision": "Текущий дивизион",
+    "goalDivision": "Целевой дивизион",
+    "lowerCurrentDivision": "Понизить текущий дивизион",
+    "lowerGoalDivision": "Понизить целевой дивизион",
+    "raiseCurrentDivision": "Повысить текущий дивизион",
+    "raiseGoalDivision": "Повысить целевой дивизион"
+  },
+  "rankSheet": {
+    "yourCurrentRank": "Ваш текущий ранг",
+    "yourGoalRank": "Ваш целевой ранг",
+    "closeRankList": "Закрыть список рангов"
+  },
+  "whereYouPlay": {
+    "label": "Где вы играете",
+    "chooseServer": "Выберите сервер…",
+    "otherNotListed": "Другой / нет в списке"
+  },
+  "featuredPlate": {
+    "skins": "скинов",
+    "kind": {
+      "package": "Пакет буста",
+      "account": "Аккаунт",
+      "news": "Новости",
+      "shop": "Внутриигровой предмет"
+    }
+  },
+  "climbChoice": {
+    "filledExample": "Мы подставили пример подъёма: с {{from}} до {{to}}. Измените что угодно ниже.",
+    "filled": "Мы подставили подъём с {{from}} до {{to}}. Измените что угодно ниже."
   }
 }

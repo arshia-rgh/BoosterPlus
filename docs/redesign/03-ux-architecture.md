@@ -11,7 +11,7 @@ This document is independent of the visual direction. It defines structure, navi
 1. **Pick game → pick service → act.** Every public page is at most two taps from a buyable product.
 2. **Task first, atmosphere second.** Art frames the decision. It never pushes the decision below the first screen.
 3. **One pattern per job.** One stepper, one consent, one filter, one pager, one money formatter, one dialog.
-4. **Calm money.** Payment, wallet and order screens have no art, no motion beyond feedback, and exact figures.
+4. **Calm money.** Payment, wallet and order screens have no art, no motion beyond feedback, and exact figures. The one exception is a short, skippable confirmation moment shown after the server has confirmed the outcome, below its text and next action ([threejs-experience-spec.md](threejs-experience-spec.md) §10; revised 13 November 2026).
 5. **Honest emptiness.** Empty, unavailable and loading content takes the smallest possible space. It never fills a section.
 6. **Always know who acts next.** Every order, sale and conversation shows whose move it is and what that move is.
 7. **Nothing is lost.** Drafts, filters, scroll position and form input survive polling, navigation and step-up verification.
@@ -362,7 +362,7 @@ On product detail, purchase steps and the custom configurator below 1024 px, a f
 - **Live regions:** one polite and one assertive region in the root layout (Toast region). Components announce through a small `announce()` helper, never by adding their own regions. Polling updates are announced only when something the user cares about changed (new message, status change), as a complete phrase ("Order 4F2A: PLAYORA sent a message").
 - **Dialogs:** native `<dialog>`; inert background; focus return; Escape; unsaved-change confirmation.
 - **Forms:** fieldset/legend groups, visible labels, persistent help, error summary, autocomplete attributes, no time limits except OTP and protected reveal (both explained and renewable).
-- **Motion:** one reduced-motion mechanism (02 §5.2); pause controls for loops over 5 s [D3].
+- **Motion:** one reduced-motion mechanism (02 §5.2); pause controls for loops over 5 s [D3]. 3D stages are `aria-hidden` and every fact they show is in nearby HTML; scene input always has an HTML equivalent; stage ambient has a visible Pause; moments have Skip and announce nothing beyond their existing text ([threejs-experience-spec.md](threejs-experience-spec.md) §13).
 - **Language and reading:** `lang="en"`; plain words; 68ch measure on reading pages.
 - **Consistent help:** Help in the same header position and footer position on every page (WCAG 3.2.6).
 

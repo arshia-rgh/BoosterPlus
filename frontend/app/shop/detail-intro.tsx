@@ -71,18 +71,22 @@ export function ShopDetailIntro({
     source?.fields
       .filter((field) => field.required)
       .map((field) => field.label) ?? [];
+  const art = (
+    <div className="shop-detail-art aperture" data-size="card">
+      <ShopArtwork
+        source={definition.asset}
+        regions={regions}
+        alt={definition.asset_alt}
+        amountTile={definition.title}
+      />
+    </div>
+  );
   return (
     <div className="shop-product-intro detail-shop-intro">
-      {/* The art in the card aperture (§5.5); shared game art shows the
-          amount tile like the list card (§6.7). */}
-      <div className="shop-detail-art aperture" data-size="card">
-        <ShopArtwork
-          source={definition.asset}
-          regions={regions}
-          alt={definition.asset_alt}
-          amountTile={definition.title}
-        />
-      </div>
+      {/* R-068: no 3D scene and no inspect controls. The art in the card
+          aperture (§5.5): the item's own art, or its asset-2 picture, or
+          the typed amount (shop/artwork.tsx). */}
+      {art}
       {/* The buy panel holds the h1 (DESIGN §7.4 product detail, 04 §6.2). */}
       <section
         className="shop-detail-summary"

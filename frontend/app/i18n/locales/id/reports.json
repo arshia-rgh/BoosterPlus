@@ -5,11 +5,6 @@
     "auditReportsAreRestrictedToTheOwner": "Laporan audit hanya untuk pemilik.",
     "reportFilters": "Filter laporan",
     "report": "Laporan",
-    "fromDateUTCInclusive": "Tanggal mulai (UTC, inklusif)",
-    "untilDateUTCExclusive": "Tanggal akhir (UTC, eksklusif)",
-    "currentStatus": "Status saat ini",
-    "searchNameAliasActionOrExactRecord": "Cari nama, alias, tindakan, atau ID catatan yang tepat",
-    "previewReport": "Pratinjau laporan",
     "preparingReport": "Menyiapkan laporan…",
     "noRecordsMatchTheseFilters": "Tidak ada catatan yang cocok dengan filter ini.",
     "operationalReportTable": "Tabel laporan operasional",
@@ -17,7 +12,14 @@
     "downloadingRequiresRecentAuthenticatorOrEmailVerification": "Pengunduhan memerlukan verifikasi autentikator atau email terbaru. Jika catatan berubah, muat ulang pratinjau sebelum mengunduh.",
     "downloadThisPageJson": "Unduh halaman ini (.json)",
     "nextReportPage": "Halaman laporan berikutnya",
-    "firstReportPage": "Halaman laporan pertama"
+    "firstReportPage": "Halaman laporan pertama",
+    "from": "Dari",
+    "until": "Sampai",
+    "status": "Status",
+    "search": "Cari",
+    "apply": "Terapkan",
+    "filtersHelp": "Tanggal dalam UTC: Dari disertakan, Sampai tidak. Pencarian mencocokkan nama, alias, tindakan, atau ID catatan yang persis.",
+    "chooseAReportThenApply": "Pilih laporan dan filternya, lalu pilih Terapkan untuk melihat pratinjau hingga 100 catatan."
   },
   "copy": {
     "accountCreatedUTC": "Akun dibuat (UTC)",

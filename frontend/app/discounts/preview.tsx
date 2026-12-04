@@ -114,8 +114,8 @@ function Pays({ item }: { item: PreviewItem }) {
       </span>
     ) : (
       <strong>
-        {t("preview.discountedQuotes", {
-          defaultValue: "{{offer}} quotes",
+        {t("preview.onQuotes", {
+          defaultValue: "{{offer}} on quotes",
           offer: offLabel(item.percent_off, t, locale),
         })}
       </strong>

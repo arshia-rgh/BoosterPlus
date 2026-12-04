@@ -46,9 +46,12 @@ for (const scope of ["homepage", "game"]) {
       },
     );
     await page.goto(path);
-    // The homepage hero line counts products; a game's Boosting card counts options.
-    const panel = page.locator(game ? ".game-services" : ".hero-figures");
-    const unit = game ? "options" : "products";
+    // R-034: the homepage's service rows replaced the hero figures line, so
+    // on both pages the Boosting row counts options from service_floors.
+    const panel = page.locator(
+      game ? ".game-services" : 'section[aria-labelledby="home-services"]',
+    );
+    const unit = "options";
     await expect(
       panel.getByText(`At least 100 ${unit}`, { exact: true }),
     ).toHaveCount(1, { timeout: 10_000 });

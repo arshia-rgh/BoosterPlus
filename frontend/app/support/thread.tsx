@@ -4,6 +4,9 @@ import {
   resolveLocalizedText,
   type LocalizedText,
 } from "../i18n/message";
+import { RecordReturn } from "../ui/record-return";
+import { Icon } from "../ui/icon";
+import { OwnedPageTitle } from "../ui/page-header";
 import { formatDate, useTimeZone } from "../ui/format";
 import { mediaReturn } from "../admin/directory-filters";
 import {
@@ -40,6 +43,7 @@ import { CreateChatForm } from "./forms/create";
 import StaffControls from "./staff-controls";
 import { Disclosure } from "../ui/primitives/disclosure";
 import "./chat.css";
+import { motionReduced } from "../ui/reduced-motion";
 
 function ConversationRail({
   current,
@@ -330,9 +334,8 @@ function ThreadSession({
   const toBottom = useCallback((smooth = false) => {
     const box = history.current;
     if (!box) return;
-    const calm =
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Round 9 (G8): the device or the "Reduce motion" setting.
+    const calm = motionReduced();
     if (smooth && !calm) {
       smoothUntil.current = performance.now() + 500;
       // Animations stall in a background page or get cut short; end up there anyway.
@@ -621,8 +624,8 @@ function ThreadSession({
       {!chat.thread ? (
         <section className="chat-access">
           {!embedded && (
-            <Link to={back}>
-              ←{" "}
+            <RecordReturn to={back}>
+              <Icon name="arrow-left" directional />{" "}
               {booster
                 ? t("support:copy.assignedWork", {
                     defaultValue: "Assigned work",
@@ -634,7 +637,7 @@ function ThreadSession({
                   : t("support:copy.conversations", {
                       defaultValue: "Conversations",
                     })}
-            </Link>
+            </RecordReturn>
           )}
           <ErrorNotice error={chat.error} />
           <p role="status">
@@ -659,11 +662,15 @@ function ThreadSession({
           )}
         </section>
       ) : (
-        <div ref={room} className="chat-room">
+        <div
+          ref={room}
+          className="chat-room"
+          data-staff-details-open={(admin && detailsOpen) || undefined}
+        >
           <header className="chat-room-header">
             {!embedded && (
-              <Link className="chat-back" to={back}>
-                ←{" "}
+              <RecordReturn className="chat-back" to={back}>
+                <Icon name="arrow-left" directional />{" "}
                 {booster
                   ? t("support:copy.assignedWork", {
                       defaultValue: "Assigned work",
@@ -673,10 +680,16 @@ function ThreadSession({
                         defaultValue: "Media directory",
                       })
                     : t("support:copy.inbox", { defaultValue: "Inbox" })}
-              </Link>
+              </RecordReturn>
             )}
             <div className="chat-title">
-              <h2>{chat.thread.subject}</h2>
+              {embedded ? (
+                <h2>{chat.thread.subject}</h2>
+              ) : (
+                // Round 12 (L4): on its own page the subject is the page's
+                // h1; inside an order record it stays an h2.
+                <OwnedPageTitle>{chat.thread.subject}</OwnedPageTitle>
+              )}
               <span className="chat-participants">
                 {participantsLabel(chat.thread, chat.messages, viewer, t)}
               </span>
@@ -739,8 +752,12 @@ function ThreadSession({
               })}
               onScroll={scrolled}
             >
+              {/* R-080: a quiet centred text button; "Send message" stays
+                  the conversation's one primary. */}
               {!!chat.earlier && (
-                <Action
+                <button
+                  type="button"
+                  className="chat-earlier"
                   disabled={chat.olderBusy}
                   onClick={() => {
                     void earlier();
@@ -750,10 +767,10 @@ function ThreadSession({
                     ? t("support:copy.loadingEarlierMessages", {
                         defaultValue: "Loading earlier messages…",
                       })
-                    : t("support:copy.earlierMessages", {
-                        defaultValue: "Earlier messages",
+                    : t("support:copy.showEarlierMessages", {
+                        defaultValue: "Show earlier messages",
                       })}
-                </Action>
+                </button>
               )}
               {chat.catchingUp && (
                 <p role="status">

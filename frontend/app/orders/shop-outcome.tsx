@@ -67,7 +67,9 @@ export default function ShopOutcome({ order }: { order: Order }) {
                   defaultValue: "Cash returned",
                 })}
               </dt>
-              <dd>{usd(order.shop_refund.cash_minor, locale)}</dd>
+              <dd className="money">
+                {usd(order.shop_refund.cash_minor, locale)}
+              </dd>
             </div>
             <div>
               <dt>
@@ -75,7 +77,9 @@ export default function ShopOutcome({ order }: { order: Order }) {
                   defaultValue: "Spending credit restored",
                 })}
               </dt>
-              <dd>{usd(order.shop_refund.promo_minor, locale)}</dd>
+              <dd className="money">
+                {usd(order.shop_refund.promo_minor, locale)}
+              </dd>
             </div>
           </dl>
           <p className="quiet">

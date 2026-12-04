@@ -17,11 +17,18 @@ export function GrantReceipt({
   return (
     <article className="wallet-record">
       <h3>
-        {t("grantReceipt.remainingOf", {
-          defaultValue: "{{amount}} remaining of {{amount1}}",
-          amount: usd(grant.remaining_minor, locale),
-          amount1: usd(grant.amount_minor, locale),
-        })}
+        {/* AB3 (D1): only the amounts take the money style. */}
+        <Trans
+          i18n={i18n}
+          t={t}
+          i18nKey="grantReceipt.remainingOf"
+          defaults="<money>{{amount}}</money> remaining of <money>{{amount1}}</money>"
+          values={{
+            amount: usd(grant.remaining_minor, locale),
+            amount1: usd(grant.amount_minor, locale),
+          }}
+          components={{ money: <span className="money" /> }}
+        />
       </h3>
       <p>
         {t("grantReceipt.forOneSharedAmountAcrossThese", {
@@ -77,6 +84,7 @@ export default function SelectedGrant({
   const resource = useResource(`${endpoint}/grants/${id}`, grantSchema);
   return (
     <WorkspaceDialog
+      money
       open={
         !uuid.test(params.get("entry") ?? "") &&
         !["topup", "withdraw"].includes(params.get("action") ?? "")

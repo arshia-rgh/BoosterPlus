@@ -1,6 +1,6 @@
 import { requestAccessForm, sendBuyerAccess } from "./chat-form-journey";
 import { payFromFixtureWallet } from "./hosted-checkout";
-import { addProfilePicture } from "./seller-media";
+import { addProfilePicture, addSkinsVideo } from "./seller-media";
 import { authURL } from "./identity-fixtures";
 import { randomUUID } from "node:crypto";
 import {
@@ -20,7 +20,7 @@ import {
 } from "../../app/catalog/model";
 import { submissionSchema } from "../../app/submissions/model";
 import { settingsSchema } from "../../app/payments/model";
-import { listingSchema, publicListingSchema } from "../../app/resale/model";
+import { listingSchema } from "../../app/resale/model";
 async function api(page: Page, path: string, body: unknown) {
   const session = sessionSchema.parse(
     await (await page.request.get(authURL(page, "session"))).json(),
@@ -121,6 +121,7 @@ export async function resaleJourney(
       }),
     );
     await addProfilePicture(seller, id, submission.conversation_id);
+    await addSkinsVideo(seller, id);
     submission = submissionSchema.parse(
       await api(seller, `/submissions/${id}/submit`, {
         version: submission.submission.version,
@@ -160,7 +161,7 @@ export async function resaleJourney(
       .getByRole("button", { name: "Propose exact seller terms" })
       .click();
     await expect(
-      page.getByText("Offer: offered", { exact: true }),
+      page.getByText("Offer: Offered", { exact: true }),
     ).toBeVisible();
     await accessible(page);
     await seller.goto(`/sell/${id}?section=agreement`);
@@ -348,45 +349,16 @@ export async function resaleJourney(
     await expect(
       buyer.getByRole("heading", { name: title, exact: true, level: 1 }),
     ).toBeVisible();
-    // Isolated reviewed-image responses qualify the native gallery without uploading private evidence.
-    const listingURL = `**/api/v1/accounts/${item.id}`;
-    await buyer.route(listingURL, async (route) => {
-      const response = await route.fetch();
-      const listing = publicListingSchema.parse(await response.json());
-      await route.fulfill({
-        response,
-        json: {
-          ...listing,
-          images: [0, 1].map(
-            (index) =>
-              `/api/v1/accounts/${item.id}/images/${String(index)}?release=${listing.release_id}`,
-          ),
-        },
-      });
-    });
-    await buyer.route(
-      `**/api/v1/accounts/${item.id}/images/*?release=*`,
-      async (route) => {
-        await route.fulfill({
-          contentType: "image/svg+xml",
-          body: '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="480"><rect width="720" height="480" fill="#153c29"/><text x="90" y="240" fill="#d5edda" font-size="32">Synthetic reviewed screenshot</text></svg>',
-        });
-      },
-    );
-    await buyer.reload();
-    await buyer.getByRole("button", { name: "View screenshot 2" }).click();
-    await expect(
-      buyer.getByText("Reviewed screenshot 2 of 2", { exact: true }),
-    ).toBeVisible();
-    await buyer.getByRole("button", { name: "View full screen" }).click();
-    await expect(
-      buyer.getByRole("dialog", { name: "Account media" }),
-    ).toBeVisible();
-    await accessible(buyer);
-    await buyer.keyboard.press("Escape");
+    // The account page renders on the server (INDEXING236), so a browser
+    // route can't inject screenshots, and staff publish no pictures here.
+    // R-070: a listing without screenshots shows the decorative type card
+    // and no viewer. The gallery's thumbnails, viewer, Escape and focus
+    // return are covered by media202-review.spec (retired.md).
+    await expect(buyer.locator(".account-type-card")).toBeVisible();
     await expect(
       buyer.getByRole("button", { name: "View full screen" }),
-    ).toBeFocused();
+    ).toHaveCount(0);
+    await accessible(buyer);
     await buyer
       .getByRole("button", { name: "Save to favorites", exact: true })
       .click();
@@ -427,12 +399,27 @@ export async function resaleJourney(
         exact: true,
       }),
     ).toBeVisible();
+    // A visible total must be stationary from the opening frame. The computed
+    // duration still detects a regressed entrance after its animation finishes.
+    const reviewMotion = await buyer
+      .getByRole("dialog", { name: "Review your order" })
+      .evaluate((dialog) => {
+        const style = getComputedStyle(dialog);
+        return {
+          opacity: style.opacity,
+          transitioning: style.transitionDuration
+            .split(",")
+            .some((duration) => parseFloat(duration) > 0),
+        };
+      });
+    expect(reviewMotion).toEqual({ opacity: "1", transitioning: false });
     await buyer
       .getByLabel("I accept the price, buyer terms and site terms.")
       .check();
     await buyer.getByRole("button", { name: "Continue to payment" }).click();
-    await expect(buyer).toHaveURL(/\/orders\/[a-f0-9-]+\?section=payment$/);
-    const order = new URL(buyer.url()).pathname.split("/").at(-1);
+    await expect(buyer).toHaveURL(/\/orders\/[a-f0-9-]+\/payment$/);
+    // The address is /orders/{id}/payment (03 §3.1).
+    const order = new URL(buyer.url()).pathname.split("/")[2];
     if (!order) throw new Error("Missing account order");
     await payFromFixtureWallet(buyer);
     await buyer
@@ -452,7 +439,7 @@ export async function resaleJourney(
       .check();
     await page.getByRole("button", { name: "Deliver account access" }).click();
     await expect(
-      page.getByText("Transfer: delivered", { exact: true }),
+      page.getByText("Transfer: Delivered", { exact: true }),
     ).toBeVisible();
     await buyer
       .getByRole("button", { name: "Refresh account delivery" })

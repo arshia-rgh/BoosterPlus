@@ -82,7 +82,7 @@
     "replaceMyExistingRecoveryCodes": "استبدال رموز الاسترداد الحالية",
     "activeSessions": "الجلسات النشطة",
     "sessionInformationDidNotMatchThisWorkspace": "معلومات الجلسة لا تطابق مساحة العمل هذه. حدّث الصفحة قبل المحاولة مجدداً.",
-    "noActiveSessionsWereReturnedRefreshTo": "لم يتم إرجاع أي جلسات نشطة. حدّث للتحقق من تسجيل دخولك.",
+    "noActiveSessionsWereReturnedRefreshTo": "لم يتم العثور على جلسات نشطة. حدّث الصفحة للتحقق من تسجيل دخولك.",
     "signOutEverywhere": "تسجيل الخروج من كل الأجهزة",
     "signOutThisAccountEverywhere": "تسجيل خروج هذا الحساب من كل الأجهزة",
     "accountSettings": "إعدادات الحساب",
@@ -112,11 +112,7 @@
     "yourVerifiedEmailRemainsAvailableAllSessions": "يبقى بريدك الإلكتروني المُتحقق منه متاحاً. ستنتهي جميع الجلسات.",
     "disconnectGoogleAndSignOut": "إلغاء ربط Google وتسجيل الخروج",
     "signOut": "تسجيل الخروج",
-    "signInSteps": "خطوات تسجيل الدخول",
-    "1VerifyEmailOrGoogle": "1 · التحقق بالبريد الإلكتروني أو Google",
-    "2VerifyAuthenticator": "2 · التحقق بتطبيق المصادقة",
     "loadingYourWorkspace": "جارٍ تحميل مساحة عملك…",
-    "googleSignInIsCurrentlyUnavailableContinueWith": "تسجيل الدخول عبر Google غير متاح حالياً. تابع بالبريد الإلكتروني.",
     "enterYourAuthenticatorCodeToFinishSigning": "أدخل رمز تطبيق المصادقة لإكمال تسجيل الدخول.",
     "youDoNotHaveAccessToThis": "لا تملك صلاحية الوصول إلى هذه البوابة.",
     "boosterWorkspaceShortcuts": "اختصارات مساحة عمل منفّذ رفع التصنيف",
@@ -162,7 +158,6 @@
     "ifYouHaveNoRemainingCodesContact": "إذا لم تتبقَّ لديك رموز، فتواصل مع مسؤول PLAYORA عبر قناة التواصل المعتادة للموظفين لمراجعة صلاحية الوصول.",
     "weCouldnTLoadYourSessions": "تعذّر تحميل جلساتك.",
     "loadingSessions": "جارٍ تحميل الجلسات…",
-    "refreshSessions": "تحديث الجلسات",
     "thisDevice": "هذا الجهاز",
     "otherSession": "جلسة أخرى",
     "signOutThisDevice": "تسجيل الخروج من هذا الجهاز",
@@ -175,8 +170,6 @@
     "emailPreferencesSaved": "تم حفظ تفضيلات البريد الإلكتروني.",
     "activeSessionsAndSignOutOptions": "الجلسات النشطة وخيارات تسجيل الخروج",
     "emailAndLinkedGoogleAccount": "البريد الإلكتروني وحساب Google المرتبط",
-    "adminSignInTitle": "تسجيل دخول الإدارة",
-    "proSignInTitle": "تسجيل الدخول إلى بوابة المحترفين",
     "signInToPLAYORAAdmin": "تسجيل الدخول إلى PLAYORA Admin",
     "signInToPLAYORAPro": "تسجيل الدخول إلى PLAYORA Pro",
     "signInToPLAYORA": "تسجيل الدخول إلى PLAYORA",
@@ -189,7 +182,6 @@
     "connectionUnavailable": "الاتصال غير متاح",
     "checkingConnection": "جارٍ التحقق من الاتصال…",
     "retryConnection": "إعادة محاولة الاتصال",
-    "signInOrCreateYourAccount": "سجّل الدخول أو أنشئ حسابك",
     "needAccessToThisWorkspace": "تحتاج إلى الوصول إلى مساحة العمل هذه؟",
     "saveYourRecoveryCodesToFinishSigning": "احفظ رموز الاسترداد لإكمال تسجيل الدخول.",
     "openingYourWorkspace": "جارٍ فتح مساحة عملك…",
@@ -214,9 +206,14 @@
     "verified": "تم التحقق",
     "emailOrderUpdates": "أرسل لي تحديثات الطلب بالبريد الإلكتروني",
     "googleWorkspaceUnavailable": "لا يتيح حساب Google هذا الدخول إلى مساحة عمل {{portal}}. اطلب من المالك إضافة حسابك إلى هذه المساحة أو إعادة تفعيل وصولك إليها.",
-    "staffSignInInstructions": "سجّل الدخول إلى مساحة عمل {{portal}} بالحساب الذي أضافه المالك. بعد التحقق من هويتك عبر البريد الإلكتروني أو Google، أكمل التحقق باستخدام تطبيق المصادقة.",
+    "staffSignInInstructions": "استخدم حساب {{portal}} الذي دُعيت إليه. بعد التحقق عبر البريد الإلكتروني أو Google، يأتي التحقق بتطبيق المصادقة.",
     "askWorkspaceAccess": "اطلب من المالك فتح قسم «{{group}}» ثم «{{section}}»، واختيار مساحة العمل «{{portal}}» وإضافة عنوان بريدك الإلكتروني. وجود حساب في مساحة عمل أخرى لا يمنحك حق الدخول إلى هذه المساحة.",
-    "boosterDestinations": "افتح <orders>مساحة عمل الطلبات المسندة إليك</orders> أو <calendar>تقويم توافرك</calendar>."
+    "boosterDestinations": "افتح <orders>مساحة عمل الطلبات المسندة إليك</orders> أو <calendar>تقويم توافرك</calendar>.",
+    "verify": "تحقّق",
+    "enterTheCodeFromYourAuthenticatorApp": "أدخل الرمز من تطبيق المصادقة.",
+    "notYou": "لست أنت؟",
+    "signingOut": "جارٍ تسجيل الخروج…",
+    "googleSignInIsUnavailableRightNow": "تسجيل الدخول عبر Google غير متاح حاليًا."
   },
   "mfaSetup": {
     "scanThisCodeWithYourAuthenticatorApp": "امسح هذا الرمز بتطبيق المصادقة، ثم أدخل رمزه المكوّن من ستة أرقام.",
@@ -230,7 +227,11 @@
   },
   "displayPreferences": {
     "languageAndTimes": "اللغة والأوقات",
-    "datesAndTimesUseYourDeviceSTimezone": "تُعرض التواريخ والأوقات حسب المنطقة الزمنية لجهازك، ما لم تُوسم بـ UTC."
+    "datesAndTimesUseYourDeviceSTimezone": "تُعرض التواريخ والأوقات حسب المنطقة الزمنية لجهازك، ما لم تُوسم بـ UTC.",
+    "motion": "الحركة",
+    "appliesAtOnce": "يُطبَّق فورًا.",
+    "followDevice": "اتباع إعدادات الجهاز",
+    "reduceMotion": "تقليل الحركة"
   },
   "privateCopy": {
     "copied": "تم النسخ.",
@@ -315,7 +316,6 @@
     "terms_required": "اقبل شروط الحساب الحالية للمتابعة.",
     "identity_conflict": "لا يمكن ربط هذه الهوية أو تغييرها. سجّل الدخول بطريقتك الحالية أولًا.",
     "rate_limited": "محاولات كثيرة جدًا. انتظر بضع دقائق قبل المحاولة مجددًا.",
-    "unknown": "لم تنجح العملية. حاول مجددًا. إذا تكررت المشكلة، أرسل هذا الرمز إلى الدعم: {{code}}.",
     "unavailable": "الخدمة غير متاحة. يُرجى المحاولة مجددًا.",
     "connection": "تعذّر الاتصال بـ PLAYORA. تحقق من اتصالك وحاول مجددًا. لا يزال النص الذي كتبته هنا.",
     "retryAfter": "محاولات كثيرة جدًا. حاول مجددًا بعد {{time}}.",
@@ -329,7 +329,9 @@
     "local_identity_confirmed_select_reveal_again_to": "تم التحقق من هويتك. اضغط مجددًا على زر عرض هذه المعلومات.",
     "local_finish_signing_in_to_this_workspace": "أكمل تسجيل الدخول إلى مساحة العمل هذه أولًا.",
     "local_verification_cancelled_you_can_continue_when": "أُلغي التحقق. يمكنك المتابعة عندما تكون جاهزًا.",
-    "local_your_sign_in_changed_review_this": "تغيّر تسجيل دخولك. راجع هذه الصفحة مجددًا."
+    "local_your_sign_in_changed_review_this": "تغيّر تسجيل دخولك. راجع هذه الصفحة مجددًا.",
+    "tryAgain": "لم تكتمل العملية. حاول مجددًا.",
+    "tryAgainReference": "لم تكتمل العملية. حاول مجددًا. إذا تكررت المشكلة، أرسل هذا المرجع إلى الدعم: {{reference}}."
   },
   "portal": {
     "customer": "العميل",

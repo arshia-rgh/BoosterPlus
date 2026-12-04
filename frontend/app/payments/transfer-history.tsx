@@ -1,10 +1,12 @@
 import {
-  paymentStateLabel,
-  paymentIssueLabel,
-  transferEventLabel,
+  paymentIssueWords,
+  paymentStateWords,
+  transferEventWords,
 } from "./labels";
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
+import { separator } from "../ui/separators";
+import { networkLabel } from "./routes";
 import { useEffect, useState } from "react";
 import { LocalTime } from "../ui/local-time";
 import { Link } from "../portal-router";
@@ -77,11 +79,12 @@ export default function TransferHistory({
             {resource.data.events.map((event) => (
               <li key={event.version}>
                 <strong>
-                  {t("transferHistory.revision", {
-                    defaultValue: "Revision {{version}} · {{value}}",
+                  {t("transferHistory.revisionNumber", {
+                    defaultValue: "Revision {{version}}",
                     version: event.version,
-                    value: transferEventLabel(event.action, t),
                   })}
+                  {separator}
+                  {transferEventWords(event.action, t)}
                 </strong>
                 <time dateTime={event.created_at}>
                   <LocalTime value={event.created_at} />
@@ -89,12 +92,17 @@ export default function TransferHistory({
                 {event.snapshot ? (
                   <>
                     <p>
-                      {event.snapshot.network === "wallet"
-                        ? walletAmount(event.snapshot.amount, locale)
-                        : event.snapshot.amount}{" "}
-                      {event.snapshot.currency.toUpperCase()} ·{" "}
-                      {event.snapshot.network} ·{" "}
-                      {paymentStateLabel(event.snapshot.state, t)}
+                      {/* AB1/AB2: amount in money style, then plain words. */}
+                      <span className="money">
+                        {event.snapshot.network === "wallet"
+                          ? walletAmount(event.snapshot.amount, locale)
+                          : event.snapshot.amount}{" "}
+                        {event.snapshot.currency.toUpperCase()}
+                      </span>
+                      {separator}
+                      {networkLabel(event.snapshot.network)}
+                      {separator}
+                      {paymentStateWords(event.snapshot.state, t)}
                     </p>
                     {event.snapshot.wallet_credit && (
                       <p>
@@ -243,11 +251,12 @@ export default function TransferHistory({
           {resource.data.attempts.map((attempt) => (
             <article key={attempt.id}>
               <p>
-                {t("transferHistory.attempt", {
-                  defaultValue: "Attempt {{id}} · {{value}}",
+                {t("transferHistory.attemptId", {
+                  defaultValue: "Attempt {{id}}",
                   id: attempt.id,
-                  value: paymentStateLabel(attempt.state, t),
                 })}
+                {separator}
+                {paymentStateWords(attempt.state, t)}
               </p>
               <p>
                 {attempt.provider_id
@@ -286,7 +295,7 @@ export default function TransferHistory({
                 <p>
                   {t("transferHistory.evidenceRequiresReview", {
                     defaultValue: "Evidence requires review: {{value}}.",
-                    value: paymentIssueLabel(attempt.issue, t),
+                    value: paymentIssueWords(attempt.issue, t),
                   })}
                 </p>
               )}

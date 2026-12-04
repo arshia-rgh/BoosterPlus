@@ -217,8 +217,10 @@ it("keeps server-rendered choices disabled until handlers can retain input", () 
   expect(document.querySelector('[role="status"]')?.textContent).toContain(
     "Preparing your form",
   );
+  // Announced but not drawn, so hydration moves nothing (CLS, BT-03 §8.2).
+  expect(document.querySelector('[role="status"]')?.className).toBe("sr-only");
   expect(document.querySelector("noscript")?.textContent).toContain(
-    "JavaScript is needed",
+    "Turn on JavaScript",
   );
   render(form);
   expect(screen.getByLabelText("One hero")).toBeEnabled();
@@ -407,7 +409,7 @@ it("renders a server estimate and clears it when selections change", async () =>
   ).toBeVisible();
   expect(
     screen.getByRole("complementary", { name: "Selection summary" }),
-  ).toHaveTextContent("This price is an estimate.");
+  ).toHaveTextContent("Your provisional estimate is shown here");
   expect(post).toHaveBeenLastCalledWith(
     "/catalog/games/test/estimate",
     { release_id: "release", service: "boost", answers: { one: false } },
@@ -422,6 +424,24 @@ it("renders a server estimate and clears it when selections change", async () =>
   expect(
     screen.getByRole("complementary", { name: "Selection summary" }),
   ).toHaveTextContent("Selections changed");
+});
+
+it("does not say selections changed before any check (DP1)", () => {
+  render(
+    <DynamicForm
+      config={config}
+      service={service}
+      slug="test"
+      releaseID="release"
+    />,
+  );
+  fireEvent.change(screen.getByLabelText("One hero"), {
+    target: { value: "true" },
+  });
+  expect(
+    screen.getByRole("complementary", { name: "Selection summary" }),
+  ).not.toHaveTextContent("Selections changed");
+  expect(post).not.toHaveBeenCalled();
 });
 
 it("does not retain validation success when pricing detects a stale release", async () => {

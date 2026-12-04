@@ -45,7 +45,7 @@ it.each(SUPPORTED_LOCALES)(
     const before = structuredClone(product);
     const html = renderToString(
       <I18nProvider locale={locale} resources={catalogs}>
-        <PublishedPrice product={product} />
+        <PublishedPrice product={product} detail />
       </I18nProvider>,
     );
     const document = new DOMParser().parseFromString(html, "text/html");
@@ -120,7 +120,7 @@ it("renders the published supplier total and quantity in initial localized HTML"
   const before = structuredClone(product);
   const html = renderToString(
     <I18nProvider locale="fr" resources={resources}>
-      <PublishedPrice product={product} />
+      <PublishedPrice product={product} detail />
     </I18nProvider>,
   );
   expect(html).toContain("Pour une quantité de 0,5");

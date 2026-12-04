@@ -29,7 +29,7 @@ export default function Page() {
   const { t } = useI18n("metadata");
   const { id } = useParams();
   return (
-    <Identity title={orderTitle(id, t)} capability="admin">
+    <Identity record title={orderTitle(id, t)} capability="admin">
       <OrderDetail admin />
     </Identity>
   );

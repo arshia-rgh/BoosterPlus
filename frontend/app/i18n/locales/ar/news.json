@@ -29,7 +29,8 @@
     "sourcesAttribution": "المصادر والنَسب",
     "readTheSource": "قراءة المصدر",
     "codeExample": "مثال شيفرة",
-    "videoUnavailable": "الفيديو غير متاح."
+    "videoUnavailable": "الفيديو غير متاح.",
+    "coverImageSource": "صورة الغلاف: {{source}}"
   },
   "editor": {
     "checkingArticleAccess": "جارٍ التحقق من الوصول إلى المقال…",
@@ -180,8 +181,8 @@
     "archiveAndRemovePublicArticle": "أرشفة وإزالة المقال العام",
     "thisArticleIsUnavailable": "هذا المقال غير متاح",
     "newsCouldNotBeLoaded": "تعذّر تحميل الأخبار",
-    "itMayNoLongerBePublishedYourGameAndNewsFiltersArePreserved": "قد لا يعود المقال منشورًا. احتُفظ بمرشحات اللعبة والأخبار.",
-    "yourReadingContextIsPreservedRetryWhenTheConnectionIsAvailable": "احتُفظ بسياق قراءتك. أعد المحاولة عند توفر الاتصال.",
+    "itMayNoLongerBePublishedYourGameAndNewsFiltersArePreserved": "ربما أُزيل المقال. احتفظنا بفلاتر اللعبة والأخبار الخاصة بك.",
+    "yourReadingContextIsPreservedRetryWhenTheConnectionIsAvailable": "احتفظنا بموضعك. حاول مجددًا عند عودة الاتصال.",
     "retryNews": "إعادة تحميل الأخبار",
     "checkingNews": "جارٍ التحقق من الأخبار…",
     "chooseGame": "اختر لعبة",
@@ -330,5 +331,25 @@
     "showingArticles_two": "عدد المقالات المعروضة: {{countLabel}}",
     "showingArticles_few": "عرض {{countLabel}} مقالات",
     "showingArticles_many": "عرض {{countLabel}} مقالًا"
+  },
+  "card": {
+    "minRead_one": "دقيقة واحدة للقراءة",
+    "minRead_other": "{{count, number}} دقيقة للقراءة",
+    "minRead_zero": "{{count, number}} دقيقة للقراءة",
+    "minRead_two": "دقيقتان للقراءة",
+    "minRead_few": "{{count, number}} دقائق للقراءة",
+    "minRead_many": "{{count, number}} دقيقة للقراءة"
+  },
+  "blockTitles": {
+    "paragraph": "فقرة",
+    "heading": "عنوان",
+    "quote": "اقتباس",
+    "code": "شيفرة",
+    "link": "رابط",
+    "image": "صورة",
+    "gallery": "صف صور",
+    "list": "قائمة",
+    "table": "جدول",
+    "video": "فيديو"
   }
 }

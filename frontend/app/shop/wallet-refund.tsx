@@ -1,6 +1,8 @@
 import { makeMessage, resolveMessage, type Message } from "./messages";
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
+import { orderSectionPath } from "../orders/presentation";
+import { PhoneEditNote } from "../admin/editor-lock";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { LocalTime } from "../ui/local-time";
 import { useRef, useState } from "react";
@@ -68,7 +70,9 @@ export function CustomerFinancialOutcome({
                   defaultValue: "Cash returned",
                 })}
               </dt>
-              <dd>{usd(quote.refunded_cash_minor ?? "0", locale)}</dd>
+              <dd className="money">
+                {usd(quote.refunded_cash_minor ?? "0", locale)}
+              </dd>
             </div>
             <div>
               <dt>
@@ -76,7 +80,9 @@ export function CustomerFinancialOutcome({
                   defaultValue: "Spending credit restored",
                 })}
               </dt>
-              <dd>{usd(quote.refunded_promo_minor ?? "0", locale)}</dd>
+              <dd className="money">
+                {usd(quote.refunded_promo_minor ?? "0", locale)}
+              </dd>
             </div>
           </dl>
           <p className="quiet">
@@ -109,7 +115,7 @@ export function CustomerFinancialOutcome({
         </Disclosure>
       )}
       <p>
-        <Link to={`/orders/${order}?section=help`}>
+        <Link to={orderSectionPath(order, "help")}>
           {t("walletRefund.viewRefundHistoryOrRequestAReview", {
             defaultValue: "View refund history or request a review",
           })}
@@ -297,20 +303,37 @@ export function LaterShopRefund({
           defaultValue: "Refresh refund review",
         })}
       </Action>
+      {/* Round 14 (S2): a refund is never decided from a phone (R-088);
+          the remaining amount stays readable there. */}
+      {resource.data?.eligible && (
+        <div data-phone-only>
+          <PhoneEditNote />
+          <p>
+            {t("walletRefund.remainingRefundable", {
+              defaultValue: "Remaining refundable:",
+            })}{" "}
+            <span className="money">
+              {usd(saved?.remaining_minor ?? quote?.remaining_minor ?? "0")}
+            </span>
+          </p>
+        </div>
+      )}
       {!open && !saved && resource.data?.eligible && (
-        <Action
-          onClick={() => {
-            setOpen(true);
-          }}
-        >
-          {t("walletRefund.reviewRemaining", {
-            defaultValue: "Review remaining {{amount}}",
-            amount: usd(quote?.remaining_minor ?? "0", locale),
-          })}
-        </Action>
+        <span data-edit-entry>
+          <Action
+            onClick={() => {
+              setOpen(true);
+            }}
+          >
+            {t("walletRefund.reviewRemaining", {
+              defaultValue: "Review remaining {{amount}}",
+              amount: usd(quote?.remaining_minor ?? "0", locale),
+            })}
+          </Action>
+        </span>
       )}
       {(open || saved) && (
-        <fieldset disabled={busy}>
+        <fieldset disabled={busy} data-edit-entry>
           <legend>
             {t("walletRefund.confirmTheRemainingWalletRefund", {
               defaultValue: "Confirm the remaining wallet refund",

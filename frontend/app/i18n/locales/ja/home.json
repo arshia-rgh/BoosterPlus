@@ -1,14 +1,10 @@
 {
   "page": {
-    "sellYourAccount": "アカウントを売る",
-    "chooseAService": "サービスを選ぶ",
-    "moreLiveGames": "ほかの対応ゲーム",
     "seeAllGames": "すべてのゲームを見る",
     "howBuyingWorks": "購入の流れ",
     "choose": "選ぶ",
     "pickAPackageAnItemAnAccount": "パッケージ、アイテム、アカウント、またはカスタムのランクアップを選びます。",
     "details": "詳細",
-    "addYourGameIDAndTheChoices": "ゲームIDを入力し、注文オプションを選びます。",
     "review": "確認",
     "seeTheExactPriceAndTermsBefore": "請求前に、支払う金額と条件を確認します。",
     "pay": "支払う",
@@ -23,7 +19,6 @@
     "questions": "よくある質問",
     "headlineGame": "<game>{{game}}</game>のランクブースト、ダイヤ、アカウント。",
     "headlineGames": "ランクブースト、ダイヤ、アカウント。",
-    "headlineServices": "<game>{{game}}</game>のサービス",
     "gameServices": "{{game}}のサービス",
     "noGames": "現在利用できるゲームはありません。",
     "gamesFailed": "ゲームを読み込めませんでした。",
@@ -36,15 +31,7 @@
       "accounts": "アカウント",
       "news": "ニュース"
     },
-    "serviceDescriptions": {
-      "boost": "固定パッケージまたは目標ランクまでのカスタムブースト。",
-      "shop": "ダイヤ、パスなどのゲーム内アイテム。",
-      "accounts": "チームが審査したアカウントを購入したり、自分のアカウントを出品したりできます。",
-      "news": "パッチノート、最新情報、攻略ガイド。",
-      "accountsBuyOnly": "チームが審査したアカウント。",
-      "shopOtherGame": "このゲームのアイテムを見る。"
-    },
-    "defaultNotice": "購入手続きに進む前に、オファーの内容と条件をご確認ください。",
+    "defaultNotice": "購入手続きの前に、各商品の内容と条件をご確認ください。",
     "defaultFaq": {
       "customBoost": {
         "question": "カスタムブースティングはどうやって申し込みますか？",
@@ -52,7 +39,7 @@
       },
       "playTogether": {
         "question": "ブースターと一緒にプレイできますか？",
-        "answer": "ブースターと一緒にプレイすることも、自分のアカウントでプレイしてもらうこともできます。利用できるモードとそれぞれの条件は、各サービスやパッケージのページでご確認ください。"
+        "answer": "どちらも可能です。ブースターと一緒にプレイすることも、ブースターにあなたのアカウントでプレイしてもらうこともできます。各サービスやパッケージに、対応するモードと必要なものが表示されます。"
       },
       "fixedPackages": {
         "question": "固定パッケージは何が違いますか？",
@@ -60,17 +47,18 @@
       },
       "followOrder": {
         "question": "注文の進行状況はどこで確認できますか？",
-        "answer": "アカウントで注文履歴、合意した内容、最新の状況、日程を確認できます。個別のメッセージや、作業の記録として共有された写真も見られます。"
+        "answer": "注文履歴、個別メッセージ、合意した内容、状況の更新、日程、写真による作業記録まで、すべてアカウントで確認できます。"
       },
       "sellAccount": {
         "question": "ゲームアカウントを販売できますか？",
-        "answer": "アカウントの情報を非公開で提出し、審査を受けてください。販売するには、価格、時期、手数料、所有権の条件を明記したオファーに同意する必要があります。"
+        "answer": "はい。非公開でチームに送って審査を受けてください。価格、時期、手数料、所有権の条件を明記したオファーに同意するまで、販売は成立しません。"
       }
-    }
+    },
+    "supportAnswers247": "サポートは24時間365日対応",
+    "allGames": "すべてのゲーム"
   },
   "featured": {
     "featuredOffers": "注目のオファー",
-    "featured": "注目",
     "originalPrice": "通常価格",
     "notReservedPriceAndAvailabilityAreConfirmed": "この時点ではまだ取り置きされません。次の手順で価格と在庫状況が確定します。",
     "allGameOffers": "{{game}}のすべてのオファー",
@@ -80,5 +68,20 @@
     "whatBuyersSay": "購入者の声",
     "allReviews": "すべてのレビュー",
     "verifiedBuyer": "購入確認済み ·"
+  },
+  "heroLadder": {
+    "exampleClimb": "ランクアップの例です。ご自身のランクを選んでください。",
+    "yourClimb": "あなたのランクアップ",
+    "buildThisClimb": "このランクアップを作成",
+    "browsePackages": "パッケージを見る"
+  },
+  "story": {
+    "skip": "ストーリーをスキップ",
+    "chapters": "ストーリーの章",
+    "whatPlayoraDoes": "PLAYORAが{{game}}プレイヤーにできること",
+    "climbTitle": "作成する前にランクアップを確認",
+    "climbBody": "現在地と目標を選んでください。実際の価格はカスタムブーストのフォームで表示されます。",
+    "belowCurrent": "（現在より下）",
+    "detailsBody": "ゲームIDと注文内容を決める選択肢を入力します。"
   }
 }

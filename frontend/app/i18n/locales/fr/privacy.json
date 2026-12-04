@@ -1,13 +1,12 @@
 {
   "pages": {
     "downloadYourData": "Télécharger vos données",
-    "downloadYourDataOneCategoryAtA": "Téléchargez une catégorie à la fois, dans la limite de 100 enregistrements par téléchargement. Ces fichiers contiennent vos données personnelles. Conservez-les dans un endroit privé.",
+    "downloadYourDataOneCategoryAtA": "Téléchargez vos données une catégorie à la fois (jusqu’à 100 enregistrements chacune). Les exports contiennent des informations personnelles : conservez-les en lieu sûr.",
     "activeOrdersDisputesUnsettledPayoutsInventoryAnd": "Les commandes, litiges, versements non réglés, stocks et demandes d’assistance en cours bloquent la suppression. La validation du propriétaire et tous les délais de conservation sont requis. Les accords financiers, preuves de litige et journaux d’audit restent conservés selon la politique approuvée. Le nettoyage des fichiers est suivi séparément ; les sauvegardes suivent la politique publiée par l’exploitant.",
     "manageOwnerRetentionPolicy": "Gérer la politique de conservation du propriétaire",
     "requestAccountDeletion": "Demander la suppression du compte",
     "iReadTheCurrentRetentionPolicyAnd": "J’ai lu la politique de conservation en vigueur et demande la suppression de mon profil et des contenus privés admissibles, sous réserve des règles de conservation des preuves et des sauvegardes.",
     "accountDeletionRequestsAreCurrentlyUnavailable": "Les demandes de suppression de compte sont actuellement indisponibles.",
-    "refreshPrivacyRequests": "Actualiser les demandes de confidentialité",
     "noPrivacyRequests": "Aucune demande de confidentialité.",
     "liveDataErasureHasStartedPrivateFileCleanup": "L’effacement des données actives a commencé. Le nettoyage des fichiers privés reste en attente ; les preuves conservées et sauvegardes suivent la politique publiée. Cette demande ne peut plus être annulée.",
     "nextPrivacyRequests": "Demandes suivantes",
@@ -19,7 +18,8 @@
     "confirmPrivateFilesHaveBeenPurged": "Confirmer la purge des fichiers privés",
     "ownerHoldReason": "Motif du blocage du propriétaire",
     "iReviewedThisActionCurrentPolicyAnd": "J’ai examiné cette action, la politique actuelle et les enregistrements conservés.",
-    "cancelMyPendingRequestBeforeErasureBegins": "Annuler ma demande avant le début de l’effacement"
+    "cancelMyPendingRequestBeforeErasureBegins": "Annuler ma demande avant le début de l’effacement",
+    "couldNotLoadPrivacyRequests": "Impossible de charger vos demandes de confidentialité."
   },
   "copy": {
     "profile": "Profil",
@@ -79,7 +79,9 @@
     "cancelDeletionRequest": "Annuler la demande de suppression",
     "erasureRevokesSignInAndRemovesEligibleLivePrivateDataFinancialDisputeAndAuditEvidenceRemainsFilesMay": "L’effacement révoque la connexion et supprime les données privées actives admissibles. Les preuves financières, de litige et d’audit sont conservées ; les fichiers peuvent encore nécessiter une purge et les sauvegardes suivent la politique publiée.",
     "confirmOnlyAfterPrivateObjectPurgesAreVerifiedRetainedEvidenceAndBackupsRemainGovernedByThePublished": "Confirmez uniquement après vérification de la purge des objets privés. Les preuves conservées et sauvegardes restent soumises à la politique publiée.",
-    "recheckCurrentHoldsAndPolicyBeforeProceeding": "Revérifiez les blocages actuels et la politique avant de continuer."
+    "recheckCurrentHoldsAndPolicyBeforeProceeding": "Revérifiez les blocages actuels et la politique avant de continuer.",
+    "retentionPolicy": "Politique de conservation",
+    "loadingRetentionPolicy": "Chargement de la politique de conservation…"
   },
   "messages": {
     "dataCategory": "Catégorie de données",

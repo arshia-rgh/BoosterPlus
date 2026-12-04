@@ -172,7 +172,7 @@
       "legal": "账号条款与隐私（所有者）",
       "retention": "删除与保留政策（所有者）"
     },
-    "draftChangesStayPrivateLegalAndRetention": "草稿更改保持私密。法律及保留政策需要所有者权限。发布需近期通过验证器或邮件完成验证。",
+    "draftChangesStayPrivateLegalAndRetention": "草稿保持私密。法律政策和保留政策需由所有者处理，发布需要最近完成身份验证器或电子邮件验证。",
     "editor": "编辑器",
     "onlyTheOwnerCanReviewThisPolicy": "只有所有者可以审核此政策。",
     "contentIsUnavailable": "内容不可用。",
@@ -184,7 +184,6 @@
     "discardContentDraftAndLeave": "丢弃内容草稿并离开",
     "content": "内容",
     "savedRevision": "{{kind}} · 已保存修订版{{version}}",
-    "backToOperations": "返回运营",
     "write": "编写",
     "previewPublish": "预览并发布",
     "checkCurrentDraft": "检查当前草稿",
@@ -226,18 +225,10 @@
     "sections": {
       "selling": {
         "title": "出售",
-        "lead": "通过PLAYORA工作人员的私密审核出售账号。",
+        "lead": "出售账号从 PLAYORA 团队的非公开审核开始。",
         "point1": "私密提交账号，并附上我们要求的信息和媒体。",
-        "point2": "工作人员审核后会发送包含价格、费用和付款时间的报价。",
+        "point2": "我们的团队会进行审核，并发送包含价格、费用和付款时间的报价。",
         "point3": "仅在条款符合您的要求时接受报价。"
-      },
-      "buying": {
-        "title": "购买",
-        "lead": "每次购买都遵循相同的四个步骤：选择、详情、检查、付款。",
-        "point1": "先选择游戏，再选择代练、商店物品、套餐或账号。",
-        "point2": "填写订单所需信息。定制代练会先提供估价，再由工作人员审核报价供您接受。",
-        "point3": "继续付款前请检查价格和条款。",
-        "point4": "订单将条款、进度、消息和凭证集中保留。"
       },
       "paying": {
         "title": "付款",
@@ -250,19 +241,24 @@
         "title": "安全",
         "lead": "从下单到交付，私密信息始终受到保护。",
         "point1": "游戏登录信息仅通过订单聊天中的受保护表单提交。",
-        "point2": "敏感操作需要您使用代码确认身份。",
-        "point3": "退款及向卖家支付款项均遵循下单时接受的条款。"
+        "point2": "敏感操作需要您使用代码确认身份。"
+      },
+      "refunds": {
+        "title": "退款",
+        "lead": "退款及向卖家支付款项均遵循下单时接受的条款。",
+        "point1": "如需咨询退款，请使用订单中的“帮助”。"
       }
     },
     "questions": "常见问题",
     "contactPLAYORA": "联系PLAYORA",
     "howPLAYORAWorksPLAYORA": "使用指南 — PLAYORA",
-    "howPLAYORAWorks": "PLAYORA使用指南。",
+    "howPLAYORAWorks": "PLAYORA使用指南",
     "chooseYourGameReviewTheDetailsAnd": "每项服务都会在您确认前列出条款。以下是购买、付款和出售的流程。",
     "privateQuestions": "有关订单的私密问题，请使用账号消息。",
     "emailLabel": "邮箱：",
     "chooseYourGame": "选择游戏",
-    "termsAndPolicies": "条款与政策"
+    "termsAndPolicies": "条款与政策",
+    "howBuyingWorks": "购买流程"
   },
   "policyDocument": {
     "updated": "更新于 <time/>",

@@ -1,7 +1,24 @@
-import { expect, test, type Request } from "@playwright/test";
+import { expect, test, type Page, type Request } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { mkdir, writeFile } from "node:fs/promises";
 import { fixture } from "./identity-fixtures";
+import { listingSchema } from "../../app/catalog/model";
+import { activeServices } from "../../app/home/live-games";
+import { serviceHref } from "../../app/experience/navigation";
+
+/** The lead game (P-1): the one the hero's service links name. */
+async function leadGame(page: Page) {
+  const label =
+    (await page.locator("nav.home-hero-links").getAttribute("aria-label")) ??
+    "";
+  const name = label.replace(/ services$/, "");
+  const listing = listingSchema.parse(
+    await (await page.request.get("/api/v1/catalog/games")).json(),
+  );
+  const game = listing.games.find((item) => item.name === name);
+  if (!game) throw new Error(`The catalog has no game named ${name}`);
+  return game;
+}
 
 // Installed before navigation; captures cumulative response sizes without changing requests.
 function installHomeTransferMeasurement() {
@@ -102,10 +119,13 @@ for (const [width, height] of [
     await page.evaluate(() => {
       scrollTo(0, 0);
     });
-    await expect(page.locator(".ascend-hero a")).toHaveCount(0);
-    await expect(page.locator(".world-showcase, #rank-journey")).toHaveCount(0);
-    const boxes = await page.locator(".hero-content").evaluate((element) => {
-      const hero = element.closest(".ascend-hero")?.getBoundingClientRect();
+    // P-1: the ladder hero replaced the ascend hero, the character showcase
+    // and the rank journey.
+    await expect(
+      page.locator(".ascend-hero, .world-showcase, #rank-journey"),
+    ).toHaveCount(0);
+    const boxes = await page.locator(".home-title").evaluate((element) => {
+      const hero = element.closest(".home-hero")?.getBoundingClientRect();
       const text = element.getBoundingClientRect();
       if (!hero) throw new Error("Hero missing");
       return {
@@ -120,35 +140,41 @@ for (const [width, height] of [
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);
-    await page.locator(".ascend-hero").screenshot({
+    await page.locator(".home-hero").screenshot({
       path: `.cache/di04-home-hero-${info.project.name}-${String(width)}.png`,
     });
-    await page.locator(".introduction-boost").screenshot({
+    await page.locator('section[aria-labelledby="home-services"]').screenshot({
       path: `.cache/di04-home-boost-${info.project.name}-${String(width)}.png`,
     });
   });
 }
 
-test("all homepage introductions reach the picker and enlarged text reflows", async ({
+// R-034 and D9 replaced the five-tab service explorer and the homepage game
+// picker: one whole-row link per active service of the lead game, and games
+// not open yet share one line with no links of their own.
+test("every homepage service row leads to its service and enlarged text reflows", async ({
   page,
 }, info) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  const tabs = page
-    .getByRole("tablist", { name: "Explore PLAYORA services" })
-    .getByRole("tab");
-  await expect(tabs).toHaveCount(5);
-  for (let index = 0; index < 5; index++) {
-    await tabs.nth(index).click();
-    await expect(tabs.nth(index)).toHaveAttribute("aria-selected", "true");
-    await page
-      .getByRole("tabpanel")
-      .getByRole("link", { name: "Choose your game" })
-      .click();
-    await expect(page.locator("#game-selection-title")).toBeFocused();
-    await expect(page.locator("#game-selection-title")).toBeInViewport();
-  }
-  await expect(page.locator(".discovery-game-card.is-paused a")).toHaveCount(0);
+  const lead = await leadGame(page);
+  const active = activeServices(lead);
+  const rows = page.locator(
+    'section[aria-labelledby="home-services"] .service-rows > li',
+  );
+  await expect(rows).toHaveCount(active.length);
+  for (const [index, service] of active.entries())
+    await expect(rows.nth(index).locator("a.service-row")).toHaveAttribute(
+      "href",
+      serviceHref(lead.slug, service),
+    );
+  const later = page.locator(".home-later");
+  if (await later.count())
+    await expect(later.getByRole("link")).toHaveText(["See all games"]);
+  await rows.first().locator("a.service-row").click();
+  await expect(page).toHaveURL(serviceHref(lead.slug, active[0] ?? "boost"));
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  await page.goBack();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => {
     document.documentElement.style.fontSize = "200%";
@@ -157,70 +183,106 @@ test("all homepage introductions reach the picker and enlarged text reflows", as
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
   await page
-    .locator(".ascend-hero")
+    .locator(".home-hero")
     .screenshot({ path: `.cache/di04-home-${info.project.name}-text200.png` });
 });
 
-test("game discovery keeps the hero through services, account browsing, reload and history", async ({
+test("game discovery keeps the game shell through services, account browsing, reload and history", async ({
   page,
 }, info) => {
   const slug = fixture(info.project.name, "discovery_mlbb");
   await page.goto(`/games/${slug}`);
-  const hero = page.getByRole("heading", { level: 1, name: "Mobile Legends" });
+  const name = "Mobile Legends";
   await expect(
-    page.getByRole("heading", { name: "Featured for your game" }),
+    page.getByRole("heading", { level: 1, name, exact: true }),
   ).toBeVisible();
-  // Game pages have no stats strip (STATS234): featured offers follow the hero.
+  // Game pages have no stats strip (STATS234).
   await expect(
-    page.getByRole("region", { name: "Mobile Legends at a glance" }),
+    page.getByRole("region", { name: `${name} at a glance` }),
   ).toHaveCount(0);
-  const offer = await page.locator(".featured-offers").boundingBox();
+  // Owner decision 2 (13 November): every service link is in the first
+  // screen, so the service rows come before the featured offers.
   const chooser = await page.locator(".game-services").boundingBox();
-  expect(offer?.y).toBeLessThan(chooser?.y ?? 0);
-  await hero.evaluate((element) => {
+  const offer = await page.locator(".featured-offers").boundingBox();
+  if (offer) expect(chooser?.y ?? 0).toBeLessThan(offer.y);
+  // R-038: the game bar is the shell's persistent part across client moves.
+  const bar = page.getByRole("navigation", { name: `${name} sections` });
+  await bar.evaluate((element) => {
     element.dataset.identity = "preserved";
   });
   await page
-    .locator(".game-service-card")
+    .locator(".game-services a.service-row")
     .filter({ hasText: "Boosting" })
     .click();
+  await expect(page).toHaveURL(`/games/${slug}/boosting`);
   await expect(
-    page.getByRole("heading", { name: "Boosting for Mobile Legends" }),
+    page.getByRole("heading", { level: 1, name: `${name} boosting` }),
   ).toBeFocused();
-  await expect(hero).toHaveAttribute("data-identity", "preserved");
-  await expect(
-    page.getByRole("heading", { name: "Boosting highlights" }),
-  ).toBeVisible();
-  await expect(page.locator(".game-service-grid")).toHaveCount(0);
-  await expect(page.locator(".snapshot-game")).toHaveCount(0);
-  await page.getByRole("link", { name: "← Back to choose a service" }).click();
-  await page
-    .locator(".game-service-card")
-    .filter({ hasText: "Accounts" })
-    .click();
-  await expect(
-    page.getByRole("heading", { name: "Accounts for sale" }),
-  ).toBeFocused();
-  await expect(page.getByRole("main")).toHaveCount(1);
-  await expect(hero).toHaveAttribute("data-identity", "preserved");
-  await expect(page.locator(".featured-offers")).toHaveCount(0);
-  await page
-    .getByLabel("Search accounts", { exact: true })
-    .fill("no matching fixture");
-  await page.getByRole("button", { name: "Search", exact: true }).click();
-  await expect(page).toHaveURL(/search=no\+matching\+fixture/);
-  await expect(
-    page.getByRole("heading", { name: "Accounts for sale" }),
-  ).toBeVisible();
-  await page.reload();
-  await expect(
-    page.getByRole("heading", { name: "Accounts for sale" }),
-  ).toBeVisible();
-  await page.goBack();
-  await expect(
-    page.getByRole("heading", { name: "Accounts for sale" }),
-  ).toBeVisible();
-  await page.getByRole("link", { name: "← Back to choose a service" }).click();
+  await expect(bar).toHaveAttribute("data-identity", "preserved");
+  await expect(page.locator(".game-services")).toHaveCount(0);
+  // F-09 (catalog/game-discovery.tsx): a service page shows "… highlights"
+  // only from two featured offers for that service (one would repeat an
+  // item its own list shows); the hub's row shows any count.
+  const discovery = (await (
+    await page.request.get(
+      `/api/v1/catalog/games/${slug}/discovery?metrics=off`,
+    )
+  ).json()) as {
+    promotions: {
+      service: string;
+      starts_at: string;
+      ends_at?: string;
+      remaining?: number;
+    }[];
+  };
+  const now = Date.now();
+  const boostOffers = discovery.promotions.filter(
+    (item) =>
+      item.service === "boost" &&
+      Date.parse(item.starts_at) <= now &&
+      (item.ends_at === undefined || Date.parse(item.ends_at) > now) &&
+      item.remaining !== 0,
+  ).length;
+  if (boostOffers > 1) {
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Boosting highlights" }),
+    ).toBeVisible();
+    await expect(
+      page.locator(".featured-offers .home-offer-grid > li"),
+    ).toHaveCount(boostOffers);
+  } else {
+    await expect(page.locator(".featured-offers")).toHaveCount(0);
+  }
+  await bar.getByRole("link", { name, exact: true }).click();
+  await expect(page).toHaveURL(`/games/${slug}`);
+  const accounts = page
+    .locator(".game-services a.service-row")
+    .filter({ hasText: "Accounts" });
+  if (await accounts.count()) {
+    await accounts.click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: `${name} accounts` }),
+    ).toBeFocused();
+    await expect(page.getByRole("main")).toHaveCount(1);
+    await expect(bar).toHaveAttribute("data-identity", "preserved");
+    await expect(page.locator(".featured-offers")).toHaveCount(0);
+    await page
+      .getByLabel("Search accounts", { exact: true })
+      .fill("no matching fixture");
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await expect(page).toHaveURL(/search=no\+matching\+fixture/);
+    const accountsTitle = page.getByRole("heading", {
+      level: 1,
+      name: `${name} accounts`,
+    });
+    await expect(accountsTitle).toBeVisible();
+    await page.reload();
+    await expect(accountsTitle).toBeVisible();
+    await page.goBack();
+    await expect(accountsTitle).toBeVisible();
+    await bar.getByRole("link", { name, exact: true }).click();
+  }
+  await expect(page).toHaveURL(`/games/${slug}`);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
@@ -231,13 +293,17 @@ for (const game of ["mlbb", "wow", "lol", "valorant", "dota", "wildrift"]) {
     await page.goto(
       `/games/${fixture(info.project.name, `discovery_${game}`)}`,
     );
+    // P-5 / R-039: the hub header (banner, thumbnail or name) replaced the
+    // stage art.
     for (const width of [1280, 768, 320]) {
       await page.setViewportSize({ width, height: 900 });
-      await expect(page.locator(".game-stage-art")).toBeVisible();
+      const header = page.locator(".game-hub-header");
+      await expect(header).toBeVisible();
+      await expect(header.getByRole("heading", { level: 1 })).toBeVisible();
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBeLessThanOrEqual(width);
-      await page.locator(".game-stage").screenshot({
+      await header.screenshot({
         path: `.cache/di04-game-${game}-${info.project.name}-${String(width)}.png`,
       });
     }
@@ -250,7 +316,11 @@ test("device motion and FAQ keyboard controls remain usable without preference U
 }, info) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
-  await expect(page.getByRole("main")).toHaveAttribute("data-motion", "full");
+  // DESIGN §10.2 rule 4: the root carries data-motion="reduce" until
+  // hydration, then only while the device (or the setting) reduces motion.
+  const root = page.locator("html");
+  await expect(root).toHaveAttribute("data-hydrated", "");
+  await expect(root).not.toHaveAttribute("data-motion", /./);
   await expect(
     page.getByRole("button", { name: /background motion|device motion/i }),
   ).toHaveCount(0);
@@ -258,15 +328,10 @@ test("device motion and FAQ keyboard controls remain usable without preference U
     page.getByText("How these statistics are measured", { exact: true }),
   ).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(page.getByRole("main")).toHaveAttribute(
-    "data-motion",
-    "reduced",
-  );
+  await expect(root).toHaveAttribute("data-motion", "reduce");
   await page.reload();
-  await expect(page.getByRole("main")).toHaveAttribute(
-    "data-motion",
-    "reduced",
-  );
+  await expect(root).toHaveAttribute("data-hydrated", "");
+  await expect(root).toHaveAttribute("data-motion", "reduce");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   const question = page.locator(".home-questions .disclosure-trigger").first();
   await question.focus();
@@ -284,7 +349,7 @@ test("device motion and FAQ keyboard controls remain usable without preference U
     fullPage: true,
   });
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await expect(page.getByRole("main")).toHaveAttribute("data-motion", "full");
+  await expect(root).not.toHaveAttribute("data-motion", /./);
 });
 
 test("no-JS and failed artwork preserve readable content and native game anchors", async ({
@@ -296,74 +361,30 @@ test("no-JS and failed artwork preserve readable content and native game anchors
   });
   try {
     const page = await context.newPage();
-    const origin = "http://127.0.0.1:4173";
+    const origin = info.project.use.baseURL ?? "http://127.0.0.1:4173";
     await page.goto(origin);
-    const hero = page.locator(
-      '.introduction-boost .service-scene img[data-image-loading="true"]',
-    );
-    // With scripting disabled, Playwright's stability retry timer can stall
-    // during the entry animation. Wait for the actual animation to finish.
-    const waitForEntry = () =>
-      expect
-        .poll(() =>
-          page
-            .locator(".introduction-boost")
-            .evaluate((node) =>
-              node
-                .getAnimations()
-                .every(
-                  (animation) =>
-                    animation.playState === "finished" ||
-                    animation.playState === "idle",
-                ),
-            ),
-        )
-        .toBe(true);
-    await waitForEntry();
-    await hero.scrollIntoViewIfNeeded();
-    await expect
-      .poll(() =>
-        hero.evaluate((node) => (node as HTMLImageElement).naturalWidth),
-      )
-      .toBeGreaterThan(0);
-    await expect(hero).toHaveCSS("opacity", "1");
-    const failures = new Set<string>();
-    await page.route(
-      /\/(?:artwork\/|assets\/(?:ascension-|(?:accounts|boost|news|payment|shop)-v1-))/,
-      async (route) => {
-        if (route.request().resourceType() !== "image") return route.continue();
-        failures.add(new URL(route.request().url()).pathname);
-        return route.abort();
-      },
-    );
-    await page.goto("http://127.0.0.1:4173/");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await page.locator(".home-questions .disclosure-trigger").first().click();
+    // Without scripting the hero's service links are native anchors.
+    const links = page.locator("nav.home-hero-links a");
+    await expect(links.first()).toBeVisible();
+    // Every picture fails: the content stays readable and the links work.
+    const failures = new Set<string>();
+    await page.route(/\.(avif|webp|jpe?g|png)(\?.*)?$/, async (route) => {
+      if (route.request().resourceType() !== "image") return route.continue();
+      failures.add(new URL(route.request().url()).pathname);
+      return route.abort();
+    });
+    await page.goto(origin);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(
-      page.locator(".home-questions .disclosure[data-open]"),
-    ).toHaveCount(1);
-    await waitForEntry();
-    await page.locator(".introduction-boost").scrollIntoViewIfNeeded();
-    await expect
-      .poll(() => [...failures].some((url) => url.includes("ascension-")))
-      .toBe(true);
-    await expect
-      .poll(() => [...failures].some((url) => url.includes("boost-v1-")))
-      .toBe(true);
-    await page.getByRole("link", { name: "Choose your game" }).first().click();
-    await expect(page).toHaveURL(/#game-selection$/);
-    await expect(page.locator("#game-selection-title")).toBeInViewport();
-    const game = page
-      .locator('#game-selection a.discovery-game-card[href^="/games/"]')
-      .first();
-    const href = await game.getAttribute("href");
-    if (!href) throw new Error("Published game card missing its native link");
-    const name = await game.getByRole("heading").innerText();
-    await game.click();
-    await expect(page).toHaveURL(origin + href);
-    await expect(
-      page.getByRole("heading", { level: 1, name, exact: true }),
+      page.getByRole("heading", { name: "Questions", exact: true }),
     ).toBeVisible();
+    const first = links.first();
+    const href = await first.getAttribute("href");
+    if (!href) throw new Error("Hero service link missing its native href");
+    await first.click();
+    await expect(page).toHaveURL(origin + href);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   } finally {
     await context.close();
   }
@@ -450,36 +471,37 @@ test("homepage respects transfer and layout-shift budgets under production CSP",
   expect(response?.headers()["content-security-policy"]).toContain(
     "style-src 'self'",
   );
-  await expect(page.locator(".hero-content")).toHaveCSS("opacity", "1");
-  await expect
-    .poll(() =>
-      page
-        .locator(".hero-art img")
-        .evaluate((image) => (image as HTMLImageElement).naturalWidth),
-    )
-    .toBeGreaterThan(0);
-  await page.locator(".introduction-boost").scrollIntoViewIfNeeded();
-  const frameIntervals = await page
-    .locator(".introduction-boost")
-    .evaluate(async (scene) => {
-      const rect = scene.getBoundingClientRect();
-      const top = rect.top + window.scrollY;
-      const travel = rect.height - window.innerHeight;
-      return new Promise<number[]>((resolve) => {
-        const samples: number[] = [];
-        let previous = 0;
-        let frame = 0;
-        const tick = (now: number) => {
-          if (previous) samples.push(now - previous);
-          previous = now;
-          window.scrollTo(0, top + travel * (0.25 + frame / 40));
-          frame += 1;
-          if (frame < 25) requestAnimationFrame(tick);
-          else resolve(samples);
-        };
-        requestAnimationFrame(tick);
-      });
+  await expect(page.locator(".home-title")).toBeVisible();
+  // P-4: one static portal aperture, shown from 1024 only (AE1).
+  const portal = page.locator(".home-portal img");
+  const portalShown = (await portal.count()) > 0 && (await portal.isVisible());
+  if (portalShown)
+    await expect
+      .poll(() =>
+        portal.evaluate((image) => (image as HTMLImageElement).naturalWidth),
+      )
+      .toBeGreaterThan(0);
+  const services = page.locator('section[aria-labelledby="home-services"]');
+  await services.scrollIntoViewIfNeeded();
+  const frameIntervals = await services.evaluate(async (scene) => {
+    const rect = scene.getBoundingClientRect();
+    const top = rect.top + window.scrollY;
+    const travel = rect.height - window.innerHeight;
+    return new Promise<number[]>((resolve) => {
+      const samples: number[] = [];
+      let previous = 0;
+      let frame = 0;
+      const tick = (now: number) => {
+        if (previous) samples.push(now - previous);
+        previous = now;
+        window.scrollTo(0, top + travel * (0.25 + frame / 40));
+        frame += 1;
+        if (frame < 25) requestAnimationFrame(tick);
+        else resolve(samples);
+      };
+      requestAnimationFrame(tick);
     });
+  });
   const report = await page.evaluate((network) => {
     const metrics = (
       window as unknown as Window & {
@@ -518,9 +540,9 @@ test("homepage respects transfer and layout-shift budgets under production CSP",
       remoteResources: resources.filter(
         (item) => new URL(item.name).origin !== location.origin,
       ).length,
-      // The hero now loads its content-hashed copy (/assets/ascension-…).
+      // P-4: the portal plate is the homepage's one picture (from 1024).
       image: resources
-        .filter((item) => /\/(?:artwork|assets)\/ascension-/.test(item.name))
+        .filter((item) => /\/artwork\/portal\//.test(item.name))
         .map((item) => ({
           path: new URL(item.name).pathname,
           bytes: item.encodedBodySize,
@@ -742,7 +764,7 @@ test("homepage respects transfer and layout-shift budgets under production CSP",
   expect(report.bytes).toBeLessThan(1024 * 1024);
   expect(report.remoteResources).toBe(0);
   expect(report.violations).toEqual([]);
-  expect(report.image).toHaveLength(1);
+  expect(report.image).toHaveLength(portalShown ? 1 : 0);
   expect(characterBytes).toBe(0);
   expect(
     fullScroll.completeness.complete,
@@ -750,9 +772,12 @@ test("homepage respects transfer and layout-shift budgets under production CSP",
   ).toBe(true);
 });
 
-test("public evidence states and manual review carousel remain clear and keyboard operable", async ({
+// 04 §2.6 replaced the review carousel: three static reviews, and no
+// section at all while fewer than three are published, while loading or on
+// failure. Unreadable figures show nothing either (STATS234).
+test("public evidence states and the three static reviews stay clear", async ({
   page,
-}, info) => {
+}) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   let failed = true;
   await page.route("**/api/v1/site/figures", (route) =>
@@ -787,7 +812,7 @@ test("public evidence states and manual review carousel remain clear and keyboar
                 review: {
                   id: `review-${String(index)}`,
                   rating: index % 2 ? 1 : 5,
-                  body: "Synthetic feedback used only to verify this carousel. The complete customer text remains accessible from its review page.",
+                  body: "Synthetic feedback used only to verify this section.",
                   feedback: [],
                   response: "",
                   policy_content: "Fixture policy",
@@ -802,64 +827,34 @@ test("public evidence states and manual review carousel remain clear and keyboar
     }),
   );
   await page.goto("/");
-  await expect(
-    page.getByText("Reviews are temporarily unavailable."),
-  ).toBeVisible();
-  // Unreadable figures leave the hero line empty, with no status message.
-  await expect(page.locator(".hero-figures")).toBeEmpty();
+  const reviews = page.getByRole("region", { name: "What buyers say" });
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(reviews).toHaveCount(0);
+  await expect(page.getByText(/temporarily unavailable/i)).toHaveCount(0);
   await expect(page.getByText(/snapshot/i)).toHaveCount(0);
-  await expect(page.locator(".catalog-snapshot")).toHaveCount(0);
+  await expect(page.locator(".catalog-snapshot, .hero-figures")).toHaveCount(0);
   failed = false;
-  await page.getByRole("button", { name: "Try reviews again" }).click();
+  await page.reload();
+  const cards = reviews.locator(".home-review-grid > li");
+  await expect(cards).toHaveCount(3);
+  await expect(cards.first()).not.toContainText("Verified buyer");
+  await expect(cards.nth(1)).toContainText("Verified buyer");
+  await expect(reviews.getByRole("button")).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "Previous reviews" }),
-  ).toBeDisabled();
-  await expect(page.locator(".review-track li")).toHaveCount(8);
-  await expect(
-    page.getByText(/Purchase status changed after this feedback/),
-  ).toBeVisible();
-  await page
-    .locator(".home-reviews")
-    .screenshot({ path: `.cache/di04-reviews-${info.project.name}.png` });
-  const next = page.getByRole("button", { name: "Next reviews" });
-  for (let i = 0; i < 8; i++) {
-    if (await next.isDisabled()) break;
-    const before = await page
-      .locator(".review-track")
-      .evaluate((element) => element.scrollLeft);
-    await next.click();
-    await expect
-      .poll(() =>
-        page.locator(".review-track").evaluate((element) => element.scrollLeft),
-      )
-      .toBeGreaterThan(before);
-    const atEnd = await page
-      .locator(".review-track")
-      .evaluate(
-        (element) =>
-          element.scrollLeft + element.clientWidth >= element.scrollWidth - 2,
-      );
-    if (atEnd) {
-      await expect(next).toBeDisabled();
-      break;
-    }
-  }
-  await expect(next).toBeDisabled();
-  const previous = page.getByRole("button", { name: "Previous reviews" });
-  await previous.focus();
-  await page.keyboard.press("Enter");
-  await expect(next).toBeEnabled();
-  await page.locator(".review-track").focus();
-  await expect(page.locator(".review-track")).toBeFocused();
+    reviews.getByRole("link", { name: "All reviews" }),
+  ).toHaveAttribute("href", /^\/games\/[^/]+\/reviews$/);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
-test("homepage horizon keeps footer navigation usable when the image fails", async ({
+// The footer horizon picture went with the redesign (R21 footer). What it
+// guarded stays: with every picture failing, the footer's links work by
+// keyboard, folded into disclosures on phones (DESIGN §7.3).
+test("homepage footer navigation stays usable when pictures fail", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   let failed = false;
-  await page.route(/\/horizon-\d+[^/]*\.webp/, async (route) => {
+  await page.route(/\.(avif|webp|jpe?g|png)(\?.*)?$/, async (route) => {
     if (route.request().resourceType() === "image") {
       failed = true;
       await route.abort();
@@ -868,23 +863,17 @@ test("homepage horizon keeps footer navigation usable when the image fails", asy
     }
   });
   await page.goto("/");
-  const horizon = page.locator(".home-horizon");
   const footer = page.getByRole("contentinfo");
   await footer.scrollIntoViewIfNeeded();
   await expect.poll(() => failed).toBe(true);
-  await expect(horizon).toHaveAttribute("aria-hidden", "true");
-  await expect(horizon.locator("img")).toHaveCSS("opacity", "0");
-  const links = footer.getByRole("link");
-  await expect(links).toHaveCount(4);
-  await links.first().focus();
-  for (let index = 1; index < 4; index++) {
-    await page.keyboard.press("Tab");
-    await expect(links.nth(index)).toBeFocused();
-  }
-  await page.keyboard.press("Shift+Tab");
+  const help = footer.getByRole("navigation", { name: "Help and policies" });
+  const toggle = help.getByRole("button", { name: "Help" });
+  await toggle.focus();
+  await page.keyboard.press("Enter");
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  const link = help.getByRole("link", { name: "How PLAYORA works" });
+  await expect(link).toBeVisible();
+  await link.focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/how-it-works$/);
-  await expect(horizon).toHaveCount(0);
-  await page.goBack();
-  await expect(horizon).toBeVisible();
 });

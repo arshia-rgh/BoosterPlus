@@ -7,6 +7,8 @@ import {
 import { createTranslator, type Translator } from "../i18n/runtime";
 import { Icon } from "../ui/icon";
 import { useI18n } from "../i18n/provider";
+import { RecordReturn } from "../ui/record-return";
+import { OwnedPageTitle } from "../ui/page-header";
 import { EditorLock } from "../admin/editor-lock";
 import { useContext, useMemo, useRef, useState } from "react";
 import { APIError, errorMessage } from "../identity/api";
@@ -392,11 +394,15 @@ export function DiscountRecord() {
             <Button onClick={resource.reload}>
               {t("record.tryAgain", { defaultValue: "Try again" })}
             </Button>
-            <Link className="ui-button" data-variant="secondary" to={back.to}>
+            <RecordReturn
+              className="ui-button"
+              data-variant="secondary"
+              to={back.to}
+            >
               {t("record.backToDiscounts", {
                 defaultValue: "Back to discounts",
               })}
-            </Link>
+            </RecordReturn>
           </div>
         </section>
       );
@@ -425,13 +431,15 @@ export function DiscountRecord() {
         })}
       >
         <header className="record-heading discount-record-heading">
-          <Link className="context-back" to={back.to}>
+          <RecordReturn className="context-back" to={back.to}>
             <Icon name="arrow-left" directional /> {back.label}
-          </Link>
+          </RecordReturn>
           <p className="eyebrow">
             {t("record.discount", { defaultValue: "Discount" })}
           </p>
-          <h2 className="discount-record-title">{rule.definition.name}</h2>
+          <OwnedPageTitle className="discount-record-title">
+            {rule.definition.name}
+          </OwnedPageTitle>
           <div className="discount-badges">
             <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
             <OfferTag>{offLabel(rule.definition.percent, t, locale)}</OfferTag>

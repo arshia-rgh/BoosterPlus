@@ -7,7 +7,12 @@ import {
 } from "@testing-library/react";
 import { createMemoryRouter, Link, Outlet, RouterProvider } from "react-router";
 import { beforeAll, afterAll, expect, it, vi } from "vitest";
-import { GameShell, GameContentError, GameUnavailable } from "./game-shell";
+import {
+  GameBar,
+  GameShell,
+  GameContentError,
+  GameUnavailable,
+} from "./game-shell";
 import { RouteFocus } from "../ui/route-focus";
 import { emptyConfiguration, type Release } from "./model";
 vi.mock("../orders/favorites", () => ({ FavoriteButton: () => null }));
@@ -80,6 +85,41 @@ it("opens a focused service page and restores the game introduction on return", 
     screen.getByRole("heading", { level: 1, name: "Example game boosting" }),
   ).toBeVisible();
 });
+// Release readiness R-11 (10-release-readiness.md): the detail branch used a
+// different root element, so opening an item rebuilt the game bar and <main>.
+it("keeps the game bar and main mounted when a detail page opens", async () => {
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/games/:slug",
+        element: (
+          <GameShell release={release}>
+            <Outlet />
+          </GameShell>
+        ),
+        children: [
+          {
+            index: true,
+            element: <Link to="services/boost">Configure boost</Link>,
+          },
+          { path: "services/:service", element: <h1>Configure your goal</h1> },
+        ],
+      },
+    ],
+    { initialEntries: ["/games/example?path=custom"] },
+  );
+  const { container } = render(<RouterProvider router={router} />);
+  const main = container.querySelector("main");
+  const bar = screen.getByRole("navigation", { name: "Example game sections" });
+  expect(main).not.toHaveClass("detail-shell");
+  fireEvent.click(screen.getByRole("link", { name: "Configure boost" }));
+  await screen.findByRole("heading", { level: 1, name: "Configure your goal" });
+  expect(container.querySelector("main")).toBe(main);
+  expect(main).toHaveClass("detail-shell");
+  expect(
+    screen.getByRole("navigation", { name: "Example game sections" }),
+  ).toBe(bar);
+});
 it.each([404, 503])(
   "retains game context when a child section fails (%s)",
   async (status) => {
@@ -111,12 +151,12 @@ it.each([404, 503])(
       name:
         status === 404
           ? "This option is unavailable"
-          : "This section could not load",
+          : "This section didn’t load",
     });
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       status === 404
         ? "This option is unavailable"
-        : "This section could not load",
+        : "This section didn’t load",
     );
     expect(
       screen.getByRole("link", { name: "Back to game services" }),
@@ -207,7 +247,7 @@ it.each(["immediate", "delayed"])(
     if (speed === "delayed") {
       await waitFor(() => expect(retry).toBeDisabled());
       expect(
-        screen.getByRole("heading", { name: "This section could not load" }),
+        screen.getByRole("heading", { name: "This section didn’t load" }),
       ).not.toHaveFocus();
       await act(async () => {
         finish();
@@ -223,36 +263,63 @@ it.each(["immediate", "delayed"])(
   },
 );
 
-it("shows the aperture fallback for an SSR image that already failed", () => {
-  const complete = vi
-    .spyOn(HTMLImageElement.prototype, "complete", "get")
-    .mockReturnValue(true);
+it("paints nothing behind the hub: no picture, stage or canvas (R-039)", () => {
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/games/:slug",
+        element: (
+          <GameShell release={release}>
+            <h2>Available services</h2>
+          </GameShell>
+        ),
+      },
+    ],
+    { initialEntries: ["/games/example"] },
+  );
+  const { container } = render(<RouterProvider router={router} />);
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+    "Example game",
+  );
+  // The game's name stands alone until licensed key art exists (asset 3).
+  expect(container.querySelector("img, canvas, picture")).toBeNull();
+  expect(
+    container.querySelector(".game-hub-art, .game-backdrop, [data-stage]"),
+  ).toBeNull();
+});
+
+it("centres the current bar item on its own scroller, never with scrollIntoView (round 7)", () => {
+  // scrollIntoView would move the sequential focus starting point, so the
+  // first Tab would skip the skip link and the header.
+  const intoView = vi.fn();
+  const scrollTo = vi.fn();
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+    value: intoView,
+    configurable: true,
+  });
+  const list = HTMLUListElement.prototype;
+  Object.defineProperty(list, "scrollWidth", {
+    value: 800,
+    configurable: true,
+  });
+  Object.defineProperty(list, "clientWidth", {
+    value: 300,
+    configurable: true,
+  });
+  Object.defineProperty(list, "scrollTo", {
+    value: scrollTo,
+    configurable: true,
+  });
   try {
     const router = createMemoryRouter(
-      [
-        {
-          path: "/games/:slug",
-          element: (
-            <GameShell release={release}>
-              <h2>Available services</h2>
-            </GameShell>
-          ),
-        },
-      ],
-      { initialEntries: ["/games/example"] },
+      [{ path: "*", element: <GameBar release={release} /> }],
+      { initialEntries: ["/games/example/reviews"] },
     );
     render(<RouterProvider router={router} />);
-    // A failed image leaves the aperture with the PLAYORA O, never a
-    // full-page backdrop (DESIGN §5.5).
-    expect(document.querySelector(".game-hub-art")).toHaveAttribute(
-      "data-failed",
-      "true",
-    );
-    expect(document.querySelector(".game-backdrop")).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Example game",
-    );
+    expect(intoView).not.toHaveBeenCalled();
+    expect(scrollTo).toHaveBeenCalledOnce();
   } finally {
-    complete.mockRestore();
+    for (const key of ["scrollWidth", "clientWidth", "scrollTo"])
+      Reflect.deleteProperty(list, key);
   }
 });

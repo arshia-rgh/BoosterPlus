@@ -36,7 +36,7 @@
     "ownerOnlyCreditForOneSharedAmount": "Кредит для {{name}}, выдаваемый только владельцем. Одна общая сумма для выбранных категорий без срока действия. Вывод невозможен.",
     "customerWallet2": "{{name}} · Кошелёк клиента",
     "sharedAcross": "{{value}} общие для {{value1}}.",
-    "agreedEarningsAwaitingReleaseNot": "{{amount}} согласованного заработка ожидает выдачи · Вывод пока невозможен",
+    "agreedEarningsAwaitingReleaseNot": "<money>{{amount}}</money> согласованного заработка ожидает выдачи · Вывод пока невозможен",
     "identity": "Идентификатор <code/>",
     "spendingCreditAddedToReference": "Для {{name}} добавлено {{amount}} кредита для покупок. Номер {{id}}.",
     "noExpiryCannotBe": "{{value}} · Без срока действия · Вывод невозможен",
@@ -47,7 +47,8 @@
     "iReviewedAndTheSelectedCategories": "Я проверил {{name}}, {{value}} и выбранные категории",
     "remainingOf": "Осталось {{amount}} из {{amount1}}",
     "theAmount": "сумму",
-    "selectedCategories": "выбранных категорий"
+    "selectedCategories": "выбранных категорий",
+    "manageAccess": "Управлять доступом"
   },
   "overviewWallet": {
     "shop": "Магазин",
@@ -67,8 +68,8 @@
     "creditDetails": "Детали кредита",
     "refreshingBalance": "Обновляем баланс…",
     "refreshBalance": "Обновить баланс",
-    "heldForWithdrawals": "{{amount}} зарезервировано для вывода",
-    "upTo": "До {{amount}}",
+    "heldForWithdrawals": "<money>{{amount}}</money> зарезервировано для вывода",
+    "upTo": "До <money>{{amount}}</money>",
     "youCanWithdrawOnceYourCashIs": "Вы сможете вывести средства, когда денежный баланс превысит {{amount}}."
   },
   "requestDialog": {
@@ -86,11 +87,8 @@
     "yourEarningsWallet": "Кошелёк заработка",
     "loading": "Загрузка…",
     "unavailable": "Недоступно",
-    "refreshWallet": "Обновить кошелёк",
     "heldForWithdrawals": "Зарезервировано для вывода",
     "availableEarnings": "Доступный заработок",
-    "alreadyExcludedFromAvailableEarnings": "Уже исключено из доступного заработка",
-    "acceptedWorkEarningsEnterYourWalletAfter": "Заработок по принятой работе поступает в кошелёк после отдельного одобрения выдачи сотрудником.",
     "viewEarningsAndAgreements": "Посмотреть заработок и соглашения",
     "withdrawalsArePausedWhileFinanceReviewsYour": "Вывод приостановлен на время проверки кошелька финансовым отделом.",
     "yourWithdrawal": "Ваш вывод",
@@ -103,9 +101,14 @@
     "loadingWithdrawals": "Загружаем выводы…",
     "refreshYourWalletToCheckWithdrawals": "Обновите кошелёк для проверки выводов.",
     "viewWithdrawal": "Посмотреть вывод",
-    "agreedEarningsAwaitingRelease": "{{amount}} согласованного заработка ожидает выдачи",
-    "notYetWithdrawable": "<amount/> <content/> Вывод пока невозможен",
-    "withdrawal": "Вывод {{amount}}"
+    "withdrawal": "Вывод {{amount}}",
+    "readyToWithdraw": "Можно вывести",
+    "heldUntilYourWithdrawalIsSent": "Зарезервировано до отправки вывода",
+    "awaitingRelease": "Ожидает выдачи",
+    "agreedPayAddedWhenStaffReleaseIt": "Согласованная оплата, зачисляется после выдачи сотрудниками",
+    "howPayWorks": "Как устроена оплата",
+    "payRulesAgreedPay": "У каждого задания есть оплата, на которую вы согласились. Когда работа принята, сотрудники отдельно одобряют выдачу, и только тогда оплата поступает в ваш доступный заработок.",
+    "payRulesWithdrawalHold": "Запрос на вывод сразу резервирует сумму. Зарезервированные деньги не входят в доступный заработок. Если вывод не удался, резерв снимается."
   },
   "activity": {
     "refreshActivity": "Обновить активность",
@@ -135,9 +138,9 @@
     "balanceAndReference": "Баланс и номер",
     "viewReceipt": "Посмотреть квитанцию",
     "walletReference": "Номер кошелька: {{id}}",
-    "cash2": "{{value}} денежных средств",
-    "spendingCredit2": "{{value}} кредита для покупок",
-    "withdrawalHold2": "{{value}} зарезервировано для вывода",
+    "cash2": "<money>{{value}}</money> денежных средств",
+    "spendingCredit2": "<money>{{value}}</money> кредита для покупок",
+    "withdrawalHold2": "<money>{{value}}</money> зарезервировано для вывода",
     "sourceReference": "Номер источника: <code/>",
     "viewFullReceiptFor": "Посмотреть полную квитанцию для {{value}}",
     "forCategories": "<amount/> · Для {{categories}}"
@@ -163,10 +166,8 @@
     "networkFee": "Сетевая комиссия",
     "paidByPLAYORA": "Оплачивает PLAYORA",
     "availableAfterRequest": "Доступно после запроса",
-    "staffReviewAndSendThisWithdrawalManually": "Сотрудники проверяют и отправляют вывод вручную. Резерв недоступен до завершения запроса или снятия удержания. При неудаче средства возвращаются в доступный баланс.",
     "editRequest": "Изменить запрос",
     "tickThisToAcceptTheFundingTerms": "Отметьте согласие с условиями пополнения перед продолжением.",
-    "weCouldNotConfirmTheResultCheck": "Не удалось подтвердить результат. Проверьте операции кошелька или повторно проверьте тот же запрос.",
     "yourAvailableBalanceChangedReviewTheAmount": "Доступный баланс изменился. Проверьте сумму и повторите попытку.",
     "withdrawFunds": "Вывести средства",
     "topUpFunds": "Пополнить средства",
@@ -189,7 +190,7 @@
     "yourWalletIsCreditedAfterPayment": "{{value}} {{value1}} Средства поступят в кошелёк после проверки оплаты.",
     "uSDT": "{{value}} USDT",
     "uSDTOnBNBSmartChain": "{{value}} USDT в BNB Smart Chain",
-    "minimum": "Минимум {{amount}} <content/>",
+    "minimum": "Минимум <money>{{amount}}</money>",
     "walletCreditAfterVerification": "Зачисление в кошелёк после проверки <amount/>",
     "receiveOnUseAReceivingAddress": "Получите <amount/> в <amount1/>. Используйте адрес, поддерживающий USDT в этой сети.",
     "enterAtLeast": "Введите не менее {{amount}}.",
@@ -197,7 +198,9 @@
     "yourOrderNeedsTheMinimumTopUp": "Для заказа нужно {{amount}}. Сумма пополнения установлена на минимальном уровне: {{amount1}}.",
     "setToTheYourOrderNeeds": "Установлено {{amount}}, необходимых для заказа.",
     "withdraw": "Вывести {{amount}}",
-    "availableAmount": " · Доступно {{amount}}"
+    "availableAmount": "· Доступно <money>{{amount}}</money>",
+    "weCouldntConfirmWhetherThisWentThrough": "Не удалось подтвердить, прошла ли операция. Проверьте операции кошелька или ещё раз проверьте этот же запрос.",
+    "ourTeamReviewsAndSendsThisWithdrawalByHand": "Наша команда проверяет и отправляет этот вывод вручную. Пока он не отправлен или не отменён, сумма зарезервирована и её нельзя потратить. Если вывод не удастся, сумма вернётся в ваши доступные средства."
   },
   "balance": {
     "spendingAndWithdrawalsArePausedForA": "Расходование и вывод средств приостановлены на время проверки платежа.",
@@ -220,7 +223,7 @@
     "usedBeforeCashForEligiblePurchasesSpending": "Используется раньше денежных средств для подходящих покупок. Кредит не подлежит выводу и не имеет срока действия.",
     "creditDetails": "Детали кредита",
     "refreshBalance": "Обновить баланс",
-    "heldForWithdrawals2": "{{amount}} зарезервировано для вывода",
+    "heldAmountLine": "{{amount}} зарезервировано для вывода",
     "upTo": "До {{amount}}",
     "cash": "Денежные средства",
     "walletBalance": "Баланс кошелька",
@@ -241,7 +244,6 @@
     "walletCashSpendingCredit": "Кошелёк, денежные средства {{amount}}, кредит для покупок {{amount1}}"
   },
   "staffHistory": {
-    "walletActivity": "История кошелька",
     "refreshActivity": "Обновить активность",
     "booster": "Бустер",
     "customer": "Клиент",
@@ -289,7 +291,7 @@
   "finance": {
     "walletSettings": "Настройки кошелька",
     "back": "Назад",
-    "customer": "клиента",
+    "customer": "Клиент",
     "allStatuses": "Все статусы",
     "unsavedChanges": "Несохранённые изменения",
     "savedRevision": "Сохранённая редакция {{version}} · {{value}}",
@@ -336,7 +338,6 @@
     "nextRequests": "Следующие запросы",
     "walletTopUpsRequiringAttention": "Пополнения кошелька, требующие внимания",
     "checkTheseRequestsAgainstIncomingProviderEvidence": "Сверьте запросы с входящими данными провайдера. Счёт с неясным результатом уже может существовать.",
-    "refreshTopUpExceptions": "Обновить исключения пополнений",
     "noTopUpExceptions": "Исключений пополнений нет.",
     "enterAPositiveUSDAmountForEach": "Введите положительную сумму в USD для каждого минимума.",
     "walletSettingsSavedNewRequestsUseThese": "Настройки кошелька сохранены. Новые запросы используют эти условия.",
@@ -375,7 +376,7 @@
     "aNewerRevisionIsAvailable": "Доступна новая редакция. <content/>",
     "requested": "Запрошено <time/>",
     "requested2": "<content/> · Запрошено <time/>",
-    "request": "Запрос {{id}} · {{state}} <content/>",
+    "request": "Запрос {{id}} · {{state}}",
     "bNBSmartChainCash": "<amount/> · BNB Smart Chain · Денежный резерв {{amount1}}",
     "sendExactlyPLAYORACoversTheNetwork": "Отправьте ровно <amount/>. PLAYORA оплачивает сетевую комиссию. Проверьте историю переводов перед отправкой.",
     "receivingAddress": "Адрес получения <code/>",
@@ -385,9 +386,19 @@
     "reviewWithdrawal2": "Проверить вывод {{amount}}",
     "enterLocalTimeIn": "Введите местное время в {{timeZone}}.",
     "you": "вы",
-    "assignedTo": " · Назначено: {{person}}",
+    "assignedTo": "Назначено: {{person}}",
     "booster": "бустера",
-    "customerNoun": "клиента"
+    "customerNoun": "клиента",
+    "loadingWithdrawalRequests": "Загрузка запросов на вывод…",
+    "withdrawalState": {
+      "pending": "Ожидает",
+      "processing": "Обрабатывается",
+      "completed": "Завершён",
+      "failed": "Не удался",
+      "requested": "Запрошен",
+      "claimed": "Взят в работу",
+      "sent": "Отправлен"
+    }
   },
   "summary": {
     "shop": "Магазин",
@@ -395,9 +406,9 @@
     "boosting": "Бустинг",
     "categoriesMayShareTheSameCreditThese": "Категории могут использовать один кредит. Эти лимиты не являются отдельными балансами.",
     "usedBeforeCashForEligiblePurchasesSpending": "Используется раньше денежных средств для подходящих покупок. Кредит не подлежит выводу и не имеет срока действия.",
-    "upTo": "До {{amount}}",
+    "upTo": "До <money>{{amount}}</money>",
     "eligibleCategoriesAndSharedLimits": "Допустимые категории и общие лимиты",
-    "spendingCredit": "{{amount}} кредита для покупок"
+    "spendingCredit": "<money>{{amount}}</money> кредита для покупок"
   },
   "model": {
     "shop": "Магазин",
@@ -415,7 +426,8 @@
     "settled": "Зачислено в кошелёк",
     "review": "На рассмотрении",
     "terms_review": "Условия счёта на рассмотрении",
-    "uncertain": "Проверяем счёт в NOWPayments"
+    "uncertain": "Проверяем счёт в NOWPayments",
+    "credited": "Зачислено в кошелёк"
   },
   "depositStates": {
     "awaiting_payment": "Ожидает оплаты",
@@ -429,10 +441,6 @@
     "uncertain": "Требует расследования",
     "terms_review": "Проверка условий"
   },
-  "labels": {
-    "activity": "История кошелька",
-    "review": "Требует проверки"
-  },
   "activityKinds": {
     "refund": "Возврат",
     "grant": "Кредит для покупок",
@@ -444,16 +452,15 @@
     "withdrawal_capture": "Вывод отправлен",
     "withdrawal_completed": "Вывод отправлен",
     "withdrawal_release": "Резерв вывода снят",
-    "legacy_refund": "Архивный возврат"
+    "legacy_refund": "Возврат",
+    "legacy_seller_payout": "Выручка от продажи аккаунта"
   },
   "page": {
     "contactSupport": "Связаться с поддержкой",
-    "refreshWallet": "Обновить кошелёк",
     "availableCash": "Доступные денежные средства",
     "heldForWithdrawals": "Зарезервировано для вывода",
     "viewCreditGrant": "Посмотреть выдачу кредита",
     "remainingOf": "Осталось {{amount}} из {{amount1}}",
-    "yourWallet": "Ваш кошелёк",
     "yourWithdrawal": "Ваш вывод",
     "withdrawalRequests": "Запросы на вывод",
     "heldFundsTransferStatusAndProof": "Зарезервированные средства, статус и подтверждение перевода",
@@ -480,7 +487,6 @@
     "weCouldnTLoadYourWallet": "Не удалось загрузить ваш кошелёк.",
     "yourTopUp": "Ваше пополнение",
     "checkingTheRequest": "Проверяем запрос…",
-    "thisRequestCouldNotBeFoundIn": "Запрос не найден в вашем кошельке. Обратитесь в поддержку с его номером.",
     "continueTopUp": "Продолжить пополнение",
     "viewTopUp": "Посмотреть пополнение",
     "topUp": "Пополнение {{amount}}",
@@ -492,7 +498,8 @@
     "transactionHashRecordedByStaff": "Хеш транзакции, записанный сотрудником <code/>",
     "spendingAndWithdrawalsArePausedWhileFinance": "Оплата и вывод средств приостановлены, пока наша команда проверяет платёж. <link/>",
     "payForItFromYour": "<link/> · Оплатите его из кошелька на той странице.",
-    "forNoExpiryCannotBe": "Для {{value}} · Без срока действия · Вывод невозможен"
+    "forNoExpiryCannotBe": "Для {{value}} · Без срока действия · Вывод невозможен",
+    "weCantFindThisRequestInYourWallet": "Мы не нашли этот запрос в вашем кошельке. Обратитесь в поддержку и укажите его номер."
   },
   "actions": {
     "topUp": "Пополнить",
@@ -501,7 +508,7 @@
   },
   "grantReceipt": {
     "noExpiryCannotBeWithdrawn": "Без срока действия · Вывод невозможен",
-    "remainingOf": "Осталось {{amount}} из {{amount1}}",
+    "remainingOf": "Осталось <money>{{amount}}</money> из <money>{{amount1}}</money>",
     "noSpendingCreditRemainsFromThisGrant": "Из этой выдачи кредита для покупок ничего не осталось.",
     "spendingCreditReceipt": "Квитанция кредита для покупок",
     "loadingThisCreditReceipt": "Загружаем квитанцию кредита…",
@@ -519,7 +526,10 @@
     "failed": "Не удалось вывести · деньги вернулись в кошелёк",
     "pending": "Удержано для проверки",
     "processing": "В обработке у нашей команды",
-    "completed": "Вывод завершён"
+    "completed": "Вывод завершён",
+    "claimed": "В обработке у нашей команды",
+    "requested": "Запрошено",
+    "sent": "Отправлено"
   },
   "descriptions": {
     "recorded": "Записанное движение средств кошелька.",

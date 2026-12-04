@@ -21,17 +21,17 @@
     "calculateDeliveryForecast": "حساب توقع التسليم",
     "deliveryEstimateReason": "سبب تقدير التسليم",
     "applyDeliveryForecast": "تطبيق توقع التسليم",
-    "startRange": "نطاق البدء المقدر: {{start}} – {{end}}",
-    "finishRange": "نطاق الانتهاء المقدر: {{start}} – {{end}}",
-    "operatingZoneRich": "المنطقة الزمنية للعمل: {{zone}}. حُسبت <time/> باستخدام القاعدة {{rule}}. يلزم استمرار التوفر وتوفير دخول اللعبة المطلوب. شروط التسليم المقبولة لا تتغير."
+    "operatingZoneRich": "المنطقة الزمنية للعمل: {{zone}}. حُسبت <time/> باستخدام القاعدة {{rule}}. يلزم استمرار التوفر وتوفير دخول اللعبة المطلوب. شروط التسليم المقبولة لا تتغير.",
+    "startWindow": "فترة البدء المقدّرة: {{range}}",
+    "finishWindow": "فترة الانتهاء المقدّرة: {{range}}"
   },
   "agenda": {
-    "refreshSessions": "تحديث الجلسات",
     "calendarAvailability": "التقويم والتوفر",
     "earliestSessions": "أقرب الجلسات",
     "moreSessions": "جلسات أخرى",
     "playTogether": "اللعب معًا",
-    "viewAssignment": "عرض المهمة"
+    "viewAssignment": "عرض المهمة",
+    "loadError": "تعذّر علينا تحميل جلساتك."
   },
   "coordination": {
     "sharedChatAndProof": "المحادثة المشتركة والإثبات",
@@ -45,9 +45,7 @@
     "onlyYourAssignedWorkAppearsHereEach": "تظهر هنا أعمالك المعيّنة فقط. تجمع كل مهمة تعليماتها وتقدمها ورسائلها وجلساتها.",
     "searchGameOrFullOrderID": "البحث باسم اللعبة أو معرّف الطلب الكامل",
     "assignmentStatus": "حالة المهمة",
-    "refreshQueue": "تحديث القائمة",
     "myAvailability": "توفري",
-    "clearFilters": "مسح المرشحات",
     "loadingAssignedWork": "جارٍ تحميل العمل المعيّن…",
     "newestAssignments": "أحدث المهام",
     "olderAssignments": "المهام الأقدم",
@@ -73,17 +71,19 @@
     "assignmentDetailsAreHiddenWhileTheConnection": "تُخفى تفاصيل المهمة أثناء انقطاع الاتصال. تبقى مسوداتك العادية غير المرسلة في الذاكرة.",
     "retryAssignment": "إعادة محاولة المهمة",
     "loadingAssignment": "جارٍ تحميل المهمة…",
-    "appliedSearch": "البحث: {{search}}",
-    "appliedState": "الحالة: {{state}}",
-    "agreedNet": "{{amount}} صافي متفق عليه",
-    "proposedNet": "{{amount}} صافي مقترح",
     "thisShare": "لحصة هذه المهمة",
-    "confirmedSession": "جلسة مؤكدة: {{time}}",
-    "reported": "تم الإبلاغ عن {{percent}} · ",
-    "reportedComplete": "تم الإبلاغ عن إنجاز {{percent}}",
     "refreshFailure": "تعذر تحديث هذا العمل الآن.",
     "filterAssignments": "تصفية المهام",
-    "assignmentReference": "المهمة {{id}}"
+    "assignmentReference": "المهمة {{id}}",
+    "loadError": "تعذّر تحميل مهامك.",
+    "nextSession": "الجلسة التالية {{time}}",
+    "payUnavailable": "الأجر غير متاح",
+    "payAgreed": "متفق عليه",
+    "payDeclined": "مرفوض",
+    "payProposed": "مقترح · راجعه في الأرباح",
+    "reportedProgressPercent": "التقدّم المُبلَّغ عنه، {{percent}}",
+    "agreedNetRich": "<amount/> صافي متفق عليه",
+    "proposedNetRich": "<amount/> صافي مقترح"
   },
   "handoff": {
     "yourGameID": "معرّفك في اللعبة",
@@ -103,7 +103,10 @@
     "allBoosterSharesAndOrderPayTotals": "كل حصص المعززين وإجمالي أجر الطلب",
     "tryAgain": "حاول مرة أخرى",
     "weReChoosingYourBooster": "نعمل على اختيار معززك.",
-    "loading": "جارٍ التحميل…"
+    "loading": "جارٍ التحميل…",
+    "boosterLine": "المعزز: {{booster}}",
+    "assigned": "مُعيَّن",
+    "notAssigned": "غير مُعيَّن"
   },
   "calendar": {
     "staffingProfile": "ملف التوظيف",
@@ -142,7 +145,8 @@
     "unsavedSwitch": "لدى {{current}} تغييرات تقويم غير محفوظة. التبديل إلى {{next}} يتجاهل تلك التغييرات. لن تُنسخ إلى شخص آخر.",
     "thisPerson": "هذا الشخص",
     "stayWith": "البقاء مع {{name}}",
-    "zoneRich": "المنطقة الزمنية للتقويم: <zone>{{zone}}</zone>."
+    "zoneRich": "المنطقة الزمنية للتقويم: <zone>{{zone}}</zone>.",
+    "loadingCalendar": "جارٍ تحميل تقويمك…"
   },
   "bookings": {
     "aProposalReservesNothingUntilStaffConfirms": "لا يحجز المقترح أي وقت حتى يؤكده الموظفون. تلغي إعادة الجدولة الجلسة السابقة وتحتفظ بسجلها. لا تُطبق هنا رسوم أو تغييرات في السعر.",
@@ -192,7 +196,8 @@
     "reportedProgress": "التقدم المبلّغ عنه",
     "deliveryForecastNeedsReviewExecutionOrAssigned": "تحتاج توقعات التسليم إلى مراجعة: تغيّر التنفيذ أو الطاقة المخصصة. احتُفظ بالنطاق السابق للرجوع إليه.",
     "reportedRich": "التقدم المبلّغ عنه: <amount>{{percent}}</amount>",
-    "estimateRich": "تقدير التسليم الحالي: <start/> – <finish/>. لا يغيّر هذا الاتفاق المقبول."
+    "estimateRich": "تقدير التسليم الحالي: <start/> – <finish/>. لا يغيّر هذا الاتفاق المقبول.",
+    "customerScheduleChanged": "تغيّر جدول المعزِّز الخاص بك. سنؤكد موعد انتهاء جديدًا."
   },
   "readiness": {
     "beforeWorkCanStart": "قبل بدء العمل",
@@ -233,12 +238,13 @@
     "pay": "ادفع",
     "earnings": "الأرباح",
     "loadingPay": "جارٍ تحميل الأجر…",
-    "assignment": "· المهمة {{id}}",
     "noneActive": "لا توجد مهام نشطة.",
     "awaitingRelease": "متفق عليه، بانتظار الصرف",
     "loadOrders": "تعذر تحميل طلباتك المسندة.",
     "refreshOrders": "تعذر تحديث طلباتك المسندة.",
-    "loadPay": "تعذر تحميل أجرك."
+    "loadPay": "تعذر تحميل أجرك.",
+    "loadingToday": "جارٍ تحميل صفحة «اليوم»…",
+    "nextSessionAndPay": "الجلسة التالية والأجر"
   },
   "actions": {
     "booster": "معزّز",
@@ -323,12 +329,10 @@
     "saveDeliveryEstimate": "حفظ تقدير التسليم",
     "nextConfirmedSession": "الجلسة المؤكدة التالية",
     "sessionAgenda": "جدول الجلسات",
-    "yourNextSession": "جلستك التالية",
+    "yourNextSession": "الجلسة التالية",
     "upcomingSessions": "الجلسات القادمة",
-    "yourNearestConfirmedSessionForACurrentAssignment": "أقرب جلسة مؤكدة لمهمة حالية.",
     "proposalsNeedYourResponseAProposedTimeIsNotAConfirmedBooking": "تحتاج المقترحات إلى ردك. الوقت المقترح ليس حجزًا مؤكدًا.",
     "loadingSessions": "جارٍ تحميل الجلسات…",
-    "sessionsCouldNotBeLoadedRefreshToCheckYourSchedule": "تعذر تحميل الجلسات. حدّث للتحقق من جدولك.",
     "noUpcomingConfirmedSession": "لا توجد جلسة مؤكدة قادمة.",
     "noUpcomingSessionsOnThisPage": "لا توجد جلسات قادمة في هذه الصفحة.",
     "confirmed": "مؤكدة",
@@ -369,21 +373,11 @@
     "progress": "التقدم",
     "messagesProof": "الرسائل والإثبات",
     "sessions": "الجلسات",
-    "awaitingCompletionReview": "بانتظار مراجعة الإنجاز",
-    "allStatuses": "كل الحالات",
-    "active": "نشط",
-    "queued": "في قائمة الانتظار",
-    "inProgress": "قيد التنفيذ",
-    "onHold": "معلّق",
-    "completed": "مكتمل",
     "noAssignmentsMatchTheseFilters": "لا توجد مهام تطابق عوامل التصفية هذه.",
     "noAssignedWorkYetKeepYourAvailabilityCurrent": "لم يُسند إليك عمل بعد. حافظ على تحديث أوقاتك المتاحة.",
     "playOnAccount": "اللعب على الحساب",
     "playTogether": "اللعب معًا",
     "netAmountUnavailable": "المبلغ الصافي غير متاح",
-    "agreementAccepted": "قُبل الاتفاق",
-    "youDeclinedThisOffer": "رفضت هذا العرض",
-    "reviewPayAgreement": "مراجعة اتفاق الأجر",
     "calendarAvailability": "التقويم والتوفر",
     "boosterOverview": "نظرة عامة للمعزّز",
     "assignedWork": "المهام المسندة",
@@ -456,12 +450,12 @@
     "session": "الجلسة {{value}}: {{time}}.",
     "reviewSession": "مراجعة الجلسة {{value}}: {{time}}",
     "viewAssignment": "عرض المهمة {{order_id}} · {{game}}",
-    "reportedProgress": "التقدم المبلّغ عنه في {{game}}",
     "enterYour": "أدخل {{label}}.",
     "date": "تاريخ {{label}}",
     "time": "وقت {{label}}",
     "localTime": "{{label}} (التوقيت المحلي)",
-    "repeatedClockHour": "{{label}}: ساعة متكررة"
+    "repeatedClockHour": "{{label}}: ساعة متكررة",
+    "viewAssignmentService": "عرض المهمة {{id}} · {{service}} · {{game}}"
   },
   "bookingState": {
     "proposed": "مقترحة",
@@ -502,5 +496,13 @@
     "deleted": "محذوف",
     "missing": "مفقود",
     "unavailable": "غير متاح"
+  },
+  "removeWindow": {
+    "confirm": "هل تريد إزالة هذه الفترة؟ تبقى الجلسات المؤكدة بالفعل.",
+    "keep": "إبقاء",
+    "remove": "إزالة"
+  },
+  "workPresentation": {
+    "boost": "تعزيز"
   }
 }

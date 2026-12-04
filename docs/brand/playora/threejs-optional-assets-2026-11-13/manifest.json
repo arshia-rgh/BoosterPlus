@@ -1,0 +1,50 @@
+{
+  "created_date": "2026-11-13",
+  "timezone": "Asia/Tehran",
+  "generator": "built-in image_gen",
+  "status": "Optional generated candidates; not integrated or approved for publication",
+  "assets": [
+    {
+      "file": "01-dusk-terrace.png",
+      "kind": "optional_world_plate",
+      "use": "Optional confirmation-moment painting; inspect before use",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2636730,
+      "sha256": "b9737262879ed165575270ce7e97a67cf4c15ec01e2e7f05d46cbbca8c03c098",
+      "alpha": "opaque background",
+      "source_file": "/Users/arshia/.codex/generated_images/01a1d3c7-5a66-7332-a96f-6579dcb357dd/exec-97d32624-79de-47c2-aafa-40628f1510e7.png",
+      "provenance": "Generated from text; no supplied reference image; original fantasy scene brief",
+      "review_status": "Parent visually inspected generated output; final asset/usage choice belongs to designer",
+      "limitations": "Raster only; no mesh, depth map, normal map, rig or animation; not a rest-frame render of implemented Three.js geometry"
+    },
+    {
+      "file": "02-forest-world.png",
+      "kind": "optional_world_plate",
+      "use": "Original neutral alternate world; not an automatic replacement for MLBB art",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2976241,
+      "sha256": "54a2106bc78d83a985aad3a032febf7de0a1354c31b091600c10092f7f389532",
+      "alpha": "opaque background",
+      "source_file": "/Users/arshia/.codex/generated_images/01a1d3c7-5a66-7332-a96f-6579dcb357dd/exec-007531c1-10e9-4339-aab5-f0d9e8c929ef.png",
+      "provenance": "Generated from text; no supplied reference image; original fantasy scene brief",
+      "review_status": "Parent visually inspected generated output; final asset/usage choice belongs to designer",
+      "limitations": "Raster only; no mesh, depth map, normal map, rig or animation; not a rest-frame render of implemented Three.js geometry"
+    },
+    {
+      "file": "03-rank-ascent-reference.png",
+      "kind": "visual_reference_only",
+      "use": "Composition/material study; not a runtime scene, final poster or rank data",
+      "width": 1672,
+      "height": 941,
+      "bytes": 1831994,
+      "sha256": "095e30667c02e2657778c78b0d40b4b09f358c9c2795961b6df85d4fdc39f536",
+      "alpha": "opaque background",
+      "source_file": "/Users/arshia/.codex/generated_images/01a1d3c7-5a66-7332-a96f-6579dcb357dd/exec-acd433ad-31f5-44af-87a8-bdb84faaf768.png",
+      "provenance": "Generated from text; no supplied reference image; original fantasy scene brief",
+      "review_status": "Parent visually inspected generated output; final asset/usage choice belongs to designer",
+      "limitations": "Raster only; no mesh, depth map, normal map, rig or animation; not a rest-frame render of implemented Three.js geometry"
+    }
+  ]
+}

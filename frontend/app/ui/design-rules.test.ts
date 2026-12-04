@@ -36,8 +36,13 @@ it.each(files)("%s follows the design rules", (path) => {
   const media = [...css.matchAll(/(?:min|max)-width:\s*(\d+)px/g)].map(
     (match) => Number(match[1]),
   );
+  // 1200 (plan §9.2 PR-1) and 1440 (D2: ladder ≥ 84 px pitch; the
+  // configurator's 8/4 split starts there, BT-03 round 2).
   for (const width of media)
-    expect([480, 768, 1024, 1280], `media ${String(width)}px`).toContain(width);
+    expect(
+      [480, 768, 1024, 1200, 1280, 1440],
+      `media ${String(width)}px`,
+    ).toContain(width);
   expect(css, "max-width media query").not.toMatch(/@media[^{]*max-width/);
   if (!path.endsWith("ui/base.css"))
     expect(css, "!important").not.toMatch(/!important/);
@@ -235,7 +240,7 @@ it("never blurs what sits behind a dialog or surface (§6.4, §13.1)", async () 
   expect(offenders).toEqual([]);
 });
 
-it("sizes Direction C text with the eight type tokens only (§2.2, §13.2)", async () => {
+it("sizes Direction C text with the type tokens only: the eight of §2.2 plus the R-037 row title (§13.2)", async () => {
   // Every `@layer features` block, including the rebuilt parts of files that
   // still carry a legacy layer: font-size is a --fs-* token (or inherit / 0
   // for visually hidden text), never a raw or clamped value.
@@ -266,7 +271,8 @@ it("sizes Direction C text with the eight type tokens only (§2.2, §13.2)", asy
         .slice(open, end)
         .matchAll(/font-size:\s*([^;]+);/g))
         if (
-          !/^(?:var\(--fs-(?:display|h1|h2|h3|lead|body|small|micro)\)|inherit|0)$/.test(
+          // `--fs-numeral`: the P-2 tile plate numeral (build 27).
+          !/^(?:var\(--fs-(?:display|h1|h2|h3|title|numeral|lead|body|small|micro)\)|inherit|0)$/.test(
             value.trim(),
           )
         )
@@ -314,7 +320,7 @@ it("keeps storefront stylesheets on the type tokens in every layer (§2.2)", asy
     const css = readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     for (const [, value = ""] of css.matchAll(/font-size:\s*([^;]+);/g))
       if (
-        !/^(?:var\(--fs-(?:display|h1|h2|h3|lead|body|small|micro)\)|inherit|0)$/.test(
+        !/^(?:var\(--fs-(?:display|h1|h2|h3|title|lead|body|small|micro)\)|inherit|0)$/.test(
           value.trim(),
         )
       )
@@ -355,5 +361,31 @@ it("never reads a custom property that nothing defines (a silent fallback)", asy
       /var\(\s*(--[\w-]+)/g,
     ))
       if (!defined.has(name)) offenders.push(`${file}: ${name}`);
+  expect(offenders).toEqual([]);
+});
+
+it("keeps the done green a status dot only (register R-004)", async () => {
+  // Green is never a fill, pill, text colour, icon or button: only the
+  // status mark in list-rows.css reads it.
+  const { readFileSync, readdirSync, statSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const files: string[] = [];
+  const walk = (dir: string) => {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) walk(path);
+      else if (/\.(css|tsx?)$/.test(path) && !/\.test\.tsx?$/.test(path))
+        files.push(path);
+    }
+  };
+  for (const dir of ["app", "admin-app", "booster-app"]) walk(dir);
+  const offenders = files.filter(
+    (file) =>
+      !file.endsWith("ui/tokens.css") &&
+      !file.endsWith("ui/list-rows.css") &&
+      /var\(--(?:success|status-done|green-dot)\)/.test(
+        readFileSync(file, "utf8"),
+      ),
+  );
   expect(offenders).toEqual([]);
 });

@@ -1,0 +1,101 @@
+/* Featured offers (R-035), one row on home, the hub, the boosting list and
+   the shop: no badge (the section names them), the "Not reserved" note once
+   under the row, an auto-fill grid, whole-card links, champagne only on the
+   price and the figures of "N remaining" and "Ends in" in mono. */
+@layer features {
+  .home-offer-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+    gap: var(--space-4);
+    padding: 0;
+    list-style: none;
+  }
+  .home-offer {
+    position: relative;
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: var(--space-2);
+    block-size: 100%;
+    padding: var(--card-pad);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface-1);
+    transition: border-color var(--dur-fast) var(--ease-standard);
+  }
+  /* P-2: a featured card is a plate card: the plate of its kind on top,
+     then the copy, with no card border; the title underlines on hover. */
+  .home-offer.plate-card {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .home-offer.plate-card > .tile-plate {
+    justify-self: stretch;
+  }
+  @media (hover: hover) {
+    .plate-card .home-offer-link:hover {
+      text-decoration: underline;
+    }
+  }
+  .home-offer h3 {
+    font-size: var(--fs-h3);
+  }
+  /* The card owns its rhythm through its grid gap (round 7): no inherited
+     h3/p margins or the game shell's 1.7 paragraph leading, so the hub,
+     boosting list and shop card match home's. */
+  .home-offer > :is(h3, p) {
+    margin: 0;
+  }
+  .home-offer > p {
+    line-height: 1.55;
+  }
+  /* The whole card is one link through its title (DESIGN §6.7). */
+  .home-offer-link {
+    color: var(--text);
+    text-decoration: none;
+  }
+  .home-offer-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .home-offer-link:focus-visible {
+    outline: none;
+  }
+  .home-offer:has(.home-offer-link:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  @media (hover: hover) {
+    .home-offer:has(.home-offer-link:hover) {
+      border-color: var(--line-control);
+    }
+  }
+  .home-offer-price {
+    color: var(--money);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .home-offer-price del {
+    color: var(--text-subtle);
+    font-weight: 400;
+  }
+  .home-offer-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    font-variant-numeric: tabular-nums;
+  }
+  /* 16 px under the row everywhere, home included. */
+  .home-offer-grid + .home-offer-note {
+    margin-block: var(--space-4) 0;
+  }
+  .home-offer-detail {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+}

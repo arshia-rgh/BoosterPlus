@@ -82,11 +82,13 @@ export default function StaffControls({
   return (
     <ActionFields error={error} busy={busy}>
       <section className="chat-staff-controls">
-        <h3>
+        {/* Build-36 run: an h2 under the page h1 (axe heading-order); D2
+            keeps the h3 look. */}
+        <h2 className="section-heading">
           {t("staffControls.manageConversation", {
             defaultValue: "Manage conversation",
           })}
-        </h3>
+        </h2>
         {dirty && observed !== thread.version && (
           <p role="status">
             {t("support:staffControls.changed", {

@@ -85,7 +85,6 @@
     "reviewAndPublication": "Vérification et publication",
     "reviewPublish": "Vérifier et publier",
     "reviewSavedDraft": "Vérifiez le brouillon enregistré et ses contrôles de publication avant de publier.",
-    "revisionSuffix": "· révision {{revision}}",
     "saveChanges": "Enregistrer les modifications",
     "savedDraftPreview": "Aperçu du brouillon enregistré",
     "savedRevisionNumber": "Révision enregistrée {{revision}}",
@@ -101,7 +100,13 @@
     "variantSummary": "{{name}} · {{price}} · {{minimum}}–{{maximum}} heures",
     "viewReleaseHistory": "Voir l’historique des versions",
     "waitForTheCurrentActionToFinish": "Attendez la fin de l’action en cours avant de quitter.",
-    "youHaveUnsavedCatalogEdits": "Vous avez des modifications de catalogue non enregistrées."
+    "youHaveUnsavedCatalogEdits": "Vous avez des modifications de catalogue non enregistrées.",
+    "gameCatalogs": "Catalogues de jeux",
+    "gamesColumnGame": "Jeu",
+    "gamesColumnSlug": "Slug",
+    "gamesColumnStatus": "Statut",
+    "gamesColumnRevision": "Révision",
+    "viewGame": "Voir {{game}}"
   },
   "articlePromotionTarget": {
     "checkingSelectedArticle": "Vérification de l’article sélectionné…",
@@ -209,7 +214,25 @@
     "statusRevision": "· {{status}} · révision {{revision}}",
     "theEndInstantIsExclusiveEnterAn": "L’instant de fin est exclu. Saisissez un horodatage ISO avec fuseau horaire.",
     "yourDraftIsBasedOnTheLatest": "Votre brouillon repose sur la dernière révision enregistrée.",
-    "zeroMeansUnlimitedHeldAndRedeemedUses": "Zéro signifie illimité. Les utilisations réservées et consommées sont comptées sur toutes les révisions ; modifier ou rembourser un coupon ne réinitialise pas son utilisation."
+    "zeroMeansUnlimitedHeldAndRedeemedUses": "Zéro signifie illimité. Les utilisations réservées et consommées sont comptées sur toutes les révisions ; modifier ou rembourser un coupon ne réinitialise pas son utilisation.",
+    "viewCode": "Voir {{code}}",
+    "facts": {
+      "all": "Tous",
+      "none": "Aucun",
+      "name": "Nom",
+      "status": "Statut",
+      "statusValue": "{{status}} · révision {{revision}}",
+      "discount": "Remise",
+      "fixedAmount": "{{value}} unités mineures {{currency}}",
+      "minimumSubtotal": "Sous-total minimum (unités mineures)",
+      "maximumDiscount": "Remise maximale (unités mineures)",
+      "games": "Jeux",
+      "services": "Services",
+      "packages": "Forfaits",
+      "categories": "Catégories",
+      "runs": "Période",
+      "runsRange": "Du <start/> au <end/>"
+    }
   },
   "couponValidation": {
     "chooseAtLeastOneCategory": "Choisissez au moins une catégorie.",

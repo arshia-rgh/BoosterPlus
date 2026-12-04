@@ -82,7 +82,7 @@
     "replaceMyExistingRecoveryCodes": "Remplacer mes codes de récupération actuels",
     "activeSessions": "Sessions actives",
     "sessionInformationDidNotMatchThisWorkspace": "Les informations de session ne correspondent pas à cet espace. Actualisez cette page avant de réessayer.",
-    "noActiveSessionsWereReturnedRefreshTo": "Aucune session active n’a été renvoyée. Actualisez pour vérifier votre connexion.",
+    "noActiveSessionsWereReturnedRefreshTo": "Aucune session active trouvée. Actualisez pour vérifier votre connexion.",
     "signOutEverywhere": "Se déconnecter partout",
     "signOutThisAccountEverywhere": "Déconnecter ce compte partout",
     "accountSettings": "Paramètres du compte",
@@ -112,11 +112,7 @@
     "yourVerifiedEmailRemainsAvailableAllSessions": "Votre adresse e-mail vérifiée reste utilisable. Toutes les sessions prendront fin.",
     "disconnectGoogleAndSignOut": "Déconnecter Google et se déconnecter",
     "signOut": "Se déconnecter",
-    "signInSteps": "Étapes de connexion",
-    "1VerifyEmailOrGoogle": "1 · Vérifier par e-mail ou Google",
-    "2VerifyAuthenticator": "2 · Vérifier l’authentificateur",
     "loadingYourWorkspace": "Chargement de votre espace…",
-    "googleSignInIsCurrentlyUnavailableContinueWith": "La connexion Google est indisponible pour le moment. Continuez avec votre e-mail.",
     "enterYourAuthenticatorCodeToFinishSigning": "Saisissez le code de votre authentificateur pour terminer la connexion.",
     "youDoNotHaveAccessToThis": "Vous n’avez pas accès à ce portail.",
     "boosterWorkspaceShortcuts": "Raccourcis de l’espace booster",
@@ -162,7 +158,6 @@
     "ifYouHaveNoRemainingCodesContact": "Si vous n’avez plus de codes, contactez votre administrateur PLAYORA par votre canal habituel réservé au personnel pour faire examiner votre accès.",
     "weCouldnTLoadYourSessions": "Impossible de charger vos sessions.",
     "loadingSessions": "Chargement des sessions…",
-    "refreshSessions": "Actualiser les sessions",
     "thisDevice": "Cet appareil",
     "otherSession": "Autre session",
     "signOutThisDevice": "Déconnecter cet appareil",
@@ -175,8 +170,6 @@
     "emailPreferencesSaved": "Préférences d’e-mail enregistrées.",
     "activeSessionsAndSignOutOptions": "Sessions actives et options de déconnexion",
     "emailAndLinkedGoogleAccount": "E-mail et compte Google associé",
-    "adminSignInTitle": "Connexion à l’administration",
-    "proSignInTitle": "Connexion à l’espace Pro",
     "signInToPLAYORAAdmin": "Se connecter à PLAYORA Admin",
     "signInToPLAYORAPro": "Se connecter à PLAYORA Pro",
     "signInToPLAYORA": "Se connecter à PLAYORA",
@@ -189,7 +182,6 @@
     "connectionUnavailable": "Connexion indisponible",
     "checkingConnection": "Vérification de la connexion…",
     "retryConnection": "Réessayer la connexion",
-    "signInOrCreateYourAccount": "Connectez-vous ou créez votre compte",
     "needAccessToThisWorkspace": "Besoin d’accéder à cet espace de travail ?",
     "saveYourRecoveryCodesToFinishSigning": "Enregistrez vos codes de récupération pour terminer la connexion.",
     "openingYourWorkspace": "Ouverture de votre espace de travail…",
@@ -214,9 +206,14 @@
     "verified": "Vérifié",
     "emailOrderUpdates": "M’envoyer les mises à jour de commande par e-mail",
     "googleWorkspaceUnavailable": "Ce compte Google n’a pas accès à l’espace « {{portal}} ». Demandez au propriétaire d’ajouter votre compte à cet espace ou de rétablir votre accès.",
-    "staffSignInInstructions": "Connectez-vous à l’espace « {{portal}} » avec le compte ajouté par le propriétaire. Après la vérification par e-mail ou via Google, confirmez votre identité avec votre application d’authentification.",
+    "staffSignInInstructions": "Utilisez le compte « {{portal}} » auquel vous avez été invité. La vérification par e-mail ou via Google est suivie de votre application d’authentification.",
     "askWorkspaceAccess": "Demandez au propriétaire d’ouvrir {{group}} → {{section}}, de sélectionner l’espace « {{portal}} » et d’ajouter votre adresse e-mail. Un compte dans un autre espace ne donne pas accès à celui-ci.",
-    "boosterDestinations": "Ouvrez votre <orders>espace des commandes attribuées</orders> ou votre <calendar>calendrier de disponibilité</calendar>."
+    "boosterDestinations": "Ouvrez votre <orders>espace des commandes attribuées</orders> ou votre <calendar>calendrier de disponibilité</calendar>.",
+    "verify": "Vérifier",
+    "enterTheCodeFromYourAuthenticatorApp": "Saisissez le code de votre application d’authentification.",
+    "notYou": "Ce n’est pas vous ?",
+    "signingOut": "Déconnexion…",
+    "googleSignInIsUnavailableRightNow": "La connexion Google est indisponible pour le moment."
   },
   "mfaSetup": {
     "scanThisCodeWithYourAuthenticatorApp": "Scannez ce code avec votre application d’authentification, puis saisissez son code à six chiffres.",
@@ -230,7 +227,11 @@
   },
   "displayPreferences": {
     "languageAndTimes": "Langue et horaires",
-    "datesAndTimesUseYourDeviceSTimezone": "Les dates et heures suivent le fuseau horaire de votre appareil, sauf mention UTC."
+    "datesAndTimesUseYourDeviceSTimezone": "Les dates et heures suivent le fuseau horaire de votre appareil, sauf mention UTC.",
+    "motion": "Animations",
+    "appliesAtOnce": "S’applique immédiatement.",
+    "followDevice": "Suivre l’appareil",
+    "reduceMotion": "Réduire les animations"
   },
   "privateCopy": {
     "copied": "Copié.",
@@ -315,7 +316,6 @@
     "terms_required": "Acceptez les conditions de compte en vigueur pour continuer.",
     "identity_conflict": "Cette identité ne peut pas être associée ni modifiée. Connectez-vous d’abord avec votre méthode habituelle.",
     "rate_limited": "Trop de tentatives. Patientez quelques minutes avant de réessayer.",
-    "unknown": "L’opération n’a pas abouti. Réessayez. Si cela se reproduit, transmettez ce code à l’assistance : {{code}}.",
     "unavailable": "Le service est indisponible. Veuillez réessayer.",
     "connection": "Impossible de joindre PLAYORA. Vérifiez votre connexion et réessayez. Votre texte est toujours là.",
     "retryAfter": "Trop de tentatives. Réessayez après {{time}}.",
@@ -329,7 +329,9 @@
     "local_identity_confirmed_select_reveal_again_to": "Votre identité est confirmée. Sélectionnez à nouveau « Afficher » pour voir ces informations.",
     "local_finish_signing_in_to_this_workspace": "Terminez d’abord la connexion à cet espace de travail.",
     "local_verification_cancelled_you_can_continue_when": "Vérification annulée. Vous pouvez continuer lorsque vous êtes prêt.",
-    "local_your_sign_in_changed_review_this": "Votre connexion a changé. Vérifiez cette page à nouveau."
+    "local_your_sign_in_changed_review_this": "Votre connexion a changé. Vérifiez cette page à nouveau.",
+    "tryAgain": "L’opération n’a pas abouti. Réessayez.",
+    "tryAgainReference": "L’opération n’a pas abouti. Réessayez. Si cela se reproduit, transmettez cette référence à l’assistance : {{reference}}."
   },
   "portal": {
     "customer": "client",

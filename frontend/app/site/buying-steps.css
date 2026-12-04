@@ -1,0 +1,58 @@
+/* How buying works (home R-020 and How it works R-074): the four steps
+   drawn as the purchase stepper the buyer meets in review (DESIGN §6.5,
+   orders/purchase-steps.css): 24 px numbered nodes joined by one hairline,
+   not oversized numerals. */
+@layer features {
+  .home-steps {
+    display: grid;
+    max-inline-size: 40rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .home-steps li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    column-gap: var(--space-4);
+    row-gap: var(--space-1);
+    padding-block-end: var(--space-6);
+  }
+  .home-steps li:last-child {
+    padding-block-end: 0;
+  }
+  .home-steps li:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    inset-block: 32px var(--space-2);
+    inset-inline-start: 12px;
+    inline-size: 1px;
+    background: var(--line-control);
+  }
+  .home-steps li > :not(.home-step-number) {
+    grid-column: 2;
+  }
+  .home-steps h3 {
+    margin: 0;
+    font-size: var(--fs-h3);
+    line-height: 24px;
+  }
+  .home-step-number {
+    grid-row: span 2;
+    display: inline-grid;
+    place-items: center;
+    inline-size: 24px;
+    block-size: 24px;
+    border: 1px solid var(--line-control);
+    border-radius: 50%;
+    color: var(--text-muted);
+    font-size: var(--fs-micro);
+    font-weight: 500;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .home-steps p {
+    margin: 0;
+    color: var(--text-muted);
+  }
+}

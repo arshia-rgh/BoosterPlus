@@ -1,3 +1,4 @@
+import "../../tests/dialog";
 import {
   act,
   fireEvent,
@@ -123,13 +124,19 @@ it("uses one visible Finance guard for policy and payout drafts after switching 
   await act(async () => {
     await router.navigate("/admin/orders");
   });
-  const prompt = await screen.findByRole("alert");
+  const prompt = await screen.findByRole("alertdialog");
   expect(prompt).toBeVisible();
-  expect(prompt).toHaveFocus();
   expect(
-    screen.getByRole("heading", { name: "Keep your Finance drafts?" }),
+    screen.getByRole("heading", {
+      name: "Leave without saving these changes?",
+    }),
+  ).toHaveFocus();
+  expect(
+    screen.getByRole("heading", {
+      name: "Leave without saving these changes?",
+    }),
   ).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Stay on Finance" }));
+  fireEvent.click(screen.getByRole("button", { name: "Stay" }));
   expect(payout).toHaveValue("Unsent settlement details");
   fireEvent.click(screen.getByRole("link", { name: "Payment policy" }));
   expect(policy).toHaveValue("Unsent policy title");
@@ -138,8 +145,8 @@ it("uses one visible Finance guard for policy and payout drafts after switching 
   await act(async () => {
     await router.navigate("/admin/orders");
   });
-  expect(await screen.findByRole("alert")).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Stay on Finance" }));
+  expect(await screen.findByRole("alertdialog")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Stay" }));
   fireEvent.click(screen.getByRole("link", { name: "Seller earnings" }));
   fireEvent.change(payout, { target: { value: "" } });
   await act(async () => {
@@ -167,23 +174,23 @@ it("guards payout cursor Back and removal while pending, then allows navigation 
   await act(async () => {
     await router.navigate(-1);
   });
-  expect(await screen.findByRole("alert")).toBeVisible();
+  expect(await screen.findByRole("alertdialog")).toBeVisible();
   expect(router.state.location.search).toContain("payoutAfter=current");
   expect(
-    screen.getByRole("button", { name: "Discard drafts and leave" }),
+    screen.getByRole("button", { name: "Leave without saving" }),
   ).toBeDisabled();
-  fireEvent.click(screen.getByRole("button", { name: "Stay on Finance" }));
+  fireEvent.click(screen.getByRole("button", { name: "Stay" }));
   fireEvent.click(
     screen.getByRole("button", { name: "Finish synthetic payout request" }),
   );
   await act(async () => {
     await router.navigate("/admin/finance/payments");
   });
-  expect(await screen.findByRole("alert")).toBeVisible();
+  expect(await screen.findByRole("alertdialog")).toBeVisible();
   expect(
-    screen.getByRole("button", { name: "Discard drafts and leave" }),
+    screen.getByRole("button", { name: "Leave without saving" }),
   ).toBeEnabled();
-  fireEvent.click(screen.getByRole("button", { name: "Stay on Finance" }));
+  fireEvent.click(screen.getByRole("button", { name: "Stay" }));
   expect(screen.getByLabelText("Payout review draft")).toHaveValue(
     "Pending review",
   );
@@ -196,5 +203,5 @@ it("guards payout cursor Back and removal while pending, then allows navigation 
   await waitFor(() => {
     expect(router.state.location.search).toContain("payoutAfter=older");
   });
-  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
 });

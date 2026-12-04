@@ -152,7 +152,6 @@
     "singleItem": "Un article"
   },
   "discountRow": {
-    "offEstimates": "{{percent}} de réduction sur les estimations",
     "tryAgain": "Réessayer",
     "discount": "Réduction",
     "review": "Vérifier",
@@ -176,7 +175,8 @@
     "discountRequest": "Demande de réduction",
     "discountRequestWaiting": "Demande de réduction en attente",
     "sellerRequested": "Le vendeur a demandé {{percent}} de réduction.",
-    "reviewRequest": "Examiner la demande de réduction de {{percent}}"
+    "reviewRequest": "Examiner la demande de réduction de {{percent}}",
+    "onEstimates": "{{offer}} sur les estimations"
   },
   "editor": {
     "discount": "Réduction",
@@ -251,7 +251,6 @@
     "notIncluded": "Non inclus",
     "quoteRequired": "Devis requis",
     "priceReviewRequired": "Révision du prix requise",
-    "discountedQuotes": "Devis avec {{offer}}",
     "pricePreview": "Aperçu des prix",
     "theBestAvailablePriceAppliesDiscountsDo": "Le meilleur prix disponible s’applique. Les réductions ne se cumulent pas.",
     "completeTheDiscountDetailsToPreviewPrices": "Complétez les détails de la réduction pour afficher les prix.",
@@ -273,7 +272,8 @@
     "showMore": "Afficher plus",
     "overlapCount_one": "Également couvert par {{countLabel}} offre",
     "overlapCount_many": "Également couvert par {{countLabel}} offres",
-    "overlapCount_other": "Également couvert par {{countLabel}} offres"
+    "overlapCount_other": "Également couvert par {{countLabel}} offres",
+    "onQuotes": "{{offer}} sur les devis"
   },
   "table": {
     "item": "Article",
@@ -388,8 +388,8 @@
     "expiresAt": "Expire le {{date}}",
     "openListing": "Ouvrir l’annonce",
     "priceChange": "Changement de prix",
-    "proposalUntil": "Le vendeur a demandé <offer>{{offer}}</offer> sur son prix initial, jusqu’au {{date}}.",
-    "proposalSold": "Le vendeur a demandé <offer>{{offer}}</offer> sur son prix initial, jusqu’à la vente.",
+    "proposalUntil": "Le vendeur a demandé <offer>{{percent}} de réduction</offer> sur son prix initial, jusqu’au {{date}}.",
+    "proposalSold": "Le vendeur a demandé <offer>{{percent}} de réduction</offer> sur son prix initial, jusqu’à la vente.",
     "originalAgreementAndProposedAmounts": "Accord initial et montants proposés",
     "payoutAmount": "Montant du versement",
     "agreementRate": "{{asset}} · taux convenu",

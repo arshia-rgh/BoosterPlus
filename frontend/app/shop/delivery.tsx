@@ -1,7 +1,9 @@
 import { localizedText } from "../i18n/message";
 import { OwnedTerm } from "../i18n/owned-term";
+import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
+import { PhoneEditNote } from "../admin/editor-lock";
 import {
   SupplierDelivery,
   SupplierFeedback,
@@ -14,6 +16,7 @@ import {
 } from "../ui/action-fields";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, type Location } from "../portal-router";
+import { sectionLocation } from "../ui/record-section";
 import { useRecordDraft } from "../ui/record-drafts";
 import { Action, ErrorNotice, Text } from "../catalog/controls";
 import { APIError, post, sessionSchema } from "../identity/api";
@@ -26,8 +29,6 @@ import {
 import { deliverySchema, recipientSchema, type ShopDelivery } from "./model";
 import { EvidenceChoice } from "./delivery-evidence";
 import { sessionEventMatches } from "../identity/portal";
-import { stateLabel } from "../orders/model";
-import { deliveryStateLabel } from "./labels";
 import { CustomerFinancialOutcome, LaterShopRefund } from "./wallet-refund";
 
 function DeliveryWork({
@@ -209,10 +210,18 @@ function DeliveryWork({
                 })}
         </p>
         <ErrorNotice error={error} />
+        {/* Round 14 (S2): a delivery decision is never taken from a phone
+            (R-088); the delivery's state above stays readable. */}
+        {active && (
+          <div data-phone-only>
+            <PhoneEditNote />
+          </div>
+        )}
         {active ? (
           <fieldset
             className="catalog-item"
             disabled={busy || unavailable || stale}
+            data-edit-entry
           >
             <legend className="ui-visually-hidden">
               {t("delivery.deliveryAction", {
@@ -351,7 +360,7 @@ export default function ShopDeliveryPanel({
   visible?: boolean;
   changed: () => void;
 }) {
-  const { t, formatNumber, formatMoney } = useI18n("shop");
+  const { t, i18n, formatNumber, formatMoney } = useI18n("shop");
   const [accessChanged, setAccessChanged] = useState(false);
   const [notice, setNotice] = useState<
     (NonNullable<SupplierNotice> & { orderID: string; userID: string }) | null
@@ -535,26 +544,29 @@ export default function ShopDeliveryPanel({
           <>
             <h4>{data.purchase.product.title}</h4>
             <p>
-              {t("delivery.purchaseSummary", {
-                defaultValue:
-                  "{{variant}} \u00b7 Quantity {{quantity}} \u00b7 {{amount}}",
-                variant: data.purchase.variant.label,
-                quantity: formatNumber(data.purchase.quantity),
-                amount: formatMoney(
-                  data.purchase.payable_minor ?? data.purchase.amount_minor,
-                  data.purchase.variant.currency,
-                ),
-              })}
+              <Trans
+                i18n={i18n}
+                t={t}
+                ns="shop"
+                i18nKey="delivery.purchaseSummary"
+                defaults={
+                  "{{variant}}\u00a0· Quantity {{quantity}}\u00a0· <money>{{amount}}</money>"
+                }
+                values={{
+                  variant: data.purchase.variant.label,
+                  quantity: formatNumber(data.purchase.quantity),
+                  amount: formatMoney(
+                    data.purchase.payable_minor ?? data.purchase.amount_minor,
+                    data.purchase.variant.currency,
+                  ),
+                }}
+                // AB2 (D1): the amount takes the money style.
+                components={{ money: <span className="money" /> }}
+              />
             </p>
+            {/* K7 (round 11): no Order or Delivery tile; they repeated the
+                one status pill, in lower case. */}
             <dl className="account-attributes">
-              <div>
-                <dt>{t("delivery.order", { defaultValue: "Order" })}</dt>
-                <dd>{stateLabel(data.order_state, t)}</dd>
-              </div>
-              <div>
-                <dt>{t("delivery.delivery", { defaultValue: "Delivery" })}</dt>
-                <dd>{deliveryStateLabel(data.state, t)}</dd>
-              </div>
               <div>
                 <dt>
                   {t("delivery.compatibility", {
@@ -562,8 +574,10 @@ export default function ShopDeliveryPanel({
                   })}
                 </dt>
                 <dd>
-                  {data.purchase.variant.region} ·{" "}
-                  {data.purchase.variant.platform} ·{" "}
+                  {data.purchase.variant.region}
+                  {"\u00a0· "}
+                  {data.purchase.variant.platform}
+                  {"\u00a0· "}
                   {data.purchase.variant.server}
                 </dd>
               </div>
@@ -673,6 +687,8 @@ export default function ShopDeliveryPanel({
                 </>
               ) : (
                 <Action
+                  // K7: the status card holds the one primary.
+                  variant="secondary"
                   disabled={
                     !visible ||
                     revealing ||
@@ -709,13 +725,16 @@ export default function ShopDeliveryPanel({
               </p>
             </section>
             <Link
-              className="button"
+              className="button secondary"
               preventScrollReset
               state={location.state}
-              to={{
-                pathname: location.pathname,
-                search: "?" + params.toString(),
-              }}
+              // Round 36 (AK1): a customer order's sections are paths (03
+              // §3.1); sectionLocation keeps ?section= for staff only.
+              to={sectionLocation(
+                location.pathname,
+                "?" + params.toString(),
+                "messages",
+              )}
             >
               {data.proof_message_id
                 ? t("delivery.viewDeliveryProofInMessages", {

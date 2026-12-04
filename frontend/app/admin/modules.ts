@@ -3,7 +3,8 @@ import type { IconName } from "../ui/icon";
 import { financeViewLabel } from "../payments/finance-views";
 
 /**
- * Admin modules, grouped as in 03 §2.5 (DESIGN §7.3). Each module has its
+ * Admin modules in six groups (R-082: Work, People, Money, Catalog & shop,
+ * Content, System), from 03 §2.5 (DESIGN §7.3). Each module has its
  * own icon. `owner` modules are hidden for other roles, never disabled.
  */
 export type AdminModule = {
@@ -19,7 +20,7 @@ export type AdminGroup = { label: string; modules: AdminModule[] };
 function moduleGroups(t: Translator): AdminGroup[] {
   return [
     {
-      label: t("admin:copy.workspace", { defaultValue: "Workspace" }),
+      label: t("admin:copy.work", { defaultValue: "Work" }),
       modules: [
         {
           href: "/admin",
@@ -105,7 +106,35 @@ function moduleGroups(t: Translator): AdminGroup[] {
       ],
     },
     {
-      label: t("admin:copy.catalog", { defaultValue: "Catalog" }),
+      label: t("admin:copy.money", { defaultValue: "Money" }),
+      modules: [
+        {
+          href: "/admin/finance",
+          label: t("admin:copy.finance", { defaultValue: "Finance" }),
+          icon: "bank",
+          keywords:
+            "payments withdrawals deposits wallets payouts earnings policy reconcile" +
+            " " +
+            t("admin:search.keywords14", {
+              defaultValue:
+                "payments withdrawals deposits wallets payouts earnings policy reconcile",
+            }),
+        },
+        {
+          href: "/admin/finance/cases",
+          label: t("admin:copy.refunds", { defaultValue: "Refunds" }),
+          icon: "arrow-u-up-left",
+          keywords:
+            "refund reviews cases" +
+            " " +
+            t("admin:search.keywords15", {
+              defaultValue: "refund reviews cases",
+            }),
+        },
+      ],
+    },
+    {
+      label: t("admin:copy.catalogShop", { defaultValue: "Catalog & shop" }),
       modules: [
         {
           href: "/admin/catalog",
@@ -134,11 +163,6 @@ function moduleGroups(t: Translator): AdminGroup[] {
             " " +
             t("admin:search.keywords9", { defaultValue: "seller requests" }),
         },
-      ],
-    },
-    {
-      label: t("admin:copy.commerce", { defaultValue: "Commerce" }),
-      modules: [
         {
           href: "/admin/shop",
           label: t("admin:copy.shopProducts", {
@@ -202,34 +226,6 @@ function moduleGroups(t: Translator): AdminGroup[] {
       ],
     },
     {
-      label: t("admin:copy.money", { defaultValue: "Money" }),
-      modules: [
-        {
-          href: "/admin/finance",
-          label: t("admin:copy.finance", { defaultValue: "Finance" }),
-          icon: "bank",
-          keywords:
-            "payments withdrawals deposits wallets payouts earnings policy reconcile" +
-            " " +
-            t("admin:search.keywords14", {
-              defaultValue:
-                "payments withdrawals deposits wallets payouts earnings policy reconcile",
-            }),
-        },
-        {
-          href: "/admin/finance/cases",
-          label: t("admin:copy.refunds", { defaultValue: "Refunds" }),
-          icon: "arrow-u-up-left",
-          keywords:
-            "refund reviews cases" +
-            " " +
-            t("admin:search.keywords15", {
-              defaultValue: "refund reviews cases",
-            }),
-        },
-      ],
-    },
-    {
       label: t("admin:copy.content", { defaultValue: "Content" }),
       modules: [
         {
@@ -275,7 +271,7 @@ function moduleGroups(t: Translator): AdminGroup[] {
       ],
     },
     {
-      label: t("admin:copy.operations", { defaultValue: "Operations" }),
+      label: t("admin:copy.system", { defaultValue: "System" }),
       modules: [
         {
           href: "/admin/reports",

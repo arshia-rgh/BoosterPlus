@@ -3,6 +3,7 @@ import { metadataTranslator } from "../brand/public-metadata";
 import type { PublicMetaArgs } from "../brand/public-metadata";
 import Identity from "../identity/identity";
 import OrderDetail from "../orders/detail";
+import { OrderBackLink } from "../orders/back-link";
 import {
   orderSections,
   readSection,
@@ -25,6 +26,13 @@ export function meta(args: PublicMetaArgs = {}) {
 export function loader({ request }: { request?: Request } = {}) {
   if (!request) return null;
   const url = new URL(request.url);
+  // A client-side navigation reaches this loader through React Router's
+  // single fetch, whose path ends in ".data" (`/orders/:id.data`). The
+  // redirect must name the page, never that data path (build 10).
+  url.pathname = url.pathname.replace(/\.data$/, "");
+  // React Router's own single-fetch parameter never reaches the address
+  // (round 8, F8).
+  url.searchParams.delete("_routes");
   const section = readSection(url.pathname, url.search);
   const known = orderSections.some((name) => name === section);
   // An unknown section never shows Overview under a wrong address.
@@ -54,6 +62,8 @@ export default function Page() {
     <Identity
       title={t("order.orderDetails", { defaultValue: "Order details" })}
       capability="account"
+      before={<OrderBackLink />}
+      afterSlot
     >
       <OrderDetail />
     </Identity>

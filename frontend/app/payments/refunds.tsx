@@ -1,7 +1,9 @@
 import { localizedText } from "../i18n/message";
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
+import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import { Disclosure } from "../ui/primitives/disclosure";
+import { PhoneEditNote } from "../admin/editor-lock";
 import { useEffect, useRef, useState } from "react";
 import {
   Action,
@@ -31,6 +33,7 @@ import { boundedTextIssue, useEditorValidation } from "../ui/editor-validation";
 import { refundProposalIssues } from "./transfer-validation";
 import { SellerSettlementReview } from "../resale/seller-settlement";
 import { walletAmount } from "./amount";
+import { separator } from "../ui/separators";
 import { WorkspaceDialog } from "../ui/detail-dialog";
 import { useRecordDraft } from "../ui/record-drafts";
 import { denied } from "../support/chat-state";
@@ -196,10 +199,11 @@ export function TransferRecord({
       <article className="finance-review-summary finance-wallet-refund">
         <div className="order-section-heading">
           <h3>
-            {t("refunds.refundUSD", {
-              defaultValue: "Refund · USD {{value}}",
-              value: walletAmount(record.amount, locale),
-            })}
+            {t("refunds.refund", { defaultValue: "Refund" })}
+            {separator}
+            <span className="money">
+              USD {walletAmount(record.amount, locale)}
+            </span>
           </h3>
           <strong className="order-state-label">
             {t("refunds.awaitingApproval", {
@@ -258,9 +262,15 @@ export function TransferRecord({
     <FieldValidation value={validation.validation}>
       <article className="catalog-section transfer-record">
         <h3>
-          {noun} ·{" "}
-          {wallet ? walletAmount(record.amount, locale) : record.amount}{" "}
-          {record.currency.toUpperCase()} · {destination}
+          {/* Z3: no wrapped line starts with "·". */}
+          {noun}
+          {separator}
+          <span className="money">
+            {wallet ? walletAmount(record.amount, locale) : record.amount}{" "}
+            {record.currency.toUpperCase()}
+          </span>
+          {separator}
+          {destination}
         </h3>
         {compactReview ? (
           <Disclosure
@@ -397,10 +407,21 @@ export function TransferRecord({
         {conversion && (
           <section>
             <h4>
-              {t("refunds.proposedWalletCreditUSD2", {
-                defaultValue: "Proposed wallet credit · USD {{amount}}",
-                amount: formatMinor(conversion.amount_minor),
-              })}
+              {/* Round 14 (S5): money is champagne (D1); value unchanged. */}
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="payments:refunds.proposedWalletCreditRich"
+                defaults="Proposed wallet credit · <amount/>"
+                values={{}}
+                components={{
+                  amount: (
+                    <span className="money">
+                      USD {formatMinor(conversion.amount_minor)}
+                    </span>
+                  ),
+                }}
+              />
             </h4>
             <p>{conversion.terms}</p>
             <p>
@@ -442,7 +463,7 @@ export function TransferRecord({
           !(wallet && !seller) &&
           !settlement?.required &&
           (wallet || converted || record.may_convert || (owner && !seller)) && (
-            <fieldset disabled={refreshing || busy}>
+            <fieldset disabled={refreshing || busy} data-edit-entry>
               <legend>
                 {wallet || converted
                   ? t("refunds.reviewWalletCredit", {
@@ -875,6 +896,7 @@ function WalletRefundApproval({
         {compact ? (
           <>
             <button
+              data-edit-entry
               className="button"
               type="button"
               aria-haspopup="dialog"
@@ -891,6 +913,7 @@ function WalletRefundApproval({
               })}
             </button>
             <WorkspaceDialog
+              money
               open={open && visible && !accessDenied}
               title={t("refunds.approveWalletRefund", {
                 defaultValue: "Approve wallet refund",
@@ -1314,6 +1337,7 @@ export default function Refunds({
     `${admin ? "/admin" : ""}/orders/${orderID}/refunds`,
     transfersSchema,
   );
+  useRefreshOnReturn(resource.reload);
   const reloadRefunds = resource.reload;
   useEffect(() => {
     // The order workspace keeps proposal drafts mounted across refreshes.
@@ -1408,21 +1432,25 @@ export default function Refunds({
               />
             ))}
             {hadCase && (
-              <Disclosure
-                className="order-detail-disclosure"
-                id={`refund-proposal-${orderID}`}
-                summary={t("refunds.proposeAnotherRefund", {
-                  defaultValue: "Propose another refund",
-                })}
-              >
-                <Proposal
-                  orderID={orderID}
-                  orderVersion={orderVersion}
-                  caseID={caseID}
-                  reload={resource.reload}
-                  disabled={blocked || !visible}
-                />
-              </Disclosure>
+              <>
+                <PhoneEditNote />
+                <Disclosure
+                  className="order-detail-disclosure"
+                  id={`refund-proposal-${orderID}`}
+                  summary={t("refunds.proposeAnotherRefund", {
+                    defaultValue: "Propose another refund",
+                  })}
+                  data-edit-entry
+                >
+                  <Proposal
+                    orderID={orderID}
+                    orderVersion={orderVersion}
+                    caseID={caseID}
+                    reload={resource.reload}
+                    disabled={blocked || !visible}
+                  />
+                </Disclosure>
+              </>
             )}
             <Disclosure
               className="order-detail-disclosure"
@@ -1470,13 +1498,17 @@ export default function Refunds({
         </h3>
       )}
       <ErrorNotice error={resource.error} />
-      <Action
-        variant="secondary"
-        disabled={resource.loading}
-        onClick={resource.reload}
-      >
-        {t("refunds.refreshRefunds", { defaultValue: "Refresh refunds" })}
-      </Action>
+      {/* R-013: no standing Refresh; a retry only after a failed read. The
+          history re-reads when the visitor returns to the page. */}
+      {!!resource.error && (
+        <Action
+          variant="secondary"
+          disabled={resource.loading}
+          onClick={resource.reload}
+        >
+          {t("refunds.refreshRefunds", { defaultValue: "Refresh refunds" })}
+        </Action>
+      )}
       {!resource.data ? (
         resource.loading ? (
           <p role="status">
@@ -1533,12 +1565,12 @@ export default function Refunds({
     <div className="order-refund-summary">
       {pending > 0 && (
         <p role="status">
-          {t("refunds.pendingReview", {
-            defaultValue:
-              pending === 1
-                ? "{{count, number}} refund record needs review. Open refund history for the current status and any proposed wallet credit."
-                : "{{count, number}} refund records need review. Open refund history for the current status and any proposed wallet credit.",
+          {t("refunds.stillOpen", {
             count: pending,
+            defaultValue_one:
+              "{{count, number}} refund is still open. Open Refund history for the status and any wallet credit offered to you.",
+            defaultValue_other:
+              "{{count, number}} refunds are still open. Open Refund history for the status and any wallet credit offered to you.",
           })}
         </p>
       )}

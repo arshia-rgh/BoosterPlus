@@ -38,13 +38,13 @@ const report: Report = {
 async function preview() {
   vi.mocked(post).mockResolvedValueOnce(report);
   render(<Reports />);
-  fireEvent.change(screen.getByLabelText("From date (UTC, inclusive)"), {
+  fireEvent.change(screen.getByLabelText("From"), {
     target: { value: "2026-09-01" },
   });
-  fireEvent.change(screen.getByLabelText("Until date (UTC, exclusive)"), {
+  fireEvent.change(screen.getByLabelText("Until"), {
     target: { value: "2026-10-01" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Preview report" }));
+  fireEvent.click(screen.getByRole("button", { name: "Apply" }));
   await screen.findByText("order-id");
 }
 it("downloads the exact reviewed page only after an explicit audit reason", async () => {
@@ -77,7 +77,7 @@ it("invalidates a preview when filters change", async () => {
   expect(
     screen.queryByRole("button", { name: "Download this page (.json)" }),
   ).not.toBeInTheDocument();
-  expect(screen.getByLabelText("Current status")).toHaveValue("");
+  expect(screen.getByLabelText("Status")).toHaveValue("");
 });
 it("rejects stale previews visibly and never downloads a guessed replacement", async () => {
   await preview();
@@ -120,13 +120,13 @@ it.each(SUPPORTED_LOCALES)(
         <Reports />
       </I18nProvider>,
     );
-    fireEvent.change(screen.getByLabelText("From date (UTC, inclusive)"), {
+    fireEvent.change(screen.getByLabelText("From"), {
       target: { value: "2026-09-01" },
     });
-    fireEvent.change(screen.getByLabelText("Until date (UTC, exclusive)"), {
+    fireEvent.change(screen.getByLabelText("Until"), {
       target: { value: "2026-10-01" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Preview report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
     await screen.findByText("order-id");
     const reason = screen.getByLabelText("Reason for export");
     fireEvent.change(reason, {
@@ -142,7 +142,7 @@ it.each(SUPPORTED_LOCALES)(
     expect(post).toHaveBeenCalledTimes(1);
     if (locale !== "en")
       expect(
-        screen.queryByRole("button", { name: "Preview report" }),
+        screen.queryByRole("button", { name: "Apply" }),
       ).not.toBeInTheDocument();
     vi.mocked(post).mockResolvedValueOnce({ report, audit_id: "audit" });
     const button = Array.from(view.container.querySelectorAll("button")).find(
@@ -182,13 +182,11 @@ it("retranslates existing date errors without changing the report draft", async 
       <Reports />
     </I18nProvider>,
   );
-  const start = screen.getByLabelText(french("pages.fromDateUTCInclusive"));
-  const end = screen.getByLabelText(french("pages.untilDateUTCExclusive"));
+  const start = screen.getByLabelText(french("pages.from"));
+  const end = screen.getByLabelText(french("pages.until"));
   fireEvent.change(start, { target: { value: "2026-10-02" } });
   fireEvent.change(end, { target: { value: "2026-10-01" } });
-  fireEvent.click(
-    screen.getByRole("button", { name: french("pages.previewReport") }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: french("pages.apply") }));
   expect(
     await screen.findAllByText(french("copy.chooseAnEndDateAfterTheStart")),
   ).not.toHaveLength(0);

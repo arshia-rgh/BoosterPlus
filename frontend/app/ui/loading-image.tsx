@@ -4,6 +4,7 @@ import {
   type ComponentProps,
   type ReactNode,
 } from "react";
+import { useI18n } from "../i18n/provider";
 import "./loading-image.css";
 type Props = ComponentProps<"img"> & { frame?: boolean; sources?: ReactNode };
 /** Decorative heroes keep their positioning; product media reserve a quiet frame. */
@@ -15,6 +16,7 @@ export function LoadingImage({
   sources,
   ...props
 }: Props) {
+  const { t } = useI18n("ui");
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   const ready = useCallback(
     (image: HTMLImageElement | null) => {
@@ -26,13 +28,18 @@ export function LoadingImage({
     },
     [ref],
   );
+  // R-030: native lazy loading and async decoding unless a caller asks
+  // otherwise; a failed picture is hidden, never a broken-image glyph.
   const image = (
     <img
+      loading="lazy"
+      decoding="async"
       {...props}
       alt={props.alt ?? ""}
       className={frame ? "loading-image-content" : props.className}
       ref={ready}
       data-image-loading={state !== "ready" ? "true" : undefined}
+      data-image-failed={state === "failed" ? "true" : undefined}
       onLoad={(event) => {
         setState("ready");
         onLoad?.(event);
@@ -59,7 +66,11 @@ export function LoadingImage({
     >
       {media}
       {state === "failed" && (
-        <span className="loading-image-fallback" aria-hidden="true" />
+        <span className="loading-image-fallback" aria-hidden="true">
+          {t("loadingImage.artworkUnavailable", {
+            defaultValue: "Artwork unavailable",
+          })}
+        </span>
       )}
     </span>
   );

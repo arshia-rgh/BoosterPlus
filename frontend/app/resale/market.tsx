@@ -10,8 +10,10 @@ import { BuyerBreakdown } from "./commission-fields";
 import { ConsentCheckbox } from "../ui/consent-checkbox";
 import { termsPage } from "../orders/consent-terms";
 import MarketFilters from "./market-filters";
+import { accountsQuery } from "./market-query";
 import AccountAlerts from "../availability/accounts";
 import { FavoriteButton } from "../orders/favorites";
+import "../ui/list-rows.css";
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { z } from "../validation";
 import {
@@ -60,17 +62,37 @@ import { Disclosure } from "../ui/primitives/disclosure";
 import { Icon } from "../ui/icon";
 import { MobileActionBar } from "../ui/mobile-action-bar";
 import "./marketplace.css";
-export function AccountMarket({ gameSlug }: { gameSlug?: string | undefined }) {
-  return gameSlug ? <GameMarket gameSlug={gameSlug} /> : <MarketResults />;
+import { TilePlateSkeleton } from "../ui/tile-plate";
+export type ListingsSeed = ResourceSeed<z.infer<typeof publicListingsSchema>>;
+export function AccountMarket({
+  gameSlug,
+  seed,
+}: {
+  gameSlug?: string | undefined;
+  /** The first page read by the route loader (round 7, CLS). */
+  seed?: ListingsSeed | null | undefined;
+}) {
+  return gameSlug ? (
+    <GameMarket gameSlug={gameSlug} seed={seed} />
+  ) : (
+    <MarketResults seed={seed} />
+  );
 }
 // Wanted accounts load once per game, independent of filters and pagination.
-function GameMarket({ gameSlug }: { gameSlug: string }) {
+function GameMarket({
+  gameSlug,
+  seed,
+}: {
+  gameSlug: string;
+  seed?: ListingsSeed | null | undefined;
+}) {
   const wanted = useWantedAccounts(gameSlug);
   const section = useWantedSection();
   return (
     <MarketResults
       key={gameSlug}
       gameSlug={gameSlug}
+      seed={seed}
       teaser={wanted.items.length > 0 && <WantedTeaser section={section} />}
       footer={
         !wanted.settled ? null : wanted.items.length ? (
@@ -90,10 +112,12 @@ function MarketResults({
   gameSlug,
   teaser,
   footer,
+  seed,
 }: {
   gameSlug?: string | undefined;
   teaser?: ReactNode;
   footer?: ReactNode;
+  seed?: ListingsSeed | null | undefined;
 }) {
   const { t } = useI18n("resale");
   const Container = gameSlug ? "section" : "main";
@@ -106,17 +130,12 @@ function MarketResults({
     .safeParse(navigation.state).success;
   const resultSummary = useRef<HTMLParagraphElement>(null);
   const after = params.get("after") ?? "";
-  const query = new URLSearchParams({
-    search: params.get("search") ?? "",
-    region: params.get("region") ?? "",
-    rank: params.get("rank") ?? "",
-    slug: gameSlug ?? params.get("slug") ?? "",
-    currency: params.get("currency") ?? "",
-    max_minor: params.get("max_minor") ?? "",
-    sort: params.get("sort") ?? (after ? "" : "newest"),
-    after,
-  }).toString();
-  const resource = useResource(`/accounts?${query}`, publicListingsSchema);
+  const query = accountsQuery(params, gameSlug);
+  const resource = useResource(
+    `/accounts?${query}`,
+    publicListingsSchema,
+    seed,
+  );
   const ready = !!resource.data && !resource.error;
   useEffect(() => {
     if (focusResults && ready) resultSummary.current?.focus();
@@ -162,115 +181,147 @@ function MarketResults({
           {teaser}
         </p>
       </div>
-      <MarketFilters
-        params={params}
-        gameSlug={gameSlug}
-        apply={(values) => {
-          setParams(new URLSearchParams({ ...serviceContext, ...values }), {
-            preventScrollReset: true,
-          });
-        }}
-        clear={() => {
-          setParams(serviceContext, { state: { filtersApplied: true } });
-        }}
-      />
-      <ErrorNotice error={resource.error} />
-      {resource.loading && (
-        <p role="status">
-          {t("market.loadingAvailableAccounts", {
-            defaultValue: "Loading available accounts…",
-          })}
-        </p>
-      )}
-      {!!resource.error && (
-        <Action onClick={resource.reload}>
-          {t("market.tryAccountsAgain", { defaultValue: "Try again" })}
-        </Action>
-      )}
-      {resource.data && !resource.error && (
-        <>
-          {/* Card titles are h3 under a section h2 (§2.3), like the
-              shop's "Products"; the game shell's h1 names the page. */}
-          {gameSlug && (
-            <h2 className="sr-only">
-              {t("market.listings", { defaultValue: "Listings" })}
-            </h2>
-          )}
-          <p
-            ref={resultSummary}
-            tabIndex={-1}
-            className="market-result-count"
-            role="status"
-          >
-            {t("market.accountResults", {
-              defaultValue: "{{count, number}} accounts in this view",
-              count: resource.data.items.length,
-            })}
-            {resource.data.next
-              ? t("market.moreAvailable", { defaultValue: " · More available" })
-              : ""}
-          </p>
-          <div className="account-card-grid">
-            {resource.data.items.map((row) => (
-              <AccountCard
-                key={row.id}
-                listing={row}
-                heading={CardHeading}
-                market={query}
-                globalMarket={!gameSlug}
-              />
-            ))}
-          </div>
-          {!resource.data.items.length && (
-            <p>
-              {[
-                "search",
-                "region",
-                "rank",
-                "slug",
-                "currency",
-                "max_minor",
-              ].some((key) => params.get(key)?.trim())
-                ? t("market.noAvailableAccountsMatchTheseFilters", {
-                    defaultValue: "No available accounts match these filters.",
-                  })
-                : after
-                  ? t("market.thereAreNoMoreAccountsInThis", {
-                      defaultValue: "There are no more accounts in this view.",
-                    })
-                  : t("market.noAccountsAreAvailableRightNow", {
-                      defaultValue: "No accounts are available right now.",
-                    })}
-            </p>
-          )}
-          {resource.data.next && (
-            <Action
-              onClick={() => {
-                pageAfter(resource.data?.next ?? "");
+      {(() => {
+        const list = (
+          <>
+            <MarketFilters
+              params={params}
+              gameSlug={gameSlug}
+              apply={(values) => {
+                setParams(
+                  new URLSearchParams({ ...serviceContext, ...values }),
+                  {
+                    preventScrollReset: true,
+                  },
+                );
               }}
+              clear={() => {
+                setParams(serviceContext, { state: { filtersApplied: true } });
+              }}
+            />
+            <ErrorNotice error={resource.error} />
+            {resource.loading && (
+              // The count line and one card in the real grid, so the listings that
+              // replace them do not push the page down (CLS; DESIGN §15.6 item 31).
+              <div role="status">
+                <span className="ui-visually-hidden">
+                  {t("market.loadingAvailableAccounts", {
+                    defaultValue: "Loading available accounts…",
+                  })}
+                </span>
+                <p className="market-result-count" aria-hidden="true">
+                  {"\u00a0"}
+                </p>
+                <div
+                  className="account-card-grid plate-grid"
+                  aria-hidden="true"
+                >
+                  <TilePlateSkeleton />
+                </div>
+              </div>
+            )}
+            {!!resource.error && (
+              <Action onClick={resource.reload}>
+                {t("market.tryAccountsAgain", { defaultValue: "Try again" })}
+              </Action>
+            )}
+            {resource.data && !resource.error && (
+              <>
+                {/* Card titles are h3 under a section h2 (§2.3), like the
+                    shop's "Products"; the game shell's h1 names the page. */}
+                {gameSlug && (
+                  <h2 className="sr-only">
+                    {t("market.listings", { defaultValue: "Listings" })}
+                  </h2>
+                )}
+                <p
+                  ref={resultSummary}
+                  tabIndex={-1}
+                  className="market-result-count"
+                  role="status"
+                >
+                  {t("market.accountResults", {
+                    defaultValue: "{{count, number}} accounts in this view",
+                    count: resource.data.items.length,
+                  })}
+                  {resource.data.next
+                    ? t("market.moreAvailable", {
+                        defaultValue: " · More available",
+                      })
+                    : ""}
+                </p>
+                <div className="account-card-grid plate-grid">
+                  {resource.data.items.map((row) => (
+                    <AccountCard
+                      key={row.id}
+                      listing={row}
+                      heading={CardHeading}
+                      market={query}
+                      globalMarket={!gameSlug}
+                    />
+                  ))}
+                </div>
+                {!resource.data.items.length && (
+                  <p>
+                    {[
+                      "search",
+                      "region",
+                      "rank",
+                      "slug",
+                      "currency",
+                      "max_minor",
+                    ].some((key) => params.get(key)?.trim())
+                      ? t("market.noAvailableAccountsMatchTheseFilters", {
+                          defaultValue:
+                            "No available accounts match these filters.",
+                        })
+                      : after
+                        ? t("market.thereAreNoMoreAccountsInThis", {
+                            defaultValue:
+                              "There are no more accounts in this view.",
+                          })
+                        : t("market.noAccountsAreAvailableRightNow", {
+                            defaultValue:
+                              "No accounts are available right now.",
+                          })}
+                  </p>
+                )}
+                {resource.data.next && (
+                  <Action
+                    onClick={() => {
+                      pageAfter(resource.data?.next ?? "");
+                    }}
+                  >
+                    {t("market.moreAccounts", {
+                      defaultValue: "More accounts",
+                    })}
+                  </Action>
+                )}
+              </>
+            )}
+            {after && (
+              <Action
+                onClick={() => {
+                  pageAfter("");
+                }}
+              >
+                {t("market.firstAccounts", { defaultValue: "First accounts" })}
+              </Action>
+            )}
+            <Disclosure
+              className="market-alerts"
+              summary={t("market.getNotifiedAboutAccounts", {
+                defaultValue: "Get notified about accounts",
+              })}
             >
-              {t("market.moreAccounts", { defaultValue: "More accounts" })}
-            </Action>
-          )}
-        </>
-      )}
-      {after && (
-        <Action
-          onClick={() => {
-            pageAfter("");
-          }}
-        >
-          {t("market.firstAccounts", { defaultValue: "First accounts" })}
-        </Action>
-      )}
-      <Disclosure
-        className="market-alerts"
-        summary={t("market.getNotifiedAboutAccounts", {
-          defaultValue: "Get notified about accounts",
-        })}
-      >
-        <AccountAlerts {...(gameSlug ? { slug: gameSlug } : {})} />
-      </Disclosure>
+              <AccountAlerts {...(gameSlug ? { slug: gameSlug } : {})} />
+            </Disclosure>
+          </>
+        );
+        // AF4 (P-6): on the all-games list the results are one sunken band
+        // under the heading; inside a game the shell's band holds them.
+        return gameSlug ? list : <div className="market-band">{list}</div>;
+      })()}
       {footer}
     </Container>
   );
@@ -446,7 +497,7 @@ function Purchase({
         <p role="status">
           {t("market.thisAccountIsItCannotBe", {
             defaultValue:
-              "This account is {{state}}. It cannot be reserved right now.",
+              "This account is {{state}} and can’t be reserved right now.",
             state: resaleState(listing.state, t),
           })}
         </p>
@@ -727,6 +778,21 @@ export function AccountProduct({
     (!gameSlug || resource.data.slug === gameSlug)
       ? resource.data
       : null;
+  const availabilityAction = useRef<HTMLButtonElement>(null);
+  const requestedListing = useRef<string | null>(null);
+  function refreshAvailability() {
+    requestedListing.current = id;
+    resource.reload();
+  }
+  useEffect(() => {
+    if (resource.loading || requestedListing.current !== id) return;
+    requestedListing.current = null;
+    const action = availabilityAction.current;
+    if (action && document.activeElement === document.body) {
+      action.focus({ preventScroll: true });
+      action.scrollIntoView({ block: "center" });
+    }
+  }, [id, resource.loading, resource.error, listing]);
   const back = (
     <Link
       aria-label={
@@ -750,11 +816,14 @@ export function AccountProduct({
     </Link>
   );
   const refresh = (
+    // R-072, P-3: a text button, a purchase precondition rather than a
+    // data refresh; the account still refreshes on focus and visibility.
     <button
+      ref={availabilityAction}
       type="button"
-      className="button compact secondary account-secondary-action"
+      className="list-text-button"
       disabled={resource.loading}
-      onClick={resource.reload}
+      onClick={refreshAvailability}
     >
       {t("market.refreshAvailabilityTerms", {
         defaultValue: "Refresh availability & terms",
@@ -791,9 +860,15 @@ export function AccountProduct({
         </p>
       )}
       {!!resource.error && (
-        <Action onClick={resource.reload}>
+        <button
+          ref={availabilityAction}
+          type="button"
+          className="button compact"
+          onClick={refreshAvailability}
+          disabled={resource.loading}
+        >
           {t("market.tryAccountAgain", { defaultValue: "Try account again" })}
-        </Action>
+        </button>
       )}
       {resource.data && gameSlug && resource.data.slug !== gameSlug && (
         <p role="status">
@@ -819,12 +894,15 @@ export function AccountProduct({
           }
           help={
             <>
-              <div className="catalog-actions">
+              {/* R-072: the two secondary actions are text buttons in one
+                  row under the primary, with the support link. */}
+              <div className="catalog-actions account-text-actions">
                 {refresh}
                 <FavoriteButton
                   kind="account"
                   slug={listing.slug}
                   pack={listing.id}
+                  text
                 />
                 <Link to={`/support?listing=${encodeURIComponent(listing.id)}`}>
                   {t("market.askAboutThisAccount", {

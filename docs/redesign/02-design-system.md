@@ -149,8 +149,8 @@ The previous scheme used violet for PLAYORA's move. Violet is removed (Direction
 }
 ```
 
-- **World** register: public discovery pages. Art inside apertures is allowed.
-- **Ledger** register: purchase steps, wallet, workspaces, settings, admin. **No art, no aperture**, no decorative imagery. This also satisfies the plain-panel decision (PANEL224).
+- **World** register: public discovery pages. Game art is allowed through a portal: inside apertures, or inside the 3D portal of a stage (DESIGN §5.6; [threejs-experience-spec.md](threejs-experience-spec.md), revised 13 November 2026).
+- **Ledger** register: purchase steps, wallet, workspaces, settings, admin. **No art, no aperture**, no decorative imagery — except the post-confirmation moment regions on the customer order record ([threejs-experience-spec.md](threejs-experience-spec.md) §10). Staff portals have no exception. This also satisfies the plain-panel decision (PANEL224).
 - **Portal identity** is shown by the portal name and symbol in the header, never by colour alone. All three portals share the same palette.
 
 ### 2.5 Forced colours and print
@@ -305,11 +305,12 @@ Native `<dialog>` and `popover` render in the top layer, so most z-index fights 
 ### 5.2 Rules
 
 1. Animate `transform` and `opacity` only. Colour and border-colour transitions are allowed for hover states.
-2. Every animation shows cause and effect. No idle loops, ambient drift or attention pulses.
+2. Every animation shows cause and effect. No attention pulses; no idle loops or ambient drift outside stages. Inside hero and hub stages only, bounded ambient motion is allowed in the Full tier ([threejs-experience-spec.md](threejs-experience-spec.md) §12.3; revised 13 November 2026).
 3. Animations are interruptible. A new state cancels the old animation and sets the final state explicitly. Correctness never depends on an `animationend` event.
 4. **Reduced motion**: `@media (prefers-reduced-motion: reduce)` and `html[data-motion="reduce"]` (the SSR default until hydration, from `ui/motion.ts`) set all durations to `0.01ms`, disable view transitions and scroll-driven animations, and show final states. One mechanism, in the `tokens` layer, covers everything. The audit found two competing mechanisms (§8, item 2).
-5. **Pause control.** Any motion that plays longer than 5 seconds (optional hero effect, video) has a visible Pause button, stops when off-screen, and stops when the tab is hidden. This depends on owner decision D3.
+5. **Pause control.** Any motion that plays longer than 5 seconds (stage ambient, video) has a visible Pause button, stops when off-screen, and stops when the tab is hidden. Confirmation moments have a Skip button. (D3, as revised 13 November 2026.)
 6. Stagger lists by 30 ms per item, maximum 8 items; the rest appear together.
+7. **Scenes.** One live renderer per document, demand rendering, scene camera driven by native scroll on the home story only, never text; see [threejs-experience-spec.md](threejs-experience-spec.md) §4, §6.4 and §12.
 
 ### 5.3 Standard interactions
 
@@ -587,7 +588,7 @@ Grid of thumbnails; opening shows a full-screen viewer dialog with previous/next
 
 #### RankStage (custom boost)
 
-See 04 §5.2 for the full spec. Two radio-card groups (current, target) with rank emblems; a stage showing both emblems in depth with the path between; star or point inputs as steppers (− / value / +) with direct number entry, bounds from the catalog.
+See 04 §5.2 for the full spec. Two radio-card groups (current, target) with rank emblems; a stage showing both emblems in depth with the path between; star or point inputs as steppers (− / value / +) with direct number entry, bounds from the catalog. The stage's live tiers render the Three.js **Rank Ascent** ([threejs-experience-spec.md](threejs-experience-spec.md) §8) from the same form state; this CSS stage is its static tier and fallback.
 
 #### Breadcrumbs
 
@@ -647,7 +648,7 @@ These are acceptance criteria for every component and page.
 | 1.4.12 Text spacing | No fixed-height text containers; layouts tested with increased spacing |
 | 1.4.13 Content on hover or focus | Tooltips dismissible with Escape, hoverable, persistent |
 | 2.1.1 / 2.1.2 Keyboard | Every function by keyboard; no traps (dialogs trap intentionally and release on close) |
-| 2.2.2 Pause, stop, hide | §5.2 rule 5 (depends on D3) |
+| 2.2.2 Pause, stop, hide | §5.2 rule 5 (D3, revised 13 November 2026); stage ambient Pause and moment Skip ([threejs-experience-spec.md](threejs-experience-spec.md) §13) |
 | 2.4.1 Bypass blocks | Skip link to a single `<main id="main">` owned by the layout, not by pages (fixes audit a11y item 6) |
 | 2.4.3 Focus order | DOM order matches visual order; route change moves focus to the h1 |
 | 2.4.7 / 2.4.11 Focus visible, not obscured | §6 ring; §4.5 scroll padding |

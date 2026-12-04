@@ -59,6 +59,18 @@
     line-height: 1.08;
     font-variant-numeric: tabular-nums;
   }
+  /* No amount: the item's name, set at the h2 step so long names wrap. */
+  .shop-amount-tile[data-name] {
+    padding-inline: var(--space-4);
+  }
+  .shop-amount-tile[data-name]::before {
+    content: attr(data-name);
+    color: var(--text);
+    font-size: var(--fs-h2);
+    font-weight: 560;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
   .shop-amount-tile span {
     color: var(--text-muted);
     font-size: var(--fs-small);
@@ -111,16 +123,21 @@
     color: var(--text-muted);
     font-size: var(--fs-small);
   }
+  /* R-069: the region notice is the amber caution style, never champagne
+     (champagne is for money only); the icon carries the amber. */
   .shop-detail-summary .shop-compatibility {
-    border-inline-start: 0;
+    border: 1px solid color-mix(in srgb, var(--warning) 40%, transparent);
     border-radius: var(--radius-sm);
-    background: var(--surface-2);
+    background: var(--warning-bg);
     color: var(--text);
   }
   .shop-compatibility > strong {
     display: flex;
     align-items: center;
     gap: var(--space-2);
+  }
+  .shop-compatibility > strong .icon {
+    color: var(--warning);
   }
 }
 
@@ -183,5 +200,48 @@
   }
   :is(.supplier-checkout, .shop-purchase) > .disclosure {
     margin-block-start: var(--space-stack);
+  }
+}
+
+/* R-067: a failed filter-options read is a quiet note above the filters:
+   muted text, the icon alone in --danger, a text button, the support
+   code behind "Details". */
+@layer features {
+  .shop-filter-error {
+    display: grid;
+    gap: var(--space-1);
+    margin-block-end: var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .shop-filter-error > p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+  }
+  .shop-filter-error-icon {
+    color: var(--danger);
+  }
+}
+
+/* R-068: on the item page the asset-2 picture fills the card aperture like
+   any item art; its <picture> wrapper takes no box of its own. */
+@layer features {
+  .shop-detail-art picture {
+    display: contents;
+  }
+  .shop-detail-art .shop-item-picture {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    max-inline-size: none;
+    aspect-ratio: auto;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    object-fit: contain;
   }
 }

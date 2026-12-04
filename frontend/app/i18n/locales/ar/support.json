@@ -51,13 +51,15 @@
   },
   "notifications": {
     "manageEmailPreferences": "إدارة تفضيلات البريد",
-    "refreshActivity": "تحديث النشاط",
     "noActivityNoticesYet": "لا توجد إشعارات نشاط بعد.",
-    "markRead": "تحديد كمقروء",
     "nextNotices": "الإشعارات التالية",
     "newestActivity": "أحدث نشاط",
-    "emailDisabled": ". تبقى التحديثات هنا عند تعطيل البريد.",
-    "orderReference": " · الطلب {{id}}"
+    "orderReference": " · الطلب {{id}}",
+    "emailOffNote": ". تظل التحديثات تظهر هنا عند إيقاف البريد الإلكتروني.",
+    "loadFailed": "تعذّر تحميل نشاطك.",
+    "unreadSuffix": "، غير مقروء",
+    "markingAllRead": "جارٍ التعليم كمقروء…",
+    "markAllRead": "تعليم الكل كمقروء"
   },
   "new": {
     "loading": "جارٍ التحميل…",
@@ -345,9 +347,7 @@
     "retrySameConversation": "إعادة محاولة المحادثة نفسها",
     "startConversation": "بدء المحادثة",
     "loadingActivity": "جارٍ تحميل النشاط…",
-    "couldNotLoadActivityUseRefreshActivityToTryAgain": "تعذر تحميل النشاط. استخدم «تحديث النشاط» لإعادة المحاولة.",
     "newSupportReply": "رد دعم جديد",
-    "read": "مقروء",
     "privateTheCustomerAndPLAYORASupportInternalNotesStayStaffOnly": "خاص: العميل ودعم PLAYORA. تبقى الملاحظات الداخلية للموظفين فقط.",
     "privateOnlyYouAndPLAYORASupportCanReadThis": "خاص: أنت ودعم PLAYORA فقط يمكنكم قراءة هذا.",
     "sharedTheCustomerTheAssignedBoosterAndPLAYORASupportInternalNotesStayStaffOnly": "مشترك: العميل والمعزز المعيّن ودعم PLAYORA. تبقى الملاحظات الداخلية للموظفين فقط.",
@@ -368,7 +368,6 @@
     "detailsActions": "التفاصيل والإجراءات",
     "details": "التفاصيل",
     "loadingEarlierMessages": "جارٍ تحميل الرسائل السابقة…",
-    "earlierMessages": "الرسائل السابقة",
     "staffProofInternal": "إثبات الموظفين · داخلي",
     "publishedProof": "إثبات منشور",
     "yourSessionChangedSignInAgainToReopenThisConversation": "تغيرت جلستك. سجّل الدخول مجددًا لفتح هذه المحادثة.",
@@ -422,8 +421,6 @@
     "openConversation": "فتح المحادثة",
     "openLinkedOrder": "فتح الطلب المرتبط",
     "openLinkedSubmission": "فتح طلب البيع المرتبط",
-    "refreshingInbox": "جارٍ تحديث صندوق الوارد…",
-    "refreshInbox": "تحديث صندوق الوارد",
     "noConversationsMatchTheseFilters": "لا توجد محادثات تطابق هذه المرشحات",
     "clearOrChangeTheFiltersToSeeMoreConversations": "امسح المرشحات أو غيّرها لرؤية المزيد من المحادثات.",
     "noMoreConversations": "لا توجد محادثات أخرى",
@@ -450,7 +447,8 @@
     "yourFinalPayWasSet": "تم تحديد أجرك النهائي",
     "yourPayWasReleased": "تم تحرير أجرك",
     "yourPlaySessionWasConfirmed": "تم تأكيد جلسة اللعب",
-    "yourWorkWasApproved": "تمت الموافقة على عملك"
+    "yourWorkWasApproved": "تمت الموافقة على عملك",
+    "showEarlierMessages": "عرض الرسائل السابقة"
   },
   "chatState": {
     "boosterAlias": "{{alias}} (معزز)",

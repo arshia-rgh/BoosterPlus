@@ -34,8 +34,8 @@
     min-inline-size: 18px;
     padding-inline: var(--space-1);
     border-radius: var(--radius-pill);
-    background: var(--action);
-    color: var(--on-action);
+    background: var(--text);
+    color: var(--canvas);
     font-size: var(--fs-micro);
     font-weight: 600;
     line-height: 18px;

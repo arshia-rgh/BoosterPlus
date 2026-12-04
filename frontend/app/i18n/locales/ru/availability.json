@@ -24,32 +24,31 @@
     "manageAvailabilityAlerts": "Управлять уведомлениями о доступности",
     "yourAvailabilityAlerts": "Ваши уведомления о доступности",
     "alertsDonTReserveAPackageOrPrice": "Уведомления не резервируют пакет или цену. До 50 активных уведомлений.",
-    "refreshAlerts": "Обновить уведомления",
     "nextAvailabilityAlerts": "Следующие уведомления о доступности",
     "newestAvailabilityAlerts": "Новые уведомления о доступности",
     "stopFor": "Отключить письма для {{label}}",
     "reactivateFor": "Снова включить письма для {{label}}",
-    "empty": "Подписок пока нет. <games>Посмотреть игры</games>."
+    "empty": "Оповещений пока нет. <games>Посмотреть игры</games>.",
+    "couldNotLoadYourAlerts": "Не удалось загрузить ваши оповещения."
   },
   "unsubscribe": {
     "stopPackageAvailabilityEmails": "Отключить письма о доступности пакетов",
     "checkingThisUnsubscribeLink": "Проверка ссылки для отписки…",
-    "confirmToStopEmailsForThePackage": "Подтвердите, что хотите отказаться от писем о доступности пакета, указанного в этой ссылке. Настройки уведомлений о заказах останутся прежними.",
+    "confirmToStopEmailsForThePackage": "Подтвердите, чтобы отключить письма о наличии для пакета из этой ссылки. Письма об обновлениях заказа это не затронет.",
     "stopTheseAvailabilityEmails": "Отключить эти письма о доступности",
     "theseAvailabilityEmailsAreStoppedAnEmail": "Вы отписались от этих писем о доступности. Письмо, которое уже было отправлено, ещё может прийти.",
-    "thisLinkIsNoLongerCurrentOr": "Ссылка устарела или уже была использована.",
+    "thisLinkIsNoLongerCurrentOr": "Срок действия этой ссылки истёк, или она уже использована.",
     "retryLinkCheck": "Повторить проверку ссылки",
     "signInToManageAllPackageAlerts": "Войти для управления всеми уведомлениями о пакетах"
   },
   "copy": {
     "useAPriceWithUpToTwoDecimalPlaces": "Укажите цену не более чем с двумя знаками после запятой.",
-    "capacityIsCurrentlyAvailableCheckTheOfferBeforeOrdering": "Сейчас есть свободная ёмкость; проверьте предложение перед заказом.",
     "currentlyUnavailable": "Сейчас недоступно.",
     "emailAlertsOn": "Почтовые уведомления включены",
     "emailAlertsPaused": "Почтовые уведомления приостановлены",
     "emailAlertsOff": "Почтовые уведомления отключены",
     "loadingAvailabilityAlerts": "Загрузка уведомлений о доступности…",
-    "couldNotLoadAvailabilityAlertsUseRefreshAlertsToTryAgain": "Не удалось загрузить уведомления о доступности. Нажмите «Обновить уведомления» для повтора."
+    "placesAreAvailableNow": "Места сейчас есть. Перед заказом проверьте предложение."
   },
   "consent": {
     "variant": "Присылайте письмо, когда этот вариант снова станет доступен. Я понимаю, что это не резервирует место и не гарантирует цену."

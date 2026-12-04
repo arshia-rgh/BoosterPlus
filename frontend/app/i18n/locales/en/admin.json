@@ -43,12 +43,13 @@
     "stoppedFor": "Future deliveries stopped for {{label}}.",
     "uploaderID": "Uploader account ID",
     "fileMissing": "This file is not on the current page. Change the filters or page to find it.",
-    "subscriptionMissing": "This subscription is not on the current page. Change the filters or page to find it."
+    "subscriptionMissing": "This subscription is not on the current page. Change the filters or page to find it.",
+    "lastSentAt": "Last sent <time>{{date}}</time>",
+    "neverSent": "Never sent"
   },
   "directory": {
     "profileErased": "Profile erased",
     "suspended": "Suspended",
-    "active": "Active",
     "loadingIdentities": "Loading identities…",
     "refreshDirectory": "Refresh directory",
     "directoryPages": "Directory pages",
@@ -56,7 +57,9 @@
     "filterBoosters": "Filter boosters",
     "filterStaff": "Filter staff",
     "accessName": "Access: {{name}}",
-    "missing": "This person is not on the current page. Change the search or page to find them."
+    "missing": "This person is not on the current page. Change the search or page to find them.",
+    "authenticatorOn": "Authenticator on",
+    "authenticatorOff": "Authenticator off"
   },
   "directoryFilters": {
     "filterThisList": "Filter this list"
@@ -87,7 +90,8 @@
     "approved": "Recovery for {{user}} approved.",
     "rejected": "Recovery for {{user}} rejected.",
     "destination": "Requested destination: {{email}}",
-    "decision": "Decision"
+    "decision": "Decision",
+    "phoneSummary": "Recovery for <ref/>: requested destination {{email}}."
   },
   "shell": {
     "staffNavigation": "Staff navigation",
@@ -105,7 +109,6 @@
     "admin": "Admin",
     "staffModules": "Staff modules",
     "collapseSidebar": "Collapse sidebar",
-    "useALargerScreenForEditing": "Use a larger screen for editing.",
     "sellerRequests": "{{countLabel}} seller requests waiting",
     "sellerRequests_one": "{{countLabel}} seller request waiting",
     "sellerRequests_other": "{{countLabel}} seller requests waiting",
@@ -114,7 +117,9 @@
     "moduleCount_one": "{{countLabel}} module",
     "moduleCount_other": "{{countLabel}} modules",
     "accountMenu": "Account menu, {{name}}",
-    "verifiedRole": "{{role}} · MFA verified"
+    "verifiedRole": "{{role}} · MFA verified",
+    "editingNeedsALargerScreen": "Editing needs a larger screen.",
+    "openThisPageOnAComputer": "Open this page on a computer to make changes."
   },
   "staffInvitation": {
     "createStaffAccess": "Create staff access",
@@ -229,17 +234,14 @@
     "throughUTCDay": "Through UTC day",
     "system": "System",
     "notApplicable": "Not applicable",
-    "workspace": "Workspace",
     "overview": "Overview",
     "orders": "Orders",
     "messages": "Messages",
     "calendar": "Calendar",
     "activity": "Activity",
-    "catalog": "Catalog",
     "catalogEditor": "Catalog editor",
     "coupons": "Coupons",
     "discounts": "Discounts",
-    "commerce": "Commerce",
     "shopProducts": "Shop products",
     "shopDeliveries": "Shop deliveries",
     "suppliers": "Suppliers",
@@ -254,7 +256,6 @@
     "siteContent": "Site content",
     "media": "Media",
     "reviews": "Reviews",
-    "operations": "Operations",
     "reports": "Reports",
     "jobs": "Jobs",
     "alerts": "Alerts",
@@ -283,7 +284,9 @@
     "suspendAccount": "Suspend account",
     "accountAccessRestored": "Account access restored.",
     "accountSuspended": "Account suspended.",
-    "customerID": "Customer ID"
+    "customerID": "Customer ID",
+    "work": "Work",
+    "catalogShop": "Catalog & shop"
   },
   "labels": {
     "identityChanged": "Account identity changed",

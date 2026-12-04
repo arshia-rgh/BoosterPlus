@@ -51,13 +51,15 @@
   },
   "notifications": {
     "manageEmailPreferences": "管理邮件偏好",
-    "refreshActivity": "刷新动态",
     "noActivityNoticesYet": "暂无动态通知。",
-    "markRead": "标为已读",
     "nextNotices": "下一页通知",
     "newestActivity": "最新动态",
-    "emailDisabled": "。关闭邮件后，更新仍会保留在此处。",
-    "orderReference": " · 订单 {{id}}"
+    "orderReference": " · 订单 {{id}}",
+    "emailOffNote": "。关闭电子邮件后，更新仍会显示在这里。",
+    "loadFailed": "无法加载你的动态。",
+    "unreadSuffix": "，未读",
+    "markingAllRead": "正在标记为已读…",
+    "markAllRead": "全部标为已读"
   },
   "new": {
     "loading": "加载中…",
@@ -341,9 +343,7 @@
     "retrySameConversation": "重试同一会话",
     "startConversation": "开始会话",
     "loadingActivity": "正在加载动态…",
-    "couldNotLoadActivityUseRefreshActivityToTryAgain": "无法加载动态。请点击“刷新动态”重试。",
     "newSupportReply": "新的支持回复",
-    "read": "已读",
     "privateTheCustomerAndPLAYORASupportInternalNotesStayStaffOnly": "私密：客户和 PLAYORA 支持。内部备注仍仅员工可见。",
     "privateOnlyYouAndPLAYORASupportCanReadThis": "私密：仅您和 PLAYORA 支持可阅读。",
     "sharedTheCustomerTheAssignedBoosterAndPLAYORASupportInternalNotesStayStaffOnly": "共享：客户、指定代练和 PLAYORA 支持。内部备注仍仅员工可见。",
@@ -364,7 +364,6 @@
     "detailsActions": "详情与操作",
     "details": "详情",
     "loadingEarlierMessages": "正在加载较早消息…",
-    "earlierMessages": "较早消息",
     "staffProofInternal": "员工凭证 · 内部",
     "publishedProof": "已发布凭证",
     "yourSessionChangedSignInAgainToReopenThisConversation": "您的会话状态已更改。请重新登录以打开此会话。",
@@ -418,8 +417,6 @@
     "openConversation": "打开会话",
     "openLinkedOrder": "打开关联订单",
     "openLinkedSubmission": "打开关联提交记录",
-    "refreshingInbox": "正在刷新收件箱…",
-    "refreshInbox": "刷新收件箱",
     "noConversationsMatchTheseFilters": "没有符合这些筛选条件的会话",
     "clearOrChangeTheFiltersToSeeMoreConversations": "清除或更改筛选条件以查看更多会话。",
     "noMoreConversations": "没有更多会话",
@@ -446,7 +443,8 @@
     "yourFinalPayWasSet": "您的最终报酬已确定",
     "yourPayWasReleased": "您的报酬已释放",
     "yourPlaySessionWasConfirmed": "您的游戏场次已确认",
-    "yourWorkWasApproved": "您的工作已获批准"
+    "yourWorkWasApproved": "您的工作已获批准",
+    "showEarlierMessages": "显示更早的消息"
   },
   "chatState": {
     "boosterAlias": "{{alias}}（代练）",

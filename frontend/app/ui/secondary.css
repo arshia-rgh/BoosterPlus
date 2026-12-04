@@ -27,8 +27,8 @@
     font-size: 0.8rem;
     color: var(--text-muted);
   }
+  /* Unread rows read by tone and their unread label, not a jade side tab. */
   .activity-list > li[data-unread="true"] {
-    border-inline-start: 3px solid var(--action);
     background: var(--surface-3);
   }
   .activity-state {
@@ -77,13 +77,13 @@
   }
   .booster-work-card > a {
     font-size: 1.1rem;
-    font-weight: 700;
+    font-weight: 600;
   }
   .booster-work-card > p {
     margin: 0;
     line-height: 1.6;
   }
-  .booster-work-card .status {
+  .booster-work-card .list-pill {
     align-self: start;
   }
   .booster-work-card time {
@@ -147,7 +147,7 @@
     padding: 0;
     margin-block: 0.8rem;
     color: var(--muted);
-    font-weight: 650;
+    font-weight: 600;
   }
   .secondary-workspace .record-status p {
     margin-block: 0.5rem;
@@ -176,6 +176,79 @@
     padding: 0;
     margin-bottom: 0.8rem;
     color: var(--muted);
-    font-weight: 650;
+    font-weight: 600;
+  }
+}
+
+/* Activity and notification rows (register R-016): one panel with hairline
+   separators; the whole row is the link, never underlined; unread is an
+   8 px jade dot; the time sits on the right; hover lifts to --surface-2. */
+@layer features {
+  /* Round 31: holds the open task's place while the jobs list loads, so the
+     panel (about 30rem) does not push the footer after first paint. */
+  .task-pending {
+    min-block-size: 30rem;
+  }
+  /* The record title and customer back link are available before its read.
+     Reveal the tabs with their content once the review arrives. */
+  [data-review-pending] .record-heading ~ * {
+    display: none;
+  }
+  .activity-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-block: var(--space-4) var(--space-2);
+  }
+  .activity-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--surface-1);
+    overflow: clip;
+  }
+  .activity-list > li + li {
+    border-block-start: 1px solid var(--line);
+  }
+  .activity-row {
+    display: grid;
+    grid-template-columns: var(--status-dot) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-3);
+    min-block-size: calc(var(--space-12) + var(--space-2));
+    padding: var(--space-3) var(--space-4);
+    color: var(--text);
+    text-decoration: none;
+    transition: background-color var(--dur-hover) var(--ease-out);
+  }
+  @media (hover: hover) {
+    .activity-row:hover {
+      background: var(--surface-2);
+    }
+  }
+  .activity-row:focus-visible {
+    outline-offset: -2px;
+  }
+  .activity-dot {
+    inline-size: var(--status-dot);
+    block-size: var(--status-dot);
+    border-radius: var(--radius-pill);
+  }
+  .activity-row[data-unread="true"] .activity-dot {
+    background: var(--text);
+  }
+  .activity-row[data-unread="false"] .activity-label {
+    color: var(--text-muted);
+  }
+  .activity-label {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .activity-row time {
+    color: var(--text-subtle);
+    font-size: var(--fs-micro);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 }

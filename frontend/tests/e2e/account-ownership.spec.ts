@@ -1,8 +1,10 @@
+import { tableFitProblems } from "./table-fit";
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { createServer, type Plugin, type ViteDevServer } from "vite";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { everySectionAxe } from "./section-axe";
 
 // Synthetic self-hosted ACCOUNTS175 fixture; no backend, account data or external request.
 const fixture = fileURLToPath(
@@ -73,6 +75,20 @@ async function capture(page: Page, name: string) {
     await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true });
 }
 
+// D7 and round 29: from 1280 the accounts and orders tables fit their
+// region, keep the sticky header, and break no header or reference mid-word.
+for (const path of ["/admin/accounts", "/admin/orders"])
+  for (const width of [1280, 1366, 1440])
+    test(`${path} table fits its region at ${String(width)}px`, async ({
+      page,
+    }, info) => {
+      test.skip(info.project.name !== "desktop", "desktop widths");
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`${origin}${path}`);
+      await expect(page.locator(".data-table tbody tr").first()).toBeVisible();
+      expect(await tableFitProblems(page)).toEqual([]);
+    });
+
 for (const width of [320, 390, 768, 1440]) {
   test(`inventory separates ownership at ${String(width)}px`, async ({
     page,
@@ -123,12 +139,15 @@ for (const width of [320, 390, 768, 1440]) {
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
     }
     // The create action is the page header's primary action (04 §14.1),
-    // a full-height tap target at every width.
+    // a full-height tap target. J2: below 768 creating is not offered.
     const add = page
       .locator(".page-heading-actions")
       .getByRole("link", { name: "Add a PLAYORA account" });
-    await expect(add).toBeVisible();
-    expect((await add.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+    if (width < 768) await expect(add).toBeHidden();
+    else {
+      await expect(add).toBeVisible();
+      expect((await add.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+    }
     const axe = await new AxeBuilder({ page })
       .include(".account-inventory")
       .analyze();
@@ -137,6 +156,37 @@ for (const width of [320, 390, 768, 1440]) {
   });
 }
 
+/**
+ * R-088 / Round 10 (H1): below 768 an admin editor shows its record header
+ * and the note card; its sections and fields are not shown.
+ */
+async function phoneEditorLocked(page: Page) {
+  await expect(
+    page.getByRole("note").filter({
+      hasText: "Editing needs a larger screen.",
+    }),
+  ).toBeVisible();
+  await expect(page.locator("h1.record-title")).toBeVisible();
+  await expect(page.locator(".record-sections")).toBeHidden();
+}
+/**
+ * Staff editing needs 768 px or more (R-088); the phone project runs these
+ * editing journeys at that narrowest editing width, with its touch input.
+ * Phone behaviour is covered by the phone branches above.
+ */
+async function editingViewport(page: Page) {
+  const size = page.viewportSize();
+  if (size && size.width < 768)
+    await page.setViewportSize({ width: 768, height: size.height });
+}
+/** The admin breadcrumb's parent link, which carries the list's filters. */
+function backToList(page: Page) {
+  return page
+    .getByRole("navigation", { name: "Breadcrumb" })
+    .getByRole("link", { name: "Accounts inventory" })
+    .filter({ visible: true })
+    .first();
+}
 test("ownership and status filters persist in the URL and through the editor", async ({
   page,
 }) => {
@@ -160,7 +210,8 @@ test("ownership and status filters persist in the URL and through the editor", a
   await expect(page.locator(".ownership-panel")).toContainText(
     "Listed for a seller",
   );
-  await page.locator(".context-back").click();
+  // The breadcrumb returns to the list with its filters (04 §14.2).
+  await backToList(page).click();
   await expect(page).toHaveURL(/\?owner=consignment&state=withdrawn$/);
   await expect(statusFilter(page)).toHaveValue("withdrawn");
   await page.goto(`${origin}/admin/accounts?owner=mine`);
@@ -195,6 +246,7 @@ test("empty and failed inventory states", async ({ page }, info) => {
 test("creates one private draft, recovering an uncertain result with the same request", async ({
   page,
 }, info) => {
+  await editingViewport(page);
   await page.goto(`${origin}/admin/accounts?stage=uncertain&owner=playora`);
   const add = page.getByRole("link", { name: "Add a PLAYORA account" });
   await add.click();
@@ -232,7 +284,8 @@ test("creates one private draft, recovering an uncertain result with the same re
   );
   await expect(page.getByText("Created by staff")).toBeVisible();
   expect(await page.evaluate(() => document.body.dataset.creates)).toBe("2");
-  await page.locator(".context-back").click();
+  // The breadcrumb returns to the list with its filters (04 §14.2).
+  await backToList(page).click();
   await expect(page).toHaveURL(/owner=playora/);
   await expect(
     page.getByRole("link", { name: "Mythic account, 120 heroes" }),
@@ -240,6 +293,7 @@ test("creates one private draft, recovering an uncertain result with the same re
 });
 
 test("a typed new listing asks before it is discarded", async ({ page }) => {
+  await editingViewport(page);
   await page.goto(`${origin}/admin/accounts`);
   await page.getByRole("link", { name: "Add a PLAYORA account" }).click();
   await page.getByLabel("Public account title").fill("Typed but unsaved");
@@ -269,6 +323,12 @@ for (const width of [390, 1440]) {
   }, info) => {
     await page.setViewportSize({ width, height: 1000 });
     await page.goto(`${origin}/admin/accounts/${id(1)}?section=details`);
+    if (width < 768) {
+      await phoneEditorLocked(page);
+      await expect(page.locator(".ownership-panel")).toBeHidden();
+      expect(await noOverflow(page)).toBe(true);
+      return;
+    }
     const panel = page.locator(".ownership-panel");
     await expect(panel).toContainText("PLAYORA-owned");
     await expect(panel).toContainText("Created by staff");
@@ -331,9 +391,17 @@ async function artworkUploads(page: Page) {
   });
 }
 
+test("every PLAYORA listing section keeps heading order (round 31)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(`${origin}/admin/accounts/${id(1)}?section=details`);
+  await everySectionAxe(page);
+});
 test("staff builds listing media from uploads and keeps the earlier gallery remove-only", async ({
   page,
 }, info) => {
+  await editingViewport(page);
   await artworkUploads(page);
   await page.goto(`${origin}/admin/accounts/${id(1)}?section=images`);
   await expect(page.getByText("Shown on account cards.")).toBeVisible();
@@ -382,6 +450,7 @@ test("staff builds listing media from uploads and keeps the earlier gallery remo
 test("publishes a ready PLAYORA listing and explains closed account sales", async ({
   page,
 }, info) => {
+  await editingViewport(page);
   await page.goto(
     `${origin}/admin/accounts/${id(1)}?section=publication&stage=ready`,
   );
@@ -421,6 +490,7 @@ for (const [n, origin_, wording] of [
   test(`seller-sourced editor keeps its seller sections: ${origin_}`, async ({
     page,
   }, info) => {
+    await editingViewport(page);
     await page.goto(`${origin}/admin/accounts/${id(n)}?section=details`);
     const panel = page.locator(".ownership-panel");
     await expect(panel).toContainText(origin_);
@@ -450,6 +520,7 @@ for (const [n, origin_, wording] of [
 test("create panel focuses its heading while games load, then the game list", async ({
   page,
 }, info) => {
+  await editingViewport(page);
   await page.goto(`${origin}/admin/accounts?stage=slow`);
   await page
     .getByRole("link", { name: "Add a PLAYORA account" })
@@ -496,6 +567,7 @@ for (const width of [320, 390, 768, 1440]) {
 test("record line, card summary and uploader use listing-specific wording", async ({
   page,
 }, info) => {
+  await editingViewport(page);
   await page.goto(`${origin}/admin/accounts/${id(5)}?section=details`);
   await expect(page.locator(".record-context-line span")).toHaveText("Paused");
   await expect(
@@ -544,6 +616,14 @@ for (const width of [390, 1280] as const)
     await page.goto(
       `${origin}/admin/accounts/${id(1)}?section=images&stage=media`,
     );
+    if (width < 768) {
+      await phoneEditorLocked(page);
+      await expect(
+        page.getByRole("heading", { name: "Listing media", exact: true }),
+      ).toBeHidden();
+      expect(await noOverflow(page)).toBe(true);
+      return;
+    }
     await expect(
       page.getByRole("heading", { name: "Listing media", exact: true }),
     ).toBeVisible();
@@ -613,6 +693,7 @@ for (const width of [390, 1280] as const)
 test("staff can save eleven skin names pasted on separate lines", async ({
   page,
 }) => {
+  await editingViewport(page);
   await page.goto(
     `${origin}/admin/accounts/${id(1)}?section=details&stage=skin_groups`,
   );
@@ -661,6 +742,14 @@ for (const width of [320, 390, 820, 1440])
     await page.goto(
       `${origin}/admin/accounts/${id(2)}?section=details&stage=seller_total`,
     );
+    if (width < 768) {
+      await phoneEditorLocked(page);
+      await expect(
+        page.getByRole("button", { name: "Use seller’s summary for review" }),
+      ).toBeHidden();
+      expect(await noOverflow(page)).toBe(true);
+      return;
+    }
     const heroes = page.getByLabel(/^Hero count/);
     const total = page.getByLabel(/^Total skins/);
     const follows = await heroes.evaluate(
@@ -720,7 +809,8 @@ for (const stage of ["seller_total_blank", "seller_total_old"])
   test(`a seller summary with no total keeps staff's value on ${stage}`, async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 390, height: 900 });
+    // R-088: editing needs 768 or more (the phone case is covered above).
+    await page.setViewportSize({ width: 768, height: 900 });
     await page.goto(
       `${origin}/admin/accounts/${id(2)}?section=details&stage=${stage}`,
     );

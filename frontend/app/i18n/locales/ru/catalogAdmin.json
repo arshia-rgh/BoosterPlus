@@ -85,7 +85,6 @@
     "reviewAndPublication": "Проверка и публикация",
     "reviewPublish": "Проверка и публикация",
     "reviewSavedDraft": "Перед публикацией проверьте сохранённый черновик и результаты проверок.",
-    "revisionSuffix": "· редакция {{revision}}",
     "saveChanges": "Сохранить изменения",
     "savedDraftPreview": "Предпросмотр сохранённого черновика",
     "savedRevisionNumber": "Сохранённая редакция {{revision}}",
@@ -101,7 +100,13 @@
     "variantSummary": "{{name}} · {{price}} · {{minimum}}–{{maximum}} ч.",
     "viewReleaseHistory": "Посмотреть историю версий",
     "waitForTheCurrentActionToFinish": "Перед выходом дождитесь завершения текущего действия.",
-    "youHaveUnsavedCatalogEdits": "В каталоге есть несохранённые изменения."
+    "youHaveUnsavedCatalogEdits": "В каталоге есть несохранённые изменения.",
+    "gameCatalogs": "Каталоги игр",
+    "gamesColumnGame": "Игра",
+    "gamesColumnSlug": "Слаг",
+    "gamesColumnStatus": "Статус",
+    "gamesColumnRevision": "Редакция",
+    "viewGame": "Просмотреть {{game}}"
   },
   "articlePromotionTarget": {
     "checkingSelectedArticle": "Проверка выбранной статьи…",
@@ -209,7 +214,25 @@
     "statusRevision": "· {{status}} · редакция {{revision}}",
     "theEndInstantIsExclusiveEnterAn": "Момент окончания не включается. Введите дату и время ISO с часовым поясом.",
     "yourDraftIsBasedOnTheLatest": "Ваш черновик основан на последней сохранённой редакции.",
-    "zeroMeansUnlimitedHeldAndRedeemedUses": "Ноль означает отсутствие лимита. Зарезервированные и использованные применения считаются по всем редакциям; изменение или возврат купона не сбрасывает счётчик."
+    "zeroMeansUnlimitedHeldAndRedeemedUses": "Ноль означает отсутствие лимита. Зарезервированные и использованные применения считаются по всем редакциям; изменение или возврат купона не сбрасывает счётчик.",
+    "viewCode": "Просмотреть {{code}}",
+    "facts": {
+      "all": "Все",
+      "none": "Нет",
+      "name": "Название",
+      "status": "Статус",
+      "statusValue": "{{status}} · редакция {{revision}}",
+      "discount": "Скидка",
+      "fixedAmount": "{{value}} мин. ед. {{currency}}",
+      "minimumSubtotal": "Минимальная промежуточная сумма (мин. ед.)",
+      "maximumDiscount": "Максимальная скидка (мин. ед.)",
+      "games": "Игры",
+      "services": "Услуги",
+      "packages": "Пакеты",
+      "categories": "Категории",
+      "runs": "Действует",
+      "runsRange": "С <start/> по <end/>"
+    }
   },
   "couponValidation": {
     "chooseAtLeastOneCategory": "Выберите хотя бы одну категорию.",

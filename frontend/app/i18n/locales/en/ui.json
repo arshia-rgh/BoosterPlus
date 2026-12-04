@@ -163,10 +163,10 @@
     "pages": "Pages",
     "resultsMore": "{{value}} {{noun}} · more on the next page",
     "results": "{{value}} {{noun}}",
-    "refreshing": "Refreshing…",
     "refresh": "Refresh",
     "resultCount": "Results: {{value}}",
-    "resultCountMore": "Results: {{value}} · more on the next page"
+    "resultCountMore": "Results: {{value}} · more on the next page",
+    "updating": "Updating…"
   },
   "loadingImage": {
     "artworkUnavailable": "Artwork unavailable",
@@ -183,7 +183,7 @@
     "discountedPrice": "Discounted price,",
     "originalPrice": "Original price",
     "originalTotal": "Original total",
-    "off": "{{percent}} off",
+    "off": "−{{percent}}",
     "optionDiscount": "{{label}} · {{now}} ({{discount}}, was {{original}})",
     "youSave": "You save {{amount}}",
     "discountEnds": "Discount ends",
@@ -204,12 +204,11 @@
     "dismiss": "Dismiss"
   },
   "recordDrafts": {
-    "discardDraftsAndLeave": "Discard drafts and leave",
-    "order": "order",
     "description": "Order sections keep unsent messages and delivery updates. Leaving this order discards them.",
     "pending": "An action is still running. Stay here until it finishes, or follow its recovery steps before you leave.",
-    "keepDrafts": "Keep your {{record}} drafts?",
-    "stay": "Stay on {{record}}"
+    "leaveTitle": "Leave without saving these changes?",
+    "stayButton": "Stay",
+    "leaveWithoutSaving": "Leave without saving"
   },
   "loading": {
     "page": "Loading your page…"
@@ -225,7 +224,8 @@
     "sections": "{{title}} sections"
   },
   "format": {
-    "atLeast": "At least {{value}}"
+    "atLeast": "At least {{value}}",
+    "updated": "Updated {{time}}"
   },
   "validation": {
     "maximumCharacters": "Use {{maximum, number}} characters or fewer."
@@ -250,5 +250,40 @@
     "support": "support",
     "media": "media"
   },
-  "unknown": "Unknown"
+  "unknown": "Unknown",
+  "identityRef": {
+    "namedLabel": "{{kind}} {{name}}, reference {{reference}}, copy full ID",
+    "label": "{{kind}} {{reference}}, copy full ID",
+    "copied": "Copied",
+    "fullId": "{{kind}} ID {{id}}",
+    "copiedStatus": "{{kind}} ID copied."
+  },
+  "numberStepper": {
+    "decrease": "Decrease {{label}}",
+    "increase": "Increase {{label}}"
+  },
+  "scenes": {
+    "skipAnimation": "Skip animation",
+    "playScene": "Play scene",
+    "pauseScene": "Pause scene",
+    "rotateItem": "Rotate the item",
+    "turnLeft": "Turn left",
+    "turnRight": "Turn right",
+    "resetView": "Reset view",
+    "animatedScenes": "Animated scenes",
+    "preferenceAuto": "Auto",
+    "preferenceOn": "On",
+    "preferenceOff": "Off"
+  },
+  "preview3d": {
+    "play": "Play 3D scene",
+    "pause": "Pause 3D scene",
+    "title": "Experimental 3D preview; not the approved design",
+    "badge": "3D preview",
+    "turnOff": "Turn off"
+  },
+  "editorLock": {
+    "title": "Editing needs a larger screen.",
+    "body": "Open this page on a computer to make changes."
+  }
 }

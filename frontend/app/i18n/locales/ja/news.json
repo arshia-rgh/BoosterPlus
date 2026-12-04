@@ -29,7 +29,8 @@
     "sourcesAttribution": "出典とクレジット",
     "readTheSource": "出典を読む",
     "codeExample": "コード例",
-    "videoUnavailable": "動画を利用できません。"
+    "videoUnavailable": "動画を利用できません。",
+    "coverImageSource": "カバー画像：{{source}}"
   },
   "editor": {
     "checkingArticleAccess": "記事へのアクセスを確認中…",
@@ -180,8 +181,8 @@
     "archiveAndRemovePublicArticle": "アーカイブして公開記事を削除",
     "thisArticleIsUnavailable": "この記事は利用できません",
     "newsCouldNotBeLoaded": "ニュースを読み込めませんでした",
-    "itMayNoLongerBePublishedYourGameAndNewsFiltersArePreserved": "公開が終了した可能性があります。ゲームとニュースの絞り込み条件は保持されています。",
-    "yourReadingContextIsPreservedRetryWhenTheConnectionIsAvailable": "閲覧状況は保持されています。接続が回復したら再試行してください。",
+    "itMayNoLongerBePublishedYourGameAndNewsFiltersArePreserved": "記事は取り下げられた可能性があります。ゲームとニュースの絞り込みはそのまま残っています。",
+    "yourReadingContextIsPreservedRetryWhenTheConnectionIsAvailable": "閲覧位置はそのまま残っています。オンラインに戻ったら再試行してください。",
     "retryNews": "ニュースを再読み込み",
     "checkingNews": "ニュースを確認中…",
     "chooseGame": "ゲームを選択",
@@ -326,5 +327,21 @@
     "previewEvent": "イベント{{version}}のリビジョンをプレビュー",
     "bodyBlock": "本文ブロック{{number}}",
     "articleDetails": "記事の詳細"
+  },
+  "card": {
+    "minRead_one": "{{count, number}}分で読めます",
+    "minRead_other": "{{count, number}}分で読めます"
+  },
+  "blockTitles": {
+    "paragraph": "段落",
+    "heading": "見出し",
+    "quote": "引用",
+    "code": "コード",
+    "link": "リンク",
+    "image": "画像",
+    "gallery": "画像の列",
+    "list": "リスト",
+    "table": "表",
+    "video": "動画"
   }
 }

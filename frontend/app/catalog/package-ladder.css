@@ -1,0 +1,48 @@
+/* R-063: the package's read-only ladder spans the left column with no
+   frame; "What's included" follows at the normal stack gap. */
+@layer features {
+  .package-ladder {
+    min-inline-size: 0;
+    margin-block-end: var(--space-stack);
+  }
+
+  /* Round 7 (D2): the ten-stop track needs stops at least 84 px apart.
+     Its pitch is about (width - 36) / 9, so that needs 792 px. A read-only
+     ladder in a narrower column states its two endpoints as the From and
+     To rows with the mini track instead, the same parts phones use, so
+     names and emblems never collide. That covers the package page's 747 px
+     column at every width, and the order record's status card below about
+     1200. */
+  :is(.package-ladder, .order-status-ladder) {
+    container: climb-ladder / inline-size;
+  }
+  @container climb-ladder (width < 792px) {
+    :is(.package-ladder, .order-status-ladder) .rank-ladder-track {
+      display: none;
+    }
+    :is(.package-ladder, .order-status-ladder) .rank-ladder-phone {
+      display: grid;
+    }
+  }
+
+  /* In a wide column the rows keep D2's tablet emblem size (56 px). */
+  @container climb-ladder (480px <= width < 792px) {
+    :is(.package-ladder, .order-status-ladder) .rank-ladder-row {
+      min-block-size: 72px;
+    }
+    :is(.package-ladder, .order-status-ladder)
+      .rank-ladder-row
+      .rank-goal-emblem {
+      --emblem-size: 56px;
+    }
+  }
+
+  /* Read-only rows state facts, so they carry no field stroke (unslop). */
+  .rank-ladder-phone[data-read-only] .rank-ladder-row {
+    border-color: transparent;
+  }
+  /* An endpoint keeps its rank and stars together ("Legend V ★0"). */
+  .rank-ladder[data-read-only] .rank-ladder-end {
+    white-space: nowrap;
+  }
+}

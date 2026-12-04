@@ -5,6 +5,7 @@ import {
   productActionVerb,
 } from "./labels";
 import { useI18n } from "../i18n/provider";
+import { joinSeparators } from "../ui/separators";
 import { useEditorLock } from "../admin/editor-lock";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { LocalTime } from "../ui/local-time";
@@ -371,8 +372,8 @@ function Editor({
           id={row.id}
           title={t("editor.product", { defaultValue: "Product" })}
           workspace="Admin workspace"
-          headingLevel={2}
           compactReference
+          pending={suspended}
           status={
             <>
               <strong>
@@ -383,11 +384,14 @@ function Editor({
                   })}
               </strong>
               <span>
-                {t("editor.stateRevision", {
-                  defaultValue: "{{state}} \u00b7 Revision {{revision}}",
-                  state: productStateLabel(row.state, t),
-                  revision: formatNumber(revision),
-                })}
+                {/* AB1: a state in plain words, never a raw key. */}
+                {joinSeparators(
+                  t("editor.stateRevision", {
+                    defaultValue: "{{state}} · Revision {{revision}}",
+                    state: productStateLabel(row.state, t),
+                    revision: formatNumber(revision),
+                  }),
+                )}
               </span>
             </>
           }
@@ -435,11 +439,11 @@ function Editor({
                   />
                   {stale && (
                     <section role="alert">
-                      <h3>
+                      <h2 className="section-heading">
                         {t("editor.aNewerRevisionIsAvailable", {
                           defaultValue: "A newer revision is available",
                         })}
-                      </h3>
+                      </h2>
                       <p>
                         {t("editor.yourDraftHasNotBeenOverwrittenReview", {
                           defaultValue:
@@ -475,19 +479,21 @@ function Editor({
                             revision: formatNumber(revision),
                           })}
                     </span>
-                    <Action
-                      disabled={
-                        locked ||
-                        routingDirty ||
-                        !dirty ||
-                        row.state === "archived"
-                      }
-                      onClick={() => void act("draft")}
-                    >
-                      {t("editor.saveProductDraft", {
-                        defaultValue: "Save product draft",
-                      })}
-                    </Action>
+                    <span data-edit-entry>
+                      <Action
+                        disabled={
+                          locked ||
+                          routingDirty ||
+                          !dirty ||
+                          row.state === "archived"
+                        }
+                        onClick={() => void act("draft")}
+                      >
+                        {t("editor.saveProductDraft", {
+                          defaultValue: "Save product draft",
+                        })}
+                      </Action>
+                    </span>
                     <Action
                       variant="secondary"
                       disabled={busy || loading}
@@ -501,6 +507,7 @@ function Editor({
                 </>
               )}
               <fieldset
+                data-editor-region
                 className="admin-record-content"
                 disabled={
                   locked ||
@@ -558,11 +565,11 @@ function Editor({
                 )}
                 {section === "publication" && (
                   <>
-                    <h3>
+                    <h2 className="section-heading">
                       {t("editor.reviewAndPublish", {
                         defaultValue: "Review and publish",
                       })}
-                    </h3>
+                    </h2>
                     <p>
                       {t("editor.saveYourReviewThenPreviewThatSaved", {
                         defaultValue:
@@ -615,9 +622,9 @@ function Editor({
               </fieldset>
               {section === "publication" && (
                 <>
-                  <h3>
+                  <h2 className="section-heading">
                     {t("editor.availability", { defaultValue: "Availability" })}
-                  </h3>
+                  </h2>
                   <p>
                     {t("editor.pausingBlocksNewPurchasesArchivingHidesThe", {
                       defaultValue:
@@ -687,11 +694,11 @@ function Editor({
               )}
               {section === "promotion" && (
                 <section className="catalog-section">
-                  <h3>
+                  <h2 className="section-heading">
                     {t("editor.featureThisProductInItsGame", {
                       defaultValue: "Feature this product in its game",
                     })}
-                  </h3>
+                  </h2>
                   <p>
                     {t("editor.chooseAPublishedProductRevisionAndVariant", {
                       defaultValue:
@@ -726,11 +733,11 @@ function Editor({
               )}
               {section === "stock" && !value.supplier && (
                 <>
-                  <h3>
+                  <h2 className="section-heading">
                     {t("editor.stockCapacity", {
                       defaultValue: "Stock capacity",
                     })}
-                  </h3>
+                  </h2>
                   <p>
                     {t(
                       "editor.capacityIncludesReservedAndCommittedUnitsPublication",
@@ -966,11 +973,11 @@ function HistoryPage({
   }, [resource.error, accessLost]);
   return (
     <>
-      <h3>
+      <h2 className="section-heading">
         {t("editor.publishedRevisions", {
           defaultValue: "Published revisions",
         })}
-      </h3>
+      </h2>
       <p>
         {t("editor.theseSnapshotsPreserveTheDetailsAgreedAt", {
           defaultValue:

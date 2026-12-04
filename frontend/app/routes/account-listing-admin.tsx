@@ -16,6 +16,7 @@ export default function Page() {
   const { t } = useI18n("metadata");
   return (
     <Identity
+      record
       title={t("accountListingAdmin.accountListing", {
         defaultValue: "Account listing",
       })}

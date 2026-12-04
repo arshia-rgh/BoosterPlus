@@ -312,7 +312,7 @@ it("retains the identical create request after an uncertain response", async () 
   });
   expect(screen.getByLabelText("Account title (required)")).toBeDisabled();
   expect(
-    screen.getByText(/couldn’t confirm that your submission was created/),
+    screen.getByText(/We couldn’t confirm your submission was saved/),
   ).toBeInTheDocument();
   expect(screen.getByText("Not saved ·")).toBeInTheDocument();
   fireEvent.click(retry);
@@ -376,6 +376,46 @@ it("notes each missing required answer beside it and focuses the first", async (
   ).toBeVisible();
   fireEvent.change(region, { target: { value: "Europe" } });
   expect(region).not.toHaveAttribute("aria-invalid");
+});
+
+it("counts four or more missing answers once, and never three (R-081)", async () => {
+  const many = release();
+  for (const [key, label] of [
+    ["heroes", "Heroes owned"],
+    ["skins", "Skins owned"],
+    ["matches", "Ranked matches played"],
+  ] as const)
+    many.configuration.intake?.fields.push({
+      ...emptyField(key),
+      label,
+      type: "integer",
+      stage: "order",
+      required: true,
+      unit: "1",
+    });
+  open({ value: null, release: many });
+  // An authored unit that is only a number is not shown ("Heroes owned · 1").
+  expect(screen.getByLabelText("Heroes owned (required)")).toBeInTheDocument();
+  expect(screen.queryByText(/· 1/)).not.toBeInTheDocument();
+  fireEvent.click(button("Save and add photos"));
+  // Title plus four answers: one compact count, no list of every field.
+  expect(
+    await screen.findByText("5 fields need an answer"),
+  ).toBeInTheDocument();
+  expect(screen.queryByLabelText("Fields to check")).not.toBeInTheDocument();
+  const title = screen.getByLabelText("Account title (required)");
+  await waitFor(() => expect(title).toHaveFocus());
+  fireEvent.change(title, { target: { value: "My account" } });
+  fireEvent.change(screen.getByLabelText("Region (required)"), {
+    target: { value: "Europe" },
+  });
+  fireEvent.click(button("Save and add photos"));
+  await waitFor(() =>
+    expect(screen.getByLabelText("Heroes owned (required)")).toHaveFocus(),
+  );
+  // Three left: each says so beside itself, with no count.
+  expect(screen.queryByText(/fields need an answer/)).not.toBeInTheDocument();
+  expect(screen.getAllByText("This field is required.")).toHaveLength(3);
 });
 
 it("accepts 0 for a required total and shows it on Review", () => {

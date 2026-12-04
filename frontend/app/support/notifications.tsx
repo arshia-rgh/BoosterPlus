@@ -1,6 +1,7 @@
 import { type Translator } from "../i18n/runtime";
 import { useI18n } from "../i18n/provider";
-import { FeedTime } from "../ui/local-time";
+import { useRefreshOnReturn } from "../ui/refresh-on-return";
+import { RelativeTime } from "../ui/local-time";
 import "../ui/secondary.css";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "../portal-router";
@@ -9,6 +10,7 @@ import { command } from "../identity/api";
 import { activePortal } from "../identity/portal";
 import { activityReadEvent } from "../account/activity-count";
 import { useResource } from "../orders/resource";
+import { moneyText } from "../ui/money-text";
 import { z } from "../validation";
 // Each notice brings its own fixed text. Older rows without one still read well.
 const noticesSchema = z.object({
@@ -69,7 +71,7 @@ function orderReference(href: string, t: Translator) {
   const id = /\/orders\/([^/?#]+)/.exec(href)?.[1];
   return id
     ? t("support:notifications.orderReference", {
-        defaultValue: " · Order {{id}}",
+        defaultValue: "\u00a0· Order {{id}}",
         id: id.slice(0, 8),
       })
     : "";
@@ -97,19 +99,24 @@ export default function Notifications() {
     ),
     [error, setError] = useState<unknown>(null),
     [busy, setBusy] = useState(false);
-  async function read(id: string) {
+  useRefreshOnReturn(resource.reload);
+  // R-016: one "Mark all read" for the notices on this page, through the
+  // existing per-notice read call (there is no bulk endpoint).
+  async function readAll(ids: string[]) {
     setBusy(true);
     setError(null);
     try {
-      await command(`/me/notifications/${id}/read`);
+      for (const id of ids) await command(`/me/notifications/${id}/read`);
       window.dispatchEvent(new Event(activityReadEvent));
-      resource.reload();
     } catch (cause) {
       setError(cause);
     } finally {
+      resource.reload();
       setBusy(false);
     }
   }
+  const unread =
+    resource.data?.notifications.filter((notice) => !notice.read) ?? [];
   return (
     <section>
       <p>
@@ -118,34 +125,28 @@ export default function Notifications() {
             defaultValue: "Manage email preferences",
           })}
         </Link>
-        {t("support:notifications.emailDisabled", {
-          defaultValue: ". Updates stay here when email is disabled.",
+        {t("support:notifications.emailOffNote", {
+          defaultValue: ". Updates still appear here when email is off.",
         })}
       </p>
-      <Action
-        variant="secondary"
-        disabled={resource.loading}
-        onClick={resource.reload}
-      >
-        {t("notifications.refreshActivity", {
-          defaultValue: "Refresh activity",
-        })}
-      </Action>
       <ErrorNotice error={resource.error ?? error} />
       {!resource.data ? (
-        <p role="status">
-          {resource.loading
-            ? t("support:copy.loadingActivity", {
-                defaultValue: "Loading activity…",
-              })
-            : t(
-                "support:copy.couldNotLoadActivityUseRefreshActivityToTryAgain",
-                {
-                  defaultValue:
-                    "Could not load activity. Use Refresh activity to try again.",
-                },
-              )}
-        </p>
+        resource.loading ? (
+          <p role="status">
+            {t("support:copy.loadingActivity", {
+              defaultValue: "Loading activity…",
+            })}
+          </p>
+        ) : (
+          <p role="status">
+            {t("support:notifications.loadFailed", {
+              defaultValue: "We couldn’t load your activity.",
+            })}{" "}
+            <Action variant="secondary" onClick={resource.reload}>
+              {t("common:retry", { defaultValue: "Try again" })}
+            </Action>
+          </p>
+        )
       ) : (
         <>
           {resource.data.notifications.length === 0 && (
@@ -155,10 +156,29 @@ export default function Notifications() {
               })}
             </p>
           )}
-          <ul className="secondary-list activity-list">
+          {unread.length > 0 && (
+            <div className="activity-actions">
+              <Action
+                variant="secondary"
+                disabled={busy || resource.loading}
+                onClick={() => void readAll(unread.map((notice) => notice.id))}
+              >
+                {busy
+                  ? t("support:notifications.markingAllRead", {
+                      defaultValue: "Marking as read…",
+                    })
+                  : t("support:notifications.markAllRead", {
+                      defaultValue: "Mark all read",
+                    })}
+              </Action>
+            </div>
+          )}
+          <ul className="activity-list">
             {resource.data.notifications.map((notice) => (
               <li key={notice.id} data-unread={!notice.read}>
                 <Link
+                  className="activity-row"
+                  data-unread={!notice.read}
                   to={notice.href}
                   onClick={(event) => {
                     if (!staff || notice.read) return;
@@ -198,33 +218,29 @@ export default function Notifications() {
                     });
                   }}
                 >
-                  {notice.label
-                    ? fixedNotice(notice.label, t)
-                    : (noticeFallbacks(t).get(notice.kind) ??
-                      t("support:copy.newSupportReply", {
-                        defaultValue: "New support reply",
-                      }))}
-                  {staff
-                    ? orderReference(notice.href, t)
-                    : ` · ${notice.read ? t("support:copy.read", { defaultValue: "Read" }) : t("support:copy.unread", { defaultValue: "Unread" })}`}
-                </Link>
-                {staff && (
-                  <span className="activity-state">
-                    {notice.read
-                      ? t("support:copy.read", { defaultValue: "Read" })
-                      : t("support:copy.unread", { defaultValue: "Unread" })}
+                  <span className="activity-dot" aria-hidden="true" />
+                  <span className="activity-label">
+                    {/* R23 (D1): an amount in a label takes the money style. */}
+                    {moneyText(
+                      notice.label
+                        ? fixedNotice(notice.label, t)
+                        : (noticeFallbacks(t).get(notice.kind) ??
+                            t("support:copy.newSupportReply", {
+                              defaultValue: "New support reply",
+                            })),
+                    )}
+                    {staff && orderReference(notice.href, t)}
+                    {!notice.read && (
+                      <span className="sr-only">
+                        {t("support:notifications.unreadSuffix", {
+                          defaultValue: ", unread",
+                        })}
+                      </span>
+                    )}
                   </span>
-                )}
-                <FeedTime value={notice.created_at} />
-                {!notice.read && (
-                  <Action
-                    variant="secondary"
-                    disabled={busy || resource.loading}
-                    onClick={() => void read(notice.id)}
-                  >
-                    {t("notifications.markRead", { defaultValue: "Mark read" })}
-                  </Action>
-                )}
+                  {/* A notification feed: relative under 24 h (R-006). */}
+                  <RelativeTime value={notice.created_at} />
+                </Link>
               </li>
             ))}
           </ul>

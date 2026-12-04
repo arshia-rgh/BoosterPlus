@@ -1,0 +1,127 @@
+# BT-01 · Foundations: implementer B report
+
+Implementer B (frontend), 15 November 2026. Plan: `implementation-plan.md` §3 BT-01 and the pre-step. Nothing is committed. Evidence folder: `BT-01-B/`.
+
+## 0. Summary
+
+All six BT-01 items and the R-042 interim pre-step are implemented. Every §4 step exits 0. The final build is the fourth BT-01 build (15 Nov, after A's "baseline done"): steps 1–9 and the 44 screenshots were run on it. Steps 10–12 were run on the third build; the only change between the two is one CSS selector that makes the booster agenda's "View assignment" link jade (`workspace.css`), so I did not repeat the 25-minute GPU measurement for it. Earlier builds and their failed or superseded runs are kept in `BT-01-B/run1/`, `run2/` and `run3/` (§4 below). Open points the reviewers should judge are in §6.
+
+
+## 1. R items done
+
+| R | Spec (register §5, final) | What changed |
+|---|---|---|
+| R-002 | No jade rim on any picture; radius 12; a 1 px hairline only on `--surface-1`; full-bleed has no frame | Every rim (`inset 1px --rim-outer` + `inset 3px --rim-inner`) is replaced by `inset 0 0 0 1px var(--image-hairline)`, which is `transparent` by default: aperture, immersive cards, nav game thumb, account gallery cover, news cover, and (A, H-BT01-1) the stage frame. `--rim-outer` / `--rim-inner` are deleted from `tokens.css`; `grep` finds no reader anywhere. `--radius-aperture`, `-card` and `-thumb` now resolve to `--radius-md` (12 px) at every width (the 28 px desktop override is gone). See §6 for the hairline. |
+| R-003 | Controls 8, cards 12, panels and dialogs 16, nested = outer − padding (min 4); no card in a card; 4 px grid; gutters 64 / 32 / 24 / 16 | New tokens `--radius-lg: 16px`, `--radius-control`, `--radius-card`, `--radius-panel`. The `dialog` element, filter dialog, detail dialog, email-recovery dialog and purchase-review dialog take `--radius-panel`. `--wrap-margin` is 16 → 24 (768) → 32 (1024) → 64 (1280); workspace and admin `.page` and the account layout read it. Measured gutters in §3. Card-in-card is not fully cleared (§6). |
+| R-004 | Word plus one 8 px dot; amber your move, rose failed or blocked, green `#4CC38A` dot only for done, neutral working, ended muted with no dot; 14 px icons only on amber and rose; one tinted pill only in the record header; jade never a status colour; admin tables omit the default state | `ListPill` is now word + mark: an 8 px dot, or for amber and rose a 14 px icon in the dot's place (one indicator per row, the round-1 settled rule). Ended (`closed`) is muted text, no mark. The word is `--text` (13 px); colour lives only in the mark. `StatusBadge` renders the same markup (tones mapped neutral/info → working, positive → done, warning → action, danger → problem); its pill CSS is deleted. New `StatusPill` is the one tinted header pill (done stays neutral-grey with a green dot; amber and rose take their 14 % tint). `--success` is now `--green-dot: #4cc38a`; `--success-bg` and `--jade-tint` are deleted. Booster assignment cards and the agenda now use `ListPill` (`workTone` from existing states only). The admin people table shows nothing for an active account. |
+| R-005 | Every link jade, or underlined in body copy | `base.css`: running-text links in `p, dd, td, li, label, legend` are jade and underlined; unclassed links directly in `section, article, footer` are jade. Workspace/admin heading links (`h2–h4 > a`) are jade. The two places that painted links sky (`--info`) now use jade (`.identity-page` lists, admin order record). |
+| R-006 | One formatter: "15 Nov, 09:12"; year only outside the current year; no seconds; ranges "15–17 Nov"; zone only when it differs from the viewer's; weekday only on session and schedule times; relative only in feeds and "Latest update", with the absolute time in `title` and `aria-label` | `app/ui/format.ts` is the one formatter: styles `date`, `date-time`, `time`, `session` ("Sat 15 Nov, 19:00"), `day`; options `timeZone`, `viewerZone`, `year`, `now`; plus `formatDateRange` and `formatRelative`. Built from `formatToParts` in en-US, so months read "Sep", not "Sept". Thirteen scattered formatters now call it (case deadlines, public metrics, shop price times, discount dates, news dates, chat-form card, order clarity, agenda, forecast, calendar labels and ranges, data table, finance, estimate expiry). `RelativeTime` (`app/ui/local-time.tsx`) renders absolute on the server and during hydration, then relative under 24 h with the absolute time in `title` and `aria-label`; it is used only on the order timeline and "Latest update". The old `relativeTime` ("5 days ago") is removed. Calendar ranges read "Wed 4 Nov, 10:00–11:00", keep both offsets only when a clock change repeats the hour, and name the zone only when it is not the viewer's. |
+| R-014 | Workspace and admin h1 32 / 600 / 1.15 in a 64 px header row, h1 left, primary right, 1 px bottom line | `workspace.css` (`@layer features`): `.page-heading` in workspace and admin is a ≥ 64 px flex row with a 1 px `--line` bottom border; the h1 is `font-size: var(--fs-h1)` with a register-scoped `--fs-h1: 2rem`, weight 600, line-height 1.15 (no ninth size token). The sign-in panel's heading is excluded (BT-02). |
+
+**Pre-step (R-042 interim).** `rank-goal-fields.tsx`: the `!checked` exemption is removed, so a chosen target below the current rank renders checked **and** disabled; `climbWords` returns nothing when the goal's catalog index is below the current one, so the summary never names that climb. Results in §3.
+
+## 2. Files changed (B)
+
+- Tokens and base: `app/ui/tokens.css`, `base.css`, `primitives.css`, `primitives.tsx`, `primitives/aperture.css`, `immersive-card.css`, `controls.css`, `site-chrome.css`, `workspace.css`, `secondary.css`, `detail-dialog.css`, `list-filters.css`, `app/styles.css`.
+- Status: `app/ui/list-rows.tsx`, `list-rows.css`; `app/fulfillment/work-presentation.ts` (`workTone`), `booster-workspace.tsx`, `agenda.tsx`, `booster.css`; `app/admin/directory.tsx`.
+- Dates: `app/ui/format.ts`, `local-time.tsx`, `data-table.tsx`; `app/orders/order-timeline.tsx`, `latest-update.tsx`, `order-activity.ts` (old `relativeTime` removed), `order-clarity-shared.ts`; `app/payments/case-labels.ts`, `finance.tsx`; `app/catalog/public-metrics.tsx`, `price-estimate.tsx`; `app/shop/price-format.ts`; `app/discounts/admin-model.ts`; `app/news/content.tsx`; `app/support/forms/card.tsx`; `app/fulfillment/calendar-range.ts`, `calendar-model.ts`, `forecast.tsx`, `bookings.tsx`, `calendar.tsx`.
+- Rims and dialog radius in feature files: `app/resale/account-direction.css`, `app/news/news-public.css`, `app/identity/email-recovery-dialog.css`, `app/orders/purchase-review-dialog.css`, `app/orders/admin-workspace.css`.
+- Pre-step: `app/catalog/rank-goal-fields.tsx`.
+- Tests: `app/ui/format.test.ts`, `list-rows.test.tsx`; `app/fulfillment/calendar-range.test.ts`; `app/orders/order-status-parts.test.tsx`; `app/catalog/rank-goal-fields.test.tsx`; date expectations (clock pinned to 15 Nov 2026 so the year rule is deterministic) in `app/ui/consent-checkbox.test.tsx`, `app/earnings/history.test.tsx`, `app/orders/submit.test.tsx`, `app/news/public.test.tsx`, `app/reviews/public.test.tsx`, `app/routes/public-information.test.tsx`, `app/support/forms/forms.test.tsx`, `app/catalog/featured-offers.test.tsx`. `design-rules.test.ts` is unchanged (no rule needed relaxing).
+- Not B's, but in the same build: A's `app/scenes/stage.css` (H-BT01-1) and A's BT-03 preparations (`app/ui/first-view.ts`, `app/ui/motion.ts`, `app/catalog/rank-ladder.motion.css`, `app/catalog/medallion-slot.tsx` and their tests). They pass every step below. The backend session's `contracts/openapi.json` and `app/api/schema.d.ts` changes are also in the checkout; untouched by B.
+- Handoffs: `implementation/handoffs.md` H-BT01-1 (applied by A) and H-BT01-2 (I-3 tokens, confirmed by A, kept at 0.01 ms). Both closed.
+
+
+## 3. Acceptance, criterion by criterion
+
+| Criterion | Result | How checked |
+|---|---|---|
+| `--success` no longer jade; done = green dot + word, never a fill or green text | **Pass** | Computed `--success` = `#4cc38a`. On `/support` "Resolved" and `/admin/orders` "Completed" the mark is the 8 px dot; the word is `--text`; the `.list-pill` background is transparent (`report.json`, `admin-orders-1440.png`). |
+| `/orders`, `/support`, `/admin/orders`, `/booster/orders` show word + dot; 14 px icon on amber and rose only | **Pass** | `screenshots/report.json` at all four widths: amber ("Awaiting payment", "Waiting for you", "Response needed", "Suspended") and rose ("On hold" on booster) carry the icon; working and done carry the dot; ended has neither (unit test). Admin rows show the staff tone (amber only for "Submitted"). |
+| Admin tables omit the default state | **Partly** | The people table (`/admin/customers`) shows nothing for an active account. The orders table has no single default state; every order status still shows. See §6. |
+| No picture has the jade rim (`--rim-outer` unused) | **Pass** | `--rim-outer` and `--rim-inner` no longer exist (`grep` across `app/`, `admin-app/`, `booster-app/`: no match); the design-rule test for undefined custom properties passes. |
+| Gutters 64 / 32 / 24 / 16 at the four widths | **Pass** | `report.json`: h1 left minus `main` left = 64 (1440), 32 (1024), 24 (768) and 16 (390) on every workspace page; on admin at 768 the rail is 64 px and the gutter 24. Public pages (configurator, shop) sit at 64 / 32 / 24 / 16 through `.wrap`. The 64 step starts at 1280 because the design rules allow only 480 / 768 / 1024 / 1280 media widths (A's note: BT-03 onwards needs 1200 too). |
+| Every link in admin overview and booster Today is jade or underlined | **Pass, with two kinds left as they are** | Script over every `<a>` in `main`: all are jade or underlined except (a) the "Operations overview / Audit" view tabs and the three `.btn` shortcut buttons (navigation and buttons, not links styled as text), and (b) booster Today's `.overview-row` whole-row links (R-016's whole-row pattern, BT-02). "View assignment 5eedee64" was still body-coloured on the third build (it sits in a `div` inside the agenda list item); the fourth build adds `.availability-windows li a:not([class])` to the jade rule, and the same script on the fourth build shows it jade. |
+| Dates "15 Nov, 09:12"; year only outside this year; no seconds; weekday only on session and schedule times | **Pass** | Unit tests (`format.test.ts`, `calendar-range.test.ts`); captures: orders "Updated 15 Nov, 16:18", admin "15 Nov, 16:18", booster "Confirmed session: Sun 1 Nov, 18:40 GMT+7" (the zone appears because the headless browser's zone is not Asia/Jakarta). |
+| Relative times carry the absolute time in `title` and `aria-label`; no hydration warning | **Pass** | `order-status-parts.test.tsx` asserts `<time title=… aria-label=…>` on "3 min ago"; capture console logs show no hydration message on any of the 44 loads. |
+| `/admin/*` and `/orders` h1 32 px | **Pass** | `report.json`: 32 px / 600 / 36.8 px line height on every workspace and admin route at all four widths; the header row is 64 px with a 1 px solid bottom border. |
+| Pre-step: Epic → Mythic, then current Mythical Glory: Mythic disabled, summary not "From Mythical Glory to Mythic", Continue does not advance | **Pass** | `evidence/r042.json`: Mythic `checked: true, disabled: true`; summary "Your boost · Choose your goal…" (no climb named); Continue leaves the URL unchanged and shows "Choose a target above your current rank." |
+| Pre-step keyboard: Tab reaches the group, arrows reach an enabled rank | **Pass** | Same script: Tab from the current group lands on "Mythical Glory" (first enabled) and ArrowRight selects "Mythical Immortal". So the fallback (uncheck plus inline message) was not needed in Chromium. WebKit in Playwright skips form controls on Tab by default and Firefox is not installed, so neither was checked. |
+| CLS < 0.05 on changed routes | **Pass** | Step 12: CLS unchanged from baseline everywhere (largest 0.019 on the phone configurator, as at 427ba50f). |
+
+## 4. §4 check results (steps 1–9: fourth build; steps 10–12: third build)
+
+| # | Check | Exit | Summary | Log |
+|---|---|---|---|---|
+| 1 | Build | 0 | Storefront, admin, booster built; budgets printed below; "admin bundle: no scene code", "booster bundle: no scene code" | `01-build.log` |
+| 2 | Typecheck | 0 | typegen ×3 + `tsc --noEmit` | `02-typecheck.log` |
+| 3 | Lint | 0 | ESLint `--max-warnings 0` and Stylelint | `03-lint.log` |
+| 4 | Format | 0 | "All matched files use Prettier code style!" | `04-format:check.log` |
+| 5 | Vitest | 0 | 366 files, 2,762 tests passed; route coverage threshold met | `05-test.log` |
+| 6 | Server tests | 0 | 26 / 26 | `06-test:server.log` |
+| 7 | Budget: home | 0 | Home JS 9,515 / 12,288; home CSS 4,230 / 8,192; **root (shared) CSS 8,490 / 9,216** | `07-budget-home.log` |
+| 8 | Budget: experience | 0 | 2,599 / 6,144; motion 170 / 2,048; workspace 705 / 2,048; catalog 204 / 1,024 | `08-budget-experience.log` |
+| 9 | Budget: scenes `--boundary` | 0 | Shared runtime 140,368 / 150,000; admin and booster: no scene code | `09-budget-scenes.log` |
+| 10 | Lifecycle (unchanged script) | 0 | "Scene lifecycle: PASS"; `/terms` requested no scene chunk; all 5 contexts released | `10-lifecycle.log` |
+| 11 | Money (unchanged script) | 0 | 0 changed frames at 1024 and 1440 after the payment text; 0 after a target change; PASS | `11-money.log` |
+| 12 | Measurement | 0 | desktop, retina, tablet1024 (A's identical scratch copy of the profile diff, removed afterwards), phone | `12-measure.json`, `12-measure.log`, `measure-vs-baseline.md` |
+
+Liveness (`environment.md` §10), A's probe, before step 10 and after step 12: renderer "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)", visible, 122 rAF in 2 s, timeline 1,000 ms, test IntersectionObserver fired, canvas mounted at 1440 / 1440@2 / 1024 (Full tier) and none at 390 (Light tier, by design). Label: **headless GPU (checks passed)**. Files: `liveness-pre.json`, `liveness-post.json`.
+
+**Measurement against A's 427ba50f baseline** (`measure-vs-baseline.md`, all 40 runs): initial transfer changes by at most +2 KB (the token and formatter code); home full-scroll transfer is 53 KB lower on every profile (fewer late picture fetches, not investigated); CLS is unchanged; LCP and max event move by tens of milliseconds in both directions; main-thread busy time on home and the configurator moves by several hundred milliseconds in both directions between profiles (desktop home +643 ms, tablet1024 home −589 ms, desktop configurator −492 ms, retina configurator +668 ms), which I read as run-to-run variance of the scroll-story phases rather than a BT-01 effect, since BT-01 changes no script on those routes. No threshold applies (§4 note 2); reviewers judge.
+
+**Earlier runs, kept as evidence.**
+- Run 1 (`run1/`, first build): steps 1–4 and 6 passed; **step 5 failed** (9 of 2,752 tests, 8 files): all asserted the old date format ("Nov 3, 2026"). Fixed by updating the expectations and pinning the clock. Browser checks on that build then found the summary still reading "From Mythical Glory to Mythic", body-coloured heading links on admin overview and the booster session zone printed twice; all three were fixed.
+- Run 2 (`run2/`, second build): steps 1–12 all exit 0. Superseded only because the booster zone fix came after it.
+- Run 3 (`run3/`, third build): steps 1–12 all exit 0 (10–12 are the figures reported above). A last browser check on that build found the booster agenda's "View assignment" link still body-coloured, which led to the fourth build.
+
+
+## 5. Screenshots
+
+`BT-01-B/screenshots/` holds 44 PNGs: 11 routes × 1440×900 DPR 2, 1024×768, 768×1024 and 390×844 DPR 2, all on `http://implb.localhost:5401–5403` (my production servers, my fixture copy on 8175). `report.json` beside them records per capture the h1 metrics, `main`/h1 left edges, horizontal overflow, console errors and the first status marks. Routes: `/orders`, `/support`, `/account`, `/orders/…0004?section=progress`, the configurator, the shop, `/admin`, `/admin/orders`, `/admin/customers`, `/booster`, `/booster/orders`. R-042 captures: `BT-01-B/evidence/r042-pointer-1440.png`, `r042-continue-1440.png`, with `r042.json`.
+
+## 6. Deferred, partial, and points for the reviewers
+
+- **R-003 "no card in a card".** The token scale, dialogs at 16 and gutters are done; nested cards are not yet removed page by page. They live inside page families that later batches rebuild (record shells BT-08 and BT-09, configurator panels BT-03 and BT-04, admin finance BT-09, R-085). I have not swept them here, so R-003's card-in-card clause should be judged per batch.
+- **R-002 hairline.** Pictures now have no frame anywhere. The 1 px hairline on `--surface-1` is a token (`--image-hairline`) that containers set; I did not find a picture currently sitting on a `--surface-1` container in the captured routes, so no container sets it yet. If a reviewer finds one, it is a one-line `--image-hairline: var(--line)` on that container.
+- **R-004 "admin tables omit the default state".** Done for the people table. The admin orders table has no state that every row shares, so all statuses stay; the record-header tinted pill (`StatusPill`) exists but is wired in BT-08 / BT-09 (R-077, R-092), where the headers are rebuilt.
+- **R-004 icon in place of the dot.** I read "word plus one 8 px dot … 14 px icons only on amber and rose" together with the round-1 settled rule "one indicator per row": amber and rose show the icon instead of the dot, not both. If the reviewers want dot and icon together, it is one line in `StatusMark`.
+- **Unread badge.** "Unread messages" on `/orders` is still a jade-filled badge. It is R-016's unread dot, scheduled in BT-02.
+- **1200 px breakpoint.** The design rules (`design-rules.test.ts` and `stylelint.config.mjs`) allow only 480 / 768 / 1024 / 1280. PR-1, R-046, R-075 and R-094 need 1200 from BT-03 on; adding it is a rule change I will record with the reason when that batch needs it.
+- **Booster session zone.** Times show the session's zone only when it differs from the viewer's, as R-006 says. The Today agenda range still prints the zone once per range; R-094 rebuilds that block in BT-09.
+- **Raw `rank_boost`** on booster cards is R-093 (BT-09, waiting for the backend field).
+
+## 7. Servers and processes (mine only)
+
+Fixture copy `MOCK_PORT=8175` (PID in `BT-01-B/mock-8175.pid`); storefront 5401, admin 5402, booster 5403 on `implb.localhost` against 8175 (PIDs in `BT-01-B/preview-54xx.pid`). They stay up for the review. The shared review servers 5301–5304 and fixtures 8100 / 8101 were never restarted by me; I sent the parent "built" after each of my three builds.
+
+## 8. Round 2 fixes (15 November 2026)
+
+Round 1 verdicts: uxpro and threejs PASS on every item; unslop, taste and impeccable FAIL on the items below. Each was fixed in the order the parent gave, and re-checked on the round 2 build (`BT-01-B/round2/`).
+
+| # | Finding | Fix | Check (round 2 build) |
+|---|---|---|---|
+| 1 | **R-042 interim** (taste F-2): Mythic ★20 → Mythic ★10 was named, priced (USD 5.20) and advanced to review, because only the catalog index was compared. | `climbsBelow()` in `app/catalog/rank-goal-fields.tsx` compares rank option (family and division) and, when equal, stars. `climbWords` and the configurator's Continue (`dynamic-form.tsx`) both use it: a goal below the current rank by rank **or** by stars names no climb, sends no validate or estimate request, clears any estimate and shows "Choose a target above your current rank." on the target. New unit test for ★20 → ★10, ★20 → ★21 and a lower rank with more stars. Equal rank and equal stars (the zero-length climb) is left to BT-03 (R-043), as taste allowed. | `round2/round2.json` `r042`: summary names no climb, `advanced: false`, `price: false`, zero POST requests, the message shown (`round2/r042-stars-1440.png`). |
+| 2 | **R-005** (unslop, taste): "View earnings and agreements" on `/booster/wallet` was body-coloured. | The cause was a legacy rule, `.experience .identity-page a:not(.button) { color: var(--text) }`, that painted **every** workspace link body-coloured. It now applies only to classed links (whole rows, cards, tabs): `a[class]:not(.button)` in `app/experience/experience.css`. Unclassed links therefore fall back to jade; `base.css` also covers unclassed links directly inside a `div` in `main`. | Link script over every visible `<a>` in `main`: `/booster/wallet`, `/booster/earnings`, `/account/wallet` have none that is neither jade nor underlined; on `/account` the only ones are the 17 `.overview-row` whole-row links (exempt). |
+| 3 | **R-004** (unslop): words started 6 px apart between icon rows and dot rows. | `.list-status-dot` is now a 14 × 14 px box (the icon's size) with the 8 px dot centred in it (`::before`); the 8 px gap is unchanged. Icon instead of dot, never both (unslop confirmed this reading). | `/support` and `/orders`: every status word starts 22 px from the pill's edge; every mark box measures 14 px. |
+| 4 | **R-004** (impeccable): the paid check (`/orders/…?section=payment`) and the "Verified buyer" icons were green. | Both `color: var(--text-muted)` (`app/payments/checkout.css`, `app/reviews/public.css`). New design-rule test: `var(--success)`, `var(--status-done)` and `var(--green-dot)` may appear only in `tokens.css` and `list-rows.css`. | Paid icon and review icons compute to `rgb(169, 189, 177)`; the new test passes. |
+| 5 | **R-003** (impeccable): the filter dialog and its controls used 12 px. | `app/ui/list-filters.css`: the dialog is `--radius-panel` (16) at ≥ 1024, `16 0 0 16` as the 768–1023 side sheet, `16 16 0 0` as the 480–767 bottom sheet, and 0 below 480, where it fills the screen. The close button and the filter chips take `--radius-control` (8). | Dialog `16px` at 1440, `16px 0px 0px 16px` at 900, `0px` at 375 (`round2/r003-filter-375.png`); close button 8 px; visible controls only 8 / 0 px. |
+| 6 | **R-006** (impeccable): the forecast printed each end of a window in full, zone included. | New `formatTimeRange()` in `app/ui/format.ts`: "Wed 4 Nov, 09:23 – Thu 19 Nov, 09:13 GMT+7", or "Thu 19 Nov, 08:29–15:09 GMT+7" on one day; the zone once at the end, only when it differs from the viewer's. `ForecastRange` uses it with `useTimeZone()` (SSR-safe), not `localZone()`. Unit tests for both cases and the same-zone case. | `/orders/…0004?section=progress`: "Estimated start window: Wed 4 Nov, 09:49 – Thu 19 Nov, 09:39 GMT+7"; "Estimated finish window: Thu 19 Nov, 08:55–15:35 GMT+7". |
+
+Also changed in the same build: one ESLint suppression with its reason (a catalog field key on the new star check), and one server-test expectation (`tests/server.test.mjs`: the admin sign-in is now `data-layout="card"` with no art, a BT-02 change).
+
+**Builds.** The round 2 build contains the BT-02 work as well; it was already in source and there is no BT-01-only snapshot (the parent has the exact list). Two further builds followed: the R-005 CSS fix above, then three BT-02 loading fixes (`BT-02-B.md`). No BT-01 file changed in the last one.
+
+**Checks** on the final build are recorded in `BT-02-B.md` §4, which covers both batches: every step exits 0. The first round 2 run is kept in `round2/first-build/` (its server-test failure was the old sign-in art expectation; its lint failure the missing suppression), and the run on the second build in `round2/` (all 0 except step 12, not run there).
+
+## 9. Round 3 fixes (16 November 2026)
+
+Round 2 verdicts: threejs PASS on everything; taste FAIL on R-042 (F-0, revised after the fixture restart). The other BT-01 items passed. Fixed in the parent's order, together with the BT-02 round 2 fixes (`BT-02-B.md` §7) and the BT-03 work (`BT-03-B.md`), in the round's builds.
+
+| # | Finding | Fix | Check (production build, `BT-01-B/round3/`) |
+|---|---|---|---|
+| 1 | **R-042 interim** (taste F-0): with the required preferences filled, Mythic ★20 → ★10 still sent `/estimate` and showed USD 5.20. The guard covered Continue and the summary, not the live estimate. | BT-03 rewrote the Goal step: `climbIssues()` (`app/catalog/rank-goal-fields.tsx`) is part of the live estimate's `complete` gate in `dynamic-form.tsx`, so a goal at or below the current rank, by rank or by stars, never starts the debounced request; the summary and the bottom bar drop the invalid goal (`climbSummaryValues`). New test `app/catalog/climb-estimate.test.tsx` fills every required preference (region, server, play mode, both completion hours), sets ★20 → ★10, advances the debounce and asserts no `post`, no "USD" in the summary; ★21 then brings exactly one estimate request back. | `round3.json` `r042_1440`, `r042_390`: below = no POST, no USD in the summary; ★21 = one `estimate` POST and a USD figure (`r042-below-1440.png`, `-390.png`). |
+
+**Builds this round.** Four builds, each announced to the parent as "built" with its exact delta: (1) all fixes plus BT-03; (2) a Rank Ladder layout fix (stop centres and same-family overlap, BT-03); (3) a bundle split so home no longer loads the ladder chunk; (4) the order-record loading gate (R-007, `BT-02-B.md` §7). No BT-01 item changed after build 1.
+
+**Checks:** `BT-03-B.md` §4 holds the final §4 run on build 4, which covers all three batches.

@@ -82,7 +82,7 @@
     "replaceMyExistingRecoveryCodes": "Replace my existing recovery codes",
     "activeSessions": "Active sessions",
     "sessionInformationDidNotMatchThisWorkspace": "Session information did not match this workspace. Refresh this page before trying again.",
-    "noActiveSessionsWereReturnedRefreshTo": "No active sessions were returned. Refresh to check your sign-in.",
+    "noActiveSessionsWereReturnedRefreshTo": "No active sessions found. Refresh to check your sign-in.",
     "signOutEverywhere": "Sign out everywhere",
     "signOutThisAccountEverywhere": "Sign out this account everywhere",
     "accountSettings": "Account settings",
@@ -112,11 +112,7 @@
     "yourVerifiedEmailRemainsAvailableAllSessions": "Your verified email remains available. All sessions will end.",
     "disconnectGoogleAndSignOut": "Disconnect Google and sign out",
     "signOut": "Sign out",
-    "signInSteps": "Sign-in steps",
-    "1VerifyEmailOrGoogle": "1 · Verify email or Google",
-    "2VerifyAuthenticator": "2 · Verify authenticator",
     "loadingYourWorkspace": "Loading your workspace…",
-    "googleSignInIsCurrentlyUnavailableContinueWith": "Google sign-in is currently unavailable. Continue with email.",
     "enterYourAuthenticatorCodeToFinishSigning": "Enter your authenticator code to finish signing in.",
     "youDoNotHaveAccessToThis": "You do not have access to this portal.",
     "boosterWorkspaceShortcuts": "Booster workspace shortcuts",
@@ -162,7 +158,6 @@
     "ifYouHaveNoRemainingCodesContact": "If you have no remaining codes, contact your PLAYORA administrator through your established staff contact channel for an access review.",
     "weCouldnTLoadYourSessions": "We couldn’t load your sessions.",
     "loadingSessions": "Loading sessions…",
-    "refreshSessions": "Refresh sessions",
     "thisDevice": "This device",
     "otherSession": "Other session",
     "signOutThisDevice": "Sign out this device",
@@ -175,8 +170,6 @@
     "emailPreferencesSaved": "Email preferences saved.",
     "activeSessionsAndSignOutOptions": "Active sessions and sign-out options",
     "emailAndLinkedGoogleAccount": "Email and linked Google account",
-    "adminSignInTitle": "Admin sign-in",
-    "proSignInTitle": "Pro sign-in",
     "signInToPLAYORAAdmin": "Sign in to PLAYORA Admin",
     "signInToPLAYORAPro": "Sign in to PLAYORA Pro",
     "signInToPLAYORA": "Sign in to PLAYORA",
@@ -189,7 +182,6 @@
     "connectionUnavailable": "Connection unavailable",
     "checkingConnection": "Checking connection…",
     "retryConnection": "Retry connection",
-    "signInOrCreateYourAccount": "Sign in or create your account",
     "needAccessToThisWorkspace": "Need access to this workspace?",
     "saveYourRecoveryCodesToFinishSigning": "Save your recovery codes to finish signing in.",
     "openingYourWorkspace": "Opening your workspace…",
@@ -214,9 +206,14 @@
     "verified": "Verified",
     "emailOrderUpdates": "Email me order updates",
     "googleWorkspaceUnavailable": "{{portal}} access is not available for this Google account. Ask the owner to add or restore your account in this workspace.",
-    "staffSignInInstructions": "Use the account the owner added to the {{portal}} workspace. After email or Google verification, confirm your identity with your authenticator.",
+    "staffSignInInstructions": "Use your invited {{portal}} account. Email or Google verification is followed by your authenticator.",
     "askWorkspaceAccess": "Ask the owner to add your email through {{group}} → {{section}}, selecting the {{portal}} workspace. An account in another workspace does not give access here.",
-    "boosterDestinations": "Open your <orders>assigned-order workspace</orders> or your <calendar>availability calendar</calendar>."
+    "boosterDestinations": "Open your <orders>assigned-order workspace</orders> or your <calendar>availability calendar</calendar>.",
+    "verify": "Verify",
+    "enterTheCodeFromYourAuthenticatorApp": "Enter the code from your authenticator app.",
+    "notYou": "Not you?",
+    "signingOut": "Signing out…",
+    "googleSignInIsUnavailableRightNow": "Google sign-in is unavailable right now."
   },
   "mfaSetup": {
     "scanThisCodeWithYourAuthenticatorApp": "Scan this code with your authenticator app, then enter its six-digit code.",
@@ -230,7 +227,11 @@
   },
   "displayPreferences": {
     "languageAndTimes": "Language and times",
-    "datesAndTimesUseYourDeviceSTimezone": "Dates and times use your device’s time zone unless labeled UTC."
+    "datesAndTimesUseYourDeviceSTimezone": "Dates and times use your device’s time zone unless labeled UTC.",
+    "motion": "Motion",
+    "appliesAtOnce": "Applies at once.",
+    "followDevice": "Follow device",
+    "reduceMotion": "Reduce motion"
   },
   "privateCopy": {
     "copied": "Copied.",
@@ -315,7 +316,6 @@
     "terms_required": "Accept the current account terms to continue.",
     "identity_conflict": "This identity cannot be linked or changed. Sign in using your existing method first.",
     "rate_limited": "Too many attempts. Wait a few minutes before trying again.",
-    "unknown": "That didn't go through. Try again. If it happens again, send support this code: {{code}}.",
     "unavailable": "The service is unavailable. Please try again.",
     "connection": "We couldn't reach PLAYORA. Check your connection and try again. Your text is still here.",
     "retryAfter": "Too many attempts. Try again after {{time}}.",
@@ -329,7 +329,9 @@
     "local_identity_confirmed_select_reveal_again_to": "You’re verified. Select Reveal again to see this information.",
     "local_finish_signing_in_to_this_workspace": "Finish signing in to this workspace first.",
     "local_verification_cancelled_you_can_continue_when": "Verification cancelled. You can continue when you’re ready.",
-    "local_your_sign_in_changed_review_this": "Your sign-in changed. Review this page again."
+    "local_your_sign_in_changed_review_this": "Your sign-in changed. Review this page again.",
+    "tryAgain": "That didn't go through. Try again.",
+    "tryAgainReference": "That didn't go through. Try again. If it happens again, send support this reference: {{reference}}."
   },
   "portal": {
     "customer": "customer",

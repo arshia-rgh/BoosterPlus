@@ -21,17 +21,17 @@
     "calculateDeliveryForecast": "计算交付预测",
     "deliveryEstimateReason": "交付预估原因",
     "applyDeliveryForecast": "应用交付预测",
-    "startRange": "预计开始时间范围：{{start}} – {{end}}",
-    "finishRange": "预计完成时间范围：{{start}} – {{end}}",
-    "operatingZoneRich": "工作时区：{{zone}}。于 <time/> 按规则 {{rule}} 计算。仍需持续可用及所需的游戏访问权限。已接受的交付条款保持不变。"
+    "operatingZoneRich": "工作时区：{{zone}}。于 <time/> 按规则 {{rule}} 计算。仍需持续可用及所需的游戏访问权限。已接受的交付条款保持不变。",
+    "startWindow": "预计开始时段：{{range}}",
+    "finishWindow": "预计完成时段：{{range}}"
   },
   "agenda": {
-    "refreshSessions": "刷新会话",
     "calendarAvailability": "日历与可用时间",
     "earliestSessions": "最近场次",
     "moreSessions": "更多场次",
     "playTogether": "一起游戏",
-    "viewAssignment": "查看任务"
+    "viewAssignment": "查看任务",
+    "loadError": "无法加载您的场次。"
   },
   "coordination": {
     "sharedChatAndProof": "共享聊天与凭证",
@@ -45,9 +45,7 @@
     "onlyYourAssignedWorkAppearsHereEach": "此处仅显示分配给您的工作。每个任务汇集其说明、进度、消息和场次。",
     "searchGameOrFullOrderID": "搜索游戏或完整订单编号",
     "assignmentStatus": "任务状态",
-    "refreshQueue": "刷新队列",
     "myAvailability": "我的可用时间",
-    "clearFilters": "清除筛选",
     "loadingAssignedWork": "正在加载已分配工作…",
     "newestAssignments": "最新任务",
     "olderAssignments": "较早任务",
@@ -73,17 +71,19 @@
     "assignmentDetailsAreHiddenWhileTheConnection": "连接不可用时，任务详情将隐藏。未发送的普通草稿会保留在内存中。",
     "retryAssignment": "重试任务",
     "loadingAssignment": "正在加载任务…",
-    "appliedSearch": "搜索：{{search}}",
-    "appliedState": "状态：{{state}}",
-    "agreedNet": "已约定净额 {{amount}}",
-    "proposedNet": "提议净额 {{amount}}",
     "thisShare": "用于此任务份额",
-    "confirmedSession": "已确认场次：{{time}}",
-    "reported": "已报告 {{percent}} · ",
-    "reportedComplete": "已报告完成 {{percent}}",
     "refreshFailure": "暂时无法刷新此工作。",
     "filterAssignments": "筛选任务",
-    "assignmentReference": "任务 {{id}}"
+    "assignmentReference": "任务 {{id}}",
+    "loadError": "无法加载您的任务。",
+    "nextSession": "下一个场次 {{time}}",
+    "payUnavailable": "报酬不可用",
+    "payAgreed": "已约定",
+    "payDeclined": "已拒绝",
+    "payProposed": "已提议 · 请在收益中查看",
+    "reportedProgressPercent": "已报告进度：{{percent}}",
+    "agreedNetRich": "已约定净额 <amount/>",
+    "proposedNetRich": "提议净额 <amount/>"
   },
   "handoff": {
     "yourGameID": "您的游戏 ID",
@@ -103,7 +103,10 @@
     "allBoosterSharesAndOrderPayTotals": "全部代练份额及订单报酬总额",
     "tryAgain": "重试",
     "weReChoosingYourBooster": "我们正在为您选择代练。",
-    "loading": "加载中…"
+    "loading": "加载中…",
+    "boosterLine": "代练：{{booster}}",
+    "assigned": "已分配",
+    "notAssigned": "未分配"
   },
   "calendar": {
     "staffingProfile": "人员配置资料",
@@ -142,7 +145,8 @@
     "unsavedSwitch": "{{current}} 的日历有未保存的更改。切换至 {{next}} 将放弃这些更改，且不会将其复制给其他人。",
     "thisPerson": "此人",
     "stayWith": "保留 {{name}}",
-    "zoneRich": "日历时区：<zone>{{zone}}</zone>。"
+    "zoneRich": "日历时区：<zone>{{zone}}</zone>。",
+    "loadingCalendar": "正在加载您的日历…"
   },
   "bookings": {
     "aProposalReservesNothingUntilStaffConfirms": "提议须经员工确认后才会预留时间。重新安排会取消原场次并保留其记录。此处不会收取费用或更改价格。",
@@ -192,7 +196,8 @@
     "reportedProgress": "已报告进度",
     "deliveryForecastNeedsReviewExecutionOrAssigned": "交付预测需重新审核：执行情况或分配产能已变更。之前的时间范围已保留供参考。",
     "reportedRich": "已报告进度：<amount>{{percent}}</amount>",
-    "estimateRich": "当前预计交付时间：<start/> – <finish/>。这不会更改已接受的协议。"
+    "estimateRich": "当前预计交付时间：<start/> – <finish/>。这不会更改已接受的协议。",
+    "customerScheduleChanged": "您的代练师日程有变。我们会确认新的完成日期。"
   },
   "readiness": {
     "beforeWorkCanStart": "开始工作前",
@@ -229,12 +234,13 @@
     "pay": "支付",
     "earnings": "收益",
     "loadingPay": "正在加载报酬…",
-    "assignment": "· 任务 {{id}}",
     "noneActive": "暂无进行中的任务。",
     "awaitingRelease": "已约定，等待发放",
     "loadOrders": "无法加载分配给您的订单。",
     "refreshOrders": "无法刷新分配给您的订单。",
-    "loadPay": "无法加载您的报酬。"
+    "loadPay": "无法加载您的报酬。",
+    "loadingToday": "正在加载“今日”…",
+    "nextSessionAndPay": "下一个场次和报酬"
   },
   "actions": {
     "booster": "代练员",
@@ -319,12 +325,10 @@
     "saveDeliveryEstimate": "保存预计交付时间",
     "nextConfirmedSession": "下一个已确认场次",
     "sessionAgenda": "场次日程",
-    "yourNextSession": "您的下一个场次",
+    "yourNextSession": "下一个场次",
     "upcomingSessions": "即将进行的场次",
-    "yourNearestConfirmedSessionForACurrentAssignment": "当前任务中最近的已确认场次。",
     "proposalsNeedYourResponseAProposedTimeIsNotAConfirmedBooking": "提议需要您回复。提议的时间并不代表预约已确认。",
     "loadingSessions": "正在加载会话…",
-    "sessionsCouldNotBeLoadedRefreshToCheckYourSchedule": "无法加载场次。请刷新以查看日程。",
     "noUpcomingConfirmedSession": "没有即将开始的已确认场次。",
     "noUpcomingSessionsOnThisPage": "此页没有即将开始的场次。",
     "confirmed": "已确认",
@@ -365,21 +369,11 @@
     "progress": "进度",
     "messagesProof": "消息与凭证",
     "sessions": "场次",
-    "awaitingCompletionReview": "等待完成审核",
-    "allStatuses": "全部状态",
-    "active": "进行中",
-    "queued": "排队中",
-    "inProgress": "进行中",
-    "onHold": "已暂停",
-    "completed": "已完成",
     "noAssignmentsMatchTheseFilters": "没有符合这些筛选条件的任务。",
     "noAssignedWorkYetKeepYourAvailabilityCurrent": "尚未分配工作。请及时更新可用时间。",
     "playOnAccount": "登录账号代练",
     "playTogether": "一起游戏",
     "netAmountUnavailable": "净额不可用",
-    "agreementAccepted": "协议已接受",
-    "youDeclinedThisOffer": "您已拒绝此报价",
-    "reviewPayAgreement": "审核报酬协议",
     "calendarAvailability": "日历与可用时间",
     "boosterOverview": "代练概览",
     "assignedWork": "已分配任务",
@@ -452,12 +446,12 @@
     "session": "场次 {{value}}：{{time}}。",
     "reviewSession": "审核场次 {{value}}：{{time}}",
     "viewAssignment": "查看任务 {{order_id}} · {{game}}",
-    "reportedProgress": "{{game}} 已报告进度",
     "enterYour": "请输入您的{{label}}。",
     "date": "{{label}}日期",
     "time": "{{label}}时间",
     "localTime": "{{label}}（本地时间）",
-    "repeatedClockHour": "{{label}}：重复的小时"
+    "repeatedClockHour": "{{label}}：重复的小时",
+    "viewAssignmentService": "查看任务 {{id}} · {{service}} · {{game}}"
   },
   "bookingState": {
     "proposed": "已提议",
@@ -498,5 +492,13 @@
     "deleted": "已删除",
     "missing": "缺失",
     "unavailable": "不可用"
+  },
+  "removeWindow": {
+    "confirm": "要移除此时段吗？已确认的场次会保留。",
+    "keep": "保留",
+    "remove": "移除"
+  },
+  "workPresentation": {
+    "boost": "代练"
   }
 }

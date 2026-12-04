@@ -30,12 +30,13 @@ it("reads new price, original and badge in order with hidden labels", () => {
   );
   const price = container.querySelector(".ui-price");
   expect(price).toHaveTextContent(
-    /^Discounted price, USD 40\.50Original price USD 45\.0010% offYou save USD 4\.50Discount ends/,
+    /^Discounted price, USD 40\.50Original price USD 45\.00−10%You save USD 4\.50Discount ends/,
   );
   expect(container.querySelector("s")).toHaveTextContent(
     "Original price USD 45.00",
   );
-  expect(screen.getByText("10% off")).toHaveClass("ui-price-off");
+  expect(screen.getByText("−10%")).toHaveClass("ui-price-off", "badge");
+  expect(screen.getByText("−10%")).toHaveAttribute("data-kind", "discount");
 });
 
 it("keeps today's layout when there is no discount", () => {
@@ -44,7 +45,7 @@ it("keeps today's layout when there is no discount", () => {
   );
   expect(container.querySelector(".ui-price")).toHaveTextContent("USD 45.00");
   expect(container.querySelector("s")).toBeNull();
-  expect(screen.queryByText(/% off/)).toBeNull();
+  expect(screen.queryByText(/−(\d+|<1)%/)).toBeNull();
 });
 
 it("never shows a strike-through or end date it was not given", () => {
@@ -75,7 +76,7 @@ it("never shows a strike-through or end date it was not given", () => {
 
 it("spells the discount out in option text and formats exact minor units", () => {
   expect(discountOptionLabel("Solo queue", sale)).toBe(
-    "Solo queue · USD 40.50 (10% off, was USD 45.00)",
+    "Solo queue · USD 40.50 (−10%, was USD 45.00)",
   );
   expect(
     discountOptionLabel("Duo", { currency: "USD", amount_minor: "8000" }),
@@ -96,9 +97,9 @@ it("marks discount lines and strikes the regular total", () => {
       struck="4500"
     />,
   );
-  expect(container.querySelector('[data-kind="discount"]')).toHaveTextContent(
-    "Discount (10%)−USD 4.50",
-  );
+  expect(
+    container.querySelector('.ui-price-lines > [data-kind="discount"]'),
+  ).toHaveTextContent("Discount (10%)−USD 4.50");
   expect(container.querySelector('[data-kind="total"]')).toHaveTextContent(
     "Agreed priceOriginal total USD 45.00USD 40.50",
   );
@@ -137,9 +138,15 @@ it("uses the saved percentage beside the saved total", () => {
     />,
   );
   expect(container.querySelector('[data-kind="total"]')).toHaveTextContent(
-    "Original total USD 45.00USD 40.5010% off",
+    "Original total USD 45.00USD 40.50−10%",
   );
-  expect(container.querySelectorAll('[data-kind="discount"]')).toHaveLength(1);
+  // One discount line in the breakdown (the total's badge is a Badge, §6.6).
+  expect(
+    container.querySelectorAll('.ui-price-lines > [data-kind="discount"]'),
+  ).toHaveLength(1);
+  expect(
+    container.querySelector('[data-kind="total"] .badge[data-kind="discount"]'),
+  ).toHaveTextContent("−10%");
 });
 
 it.each([
@@ -158,10 +165,10 @@ it.each([
     expect(container.querySelector("s")).toHaveTextContent(
       money("USD", original),
     );
-    expect(screen.getByText("<1% off")).toBeVisible();
+    expect(screen.getByText("−<1%")).toBeVisible();
     expect(screen.getByText("You save USD 0.01")).toBeVisible();
-    expect(discountOptionLabel("Option", tiny)).toContain("(<1% off, was USD");
-    expect(container).not.toHaveTextContent("0% off");
+    expect(discountOptionLabel("Option", tiny)).toContain("(−<1%, was USD");
+    expect(container).not.toHaveTextContent("−0%");
   },
 );
 
@@ -178,9 +185,9 @@ it("shows a saved below-one-percent line and one adjacent total badge", () => {
   );
   expect(screen.getByText("Discount (<1%)")).toBeVisible();
   expect(container.querySelector('[data-kind="total"]')).toHaveTextContent(
-    "Original total USD 1.01USD 1.00<1% off",
+    "Original total USD 1.01USD 1.00−<1%",
   );
-  expect(screen.getAllByText("<1% off")).toHaveLength(1);
+  expect(screen.getAllByText("−<1%")).toHaveLength(1);
 });
 
 it.each(SUPPORTED_LOCALES)(

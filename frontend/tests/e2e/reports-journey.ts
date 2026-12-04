@@ -30,14 +30,18 @@ export async function reportsJourney(page: Page, device: string) {
     page.getByRole("heading", { name: "Sign out", exact: true }),
   ).toHaveCount(0);
   await page.getByLabel("Report", { exact: true }).selectOption("staff");
-  await page.getByLabel("From date (UTC, inclusive)").fill("2000-01-01");
-  await page.getByLabel("Until date (UTC, exclusive)").fill("2100-01-01");
-  await page
-    .getByLabel("Search name, alias, action or exact record ID")
-    .fill(own.id);
-  await page
-    .getByRole("button", { name: "Preview report", exact: true })
-    .click();
+  // The redesign shortened the labels to From, Until and Search; the UTC
+  // inclusion rule and the search scope moved to one help line beside them.
+  await expect(
+    page.getByText(
+      "Dates are UTC: From is included, Until is not. Search matches a name, alias, action or exact record ID.",
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await page.getByLabel("From", { exact: true }).fill("2000-01-01");
+  await page.getByLabel("Until", { exact: true }).fill("2100-01-01");
+  await page.getByLabel("Search", { exact: true }).fill(own.id);
+  await page.getByRole("button", { name: "Apply", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Preview: 1 record", exact: true }),
   ).toBeVisible();
@@ -54,12 +58,23 @@ export async function reportsJourney(page: Page, device: string) {
       .poll(() => region.evaluate((element) => element.scrollLeft))
       .toBeGreaterThan(0);
   }
-  await expect(
-    page.getByRole("button", { name: "Download this page (.json)" }),
-  ).toBeDisabled();
+  // Actions stay enabled and check on press (forms rule, FLOW231): without a
+  // reason nothing is exported, and the reason field is marked and focused.
+  let early = 0;
+  const count = (request: { url: () => string }) => {
+    if (new URL(request.url()).pathname === "/api/v1/admin/reports/export")
+      early++;
+  };
+  page.on("request", count);
   await page
-    .getByLabel("Reason for export")
-    .fill("Synthetic staff operational review");
+    .getByRole("button", { name: "Download this page (.json)" })
+    .click();
+  const exportReason = page.getByLabel("Reason for export");
+  await expect(exportReason).toHaveAttribute("aria-invalid", "true");
+  await expect(exportReason).toBeFocused();
+  page.off("request", count);
+  expect(early).toBe(0);
+  await exportReason.fill("Synthetic staff operational review");
   const waiting = page.waitForEvent("download");
   await page
     .getByRole("button", { name: "Download this page (.json)" })

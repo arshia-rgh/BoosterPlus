@@ -1,6 +1,6 @@
 import type { FieldIssue } from "../../ui/form-validation";
 import type { Locale } from "../../i18n/locale";
-import { useTimeZone } from "../../ui/format";
+import { formatDate, useTimeZone } from "../../ui/format";
 import { type Translator } from "../../i18n/runtime";
 import { useI18n } from "../../i18n/provider";
 import { focusValidationTarget } from "../../ui/form-validation";
@@ -156,13 +156,7 @@ function stateWording(row: ChatForm, viewer: ChatViewer, t: Translator) {
     : t("support:copy.formExpired", { defaultValue: "Form expired" });
 }
 const shortDate = (value: string, locale: Locale, timeZone: string) =>
-  new Date(value).toLocaleString(locale === "en" ? "en-GB" : locale, {
-    timeZone,
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  formatDate(value, { style: "date-time", timeZone, locale });
 export function ChatFormCard({
   base,
   id,

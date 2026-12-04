@@ -1,9 +1,11 @@
-import { withdrawalLabel } from "./labels";
-import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
+import { Disclosure } from "../ui/primitives/disclosure";
+import { ListSkeleton } from "../ui/list-rows";
+import { useRefreshOnReturn } from "../ui/refresh-on-return";
+import { withdrawalLabel } from "./labels";
 import { useContext, useEffect, useRef } from "react";
 import { LocalTime } from "../ui/local-time";
-import { Action, ErrorNotice } from "../catalog/controls";
+import { ErrorNotice } from "../catalog/controls";
 import { AuthorizedIdentity } from "../identity/frame";
 import { Link, useSearchParams } from "../portal-router";
 import { useResource } from "../orders/resource";
@@ -21,10 +23,10 @@ import "./wallet.css";
 import { DataExport } from "../privacy/pages";
 
 export default function BoosterWallet() {
-  const { t, locale, i18n } = useI18n("wallet");
+  const { t, locale } = useI18n("wallet");
   const identity = useContext(AuthorizedIdentity);
   const [params, setParams] = useSearchParams();
-  const heading = useRef<HTMLHeadingElement>(null);
+  const heading = useRef<HTMLElement>(null);
   const withdrawalSummary = useRef<HTMLButtonElement>(null);
   const selected = params.get("withdrawal") ?? "";
   const resource = useResource(
@@ -32,6 +34,7 @@ export default function BoosterWallet() {
     walletSchema,
   );
   const { reload } = resource;
+  useRefreshOnReturn(reload);
   useEffect(() => {
     window.addEventListener(walletChanged, reload);
     return () => {
@@ -40,25 +43,34 @@ export default function BoosterWallet() {
   }, [reload]);
   const data = resource.data;
   const receipt = data?.withdrawals.find((row) => row.id === selected);
+  // R-007: one placeholder until the wallet answers, so the balance and
+  // notices never push the actions and history down after first paint.
+  if (!data && !resource.error)
+    return (
+      <ListSkeleton
+        label={t("page.loadingYourWallet", {
+          defaultValue: "Loading your wallet…",
+        })}
+        variant="cards"
+      />
+    );
   return (
     <div className="wallet-page">
       <ErrorNotice error={resource.error} />
-      <section className="account-panel wallet-overview">
-        <div className="account-panel-heading">
-          <h2 ref={heading} tabIndex={-1}>
-            {t("booster.yourEarningsWallet", {
-              defaultValue: "Your earnings wallet",
-            })}
-          </h2>
-          <Action
-            variant="secondary"
-            disabled={resource.loading}
-            onClick={reload}
-          >
-            {t("booster.refreshWallet", { defaultValue: "Refresh wallet" })}
-          </Action>
-        </div>
-        <div className="wallet-balance-grid">
+      {/* R-015: no panel h2 repeating the page title. */}
+      <section
+        ref={heading}
+        tabIndex={-1}
+        className="account-panel wallet-overview"
+        aria-label={t("booster.yourEarningsWallet", {
+          defaultValue: "Your earnings wallet",
+        })}
+      >
+        {/* R-096: one line under each figure; the rules sit in "How pay works". */}
+        <div
+          className="wallet-balance-grid"
+          data-figures={data ? 3 : undefined}
+        >
           <div>
             <p className="wallet-caption">
               {t("booster.availableEarnings", {
@@ -77,6 +89,13 @@ export default function BoosterWallet() {
                   ? t("booster.loading", { defaultValue: "Loading…" })
                   : t("booster.unavailable", { defaultValue: "Unavailable" })}
             </strong>
+            {data && (
+              <p className="wallet-figure-note">
+                {t("booster.readyToWithdraw", {
+                  defaultValue: "Ready to withdraw",
+                })}
+              </p>
+            )}
           </div>
           {data && (
             <div>
@@ -88,57 +107,57 @@ export default function BoosterWallet() {
               <strong className="wallet-secondary-figure">
                 {usd(data.held_minor, locale)}
               </strong>
+              <p className="wallet-figure-note">
+                {t("booster.heldUntilYourWithdrawalIsSent", {
+                  defaultValue: "Held until your withdrawal is sent",
+                })}
+              </p>
+            </div>
+          )}
+          {data && (
+            <div>
               <p className="wallet-caption">
-                {t("booster.alreadyExcludedFromAvailableEarnings", {
-                  defaultValue: "Already excluded from available earnings",
+                {t("booster.awaitingRelease", {
+                  defaultValue: "Awaiting release",
+                })}
+              </p>
+              <strong className="wallet-secondary-figure">
+                {usd(data.pending_earnings_minor, locale)}
+              </strong>
+              <p className="wallet-figure-note">
+                {t("booster.agreedPayAddedWhenStaffReleaseIt", {
+                  defaultValue: "Agreed pay, added when staff release it",
                 })}
               </p>
             </div>
           )}
         </div>
         {data && (
-          <div className="wallet-pending-notice">
-            <p>
-              <Trans
-                i18n={i18n}
-                t={t}
-                i18nKey="booster.notYetWithdrawable"
-                defaults="<amount/> <content/> Not yet withdrawable"
-                values={{}}
-                components={{
-                  amount: (
-                    <strong>
-                      {t("booster.agreedEarningsAwaitingRelease", {
-                        defaultValue:
-                          "{{amount}} agreed earnings awaiting release",
-                        amount: usd(data.pending_earnings_minor, locale),
-                      })}
-                    </strong>
-                  ),
-                  content: <br />,
-                }}
-              />
-            </p>
-            <p>
-              {t("booster.acceptedWorkEarningsEnterYourWalletAfter", {
-                defaultValue:
-                  "Accepted work earnings enter your wallet after staff approve a separate release.",
-              })}
-            </p>
-            <Link to="/booster/earnings">
-              {t("booster.viewEarningsAndAgreements", {
-                defaultValue: "View earnings and agreements",
-              })}
-            </Link>
-          </div>
-        )}
-        {!data && (
-          <Link to="/booster/earnings">
-            {t("booster.viewEarningsAndAgreements", {
-              defaultValue: "View earnings and agreements",
+          <Disclosure
+            className="wallet-pay-rules"
+            summary={t("booster.howPayWorks", {
+              defaultValue: "How pay works",
             })}
-          </Link>
+          >
+            <p>
+              {t("booster.payRulesAgreedPay", {
+                defaultValue:
+                  "Each assignment has a pay you agreed to. When the work is accepted, staff approve a separate release, and only then does that pay reach your available earnings.",
+              })}
+            </p>
+            <p>
+              {t("booster.payRulesWithdrawalHold", {
+                defaultValue:
+                  "Asking for a withdrawal holds the amount straight away. Held money is not counted in your available earnings. If a withdrawal fails, the hold is released.",
+              })}
+            </p>
+          </Disclosure>
         )}
+        <Link to="/booster/earnings">
+          {t("booster.viewEarningsAndAgreements", {
+            defaultValue: "View earnings and agreements",
+          })}
+        </Link>
         {data?.frozen && (
           <p role="status">
             {t("booster.withdrawalsArePausedWhileFinanceReviewsYour", {
@@ -155,6 +174,7 @@ export default function BoosterWallet() {
       </section>
       {uuid.test(selected) && (
         <WorkspaceDialog
+          money
           open={
             !uuid.test(params.get("entry") ?? "") &&
             params.get("action") !== "withdraw"

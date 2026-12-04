@@ -2,6 +2,9 @@
 @layer features {
   .system-error-page {
     display: grid;
+    /* Rows keep their own height when main is taller than the content;
+       stretched rows spread four lines over a whole screen. */
+    align-content: start;
     justify-items: start;
     gap: var(--space-4);
     inline-size: 100%;

@@ -1,4 +1,4 @@
-/* stylelint-disable color-no-hex, media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/selector-element-outside-base, playora/token-values, selector-max-specificity -- legacy, removed with its family (M13) */
+/* stylelint-disable media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/selector-element-outside-base, playora/token-values, selector-max-specificity -- legacy, removed with its family (M13) */
 @layer legacy {
   .chat-form-dialog {
     color: var(--text, var(--text));
@@ -9,7 +9,7 @@
     max-height: calc(100dvh - 2rem);
     padding: clamp(1rem, 3vw, 1.75rem);
     overflow: auto;
-    box-shadow: 0 2rem 5rem #0008;
+    box-shadow: var(--shadow-float);
   }
   .chat-form-dialog > header,
   .form-field-heading,
@@ -296,7 +296,7 @@
   }
   .form-steps [aria-current] {
     color: var(--text, var(--text));
-    font-weight: 700;
+    font-weight: 600;
     box-shadow: 0 2px 0 var(--action);
   }
   .form-choices {
@@ -306,7 +306,7 @@
   }
   .form-choices legend {
     padding: 0;
-    font-weight: 700;
+    font-weight: 600;
     margin-bottom: 0.5rem;
   }
   .form-choice {
@@ -383,7 +383,7 @@
     color: var(--text);
   }
 }
-/* stylelint-enable color-no-hex, media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/selector-element-outside-base, playora/token-values, selector-max-specificity */
+/* stylelint-enable media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/selector-element-outside-base, playora/token-values, selector-max-specificity */
 
 @layer features {
   /* "More options" (Disclosure, DESIGN §6.5): its own top rule replaces the
@@ -393,5 +393,15 @@
   }
   .form-more > .disclosure-trigger {
     color: var(--action);
+  }
+}
+
+/* Round 12 (L3): a form's bubble takes its full width from the first paint.
+   It used to fit "Loading form…" (137 px wide) and then grow to the loaded
+   card (535 px at 1024), moving the bubble on load (CLS 0.02–0.04). The
+   card already holds its loaded height. */
+@layer features {
+  .chat-workspace .message-bubble:has(> .chat-form-card) {
+    inline-size: 100%;
   }
 }

@@ -51,13 +51,15 @@
   },
   "notifications": {
     "manageEmailPreferences": "Kelola preferensi email",
-    "refreshActivity": "Segarkan aktivitas",
     "noActivityNoticesYet": "Belum ada pemberitahuan aktivitas.",
-    "markRead": "Tandai dibaca",
     "nextNotices": "Pemberitahuan berikutnya",
     "newestActivity": "Aktivitas terbaru",
-    "emailDisabled": ". Pembaruan tetap ada di sini saat email dinonaktifkan.",
-    "orderReference": " · Pesanan {{id}}"
+    "orderReference": " · Pesanan {{id}}",
+    "emailOffNote": ". Pembaruan tetap muncul di sini saat email dinonaktifkan.",
+    "loadFailed": "Kami tidak dapat memuat aktivitas Anda.",
+    "unreadSuffix": ", belum dibaca",
+    "markingAllRead": "Menandai sebagai dibaca…",
+    "markAllRead": "Tandai semua dibaca"
   },
   "new": {
     "loading": "Memuat…",
@@ -341,9 +343,7 @@
     "retrySameConversation": "Coba lagi percakapan yang sama",
     "startConversation": "Mulai percakapan",
     "loadingActivity": "Memuat aktivitas…",
-    "couldNotLoadActivityUseRefreshActivityToTryAgain": "Aktivitas tidak dapat dimuat. Gunakan Segarkan aktivitas untuk mencoba lagi.",
     "newSupportReply": "Balasan bantuan baru",
-    "read": "Dibaca",
     "privateTheCustomerAndPLAYORASupportInternalNotesStayStaffOnly": "Pribadi: pelanggan dan bantuan PLAYORA. Catatan internal tetap khusus staf.",
     "privateOnlyYouAndPLAYORASupportCanReadThis": "Pribadi: hanya Anda dan bantuan PLAYORA yang dapat membaca ini.",
     "sharedTheCustomerTheAssignedBoosterAndPLAYORASupportInternalNotesStayStaffOnly": "Bersama: pelanggan, booster yang ditugaskan, dan bantuan PLAYORA. Catatan internal tetap khusus staf.",
@@ -364,7 +364,6 @@
     "detailsActions": "Detail dan tindakan",
     "details": "Detail",
     "loadingEarlierMessages": "Memuat pesan sebelumnya…",
-    "earlierMessages": "Pesan sebelumnya",
     "staffProofInternal": "Bukti staf · internal",
     "publishedProof": "Bukti diterbitkan",
     "yourSessionChangedSignInAgainToReopenThisConversation": "Sesi Anda berubah. Masuk lagi untuk membuka kembali percakapan ini.",
@@ -418,8 +417,6 @@
     "openConversation": "Buka percakapan",
     "openLinkedOrder": "Buka pesanan tertaut",
     "openLinkedSubmission": "Buka pengajuan tertaut",
-    "refreshingInbox": "Menyegarkan kotak masuk…",
-    "refreshInbox": "Segarkan kotak masuk",
     "noConversationsMatchTheseFilters": "Tidak ada percakapan yang cocok dengan filter ini",
     "clearOrChangeTheFiltersToSeeMoreConversations": "Hapus atau ubah filter untuk melihat lebih banyak percakapan.",
     "noMoreConversations": "Tidak ada percakapan lagi",
@@ -446,7 +443,8 @@
     "yourFinalPayWasSet": "Bayaran akhir Anda telah ditetapkan",
     "yourPayWasReleased": "Bayaran Anda telah dilepas",
     "yourPlaySessionWasConfirmed": "Sesi bermain Anda telah dikonfirmasi",
-    "yourWorkWasApproved": "Pekerjaan Anda disetujui"
+    "yourWorkWasApproved": "Pekerjaan Anda disetujui",
+    "showEarlierMessages": "Tampilkan pesan sebelumnya"
   },
   "chatState": {
     "boosterAlias": "{{alias}} (booster)",

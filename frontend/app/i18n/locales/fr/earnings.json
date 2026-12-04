@@ -16,9 +16,9 @@
     "why2": "Motif :",
     "openWallet": "Ouvrir le portefeuille",
     "neverAccepted": "{{name}} n’a jamais accepté la rémunération de cette commande, il n’y a donc rien à payer. Retirez plutôt l’offre.",
-    "agreedAmount": "Rémunération convenue : {{amount}}",
+    "agreedAmount": "Rémunération convenue : <money>{{amount}}</money>",
     "closeCaseFirst": "Fermez d’abord le dossier ouvert sur cette commande.",
-    "agreedPrevious": "Convenu : {{amount}}",
+    "agreedPrevious": "Convenu : <money>{{amount}}</money>",
     "paidAt": "Versé sur votre portefeuille le <time/>.",
     "fullAmount": "Totalité, {{amount}}",
     "noneAmount": "Aucun, {{amount}}"
@@ -36,7 +36,6 @@
     "agreementReference": "Accord {{id}}",
     "openEarningsWallet": "Ouvrir le portefeuille des revenus",
     "filterBoosterEarnings": "Filtrer les revenus des boosters",
-    "refreshEarnings": "Actualiser les revenus",
     "loadingEarnings": "Chargement des revenus…",
     "wholeOrderBoosterPay": "Rémunération des boosters pour toute la commande",
     "allBoosterSharesForThisOrder": "Toutes les parts des boosters pour cette commande",
@@ -64,7 +63,6 @@
     "acceptedOn": "Accepté le",
     "allBoosterPayForThisOrder": "Toutes les rémunérations des boosters pour cette commande",
     "agreementStaff": "Chaque accord précise le montant net en USD qui revient au booster pour sa part du travail. La validation du travail terminé et le versement sur le portefeuille se font séparément.",
-    "agreementBooster": "Chaque accord précise le montant net en USD qui vous revient pour votre part du travail. La validation du travail terminé et le versement sur votre portefeuille se font séparément.",
     "assignmentTotals": "Parts d’attribution : {{countLabel}} · Les totaux couvrent toute la commande, y compris les parts sur d’autres pages. Les propositions non acceptées sont exclues.",
     "proposedRevision": "Révision proposée : {{amount}} nets",
     "irreversibleWallet": "Cette action est irréversible. L’argent sera versé sur le portefeuille de {{name}}.",
@@ -77,7 +75,14 @@
     "reference": "Référence {{id}}",
     "agreedNet": "{{amount}} nets convenus",
     "proposedNet": "{{amount}} nets proposés",
-    "termsTitle": "Conditions de cette rémunération"
+    "termsTitle": "Conditions de cette rémunération",
+    "payAgreements": "Accords de rémunération",
+    "netPayYouAgreedForEachPieceOfWork": "La rémunération nette convenue pour chaque travail.",
+    "howPayWorks": "Fonctionnement de la rémunération",
+    "payRulesAgreedPay": "Chaque mission a une rémunération que vous avez acceptée, en USD nets. Une fois le travail accepté, le personnel approuve un déblocage distinct, et ce n’est qu’alors que cette rémunération arrive sur votre portefeuille.",
+    "payRulesFinalPay": "Si une commande est annulée, remboursée ou réattribuée, le personnel fixe votre rémunération finale, dans la limite du montant convenu, et vous indique le montant et la raison.",
+    "yourEarningsCouldntLoad": "Impossible de charger vos revenus.",
+    "finalPay": "Rémunération finale · <money>{{amount}}</money>"
   },
   "copy": {
     "accepted": "Accepté",
@@ -87,7 +92,6 @@
     "declined2": "Refusé.",
     "proposalCancelled": "Proposition annulée",
     "boosterEarnings": "Gains des boosters",
-    "yourEarnings": "Vos revenus",
     "booster": "Booster",
     "inProgress": "En cours",
     "onHold": "En pause",
@@ -206,7 +210,7 @@
     "loadingEarlierExactAgreementTerms": "Chargement des conditions exactes des accords précédents…",
     "retryAgreementHistory": "Réessayer l’historique des accords",
     "loadOlderAgreements": "Charger les accords plus anciens",
-    "revisionSummary": "Révision {{revision}} · {{amount}} nets · {{state}}",
+    "revisionSummary": "Révision {{revision}} · <money>{{amount}}</money> nets · {{state}}",
     "proposedAt": "Proposé le <time/>",
     "acceptedAt": "· Accepté le <time/>",
     "agreement": "Accord {{id}}"
@@ -217,10 +221,10 @@
     "caseOpen": "Un dossier est ouvert sur cette commande."
   },
   "agreementState": {
-    "proposed": "proposé",
-    "accepted": "accepté",
-    "declined": "refusé",
-    "cancelled": "annulé",
-    "updated": "mis à jour"
+    "proposed": "Proposé",
+    "accepted": "Accepté",
+    "declined": "Refusé",
+    "cancelled": "Annulé",
+    "updated": "Mis à jour"
   }
 }

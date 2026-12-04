@@ -142,7 +142,6 @@
     "singleItem": "Satu item"
   },
   "discountRow": {
-    "offEstimates": "Diskon {{percent}} untuk perkiraan",
     "tryAgain": "Coba lagi",
     "discount": "Diskon",
     "review": "Tinjau",
@@ -166,7 +165,8 @@
     "discountRequest": "Permintaan diskon",
     "discountRequestWaiting": "Permintaan diskon menunggu",
     "sellerRequested": "Penjual meminta diskon {{percent}}.",
-    "reviewRequest": "Tinjau permintaan diskon {{percent}}"
+    "reviewRequest": "Tinjau permintaan diskon {{percent}}",
+    "onEstimates": "{{offer}} untuk perkiraan"
   },
   "editor": {
     "discount": "Diskon",
@@ -239,7 +239,6 @@
     "notIncluded": "Tidak termasuk",
     "quoteRequired": "Penawaran harga diperlukan",
     "priceReviewRequired": "Peninjauan harga diperlukan",
-    "discountedQuotes": "Penawaran harga dengan {{offer}}",
     "pricePreview": "Pratinjau harga",
     "theBestAvailablePriceAppliesDiscountsDo": "Harga terbaik yang tersedia berlaku. Diskon tidak digabungkan.",
     "completeTheDiscountDetailsToPreviewPrices": "Lengkapi detail diskon untuk melihat pratinjau harga.",
@@ -259,7 +258,8 @@
     "showingTruncated": "Menampilkan {{shown}} dari {{total}} (pratinjau hanya mencakup item pertama)",
     "showing": "Menampilkan {{shown}} dari {{total}}",
     "showMore": "Tampilkan lebih banyak",
-    "overlapCount_other": "Juga dicakup oleh {{countLabel}} penawaran"
+    "overlapCount_other": "Juga dicakup oleh {{countLabel}} penawaran",
+    "onQuotes": "{{offer}} untuk penawaran harga"
   },
   "table": {
     "item": "Item",
@@ -374,8 +374,8 @@
     "expiresAt": "Kedaluwarsa {{date}}",
     "openListing": "Buka listing",
     "priceChange": "Perubahan harga",
-    "proposalUntil": "Penjual meminta <offer>{{offer}}</offer> dari harga awal, hingga {{date}}.",
-    "proposalSold": "Penjual meminta <offer>{{offer}}</offer> dari harga awal, hingga terjual.",
+    "proposalUntil": "Penjual meminta <offer>diskon {{percent}}</offer> dari harga awal, hingga {{date}}.",
+    "proposalSold": "Penjual meminta <offer>diskon {{percent}}</offer> dari harga awal, hingga terjual.",
     "originalAgreementAndProposedAmounts": "Kesepakatan awal dan jumlah yang diusulkan",
     "payoutAmount": "Jumlah pembayaran",
     "agreementRate": "{{asset}} · kurs kesepakatan",

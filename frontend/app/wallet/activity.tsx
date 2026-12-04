@@ -6,6 +6,8 @@ import {
 } from "./labels";
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
+import { useRefreshOnReturn } from "../ui/refresh-on-return";
+import { useListRetry } from "../ui/list-retry";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { LocalTime } from "../ui/local-time";
 import { useEffect, useRef } from "react";
@@ -38,20 +40,27 @@ const safeSource = (href: string) =>
     href,
   );
 
+/** `level` 2 when the entry sits straight under the page h1 (staff wallet
+    activity, R-015); the D2 classes keep the h3/h4 look. */
 export function WalletEntryReceipt({
   entry,
   receiptHref,
+  level = 3,
 }: {
   entry: WalletEntry;
   receiptHref?: string | undefined;
+  level?: 2 | 3;
 }) {
   const { t, locale, i18n } = useI18n("wallet");
+  const Title = level === 2 ? "h2" : "h3";
+  const Sources = level === 2 ? "h3" : "h4";
+  const kind = activityKindLabel(entry.kind, t);
   return (
     <article className="wallet-record wallet-entry">
       <div className="wallet-entry-heading">
         <div>
-          <p className="eyebrow">{activityKindLabel(entry.kind, t)}</p>
-          <h3>
+          {kind && <p className="eyebrow">{kind}</p>}
+          <Title className={level === 2 ? "section-heading" : undefined}>
             {safeSource(entry.source.href) ? (
               <Link to={entry.source.href}>
                 {walletSourceTitle(entry.source, t)}
@@ -62,17 +71,18 @@ export function WalletEntryReceipt({
                 defaultValue: "Historical wallet activity",
               })
             )}
-          </h3>
+          </Title>
           <p>{walletDescription(entry.description, t)}</p>
           <time dateTime={entry.created_at}>
             <LocalTime value={entry.created_at} />
           </time>
         </div>
+        {/* AA2 (D1): amounts take the money style; labels stay neutral. */}
         <dl className="wallet-entry-amounts">
           {entry.cash_delta !== "0" && (
             <div>
               <dt>{t("activity.cash", { defaultValue: "Cash" })}</dt>
-              <dd>{signedUSD(entry.cash_delta, locale)}</dd>
+              <dd className="money">{signedUSD(entry.cash_delta, locale)}</dd>
             </div>
           )}
           {entry.promo_delta !== "0" && (
@@ -82,7 +92,7 @@ export function WalletEntryReceipt({
                   defaultValue: "Spending credit",
                 })}
               </dt>
-              <dd>{signedUSD(entry.promo_delta, locale)}</dd>
+              <dd className="money">{signedUSD(entry.promo_delta, locale)}</dd>
             </div>
           )}
           {entry.held_delta !== "0" && (
@@ -92,22 +102,20 @@ export function WalletEntryReceipt({
                   defaultValue: "Withdrawal hold",
                 })}
               </dt>
-              <dd>{signedUSD(entry.held_delta, locale)}</dd>
+              <dd className="money">{signedUSD(entry.held_delta, locale)}</dd>
             </div>
           )}
         </dl>
       </div>
       {entry.sources && entry.sources.length > 0 && (
-        <section
-          aria-label={t("activity.originalSpendingCreditSources", {
-            defaultValue: "Original spending credit sources",
-          })}
-        >
-          <h4>
+        // A group inside the entry, not a landmark: every entry with sources
+        // had one, all named alike (axe landmark-unique, as D13).
+        <div>
+          <Sources className={level === 2 ? "subsection-heading" : undefined}>
             {t("activity.originalSpendingCreditSources", {
               defaultValue: "Original spending credit sources",
             })}
-          </h4>
+          </Sources>
           <p>
             {t("activity.theseAmountsAreIncludedInTheSpending", {
               defaultValue:
@@ -124,7 +132,9 @@ export function WalletEntryReceipt({
                   defaults="<amount/> · For {{categories}}"
                   components={{
                     amount: (
-                      <strong>{signedUSD(source.amount_minor, locale)}</strong>
+                      <strong className="money">
+                        {signedUSD(source.amount_minor, locale)}
+                      </strong>
                     ),
                   }}
                   values={{
@@ -144,7 +154,7 @@ export function WalletEntryReceipt({
               </li>
             ))}
           </ul>
-        </section>
+        </div>
       )}
       {receiptHref && (
         <Link
@@ -172,7 +182,9 @@ export function WalletEntryReceipt({
                   defaultValue: "Cash after this activity",
                 })}
               </dt>
-              <dd>{usd(entry.balance_after.cash_minor, locale)}</dd>
+              <dd className="money">
+                {usd(entry.balance_after.cash_minor, locale)}
+              </dd>
             </div>
             <div>
               <dt>
@@ -180,7 +192,9 @@ export function WalletEntryReceipt({
                   defaultValue: "Spending credit after this activity",
                 })}
               </dt>
-              <dd>{usd(entry.balance_after.promo_minor, locale)}</dd>
+              <dd className="money">
+                {usd(entry.balance_after.promo_minor, locale)}
+              </dd>
             </div>
             <div>
               <dt>
@@ -188,7 +202,9 @@ export function WalletEntryReceipt({
                   defaultValue: "Held after this activity",
                 })}
               </dt>
-              <dd>{usd(entry.balance_after.held_minor, locale)}</dd>
+              <dd className="money">
+                {usd(entry.balance_after.held_minor, locale)}
+              </dd>
             </div>
           </dl>
         ) : (
@@ -237,6 +253,7 @@ function SelectedEntry({
   const resource = useResource(`${endpoint}/${id}`, walletEntrySchema);
   return (
     <WorkspaceDialog
+      money
       open
       title={t("activity.walletReceipt", { defaultValue: "Wallet receipt" })}
       onClose={onClose}
@@ -269,7 +286,7 @@ export default function WalletActivity({
 }: {
   endpoint?: string;
 }) {
-  const { t, locale } = useI18n("wallet");
+  const { t, locale, i18n } = useI18n("wallet");
   const [params, setParams] = useSearchParams();
   const after = params.get("activity_after") ?? "";
   const selected = params.get("entry") ?? "";
@@ -282,6 +299,12 @@ export default function WalletActivity({
     walletActivitySchema,
   );
   const { reload } = resource;
+  // Y4: after a keyboard retry, focus the first restored entry or the empty line.
+  const { region, retry } = useListRetry<HTMLDivElement>(
+    endpoint + "?after=" + after,
+    resource,
+  );
+  useRefreshOnReturn(reload);
   useEffect(() => {
     window.addEventListener(walletChanged, reload);
     return () => {
@@ -319,19 +342,24 @@ export default function WalletActivity({
           defaultValue: "Purchases, refunds and wallet changes",
         })}
         triggerRef={summary}
+        bodyRef={region}
       >
-        <div className="account-panel-heading">
-          <Action
-            variant="secondary"
-            disabled={resource.loading}
-            onClick={reload}
-          >
-            {t("activity.refreshActivity", {
-              defaultValue: "Refresh activity",
-            })}
-          </Action>
-        </div>
         <ErrorNotice error={resource.error} />
+        {/* R-013: no standing Refresh; a retry only after a failed read, and
+            the history re-reads when the visitor returns. */}
+        {!!resource.error && (
+          <div className="account-panel-heading" data-list-retry>
+            <Action
+              variant="secondary"
+              disabled={resource.loading}
+              onClick={retry}
+            >
+              {t("activity.refreshActivity", {
+                defaultValue: "Refresh activity",
+              })}
+            </Action>
+          </div>
+        )}
         {resource.loading && (
           <p role="status">
             {t("activity.loadingWalletActivity", {
@@ -353,7 +381,9 @@ export default function WalletActivity({
                   }
                   description={
                     <>
-                      {activityKindLabel(entry.kind, t)} ·{" "}
+                      {activityKindLabel(entry.kind, t) && (
+                        <>{activityKindLabel(entry.kind, t)} · </>
+                      )}
                       <LocalTime value={entry.created_at} />
                     </>
                   }
@@ -361,26 +391,44 @@ export default function WalletActivity({
                     <span className="wallet-row-amounts">
                       {entry.cash_delta !== "0" && (
                         <span>
-                          {t("activity.cash2", {
-                            defaultValue: "{{value}} cash",
-                            value: signedUSD(entry.cash_delta, locale),
-                          })}
+                          <Trans
+                            i18n={i18n}
+                            t={t}
+                            i18nKey="activity.cash2"
+                            defaults="<money>{{value}}</money> cash"
+                            values={{
+                              value: signedUSD(entry.cash_delta, locale),
+                            }}
+                            components={{ money: <span className="money" /> }}
+                          />
                         </span>
                       )}
                       {entry.promo_delta !== "0" && (
                         <span>
-                          {t("activity.spendingCredit2", {
-                            defaultValue: "{{value}} spending credit",
-                            value: signedUSD(entry.promo_delta, locale),
-                          })}
+                          <Trans
+                            i18n={i18n}
+                            t={t}
+                            i18nKey="activity.spendingCredit2"
+                            defaults="<money>{{value}}</money> spending credit"
+                            values={{
+                              value: signedUSD(entry.promo_delta, locale),
+                            }}
+                            components={{ money: <span className="money" /> }}
+                          />
                         </span>
                       )}
                       {entry.held_delta !== "0" && (
                         <span>
-                          {t("activity.withdrawalHold2", {
-                            defaultValue: "{{value}} withdrawal hold",
-                            value: signedUSD(entry.held_delta, locale),
-                          })}
+                          <Trans
+                            i18n={i18n}
+                            t={t}
+                            i18nKey="activity.withdrawalHold2"
+                            defaults="<money>{{value}}</money> withdrawal hold"
+                            values={{
+                              value: signedUSD(entry.held_delta, locale),
+                            }}
+                            components={{ money: <span className="money" /> }}
+                          />
                         </span>
                       )}
                     </span>
@@ -392,7 +440,7 @@ export default function WalletActivity({
                 />
               ))
             ) : (
-              <p>
+              <p data-list-result tabIndex={-1}>
                 {t("activity.noWalletActivityInThisPage", {
                   defaultValue: "No wallet activity in this page.",
                 })}

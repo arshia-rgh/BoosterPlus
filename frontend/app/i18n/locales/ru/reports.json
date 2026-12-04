@@ -5,11 +5,6 @@
     "auditReportsAreRestrictedToTheOwner": "Отчёты аудита доступны только владельцу.",
     "reportFilters": "Фильтры отчёта",
     "report": "Отчёт",
-    "fromDateUTCInclusive": "С даты (UTC, включительно)",
-    "untilDateUTCExclusive": "До даты (UTC, не включительно)",
-    "currentStatus": "Текущий статус",
-    "searchNameAliasActionOrExactRecord": "Поиск по имени, псевдониму, действию или точному ID записи",
-    "previewReport": "Предпросмотр отчёта",
     "preparingReport": "Подготовка отчёта…",
     "noRecordsMatchTheseFilters": "Нет записей, соответствующих этим фильтрам.",
     "operationalReportTable": "Таблица операционного отчёта",
@@ -17,7 +12,14 @@
     "downloadingRequiresRecentAuthenticatorOrEmailVerification": "Для скачивания нужна недавняя проверка через приложение-аутентификатор или почту. Если записи изменились, обновите предпросмотр перед скачиванием.",
     "downloadThisPageJson": "Скачать эту страницу (.json)",
     "nextReportPage": "Следующая страница отчёта",
-    "firstReportPage": "Первая страница отчёта"
+    "firstReportPage": "Первая страница отчёта",
+    "from": "С",
+    "until": "По",
+    "status": "Статус",
+    "search": "Поиск",
+    "apply": "Применить",
+    "filtersHelp": "Даты указаны в UTC: дата «С» включается, дата «По» — нет. Поиск ищет имя, псевдоним, действие или точный ID записи.",
+    "chooseAReportThenApply": "Выберите отчёт и фильтры, затем нажмите «Применить», чтобы просмотреть до 100 записей."
   },
   "copy": {
     "accountCreatedUTC": "Создание аккаунта (UTC)",

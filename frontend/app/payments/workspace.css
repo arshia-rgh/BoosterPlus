@@ -1,4 +1,4 @@
-/* stylelint-disable color-no-hex, media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/token-values -- legacy, removed with its family (M13) */
+/* stylelint-disable media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/token-values -- legacy, removed with its family (M13) */
 @layer legacy {
   .payment-panel .payment-current {
     border: 1px solid var(--line-control);
@@ -37,7 +37,7 @@
     border-radius: var(--radius-md);
     background: var(--surface-2);
     color: var(--text);
-    box-shadow: 0 1.5rem 5rem #0008;
+    box-shadow: var(--shadow-float);
     text-align: center;
     overflow: auto;
     overscroll-behavior: contain;
@@ -105,9 +105,12 @@
     font-weight: 600;
     overflow-wrap: anywhere;
   }
+  /* Information, not an action: a quiet hairline, never a jade side tab
+     (DESIGN §3.5; 07 review R7). */
   .payment-route-note,
   .case-next-step {
-    border-inline-start: 3px solid var(--action);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
     padding: 0.8rem 1rem;
     background: var(--surface-3);
     line-height: 1.6;
@@ -415,7 +418,7 @@
     margin-inline-start: 0;
   }
 }
-/* stylelint-enable color-no-hex, media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/token-values */
+/* stylelint-enable media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/token-values */
 
 /* Disclosures (DESIGN §6.5): the primitive draws the trigger and caret. */
 @layer features {

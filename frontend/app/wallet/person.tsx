@@ -30,6 +30,7 @@ import {
   type FieldIssue,
 } from "../ui/form-validation";
 import { WorkspaceDialog } from "../ui/detail-dialog";
+import { PhoneEditNote } from "../admin/editor-lock";
 import {
   WalletHistory,
   WalletRecordLink,
@@ -277,15 +278,20 @@ function GrantCredit({
   }
   return (
     <div className="wallet-grant-action">
-      <Action
-        onClick={() => {
-          setOpen(true);
-        }}
-      >
-        {t("person.grantSpendingCredit", {
-          defaultValue: "Grant spending credit",
-        })}
-      </Action>
+      {/* Round 11 (J2): no credit grant on an admin phone. D6: the phone
+          note says why, as the other finance decisions do. */}
+      <PhoneEditNote />
+      <span data-edit-entry>
+        <Action
+          onClick={() => {
+            setOpen(true);
+          }}
+        >
+          {t("person.grantSpendingCredit", {
+            defaultValue: "Grant spending credit",
+          })}
+        </Action>
+      </span>
       {saved && (
         <p role="status">
           {t("person.aCreditRequestNeedsReviewOpenIt", {
@@ -295,6 +301,7 @@ function GrantCredit({
         </p>
       )}
       <WorkspaceDialog
+        money
         open={open}
         title={t("person.grantSpendingCredit", {
           defaultValue: "Grant spending credit",
@@ -507,6 +514,21 @@ export default function PersonWallet() {
                     defaultValue: "Customer wallet",
                   })}{" "}
               · {value.person.email}
+              {/* D17: a phone or tablet card opens this wallet (G6), so the
+                  access record is reached from here. Searching the email
+                  (unique per portal) puts the person on the first page. */}
+              {identity?.session.capabilities.includes("admin") && (
+                <>
+                  {" · "}
+                  <Link
+                    to={`${value.person.portal === "booster" ? "/admin/team/boosters" : "/admin/customers"}?${new URLSearchParams({ search: value.person.email, access: id }).toString()}`}
+                  >
+                    {t("person.manageAccess", {
+                      defaultValue: "Manage access",
+                    })}
+                  </Link>
+                </>
+              )}
             </p>
             <dl className="wallet-facts wallet-balance-grid">
               <div>
@@ -533,11 +555,16 @@ export default function PersonWallet() {
             <SpendingCreditSummary balance={value.balance} />
             {value.person.portal === "booster" && (
               <p className="wallet-pending-notice">
-                {t("person.agreedEarningsAwaitingReleaseNot", {
-                  defaultValue:
-                    "{{amount}} agreed earnings awaiting release · Not yet withdrawable",
-                  amount: usd(value.balance.pending_earnings_minor, locale),
-                })}
+                <Trans
+                  i18n={i18n}
+                  t={t}
+                  i18nKey="person.agreedEarningsAwaitingReleaseNot"
+                  defaults="<money>{{amount}}</money> agreed earnings awaiting release · Not yet withdrawable"
+                  values={{
+                    amount: usd(value.balance.pending_earnings_minor, locale),
+                  }}
+                  components={{ money: <span className="money" /> }}
+                />
               </p>
             )}
             <Disclosure

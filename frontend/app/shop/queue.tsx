@@ -236,6 +236,54 @@ export default function ShopQueue() {
             game: row.game_name,
           })
         }
+        // R-091 (round 9, G4): below 1024 a card, not a label/value stack.
+        // One link (the order), the status pill, then what staff scan:
+        // game, delivery and who holds it, then the total and when.
+        card={(row) => ({
+          badge: (
+            <ListPill tone={deliveryTone(row)}>
+              {orderStatusName(row, t)}
+            </ListPill>
+          ),
+          lines: [
+            [
+              row.game_name,
+              deliveryLabel(row, t),
+              row.staff?.supplier_delivery
+                ? t("queue.supplierDelivery", {
+                    defaultValue: "Supplier delivery",
+                  })
+                : row.staff?.assigned_id
+                  ? t("queue.staffShort", {
+                      defaultValue: "Staff {{id}}",
+                      id: row.staff.assigned_id.slice(0, 8),
+                    })
+                  : t("queue.unclaimed", { defaultValue: "Unclaimed" }),
+            ].join(" · "),
+            <>
+              {row.accepted_price && (
+                <>
+                  <span className="data-table-money">
+                    {formatMoney(
+                      row.accepted_price.amount_minor,
+                      row.accepted_price.currency,
+                    )}
+                  </span>{" "}
+                  ·{" "}
+                </>
+              )}
+              <Trans
+                i18n={i18n}
+                t={t}
+                ns="shop"
+                i18nKey="queue.updatedAt"
+                defaults="Updated <time>{{time}}</time>"
+                values={{ time: localDateTime(row.updated_at, locale) }}
+                components={{ time: <time dateTime={row.updated_at} /> }}
+              />
+            </>,
+          ],
+        })}
         rowLink={(row) => ({
           to: record(row),
           state: returnState,
@@ -325,11 +373,11 @@ function deliveryLabel(
       : t("shop:queue.needsAttention", { defaultValue: "Needs attention" });
   if (row.shop_resolution === "failed")
     return t("shop:queue.resolvedByStaffFailed", {
-      defaultValue: "Resolved by staff · failed",
+      defaultValue: "Resolved by staff · Failed",
     });
   if (row.shop_resolution === "completed")
     return t("shop:queue.resolvedByStaffDelivered", {
-      defaultValue: "Resolved by staff · delivered",
+      defaultValue: "Resolved by staff · Delivered",
     });
   if (row.shop_resolution === "processing")
     return t("shop:queue.staffDelivering", {

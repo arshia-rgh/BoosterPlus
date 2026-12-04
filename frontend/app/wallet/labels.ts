@@ -1,4 +1,5 @@
 import type { Translator } from "../i18n/runtime";
+import { pillText } from "../ui/list-rows";
 const topupStates = new Map([
   ["new", "Preparing your invoice"],
   ["creating", "Preparing your invoice"],
@@ -10,12 +11,16 @@ const topupStates = new Map([
   ["uncertain", "Checking invoice with NOWPayments"],
   ["failed", "Failed"],
   ["expired", "Expired"],
+  ["credited", "Credited to wallet"],
 ]);
 const withdrawalStates = new Map([
   ["pending", "Held for review"],
   ["processing", "With our team"],
   ["completed", "Withdrawal completed"],
-  ["failed", "Failed · funds returned"],
+  ["failed", "Failed\u00a0· funds returned"],
+  ["requested", "Requested"],
+  ["claimed", "With our team"],
+  ["sent", "Sent"],
 ]);
 const depositStates = new Map([
   ["new", "Preparing invoice"],
@@ -40,7 +45,10 @@ const activityKinds = new Map([
   ["withdrawal_capture", "Withdrawal sent"],
   ["withdrawal_completed", "Withdrawal sent"],
   ["withdrawal_release", "Withdrawal hold released"],
-  ["legacy_refund", "Historical refund"],
+  // Entries carried over from the pre-wallet transfers (backend
+  // wallet_activity.go reads both kinds).
+  ["legacy_refund", "Refund"],
+  ["legacy_seller_payout", "Account sale proceeds"],
 ]);
 const descriptions = new Map([
   ["recorded", "Recorded wallet movement."],
@@ -77,30 +85,27 @@ function label(
   group: string,
   key: string,
   t?: Translator,
-  fallback = "Needs review",
 ) {
   const value = values.get(key);
-  return value
-    ? t
-      ? t(`wallet:${group}.${key}`, { defaultValue: value })
-      : value
-    : t
-      ? t(
-          fallback === "Wallet activity"
-            ? "wallet:labels.activity"
-            : "wallet:labels.review",
-          { defaultValue: fallback },
-        )
-      : fallback;
+  // AA3: an unmapped state reads in sentence case; saved values are unchanged.
+  if (!value) return pillText(key);
+  return t ? t(`wallet:${group}.${key}`, { defaultValue: value }) : value;
 }
+/** English data for callers without a translator (and its tests). */
+export const topupStatus = Object.fromEntries(topupStates);
+export const withdrawalStatus = Object.fromEntries(withdrawalStates);
 export const topupLabel = (state: string, t?: Translator) =>
   label(topupStates, "topupStates", state, t);
 export const withdrawalLabel = (state: string, t?: Translator) =>
   label(withdrawalStates, "withdrawalStates", state, t);
 export const depositLabel = (state: string, t?: Translator) =>
   label(depositStates, "depositStates", state, t);
+/** The entry kind in plain words, or nothing for a kind outside the map:
+    never the page title "Wallet activity" (round 33). */
 export const activityKindLabel = (kind: string, t?: Translator) =>
-  label(activityKinds, "activityKinds", kind, t, "Wallet activity");
+  activityKinds.has(kind)
+    ? label(activityKinds, "activityKinds", kind, t)
+    : undefined;
 /** Only repository-owned descriptions are translated; authored grant messages remain intact. */
 export function walletDescription(value: string, t?: Translator) {
   const match = [...descriptions].find(([, text]) => text === value);

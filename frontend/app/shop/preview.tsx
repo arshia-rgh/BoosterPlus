@@ -1,4 +1,5 @@
 import { ownedTerm } from "../i18n/owned-terms";
+import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
 import ShopArtwork from "./artwork";
 import { price } from "../catalog/model";
@@ -13,7 +14,7 @@ export function ProductPreview({
   value: Definition;
   notices?: string[] | undefined;
 }) {
-  const { t, locale, formatNumber } = useI18n("shop");
+  const { t, i18n, locale, formatNumber } = useI18n("shop");
   return (
     <article
       className="shop-preview"
@@ -38,10 +39,14 @@ export function ProductPreview({
         {value.variants.map((variant) => (
           <li key={variant.key}>
             <strong>{variant.label || variant.key}</strong> ·{" "}
-            {value.supplier
-              ? t("preview.supplierVariantSummary", {
-                  defaultValue:
-                    "{{price}} indicative total for {{quantity}} · {{region}} · {{delivery}} · Quantity {{minimum}}–{{maximum}} ({{step}}). A fresh price is confirmed before payment.",
+            {value.supplier ? (
+              <Trans
+                i18n={i18n}
+                t={t}
+                ns="shop"
+                i18nKey="preview.supplierVariantSummary"
+                defaults="<money>{{price}}</money> indicative total for {{quantity}} · {{region}} · {{delivery}} · Quantity {{minimum}}–{{maximum}} ({{step}}). A fresh price is confirmed before payment."
+                values={{
                   price: price(
                     {
                       currency: variant.currency,
@@ -70,10 +75,17 @@ export function ProductPreview({
                             locale,
                           ),
                         }),
-                })
-              : t("preview.manualVariantSummary", {
-                  defaultValue:
-                    "{{price}} per item · {{region}} / {{platform}} / {{server}} · Quantity {{minimum}}–{{maximum}}",
+                }}
+                components={{ money: <span className="money" /> }}
+              />
+            ) : (
+              <Trans
+                i18n={i18n}
+                t={t}
+                ns="shop"
+                i18nKey="preview.manualVariantSummary"
+                defaults="<money>{{price}}</money> per item · {{region}} / {{platform}} / {{server}} · Quantity {{minimum}}–{{maximum}}"
+                values={{
                   price: price(
                     {
                       currency: variant.currency,
@@ -87,7 +99,10 @@ export function ProductPreview({
                   server: variant.server,
                   minimum: formatNumber(variant.min_quantity),
                   maximum: formatNumber(variant.max_quantity),
-                })}
+                }}
+                components={{ money: <span className="money" /> }}
+              />
+            )}
             {!variant.enabled &&
               t("preview.notOfferedSuffix", { defaultValue: " · Not offered" })}
           </li>

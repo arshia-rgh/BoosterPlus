@@ -1,6 +1,7 @@
 import { localizedText } from "../i18n/message";
 import { OwnedTerm } from "../i18n/owned-term";
 import { useI18n } from "../i18n/provider";
+import { pillText } from "../ui/list-rows";
 import { DiscountedPrice, PriceLines } from "../ui/price";
 import { priceLineLabels } from "../ui/price-line-label";
 import { PriceLineText } from "../ui/price-line-text";
@@ -9,7 +10,7 @@ import { ActionFields, requireText } from "../ui/action-fields";
 import { supplierContractDelivery } from "../shop/delivery-method";
 import "../ui/secondary.css";
 import { DownloadImage } from "../media/attachment";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "../portal-router";
 import { Action, ErrorNotice, Issues, Text } from "../catalog/controls";
 import DynamicForm from "../catalog/dynamic-form";
@@ -28,6 +29,7 @@ import {
   commercialSchema,
   detailSchema,
   quotesSchema,
+  orderStatusName,
   reorderSchema,
   stateOption,
   type Commercial,
@@ -35,10 +37,14 @@ import {
   type Reorder,
 } from "./model";
 import { useResource } from "./resource";
+import { sectionLocation } from "../ui/record-section";
 import { consentIssue } from "./consent-issue";
 import { termsPage, useTermsDocument } from "./consent-terms";
 import { ConsentCheckbox } from "../ui/consent-checkbox";
 import { Disclosure } from "../ui/primitives/disclosure";
+import { Dialog } from "../ui/primitives/dialog";
+import { PhoneEditNote } from "../admin/editor-lock";
+import "../ui/leave-prompt.css";
 function selectionLabel(
   field: Field | undefined,
   value: unknown,
@@ -92,6 +98,7 @@ export function Agreement({
           <div className="package-price">
             <DiscountedPrice
               size="summary"
+              tone="champagne"
               price={{
                 currency: price.currency,
                 amount_minor: price.amount_minor,
@@ -104,7 +111,7 @@ export function Agreement({
               }}
             />
           </div>
-          <p>{price.scope}</p>
+          <p>{pillText(price.scope)}</p>
           <p>{price.reason}</p>
           <PriceLines
             currency={price.currency}
@@ -138,15 +145,22 @@ export function Agreement({
       ) : (
         <>
           <p className="package-price">
-            {formatMoney(price.amount_minor, price.currency)}
+            {/* AB2 (D1): the amount takes the money style. */}
+            <span className="money">
+              {formatMoney(price.amount_minor, price.currency)}
+            </span>
           </p>
-          <p>{price.scope}</p>
+          <p>{pillText(price.scope)}</p>
           <p>{price.reason}</p>
           <ul>
             {price.lines.map((line) => (
               <li key={line.key}>
+                {/* AB1: a scope or line key reads as words. */}
                 <PriceLineText value={lineLabel(line)}>
-                  : {formatMoney(line.amount_minor, price.currency)}
+                  :{" "}
+                  <span className="money">
+                    {formatMoney(line.amount_minor, price.currency)}
+                  </span>
                 </PriceLineText>
               </li>
             ))}
@@ -167,7 +181,7 @@ export function Agreement({
             {price.delivery_basis === "payment_and_access_v1"
               ? t("parts.agreedDeliveryRange", {
                   defaultValue:
-                    "Agreed delivery: {{minimum}}–{{maximum}} calendar hours. The clock starts once payment is verified and the required delivery information and access are ready.",
+                    "Agreed delivery: {{minimum}}–{{maximum}} hours. Calendar hours, counted once payment is verified and the required delivery details and access are ready.",
                   minimum: formatNumber(price.delivery_min_hours),
                   maximum: formatNumber(price.delivery_max_hours),
                 })
@@ -205,7 +219,7 @@ export function Agreement({
           })}{" "}
           {price.discount.indicative
             ? t("parts.eligibilityIsRecheckedOnAcceptance", {
-                defaultValue: "Eligibility is rechecked on acceptance.",
+                defaultValue: "We check eligibility again when you accept.",
               })
             : t("parts.reservedForThisContract", {
                 defaultValue: "Reserved for this quote.",
@@ -222,7 +236,7 @@ export function QuoteHistory({
   base: string;
   revision: number;
 }) {
-  const { t, formatMoney, formatNumber } = useI18n("orders");
+  const { t, i18n, formatMoney, formatNumber } = useI18n("orders");
   const [before, setBefore] = useState(0);
   const quotes = useResource(
     `${base}/quotes?before=${String(before)}&revision=${String(revision)}`,
@@ -253,15 +267,23 @@ export function QuoteHistory({
           key={quote.id}
           summary={
             <>
-              {t("parts.quoteRevision", {
-                defaultValue: "Revision {{revision}} · {{state}} · {{price}}",
-                revision: formatNumber(quote.data.revision),
-                state: stateOption(quote.state, t),
-                price: formatMoney(
-                  quote.data.amount_minor,
-                  quote.data.currency,
-                ),
-              })}
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="parts.quoteRevision"
+                defaults={
+                  "Revision {{revision}}\u00a0· {{state}}\u00a0· <money>{{price}}</money>"
+                }
+                values={{
+                  revision: formatNumber(quote.data.revision),
+                  state: stateOption(quote.state, t),
+                  price: formatMoney(
+                    quote.data.amount_minor,
+                    quote.data.currency,
+                  ),
+                }}
+                components={{ money: <span className="money" /> }}
+              />
             </>
           }
         >
@@ -294,11 +316,14 @@ export function Decisions({
   admin,
   done,
   termsValid = true,
+  reason,
 }: {
   detail: Detail;
   admin: boolean;
   done: () => void;
   termsValid?: boolean;
+  /** Staff phone summary: the latest explanation given (round 14, S2). */
+  reason?: string | undefined;
 }) {
   const { t } = useI18n("orders");
   const navigate = useNavigate();
@@ -306,7 +331,9 @@ export function Decisions({
   const [accepted, setAccepted] = useState(false),
     [message, setMessage] = useState(""),
     [error, setError] = useState<unknown>(null),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [rejecting, setRejecting] = useState(false),
+    rejectId = useId();
   // Acceptance belongs to what was read, so a change clears it; the consent
   // control announces that (DESIGN §6.9).
   const [readVersion, setReadVersion] = useState(detail.order.version);
@@ -384,16 +411,11 @@ export function Decisions({
       // Accepting a price leads straight on to paying for it.
       const kept: unknown = location.state;
       if (!admin && action === "accept")
+        // Build-38 run: a customer order's sections are paths (03 §3.1).
+        // "?section=payment" was redirected there by the route, which drops
+        // this state, so the Payment heading never took focus.
         void navigate(
-          {
-            pathname: location.pathname,
-            search:
-              "?" +
-              new URLSearchParams({
-                ...Object.fromEntries(new URLSearchParams(location.search)),
-                section: "payment",
-              }).toString(),
-          },
+          sectionLocation(location.pathname, location.search, "payment"),
           {
             preventScrollReset: true,
             state: {
@@ -486,7 +508,7 @@ export function Decisions({
                 <p>
                   {t("parts.thisReturnsTheRequestForReviewWithout", {
                     defaultValue:
-                      "This returns the request for review without accepting a contract.",
+                      "Your request goes back for review. Nothing is accepted.",
                   })}
                 </p>
                 <Action onClick={() => void act("decline")}>
@@ -496,29 +518,104 @@ export function Decisions({
             </>
           )}
           {admin && (unaccepted || cancellable) && (
-            <Text
-              name="message"
-              label={t("parts.customerVisibleExplanation", {
-                defaultValue: "Customer-visible explanation",
-              })}
-              value={message}
-              change={setMessage}
-              multiline
-            />
+            <>
+              {/* Round 14 (S2): below 768 the admin is for reading (R-088);
+                  these decisions are not offered on a phone. */}
+              <div data-edit-entry>
+                <Text
+                  name="message"
+                  label={t("parts.customerVisibleExplanation", {
+                    defaultValue: "Customer-visible explanation",
+                  })}
+                  value={message}
+                  change={setMessage}
+                  multiline
+                />
+                {unaccepted && (
+                  <div className="ui-state-actions">
+                    <Action
+                      variant="secondary"
+                      disabled={busy}
+                      onClick={() => void act("clarify")}
+                    >
+                      {t("parts.requestClarification", {
+                        defaultValue: "Request clarification",
+                      })}
+                    </Action>
+                    {/* Round 14 (S3): rejecting is destructive, so it is not
+                        a primary and asks first, as L8's submission Reject. */}
+                    <Action
+                      variant="destructive"
+                      disabled={busy}
+                      onClick={() => {
+                        // The explanation is checked first, so the confirm
+                        // never opens for a decision the server would refuse.
+                        try {
+                          requireText(
+                            "message",
+                            message,
+                            undefined,
+                            undefined,
+                            t,
+                          );
+                        } catch (cause) {
+                          setError(cause);
+                          return;
+                        }
+                        setError(null);
+                        setRejecting(true);
+                      }}
+                    >
+                      {t("parts.rejectRequest", {
+                        defaultValue: "Reject request",
+                      })}
+                    </Action>
+                  </div>
+                )}
+                {cancellable && (
+                  <Disclosure
+                    summary={t("parts.cancelThisUnpaidOrder", {
+                      defaultValue: "Cancel this unpaid order",
+                    })}
+                  >
+                    <p>
+                      {t("parts.thisClosesTheUnpaidOrderANew", {
+                        defaultValue:
+                          "This closes the unpaid order. A new order uses the current catalog and prices.",
+                      })}
+                    </p>
+                    <Action
+                      variant="destructive"
+                      disabled={busy}
+                      onClick={() => void act("cancel")}
+                    >
+                      {t("parts.cancelUnpaidOrder", {
+                        defaultValue: "Cancel unpaid order",
+                      })}
+                    </Action>
+                  </Disclosure>
+                )}
+              </div>
+              <div className="order-phone-summary" data-phone-only>
+                <PhoneEditNote />
+                <p>
+                  {t("parts.statusLine", {
+                    defaultValue: "Status: {{status}}",
+                    status: orderStatusName(detail.order, t),
+                  })}
+                </p>
+                {reason && (
+                  <p>
+                    {t("parts.latestExplanation", {
+                      defaultValue: "Latest explanation: {{reason}}",
+                      reason,
+                    })}
+                  </p>
+                )}
+              </div>
+            </>
           )}
-          {admin && unaccepted && (
-            <div className="ui-state-actions">
-              <Action disabled={busy} onClick={() => void act("clarify")}>
-                {t("parts.requestClarification", {
-                  defaultValue: "Request clarification",
-                })}
-              </Action>
-              <Action disabled={busy} onClick={() => void act("reject")}>
-                {t("parts.rejectRequest", { defaultValue: "Reject request" })}
-              </Action>
-            </div>
-          )}
-          {cancellable && (
+          {!admin && cancellable && (
             <Disclosure
               summary={t("parts.cancelThisUnpaidOrder", {
                 defaultValue: "Cancel this unpaid order",
@@ -564,6 +661,54 @@ export function Decisions({
           )}
         </fieldset>
         <ErrorNotice error={error} />
+        {rejecting && (
+          <Dialog
+            role="alertdialog"
+            className="leave-prompt"
+            size="sm"
+            aria-labelledby={`${rejectId}-title`}
+            initialFocus="heading"
+            returnFocus
+            onCancel={() => {
+              setRejecting(false);
+            }}
+          >
+            <h2 id={`${rejectId}-title`} tabIndex={-1}>
+              {t("parts.rejectThisRequest", {
+                defaultValue: "Reject this request?",
+              })}
+            </h2>
+            <p>
+              {t("parts.theCustomerSeesYourExplanation", {
+                defaultValue: "The customer sees your explanation.",
+              })}
+            </p>
+            <div className="leave-prompt-actions">
+              <button
+                type="button"
+                className="btn"
+                data-variant="primary"
+                onClick={() => {
+                  setRejecting(false);
+                }}
+              >
+                {t("parts.keepReviewing", { defaultValue: "Keep reviewing" })}
+              </button>
+              <button
+                type="button"
+                className="btn leave-prompt-leave"
+                data-variant="secondary"
+                disabled={busy}
+                onClick={() => {
+                  setRejecting(false);
+                  void act("reject");
+                }}
+              >
+                {t("parts.rejectRequest", { defaultValue: "Reject request" })}
+              </button>
+            </div>
+          </Dialog>
+        )}
       </section>
     </ActionFields>
   );
@@ -594,7 +739,7 @@ function ReorderForm({ draft }: { draft: Reorder }) {
       <p>
         {t("parts.textFieldsAndCouponsArenTCopied", {
           defaultValue:
-            "Enter your text and coupons again. They aren’t copied to the new order.",
+            "Text answers and coupons aren’t copied, so enter them again.",
         })}
       </p>
       <Issues issues={draft.issues} />
@@ -714,8 +859,16 @@ export function RequestDetails({
           </p>
         )}
         {!admin && (
+          // Round 12 (L8): both secondary. The status card's action
+          // ("Update your request" when PLAYORA needs more) is the record's
+          // one primary; it brings the customer here, where "Revise request"
+          // opens the form.
           <div className="ui-state-actions">
-            <Action disabled={busy} onClick={() => void prepare()}>
+            <Action
+              variant="secondary"
+              disabled={busy}
+              onClick={() => void prepare()}
+            >
               {t("parts.reorderWithCurrentCatalog", {
                 defaultValue: "Reorder with current catalog",
               })}
@@ -726,6 +879,7 @@ export function RequestDetails({
                 detail.order.state,
               ) && (
                 <Action
+                  variant="secondary"
                   onClick={() => {
                     setEditedFrom(detail.order.version);
                     setRefused(false);
@@ -785,7 +939,7 @@ export function RequestDetails({
             <p>
               {t("parts.savingRevisedChoicesWithdrawsTheExistingQuote", {
                 defaultValue:
-                  "Saving revised choices withdraws the existing quote and returns this request for review.",
+                  "Saving your changes withdraws the current quote and sends the request back for review.",
               })}
             </p>
             <DynamicForm

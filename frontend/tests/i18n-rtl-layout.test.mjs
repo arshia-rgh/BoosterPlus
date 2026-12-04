@@ -8,6 +8,7 @@ import { chromium, webkit } from "@playwright/test";
 const sheets = [
   "ui/tokens.css",
   "ui/base.css",
+  "i18n/locale-scripts.css",
   "ui/controls.css",
   "ui/site-chrome.css",
   "ui/forms.css",
@@ -15,6 +16,7 @@ const sheets = [
   "resale/marketplace.css",
   "media/slot.css",
   "catalog/rank-goal-fields.css",
+  "catalog/rank-emblem.css",
 ];
 const css = (
   await Promise.all(
@@ -85,7 +87,8 @@ test("RTL mirrors layout while keeping code, art and physical geometry intact", 
         document.getElementById("emblem").getBoundingClientRect().left,
     };
   });
-  assert.deepEqual(result.notice, ["0px", "3px"]);
+  // Build 43 draws this notice with a full border, so both sides match in RTL.
+  assert.deepEqual(result.notice, ["1px", "1px"]);
   for (const value of result.technical)
     assert.deepEqual(value, { direction: "ltr", bidi: "isolate" });
   assert.equal(result.mixed, "plaintext");

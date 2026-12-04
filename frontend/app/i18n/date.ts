@@ -60,7 +60,10 @@ export function formatDate(
     }),
   }).format(date);
   // PLAYORA uses three-letter English month names with day-first dates.
-  return locale === "en" ? formatted.replace(/\bSept\b/, "Sep") : formatted;
+  // English session times read "Tue 10 Nov, 22:30", without en-GB's weekday comma.
+  return locale === "en"
+    ? formatted.replace(/\bSept\b/, "Sep").replace(/^([A-Z][a-z]{2}),/, "$1")
+    : formatted;
 }
 
 /** Activity feeds abbreviate past times for the first 24 hours. */

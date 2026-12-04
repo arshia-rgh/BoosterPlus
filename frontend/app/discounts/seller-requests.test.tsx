@@ -34,7 +34,7 @@ it("shows exact now and if-approved figures and approves with recent verificatio
   open();
   expect(
     await screen.findByRole("heading", {
-      level: 2,
+      level: 1,
       name: "Mythical Glory · 132 heroes",
     }),
   ).toBeVisible();
@@ -51,7 +51,7 @@ it("shows exact now and if-approved figures and approves with recent verificatio
   });
   expect(customers).toHaveTextContent(/Discounted price,? USD 189\.00/);
   expect(customers).toHaveTextContent("Original price USD 210.00");
-  expect(customers).toHaveTextContent("10% off");
+  expect(customers).toHaveTextContent("−10%");
   expect(screen.getByRole("link", { name: "Open listing" })).toHaveAttribute(
     "href",
     expect.stringContaining("/admin/accounts/"),
@@ -83,20 +83,33 @@ it("requires a reason to reject and keeps Reject available while reserved", asyn
     name: "Approve discount",
   });
   expect(approve).toBeDisabled();
+  expect(approve.closest("[data-edit-entry]")).not.toBeNull();
+  expect(screen.getByRole("note")).toHaveAttribute("data-phone-only");
   expect(approve).toHaveAccessibleDescription(
     "A buyer has reserved this account. Approval is available when the reservation ends; its review time is paused.",
   );
-  fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+  const reject = screen.getByRole("button", { name: "Reject" });
+  expect(reject.closest("[data-edit-entry]")).not.toBeNull();
+  fireEvent.click(reject);
   const reason = screen.getByLabelText("Reason for the seller");
+  expect(reason.closest("[data-edit-entry]")).not.toBeNull();
+  expect(
+    screen
+      .getByRole("button", { name: "Reject request" })
+      .closest("[data-edit-entry]"),
+  ).not.toBeNull();
   expect(reason).toHaveFocus();
   fireEvent.click(screen.getByRole("button", { name: "Reject request" }));
   expect(screen.getByText("Add a reason for the seller.")).toBeVisible();
   expect(post).not.toHaveBeenCalled();
   fireEvent.change(reason, { target: { value: "  Price is already low.  " } });
   fireEvent.click(screen.getByRole("button", { name: "Reject request" }));
-  expect(
-    await screen.findByText("Reason for the seller: “Price is already low.”"),
-  ).toBeVisible();
+  const savedReason = await screen.findByText(
+    "Reason for the seller: “Price is already low.”",
+  );
+  expect(savedReason).toBeVisible();
+  expect(savedReason.closest("[data-edit-entry]")).toBeNull();
+  expect(screen.queryByRole("note")).toBeNull();
   expect(post).toHaveBeenCalledWith(
     `/admin/seller-discounts/${requestID}/reject`,
     { version: 1, note: "Price is already low." },

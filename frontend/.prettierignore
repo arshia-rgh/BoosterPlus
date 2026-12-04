@@ -6,3 +6,4 @@ playwright-report
 test-results
 package-lock.json
 .cache
+.impeccable/hook.cache.json

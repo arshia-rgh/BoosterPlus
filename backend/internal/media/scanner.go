@@ -19,6 +19,11 @@ type Scanner interface {
 // ErrInfected identifies a positive malware finding without exposing engine output.
 var ErrInfected = errors.New("media rejected by scanner")
 
+// MaxDefinitionAge is the oldest signature set Scan accepts. Owner decision,
+// 28 November 2026: raised from 72 hours to 7 days after ClamAV stopped
+// publishing daily updates for more than three days and uploads failed closed.
+const MaxDefinitionAge = 7 * 24 * time.Hour
+
 // Clamd uses a private operator-selected socket. Never expose clamd to customers.
 type Clamd struct{ Network, Address string }
 
@@ -45,7 +50,7 @@ func response(conn net.Conn) (string, error) {
 }
 
 // Scan validates signature freshness before streaming bounded bytes. The clamd
-// daemon runs in UTC; definitions older than 72 hours require operator attention.
+// daemon runs in UTC; definitions older than MaxDefinitionAge require operator attention.
 func (c Clamd) Scan(ctx context.Context, data []byte) (result error) {
 	if len(data) == 0 || len(data) > MaxBytes {
 		return ErrInvalid
@@ -60,7 +65,7 @@ func (c Clamd) Scan(ctx context.Context, data []byte) (result error) {
 	}
 	updated, err := time.Parse("Mon Jan _2 15:04:05 2006", parts[2])
 	age := time.Since(updated)
-	if err != nil || age < -time.Hour || age > 72*time.Hour {
+	if err != nil || age < -time.Hour || age > MaxDefinitionAge {
 		return errors.New("scanner definitions stale")
 	}
 	conn, err := c.connect(ctx)

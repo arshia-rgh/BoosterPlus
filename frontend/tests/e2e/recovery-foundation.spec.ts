@@ -11,28 +11,42 @@ test("workspace loading stays readable and fills its panel at every width", asyn
   for (const width of [320, 768, 1440]) {
     await page.setViewportSize({ width, height: 960 });
     await page.goto("/admin/catalog");
+    // LOADING151 and DESIGN §15.6 item 31: the workspace frame and h1 are
+    // real while content loads behind skeleton rows, with no loading heading.
     await expect(
       page.getByRole("heading", { name: "Checking your sign-in" }),
-    ).toBeVisible();
-    const panel = page.locator('.ui-panel-state[data-kind="loading"]');
-    await expect(panel.getByRole("status")).toHaveCount(1);
-    const geometry = await panel
-      .locator(".ui-skeleton")
-      .evaluate((element) => ({
-        width: element.getBoundingClientRect().width,
-        available: element.parentElement?.getBoundingClientRect().width ?? 0,
-        line: element.querySelector("span")?.getBoundingClientRect().width ?? 0,
-        animation: getComputedStyle(element).animationName,
-        overflow: document.documentElement.scrollWidth > window.innerWidth,
-      }));
+    ).toHaveCount(0);
+    const panel = page.locator(".list-skeleton");
+    await expect(panel).toHaveCount(1);
+    await expect(panel).toHaveRole("status");
+    await expect(panel).toContainText("Loading your workspace…");
+    const geometry = await panel.evaluate((element) => ({
+      width: element.getBoundingClientRect().width,
+      // The content box: the frame's own padding is not panel space.
+      available: (() => {
+        const parent = element.parentElement;
+        if (!parent) return 0;
+        const style = getComputedStyle(parent);
+        return (
+          parent.clientWidth -
+          parseFloat(style.paddingLeft) -
+          parseFloat(style.paddingRight)
+        );
+      })(),
+      line:
+        element.querySelector(":scope > div > span")?.getBoundingClientRect()
+          .width ?? 0,
+      animation: [element, ...element.querySelectorAll("*")].every(
+        (node) => getComputedStyle(node).animationName === "none",
+      ),
+      overflow: document.documentElement.scrollWidth > window.innerWidth,
+    }));
     expect(geometry.width).toBeCloseTo(geometry.available, 0);
     expect(geometry.line).toBeGreaterThan(70);
-    expect(geometry.animation).toBe("none");
+    expect(geometry.animation).toBe(true);
     expect(geometry.overflow).toBe(false);
-    await expect(panel.locator(".ui-skeleton")).toHaveAttribute(
-      "aria-hidden",
-      "true",
-    );
+    for (const row of await panel.locator(":scope > div").all())
+      await expect(row).toHaveAttribute("aria-hidden", "true");
   }
 });
 
@@ -104,7 +118,11 @@ test("session recovery respects server cooldown and keeps a retry busy until it 
   await expect(
     page.getByRole("heading", { name: "Please wait before trying again" }),
   ).toBeVisible();
-  await expect(page.getByRole("alert")).toContainText("UTC");
+  // The page also has an empty global assertive live region (DESIGN §9,
+  // 4.1.3), so the cooldown is the alert that carries the time.
+  await expect(
+    page.getByRole("alert").filter({ hasText: "UTC" }),
+  ).toBeVisible();
   const retry = page.getByRole("button", { name: "Retry connection" });
   await expect(retry).toBeDisabled();
   await page.evaluate(() => {

@@ -37,3 +37,4 @@ export const gameFiguresSchema = catalogFigures.extend({
   activity: z.never().optional(),
 });
 export type CatalogFigures = z.infer<typeof catalogFigures>;
+export type GameFigures = z.infer<typeof gameFiguresSchema>;

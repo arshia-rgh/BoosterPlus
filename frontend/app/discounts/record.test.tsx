@@ -161,9 +161,7 @@ it("validates, previews and starts a new category discount with the preview hash
   );
   expect(previewPanel).toHaveTextContent("Also covered by 1 offer");
   expect(previewPanel).toHaveTextContent("Limited by supplier cost");
-  expect(previewPanel).toHaveTextContent(
-    "Better offer: Weekend shop · 25% off",
-  );
+  expect(previewPanel).toHaveTextContent("Better offer: Weekend shop · −25%");
   expect(previewPanel).toHaveTextContent("USD 1.70");
   const [, previewBody] = calls("/admin/discounts/preview")[0] ?? [];
   expect(previewBody).toMatchObject({
@@ -268,7 +266,7 @@ it("edits a live rule with a fresh preview hash and shows the live warning", asy
   );
   open(`/admin/discounts/${rule().id}`);
   expect(
-    await screen.findByRole("heading", { level: 2, name: "Autumn boost sale" }),
+    await screen.findByRole("heading", { level: 1, name: "Autumn boost sale" }),
   ).toBeVisible();
   expect(screen.getByRole("button", { name: "Pause" })).toBeEnabled();
   expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();

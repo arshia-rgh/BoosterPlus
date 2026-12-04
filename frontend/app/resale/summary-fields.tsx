@@ -170,11 +170,11 @@ export default function SummaryFields({
           });
   return (
     <section className="catalog-section">
-      <h3>
+      <h2 className="section-heading">
         {t("summaryFields.accountCardSummary", {
           defaultValue: "Account card summary",
         })}
-      </h3>
+      </h2>
       <p>
         {staff
           ? t("summaryFields.customersSeeTheseFactsBeforeOpeningThe", {
@@ -188,6 +188,7 @@ export default function SummaryFields({
       </p>
       {Object.keys(claimed).length > 0 && (
         <Action
+          variant="secondary"
           onClick={() => {
             change({ ...product, ...claimed });
             correctTotal();
@@ -296,6 +297,7 @@ export default function SummaryFields({
               publicReview
             />
             <Action
+              variant="secondary"
               onClick={() => {
                 const next = { ...product };
                 delete next.skin_collection;
@@ -313,6 +315,7 @@ export default function SummaryFields({
         ) : (
           <div className="actions">
             <Action
+              variant="secondary"
               onClick={() => {
                 change({
                   ...product,
@@ -327,6 +330,7 @@ export default function SummaryFields({
               })}
             </Action>
             <Action
+              variant="secondary"
               onClick={() => {
                 change({
                   ...product,

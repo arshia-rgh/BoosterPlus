@@ -269,6 +269,12 @@ test(
       icons: [...document.querySelectorAll('link[rel="icon"]')].map((node) =>
         node.getAttribute("href"),
       ),
+      appleTouch: document
+        .querySelector('link[rel="apple-touch-icon"]')
+        ?.getAttribute("href"),
+      manifest: document
+        .querySelector('link[rel="manifest"]')
+        ?.getAttribute("href"),
       structured: [
         ...document.querySelectorAll('script[type="application/ld+json"]'),
       ].map((node) => ({
@@ -282,6 +288,9 @@ test(
     assert.equal(metadata.siteName, "PLAYORA Games");
     assert.ok(metadata.icons.includes(assets[0]));
     assert.ok(metadata.icons.includes(assets[1]));
+    // Asset 9: the home-screen icon and the manifest, beside the favicons.
+    assert.equal(metadata.appleTouch, "/brand/apple-touch-icon-180.png");
+    assert.equal(metadata.manifest, "/site.webmanifest");
     const nodes = metadata.structured.flatMap(
       ({ value }) => value["@graph"] ?? [value],
     );
@@ -332,6 +341,30 @@ test(
       });
       assert.equal(conditional.status, 304);
       assert.equal(conditional.headers["x-robots-tag"], undefined);
+    }
+    const manifest = await send(port, "127.0.0.1", "/site.webmanifest");
+    assert.equal(manifest.status, 200);
+    assert.equal(manifest.headers["x-robots-tag"], undefined);
+    assert.match(manifest.headers["content-type"], /manifest\+json/);
+    const icons = JSON.parse(manifest.body.toString()).icons;
+    assert.deepEqual(
+      icons.map((icon) => [icon.src, icon.sizes, icon.purpose]),
+      [
+        ["/brand/icon-192.png", "192x192", "any"],
+        ["/brand/icon-maskable-192.png", "192x192", "maskable"],
+        ["/brand/icon-maskable-512.png", "512x512", "maskable"],
+      ],
+    );
+    for (const [path, size] of [
+      ["/brand/apple-touch-icon-180.png", 180],
+      ...icons.map((icon) => [icon.src, Number(icon.sizes.split("x")[0])]),
+    ]) {
+      const result = await send(port, "forged.invalid", path);
+      assert.equal(result.status, 200, path);
+      assert.equal(result.headers["x-robots-tag"], undefined, path);
+      assert.equal(result.headers["content-type"], "image/png");
+      assert.equal(result.body.readUInt32BE(16), size);
+      assert.equal(result.body.readUInt32BE(20), size);
     }
     for (const path of [
       "/login",
@@ -849,13 +882,15 @@ test(
       ["/contact/", "/contact"],
       ["/contact?utm_source=ad", "/contact"],
       ["/games?after=fixture-game&path=custom", "/games?after=fixture-game"],
+      // D8: the old boosting query strings answer 301 to their paths, and
+      // the canonical follows the moved page.
       [
         "/games/fixture-game?path=custom",
-        "/games/fixture-game?service=boost&path=custom",
+        "/games/fixture-game/boosting/custom",
       ],
       [
         "/games/fixture-game?service=boost&path=packages",
-        "/games/fixture-game?service=boost&path=packages",
+        "/games/fixture-game/boosting",
       ],
       [
         "/games/fixture-game/shop?q=pass&after=next&utm_source=ad",

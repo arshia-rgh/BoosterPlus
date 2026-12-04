@@ -1,0 +1,19 @@
+/* Confirmation moment region (threejs-experience-spec §10.4): the last child
+   of its block, 16:9 up to 220 px below 768 and 21:9 up to 280 px from 768.
+   It is the only art on a Ledger page, and only while the moment applies. */
+@layer features {
+  .moment-region {
+    margin-block-start: var(--space-4);
+  }
+  .moment-region > .stage {
+    inline-size: 100%;
+    aspect-ratio: 16 / 9;
+    max-block-size: 220px;
+  }
+  @media (min-width: 768px) {
+    .moment-region > .stage {
+      aspect-ratio: 21 / 9;
+      max-block-size: 280px;
+    }
+  }
+}

@@ -15,7 +15,18 @@ vi.mock("../identity/api", async (original) => ({
   post: vi.fn(),
 }));
 vi.mock("../orders/resource", () => ({ useResource: vi.fn() }));
-vi.mock("./agenda", () => ({ default: () => null }));
+// The agenda reports that it answered, as the real one does (R-007 gate).
+vi.mock("./agenda", async () => {
+  const { useEffect } = await import("react");
+  return {
+    default: function Agenda({ onSettled }: { onSettled?: () => void }) {
+      useEffect(() => {
+        onSettled?.();
+      }, [onSettled]);
+      return null;
+    },
+  };
+});
 afterEach(() => vi.clearAllMocks());
 function setup() {
   const reload = vi.fn();
@@ -160,7 +171,11 @@ it.each([false, true])(
       name: "Calendar profile result",
     });
     await waitFor(() => expect(result).toHaveFocus());
-    const refresh = screen.getByRole("button", { name: "Refresh calendar" });
+    // R-013: the calendar has no standing Refresh; any other control that
+    // survives the rerender serves as the focus probe.
+    const refresh = screen.getByRole("button", {
+      name: "Outside calendar",
+    });
     refresh.focus();
     view.rerender(component());
     expect(refresh).toHaveFocus();
@@ -177,7 +192,6 @@ it.each([false, true])(
     });
     secondSave.focus();
     fireEvent.click(secondSave);
-    if (admin) expect(refresh).toBeDisabled();
     const movedFocus = admin
       ? screen.getByRole("button", { name: "Outside calendar" })
       : refresh;
@@ -559,4 +573,33 @@ it("retains selected-person profile and date drafts through a failed read, then 
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(selector).toHaveValue("staff-two");
   expect(post).not.toHaveBeenCalled();
+});
+it("asks before removing a window, and Escape keeps it (R-095)", async () => {
+  managedCalendar();
+  vi.mocked(post).mockResolvedValue({});
+  const trigger = screen.getByRole("button", { name: "Remove window" });
+  fireEvent.click(trigger);
+  const prompt = screen.getByRole("alertdialog", {
+    name: "Remove this window? Sessions already confirmed stay.",
+  });
+  expect(screen.getByRole("button", { name: "Keep" })).toHaveFocus();
+  fireEvent.keyDown(screen.getByRole("button", { name: "Keep" }), {
+    key: "Escape",
+  });
+  expect(prompt).not.toBeInTheDocument();
+  expect(trigger).toHaveFocus();
+  expect(post).not.toHaveBeenCalled();
+  fireEvent.click(trigger);
+  fireEvent.click(screen.getByRole("button", { name: "Keep" }));
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(post).not.toHaveBeenCalled();
+  fireEvent.click(trigger);
+  fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+  await waitFor(() => {
+    expect(post).toHaveBeenCalledWith(
+      expect.stringMatching(/\/windows\/[^/]+\/remove$/),
+      expect.objectContaining({ version: expect.any(Number) as number }),
+      expect.anything(),
+    );
+  });
 });

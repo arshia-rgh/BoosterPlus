@@ -1,9 +1,13 @@
+import { Trans } from "react-i18next";
 import { type Translator } from "../i18n/runtime";
 import { useI18n } from "../i18n/provider";
-import { Loading } from "../ui/loading";
-import { LocalTime } from "../ui/local-time";
 import { useTimeZone } from "../ui/format";
-import { FilterDisclosure } from "../ui/filter-disclosure";
+import { monoFigures } from "../ui/mono-figures";
+import { useListRetry } from "../ui/list-retry";
+import { RegionError } from "../ui/feedback";
+import { useRefreshOnReturn } from "../ui/refresh-on-return";
+import { Loading } from "../ui/loading";
+import { ListFilters } from "../ui/list-filters";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Link,
@@ -13,7 +17,7 @@ import {
   type Location,
 } from "../portal-router";
 import { z } from "../validation";
-import { Action, ErrorNotice, Select, Text } from "../catalog/controls";
+import { Action, ErrorNotice } from "../catalog/controls";
 import {
   sessionEventMatches,
   sessionVerificationReason,
@@ -26,7 +30,15 @@ import { denied } from "../support/chat-state";
 import Thread from "../support/thread";
 import { useResource } from "../orders/resource";
 import { RecordShell } from "../ui/record-shell";
-import { workNextStep, workStatus } from "./work-presentation";
+import {
+  routeLine,
+  serviceTitle,
+  workNextStep,
+  workStatus,
+  workTone,
+} from "./work-presentation";
+import { LatestUpdate } from "../orders/latest-update";
+import { ListPill } from "../ui/list-rows";
 import { listingSchema, workSchema, type Work } from "./model";
 import { WorkSummary } from "./work-summary";
 import { OrderDetailsCard } from "./order-details-card";
@@ -65,22 +77,20 @@ const sections = (t: Translator) => [
     label: t("fulfillment:copy.sessions", { defaultValue: "Sessions" }),
   },
 ];
+const assignmentStates = [
+  "",
+  "active",
+  "queued",
+  "in_progress",
+  "on_hold",
+  "review",
+  "completed",
+] as const;
+
 export function BoosterQueue() {
   const viewerZone = useTimeZone();
   const { t, formatNumber, locale, formatMoney } = useI18n("fulfillment");
   const [params, setParams] = useSearchParams();
-  const [search, setSearch] = useState(params.get("search") ?? "");
-  const [state, setState] = useState(params.get("state") ?? "");
-  const appliedFilters = JSON.stringify([
-    params.get("search"),
-    params.get("state"),
-  ]);
-  const [previousFilters, setPreviousFilters] = useState(appliedFilters);
-  if (previousFilters !== appliedFilters) {
-    setPreviousFilters(appliedFilters);
-    setSearch(params.get("search") ?? "");
-    setState(params.get("state") ?? "");
-  }
   const query = new URLSearchParams({
     after: params.get("after") ?? "",
     search: params.get("search") ?? "",
@@ -90,11 +100,14 @@ export function BoosterQueue() {
     `/booster/fulfillment?${query.toString()}`,
     listingSchema,
   );
+  const { region, retry } = useListRetry(query.toString(), resource);
+  useRefreshOnReturn(resource.reload);
   return (
     <section
       aria-label={t("boosterWorkspace.assignmentQueue", {
         defaultValue: "Assignment queue",
       })}
+      ref={region}
     >
       <p>
         {t("boosterWorkspace.onlyYourAssignedWorkAppearsHereEach", {
@@ -102,119 +115,55 @@ export function BoosterQueue() {
             "Only your assigned work appears here. Each assignment keeps its instructions, progress, messages and sessions together.",
         })}
       </p>
-      <FilterDisclosure
-        search={
-          <Text
-            label={t("boosterWorkspace.searchGameOrFullOrderID", {
-              defaultValue: "Search game or full order ID",
-            })}
-            value={search}
-            change={setSearch}
-          />
-        }
-        searchLabel={t("boosterWorkspace.filterAssignments", {
+      {/* One filter pattern for every list (DESIGN §6.9 ListFilters):
+          search stays visible, status is a draft until Apply, applied
+          values are removable chips, and applying resets pagination. */}
+      <ListFilters
+        title={t("boosterWorkspace.filterAssignments", {
           defaultValue: "Filter assignments",
         })}
-        onSubmit={(event) => {
-          event.preventDefault();
-          setParams({ search, state });
+        values={{
+          search: params.get("search") ?? "",
+          state: params.get("state") ?? "",
         }}
-        count={params.get("state") ? 1 : 0}
-        applied={[
-          ...(params.get("search")
-            ? [
-                t("fulfillment:boosterWorkspace.appliedSearch", {
-                  defaultValue: "Search: {{search}}",
-                  search: params.get("search") ?? "",
-                }),
-              ]
-            : []),
-          ...(params.get("state")
-            ? [
-                t("fulfillment:boosterWorkspace.appliedState", {
-                  defaultValue: "Status: {{state}}",
-                  state: queueStateLabel(params.get("state") ?? "", t),
-                }),
-              ]
-            : []),
+        search={{
+          key: "search",
+          label: t("boosterWorkspace.searchGameOrFullOrderID", {
+            defaultValue: "Search game or full order ID",
+          }),
+        }}
+        fields={[
+          {
+            key: "state",
+            label: t("boosterWorkspace.assignmentStatus", {
+              defaultValue: "Assignment status",
+            }),
+            options: assignmentStates.map(
+              (state) => [state, queueStateLabel(state, t)] as const,
+            ),
+          },
         ]}
-        dirty={
-          search !== (params.get("search") ?? "") ||
-          state !== (params.get("state") ?? "")
-        }
-      >
-        <Select
-          label={t("boosterWorkspace.assignmentStatus", {
-            defaultValue: "Assignment status",
-          })}
-          value={state}
-          change={setState}
-          options={[
-            [
-              "",
-              t("fulfillment:copy.allStatuses", {
-                defaultValue: "All statuses",
-              }),
-            ],
-            [
-              "active",
-              t("fulfillment:copy.active", { defaultValue: "Active" }),
-            ],
-            [
-              "queued",
-              t("fulfillment:copy.queued", { defaultValue: "Queued" }),
-            ],
-            [
-              "in_progress",
-              t("fulfillment:copy.inProgress", { defaultValue: "In progress" }),
-            ],
-            [
-              "on_hold",
-              t("fulfillment:copy.onHold", { defaultValue: "On hold" }),
-            ],
-            [
-              "review",
-              t("fulfillment:copy.awaitingCompletionReview", {
-                defaultValue: "Awaiting completion review",
-              }),
-            ],
-            [
-              "completed",
-              t("fulfillment:copy.completed", { defaultValue: "Completed" }),
-            ],
-          ]}
-        />
-      </FilterDisclosure>
+        apply={(next) => {
+          setParams(next);
+        }}
+      />
       <div className="catalog-actions compact-list-utilities">
-        <Action
-          variant="secondary"
-          disabled={resource.loading}
-          onClick={resource.reload}
-        >
-          {t("boosterWorkspace.refreshQueue", {
-            defaultValue: "Refresh queue",
-          })}
-        </Action>
         <Link to="/booster/calendar">
           {t("boosterWorkspace.myAvailability", {
             defaultValue: "My availability",
           })}
         </Link>
-        {!!params.toString() && (
-          <Action
-            onClick={() => {
-              setSearch("");
-              setState("");
-              setParams({});
-            }}
-          >
-            {t("boosterWorkspace.clearFilters", {
-              defaultValue: "Clear filters",
-            })}
-          </Action>
-        )}
       </div>
-      <ErrorNotice error={resource.error} />
+      {!!resource.error && (
+        <RegionError
+          error={resource.error}
+          message={t("fulfillment:boosterWorkspace.loadError", {
+            defaultValue: "Your assignments couldn’t load.",
+          })}
+          retry={retry}
+          busy={resource.loading}
+        />
+      )}
       {resource.loading && (
         <p role="status">
           {t("boosterWorkspace.loadingAssignedWork", {
@@ -225,7 +174,7 @@ export function BoosterQueue() {
       {resource.data && !resource.error && (
         <>
           {!resource.data.items.length && (
-            <p>
+            <p data-list-result tabIndex={-1}>
               {params.get("state") || params.get("search")
                 ? t("fulfillment:copy.noAssignmentsMatchTheseFilters", {
                     defaultValue: "No assignments match these filters.",
@@ -241,72 +190,77 @@ export function BoosterQueue() {
           )}
           <ul className="booster-queue">
             {resource.data.items.map((work) => (
+              // R-093: one whole-card link; the title is the service's
+              // public name, never the raw key; pay is plain champagne
+              // text, not a link.
               <li key={work.order_id} className="booster-work-card">
-                <Link
-                  to={`/booster/orders/${work.order_id}`}
-                  state={{ assignmentSearch: params.toString() }}
-                  aria-label={t("fulfillment:sentences.viewAssignment", {
-                    defaultValue: "View assignment {{order_id}} · {{game}}",
-                    order_id: work.order_id,
-                    game: work.game,
-                  })}
-                >
-                  <strong>
-                    {work.game} · {work.service}
-                  </strong>
-                  <small>
-                    {t("fulfillment:boosterWorkspace.assignmentReference", {
-                      defaultValue: "Assignment {{id}}",
-                      id: work.order_id.slice(0, 8),
-                    })}
-                  </small>
-                </Link>
-                <span className="status">{workStatus(work, t)}</span>
-                <p>
+                <p className="booster-work-head">
+                  <Link
+                    className="booster-work-link"
+                    data-list-result
+                    to={`/booster/orders/${work.order_id}`}
+                    state={{ assignmentSearch: params.toString() }}
+                    aria-label={t(
+                      "fulfillment:sentences.viewAssignmentService",
+                      {
+                        defaultValue:
+                          "View assignment {{id}} · {{service}} · {{game}}",
+                        id: work.order_id.slice(0, 8),
+                        service: serviceTitle(work, t),
+                        game: work.game,
+                      },
+                    )}
+                  >
+                    {serviceTitle(work, t)}
+                  </Link>
+                  <ListPill tone={workTone(work)}>
+                    {workStatus(work, t)}
+                  </ListPill>
+                </p>
+                {/* H3: the climb, from the backend's route only. */}
+                {work.rank_route && (
+                  <p className="booster-work-route">
+                    {routeLine(work.rank_route)}
+                  </p>
+                )}
+                <p className="booster-work-meta">
+                  {work.game} ·{" "}
                   {work.mode === "account"
                     ? t("fulfillment:copy.playOnAccount", {
                         defaultValue: "Play on account",
                       })
                     : t("fulfillment:copy.playTogether", {
                         defaultValue: "Play together",
-                      })}
+                      })}{" "}
+                  · <span className="mono">{work.order_id.slice(0, 8)}</span>
                 </p>
-                <p>{workNextStep(work, t)}</p>
-                {work.earnings_id && (
-                  <p>
-                    <Link to={`/booster/earnings/${work.earnings_id}`}>
-                      {work.pay_net_minor !== undefined
-                        ? work.pay_agreement_state === "accepted"
-                          ? t("fulfillment:boosterWorkspace.agreedNet", {
-                              defaultValue: "{{amount}} agreed net",
-                              amount: formatMoney(work.pay_net_minor),
-                            })
-                          : t("fulfillment:boosterWorkspace.proposedNet", {
-                              defaultValue: "{{amount}} proposed net",
-                              amount: formatMoney(work.pay_net_minor),
-                            })
-                        : t("fulfillment:copy.netAmountUnavailable", {
-                            defaultValue: "Net amount unavailable",
-                          })}{" "}
-                      ·{" "}
-                      {work.pay_agreement_state === "accepted"
-                        ? t("fulfillment:copy.agreementAccepted", {
-                            defaultValue: "Agreement accepted",
-                          })
-                        : work.pay_agreement_state === "declined"
-                          ? t("fulfillment:copy.youDeclinedThisOffer", {
-                              defaultValue: "You declined this offer",
-                            })
-                          : t("fulfillment:copy.reviewPayAgreement", {
-                              defaultValue: "Review pay agreement",
-                            })}
-                    </Link>
-                  </p>
-                )}
+                <p className="booster-work-next">{workNextStep(work, t)}</p>
+                <span className="record-progress">
+                  <progress
+                    value={work.progress}
+                    max={100}
+                    aria-label={t(
+                      "fulfillment:boosterWorkspace.reportedProgressPercent",
+                      {
+                        defaultValue: "Reported progress, {{percent}}",
+                        percent: formatNumber(work.progress / 100, {
+                          style: "percent",
+                          maximumFractionDigits: 2,
+                        }),
+                      },
+                    )}
+                  />
+                  <span className="record-progress-value">
+                    {formatNumber(work.progress / 100, {
+                      style: "percent",
+                      maximumFractionDigits: 2,
+                    })}
+                  </span>
+                </span>
                 {work.next_session && (
-                  <p>
-                    {t("fulfillment:boosterWorkspace.confirmedSession", {
-                      defaultValue: "Confirmed session: {{time}}",
+                  <p className="booster-work-meta">
+                    {t("fulfillment:boosterWorkspace.nextSession", {
+                      defaultValue: "Next session {{time}}",
                       time: sessionTime(
                         work.next_session.starts_at,
                         work.next_session.timezone,
@@ -316,26 +270,33 @@ export function BoosterQueue() {
                     })}
                   </p>
                 )}
-                <progress
-                  value={work.progress}
-                  max={100}
-                  aria-label={t("fulfillment:sentences.reportedProgress", {
-                    defaultValue: "{{game}} reported progress",
-                    game: work.game,
-                  })}
-                />
-                <small>
-                  {t("fulfillment:boosterWorkspace.reported", {
-                    defaultValue: "{{percent}} reported · ",
-                    percent: formatNumber(work.progress / 100, {
-                      style: "percent",
-                      maximumFractionDigits: 2,
-                    }),
-                  })}
-                  <time dateTime={work.updated_at}>
-                    <LocalTime value={work.updated_at} />
-                  </time>
-                </small>
+                {work.earnings_id && (
+                  <p className="booster-work-pay">
+                    {work.pay_net_minor !== undefined ? (
+                      <span className="booster-work-money">
+                        {/* uxpro N-5: figures in mono, the subset font. */}
+                        {monoFigures(formatMoney(work.pay_net_minor))}
+                      </span>
+                    ) : (
+                      t("fulfillment:boosterWorkspace.payUnavailable", {
+                        defaultValue: "Pay unavailable",
+                      })
+                    )}{" "}
+                    <span className="booster-work-pay-state">
+                      {work.pay_agreement_state === "accepted"
+                        ? t("fulfillment:boosterWorkspace.payAgreed", {
+                            defaultValue: "agreed",
+                          })
+                        : work.pay_agreement_state === "declined"
+                          ? t("fulfillment:boosterWorkspace.payDeclined", {
+                              defaultValue: "declined",
+                            })
+                          : t("fulfillment:boosterWorkspace.payProposed", {
+                              defaultValue: "proposed · review it in Earnings",
+                            })}
+                    </span>
+                  </p>
+                )}
               </li>
             ))}
           </ul>
@@ -377,7 +338,7 @@ function Assignment({
   back: string;
   reload: () => void;
 }) {
-  const { t, formatNumber, locale, formatMoney } = useI18n("fulfillment");
+  const { t, i18n, formatNumber, locale, formatMoney } = useI18n("fulfillment");
   const location: Location<unknown> = useLocation();
   const readiness = useWorkReadiness("booster", work);
   const clarity = orderClarity(
@@ -393,40 +354,46 @@ function Assignment({
       id={work.order_id}
       title={t("boosterWorkspace.assignment", { defaultValue: "Assignment" })}
       workspace="Booster workspace"
-      headingLevel={2}
       compactReference
+      pending={hidden}
+      // R-092: no kicker; sticky tabs without a repeated status line; the
+      // turn card is a compact action strip, and the latest update and the
+      // step track are in Progress.
+      kicker={false}
+      stickyStatus=""
       banner={
         <OrderStatusBanner
           clarity={clarity}
           viewer="booster"
           orderID={work.order_id}
-          update={
-            work.last_change
-              ? fromLastChange(work.last_change, { t, locale })
-              : null
-          }
-          progress={work.progress}
-          steps={
-            work.state === "cancelled" ? null : (
-              <OrderSteps current={work.state === "completed" ? 3 : 2} />
-            )
-          }
+          update={null}
+          compact
         />
       }
       status={
         <>
+          <span className="status">{workStatus(work)}</span>
           <strong>
-            {work.game} · {work.service}
+            {serviceTitle(work, t)} · {work.game}
           </strong>
-          <span className="status">{workStatus(work, t)}</span>
-          <span>
-            {t("fulfillment:boosterWorkspace.reportedComplete", {
-              defaultValue: "{{percent}} reported complete",
-              percent: formatNumber(work.progress / 100, {
+          {work.rank_route && (
+            <span className="record-route">{routeLine(work.rank_route)}</span>
+          )}
+          {/* One progress figure: a 120 px bar and its percentage. */}
+          <span className="record-progress">
+            <progress
+              value={work.progress}
+              max={100}
+              aria-label={t("fulfillment:workSummary.reportedProgress", {
+                defaultValue: "Reported progress",
+              })}
+            />
+            <span className="record-progress-value">
+              {formatNumber(work.progress / 100, {
                 style: "percent",
                 maximumFractionDigits: 2,
-              }),
-            })}
+              })}
+            </span>
           </span>
           <Action variant="secondary" disabled={loading} onClick={reload}>
             {t("boosterWorkspace.refreshAssignment", {
@@ -478,19 +445,34 @@ function Assignment({
                     })}
                   </h3>
                   <p>
-                    {work.pay_net_minor !== undefined
-                      ? work.pay_agreement_state === "accepted"
-                        ? t("fulfillment:boosterWorkspace.agreedNet", {
-                            defaultValue: "{{amount}} agreed net",
-                            amount: formatMoney(work.pay_net_minor),
-                          })
-                        : t("fulfillment:boosterWorkspace.proposedNet", {
-                            defaultValue: "{{amount}} proposed net",
-                            amount: formatMoney(work.pay_net_minor),
-                          })
-                      : t("fulfillment:copy.netAmountUnavailable", {
-                          defaultValue: "Net amount unavailable",
-                        })}{" "}
+                    {work.pay_net_minor !== undefined ? (
+                      <Trans
+                        i18n={i18n}
+                        t={t}
+                        i18nKey={
+                          work.pay_agreement_state === "accepted"
+                            ? "fulfillment:boosterWorkspace.agreedNetRich"
+                            : "fulfillment:boosterWorkspace.proposedNetRich"
+                        }
+                        defaults={
+                          work.pay_agreement_state === "accepted"
+                            ? "<amount/> agreed net"
+                            : "<amount/> proposed net"
+                        }
+                        values={{}}
+                        components={{
+                          amount: (
+                            <span className="money">
+                              {formatMoney(work.pay_net_minor)}
+                            </span>
+                          ),
+                        }}
+                      />
+                    ) : (
+                      t("fulfillment:copy.netAmountUnavailable", {
+                        defaultValue: "Net amount unavailable",
+                      })
+                    )}{" "}
                     {t("fulfillment:boosterWorkspace.thisShare", {
                       defaultValue: "for this assignment share",
                     })}
@@ -540,6 +522,17 @@ function Assignment({
                   defaultValue: "Progress update",
                 })}
               </legend>
+              {work.state !== "cancelled" && (
+                <OrderSteps current={work.state === "completed" ? 3 : 2} />
+              )}
+              {work.last_change && (
+                <LatestUpdate
+                  update={fromLastChange(work.last_change, { t, locale })}
+                  viewer="booster"
+                  orderID={work.order_id}
+                  progress={work.progress}
+                />
+              )}
               <WorkSummary work={work} />
               <p>
                 {t("boosterWorkspace.theCustomerSeesYourUpdatesFinishedWork", {
@@ -810,7 +803,7 @@ function BoosterOrderSession() {
         </p>
       )}
       {work && (
-        <div hidden={suspended}>
+        <div hidden={suspended} data-assignment-state={work.state}>
           <Assignment
             work={work}
             hidden={suspended}

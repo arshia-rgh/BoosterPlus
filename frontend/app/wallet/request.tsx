@@ -179,10 +179,13 @@ export function WalletRequest({
       if (!unknown) track(false);
       setIssue(
         unknown
-          ? localizedText("wallet:request.weCouldNotConfirmTheResultCheck", {
-              defaultValue:
-                "We could not confirm the result. Check wallet activity or check this same request again.",
-            })
+          ? localizedText(
+              "wallet:request.weCouldntConfirmWhetherThisWentThrough",
+              {
+                defaultValue:
+                  "We couldn’t confirm whether this went through. Check your wallet activity, or check this same request again.",
+              },
+            )
           : cause instanceof APIError && cause.code === "wallet_insufficient"
             ? localizedText(
                 "wallet:request.yourAvailableBalanceChangedReviewTheAmount",
@@ -303,24 +306,23 @@ export function WalletRequest({
                 i18n={i18n}
                 t={t}
                 i18nKey="request.minimum"
-                defaults="Minimum {{amount}} <content/>"
+                defaults="Minimum <money>{{amount}}</money>"
                 values={{ amount: usd(min, locale) }}
-                components={{
-                  content: (
-                    <>
-                      {" "}
-                      {withdraw && (
-                        <>
-                          {t("request.availableAmount", {
-                            defaultValue: " \u00b7 Available {{amount}}",
-                            amount: usd(wallet.available_minor, locale),
-                          })}
-                        </>
-                      )}{" "}
-                    </>
-                  ),
-                }}
+                components={{ money: <span className="money" /> }}
               />
+              {withdraw && (
+                <>
+                  {" "}
+                  <Trans
+                    i18n={i18n}
+                    t={t}
+                    i18nKey="request.availableAmount"
+                    defaults="· Available <money>{{amount}}</money>"
+                    values={{ amount: usd(wallet.available_minor, locale) }}
+                    components={{ money: <span className="money" /> }}
+                  />
+                </>
+              )}
             </p>
             {requested && (
               <p className="wallet-prefill">
@@ -524,7 +526,7 @@ export function WalletRequest({
                     defaultValue: "Amount held on request",
                   })}
                 </dt>
-                <dd>{usd(amount, locale)}</dd>
+                <dd className="money">{usd(amount, locale)}</dd>
               </div>
               <div>
                 <dt>
@@ -578,9 +580,9 @@ export function WalletRequest({
               </div>
             </dl>
             <p>
-              {t("request.staffReviewAndSendThisWithdrawalManually", {
+              {t("request.ourTeamReviewsAndSendsThisWithdrawalByHand", {
                 defaultValue:
-                  "Staff review and send this withdrawal manually. The held amount is unavailable until this request is completed or released. If the request fails, it returns to your available funds.",
+                  "Our team reviews and sends this withdrawal by hand. Until it is sent or released, the amount is held and you can’t spend it. If the withdrawal fails, the amount goes back to your available cash.",
               })}
             </p>
             <div className="wallet-actions">

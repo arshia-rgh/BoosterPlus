@@ -43,12 +43,13 @@
     "stoppedFor": "{{label}}の今後の配信を停止しました。",
     "uploaderID": "アップロードしたアカウントのID",
     "fileMissing": "このファイルは現在のページにありません。フィルターまたはページを変更して探してください。",
-    "subscriptionMissing": "この登録は現在のページにありません。フィルターまたはページを変更して探してください。"
+    "subscriptionMissing": "この登録は現在のページにありません。フィルターまたはページを変更して探してください。",
+    "lastSentAt": "最終送信 <time>{{date}}</time>",
+    "neverSent": "未送信"
   },
   "directory": {
     "profileErased": "プロフィール消去済み",
     "suspended": "停止中",
-    "active": "進行中",
     "loadingIdentities": "アカウント情報を読み込み中…",
     "refreshDirectory": "一覧を更新",
     "directoryPages": "一覧のページ",
@@ -56,7 +57,9 @@
     "filterBoosters": "ブースターを絞り込む",
     "filterStaff": "スタッフを絞り込む",
     "accessName": "アクセス：{{name}}",
-    "missing": "この人は現在のページにありません。検索条件またはページを変更して探してください。"
+    "missing": "この人は現在のページにありません。検索条件またはページを変更して探してください。",
+    "authenticatorOn": "認証アプリ オン",
+    "authenticatorOff": "認証アプリ オフ"
   },
   "directoryFilters": {
     "filterThisList": "この一覧を絞り込む"
@@ -87,7 +90,8 @@
     "approved": "{{user}}の復旧を承認しました。",
     "rejected": "{{user}}の復旧を却下しました。",
     "destination": "希望する送信先：{{email}}",
-    "decision": "判断"
+    "decision": "判断",
+    "phoneSummary": "<ref/> の復旧: 希望する送信先 {{email}}。"
   },
   "shell": {
     "staffNavigation": "スタッフナビゲーション",
@@ -105,7 +109,6 @@
     "admin": "管理",
     "staffModules": "スタッフ機能",
     "collapseSidebar": "サイドバーを折りたたむ",
-    "useALargerScreenForEditing": "編集には大きい画面を使用してください。",
     "sellerRequests": "販売者のリクエスト{{countLabel}}件が待機中",
     "sellerRequests_one": "販売者のリクエスト{{countLabel}}件が待機中",
     "sellerRequests_other": "販売者のリクエスト{{countLabel}}件が待機中",
@@ -114,7 +117,9 @@
     "moduleCount_one": "{{countLabel}}件の機能",
     "moduleCount_other": "{{countLabel}}件の機能",
     "accountMenu": "アカウントメニュー、{{name}}",
-    "verifiedRole": "{{role}} · 多要素認証済み"
+    "verifiedRole": "{{role}} · 多要素認証済み",
+    "editingNeedsALargerScreen": "編集には大きな画面が必要です。",
+    "openThisPageOnAComputer": "変更するには、このページをパソコンで開いてください。"
   },
   "staffInvitation": {
     "createStaffAccess": "スタッフアクセスを作成",
@@ -229,17 +234,14 @@
     "throughUTCDay": "終了日（UTC、当日を含む）",
     "system": "システム",
     "notApplicable": "該当なし",
-    "workspace": "ワークスペース",
     "overview": "概要",
     "orders": "注文",
     "messages": "メッセージ",
     "calendar": "カレンダー",
     "activity": "アクティビティ",
-    "catalog": "カタログ",
     "catalogEditor": "カタログエディター",
     "coupons": "クーポン",
     "discounts": "割引",
-    "commerce": "販売",
     "shopProducts": "ショップ商品",
     "shopDeliveries": "ショップ配送",
     "suppliers": "仕入先",
@@ -254,7 +256,6 @@
     "siteContent": "サイトのコンテンツ",
     "media": "メディア",
     "reviews": "レビュー",
-    "operations": "運用",
     "reports": "レポート",
     "jobs": "ジョブ",
     "alerts": "アラート",
@@ -283,7 +284,9 @@
     "suspendAccount": "アカウントを停止",
     "accountAccessRestored": "アカウントへのアクセスを再開しました。",
     "accountSuspended": "アカウントを停止しました。",
-    "customerID": "顧客ID"
+    "customerID": "顧客ID",
+    "work": "業務",
+    "catalogShop": "カタログとショップ"
   },
   "labels": {
     "identityChanged": "アカウントの識別情報が変更されました",

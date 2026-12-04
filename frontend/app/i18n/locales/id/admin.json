@@ -43,12 +43,13 @@
     "stoppedFor": "Pengiriman selanjutnya untuk {{label}} dihentikan.",
     "uploaderID": "ID akun pengunggah",
     "fileMissing": "File ini tidak ada di halaman saat ini. Ubah filter atau halaman untuk menemukannya.",
-    "subscriptionMissing": "Langganan ini tidak ada di halaman saat ini. Ubah filter atau halaman untuk menemukannya."
+    "subscriptionMissing": "Langganan ini tidak ada di halaman saat ini. Ubah filter atau halaman untuk menemukannya.",
+    "lastSentAt": "Terakhir dikirim <time>{{date}}</time>",
+    "neverSent": "Belum pernah dikirim"
   },
   "directory": {
     "profileErased": "Profil dihapus",
     "suspended": "Ditangguhkan",
-    "active": "Aktif",
     "loadingIdentities": "Memuat identitas…",
     "refreshDirectory": "Perbarui direktori",
     "directoryPages": "Halaman direktori",
@@ -56,7 +57,9 @@
     "filterBoosters": "Filter booster",
     "filterStaff": "Filter staf",
     "accessName": "Akses: {{name}}",
-    "missing": "Orang ini tidak ada di halaman saat ini. Ubah pencarian atau halaman untuk menemukannya."
+    "missing": "Orang ini tidak ada di halaman saat ini. Ubah pencarian atau halaman untuk menemukannya.",
+    "authenticatorOn": "Autentikator aktif",
+    "authenticatorOff": "Autentikator nonaktif"
   },
   "directoryFilters": {
     "filterThisList": "Filter daftar ini"
@@ -87,7 +90,8 @@
     "approved": "Pemulihan untuk {{user}} disetujui.",
     "rejected": "Pemulihan untuk {{user}} ditolak.",
     "destination": "Tujuan yang diminta: {{email}}",
-    "decision": "Keputusan"
+    "decision": "Keputusan",
+    "phoneSummary": "Pemulihan untuk <ref/>: tujuan yang diminta {{email}}."
   },
   "shell": {
     "staffNavigation": "Navigasi staf",
@@ -105,7 +109,6 @@
     "admin": "Admin",
     "staffModules": "Modul staf",
     "collapseSidebar": "Ciutkan bilah samping",
-    "useALargerScreenForEditing": "Gunakan layar lebih besar untuk mengedit.",
     "sellerRequests": "{{countLabel}} permintaan penjual menunggu",
     "sellerRequests_one": "{{countLabel}} permintaan penjual menunggu",
     "sellerRequests_other": "{{countLabel}} permintaan penjual menunggu",
@@ -114,7 +117,9 @@
     "moduleCount_one": "{{countLabel}} modul",
     "moduleCount_other": "{{countLabel}} modul",
     "accountMenu": "Menu akun, {{name}}",
-    "verifiedRole": "{{role}} · MFA terverifikasi"
+    "verifiedRole": "{{role}} · MFA terverifikasi",
+    "editingNeedsALargerScreen": "Pengeditan memerlukan layar yang lebih besar.",
+    "openThisPageOnAComputer": "Buka halaman ini di komputer untuk membuat perubahan."
   },
   "staffInvitation": {
     "createStaffAccess": "Buat akses staf",
@@ -229,17 +234,14 @@
     "throughUTCDay": "Hingga tanggal UTC",
     "system": "Sistem",
     "notApplicable": "Tidak berlaku",
-    "workspace": "Ruang kerja",
     "overview": "Ringkasan",
     "orders": "Pesanan",
     "messages": "Pesan",
     "calendar": "Kalender",
     "activity": "Aktivitas",
-    "catalog": "Katalog",
     "catalogEditor": "Editor katalog",
     "coupons": "Kupon",
     "discounts": "Diskon",
-    "commerce": "Perdagangan",
     "shopProducts": "Produk toko",
     "shopDeliveries": "Pengiriman toko",
     "suppliers": "Pemasok",
@@ -254,7 +256,6 @@
     "siteContent": "Konten situs",
     "media": "Media",
     "reviews": "Ulasan",
-    "operations": "Operasional",
     "reports": "Laporan",
     "jobs": "Tugas",
     "alerts": "Peringatan",
@@ -283,7 +284,9 @@
     "suspendAccount": "Tangguhkan akun",
     "accountAccessRestored": "Akses akun dipulihkan.",
     "accountSuspended": "Akun ditangguhkan.",
-    "customerID": "ID pelanggan"
+    "customerID": "ID pelanggan",
+    "work": "Pekerjaan",
+    "catalogShop": "Katalog & toko"
   },
   "labels": {
     "identityChanged": "Identitas akun berubah",

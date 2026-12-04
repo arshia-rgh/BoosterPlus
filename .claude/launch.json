@@ -1,0 +1,149 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "storefront-fixture",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "frontend",
+        "run",
+        "dev:storefront",
+        "--",
+        "--port",
+        "5191",
+        "--strictPort"
+      ],
+      "port": 5191
+    },
+    {
+      "name": "admin-fixture",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "frontend",
+        "run",
+        "dev:admin",
+        "--",
+        "--port",
+        "5192",
+        "--strictPort"
+      ],
+      "port": 5192
+    },
+    {
+      "name": "booster-fixture",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd frontend && FRONTEND_APP=booster npx react-router dev --host 127.0.0.1 --port 5193 --strictPort"
+      ],
+      "port": 5193
+    },
+    {
+      "name": "storefront-stats",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "frontend",
+        "run",
+        "dev:storefront",
+        "--",
+        "--port",
+        "5194",
+        "--strictPort"
+      ],
+      "port": 5194
+    },
+    {
+      "name": "storefront-redesign",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd frontend && API_ORIGIN=http://127.0.0.1:8091 FRONTEND_APP=storefront npx react-router dev --host 127.0.0.1 --port 5196 --strictPort"
+      ],
+      "port": 5196
+    },
+    {
+      "name": "admin-redesign",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd frontend && API_ORIGIN=http://127.0.0.1:8091 FRONTEND_APP=admin npx react-router dev --host 127.0.0.1 --port 5197 --strictPort"
+      ],
+      "port": 5197
+    },
+    {
+      "name": "booster-redesign",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd frontend && API_ORIGIN=http://127.0.0.1:8091 FRONTEND_APP=booster npx react-router dev --host 127.0.0.1 --port 5198 --strictPort"
+      ],
+      "port": 5198
+    },
+    {
+      "name": "admin-redesign-staff",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd frontend && API_ORIGIN=http://127.0.0.1:8092 FRONTEND_APP=admin npx react-router dev --host 127.0.0.1 --port 5199 --strictPort"
+      ],
+      "port": 5199
+    },
+    {
+      "name": "storefront-3d-prod",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd frontend && FRONTEND_APP=storefront API_ORIGIN=http://127.0.0.1:8091 PORT=5201 NODE_ENV=production node server.mjs"
+      ],
+      "port": 5201
+    },
+    {
+      "name": "storefront-threejs",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd frontend && API_ORIGIN=http://127.0.0.1:8091 FRONTEND_APP=storefront npx react-router dev --host 127.0.0.1 --port 5210 --strictPort"
+      ],
+      "port": 5210
+    },
+    {
+      "name": "storefront-threejs-prod",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd frontend && FRONTEND_APP=storefront API_ORIGIN=http://127.0.0.1:8091 PROXY_SHARED_KEY=local-preview-proxy-key-for-fixture-only-0001 PORT=5211 NODE_ENV=production node server.mjs"
+      ],
+      "port": 5211
+    },
+    {
+      "name": "storefront-baseline-head",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/-Users-arshia--claude-spares-spare-yj9ucC/8f5b2c67-498b-49ec-ab28-5836729041b0/scratchpad/baseline/frontend && FRONTEND_APP=storefront API_ORIGIN=http://127.0.0.1:8091 PORT=5212 NODE_ENV=production node server.mjs"
+      ],
+      "port": 5212
+    },
+    {
+      "name": "review-storefront",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd frontend && API_ORIGIN=http://127.0.0.1:8093 FRONTEND_APP=storefront npx react-router dev --host 127.0.0.1 --port 5221 --strictPort"
+      ],
+      "port": 5221
+    },
+    {
+      "name": "review-admin",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd frontend && API_ORIGIN=http://127.0.0.1:8093 FRONTEND_APP=admin npx react-router dev --host 127.0.0.1 --port 5222 --strictPort"
+      ],
+      "port": 5222
+    }
+  ]
+}

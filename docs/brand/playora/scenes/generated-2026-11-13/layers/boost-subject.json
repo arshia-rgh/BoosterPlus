@@ -1,0 +1,38 @@
+{
+  "asset": "boost-subject",
+  "mode": "built-in image_gen edit",
+  "model": "not exposed",
+  "source_path": "/Users/arshia/.codex/generated_images/01a1d68f-6738-7bc1-aef4-4c576bd6b829/exec-a27060cc-bfc8-4820-9507-60bf88379ffb.png",
+  "output_path": "/Users/arshia/Projects/sites/boosting/docs/brand/playora/scenes/generated-2026-11-13/layers/boost-subject.png",
+  "reference_image": "/Users/arshia/Projects/sites/boosting/docs/brand/playora/scenes/generated-2026-11-13/boost.png",
+  "prompt_path": "/Users/arshia/Projects/sites/boosting/docs/brand/playora/scenes/generated-2026-11-13/prompts/boost-subject.txt",
+  "prompt": "Use case: background-extraction. The attached image is the exact edit target. Produce a genuine transparent PNG layer containing ONLY the four fantasy champions, preserving their original positions, scale, pose, design, color, lighting, weapons, capes, every pixel of silhouette, and edge detail from this target. Remove all staircase, floor, arena, pillars, banners, sky, mist and all background to actual alpha=0 transparency. Preserve the FULL original 1672 by 941 canvas and its framing; do not crop, trim, resize, recenter, spread out, enlarge, move or recompose any champion. The empty middle and all scenery become transparent. Include every arm, leg, bow, sword, shield, dagger and cape belonging to the four champions and nothing else. This is a registered foreground compositing layer for the source scene, NOT a redesigned character lineup or contact sheet. No checkerboard painted into the image, no colored background, no text, no shadows cast on absent ground.\n",
+  "actual_dimensions": [
+    1672,
+    941
+  ],
+  "resized": false,
+  "sha256": "b07b4ee9c66695cd8f3950ef8c8e4935871f2af66faed4707ab58c02c5a18620",
+  "png_mode": "RGBA",
+  "alpha_range": [
+    0,
+    255
+  ],
+  "fully_transparent_pixels": 1446563,
+  "partly_transparent_pixels": 126202,
+  "fully_opaque_pixels": 587,
+  "color_profile": {
+    "requested": "sRGB",
+    "embedded_profile": "none; output untagged"
+  },
+  "png_chunks": [
+    "IHDR",
+    "caBX",
+    "IDAT",
+    "IEND"
+  ],
+  "registration_notes": [
+    "Native canvas dimensions and major object positions match the base visually; generative repainting means pixel-perfect registration is not established.",
+    "All four champions retained with actual transparent background; cape, hair and weapon edges have fine colored fringes and small texture/shape differences."
+  ]
+}

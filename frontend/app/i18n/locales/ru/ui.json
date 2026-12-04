@@ -165,10 +165,10 @@
     "pages": "Страницы",
     "resultsMore": "{{noun}}: {{value}} · продолжение на следующей странице",
     "results": "{{noun}}: {{value}}",
-    "refreshing": "Обновление…",
     "refresh": "Обновить",
     "resultCount": "Результаты: {{value}}",
-    "resultCountMore": "Результаты: {{value}} · продолжение на следующей странице"
+    "resultCountMore": "Результаты: {{value}} · продолжение на следующей странице",
+    "updating": "Обновление…"
   },
   "loadingImage": {
     "artworkUnavailable": "Изображение недоступно",
@@ -185,7 +185,7 @@
     "discountedPrice": "Цена со скидкой,",
     "originalPrice": "Исходная цена",
     "originalTotal": "Исходная сумма",
-    "off": "Скидка {{percent}}",
+    "off": "−{{percent}}",
     "optionDiscount": "{{label}} · {{now}} ({{discount}}, было {{original}})",
     "youSave": "Вы экономите {{amount}}",
     "discountEnds": "Скидка заканчивается",
@@ -206,12 +206,11 @@
     "dismiss": "Закрыть"
   },
   "recordDrafts": {
-    "discardDraftsAndLeave": "Удалить черновики и уйти",
-    "order": "заказ",
     "description": "В разделах заказа сохраняются неотправленные сообщения и обновления передачи. При выходе из заказа они будут удалены.",
     "pending": "Действие ещё выполняется. Дождитесь завершения на этой странице или выполните шаги по восстановлению перед уходом.",
-    "keepDrafts": "Сохранить черновики: {{record}}?",
-    "stay": "Остаться: {{record}}"
+    "leaveTitle": "Уйти, не сохранив эти изменения?",
+    "stayButton": "Остаться",
+    "leaveWithoutSaving": "Уйти без сохранения"
   },
   "loading": {
     "page": "Загрузка страницы…"
@@ -227,7 +226,8 @@
     "sections": "Разделы: {{title}}"
   },
   "format": {
-    "atLeast": "Не менее {{value}}"
+    "atLeast": "Не менее {{value}}",
+    "updated": "Обновлено {{time}}"
   },
   "validation": {
     "maximumCharacters": "Введите не более {{maximum, number}} символов."
@@ -252,5 +252,40 @@
     "support": "поддержка",
     "media": "медиа"
   },
-  "unknown": "Неизвестно"
+  "unknown": "Неизвестно",
+  "identityRef": {
+    "namedLabel": "{{kind}} {{name}}, ссылка {{reference}}, скопировать полный ID",
+    "label": "{{kind}} {{reference}}, скопировать полный ID",
+    "copied": "Скопировано",
+    "fullId": "ID ({{kind}}) {{id}}",
+    "copiedStatus": "ID ({{kind}}) скопирован."
+  },
+  "numberStepper": {
+    "decrease": "Уменьшить: {{label}}",
+    "increase": "Увеличить: {{label}}"
+  },
+  "scenes": {
+    "skipAnimation": "Пропустить анимацию",
+    "playScene": "Воспроизвести сцену",
+    "pauseScene": "Приостановить сцену",
+    "rotateItem": "Повернуть предмет",
+    "turnLeft": "Повернуть влево",
+    "turnRight": "Повернуть вправо",
+    "resetView": "Сбросить вид",
+    "animatedScenes": "Анимированные сцены",
+    "preferenceAuto": "Авто",
+    "preferenceOn": "Вкл.",
+    "preferenceOff": "Выкл."
+  },
+  "preview3d": {
+    "play": "Воспроизвести 3D-сцену",
+    "pause": "Приостановить 3D-сцену",
+    "title": "Экспериментальный 3D-просмотр; не утверждённый дизайн",
+    "badge": "3D-просмотр",
+    "turnOff": "Выключить"
+  },
+  "editorLock": {
+    "title": "Для редактирования нужен экран побольше.",
+    "body": "Откройте эту страницу на компьютере, чтобы внести изменения."
+  }
 }

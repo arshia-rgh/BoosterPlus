@@ -76,7 +76,6 @@
     "wallet": "Wallet",
     "creditUsedFirst": "Credit used first",
     "afterPayment": "After payment",
-    "thisCheckExpired": "This check expired.",
     "checkAgain": "Check again",
     "earlierCryptoCheckout": "Earlier crypto checkout",
     "supportCanCheckTheOriginalPaymentPlease": "Don’t send another payment for this order. Support can check the original one.",
@@ -106,9 +105,6 @@
     "madeUpOf": "Made up of {{value}}.",
     "topUpsHaveAMinimumAmount": "<amount/> Top-ups have a minimum amount.",
     "cashCredit": "<detail/> cash · <detail1/> credit",
-    "cash": "<detail/> cash <content/>",
-    "beingChecked2": "{{amount}} · Being checked",
-    "creditLabel": "credit",
     "refused": "That didn't go through. Check the amounts and try again.",
     "payAmount": "Pay {{amount}}",
     "nextBoost": "Next: PLAYORA assigns a booster. Follow it on your order.",
@@ -117,41 +113,43 @@
     "cashAndCredit": "{{cash}} cash and {{credit}} credit",
     "cashOnly": "{{cash}} cash",
     "creditFirst": "Credit is used first. A refund goes back to the same cash and credit.",
-    "paidFromTheirWallet": "Paid {{amount}} from their wallet",
-    "paidFromYourWallet": "Paid {{amount}} from your wallet",
-    "paidAmount": "Paid {{amount}}",
     "paidState": "Paid",
     "waitingForPaymentState": "Waiting for payment",
-    "expiredState": "Expired"
+    "expiredState": "Expired",
+    "beingCheckedRich": "<amount/> · Being checked",
+    "paidAmountRich": "Paid <amount/>",
+    "paidFromYourWalletRich": "Paid <amount/> from your wallet",
+    "paidFromTheirWalletRich": "Paid <amount/> from their wallet",
+    "cashOnlyRich": "<detail/> cash",
+    "walletCheckExpired": "This wallet check expired."
   },
   "caseQueue": {
     "openServiceCases": "Open service cases",
-    "refreshCaseQueue": "Refresh case queue",
     "noOpenCases": "No open cases.",
     "firstCases": "First cases",
     "moreCases": "More cases",
     "outgoingExceptions": "Outgoing exceptions",
-    "refreshOutgoingExceptions": "Refresh outgoing exceptions",
     "noOutgoingExceptionsRecorded": "No outgoing exceptions recorded.",
     "firstOutgoingExceptions": "First outgoing exceptions",
     "moreOutgoingExceptions": "More outgoing exceptions",
-    "order": "{{value}} · Order {{value1}}",
     "automaticProviderTransfersProviderObservationsCannot": "Automatic provider transfers: {{value}}. Provider observations cannot create an approval.",
     "inspectProviderTransfer": "Inspect provider transfer {{paymentId}}",
     "enabled": "enabled",
     "paused": "paused",
-    "statusUnavailable": "status unavailable"
+    "statusUnavailable": "status unavailable",
+    "orderReference": "Order {{id}}",
+    "loadingServiceCases": "Loading service cases…"
   },
   "refundRows": {
     "seeItInYourWallet": "See it in your wallet",
     "refunds": "Refunds",
     "refundTerms": "Refund terms",
-    "toYourWallet": "{{value}} to your wallet",
     "sentToWallet": "Sent to your wallet",
     "cancelled": "Cancelled",
     "waitingForApproval": "Waiting for approval",
     "cashAndCreditBack": "{{cash}} cash and {{credit}} credit back.",
-    "cashBackOnly": "{{cash}} cash back."
+    "cashBackOnly": "{{cash}} cash back.",
+    "toYourWalletRich": "<amount/> to your wallet"
   },
   "manualPayout": {
     "payoutCompletionRecordedByStaff": "Payout completion recorded by staff",
@@ -247,12 +245,10 @@
     "retryExactRefundProposal": "Retry exact refund proposal",
     "proposeRefund": "Propose refund",
     "proposeAnotherRefund": "Propose another refund",
-    "refundUSD": "Refund · USD {{value}}",
     "wallet": "Wallet {{beneficiaryId}}",
     "acceptedWalletAmountUSDReviewedSettlement": "Accepted wallet amount: USD {{amount}}. Reviewed settlement: USD {{amount1}} {{value}}",
     "creditedToWalletUSD": "Credited to wallet · USD {{credit}}",
     "cashRestoredUSDRestrictedSpendingCredit": "Cash restored: USD {{amount}} · Restricted spending credit restored: USD {{amount1}}. Spending credit keeps its original category restrictions.",
-    "proposedWalletCreditUSD2": "Proposed wallet credit · USD {{amount}}",
     "wallet2": "{{value}} · Wallet {{id}}",
     "totalRefundUSDCashRestoredUSD": "Total refund: USD {{amount}} · Cash restored: USD {{amount1}} · Spending credit restored: USD {{amount2}}.",
     "spendingCreditKeepsItsOriginalCategoryRestrictions2": "Spending credit keeps its original category restrictions and cannot be withdrawn. {{value}}",
@@ -267,12 +263,13 @@
     "iReviewedTheEligibilityAndExactCredit": "I reviewed the eligibility and exact credit of USD {{credit}} to wallet {{value}}",
     "iAgreeToReceiveUSDInMy": "I agree to receive USD {{credit}} in my PLAYORA wallet for the original {{amount}} {{value}} obligation",
     "iReviewedUSDCashAndUSDSpending": "I reviewed USD {{value}} cash and USD {{value1}} spending credit for {{value2}} (wallet {{id}})",
-    "pendingReview_one": "{{count, number}} refund record needs review. Open refund history for the current status and any proposed wallet credit.",
-    "pendingReview_other": "{{count, number}} refund records need review. Open refund history for the current status and any proposed wallet credit.",
     "walletShownInRecord": "shown in this record",
     "creditSellerWallet": "Credit seller wallet",
     "thisCustomer": "this customer",
-    "cancelledAfterReview": " · Cancelled after review."
+    "cancelledAfterReview": " · Cancelled after review.",
+    "proposedWalletCreditRich": "Proposed wallet credit · <amount/>",
+    "stillOpen_one": "{{count, number}} refund is still open. Open Refund history for the status and any wallet credit offered to you.",
+    "stillOpen_other": "{{count, number}} refunds are still open. Open Refund history for the status and any wallet credit offered to you."
   },
   "depositInstructions": {
     "providerDepositInstructions": "Provider deposit instructions",
@@ -387,9 +384,11 @@
     "youAlreadyHaveAnOpenCaseReply": "You already have an open case. Reply there. <content/>",
     "pLAYORASupport2": "PLAYORA support · <content/>",
     "pastCases": "Past cases · {{count, number}}",
-    "refundToWallet": "Refund: {{amount}} to your wallet",
     "afterAcknowledgement": "after acknowledgement; any later existing deadline is preserved",
-    "fromDelivery": "from delivery"
+    "fromDelivery": "from delivery",
+    "refundToWalletRich": "Refund: <amount/> to your wallet",
+    "phoneCaseState": "Case: {{state}}",
+    "phoneLastDecision": "Last decision: {{decision}}"
   },
   "finance": {
     "financeSectionsKeepUnsavedPolicyPayoutAnd": "Finance sections keep unsaved policy, payout and settlement details. Leaving Finance or changing payout pages discards those drafts.",
@@ -397,7 +396,6 @@
     "reviewReceivedFundsPaymentExceptionsAndCheckout": "Review received funds, payment exceptions and checkout policy. Order prices and crypto receipts remain separate.",
     "paymentQueue": "Payment queue",
     "paymentFilter": "Payment filter",
-    "refreshFinance": "Refresh finance",
     "loadingPaymentQueue": "Loading payment queue…",
     "noMatchingPaymentAttempts": "No matching payment attempts.",
     "latestPayments": "Latest payments",
@@ -409,10 +407,10 @@
     "needsAttention": "Needs attention",
     "allAttempts": "All attempts",
     "hostedCheckout": "Hosted checkout",
-    "order": "Order {{value}}",
     "attempt": "Attempt {{id}}",
     "payment": "Payment {{paymentId}}",
-    "checked": "{{value}} · Checked {{value1}}"
+    "checked": "{{value}} · Checked {{value1}}",
+    "orderReferenceRich": "Order <id/>"
   },
   "afterCancellation": {
     "afterCancellation": "After cancellation",
@@ -516,17 +514,17 @@
     "noProviderReferenceConfirmed": "No provider reference confirmed.",
     "notRecorded": "Not recorded",
     "transfer": "Transfer {{id}}.",
-    "revision": "Revision {{version}} · {{value}}",
     "actualWalletCreditUSDCashUSD": "Actual wallet credit: USD {{amount}} · Cash: USD {{amount1}} · Restricted credit: USD {{amount2}}.",
     "reviewedSellerPayableUSDOriginalAccepted": "Reviewed seller payable: USD {{amount}}. Original accepted net: USD {{amount1}}.",
-    "attempt": "Attempt {{id}} · {{value}}",
     "evidenceRequiresReview": "Evidence requires review: {{value}}.",
     "inspectOutgoingReference": "Inspect outgoing reference {{providerId}}",
     "staffRecordedTransactionCompletedNotAutomatically": "Staff-recorded transaction: {{transactionHash}} · Completed <time/>. Not automatically verified on-chain.",
     "lastMatchedProviderCheck": "Last matched provider check: <content/>",
     "destinationAtThisRevision": "Destination at this revision: {{address}}",
     "providerReference": "Provider reference {{providerId}}",
-    "memo": " · Memo: {{memo}}"
+    "memo": " · Memo: {{memo}}",
+    "revisionNumber": "Revision {{version}}",
+    "attemptId": "Attempt {{id}}"
   },
   "incomingEvidence": {
     "noLinkedProviderObservationYetThisDoes": "No linked provider observation yet. This does not confirm receipt of funds.",
@@ -547,7 +545,7 @@
     "theLatestProviderCheckFailedAnyAmounts": "The latest provider check failed. Any amounts shown are from the earlier observation above.",
     "usePaymentForReconciliation": "Use payment {{paymentId}} for reconciliation",
     "evidenceRequiresReview": "Evidence requires review: {{value}}.",
-    "providerPaymentSummary": "Provider payment {{reference}} · {{status}}"
+    "providerPayment": "Provider payment {{reference}}"
   },
   "presentation": {
     "preparingCheckout": "Preparing checkout",
@@ -811,5 +809,27 @@
     "missed_target": "Missed target terms",
     "refund_basis": "Refund calculation terms",
     "refund_fees": "Refund fee terms"
+  },
+  "staffLine": {
+    "unknownState": "Reconciling · state {{state}}",
+    "new": "Preparing checkout",
+    "creating": "Requesting the payment link",
+    "uncertain": "Invoice creation unconfirmed · reconciling",
+    "awaiting_payment": "Waiting for the customer to pay",
+    "confirming": "Funds detected · provider processing",
+    "settled": "Verified and allocated to the order",
+    "closed": "Checkout closed",
+    "exception": "Needs financial review",
+    "underpaid": "Underpaid · needs financial review",
+    "overpaid": "Overpaid · order paid, extra recorded for review",
+    "network_review": "Funds reported · network being verified",
+    "wrong_route": "Different asset or network · needs financial review",
+    "timing_review": "Arrived after the checkout window · needs review",
+    "retired_contract": "Funds for a closed agreement · order not reactivated",
+    "duplicate_payment": "Agreement already funded · extra funds need review",
+    "payment_reversed": "Provider reported a reversal · work on hold",
+    "invoice_uncertain": "Invoice creation unconfirmed · checking",
+    "reviewCount_one": "Reconciling · {{count, number}} provider payment needs review",
+    "reviewCount_other": "Reconciling · {{count, number}} provider payments need review"
   }
 }

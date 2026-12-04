@@ -1,4 +1,5 @@
 import { useI18n } from "../i18n/provider";
+import { joinSeparators } from "../ui/separators";
 import { useState } from "react";
 import { LocalTime } from "../ui/local-time";
 import { z } from "../validation";
@@ -63,20 +64,24 @@ export default function Deliveries() {
         {resource.data?.deliveries.map((delivery) => (
           <li key={delivery.id}>
             <span>
-              {t("support:deliveries.state", {
-                defaultValue: "{{state}} · {{attempts}} attempts · ",
-                state:
-                  delivery.state === "failed"
-                    ? t("support:deliveries.failed", { defaultValue: "Failed" })
-                    : t("support:deliveries.pending", {
-                        defaultValue: "Pending",
-                      }),
-                attempts: formatNumber(delivery.attempts),
-              })}
-              {delivery.last_error ||
-                t("support:copy.noRecordedFailure", {
-                  defaultValue: "No recorded failure",
-                })}
+              {joinSeparators(
+                t("support:deliveries.state", {
+                  defaultValue: "{{state}} · {{attempts}} attempts · ",
+                  state:
+                    delivery.state === "failed"
+                      ? t("support:deliveries.failed", {
+                          defaultValue: "Failed",
+                        })
+                      : t("support:deliveries.pending", {
+                          defaultValue: "Pending",
+                        }),
+                  attempts: formatNumber(delivery.attempts),
+                }) +
+                  (delivery.last_error ||
+                    t("support:copy.noRecordedFailure", {
+                      defaultValue: "No recorded failure",
+                    })),
+              )}
             </span>
             <time dateTime={delivery.created_at}>
               <LocalTime value={delivery.created_at} />

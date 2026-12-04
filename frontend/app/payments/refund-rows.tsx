@@ -1,4 +1,5 @@
 import type { Translator } from "../i18n/runtime";
+import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { useId } from "react";
@@ -64,7 +65,7 @@ function walletLink(record: Transfer) {
 }
 
 function WalletRefundRow({ record }: { record: Transfer }) {
-  const { t, locale } = useI18n("payments");
+  const { t, i18n, locale } = useI18n("payments");
   const minor = refundMinor(record);
   const credit = record.wallet_credit;
   const sent = record.state === "confirmed";
@@ -72,10 +73,20 @@ function WalletRefundRow({ record }: { record: Transfer }) {
     <li className="case-refund-row">
       <div className="case-refund-head">
         <strong>
-          {t("refundRows.toYourWallet", {
-            defaultValue: "{{value}} to your wallet",
-            value: minor ? usd(minor, locale) : `USD ${record.amount}`,
-          })}
+          <Trans
+            i18n={i18n}
+            t={t}
+            i18nKey="payments:refundRows.toYourWalletRich"
+            defaults="<amount/> to your wallet"
+            values={{}}
+            components={{
+              amount: (
+                <span className="money">
+                  {minor ? usd(minor, locale) : `USD ${record.amount}`}
+                </span>
+              ),
+            }}
+          />
         </strong>
         <span
           className="order-turn-chip"

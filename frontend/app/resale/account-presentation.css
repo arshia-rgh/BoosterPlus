@@ -1,6 +1,6 @@
 /* Account browsing has its own rhythm; service tiles and hero prices must not
    enlarge cards or squeeze their supporting text. */
-/* stylelint-disable color-no-hex, media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/token-values, selector-max-specificity -- legacy, removed with its family (M13) */
+/* stylelint-disable media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/token-values, selector-max-specificity -- legacy, removed with its family (M13) */
 @layer legacy {
   .account-card-grid {
     display: grid;
@@ -41,10 +41,9 @@
     border: 1px solid color-mix(in srgb, var(--line-control) 44%, transparent);
     border-radius: var(--radius-sm);
     background: color-mix(in srgb, var(--surface-2) 80%, transparent);
-    box-shadow: 0 2px 8px #0003;
     color: var(--text);
     font-size: var(--fs-small);
-    font-weight: 650;
+    font-weight: 600;
     pointer-events: none;
   }
   .account-video-chip .media-glyph {
@@ -79,7 +78,7 @@
   .account-card :is(h2, h3, h4) {
     margin: 0;
     font-size: var(--fs-h3);
-    font-weight: 650;
+    font-weight: 600;
     line-height: 1.4;
     letter-spacing: -0.015em;
     color: var(--text);
@@ -338,7 +337,7 @@
     margin: 0;
     color: var(--money);
     font-size: var(--fs-small);
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0;
   }
   .account-offer > .account-detail-title > :is(h1, h3) {
@@ -356,7 +355,7 @@
     height: 0.4rem;
     margin-inline-end: 0.5rem;
     border-radius: 50%;
-    background: var(--action-hover);
+    background: var(--text-muted);
     content: "";
   }
   .account-offer-grid {
@@ -506,7 +505,7 @@
     color: var(--text);
   }
 }
-/* stylelint-enable color-no-hex, media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/token-values, selector-max-specificity */
+/* stylelint-enable media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/token-values, selector-max-specificity */
 
 /* Skin collection and buyer-term disclosures (§6.5 Disclosure). */
 @layer features {
@@ -538,4 +537,13 @@
 .account-agreement-original {
   display: block;
   margin-block-start: 0.75rem;
+}
+
+/* Loading placeholder for the account grid: the real card's 16:10 picture
+   frame plus a text block of a typical card's height (release readiness,
+   CLS). */
+@layer features {
+  .account-card-skeleton > .account-card-body {
+    min-block-size: 14rem;
+  }
 }

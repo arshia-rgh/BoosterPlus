@@ -1,0 +1,139 @@
+{
+  "asset": "handoff",
+  "brief": "../IMAGE_BRIEFS_2026-11-13.md",
+  "recorded_at_utc": "2026-11-13T22:02:40Z",
+  "generator": {
+    "name": "OpenAI built-in image_gen",
+    "tool": "image_gen.imagegen",
+    "model_version": "not exposed",
+    "mode": "built-in",
+    "terms_url": "https://openai.com/policies/terms-of-use/",
+    "shared_terms_record": "TERMS.md"
+  },
+  "requested": {
+    "width": 3200,
+    "height": 1800,
+    "format": "PNG",
+    "color_space": "sRGB"
+  },
+  "actual": {
+    "file": "handoff.png",
+    "width": 1672,
+    "height": 941,
+    "format": "PNG",
+    "color_channels": "RGB",
+    "color_profile": "untagged RGB; neither sRGB nor ICC profile embedded",
+    "native_tool_output": true,
+    "upscaled": false,
+    "resized": false,
+    "size_requirement_met": false
+  },
+  "generation": {
+    "original": {
+      "output_file": "drafts/handoff-original.png",
+      "source_file": "/Users/arshia/.codex/generated_images/01a1d68f-c3ee-7201-860e-8c8bdebb0deb/exec-364ff982-9d29-48b5-a32d-c8a135b427c3.png",
+      "prompt_file": "prompts/handoff.txt",
+      "prompt": "Original high-end fantasy action-game splash illustration, painterly yet crisp digital painting, cinematic composition, volumetric god rays and atmospheric haze, rich depth with clear foreground / midground / background separation, cool deep shadows in teal, slate and midnight blue with selective luminous highlights, subtle emerald-jade accent light, ultra detailed, 8k quality, professional key-art finish A majestic fortress-citadel on a snowy mountain at dusk, tall spires with warm lit windows, its great main gate glowing with a calm emerald-jade light, a long stone bridge with arches leading from the lower left across a frozen gorge straight to the glowing gate, light snowfall, cold blue mountains and glaciers in the background, a few distant ships frozen in the ice of a bay at the lower right, peaceful arrival mood, the destination at the end of a journey\n\nUse case: stylized-concept. Asset type: original fantasy website key art, a single finished scene, not a mockup or a contact sheet.\nOutput: 3200 \u00d7 1800 pixels, landscape 16:9, PNG, sRGB. Produce at this native resolution if supported.\n\nComposition.\n- The gate is at about 42% x, 55% y and is the brightest point in the image.\n- The bridge deck is a clear, empty path from about 22% x, 75% y (start, lower left) to the gate.\n- The citadel's spires rise in 35%\u201375% x, 5%\u201345% y.\n- Nothing in the top-left corner but sky and mountains.\n- No people on the bridge.\n\nDepth. Bridge and gorge in front, the citadel in the midground, mountains far back.\n\n\nComposition priority: Follow the scene-specific coordinates above over the generic crop guidance. Maintain readable central subject and scenery at the edges for wide, square and phone crops. Clear foreground silhouette, midground, and hazy background, no busy detail touching silhouettes.\nColour: cool deep shadows, selective luminous highlights and subtle jade accents. No large purple, magenta, gold or champagne areas.\nOriginality: invent every character, location and prop; do not borrow recognizable characters, costumes, logos, maps, artwork or interfaces.\nAvoid: text, letters, numbers, watermark, signature, logo, UI, HUD, frame, border, currency symbol, dollar sign, existing game characters, celebrity likeness, purple-dominant palette, magenta, oversaturated gold, blurry, low resolution, jpeg artefacts, extra limbs, deformed hands, cropped subject, subject touching image edge.\n"
+    },
+    "selected_framing_edit": {
+      "output_file": "handoff.png",
+      "source_file": "/Users/arshia/.codex/generated_images/01a1d68f-c3ee-7201-860e-8c8bdebb0deb/exec-36e606be-1881-47ba-87ce-fba2497c5ae6.png",
+      "input_file": "drafts/handoff-original.png",
+      "prompt_file": "prompts/handoff-framing-edit.txt",
+      "prompt": "Use case: precise-object-edit. Edit target: this supplied snowy fortress and bridge illustration.\nMake one precise framing correction: the tallest central spire is currently clipped at the top edge. Lower the upper fortress towers just enough that every spire is completely visible, with at least 5% of the canvas height of open sky above the tallest tip. Keep the gate centered at approximately x=42%, y=55%; keep the clear empty bridge deck from x=22%, y=75% to that gate, completely unobstructed. Preserve all original bridge arches, fortress architecture, frozen bay with distant ships, cold blue mountains, snowfall, sunset and painterly quality. Keep the same canvas dimensions and original perspective. Do not zoom the whole image. Change only upper tower height/framing, not the lower gate or bridge layout.\nAlso remove the tree-like heraldic emblem on the door and any emblem on the hanging banners: use plain emerald doors with subtle architectural ribs and plain dark teal fabric, no pictorial logos or insignia.\nRetain cool blue and slate, calm jade gate as brightest local point, warm windows as small accents. No people, writing, labels, letters, numbers, logos, watermark, signature, frame, UI, currency marks, purple or magenta. Original invented fantasy architecture only.\nRequested output 3200 \u00d7 1800 PNG sRGB if native supported."
+    }
+  },
+  "layers": {
+    "subject": {
+      "file": "layers/handoff-subject.png",
+      "source_file": "/Users/arshia/.codex/generated_images/01a1d68f-c3ee-7201-860e-8c8bdebb0deb/exec-12cc7fb8-e0f8-4f64-867c-80217cdae84c.png",
+      "input_file": "handoff.png",
+      "prompt_file": "prompts/handoff-subject.txt",
+      "prompt": "Use case: background-extraction. Edit target: the supplied snowy fortress illustration.\nProduce a true transparent PNG subject layer. Keep the ENTIRE fortress-citadel, all towers and gate, the long stone bridge with arches and lamps, and the snow-covered supporting foreground ridge directly under the fortress and bridge. These remain at exactly the input pixel positions, scale, perspective and canvas framing. Preserve the gate at about x=42%, y=55%, the empty bridge deck, and the full upper spire. Extract the existing subject, not a newly drawn version. Keep snow on architectural surfaces and rock texture.\nRemove sky, clouds, distant mountains, snowfall in air, frozen gorge/bay, distant ships, atmospheric background haze, and the detached foreground rock in the extreme lower-right corner. Those removed areas must be genuinely transparent alpha; see-through holes under the bridge arches must also become transparent. Feather only natural edge haze, and retain crisp antialiased stone silhouette.\nDo not center, resize, move, crop or recompose the architecture. Keep exactly the same landscape canvas dimensions as the reference. No fake checkerboard, background color, shadow plane, added content, label, text, logo, watermark or border. Output PNG with actual alpha at native input dimensions.",
+      "width": 1671,
+      "height": 941,
+      "format": "PNG",
+      "color_channels": "RGBA",
+      "color_profile": "untagged RGB",
+      "real_alpha_verified": true,
+      "alpha_verification": {
+        "min": 0,
+        "max": 255,
+        "fully_transparent_pixels": 644213,
+        "partially_transparent_pixels": 927404,
+        "fully_opaque_pixels": 794,
+        "bounding_box_nonzero_alpha": [
+          0,
+          23,
+          1670,
+          941
+        ]
+      },
+      "requested_same_canvas": true,
+      "same_canvas_achieved": false
+    },
+    "background": {
+      "file": "layers/handoff-background.png",
+      "source_file": "/Users/arshia/.codex/generated_images/01a1d68f-c3ee-7201-860e-8c8bdebb0deb/exec-ec1a74d3-7940-4a0a-90fa-6223ab9ae482.png",
+      "input_file": "handoff.png",
+      "prompt_file": "prompts/handoff-background.txt",
+      "prompt": "Use case: precise-object-edit. Edit target: the supplied snowy fortress illustration.\nCreate a matching clean background plate. Remove the ENTIRE fortress, all towers and gate, long stone bridge with arches and lamps, and the supporting snow-covered foreground ridge directly under the fortress and bridge. Also remove the detached rock at the extreme lower-right foreground. Paint in their occupied region as a natural open frozen gorge and icy bay with distant cold blue mountains and glaciers. Extend the existing cliffs, ice and atmospheric mist logically, without any architecture.\nPreserve the original sky and dusk cloud pattern, top-left mountain range, distant background peaks, subtle snowfall and distant ships in the frozen bay at the lower right. Keep their exact input positions, scale, perspective and framing. No camera change or recomposition. Keep the exact same landscape canvas dimensions and finish. Only the removed foreground/midground subject region is painted in.\nThere must be no fortress, wall, tower, gate, bridge, man-made light or nearby ridge silhouette left. No text, logos, symbols, watermark, UI, border or new objects. Output opaque PNG at native input dimensions.",
+      "width": 1672,
+      "height": 941,
+      "format": "PNG",
+      "color_channels": "RGB",
+      "color_profile": "untagged RGB",
+      "same_canvas_achieved": true
+    },
+    "registration": "AI-generated extraction and inpainting. Visual framing broadly preserved; exact pixel registration and exact reconstruction are not established. No manual resizing or recomposition performed.",
+    "production_ready": false,
+    "caveats": [
+      "Subject output is 1671 pixels wide versus the 1672-pixel base/background; do not treat as an exactly aligned pair. Visible colored edge speckling and sharply cut foreground-ridge edge. Background plate cleanly removes fortress and bridge."
+    ]
+  },
+  "visual_review": {
+    "completed": true,
+    "strengths": [
+      "Gate is near 42% x and 55% y; bridge deck stays empty and reaches the gate.",
+      "Framing edit fully reveals upper spire and removes tree-like emblem from gate and banners.",
+      "Cool slate-blue scene with jade gate and small warm window accents; no people or visible text."
+    ],
+    "limitations": [
+      "Native output is below the requested dimensions and stated minimum; not upscaled.",
+      "sRGB was requested but output is untagged RGB; no color conversion applied.",
+      "No independent rights clearance or publication approval is claimed."
+    ]
+  },
+  "scope": "New local artwork only; app code, existing artwork and tracked documents unchanged.",
+  "files": {
+    "handoff.png": {
+      "width": 1672,
+      "height": 941,
+      "bytes": 2572655,
+      "sha256": "66bc43d5debac6de14ab702309ec18a737651bc0bca5807ce29806b4d93e8f49",
+      "channels": "RGB"
+    },
+    "drafts/handoff-original.png": {
+      "width": 1672,
+      "height": 941,
+      "bytes": 2767871,
+      "sha256": "0701c70440305998ec0bc62963c6d651dd5d3d5ed5f314ba30ea65ffa50eeaf1",
+      "channels": "RGB"
+    },
+    "layers/handoff-subject.png": {
+      "width": 1671,
+      "height": 941,
+      "bytes": 2175636,
+      "sha256": "cb836a19a91c85c609f4335db8a623e6bbcaba1745d4d557d0ab8a68591c2afa",
+      "channels": "RGBA"
+    },
+    "layers/handoff-background.png": {
+      "width": 1672,
+      "height": 941,
+      "bytes": 2517226,
+      "sha256": "7a4ca7802b0e01c0d44eca48f1bf51ca4ebc0c0ee41bef747678cd656cf49e8c",
+      "channels": "RGB"
+    }
+  },
+  "prompt_verification": "Exact call prompts embedded in this JSON. Prompt text files match apart from terminal newlines."
+}

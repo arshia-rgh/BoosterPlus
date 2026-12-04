@@ -15,7 +15,7 @@ import { useI18n } from "../i18n/provider";
 import { formatDate, useTimeZone } from "../ui/format";
 import { useEditorLock } from "../admin/editor-lock";
 import { useEffect, useRef, useState } from "react";
-import { Anchor, useSearchParams } from "../portal-router";
+import { Anchor, useNavigation, useSearchParams } from "../portal-router";
 import { Action, Check, ErrorNotice, Select, Text } from "../catalog/controls";
 import { listingSchema } from "../catalog/model";
 import { APIError, post } from "../identity/api";
@@ -136,7 +136,7 @@ function WantedForm({
           void submit();
         }}
       >
-        <fieldset disabled={busy || locked}>
+        <fieldset data-editor-region disabled={busy || locked}>
           <legend>{legend}</legend>
           {!conflict(error) && <ErrorNotice error={error} />}
           <div className="form-grid">
@@ -201,6 +201,7 @@ function WantedForm({
 export function WantedAccountsAdmin() {
   const { t } = useI18n("resale");
   const [params, setParams] = useSearchParams();
+  const { state: navigationState } = useNavigation();
   const slug = params.get("game") ?? "";
   const [after, setAfter] = useState("");
   const resource = useResource(
@@ -227,8 +228,9 @@ export function WantedAccountsAdmin() {
   const game = known.find((row) => row.slug === slug);
   const first = known[0]?.slug ?? "";
   useEffect(() => {
-    if (!slug && first) setParams({ game: first }, { replace: true });
-  }, [slug, first, setParams]);
+    if (navigationState === "idle" && !slug && first)
+      setParams({ game: first }, { replace: true });
+  }, [navigationState, slug, first, setParams]);
   // A bookmarked game on a later catalog page loads the following pages.
   if (slug && !game && next && page === resource.data && after !== next)
     setAfter(next);
@@ -518,7 +520,7 @@ function Workspace({ gameID }: { gameID: string }) {
         </div>
       )}
       {editing === "new" ? (
-        <div className="wanted-new">
+        <div className="wanted-new" data-edit-entry>
           <WantedForm
             legend={t("wantedAdmin.addWantedAccount", {
               defaultValue: "Add wanted account",
@@ -533,7 +535,7 @@ function Workspace({ gameID }: { gameID: string }) {
           />
         </div>
       ) : (
-        <div className="wanted-add">
+        <div className="wanted-add" data-edit-entry>
           <button
             type="button"
             className="button compact"
@@ -659,6 +661,7 @@ function Workspace({ gameID }: { gameID: string }) {
                 {confirming === entry.id ? (
                   <div
                     className="wanted-confirm"
+                    data-edit-entry
                     role="group"
                     aria-label={t("wantedAdmin.confirmDelete", {
                       defaultValue: "Confirm delete",
@@ -722,7 +725,7 @@ function Workspace({ gameID }: { gameID: string }) {
                     </div>
                   </div>
                 ) : (
-                  <div className="wanted-row-actions">
+                  <div className="wanted-row-actions" data-edit-entry>
                     <button
                       type="button"
                       className="button compact secondary"

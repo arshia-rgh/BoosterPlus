@@ -58,7 +58,7 @@
     min-width: 0;
     margin: 0;
     font-size: 1.125rem;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.3;
     letter-spacing: -0.015em;
   }
@@ -131,7 +131,7 @@
   }
   .overview-row strong {
     font-size: 1rem;
-    font-weight: 650;
+    font-weight: 600;
     line-height: 1.4;
   }
   .overview-row small {
@@ -228,7 +228,7 @@
     margin: 1rem 0 0;
     padding: 0.625rem 1.25rem;
     font-size: 0.875rem;
-    font-weight: 700;
+    font-weight: 600;
   }
   :is(.customer-overview, .booster-home) .overview-loading p {
     margin: 0;
@@ -270,7 +270,7 @@
     margin-block: 0.125rem;
     color: var(--money);
     font-size: 1.75rem;
-    font-weight: 700;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
     line-height: 1.25;
   }
@@ -302,7 +302,7 @@
     justify-content: space-between;
     gap: 0 0.75rem;
     font-size: 0.875rem;
-    font-weight: 650;
+    font-weight: 600;
   }
   .overview-wallet-credit dt,
   .overview-wallet-credit dd {
@@ -383,7 +383,7 @@
     background: transparent;
     color: var(--accent);
     font-size: 0.875rem;
-    font-weight: 650;
+    font-weight: 600;
     line-height: 1.3;
   }
   body.storefront-app
@@ -451,6 +451,10 @@
 /* 04 §12.1: one Ledger column in the order the customer needs it — Needs
    you, In progress, Wallet, Selling, Help. Rows stay one link each. */
 @layer features {
+  /* A layout held back by R-007's single placeholder has no box at all. */
+  :is(.customer-overview, .booster-home) .overview-layout[hidden] {
+    display: none;
+  }
   :is(.customer-overview, .booster-home) .overview-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -559,4 +563,43 @@
     margin-block-start: var(--space-2);
   }
   /* stylelint-enable selector-max-specificity */
+}
+
+/* R-075, R-094: the customer overview and the booster's Today take the
+   workspace's full 1120 px. From
+   1200 the work fills 8/12 and the rail (wallet, next session, recent
+   messages) 4/12; below that everything is one column in the order the
+   customer needs it: the work, the rail, then selling and help. The rail's
+   blocks render only when they have content (overview.tsx). */
+@layer features {
+  :is(.customer-overview, .booster-home) .overview-layout {
+    max-inline-size: var(--workspace-max);
+  }
+  .overview-rail,
+  .overview-after {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-section);
+    align-content: start;
+    min-inline-size: 0;
+  }
+  @media (min-width: 1200px) {
+    :is(.customer-overview, .booster-home) .overview-layout {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      column-gap: var(--space-6);
+    }
+    :is(.customer-overview, .booster-home) .overview-notice {
+      grid-column: 1 / -1;
+    }
+    :is(.customer-overview, .booster-home) .overview-main,
+    :is(.customer-overview, .booster-home) .overview-after {
+      grid-column: 1;
+    }
+    /* Spans the work and what follows it, so a long rail never opens a gap
+       under the main column. */
+    :is(.customer-overview, .booster-home) .overview-rail {
+      grid-column: 2;
+      grid-row: span 2;
+    }
+  }
 }

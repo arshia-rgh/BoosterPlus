@@ -276,9 +276,7 @@ it("shows the requested hours and preserves old agreement clock wording", () => 
     </MemoryRouter>,
   );
   expect(screen.getByText(/hours after work can start/)).toBeVisible();
-  expect(
-    screen.queryByText(/The clock starts once payment is verified/),
-  ).toBeNull();
+  expect(screen.queryByText(/Calendar hours, counted/)).toBeNull();
   view.rerender(
     <MemoryRouter>
       <Agreement
@@ -286,7 +284,5 @@ it("shows the requested hours and preserves old agreement clock wording", () => 
       />
     </MemoryRouter>,
   );
-  expect(
-    screen.getByText(/The clock starts once payment is verified/),
-  ).toBeVisible();
+  expect(screen.getByText(/Calendar hours, counted/)).toBeVisible();
 });

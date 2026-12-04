@@ -9,6 +9,7 @@ import {
 import "./detail-dialog.css";
 import { useRecordNavigationBlocked } from "./record-drafts";
 import { Dialog } from "./primitives/dialog";
+import { moneyText } from "./money-text";
 
 /** A focused workspace detail. Closing retains its mounted draft and data. */
 export function WorkspaceDialog({
@@ -20,6 +21,7 @@ export function WorkspaceDialog({
   returnFocus,
   fallbackFocus,
   description,
+  money,
 }: {
   open: boolean;
   title: string;
@@ -29,6 +31,7 @@ export function WorkspaceDialog({
   returnFocus?: RefObject<HTMLElement | null>;
   fallbackFocus?: RefObject<HTMLElement | null>;
   description?: ReactNode;
+  money?: boolean;
 }) {
   const { t } = useI18n("ui");
   const navigationBlocked = useRecordNavigationBlocked();
@@ -53,6 +56,7 @@ export function WorkspaceDialog({
   }, [open, busy, navigationBlocked]);
   return (
     <Dialog
+      money={money}
       ref={dialog}
       open={open}
       // A leave prompt behind the top layer must stay reachable.
@@ -68,7 +72,8 @@ export function WorkspaceDialog({
     >
       <header className="workspace-detail-header">
         <h2 ref={heading} id={label} tabIndex={-1}>
-          {title}
+          {/* R23 (D1): an amount in a title takes the money style. */}
+          {moneyText(title)}
         </h2>
         <button
           type="button"

@@ -1,0 +1,32 @@
+# Round 17 review fixture verification
+
+23 November 2026. Build 19's case list and detail were generated independently. Three case detail reads returned older versions, which correctly disabled the customer reply editor. The seller progress generator also returned `Global` as a submission state. [Case evidence](../R16-A/attempt2/result.json) · [Seller evidence](../../unslop/review-round-16.md)
+
+The fixture now serves the same seeded case and history through both portals. The original three customer-facing case IDs and revision numbers are preserved. The backend’s final case state is `closed`; both completed cases use it and include their decisions in the history. Order `3cd72184` has an open dispute and a version-4 detail, suitable for the customer reply check. Internal staff rationale is present only on the admin read. Seller progress uses the corresponding submission’s current state.
+
+At 22:10 Tehran, the [HTTP regression check](verify.mjs) passed on a separate fixture process bound to `127.0.0.1:8192`. It checked both portals’ summaries for every seeded customer order, the three case details and event revisions, private rationale, the active admin queue, missing and other-customer records, authentication, all seven seller progress states, and the fixture’s scoped error, empty and missing-record modes. Syntax checks also passed for the fixture and the regression script.
+
+The first local bind and client call were sandbox-restricted. The first elevated launch timed out during automatic approval, and one client attempt reached the port before the server had started. The subsequent launch and both completed HTTP runs passed. The isolated process was stopped after verification. Review-server restart and rendered validation belong to the coordinated build 20 round.
+
+## Shop quote follow-up
+
+Build 20's public shop review requested the published release for 55 Diamonds · Global at quantity `0.5`. The generator returned a different release and the quantity `Standard`, so the frontend rejected it. The original review records the mismatch at 390, 768, 1024 and 1440 pixels. [Original 390-pixel check](../../design-taste-frontend/r17/public-flows-390-03/samples.jsonl)
+
+The review fixture now selects the published product and its enabled supplier variant, validates the requested release and quantity, and quotes the matching price for two minutes. The seeded price is the total for the minimum quantity. Other valid quantities use the same synthetic rate, with minor-unit rounding. The 55 Diamonds product therefore quotes USD 1.10 at quantity 0.5 and USD 3.30 at 1.5. [Supplier publication logic](../../../../../backend/internal/shop/supplier_prepare.go)
+
+At 19:36 UTC on 23 November, all 12 seeded products returned the matching ID, release, currency and published minimum price. The fixture also rejected stale or foreign releases, an incorrect game, an unknown product, unsupported quantity values, supplied variant and price overrides, and guest requests. [API checks](shop-quote.mjs)
+
+Chromium 153 at 390 × 844 opened **Review your order** on the existing storefront build with the isolated API. Sign in as Maya, open `/games/mobile-legends/shop/00000000-0000-4000-8000-000000000100`, enter Player ID `12345678`, select Europe, keep quantity `0.5`, and press **Review order**. The dialog showed USD 1.10 and the masked player ID. Its only write request was the synthetic quote. The private storefront and fixture on ports 5488 and 8192 were stopped after the run. [Browser check](shop-dialog.mjs) · [Captured quote, dialog and network writes](shop-dialog-result.json)
+
+## Catalog, finance and fulfillment follow-up
+
+An isolated fixture passed the read-only [catalog, wallet and fulfillment regressions](catalog-wallet-fulfillment.mjs) and the [shared-thread checks](shared-thread.mjs). The previous case, seller-progress and shop-quote checks passed again. The comparisons below use the [original Unslop findings](../../unslop/review-round-17.md) and [Design Taste staff report](../../design-taste-frontend/r17/staff-summary.md).
+
+| Reported behavior | Verified result on the corrected fixture |
+| --- | --- |
+| Text search ignored the storefront's `q` parameter. | `?q=Twilight` returns one product, `?q=missing-product` returns none, and a description-only search returns seven. Region, category, delivery method and sort now apply as on the published shop. [Browse handler](../../../../../backend/internal/shop/purchase_http.go) · [Search behavior](../../../../../backend/internal/shop/public.go) |
+| The booster header showed USD 125.00 while the wallet showed USD 89.99 available. | Both responses now use Kairo’s USD 89.99 available and USD 48.00 held. Pending earnings are USD 34.00 from the accepted, unreleased net amounts of USD 24.00 and USD 10.00. The proposed USD 32.00 and released USD 36.00 are excluded. [Wallet source](../../../../../backend/internal/payments/wallet.go) |
+| Agreement `5eedb6fe` used state `offered`, so separate parts of its row described it as proposed and agreed. | The assignment and both pay-detail reads return the original USD 32.00 as a first `proposed` agreement, with no acceptance timestamp or accepted revision. [Initial agreement](../../../../../backend/internal/fulfillment/earnings_assignment.go) |
+| Assignment `208636ff` estimated a finish on 24 November before a start on 26 November. | The four assigned orders now return one chronological estimate to their customer, booster and administrator. The three with a forecast also return ordered forecast bounds. [Fulfillment estimate validation](../../../../../backend/internal/fulfillment/transitions.go) |
+| The generator passed its cents samples `8999` and `4800` directly to decimal USD transfer fields. | The admin payout reads return `89.99` and `48.00`. The sampled seller offer term is `125.00`. The existing wallet refunds are still `12.00` and `8.00`. [Wallet transfer conversion](../../../../../backend/internal/payments/shop_refund.go) · [Seller payout terms](../../../../../backend/internal/payments/seller_payouts.go) |
+| Standalone booster chat links returned a support record of kind `order`. | The three active assignment links return shared `fulfillment` threads for their respective orders. Kairo’s completed assignment omits the link and returns 403 on a direct chat read. Its customer and admin can still read it. All six existing support conversations are retained. [Original alias trace](../../design-taste-frontend/r17/staff-last-02/records.jsonl) |

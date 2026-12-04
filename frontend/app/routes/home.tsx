@@ -1,7 +1,7 @@
 import { homeTitle, homeDescription, shareMetadata } from "../brand/share";
 import { configuredPublicOrigin } from "../brand/origin.server";
 import { loadHome } from "../site/loaders.server";
-import { loadCatalog } from "../catalog/loaders.server";
+import { loadCatalog, loadGame } from "../catalog/loaders.server";
 import { HomePage } from "../home/page";
 import { defaultHome } from "../site/content";
 import {
@@ -9,6 +9,8 @@ import {
   publicPageMetadata,
   type PublicMetaArgs,
 } from "../brand/public-metadata";
+import { heroClimbFor } from "../home/hero-climb";
+import { activeServices, homeGames } from "../home/live-games";
 
 export function meta({
   loaderData: data,
@@ -32,9 +34,9 @@ export function meta({
       title,
       description,
       ...(canonical && "href" in canonical ? { url: canonical.href } : {}),
-      imageAlt: t("home.imageAlt", {
+      imageAlt: t("home.shareImageAlt", {
         defaultValue:
-          "Miya, Illidan and Ahri in PLAYORA’s green fantasy temple artwork",
+          "A heap of cyan-blue gems beside a dark game account card, with a thin line of jade light, on a dark green background",
       }),
     }),
     ...links,
@@ -49,10 +51,18 @@ export async function loader() {
     loadHome(),
     loadCatalog(new Request("https://playora.invalid/games")).catch(() => null),
   ]);
+  // BT-05 (R-032): the hero ladder needs the lead game's climb, cut down to
+  // its rank fields on the server. Without it the hero shows no ladder.
+  const lead = homeGames(catalog).live[0];
+  const release =
+    lead && activeServices(lead).includes("boost")
+      ? await loadGame(lead.slug).catch(() => null)
+      : null;
   return {
     ...content,
     defaultContent: content === defaultHome,
     catalog,
+    heroClimb: release ? (heroClimbFor(release) ?? null) : null,
     shareOrigin: configuredPublicOrigin(),
   };
 }

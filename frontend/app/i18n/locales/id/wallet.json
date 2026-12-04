@@ -36,7 +36,7 @@
     "ownerOnlyCreditForOneSharedAmount": "Kredit untuk {{name}} yang hanya dapat diberikan pemilik. Satu jumlah bersama untuk kategori terpilih, tanpa kedaluwarsa. Tidak dapat ditarik.",
     "customerWallet2": "{{name}} · Dompet pelanggan",
     "sharedAcross": "{{value}} digunakan bersama untuk {{value1}}.",
-    "agreedEarningsAwaitingReleaseNot": "{{amount}} pendapatan disepakati menunggu pelepasan · Belum dapat ditarik",
+    "agreedEarningsAwaitingReleaseNot": "<money>{{amount}}</money> pendapatan disepakati menunggu pelepasan · Belum dapat ditarik",
     "identity": "Identitas <code/>",
     "spendingCreditAddedToReference": "{{amount}} kredit belanja ditambahkan untuk {{name}}. Referensi {{id}}.",
     "noExpiryCannotBe": "{{value}} · Tanpa kedaluwarsa · Tidak dapat ditarik",
@@ -47,7 +47,8 @@
     "iReviewedAndTheSelectedCategories": "Saya meninjau {{name}}, {{value}}, dan kategori terpilih",
     "remainingOf": "{{amount}} tersisa dari {{amount1}}",
     "theAmount": "jumlahnya",
-    "selectedCategories": "kategori yang dipilih"
+    "selectedCategories": "kategori yang dipilih",
+    "manageAccess": "Kelola akses"
   },
   "overviewWallet": {
     "shop": "Toko",
@@ -67,8 +68,8 @@
     "creditDetails": "Rincian kredit",
     "refreshingBalance": "Memperbarui saldo…",
     "refreshBalance": "Perbarui saldo",
-    "heldForWithdrawals": "{{amount}} ditahan untuk penarikan",
-    "upTo": "Hingga {{amount}}",
+    "heldForWithdrawals": "<money>{{amount}}</money> ditahan untuk penarikan",
+    "upTo": "Hingga <money>{{amount}}</money>",
     "youCanWithdrawOnceYourCashIs": "Anda dapat menarik setelah tunai Anda di atas {{amount}}."
   },
   "requestDialog": {
@@ -86,11 +87,8 @@
     "yourEarningsWallet": "Dompet penghasilan Anda",
     "loading": "Memuat…",
     "unavailable": "Tidak tersedia",
-    "refreshWallet": "Perbarui dompet",
     "heldForWithdrawals": "Ditahan untuk penarikan",
     "availableEarnings": "Pendapatan tersedia",
-    "alreadyExcludedFromAvailableEarnings": "Sudah dikecualikan dari pendapatan tersedia",
-    "acceptedWorkEarningsEnterYourWalletAfter": "Pendapatan pekerjaan yang diterima masuk ke dompet setelah staf menyetujui pelepasan terpisah.",
     "viewEarningsAndAgreements": "Lihat pendapatan dan perjanjian",
     "withdrawalsArePausedWhileFinanceReviewsYour": "Penarikan dijeda selama Keuangan meninjau dompet Anda.",
     "yourWithdrawal": "Penarikan Anda",
@@ -103,9 +101,14 @@
     "loadingWithdrawals": "Memuat penarikan…",
     "refreshYourWalletToCheckWithdrawals": "Perbarui dompet untuk memeriksa penarikan.",
     "viewWithdrawal": "Lihat penarikan",
-    "agreedEarningsAwaitingRelease": "{{amount}} pendapatan disepakati menunggu pelepasan",
-    "notYetWithdrawable": "<amount/> <content/> Belum dapat ditarik",
-    "withdrawal": "Penarikan {{amount}}"
+    "withdrawal": "Penarikan {{amount}}",
+    "readyToWithdraw": "Siap ditarik",
+    "heldUntilYourWithdrawalIsSent": "Ditahan sampai penarikan Anda dikirim",
+    "awaitingRelease": "Menunggu pelepasan",
+    "agreedPayAddedWhenStaffReleaseIt": "Bayaran yang disepakati, ditambahkan saat staf melepaskannya",
+    "howPayWorks": "Cara kerja bayaran",
+    "payRulesAgreedPay": "Setiap penugasan memiliki bayaran yang Anda setujui. Saat pekerjaan diterima, staf menyetujui pelepasan terpisah, dan baru setelah itu bayaran tersebut masuk ke pendapatan tersedia Anda.",
+    "payRulesWithdrawalHold": "Mengajukan penarikan langsung menahan jumlahnya. Uang yang ditahan tidak dihitung dalam pendapatan tersedia Anda. Jika penarikan gagal, penahanan dilepas."
   },
   "activity": {
     "refreshActivity": "Segarkan aktivitas",
@@ -135,9 +138,9 @@
     "balanceAndReference": "Saldo dan referensi",
     "viewReceipt": "Lihat tanda terima",
     "walletReference": "Referensi dompet: {{id}}",
-    "cash2": "{{value}} tunai",
-    "spendingCredit2": "{{value}} kredit belanja",
-    "withdrawalHold2": "{{value}} ditahan untuk penarikan",
+    "cash2": "<money>{{value}}</money> tunai",
+    "spendingCredit2": "<money>{{value}}</money> kredit belanja",
+    "withdrawalHold2": "<money>{{value}}</money> ditahan untuk penarikan",
     "sourceReference": "Referensi sumber: <code/>",
     "viewFullReceiptFor": "Lihat tanda terima lengkap untuk {{value}}",
     "forCategories": "<amount/> · Untuk {{categories}}"
@@ -163,10 +166,8 @@
     "networkFee": "Biaya jaringan",
     "paidByPLAYORA": "Dibayar PLAYORA",
     "availableAfterRequest": "Tersedia setelah permintaan",
-    "staffReviewAndSendThisWithdrawalManually": "Staf akan meninjau permintaan ini dan mengirim dananya secara manual. Anda tidak bisa menggunakan dana yang ditahan sampai permintaan selesai atau dana dilepas. Jika permintaan gagal, dana kembali ke saldo yang tersedia.",
     "editRequest": "Edit permintaan",
     "tickThisToAcceptTheFundingTerms": "Centang untuk menerima ketentuan pendanaan sebelum melanjutkan.",
-    "weCouldNotConfirmTheResultCheck": "Hasil tidak dapat dikonfirmasi. Periksa aktivitas dompet atau permintaan yang sama lagi.",
     "yourAvailableBalanceChangedReviewTheAmount": "Saldo tersedia berubah. Tinjau jumlah dan coba lagi.",
     "withdrawFunds": "Tarik dana",
     "topUpFunds": "Isi ulang dana",
@@ -189,7 +190,7 @@
     "yourWalletIsCreditedAfterPayment": "{{value}} {{value1}} Dompet Anda dikreditkan setelah verifikasi pembayaran.",
     "uSDT": "{{value}} USDT",
     "uSDTOnBNBSmartChain": "{{value}} USDT di BNB Smart Chain",
-    "minimum": "Minimum {{amount}} <content/>",
+    "minimum": "Minimum <money>{{amount}}</money>",
     "walletCreditAfterVerification": "Kredit dompet setelah verifikasi <amount/>",
     "receiveOnUseAReceivingAddress": "Terima <amount/> di <amount1/>. Gunakan alamat penerimaan yang mendukung USDT di jaringan ini.",
     "enterAtLeast": "Masukkan minimal {{amount}}.",
@@ -197,7 +198,9 @@
     "yourOrderNeedsTheMinimumTopUp": "Pesanan Anda membutuhkan {{amount}}. Minimum isi ulang {{amount1}}, sehingga jumlah disetel ke minimum tersebut.",
     "setToTheYourOrderNeeds": "Disetel ke {{amount}} yang dibutuhkan pesanan.",
     "withdraw": "Tarik {{amount}}",
-    "availableAmount": " · Tersedia {{amount}}"
+    "availableAmount": "· Tersedia <money>{{amount}}</money>",
+    "weCouldntConfirmWhetherThisWentThrough": "Kami tidak dapat memastikan apakah ini berhasil. Periksa aktivitas dompet Anda, atau periksa lagi permintaan yang sama.",
+    "ourTeamReviewsAndSendsThisWithdrawalByHand": "Tim kami meninjau dan mengirim penarikan ini secara manual. Sampai dikirim atau dilepas, jumlahnya ditahan dan tidak dapat Anda belanjakan. Jika penarikan gagal, jumlahnya kembali ke kas tersedia Anda."
   },
   "balance": {
     "spendingAndWithdrawalsArePausedForA": "Pengeluaran dan penarikan ditangguhkan untuk peninjauan pembayaran.",
@@ -220,7 +223,7 @@
     "usedBeforeCashForEligiblePurchasesSpending": "Digunakan sebelum tunai untuk pembelian yang memenuhi syarat. Kredit belanja tidak dapat ditarik dan tidak kedaluwarsa.",
     "creditDetails": "Rincian kredit",
     "refreshBalance": "Perbarui saldo",
-    "heldForWithdrawals2": "{{amount}} ditahan untuk penarikan",
+    "heldAmountLine": "{{amount}} ditahan untuk penarikan",
     "upTo": "Hingga {{amount}}",
     "cash": "Tunai",
     "walletBalance": "Saldo dompet",
@@ -241,7 +244,6 @@
     "walletCashSpendingCredit": "Dompet, tunai {{amount}}, kredit belanja {{amount1}}"
   },
   "staffHistory": {
-    "walletActivity": "Aktivitas dompet",
     "refreshActivity": "Segarkan aktivitas",
     "booster": "Booster",
     "customer": "Pelanggan",
@@ -289,7 +291,7 @@
   "finance": {
     "walletSettings": "Pengaturan dompet",
     "back": "Kembali",
-    "customer": "pelanggan",
+    "customer": "Pelanggan",
     "allStatuses": "Semua status",
     "unsavedChanges": "Perubahan belum disimpan",
     "savedRevision": "Revisi tersimpan {{version}} · {{value}}",
@@ -336,7 +338,6 @@
     "nextRequests": "Permintaan berikutnya",
     "walletTopUpsRequiringAttention": "Isi ulang dompet yang perlu perhatian",
     "checkTheseRequestsAgainstIncomingProviderEvidence": "Periksa permintaan ini terhadap bukti masuk penyedia. Faktur yang belum pasti mungkin sudah ada.",
-    "refreshTopUpExceptions": "Perbarui pengecualian isi ulang",
     "noTopUpExceptions": "Tidak ada pengecualian isi ulang.",
     "enterAPositiveUSDAmountForEach": "Masukkan jumlah USD positif untuk setiap minimum.",
     "walletSettingsSavedNewRequestsUseThese": "Pengaturan dompet disimpan. Permintaan baru menggunakan ketentuan ini.",
@@ -375,7 +376,7 @@
     "aNewerRevisionIsAvailable": "Revisi lebih baru tersedia. <content/>",
     "requested": "Diminta <time/>",
     "requested2": "<content/> · Diminta <time/>",
-    "request": "Permintaan {{id}} · {{state}} <content/>",
+    "request": "Permintaan {{id}} · {{state}}",
     "bNBSmartChainCash": "<amount/> · BNB Smart Chain · {{amount1}} tunai ditahan",
     "sendExactlyPLAYORACoversTheNetwork": "Kirim tepat <amount/>. PLAYORA menanggung biaya jaringan. Periksa riwayat transfer sebelum mengirim.",
     "receivingAddress": "Alamat penerimaan <code/>",
@@ -385,9 +386,19 @@
     "reviewWithdrawal2": "Tinjau penarikan {{amount}}",
     "enterLocalTimeIn": "Masukkan waktu lokal di {{timeZone}}.",
     "you": "Anda",
-    "assignedTo": " · Ditugaskan kepada {{person}}",
+    "assignedTo": "Ditugaskan kepada {{person}}",
     "booster": "booster",
-    "customerNoun": "pelanggan"
+    "customerNoun": "pelanggan",
+    "loadingWithdrawalRequests": "Memuat permintaan penarikan…",
+    "withdrawalState": {
+      "pending": "Tertunda",
+      "processing": "Diproses",
+      "completed": "Selesai",
+      "failed": "Gagal",
+      "requested": "Diminta",
+      "claimed": "Diklaim",
+      "sent": "Terkirim"
+    }
   },
   "summary": {
     "shop": "Toko",
@@ -395,9 +406,9 @@
     "boosting": "Boosting",
     "categoriesMayShareTheSameCreditThese": "Kategori dapat berbagi kredit yang sama. Batas ini bukan saldo terpisah.",
     "usedBeforeCashForEligiblePurchasesSpending": "Digunakan sebelum tunai untuk pembelian yang memenuhi syarat. Kredit belanja tidak dapat ditarik dan tidak kedaluwarsa.",
-    "upTo": "Hingga {{amount}}",
+    "upTo": "Hingga <money>{{amount}}</money>",
     "eligibleCategoriesAndSharedLimits": "Kategori memenuhi syarat dan batas bersama",
-    "spendingCredit": "{{amount}} kredit belanja"
+    "spendingCredit": "<money>{{amount}}</money> kredit belanja"
   },
   "model": {
     "shop": "Toko",
@@ -415,7 +426,8 @@
     "settled": "Dikreditkan ke dompet",
     "review": "Sedang ditinjau",
     "terms_review": "Ketentuan tagihan sedang ditinjau",
-    "uncertain": "Memeriksa faktur dengan NOWPayments"
+    "uncertain": "Memeriksa faktur dengan NOWPayments",
+    "credited": "Dikreditkan ke dompet"
   },
   "depositStates": {
     "awaiting_payment": "Menunggu pembayaran",
@@ -429,10 +441,6 @@
     "uncertain": "Perlu diselidiki",
     "terms_review": "Tinjauan ketentuan"
   },
-  "labels": {
-    "activity": "Aktivitas dompet",
-    "review": "Perlu ditinjau"
-  },
   "activityKinds": {
     "refund": "Pengembalian dana",
     "grant": "Kredit belanja",
@@ -444,16 +452,15 @@
     "withdrawal_capture": "Penarikan dikirim",
     "withdrawal_completed": "Penarikan dikirim",
     "withdrawal_release": "Penahanan penarikan dilepas",
-    "legacy_refund": "Pengembalian dana historis"
+    "legacy_refund": "Pengembalian dana",
+    "legacy_seller_payout": "Hasil penjualan akun"
   },
   "page": {
     "contactSupport": "Hubungi dukungan",
-    "refreshWallet": "Perbarui dompet",
     "availableCash": "Tunai tersedia",
     "heldForWithdrawals": "Ditahan untuk penarikan",
     "viewCreditGrant": "Lihat pemberian kredit",
     "remainingOf": "{{amount}} tersisa dari {{amount1}}",
-    "yourWallet": "Dompet Anda",
     "yourWithdrawal": "Penarikan Anda",
     "withdrawalRequests": "Permintaan penarikan",
     "heldFundsTransferStatusAndProof": "Dana ditahan, status transfer, dan bukti",
@@ -480,7 +487,6 @@
     "weCouldnTLoadYourWallet": "Dompet Anda tidak dapat dimuat.",
     "yourTopUp": "Isi ulang Anda",
     "checkingTheRequest": "Memeriksa permintaan…",
-    "thisRequestCouldNotBeFoundIn": "Permintaan ini tidak ditemukan di dompet. Hubungi dukungan dengan referensinya.",
     "continueTopUp": "Lanjutkan isi ulang",
     "viewTopUp": "Lihat isi ulang",
     "topUp": "Isi ulang {{amount}}",
@@ -492,7 +498,8 @@
     "transactionHashRecordedByStaff": "Hash transaksi dicatat staf <code/>",
     "spendingAndWithdrawalsArePausedWhileFinance": "Pembayaran dan penarikan dijeda selama tim kami memeriksa pembayaran. <link/>",
     "payForItFromYour": "<link/> · Bayar dari dompet Anda di sana.",
-    "forNoExpiryCannotBe": "Untuk {{value}} · Tanpa kedaluwarsa · Tidak dapat ditarik"
+    "forNoExpiryCannotBe": "Untuk {{value}} · Tanpa kedaluwarsa · Tidak dapat ditarik",
+    "weCantFindThisRequestInYourWallet": "Kami tidak menemukan permintaan ini di dompet Anda. Hubungi dukungan dan sertakan referensinya."
   },
   "actions": {
     "topUp": "Isi ulang",
@@ -501,7 +508,7 @@
   },
   "grantReceipt": {
     "noExpiryCannotBeWithdrawn": "Tanpa kedaluwarsa · Tidak dapat ditarik",
-    "remainingOf": "{{amount}} tersisa dari {{amount1}}",
+    "remainingOf": "<money>{{amount}}</money> tersisa dari <money>{{amount1}}</money>",
     "noSpendingCreditRemainsFromThisGrant": "Tidak ada kredit belanja tersisa dari pemberian ini.",
     "spendingCreditReceipt": "Tanda terima kredit belanja",
     "loadingThisCreditReceipt": "Memuat tanda terima kredit ini…",
@@ -519,7 +526,10 @@
     "failed": "Gagal · dana dikembalikan ke dompet",
     "pending": "Ditahan untuk ditinjau",
     "processing": "Sedang ditangani tim kami",
-    "completed": "Penarikan selesai"
+    "completed": "Penarikan selesai",
+    "claimed": "Sedang ditangani tim kami",
+    "requested": "Diminta",
+    "sent": "Terkirim"
   },
   "descriptions": {
     "recorded": "Pergerakan dompet tercatat.",

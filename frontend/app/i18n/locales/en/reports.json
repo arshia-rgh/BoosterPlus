@@ -5,11 +5,6 @@
     "auditReportsAreRestrictedToTheOwner": "Audit reports are restricted to the owner.",
     "reportFilters": "Report filters",
     "report": "Report",
-    "fromDateUTCInclusive": "From date (UTC, inclusive)",
-    "untilDateUTCExclusive": "Until date (UTC, exclusive)",
-    "currentStatus": "Current status",
-    "searchNameAliasActionOrExactRecord": "Search name, alias, action or exact record ID",
-    "previewReport": "Preview report",
     "preparingReport": "Preparing report…",
     "noRecordsMatchTheseFilters": "No records match these filters.",
     "operationalReportTable": "Operational report table",
@@ -17,7 +12,14 @@
     "downloadingRequiresRecentAuthenticatorOrEmailVerification": "Downloading requires recent authenticator or email verification. If records change, refresh the preview before downloading.",
     "downloadThisPageJson": "Download this page (.json)",
     "nextReportPage": "Next report page",
-    "firstReportPage": "First report page"
+    "firstReportPage": "First report page",
+    "from": "From",
+    "until": "Until",
+    "status": "Status",
+    "search": "Search",
+    "apply": "Apply",
+    "filtersHelp": "Dates are UTC: From is included, Until is not. Search matches a name, alias, action or exact record ID.",
+    "chooseAReportThenApply": "Choose a report and its filters, then Apply to preview up to 100 records."
   },
   "copy": {
     "accountCreatedUTC": "Account created (UTC)",

@@ -135,11 +135,11 @@ export default function RequestJourney({ children }: { children: ReactNode }) {
                 : current.authenticated
                   ? t("requestRecovery.noSavedOrderWasFoundForThisReference", {
                       defaultValue:
-                        "No saved order was found for this reference yet. Review and submit below with the same reference. If another tab is still submitting, check again before changing your choices.",
+                        "We haven’t found a saved order for this reference yet. Review and submit below; it keeps the same reference. If another tab is still submitting, check again before you change anything.",
                     })
                   : t("requestRecovery.signInToRecoverASavedOrderPrivate", {
                       defaultValue:
-                        "Sign in to recover a saved order. Private answers and acceptance have not been stored.",
+                        "Sign in to recover a saved order. Private answers and your acceptance were not saved.",
                     })}
             </p>
           )}

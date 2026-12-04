@@ -1,6 +1,9 @@
 import { useI18n } from "../i18n/provider";
 import type { TFunction } from "i18next";
 import { isCustomBoostPath } from "./boost-urls";
+import type { ResourceSeed } from "../orders/resource";
+import type { DiscoveryView } from "./public-discovery";
+import { GameBanner, GameThumbnail, hasGameBanner } from "./game-thumbnail";
 import CustomBoostAction from "./custom-boost-action";
 import "./service-tiles.css";
 import {
@@ -9,6 +12,7 @@ import {
   useState,
   useRef,
   useEffect,
+  useCallback,
   type ReactNode,
 } from "react";
 import {
@@ -28,15 +32,11 @@ import {
   selectedService,
   type ServiceKind,
 } from "./public-discovery";
-import { builtInGame, cardArtwork } from "./artwork";
-import { GameArtSources } from "./artwork-sources";
 import { serviceHref } from "../experience/navigation";
-import { Aperture } from "../ui/primitives/aperture";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { FavoriteButton } from "../orders/favorites";
-import { defaultHeroLayout, type Release } from "./model";
+import type { Release } from "./model";
 import "./game-shell.css";
-import "./artwork-framing.css";
 
 const RetryFocus = createContext<() => void>(() => {});
 
@@ -48,10 +48,6 @@ export function GameShell({
   children: ReactNode;
 }) {
   const { t } = useI18n("catalog");
-  const source = release.configuration.asset;
-  const hero = release.configuration.hero_layout ?? defaultHeroLayout;
-  // The aperture shows the PLAYORA O when the art fails (§5.5).
-  const hasArt = !!source;
   const [query] = useSearchParams();
   const { pathname } = useLocation();
   const requested = query.get("path");
@@ -67,7 +63,25 @@ export function GameShell({
     ":" +
     (query.get("path") ?? "");
   const revalidator = useRevalidator();
+  // P-5: the banner falls back to the shipped header if its file fails.
+  const [bannerFailed, setBannerFailed] = useState("");
+  const failBanner = useCallback(() => {
+    setBannerFailed(release.slug);
+  }, [release.slug]);
+  const banner = hasGameBanner(release.slug) && bannerFailed !== release.slug;
   const matches = useMatches();
+  // The featured offers are read on the server (BT-06, round 7, CLS): by
+  // the hub's loader on the hub, by the game layout's loader elsewhere.
+  const seedOf = (id: string) => {
+    const data = matches.find((match) => match.id === id)?.loaderData;
+    return data &&
+      typeof data === "object" &&
+      "initialDiscovery" in data &&
+      data.initialDiscovery
+      ? (data.initialDiscovery as ResourceSeed<DiscoveryView> & { at: number })
+      : undefined;
+  };
+  const discoverySeed = seedOf("routes/game") ?? seedOf("routes/game-shell");
   const retryFocus = useRef<{ path: string; matches: typeof matches } | null>(
     null,
   );
@@ -120,7 +134,7 @@ export function GameShell({
   const selected = selectedService(pathname, query);
   const hub = /^\/games\/[^/]+\/?$/.test(pathname) && !selected;
   const faq = release.configuration.faqs.length > 0 && (
-    <section className="game-faq" aria-labelledby="game-faq-title">
+    <section className="game-faq game-band" aria-labelledby="game-faq-title">
       <h2 id="game-faq-title">
         {t("gameShell.questionsAbout", {
           defaultValue: "Questions about {{game}}",
@@ -138,7 +152,7 @@ export function GameShell({
     <div
       key={retryGeneration}
       ref={localContent}
-      className="game-local-content"
+      className="game-local-content game-band"
     >
       <RetryFocus
         value={() => {
@@ -157,7 +171,9 @@ export function GameShell({
     </p>
   );
   if (detail) {
-    // The game bar sits between the header and main (DESIGN §7.1).
+    // The game bar sits between the header and main (DESIGN §7.1). Same tree
+    // shape as the list branch below (Provider → GameBar, main), so opening
+    // an item keeps the shell and the bar mounted instead of rebuilding them.
     return (
       <>
         <GameBar release={release} />
@@ -177,35 +193,31 @@ export function GameShell({
   }
   return (
     <>
-      {!hub && <GameBar release={release} />}
+      {/* R-038: every game page, the hub included, has the game bar. */}
+      <GameBar release={release} />
       <main
         id="main"
         className="game-shell"
         data-register="world"
         data-hub={hub || undefined}
       >
+        {/* R-039 as amended by P-5: a game with owner-approved art shows it
+            once, as a 21:9 banner beside the h1 from 1024 and above it
+            below; any other game keeps the 160 × 90 thumbnail beside its
+            name, or its name alone. */}
         {hub && (
-          <header className="wrap game-hub-header">
-            {hasArt && (
-              <Aperture
-                className="game-hub-art"
-                size="hero"
-                src={source}
-                sources={
-                  builtInGame(source) ? (
-                    <GameArtSources source={source} variant="hero" />
-                  ) : undefined
-                }
-                alt=""
-                width={1536}
-                height={864}
-                priority
-                framing={hero}
-                transitionName={`game-${release.slug}`}
-              ></Aperture>
-            )}
+          <header
+            className="wrap game-hub-header"
+            data-banner={banner || undefined}
+          >
+            {banner && <GameBanner slug={release.slug} onFail={failBanner} />}
             <div className="game-hub-text">
-              <h1 className="display">{release.configuration.name}</h1>
+              {/* Round 6 (all five): the thumbnail sits beside the h1
+                  from 768 px, top-aligned, and above it on phones. */}
+              <div className="game-hub-title">
+                {!banner && <GameThumbnail slug={release.slug} />}
+                <h1 className="display">{release.configuration.name}</h1>
+              </div>
               {firstSentence(release.configuration.description) && (
                 <p className="game-hub-lead">
                   {firstSentence(release.configuration.description)}
@@ -234,7 +246,11 @@ export function GameShell({
             }}
             selected={selected}
             action={<CustomBoostAction key={focusPath} release={release} />}
-            after={faq}
+            // F-05: the catalog's FAQ entries carry no service tag and are
+            // about boosting, so they show on the hub and the boosting pages
+            // only; shop, accounts and news show none.
+            after={hub || selected === "boost" ? faq : null}
+            discoverySeed={discoverySeed}
           >
             {!hub && paused}
             {localPanel}
@@ -300,9 +316,27 @@ export function GameBar({ release }: { release: Release }) {
       : pathname.startsWith(`/games/${slug}/${kind}`);
   const bar = useRef<HTMLElement>(null);
   useEffect(() => {
-    bar.current
-      ?.querySelector<HTMLElement>('[aria-current="page"]')
-      ?.scrollIntoView({ block: "nearest", inline: "center" });
+    // Centre the current item by scrolling the bar's own scroller, and only
+    // when it overflows. scrollIntoView would also move the browser's
+    // sequential focus starting point to that link, so the first Tab would
+    // skip the skip link and the header (round 7, WCAG 2.4.1 and 2.4.3).
+    const item = bar.current?.querySelector<HTMLElement>(
+      '[aria-current="page"]',
+    );
+    let scroller = item?.parentElement ?? null;
+    while (scroller && scroller !== bar.current) {
+      if (scroller.scrollWidth > scroller.clientWidth) break;
+      scroller = scroller.parentElement;
+    }
+    if (!item || !scroller || scroller.scrollWidth <= scroller.clientWidth)
+      return;
+    const left =
+      item.getBoundingClientRect().left -
+      scroller.getBoundingClientRect().left +
+      scroller.scrollLeft;
+    scroller.scrollTo({
+      left: left - (scroller.clientWidth - item.offsetWidth) / 2,
+    });
   }, [pathname, search]);
   return (
     <nav
@@ -314,17 +348,17 @@ export function GameBar({ release }: { release: Release }) {
       })}
     >
       <div className="wrap game-bar-inner">
-        <Link className="game-bar-game" to={`/games/${slug}`}>
-          {release.configuration.asset ? (
-            <Aperture
-              size="thumb"
-              className="game-bar-thumb"
-              src={cardArtwork(release.configuration.asset)}
-              width={32}
-              height={32}
-              framing={release.configuration.hero_layout ?? defaultHeroLayout}
-            />
-          ) : null}
+        {/* On the hub the game's own link is the current item, so the hub
+            has one underline, here, like every section. */}
+        <Link
+          className="game-bar-game"
+          to={`/games/${slug}`}
+          aria-current={
+            pathname.replace(/\/$/, "") === `/games/${slug}`
+              ? "page"
+              : undefined
+          }
+        >
           <span>{release.configuration.name}</span>
         </Link>
         <ul className="game-bar-links">
@@ -396,18 +430,18 @@ export function GameContentError() {
               defaultValue: "This option is unavailable",
             })
           : t("gameShell.thisSectionCouldNotLoad", {
-              defaultValue: "This section could not load",
+              defaultValue: "This section didn’t load",
             })}
       </Title>
       <p>
         {missing
           ? t("gameShell.itMayHaveBeenChangedOrRemoved", {
               defaultValue:
-                "It may have been changed or removed. Your game's other published services are still available.",
+                "It may have changed or been removed. This game’s other services are still available.",
             })
           : t("gameShell.pleaseTryAgainNoOrderOrPayment", {
               defaultValue:
-                "Please try again. No order or payment has been created by opening this page.",
+                "Try again. Opening this page did not create an order or payment.",
             })}
       </p>
       {!missing && (
@@ -477,7 +511,7 @@ export function GameUnavailable() {
             })
           : t("gameShell.pleaseTryAgainShortlyYourExistingOrders", {
               defaultValue:
-                "Please try again shortly. Your existing orders remain available in My account.",
+                "Try again shortly. Your existing orders are still in My account.",
             })}
       </p>
       <Link className="btn" data-variant="primary" to="/games">

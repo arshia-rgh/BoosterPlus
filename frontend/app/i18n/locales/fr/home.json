@@ -1,14 +1,10 @@
 {
   "page": {
-    "sellYourAccount": "Vendre votre compte",
-    "chooseAService": "Choisir un service",
-    "moreLiveGames": "Autres jeux disponibles",
     "seeAllGames": "Voir tous les jeux",
     "howBuyingWorks": "Comment acheter",
     "choose": "Choisir",
     "pickAPackageAnItemAnAccount": "Choisissez un forfait, un article, un compte ou une progression sur mesure.",
     "details": "Détails",
-    "addYourGameIDAndTheChoices": "Saisissez votre identifiant de jeu et choisissez les options de votre commande.",
     "review": "Vérifier",
     "seeTheExactPriceAndTermsBefore": "Consultez le prix exact et les conditions avant tout débit.",
     "pay": "Payer",
@@ -23,7 +19,6 @@
     "questions": "Questions",
     "headlineGame": "Boost de rang, diamants et comptes pour <game>{{game}}</game>.",
     "headlineGames": "Boost de rang, diamants et comptes.",
-    "headlineServices": "Services pour <game>{{game}}</game>",
     "gameServices": "Services pour {{game}}",
     "noGames": "Aucun jeu n’est encore disponible.",
     "gamesFailed": "Impossible de charger les jeux.",
@@ -36,15 +31,7 @@
       "accounts": "Comptes",
       "news": "Actualités"
     },
-    "serviceDescriptions": {
-      "boost": "Des forfaits fixes ou un boost sur mesure jusqu’au rang souhaité.",
-      "shop": "Diamants, pass et autres objets en jeu.",
-      "accounts": "Achetez un compte examiné par notre équipe ou vendez le vôtre.",
-      "news": "Notes de patch, actualités et guides.",
-      "accountsBuyOnly": "Des comptes examinés par notre équipe.",
-      "shopOtherGame": "Parcourez les articles disponibles pour ce jeu."
-    },
-    "defaultNotice": "Vérifiez ce que comprend l’offre et lisez ses conditions avant de passer commande.",
+    "defaultNotice": "Vérifiez le périmètre et les conditions de chaque article avant de passer commande.",
     "defaultFaq": {
       "customBoost": {
         "question": "Comment fonctionne le boosting sur mesure ?",
@@ -52,7 +39,7 @@
       },
       "playTogether": {
         "question": "Puis-je jouer avec mon booster ?",
-        "answer": "Vous pouvez jouer avec votre booster ou lui confier la partie sur votre compte. Chaque service ou forfait précise les modes disponibles et les conditions de chacun."
+        "answer": "Les deux sont possibles : vous pouvez jouer avec votre booster, ou le booster peut jouer sur votre compte. Chaque service ou forfait indique les modes proposés et ce qu’il demande."
       },
       "fixedPackages": {
         "question": "Quelle est la particularité des forfaits fixes ?",
@@ -60,17 +47,18 @@
       },
       "followOrder": {
         "question": "Comment suivre ma commande ?",
-        "answer": "Dans votre compte, vous pouvez consulter vos commandes passées, le détail des prestations convenues, leur avancement et le calendrier. Vous y trouverez aussi vos messages privés et les photos partagées pour montrer le travail effectué."
+        "answer": "Tout se trouve dans votre compte : historique des commandes, messages privés, prestation convenue, suivi du statut, planning et preuves en photo."
       },
       "sellAccount": {
         "question": "Puis-je vendre un compte de jeu ?",
-        "answer": "Envoyez les détails de votre compte en privé pour que nous puissions les examiner. Avant la vente, vous devez accepter une offre qui précise le prix, les délais, les frais et les conditions de propriété."
+        "answer": "Oui. Envoyez-le à notre équipe en privé pour examen. Rien n’est vendu tant que vous n’avez pas accepté une offre qui précise le prix, les délais, les frais et les conditions de propriété."
       }
-    }
+    },
+    "supportAnswers247": "Le support répond 24 h/24, 7 j/7",
+    "allGames": "Tous les jeux"
   },
   "featured": {
     "featuredOffers": "Offres à la une",
-    "featured": "À la une",
     "originalPrice": "Prix initial",
     "notReservedPriceAndAvailabilityAreConfirmed": "Non réservé. Le prix et la disponibilité sont confirmés à l’étape suivante.",
     "allGameOffers": "Toutes les offres {{game}}",
@@ -82,5 +70,20 @@
     "whatBuyersSay": "L’avis des acheteurs",
     "allReviews": "Tous les avis",
     "verifiedBuyer": "Acheteur vérifié ·"
+  },
+  "heroLadder": {
+    "exampleClimb": "Exemple de progression. Choisissez vos propres rangs.",
+    "yourClimb": "Votre progression",
+    "buildThisClimb": "Configurer cette progression",
+    "browsePackages": "Parcourir les packs"
+  },
+  "story": {
+    "skip": "Passer l’histoire",
+    "chapters": "Chapitres de l’histoire",
+    "whatPlayoraDoes": "Ce que PLAYORA fait pour les joueurs de {{game}}",
+    "climbTitle": "Visualisez une progression avant de la configurer",
+    "climbBody": "Choisissez où vous en êtes et où vous voulez arriver. Le formulaire de boost personnalisé donne le prix réel.",
+    "belowCurrent": " (sous le rang actuel)",
+    "detailsBody": "Ajoutez votre identifiant de jeu et les choix qui définissent la commande."
   }
 }

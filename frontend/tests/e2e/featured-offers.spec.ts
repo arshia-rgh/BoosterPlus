@@ -119,9 +119,10 @@ async function isolate(page: Page) {
   });
 }
 
-// DESIGN §15.1 item 1 (approved): featured offers are standard cards with a
-// neutral "Featured" badge, champagne only on the price, and "N remaining" /
-// "Ends in …" as muted metadata. 05 M5: no shine, no glow.
+// DESIGN §15.1 item 1, as changed by R-035 and P-2: featured offers are the
+// shared plate cards with no "Featured" badge, champagne only on the price,
+// and "N remaining" / "Ends in …" as muted mono metadata; the disclaimer is
+// once under the row. 05 M5: no shine, no glow.
 async function pseudoEffects(card: Locator) {
   return card.evaluate((element) =>
     ["::before", "::after"].map((pseudo) => {
@@ -140,29 +141,35 @@ for (const width of [320, 390, 1280]) {
     await isolate(page);
     await page.goto(`${origin}/games/mobile-legends`);
     const section = page.getByRole("region", { name: "Featured offers" });
-    const first = section.locator(".featured-offer").first();
+    const first = section.locator(".home-offer.plate-card").first();
     await expect(first).toContainText("Ends in 1 hour");
-    await expect(first.getByText("3 remaining")).toHaveClass(
-      /featured-chip-urgent/,
-    );
+    const meta = first.locator(".home-offer-meta");
+    await expect(meta).toContainText("3 remaining");
     await expect(first.locator("time")).toHaveAttribute(
       "title",
-      "30 Oct 2026, 13:01 UTC",
+      // The shared date format drops the current year (app/ui/format.ts).
+      "30 Oct, 13:01 UTC",
     );
     await expect(section).toContainText("Ends in 1 week");
     await expect(section).toContainText("12 remaining");
     await expect(section).toContainText("Featured for 3 more days");
     await expect(section).not.toContainText(/Featured until|at last check/);
-    await expect(first.locator(".badge")).toHaveText("Featured");
+    // R-035: no badge on any featured card; the note once, under the row.
+    await expect(section.locator(".badge")).toHaveCount(0);
+    await expect(
+      section.getByText(
+        "Not reserved. Price and availability are confirmed when you continue.",
+      ),
+    ).toHaveCount(1);
     const colors = await first.evaluate((card) => {
       const color = (selector: string) => {
         const node = card.querySelector(selector);
         return node ? getComputedStyle(node).color : null;
       };
       return {
-        price: color(".featured-price"),
-        remaining: color(".featured-chip-urgent"),
-        badge: color(".badge"),
+        price: color(".home-offer-price"),
+        remaining: color(".home-offer-meta"),
+        time: color(".home-offer-meta time"),
         body: getComputedStyle(card).color,
       };
     });
@@ -176,7 +183,7 @@ for (const width of [320, 390, 1280]) {
     });
     expect(colors.price).toBe(money);
     expect(colors.remaining).not.toBe(money);
-    expect(colors.badge).not.toBe(money);
+    expect(colors.time).not.toBe(money);
     // No sheen or glow pseudo-elements on featured cards.
     for (const effect of await pseudoEffects(first))
       expect(effect).toEqual({ content: "none", animation: "none" });
@@ -209,7 +216,7 @@ test("reduced motion keeps featured cards still, without sheen, glow or lift", a
   await page.clock.install({ time: NOW });
   await isolate(page);
   await page.goto(`${origin}/games/mobile-legends`);
-  const first = page.locator(".featured-offer").first();
+  const first = page.locator(".featured-offers .home-offer.plate-card").first();
   await expect(first).toContainText("3 remaining");
   for (const effect of await pseudoEffects(first))
     expect(effect).toEqual({ content: "none", animation: "none" });

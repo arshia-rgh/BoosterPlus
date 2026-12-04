@@ -1,3 +1,5 @@
+import { useCallback, useState } from "react";
+
 /** Explicit published-region aliases only: never guess eligibility from a title. */
 const regions: Record<string, readonly string[] | undefined> = {
   global: ["global"],
@@ -42,16 +44,37 @@ export function RegionBadge({ values }: { values: string[] }) {
             <path d="M3 12h18M5 6.5h14M5 17.5h14" />
           </svg>
         ) : (
-          <img
-            key={flag}
-            data-region={flag}
-            src={`/region-flags/${flag}.svg`}
-            alt=""
-            width="24"
-            height="18"
-          />
+          <RegionFlag key={flag} flag={flag} />
         ),
       )}
     </span>
+  );
+}
+
+/**
+ * R-030: a flag that fails to load is hidden, never a broken-image glyph
+ * (the badge is decorative; the region is written out beside it). A
+ * server-rendered flag can fail before hydration, so a finished image with
+ * no pixels counts as failed too.
+ */
+function RegionFlag({ flag }: { flag: string }) {
+  const [failed, setFailed] = useState(false);
+  const settled = useCallback((image: HTMLImageElement | null) => {
+    if (image?.complete && image.currentSrc && !image.naturalWidth)
+      setFailed(true);
+  }, []);
+  if (failed) return null;
+  return (
+    <img
+      ref={settled}
+      data-region={flag}
+      src={`/region-flags/${flag}.svg`}
+      alt=""
+      width="24"
+      height="18"
+      onError={() => {
+        setFailed(true);
+      }}
+    />
   );
 }

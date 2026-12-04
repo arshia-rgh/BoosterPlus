@@ -10,11 +10,17 @@ import { Trans } from "react-i18next";
 import { Icon } from "../ui/icon";
 import { useI18n } from "../i18n/provider";
 import { sellerConsentText } from "../resale/owned-terms";
+import { networkLabel } from "../payments/routes";
+import { joinSeparators } from "../ui/separators";
+import { isAmount } from "../ui/money";
+import { OwnedPageTitle } from "../ui/page-header";
+import { PhoneEditNote } from "../admin/editor-lock";
+import { RecordReturn } from "../ui/record-return";
 import { useEffect, useRef, useState } from "react";
 import { errorMessage } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { Link, useLocation, useParams } from "../portal-router";
-import { DiscountedPrice, percentLabel, offLabel } from "../ui/price";
+import { DiscountedPrice, percentLabel } from "../ui/price";
 import { Button, Skeleton, StatusBadge, TableRegion } from "../ui/primitives";
 import { CursorPagination } from "../ui/list-navigation";
 import {
@@ -444,11 +450,15 @@ export function SellerRequestReview() {
             <Button onClick={resource.reload}>
               {t("sellerRequests.tryAgain", { defaultValue: "Try again" })}
             </Button>
-            <Link className="ui-button" data-variant="secondary" to={back}>
+            <RecordReturn
+              className="ui-button"
+              data-variant="secondary"
+              to={back}
+            >
               {t("sellerRequests.backToSellerRequests", {
                 defaultValue: "Back to seller requests",
               })}
-            </Link>
+            </RecordReturn>
           </div>
         </section>
       );
@@ -484,23 +494,23 @@ export function SellerRequestReview() {
       })}
     >
       <header className="record-heading discount-record-heading">
-        <Link className="context-back" to={back}>
+        <RecordReturn className="context-back" to={back}>
           <Icon name="arrow-left" directional />{" "}
           {t("sellerRequests.sellerRequests", {
             defaultValue: "Seller requests",
           })}
-        </Link>
+        </RecordReturn>
         <p className="eyebrow">
           {t("sellerRequests.sellerDiscountRequest", {
             defaultValue: "Seller discount request",
           })}
         </p>
-        <h2 className="discount-record-title">
+        <OwnedPageTitle className="discount-record-title">
           {request.title ||
             t("sellerRequests.sellerAccount", {
               defaultValue: "Seller account",
             })}
-        </h2>
+        </OwnedPageTitle>
         <div className="discount-badges">
           <StatusBadge tone={view.tone}>{view.label}</StatusBadge>
           <span>
@@ -548,11 +558,11 @@ export function SellerRequestReview() {
               }
               defaults={
                 request.ends_at
-                  ? "The seller asked for <offer>{{offer}}</offer> their original price, until {{date}}."
-                  : "The seller asked for <offer>{{offer}}</offer> their original price, until it sells."
+                  ? "The seller asked for <offer>{{percent}} off</offer> their original price, until {{date}}."
+                  : "The seller asked for <offer>{{percent}} off</offer> their original price, until it sells."
               }
               values={{
-                offer: offLabel(request.percent, t, locale),
+                percent: percentLabel(request.percent, locale),
                 date: request.ends_at ? shortDate(request.ends_at, locale) : "",
               }}
               components={{ offer: <strong className="discount-percent" /> }}
@@ -668,8 +678,14 @@ export function SellerRequestReview() {
                       defaultValue: "Original agreement",
                     })}
                   >
-                    <span className="account-money">
-                      {formatDecimal(now.net_amount)}
+                    <span
+                      className={
+                        isAmount(now.net_amount) ? "account-money" : undefined
+                      }
+                    >
+                      {isAmount(now.net_amount)
+                        ? formatDecimal(now.net_amount)
+                        : now.net_amount}
                     </span>
                   </td>
                   {showCurrent && (
@@ -678,8 +694,16 @@ export function SellerRequestReview() {
                         defaultValue: "Current",
                       })}
                     >
-                      <span className="account-money">
-                        {formatDecimal(current.net_amount)}
+                      <span
+                        className={
+                          isAmount(current.net_amount)
+                            ? "account-money"
+                            : undefined
+                        }
+                      >
+                        {isAmount(current.net_amount)
+                          ? formatDecimal(current.net_amount)
+                          : current.net_amount}
                       </span>
                     </td>
                   )}
@@ -688,8 +712,14 @@ export function SellerRequestReview() {
                       defaultValue: "If approved",
                     })}
                   >
-                    <strong className="account-money">
-                      {formatDecimal(next.net_amount)}
+                    <strong
+                      className={
+                        isAmount(next.net_amount) ? "account-money" : undefined
+                      }
+                    >
+                      {isAmount(next.net_amount)
+                        ? formatDecimal(next.net_amount)
+                        : next.net_amount}
                     </strong>
                   </td>
                   {!showCurrent && <td className="seller-change" />}
@@ -726,15 +756,17 @@ export function SellerRequestReview() {
                 <bdi dir="auto">{request.figures.consent_text}</bdi>
               </p>
               <p className="discount-hint">
-                {t("sellerRequests.acceptedAt", {
-                  defaultValue:
-                    "Accepted {{date}}. Payout asset: {{asset}} · network {{network}}.",
-                  date: dateTime(request.consented_at, locale),
-                  asset:
-                    request.figures.asset_label ??
-                    request.figures.currency.toUpperCase(),
-                  network: request.figures.network,
-                })}
+                {joinSeparators(
+                  t("sellerRequests.acceptedAt", {
+                    defaultValue:
+                      "Accepted {{date}}. Payout asset: {{asset}} · network {{network}}.",
+                    date: dateTime(request.consented_at, locale),
+                    asset:
+                      request.figures.asset_label ??
+                      request.figures.currency.toUpperCase(),
+                    network: networkLabel(request.figures.network),
+                  }),
+                )}
               </p>
             </div>
           </Disclosure>
@@ -946,7 +978,8 @@ function Decision({
       <h2 id="seller-decision">
         {t("sellerRequests.decision", { defaultValue: "Decision" })}
       </h2>
-      <div className="discount-action-row">
+      <PhoneEditNote />
+      <div className="discount-action-row" data-edit-entry>
         <Button
           disabled={reserved || !!busy}
           busy={busy === "approve"}
@@ -986,7 +1019,7 @@ function Decision({
         </p>
       )}
       {rejecting && (
-        <div className="seller-reject">
+        <div className="seller-reject" data-edit-entry>
           <div className="ui-field">
             <label htmlFor="seller-reason">
               {t("sellerRequests.reasonForTheSeller", {

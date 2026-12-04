@@ -29,7 +29,8 @@
     "sourcesAttribution": "Sources et attribution",
     "readTheSource": "Lire la source",
     "codeExample": "Exemple de code",
-    "videoUnavailable": "Vidéo indisponible."
+    "videoUnavailable": "Vidéo indisponible.",
+    "coverImageSource": "Image de couverture : {{source}}"
   },
   "editor": {
     "checkingArticleAccess": "Vérification de l’accès à l’article…",
@@ -180,8 +181,8 @@
     "archiveAndRemovePublicArticle": "Archiver et retirer l’article public",
     "thisArticleIsUnavailable": "Cet article est indisponible",
     "newsCouldNotBeLoaded": "Impossible de charger les actualités",
-    "itMayNoLongerBePublishedYourGameAndNewsFiltersArePreserved": "Il se peut qu’il ne soit plus publié. Vos filtres de jeu et d’actualités sont conservés.",
-    "yourReadingContextIsPreservedRetryWhenTheConnectionIsAvailable": "Votre contexte de lecture est conservé. Réessayez lorsque la connexion est disponible.",
+    "itMayNoLongerBePublishedYourGameAndNewsFiltersArePreserved": "Il a peut-être été retiré. Vos filtres de jeu et d’actualités sont conservés.",
+    "yourReadingContextIsPreservedRetryWhenTheConnectionIsAvailable": "Votre position est conservée. Réessayez une fois de nouveau en ligne.",
     "retryNews": "Réessayer les actualités",
     "checkingNews": "Vérification des actualités…",
     "chooseGame": "Choisir un jeu",
@@ -327,5 +328,22 @@
     "bodyBlock": "Bloc de contenu {{number}}",
     "articleDetails": "Détails de l’article",
     "showingArticles_many": "{{countLabel}} articles affichés"
+  },
+  "card": {
+    "minRead_one": "{{count, number}} min de lecture",
+    "minRead_other": "{{count, number}} min de lecture",
+    "minRead_many": "{{count, number}} min de lecture"
+  },
+  "blockTitles": {
+    "paragraph": "Paragraphe",
+    "heading": "Titre",
+    "quote": "Citation",
+    "code": "Code",
+    "link": "Lien",
+    "image": "Image",
+    "gallery": "Rangée d’images",
+    "list": "Liste",
+    "table": "Tableau",
+    "video": "Vidéo"
   }
 }

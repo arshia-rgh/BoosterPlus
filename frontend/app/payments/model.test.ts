@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { safeCheckout, paymentMessage } from "./model";
+import { safeCheckout, paymentMessage, staffPaymentLine } from "./model";
 it("permits only exact provider checkout destinations", () => {
   for (const value of ["", "https://nowpayments.io/payment/?iid=123"])
     expect(safeCheckout(value)).toBe(true);
@@ -24,4 +24,25 @@ it("explains financial exceptions without declaring every receipt settled", () =
     "Another payment",
   );
   expect(paymentMessage("unknown-state")).toContain("reconciled");
+});
+
+it("gives staff their own payment lines, never the customer's instructions (R-085)", () => {
+  expect(staffPaymentLine("awaiting_payment", "", [])).toBe(
+    "Waiting for the customer to pay",
+  );
+  // An issue outranks the state.
+  expect(staffPaymentLine("confirming", "underpaid", [])).toBe(
+    "Underpaid · needs financial review",
+  );
+  expect(
+    staffPaymentLine("odd_state", "", [{ issue: "x" }, { issue: "" }]),
+  ).toBe("Reconciling · 1 provider payment needs review");
+  expect(
+    staffPaymentLine("odd_state", "", [{ issue: "x" }, { issue: "y" }]),
+  ).toBe("Reconciling · 2 provider payments need review");
+  expect(staffPaymentLine("odd_state", "", [])).toBe(
+    "Reconciling · state odd state",
+  );
+  for (const state of ["new", "uncertain", "exception", "invoice_uncertain"])
+    expect(staffPaymentLine(state, "", [])).not.toMatch(/support|your/i);
 });

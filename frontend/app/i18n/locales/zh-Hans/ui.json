@@ -162,10 +162,10 @@
     "pages": "页码",
     "resultsMore": "{{noun}}：{{value}} · 下一页还有更多",
     "results": "{{noun}}：{{value}}",
-    "refreshing": "正在刷新…",
     "refresh": "刷新",
     "resultCount": "结果：{{value}}",
-    "resultCountMore": "结果：{{value}} · 下一页还有更多"
+    "resultCountMore": "结果：{{value}} · 下一页还有更多",
+    "updating": "正在更新…"
   },
   "loadingImage": {
     "artworkUnavailable": "图片暂不可用",
@@ -182,7 +182,7 @@
     "discountedPrice": "折后价格，",
     "originalPrice": "原价",
     "originalTotal": "原总额",
-    "off": "优惠{{percent}}",
+    "off": "−{{percent}}",
     "optionDiscount": "{{label}} · {{now}}（{{discount}}，原价{{original}}）",
     "youSave": "节省{{amount}}",
     "discountEnds": "折扣结束时间",
@@ -203,12 +203,11 @@
     "dismiss": "关闭"
   },
   "recordDrafts": {
-    "discardDraftsAndLeave": "放弃草稿并离开",
-    "order": "订单",
     "description": "订单各部分会保留未发送的消息和交付更新。离开此订单将放弃这些内容。",
     "pending": "操作仍在进行中。请留在此页等待操作完成，或在离开前按步骤恢复操作。",
-    "keepDrafts": "保留{{record}}草稿？",
-    "stay": "留在{{record}}"
+    "leaveTitle": "不保存这些更改就离开吗？",
+    "stayButton": "留在此页",
+    "leaveWithoutSaving": "不保存并离开"
   },
   "loading": {
     "page": "正在加载您的页面…"
@@ -224,7 +223,8 @@
     "sections": "{{title}}的各部分"
   },
   "format": {
-    "atLeast": "至少{{value}}"
+    "atLeast": "至少{{value}}",
+    "updated": "更新于：{{time}}"
   },
   "validation": {
     "maximumCharacters": "最多可输入 {{maximum, number}} 个字符。"
@@ -249,5 +249,40 @@
     "support": "支持",
     "media": "媒体"
   },
-  "unknown": "未知"
+  "unknown": "未知",
+  "identityRef": {
+    "namedLabel": "{{kind}} {{name}}，参考号 {{reference}}，复制完整 ID",
+    "label": "{{kind}} {{reference}}，复制完整 ID",
+    "copied": "已复制",
+    "fullId": "{{kind}} ID {{id}}",
+    "copiedStatus": "已复制{{kind}} ID。"
+  },
+  "numberStepper": {
+    "decrease": "减少{{label}}",
+    "increase": "增加{{label}}"
+  },
+  "scenes": {
+    "skipAnimation": "跳过动画",
+    "playScene": "播放场景",
+    "pauseScene": "暂停场景",
+    "rotateItem": "旋转物品",
+    "turnLeft": "向左转",
+    "turnRight": "向右转",
+    "resetView": "重置视图",
+    "animatedScenes": "动画场景",
+    "preferenceAuto": "自动",
+    "preferenceOn": "开",
+    "preferenceOff": "关"
+  },
+  "preview3d": {
+    "play": "播放 3D 场景",
+    "pause": "暂停 3D 场景",
+    "title": "实验性 3D 预览；并非已批准的设计",
+    "badge": "3D 预览",
+    "turnOff": "关闭"
+  },
+  "editorLock": {
+    "title": "编辑需要更大的屏幕。",
+    "body": "请在电脑上打开此页面进行更改。"
+  }
 }

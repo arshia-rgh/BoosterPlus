@@ -1,11 +1,12 @@
+import { useContext, useEffect, type ReactNode } from "react";
+import { FieldValidation } from "../ui/form-validation";
 import { useI18n } from "../i18n/provider";
-import type { TFunction } from "i18next";
-import { Fragment, useState, type ReactNode } from "react";
-import { ServiceIcon } from "../ui/service-icon";
-import { Icon } from "../ui/icon";
+import { createTranslator, type Translator } from "../i18n/runtime";
 import {
   optionsFor,
   type Answers,
+  type Issue,
+  type Rule,
   type Configuration,
   type Field,
   type Option,
@@ -13,77 +14,36 @@ import {
 } from "./model";
 import { rankUnitsError, rankUnitsField } from "./rank-units";
 import "./rank-goal-fields.css";
-import "./rank-stage.css";
+import { rankSpriteAvif, rankSpriteSets } from "./rank-emblem";
+export {
+  RankEmblem,
+  rankArtwork,
+  rankFamilyGroups,
+  rankSprite,
+  rankSpriteSets,
+  rankSpriteOrder,
+  type RankFamily,
+  type RankFamilyGroup,
+} from "./rank-emblem";
+// The stage helpers live in rank-stage.tsx, so pages that only draw the
+// boosting list's poster never load the ladder; re-exported for callers.
+export {
+  chooseFamily,
+  familyBelow,
+  previewClimb,
+  RankStage,
+  stageDistance,
+} from "./rank-stage";
+import RankLadder, {
+  DivisionStepper,
+  endText,
+  ladderCheck,
+  starRange,
+  type LadderEnd,
+  type LadderSide,
+} from "./rank-ladder";
 
-// One decoded sheet keeps switching ranks independent of the network.
-export const rankSprite = "/artwork/mlbb-ranks/ranks-176-v1.webp";
-const rankFamilies = [
-  "warrior",
-  "elite",
-  "master",
-  "grandmaster",
-  "epic",
-  "legend",
-  "mythic",
-  "honor",
-  "glory",
-  "immortal",
-] as const;
-type RankFamily = (typeof rankFamilies)[number];
-
-/** Labels, not opaque catalog keys, identify art. Unknown games/ranks stay neutral. */
-export function rankArtwork(
-  slug: string,
-  label: string,
-): RankFamily | undefined {
-  if (slug !== "mobile-legends") return;
-  const normalized = label.trim().toLowerCase().replace(/\s+/g, " ");
-  const parts = normalized.split(" ");
-  const first = parts[0] ?? "";
-  const lower =
-    ["warrior", "elite", "master", "grandmaster", "epic", "legend"].includes(
-      first,
-    ) &&
-    (parts.length === 1 ||
-      (parts.length === 2 &&
-        ["i", "ii", "iii", "iv", "v"].includes(parts[1] ?? "")))
-      ? first
-      : undefined;
-  const family =
-    lower ??
-    new Map([
-      ["mythic", "mythic"],
-      ["mythical honor", "honor"],
-      ["mythical glory", "glory"],
-      ["mythical immortal", "immortal"],
-    ]).get(normalized);
-  return rankFamilies.find((rank) => rank === family);
-}
-
-export function RankEmblem({ source }: { source: RankFamily | undefined }) {
-  const [failedSource, setFailedSource] = useState<RankFamily>();
-  // A new selection may retry a failed request without remounting healthy images.
-  if (failedSource && failedSource !== source) setFailedSource(undefined);
-  return (
-    <span className="rank-goal-emblem" aria-hidden="true">
-      {source && source !== failedSource ? (
-        <img
-          src={rankSprite}
-          alt=""
-          width={1760}
-          height={176}
-          decoding="async"
-          data-rank={source}
-          onError={() => {
-            setFailedSource(source);
-          }}
-        />
-      ) : (
-        <ServiceIcon kind="boost" />
-      )}
-    </span>
-  );
-}
+const english = createTranslator("en", undefined, "catalog");
 
 /** The selected option of a progression's rank field for a units field. */
 function unitsRank(
@@ -118,568 +78,284 @@ export function rankUnitsMessage(
   config: Configuration,
   field: Field,
   answers: Answers,
-  t?: TFunction,
+  t: Translator = english,
 ): string | undefined {
-  const problem = rankUnitsError(service, config, field, answers, t);
+  const problem = rankUnitsError(service, config, field, answers);
   if (!problem) return;
   const option = unitsRank(service, config, field, answers);
   const bounded = rankUnitsField(service, config, field, answers);
   if (!option) return problem;
-  return t
-    ? t("rankGoalFields.rankBounds", {
-        defaultValue: "{{rank}} has {{minimum}} to {{maximum}} {{unit}}.",
-        rank: option.label,
-        minimum: bounded.min,
-        maximum: bounded.max,
-        unit:
-          !field.unit || field.unit === "stars"
-            ? t("rankGoalFields.stars", { defaultValue: "stars" })
-            : field.unit,
-      })
-    : `${option.label} has ${bounded.min} to ${bounded.max} ${field.unit || "stars"}.`;
+  return t("catalog:rankGoalFields.rankBounds", {
+    defaultValue: "{{rank}} has {{minimum}} to {{maximum}} {{unit}}.",
+    rank: option.label,
+    minimum: bounded.min,
+    maximum: bounded.max,
+    unit:
+      field.unit ||
+      t("catalog:rankGoalFields.stars", { defaultValue: "stars" }),
+  });
 }
 
-function unitsWords(field: Field | undefined, answers: Answers, t?: TFunction) {
-  const value = field ? answers[field.key] : undefined;
-  if (!field || typeof value !== "string" || !/^\d+$/.test(value)) return "";
-  const unit =
-    field.unit === "stars" && value === "1" ? "star" : field.unit || "";
-  if (t && field.unit === "stars")
-    return t("rankGoalFields.starSuffix", {
-      defaultValue: ", {{count}} stars",
-      defaultValue_one: ", {{count}} star",
-      count: Number(value),
-    });
-  return unit ? `, ${value} ${unit}` : "";
+/** A rule of kind "progression" (the schema keeps `kind` a string). */
+type Progression = Rule;
+
+function progressions(service: Service) {
+  return service.rules.filter((rule) => rule.kind === "progression");
+}
+
+/** A whole star count inside the option's catalog range, else undefined. */
+function validStars(value: Answers[string] | undefined, option?: Option) {
+  const range = starRange(option);
+  if (!range || typeof value !== "string" || !/^\d+$/.test(value)) return;
+  const stars = Number(value);
+  return stars >= range.low && stars <= range.high ? stars : undefined;
 }
 
 /**
- * "From X, 2 stars to Y." for the first complete progression the answers
- * name, or "" when none is chosen yet. The price summary's one live region
- * reads it before the estimate (04 §5.2).
+ * One progression's climb as the Rank Ladder reads it (plan BT-03): the
+ * rank options, both ends with only valid stars, and whether it is a climb.
+ */
+export function climbState(
+  service: Service,
+  config: Configuration,
+  values: Answers,
+  rule: Progression,
+  t: Translator = english,
+) {
+  const rank = service.fields.find(
+    (item) => item.key === rule.from && item.type === "rank",
+  );
+  const target = service.fields.find(
+    (item) => item.key === rule.to && item.type === "rank",
+  );
+  if (!rank || !target) return;
+  const options = optionsFor(rank, config);
+  const end = (key: string, units: string): LadderEnd => {
+    // eslint-disable-next-line security/detect-object-injection -- catalog field keys from the service's own rule.
+    const chosen = values[key];
+    const option =
+      typeof chosen === "string"
+        ? options.find((item) => item.key === chosen)
+        : undefined;
+    // eslint-disable-next-line security/detect-object-injection -- catalog field keys from the service's own rule.
+    return { key: option?.key, stars: validStars(values[units], option) };
+  };
+  const current = end(rule.from, rule.from_units),
+    goal = end(rule.to, rule.to_units);
+  const starsField = service.fields.find(
+    (item) => item.key === rule.from_units,
+  );
+  const unit = starsField?.unit || "stars";
+  return {
+    rank,
+    target,
+    options,
+    current,
+    goal,
+    unit,
+    check: ladderCheck(options, current, goal, !!starsField?.required, unit, t),
+  };
+}
+
+/** The progression rules whose goal is at or below the current rank. */
+export function climbsBelow(
+  service: Service,
+  config: Configuration,
+  values: Answers,
+) {
+  return progressions(service).filter(
+    (rule) =>
+      climbState(service, config, values, rule)?.check.state === "invalid",
+  );
+}
+
+/**
+ * What stops the Goal step (R-042, R-044, PR-3), in field order: no current
+ * rank, no goal, an invalid goal, then missing current stars. The paths are
+ * the catalog keys, so the form's validation focuses the right place.
+ */
+export function climbIssues(
+  service: Service,
+  config: Configuration,
+  values: Answers,
+  t: Translator = english,
+): Issue[] {
+  return progressions(service).flatMap((rule) => {
+    const climb = climbState(service, config, values, rule, t);
+    if (!climb) return [];
+    const { check, current, goal } = climb;
+    if (check.state === "valid") return [];
+    if (current.key === undefined)
+      return climb.rank.required
+        ? [
+            {
+              path: rule.from,
+              message: t("catalog:rankGoalFields.chooseCurrentRank", {
+                defaultValue: "Choose your current rank",
+              }),
+            },
+          ]
+        : [];
+    if (goal.key === undefined)
+      return climb.target.required
+        ? [
+            {
+              path: rule.to,
+              message: t("catalog:rankGoalFields.chooseGoalRank", {
+                defaultValue: "Choose your goal rank",
+              }),
+            },
+          ]
+        : [];
+    if (check.state === "invalid")
+      return [{ path: rule.to, message: check.message }];
+    return [{ path: rule.from_units, message: check.message }];
+  });
+}
+
+/**
+ * The answers the summary may show: an invalid goal and out-of-range stars
+ * are left out (R-042, R-055), so "9 stars" is never echoed.
+ */
+export function climbSummaryValues(
+  service: Service,
+  config: Configuration,
+  values: Answers,
+): Answers {
+  const drop = new Set<string>();
+  for (const rule of progressions(service)) {
+    const climb = climbState(service, config, values, rule);
+    if (!climb) continue;
+    if (climb.check.state === "invalid") drop.add(rule.to).add(rule.to_units);
+    if (climb.current.stars === undefined) drop.add(rule.from_units);
+    if (climb.goal.stars === undefined) drop.add(rule.to_units);
+  }
+  return Object.fromEntries(
+    Object.entries(values).filter(([key]) => !drop.has(key)),
+  );
+}
+
+/**
+ * "1 star", "2 stars": localized plural star words (R-065). A catalog's own
+ * unit is authored text, so it keeps the English singular rule.
+ */
+const plural = new Intl.PluralRules("en");
+export function starCount(
+  count: number,
+  unit = "stars",
+  t: Translator = english,
+) {
+  if (unit === "stars")
+    return t("catalog:rankGoalFields.starCount", {
+      defaultValue: "{{count}} stars",
+      defaultValue_one: "{{count}} star",
+      count,
+    });
+  const singular = unit.endsWith("s") ? unit.slice(0, -1) : unit;
+  return `${String(count)} ${plural.select(count) === "one" ? singular : unit}`;
+}
+
+/**
+ * The climb as one recap line (R-060, R-065): "Epic V ★0 → Mythic ★2" to
+ * see, and "Epic V, 0 stars to Mythic, 2 stars" to hear. Undefined until both
+ * ranks are chosen and the goal is above the current rank.
+ */
+export function climbRecap(
+  service: Service,
+  config: Configuration,
+  values: Answers,
+  t: Translator = english,
+) {
+  for (const rule of progressions(service)) {
+    const climb = climbState(service, config, values, rule, t);
+    if (!climb || climb.check.state === "invalid") continue;
+    const from = climb.options.find(
+      (option) => option.key === climb.current.key,
+    );
+    const to = climb.options.find((option) => option.key === climb.goal.key);
+    if (!from || !to) continue;
+    const spoken = (label: string, stars: number | undefined) =>
+      stars === undefined
+        ? label
+        : t("catalog:rankGoalFields.spokenEnd", {
+            defaultValue: "{{rank}}, {{stars}}",
+            rank: label,
+            stars: starCount(stars, climb.unit, t),
+          });
+    return {
+      text: `${endText(from, climb.current.stars)} → ${endText(to, climb.goal.stars)}`,
+      spoken: t("catalog:rankGoalFields.recapSpoken", {
+        defaultValue: "{{from}} to {{to}}",
+        from: spoken(from.label, climb.current.stars),
+        to: spoken(to.label, climb.goal.stars),
+      }),
+    };
+  }
+}
+
+/** The id of a progression's ladder message line (Continue's reason, D1). */
+export function climbMessageId(rule: { key: string }) {
+  return `rank-climb-${rule.key}-message`;
+}
+
+/**
+ * "From Epic V, 2 stars to Epic I." for the first climb the answers name,
+ * or "" when there is none or the goal is invalid. The price summary's one
+ * live region reads it before the estimate (04 §5.2).
  */
 export function climbWords(
   service: Service,
   config: Configuration,
   values: Answers,
-  t?: TFunction,
+  t: Translator = english,
 ) {
-  for (const rule of service.rules) {
-    if (rule.kind !== "progression") continue;
-    const label = (key: string) => {
-      const field = service.fields.find(
-        (item) => item.key === key && item.type === "rank",
-      );
-      return field
-        ? optionsFor(field, config).find(
-            (option) => option.key === values[field.key],
-          )?.label
-        : undefined;
-    };
-    const units = (key: string) =>
-      unitsWords(
-        service.fields.find((item) => item.key === key),
-        values,
-        t,
-      );
-    const from = label(rule.from),
-      to = label(rule.to);
+  for (const rule of progressions(service)) {
+    const climb = climbState(service, config, values, rule, t);
+    if (!climb || climb.check.state === "invalid") continue;
+    const label = (end: LadderEnd) =>
+      climb.options.find((option) => option.key === end.key)?.label;
+    const stars = (end: LadderEnd) =>
+      end.stars === undefined
+        ? ""
+        : climb.unit === "stars"
+          ? t("catalog:rankGoalFields.starSuffix", {
+              defaultValue: ", {{count}} stars",
+              defaultValue_one: ", {{count}} star",
+              count: end.stars,
+            })
+          : `, ${String(end.stars)} ${climb.unit}`;
+    const from = label(climb.current),
+      to = label(climb.goal);
     if (from && to)
-      return t
-        ? t("rankGoalFields.climb", {
-            defaultValue: "From {{from}}{{fromUnits}} to {{to}}{{toUnits}}.",
-            from,
-            to,
-            fromUnits: units(rule.from_units),
-            toUnits: units(rule.to_units),
-          })
-        : `From ${from}${units(rule.from_units)} to ${to}${units(rule.to_units)}.`;
+      return t("catalog:rankGoalFields.climb", {
+        defaultValue: "From {{from}}{{fromUnits}} to {{to}}{{toUnits}}.",
+        from,
+        fromUnits: stars(climb.current),
+        to,
+        toUnits: stars(climb.goal),
+      });
   }
   return "";
 }
 
-const divisionPattern = /^(.*\S)\s+(I|II|III|IV|V|VI|VII|VIII|IX|X)$/;
-
-export type RankFamilyGroup = {
-  name: string;
-  entries: { option: Option; index: number; division: string }[];
-};
-
-/**
- * Presentation only (audit §5 item 18): catalog rank options are
- * per-division keys. Consecutive "Name IV", "Name III"… options become one
- * family card with a division stepper; anything else is its own card, so
- * every option stays selectable and its exact key is what is submitted.
- */
-export function rankFamilyGroups(options: readonly Option[]) {
-  const groups: RankFamilyGroup[] = [];
-  const seen = new Set<string>();
-  options.forEach((option, index) => {
-    const label = option.label.trim();
-    const match = divisionPattern.exec(label);
-    const name = match?.[1] ?? label;
-    const last = groups.at(-1);
-    if (match && last?.name === name && last.entries[0]?.division)
-      last.entries.push({ option, index, division: match[2] ?? "" });
-    else if (match && !seen.has(name)) {
-      seen.add(name);
-      groups.push({
-        name,
-        entries: [{ option, index, division: match[2] ?? "" }],
-      });
-    } else {
-      seen.add(label);
-      groups.push({ name: label, entries: [{ option, index, division: "" }] });
-    }
-  });
-  return groups;
-}
-
-/**
- * Number stepper (DESIGN §6.3): [−] value [+] with direct entry. Bounds come
- * from the catalog; the field's own error says when a value is outside them.
- */
-export function NumberStepper({
-  id,
-  label,
-  value,
-  min,
-  max,
-  step = 1,
-  change,
-  disabled,
-  invalid,
-  describedBy,
-  onFocus,
-  onBlur,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  min: number;
-  max: number;
-  step?: number;
-  change: (value: string) => void;
-  disabled?: boolean | undefined;
-  invalid?: boolean | undefined;
-  describedBy?: string | undefined;
-  onFocus?: () => void;
-  onBlur?: () => void;
-}) {
-  const { t } = useI18n("catalog");
-  const parsed = /^\d+$/.test(value) ? Number(value) : undefined;
-  const inside = parsed !== undefined && parsed >= min && parsed <= max;
-  const move = (direction: 1 | -1) => {
-    const next =
-      parsed === undefined
-        ? min
-        : Math.min(max, Math.max(min, parsed + direction * step));
-    change(String(next));
-  };
-  return (
-    <div className="number-stepper">
-      <button
-        type="button"
-        className="number-stepper-button"
-        aria-label={t("rankGoalFields.decrease", {
-          defaultValue: "Decrease {{label}}",
-          label,
-        })}
-        aria-controls={id}
-        disabled={disabled || (inside && parsed <= min)}
-        onClick={() => {
-          move(-1);
-        }}
-      >
-        <Icon name="minus" />
-      </button>
-      <input
-        id={id}
-        type="text"
-        role="spinbutton"
-        inputMode="numeric"
-        autoComplete="off"
-        maxLength={24}
-        value={value}
-        aria-valuemin={min}
-        aria-valuemax={max}
-        aria-valuenow={parsed}
-        aria-invalid={invalid || undefined}
-        aria-describedby={describedBy}
-        disabled={disabled}
-        onFocus={onFocus}
-        onBlur={onBlur}
-        onKeyDown={(event) => {
-          if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
-          event.preventDefault();
-          move(event.key === "ArrowUp" ? 1 : -1);
-        }}
-        onChange={(event) => {
-          change(event.target.value);
-        }}
-      />
-      <button
-        type="button"
-        className="number-stepper-button"
-        aria-label={t("rankGoalFields.increase", {
-          defaultValue: "Increase {{label}}",
-          label,
-        })}
-        aria-controls={id}
-        disabled={disabled || (inside && parsed >= max)}
-        onClick={() => {
-          move(1);
-        }}
-      >
-        <Icon name="plus" />
-      </button>
-    </div>
-  );
-}
+export { NumberStepper } from "../ui/number-stepper";
 
 /** How RankGoalFields asks for a field to be drawn (04 §5.2 "Rank inputs"). */
 export type FieldPresentation =
+  /**
+   * A stepper. Under the Rank Ladder it gets a unique name (R-054) and the
+   * catalog range shown in its label (R-055), which replaces the hint.
+   */
   | {
-      kind: "rank-cards";
-      slug: string;
-      /** Catalog index of the current rank: targets below it are unavailable. */
-      floor?: number | undefined;
+      kind: "stepper";
+      label?: string | undefined;
+      range?: string | undefined;
     }
-  | { kind: "stepper" }
   /** A short choice drawn as radio cards (Play mode, 04 §5.2). */
   | { kind: "choice-cards" };
 
-/**
- * Rank picker (04 §5.2 "Rank inputs"; DESIGN §6.3 radio card): one native
- * radio card per rank family with its emblem, then a division stepper when
- * the family has divisions. Arrow keys move between cards; the answer is
- * always the catalog's exact option key.
- */
-export function RankPicker({
-  id,
-  legend,
-  options,
-  value,
-  change,
-  describedBy,
-  invalid,
-  disabled,
-  slug,
-  floor,
-}: {
-  id: string;
-  legend: ReactNode;
-  options: readonly Option[];
-  value: string;
-  change: (value: string | undefined) => void;
-  describedBy?: string | undefined;
-  invalid?: boolean | undefined;
-  disabled?: boolean | undefined;
-  slug: string;
-  floor?: number | undefined;
-}) {
-  const { t } = useI18n("catalog");
-  const groups = rankFamilyGroups(options);
-  const isBelow = (item: RankFamilyGroup) => {
-    const last = item.entries.at(-1);
-    return floor !== undefined && !!last && last.index < floor;
-  };
-  const selectedGroup = groups.findIndex((group) =>
-    group.entries.some((entry) => entry.option.key === value),
-  );
-  const group = selectedGroup >= 0 ? groups.at(selectedGroup) : undefined;
-  const position = group
-    ? group.entries.findIndex((entry) => entry.option.key === value)
-    : -1;
-  const entry = position >= 0 ? group?.entries.at(position) : undefined;
-  const lowest =
-    group?.entries.findIndex(
-      (candidate) => floor === undefined || candidate.index >= floor,
-    ) ?? -1;
-  const [draft, setDraft] = useState<string>();
-  const [divisionProblem, setDivisionProblem] = useState("");
-  const [shownValue, setShownValue] = useState(value);
-  if (shownValue !== value) {
-    setShownValue(value);
-    setDraft(undefined);
-    setDivisionProblem("");
-  }
-  // The label and error summary target the chosen card, else the first one
-  // that can be chosen.
-  const focusCard =
-    selectedGroup >= 0
-      ? selectedGroup
-      : groups.findIndex((item) => !isBelow(item));
-  const divisionId = id + "-division",
-    divisionError = id + "-division-error";
-  const divisions =
-    group && group.entries.length > 1 && entry ? group.entries : undefined;
-  const choose = (next: number) => {
-    const chosen = divisions?.at(next);
-    if (chosen && next >= Math.max(0, lowest)) change(chosen.option.key);
-  };
-  const commit = (text: string) => {
-    if (!divisions || !group) return;
-    const wanted = text.trim().toUpperCase();
-    const next = divisions.findIndex((item) => item.division === wanted);
-    if (next >= Math.max(0, lowest)) {
-      change(divisions.at(next)?.option.key);
-      setDraft(undefined);
-      setDivisionProblem("");
-      return;
-    }
-    const allowed = divisions
-      .slice(Math.max(0, lowest))
-      .map((item) => item.division);
-    setDraft(undefined);
-    setDivisionProblem(
-      t("rankGoalFields.allowedDivisions", {
-        defaultValue:
-          "{{rank}} divisions here are {{divisions}}. We kept {{selected}}.",
-        rank: group.name,
-        divisions: allowed.join(", "),
-        selected: entry?.option.label ?? group.name,
-      }),
-    );
-  };
-  return (
-    <fieldset
-      className="rank-picker"
-      aria-describedby={describedBy}
-      disabled={disabled}
-      // Radios take no aria-invalid; the error is in the description and
-      // this marks the cards (§6.3 invalid border).
-      data-invalid={invalid || undefined}
-    >
-      <legend>{legend}</legend>
-      <div className="rank-picker-cards">
-        {groups.map((item, index) => {
-          const checked = index === selectedGroup;
-          const below = !checked && isBelow(item);
-          return (
-            <label
-              key={item.entries[0]?.option.key ?? item.name}
-              className="rank-card"
-              data-checked={checked || undefined}
-              data-disabled={below || undefined}
-            >
-              <input
-                className="rank-card-input"
-                type="radio"
-                name={id}
-                id={index === focusCard ? id : undefined}
-                value={String(index)}
-                checked={checked}
-                disabled={below}
-                aria-describedby={describedBy}
-                onChange={() => {
-                  if (checked) return;
-                  const pick =
-                    item.entries.find(
-                      (candidate) =>
-                        floor === undefined || candidate.index >= floor,
-                    ) ?? item.entries[0];
-                  change(pick?.option.key);
-                }}
-              />
-              <RankEmblem
-                source={rankArtwork(slug, item.entries[0]?.option.label ?? "")}
-              />
-              <span className="rank-card-name">{item.name}</span>
-              {checked && (
-                <Icon className="rank-card-check" name="check-circle" />
-              )}
-              {below && (
-                <>
-                  {" "}
-                  <span className="rank-card-reason">
-                    {t("rankGoalFields.pickHigherRank", {
-                      defaultValue: "Pick a rank above your current one",
-                    })}
-                  </span>
-                </>
-              )}
-            </label>
-          );
-        })}
-      </div>
-      {divisions && entry && (
-        <div className="rank-division">
-          <label htmlFor={divisionId}>
-            {t("rankGoalFields.division", { defaultValue: "Division" })}
-          </label>
-          <div className="number-stepper">
-            <button
-              type="button"
-              className="number-stepper-button"
-              aria-label={t("rankGoalFields.lowerDivision", {
-                defaultValue: "Lower division",
-              })}
-              aria-controls={divisionId}
-              disabled={position <= Math.max(0, lowest)}
-              onClick={() => {
-                choose(position - 1);
-              }}
-            >
-              <Icon name="minus" />
-            </button>
-            <input
-              id={divisionId}
-              type="text"
-              autoComplete="off"
-              autoCapitalize="characters"
-              spellCheck={false}
-              maxLength={4}
-              value={draft ?? entry.division}
-              aria-invalid={divisionProblem ? true : undefined}
-              aria-describedby={divisionProblem ? divisionError : undefined}
-              onChange={(event) => {
-                setDraft(event.target.value);
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "ArrowUp" || event.key === "ArrowDown") {
-                  event.preventDefault();
-                  choose(position + (event.key === "ArrowUp" ? 1 : -1));
-                } else if (event.key === "Enter" && draft !== undefined) {
-                  event.preventDefault();
-                  commit(draft);
-                }
-              }}
-              onBlur={() => {
-                if (draft !== undefined) commit(draft);
-              }}
-            />
-            <button
-              type="button"
-              className="number-stepper-button"
-              aria-label={t("rankGoalFields.higherDivision", {
-                defaultValue: "Higher division",
-              })}
-              aria-controls={divisionId}
-              disabled={position >= divisions.length - 1}
-              onClick={() => {
-                choose(position + 1);
-              }}
-            >
-              <Icon name="plus" />
-            </button>
-          </div>
-          {divisionProblem && (
-            <p id={divisionError} className="field-error">
-              {divisionProblem}
-            </p>
-          )}
-        </div>
-      )}
-    </fieldset>
-  );
-}
-
-/** Steps the stage draws at most; longer climbs keep the same path length. */
-const stageSteps = 10;
-
-/**
- * How far a climb goes, in dashes (§11.2): one per rank level crossed, so
- * Warrior → Immortal (9) and Epic → Mythic (2) look different; a climb
- * within one level is one dash. Ranks without known art fall back to their
- * option distance, capped at the ten slots.
- */
-export function stageDistance(
-  slug: string,
-  from: { label: string; index: number },
-  to: { label: string; index: number },
-) {
-  const options = Math.max(0, Math.min(stageSteps, to.index - from.index));
-  const start = rankArtwork(slug, from.label),
-    end = rankArtwork(slug, to.label);
-  if (!start || !end) return options;
-  const levels = rankFamilies.indexOf(end) - rankFamilies.indexOf(start);
-  return Math.max(Math.min(options, 1), Math.min(stageSteps, levels));
-}
-
-/**
- * Rank stage (DESIGN §11.2, 04 §5.2): the one dealt effect of the custom
- * boost. Two emblem plates on a CSS 3D stage joined by a jade path drawn as
- * one dash per rank level crossed (never a gradient, §15.1 item 2). It is
- * decorative: the rank cards and the estimate's live region carry the climb.
- */
-export function RankStage({
-  slug,
-  from,
-  to,
-  preview = false,
-}: {
-  slug: string;
-  from: { label: string; index: number } | undefined;
-  to: { label: string; index: number } | undefined;
-  /** A still example on the boosting list (04 §5.1); no hidden summary. */
-  preview?: boolean;
-}) {
-  const { t } = useI18n("catalog");
-  const steps = from && to ? stageDistance(slug, from, to) : 0;
-  return (
-    <>
-      <div
-        className="rank-stage"
-        aria-hidden="true"
-        data-steps={steps}
-        data-preview={preview || undefined}
-      >
-        <span className="rank-stage-plate" data-side="current">
-          <RankEmblem source={rankArtwork(slug, from?.label ?? "")} />
-          <span className="rank-stage-name">
-            {from?.label ??
-              t("rankGoalFields.current", { defaultValue: "Current" })}
-          </span>
-        </span>
-        {/* Ten fixed slots: steps light up by opacity and the target plate
-            rides the path end by translate (§10.2: transform and opacity
-            only, no layout animation). */}
-        <span className="rank-stage-path">
-          {Array.from({ length: stageSteps }, (_, step) => (
-            <i
-              key={step}
-              data-on={step < steps || undefined}
-              data-ghost={(steps === 0 && step < 3) || undefined}
-            />
-          ))}
-        </span>
-        <span
-          className="rank-stage-plate"
-          data-side="target"
-          data-empty={!to || undefined}
-        >
-          <RankEmblem source={rankArtwork(slug, to?.label ?? "")} />
-          <span className="rank-stage-name">
-            {to?.label ??
-              t("rankGoalFields.target", { defaultValue: "Target" })}
-          </span>
-        </span>
-      </div>
-      {/* No hidden copy of the climb: the estimate's live region says
-          "From X to Y" once (04 §5.2), and the rank cards hold the values. */}
-    </>
-  );
-}
-
-/**
- * A representative climb for the boosting list's preview stage: the first
- * progression's lowest and highest rank options of the catalog.
- */
-export function previewClimb(service: Service, config: Configuration) {
-  const rule = service.rules.find((item) => item.kind === "progression");
-  const field = service.fields.find(
-    (item) => item.key === rule?.from && item.type === "rank",
-  );
-  const options = field ? optionsFor(field, config) : [];
-  const first = options.at(0),
-    last = options.at(-1);
-  if (!first || !last || options.length < 2) return;
-  return {
-    from: { label: first.label, index: 0 },
-    to: { label: last.label, index: options.length - 1 },
-  };
-}
+/** A set of answer changes applied together (a rank and its stars). */
+export type AnswerPatch = Record<string, Answers[string] | undefined>;
 
 /** Only complete visible progression pairs are grouped; no answers are inferred. */
 export default function RankGoalFields({
@@ -690,6 +366,8 @@ export default function RankGoalFields({
   slug,
   enhanced,
   renderField,
+  change,
+  issueFor,
 }: {
   fields: Field[];
   service: Service;
@@ -698,12 +376,14 @@ export default function RankGoalFields({
   slug: string;
   enhanced: boolean;
   renderField: (field: Field, presentation?: FieldPresentation) => ReactNode;
+  /** Applies a patch to the form's answers; without it the ladder is read-only. */
+  change?: ((patch: AnswerPatch) => void) | undefined;
+  /** A checked problem for a field key, if any. */
+  issueFor?: ((key: string) => string | undefined) | undefined;
 }) {
-  const { t } = useI18n("catalog");
   const used = new Set<string>();
   const pairs = enhanced
-    ? service.rules.flatMap((rule) => {
-        if (rule.kind !== "progression") return [];
+    ? progressions(service).flatMap((rule) => {
         const from = fields.find(
           (field) => field.key === rule.from && field.type === "rank",
         );
@@ -711,96 +391,200 @@ export default function RankGoalFields({
           (field) => field.key === rule.to && field.type === "rank",
         );
         if (!from || !to || from === to) return [];
-        const current = [
-          from,
-          ...fields.filter(
-            (field) =>
-              field.key === rule.from_units && field !== from && field !== to,
-          ),
-        ];
-        const target = [
-          to,
-          ...fields.filter(
-            (field) =>
-              field.key === rule.to_units && field !== from && field !== to,
-          ),
-        ];
-        const keys = [...current, ...target].map((field) => field.key);
+        const units = fields.filter(
+          (field) =>
+            [rule.from_units, rule.to_units].includes(field.key) &&
+            field !== from &&
+            field !== to,
+        );
+        const keys = [from, to, ...units].map((field) => field.key);
         if (
           new Set(keys).size !== keys.length ||
           keys.some((key) => used.has(key))
         )
           return [];
         keys.forEach((key) => used.add(key));
-        return [{ key: rule.key, current, target }];
+        return [{ rule, units }];
       })
     : [];
   const other = fields.filter((field) => !used.has(field.key));
   return (
     <>
       {pairs.length > 0 && slug === "mobile-legends" && (
-        <link rel="preload" as="image" href={rankSprite} />
+        <link
+          rel="preload"
+          as="image"
+          type="image/avif"
+          href={rankSpriteAvif}
+          imageSrcSet={rankSpriteSets.avif}
+        />
       )}
-      {pairs.map((pair) => {
-        const chosen = (rank: Field | undefined) => {
-          if (!rank) return undefined;
-          const options = optionsFor(rank, config);
-          const index = options.findIndex(
-            (option) => option.key === values[rank.key],
-          );
-          const option = index >= 0 ? options.at(index) : undefined;
-          return option ? { label: option.label, index } : undefined;
-        };
-        const from = chosen(pair.current[0]);
-        return (
-          <Fragment key={pair.key}>
-            <RankStage slug={slug} from={from} to={chosen(pair.target[0])} />
-            <div className="rank-goal-pair">
-              {[pair.current, pair.target].map((side, index) => {
-                const rank = side[0];
-                if (!rank) return null;
-                const title =
-                  index === 0
-                    ? t("rankGoalFields.currentRank", {
-                        defaultValue: "Current rank",
-                      })
-                    : t("rankGoalFields.targetRank", {
-                        defaultValue: "Target rank",
-                      });
-                return (
-                  <section
-                    key={rank.key}
-                    className="rank-goal-card"
-                    data-side={index === 0 ? "current" : "target"}
-                    aria-label={title}
-                  >
-                    <div className="configuration-fields rank-goal-controls">
-                      {side.map((field) => (
-                        <Fragment key={field.key}>
-                          {field === rank
-                            ? renderField(field, {
-                                kind: "rank-cards",
-                                slug,
-                                floor: index === 1 ? from?.index : undefined,
-                              })
-                            : renderField(field, { kind: "stepper" })}
-                        </Fragment>
-                      ))}
-                    </div>
-                  </section>
-                );
-              })}
-            </div>
-          </Fragment>
-        );
-      })}
+      {pairs.map((pair) => (
+        <RankGoalPair
+          key={pair.rule.key}
+          rule={pair.rule}
+          units={pair.units}
+          service={service}
+          config={config}
+          values={values}
+          slug={slug}
+          renderField={renderField}
+          change={change}
+          issueFor={issueFor}
+        />
+      ))}
       {other.length > 0 && (
         <div className="configuration-fields">
-          {other.map((field) => (
-            <Fragment key={field.key}>{renderField(field)}</Fragment>
-          ))}
+          {other.map((field) => renderField(field))}
         </div>
       )}
     </>
+  );
+}
+
+/**
+ * One progression (plan BT-03): the Rank Ladder as the picker, then each
+ * chosen side's division and stars. Changing a rank keeps its stars when
+ * they still fit, empties the current stars when they do not (they are
+ * required and start empty), and gives the goal the range's first value,
+ * a visible 0 for most ranks (plan §9.2 PR-3).
+ */
+function RankGoalPair({
+  rule,
+  units,
+  service,
+  config,
+  values,
+  slug,
+  renderField,
+  change,
+  issueFor,
+}: {
+  rule: Progression;
+  units: Field[];
+  service: Service;
+  config: Configuration;
+  values: Answers;
+  slug: string;
+  renderField: (field: Field, presentation?: FieldPresentation) => ReactNode;
+  change?: ((patch: AnswerPatch) => void) | undefined;
+  issueFor?: ((key: string) => string | undefined) | undefined;
+}) {
+  const { t } = useI18n("catalog");
+  const validation = useContext(FieldValidation);
+  const messageId = climbMessageId(rule);
+  const climb = climbState(service, config, values, rule, t);
+  const register = validation?.register;
+  // Continue's checks name the rank fields as the ladder does ("Current
+  // rank", "Goal rank"); their focus target is the ladder's message line
+  // (R-044, D1).
+  useEffect(() => {
+    if (!register) return;
+    const off = [
+      register({
+        name: rule.from,
+        id: `${messageId}-text`,
+        label: t("catalog:rankGoalFields.currentRank", {
+          defaultValue: "Current rank",
+        }),
+      }),
+      register({
+        name: rule.to,
+        id: messageId,
+        label: t("catalog:rankGoalFields.goalRank", {
+          defaultValue: "Goal rank",
+        }),
+      }),
+    ];
+    return () => {
+      off.forEach((item) => {
+        item();
+      });
+    };
+  }, [register, rule.from, rule.to, messageId, t]);
+  if (!climb) return null;
+  const { options, current, goal, check } = climb;
+  const unitsField = (side: LadderSide) =>
+    units.find(
+      (field) =>
+        field.key === (side === "current" ? rule.from_units : rule.to_units),
+    );
+  const changeRank = (side: LadderSide, key: string) => {
+    if (!change) return;
+    const rankKey = side === "current" ? rule.from : rule.to;
+    const starsKey = side === "current" ? rule.from_units : rule.to_units;
+    const option = options.find((item) => item.key === key);
+    const range = starRange(option);
+    const field = unitsField(side);
+    // eslint-disable-next-line security/detect-object-injection -- a catalog field key from the service's own rule.
+    const typed = values[starsKey];
+    const fits = validStars(typed, option) !== undefined;
+    // A stars-only climb starts one star above the current stars.
+    const above =
+      key === current.key && current.stars !== undefined
+        ? current.stars + 1
+        : (range?.low ?? 0);
+    const stars: [string, string | undefined][] = !field
+      ? []
+      : !range
+        ? [[starsKey, undefined]]
+        : side === "current" && typed !== undefined && !fits
+          ? [[starsKey, undefined]]
+          : side === "goal" && !fits
+            ? [[starsKey, String(Math.min(range.high, above))]]
+            : [];
+    const patch: AnswerPatch = Object.fromEntries([[rankKey, key], ...stars]);
+    for (const name of Object.keys(patch)) validation?.correct(name);
+    change(patch);
+  };
+  const sideControls = (side: LadderSide) => {
+    const end = side === "current" ? current : goal;
+    if (end.key === undefined) return undefined;
+    const field = unitsField(side);
+    const range = starRange(options.find((item) => item.key === end.key));
+    const name =
+      side === "current"
+        ? t("catalog:rankGoalFields.currentStars", {
+            defaultValue: "Current stars",
+          })
+        : t("catalog:rankGoalFields.goalStars", { defaultValue: "Goal stars" });
+    return (
+      <>
+        <DivisionStepper
+          side={side}
+          options={options}
+          value={end.key}
+          change={(key) => {
+            changeRank(side, key);
+          }}
+        />
+        {field &&
+          range &&
+          renderField(field, {
+            kind: "stepper",
+            label: name,
+            range: `${String(range.low)}–${String(range.high)}`,
+          })}
+      </>
+    );
+  };
+  return (
+    <RankLadder
+      // OA-2 (H-BT10b-3): the endpoint coins, Full tier only.
+      medallions
+      slug={slug}
+      options={options}
+      current={current}
+      goal={goal}
+      check={check}
+      unit={climb.unit}
+      messageId={messageId}
+      problem={issueFor?.(rule.from) ?? issueFor?.(rule.to)}
+      change={change ? changeRank : undefined}
+      controls={{
+        current: sideControls("current"),
+        goal: sideControls("goal"),
+      }}
+    />
   );
 }

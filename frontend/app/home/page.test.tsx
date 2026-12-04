@@ -1,28 +1,59 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { I18nProvider } from "../i18n/provider";
 import { loadResources } from "../i18n/runtime";
 import { defaultHome } from "../site/content";
-import type { Listing } from "../catalog/model";
-import { HomePage } from "./page";
+import {
+  configurationSchema,
+  type Listing,
+  type Release,
+} from "../catalog/model";
+import * as api from "../identity/api";
+import prepared from "../../tests/fixtures/mlbb-catalog/configuration.json";
+import { heroClimbFor, type HeroClimb } from "./hero-climb";
+import { HomePage, type HomeData } from "./page";
+
+const climb = heroClimbFor({
+  id: "release-1",
+  slug: "mobile-legends",
+  configuration: configurationSchema.parse(prepared.configuration),
+} as Release) as HeroClimb;
 
 vi.mock("../catalog/use-catalog-figures", () => ({
   useCatalogFigures: () => ({}),
 }));
+const figures = vi.hoisted(() => ({
+  value: null as { service_floors?: Record<string, number> } | null,
+}));
 vi.mock("../catalog/live-figures", async (original) => ({
   ...(await original<typeof import("../catalog/live-figures")>()),
-  useLiveFigures: () => null,
+  useLiveFigures: () => figures.value,
+}));
+vi.mock("../identity/api", async (original) => ({
+  ...(await original<typeof import("../identity/api")>()),
+  post: vi.fn(() => new Promise(() => undefined)),
 }));
 const data = vi.hoisted(() => ({
   reviews: [] as unknown[],
   promotions: null as unknown[] | null,
   paths: [] as string[],
+  // Like the real hook, a result keeps its identity between renders until
+  // its data changes: the featured clock re-arms on a new snapshot, so a
+  // fresh object each render was a render loop wherever the clock ticked
+  // between renders (CI run 46187631458 ran out of heap here).
+  results: new Map<string, { source: unknown; result: unknown }>(),
 }));
 vi.mock("../orders/resource", () => ({
   useResource: (path: string) => {
     data.paths.push(path);
-    return {
+    // A render loop fails here, fast, instead of exhausting the heap.
+    if (data.paths.length > 500)
+      throw new Error("useResource called 500 times: a render loop");
+    const source = path.includes("/discovery") ? data.promotions : data.reviews;
+    const kept = data.results.get(path);
+    if (kept?.source === source) return kept.result;
+    const result = {
       data: path.includes("/discovery")
         ? data.promotions && {
             game_id: "g",
@@ -35,6 +66,8 @@ vi.mock("../orders/resource", () => ({
       loading: false,
       reload: vi.fn(),
     };
+    data.results.set(path, { source, result });
+    return result;
   },
 }));
 
@@ -72,7 +105,7 @@ const catalog: Listing = {
   games: [game("dota-2", "Dota 2", false), mlbb, game("wow", "WoW", false)],
 };
 
-function show(content = { ...defaultHome, catalog }) {
+function show(content: HomeData = { ...defaultHome, catalog }) {
   return render(
     <MemoryRouter>
       <HomePage loaderData={content} />
@@ -80,17 +113,31 @@ function show(content = { ...defaultHome, catalog }) {
   );
 }
 
+/** The home page in a data router, to read the hand-off's navigation state. */
+function showWithRouter(content: HomeData) {
+  const router = createMemoryRouter(
+    [
+      { path: "/", element: <HomePage loaderData={content} /> },
+      { path: "*", element: <p>Configurator</p> },
+    ],
+    { initialEntries: ["/"] },
+  );
+  render(<RouterProvider router={router} />);
+  return { router };
+}
+
 beforeEach(() => {
   data.reviews = [];
   data.promotions = null;
   data.paths = [];
+  data.results.clear();
 });
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("names the live game and keeps its services one tap away (04 §2.2)", () => {
-  show();
+it("leads with the D6 headline, the quiet service links and Build this climb (R-032, D4, D6)", () => {
+  const { container } = show({ ...defaultHome, catalog, heroClimb: climb });
   expect(
     screen.getByRole("heading", {
       level: 1,
@@ -101,34 +148,128 @@ it("names the live game and keeps its services one tap away (04 §2.2)", () => {
     name: "Mobile Legends services",
   });
   expect(
-    within(services).getByText("Accounts reviewed by our team, or sell yours."),
-  ).toBeVisible();
-  expect(
     within(services)
       .getAllByRole("link")
-      .map((link) => link.getAttribute("href")),
+      .map((link) => [link.textContent, link.getAttribute("href")]),
   ).toEqual([
-    "/games/mobile-legends/boosting",
-    "/games/mobile-legends/shop",
-    "/games/mobile-legends/accounts",
-    "/games/mobile-legends/news",
+    ["Boosting", "/games/mobile-legends/boosting"],
+    ["Shop", "/games/mobile-legends/shop"],
+    ["Accounts", "/games/mobile-legends/accounts"],
+    ["News", "/games/mobile-legends/news"],
   ]);
-  const choose = screen.getByRole("link", { name: "Choose a service" });
-  expect(choose).toHaveAttribute("href", "#home-services");
-  expect(choose).toHaveAttribute("data-variant", "primary");
-  // One copy beside "Choose a service" (≥ 768), one under the tiles (phones);
-  // CSS shows exactly one of them.
-  for (const link of screen.getAllByRole("link", {
-    name: "Sell your account",
-  })) {
-    expect(link).toHaveAttribute("href", "/sell/new");
-    expect(link).toHaveAttribute("data-variant", "secondary");
-  }
-  expect(screen.queryByRole("link", { name: "Choose your game" })).toBeNull();
-  expect(screen.queryByRole("region", { name: "Choose your game" })).toBeNull();
+  // None of the quiet links is a button (D4: never competes with the primary).
+  for (const link of within(services).getAllByRole("link"))
+    expect(link).not.toHaveAttribute("data-variant");
+  const build = screen.getByRole("link", { name: "Build this climb" });
+  expect(build).toHaveAttribute(
+    "href",
+    "/games/mobile-legends/boosting/custom",
+  );
+  expect(build).toHaveAttribute("data-variant", "primary");
+  expect(
+    screen.getByRole("link", { name: "Browse packages" }),
+  ).not.toHaveAttribute("data-variant");
+  // R-001, R-020: no story, stage, painting or canvas on the page.
+  expect(
+    container.querySelector(".home-story, .stage, canvas, .aperture"),
+  ).toBeNull();
+  // The only pictures are the rank emblems, the P-4 portal's asset-3b
+  // plate and the four approved service pictures.
+  expect(
+    [...container.querySelectorAll("img:not([data-rank])")].map((img) =>
+      img.getAttribute("src"),
+    ),
+  ).toEqual([
+    "/artwork/portal/mlbb-plate-480.webp",
+    "/artwork/service-cards/boosting-card-240.webp",
+    "/artwork/service-cards/shop-card-240.webp",
+    "/artwork/service-cards/accounts-card-240.webp",
+    "/artwork/service-cards/news-card-240.webp",
+  ]);
+});
+it("starts on the example climb with ranks only: no steppers, no price, no request (C-1, D5, hero C)", () => {
+  const post = vi.mocked(api.post);
+  post.mockClear();
+  const { container } = show({ ...defaultHome, catalog, heroClimb: climb });
+  expect(screen.getByText("Example climb. Pick your own ranks.")).toBeVisible();
+  expect(
+    [...container.querySelectorAll(".home-hero .rank-ladder-end")].map(
+      (end) => end.textContent,
+    ),
+  ).toEqual(["Epic V", "Legend V"]);
+  // Hero option C: no division or stars steppers; the configurator asks for
+  // the stars (PR-3), and the ladder never asks for them here.
+  const hero = container.querySelector(".home-hero") as HTMLElement;
+  expect(within(hero).queryAllByRole("spinbutton")).toHaveLength(0);
+  expect(hero.querySelector(".division-stepper, .number-stepper")).toBeNull();
+  expect(hero).not.toHaveTextContent(/Add your current stars/);
+  // No price element of any kind, and nothing is ever requested.
+  expect(
+    hero.querySelector(
+      ".home-hero-estimate, [data-money], [data-money-slot], [data-money-card]",
+    ),
+  ).toBeNull();
+  expect(hero).not.toHaveTextContent(/USD|from \$|estimate/i);
+  expect(post).not.toHaveBeenCalled();
 });
 
-it("names the game in Arabic and shows only buying when seller intake is closed", async () => {
+it("carries the visitor's rank pair, without stars, to the configurator", () => {
+  const { router } = showWithRouter({
+    ...defaultHome,
+    catalog,
+    heroClimb: climb,
+  });
+  fireEvent.click(screen.getByRole("radio", { name: "Goal" }));
+  const mythic = screen
+    .getAllByRole("option")
+    .find((option) => option.getAttribute("aria-label") === "Mythic");
+  if (!mythic) throw new Error("expected a Mythic stop");
+  fireEvent.click(mythic);
+  fireEvent.click(screen.getByRole("link", { name: "Build this climb" }));
+  const state = router.state.location.state as {
+    climbChoice: { answers: Record<string, string>; example: boolean };
+  };
+  expect(state.climbChoice.example).toBe(false);
+  expect(Object.keys(state.climbChoice.answers).sort()).toEqual(
+    [climb.rule.from, climb.rule.to].sort(),
+  );
+});
+
+it("makes the climb the visitor's own once an end changes", () => {
+  show({ ...defaultHome, catalog, heroClimb: climb });
+  fireEvent.click(screen.getByRole("radio", { name: "Goal" }));
+  const mythic = screen
+    .getAllByRole("option")
+    .find((option) => option.getAttribute("aria-label") === "Mythic");
+  if (!mythic) throw new Error("expected a Mythic stop");
+  fireEvent.click(mythic);
+  expect(screen.getByText("Your climb")).toBeInTheDocument();
+  expect(screen.queryByText("Example climb. Pick your own ranks.")).toBeNull();
+});
+it("keeps an invalid climb on the hero and points to its reason instead of leaving (D1, threejs round 6)", () => {
+  const { router } = showWithRouter({
+    ...defaultHome,
+    catalog,
+    heroClimb: climb,
+  });
+  // Now = Mythic, above the example's Legend goal: an invalid climb.
+  const mythic = screen
+    .getAllByRole("option")
+    .find((option) => option.getAttribute("aria-label") === "Mythic");
+  if (!mythic) throw new Error("expected a Mythic stop");
+  fireEvent.click(mythic);
+  const build = screen.getByRole("link", { name: "Build this climb" });
+  expect(build).toHaveAttribute("aria-disabled", "true");
+  fireEvent.click(build);
+  // It stays on home with the pair kept, and focus is on the reason.
+  expect(router.state.location.pathname).toBe("/");
+  const reason = document.getElementById(
+    build.getAttribute("aria-describedby") ?? "",
+  );
+  expect(reason).toHaveFocus();
+  expect(reason).toHaveTextContent(/above Mythic/);
+});
+it("names the game in Arabic and hides selling when seller intake is closed", async () => {
   const resources = await loadResources("ar", ["home"]);
   render(
     <I18nProvider locale="ar" resources={resources}>
@@ -147,23 +288,7 @@ it("names the game in Arabic and shows only buying when seller intake is closed"
     "رفع التصنيف والألماس والحسابات في Mobile Legends.",
   );
   expect(title.querySelector("bdi")).toHaveTextContent("Mobile Legends");
-  expect(screen.getByText("حسابات راجعها فريقنا.")).toBeVisible();
   expect(document.querySelector('a[href="/sell/new"]')).toBeNull();
-});
-
-it("moves focus to the services from Choose a service", () => {
-  vi.stubGlobal(
-    "matchMedia",
-    vi.fn(() => ({ matches: true })),
-  );
-  const scroll = vi.fn();
-  Element.prototype.scrollIntoView = scroll;
-  show();
-  fireEvent.click(screen.getByRole("link", { name: "Choose a service" }));
-  expect(
-    screen.getByRole("navigation", { name: "Mobile Legends services" }),
-  ).toHaveFocus();
-  expect(scroll).toHaveBeenCalledWith({ behavior: "instant", block: "start" });
 });
 
 it("leaves off services out of the hero", () => {
@@ -174,9 +299,6 @@ it("leaves off services out of the hero", () => {
     ),
   };
   show({ ...defaultHome, catalog: { next: "", games: [shopOff] } });
-  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-    "Services for Mobile Legends",
-  );
   const services = screen.getByRole("navigation", {
     name: "Mobile Legends services",
   });
@@ -191,23 +313,6 @@ it("leaves off services out of the hero", () => {
   ]);
 });
 
-it("keeps another live game's headline and shop description specific to its own catalog", () => {
-  show({
-    ...defaultHome,
-    catalog: { next: "", games: [game("dota-2", "Dota 2", true), mlbb] },
-  });
-  const heading = screen.getByRole("heading", {
-    level: 1,
-    name: "Services for Dota 2",
-  });
-  expect(heading.querySelector("bdi")).toHaveTextContent("Dota 2");
-  const services = screen.getByRole("navigation", { name: "Dota 2 services" });
-  expect(
-    within(services).getByText("Browse items for this game."),
-  ).toBeVisible();
-  expect(within(services).queryByText(/diamonds/i)).toBeNull();
-});
-
 it("collapses games still to come into one line, never full cards (D9)", () => {
   const { container } = show();
   expect(container.querySelector(".discovery-game-card")).toBeNull();
@@ -218,56 +323,64 @@ it("collapses games still to come into one line, never full cards (D9)", () => {
   ).toHaveAttribute("href", "/games");
 });
 
-it("shows the first live game's art and the others as thumbnails", () => {
-  const { container } = show({
-    ...defaultHome,
-    catalog: {
-      next: "",
-      games: [mlbb, game("dota-2", "Dota 2", true)],
-    },
-  });
-  expect(
-    screen.getByRole("heading", {
-      level: 1,
-      name: "Rank boosts, diamonds and accounts for Mobile Legends.",
-    }),
-  ).toBeInTheDocument();
-  expect(container.querySelector(".home-hero-art img")).toHaveAttribute(
-    "src",
-    "/catalog-assets/game-mlbb-1536.jpg",
-  );
-  // Phones get the 640 px rendition; modern formats come first (§11.3).
-  expect(
-    [...container.querySelectorAll(".home-hero-art source")].map((source) => [
-      source.getAttribute("media"),
-      source.getAttribute("srcset"),
-    ]),
-  ).toEqual([
-    ["(max-width: 767px)", "/catalog-assets/game-mlbb-640.avif"],
-    ["(max-width: 767px)", "/catalog-assets/game-mlbb-640.webp"],
-    ["(max-width: 767px)", "/catalog-assets/game-mlbb-640.jpg"],
-    [null, "/catalog-assets/game-mlbb-1536.avif"],
-    [null, "/catalog-assets/game-mlbb-1536.webp"],
+it("shows text-led service rows, each with its picture, and real counts only (R-034)", () => {
+  figures.value = { service_floors: { boost: 12, shop: 4, accounts: 30 } };
+  const { container } = show();
+  const rows = [...container.querySelectorAll(".service-row")];
+  expect(rows.map((row) => row.getAttribute("href"))).toEqual([
+    "/games/mobile-legends/boosting",
+    "/games/mobile-legends/shop",
+    "/games/mobile-legends/accounts",
+    "/games/mobile-legends/news",
   ]);
-  const more = screen.getByRole("list", { name: "More live games" });
-  expect(within(more).getByRole("link", { name: "Dota 2" })).toHaveAttribute(
-    "href",
-    "/games/dota-2",
+  expect(rows[0]).toHaveTextContent("12+ options");
+  // Below 10 a count is never shown; News never has one.
+  expect(rows[1]).not.toHaveTextContent(/\+ items/);
+  expect(rows[2]).toHaveTextContent("30+ accounts");
+  // Every row carries its approved picture, decorative and fixed in size.
+  expect(
+    rows.map((row) =>
+      row.querySelector(".service-row-picture img")?.getAttribute("src"),
+    ),
+  ).toEqual([
+    "/artwork/service-cards/boosting-card-240.webp",
+    "/artwork/service-cards/shop-card-240.webp",
+    "/artwork/service-cards/accounts-card-240.webp",
+    "/artwork/service-cards/news-card-240.webp",
+  ]);
+  const picture = rows[2]?.querySelector(".service-row-picture");
+  expect(picture).toHaveAttribute("aria-hidden", "true");
+  const image = picture?.querySelector("img");
+  expect(image).toHaveAttribute("alt", "");
+  expect(image).toHaveAttribute("width", "96");
+  expect(image).toHaveAttribute("height", "72");
+  expect(picture?.querySelector('source[type="image/avif"]')).toHaveAttribute(
+    "srcset",
+    "/artwork/service-cards/accounts-card-240.avif 240w, /artwork/service-cards/accounts-card-480.avif 480w",
   );
-  expect(more.querySelector(".aperture[data-size='thumb']")).not.toBeNull();
-  expect(screen.queryByText(/More games coming/)).toBeNull();
-});
-
-it("removes the hero art when the owner turns it off", () => {
-  const { container } = show({ ...defaultHome, catalog, artwork: "none" });
-  expect(container.querySelector(".home-hero-art")).toBeNull();
-  expect(container.querySelector(".home-hero")).toHaveAttribute(
-    "data-art",
-    "none",
+  // A picture that fails keeps its empty plate, so the rows stay aligned.
+  if (!image) throw new Error("Missing Accounts picture");
+  fireEvent.error(image);
+  expect(rows[2]?.querySelector(".service-row-picture")).toHaveAttribute(
+    "data-failed",
   );
-  expect(container.querySelector('img[src*="portal-"]')).toBeNull();
+  expect(rows[2]?.querySelector("img")).toBeNull();
+  expect(rows[2]).toHaveTextContent("30+ accounts");
+  // A plain link to every game, at every width.
+  expect(
+    within(
+      screen.getByRole("region", { name: "Mobile Legends services" }),
+    ).getByRole("link", { name: "All games" }),
+  ).toHaveAttribute("href", "/games");
+  figures.value = null;
 });
-
+it("says 24/7 only when the site content does (R-036)", () => {
+  const { unmount } = show({ ...defaultHome, catalog, support_hours: "" });
+  expect(screen.queryByText("Support answers 24/7")).toBeNull();
+  unmount();
+  show({ ...defaultHome, catalog, support_hours: "24/7" });
+  expect(screen.getByText("Support answers 24/7")).toBeInTheDocument();
+});
 it("keeps FAQs as disclosures", () => {
   show();
   const first = defaultHome.faqs[0];
@@ -354,7 +467,9 @@ it("shows up to four active featured offers with champagne only on the price", a
   expect(cards).toHaveLength(4);
   const first = cards[0];
   if (!first) throw new Error("expected a card");
-  expect(within(first).getByText("Featured")).toHaveClass("badge");
+  // R-035: no badge, and the note once under the row.
+  expect(section.querySelector(".badge")).toBeNull();
+  expect(within(section).getAllByText(/Not reserved/)).toHaveLength(1);
   expect(within(first).getByRole("link", { name: "Offer a" })).toHaveAttribute(
     "href",
     "/games/mobile-legends/packages/pack-a",
@@ -362,14 +477,55 @@ it("shows up to four active featured offers with champagne only on the price", a
   expect(first.querySelector(".home-offer-price")).toHaveTextContent(
     "USD 24.90 Original price USD 29.90",
   );
-  expect(within(first).getByText("3 remaining")).toBeInTheDocument();
-  expect(within(first).getByText("Ends in 2 days")).toBeInTheDocument();
+  const meta = first.querySelector(".home-offer-meta");
+  expect([...(meta?.children ?? [])].map((item) => item.textContent)).toEqual([
+    "3 remaining",
+    "Ends in 2 days",
+  ]);
+  // Only the figures are in Geist Mono: its small subset holds the digits,
+  // so home never needs the full ASCII file (DESIGN §15.1 item 4).
+  expect(
+    [...(meta?.querySelectorAll(".mono") ?? [])].map((el) => el.textContent),
+  ).toEqual(["3", "2"]);
   expect(
     within(section).getByRole("link", { name: "All Mobile Legends offers" }),
   ).toHaveAttribute("href", "/games/mobile-legends");
   expect(screen.queryByText("Offer news")).toBeNull();
   expect(screen.queryByText("Offer gone")).toBeNull();
   expect(screen.queryByText("Offer ended")).toBeNull();
+});
+
+it("renders featured offers without a loop when the clock moves between renders (CI 46187631458)", () => {
+  // A slow runner's clock advances between renders; here it moves every read.
+  let tick = Date.now();
+  vi.spyOn(Date, "now").mockImplementation(() => (tick += 1));
+  data.promotions = [
+    {
+      key: "a",
+      title: "Offer a",
+      description: "",
+      service: "boost",
+      target: "package",
+      package: "pack-a",
+      release_id: "r",
+      currency: "USD",
+      amount_minor: "2490",
+      starts_at: new Date(tick - 86_400_000).toISOString(),
+      ends_at: new Date(tick + 2 * 86_400_000).toISOString(),
+      priority: 1,
+      indicative: false,
+    },
+  ];
+  try {
+    show();
+    expect(
+      screen.getByRole("region", { name: "Featured offers" }),
+    ).toBeVisible();
+    // A few renders, not hundreds.
+    expect(data.paths.length).toBeLessThan(50);
+  } finally {
+    vi.mocked(Date.now).mockRestore();
+  }
 });
 
 it("shows no featured section without an active offer", () => {
@@ -391,21 +547,34 @@ it("stays honest when no game is live", () => {
   ).toBeInTheDocument();
   expect(screen.getByText(/No games are open yet\./)).toBeInTheDocument();
   expect(screen.queryByRole("navigation", { name: /services/ })).toBeNull();
-  expect(screen.queryByRole("link", { name: "Sell your account" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Build this climb" })).toBeNull();
   expect(screen.queryByRole("region", { name: /Sell your/ })).toBeNull();
   expect(data.paths.some((path) => path.includes("/discovery"))).toBe(false);
   expect(screen.getByText(/More games coming: Dota 2\./)).toBeInTheDocument();
 });
 
-it("names the live game in the sell section and shows its scene only as an aperture", () => {
-  const { container } = show();
+it("keeps the sections in the agreed order (R-020)", () => {
+  data.promotions = [];
+  const { container } = show({ ...defaultHome, catalog, heroClimb: climb });
+  expect(
+    [...container.querySelectorAll("main > section")].map((section) =>
+      section.getAttribute("aria-labelledby"),
+    ),
+  ).toEqual([
+    "home-title",
+    "home-services",
+    "home-buying",
+    "home-sell",
+    "home-questions",
+  ]);
+});
+it("names the live game in the sell section, as text only (R-001)", () => {
+  show();
   const sell = screen.getByRole("region", {
     name: "Sell your Mobile Legends account",
   });
   expect(
     within(sell).getByRole("link", { name: "Start selling" }),
   ).toHaveAttribute("href", "/sell/new");
-  const art = container.querySelector(".home-sell-art img");
-  expect(art).toHaveAttribute("loading", "lazy");
-  expect(art).toHaveAttribute("alt", "");
+  expect(sell.querySelector("img")).toBeNull();
 });

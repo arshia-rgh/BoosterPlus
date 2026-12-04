@@ -1,5 +1,7 @@
-/* Discounted price unit: new price, struck original, then a filled champagne
-   badge. The badge is filled so it never reads as an amber warning. */
+/* Discounted price unit: new price, struck original, then the discount badge.
+   The badge itself is the shared Badge `discount` kind (DESIGN §6.6:
+   `--money` text on `--surface-3`, never a champagne fill), from
+   ui/primitives/badge.css, which wins over this legacy layer. */
 /* stylelint-disable playora/token-values -- legacy, removed with its family (M13) */
 @layer legacy {
   :root {
@@ -7,6 +9,13 @@
     --offer-fill: var(--money);
     --offer-ink: var(--surface-1);
     --offer-soft-text: var(--money-soft);
+  }
+  /* The unit sets its own spacing: an em letter-spacing on a large parent
+     (e.g. `.experience .package-price`) inherits as pixels and crushes the
+     struck price, the saving and the end date. */
+  .ui-price,
+  .ui-price-lines {
+    letter-spacing: normal;
   }
   .ui-price {
     display: flex;
@@ -19,7 +28,7 @@
     font-variant-numeric: tabular-nums;
   }
   .ui-price-now {
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: -0.02em;
     min-width: 0;
     white-space: normal;
@@ -45,7 +54,7 @@
     border-radius: 999px;
     background: var(--offer-fill);
     color: var(--offer-ink);
-    font-weight: 750;
+    font-weight: 600;
     font-size: var(--fs-small);
     line-height: 1;
     padding: 0.32rem 0.55rem;
@@ -93,7 +102,7 @@
   }
   .ui-price[data-size="inline"] .ui-price-now {
     font-size: var(--fs-body);
-    font-weight: 650;
+    font-weight: 600;
   }
   .ui-price[data-size="inline"] .ui-price-was {
     font-size: var(--fs-small);
@@ -109,7 +118,7 @@
     border-radius: 999px;
     background: var(--offer-fill);
     color: var(--offer-ink);
-    font-weight: 750;
+    font-weight: 600;
     line-height: 1;
     white-space: nowrap;
   }
@@ -157,12 +166,12 @@
   }
   .ui-price-lines [data-kind="total"] dt {
     color: var(--text);
-    font-weight: 700;
+    font-weight: 600;
     font-size: var(--fs-body);
   }
   .ui-price-lines [data-kind="total"] dd {
     font-size: var(--fs-lead);
-    font-weight: 750;
+    font-weight: 600;
   }
   .ui-price-lines [data-kind="total"] .ui-price-off {
     display: inline-flex;

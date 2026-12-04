@@ -565,7 +565,7 @@ function Editor({
                       })}
                 </p>
               </div>
-              <div className="catalog-actions">
+              <div className="catalog-actions" data-editor-region>
                 <Action
                   disabled={busy || locked}
                   onClick={() => {
@@ -587,6 +587,7 @@ function Editor({
               </div>
             </div>
             <nav
+              data-editor-region
               className="admin-view-nav catalog-section-nav"
               aria-label={t("admin.catalogSections", {
                 defaultValue: "Catalog sections",
@@ -604,7 +605,7 @@ function Editor({
                 </Link>
               ))}
             </nav>
-            <div className="catalog-section-select">
+            <div className="catalog-section-select" data-editor-region>
               <Select
                 label={t("admin.catalogSection", {
                   defaultValue: "Catalog section",
@@ -624,6 +625,7 @@ function Editor({
               </p>
             )}
             <fieldset
+              data-editor-region
               disabled={busy || locked}
               className="catalog-editor-fields"
             >
@@ -1233,7 +1235,10 @@ export default function CatalogAdmin() {
               })}
         </p>
       ) : (
-        <div className="catalog-cards">
+        // R-087: the games are one table, with no primary per game. The
+        // name is the row's one action (the whole row is its target);
+        // below 768 it reads "View", as editing is read-only there (R-088).
+        <>
           {!listing.games.length && (
             <p>
               {t("admin.noCatalogDraftsMatchTheseFilters", {
@@ -1241,34 +1246,80 @@ export default function CatalogAdmin() {
               })}
             </p>
           )}
-          {listing.games.map((game) => (
-            <article className="game-card" key={game.id}>
-              <h2>{game.name}</h2>
-              <p className="quiet">{game.slug}</p>
-              <p>
-                {game.archived
-                  ? t("admin.archived", { defaultValue: "Archived" })
-                  : game.published
-                    ? t("admin.published", { defaultValue: "Published" })
-                    : t("admin.draft", { defaultValue: "Draft" })}{" "}
-                {t("admin.revisionSuffix", {
-                  defaultValue: "· revision {{revision}}",
-                  revision: game.revision,
-                })}
-              </p>
-              <Action
-                onClick={() => {
-                  setSelected(game.id);
-                }}
-              >
-                {t("admin.editGame", {
-                  defaultValue: "Edit {{game}}",
-                  game: game.name,
-                })}
-              </Action>
-            </article>
-          ))}
-        </div>
+          {listing.games.length > 0 && (
+            <table className="catalog-games">
+              <caption className="sr-only">
+                {t("admin.gameCatalogs", { defaultValue: "Game catalogs" })}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">
+                    {t("admin.gamesColumnGame", { defaultValue: "Game" })}
+                  </th>
+                  <th scope="col">
+                    {t("admin.gamesColumnSlug", { defaultValue: "Slug" })}
+                  </th>
+                  <th scope="col">
+                    {t("admin.gamesColumnStatus", { defaultValue: "Status" })}
+                  </th>
+                  <th scope="col" className="catalog-games-number">
+                    {t("admin.gamesColumnRevision", {
+                      defaultValue: "Revision",
+                    })}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {listing.games.map((game) => (
+                  <tr key={game.id}>
+                    <th scope="row">
+                      <button
+                        type="button"
+                        className="catalog-games-open"
+                        aria-label={
+                          locked
+                            ? t("admin.viewGame", {
+                                defaultValue: "View {{game}}",
+                                game: game.name,
+                              })
+                            : t("admin.editGame", {
+                                defaultValue: "Edit {{game}}",
+                                game: game.name,
+                              })
+                        }
+                        onClick={() => {
+                          setSelected(game.id);
+                        }}
+                      >
+                        {game.name}
+                      </button>
+                    </th>
+                    <td className="catalog-games-slug">{game.slug}</td>
+                    <td>
+                      {game.archived
+                        ? t("admin.archived", { defaultValue: "Archived" })
+                        : game.paused
+                          ? t("admin.paused", { defaultValue: "Paused" })
+                          : game.published
+                            ? t("admin.published", {
+                                defaultValue: "Published",
+                              })
+                            : t("admin.draft", { defaultValue: "Draft" })}
+                    </td>
+                    <td
+                      className="catalog-games-number"
+                      data-label={t("admin.gamesColumnRevision", {
+                        defaultValue: "Revision",
+                      })}
+                    >
+                      {game.revision}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </>
       )}
       {params.get("after") && (
         <Link
@@ -1284,42 +1335,51 @@ export default function CatalogAdmin() {
           {t("admin.moreDrafts", { defaultValue: "More drafts" })}
         </Link>
       )}
-      <form
-        className="catalog-create"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void create();
-        }}
-      >
-        <fieldset disabled={busy || locked}>
-          <legend>
-            {t("admin.createAGameDraft", {
-              defaultValue: "Create a game draft",
-            })}
-          </legend>
-          <div className="catalog-grid">
-            <Text
-              label={t("admin.newGameName", { defaultValue: "New game name" })}
-              value={name}
-              change={setName}
-            />
-            <Text
-              label={t("admin.newGameSlug", { defaultValue: "New game slug" })}
-              value={slug}
-              change={setSlug}
-              help={t("admin.permanentLowercaseURLSlugLettersNumbersAnd", {
-                defaultValue:
-                  "Permanent lowercase URL slug; letters, numbers and hyphens.",
+      {/* K4 (round 11): the create form waits for the list, so the list's
+          arrival never pushes it down. */}
+      {listing && (
+        <form
+          className="catalog-create"
+          data-edit-entry
+          onSubmit={(event) => {
+            event.preventDefault();
+            void create();
+          }}
+        >
+          <fieldset disabled={busy || locked}>
+            <legend>
+              {t("admin.createAGameDraft", {
+                defaultValue: "Create a game draft",
               })}
-            />
-          </div>
-          {/* The page has no header action, so creating a draft is its one
+            </legend>
+            <div className="catalog-grid">
+              <Text
+                label={t("admin.newGameName", {
+                  defaultValue: "New game name",
+                })}
+                value={name}
+                change={setName}
+              />
+              <Text
+                label={t("admin.newGameSlug", {
+                  defaultValue: "New game slug",
+                })}
+                value={slug}
+                change={setSlug}
+                help={t("admin.permanentLowercaseURLSlugLettersNumbersAnd", {
+                  defaultValue:
+                    "Permanent lowercase URL slug; letters, numbers and hyphens.",
+                })}
+              />
+            </div>
+            {/* The page has no header action, so creating a draft is its one
               primary (§6.1, §13.3). */}
-          <button className="btn" data-variant="primary" type="submit">
-            {t("admin.createDraft", { defaultValue: "Create draft" })}
-          </button>
-        </fieldset>
-      </form>
+            <button className="btn" data-variant="primary" type="submit">
+              {t("admin.createDraft", { defaultValue: "Create draft" })}
+            </button>
+          </fieldset>
+        </form>
+      )}
     </section>
   );
 }

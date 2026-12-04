@@ -129,3 +129,24 @@ it("still reads the older ?view= form until the route redirects it", () => {
       .querySelector('[aria-current="page"]'),
   ).toHaveTextContent("Reconciliation");
 });
+
+it("paints only the selected view's row skeleton until the payment queue answers (round 11, J4)", () => {
+  render(
+    <RouterProvider
+      router={createMemoryRouter(
+        [{ path: "/admin/finance/:view?", element: <Finance /> }],
+        { initialEntries: ["/admin/finance"] },
+      )}
+    />,
+  );
+  expect(screen.getByText("Loading payment queue…")).toBeInTheDocument();
+  // Nothing below the queue is painted yet, so nothing collapses later.
+  expect(
+    screen.queryByRole("heading", {
+      name: "Provider records requiring attention",
+    }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByText("Wallet top-ups requiring attention"),
+  ).not.toBeInTheDocument();
+});

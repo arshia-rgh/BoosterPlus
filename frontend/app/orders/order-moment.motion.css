@@ -1,0 +1,128 @@
+/* Order moments (interface I-5; register R-078, R-079; owner D8, D9).
+   Implementer A owns this file; B owns the status card, the step track and
+   their static styling, and imports this file after them.
+
+   Contract with B's markup (handoff H-BT08-1):
+   - the status card root carries data-moment="payment|completed" and, once
+     per browser per order and kind, data-moment-play (useOrderMoment);
+   - A's hook adds data-moment-seen to that root when the moment is first
+     in view on a visible page (R-078);
+   - each step is an li with data-step="ordered|requested|price-accepted|
+     paid|in-progress|done" and data-state, holding a .order-step-fill (the
+     jade segment, drawn full by B for done and current) and a
+     .order-step-check (the check mark, static);
+   - a completed boost's read-only RankLadder in the card renders
+     firstFill={false}, so it is data-fill="still" (the complete stretch, no
+     transition). This file drives its fill from the card's moment state,
+     exactly as the "Paid" segment's (round 8, threejs F-2): held while the
+     moment is pending or not yet seen, and filled over --dur-fill from
+     data-moment-seen. The hook removes data-moment-seen whenever the region
+     leaves the view before the played flag is written, so a fill that was
+     not watched to the end replays from the start.
+
+   Payment (every order kind, unslop 1): the "Paid" segment fills over
+   --dur-value. Completed (boosts only, D9): the ladder fills over
+   --dur-fill. In both, the step's check mark appears when the fill ends,
+   with no motion of its own (D8): an opacity step at the end, no fade. A
+   completed shop or account order gets no data-moment, so its check is
+   still. Durations come only from the motion tokens, so reduced motion
+   (device or html[data-motion="reduce"]) makes all of it instant. Nothing
+   here touches an amount: no money slot sits inside a step. */
+@layer features {
+  /* The card's moment state sits in :where() (no specificity), so each
+     rule weighs only [data-step] plus its part, under the 0,3,0 limit. B's
+     static CSS sets no clip-path, animation or opacity on these parts. */
+
+  /* Before the moment is seen: the "Paid" segment waits empty and the
+     check that ends the moment waits hidden, so a track below the fold
+     fills when it comes into view. */
+  :where([data-moment="payment"][data-moment-play]:not([data-moment-seen]))
+    [data-step="paid"]
+    .order-step-fill {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  :where([data-moment="payment"][data-moment-play]:not([data-moment-seen]))
+    [data-step="paid"]
+    .order-step-check,
+  :where([data-moment="completed"][data-moment-play]:not([data-moment-seen]))
+    [data-step="done"]
+    .order-step-check {
+    opacity: 0;
+  }
+
+  /* Round 8 (uxpro N-1): while a completed boost's moment is undecided or
+     pending (data-moment-pending, from useOrderMoment's `pending`), its done
+     check is held too, as its ladder is, so it never shows for a frame and
+     then hides. It appears when the moment is decided: at the end of the
+     fill if it plays, at once if it does not. */
+  :where([data-moment-pending]) [data-step="done"] .order-step-check {
+    opacity: 0;
+  }
+
+  /* The completed boost's ladder (round 8, threejs F-2): held collapsed at
+     the current rank while the moment is pending or not yet seen. The
+     stretch is the one rank-ladder.motion.css computes. */
+  :is(
+      :where([data-moment-pending]),
+      :where(
+        [data-moment="completed"][data-moment-play]:not([data-moment-seen])
+      )
+    )
+    .rank-ladder[data-fill="still"]
+    .rank-ladder-fill {
+    clip-path: inset(
+      0 calc(100% - var(--ladder-fill-start)) 0 var(--ladder-fill-start)
+    );
+  }
+
+  /* The completed fill, from the moment it is seen; it restarts each time
+     data-moment-seen returns. The same keyframes as the ladder's own first
+     fill. */
+  :where([data-moment="completed"][data-moment-play][data-moment-seen])
+    .rank-ladder[data-fill="still"]
+    .rank-ladder-fill {
+    animation: rank-ladder-first-fill var(--dur-fill) var(--ease-out) both;
+  }
+
+  /* The payment fill, once, from the moment it is seen. */
+  :where([data-moment="payment"][data-moment-play][data-moment-seen])
+    [data-step="paid"]
+    .order-step-fill {
+    animation: order-moment-fill var(--dur-value) var(--ease-out) both;
+  }
+
+  /* D8: each check appears when its fill ends. step-end holds the first
+     keyframe for the whole duration and jumps to the last at its end. */
+  :where([data-moment="payment"][data-moment-play][data-moment-seen])
+    [data-step="paid"]
+    .order-step-check {
+    animation: order-moment-check var(--dur-value) step-end both;
+  }
+
+  :where([data-moment="completed"][data-moment-play][data-moment-seen])
+    [data-step="done"]
+    .order-step-check {
+    animation: order-moment-check var(--dur-fill) step-end both;
+  }
+
+  @keyframes order-moment-fill {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+
+    to {
+      clip-path: inset(0);
+    }
+  }
+
+  @keyframes order-moment-check {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+}

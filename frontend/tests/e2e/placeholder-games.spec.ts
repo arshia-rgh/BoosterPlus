@@ -39,41 +39,35 @@ for (const width of [390, 1280])
       route.fulfill({ status: 401, json: { code: "unauthorized" } }),
     );
     await page.goto(origin);
-    // 04 §3: h1 "Games", live games first, then "Coming later" as small
-    // muted cards that are not links. DESIGN §6.7: one link per GameCard and
-    // the one service order Boosting · Shop · Accounts · News.
+    // 04 §3: h1 "Games", live games first, then "Coming later". R-037: live
+    // games are rows (one link each, the service order Boosting · Shop ·
+    // Accounts · News) and games still to come are a plain list, never links.
     await expect(
       page.getByRole("heading", { name: "Games", level: 1 }),
     ).toBeVisible();
-    const paused = page.locator(
-      'article.discovery-game-card[data-paused="true"]',
-    );
-    await expect(paused).toHaveCount(5);
-    await expect(paused.locator("a")).toHaveCount(0);
-    await expect(page.locator(".discovery-game-card a")).toHaveCount(1);
-    const firstCard = page.locator(".discovery-game-card").first();
-    await expect(firstCard).not.toHaveAttribute("data-paused", "true");
-    await expect(firstCard.getByRole("link")).toHaveAttribute(
-      "href",
-      "/games/mobile-legends",
-    );
-    await expect(firstCard.locator(".game-capabilities span")).toHaveText([
-      "Boosting",
-      "Shop",
-      "Accounts",
-      "News",
+    const live = page.getByRole("list", { name: "Live games" });
+    await expect(live.getByRole("link")).toHaveCount(1);
+    const firstRow = live.getByRole("link").first();
+    await expect(firstRow).toHaveAttribute("href", "/games/mobile-legends");
+    await expect(firstRow.locator(".game-row-services > span")).toHaveText([
+      /^Boosting/,
+      /^Shop/,
+      /^Accounts/,
+      /^News/,
     ]);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
-    const later = page.locator(".discovery-later");
+    const later = page.locator(".game-later");
     await expect(
       later.getByRole("heading", { name: "Coming later", exact: true }),
     ).toBeVisible();
-    await expect(later.locator(".discovery-game-card")).toHaveCount(5);
-    await expect(paused.locator(".game-capabilities")).toHaveCount(0);
+    await expect(later.getByRole("listitem")).toHaveCount(5);
+    await expect(later.getByRole("link")).toHaveCount(0);
+    await expect(later.locator(".game-row-services")).toHaveCount(0);
+    await expect(page.getByRole("main").getByRole("link")).toHaveCount(1);
     await page.screenshot({
       path: info.outputPath(`lineup-${String(width)}.png`),
       fullPage: true,

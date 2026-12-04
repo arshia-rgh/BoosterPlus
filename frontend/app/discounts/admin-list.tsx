@@ -56,6 +56,7 @@ export function NewDiscountLink({
   const location = useLocation();
   return (
     <Link
+      data-edit-entry
       className="ui-button"
       data-variant={secondary ? "secondary" : undefined}
       to="/admin/discounts/new"

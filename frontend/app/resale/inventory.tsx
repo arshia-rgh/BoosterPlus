@@ -339,7 +339,6 @@ function Editor({
           title={t("inventory.accountListing", {
             defaultValue: "Account listing",
           })}
-          headingLevel={2}
           compactReference
           workspace="Admin workspace"
           stickyStatus={statusLabel(row.state, t)}
@@ -622,11 +621,11 @@ function Editor({
                   hidden={section !== "details"}
                   data-editor-section="details"
                 >
-                  <h3>
+                  <h2 className="section-heading">
                     {t("inventory.publicAccountCharacteristics", {
                       defaultValue: "Public account characteristics",
                     })}
-                  </h3>
+                  </h2>
                   {product.attributes.map((item, index) => (
                     <fieldset key={index}>
                       <legend>
@@ -668,6 +667,8 @@ function Editor({
                         }}
                       />
                       <Action
+                        // Round 14 (S3): removing is not a primary.
+                        variant="destructive"
                         onClick={() => {
                           edit(
                             "attributes",
@@ -683,6 +684,7 @@ function Editor({
                     </fieldset>
                   ))}
                   <Action
+                    variant="secondary"
                     disabled={product.attributes.length >= 30}
                     onClick={() => {
                       edit("attributes", [
@@ -717,11 +719,11 @@ function Editor({
                   />
                 </div>
                 <div hidden={section !== "publication"}>
-                  <h3>
+                  <h2 className="section-heading">
                     {t("inventory.previewPublication", {
                       defaultValue: "Preview & publication",
                     })}
-                  </h3>
+                  </h2>
                   <ListingReadiness
                     owned={owned}
                     resource={progress}
@@ -832,7 +834,7 @@ function Editor({
                 </div>
                 {section !== "publication" && (
                   <Link
-                    className="button compact"
+                    className="button secondary compact"
                     to={`?section=${section === "details" ? "images" : section === "images" ? "terms" : "publication"}`}
                     state={location.state}
                     preventScrollReset
@@ -1076,6 +1078,7 @@ export function AddPlayoraAccountLink() {
     <Link
       id="account-inventory-add"
       className="ui-button"
+      data-edit-entry
       to={{ pathname: "/admin/accounts", search: `?${next.toString()}` }}
       aria-disabled={open || undefined}
       preventScrollReset
@@ -1242,11 +1245,14 @@ export function AccountInventory() {
       cell: (row) =>
         /^[1-9][0-9]{0,11}$/.test(row.draft.amount_minor) ? (
           <span className="account-inventory-price">
-            {t("inventory.buyerPays2", {
-              defaultValue: "Buyer pays {{currency}} {{amount}}",
-              currency: row.draft.currency,
-              amount: formatMinor(row.draft.amount_minor),
-            })}
+            {/* AB2 (D1): the label stays neutral. Round 29: from 1280 the
+                column header says it, so it is for screen readers only. */}
+            <span className="account-inventory-price-label">
+              {t("inventory.buyerPays", { defaultValue: "Buyer pays" })}{" "}
+            </span>
+            <span className="money">
+              {row.draft.currency} {formatMinor(row.draft.amount_minor)}
+            </span>
           </span>
         ) : (
           <span className="data-table-quiet">
@@ -1283,15 +1289,18 @@ export function AccountInventory() {
       </p>
       {/* Submissions is its own sidebar module (03 §2.5); no duplicate. */}
       {creating && (
-        <CreatePlayoraListing
-          search={returnSearch}
-          close={() => {
-            setParams(query({ new: "" }), { preventScrollReset: true });
-            requestAnimationFrame(() =>
-              document.getElementById("account-inventory-add")?.focus(),
-            );
-          }}
-        />
+        // R-088: no create panel on a phone, even from a ?new=1 link.
+        <div data-edit-entry>
+          <CreatePlayoraListing
+            search={returnSearch}
+            close={() => {
+              setParams(query({ new: "" }), { preventScrollReset: true });
+              requestAnimationFrame(() =>
+                document.getElementById("account-inventory-add")?.focus(),
+              );
+            }}
+          />
+        </div>
       )}
       <div className="account-inventory-filters">
         {/* Ownership views are tabs (§6.5, 04 §14.2): an underline on the

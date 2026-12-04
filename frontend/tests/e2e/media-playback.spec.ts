@@ -212,6 +212,17 @@ test("a heavy staff upload is optimized in the browser, checked, published and p
   await signIn(page, request, fixture(project, "mediaeditor"), "/admin/login");
   await enroll(page);
   await page.goto(`/admin/news/${fixture(project, "optimize_article")}`);
+  if ((page.viewportSize()?.width ?? 1280) < 768) {
+    // R-088 (round 10, H1): on a phone the article editor is read-only; the
+    // upload is edited from 768.
+    await expect(
+      page.getByText("Editing needs a larger screen.", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByLabel("New block type", { exact: true }),
+    ).toBeHidden();
+    await page.setViewportSize({ width: 768, height: 1024 });
+  }
   await page
     .getByLabel("New block type", { exact: true })
     .selectOption("video");
@@ -247,8 +258,21 @@ test("a heavy staff upload is optimized in the browser, checked, published and p
     .check();
   await page.getByRole("button", { name: "Save draft", exact: true }).click();
   await expect(page.getByText(/^Saved revision \d+\.$/)).toBeVisible();
+  // Publish stays disabled until the saved preview has loaded (news/editor.tsx
+  // previewReady), so leave Preview only after it has.
+  const previewLoaded = page.waitForResponse(
+    (r) => r.url().includes("/preview?revision=") && r.ok(),
+  );
   await page.getByRole("link", { name: "Preview", exact: true }).click();
+  await previewLoaded;
+  await expect(page.getByText("Loading saved preview…")).toBeHidden();
   await page.getByRole("link", { name: "Publication", exact: true }).click();
+  await expect(
+    page.getByText(
+      "Saved revision preview checked; no publication validation issues.",
+      { exact: true },
+    ),
+  ).toBeVisible();
   await page
     .getByLabel(
       "I previewed and approve this exact saved revision and publication change",

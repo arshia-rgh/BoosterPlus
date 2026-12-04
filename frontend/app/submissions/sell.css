@@ -24,7 +24,7 @@
     background: var(--surface, var(--surface-2));
     color: var(--text, var(--text));
     font: inherit;
-    font-weight: 700;
+    font-weight: 600;
     text-align: start;
     cursor: pointer;
   }
@@ -121,11 +121,11 @@
     margin: 0;
     min-inline-size: 0;
   }
-  .sell-dialog .sell-step-panel > h3 {
+  .sell-dialog .sell-step-panel > :is(h2, h3) {
     margin: 0 0 0.75rem;
     font-size: 1.15rem;
   }
-  .sell-dialog .sell-step-panel > h3:focus {
+  .sell-dialog .sell-step-panel > :is(h2, h3):focus {
     outline: none;
   }
   .sell-dialog .quiet {
@@ -211,7 +211,7 @@
     color: var(--muted, var(--text-muted));
     font: inherit;
     font-size: 0.9rem;
-    font-weight: 700;
+    font-weight: 600;
     text-align: start;
   }
   button.sell-step {
@@ -257,7 +257,7 @@
   .sell-stepper-compact p {
     margin: 0 0 0.3rem;
     font-size: 0.9rem;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.3;
   }
   .sell-stepper-bar {
@@ -391,7 +391,7 @@
     border-radius: var(--radius-md);
     background: var(--surface-3);
   }
-  .sell-requested h4 {
+  .sell-requested :is(h4, .subsection-heading) {
     margin: 0 0 0.35rem;
     color: var(--warning);
   }
@@ -437,7 +437,7 @@
     justify-content: space-between;
     gap: 0.5rem;
   }
-  .sell-review-head h4 {
+  .sell-review-head :is(h4, .subsection-heading) {
     margin: 0;
   }
   .sell-review-block dl {
@@ -513,14 +513,14 @@
     height: 24px;
   }
   .sell-review-label {
-    font-weight: 700;
+    font-weight: 600;
     overflow-wrap: anywhere;
   }
   .sell-review-state {
     color: var(--muted, var(--text-muted));
   }
   .sell-review-media li[data-ready] .sell-review-state {
-    color: var(--accent, var(--action));
+    color: var(--text);
   }
 
   /* Read-only seller media (seller summary and admin review). */
@@ -642,15 +642,20 @@
       transition: none !important;
     }
   }
+  /* Round 9 (G8): the same for the "Reduce motion" setting. */
+  :where(html[data-motion="reduce"]) .sell-dialog *,
+  :where(html[data-motion="reduce"]) .sell-games * {
+    transition: none !important;
+  }
 
   /* Confirmation on the sale overview after submitting. */
   .sell-submitted {
     margin: 0 0 1rem;
     padding: 0.75rem 1rem;
-    border: 1px solid var(--accent, var(--action));
+    border: 1px solid var(--line-control);
     border-radius: var(--radius-md);
     background: var(--surface-2);
-    font-weight: 700;
+    font-weight: 600;
   }
   .sell-submitted:focus-visible,
   .sell-submitted:focus {
@@ -723,6 +728,44 @@
   }
   .sell-requested-compact[data-open]
     :is(.sell-requested-line, .sell-requested-show) {
+    display: none;
+  }
+}
+
+/* R-081: at /sell/new the sell form is the page itself (FormDialog page
+   mode): the stepper heads it, the actions follow the step, and counts are
+   short numeric inputs. */
+@layer features {
+  .form-page {
+    display: grid;
+    gap: var(--space-stack);
+    min-inline-size: 0;
+  }
+  .form-page-foot {
+    padding-block-start: var(--space-2);
+  }
+  /* D9 (R1-14): step 1's fieldset groups its fields for "disabled" only
+     (its legend is visually hidden); without a card around it the browser
+     drew a second frame and set the fields 14 px in from the heading, the
+     help and the actions. No frame, as inside cards (S-04), so the actions
+     start at the fields' edge on every step. */
+  .form-page .sell-step-panel > fieldset {
+    border: 0;
+    padding: 0;
+  }
+  /* The intake controls come from the shared dynamic form. */
+  .sell-step-panel input[inputmode="numeric"] {
+    max-inline-size: 12ch;
+  }
+  .sell-issue-count {
+    margin: 0 0 var(--space-2);
+    color: var(--danger);
+    font-size: var(--fs-small);
+    font-weight: 600;
+  }
+}
+@layer features {
+  .sell-start:has(.form-page) > .sell-chooser {
     display: none;
   }
 }

@@ -66,7 +66,7 @@ export default function CosmeticsInput({
       <p>
         {t("cosmeticsInput.groupInstructions", {
           defaultValue:
-            "Group skins by category. Enter the quantity and name each skin or its associated hero on a separate line. Your names must match the quantity.",
+            "Group skins by category. Enter how many, then name each skin or its hero on its own line. The number of names must match the quantity.",
         })}{" "}
         {publicReview
           ? t("cosmeticsInput.publicReview", {
@@ -167,10 +167,12 @@ export default function CosmeticsInput({
             }}
             help={t("cosmeticsInput.oneItemPerLineUpTo120", {
               defaultValue:
-                "One item per line; up to 120 characters each. Use the skin name or its associated character so staff can verify the collection.",
+                "One per line, up to 120 characters each. Use the skin or hero name so our team can check the collection.",
             })}
           />
           <Action
+            // Round 14 (S3): removing is not a primary.
+            variant="destructive"
             onClick={() => {
               setKeys((old) => old.filter((_, index) => index !== i));
               change({ groups: groups.filter((_, index) => index !== i) });
@@ -186,7 +188,7 @@ export default function CosmeticsInput({
       ))}
       <button
         type="button"
-        className="button"
+        className={publicReview ? "button secondary" : "button"}
         data-add-skin
         aria-describedby={describedBy}
         disabled={groups.length >= 60}

@@ -1,3 +1,4 @@
+import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { useEffect, useRef } from "react";
@@ -17,7 +18,7 @@ export default function OverviewWallet({
   wallet: ReturnType<typeof useWalletBalance>;
   retry: boolean;
 }) {
-  const { t, locale } = useI18n("wallet");
+  const { t, i18n, locale } = useI18n("wallet");
   const { data, error, loading, reload } = wallet;
   const failed = !data && !!error;
   const refreshing = failed && loading;
@@ -65,10 +66,14 @@ export default function OverviewWallet({
           </strong>
           {data.held_minor !== "0" && (
             <p className="overview-wallet-caption">
-              {t("overviewWallet.heldForWithdrawals", {
-                defaultValue: "{{amount}} held for withdrawals",
-                amount: usd(data.held_minor, locale),
-              })}
+              <Trans
+                i18n={i18n}
+                t={t}
+                i18nKey="overviewWallet.heldForWithdrawals"
+                defaults="<money>{{amount}}</money> held for withdrawals"
+                values={{ amount: usd(data.held_minor, locale) }}
+                components={{ money: <span className="money" /> }}
+              />
             </p>
           )}
         </>
@@ -143,10 +148,14 @@ export default function OverviewWallet({
                   <div key={key}>
                     <dt>{label}</dt>
                     <dd>
-                      {t("overviewWallet.upTo", {
-                        defaultValue: "Up to {{amount}}",
-                        amount: usd(amount, locale),
-                      })}
+                      <Trans
+                        i18n={i18n}
+                        t={t}
+                        i18nKey="overviewWallet.upTo"
+                        defaults="Up to <money>{{amount}}</money>"
+                        values={{ amount: usd(amount, locale) }}
+                        components={{ money: <span className="money" /> }}
+                      />
                     </dd>
                   </div>
                 ))}

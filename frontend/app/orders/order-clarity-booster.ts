@@ -1,6 +1,5 @@
 import { createTranslator, type Translator } from "../i18n/runtime";
 import type { Locale } from "../i18n/locale";
-import { createFormatters } from "../i18n/format";
 import type { Blocker } from "../fulfillment/model";
 import {
   checkingClarity,
@@ -19,8 +18,6 @@ import {
 import type { Work } from "../fulfillment/model";
 
 function boosterMessages(t: Translator, locale: Locale) {
-  const { formatNumber } = createFormatters(locale);
-
   const reviewPay = (work: Work): ClarityAction | undefined =>
     work.earnings_id
       ? {
@@ -265,12 +262,9 @@ function boosterMessages(t: Translator, locale: Locale) {
         );
       return row(
         "Your turn",
-        t("orders:clarity.boosterProgress", {
-          defaultValue: "You're working on this: {{percent}}.",
-          percent: formatNumber(work.progress / 100, {
-            style: "percent",
-            maximumFractionDigits: 2,
-          }),
+        // R-092: the record's header shows the percentage once.
+        t("orders:clarity.workingOnThis", {
+          defaultValue: "You're working on this.",
         }),
         t("orders:clarity.keepTheCustomerUpdated", {
           defaultValue: "Keep the customer updated.",

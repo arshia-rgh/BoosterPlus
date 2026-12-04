@@ -142,11 +142,14 @@
   .package-buy > * {
     margin: 0;
   }
-  .package-buy > .package-kind {
+  /* F-04: the title leads the left column (the buy panel keeps it only
+     for a retired variant). */
+  :is(.package-buy, .package-media) > .package-kind {
+    margin: 0;
     color: var(--text-muted);
     font-size: var(--fs-small);
   }
-  .package-buy > h1 {
+  :is(.package-buy, .package-media) > h1 {
     margin: calc(var(--space-3) * -1) 0 0;
     font-size: var(--fs-h1);
     line-height: 1.15;
@@ -194,9 +197,6 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-  .package-included .package-detail-artwork {
-    max-block-size: 17rem;
   }
   .package-how {
     display: grid;

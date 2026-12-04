@@ -1,4 +1,4 @@
-import { FeedTime } from "../ui/local-time";
+import { RelativeTime } from "../ui/local-time";
 import { useI18n } from "../i18n/provider";
 import { useState } from "react";
 import { Action, ErrorNotice } from "../catalog/controls";
@@ -56,7 +56,7 @@ export function OrderTimeline({
             const who = whoLabel(viewer, update.byKind, update.byLabel, t);
             const when = (
               <>
-                <bdi>{who}</bdi> · <FeedTime value={update.at} />
+                <bdi>{who}</bdi> · <RelativeTime value={update.at} />
               </>
             );
             if (update.from && update.to)

@@ -2,6 +2,8 @@ import { Trans } from "react-i18next";
 import { privacyLabel, holdReason } from "./labels";
 import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
+import { RegionError } from "../ui/feedback";
+import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import { LocalTime } from "../ui/local-time";
 import { Confirmation } from "../ui/form-validation";
 import { useId, useState } from "react";
@@ -131,7 +133,7 @@ export function DataExport({ booster = false }: { booster?: boolean }) {
       <p>
         {t("pages.downloadYourDataOneCategoryAtA", {
           defaultValue:
-            "Download one category at a time, with up to 100 records per download. Keep the files private because they contain your personal information.",
+            "Download your data one category at a time (up to 100 records each). Exports contain personal information, so store them privately.",
         })}
       </p>
       <label>
@@ -184,6 +186,8 @@ export default function Privacy({ admin = false }: { admin?: boolean }) {
       listingSchema,
     ),
     policy = useResource("/site/retention", contentSchema);
+  // R-013: no standing refresh; it re-reads on focus and visibility.
+  useRefreshOnReturn(resource.reload);
   const parsed = retentionSchema.safeParse(policy.data?.data),
     enabled = parsed.success && parsed.data.enabled;
   return (
@@ -217,31 +221,47 @@ export default function Privacy({ admin = false }: { admin?: boolean }) {
         <DataExport />
       )}
       <ErrorNotice error={policy.error} />
-      {parsed.success && (
+      {(parsed.success || policy.loading) && (
         <Disclosure
-          summary={t("privacy:messages.retentionPolicy", {
-            defaultValue: "Retention policy · {{label}}",
-            label: policy.data?.label ?? "",
-          })}
+          summary={
+            parsed.success
+              ? t("privacy:messages.retentionPolicy", {
+                  defaultValue: "Retention policy · {{label}}",
+                  label: policy.data?.label ?? "",
+                })
+              : t("privacy:copy.retentionPolicy", {
+                  defaultValue: "Retention policy",
+                })
+          }
         >
-          <div className="legal-text">{parsed.data.policy_text}</div>
-          <p>
-            {t("privacy:messages.backupPolicy", {
-              defaultValue: "Backup policy: {{policy}}",
-              policy: parsed.data.backup_policy,
-            })}
-          </p>
-          <p>
-            {t("privacy:messages.minimumDays", {
-              defaultValue:
-                "Minimum days: financial {{financial}}; disputes {{disputes}}; audit {{audit}}; support {{support}}; request grace {{grace}}.",
-              financial: formatNumber(parsed.data.financial_days),
-              disputes: formatNumber(parsed.data.dispute_days),
-              audit: formatNumber(parsed.data.audit_days),
-              support: formatNumber(parsed.data.support_days),
-              grace: formatNumber(parsed.data.grace_days),
-            })}
-          </p>
+          {parsed.success ? (
+            <>
+              <div className="legal-text">{parsed.data.policy_text}</div>
+              <p>
+                {t("privacy:messages.backupPolicy", {
+                  defaultValue: "Backup policy: {{policy}}",
+                  policy: parsed.data.backup_policy,
+                })}
+              </p>
+              <p>
+                {t("privacy:messages.minimumDays", {
+                  defaultValue:
+                    "Minimum days: financial {{financial}}; disputes {{disputes}}; audit {{audit}}; support {{support}}; request grace {{grace}}.",
+                  financial: formatNumber(parsed.data.financial_days),
+                  disputes: formatNumber(parsed.data.dispute_days),
+                  audit: formatNumber(parsed.data.audit_days),
+                  support: formatNumber(parsed.data.support_days),
+                  grace: formatNumber(parsed.data.grace_days),
+                })}
+              </p>
+            </>
+          ) : (
+            <p role="status">
+              {t("privacy:copy.loadingRetentionPolicy", {
+                defaultValue: "Loading retention policy…",
+              })}
+            </p>
+          )}
         </Disclosure>
       )}
       {!admin &&
@@ -281,12 +301,16 @@ export default function Privacy({ admin = false }: { admin?: boolean }) {
             })
           : t("privacy:copy.yourRequests", { defaultValue: "Your requests" })}
       </h3>
-      <Action variant="secondary" onClick={resource.reload}>
-        {t("pages.refreshPrivacyRequests", {
-          defaultValue: "Refresh privacy requests",
-        })}
-      </Action>
-      <ErrorNotice error={resource.error} />
+      {resource.error ? (
+        <RegionError
+          error={resource.error}
+          message={t("pages.couldNotLoadPrivacyRequests", {
+            defaultValue: "We couldn’t load your privacy requests.",
+          })}
+          retry={resource.reload}
+          busy={resource.loading}
+        />
+      ) : null}
       {resource.data?.requests.length === 0 && (
         <p>
           {t("pages.noPrivacyRequests", {
@@ -434,7 +458,7 @@ function RequestAction({
     t("privacy:copy.reviewPrivacyRequest", {
       defaultValue: "Review privacy request",
     });
-  return (
+  const form = (
     <Form
       title={
         admin
@@ -452,6 +476,8 @@ function RequestAction({
               defaultValue: "Cancel deletion request",
             })
       }
+      // Y6: one per request in a list, so not the page's primary.
+      variant="secondary"
       submit={async (data) => {
         await post(
           base + "/" + request.id,
@@ -572,4 +598,6 @@ function RequestAction({
       )}
     </Form>
   );
+  // R-088 (round 10, H1): staff privacy actions are not offered on a phone.
+  return admin ? <div data-edit-entry>{form}</div> : form;
 }

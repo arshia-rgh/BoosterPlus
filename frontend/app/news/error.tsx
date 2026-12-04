@@ -39,14 +39,14 @@ export function NewsError() {
               "news:copy.itMayNoLongerBePublishedYourGameAndNewsFiltersArePreserved",
               {
                 defaultValue:
-                  "It may no longer be published. Your game and news filters are preserved.",
+                  "It may have been taken down. Your game and news filters are kept.",
               },
             )
           : t(
               "news:copy.yourReadingContextIsPreservedRetryWhenTheConnectionIsAvailable",
               {
                 defaultValue:
-                  "Your reading context is preserved. Retry when the connection is available.",
+                  "Your place is kept. Try again when you’re back online.",
               },
             )}
       </p>

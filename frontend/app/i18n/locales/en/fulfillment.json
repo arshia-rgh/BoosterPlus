@@ -21,17 +21,17 @@
     "calculateDeliveryForecast": "Calculate delivery forecast",
     "deliveryEstimateReason": "Delivery estimate reason",
     "applyDeliveryForecast": "Apply delivery forecast",
-    "startRange": "Estimated start window: {{start}} – {{end}}",
-    "finishRange": "Estimated finish window: {{start}} – {{end}}",
-    "operatingZoneRich": "Operating zone: {{zone}}. Calculated <time/> using rule {{rule}}. Continued availability and required game access are necessary. Accepted delivery terms remain unchanged."
+    "operatingZoneRich": "Operating zone: {{zone}}. Calculated <time/> using rule {{rule}}. Continued availability and required game access are necessary. Accepted delivery terms remain unchanged.",
+    "startWindow": "Estimated start window: {{range}}",
+    "finishWindow": "Estimated finish window: {{range}}"
   },
   "agenda": {
-    "refreshSessions": "Refresh sessions",
     "calendarAvailability": "Calendar & availability",
     "earliestSessions": "Earliest sessions",
     "moreSessions": "More sessions",
     "playTogether": "Play together",
-    "viewAssignment": "View assignment"
+    "viewAssignment": "View assignment",
+    "loadError": "We couldn’t load your sessions."
   },
   "coordination": {
     "sharedChatAndProof": "Shared chat and proof",
@@ -45,9 +45,7 @@
     "onlyYourAssignedWorkAppearsHereEach": "Only your assigned work appears here. Each assignment keeps its instructions, progress, messages and sessions together.",
     "searchGameOrFullOrderID": "Search game or full order ID",
     "assignmentStatus": "Assignment status",
-    "refreshQueue": "Refresh queue",
     "myAvailability": "My availability",
-    "clearFilters": "Clear filters",
     "loadingAssignedWork": "Loading assigned work…",
     "newestAssignments": "Newest assignments",
     "olderAssignments": "Older assignments",
@@ -73,17 +71,19 @@
     "assignmentDetailsAreHiddenWhileTheConnection": "Assignment details are hidden while the connection is unavailable. Your unsent ordinary drafts stay in memory.",
     "retryAssignment": "Retry assignment",
     "loadingAssignment": "Loading assignment…",
-    "appliedSearch": "Search: {{search}}",
-    "appliedState": "Status: {{state}}",
-    "agreedNet": "{{amount}} agreed net",
-    "proposedNet": "{{amount}} proposed net",
     "thisShare": "for this assignment share",
-    "confirmedSession": "Confirmed session: {{time}}",
-    "reported": "{{percent}} reported · ",
-    "reportedComplete": "{{percent}} reported complete",
     "refreshFailure": "We couldn't refresh this job just now.",
     "filterAssignments": "Filter assignments",
-    "assignmentReference": "Assignment {{id}}"
+    "assignmentReference": "Assignment {{id}}",
+    "loadError": "Your assignments couldn’t load.",
+    "nextSession": "Next session {{time}}",
+    "payUnavailable": "Pay unavailable",
+    "payAgreed": "agreed",
+    "payDeclined": "declined",
+    "payProposed": "proposed · review it in Earnings",
+    "reportedProgressPercent": "Reported progress, {{percent}}",
+    "agreedNetRich": "<amount/> agreed net",
+    "proposedNetRich": "<amount/> proposed net"
   },
   "handoff": {
     "yourGameID": "Your game ID",
@@ -103,7 +103,10 @@
     "allBoosterSharesAndOrderPayTotals": "All booster shares and order pay totals",
     "tryAgain": "Try again",
     "weReChoosingYourBooster": "We're choosing your booster.",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "boosterLine": "Booster: {{booster}}",
+    "assigned": "Assigned",
+    "notAssigned": "Not assigned"
   },
   "calendar": {
     "staffingProfile": "Staffing profile",
@@ -142,7 +145,8 @@
     "unsavedSwitch": "{{current}} has unsaved calendar changes. Switching to {{next}} discards those changes. They will not be copied to another person.",
     "thisPerson": "this person",
     "stayWith": "Stay with {{name}}",
-    "zoneRich": "Calendar timezone: <zone>{{zone}}</zone>."
+    "zoneRich": "Calendar timezone: <zone>{{zone}}</zone>.",
+    "loadingCalendar": "Loading your calendar…"
   },
   "bookings": {
     "aProposalReservesNothingUntilStaffConfirms": "A proposal reserves nothing until staff confirms it. Rescheduling cancels the old session and keeps its history. No fee or price change is applied here.",
@@ -192,7 +196,8 @@
     "reportedProgress": "Reported progress",
     "deliveryForecastNeedsReviewExecutionOrAssigned": "Delivery forecast needs review: execution or assigned capacity changed. The previous range is retained for reference.",
     "reportedRich": "Reported progress: <amount>{{percent}}</amount>",
-    "estimateRich": "Current delivery estimate: <start/> – <finish/>. This does not change the accepted agreement."
+    "estimateRich": "Current delivery estimate: <start/> – <finish/>. This does not change the accepted agreement.",
+    "customerScheduleChanged": "Your booster’s schedule changed. We’ll confirm a new finish date."
   },
   "readiness": {
     "beforeWorkCanStart": "Before work can start",
@@ -229,12 +234,13 @@
     "pay": "Pay",
     "earnings": "Earnings",
     "loadingPay": "Loading pay…",
-    "assignment": "· Assignment {{id}}",
     "noneActive": "No active assignments.",
     "awaitingRelease": "agreed, awaiting release",
     "loadOrders": "We couldn’t load your assigned orders.",
     "refreshOrders": "We couldn’t refresh your assigned orders.",
-    "loadPay": "We couldn’t load your pay."
+    "loadPay": "We couldn’t load your pay.",
+    "loadingToday": "Loading Today…",
+    "nextSessionAndPay": "Next session and pay"
   },
   "actions": {
     "booster": "Booster",
@@ -319,12 +325,10 @@
     "saveDeliveryEstimate": "Save delivery estimate",
     "nextConfirmedSession": "Next confirmed session",
     "sessionAgenda": "Session agenda",
-    "yourNextSession": "Your next session",
+    "yourNextSession": "Next session",
     "upcomingSessions": "Upcoming sessions",
-    "yourNearestConfirmedSessionForACurrentAssignment": "Your nearest confirmed session for a current assignment.",
     "proposalsNeedYourResponseAProposedTimeIsNotAConfirmedBooking": "Proposals need your response. A proposed time is not a confirmed booking.",
     "loadingSessions": "Loading sessions…",
-    "sessionsCouldNotBeLoadedRefreshToCheckYourSchedule": "Sessions could not be loaded. Refresh to check your schedule.",
     "noUpcomingConfirmedSession": "No upcoming confirmed session.",
     "noUpcomingSessionsOnThisPage": "No upcoming sessions on this page.",
     "confirmed": "Confirmed",
@@ -365,21 +369,11 @@
     "progress": "Progress",
     "messagesProof": "Messages & proof",
     "sessions": "Sessions",
-    "awaitingCompletionReview": "Awaiting completion review",
-    "allStatuses": "All statuses",
-    "active": "Active",
-    "queued": "Queued",
-    "inProgress": "In progress",
-    "onHold": "On hold",
-    "completed": "Completed",
     "noAssignmentsMatchTheseFilters": "No assignments match these filters.",
     "noAssignedWorkYetKeepYourAvailabilityCurrent": "No assigned work yet. Keep your availability current.",
     "playOnAccount": "Play on account",
     "playTogether": "Play together",
     "netAmountUnavailable": "Net amount unavailable",
-    "agreementAccepted": "Agreement accepted",
-    "youDeclinedThisOffer": "You declined this offer",
-    "reviewPayAgreement": "Review pay agreement",
     "calendarAvailability": "Calendar & availability",
     "boosterOverview": "Booster overview",
     "assignedWork": "Assigned work",
@@ -452,12 +446,12 @@
     "session": "Session {{value}}: {{time}}.",
     "reviewSession": "Review {{value}} session: {{time}}",
     "viewAssignment": "View assignment {{order_id}} · {{game}}",
-    "reportedProgress": "{{game}} reported progress",
     "enterYour": "Enter your {{label}}.",
     "date": "{{label}} date",
     "time": "{{label}} time",
     "localTime": "{{label}} (local time)",
-    "repeatedClockHour": "{{label}}: repeated clock hour"
+    "repeatedClockHour": "{{label}}: repeated clock hour",
+    "viewAssignmentService": "View assignment {{id}} · {{service}} · {{game}}"
   },
   "bookingState": {
     "proposed": "proposed",
@@ -498,5 +492,13 @@
     "deleted": "deleted",
     "missing": "missing",
     "unavailable": "unavailable"
+  },
+  "removeWindow": {
+    "confirm": "Remove this window? Sessions already confirmed stay.",
+    "keep": "Keep",
+    "remove": "Remove"
+  },
+  "workPresentation": {
+    "boost": "Boost"
   }
 }

@@ -1,10 +1,9 @@
 import { localizedText } from "../i18n/message";
 import { OwnedTerm } from "../i18n/owned-term";
 import { priceLineLabels, reviewDiscountLabel } from "../ui/price-line-label";
-import { Icon } from "../ui/icon";
 import { makeMessage } from "./messages";
 import { useI18n } from "../i18n/provider";
-import { PurchaseSteps } from "../orders/purchase-steps";
+import { PurchaseSteps, paymentPage } from "../orders/purchase-steps";
 import { ConsentCheckbox } from "../ui/consent-checkbox";
 import { termsPage } from "../orders/consent-terms";
 import { DetailBreadcrumb } from "../catalog/detail-breadcrumb";
@@ -22,7 +21,8 @@ import { SupplierPurchase } from "./supplier-purchase";
 import { instantDeliveryLabel, productDeliveryLabel } from "./delivery-method";
 import { Loading } from "../ui/loading";
 import "../catalog/service-tiles.css";
-import ShopArtwork from "./artwork";
+import { ShopPlate } from "./artwork";
+import { TilePlateSkeleton } from "../ui/tile-plate";
 import { TitleText } from "../ui/title-text";
 import { Suspense, useEffect, useState, useRef } from "react";
 import type { ShopSeed } from "./loaders.server";
@@ -41,9 +41,12 @@ import {
 import type { Release } from "../catalog/model";
 import { serviceAvailable } from "../catalog/public-discovery";
 import { Action, ErrorNotice, Text } from "../catalog/controls";
-
-import { APIError, post, sessionSchema } from "../identity/api";
+import { APIError, errorMessage, post, sessionSchema } from "../identity/api";
 import { useResource, type ResourceSeed } from "../orders/resource";
+import { NumberStepper } from "../ui/number-stepper";
+import "../ui/list-rows.css";
+import { Icon } from "../ui/icon";
+import { Disclosure } from "../ui/primitives/disclosure";
 import {
   deliverySchema,
   publicPageSchema,
@@ -69,7 +72,7 @@ export function GameShop({ detail = false }: { detail?: boolean }) {
   const { t } = useI18n("shop");
   const release = useLoaderData<
     Release & {
-      initialShop?: Promise<ShopSeed | null>;
+      initialShop?: Promise<ShopSeed | null> | ShopSeed | null;
       initialProduct?: ResourceSeed<PublicProduct>;
     }
   >();
@@ -100,13 +103,12 @@ export function GameShop({ detail = false }: { detail?: boolean }) {
           )}
           <Title>
             {t("public.shopIsCurrentlyUnavailable", {
-              defaultValue: "Shop is currently unavailable",
+              defaultValue: "The shop is unavailable right now",
             })}
           </Title>
           <p>
             {t("public.existingPurchasesRemainAvailableInMyAccount", {
-              defaultValue:
-                "Existing purchases remain available in My account.",
+              defaultValue: "Your earlier purchases are still in your account.",
             })}
           </p>
         </>
@@ -124,9 +126,9 @@ function ShopBrowse({
   initialShop,
 }: {
   slug: string;
-  initialShop?: Promise<ShopSeed | null> | undefined;
+  initialShop?: Promise<ShopSeed | null> | ShopSeed | null | undefined;
 }) {
-  const { t } = useI18n("shop");
+  const { t, locale } = useI18n("shop");
   const [params, setParams] = useSearchParams();
   const navigation = useNavigation();
   const facets = useResource(`/games/${slug}/shop/filters`, shopFiltersSchema);
@@ -144,6 +146,32 @@ function ShopBrowse({
       <h2 className="sr-only">
         {t("public.products", { defaultValue: "Products" })}
       </h2>
+      {/* R-067: a failed filter-options read is a quiet note above the
+          filters with a text button; the products still show, and the
+          support code waits behind "Details". */}
+      {!!facets.error && (
+        <div className="shop-filter-error" role="status">
+          <p>
+            <Icon name="warning-circle" className="shop-filter-error-icon" />
+            {t("public.filtersDidNotLoad", {
+              defaultValue: "Filters didn’t load.",
+            })}{" "}
+            <button
+              type="button"
+              className="list-text-button"
+              onClick={facets.reload}
+            >
+              {t("public.tryAgain", { defaultValue: "Try again" })}
+            </button>
+          </p>
+          <Disclosure
+            className="shop-filter-error-details"
+            summary={t("public.errorDetails", { defaultValue: "Details" })}
+          >
+            <p>{errorMessage(facets.error, t, locale)}</p>
+          </Disclosure>
+        </div>
+      )}
       <ListFilters
         title={t("public.shopFilters", { defaultValue: "Shop filters" })}
         values={filterValues}
@@ -250,14 +278,6 @@ function ShopBrowse({
           },
         ]}
       />
-      <ErrorNotice error={facets.error} />
-      {!!facets.error && (
-        <Action onClick={facets.reload}>
-          {t("public.retryFilterOptions", {
-            defaultValue: "Retry filter options",
-          })}
-        </Action>
-      )}
       {navigation.state !== "idle" &&
         navigation.location.pathname === `/games/${slug}/shop` && (
           <p role="status">
@@ -266,16 +286,16 @@ function ShopBrowse({
             })}
           </p>
         )}
-      {initialShop ? (
+      {/* Round 7 (CLS): products already read render directly. Inside a
+          Suspense boundary React's server renderer outlines a large
+          boundary behind its fallback even when it is ready, then swaps it
+          in after first paint, pushing the featured row and FAQ down. */}
+      {initialShop && !(initialShop instanceof Promise) ? (
+        <ShopResults slug={slug} initial={initialShop} />
+      ) : initialShop ? (
         <Suspense
           key={`${slug}?${params.toString()}`}
-          fallback={
-            <p role="status">
-              {t("public.loadingAvailableProducts", {
-                defaultValue: "Loading available products…",
-              })}
-            </p>
-          }
+          fallback={<ShopGridSkeleton />}
         >
           <Await
             resolve={initialShop}
@@ -293,6 +313,29 @@ function ShopBrowse({
   );
 }
 
+/**
+ * Empty cards in the real grid while the first products load, so the grid
+ * that replaces them does not push the FAQ and footer down (CLS; DESIGN
+ * §15.6 item 31: skeletons where the final layout is known).
+ */
+function ShopGridSkeleton() {
+  const { t } = useI18n("shop");
+  return (
+    <div
+      className="shop-grid service-tiles plate-grid shop-grid-skeleton"
+      role="status"
+    >
+      <span className="ui-visually-hidden">
+        {t("public.loadingAvailableProducts", {
+          defaultValue: "Loading available products…",
+        })}
+      </span>
+      {[0, 1, 2, 3].map((index) => (
+        <TilePlateSkeleton key={index} />
+      ))}
+    </div>
+  );
+}
 function ShopResults({
   slug,
   initial,
@@ -322,11 +365,7 @@ function ShopResults({
         </Action>
       )}
       {resource.loading ? (
-        <p role="status">
-          {t("public.loadingAvailableProducts", {
-            defaultValue: "Loading available products…",
-          })}
-        </p>
+        <ShopGridSkeleton />
       ) : (
         resource.data && (
           <>
@@ -338,7 +377,7 @@ function ShopResults({
                         defaultValue: "No matching products",
                       })
                     : t("public.noProductsAvailableYet", {
-                        defaultValue: "No products available yet",
+                        defaultValue: "No products yet",
                       })}
                 </h3>
                 <p>
@@ -349,26 +388,29 @@ function ShopResults({
                       })
                     : t("public.checkBackWhenStaffPublishProductsFor", {
                         defaultValue:
-                          "Check back when staff publish products for this game.",
+                          "There are no products for this game yet. Check back later.",
                       })}
                 </p>
               </div>
             ) : (
-              <div className="shop-grid service-tiles">
-                {resource.data.items.map((p, index) => (
-                  <article key={p.id} className="shop-card immersive-card">
-                    <div className="immersive-media aperture" data-size="card">
-                      <ShopArtwork
-                        placement="card"
-                        amountTile={p.definition.title}
-                        source={p.definition.asset}
-                        regions={p.definition.variants
-                          .filter((v) => v.enabled)
-                          .map((v) => v.region)}
-                        alt={p.definition.asset_alt}
-                        lazy={index >= 3}
-                      />
-                    </div>
+              <div className="shop-grid service-tiles plate-grid">
+                {resource.data.items.map((p) => (
+                  <article
+                    key={p.id}
+                    className="shop-card immersive-card plate-card"
+                  >
+                    {/* P-2: a typographic plate; item pictures stay off cards. */}
+                    <ShopPlate
+                      title={p.definition.title}
+                      regions={p.definition.variants
+                        .filter((v) => v.enabled)
+                        .map((v) => v.region)}
+                      unavailable={
+                        p.definition.supplier
+                          ? !p.supplier_available
+                          : !Object.values(p.available).some((v) => v > 0)
+                      }
+                    />
                     <div className="immersive-copy">
                       <h3 className="immersive-title">
                         <TitleText text={p.definition.title} />
@@ -376,7 +418,14 @@ function ShopResults({
                       <PublishedPrice product={p} />
                       <div className="shop-card-meta immersive-meta">
                         <span>
-                          {productDeliveryLabel(p.definition, t, locale)}
+                          {t("public.deliveryMethodLine", {
+                            defaultValue: "Delivery: {{method}}",
+                            method: productDeliveryLabel(
+                              p.definition,
+                              t,
+                              locale,
+                            ),
+                          })}
                         </span>
                         {Array.from(
                           new Set(
@@ -409,7 +458,7 @@ function ShopResults({
                                   "Ordering temporarily unavailable",
                               })
                             : t("public.currentlySoldOut", {
-                                defaultValue: "Currently sold out",
+                                defaultValue: "Sold out",
                               })}
                         </p>
                       )}
@@ -757,15 +806,16 @@ function ProductFlow({
       const value = recipientValue(recipient, field.key);
       const message =
         field.required && !value.trim()
-          ? makeMessage("shop:public.enterField", {
-              defaultValue: "Enter {{label}}.",
-              label: field.label,
+          ? // F8: "Enter your player ID." (an acronym keeps its capitals).
+            makeMessage("shop:public.enterYourField", {
+              defaultValue: "Enter your {{label}}.",
+              label: `${field.label.charAt(0).toLowerCase()}${field.label.slice(1)}`,
             })
           : // The API bounds Unicode code points (Go runes), not UTF-16 units.
             Array.from(value).length > field.max_length
             ? makeMessage("shop:public.fieldCharacterLimit", {
                 defaultValue:
-                  "Use {{maximum}} characters or fewer for {{label}}. Your entered value has been kept.",
+                  "Shorten {{label}} to {{maximum}} characters or fewer.",
                 maximum: field.max_length,
                 label: field.label,
               })
@@ -854,8 +904,12 @@ function ProductFlow({
       if (generation !== epoch.current) return;
       setRecipient({});
       setPending(null);
-      committed.current = `/orders/${order.order_id}`;
-      await navigate(`${committed.current}?section=payment`);
+      // 03 §3.1, round 8 (F8): the Payment path itself, with the state
+      // that moves focus to its heading (checkout.tsx). The leave guard
+      // lets exactly this committed path through.
+      const payment = paymentPage(order.order_id);
+      committed.current = payment.to;
+      await navigate(payment.to, { state: payment.state });
     } catch (cause) {
       if (generation !== epoch.current) return;
       if (
@@ -1095,35 +1149,45 @@ function ProductFlow({
                         </p>
                       )}
                     </div>
-                    {variant && (
+                    {/* R-066: a "Packs" stepper only when the quantity can
+                        change; the total below follows it. */}
+                    {variant && maximum > variant.min_quantity && (
                       <div className="catalog-label">
                         <label htmlFor="shop-quantity">
-                          {t("public.quantity", { defaultValue: "Quantity" })}
+                          {t("public.packs", { defaultValue: "Packs" })}
                         </label>
-                        <input
+                        <NumberStepper
                           id="shop-quantity"
-                          type="number"
+                          label={t("public.packsLower", {
+                            defaultValue: "packs",
+                          })}
+                          value={quantityInput}
                           min={variant.min_quantity}
                           max={maximum}
-                          step="1"
-                          aria-invalid={!valid}
-                          aria-describedby="shop-quantity-guidance"
-                          value={quantityInput}
-                          onChange={(e) => {
-                            options(variantKey, e.target.value);
+                          invalid={!valid}
+                          describedBy="shop-quantity-guidance"
+                          change={(value) => {
+                            options(variantKey, value);
                           }}
                         />
                         <p id="shop-quantity-guidance" className="quiet">
                           {quantityIssue ||
                             t("public.stockRange", {
                               defaultValue:
-                                "{{range}} units \u00b7 {{stock}} in stock",
+                                "{{range}} packs · {{stock}} in stock",
                               range: range,
                               stock: formatNumber(stock),
                             })}
                         </p>
                       </div>
                     )}
+                    {variant &&
+                      maximum <= variant.min_quantity &&
+                      quantityIssue && (
+                        <p id="shop-quantity-guidance" className="quiet">
+                          {quantityIssue}
+                        </p>
+                      )}
                     {signedIn ? (
                       <Action
                         size="lg"
@@ -1171,7 +1235,7 @@ function ProductFlow({
                     <p>
                       {t("public.enterOnlyTheRequestedGameIDs", {
                         defaultValue:
-                          "Enter only the requested game IDs. Never enter a password here.",
+                          "Enter only the game IDs asked for here. Never enter a password.",
                       })}
                     </p>
                     {product.definition.recipient.map((field) => (
@@ -1289,11 +1353,11 @@ function ProductFlow({
             uncertain={!!pending}
             uncertainCopy={{
               title: t("public.yourReservationResultIsUncertain", {
-                defaultValue: "Your reservation result is uncertain",
+                defaultValue: "We couldn’t confirm your reservation",
               }),
               body: t("public.itMayAlreadyHaveBeenSavedReturn", {
                 defaultValue:
-                  "It may already have been saved. Return to retry the same request safely, or close and check My orders. Closing does not cancel a saved reservation.",
+                  "It may already be saved. Go back to retry safely, or close this and check your orders. Closing doesn’t cancel a saved reservation.",
               }),
               stay: t("public.returnToReview", {
                 defaultValue: "Return to review",

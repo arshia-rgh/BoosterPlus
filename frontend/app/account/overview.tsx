@@ -3,14 +3,19 @@ import { createFormatters } from "../i18n/format";
 import type { Locale } from "../i18n/locale";
 import { type Translator } from "../i18n/runtime";
 import { useI18n } from "../i18n/provider";
+import { joinSeparators } from "../ui/separators";
+import { moneyText } from "../ui/money-text";
 import { useContext, useEffect, useRef, type ReactNode } from "react";
+import { useProductNames } from "../orders/product-names";
+import { APIError } from "../identity/api";
 import {
   orderDestination,
   orderKind,
   nextAction,
   type OrderSummary,
+  orderSectionPath,
 } from "../orders/presentation";
-import { Link, UNSAFE_DataRouterStateContext } from "../portal-router";
+import { Link, UNSAFE_DataRouterDataContext } from "../portal-router";
 import { useResource } from "../orders/resource";
 import { overviewSchema } from "./overview-model";
 export { overviewSchema } from "./overview-model";
@@ -148,7 +153,12 @@ function orderTone(item: OrderSummary): ListTone {
  * A "Needs you" row is led by the action (04 §12.1): "Pay for order
  * 4f2a9c1e · USD 22.92" with the button word "Pay".
  */
-function needsYou(item: OrderSummary, t: Translator, locale: Locale) {
+function needsYou(
+  item: OrderSummary,
+  product: string,
+  t: Translator,
+  locale: Locale,
+) {
   const total =
     item.accepted_price && item.accepted_price.currency === "USD"
       ? createFormatters(locale).formatMoney(
@@ -164,9 +174,10 @@ function needsYou(item: OrderSummary, t: Translator, locale: Locale) {
   switch (item.state) {
     case "awaiting_payment":
       return {
-        text: t("account:overview.payForOrder", {
-          defaultValue: "Pay for order {{id}}{{total}}",
-          id: item.id.slice(0, 8),
+        // R-075: the row names the product, not the order's hex ref.
+        text: t("account:overview.payForProduct", {
+          defaultValue: "Pay for {{product}}{{total}}",
+          product,
           total: total ? ` · ${total}` : "",
         }),
         action: t("account:copy.pay", { defaultValue: "Pay" }),
@@ -237,7 +248,7 @@ export default function AccountOverview({
   const wallet = useWalletBalance();
   const sales = useResource("/submissions?after=&state=", salesSchema);
   // The root loader's navigation, when a data router renders this page.
-  const root = useContext(UNSAFE_DataRouterStateContext)?.loaderData.root as
+  const root = useContext(UNSAFE_DataRouterDataContext)?.loaderData.root as
     { navigation?: NavGame[] | null } | undefined;
   const { reload: reloadWork } = work;
   const { reload: reloadWallet } = wallet;
@@ -257,6 +268,10 @@ export default function AccountOverview({
   const workFailed = !work.data && !!work.error;
   const walletFailed = !wallet.data && !!wallet.error;
   const retrying = workFailed && work.loading;
+  // Round 14 (S8): the wallet card's height depends on its balance (cash,
+  // held, credit and its terms), so the page waits for that read too. A
+  // balance arriving after the work once pushed the rail down 158 px.
+  const walletAnswered = !!wallet.data || !!wallet.error;
   useEffect(() => {
     if (workFailed || !retried.current) return;
     retried.current = false;
@@ -265,6 +280,9 @@ export default function AccountOverview({
       main.current?.focus({ preventScroll: true });
   }, [workFailed]);
   const data = work.data;
+  const productOf = useProductNames(
+    data ? [...data.attention, ...data.active] : undefined,
+  );
   const empty =
     data &&
     !data.attention.length &&
@@ -282,6 +300,9 @@ export default function AccountOverview({
   );
   const live = (root?.navigation ?? []).filter((game) => game.live);
   const sold = sales.data?.items.slice(0, 5) ?? [];
+  // R-075 rail: the first upcoming session and three recent conversations.
+  const next = data?.upcoming[0];
+  const recent = data?.messages.slice(0, 3) ?? [];
   return (
     <div className="customer-overview">
       <div className="overview-layout">
@@ -301,7 +322,21 @@ export default function AccountOverview({
                   defaultValue: "Your orders and messages didn’t load",
                 })}
               </h2>
-              <ErrorNotice error={work.error} />
+              {/* R-017: the heading says what failed and the button offers
+                  the retry, so only a real support reference is added. */}
+              {work.error instanceof APIError && work.error.generic ? (
+                work.error.requestID && (
+                  <p>
+                    {t("overview.sendSupportThisReference", {
+                      defaultValue:
+                        "If it keeps happening, send support this reference: {{reference}}.",
+                      reference: work.error.requestID,
+                    })}
+                  </p>
+                )
+              ) : (
+                <ErrorNotice error={work.error} />
+              )}
               <button
                 type="button"
                 className="button compact secondary"
@@ -327,11 +362,11 @@ export default function AccountOverview({
                   : ""}
               </span>
             </section>
-          ) : !data ? (
+          ) : !data || !walletAnswered ? (
             <LoadingCard />
           ) : (
             <>
-              {(!!data.attention.length || !!data.messages.length) && (
+              {!!data.attention.length && (
                 <section className="account-panel attention-panel">
                   <PanelHeading
                     title={t("overview.needsYou", {
@@ -340,7 +375,7 @@ export default function AccountOverview({
                   />
                   <ul className="overview-list">
                     {data.attention.map((item) => {
-                      const next = needsYou(item, t, locale);
+                      const next = needsYou(item, productOf(item), t, locale);
                       return (
                         <Row
                           key={item.id}
@@ -352,7 +387,8 @@ export default function AccountOverview({
                             game: item.game_name,
                             next: next.text,
                           })}
-                          primary={next.text}
+                          // AB3 (D1): only the total is money.
+                          primary={moneyText(joinSeparators(next.text))}
                           secondary={
                             <>
                               <span>{item.game_name}</span> ·{" "}
@@ -363,53 +399,14 @@ export default function AccountOverview({
                         />
                       );
                     })}
-                    {data.messages.map((thread) => (
-                      <Row
-                        key={thread.id}
-                        to={`/support/${thread.id}`}
-                        label={t("account:overview.replyUnread", {
-                          defaultValue:
-                            "Reply to PLAYORA · {{subject}} · {{countLabel}} unread",
-                          subject: thread.subject,
-                          countLabel: formatNumber(thread.unread),
-                        })}
-                        primary={t("account:copy.replyToPLAYORA", {
-                          defaultValue: "Reply to PLAYORA",
-                        })}
-                        secondary={
-                          <>
-                            <span>{thread.subject}</span> ·{" "}
-                            <span>
-                              {t("account:overview.unread", {
-                                defaultValue: "{{countLabel}} unread",
-                                countLabel: formatNumber(thread.unread),
-                              })}
-                            </span>
-                          </>
-                        }
-                        action={t("account:copy.openMessages", {
-                          defaultValue: "Open messages",
-                        })}
-                      />
-                    ))}
                   </ul>
-                  {(data.more_attention || data.more_messages) && (
+                  {data.more_attention && (
                     <p className="overview-more">
-                      {data.more_attention && (
-                        <Link to="/orders">
-                          {t("overview.viewAllOrders", {
-                            defaultValue: "View all orders",
-                          })}
-                        </Link>
-                      )}
-                      {data.more_attention && data.more_messages && " · "}
-                      {data.more_messages && (
-                        <Link to="/support">
-                          {t("overview.openAllMessages", {
-                            defaultValue: "Open all messages",
-                          })}
-                        </Link>
-                      )}
+                      <Link to="/orders">
+                        {t("overview.viewAllOrders", {
+                          defaultValue: "View all orders",
+                        })}
+                      </Link>
                     </p>
                   )}
                 </section>
@@ -453,10 +450,12 @@ export default function AccountOverview({
                                     }),
                                   }),
                           })}
-                          primary={item.game_name}
+                          // R-075: the product is the row title, never the
+                          // game alone.
+                          primary={productOf(item)}
                           secondary={
                             <>
-                              <span>{orderKind(item.kind, t)}</span> ·{" "}
+                              <span>{item.game_name}</span> ·{" "}
                               <span className="overview-status">
                                 {orderNext(item, t)}
                               </span>{" "}
@@ -486,60 +485,7 @@ export default function AccountOverview({
                     <p className="overview-more">
                       {t("overview.moreActiveOrdersAreAvailableInYour", {
                         defaultValue:
-                          "More active orders are available in your order list.",
-                      })}
-                    </p>
-                  )}
-                </section>
-              )}
-              {!!data.upcoming.length && (
-                <section className="account-panel">
-                  <PanelHeading
-                    title={t("overview.upcomingSessions", {
-                      defaultValue: "Upcoming sessions",
-                    })}
-                  />
-                  <ul className="overview-list">
-                    {data.upcoming.map((item) => {
-                      const game = orders.get(item.order_id);
-                      return (
-                        <Row
-                          key={item.id}
-                          to={`/orders/${item.order_id}?section=progress`}
-                          primary={timeLabel(
-                            item.starts_at,
-                            item.timezone,
-                            locale,
-                          )}
-                          secondary={
-                            <>
-                              <span>
-                                {item.state === "confirmed"
-                                  ? t("overview.confirmedSession", {
-                                      defaultValue: "Confirmed session",
-                                    })
-                                  : t("overview.proposedSession", {
-                                      defaultValue:
-                                        "Proposed · awaiting confirmation",
-                                    })}
-                              </span>
-                              {game && (
-                                <>
-                                  {" · "}
-                                  <span>{game}</span>
-                                </>
-                              )}
-                            </>
-                          }
-                        />
-                      );
-                    })}
-                  </ul>
-                  {data.more_upcoming && (
-                    <p className="overview-more">
-                      {t("overview.showingTheNextFiveSessionsOpenYour", {
-                        defaultValue:
-                          "Showing the next five sessions. Open your orders for later bookings.",
+                          "More active orders are in your order list.",
                       })}
                     </p>
                   )}
@@ -559,31 +505,35 @@ export default function AccountOverview({
                     })}
                   </p>
                   {live.length ? (
-                    live.map((game) => (
-                      <nav
-                        key={game.slug}
-                        className="overview-start"
-                        aria-label={t("account:overview.gameServices", {
-                          defaultValue: "{{game}} services",
-                          game: game.name,
-                        })}
-                      >
-                        <strong>{game.name}</strong>
-                        <ul>
-                          {game.services.map((service: ServiceKind) => (
-                            <li key={service}>
-                              <Link
-                                className="btn"
-                                data-variant="secondary"
-                                to={serviceHref(game.slug, service)}
-                              >
-                                {serviceName(service, t)}
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      </nav>
-                    ))
+                    // D13: one landmark for the panel; each game is a list
+                    // named by its game, so two games with one name never
+                    // make two identical landmarks.
+                    <nav
+                      aria-label={t("overview.startWithAGame", {
+                        defaultValue: "Start with a game",
+                      })}
+                    >
+                      {live.map((game) => (
+                        <div key={game.slug} className="overview-start">
+                          <strong id={`overview-start-${game.slug}`}>
+                            {game.name}
+                          </strong>
+                          <ul aria-labelledby={`overview-start-${game.slug}`}>
+                            {game.services.map((service: ServiceKind) => (
+                              <li key={service}>
+                                <Link
+                                  className="btn"
+                                  data-variant="secondary"
+                                  to={serviceHref(game.slug, service)}
+                                >
+                                  {serviceName(service, t)}
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                    </nav>
                   ) : (
                     <Link className="btn" data-variant="primary" to="/games">
                       {t("overview.browseGames", {
@@ -596,42 +546,142 @@ export default function AccountOverview({
             </>
           )}
         </div>
-        <OverviewWallet user={user} wallet={wallet} retry={!workFailed} />
-        {sold.length > 0 && (
-          <section className="account-panel">
-            <PanelHeading
-              title={t("overview.selling", { defaultValue: "Selling" })}
-              link={
-                <Link to="/sell">
-                  {t("overview.allSales", { defaultValue: "All sales" })}
-                </Link>
-              }
-            />
-            <ul className="overview-list">
-              {sold.map((sale) => (
-                <Row
-                  key={sale.id}
-                  to={`/sell/${sale.id}`}
-                  primary={sale.title}
-                  secondary={
-                    <>
-                      <span>{sale.game}</span> ·{" "}
-                      <span>{saleState(sale.state, t)}</span>
-                    </>
+        {/* R-075: from 1200 the rail sits beside the work (8/12 + 4/12).
+            Each block shows only when it has something to show. R-007: the
+            rail waits for the main column, so one placeholder stands in for
+            the page and nothing loaded earlier is pushed down. */}
+        {(data || workFailed) && walletAnswered && (
+          <aside
+            className="overview-rail"
+            aria-label={t("overview.walletAndUpdates", {
+              defaultValue: "Wallet and updates",
+            })}
+          >
+            <OverviewWallet user={user} wallet={wallet} retry={!workFailed} />
+            {next && (
+              <section className="account-panel">
+                <PanelHeading
+                  title={t("overview.nextSession", {
+                    defaultValue: "Next session",
+                  })}
+                />
+                <ul className="overview-list">
+                  <Row
+                    to={orderSectionPath(next.order_id, "progress")}
+                    primary={timeLabel(next.starts_at, next.timezone, locale)}
+                    secondary={
+                      <>
+                        <span>
+                          {next.state === "confirmed"
+                            ? t("overview.confirmedSession", {
+                                defaultValue: "Confirmed session",
+                              })
+                            : t("overview.proposedSession", {
+                                defaultValue:
+                                  "Proposed · awaiting confirmation",
+                              })}
+                        </span>
+                        {orders.get(next.order_id) && (
+                          <>
+                            {" · "}
+                            <span>{orders.get(next.order_id)}</span>
+                          </>
+                        )}
+                      </>
+                    }
+                  />
+                </ul>
+                {(data.upcoming.length > 1 || data.more_upcoming) && (
+                  <p className="overview-more">
+                    {t("overview.laterSessionsAreOnEachOrder", {
+                      defaultValue: "Later sessions are on each order.",
+                    })}
+                  </p>
+                )}
+              </section>
+            )}
+            {!!recent.length && (
+              <section className="account-panel">
+                <PanelHeading
+                  title={t("overview.recentMessages", {
+                    defaultValue: "Recent messages",
+                  })}
+                  link={
+                    <Link to="/support">
+                      {t("overview.allMessages", {
+                        defaultValue: "All messages",
+                      })}
+                    </Link>
                   }
                 />
-              ))}
-            </ul>
-          </section>
+                <ul className="overview-list">
+                  {recent.map((thread) => (
+                    <Row
+                      key={thread.id}
+                      to={`/support/${thread.id}`}
+                      label={t("account:overview.replyUnread", {
+                        defaultValue:
+                          "Reply to PLAYORA · {{subject}} · {{countLabel}} unread",
+                        subject: thread.subject,
+                        countLabel: formatNumber(thread.unread),
+                      })}
+                      primary={thread.subject}
+                      secondary={t("account:overview.unread", {
+                        defaultValue: "{{countLabel}} unread",
+                        countLabel: formatNumber(thread.unread),
+                      })}
+                    />
+                  ))}
+                </ul>
+              </section>
+            )}
+          </aside>
         )}
-        <p className="overview-help">
-          {t("account:overview.questions", {
-            defaultValue: "Questions about an order or a sale?",
-          })}{" "}
-          <Link className="standalone-link" to="/support">
-            {t("overview.messagePLAYORA", { defaultValue: "Message PLAYORA" })}
-          </Link>
-        </p>
+        {(data || workFailed) && walletAnswered && (
+          <div className="overview-after">
+            {sold.length > 0 && (
+              <section className="account-panel">
+                <PanelHeading
+                  title={t("overview.selling", { defaultValue: "Selling" })}
+                  link={
+                    <Link to="/sell">
+                      {t("overview.allSales", { defaultValue: "All sales" })}
+                    </Link>
+                  }
+                />
+                <ul className="overview-list">
+                  {sold.map((sale) => (
+                    <Row
+                      key={sale.id}
+                      to={`/sell/${sale.id}`}
+                      primary={sale.title}
+                      secondary={
+                        <>
+                          <span>{sale.game}</span> ·{" "}
+                          <span>{saleState(sale.state, t)}</span>
+                        </>
+                      }
+                    />
+                  ))}
+                </ul>
+              </section>
+            )}
+            {/* R-007: after the main column and the sales above it have
+                answered, so it is never pushed down once shown. */}
+            {(!!sales.data || !!sales.error) && (
+              <p className="overview-help">
+                {t("account:overview.questions", {
+                  defaultValue: "Questions about an order or a sale?",
+                })}{" "}
+                <Link className="standalone-link" to="/support">
+                  {t("overview.messagePLAYORA", {
+                    defaultValue: "Message PLAYORA",
+                  })}
+                </Link>
+              </p>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

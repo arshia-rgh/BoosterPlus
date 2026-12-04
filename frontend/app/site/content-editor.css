@@ -1,0 +1,38 @@
+/* R-084: the site content editor opens with its h1, then the editor choice
+   as a segmented control (the list density control's look), then the policy
+   as muted help. */
+@layer features {
+  .content-editor-kinds {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    margin: 0;
+    padding: 2px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+  }
+  .content-editor-kinds > button {
+    min-block-size: var(--control-h-sm);
+    padding-inline: var(--space-3);
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: var(--fs-small);
+    cursor: pointer;
+  }
+  .content-editor-kinds > button[aria-pressed="true"] {
+    background: var(--surface-3);
+    color: var(--text);
+  }
+  .content-editor-kinds > button:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+  }
+  .content-editor-help {
+    margin: var(--space-2) 0 var(--space-6);
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+}

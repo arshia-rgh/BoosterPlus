@@ -28,3 +28,17 @@ it("moves query sections to paths and sends unknown sections to Overview", () =>
 it("does not redirect when no request is available", () => {
   expect(loader()).toBeNull();
 });
+
+it("redirects a client navigation to the page, never its .data path (build 10)", () => {
+  // React Router's single fetch asks `/orders/:id.data?section=x`.
+  expect(location("/orders/a.data?section=progress")).toBe(
+    "302 /orders/a/progress",
+  );
+  expect(location("/orders/a.data")).toBeNull();
+});
+
+it("drops React Router's _routes parameter from the redirect (round 8, F8)", () => {
+  expect(
+    location("/orders/a.data?section=progress&_routes=routes%2Forder"),
+  ).toBe("302 /orders/a/progress");
+});

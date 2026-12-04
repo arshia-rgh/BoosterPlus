@@ -367,11 +367,11 @@ function PrivateWorkspace({
         defaultValue: "Private supplier offers",
       })}
     >
-      <h3>
+      <h2 className="section-heading">
         {t("routingWorkspace.supplierOffers", {
           defaultValue: "Supplier offers",
         })}
-      </h3>
+      </h2>
       <p>
         {t("routingWorkspace.reviewThisProductSSupplierOfferTheseControls", {
           defaultValue:
@@ -616,11 +616,11 @@ function PrivateWorkspace({
               })}
             </legend>
             <section>
-              <h4>
+              <h3 className="subsection-heading">
                 {t("routingWorkspace.2ReviewTheSupplierOffer", {
                   defaultValue: "2. Review the supplier offer",
                 })}
-              </h4>
+              </h3>
               <p>
                 {t("routingWorkspace.eachProductHasOneSupplierOfferReview", {
                   defaultValue:
@@ -871,11 +871,11 @@ function PrivateWorkspace({
             </div>
             {catalog.saved && (
               <section className="routing-review-notice">
-                <h4>
+                <h3 className="subsection-heading">
                   {t("routingWorkspace.savedImportedReference", {
                     defaultValue: "Saved imported reference",
                   })}
-                </h4>
+                </h3>
                 <p>
                   {t("routingWorkspace.thisIsAnImportedReference", {
                     defaultValue:

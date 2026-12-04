@@ -51,13 +51,15 @@
   },
   "notifications": {
     "manageEmailPreferences": "Manage email preferences",
-    "refreshActivity": "Refresh activity",
     "noActivityNoticesYet": "No activity notices yet.",
-    "markRead": "Mark read",
     "nextNotices": "Next notices",
     "newestActivity": "Newest activity",
-    "emailDisabled": ". Updates stay here when email is disabled.",
-    "orderReference": " · Order {{id}}"
+    "orderReference": " · Order {{id}}",
+    "emailOffNote": ". Updates still appear here when email is off.",
+    "loadFailed": "We couldn’t load your activity.",
+    "unreadSuffix": ", unread",
+    "markingAllRead": "Marking as read…",
+    "markAllRead": "Mark all read"
   },
   "new": {
     "loading": "Loading…",
@@ -341,9 +343,7 @@
     "retrySameConversation": "Retry same conversation",
     "startConversation": "Start conversation",
     "loadingActivity": "Loading activity…",
-    "couldNotLoadActivityUseRefreshActivityToTryAgain": "Could not load activity. Use Refresh activity to try again.",
     "newSupportReply": "New support reply",
-    "read": "Read",
     "privateTheCustomerAndPLAYORASupportInternalNotesStayStaffOnly": "Private: the customer and PLAYORA support. Internal notes stay staff-only.",
     "privateOnlyYouAndPLAYORASupportCanReadThis": "Private: only you and PLAYORA support can read this.",
     "sharedTheCustomerTheAssignedBoosterAndPLAYORASupportInternalNotesStayStaffOnly": "Shared: the customer, the assigned booster and PLAYORA support. Internal notes stay staff-only.",
@@ -364,7 +364,6 @@
     "detailsActions": "Details & actions",
     "details": "Details",
     "loadingEarlierMessages": "Loading earlier messages…",
-    "earlierMessages": "Earlier messages",
     "staffProofInternal": "Staff proof · internal",
     "publishedProof": "Published proof",
     "yourSessionChangedSignInAgainToReopenThisConversation": "Your session changed. Sign in again to reopen this conversation.",
@@ -418,8 +417,6 @@
     "openConversation": "Open conversation",
     "openLinkedOrder": "Open linked order",
     "openLinkedSubmission": "Open linked submission",
-    "refreshingInbox": "Refreshing inbox…",
-    "refreshInbox": "Refresh inbox",
     "noConversationsMatchTheseFilters": "No conversations match these filters",
     "clearOrChangeTheFiltersToSeeMoreConversations": "Clear or change the filters to see more conversations.",
     "noMoreConversations": "No more conversations",
@@ -446,7 +443,8 @@
     "yourFinalPayWasSet": "Your final pay was set",
     "yourPayWasReleased": "Your pay was released",
     "yourPlaySessionWasConfirmed": "Your play session was confirmed",
-    "yourWorkWasApproved": "Your work was approved"
+    "yourWorkWasApproved": "Your work was approved",
+    "showEarlierMessages": "Show earlier messages"
   },
   "chatState": {
     "boosterAlias": "{{alias}} (booster)",

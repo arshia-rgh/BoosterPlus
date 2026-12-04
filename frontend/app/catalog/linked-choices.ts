@@ -203,7 +203,7 @@ export function changeLinkedChoice(
               : copy("linkedChoices.clearChild", {
                   ns: "catalog",
                   defaultValue:
-                    "Matched from your selection. Clear the child choice to remove its category.",
+                    "Matched from your selection. Clear that selection to remove its category.",
                 });
         }
         continue;
@@ -258,7 +258,7 @@ export function changeLinkedChoice(
             ? copy("linkedChoices.differentRoles", {
                 ns: "catalog",
                 defaultValue:
-                  "Your selections span different roles. The role restriction is unavailable until they share a role.",
+                  "Your selections are in different roles, so you can’t limit them to one role.",
               })
             : copy("linkedChoices.chooseShared", {
                 ns: "catalog",

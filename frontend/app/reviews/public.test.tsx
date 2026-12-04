@@ -1,8 +1,12 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import PublicReviews from "./public";
 import type { Feed } from "./model";
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 function feed(overrides: Partial<Feed> = {}) {
   return {
@@ -20,8 +24,8 @@ function feed(overrides: Partial<Feed> = {}) {
         response: "Thank you for the kind words.",
         policy_content: "Synthetic publication policy.",
         purchase_status: "verified_purchase",
-        published_at: "2002-11-01T10:00:00Z",
-        updated_at: "2002-11-01T10:00:00Z",
+        published_at: "2026-11-01T10:00:00Z",
+        updated_at: "2026-11-01T10:00:00Z",
       },
     ],
     next: "",
@@ -69,11 +73,12 @@ it("summarises the average, count and a five-row bar list with text values (04 Â
 });
 
 it("renders each review as an article with stars in words, Verified buyer, a date and the staff response behind a disclosure", async () => {
+  vi.useFakeTimers({ now: new Date("2026-11-15T12:00:00Z"), toFake: ["Date"] });
   await show(feed());
   const card = screen.getByRole("article");
   expect(card).toHaveTextContent("5 out of 5");
   expect(card).toHaveTextContent("Verified buyer");
-  expect(within(card).getByText("1 Nov 2002").tagName).toBe("TIME");
+  expect(within(card).getByText("1 Nov").tagName).toBe("TIME");
   const response = within(card).getByRole("button", {
     name: "PLAYORA response",
   });

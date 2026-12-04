@@ -1,238 +1,60 @@
-/* Rank inputs (04 §5.2 "Rank inputs"; DESIGN §6.3 radio card and number
-   stepper). Direction C tokens: plain surfaces, no gradients, no uppercase
-   labels and no champagne on ranks (champagne is for money only, D1). */
+/* Rank Ascent stage (threejs-experience-spec §8.4): in normal flow, never
+   sticky, so it can never cover a focused field. Heights are by width only;
+   the CSS RankStage is its poster and static tier. */
 @layer features {
-  /* Current rank, then target rank: one column, as in the 04 §5.2 layout. */
-  .rank-goal-pair {
+  .ascent-stage {
+    block-size: 200px;
+    margin-block: var(--space-2);
+  }
+  .ascent-stage > .stage-poster {
     display: grid;
-    gap: var(--space-6);
-    margin-block-start: var(--space-3);
-  }
-  .rank-goal-pair .rank-goal-card {
-    margin: 0;
-    min-inline-size: 0;
-  }
-  .configuration-fields.rank-goal-controls {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-4);
-  }
-  .rank-picker {
-    min-inline-size: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-  .rank-picker > legend {
-    margin-block-end: var(--space-2);
-    padding: 0;
-    color: var(--text);
-    font-weight: 600;
-  }
-  /* 390: two columns of ten cards; from 768: five by two. */
-  .rank-picker-cards {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-2);
-  }
-  .rank-card {
-    position: relative;
-    display: grid;
-    grid-template-columns: 48px minmax(0, 1fr);
     align-items: center;
-    column-gap: var(--space-2);
-    min-block-size: 64px;
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
-    background: var(--surface-1);
-    color: var(--text);
-    cursor: pointer;
-    transition: border-color var(--dur-fast) var(--ease-standard);
   }
-  /* The native radio stays focusable and keeps arrow-key movement; the card
-     is its visible face. */
-  .rank-card-input {
-    position: absolute;
-    inset: 0;
-    inline-size: 100%;
+  .ascent-stage .rank-stage {
     block-size: 100%;
-    min-inline-size: 0;
-    min-block-size: 0;
-    margin: 0;
-    border: 0;
-    opacity: 0;
-    cursor: pointer;
-    /* Above the positioned emblem, so the whole card takes the pointer. */
-    z-index: var(--z-raised);
-  }
-  .rank-card:has(.rank-card-input:focus-visible) {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
-  @media (hover: hover) {
-    .rank-card:not([data-disabled], [data-checked]):hover {
-      border-color: var(--line-hover);
-    }
-  }
-  /* Selected: a 2 px jade border and a check icon (§6.3). The inner ring
-     adds the second pixel without moving the content. */
-  .rank-card[data-checked] {
-    border-color: var(--action);
-    box-shadow: inset 0 0 0 1px var(--action);
-  }
-  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-  .rank-picker[data-invalid] .rank-card:not([data-checked]) {
-    border-color: var(--danger);
-  }
-  /* stylelint-enable selector-max-specificity */
-  .rank-card[data-disabled] {
-    cursor: not-allowed;
-  }
-  .rank-card[data-disabled] :is(.rank-goal-emblem, .rank-card-name) {
-    opacity: 0.45;
-  }
-  .rank-card-input:disabled {
-    cursor: not-allowed;
-  }
-  .rank-card .rank-goal-emblem {
-    flex-basis: 48px;
-    inline-size: 48px;
-    block-size: 48px;
-  }
-  .rank-card-name {
-    min-inline-size: 0;
-    font-weight: 560;
-    line-height: 1.3;
-    overflow-wrap: anywhere;
-  }
-  .rank-card-check {
-    position: absolute;
-    inset-block-start: var(--space-1);
-    inset-inline-end: var(--space-1);
-    color: var(--action);
-  }
-  .rank-card-reason {
-    grid-column: 1 / -1;
-    color: var(--text-muted);
-    font-size: var(--fs-micro);
-    line-height: 1.3;
+    margin-block: 0;
   }
   @media (min-width: 768px) {
-    .rank-picker-cards {
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-    }
-    .rank-card {
-      grid-template-columns: minmax(0, 1fr);
-      justify-items: center;
-      row-gap: var(--space-1);
-      padding: var(--space-3) var(--space-2);
-      text-align: center;
+    .ascent-stage {
+      block-size: 260px;
     }
   }
-  /* Division and stars: [−] value [+] with direct entry (§6.3). */
-  .rank-division {
-    display: grid;
-    row-gap: var(--space-2);
-    margin-block-start: var(--space-4);
+  /* Details step: below 1024 the stage shrinks to a strip (§8.3). */
+  .ascent-stage.ascent-stage-details {
+    block-size: 120px;
   }
-  .rank-division > label {
-    color: var(--text);
-    font-weight: 600;
-  }
-  .number-stepper {
-    display: flex;
-    align-items: stretch;
-    gap: var(--space-1);
-    inline-size: min(100%, 16rem);
-  }
-  .number-stepper > input {
-    flex: 1 1 auto;
-    min-inline-size: 0;
-    min-block-size: 44px;
-    font-variant-numeric: tabular-nums;
-    text-align: center;
-  }
-  .number-stepper-button {
-    display: grid;
-    place-items: center;
-    flex: 0 0 44px;
-    inline-size: 44px;
-    min-block-size: 44px;
-    padding: 0;
-    border: 1px solid var(--line-control);
-    border-radius: var(--radius-sm);
-    background: var(--surface-2);
-    color: var(--text);
-    font: inherit;
-    font-size: var(--fs-h3);
-    line-height: 1;
-    cursor: pointer;
-    transition: border-color var(--dur-fast) var(--ease-standard);
-  }
-  .number-stepper-button:active:not(:disabled) {
-    transform: scale(0.98);
-  }
-  .number-stepper-button:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-  @media (hover: hover) {
-    .number-stepper-button:hover:not(:disabled) {
-      border-color: var(--line-hover);
+  @media (min-width: 1024px) {
+    .ascent-stage,
+    .ascent-stage.ascent-stage-details {
+      block-size: 300px;
+    }
+    /* 3D builds: the stairway needs height on a wide layout. */
+    .ascent-stage.ascent-stage-tall {
+      block-size: 440px;
+    }
+    /* The CSS RankStage (Static tier, and the poster before a scene runs)
+       fills the 300–440 px stage instead of floating as two small emblems
+       in its corner (07 review R10). */
+    .ascent-stage[data-kind="ascent"] .rank-stage,
+    .ascent-stage[data-kind="package"] .rank-stage {
+      --plate: 136px;
+      --emblem: 112px;
+      --stage-gap: var(--space-6);
     }
   }
-  .rank-goal-emblem {
-    position: relative;
-    overflow: hidden;
-    flex: 0 0 56px;
-    display: grid;
-    place-items: center;
-    inline-size: 56px;
-    block-size: 56px;
+  /* Review is Ledger: the stage leaves while the review dialog is open. */
+  .ascent-stage {
+    transition: opacity var(--dur-fast) var(--ease-standard);
   }
-  .rank-goal-emblem img {
-    position: absolute;
-    inset-block-start: 0;
-    /* Sprite cells are physical image coordinates in every language. */
-    left: 0;
+  body:has(dialog[open]) .ascent-stage {
+    opacity: 0;
+  }
+  /* Sprite emblems inside a stage poster keep their own sizing (the
+     stage's poster rule covers photographic posters). */
+  .stage-poster .rank-goal-emblem img {
     inline-size: 1000%;
-    max-inline-size: none;
     block-size: 100%;
+    object-fit: fill;
   }
-  /* External rules also apply before hydration under the production CSP. */
-  .rank-goal-emblem img[data-rank="warrior"] {
-    transform: translateX(-0%);
-  }
-  .rank-goal-emblem img[data-rank="elite"] {
-    transform: translateX(-10%);
-  }
-  .rank-goal-emblem img[data-rank="master"] {
-    transform: translateX(-20%);
-  }
-  .rank-goal-emblem img[data-rank="grandmaster"] {
-    transform: translateX(-30%);
-  }
-  .rank-goal-emblem img[data-rank="epic"] {
-    transform: translateX(-40%);
-  }
-  .rank-goal-emblem img[data-rank="legend"] {
-    transform: translateX(-50%);
-  }
-  .rank-goal-emblem img[data-rank="mythic"] {
-    transform: translateX(-60%);
-  }
-  .rank-goal-emblem img[data-rank="honor"] {
-    transform: translateX(-70%);
-  }
-  .rank-goal-emblem img[data-rank="glory"] {
-    transform: translateX(-80%);
-  }
-  .rank-goal-emblem img[data-rank="immortal"] {
-    transform: translateX(-90%);
-  }
-  .rank-goal-emblem svg {
-    inline-size: 32px;
-    block-size: 32px;
-    color: var(--text-subtle);
-  }
+  /* A hovered plinth shows its rank card's hover style (§8.5). */
 }

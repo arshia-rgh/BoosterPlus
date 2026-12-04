@@ -261,3 +261,32 @@ it("respects a public-page session cooldown on focus", async () => {
     screen.queryByRole("button", { name: "Account menu" }),
   ).not.toBeInTheDocument();
 });
+
+it("ends the header's signed-in hint when the session answers signed out (R-007 public pages)", async () => {
+  desktop();
+  const root = document.documentElement;
+  root.dataset.sessionHint = "checking";
+  vi.mocked(get).mockResolvedValue({ ...session, user: null });
+  const view = render(
+    <MemoryRouter>
+      <CustomerActivity />
+    </MemoryRouter>,
+  );
+  await waitFor(() => {
+    expect(root.dataset.sessionHint).toBe("none");
+  });
+  view.unmount();
+  // A signed-in answer keeps the reserved slots for the chips.
+  root.dataset.sessionHint = "checking";
+  vi.mocked(get).mockImplementation((path) =>
+    Promise.resolve(path === "/auth/session" ? session : empty),
+  );
+  render(
+    <MemoryRouter>
+      <CustomerActivity />
+    </MemoryRouter>,
+  );
+  await screen.findByRole("button", { name: "Account menu" });
+  expect(root.dataset.sessionHint).toBe("checking");
+  delete root.dataset.sessionHint;
+});

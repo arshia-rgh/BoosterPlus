@@ -142,7 +142,6 @@
     "singleItem": "一个商品"
   },
   "discountRow": {
-    "offEstimates": "估价优惠{{percent}}",
     "tryAgain": "重试",
     "discount": "折扣",
     "review": "确认",
@@ -166,7 +165,8 @@
     "discountRequest": "折扣申请",
     "discountRequestWaiting": "折扣申请待处理",
     "sellerRequested": "卖家申请减免{{percent}}。",
-    "reviewRequest": "审核减免{{percent}}的申请"
+    "reviewRequest": "审核减免{{percent}}的申请",
+    "onEstimates": "估价{{offer}}"
   },
   "editor": {
     "discount": "折扣",
@@ -239,7 +239,6 @@
     "notIncluded": "未包含",
     "quoteRequired": "需要报价",
     "priceReviewRequired": "需要审核价格",
-    "discountedQuotes": "{{offer}}的报价",
     "pricePreview": "价格预览",
     "theBestAvailablePriceAppliesDiscountsDo": "适用当前最优价格。折扣不可叠加。",
     "completeTheDiscountDetailsToPreviewPrices": "请填写完整的折扣详情以预览价格。",
@@ -259,7 +258,8 @@
     "showingTruncated": "显示{{shown}}项，共{{total}}项（预览仅涵盖最前面的商品）",
     "showing": "显示{{shown}}项，共{{total}}项",
     "showMore": "显示更多",
-    "overlapCount_other": "另有{{countLabel}}个优惠覆盖"
+    "overlapCount_other": "另有{{countLabel}}个优惠覆盖",
+    "onQuotes": "报价{{offer}}"
   },
   "table": {
     "item": "项目",
@@ -374,8 +374,8 @@
     "expiresAt": "到期于{{date}}",
     "openListing": "打开商品信息",
     "priceChange": "价格变更",
-    "proposalUntil": "卖家申请在原价基础上<offer>{{offer}}</offer>，截至{{date}}。",
-    "proposalSold": "卖家申请在原价基础上<offer>{{offer}}</offer>，直至售出。",
+    "proposalUntil": "卖家申请在原价基础上<offer>优惠 {{percent}}</offer>，截至{{date}}。",
+    "proposalSold": "卖家申请在原价基础上<offer>优惠 {{percent}}</offer>，直至售出。",
     "originalAgreementAndProposedAmounts": "原始协议和拟议金额",
     "payoutAmount": "结算金额",
     "agreementRate": "{{asset}} · 协议汇率",

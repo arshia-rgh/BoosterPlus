@@ -1,0 +1,60 @@
+/* R-090: a staff identity reference with its full ID in a tooltip on hover
+   and keyboard focus. */
+@layer features {
+  .identity-ref {
+    position: relative;
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-1);
+  }
+  /* H3: the name leads; the reference follows in mono, quieter. */
+  .identity-ref-name {
+    overflow-wrap: anywhere;
+  }
+  .identity-ref-name + .identity-ref-button {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .identity-ref-button {
+    min-block-size: 24px;
+    padding: 0 var(--space-1);
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: none;
+    color: inherit;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    cursor: copy;
+  }
+  /* Round 14 (S6): with no name, the reference starts the line, so its
+     text aligns with the text around it; the padding keeps the hit area. */
+  .identity-ref-button:first-child {
+    margin-inline-start: calc(-1 * var(--space-1));
+  }
+  .identity-ref-button:hover {
+    background: var(--surface-3);
+  }
+  .identity-ref-button:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+  }
+  .identity-ref-tip {
+    position: absolute;
+    inset-block-end: calc(100% + var(--space-1));
+    inset-inline-start: 0;
+    z-index: var(--z-popover);
+    display: none;
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-sm);
+    background: var(--surface-3);
+    box-shadow: var(--shadow-float);
+    color: var(--text);
+    font-size: var(--fs-micro);
+    white-space: nowrap;
+  }
+  .identity-ref-button:is(:hover, :focus-visible) + .identity-ref-tip {
+    display: block;
+  }
+}

@@ -101,6 +101,78 @@ async function shot(page: Page, name: string) {
     await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true });
 }
 
+// D7: from 1280 the table fits its column (no sideways scroll region) and
+// its header sticks under the page header, so a long product name must wrap
+// in its own cell instead of widening the page.
+for (const width of [1280, 1440])
+  test(`a long product name wraps in its cell with the sticky header intact at ${String(width)}px`, async ({
+    page,
+  }) => {
+    await open(page, "mixed", width, "products");
+    const table = page.locator(".data-table table").first();
+    const cell = table
+      .locator("td[data-primary]")
+      .filter({ hasText: /^Supercalifragilistic/ });
+    await expect(cell).toBeVisible();
+    const layout = await page.evaluate(() => {
+      const region = document.querySelector(".data-table-region");
+      const cell = [...document.querySelectorAll("td[data-primary]")].find(
+        (item) => item.textContent.startsWith("Supercalifragilistic"),
+      );
+      if (!region || !cell) throw new Error("Missing table or long cell");
+      const box = region.getBoundingClientRect();
+      const own = cell.getBoundingClientRect();
+      return {
+        page: document.documentElement.scrollWidth - innerWidth,
+        table: Math.round(
+          (region.querySelector("table")?.getBoundingClientRect().right ?? 0) -
+            box.right,
+        ),
+        cellInside: own.left >= box.left - 1 && own.right <= box.right + 1,
+        lines: Math.round(
+          own.height / parseFloat(getComputedStyle(cell).lineHeight || "20"),
+        ),
+      };
+    });
+    expect(layout.page).toBe(0);
+    expect(layout.table).toBeLessThanOrEqual(1);
+    expect(layout.cellInside).toBe(true);
+    expect(layout.lines).toBeGreaterThan(1);
+    // The header row stays under the page header while the rows scroll:
+    // it is sticky at the page header's height, and nothing between it and
+    // the page is a scroll container that would trap it.
+    const header = table.locator("thead th").first();
+    await expect(header).toHaveCSS("position", "sticky");
+    const sticky = await header.evaluate((head) => {
+      const probe = document.createElement("div");
+      probe.style.blockSize = "var(--header-h)";
+      document.body.append(probe);
+      const expected = probe.getBoundingClientRect().height;
+      probe.remove();
+      const trapped: string[] = [];
+      for (
+        let node = head.parentElement;
+        node && node !== document.body;
+        node = node.parentElement
+      ) {
+        const style = getComputedStyle(node);
+        if (
+          ["auto", "scroll", "hidden"].includes(style.overflowX) ||
+          ["auto", "scroll", "hidden"].includes(style.overflowY)
+        )
+          trapped.push(node.className || node.tagName);
+      }
+      return {
+        top: parseFloat(getComputedStyle(head).top),
+        expected,
+        trapped,
+      };
+    });
+    expect(sticky.expected).toBeGreaterThan(0);
+    expect(Math.abs(sticky.top - sticky.expected)).toBeLessThanOrEqual(1);
+    expect(sticky.trapped).toEqual([]);
+  });
+
 for (const width of [320, 390, 768, 1440]) {
   test(`products and supplier review dialogs stay usable without overflow at ${String(width)}px`, async ({
     page,
@@ -435,7 +507,8 @@ for (const status of [
   test(`the editor shows the ${status} notice above its toolbar`, async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 390, height: 900 });
+    // R-088: the editor (notice and toolbar) shows from 768.
+    await page.setViewportSize({ width: 768, height: 900 });
     await page.goto(`${origin}/admin/shop/synthetic-product?status=${status}`);
     const notice = page.locator("section.price-editor");
     await expect(notice).toBeVisible();
@@ -569,7 +642,8 @@ test("manual supplier sync declares and queues automatic updates", async ({
 test("editor and supplier catalog show availability without metadata release states", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 900 });
+  // R-088: the editor shows from 768.
+  await page.setViewportSize({ width: 768, height: 900 });
   await page.goto(`${origin}/admin/shop/synthetic-product?status=automation`);
   await expect(
     page
@@ -601,6 +675,8 @@ test("partial checks and archived automation remain explicit", async ({
       .getByText(/Some supplier offers couldn’t be checked/),
   ).toBeVisible();
   await shot(page, "automation-partial");
+  // R-088: the editor shows from 768.
+  await page.setViewportSize({ width: 768, height: 900 });
   await page.goto(`${origin}/admin/shop/synthetic-product?status=archived`);
   await expect(
     page.getByText("Archived. Automatic supplier updates are stopped."),
@@ -616,7 +692,8 @@ for (const status of [
   "draft-check-failed",
 ]) {
   test(`approved draft availability blocker ${status}`, async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 900 });
+    // R-088: the editor shows from 768.
+    await page.setViewportSize({ width: 768, height: 900 });
     await page.goto(`${origin}/admin/shop/synthetic-product?status=${status}`);
     const notice = page.locator("section.price-editor");
     const expected =
@@ -637,3 +714,21 @@ for (const status of [
     await shot(page, status);
   });
 }
+
+// R-088 / Round 10 (H1): below 768 the editor shows its record header and the
+// note card; its price notice, toolbar and sections are not shown.
+test("below 768 the shop editor is for reading", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(
+    `${origin}/admin/shop/synthetic-product?status=override_changed`,
+  );
+  await expect(
+    page.getByRole("note").filter({
+      hasText: "Editing needs a larger screen.",
+    }),
+  ).toBeVisible();
+  await expect(page.locator("h1.record-title")).toBeVisible();
+  await expect(page.locator("section.price-editor")).toBeHidden();
+  await expect(page.locator(".shop-toolbar")).toBeHidden();
+  expect(await noOverflow(page)).toBe(true);
+});

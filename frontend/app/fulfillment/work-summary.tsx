@@ -5,7 +5,14 @@ import { LocalTime } from "../ui/local-time";
 import type { Work } from "./model";
 
 /** Reported progress and delivery timing. Status lives in the order banner. */
-export function WorkSummary({ work }: { work: Work }) {
+export function WorkSummary({
+  work,
+  customer = false,
+}: {
+  work: Work;
+  /** R-077: the customer reads plain words, not the staff explanation. */
+  customer?: boolean;
+}) {
   const { t, i18n, formatNumber } = useI18n("fulfillment");
   return (
     <div className="work-summary">
@@ -37,10 +44,18 @@ export function WorkSummary({ work }: { work: Work }) {
           <ForecastRange forecast={work.forecast} />
           {work.forecast_review && (
             <p role="status">
-              {t("workSummary.deliveryForecastNeedsReviewExecutionOrAssigned", {
-                defaultValue:
-                  "Delivery forecast needs review: execution or assigned capacity changed. The previous range is retained for reference.",
-              })}
+              {customer
+                ? t("fulfillment:workSummary.customerScheduleChanged", {
+                    defaultValue:
+                      "Your booster’s schedule changed. We’ll confirm a new finish date.",
+                  })
+                : t(
+                    "workSummary.deliveryForecastNeedsReviewExecutionOrAssigned",
+                    {
+                      defaultValue:
+                        "Delivery forecast needs review: execution or assigned capacity changed. The previous range is retained for reference.",
+                    },
+                  )}
             </p>
           )}
         </>

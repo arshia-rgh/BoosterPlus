@@ -1,129 +1,73 @@
 import { useI18n } from "../i18n/provider";
-import type { MouseEvent } from "react";
+import type { Translator } from "../i18n/runtime";
 import { Trans } from "react-i18next";
 import { Link } from "../portal-router";
+import { BuyingSteps } from "../site/buying-steps";
 import { defaultHome } from "../site/content";
 import type { HomeContent } from "../site/model";
-import { defaultHeroLayout, type Listing } from "../catalog/model";
-import { builtInGame, cardArtwork } from "../catalog/artwork";
-import { GameArtSources } from "../catalog/artwork-sources";
-import { CatalogSnapshot, HeroFigures } from "../catalog/catalog-snapshot";
-import { useLiveFigures } from "../catalog/live-figures";
+import type { Listing } from "../catalog/model";
+import { countOf, useLiveFigures } from "../catalog/live-figures";
 import { useCatalogFigures } from "../catalog/use-catalog-figures";
 import type { ServiceKind } from "../catalog/public-discovery";
 import { serviceHref } from "../experience/navigation";
-import { Aperture } from "../ui/primitives/aperture";
+import { ServiceRows, serviceLine } from "../catalog/service-rows";
 import { Disclosure } from "../ui/primitives/disclosure";
-import { Icon, type IconName } from "../ui/icon";
+import { Icon } from "../ui/icon";
 import { HomeFeatured } from "./featured";
 import { HomeReviews } from "./reviews";
-import "../catalog/artwork-framing.css";
+import { HeroLadder } from "./hero-ladder";
+import type { HeroClimb } from "./hero-climb";
+import { activeServices, homeGames, type Game } from "./live-games";
 import "./home.css";
-// The accounts service scene for "Sell your account" (04 §2.5), shown from
-// 1024 only; lazy, so phones never download it.
-import sellScene from "./scenes/accounts-v1-800.webp";
-import sellSceneSmall from "./scenes/accounts-v1-480.webp";
 
 export type HomeData = HomeContent & {
   catalog?: Listing | null;
+  heroClimb?: HeroClimb | null;
   defaultContent?: boolean;
 };
-type Game = Listing["games"][number];
 
-const order: ServiceKind[] = ["boost", "shop", "accounts", "news"];
-const serviceCopy: Record<
-  ServiceKind,
-  { label: string; icon: IconName; line: string }
-> = {
+const serviceCopy = (
+  t: Translator,
+  catalogT: Translator,
+): Record<ServiceKind, { label: string; line: string; noun?: string }> => ({
   boost: {
-    label: "Boosting",
-    icon: "lightning",
-    line: "Fixed packages, or a custom climb to the rank you want.",
+    label: t("page.serviceLabels.boost", { defaultValue: "Boosting" }),
+    line: serviceLine("boost", catalogT),
+    noun: "options",
   },
   shop: {
-    label: "Shop",
-    icon: "storefront",
-    line: "Diamonds, passes and other in-game items.",
+    label: t("page.serviceLabels.shop", { defaultValue: "Shop" }),
+    line: serviceLine("shop", catalogT),
+    noun: "items",
   },
   accounts: {
-    label: "Accounts",
-    icon: "user-square",
-    line: "Accounts reviewed by our team, or sell yours.",
+    label: t("page.serviceLabels.accounts", { defaultValue: "Accounts" }),
+    line: serviceLine("accounts", catalogT),
+    noun: "accounts",
   },
   news: {
-    label: "News",
-    icon: "newspaper",
-    line: "Patch notes, updates and guides.",
+    label: t("page.serviceLabels.news", { defaultValue: "News" }),
+    line: serviceLine("news", catalogT),
   },
-};
-
-function activeServices(game: Game): ServiceKind[] {
-  const capabilities = game.capabilities ?? [
-    { service: "boost" as const, state: "active" as const },
-  ];
-  return order.filter((service) =>
-    capabilities.some(
-      (item) => item.service === service && item.state === "active",
-    ),
-  );
-}
-
-function isLive(game: Game) {
-  return (
-    game.published &&
-    !game.archived &&
-    !game.paused &&
-    activeServices(game).length > 0
-  );
-}
-
-/** "Choose a service" moves focus to the service links (04 §2.2). */
-function chooseService(event: MouseEvent<HTMLAnchorElement>) {
-  const target = document.getElementById("home-services");
-  if (!target) return;
-  event.preventDefault();
-  const reduced =
-    document.documentElement.dataset.motion === "reduce" ||
-    matchMedia("(prefers-reduced-motion: reduce)").matches;
-  target.focus({ preventScroll: true });
-  target.scrollIntoView({
-    behavior: reduced ? "instant" : "smooth",
-    block: "start",
-  });
-}
+});
 
 /**
- * Home (04 §2, DESIGN §7.4): reach the right service for the live game in
- * one tap. The h1 names the category and the live game; the aperture shows
- * that game's key art; games still to come share one line (D9). World
- * register; art only inside apertures.
+ * Home (BT-05; R-020, R-032 to R-036). Natural section heights, nothing
+ * pinned or scroll-linked, no paintings, scenes or canvas: a ladder-led hero,
+ * the service rows, How buying works, featured offers, selling, reviews, the
+ * questions and one "More games coming" line from catalog data.
  */
 export function HomePage({
   loaderData = defaultHome,
 }: { loaderData?: HomeData } = {}) {
   const { t, i18n, locale } = useI18n("home");
+  const { t: catalogT } = useI18n("catalog");
+  const copy = serviceCopy(t, catalogT);
   const content = loaderData;
   const figures = useLiveFigures(useCatalogFigures());
-  // Published customer activity earns the numbers band (STATS234).
-  const band = figures?.activity != null;
-  const published = (content.catalog?.games ?? []).filter(
-    (game) => game.published && !game.archived,
-  );
-  const live = published.filter(isLive);
-  // D9: placeholder games (no service yet) share one line; a paused live
-  // game is not "coming", so it is not listed there.
-  const later = published.filter(
-    (game) => !game.paused && activeServices(game).length === 0,
-  );
+  const { live, later } = homeGames(content.catalog);
   const lead = live[0];
-  const others = live.slice(1);
   const services = lead ? activeServices(lead) : [];
-  const mobileLegends = lead?.slug === "mobile-legends";
-  const fullMobileLegends =
-    mobileLegends &&
-    services.includes("boost") &&
-    services.includes("shop") &&
-    services.includes("accounts");
   const accountsOpen =
     !!lead && services.includes("accounts") && (lead.intake_enabled ?? true);
   const defaultContent =
@@ -148,244 +92,84 @@ export function HomePage({
         }
       : faq;
   });
-  // The hero art is the first live game's key art, unless the owner turns
-  // hero artwork off in site content.
-  const art = content.artwork !== "none" && lead?.asset ? lead : undefined;
-  const sell = (
-    <Link className="btn" data-variant="secondary" to="/sell/new">
-      {t("page.sellYourAccount", { defaultValue: "Sell your account" })}
-    </Link>
-  );
+  const climb =
+    lead && services.includes("boost") && content.heroClimb?.slug === lead.slug
+      ? content.heroClimb
+      : undefined;
+  // R-036: the 24/7 line only when the published site content says so.
+  const around = /24\s*\/\s*7/.test(content.support_hours);
   return (
     <main id="main" className="home-page" data-register="world">
-      <section
-        className="home-hero"
-        aria-labelledby="home-title"
-        data-art={art ? undefined : "none"}
-      >
-        <div className="wrap home-hero-grid">
-          {art && (
-            <Aperture
-              className="home-hero-art"
-              size="hero"
-              src={art.asset}
-              sources={
-                builtInGame(art.asset) ? (
-                  <GameArtSources source={art.asset} variant="hero" />
-                ) : undefined
+      <section className="home-hero" aria-labelledby="home-title">
+        <div className="wrap">
+          {/* D6. No entrance animation: the h1 is the first paint (R-033). */}
+          <h1 id="home-title" className="display home-title">
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey={lead ? "page.headlineGame" : "page.headlineGames"}
+              defaults={
+                lead
+                  ? "Rank boosts, diamonds and accounts for <game>{{game}}</game>."
+                  : "Rank boosts, diamonds and accounts."
               }
-              alt=""
-              width={1536}
-              height={864}
-              priority
-              framing={art.hero_layout ?? defaultHeroLayout}
-              transitionName={`game-${art.slug}`}
+              values={{ game: lead?.name }}
+              components={{ game: <bdi /> }}
             />
+          </h1>
+          {lead ? (
+            <>
+              {/* D4: a quiet row of the service links, under the h1. */}
+              <nav
+                className="home-hero-links"
+                aria-label={t("page.gameServices", {
+                  defaultValue: "{{game}} services",
+                  game: lead.name,
+                })}
+              >
+                <ul>
+                  {services.map((service) => (
+                    <li key={service}>
+                      <Link to={serviceHref(lead.slug, service)}>
+                        {/* eslint-disable-next-line security/detect-object-injection -- service is the closed ServiceKind union. */}
+                        {copy[service].label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+              {climb && <HeroLadder climb={climb} />}
+            </>
+          ) : (
+            <p className="home-empty">
+              {content.catalog
+                ? t("page.noGames", { defaultValue: "No games are open yet." })
+                : t("page.gamesFailed", {
+                    defaultValue: "Games could not load.",
+                  })}{" "}
+              <Link className="standalone-link" to="/games">
+                {t("page.seeAllGames", { defaultValue: "See all games" })}
+              </Link>
+            </p>
           )}
-          <div className="home-hero-text">
-            <h1 id="home-title" className="display">
-              <Trans
-                i18n={i18n}
-                t={t}
-                i18nKey={
-                  !lead
-                    ? "page.headlineGames"
-                    : fullMobileLegends
-                      ? "page.headlineGame"
-                      : "page.headlineServices"
-                }
-                defaults={
-                  !lead
-                    ? "Rank boosts, diamonds and accounts."
-                    : fullMobileLegends
-                      ? "Rank boosts, diamonds and accounts for <game>{{game}}</game>."
-                      : "Services for <game>{{game}}</game>"
-                }
-                values={{ game: lead?.name }}
-                components={{ game: <bdi /> }}
-              />
-            </h1>
-            <HeroFigures figures={band ? null : figures} />
-            {lead ? (
-              <>
-                <div className="home-hero-actions">
-                  <a
-                    className="btn home-choose"
-                    data-variant="primary"
-                    href="#home-services"
-                    onClick={chooseService}
-                  >
-                    {t("page.chooseAService", {
-                      defaultValue: "Choose a service",
-                    })}
-                  </a>
-                  {accountsOpen && (
-                    <span className="home-sell-wide">{sell}</span>
-                  )}
-                </div>
-                <nav
-                  id="home-services"
-                  className="home-services"
-                  aria-label={t("page.gameServices", {
-                    game: lead.name,
-                    defaultValue: "{{game}} services",
-                  })}
-                  tabIndex={-1}
-                >
-                  <ul>
-                    {services.map((service) => {
-                      // eslint-disable-next-line security/detect-object-injection -- service is the closed ServiceKind union.
-                      const copy = serviceCopy[service];
-                      const description =
-                        service === "accounts" && !accountsOpen
-                          ? t("page.serviceDescriptions.accountsBuyOnly", {
-                              defaultValue: "Accounts reviewed by our team.",
-                            })
-                          : service === "shop" && !mobileLegends
-                            ? t("page.serviceDescriptions.shopOtherGame", {
-                                defaultValue: "Browse items for this game.",
-                              })
-                            : t(`page.serviceDescriptions.${service}`, {
-                                defaultValue: copy.line,
-                              });
-                      return (
-                        <li key={service}>
-                          <Link
-                            className="home-service"
-                            to={serviceHref(lead.slug, service)}
-                          >
-                            <Icon name={copy.icon} size="lg" />
-                            <span className="home-service-text">
-                              <span className="home-service-name">
-                                {t(`page.serviceLabels.${service}`, {
-                                  defaultValue: copy.label,
-                                })}
-                              </span>
-                              <span className="home-service-line">
-                                {description}
-                              </span>
-                            </span>
-                            <Icon
-                              name="arrow-right"
-                              directional
-                              className="home-service-go"
-                            />
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </nav>
-                {others.length > 0 && (
-                  <ul
-                    className="home-also"
-                    aria-label={t("page.moreLiveGames", {
-                      defaultValue: "More live games",
-                    })}
-                  >
-                    {others.map((game) => (
-                      <li key={game.id}>
-                        <Link
-                          className="home-also-link"
-                          to={`/games/${game.slug}`}
-                          viewTransition
-                        >
-                          {game.asset ? (
-                            <Aperture
-                              size="thumb"
-                              src={cardArtwork(game.asset)}
-                              width={48}
-                              height={48}
-                              framing={game.hero_layout ?? defaultHeroLayout}
-                              transitionName={`game-${game.slug}`}
-                            />
-                          ) : null}
-                          <span>{game.name}</span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {accountsOpen && <div className="home-sell-narrow">{sell}</div>}
-              </>
-            ) : (
-              <p className="home-empty">
-                {content.catalog
-                  ? t("page.noGames", {
-                      defaultValue: "No games are open yet.",
-                    })
-                  : t("page.gamesFailed", {
-                      defaultValue: "Games could not load.",
-                    })}{" "}
-                <Link className="standalone-link" to="/games">
-                  {t("page.seeAllGames", { defaultValue: "See all games" })}
-                </Link>
-              </p>
-            )}
-          </div>
         </div>
       </section>
 
-      {figures && band && <CatalogSnapshot figures={figures} />}
+      {lead && (
+        <HomeServiceRows
+          game={lead}
+          services={services}
+          figures={figures}
+          copy={copy}
+        />
+      )}
 
-      {lead && <HomeFeatured slug={lead.slug} game={lead.name} />}
-
-      {/* 04 §2.1: "How buying works" is always shown. */}
       <section className="home-section" aria-labelledby="home-buying">
         <div className="wrap">
           <h2 id="home-buying">
             {t("page.howBuyingWorks", { defaultValue: "How buying works" })}
           </h2>
-          <ol className="home-steps">
-            <li>
-              <span className="home-step-number" aria-hidden="true">
-                1
-              </span>
-              <h3>{t("page.choose", { defaultValue: "Choose" })}</h3>
-              <p>
-                {t("page.pickAPackageAnItemAnAccount", {
-                  defaultValue:
-                    "Pick a package, an item, an account or a custom climb.",
-                })}
-              </p>
-            </li>
-            <li>
-              <span className="home-step-number" aria-hidden="true">
-                2
-              </span>
-              <h3>{t("page.details", { defaultValue: "Details" })}</h3>
-              <p>
-                {t("page.addYourGameIDAndTheChoices", {
-                  defaultValue:
-                    "Enter your game ID and choose your order options.",
-                })}
-              </p>
-            </li>
-            <li>
-              <span className="home-step-number" aria-hidden="true">
-                3
-              </span>
-              <h3>{t("page.review", { defaultValue: "Review" })}</h3>
-              <p>
-                {t("page.seeTheExactPriceAndTermsBefore", {
-                  defaultValue:
-                    "See the exact price and terms before anything is charged.",
-                })}
-              </p>
-            </li>
-            <li>
-              <span className="home-step-number" aria-hidden="true">
-                4
-              </span>
-              <h3>{t("page.pay", { defaultValue: "Pay" })}</h3>
-              <p>
-                {t("page.payFromYourPLAYORAWalletAndFollow", {
-                  defaultValue:
-                    "Pay from your PLAYORA wallet and follow the order live.",
-                })}
-              </p>
-            </li>
-          </ol>
+          <BuyingSteps />
           <div className="home-payment" data-register="ledger">
             <p>
               {t("page.payFromYourPLAYORAWalletTopUp", {
@@ -407,58 +191,37 @@ export function HomePage({
         </div>
       </section>
 
+      {lead && <HomeFeatured slug={lead.slug} game={lead.name} />}
+
       {accountsOpen && (
         <section className="home-section" aria-labelledby="home-sell">
           <div className="wrap home-sell">
-            <div>
-              <h2 id="home-sell">
-                {t("page.sellGameAccount", {
-                  game: lead.name,
-                  defaultValue: "Sell your {{game}} account",
+            <h2 id="home-sell">
+              {t("page.sellGameAccount", {
+                defaultValue: "Sell your {{game}} account",
+                game: lead.name,
+              })}
+            </h2>
+            <ol className="home-sell-steps">
+              <li>
+                {t("page.submitItWithScreenshotsAndASkins", {
+                  defaultValue: "Submit it with screenshots and a skins video.",
                 })}
-              </h2>
-              <ol className="home-sell-steps">
-                <li>
-                  {t("page.submitItWithScreenshotsAndASkins", {
-                    defaultValue:
-                      "Submit it with screenshots and a skins video.",
-                  })}
-                </li>
-                <li>
-                  {t("page.getAnOfferWithThePriceTiming", {
-                    defaultValue:
-                      "Get an offer with the price, timing and fees.",
-                  })}
-                </li>
-                <li>
-                  {t("page.getPaidWhenItSells", {
-                    defaultValue: "Get paid on the terms in your offer.",
-                  })}
-                </li>
-              </ol>
-              <Link
-                className="btn"
-                data-variant="primary"
-                data-size="lg"
-                to="/sell/new"
-              >
-                {t("page.startSelling", { defaultValue: "Start selling" })}
-              </Link>
-            </div>
-            <Aperture
-              className="home-sell-art"
-              size="card"
-              src={sellScene}
-              sources={
-                <source
-                  type="image/webp"
-                  srcSet={`${sellSceneSmall} 480w, ${sellScene} 800w`}
-                  sizes="(min-width: 1280px) 600px, 50vw"
-                />
-              }
-              width={1200}
-              height={750}
-            />
+              </li>
+              <li>
+                {t("page.getAnOfferWithThePriceTiming", {
+                  defaultValue: "Get an offer with the price, timing and fees.",
+                })}
+              </li>
+              <li>
+                {t("page.getPaidWhenItSells", {
+                  defaultValue: "Get paid on the terms in your offer.",
+                })}
+              </li>
+            </ol>
+            <Link className="btn" data-variant="secondary" to="/sell/new">
+              {t("page.startSelling", { defaultValue: "Start selling" })}
+            </Link>
           </div>
         </section>
       )}
@@ -471,6 +234,13 @@ export function HomePage({
             <h2 id="home-questions">
               {t("page.questions", { defaultValue: "Questions" })}
             </h2>
+            {around && (
+              <p className="home-muted">
+                {t("page.supportAnswers247", {
+                  defaultValue: "Support answers 24/7",
+                })}
+              </p>
+            )}
             <p>
               <Link className="standalone-link" to="/how-it-works">
                 {t("page.moreAnswers", {
@@ -479,9 +249,6 @@ export function HomePage({
                 <Icon name="arrow-right" directional size="sm" />
               </Link>
             </p>
-            {content.support_hours && (
-              <p className="home-muted">{content.support_hours}</p>
-            )}
           </div>
           <div>
             {faqs.map((faq) => (
@@ -498,10 +265,10 @@ export function HomePage({
         {later.length > 0 && (
           <p className="wrap home-later">
             {t("page.moreGames", {
+              defaultValue: "More games coming: {{games}}.",
               games: new Intl.ListFormat(locale, { type: "unit" }).format(
                 later.map((game) => game.name),
               ),
-              defaultValue: "More games coming: {{games}}.",
             })}{" "}
             <Link className="standalone-link" to="/games">
               {t("page.seeAllGames", { defaultValue: "See all games" })}
@@ -517,5 +284,71 @@ export function HomePage({
         )}
       </section>
     </main>
+  );
+}
+
+/**
+ * Asset 7 (owner: "Approve it", 19 November 2026): the Accounts row's
+ * picture, an original profile card with no game art or text.
+ */
+
+/**
+ * R-034: the shared service rows (`catalog/service-rows.tsx`), with one real
+ * figure each when the catalog publishes one (a count of 10 or more; hidden
+ * otherwise). Boosting shows the 2D emblem pair; Accounts shows its approved
+ * picture (asset 7, D7); Shop and News are text.
+ */
+function HomeServiceRows({
+  game,
+  services,
+  figures,
+  copy,
+}: {
+  game: Game;
+  services: ServiceKind[];
+  figures: ReturnType<typeof useLiveFigures>;
+  copy: ReturnType<typeof serviceCopy>;
+}) {
+  const { t } = useI18n("home");
+  return (
+    <section className="home-section" aria-labelledby="home-services">
+      <div className="wrap">
+        {/* A plain link to every game, visible at every width (the header's
+            Games is a menu button). */}
+        <div className="home-section-head">
+          <h2 id="home-services">
+            {t("page.gameServices", {
+              defaultValue: "{{game}} services",
+              game: game.name,
+            })}
+          </h2>
+          <Link className="standalone-link" to="/games">
+            {t("page.allGames", { defaultValue: "All games" })}{" "}
+            <Icon name="arrow-right" directional size="sm" />
+          </Link>
+        </div>
+        <ServiceRows
+          rows={services.map((service) => {
+            // eslint-disable-next-line security/detect-object-injection -- service is the closed ServiceKind union.
+            const row = copy[service];
+            const count =
+              service === "news"
+                ? undefined
+                : // eslint-disable-next-line security/detect-object-injection -- service is the closed ServiceKind union.
+                  countOf(figures?.service_floors?.[service]);
+            return {
+              service,
+              label: row.label,
+              line: row.line,
+              href: serviceHref(game.slug, service),
+              count:
+                count != null && row.noun
+                  ? { value: count, noun: row.noun }
+                  : undefined,
+            };
+          })}
+        />
+      </div>
+    </section>
   );
 }

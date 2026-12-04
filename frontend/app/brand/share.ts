@@ -40,15 +40,20 @@ export function shareMetadata(
     { property: "og:type", content: "website" },
     { property: "og:site_name", content: siteName },
     { property: "og:url", content: copy.url ?? origin + "/" },
-    { property: "og:image", content: origin + "/brand/playora-share.jpg" },
+    // Asset 8 (owner: "Approve it", 19 November 2026). The earlier
+    // playora-share.jpg stays on disk.
+    { property: "og:image", content: origin + "/brand/playora-share-v2.jpg" },
     { property: "og:image:type", content: "image/jpeg" },
     { property: "og:image:width", content: "1200" },
-    { property: "og:image:height", content: "675" },
+    { property: "og:image:height", content: "630" },
     {
       property: "og:image:alt",
       content:
         copy.imageAlt ??
-        "Miya, Illidan and Ahri in PLAYORA’s green fantasy temple artwork",
+        "A heap of cyan-blue gems beside a dark game account card, with a thin line of jade light, on a dark green background",
     },
+    // X shows the large card only with this tag, and takes its image from
+    // og:image, so no separate twitter:image is needed.
+    { name: "twitter:card", content: "summary_large_image" },
   ];
 }

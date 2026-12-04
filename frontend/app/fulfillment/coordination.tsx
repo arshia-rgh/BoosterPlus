@@ -2,6 +2,7 @@ import { useI18n } from "../i18n/provider";
 import type { Location } from "../portal-router";
 import { useState } from "react";
 import { Link, useLocation } from "../portal-router";
+import { sectionLocation } from "../ui/record-section";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { APIError, post } from "../identity/api";
 import { ClarityLink } from "../orders/clarity-link";
@@ -88,15 +89,19 @@ export default function Coordination({
             </p>
           )}
           <div className="catalog-actions">
+            {/* Z1: navigation, so never the view's jade primary. */}
             <Link
+              className="button compact secondary"
               state={location.state}
               preventScrollReset
               to={
                 local
-                  ? {
-                      pathname: location.pathname,
-                      search: "?" + query.toString(),
-                    }
+                  ? // Round 36: the customer's Messages is a path (03 §3.1).
+                    sectionLocation(
+                      location.pathname,
+                      "?" + query.toString(),
+                      "messages",
+                    )
                   : `${audience === "account" ? "" : "/" + audience}/support/${work.coordination_id}`
               }
             >
@@ -119,6 +124,7 @@ export default function Coordination({
         </>
       ) : audience === "admin" && active(work) ? (
         <Action
+          variant="secondary"
           disabled={busy}
           onClick={() => {
             void open();

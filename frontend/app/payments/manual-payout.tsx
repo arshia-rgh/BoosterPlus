@@ -1,6 +1,8 @@
 import { useI18n } from "../i18n/provider";
 import type { Transfer } from "./cases-model";
 import { LocalTime } from "../ui/local-time";
+import { separator } from "../ui/separators";
+import { networkLabel } from "./routes";
 
 export function ManualPayoutEvidence({
   record,
@@ -44,7 +46,12 @@ export function ManualPayoutEvidence({
           })}
         </dt>
         <dd>
-          {record.amount} {record.currency.toUpperCase()} · {record.network}
+          {/* AB2 (D1): only the amount and currency take the money style. */}
+          <span className="money">
+            {record.amount} {record.currency.toUpperCase()}
+          </span>
+          {separator}
+          {networkLabel(record.network)}
         </dd>
         <dt>
           {t("manualPayout.confirmedDestination", {

@@ -22,6 +22,15 @@ for (const [pattern, limit, label] of [
   if (size > limit) throw new Error(`${label}: ${size} bytes exceeds ${limit}`);
   console.log(`${label}: ${size}/${limit} bytes`);
 }
+// The World depth island (D4) is superseded by the shared scene stage
+// (threejs-experience-spec §17.1): its hook is removed, so no island chunk is
+// built. Scene chunks, posters and textures are checked by
+// check-scene-budget.mjs.
+// D-3D-1: the MLBB depth map is approved for local work and preview only,
+// and the released scenes do not use it, so no build may publish it.
+if (files.some((name) => /^mlbb-depth-768-.*\.jpg$/.test(name)))
+  throw new Error("Build contains the preview-only MLBB depth map");
+console.log("MLBB depth map: not published");
 // §11.3: the delivered hero (AVIF, then WebP) stays under 180 KB; the JPEG
 // fallback keeps its own ceiling. The hero shows the live game's bundled art
 // (04 §2.2), served by GameArtSources.
@@ -32,6 +41,18 @@ for (const [name, limit] of [
   ["game-mlbb-640.webp", 90000],
   ["game-mlbb-1536.jpg", 400000],
   ["game-mlbb-640.jpg", 120000],
+  // P-4: the homepage portal's asset-3b plate, under the same ceilings.
+  ["../artwork/portal/mlbb-plate-960.avif", 180000],
+  ["../artwork/portal/mlbb-plate-960.webp", 180000],
+  ["../artwork/portal/mlbb-plate-480.avif", 90000],
+  ["../artwork/portal/mlbb-plate-480.webp", 90000],
+  // The four service-row pictures, cut for their 96 × 72 plate.
+  ...["accounts", "boosting", "shop", "news"].flatMap((name) =>
+    ["avif", "webp"].flatMap((type) => [
+      [`../artwork/service-cards/${name}-card-240.${type}`, 15000],
+      [`../artwork/service-cards/${name}-card-480.${type}`, 40000],
+    ]),
+  ),
 ]) {
   const path = fileURLToPath(
     new URL(`../public/catalog-assets/${name}`, import.meta.url),
@@ -43,7 +64,7 @@ for (const [name, limit] of [
 }
 
 const share = await stat(
-  new URL("../public/brand/playora-share.jpg", import.meta.url),
+  new URL("../public/brand/playora-share-v2.jpg", import.meta.url),
 );
 if (share.size > 500 * 1024)
   throw new Error("Social share image exceeds 500 KiB");

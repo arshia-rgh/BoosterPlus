@@ -18,6 +18,11 @@ import {
   type Query,
   type Report,
 } from "./model";
+/** "needs_information" → "Needs information" (impeccable, round 9). */
+export function statusLabel(value: string) {
+  const words = value.replaceAll("_", " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
 const filters = new Map<Query["kind"], readonly string[]>(
   Object.entries({
     orders: [
@@ -279,9 +284,7 @@ export default function Reports() {
             />
             <Text
               name="from"
-              label={t("pages.fromDateUTCInclusive", {
-                defaultValue: "From date (UTC, inclusive)",
-              })}
+              label={t("pages.from", { defaultValue: "From" })}
               type="date"
               value={from}
               change={(value) => {
@@ -292,9 +295,7 @@ export default function Reports() {
             />
             <Text
               name="to"
-              label={t("pages.untilDateUTCExclusive", {
-                defaultValue: "Until date (UTC, exclusive)",
-              })}
+              label={t("pages.until", { defaultValue: "Until" })}
               type="date"
               value={to}
               change={(value) => {
@@ -305,9 +306,7 @@ export default function Reports() {
             />
             <Select
               name="state"
-              label={t("pages.currentStatus", {
-                defaultValue: "Current status",
-              })}
+              label={t("pages.status", { defaultValue: "Status" })}
               value={state}
               change={(value) => {
                 edit(() => {
@@ -317,15 +316,17 @@ export default function Reports() {
               options={[
                 ["", t("reports:copy.all", { defaultValue: "All" })],
                 ...(filters.get(kind) ?? []).map(
-                  (value) => [value, reportState(value, t)] as [string, string],
+                  (value) =>
+                    [value, statusLabel(reportState(value, t))] as [
+                      string,
+                      string,
+                    ],
                 ),
               ]}
             />
             <Text
               name="search"
-              label={t("pages.searchNameAliasActionOrExactRecord", {
-                defaultValue: "Search name, alias, action or exact record ID",
-              })}
+              label={t("pages.search", { defaultValue: "Search" })}
               value={search}
               change={(value) => {
                 edit(() => {
@@ -333,9 +334,15 @@ export default function Reports() {
                 });
               }}
             />
+            <p className="report-form-help">
+              {t("pages.filtersHelp", {
+                defaultValue:
+                  "Dates are UTC: From is included, Until is not. Search matches a name, alias, action or exact record ID.",
+              })}
+            </p>
             {/* The page has no header action: previewing is its primary. */}
             <button type="submit" className="btn" data-variant="primary">
-              {t("pages.previewReport", { defaultValue: "Preview report" })}
+              {t("pages.apply", { defaultValue: "Apply" })}
             </button>
           </fieldset>
         </form>
@@ -343,6 +350,15 @@ export default function Reports() {
         {busy && (
           <p role="status">
             {t("pages.preparingReport", { defaultValue: "Preparing report…" })}
+          </p>
+        )}
+        {/* Round 9 (taste note 2): say what Apply will produce. */}
+        {!preview && !busy && !message && !error && (
+          <p className="report-empty">
+            {t("pages.chooseAReportThenApply", {
+              defaultValue:
+                "Choose a report and its filters, then Apply to preview up to 100 records.",
+            })}
           </p>
         )}
         {message && (

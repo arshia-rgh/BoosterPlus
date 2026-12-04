@@ -1,13 +1,12 @@
 {
   "pages": {
     "downloadYourData": "Unduh data Anda",
-    "downloadYourDataOneCategoryAtA": "Unduh data satu kategori pada satu waktu, maksimal 100 catatan per unduhan. File ini berisi informasi pribadi Anda. Simpan di tempat yang hanya bisa Anda akses.",
+    "downloadYourDataOneCategoryAtA": "Unduh data Anda satu kategori setiap kali (hingga 100 catatan per kategori). Ekspor berisi informasi pribadi, jadi simpan secara privat.",
     "activeOrdersDisputesUnsettledPayoutsInventoryAnd": "Penghapusan akan tertunda jika masih ada pesanan aktif, sengketa, pembayaran yang belum selesai, inventaris, atau permintaan bantuan yang belum ditangani sampai tuntas. Pemilik harus menyelesaikan peninjauan, dan semua masa penyimpanan harus berakhir. Perjanjian keuangan, bukti sengketa, dan riwayat audit tetap disimpan sesuai kebijakan yang disetujui. Pembersihan file dilacak terpisah. Cadangan mengikuti kebijakan yang diterbitkan oleh operator.",
     "manageOwnerRetentionPolicy": "Kelola kebijakan retensi pemilik",
     "requestAccountDeletion": "Minta penghapusan akun",
     "iReadTheCurrentRetentionPolicyAnd": "Saya telah membaca kebijakan retensi saat ini dan meminta penghapusan profil serta konten pribadi yang memenuhi syarat, sesuai aturan bukti tersimpan dan cadangan.",
     "accountDeletionRequestsAreCurrentlyUnavailable": "Permintaan penghapusan akun saat ini tidak tersedia.",
-    "refreshPrivacyRequests": "Muat ulang permintaan privasi",
     "noPrivacyRequests": "Tidak ada permintaan privasi.",
     "liveDataErasureHasStartedPrivateFileCleanup": "Penghapusan data aktif telah dimulai. Pembersihan berkas pribadi masih tertunda; bukti tersimpan dan cadangan mengikuti kebijakan yang diterbitkan. Permintaan ini tidak dapat dibatalkan lagi.",
     "nextPrivacyRequests": "Permintaan privasi berikutnya",
@@ -19,7 +18,8 @@
     "confirmPrivateFilesHaveBeenPurged": "Konfirmasikan penghapusan berkas pribadi",
     "ownerHoldReason": "Alasan penahanan pemilik",
     "iReviewedThisActionCurrentPolicyAnd": "Saya telah meninjau tindakan ini, kebijakan saat ini, dan catatan yang disimpan.",
-    "cancelMyPendingRequestBeforeErasureBegins": "Batalkan permintaan tertunda sebelum penghapusan dimulai"
+    "cancelMyPendingRequestBeforeErasureBegins": "Batalkan permintaan tertunda sebelum penghapusan dimulai",
+    "couldNotLoadPrivacyRequests": "Permintaan privasi Anda tidak dapat dimuat."
   },
   "copy": {
     "profile": "Profil",
@@ -79,7 +79,9 @@
     "cancelDeletionRequest": "Batalkan permintaan penghapusan",
     "erasureRevokesSignInAndRemovesEligibleLivePrivateDataFinancialDisputeAndAuditEvidenceRemainsFilesMay": "Penghapusan mencabut akses masuk dan menghapus data pribadi aktif yang memenuhi syarat. Bukti keuangan, sengketa, dan audit tetap ada; berkas mungkin masih perlu dibersihkan dan cadangan mengikuti kebijakan yang diterbitkan.",
     "confirmOnlyAfterPrivateObjectPurgesAreVerifiedRetainedEvidenceAndBackupsRemainGovernedByThePublished": "Konfirmasikan hanya setelah penghapusan objek pribadi diverifikasi. Bukti tersimpan dan cadangan tetap diatur oleh kebijakan yang diterbitkan.",
-    "recheckCurrentHoldsAndPolicyBeforeProceeding": "Periksa ulang penahanan dan kebijakan saat ini sebelum melanjutkan."
+    "recheckCurrentHoldsAndPolicyBeforeProceeding": "Periksa ulang penahanan dan kebijakan saat ini sebelum melanjutkan.",
+    "retentionPolicy": "Kebijakan retensi",
+    "loadingRetentionPolicy": "Memuat kebijakan retensi…"
   },
   "messages": {
     "dataCategory": "Kategori data",

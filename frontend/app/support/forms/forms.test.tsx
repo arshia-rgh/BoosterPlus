@@ -117,7 +117,7 @@ it("retains the same reply after uncertain delivery and preserves its draft when
   );
   vi.mocked(post).mockRejectedValueOnce(new Error("Connection lost"));
   fireEvent.click(screen.getByRole("button", { name: "Send response" }));
-  await screen.findByText(/We couldn’t confirm this was sent/);
+  await screen.findByText(/couldn’t confirm this was sent/);
   const first = vi.mocked(post).mock.calls[0]?.[1];
   expect(screen.getByRole("textbox", { name: /Access notes/ })).toBeDisabled();
   vi.mocked(post).mockResolvedValue({
@@ -773,7 +773,7 @@ it("speaks to the customer as you on the form where they enter a password", asyn
     ),
   ).toBeVisible();
   expect(screen.getByText("Waiting for your answer.")).toBeVisible();
-  expect(screen.getByText("Answer by 7 Nov, 05:30.")).toBeVisible();
+  expect(screen.getByText("Answer by 7 Nov 2099, 05:30.")).toBeVisible();
 });
 it("never claims a booster sees answers on a form that isn't shared", async () => {
   const unshared = { ...signInForm, audience: "Recipient and PLAYORA staff" };

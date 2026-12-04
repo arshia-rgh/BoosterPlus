@@ -91,7 +91,7 @@ export function PriceRange({
                   </span>
                   {range(currency, original(low), original(high))}
                 </s>
-                <span className="ui-price-off">
+                <span className="ui-price-off badge" data-kind="discount">
                   {offLabel(low.discount.percent_off, t, locale)}
                 </span>
               </span>

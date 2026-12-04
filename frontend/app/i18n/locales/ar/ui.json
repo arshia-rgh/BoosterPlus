@@ -167,10 +167,10 @@
     "pages": "الصفحات",
     "resultsMore": "{{noun}}: {{value}} · المزيد في الصفحة التالية",
     "results": "{{noun}}: {{value}}",
-    "refreshing": "جارٍ التحديث…",
     "refresh": "تحديث",
     "resultCount": "النتائج: {{value}}",
-    "resultCountMore": "النتائج: {{value}} · المزيد في الصفحة التالية"
+    "resultCountMore": "النتائج: {{value}} · المزيد في الصفحة التالية",
+    "updating": "جارٍ التحديث…"
   },
   "loadingImage": {
     "artworkUnavailable": "الصورة غير متاحة",
@@ -187,14 +187,14 @@
     "discountedPrice": "السعر بعد الخصم،",
     "originalPrice": "السعر الأصلي",
     "originalTotal": "الإجمالي الأصلي",
-    "off": "خصم {{percent}}",
+    "off": "−{{percent}}",
     "optionDiscount": "{{label}} · {{now}} ({{discount}}، سابقًا {{original}})",
     "youSave": "توفر {{amount}}",
     "discountEnds": "ينتهي الخصم",
     "discountSmall": "خصم (أقل من {{threshold}})",
     "lineDiscount": "خصم",
     "lineDiscountPercent": "خصم ({{percent}})",
-    "reviewDiscount": "الخصم (\u2066−{{percent}}\u2069)",
+    "reviewDiscount": "الخصم (⁦−{{percent}}⁩)",
     "lineCoupon": "قسيمة الخصم {{code}}",
     "lineScope": "نطاق العمل المشمول بعرض السعر",
     "originalWording": "النص الأصلي",
@@ -208,12 +208,11 @@
     "dismiss": "إغلاق"
   },
   "recordDrafts": {
-    "discardDraftsAndLeave": "تجاهل المسودات والمغادرة",
-    "order": "الطلب",
     "description": "تحتفظ أقسام الطلب بالرسائل غير المرسلة وتحديثات التسليم. ستُحذف عند مغادرة هذا الطلب.",
     "pending": "لا تزال هناك عملية جارية. ابقَ هنا حتى تنتهي، أو اتبع خطوات استعادتها قبل المغادرة.",
-    "keepDrafts": "هل تريد الاحتفاظ بمسودات {{record}}؟",
-    "stay": "البقاء في {{record}}"
+    "leaveTitle": "هل تريد المغادرة دون حفظ هذه التغييرات؟",
+    "stayButton": "البقاء",
+    "leaveWithoutSaving": "المغادرة دون حفظ"
   },
   "loading": {
     "page": "جارٍ تحميل صفحتك…"
@@ -229,7 +228,8 @@
     "sections": "أقسام {{title}}"
   },
   "format": {
-    "atLeast": "على الأقل {{value}}"
+    "atLeast": "على الأقل {{value}}",
+    "updated": "آخر تحديث {{time}}"
   },
   "validation": {
     "maximumCharacters": "استخدم {{maximum, number}} حرفًا كحد أقصى."
@@ -254,5 +254,40 @@
     "support": "الدعم",
     "media": "وسائط"
   },
-  "unknown": "غير معروف"
+  "unknown": "غير معروف",
+  "identityRef": {
+    "namedLabel": "{{kind}} {{name}}، المرجع {{reference}}، نسخ المعرّف الكامل",
+    "label": "{{kind}} {{reference}}، نسخ المعرّف الكامل",
+    "copied": "تم النسخ",
+    "fullId": "معرّف {{kind}}: {{id}}",
+    "copiedStatus": "تم نسخ معرّف {{kind}}."
+  },
+  "numberStepper": {
+    "decrease": "إنقاص {{label}}",
+    "increase": "زيادة {{label}}"
+  },
+  "scenes": {
+    "skipAnimation": "تخطي الرسوم المتحركة",
+    "playScene": "تشغيل المشهد",
+    "pauseScene": "إيقاف المشهد مؤقتًا",
+    "rotateItem": "تدوير العنصر",
+    "turnLeft": "تدوير لليسار",
+    "turnRight": "تدوير لليمين",
+    "resetView": "إعادة ضبط العرض",
+    "animatedScenes": "المشاهد المتحركة",
+    "preferenceAuto": "تلقائي",
+    "preferenceOn": "تشغيل",
+    "preferenceOff": "إيقاف"
+  },
+  "preview3d": {
+    "play": "تشغيل المشهد ثلاثي الأبعاد",
+    "pause": "إيقاف المشهد ثلاثي الأبعاد مؤقتًا",
+    "title": "معاينة تجريبية ثلاثية الأبعاد، وليست التصميم المعتمد",
+    "badge": "معاينة ثلاثية الأبعاد",
+    "turnOff": "إيقاف"
+  },
+  "editorLock": {
+    "title": "يتطلب التعديل شاشة أكبر.",
+    "body": "افتح هذه الصفحة على جهاز كمبيوتر لإجراء التغييرات."
+  }
 }

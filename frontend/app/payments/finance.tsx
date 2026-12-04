@@ -1,9 +1,11 @@
+import { Trans } from "react-i18next";
 import { paymentIssueLabel } from "./labels";
 import { useI18n } from "../i18n/provider";
+import { ListSkeleton, StaffRefresh } from "../ui/list-rows";
 import { useViewNav } from "../admin/view-nav";
 import { EditorLock } from "../admin/editor-lock";
 import { RecordDraftBoundary } from "../ui/record-drafts";
-import { formatDate } from "../ui/format";
+import { formatDate, localZone } from "../ui/format";
 import SellerPayoutQueue from "../resale/payout-queue";
 import CaseQueue from "./case-queue";
 import { AuthorizedIdentity } from "../identity/frame";
@@ -28,9 +30,9 @@ import {
   isFinanceView,
   type FinanceView,
 } from "./finance-views";
-import { Action, ErrorNotice, Select } from "../catalog/controls";
+import { Action, ErrorNotice } from "../catalog/controls";
 import { useResource } from "../orders/resource";
-import { financeSchema, paymentMessage } from "./model";
+import { financeSchema, staffPaymentLine } from "./model";
 import IncomingPaymentEvidence from "./incoming-evidence";
 import Reconciliation from "./reconciliation";
 import PaymentPolicyWorkspace from "./policy-workspace";
@@ -53,7 +55,7 @@ export default function Finance() {
   );
 }
 function FinanceWorkspace() {
-  const { t, locale, formatMinor } = useI18n("payments");
+  const { t, i18n, locale, formatMinor } = useI18n("payments");
   const owner = useContext(AuthorizedIdentity)?.session.user?.role === "owner";
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -170,39 +172,57 @@ function FinanceWorkspace() {
           <h2>
             {t("finance.paymentQueue", { defaultValue: "Payment queue" })}
           </h2>
-          <Select
-            label={t("finance.paymentFilter", {
+          {/* R-085: filter chips, as the other admin lists. */}
+          <div
+            className="finance-filter-chips"
+            role="group"
+            aria-label={t("finance.paymentFilter", {
               defaultValue: "Payment filter",
             })}
-            value={filter}
-            change={(value) => {
-              setFilter(value);
-            }}
-            options={[
-              [
-                "exceptions",
-                t("finance.needsAttention", {
-                  defaultValue: "Needs attention",
-                }),
-              ],
-              ["", t("finance.allAttempts", { defaultValue: "All attempts" })],
-            ]}
-          />
-          <Action
-            variant="secondary"
-            disabled={queue.loading}
-            onClick={queue.reload}
           >
-            {t("finance.refreshFinance", { defaultValue: "Refresh finance" })}
-          </Action>
-          {queue.loading && (
-            <p role="status">
-              {t("finance.loadingPaymentQueue", {
+            {(
+              [
+                [
+                  "exceptions",
+                  t("finance.needsAttention", {
+                    defaultValue: "Needs attention",
+                  }),
+                ],
+                [
+                  "",
+                  t("finance.allAttempts", { defaultValue: "All attempts" }),
+                ],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={filter === value}
+                onClick={() => {
+                  setFilter(value);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <StaffRefresh
+            loading={queue.loading}
+            requestedAt={queue.requestedAt}
+            reload={queue.reload}
+          />
+          <ErrorNotice error={queue.error} />
+          {/* J4 (round 11): until the queue's first read answers, one row
+              skeleton stands in and nothing below it is painted, so no
+              section paints and then collapses (CLS 0.29–0.46 before). */}
+          {!queue.data && !queue.error && (
+            <ListSkeleton
+              label={t("finance.loadingPaymentQueue", {
                 defaultValue: "Loading payment queue…",
               })}
-            </p>
+              variant="rows"
+            />
           )}
-          <ErrorNotice error={queue.error} />
           {queue.data?.attempts.length === 0 && (
             <p>
               {t("finance.noMatchingPaymentAttempts", {
@@ -210,96 +230,120 @@ function FinanceWorkspace() {
               })}
             </p>
           )}
-          <div className="admin-record-grid">
-            {queue.data?.attempts.map((a) => (
-              <article className="catalog-section" key={a.id}>
-                <h3>
-                  <Link
-                    to={`/admin/orders/${a.order_id}?section=payment`}
-                    state={{ financeSearch }}
-                  >
-                    {t("finance.order", {
-                      defaultValue: "Order {{value}}",
-                      value: a.order_id.slice(0, 8),
-                    })}
-                  </Link>
-                </h3>
-                <p>
-                  {a.currency} {formatMinor(a.amount_minor)} ·{" "}
-                  {a.route.selection === "provider"
-                    ? t("finance.hostedCheckout", {
-                        defaultValue: "Hosted checkout",
-                      })
-                    : a.route.label}
-                </p>
-                <p>{paymentMessage(a.state, a.issue, t)}</p>
-                <small>
-                  {t("finance.attempt", {
-                    defaultValue: "Attempt {{id}}",
-                    id: a.id,
+          {/* R-085: one row per attempt with hairlines, not cards inside
+              the card. */}
+          {queue.data && (
+            <>
+              <ul className="finance-rows">
+                {queue.data.attempts.map((a) => (
+                  <li key={a.id}>
+                    <h3>
+                      <Link
+                        to={`/admin/orders/${a.order_id}?section=payment`}
+                        state={{ financeSearch }}
+                      >
+                        <Trans
+                          i18n={i18n}
+                          t={t}
+                          i18nKey="payments:finance.orderReferenceRich"
+                          defaults="Order <id/>"
+                          values={{}}
+                          components={{
+                            id: (
+                              <span className="data-table-mono">
+                                {a.order_id.slice(0, 8)}
+                              </span>
+                            ),
+                          }}
+                        />
+                      </Link>
+                    </h3>
+                    <p>
+                      <span className="data-table-money">
+                        {a.currency} {formatMinor(a.amount_minor)}
+                      </span>{" "}
+                      ·{" "}
+                      {a.route.selection === "provider"
+                        ? t("finance.hostedCheckout", {
+                            defaultValue: "Hosted checkout",
+                          })
+                        : a.route.label}
+                    </p>
+                    <p>{staffPaymentLine(a.state, a.issue, a.evidence, t)}</p>
+                    <small>
+                      {t("finance.attempt", {
+                        defaultValue: "Attempt {{id}}",
+                        id: a.id,
+                      })}
+                    </small>
+                    <IncomingPaymentEvidence
+                      evidence={a.evidence}
+                      more={a.more_evidence}
+                      reconcile={selectEvidence}
+                    />
+                  </li>
+                ))}
+              </ul>
+              {after && (
+                <Action
+                  onClick={() => {
+                    setAfter("");
+                  }}
+                >
+                  {t("finance.latestPayments", {
+                    defaultValue: "Latest payments",
                   })}
-                </small>
-                <IncomingPaymentEvidence
-                  evidence={a.evidence}
-                  more={a.more_evidence}
-                  reconcile={selectEvidence}
-                />
-              </article>
-            ))}
-          </div>
-          {after && (
-            <Action
-              onClick={() => {
-                setAfter("");
-              }}
-            >
-              {t("finance.latestPayments", { defaultValue: "Latest payments" })}
-            </Action>
-          )}
-          {queue.data?.next && (
-            <Action
-              onClick={() => {
-                setAfter(queue.data?.next ?? "");
-              }}
-            >
-              {t("finance.olderPayments", { defaultValue: "Older payments" })}
-            </Action>
-          )}
-          {view === "payments" && <TopupExceptions />}
-          <h3>
-            {t("finance.providerRecordsRequiringAttention", {
-              defaultValue: "Provider records requiring attention",
-            })}
-          </h3>
-          {queue.data?.records.length === 0 && (
-            <p>
-              {t("finance.noUnresolvedProviderRecords", {
-                defaultValue: "No unresolved provider records.",
-              })}
-            </p>
-          )}
-          {queue.data?.records.map((r) => (
-            <article key={r.id}>
-              <strong>
-                {t("finance.payment", {
-                  defaultValue: "Payment {{paymentId}}",
-                  paymentId: r.payment_id,
+                </Action>
+              )}
+              {queue.data.next && (
+                <Action
+                  onClick={() => {
+                    setAfter(queue.data?.next ?? "");
+                  }}
+                >
+                  {t("finance.olderPayments", {
+                    defaultValue: "Older payments",
+                  })}
+                </Action>
+              )}
+              <h3>
+                {t("finance.providerRecordsRequiringAttention", {
+                  defaultValue: "Provider records requiring attention",
                 })}
-              </strong>
-              <p>
-                {t("finance.checked", {
-                  defaultValue: "{{value}} · Checked {{value1}}",
-                  value: paymentIssueLabel(r.issue, t),
-                  value1: formatDate(r.checked_at, {
-                    style: "date-time",
-                    locale,
-                    timeZone:
-                      Intl.DateTimeFormat("en-US").resolvedOptions().timeZone,
-                  }),
-                })}
-              </p>
-            </article>
-          ))}
+              </h3>
+              {queue.data.records.length === 0 && (
+                <p>
+                  {t("finance.noUnresolvedProviderRecords", {
+                    defaultValue: "No unresolved provider records.",
+                  })}
+                </p>
+              )}
+              {queue.data.records.map((r) => (
+                <article key={r.id}>
+                  <strong>
+                    {t("finance.payment", {
+                      defaultValue: "Payment {{paymentId}}",
+                      paymentId: r.payment_id,
+                    })}
+                  </strong>
+                  <p>
+                    {t("finance.checked", {
+                      defaultValue: "{{value}} · Checked {{value1}}",
+                      value: paymentIssueLabel(r.issue, t),
+                      value1: formatDate(r.checked_at, {
+                        style: "date-time",
+                        locale,
+                        timeZone: localZone(),
+                      }),
+                    })}
+                  </p>
+                </article>
+              ))}
+            </>
+          )}
+          {/* Loaded on its own, so it sits last: its rows only extend the
+              page and push nothing down. */}
+          {queue.data && view === "payments" && <TopupExceptions />}
         </section>
       </div>
       <section

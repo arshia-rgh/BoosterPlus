@@ -15,7 +15,7 @@ import {
   ReviewSummary,
   namedByItem,
 } from "../orders/purchase-review-dialog";
-import { PurchaseSteps } from "../orders/purchase-steps";
+import { PurchaseSteps, paymentPage } from "../orders/purchase-steps";
 import { consentIssue } from "../orders/consent-issue";
 import { termsPage } from "../orders/consent-terms";
 import { ConsentCheckbox } from "../ui/consent-checkbox";
@@ -87,6 +87,7 @@ export function SupplierPurchase({
     fields = useRef<HTMLFieldSetElement>(null),
     reviewButton = useRef<HTMLButtonElement>(null),
     editing = useRef(false),
+    closing = useRef(false),
     recovery = useRef<HTMLElement>(null),
     leave = useRef<HTMLElement>(null),
     committed = useRef("");
@@ -196,10 +197,16 @@ export function SupplierPurchase({
     // The review dialog takes its own focus when a quote opens it.
     if (!quote && editing.current) {
       editing.current = false;
+      closing.current = false;
       const input = fields.current?.querySelector<HTMLElement>(
         "input:not(:disabled), select:not(:disabled)",
       );
       (input ?? reviewButton.current)?.focus();
+    } else if (!quote && closing.current) {
+      // Y3: the dialog cannot return focus itself, because Review order was
+      // busy (disabled) while the quote loaded, so focus had left it.
+      closing.current = false;
+      reviewButton.current?.focus();
     }
   }, [quote]);
   useEffect(() => {
@@ -237,10 +244,17 @@ export function SupplierPurchase({
           ? [
               {
                 path: `recipient.${field.id}`,
-                message: makeMessage("shop:supplierPurchase.enterField", {
-                  defaultValue: "Enter {{label}}.",
-                  label: field.label,
-                }),
+                // A select is chosen, not typed (07-design-review R5).
+                message:
+                  field.kind === "select"
+                    ? makeMessage("shop:supplierPurchase.chooseField", {
+                        defaultValue: "Choose {{label}}.",
+                        label: field.label,
+                      })
+                    : makeMessage("shop:supplierPurchase.enterField", {
+                        defaultValue: "Enter {{label}}.",
+                        label: field.label,
+                      }),
               },
             ]
           : value.length > 4096
@@ -301,9 +315,7 @@ export function SupplierPurchase({
           result.quantity !== quantity ||
           !Number.isFinite(Date.parse(result.expires_at))
         ) {
-          throw new Error(
-            "The price response could not be confirmed. Check the current price again.",
-          );
+          throw new Error("We couldn’t confirm the price. Check it again.");
         }
         setNow(Date.now());
         setQuote(result);
@@ -366,8 +378,12 @@ export function SupplierPurchase({
       if (epoch.current !== generation) return;
       setRecipient({});
       setPending(null);
-      committed.current = `/orders/${result.order_id}`;
-      await navigate(`${committed.current}?section=payment`);
+      // 03 §3.1, round 8 (F8): the Payment path itself, with the state
+      // that moves focus to its heading (checkout.tsx). The leave guard
+      // lets exactly this committed path through.
+      const payment = paymentPage(result.order_id);
+      committed.current = payment.to;
+      await navigate(payment.to, { state: payment.state });
     } catch (cause) {
       if (epoch.current !== generation) return;
       setError(cause);
@@ -389,8 +405,14 @@ export function SupplierPurchase({
       }
     }
   }
+  // Back and the stepper links return to edit, so the first field takes focus.
   function leaveReview() {
     editing.current = true;
+    closeReview();
+  }
+  // Close and Escape (Y3): focus returns to Review order.
+  function closeReview() {
+    closing.current = true;
     setQuote(null);
     setAccepted(false);
     setConsentMissing(null);
@@ -568,7 +590,7 @@ export function SupplierPurchase({
                         }
                       />
                     }
-                    close={leaveReview}
+                    close={closeReview}
                     back={busy || pending ? undefined : leaveReview}
                     busy={busy}
                     uncertain={!!pending}
@@ -900,7 +922,7 @@ export function SupplierPurchase({
               "supplierPurchase.orderingIsTemporarilyUnavailableExistingOrdersRemain",
               {
                 defaultValue:
-                  "Ordering is temporarily unavailable. Existing orders remain in My account.",
+                  "Ordering is unavailable right now. Your existing orders are still in your account.",
               },
             )}
           </p>
@@ -992,7 +1014,7 @@ export function SupplierPurchase({
             {pending
               ? t("supplierPurchase.theSavedOrderResultIsStillBeingChecked", {
                   defaultValue:
-                    "The saved-order result is still being checked. Check this order before starting a new purchase.",
+                    "We’re still checking whether your order was saved. Check this order before you start a new purchase.",
                 })
               : t("supplierPurchase.leavingClearsPrivateDeliveryDetails", {
                   defaultValue: "Leaving clears private delivery details.",

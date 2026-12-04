@@ -1,4 +1,5 @@
 import { useI18n } from "../i18n/provider";
+import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import { offLabel } from "../ui/price";
 import { Trans } from "react-i18next";
 import { Icon } from "../ui/icon";
@@ -7,11 +8,12 @@ import { activePortal, sessionEventMatches } from "../identity/portal";
 import { useContext, useEffect, useRef } from "react";
 import {
   Link,
-  UNSAFE_DataRouterStateContext,
+  UNSAFE_DataRouterDataContext,
   useSearchParams,
 } from "../portal-router";
 import type { NavGame } from "../experience/navigation";
 import { RegionError } from "../ui/feedback";
+import { useListRetry } from "../ui/list-retry";
 import {
   listingSchema,
   states,
@@ -19,7 +21,8 @@ import {
   orderStatus,
   orderStatusName,
 } from "./model";
-import { nextAction, orderKind } from "./presentation";
+import { nextAction, orderKind, orderTone } from "./presentation";
+import { useProductNames } from "./product-names";
 import "./order-workspace.css";
 import { AuthorizedIdentity } from "../identity/frame";
 import { useResource } from "./resource";
@@ -35,7 +38,6 @@ import {
   ResultsBar,
   Segments,
   UnreadBadge,
-  type ListTone,
 } from "../ui/list-rows";
 import AdminOrderList from "./admin-list";
 // Only order IDs and filters, never form bodies. Clear at every identity boundary.
@@ -57,9 +59,15 @@ function OrderListView() {
       search: params.get("search") ?? "",
     });
   const resource = useResource(base + "?" + query.toString(), listingSchema);
+  const productOf = useProductNames(resource.data?.orders, t);
+  const filtered = !!(query.get("search") || query.get("state"));
+  // R-013: no Refresh control; the list re-reads when the visitor returns.
+  useRefreshOnReturn(resource.reload);
+  // Y4: after a keyboard retry, focus the first restored order or the empty state.
+  const { region, retry } = useListRetry(query.toString(), resource);
   const identity = useContext(AuthorizedIdentity);
   // 04 §12.2 empty state: "Browse <game>" while one game is live.
-  const root = useContext(UNSAFE_DataRouterStateContext)?.loaderData.root as
+  const root = useContext(UNSAFE_DataRouterDataContext)?.loaderData.root as
     { navigation?: NavGame[] | null } | undefined;
   const live = (root?.navigation ?? []).filter((game) => game.live);
   const onlyGame = live.length === 1 ? live[0] : undefined;
@@ -96,34 +104,38 @@ function OrderListView() {
     };
   }, [cacheKey]);
   return (
-    <section className="orders-workspace-list">
-      <ListFilters
-        title={t("list.filterOrders", { defaultValue: "Filter orders" })}
-        values={{
-          search: params.get("search") ?? "",
-          state: params.get("state") ?? "",
-        }}
-        search={{
-          key: "search",
-          label: t("list.searchGameOrFullOrderID", {
-            defaultValue: "Search game or full order ID",
-          }),
-          submit: t("list.search", { defaultValue: "Search" }),
-        }}
-        fields={[
-          {
-            key: "state",
-            label: t("list.orderStatus", { defaultValue: "Order status" }),
-            options: [
-              ["", t("list.allStatuses", { defaultValue: "All statuses" })],
-              ...states.map((v) => [v, stateOption(v, t)] as const),
-            ],
-          },
-        ]}
-        apply={(values) => {
-          setParams(values);
-        }}
-      />
+    <section className="orders-workspace-list" ref={region}>
+      {/* R-017: no search or filters before there is a record; they stay
+          while filters are applied so they can be cleared. */}
+      {(filtered || !!resource.data?.orders.length) && (
+        <ListFilters
+          title={t("list.filterOrders", { defaultValue: "Filter orders" })}
+          values={{
+            search: params.get("search") ?? "",
+            state: params.get("state") ?? "",
+          }}
+          search={{
+            key: "search",
+            label: t("list.searchGameOrFullOrderID", {
+              defaultValue: "Search game or full order ID",
+            }),
+            submit: t("list.search", { defaultValue: "Search" }),
+          }}
+          fields={[
+            {
+              key: "state",
+              label: t("list.orderStatus", { defaultValue: "Order status" }),
+              options: [
+                ["", t("list.allStatuses", { defaultValue: "All statuses" })],
+                ...states.map((v) => [v, stateOption(v, t)] as const),
+              ],
+            },
+          ]}
+          apply={(values) => {
+            setParams(values);
+          }}
+        />
+      )}
       <>
         {/* A failed first load is one PanelState with "Try again" (§6.6);
             the results bar and its Refresh wait for a list. */}
@@ -133,8 +145,6 @@ function OrderListView() {
             singular="order"
             plural="orders"
             more={!!resource.data.next}
-            loading={resource.loading}
-            reload={resource.reload}
           />
         )}
         {!!resource.error && !!resource.data && (
@@ -159,11 +169,11 @@ function OrderListView() {
               message={t("list.weCouldnTLoadYourOrders", {
                 defaultValue: "We couldn’t load your orders.",
               })}
-              retry={resource.reload}
+              retry={retry}
             />
           )
         ) : resource.data.orders.length === 0 ? (
-          query.get("search") || query.get("state") ? (
+          filtered ? (
             <EmptyPanel
               title={t("list.noOrdersMatchTheseFilters", {
                 defaultValue: "No orders match these filters",
@@ -182,6 +192,7 @@ function OrderListView() {
           ) : (
             <EmptyPanel
               title={t("list.noOrdersYet", { defaultValue: "No orders yet" })}
+              icon="receipt"
             >
               <p>
                 {t("list.yourBoostsPurchasesAndAccountsWillAppear", {
@@ -211,21 +222,24 @@ function OrderListView() {
             {resource.data.orders.map((order) => (
               <li key={order.id} data-order-id={order.id}>
                 <Link
+                  data-list-result
                   className="order-card"
                   to={orderDestination(order)}
                   aria-label={
                     order.unread
                       ? t("list.viewUnreadOrder", {
                           defaultValue:
-                            "View order {{id}} · {{game}} · {{status}} · unread messages",
+                            "View order {{id}} · {{product}} · {{game}} · {{status}} · unread messages",
                           id: order.id,
+                          product: productOf(order),
                           game: order.game_name,
                           status: orderStatus(order, t),
                         })
                       : t("list.viewOrder", {
                           defaultValue:
-                            "View order {{id}} · {{game}} · {{status}}",
+                            "View order {{id}} · {{product}} · {{game}} · {{status}}",
                           id: order.id,
+                          product: productOf(order),
                           game: order.game_name,
                           status: orderStatus(order, t),
                         })
@@ -237,8 +251,10 @@ function OrderListView() {
                 >
                   <span className="order-card-main">
                     <span className="order-card-title">
+                      {/* R-076: the product leads; the game moves to the
+                          meta line. */}
                       <strong className="order-card-game">
-                        {order.game_name}
+                        {productOf(order)}
                       </strong>
                       <span className="order-card-badges">
                         <ListPill tone={orderTone(order)}>
@@ -255,7 +271,12 @@ function OrderListView() {
                     </span>
                     <span className="order-card-meta">
                       <Segments>
-                        <span>{orderKind(order.kind, t)}</span>
+                        {/* Round 8 note: a title that is already the kind
+                            (shop and account orders) doesn't repeat it. */}
+                        {productOf(order) !== orderKind(order.kind, t) && (
+                          <span>{orderKind(order.kind, t)}</span>
+                        )}
+                        <span>{order.game_name}</span>
                         {/* The order ID in mono (04 §12.2). */}
                         <span>
                           <Trans
@@ -288,7 +309,13 @@ function OrderListView() {
                             defaultValue: "Accepted total",
                           })}
                         </span>{" "}
-                        <span className="ui-price" data-size="inline">
+                        {/* Round 12 (L7): champagne, as on the admin lists
+                            and the record's amount due. */}
+                        <span
+                          className="ui-price"
+                          data-size="inline"
+                          data-tone="champagne"
+                        >
                           <strong className="ui-price-now">
                             {formatMoney(
                               order.accepted_price.amount_minor,
@@ -312,7 +339,10 @@ function OrderListView() {
                             )}
                           {order.accepted_price.discount_percent_off !==
                             undefined && (
-                            <span className="ui-price-off">
+                            <span
+                              className="ui-price-off badge"
+                              data-kind="discount"
+                            >
                               {offLabel(
                                 order.accepted_price.discount_percent_off,
                                 t,
@@ -374,23 +404,4 @@ export default function OrderList({ admin = false }: { admin?: boolean }) {
   // admin branches inside the customer list.
   if (admin) return <AdminOrderList key={"admin:" + params.toString()} />;
   return <OrderListView key={"customer:" + params.toString()} />;
-}
-
-function orderTone(
-  order: Parameters<typeof orderStatus>[0] & { state: string },
-): ListTone {
-  if (order.kind === "shop" && order.shop_resolution === "failed")
-    return "problem";
-  if (order.kind === "shop" && order.shop_resolution === "processing")
-    return "working";
-  if (
-    ["needs_information", "quoted", "awaiting_payment", "on_hold"].includes(
-      order.state,
-    )
-  )
-    return "action";
-  if (order.state === "completed") return "done";
-  if (["cancelled", "rejected", "expired"].includes(order.state))
-    return "closed";
-  return "working";
 }

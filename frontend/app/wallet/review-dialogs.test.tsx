@@ -32,7 +32,12 @@ const balance = balanceSchema.parse({
   frozen: false,
   eligible_promo_by_category: { shop: "500", accounts: "500", boosting: "0" },
 });
-function mount(kind: "person" | "queue", owner = true, selected = false) {
+function mount(
+  kind: "person" | "queue",
+  owner = true,
+  selected = false,
+  capabilities = owner ? ["admin", "owner"] : ["admin"],
+) {
   const session = sessionSchema.parse({
     user: {
       id: "staff",
@@ -50,7 +55,7 @@ function mount(kind: "person" | "queue", owner = true, selected = false) {
     google_enabled: false,
     google_linked: false,
     mfa_required: false,
-    capabilities: owner ? ["admin", "owner"] : ["admin"],
+    capabilities,
     terms_version: "test",
     terms_url: "/terms",
   });
@@ -74,12 +79,12 @@ function mount(kind: "person" | "queue", owner = true, selected = false) {
     </MemoryRouter>,
   );
 }
-function personResource() {
+function personResource(portal = person.portal) {
   vi.mocked(useResource).mockImplementation((path) => ({
     data: path.endsWith("/activity?after=")
       ? { entries: [], next: "" }
       : {
-          person,
+          person: { ...person, portal },
           balance,
           grants: [],
           withdrawals: [],
@@ -90,6 +95,27 @@ function personResource() {
     reload: vi.fn(),
   }));
 }
+it("links the wallet header to the person's access record (D17)", () => {
+  personResource();
+  mount("person", false);
+  expect(screen.getByRole("link", { name: "Manage access" })).toHaveAttribute(
+    "href",
+    "/admin/customers?search=aria%40example.invalid&access=customer",
+  );
+});
+it("sends a booster's Manage access to the Boosters directory", () => {
+  personResource("booster");
+  mount("person", false);
+  expect(screen.getByRole("link", { name: "Manage access" })).toHaveAttribute(
+    "href",
+    "/admin/team/boosters?search=aria%40example.invalid&access=customer",
+  );
+});
+it("offers no Manage access without the access permission", () => {
+  personResource();
+  mount("person", false, false, []);
+  expect(screen.queryByRole("link", { name: "Manage access" })).toBeNull();
+});
 it("retains a grant draft and recovers an uncertain submission with the same immutable request", async () => {
   personResource();
   vi.mocked(post).mockRejectedValue(new Error("Response interrupted"));
@@ -309,6 +335,9 @@ it("opens a selected staff request and retains the unsent failure decision acros
     reload: vi.fn(),
   });
   mount("queue", true, true);
+  expect(
+    screen.getByRole("dialog", { name: "Review USD 15.00 withdrawal" }),
+  ).toHaveAttribute("data-money-dialog");
   expect(
     screen.getByRole("heading", { name: "Review USD 15.00 withdrawal" }),
   ).toHaveFocus();

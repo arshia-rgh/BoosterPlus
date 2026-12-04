@@ -12,6 +12,7 @@ import { Assignment, ExecutionActions } from "./actions";
 import Handoff from "./handoff";
 import { active } from "./model";
 import { Link } from "../portal-router";
+import { PhoneEditNote } from "../admin/editor-lock";
 
 /** The Work tab for staff and Progress tab for customers. */
 export default function FulfillmentPanel({
@@ -80,17 +81,37 @@ export default function FulfillmentPanel({
             {!admin && active(work) && work.state !== "in_progress" && (
               <Handoff detail={detail} work={work} reload={refresh} />
             )}
-            <WorkSummary work={work} />
+            <WorkSummary work={work} customer={!admin} />
+            {/* Round 14 (S2): below 768 the admin is for reading (R-088). The
+                work's status, progress and booster stay; no control does. */}
+            {admin && active(work) && (
+              <div className="order-phone-summary" data-phone-only>
+                <PhoneEditNote />
+                <p>
+                  {t("panel.boosterLine", {
+                    defaultValue: "Booster: {{booster}}",
+                    booster: work.assigned_id
+                      ? work.alias ||
+                        t("panel.assigned", { defaultValue: "Assigned" })
+                      : t("panel.notAssigned", {
+                          defaultValue: "Not assigned",
+                        }),
+                  })}
+                </p>
+              </div>
+            )}
             {!admin && work.state === "in_progress" && (
               <Handoff detail={detail} work={work} reload={refresh} />
             )}
             {admin && (
-              <ExecutionActions
-                work={work}
-                admin
-                reload={refresh}
-                {...(readiness ? { readiness } : {})}
-              />
+              <div data-edit-entry>
+                <ExecutionActions
+                  work={work}
+                  admin
+                  reload={refresh}
+                  {...(readiness ? { readiness } : {})}
+                />
+              </div>
             )}
             {work.mode === "together" && (
               <div id="order-sessions" tabIndex={-1}>
@@ -111,7 +132,7 @@ export default function FulfillmentPanel({
               blockers={readiness?.data?.blockers ?? []}
             />
             {admin && active(work) && (
-              <>
+              <div data-edit-entry>
                 <ForecastControls work={work} reload={refresh} />
                 <Assignment
                   id={work.order_id}
@@ -119,17 +140,32 @@ export default function FulfillmentPanel({
                   work={work}
                   reload={refresh}
                 />
-              </>
+              </div>
             )}
           </>
         ) : missing ? (
           admin ? (
-            <Assignment
-              id={detail.order.id}
-              orderVersion={detail.order.version}
-              work={null}
-              reload={refresh}
-            />
+            <>
+              <div data-edit-entry>
+                <Assignment
+                  id={detail.order.id}
+                  orderVersion={detail.order.version}
+                  work={null}
+                  reload={refresh}
+                />
+              </div>
+              <div className="order-phone-summary" data-phone-only>
+                <PhoneEditNote />
+                <p>
+                  {t("panel.boosterLine", {
+                    defaultValue: "Booster: {{booster}}",
+                    booster: t("panel.notAssigned", {
+                      defaultValue: "Not assigned",
+                    }),
+                  })}
+                </p>
+              </div>
+            </>
           ) : (
             <p>
               {t("panel.weReChoosingYourBooster", {

@@ -1,14 +1,10 @@
 {
   "page": {
-    "sellYourAccount": "出售您的账号",
-    "chooseAService": "选择服务",
-    "moreLiveGames": "更多已开放游戏",
     "seeAllGames": "查看所有游戏",
     "howBuyingWorks": "购买流程",
     "choose": "选择",
     "pickAPackageAnItemAnAccount": "选择套餐、商品、账号或自定义上分服务。",
     "details": "详情",
-    "addYourGameIDAndTheChoices": "填写游戏 ID，然后选择订单所需的选项。",
     "review": "确认",
     "seeTheExactPriceAndTermsBefore": "扣款前可以查看确切金额和条款。",
     "pay": "支付",
@@ -23,7 +19,6 @@
     "questions": "常见问题",
     "headlineGame": "<game>{{game}}</game> 排位代练、钻石和账号。",
     "headlineGames": "排位代练、钻石和账号。",
-    "headlineServices": "<game>{{game}}</game> 服务",
     "gameServices": "{{game}}服务",
     "noGames": "暂未开放任何游戏。",
     "gamesFailed": "无法加载游戏。",
@@ -36,15 +31,7 @@
       "accounts": "账号",
       "news": "资讯"
     },
-    "serviceDescriptions": {
-      "boost": "选择固定套餐，也可按目标段位定制代练。",
-      "shop": "钻石、通行证及其他游戏道具。",
-      "accounts": "购买团队审核过的账号，或出售自己的账号。",
-      "news": "补丁说明、更新动态和攻略。",
-      "accountsBuyOnly": "由我们团队审核的账号。",
-      "shopOtherGame": "浏览这款游戏的商品。"
-    },
-    "defaultNotice": "结账前，请先看清报价包含的内容，并阅读相关条款。",
+    "defaultNotice": "结账前，请查看每件商品的服务范围和条款。",
     "defaultFaq": {
       "customBoost": {
         "question": "怎么申请定制代练？",
@@ -52,7 +39,7 @@
       },
       "playTogether": {
         "question": "我可以和代练一起玩吗？",
-        "answer": "您可以和代练一起玩，也可以让代练登录您的账号玩。每项服务或套餐都会列出可选的模式和各自的要求。"
+        "answer": "两种方式都可以：您可以和代练一起玩，也可以让代练登录您的账号玩。每项服务或套餐都会显示提供哪些模式以及需要什么。"
       },
       "fixedPackages": {
         "question": "固定套餐有什么不同？",
@@ -60,17 +47,18 @@
       },
       "followOrder": {
         "question": "如何跟踪我的订单？",
-        "answer": "在账户里可以查看订单记录、双方约定的内容、最新进度和日程，也可以阅读私信，查看对方分享的工作照片凭证。"
+        "answer": "一切都在您的账户中：订单记录、私信、约定的服务范围、状态更新、日程安排和照片凭证。"
       },
       "sellAccount": {
         "question": "我可以出售游戏账号吗？",
-        "answer": "请通过非公开方式提交账号供审核。要出售账号，您必须同意一份列明价格、时间安排、费用和所有权条款的报价。"
+        "answer": "可以。请以非公开方式发送给我们的团队审核。在您接受列明价格、时间安排、费用和所有权条款的报价之前，不会进行任何出售。"
       }
-    }
+    },
+    "supportAnswers247": "客服全天候答复",
+    "allGames": "全部游戏"
   },
   "featured": {
     "featuredOffers": "精选优惠",
-    "featured": "精选",
     "originalPrice": "原价",
     "notReservedPriceAndAvailabilityAreConfirmed": "尚未预留。继续操作时将确认价格和库存。",
     "allGameOffers": "所有{{game}}优惠",
@@ -80,5 +68,20 @@
     "whatBuyersSay": "买家评价",
     "allReviews": "所有评价",
     "verifiedBuyer": "已验证买家 ·"
+  },
+  "heroLadder": {
+    "exampleClimb": "示例路线。请选择您自己的段位。",
+    "yourClimb": "您的上分路线",
+    "buildThisClimb": "定制这条路线",
+    "browsePackages": "浏览套餐"
+  },
+  "story": {
+    "skip": "跳过故事",
+    "chapters": "故事章节",
+    "whatPlayoraDoes": "PLAYORA 能为 {{game}} 玩家做什么",
+    "climbTitle": "定制前先看看上分路线",
+    "climbBody": "选择您当前的位置和想要达到的目标。自定义代练表单会给出实际价格。",
+    "belowCurrent": "（低于当前）",
+    "detailsBody": "填写您的游戏 ID 以及决定订单内容的选项。"
   }
 }

@@ -167,7 +167,7 @@
       "legal": "Account terms and privacy (owner)",
       "retention": "Deletion retention policy (owner)"
     },
-    "draftChangesStayPrivateLegalAndRetention": "Draft changes stay private. Legal and retention policies require the owner. Publishing requires recent authenticator or email verification.",
+    "draftChangesStayPrivateLegalAndRetention": "Drafts stay private. Legal and retention policies need the owner, and publishing needs a recent authenticator or email check.",
     "editor": "Editor",
     "onlyTheOwnerCanReviewThisPolicy": "Only the owner can review this policy.",
     "adminSignIn": "Admin sign-in",
@@ -181,7 +181,6 @@
     "discardContentDraftAndLeave": "Discard content draft and leave",
     "content": "Content",
     "savedRevision": "{{kind}} · Saved revision {{version}}",
-    "backToOperations": "Back to operations",
     "write": "Write",
     "previewPublish": "Preview & publish",
     "history": "History",
@@ -224,14 +223,6 @@
   },
   "howItWorks": {
     "sections": {
-      "buying": {
-        "title": "Buying",
-        "lead": "Every purchase follows the same four steps: Choose, Details, Review, Pay.",
-        "point1": "Choose a game, then a boost, shop item, package or account.",
-        "point2": "Add the details the order needs. Custom boosts get an estimate, then a staff-reviewed quote you accept.",
-        "point3": "Review the price and terms before you continue to payment.",
-        "point4": "Your order keeps its terms, progress, messages and proof together."
-      },
       "paying": {
         "title": "Paying",
         "lead": "You pay from your PLAYORA wallet in USD.",
@@ -243,26 +234,31 @@
         "title": "Safety",
         "lead": "Private details stay protected from order to delivery.",
         "point1": "Game sign-in details go only through protected forms in your order chat.",
-        "point2": "Sensitive actions ask you to confirm it’s you with a code.",
-        "point3": "Refunds and seller payments follow the terms accepted with the order."
+        "point2": "Sensitive actions ask you to confirm it’s you with a code."
       },
       "selling": {
         "title": "Selling",
-        "lead": "Sell an account through a private review with PLAYORA staff.",
+        "lead": "Selling an account starts with a private review by the PLAYORA team.",
         "point1": "Submit the account privately with the details and media we ask for.",
-        "point2": "Staff review it and send an offer with the price, fees and payment timing.",
+        "point2": "Our team reviews it and sends an offer with the price, fees and payment timing.",
         "point3": "Accept the offer only when its terms work for you."
+      },
+      "refunds": {
+        "title": "Refunds",
+        "lead": "Refunds and seller payments follow the terms accepted with the order.",
+        "point1": "To ask about a refund, use Help on the order."
       }
     },
     "howPLAYORAWorksPLAYORA": "How it works — PLAYORA",
-    "howPLAYORAWorks": "How PLAYORA works.",
+    "howPLAYORAWorks": "How PLAYORA works",
     "chooseYourGameReviewTheDetailsAnd": "Each service shows its terms before you commit. Here’s what happens when you buy, pay or sell.",
     "questions": "Questions",
     "privateQuestions": "Use your account’s messages for private order questions.",
     "emailLabel": "Email:",
     "chooseYourGame": "Choose your game",
     "contactPLAYORA": "Contact PLAYORA",
-    "termsAndPolicies": "Terms and policies"
+    "termsAndPolicies": "Terms and policies",
+    "howBuyingWorks": "How buying works"
   },
   "policyDocument": {
     "accountTerms": "Account terms",

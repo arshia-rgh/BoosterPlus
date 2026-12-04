@@ -1,5 +1,9 @@
 import { useI18n } from "../i18n/provider";
+import { Trans } from "react-i18next";
+import { ListSkeleton } from "../ui/list-rows";
 import { Confirmation } from "../ui/form-validation";
+import { PhoneEditNote } from "./editor-lock";
+import { IdentityRef } from "../ui/identity-ref";
 import { LocalTime } from "../ui/local-time";
 import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "../portal-router";
@@ -10,7 +14,7 @@ import { Form, Text, value } from "../identity/identity";
 import { Action, ErrorNotice, Text as Field } from "../catalog/controls";
 import { useResource } from "../orders/resource";
 function OwnerReview() {
-  const { t } = useI18n("admin");
+  const { t, i18n } = useI18n("admin");
   const [params, setParams] = useSearchParams();
   const names = ["actor", "action", "target", "from", "to"] as const;
   const applied = Object.fromEntries(
@@ -30,6 +34,8 @@ function OwnerReview() {
   });
   const audits = useResource(`/admin/audit?${query.toString()}`, auditsSchema);
   const requests = useResource("/admin/recoveries", recoveriesSchema);
+  const settled =
+    (!!audits.data || !!audits.error) && (!!requests.data || !!requests.error);
   const recoveryHeading = useRef<HTMLHeadingElement>(null);
   const pendingRecoveryFocus = useRef(false);
   const [completedRecovery, setCompletedRecovery] = useState<{
@@ -110,173 +116,222 @@ function OwnerReview() {
         {t("governance.refreshAudit", { defaultValue: "Refresh audit" })}
       </Action>
       <ErrorNotice error={audits.error} />
-      {audits.loading && (
-        <p role="status">
-          {t("governance.loadingAuditEvidence", {
+      {/* Round 12 (L3): one skeleton until both first reads answer, and
+          nothing below it painted. The audit list used to arrive and push
+          the recovery requests down after first paint (CLS 0.01–0.04). */}
+      {!settled ? (
+        <ListSkeleton
+          label={t("governance.loadingAuditEvidence", {
             defaultValue: "Loading audit evidence…",
           })}
-        </p>
-      )}
-      {audits.data && !audits.error && (
+          variant="rows"
+        />
+      ) : (
         <>
-          {!audits.data.audits.length && (
-            <p>
-              {t("governance.noAuditEntriesMatchTheseFilters", {
-                defaultValue: "No audit entries match these filters.",
+          {audits.loading && (
+            <p role="status" className="ui-visually-hidden">
+              {t("governance.loadingAuditEvidence", {
+                defaultValue: "Loading audit evidence…",
               })}
             </p>
           )}
-          <ol className="audit-list">
-            {audits.data.audits.map((entry) => (
-              <li key={entry.id}>
-                <strong>{entry.action}</strong> ·{" "}
-                <time dateTime={entry.created_at}>
-                  <LocalTime value={entry.created_at} />
-                </time>
+          {audits.data && !audits.error && (
+            <>
+              {!audits.data.audits.length && (
                 <p>
-                  {t("admin:governance.actorTarget", {
-                    defaultValue: "Actor: {{actor}} · Target: {{target}}",
-                    actor:
-                      entry.actor_id ||
-                      entry.actor_reference ||
-                      t("admin:copy.system", { defaultValue: "System" }),
-                    target:
-                      entry.target_id ||
-                      t("admin:copy.notApplicable", {
-                        defaultValue: "Not applicable",
-                      }),
+                  {t("governance.noAuditEntriesMatchTheseFilters", {
+                    defaultValue: "No audit entries match these filters.",
                   })}
                 </p>
-              </li>
-            ))}
-          </ol>
-          <div className="catalog-actions">
-            {params.get("after") && (
-              <Link
-                to={`?${new URLSearchParams({ view: "audit", ...applied }).toString()}`}
-              >
-                {t("governance.newestAuditEntries", {
-                  defaultValue: "Newest audit entries",
-                })}
-              </Link>
-            )}
-            {audits.data.next && (
-              <Link
-                to={`?${new URLSearchParams({ view: "audit", ...applied, after: audits.data.next }).toString()}`}
-              >
-                {t("governance.olderAuditEntries", {
-                  defaultValue: "Older audit entries",
-                })}
-              </Link>
-            )}
-          </div>
-        </>
-      )}
-      <h3 ref={recoveryHeading} tabIndex={-1}>
-        {t("governance.accountRecoveryRequests", {
-          defaultValue: "Account recovery requests",
-        })}
-      </h3>
-      <p>
-        {t("governance.verifyOwnershipUsingIndependentEvidenceBeforeApproval", {
-          defaultValue:
-            "Verify ownership using independent evidence before approval. A code sent to a new address is insufficient. Keep evidence in your restricted support case; record only its reference here. Approval disconnects Google and revokes sessions. It preserves suspension and the authenticator.",
-        })}
-      </p>
-      <Action disabled={requests.loading} onClick={requests.reload}>
-        {t("governance.loadRecoveryRequests", {
-          defaultValue: "Load recovery requests",
-        })}
-      </Action>
-      {completedRecovery && <p role="status">{completedRecovery.message}</p>}
-      <ErrorNotice error={requests.error} />
-      {requests.loading && (
-        <p role="status">
-          {t("governance.loadingRecoveryRequests", {
-            defaultValue: "Loading recovery requests…",
-          })}
-        </p>
-      )}
-      {requests.data?.recoveries.length === 0 && (
-        <p>
-          {t("governance.noPendingRecoveryRequests", {
-            defaultValue: "No pending recovery requests.",
-          })}
-        </p>
-      )}
-      {(requests.error ? [] : (requests.data?.recoveries ?? []))
-        .filter((entry) => entry.id !== completedRecovery?.id)
-        .map((entry) => (
-          <Form
-            key={entry.id}
-            title={t("admin:governance.recoveryFor", {
-              defaultValue: "Recovery for {{user}}",
-              user: entry.user_id,
+              )}
+              <ol className="audit-list">
+                {audits.data.audits.map((entry) => (
+                  <li key={entry.id}>
+                    <strong>{entry.action}</strong> ·{" "}
+                    <time dateTime={entry.created_at}>
+                      <LocalTime value={entry.created_at} />
+                    </time>
+                    <p>
+                      {t("admin:governance.actorTarget", {
+                        defaultValue: "Actor: {{actor}} · Target: {{target}}",
+                        actor:
+                          entry.actor_id ||
+                          entry.actor_reference ||
+                          t("admin:copy.system", { defaultValue: "System" }),
+                        target:
+                          entry.target_id ||
+                          t("admin:copy.notApplicable", {
+                            defaultValue: "Not applicable",
+                          }),
+                      })}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+              <div className="catalog-actions">
+                {params.get("after") && (
+                  <Link
+                    to={`?${new URLSearchParams({ view: "audit", ...applied }).toString()}`}
+                  >
+                    {t("governance.newestAuditEntries", {
+                      defaultValue: "Newest audit entries",
+                    })}
+                  </Link>
+                )}
+                {audits.data.next && (
+                  <Link
+                    to={`?${new URLSearchParams({ view: "audit", ...applied, after: audits.data.next }).toString()}`}
+                  >
+                    {t("governance.olderAuditEntries", {
+                      defaultValue: "Older audit entries",
+                    })}
+                  </Link>
+                )}
+              </div>
+            </>
+          )}
+          <h3 ref={recoveryHeading} tabIndex={-1}>
+            {t("governance.accountRecoveryRequests", {
+              defaultValue: "Account recovery requests",
             })}
-            label={t("governance.resolveRecovery", {
-              defaultValue: "Resolve recovery",
+          </h3>
+          <p>
+            {t(
+              "governance.verifyOwnershipUsingIndependentEvidenceBeforeApproval",
+              {
+                defaultValue:
+                  "Verify ownership using independent evidence before approval. A code sent to a new address is insufficient. Keep evidence in your restricted support case; record only its reference here. Approval disconnects Google and revokes sessions. It preserves suspension and the authenticator.",
+              },
+            )}
+          </p>
+          <Action disabled={requests.loading} onClick={requests.reload}>
+            {t("governance.loadRecoveryRequests", {
+              defaultValue: "Load recovery requests",
             })}
-            submit={async (data) => {
-              const approve = value(data, "decision") === "approve";
-              await command(
-                "/admin/recoveries/" +
-                  encodeURIComponent(entry.id) +
-                  "/resolve",
-                {
-                  approve,
-                  case_reference: value(data, "reference"),
-                },
-              );
-              pendingRecoveryFocus.current = true;
-              setCompletedRecovery({
-                id: entry.id,
-                message: approve
-                  ? t("admin:governance.approved", {
-                      defaultValue: "Recovery for {{user}} approved.",
-                      user: entry.user_id,
-                    })
-                  : t("admin:governance.rejected", {
-                      defaultValue: "Recovery for {{user}} rejected.",
-                      user: entry.user_id,
-                    }),
-              });
-              requests.reload();
-            }}
-          >
-            <p>
-              {t("admin:governance.destination", {
-                defaultValue: "Requested destination: {{email}}",
-                email: entry.new_email,
+          </Action>
+          {completedRecovery && (
+            <p role="status">{completedRecovery.message}</p>
+          )}
+          <ErrorNotice error={requests.error} />
+          {requests.data?.recoveries.length ? <PhoneEditNote /> : null}
+          {requests.loading && (
+            <p role="status" className="ui-visually-hidden">
+              {t("governance.loadingRecoveryRequests", {
+                defaultValue: "Loading recovery requests…",
               })}
             </p>
-            <Text
-              name="reference"
-              label={t("governance.independentSupportCaseReference", {
-                defaultValue: "Independent support case reference",
+          )}
+          {requests.data?.recoveries.length === 0 && (
+            <p>
+              {t("governance.noPendingRecoveryRequests", {
+                defaultValue: "No pending recovery requests.",
               })}
-              maxLength={64}
-            />
-            <label>
-              {t("admin:governance.decision", { defaultValue: "Decision" })}
-              <select name="decision" defaultValue="reject">
-                <option value="reject">
-                  {t("governance.reject", { defaultValue: "Reject" })}
-                </option>
-                <option value="approve">
-                  {t("governance.approveAfterIndependentReview", {
-                    defaultValue: "Approve after independent review",
-                  })}
-                </option>
-              </select>
-            </label>
-            <Confirmation>
-              {t("governance.iReviewedOwnershipEvidenceAndRecordedThe", {
-                defaultValue:
-                  "I reviewed ownership evidence and recorded the case",
-              })}
-            </Confirmation>
-          </Form>
-        ))}
+            </p>
+          )}
+          {(requests.error ? [] : (requests.data?.recoveries ?? []))
+            .filter((entry) => entry.id !== completedRecovery?.id)
+            .map((entry) => (
+              // Round 11 (J2): no recovery decision on an admin phone; the
+              // request itself stays readable.
+              <div key={entry.id}>
+                <p data-phone-only className="admin-recovery-summary">
+                  <Trans
+                    i18n={i18n}
+                    t={t}
+                    i18nKey="admin:governance.phoneSummary"
+                    defaults="Recovery for <ref/>: requested destination {{email}}."
+                    values={{ email: entry.new_email }}
+                    components={{
+                      ref: (
+                        <IdentityRef
+                          kind={t("admin:copy.account", {
+                            defaultValue: "Account",
+                          })}
+                          id={entry.user_id}
+                        />
+                      ),
+                    }}
+                  />
+                </p>
+                <div data-edit-entry>
+                  <Form
+                    title={t("admin:governance.recoveryFor", {
+                      defaultValue: "Recovery for {{user}}",
+                      user: entry.user_id,
+                    })}
+                    label={t("governance.resolveRecovery", {
+                      defaultValue: "Resolve recovery",
+                    })}
+                    submit={async (data) => {
+                      const approve = value(data, "decision") === "approve";
+                      await command(
+                        "/admin/recoveries/" +
+                          encodeURIComponent(entry.id) +
+                          "/resolve",
+                        {
+                          approve,
+                          case_reference: value(data, "reference"),
+                        },
+                      );
+                      pendingRecoveryFocus.current = true;
+                      setCompletedRecovery({
+                        id: entry.id,
+                        message: approve
+                          ? t("admin:governance.approved", {
+                              defaultValue: "Recovery for {{user}} approved.",
+                              user: entry.user_id,
+                            })
+                          : t("admin:governance.rejected", {
+                              defaultValue: "Recovery for {{user}} rejected.",
+                              user: entry.user_id,
+                            }),
+                      });
+                      requests.reload();
+                    }}
+                  >
+                    <p>
+                      {t("admin:governance.destination", {
+                        defaultValue: "Requested destination: {{email}}",
+                        email: entry.new_email,
+                      })}
+                    </p>
+                    <Text
+                      name="reference"
+                      label={t("governance.independentSupportCaseReference", {
+                        defaultValue: "Independent support case reference",
+                      })}
+                      maxLength={64}
+                    />
+                    <label>
+                      {t("admin:governance.decision", {
+                        defaultValue: "Decision",
+                      })}
+                      <select name="decision" defaultValue="reject">
+                        <option value="reject">
+                          {t("governance.reject", { defaultValue: "Reject" })}
+                        </option>
+                        <option value="approve">
+                          {t("governance.approveAfterIndependentReview", {
+                            defaultValue: "Approve after independent review",
+                          })}
+                        </option>
+                      </select>
+                    </label>
+                    <Confirmation>
+                      {t(
+                        "governance.iReviewedOwnershipEvidenceAndRecordedThe",
+                        {
+                          defaultValue:
+                            "I reviewed ownership evidence and recorded the case",
+                        },
+                      )}
+                    </Confirmation>
+                  </Form>
+                </div>
+              </div>
+            ))}
+        </>
+      )}
     </section>
   );
 }

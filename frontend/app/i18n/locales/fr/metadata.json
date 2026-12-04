@@ -224,7 +224,8 @@
     "yourPurchaseReviews": "Vos avis d’achat"
   },
   "submissionNew": {
-    "submitAnAccount": "Soumettre un compte"
+    "submitAnAccount": "Soumettre un compte",
+    "backToSelling": "Vendre"
   },
   "discountsAdminRequest": {
     "sellerDiscountRequest": "Demande de réduction du vendeur"
@@ -247,7 +248,7 @@
   "home": {
     "title": "PLAYORA Games | Recharges, boosting et comptes de jeu",
     "description": "Achetez des recharges, découvrez les services de boosting et parcourez les comptes de jeu sur PLAYORA Games. Consultez les jeux disponibles, les prix et les modalités de livraison.",
-    "imageAlt": "Miya, Illidan et Ahri dans le temple fantastique vert de PLAYORA"
+    "shareImageAlt": "Un tas de gemmes bleu cyan à côté d’une carte de compte de jeu sombre, avec un mince trait de lumière jade, sur un fond vert foncé"
   },
   "contact": {
     "description": "Contactez l’équipe PLAYORA par email, retrouvez nos réseaux sociaux ou ouvrez vos messages privés."
@@ -287,6 +288,6 @@
     "account": "Votre compte"
   },
   "games": {
-    "description": "Parcourez les jeux publiés, les services de boosting sur mesure et les forfaits prédéfinis."
+    "description": "Parcourez les jeux PLAYORA, les boosts sur mesure et les forfaits de rang prédéfinis."
   }
 }

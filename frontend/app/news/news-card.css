@@ -73,7 +73,6 @@
     html .news-card.immersive-card:hover {
       border-color: var(--line-control);
       box-shadow: none;
-      translate: 0 -2px;
     }
     /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
     /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- predates the M13 lint; flatten with this family */
@@ -85,9 +84,7 @@
   }
   /* stylelint-disable playora/selector-element-outside-base -- predates the M13 lint; flatten with this family */
   html .news-card.immersive-card {
-    transition:
-      translate var(--dur-fast) var(--ease-standard),
-      border-color var(--dur-fast) var(--ease-standard);
+    transition: border-color var(--dur-fast) var(--ease-standard);
   }
   /* stylelint-enable playora/selector-element-outside-base */
 
@@ -105,11 +102,11 @@
       grid-column: 1 / -1;
     }
   }
-  /* One lead card over 8 columns beside two stacked cards, then three
-     columns (04 §8.1). */
+  /* One lead card over two tracks beside two stacked cards (04 §8.1), on
+     the P-2 auto-fit tracks rather than a three-column cap (AE9). */
   @media (min-width: 1024px) {
     .news-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
       gap: var(--space-5);
     }
     .news-grid > [data-lead] {
@@ -123,4 +120,42 @@
     }
     /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
   }
+}
+
+/* R-073 and P-2: an article without its own image is a text-led card: the
+   typographic plate (category, headline), then the title, the date and the
+   read time, with no gradient and no picture. */
+@layer features {
+  /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- matches the html-prefixed news-card rules above, which it overrides */
+  /* AE3: no overlay frame (border, fill, radius), so the copy sits at the
+     same inset as the shop and account tiles. */
+  html .news-card.immersive-card[data-text-led] {
+    min-block-size: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  /* P-2: a text-led card is a plate card; its copy sits under the plate. */
+  html .news-card[data-text-led] > .immersive-copy {
+    align-self: stretch;
+    justify-content: flex-start;
+    padding: 0;
+    background: none;
+  }
+  /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
+  /* AE3: a plated card never spans as the lead (it has no picture to fill
+     the space), and cards keep their own height. */
+  .news-grid {
+    align-items: start;
+  }
+  .news-grid > [data-lead][data-text-led] {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- overrides the lead title size above */
+  html .news-grid > .news-card[data-lead][data-text-led] .immersive-title {
+    font-size: var(--fs-h3);
+    line-height: 1.3;
+  }
+  /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
 }

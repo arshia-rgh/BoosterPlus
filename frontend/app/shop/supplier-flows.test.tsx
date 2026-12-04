@@ -49,7 +49,7 @@ function mount(kind: "purchase" | "delivery" = "purchase", admin = false) {
   const router = createMemoryRouter(
     [
       { path: "/games/:slug/shop/:id", element: <View /> },
-      { path: "/orders/:id", element: <h1>Payment destination</h1> },
+      { path: "/orders/:id/:section?", element: <h1>Payment destination</h1> },
       { path: "/terms", element: <h1>Terms destination</h1> },
     ],
     { initialEntries: ["/games/example/shop/synthetic-product"] },
@@ -179,7 +179,10 @@ it("recovers uncertain reservation using its exact original request after quote 
   vi.useRealTimers();
   await screen.findByText("Payment destination");
   expect(vi.mocked(post).mock.calls[2]?.[1]).toEqual(original);
-  expect(router.state.location.search).toBe("?section=payment");
+  // 03 §3.1: the Payment path, with the focus state for its heading.
+  expect(router.state.location.pathname).toMatch(/^\/orders\/[^/]+\/payment$/);
+  expect(router.state.location.search).toBe("");
+  expect(router.state.location.state).toEqual({ focusPayment: true });
 });
 it("invalidates a quote and protected draft when the published release changes", async () => {
   mount();
@@ -508,7 +511,8 @@ it("shows the same customer success after manual completion without operational 
   ).not.toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Open messages" })).toHaveAttribute(
     "href",
-    "/orders/synthetic-order?section=messages",
+    // 03 §3.1: the customer order section is a path (round 8, F8).
+    "/orders/synthetic-order/messages",
   );
   expect(post).not.toHaveBeenCalled();
 });
@@ -657,4 +661,38 @@ it("states a failed price check beside Review order, not in the field summary", 
   // Right after the action, never above the delivery details.
   expect(action.nextElementSibling).toBe(note);
   expect(document.querySelector(".catalog-issues")).toBeNull();
+});
+it("returns focus to Review order on Close, and to the first field on Back (Y3)", async () => {
+  mount();
+  fireEvent.change(screen.getByLabelText("Player ID"), {
+    target: { value: "private-player" },
+  });
+  fireEvent.change(screen.getByLabelText("Server"), {
+    target: { value: "eu" },
+  });
+  fireEvent.change(screen.getByLabelText("Game password"), {
+    target: { value: "private-password" },
+  });
+  const opener = screen.getByRole("button", { name: "Review order" });
+  // A keyboard user: the opener has focus when the review opens.
+  opener.focus();
+  fireEvent.click(opener);
+  await screen.findByRole("heading", { name: "Review your order" });
+  fireEvent.click(screen.getByRole("button", { name: "Close form" }));
+  await waitFor(() => {
+    expect(
+      screen.queryByRole("heading", { name: "Review your order" }),
+    ).not.toBeInTheDocument();
+  });
+  // Close returns focus to Review order, not into the form's first field.
+  await waitFor(() => {
+    expect(screen.getByRole("button", { name: "Review order" })).toHaveFocus();
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Review order" }));
+  await screen.findByRole("heading", { name: "Review your order" });
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  // Back returns to edit: the form's first field (Quantity) takes focus.
+  await waitFor(() => {
+    expect(screen.getByLabelText(/^Quantity/)).toHaveFocus();
+  });
 });

@@ -19,6 +19,8 @@ import {
   GamePage,
   PackagePage,
 } from "../../../app/catalog/public";
+import { GameAccounts } from "../../../app/catalog/game-accounts";
+import { GameShop } from "../../../app/shop/public";
 import Checkout from "../../../app/payments/checkout";
 import { detailSchema } from "../../../app/orders/model";
 import AdminOrderWorkspace from "../../../app/orders/admin-workspace";
@@ -162,6 +164,10 @@ const router = createBrowserRouter([
             loader: () => release,
             Component: PackagePage,
           },
+          // D8: the accounts and shop sections have their own paths, as in
+          // routes/game-accounts.tsx and routes/game-shop.tsx.
+          { path: "accounts", loader: () => release, Component: GameAccounts },
+          { path: "shop", loader: () => release, Component: GameShop },
         ],
       },
       { path: "/admin/orders/:id", Component: AdminOrderWorkspace },

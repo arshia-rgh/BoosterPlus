@@ -230,8 +230,7 @@ export function saleNextStep(
         defaultValue: "A buyer is checking out",
       }),
       t("sellingProgress.theAccountIsReservedWhileTheirPayment", {
-        defaultValue:
-          "The account is reserved while their payment is completed.",
+        defaultValue: "The account is reserved while they pay.",
       }),
       "agreement",
       t("sellingProgress.viewSaleAgreement", {
@@ -244,7 +243,7 @@ export function saleNextStep(
     return step(
       t("sellingProgress.liveInAccounts", { defaultValue: "Live in Accounts" }),
       t("sellingProgress.thePublishedListingIsAvailableForBuyers", {
-        defaultValue: "The published listing is available for buyers.",
+        defaultValue: "Buyers can find and buy it now.",
       }),
       "listing",
       t("sellingProgress.viewListing", { defaultValue: "View listing" }),
@@ -254,11 +253,11 @@ export function saleNextStep(
   if (p.listing_state === "unavailable")
     return step(
       t("sellingProgress.listingPausedWithThisGame", {
-        defaultValue: "Listing paused with this game",
+        defaultValue: "Listing paused for this game",
       }),
       t("sellingProgress.theListingIsPublishedButAccountSales", {
         defaultValue:
-          "The listing is published, but account sales for this game are unavailable.",
+          "The listing is still published, but account sales for this game are unavailable right now.",
       }),
       admin ? "catalog" : "messages",
       admin
@@ -603,11 +602,11 @@ export function SaleProgress({
   if (resource.error)
     return (
       <section className="sale-progress sale-progress-error">
-        <h3>
+        <h2 className="section-heading">
           {t("sellingProgress.saleProgressUnavailable", {
             defaultValue: "Sale progress unavailable",
           })}
-        </h3>
+        </h2>
         <ErrorNotice
           error={resource.error}
           message={t("sellingProgress.nextStepUnavailable", {
@@ -693,32 +692,40 @@ export function SaleProgress({
             actor: actorLabel(next.actor, t),
           })}
         </p>
-        <h3>{next.title}</h3>
+        <h2 className="section-heading">{next.title}</h2>
         <p>{next.body}</p>
-        {edit && next.section === "details" ? (
-          <Action onClick={edit}>{next.label}</Action>
-        ) : next.section === "listing" && admin && !p.listing_id ? (
-          <PrepareListing offerID={p.offer_id} submissionID={id} />
-        ) : (
-          <Link
-            className={
-              !admin && next.actor !== "You" ? "context-back" : "button compact"
-            }
-            to={destination(next.section)}
-            state={next.section === "listing" ? listingContext : location.state}
-            preventScrollReset
-          >
-            {next.label}
-          </Link>
-        )}
+        {/* Round 11 (J2): the next step's action is not offered on an admin
+            phone (the hiding rule is the admin shell's, so sellers keep it). */}
+        <span data-edit-entry>
+          {edit && next.section === "details" ? (
+            <Action onClick={edit}>{next.label}</Action>
+          ) : next.section === "listing" && admin && !p.listing_id ? (
+            <PrepareListing offerID={p.offer_id} submissionID={id} />
+          ) : (
+            <Link
+              className={
+                !admin && next.actor !== "You"
+                  ? "context-back"
+                  : "button compact"
+              }
+              to={destination(next.section)}
+              state={
+                next.section === "listing" ? listingContext : location.state
+              }
+              preventScrollReset
+            >
+              {next.label}
+            </Link>
+          )}
+        </span>
       </div>
       {p.offer_state === "accepted" && blockers.length > 0 && (
         <div className="sale-blockers">
-          <h4>
+          <h3 className="subsection-heading">
             {t("sellingProgress.beforeThisAccountCanGoLive", {
               defaultValue: "Before this account can go live",
             })}
-          </h4>
+          </h3>
           <ul>
             {blockers.map((code) => {
               const item = publicationBlocker(code, admin, p.payout_state, t);
@@ -764,7 +771,8 @@ export function SaleProgress({
       {admin && (
         <button
           type="button"
-          className="sale-refresh"
+          className="sale-refresh btn"
+          data-variant="quiet"
           disabled={resource.loading}
           onClick={resource.reload}
         >
@@ -810,11 +818,11 @@ export function ListingReadiness({
   if (resource.error)
     return (
       <section className="sale-progress sale-progress-error">
-        <h3>
+        <h2 className="section-heading">
           {t("sellingProgress.publicationStatusUnavailable", {
             defaultValue: "Publication status unavailable",
           })}
-        </h3>
+        </h2>
         <ErrorNotice error={resource.error} />
         <Action onClick={resource.reload}>
           {t("sellingProgress.retryPublicationStatus", {
@@ -843,11 +851,11 @@ export function ListingReadiness({
       })}
     >
       <div className="sale-blockers">
-        <h3>
+        <h2 className="section-heading">
           {t("sellingProgress.beforePublishing", {
             defaultValue: "Before publishing",
           })}
-        </h3>
+        </h2>
         <ul>
           {external.map((code) => {
             const b = publicationBlocker(

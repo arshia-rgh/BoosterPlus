@@ -2,7 +2,13 @@ import { AccountTerm } from "./owned-terms";
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
 import { CurrencyAmount, DiscountedPrice } from "../ui/price";
-import { useId, type ReactNode } from "react";
+import { TitleText } from "../ui/title-text";
+import {
+  AccountPlate,
+  AccountTypeCard,
+  ownScreenshots,
+} from "./account-type-card";
+import { useId, useState, type ReactNode } from "react";
 import { Link } from "../portal-router";
 import { BuyerBreakdown } from "./commission-fields";
 import AccountGallery, {
@@ -21,6 +27,9 @@ import {
   listedSkinsNote,
   supersededCount,
 } from "./account-summary";
+import { joinSeparators } from "../ui/separators";
+// Re-exported for existing callers (round 8 N-8).
+export { joinSeparators };
 
 export function AccountFacts({
   listing,
@@ -134,61 +143,84 @@ export function AccountCard({
 }) {
   const { t, i18n } = useI18n("resale");
   const titleID = useId();
-  const image = preview ? previewImage : listing.images[0];
+  // R-070: shared key art is a stand-in, never the account's screenshot.
+  // Owner, 29 November 2026: a public card shows the listing's own
+  // thumbnail in its plate; without one (or when it fails) the typographic
+  // plate stands in.
+  const image = preview ? previewImage : undefined;
+  const shot = ownScreenshots(listing.images)[0];
+  const [shotFailed, setShotFailed] = useState(false);
+  const videoChip = listing.video && (
+    <span className="account-video-chip">
+      <Trans
+        i18n={i18n}
+        t={t}
+        i18nKey="accountPresentation.video"
+        defaults="<content/> Video"
+        values={{}}
+        components={{ content: <MediaGlyph kind="play" /> }}
+      />
+    </span>
+  );
   return (
-    <article className="account-card immersive-card" aria-labelledby={titleID}>
-      <div
-        className="account-card-media immersive-media aperture"
-        data-size="card"
-      >
-        {listing.video && (
-          <span className="account-video-chip">
-            <Trans
-              i18n={i18n}
-              t={t}
-              i18nKey="accountPresentation.video"
-              defaults="<content/> Video"
-              values={{}}
-              components={{ content: <MediaGlyph kind="play" /> }}
-            />
-          </span>
-        )}
-        {image ? (
+    <article
+      className={
+        preview
+          ? "account-card immersive-card"
+          : "account-card immersive-card plate-card"
+      }
+      aria-labelledby={titleID}
+    >
+      {!preview && shot && !shotFailed ? (
+        <div className="tile-plate tile-plate-photo">
+          {videoChip && <span className="tile-plate-marker">{videoChip}</span>}
           <AccountImage
-            key={image}
-            src={image}
-            title={
-              preview
-                ? t("accountPresentation.titleImage", {
-                    defaultValue: "{{title}} — title image",
-                    title: listing.product.title,
-                  })
-                : t("accountPresentation.listingImage", {
-                    defaultValue: "{{title}} — listing preview",
-                    title: listing.product.title,
-                  })
-            }
+            key={shot}
+            src={shot}
+            title={t("accountPresentation.titleImage", {
+              defaultValue: "{{title}} — title image",
+              title: listing.product.title,
+            })}
+            onFail={() => {
+              setShotFailed(true);
+            }}
           />
-        ) : (
-          <AccountImagePlaceholder
-            game={listing.game}
-            message={
-              preview &&
-              (listing.product.media_ids.length || listing.product.thumbnail_id)
-                ? t("accountPresentation.previewImageNotLoaded", {
-                    defaultValue: "Preview image not loaded",
-                  })
-                : t("accountPresentation.noAccountScreenshot", {
-                    defaultValue: "No account screenshot",
-                  })
-            }
-          />
-        )}
-      </div>
+        </div>
+      ) : !preview ? (
+        <AccountPlate listing={listing} marker={videoChip} />
+      ) : (
+        <div
+          className="account-card-media immersive-media aperture"
+          data-size="card"
+        >
+          {videoChip}
+          {image ? (
+            <AccountImage
+              key={image}
+              src={image}
+              title={t("accountPresentation.titleImage", {
+                defaultValue: "{{title}} — title image",
+                title: listing.product.title,
+              })}
+            />
+          ) : listing.product.media_ids.length ||
+            listing.product.thumbnail_id ? (
+            <AccountImagePlaceholder
+              game={listing.game}
+              message={t("accountPresentation.previewImageNotLoaded", {
+                defaultValue: "Preview image not loaded",
+              })}
+            />
+          ) : (
+            <AccountTypeCard listing={listing} />
+          )}
+        </div>
+      )}
       <div className="account-card-body immersive-copy">
         <p className="account-game-label">{listing.game}</p>
         <Heading id={titleID} className="immersive-title">
-          {listing.product.title}
+          {/* AE5: a wrapped title never starts a line with "·". */}
+          <TitleText text={listing.product.title} />
         </Heading>
         <AccountFacts listing={listing} />
         {listing.product.selling_point && (
@@ -509,7 +541,7 @@ export function AccountTitle({ listing }: { listing: PublicListing }) {
   return (
     <header className="account-detail-title">
       <p className="account-game-label">{listing.game}</p>
-      <h3>{listing.product.title}</h3>
+      <h3>{joinSeparators(listing.product.title)}</h3>
     </header>
   );
 }
@@ -555,14 +587,30 @@ export function ProductTerms({
             defaultValue: "Account gallery",
           })}
         >
-          {gallery ?? (
-            <AccountGallery
-              images={listing.images}
-              title={listing.product.title}
-              thumbnail={listing.thumbnail}
-              video={listing.video}
-            />
-          )}
+          {gallery ??
+            // R-070: without its own screenshots or video the listing shows
+            // the typographic card, never shared key art.
+            (ownScreenshots(listing.images).length || listing.video ? (
+              <AccountGallery
+                images={ownScreenshots(listing.images)}
+                title={listing.product.title}
+                thumbnail={listing.thumbnail}
+                video={listing.video}
+                fallback={
+                  <AccountTypeCard
+                    listing={listing}
+                    size="detail"
+                    accepted={accepted}
+                  />
+                }
+              />
+            ) : (
+              <AccountTypeCard
+                listing={listing}
+                size="detail"
+                accepted={accepted}
+              />
+            ))}
         </div>
         <div className="account-detail-summary">
           <header hidden={review} className="account-detail-title">
@@ -572,7 +620,7 @@ export function ProductTerms({
                 game: listing.game,
               })}
             </p>
-            <Title>{listing.product.title}</Title>
+            <Title>{joinSeparators(listing.product.title)}</Title>
           </header>
           <div hidden={review} className="account-profile">
             <AccountFacts listing={listing} accepted={accepted} />

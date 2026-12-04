@@ -1,3 +1,4 @@
+import "../../tests/dialog";
 import {
   act,
   fireEvent,
@@ -10,6 +11,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, it, vi } from "vitest";
 import { useResource } from "../orders/resource";
 import { ReviewList, ReviewDetail } from "./pages";
+import { PageDocumentTitle, PageTitleProvider } from "../ui/page-header";
 vi.mock("../orders/resource", () => ({ useResource: vi.fn() }));
 it("preserves filtered return and moderation draft through local review sections", async () => {
   const review = {
@@ -69,10 +71,21 @@ it("preserves filtered return and moderation draft through local review sections
   expect(
     await screen.findByLabelText("Internal moderation explanation"),
   ).toHaveValue("Private pending explanation");
-  fireEvent.click(screen.getByRole("link", { name: /Back to review list/ }));
-  await screen.findByText("Keep your review drafts?");
+  // Round 14 (S4): one way back. On admin it is the breadcrumb (with the
+  // list's filter, admin/shell.test.tsx); the record adds no second link,
+  // and Refresh is quiet in the meta line.
+  expect(
+    screen.queryByRole("link", { name: /Back to review list/ }),
+  ).not.toBeInTheDocument();
+  expect(
+    document.querySelector(".record-status button[data-variant=quiet]"),
+  ).toHaveTextContent("Refresh review");
+  void router.navigate("/admin/reviews?state=pending&after=cursor");
+  await screen.findByText("Leave without saving these changes?");
+  // The dialog's button can become accessible a moment after its text when
+  // the whole suite runs in parallel.
   fireEvent.click(
-    screen.getByRole("button", { name: "Discard drafts and leave" }),
+    await screen.findByRole("button", { name: "Leave without saving" }),
   );
   await waitFor(() => {
     expect(router.state.location.search).toBe("?state=pending&after=cursor");
@@ -128,12 +141,14 @@ it("hides but retains moderation drafts during failed refresh and requires expli
   expect(
     screen.getByLabelText("Internal moderation explanation"),
   ).not.toBeVisible();
+  expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
   failed = false;
   newer = true;
   await act(async () => {
     await router.navigate("/admin/reviews/review-one?section=overview");
   });
   await screen.findByText(/This review has a newer revision/);
+  expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   expect(screen.getByLabelText("Internal moderation explanation")).toHaveValue(
     "Preserved note",
   );
@@ -224,3 +239,158 @@ it("lists the moderation queue as a table with status views, staff tones and rec
     screen.queryByRole("button", { name: /Publish|Hide|Reject/ }),
   ).toBeNull();
 });
+
+it.each([false, true])(
+  "keeps its review header and filtered return through a failed read and retry (admin=%s)",
+  async (admin) => {
+    const id = "730280b5-4e7a-4000-8000-000000000001";
+    const review = {
+      id,
+      order_id: "order-one",
+      version: 1,
+      game: "Fixture game",
+      slug: "fixture",
+      state: "pending",
+      rating: 4,
+      created_at: "2026-09-28T00:00:00Z",
+      updated_at: "2026-09-28T00:00:00Z",
+    };
+    let loading = true;
+    let error: Error | null = null;
+    const reload = vi.fn();
+    vi.mocked(useResource).mockImplementation((path) => ({
+      data:
+        loading || error
+          ? null
+          : path.includes("history")
+            ? { revisions: [] }
+            : {
+                review,
+                body: "Customer feedback",
+                answers: {},
+                policy: {
+                  release_id: "release",
+                  policy: { content: "Policy", fields: [], rules: [] },
+                  references: [],
+                },
+                response: "",
+              },
+      loading,
+      error,
+      reload,
+    }));
+    const base = admin ? "/admin/reviews" : "/reviews";
+    const listState = { reviewSearch: "state=pending" };
+    const router = createMemoryRouter(
+      [
+        {
+          path: base + "/:id",
+          element: (
+            <PageTitleProvider>
+              <PageDocumentTitle fallback="Moderate purchase review" />
+              <ReviewDetail admin={admin} />
+            </PageTitleProvider>
+          ),
+        },
+      ],
+      { initialEntries: [{ pathname: `${base}/${id}`, state: listState }] },
+    );
+    render(<RouterProvider router={router} />);
+    const heading = await screen.findByRole("heading", { level: 1 });
+    expect(heading).toHaveTextContent(/^Review 730280b5$/);
+    const back = screen.queryByRole("link", { name: /Back to review list/ });
+    if (admin) expect(back).toBeNull();
+    else expect(back).toHaveAttribute("href", base + "?state=pending");
+    expect(screen.getByRole("status")).toHaveTextContent("Loading review…");
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    loading = false;
+    error = new Error("Service unavailable");
+    await act(async () => {
+      await router.navigate(`${base}/${id}?section=overview`, {
+        state: listState,
+      });
+    });
+    expect(screen.getByRole("heading", { level: 1 })).toBe(heading);
+    expect(screen.queryByRole("link", { name: /Back to review list/ })).toBe(
+      back,
+    );
+    expect(document.querySelector(".record-status .mono")).toBeNull();
+    const retry = screen.getByRole("button", { name: "Try again" });
+    retry.focus();
+    fireEvent.click(retry);
+    expect(reload).toHaveBeenCalledOnce();
+    expect(heading).toHaveFocus();
+    error = null;
+    await act(async () => {
+      await router.navigate(`${base}/${id}`, { state: listState });
+    });
+    expect(screen.getByRole("heading", { level: 1 })).toBe(heading);
+    expect(screen.queryByRole("link", { name: /Back to review list/ })).toBe(
+      back,
+    );
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(document.querySelector(".record-status .mono")).toHaveTextContent(
+      id,
+    );
+    expect(document.title).toBe("Review 730280b5 — PLAYORA");
+  },
+);
+
+it.each([
+  [false, "/orders/order-one/progress#purchase-review"],
+  [true, "/admin/orders/order-one?section=fulfillment#purchase-review"],
+])(
+  "links the review to its order's own review panel address (admin=%s, round 37)",
+  async (admin, href) => {
+    const id = "730280b5-4e7a-4000-8000-000000000001";
+    vi.mocked(useResource).mockImplementation((path) => ({
+      data: path.includes("history")
+        ? { revisions: [] }
+        : {
+            review: {
+              id,
+              order_id: "order-one",
+              version: 1,
+              game: "Fixture game",
+              slug: "fixture",
+              state: "published",
+              rating: 4,
+              created_at: "2026-09-28T00:00:00Z",
+              updated_at: "2026-09-28T00:00:00Z",
+            },
+            body: "Customer feedback",
+            answers: {},
+            policy: {
+              release_id: "release",
+              policy: { content: "Policy", fields: [], rules: [] },
+              references: [],
+            },
+            response: "",
+          },
+      loading: false,
+      error: null,
+      reload: vi.fn(),
+    }));
+    const base = admin ? "/admin/reviews" : "/reviews";
+    const router = createMemoryRouter(
+      [
+        {
+          path: base + "/:id",
+          element: (
+            <PageTitleProvider>
+              <ReviewDetail admin={admin} />
+            </PageTitleProvider>
+          ),
+        },
+      ],
+      { initialEntries: [`${base}/${id}`] },
+    );
+    render(<RouterProvider router={router} />);
+    const link = await screen.findByRole("link", {
+      name: admin
+        ? "Review original purchase"
+        : "Edit or withdraw from your purchase",
+    });
+    expect(link).toHaveAttribute("href", href);
+  },
+);

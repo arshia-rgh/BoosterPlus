@@ -18,7 +18,7 @@ import { ActionFields } from "../ui/action-fields";
 import { consentIssue } from "../orders/consent-issue";
 import { Button, Skeleton, StatusBadge } from "../ui/primitives";
 import "../ui/forms.css";
-import { DiscountedPrice, OfferTag, offLabel } from "../ui/price";
+import { DiscountedPrice, OfferTag, offLabel, percentLabel } from "../ui/price";
 
 const figuresSchema = z.object({
   buyer_total_minor: z.string(),
@@ -162,11 +162,11 @@ export default function SellerDiscount({ id }: { id: string }) {
       className="catalog-section seller-discount"
       aria-labelledby={`price-${id}`}
     >
-      <h3 id={`price-${id}`}>
+      <h2 id={`price-${id}`} className="section-heading">
         {t("sellerDiscount.priceAndDiscount", {
           defaultValue: "Price and discount",
         })}
-      </h3>
+      </h2>
       {message && <p role="status">{resolveMessage(message, t, locale)}</p>}
       <dl className="seller-discount-facts">
         <div>
@@ -343,11 +343,11 @@ function RequestCard({
         data-state="live"
         aria-labelledby={`live-${request.id}`}
       >
-        <h4 id={`live-${request.id}`}>
+        <h3 id={`live-${request.id}`} className="subsection-heading">
           {t("sellerDiscount.currentDiscount", {
             defaultValue: "Current discount",
           })}
-        </h4>
+        </h3>
         <p>
           <OfferTag>{offLabel(f.percent_off, t, locale)}</OfferTag>{" "}
           <StatusBadge tone="positive">
@@ -372,6 +372,7 @@ function RequestCard({
         {!confirming && <ErrorNotice error={error} />}
         {confirming && (
           <DiscountConfirmation
+            money
             title={t("sellerDiscount.removeDiscount", {
               defaultValue: "Remove discount?",
             })}
@@ -450,16 +451,14 @@ function RequestCard({
     );
   const onHold = request.view === "on_hold";
   return (
-    <section
-      className="seller-discount-card"
-      data-state={request.view}
-      aria-labelledby={`request-${request.id}`}
-    >
-      <h4 id={`request-${request.id}`}>
+    // Not a landmark: a sale can list more than one request, and each would
+    // be a second region with the same name (axe landmark-unique, as D13).
+    <div className="seller-discount-card" data-state={request.view}>
+      <h3 className="subsection-heading">
         {t("sellerDiscount.requestAwaitingReview", {
           defaultValue: "Request awaiting review",
         })}
-      </h4>
+      </h3>
       <p>
         <StatusBadge tone={onHold ? "info" : "warning"}>
           {onHold
@@ -480,8 +479,8 @@ function RequestCard({
         <p>
           {t("sellerDiscount.proposalSummary", {
             defaultValue:
-              "{{discount}} {{ending}}. Proposed buyer price: {{price}}; your payout would be {{payout}}. Sent {{date}}.",
-            discount: offLabel(request.percent, t, locale),
+              "{{discount}} off {{ending}}. Proposed buyer price: {{price}}; your payout would be {{payout}}. Sent {{date}}.",
+            discount: percentLabel(request.percent, locale),
             ending: ends,
             price: usd(f.if_approved.buyer_total_minor, locale),
             payout: usd(f.if_approved.net_minor, locale),
@@ -516,7 +515,7 @@ function RequestCard({
           defaultValue: "Withdraw request",
         })}
       </Button>
-    </section>
+    </div>
   );
 }
 
@@ -543,7 +542,7 @@ function EndedCard({ request }: { request: Request }) {
       "neutral",
       t("sellerDiscount.discountEnded", {
         defaultValue: "Your {{discount}} discount ended on {{date}}.",
-        discount: offLabel(request.percent, t, locale),
+        discount: percentLabel(request.percent, locale),
         date: day(request.ends_at, timeZone, locale),
       }),
     ],
@@ -552,7 +551,7 @@ function EndedCard({ request }: { request: Request }) {
       "neutral",
       t("sellerDiscount.discountRemoved", {
         defaultValue: "You removed your {{discount}} discount on {{date}}.",
-        discount: offLabel(request.percent, t, locale),
+        discount: percentLabel(request.percent, locale),
         date: day(request.removed_at, timeZone, locale),
       }),
     ],
@@ -736,11 +735,11 @@ function DiscountPanel({
   };
   return (
     <div className="seller-discount-panel form-panel">
-      <h4 ref={heading} tabIndex={-1}>
+      <h3 ref={heading} tabIndex={-1} className="subsection-heading">
         {t("sellerDiscount.requestADiscount", {
           defaultValue: "Request a discount",
         })}
-      </h4>
+      </h3>
       <p>
         {t("sellerDiscount.yourPriceChangesOnlyAfterPLAYORAApproves", {
           defaultValue: "Your price changes only after PLAYORA approves.",
@@ -915,9 +914,9 @@ function DiscountPanel({
           })}
           className="seller-discount-preview"
         >
-          <h5>
+          <h4>
             {t("sellerDiscount.ifApproved", { defaultValue: "If approved" })}
-          </h5>
+          </h4>
           <p className="quiet">
             {t("sellerDiscount.comparedWithYourOriginalAgreementYourCurrent", {
               defaultValue:

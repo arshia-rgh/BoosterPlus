@@ -5,6 +5,8 @@ import { Disclosure } from "../ui/primitives/disclosure";
 import { priceLineLabels } from "../ui/price-line-label";
 import { PriceLineText } from "../ui/price-line-text";
 
+// Money never animates (H-BT03-2): a changed estimate shows the old figure,
+// then the same-height "Updating…" row, then the API's new figure.
 export { minorDisplay } from "../ui/price";
 
 export default function PriceEstimate({
@@ -15,6 +17,7 @@ export default function PriceEstimate({
   retry,
   compact = false,
   context = "",
+  waiting = "",
 }: {
   estimate?: Estimate | null | undefined;
   fixed?: boolean;
@@ -25,6 +28,8 @@ export default function PriceEstimate({
   compact?: boolean;
   /** Read before the price in the live region ("From X to Y."). */
   context?: string;
+  /** What the estimate waits for ("Add your current stars."), PR-3. */
+  waiting?: string | undefined;
 }) {
   const { t, locale, formatMoney, formatDate } = useI18n("catalog");
   const lineLabel =
@@ -36,14 +41,18 @@ export default function PriceEstimate({
         defaultValue: "Price estimate",
       })}
     >
+      {/* `data-money-slot` (H-BT05-1): the one element the money check
+          follows through a figure, "Updating…" and no estimate. */}
       <div
         className="configuration-price-status"
         aria-live="polite"
         aria-atomic="true"
+        data-money-slot
+        data-updating={state === "checking" || undefined}
       >
         {context && <span className="sr-only">{context} </span>}
         {estimate?.outcome === "estimated" && estimate.sale ? (
-          <div className="configuration-price-amount">
+          <div className="configuration-price-amount" data-money>
             <h3>
               <span>
                 {t("priceEstimate.estimate", { defaultValue: "Estimate" })}
@@ -72,10 +81,13 @@ export default function PriceEstimate({
                 defaultValue: "Estimate · staff confirm",
               })}
             </span>{" "}
-            <CurrencyAmount
-              currency={estimate.currency}
-              amount={estimate.amount_minor}
-            />
+            {/* `data-money`: the hook the money check reads (OA-1). */}
+            <span className="configuration-price-figure" data-money>
+              <CurrencyAmount
+                currency={estimate.currency}
+                amount={estimate.amount_minor}
+              />
+            </span>
           </h3>
         ) : estimate?.outcome === "manual_review" ? (
           <p>
@@ -83,25 +95,25 @@ export default function PriceEstimate({
               defaultValue: "Your selections need a manual price review.",
             })}
           </p>
+        ) : state === "checking" ? (
+          // R-045: the figure's row keeps its height while the request runs.
+          <h3 className="configuration-price-amount" data-updating="true">
+            <span className="price-label-long">
+              {t("priceEstimate.estimate", { defaultValue: "Estimate" })}
+            </span>
+            <span className="price-label-short" aria-hidden="true">
+              {t("priceEstimate.estimate", { defaultValue: "Estimate" })}
+            </span>{" "}
+            <span className="configuration-price-figure">
+              {t("priceEstimate.updating", { defaultValue: "Updating…" })}
+            </span>
+          </h3>
         ) : (
           <p>
             {state === "unavailable" ? (
               t("priceEstimate.thisOfferingIsCurrentlyUnavailable", {
-                defaultValue: "This offering is currently unavailable.",
+                defaultValue: "This isn’t available to order right now.",
               })
-            ) : state === "checking" ? (
-              // 04 §5.2 states: a two-line skeleton holds the figure's place.
-              <>
-                <span className="sr-only">
-                  {t("priceEstimate.updatingYourEstimate", {
-                    defaultValue: "Updating your estimate…",
-                  })}
-                </span>
-                <span className="estimate-skeleton" aria-hidden="true">
-                  <span />
-                  <span />
-                </span>
-              </>
             ) : state === "invalid" ? (
               t("priceEstimate.checkYourSelectionsToUpdateTheEstimate", {
                 defaultValue: "Check your selections to update the estimate.",
@@ -109,7 +121,7 @@ export default function PriceEstimate({
             ) : state === "error" ? (
               t("priceEstimate.weCouldnTCalculateAnEstimateYouCan", {
                 defaultValue:
-                  "We couldn’t calculate an estimate. You can still continue; staff will quote.",
+                  "We couldn’t calculate an estimate. You can still continue, and our team will send a quote.",
               })
             ) : state === "expired" ? (
               t("priceEstimate.thisEstimateHasExpiredRefreshItFor", {
@@ -119,15 +131,11 @@ export default function PriceEstimate({
             ) : (
               <>
                 <span className="price-label-long">
-                  {t("priceEstimate.chooseYourGoalAndRequiredPreferencesTo", {
-                    defaultValue:
-                      "Choose your goal and required preferences to see an estimate.",
-                  })}
-                </span>
-                <span className="price-label-short">
-                  {t("priceEstimate.noEstimateYet", {
-                    defaultValue: "No estimate yet",
-                  })}
+                  {waiting ||
+                    t("priceEstimate.chooseYourGoalAndRequiredPreferencesTo", {
+                      defaultValue:
+                        "Choose your goal and required preferences to see an estimate.",
+                    })}
                 </span>
               </>
             )}
@@ -140,7 +148,7 @@ export default function PriceEstimate({
               defaultValue: "Package discount is provisional until checkout.",
             })
           : t("priceEstimate.staffConfirmTheFinalPrice", {
-              defaultValue: "Staff confirm the final price.",
+              defaultValue: "Our team confirms the final price.",
             })}
         {!fixed && estimate?.sale && (
           <>
@@ -161,7 +169,21 @@ export default function PriceEstimate({
           {t("priceEstimate.tryAgain", { defaultValue: "Try again" })}
         </button>
       )}
-      {!compact && estimate?.outcome === "estimated" && lineLabel && (
+      {/* R-045: while an update runs, the breakdown's row keeps its place
+          (no old lines are shown), so the block keeps one height. */}
+      {estimate?.outcome !== "estimated" && state === "checking" && (
+        <p
+          className="configuration-price-details configuration-price-wait"
+          aria-hidden="true"
+        >
+          {t("priceEstimate.priceBreakdown", {
+            defaultValue: "Price breakdown",
+          })}
+        </p>
+      )}
+      {/* The breakdown sits with the figure at every width; the phone sheet
+          that used to hold it is gone (R-062). */}
+      {estimate?.outcome === "estimated" && lineLabel && (
         <Disclosure
           className="configuration-price-details"
           summary={t("priceEstimate.priceBreakdown", {
@@ -199,14 +221,17 @@ export default function PriceEstimate({
               {estimate.lines.map((line) => (
                 <li key={line.key}>
                   <PriceLineText value={lineLabel(line)} />:{" "}
-                  {formatMoney(line.amount_minor, estimate.currency)}
+                  {/* R23 (D1): the amount takes the money style. */}
+                  <span className="money">
+                    {formatMoney(line.amount_minor, estimate.currency)}
+                  </span>
                 </li>
               ))}
             </ul>
           )}
           <p>
             {t("priceEstimate.expires", {
-              defaultValue: "This estimate expires {{time}}.",
+              defaultValue: "This estimate expires {{time}}",
               time: formatDate(estimate.expires_at, {
                 hour: "numeric",
                 minute: "2-digit",
@@ -219,7 +244,7 @@ export default function PriceEstimate({
             <p>
               {t("priceEstimate.couponChecksDoNotReserveAUse", {
                 defaultValue:
-                  "Coupon checks do not reserve a use. Personal limits apply when signed in; eligibility is checked again when the order becomes payable.",
+                  "Checking a coupon doesn’t use it. Personal limits apply when you’re signed in, and eligibility is checked again before you pay.",
               })}
             </p>
           )}

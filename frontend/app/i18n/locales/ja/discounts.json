@@ -142,7 +142,6 @@
     "singleItem": "1件"
   },
   "discountRow": {
-    "offEstimates": "見積もりが{{percent}}割引",
     "tryAgain": "再試行",
     "discount": "割引",
     "review": "確認",
@@ -166,7 +165,8 @@
     "discountRequest": "割引リクエスト",
     "discountRequestWaiting": "割引リクエスト待機中",
     "sellerRequested": "出品者は{{percent}}の割引をリクエストしました。",
-    "reviewRequest": "{{percent}}の割引リクエストを審査"
+    "reviewRequest": "{{percent}}の割引リクエストを審査",
+    "onEstimates": "見積もり{{offer}}"
   },
   "editor": {
     "discount": "割引",
@@ -239,7 +239,6 @@
     "notIncluded": "対象外",
     "quoteRequired": "見積もりが必要",
     "priceReviewRequired": "価格の確認が必要",
-    "discountedQuotes": "{{offer}}の見積もり",
     "pricePreview": "価格プレビュー",
     "theBestAvailablePriceAppliesDiscountsDo": "利用可能な最もお得な価格が適用されます。割引は併用されません。",
     "completeTheDiscountDetailsToPreviewPrices": "価格をプレビューするには割引の詳細を入力してください。",
@@ -259,7 +258,8 @@
     "showingTruncated": "{{total}}件中{{shown}}件を表示（プレビューは先頭の項目のみ）",
     "showing": "{{total}}件中{{shown}}件を表示",
     "showMore": "もっと表示",
-    "overlapCount_other": "他に{{countLabel}}件のオファーの対象"
+    "overlapCount_other": "他に{{countLabel}}件のオファーの対象",
+    "onQuotes": "見積額{{offer}}"
   },
   "table": {
     "item": "項目",
@@ -374,8 +374,8 @@
     "expiresAt": "{{date}}に期限切れ",
     "openListing": "出品を開く",
     "priceChange": "価格変更",
-    "proposalUntil": "出品者は{{date}}まで、元の価格から<offer>{{offer}}</offer>をリクエストしました。",
-    "proposalSold": "出品者は売れるまで、元の価格から<offer>{{offer}}</offer>をリクエストしました。",
+    "proposalUntil": "出品者は{{date}}まで、元の価格から<offer>{{percent}}引き</offer>をリクエストしました。",
+    "proposalSold": "出品者は売れるまで、元の価格から<offer>{{percent}}引き</offer>をリクエストしました。",
     "originalAgreementAndProposedAmounts": "元の合意と提案額",
     "payoutAmount": "支払額",
     "agreementRate": "{{asset}} · 合意済みレート",

@@ -1,0 +1,40 @@
+# Unslop final rendered review · build 20 preparation
+
+**Status: prepared, awaiting the verified build.** This matrix assigns observations to the approved route inventory and register. The earlier reports provide reproduction steps and fixture routes. Each verdict in the final report needs current candidate evidence. [Round 17 scope](../../../implementation/round-brief-17.md) · [Route inventory](../../../routes.md) · [Register](../../../register.md) · [Owner decisions](../../../owner-answers.md) · [Design specification](../../../../../../DESIGN.md)
+
+## Reopened findings
+
+| Item | Entry and operation | Evidence required |
+| --- | --- | --- |
+| W1 · Review navigation | Customer and admin `730280b5`, direct and from the filtered review list. Hold the record GET, fail it, Retry with the keyboard. Exercise the contextual return separately. | Count visible contextual destinations within the record. Capture pending, error and recovered headings and keyboard focus, including the return to the original list filter. [Acceptance](../../../implementation/round-16-fixes.md) |
+| W2 · Monetary figures | Admin booster pay `5eed1405`, refunds on orders `1b7f17f9` and `60860a64`, and the empty refund control on `3cd72184`. Open the terms while reading the amount. | Match the numeric value and currency to the current fixture; sample the amount’s colour, tabular numerals, bounds and animations, and inspect the adjacent label. Exercise the shared agreement component from the booster side. [Acceptance](../../../implementation/round-16-fixes.md) |
+| W3 · Image limits and conversation triage | Admin order `fa29eecc…0011` and the support thread. Open Details & actions before Attach image and in reverse. Exercise corresponding customer and booster chat where the fixture offers it. | Use hit testing and an actual input event to open and close Image limits. Capture both panels together, focus return and the usable message field. Use phone touch, pointer and keyboard, including the partially covered 1024 px case. Inspect phone lock with the controls open. [Acceptance](../../../implementation/round-16-fixes.md) |
+
+## Whole-product route and rule matrix
+
+Each row applies at 1440 × 900 DPR 2, 1024 × 768, 768 × 1024 and 390 × 844 touch emulation DPR 2. Representative interactive journeys run with normal motion, device Reduce and saved Reduce. The final report will name actual visits, interactions, failures and any fixture-limited cells. [Measurement conditions](../../../environment.md)
+
+| Register | Surfaces and routes | Candidate observations |
+| --- | --- | --- |
+| R-001–019 | All three applications, their real sign-in flows, shared controls and identity pages | Inspect real headings, focus, primary actions, readable links, spacing, duplicate labels, local dates, active/empty/error states, wallet display and selected tabs. On staff surfaces inspect absence of decorative stages and scene resource loads. Compare repeated template elements across representative screenshots. |
+| R-020–036 | Home | Inspect the approved headline and first-screen service links, quiet action hierarchy, ladder controls, empty or priced estimate from the fixture, featured offers, FAQ and no retired story experience. Record visible art against the approved asset decisions. |
+| R-037–040 | Games, game hub, unavailable game and boosting list | Inspect route discovery, service actions, game thumbnails, package alternatives and links. Open a real destination with the keyboard. |
+| R-041–062 | Custom boosting Goal and Details, home ladder | Exercise invalid and valid rank selection, below/equal/same-family and stars-only cases, full rank range, label/endpoint geometry, valid server estimate, and transition to Details. At 390 use the visible sheet, verify the actual new selection, names, focus and hit targets. Check D1–D3, D13–D16 and compare 2D/reduced states. |
+| R-063–069 | Fixed package, shop and item purchase flows | Read the rank and entered values; open review when eligible. Match the displayed price/quantity/quote to the local response. Inspect money during interactions, delivery instructions, actual product art and error recovery. |
+| R-070–074 | Accounts/listing, availability, reviews, news/article, How it works and information pages | Inspect the listing and its gallery, account price, publication/availability states, news with and without eligible art, article and information hierarchy. Exercise actual article, gallery and navigational links. |
+| R-075–081 | Customer overview, settings, wallet, orders and their sections, support/messages, seller list/record/intake, reviews, eligible 5304 moments | Inspect rich and new-customer views, accessible dialog/disclosure behavior, refund/payment data, order record timeline, and read failures with recovery. Include W1/W3. Recheck the seller state discrepancy from round 16 against freshly returned detail and progress fields. |
+| R-082–092 | Admin overview, rail, all routed modules, records, create panels and finance views, account/security routes | Exercise navigation, responsive tables, phone locks after toggles, keyboard focus, review failures and recovery, order sections and triage, and monetary labels. Include all W1–W3. Record owner, staff and signed-out access separately. |
+| R-093–096 and shared R-019/R-092 | Booster Today, assignments and each linked record/section, calendar, wallet, earnings and each linked agreement, activity, support access and account/preferences | Compare service, rank route, order status and money to source data. Follow assignment and pay links, open and safely dismiss calendar removal, inspect calendar editing hierarchy, open pay disclosures and test motion preference persistence. |
+
+The three route manifests determine the current application entry points. Paths for concrete records come from the fixture and rendered lists. Registers on retired visuals are satisfied by checking the replacement and absence of the retired experience. Decisions on assets, D11–D12’s declined video and D17’s accepted short fill retain the owner’s disposition. OA-2 requires the shipped procedural coins on eligible Full-tier endpoints. Confirm 2D fallback behavior independently. Frame pacing, actual GPU liveness and moment timing require candidate evidence satisfying environment §9–10; record the source and slot used. [Full-product brief](../../../implementation/round-brief-11.md) · [Prior exclusions and fixture limits](../../../implementation/round-brief-10.md) · [Owner answers](../../../owner-answers.md)
+
+## Evidence and execution
+
+| Scope | Entry point | Planned evidence |
+| --- | --- | --- |
+| Public and sign-in | [Public review](public/public-review.mjs) · [Public coverage](public/coverage.md) | Rendered route screenshots, keyboard/task journeys, fixture pricing, states, sign-ins and responsive rank controls. |
+| Customer and 5304 | [Customer review](customer/runner.mjs) · [Customer coverage](customer/coverage.md) | Role-bound records and interactions, phone help, held/failed reads, qualifying moments and money. |
+| Admin and shared W1–W3 | [Admin review](admin/run.mjs) · [Admin route inventory](admin/inventory.json) · [Phone lock](admin/phone-lock.mjs) | Current manifest/route map, module and record navigation, full phone-lock scan and targeted visual/keyboard evidence. |
+| Booster | [Booster review](booster/run.mjs) | Offline inventory via `--plan`. After the signal, pass a new evidence directory. It covers 12 signed-in base or support routes and discovers each linked assignment, section and earning record. The account login is covered by the sign-in suite. Capture keyboard link destinations, calendar confirmation focus and cancellation, wallet/earnings navigation, preference persistence and rich/empty/slow/error displays. |
+
+Workspace mutations in this reviewer role are limited to its evidence. Browser interactions use local fixtures. The final report will distinguish observed UI behavior, qualified motion measurements, local fixture artifacts and any remaining physical-device or human assistive-technology checks.

@@ -12,13 +12,13 @@ it("keeps shop staff failure distinct from the payment-compatible order state", 
   expect(nextAction(order)).toBe(
     "Review the delivery decision and contact support",
   );
-  expect(orderDestination(order)).toBe("/orders/shop-one?section=delivery");
+  expect(orderDestination(order)).toBe("/orders/shop-one/delivery");
 });
 it("keeps an unresolved ordinary hold open and directs it to help", () => {
   const order = { id: "shop-one", kind: "shop", state: "on_hold" } as const;
   expect(orderStatus(order)).toBe("on hold");
   expect(nextAction(order)).toBe("Review the hold and contact support");
-  expect(orderDestination(order)).toBe("/orders/shop-one?section=help");
+  expect(orderDestination(order)).toBe("/orders/shop-one/help");
 });
 it("shows processing without exposing the fulfillment operator", () => {
   const order = {

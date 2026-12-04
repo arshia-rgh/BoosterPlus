@@ -211,13 +211,14 @@
     "hoursAfterEligibility": "{{payoutDelayHours}} / {{payoutDeadlineHours}} jam setelah memenuhi syarat",
     "offerExpires": "Penawaran berakhir: <time/>",
     "noAcceptedAgreementIsReadyForHandover": "Tidak ada perjanjian diterima yang siap diserahkan. <link/> untuk langkah berikutnya.",
-    "walletProceeds": "Hasil dompet · {{value}}",
+    "walletProceeds": "Hasil dompet",
     "payoutDelay_one": "Penundaan pembayaran: {{count, number}} jam.",
     "payoutDelay_other": "Penundaan pembayaran: {{count, number}} jam.",
     "offerStatus": "Penawaran: {{state}}",
     "payoutTargetHandover": "Sejak tahap serah terima yang sudah dicatat sebelumnya, target kami adalah mulai memproses pembayaran kepada penjual dalam {{duration}}.",
     "payoutTargetAccountDetails": "Setelah kami menerima detail akun melalui jalur aman dan syarat pembayaran yang disepakati terpenuhi, target kami adalah mulai memproses pembayaran kepada penjual dalam {{duration}}.",
-    "payoutTargetConsignment": "Setelah pembeli mengonfirmasi penerimaan, masa pemeriksaan berakhir, penjualan selesai, dan semua sengketa terselesaikan, target kami adalah mulai memproses pembayaran kepada penjual dalam {{duration}}."
+    "payoutTargetConsignment": "Setelah pembeli mengonfirmasi penerimaan, masa pemeriksaan berakhir, penjualan selesai, dan semua sengketa terselesaikan, target kami adalah mulai memproses pembayaran kepada penjual dalam {{duration}}.",
+    "noCurrentOffer": "Tidak ada penawaran saat ini."
   },
   "payoutQueue": {
     "sellerSettlementNeedsASeparateStaffReview": "Penyelesaian penjual memerlukan tinjauan staf terpisah sebelum hasil penjualan dilepas. Pengembalian dana pembeli ditangani secara independen.",
@@ -229,7 +230,6 @@
     "sellerPayoutObligations": "Kewajiban pembayaran kepada penjual",
     "reviewTheAcceptedAmountAndDueConditions": "Tinjau jumlah yang disetujui dan syarat jatuh tempo sebelum mengkreditkan dompet USD penjual.",
     "checkingPayoutObligations": "Memeriksa kewajiban pembayaran…",
-    "refreshPayoutQueue": "Segarkan antrean pembayaran",
     "yourPayoutDraftsAreKeptRefreshThe": "Draf pembayaran Anda dipertahankan. Segarkan antrean sebelum mencatat keputusan atau mencairkan hasil.",
     "noOutstandingSellerObligations": "Tidak ada kewajiban pembayaran kepada penjual yang masih tertunda.",
     "moreSellerObligations": "Tampilkan kewajiban pembayaran lainnya kepada penjual",
@@ -243,7 +243,8 @@
     "payoutConditions": "Syarat pembayaran",
     "acceptedWalletAmountUSDReviewedPayable": "Jumlah dompet yang disetujui: USD {{amount}} · Terutang setelah ditinjau: USD {{amount1}} {{value}}",
     "due": "Jatuh tempo <time/>",
-    "transferVersion": "Transfer <code/> · Versi {{version}}"
+    "transferVersion": "Transfer <code/> · Versi {{version}}",
+    "loadingSellerPayouts": "Memuat pembayaran penjual…"
   },
   "ownership": {
     "cancel": "Batal",
@@ -349,7 +350,7 @@
     "enterAPositivePriceWithAtMost": "Masukkan harga positif dengan maksimal dua angka desimal.",
     "enterAThreeLetterListingCurrencySuchAs": "Masukkan mata uang iklan tiga huruf, seperti USD.",
     "enterAListingCurrencyToComparePrices": "Masukkan mata uang iklan untuk membandingkan harga.",
-    "currencyHelp": "Untuk memfilter berdasarkan harga, masukkan mata uang, misalnya USD."
+    "currencyHelp": "Misalnya, USD. Diperlukan untuk memfilter berdasarkan harga."
   },
   "accountPresentation": {
     "region": "Wilayah",
@@ -375,14 +376,12 @@
     "accountGallery": "Galeri akun",
     "totalPrice": "Harga total",
     "previewImageNotLoaded": "Gambar pratinjau belum dimuat",
-    "noAccountScreenshot": "Tidak ada tangkapan layar akun",
     "hoursAfterVerifiedPayment": "{{deliveryMinHours}}–{{deliveryMaxHours}} jam setelah pembayaran terverifikasi",
     "hoursAfterYouAcknowledgeDelivery": "{{disputeHours}} jam setelah Anda mengakui pengiriman",
     "account": "Akun {{game}}",
     "video": "<content/> Video",
     "viewAccount": "Lihat akun <detail/>",
     "titleImage": "{{title}} — gambar judul",
-    "listingImage": "{{title}} — pratinjau iklan",
     "skinCount_one": "{{count, number}} skin",
     "skinCount_other": "{{count, number}} skin",
     "skinCollection": "Koleksi skin"
@@ -462,7 +461,6 @@
     "listingPreview": "{{value}} pratinjau iklan",
     "continueTo": "Lanjutkan ke {{value}}",
     "onSale2": "Saat terjual: {{value}}{{value1}}",
-    "buyerPays2": "Pembeli membayar {{currency}} {{amount}}",
     "characteristicName": "Nama karakteristik {{value}}",
     "characteristicValue": "Nilai karakteristik {{value}}",
     "noAre": "Tidak ada {{value}} berstatus {{value1}}.",
@@ -654,9 +652,9 @@
     "accessPaused": "Akses dijeda",
     "accountAccessIsPausedWhilePLAYORAReviews": "Akses akun dijeda selama PLAYORA meninjau kasus terbuka. Catatan pengiriman dan penerimaan tidak berubah.",
     "accountAccessUnavailable": "Akses akun tidak tersedia",
-    "paymentMustBeVerifiedAndHoldsResolved": "Pembayaran harus diverifikasi dan penahanan diselesaikan sebelum akses tersedia.",
+    "paymentMustBeVerifiedAndHoldsResolved": "Akses terbuka setelah pembayaran Anda diverifikasi dan penahanan apa pun diselesaikan.",
     "preparingAccountAccess": "Menyiapkan akses akun",
-    "theTeamIsPreparingProtectedAccountAccess": "Tim sedang menyiapkan akses akun terlindungi. Anda dapat kembali ke sini saat sudah siap.",
+    "theTeamIsPreparingProtectedAccountAccess": "Tim kami sedang menyiapkan akses akun terlindungi Anda. Periksa kembali di sini saat sudah siap.",
     "receiptConfirmed": "Penerimaan dikonfirmasi",
     "youConfirmedReceiptYourAgreedSupportAnd": "Anda telah mengonfirmasi penerimaan. Ketentuan dukungan dan sengketa yang disepakati tetap berlaku.",
     "accountAccessReady": "Akses akun siap",

@@ -172,7 +172,7 @@
       "legal": "アカウント規約とプライバシー（オーナー）",
       "retention": "削除時の保持ポリシー（オーナー）"
     },
-    "draftChangesStayPrivateLegalAndRetention": "下書きの変更は非公開です。法的文書と保持ポリシーにはオーナー権限が必要です。公開には認証アプリまたはメールによる最近の本人確認が必要です。",
+    "draftChangesStayPrivateLegalAndRetention": "下書きは非公開のままです。法務ポリシーと保存ポリシーはオーナーのみが扱え、公開には直近の認証アプリまたはメールでの確認が必要です。",
     "editor": "エディター",
     "onlyTheOwnerCanReviewThisPolicy": "このポリシーを確認できるのはオーナーのみです。",
     "contentIsUnavailable": "内容を利用できません。",
@@ -184,7 +184,6 @@
     "discardContentDraftAndLeave": "下書きを破棄して離れる",
     "content": "内容",
     "savedRevision": "{{kind}} · 保存済み改訂{{version}}",
-    "backToOperations": "運用画面に戻る",
     "write": "編集",
     "previewPublish": "プレビューと公開",
     "checkCurrentDraft": "現在の下書きを確認",
@@ -226,18 +225,10 @@
     "sections": {
       "selling": {
         "title": "販売",
-        "lead": "PLAYORAスタッフによる非公開の審査を通じて、アカウントを販売できます。",
+        "lead": "アカウントの販売は、PLAYORAチームによる非公開の審査から始まります。",
         "point1": "必要な情報とメディアを添えて、非公開でアカウントを提出します。",
-        "point2": "スタッフが確認し、価格、手数料、支払時期を記載したオファーをお送りします。",
+        "point2": "チームが確認し、価格、手数料、支払時期を記載したオファーをお送りします。",
         "point3": "条件にご納得いただけた場合のみ、オファーを承諾してください。"
-      },
-      "buying": {
-        "title": "購入",
-        "lead": "すべての購入は「選択」「詳細」「確認」「支払い」の4つの手順で進みます。",
-        "point1": "ゲームを選び、ブースト、ショップの商品、パッケージ、アカウントのいずれかを選択します。",
-        "point2": "注文に必要な情報を入力します。カスタムブーストでは概算の後、スタッフが確認した見積もりにご同意いただきます。",
-        "point3": "支払いに進む前に価格と条件を確認します。",
-        "point4": "ご注文には条件、進捗、メッセージ、証拠がまとめて保管されます。"
       },
       "paying": {
         "title": "支払い",
@@ -250,19 +241,24 @@
         "title": "安全性",
         "lead": "注文から納品まで、非公開情報は保護されます。",
         "point1": "ゲームのログイン情報は、注文チャットの保護されたフォームでのみ共有します。",
-        "point2": "重要な操作では、コードによる本人確認をお願いします。",
-        "point3": "返金と販売者への支払いは、注文時に同意した条件に従います。"
+        "point2": "重要な操作では、コードによる本人確認をお願いします。"
+      },
+      "refunds": {
+        "title": "返金",
+        "lead": "返金と販売者への支払いは、注文時に同意した条件に従います。",
+        "point1": "返金についてのお問い合わせは、注文の「ヘルプ」からどうぞ。"
       }
     },
     "questions": "よくある質問",
     "contactPLAYORA": "PLAYORAに問い合わせる",
     "howPLAYORAWorksPLAYORA": "ご利用の流れ — PLAYORA",
-    "howPLAYORAWorks": "PLAYORAの仕組み。",
+    "howPLAYORAWorks": "PLAYORAの仕組み",
     "chooseYourGameReviewTheDetailsAnd": "各サービスの利用条件は、申し込み前に確認できます。購入・支払い・売却の流れをご案内します。",
     "privateQuestions": "注文に関する非公開のご質問は、アカウントのメッセージをご利用ください。",
     "emailLabel": "メール：",
     "chooseYourGame": "ゲームを選ぶ",
-    "termsAndPolicies": "規約とポリシー"
+    "termsAndPolicies": "規約とポリシー",
+    "howBuyingWorks": "購入の流れ"
   },
   "policyDocument": {
     "updated": "更新 <time/>",

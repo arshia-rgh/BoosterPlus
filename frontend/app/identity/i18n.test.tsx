@@ -14,7 +14,9 @@ const french = createTranslator(
       identity: {
         errors: {
           sign_in_required: "Connectez-vous pour continuer.",
-          unknown: "Réessayez. Code pour le support : {{code}}.",
+          tryAgain: "Réessayez.",
+          tryAgainReference:
+            "Réessayez. Référence pour le support : {{reference}}.",
           unavailable: "Service indisponible.",
         },
       },
@@ -36,13 +38,15 @@ it("localizes stable API codes in the presentation namespace without changing th
 });
 
 it("gives unknown codes translated support guidance without exposing translation keys", () => {
-  expect(unknownErrorMessage("future_code", french)).toBe(
-    "Réessayez. Code pour le support : future_code.",
+  expect(unknownErrorMessage(undefined, french)).toBe("Réessayez.");
+  expect(unknownErrorMessage("req-123456", french)).toBe(
+    "Réessayez. Référence pour le support : req-123456.",
   );
   const error = new APIError("Untrusted provider detail");
   error.code = "future_code";
+  error.requestID = "req-123456";
   expect(errorMessage(error, french)).toBe(
-    "Réessayez. Code pour le support : future_code.",
+    "Réessayez. Référence pour le support : req-123456.",
   );
   expect(errorMessage(new Error("Private reason"), french)).toBe(
     "Service indisponible.",
@@ -60,13 +64,9 @@ it("formats retry deadlines in the caller locale while retaining UTC", () => {
 });
 
 it("localizes malformed HTTP failure guidance without changing the empty API code", () => {
-  const error = new APIError(
-    "That didn't go through. Try again. If it happens again, send support this code: http_502.",
-  );
+  const error = new APIError(unknownErrorMessage(null));
   error.status = 502;
-  expect(errorMessage(error, french)).toBe(
-    "Réessayez. Code pour le support : http_502.",
-  );
+  expect(errorMessage(error, french)).toBe("Réessayez.");
   expect(error.code).toBe("");
   expect(error.status).toBe(502);
 });

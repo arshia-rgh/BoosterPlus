@@ -107,7 +107,7 @@ export function FinalPayPanel({
   item: Earnings;
   reload: () => void;
 }) {
-  const { t, formatMoney } = useI18n("earnings");
+  const { t, i18n, formatMoney } = useI18n("earnings");
   const agreed = agreedPay(item);
   const name = alias(item, t);
   const [choice, setChoice] = useState<Choice>("");
@@ -291,10 +291,14 @@ export function FinalPayPanel({
           {t("finalPay.setFinalPay", { defaultValue: "Set final pay" })}
         </h3>
         <p className="final-pay-agreed">
-          {t("earnings:finalPay.agreedAmount", {
-            defaultValue: "Agreed pay: {{amount}}",
-            amount: formatMoney(agreed),
-          })}
+          <Trans
+            i18n={i18n}
+            t={t}
+            i18nKey="earnings:finalPay.agreedAmount"
+            defaults="Agreed pay: <money>{{amount}}</money>"
+            values={{ amount: formatMoney(agreed) }}
+            components={{ money: <span className="money" /> }}
+          />
         </p>
         {caseOpen ? (
           <p role="alert">
@@ -395,6 +399,7 @@ export function FinalPayPanel({
         )}
         {confirming && (
           <FormDialog
+            money
             title={
               zero
                 ? t("earnings:sentences.closeSPayWithNothing", {
@@ -498,10 +503,14 @@ export function FinalPayOutcome({ item }: { item: Earnings }) {
       </p>
       {item.final_from_minor && (
         <p className="quiet">
-          {t("earnings:finalPay.agreedPrevious", {
-            defaultValue: "Agreed: {{amount}}",
-            amount: formatMoney(item.final_from_minor),
-          })}
+          <Trans
+            i18n={i18n}
+            t={t}
+            i18nKey="earnings:finalPay.agreedPrevious"
+            defaults="Agreed: <money>{{amount}}</money>"
+            values={{ amount: formatMoney(item.final_from_minor) }}
+            components={{ money: <span className="money" /> }}
+          />
         </p>
       )}
       <p>

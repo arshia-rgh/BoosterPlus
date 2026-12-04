@@ -5,11 +5,6 @@
     "auditReportsAreRestrictedToTheOwner": "Les rapports d’audit sont réservés au propriétaire.",
     "reportFilters": "Filtres du rapport",
     "report": "Rapport",
-    "fromDateUTCInclusive": "Date de début (UTC, incluse)",
-    "untilDateUTCExclusive": "Date de fin (UTC, exclue)",
-    "currentStatus": "État actuel",
-    "searchNameAliasActionOrExactRecord": "Rechercher un nom, un alias, une action ou un identifiant exact",
-    "previewReport": "Prévisualiser le rapport",
     "preparingReport": "Préparation du rapport…",
     "noRecordsMatchTheseFilters": "Aucun enregistrement ne correspond à ces filtres.",
     "operationalReportTable": "Tableau du rapport opérationnel",
@@ -17,7 +12,14 @@
     "downloadingRequiresRecentAuthenticatorOrEmailVerification": "Le téléchargement nécessite une vérification récente par application d’authentification ou e-mail. Si les enregistrements changent, actualisez l’aperçu avant de télécharger.",
     "downloadThisPageJson": "Télécharger cette page (.json)",
     "nextReportPage": "Page suivante du rapport",
-    "firstReportPage": "Première page du rapport"
+    "firstReportPage": "Première page du rapport",
+    "from": "Du",
+    "until": "Au",
+    "status": "Statut",
+    "search": "Recherche",
+    "apply": "Appliquer",
+    "filtersHelp": "Les dates sont en UTC : la date « Du » est incluse, la date « Au » ne l’est pas. La recherche porte sur un nom, un alias, une action ou un identifiant d’enregistrement exact.",
+    "chooseAReportThenApply": "Choisissez un rapport et ses filtres, puis cliquez sur Appliquer pour prévisualiser jusqu’à 100 enregistrements."
   },
   "copy": {
     "accountCreatedUTC": "Création du compte (UTC)",

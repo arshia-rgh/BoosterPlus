@@ -168,7 +168,11 @@ it("separates ownership with labelled links, server counts and the sale rule on 
     ),
   ).toBeVisible();
   expect(screen.getByText("Price not set")).toBeVisible();
-  expect(screen.getByText("Buyer pays USD 105.00")).toBeVisible();
+  // AB2 (D1): the label stays neutral; only the amount is money.
+  const price = screen.getByText("USD 105.00");
+  expect(price).toHaveClass("money");
+  expect(price.parentElement).toHaveTextContent(/^Buyer pays USD 105\.00$/);
+  expect(price.parentElement).not.toHaveClass("money");
   // The status badge shows the editor's own word for a withdrawn listing.
   expect(
     screen.getByText("Paused", { selector: ".ui-status-badge" }),

@@ -83,6 +83,15 @@ async function accessible(page: Page) {
     ),
   ).toBe(true);
 }
+/** R-084: the content editor's kind is a segmented control, group "Editor". */
+async function editorKind(page: Page, label: string) {
+  const button = page
+    .getByRole("group", { name: "Editor", exact: true })
+    .getByRole("button", { name: label, exact: true });
+  await button.click();
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+}
+
 test("@global-policy owner publishes content and retention, customer exports data and reviews deletion", async ({
   page,
   request,
@@ -100,6 +109,15 @@ test("@global-policy owner publishes content and retention, customer exports dat
   );
   await enroll(page);
   await page.goto("/admin/content");
+  if ((page.viewportSize()?.width ?? 1280) < 768) {
+    // R-088 (round 10, H1): below 768 the admin is for reading; content is
+    // edited from 768.
+    await expect(
+      page.getByText("Editing needs a larger screen.", { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Headline", { exact: true })).toBeHidden();
+    await page.setViewportSize({ width: 768, height: 1024 });
+  }
   await expect(page.getByLabel("Headline", { exact: true })).toBeVisible();
   await page.getByLabel("Headline", { exact: true }).fill("YOUR NEXT\nLEVEL.");
   await homeSection(page, "contact", "Contact");
@@ -147,7 +165,8 @@ test("@global-policy owner publishes content and retention, customer exports dat
     .getByLabel("Allow source-based public statistics after publication")
     .check();
   const viewport = page.viewportSize();
-  for (const width of info.project.name === "desktop" ? [1280, 768] : [320]) {
+  // R-088: the editor's fields show from 768, the mobile project's width.
+  for (const width of info.project.name === "desktop" ? [1280, 768] : [768]) {
     await page.setViewportSize({ width, height: 900 });
     await accessible(page);
     await page
@@ -169,14 +188,17 @@ test("@global-policy owner publishes content and retention, customer exports dat
   if (viewport) await page.setViewportSize(viewport);
   await publish(page, "home-" + randomUUID(), info.project.name);
   await page.goto("/");
-  await expect(
-    page.getByText("Synthetic test support · UTC", { exact: true }),
-  ).toBeVisible();
   await accessible(page);
+  // Support hours are published on Contact (04 §11), not the homepage.
+  await page.goto("/contact");
+  await expect(
+    page.getByText("Support hours: Synthetic test support · UTC", {
+      exact: true,
+    }),
+  ).toBeVisible();
   await page.goto("/admin/content");
-  await page
-    .getByRole("combobox", { name: "Editor", exact: true })
-    .selectOption("retention");
+  // R-084: the editor choice is a segmented control (was a select).
+  await editorKind(page, "Deletion retention policy (owner)");
   for (const label of [
     "Financial records",
     "Closed disputes",
@@ -212,7 +234,8 @@ test("@global-policy owner publishes content and retention, customer exports dat
   });
   const customerContext = await browser.newContext({
     baseURL: "http://127.0.0.1:4173",
-    viewport: page.viewportSize(),
+    // The customer keeps the project's own size (staff edit from 768).
+    viewport: info.project.use.viewport ?? null,
     isMobile: info.project.use.isMobile ?? false,
     hasTouch: info.project.use.hasTouch ?? false,
   });
@@ -339,26 +362,27 @@ test("@global-policy owner publishes content and retention, customer exports dat
   await page
     .getByRole("combobox", { name: "Report", exact: true })
     .selectOption("receipts");
-  await page.getByLabel("From date (UTC, inclusive)").fill("2000-01-01");
-  await page.getByLabel("Until date (UTC, exclusive)").fill("2100-01-01");
-  await page
-    .getByRole("button", { name: "Preview report", exact: true })
-    .click();
+  // The filters read "From" and "Until"; one note states the UTC rule
+  // (Round 9 reports). The button is "Apply".
+  await expect(
+    page.getByText(/Dates are UTC: From is included, Until is not\./),
+  ).toBeVisible();
+  await page.getByLabel("From", { exact: true }).fill("2000-01-01");
+  await page.getByLabel("Until", { exact: true }).fill("2100-01-01");
+  await page.getByRole("button", { name: "Apply", exact: true }).click();
   await expect(page.getByText(/Receipts first recorded/)).toBeVisible();
   await accessible(page);
   await page.goto("/admin/content");
-  await page
-    .getByRole("combobox", { name: "Editor", exact: true })
-    .selectOption("notifications");
+  // R-084: the editor choice is a segmented control (was a select).
+  await editorKind(page, "Activity and availability email copy");
   await page
     .getByLabel("Email footer", { exact: true })
     .fill("Synthetic browser support contact hours");
   await publish(page, "notifications-" + randomUUID(), info.project.name);
   await accessible(page);
   await page.goto("/admin/content");
-  await page
-    .getByRole("combobox", { name: "Editor", exact: true })
-    .selectOption("legal");
+  // R-084: the editor choice is a segmented control (was a select).
+  await editorKind(page, "Account terms and privacy (owner)");
   await page
     .getByLabel("Approved account terms and privacy text")
     .fill(
@@ -382,7 +406,7 @@ test("@global-policy owner publishes content and retention, customer exports dat
   await publish(page, version, info.project.name);
   await page.goto("/how-it-works");
   await expect(
-    page.getByRole("heading", { name: "How PLAYORA works.", exact: true }),
+    page.getByRole("heading", { name: "How PLAYORA works", exact: true }),
   ).toBeVisible();
   await secondaryCapture(page, "how-it-works", info.project.name);
   await page.goto("/terms?version=" + version);

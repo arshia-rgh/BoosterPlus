@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useId,
   useState,
@@ -7,6 +8,8 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
+import { useImageFailureRef } from "./image-failure";
+import { gameThumbnail } from "../catalog/game-thumbnail";
 import { Link, NavLink, useLocation } from "../portal-router";
 import { BrandLogo } from "../brand/brand";
 import {
@@ -78,9 +81,33 @@ function sectionCurrent(pathname: string, service: ServiceKind) {
 }
 
 function GameThumb({ game }: { game: NavGame }) {
+  // Asset 3: a game's licensed thumbnail, as the 64 × 64 centre-square crop
+  // the owner kept (A-Q5); otherwise its catalog art, as before.
+  const thumbnail = gameThumbnail(game.slug);
+  // R-030: a picture that fails leaves the plain tile, never a broken glyph.
+  const [failed, setFailed] = useState(false);
+  const fail = useCallback(() => {
+    setFailed(true);
+  }, []);
+  const settled = useImageFailureRef(fail);
   return (
     <span className="nav-game-thumb" aria-hidden="true">
-      {game.asset ? (
+      {failed ? null : thumbnail ? (
+        <picture>
+          <source type="image/avif" srcSet={thumbnail.avif} />
+          <img
+            src={thumbnail.src}
+            srcSet={thumbnail.webp}
+            alt=""
+            width="64"
+            height="64"
+            loading="lazy"
+            decoding="async"
+            ref={settled}
+            onError={fail}
+          />
+        </picture>
+      ) : game.asset ? (
         <img
           src={cardArtwork(game.asset)}
           alt=""
@@ -88,6 +115,8 @@ function GameThumb({ game }: { game: NavGame }) {
           height="64"
           loading="lazy"
           decoding="async"
+          ref={settled}
+          onError={fail}
         />
       ) : null}
     </span>
@@ -537,15 +566,26 @@ export function SiteHeader({ games: data }: ChromeProps = {}) {
   if (pathname.startsWith("/booster"))
     return <BoosterHeader entry={isLoginPage(pathname)} />;
   const slug = currentGameSlug(pathname);
-  const serviceLinks: ServiceLink[] = services.flatMap((service) => {
-    const to = headerServiceHref(games, service.kind, slug);
-    return to
-      ? [{ ...service, to, choices: serviceChoices(games, service.kind, slug) }]
-      : [];
-  });
+  // R-038: on a game's pages the game bar carries the sections, so the site
+  // header keeps only the logo, Games, Help and the account (one underline).
+  const serviceLinks: ServiceLink[] = (slug ? [] : services).flatMap(
+    (service) => {
+      const to = headerServiceHref(games, service.kind, slug);
+      return to
+        ? [
+            {
+              ...service,
+              to,
+              choices: serviceChoices(games, service.kind, slug),
+            },
+          ]
+        : [];
+    },
+  );
   const isCurrent = (kind: ServiceKind) => sectionCurrent(pathname, kind);
-  const gamesCurrent =
-    pathname === "/games" || /^\/games\/[^/]+\/?$/.test(pathname);
+  // On a game's pages (the hub too) the game bar carries the one underline
+  // (R-038); "Games" is current only on the directory.
+  const gamesCurrent = /^\/games\/?$/.test(pathname);
   return (
     <header className="site-header" data-portal-header="customer">
       <div className="wrap site-header-inner">
@@ -815,11 +855,19 @@ export function SiteFooter({ games: data }: ChromeProps = {}) {
             </Link>
           </li>
           <li>
-            <a href={`mailto:${contactEmail}`}>
-              {t("navigation.emailContact", {
+            {/* The address alone fits one line in the footer column; the
+                link's name keeps "Email …" and contains the visible text. */}
+            <a
+              href={`mailto:${contactEmail}`}
+              aria-label={t("navigation.emailContact", {
                 email: contactEmail,
                 defaultValue: "Email {{email}}",
               })}
+            >
+              {/* F-13: if the address must wrap, it wraps after the "@",
+                  never inside the domain. */}
+              {contactEmail.split("@")[0]}@<wbr />
+              {contactEmail.split("@").slice(1).join("@")}
             </a>
           </li>
           {channels.map((channel) => (

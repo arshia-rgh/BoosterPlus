@@ -1,5 +1,7 @@
 import { roleLabel, portalLabel } from "./labels";
 import { useI18n } from "../i18n/provider";
+import { pillText } from "../ui/list-rows";
+import { joinSeparators } from "../ui/separators";
 import { Confirmation } from "../ui/form-validation";
 import { Link } from "../portal-router";
 import { useState, type Ref } from "react";
@@ -34,14 +36,18 @@ export function UserAccess({
         {user.email}
       </h3>
       <p>
-        {user.display_name ||
-          t("admin:copy.noDisplayName", {
-            defaultValue: "No display name",
-          })}{" "}
-        · {roleLabel(user.role, t)} ·{" "}
-        {user.suspended
-          ? t("admin:copy.suspended", { defaultValue: "Suspended" })
-          : t("admin:copy.active", { defaultValue: "Active" })}
+        {joinSeparators(
+          [
+            user.display_name ||
+              t("admin:copy.noDisplayName", {
+                defaultValue: "No display name",
+              }),
+            pillText(roleLabel(user.role, t)),
+            user.suspended
+              ? t("admin:copy.suspended", { defaultValue: "Suspended" })
+              : t("admin:copy.active", { defaultValue: "Active" }),
+          ].join(" · "),
+        )}
       </p>
       <p className="muted">
         {t("admin:userControls.internalID", {

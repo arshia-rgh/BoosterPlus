@@ -82,7 +82,7 @@
     "replaceMyExistingRecoveryCodes": "現在の復旧コードを置き換える",
     "activeSessions": "有効なセッション",
     "sessionInformationDidNotMatchThisWorkspace": "セッション情報がこのワークスペースと一致しません。再試行する前にページを更新してください。",
-    "noActiveSessionsWereReturnedRefreshTo": "有効なセッションが返されませんでした。更新してログイン状態をご確認ください。",
+    "noActiveSessionsWereReturnedRefreshTo": "有効なセッションが見つかりません。更新してログイン状態をご確認ください。",
     "signOutEverywhere": "すべての端末からログアウト",
     "signOutThisAccountEverywhere": "このアカウントをすべての端末からログアウト",
     "accountSettings": "アカウント設定",
@@ -112,11 +112,7 @@
     "yourVerifiedEmailRemainsAvailableAllSessions": "確認済みのメールアドレスは引き続き使用できます。すべてのセッションが終了します。",
     "disconnectGoogleAndSignOut": "Googleとの連携を解除してログアウト",
     "signOut": "ログアウト",
-    "signInSteps": "ログイン手順",
-    "1VerifyEmailOrGoogle": "1 · メールまたはGoogleで確認",
-    "2VerifyAuthenticator": "2 · 認証アプリで確認",
     "loadingYourWorkspace": "ワークスペースを読み込み中…",
-    "googleSignInIsCurrentlyUnavailableContinueWith": "現在Googleでのログインは利用できません。メールで続行してください。",
     "enterYourAuthenticatorCodeToFinishSigning": "認証アプリのコードを入力してログインを完了してください。",
     "youDoNotHaveAccessToThis": "このポータルへのアクセス権がありません。",
     "boosterWorkspaceShortcuts": "ブースターワークスペースのショートカット",
@@ -162,7 +158,6 @@
     "ifYouHaveNoRemainingCodesContact": "コードが残っていない場合は、通常のスタッフ連絡窓口からPLAYORA管理者に連絡し、アクセス権の審査を依頼してください。",
     "weCouldnTLoadYourSessions": "セッションを読み込めませんでした。",
     "loadingSessions": "セッションを読み込み中…",
-    "refreshSessions": "セッションを更新",
     "thisDevice": "この端末",
     "otherSession": "別のセッション",
     "signOutThisDevice": "この端末からログアウト",
@@ -175,8 +170,6 @@
     "emailPreferencesSaved": "メール設定を保存しました。",
     "activeSessionsAndSignOutOptions": "有効なセッションとログアウト設定",
     "emailAndLinkedGoogleAccount": "メールアドレスと連携済みGoogleアカウント",
-    "adminSignInTitle": "管理者ログイン",
-    "proSignInTitle": "Proポータルへのログイン",
     "signInToPLAYORAAdmin": "PLAYORA Adminにログイン",
     "signInToPLAYORAPro": "PLAYORA Proにログイン",
     "signInToPLAYORA": "PLAYORAにログイン",
@@ -189,7 +182,6 @@
     "connectionUnavailable": "接続できません",
     "checkingConnection": "接続を確認中…",
     "retryConnection": "接続を再試行",
-    "signInOrCreateYourAccount": "ログインまたはアカウント作成",
     "needAccessToThisWorkspace": "このワークスペースへのアクセスが必要ですか？",
     "saveYourRecoveryCodesToFinishSigning": "ログインを完了するには、復旧コードを保存してください。",
     "openingYourWorkspace": "ワークスペースを開いています…",
@@ -214,9 +206,14 @@
     "verified": "確認済み",
     "emailOrderUpdates": "注文の更新をメールで受け取る",
     "googleWorkspaceUnavailable": "このGoogleアカウントでは{{portal}}用ワークスペースにアクセスできません。オーナーに、このワークスペースへのアカウントの追加または復元を依頼してください。",
-    "staffSignInInstructions": "オーナーが{{portal}}用ワークスペースに追加したアカウントを使用してください。メールまたはGoogleでの認証後、認証アプリで本人確認を行ってください。",
+    "staffSignInInstructions": "招待された{{portal}}アカウントを使用してください。メールまたはGoogleでの認証の後に、認証アプリでの確認があります。",
     "askWorkspaceAccess": "オーナーに、「{{group}} → {{section}}」で{{portal}}用ワークスペースを選択し、あなたのメールアドレスを追加するよう依頼してください。別のワークスペースのアカウントではアクセスできません。",
-    "boosterDestinations": "<orders>割り当て済み注文のワークスペース</orders>または<calendar>空き時間カレンダー</calendar>を開きます。"
+    "boosterDestinations": "<orders>割り当て済み注文のワークスペース</orders>または<calendar>空き時間カレンダー</calendar>を開きます。",
+    "verify": "確認",
+    "enterTheCodeFromYourAuthenticatorApp": "認証アプリに表示されたコードを入力してください。",
+    "notYou": "ご本人ではありませんか？",
+    "signingOut": "ログアウトしています…",
+    "googleSignInIsUnavailableRightNow": "現在、Googleでのログインはご利用いただけません。"
   },
   "mfaSetup": {
     "scanThisCodeWithYourAuthenticatorApp": "認証アプリでこのコードをスキャンして、6桁のコードを入力してください。",
@@ -230,7 +227,11 @@
   },
   "displayPreferences": {
     "languageAndTimes": "言語と時刻",
-    "datesAndTimesUseYourDeviceSTimezone": "UTCと明記されている場合を除き、日時はお使いの端末のタイムゾーンで表示されます。"
+    "datesAndTimesUseYourDeviceSTimezone": "UTCと明記されている場合を除き、日時はお使いの端末のタイムゾーンで表示されます。",
+    "motion": "モーション",
+    "appliesAtOnce": "すぐに反映されます。",
+    "followDevice": "端末の設定に従う",
+    "reduceMotion": "モーションを減らす"
   },
   "privateCopy": {
     "copied": "コピーしました。",
@@ -315,7 +316,6 @@
     "terms_required": "続行するには、現在のアカウント規約に同意してください。",
     "identity_conflict": "このIDは連携または変更できません。まず既存の方法でログインしてください。",
     "rate_limited": "試行回数が多すぎます。数分待ってから再試行してください。",
-    "unknown": "処理できませんでした。再試行してください。再び発生する場合は、このコードをサポートにお伝えください：{{code}}。",
     "unavailable": "サービスを利用できません。もう一度お試しください。",
     "connection": "PLAYORAに接続できませんでした。接続を確認して再試行してください。入力した文章は保持されています。",
     "retryAfter": "試行回数が多すぎます。{{time}}以降に再試行してください。",
@@ -329,7 +329,9 @@
     "local_identity_confirmed_select_reveal_again_to": "本人確認が完了しました。もう一度「表示」を選択すると、この情報を確認できます。",
     "local_finish_signing_in_to_this_workspace": "まず、このワークスペースへのログインを完了してください。",
     "local_verification_cancelled_you_can_continue_when": "認証がキャンセルされました。準備ができたら続行できます。",
-    "local_your_sign_in_changed_review_this": "ログイン状態が変更されました。このページをもう一度確認してください。"
+    "local_your_sign_in_changed_review_this": "ログイン状態が変更されました。このページをもう一度確認してください。",
+    "tryAgain": "処理できませんでした。もう一度お試しください。",
+    "tryAgainReference": "処理できませんでした。もう一度お試しください。再び発生する場合は、この参照番号をサポートにお伝えください：{{reference}}。"
   },
   "portal": {
     "customer": "お客様",

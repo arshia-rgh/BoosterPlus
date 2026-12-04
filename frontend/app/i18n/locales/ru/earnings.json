@@ -16,9 +16,9 @@
     "why2": "Причина:",
     "openWallet": "Открыть кошелёк",
     "neverAccepted": "{{name}} не принимал условия оплаты по этому заказу, поэтому платить нечего. Отзовите предложение.",
-    "agreedAmount": "Согласованная оплата: {{amount}}",
+    "agreedAmount": "Согласованная оплата: <money>{{amount}}</money>",
     "closeCaseFirst": "Сначала закройте открытое обращение по этому заказу.",
-    "agreedPrevious": "Согласовано: {{amount}}",
+    "agreedPrevious": "Согласовано: <money>{{amount}}</money>",
     "paidAt": "Зачислено в ваш кошелёк <time/>.",
     "fullAmount": "Полностью, {{amount}}",
     "noneAmount": "Ничего, {{amount}}"
@@ -36,7 +36,6 @@
     "agreementReference": "Соглашение {{id}}",
     "openEarningsWallet": "Открыть кошелёк заработка",
     "filterBoosterEarnings": "Фильтровать заработок бустеров",
-    "refreshEarnings": "Обновить заработок",
     "loadingEarnings": "Загрузка заработка…",
     "wholeOrderBoosterPay": "Оплата бустеров по всему заказу",
     "allBoosterSharesForThisOrder": "Все доли бустеров в этом заказе",
@@ -64,7 +63,6 @@
     "acceptedOn": "Дата принятия",
     "allBoosterPayForThisOrder": "Вся оплата бустеров по этому заказу",
     "agreementStaff": "В каждом соглашении указано чистое вознаграждение бустера в USD за его часть работы. Завершение работы подтверждают отдельно от зачисления денег на кошелёк.",
-    "agreementBooster": "В каждом соглашении указано чистое вознаграждение в USD за вашу часть работы. Завершение работы подтверждают отдельно от зачисления денег на кошелёк.",
     "assignmentTotals": "Долей назначений: {{countLabel}} · Итоги охватывают весь заказ, включая доли на других страницах. Непринятые предложения исключены.",
     "proposedRevision": "Предложенная редакция: {{amount}} чистыми",
     "irreversibleWallet": "Это действие нельзя отменить. Деньги поступят в кошелёк {{name}}.",
@@ -77,7 +75,14 @@
     "reference": "Номер {{id}}",
     "agreedNet": "{{amount}} чистыми согласовано",
     "proposedNet": "{{amount}} чистыми предложено",
-    "termsTitle": "Условия этой оплаты"
+    "termsTitle": "Условия этой оплаты",
+    "payAgreements": "Соглашения об оплате",
+    "netPayYouAgreedForEachPieceOfWork": "Чистая оплата, согласованная за каждую работу.",
+    "howPayWorks": "Как устроена оплата",
+    "payRulesAgreedPay": "У каждого задания есть оплата, на которую вы согласились, в чистых USD. Когда работа принята, сотрудники отдельно одобряют выдачу, и только тогда оплата поступает на ваш кошелёк.",
+    "payRulesFinalPay": "Если заказ отменён, возвращён или передан другому исполнителю, сотрудники устанавливают вашу окончательную оплату в пределах согласованной суммы и сообщают сумму и причину.",
+    "yourEarningsCouldntLoad": "Не удалось загрузить ваш заработок.",
+    "finalPay": "Окончательная оплата · <money>{{amount}}</money>"
   },
   "copy": {
     "accepted": "Принято",
@@ -87,7 +92,6 @@
     "declined2": "Отклонено.",
     "proposalCancelled": "Предложение отменено",
     "boosterEarnings": "Доходы бустеров",
-    "yourEarnings": "Ваш заработок",
     "booster": "Бустер",
     "inProgress": "В работе",
     "onHold": "Приостановлен",
@@ -206,7 +210,7 @@
     "loadingEarlierExactAgreementTerms": "Загрузка точных условий предыдущих соглашений…",
     "retryAgreementHistory": "Повторить загрузку истории соглашений",
     "loadOlderAgreements": "Загрузить более ранние соглашения",
-    "revisionSummary": "Редакция {{revision}} · {{amount}} чистыми · {{state}}",
+    "revisionSummary": "Редакция {{revision}} · <money>{{amount}}</money> чистыми · {{state}}",
     "proposedAt": "Предложено <time/>",
     "acceptedAt": "· Принято <time/>",
     "agreement": "Соглашение {{id}}"
@@ -217,10 +221,10 @@
     "caseOpen": "По этому заказу есть открытое обращение."
   },
   "agreementState": {
-    "proposed": "предложено",
-    "accepted": "принято",
-    "declined": "отклонено",
-    "cancelled": "отменено",
-    "updated": "обновлено"
+    "proposed": "Предложено",
+    "accepted": "Принято",
+    "declined": "Отклонено",
+    "cancelled": "Отменено",
+    "updated": "Обновлено"
   }
 }

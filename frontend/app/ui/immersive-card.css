@@ -1,5 +1,5 @@
 /* Full-image browse cards: normal-flow copy may grow; no clipped titles or prices. */
-/* stylelint-disable color-no-hex, media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/selector-element-outside-base, playora/token-values, selector-max-specificity -- legacy, removed with its family (M13) */
+/* stylelint-disable media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/selector-element-outside-base, playora/token-values, selector-max-specificity -- legacy, removed with its family (M13) */
 @layer legacy {
   html .immersive-card,
   html .service-tiles > .immersive-card {
@@ -17,10 +17,7 @@
     border: 1px solid color-mix(in srgb, var(--text-subtle) 33%, transparent);
     border-radius: var(--radius-aperture-card);
     background: var(--surface-2);
-    box-shadow: 0 12px 32px #0002;
-    transition:
-      border-color 0.2s,
-      box-shadow 0.2s;
+    transition: border-color var(--dur-fast) var(--ease-standard);
   }
   /* Keep the grids' square minimum, but let long copy grow the card in flow.
      Both use three columns, then two at 1100px. Below 650px cards keep 25rem;
@@ -159,7 +156,7 @@
   }
   html .immersive-card .immersive-title {
     font-size: var(--fs-h2);
-    font-weight: 650;
+    font-weight: 600;
     line-height: 1.28;
     letter-spacing: -0.025em;
     margin: 0;
@@ -298,8 +295,7 @@
   }
   @media (hover: hover) {
     html .immersive-card:has(.immersive-link):hover {
-      border-color: color-mix(in srgb, var(--line-hover) 75%, transparent);
-      box-shadow: 0 16px 42px #0005;
+      border-color: var(--line-control);
     }
     html .immersive-card:has(.immersive-link):hover .loading-image-content {
       transform: scale(1.025);
@@ -341,8 +337,18 @@
       transform: none;
     }
   }
+  /* Round 9 (G8): the same for the "Reduce motion" setting. */
+  html:where([data-motion="reduce"]) .immersive-card,
+  html:where([data-motion="reduce"]) .immersive-media .loading-image-content {
+    transition: none;
+  }
+  html:where([data-motion="reduce"])
+    .immersive-card:has(.immersive-link):hover
+    .loading-image-content {
+    transform: none;
+  }
 }
-/* stylelint-enable color-no-hex, media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/selector-element-outside-base, playora/token-values, selector-max-specificity */
+/* stylelint-enable media-feature-name-disallowed-list, media-feature-name-value-allowed-list, playora/selector-element-outside-base, playora/token-values, selector-max-specificity */
 
 /* Product cards (DESIGN §5.5, §6.7, 04 §5.1/§6.1/§7.1): a card is an
    aperture followed by its words, like GameCard: no frame around it, the art
@@ -360,7 +366,6 @@
     border-radius: 0;
     background: none;
     box-shadow: none;
-    transition: translate var(--dur-fast) var(--ease-standard);
   }
   :is(.package-card, .shop-card, .account-card).immersive-card::before {
     content: none;
@@ -408,9 +413,7 @@
     inset: 0;
     z-index: var(--z-raised);
     border-radius: inherit;
-    box-shadow:
-      inset 0 0 0 1px var(--rim-outer),
-      inset 0 0 0 3px var(--rim-inner);
+    box-shadow: inset 0 0 0 1px var(--image-hairline);
     pointer-events: none;
   }
   /* stylelint-enable selector-max-specificity */
@@ -480,6 +483,7 @@
       .shop-published-price strong,
       .package-tile-prices strong,
       .account-total strong,
+      .ui-price-now,
       .ui-money-currency,
       .ui-money-number
     ) {
@@ -498,9 +502,15 @@
     :is(.package-card, .shop-card, .account-card).immersive-card:has(
         .immersive-link
       ):hover {
-      translate: 0 -2px;
       border-color: transparent;
       box-shadow: none;
+    }
+    /* No lift (08 unslop review, owner 14 November 2026): the card's one
+       link underlines, as a standalone link does on hover (§6.2). */
+    :is(.package-card, .shop-card, .account-card) .immersive-link:hover {
+      color: var(--action-hover);
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
     }
     /* stylelint-enable selector-max-specificity */
     /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
@@ -513,38 +523,8 @@
     }
     /* stylelint-enable selector-max-specificity */
   }
-  @media (prefers-reduced-motion: reduce) {
-    :is(.package-card, .shop-card, .account-card).immersive-card {
-      transition: none;
-    }
-  }
-  /* Shop grid: 2 / 3 / 4 columns (04 §6.1). */
-  /* Gutters follow the grid (§4.3): 12 · 16 · 20 · 24. */
-  .shop-grid.service-tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3);
-  }
-  @media (min-width: 480px) {
-    .shop-grid.service-tiles {
-      gap: var(--space-4);
-    }
-  }
-  @media (min-width: 768px) {
-    .shop-grid.service-tiles {
-      gap: var(--space-5);
-    }
-  }
-  @media (min-width: 1024px) {
-    .shop-grid.service-tiles {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: var(--space-6);
-    }
-  }
-  @media (min-width: 1280px) {
-    .shop-grid.service-tiles {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-  }
+  /* AE10: the shop grid is the P-2 plate grid (ui/tile-plate.css): one
+     column on phones, two at 768, then auto-fit tracks. */
 }
 
 /* The region badge sits above the art, under the rim (§5.5). */

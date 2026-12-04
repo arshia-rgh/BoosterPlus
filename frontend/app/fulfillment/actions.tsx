@@ -407,6 +407,8 @@ export function Assignment({
               issues !== 1 && <ErrorNotice error={error} />
             )}
             <Action
+              // Y6: changing an existing booster is not the section's next step.
+              {...(work ? { variant: "secondary" as const } : {})}
               disabled={
                 busy || staff.loading || !!staff.error || !boosters.length
               }

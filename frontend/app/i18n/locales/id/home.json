@@ -1,14 +1,10 @@
 {
   "page": {
-    "sellYourAccount": "Jual akun Anda",
-    "chooseAService": "Pilih layanan",
-    "moreLiveGames": "Game lain yang tersedia",
     "seeAllGames": "Lihat semua game",
     "howBuyingWorks": "Cara membeli",
     "choose": "Pilih",
     "pickAPackageAnItemAnAccount": "Pilih paket, item, akun, atau peningkatan peringkat khusus.",
     "details": "Detail",
-    "addYourGameIDAndTheChoices": "Masukkan ID game, lalu pilih opsi pesanan Anda.",
     "review": "Tinjau",
     "seeTheExactPriceAndTermsBefore": "Periksa harga akhir dan ketentuannya sebelum Anda dikenai biaya.",
     "pay": "Bayar",
@@ -23,7 +19,6 @@
     "questions": "Pertanyaan",
     "headlineGame": "Boost rank, diamond, dan akun untuk <game>{{game}}</game>.",
     "headlineGames": "Boost rank, diamond, dan akun.",
-    "headlineServices": "Layanan untuk <game>{{game}}</game>",
     "gameServices": "Layanan {{game}}",
     "noGames": "Belum ada game yang tersedia.",
     "gamesFailed": "Game tidak dapat dimuat.",
@@ -36,15 +31,7 @@
       "accounts": "Akun",
       "news": "Berita"
     },
-    "serviceDescriptions": {
-      "boost": "Paket tetap atau boost khusus hingga rank yang Anda inginkan.",
-      "shop": "Diamond, pass, dan item dalam game lainnya.",
-      "accounts": "Beli akun yang telah ditinjau tim kami atau jual akun Anda.",
-      "news": "Catatan patch, kabar terbaru, dan panduan.",
-      "accountsBuyOnly": "Akun yang telah ditinjau tim kami.",
-      "shopOtherGame": "Lihat item yang tersedia untuk game ini."
-    },
-    "defaultNotice": "Sebelum membayar, periksa isi penawaran dan baca ketentuannya.",
+    "defaultNotice": "Periksa cakupan dan ketentuan setiap item sebelum checkout.",
     "defaultFaq": {
       "customBoost": {
         "question": "Bagaimana cara kerja boosting khusus?",
@@ -52,7 +39,7 @@
       },
       "playTogether": {
         "question": "Bisakah saya bermain bersama booster?",
-        "answer": "Anda bisa bermain bersama booster atau meminta booster bermain di akun Anda. Lihat mode yang tersedia dan syarat masing-masing di halaman layanan atau paket."
+        "answer": "Keduanya bisa: Anda dapat bermain bersama booster, atau booster dapat bermain di akun Anda. Setiap layanan atau paket menunjukkan mode yang tersedia dan apa yang dibutuhkan."
       },
       "fixedPackages": {
         "question": "Apa bedanya paket tetap?",
@@ -60,17 +47,18 @@
       },
       "followOrder": {
         "question": "Bagaimana cara memantau pesanan saya?",
-        "answer": "Buka akun Anda untuk melihat riwayat pesanan, rincian yang disepakati, status terbaru, dan jadwal. Di sana Anda juga bisa membaca pesan pribadi dan melihat foto bukti pekerjaan yang dibagikan."
+        "answer": "Semuanya ada di akun Anda: riwayat pesanan, pesan pribadi, cakupan yang disepakati, pembaruan status, jadwal, dan bukti foto."
       },
       "sellAccount": {
         "question": "Bisakah saya menjual akun game?",
-        "answer": "Ajukan akun Anda untuk ditinjau secara pribadi. Untuk menjualnya, Anda harus menyetujui penawaran yang mencantumkan harga, waktu, biaya, dan ketentuan kepemilikan."
+        "answer": "Ya. Kirimkan ke tim kami secara pribadi untuk ditinjau. Tidak ada yang terjual sebelum Anda menyetujui penawaran yang mencantumkan harga, waktu, biaya, dan ketentuan kepemilikan."
       }
-    }
+    },
+    "supportAnswers247": "Dukungan menjawab 24/7",
+    "allGames": "Semua game"
   },
   "featured": {
     "featuredOffers": "Penawaran unggulan",
-    "featured": "Unggulan",
     "originalPrice": "Harga awal",
     "notReservedPriceAndAvailabilityAreConfirmed": "Penawaran ini belum dicadangkan. Harga dan ketersediaannya akan dikonfirmasi saat Anda melanjutkan.",
     "allGameOffers": "Semua penawaran {{game}}",
@@ -80,5 +68,20 @@
     "whatBuyersSay": "Kata pembeli",
     "allReviews": "Semua ulasan",
     "verifiedBuyer": "Pembeli terverifikasi ·"
+  },
+  "heroLadder": {
+    "exampleClimb": "Contoh kenaikan. Pilih rank Anda sendiri.",
+    "yourClimb": "Kenaikan Anda",
+    "buildThisClimb": "Susun kenaikan ini",
+    "browsePackages": "Lihat paket"
+  },
+  "story": {
+    "skip": "Lewati cerita",
+    "chapters": "Bab cerita",
+    "whatPlayoraDoes": "Yang dilakukan PLAYORA untuk pemain {{game}}",
+    "climbTitle": "Lihat kenaikan sebelum Anda menyusunnya",
+    "climbBody": "Pilih posisi Anda sekarang dan tujuan Anda. Formulir boost kustom memberikan harga sebenarnya.",
+    "belowCurrent": " (di bawah saat ini)",
+    "detailsBody": "Tambahkan ID game Anda dan pilihan yang membentuk pesanan."
   }
 }

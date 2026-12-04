@@ -43,12 +43,13 @@
     "stoppedFor": "Будущие отправки для {{label}} остановлены.",
     "uploaderID": "ID аккаунта загрузившего",
     "fileMissing": "Этого файла нет на текущей странице. Измените фильтры или страницу, чтобы найти его.",
-    "subscriptionMissing": "Этой подписки нет на текущей странице. Измените фильтры или страницу, чтобы найти её."
+    "subscriptionMissing": "Этой подписки нет на текущей странице. Измените фильтры или страницу, чтобы найти её.",
+    "lastSentAt": "Последняя отправка <time>{{date}}</time>",
+    "neverSent": "Ни разу не отправлено"
   },
   "directory": {
     "profileErased": "Профиль стёрт",
     "suspended": "Заблокирован",
-    "active": "Активен",
     "loadingIdentities": "Загрузка учётных записей…",
     "refreshDirectory": "Обновить справочник",
     "directoryPages": "Страницы справочника",
@@ -56,7 +57,9 @@
     "filterBoosters": "Фильтровать бустеров",
     "filterStaff": "Фильтровать сотрудников",
     "accessName": "Доступ: {{name}}",
-    "missing": "Этого человека нет на текущей странице. Измените поиск или страницу, чтобы найти его."
+    "missing": "Этого человека нет на текущей странице. Измените поиск или страницу, чтобы найти его.",
+    "authenticatorOn": "Аутентификатор включён",
+    "authenticatorOff": "Аутентификатор выключен"
   },
   "directoryFilters": {
     "filterThisList": "Фильтровать список"
@@ -87,7 +90,8 @@
     "approved": "Восстановление для {{user}} одобрено.",
     "rejected": "Восстановление для {{user}} отклонено.",
     "destination": "Запрошенный адрес: {{email}}",
-    "decision": "Решение"
+    "decision": "Решение",
+    "phoneSummary": "Восстановление для <ref/>: запрошенный адрес {{email}}."
   },
   "shell": {
     "staffNavigation": "Навигация сотрудников",
@@ -105,7 +109,6 @@
     "admin": "Администрирование",
     "staffModules": "Разделы сотрудников",
     "collapseSidebar": "Свернуть боковую панель",
-    "useALargerScreenForEditing": "Для редактирования используйте экран побольше.",
     "sellerRequests": "Ожидают запросы продавцов: {{countLabel}}",
     "sellerRequests_one": "Ожидает запрос продавца: {{countLabel}}",
     "sellerRequests_other": "Ожидают запросы продавцов: {{countLabel}}",
@@ -118,7 +121,9 @@
     "sellerRequests_few": "Ожидают запросы продавцов: {{countLabel}}",
     "sellerRequests_many": "Ожидают запросы продавцов: {{countLabel}}",
     "moduleCount_few": "Разделов: {{countLabel}}",
-    "moduleCount_many": "Разделов: {{countLabel}}"
+    "moduleCount_many": "Разделов: {{countLabel}}",
+    "editingNeedsALargerScreen": "Для редактирования нужен экран побольше.",
+    "openThisPageOnAComputer": "Откройте эту страницу на компьютере, чтобы внести изменения."
   },
   "staffInvitation": {
     "createStaffAccess": "Создать доступ сотруднику",
@@ -233,17 +238,14 @@
     "throughUTCDay": "По день UTC включительно",
     "system": "Система",
     "notApplicable": "Не применимо",
-    "workspace": "Рабочая область",
     "overview": "Обзор",
     "orders": "Заказы",
     "messages": "Сообщения",
     "calendar": "Календарь",
     "activity": "События",
-    "catalog": "Каталог",
     "catalogEditor": "Редактор каталога",
     "coupons": "Купоны",
     "discounts": "Скидки",
-    "commerce": "Торговля",
     "shopProducts": "Товары магазина",
     "shopDeliveries": "Выдача товаров",
     "suppliers": "Поставщики",
@@ -258,7 +260,6 @@
     "siteContent": "Содержимое сайта",
     "media": "Медиа",
     "reviews": "Отзывы",
-    "operations": "Операции",
     "reports": "Отчёты",
     "jobs": "Фоновые задания",
     "alerts": "Оповещения",
@@ -287,7 +288,9 @@
     "suspendAccount": "Заблокировать аккаунт",
     "accountAccessRestored": "Доступ к аккаунту восстановлен.",
     "accountSuspended": "Аккаунт заблокирован.",
-    "customerID": "ID клиента"
+    "customerID": "ID клиента",
+    "work": "Работа",
+    "catalogShop": "Каталог и магазин"
   },
   "labels": {
     "identityChanged": "Учётные данные аккаунта изменились",

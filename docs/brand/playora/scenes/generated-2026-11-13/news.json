@@ -1,0 +1,139 @@
+{
+  "asset": "news",
+  "brief": "../IMAGE_BRIEFS_2026-11-13.md",
+  "recorded_at_utc": "2026-11-13T22:02:40Z",
+  "generator": {
+    "name": "OpenAI built-in image_gen",
+    "tool": "image_gen.imagegen",
+    "model_version": "not exposed",
+    "mode": "built-in",
+    "terms_url": "https://openai.com/policies/terms-of-use/",
+    "shared_terms_record": "TERMS.md"
+  },
+  "requested": {
+    "width": 3200,
+    "height": 1800,
+    "format": "PNG",
+    "color_space": "sRGB"
+  },
+  "actual": {
+    "file": "news.png",
+    "width": 1672,
+    "height": 941,
+    "format": "PNG",
+    "color_channels": "RGB",
+    "color_profile": "untagged RGB; neither sRGB nor ICC profile embedded",
+    "native_tool_output": true,
+    "upscaled": false,
+    "resized": false,
+    "size_requirement_met": false
+  },
+  "generation": {
+    "original": {
+      "output_file": "drafts/news-original.png",
+      "source_file": "/Users/arshia/.codex/generated_images/01a1d68f-c3ee-7201-860e-8c8bdebb0deb/exec-399a11a1-6475-4b18-a8a0-1cb8a56e655c.png",
+      "prompt_file": "prompts/news.txt",
+      "prompt": "Original high-end fantasy action-game splash illustration, painterly yet crisp digital painting, cinematic composition, volumetric god rays and atmospheric haze, rich depth with clear foreground / midground / background separation, cool deep shadows in teal, slate and midnight blue with selective luminous highlights, subtle emerald-jade accent light, ultra detailed, 8k quality, professional key-art finish A painted fantasy world map of an original continent seen from a high oblique angle, rendered as a three-dimensional relief: mountain ranges with snowy peaks, a great river delta, dense green forests, a desert in the south, a volcanic region glowing faintly red-orange, scattered tiny castles and towers, ocean in deep teal-blue around the coast, soft clouds drifting over parts of the land, subtle parchment texture at the edges fading into the ocean, cinematic top-left sunlight, no labels\n\nUse case: stylized-concept. Asset type: original fantasy website key art, a single finished scene, not a mockup or a contact sheet.\nOutput: 3200 \u00d7 1800 pixels, landscape 16:9, PNG, sRGB. Produce at this native resolution if supported.\n\nComposition.\n- The continent fills 15%\u201385% of the width and 15%\u201385% of the height, roughly centred.\n- Its most interesting landmark (for example the snowy peaks with a citadel) is near 50% x, 40% y.\n- Ocean and clouds reach every edge.\n- No compass rose, no labels, no grid.\n\nDepth. Clouds in front, mountains rising, ocean low.\n\n\nComposition priority: Follow the scene-specific coordinates above over the generic crop guidance. Maintain readable central subject and scenery at the edges for wide, square and phone crops. Clear foreground silhouette, midground, and hazy background, no busy detail touching silhouettes.\nColour: cool deep shadows, selective luminous highlights and subtle jade accents. No large purple, magenta, gold or champagne areas.\nOriginality: invent every character, location and prop; do not borrow recognizable characters, costumes, logos, maps, artwork or interfaces.\nAvoid: text, letters, numbers, watermark, signature, logo, UI, HUD, frame, border, currency symbol, dollar sign, existing game characters, celebrity likeness, purple-dominant palette, magenta, oversaturated gold, blurry, low resolution, jpeg artefacts, extra limbs, deformed hands, cropped subject, subject touching image edge.\n"
+    },
+    "selected_framing_edit": {
+      "output_file": "news.png",
+      "source_file": "/Users/arshia/.codex/generated_images/01a1d68f-c3ee-7201-860e-8c8bdebb0deb/exec-8d8e513e-b8e2-4894-b7e9-4e04670c603e.png",
+      "input_file": "drafts/news-original.png",
+      "prompt_file": "prompts/news-framing-edit.txt",
+      "prompt": "Use case: precise-object-edit. Edit target: the supplied original fantasy relief-map illustration.\nMake one composition correction while preserving its beautiful painterly finish, original coastline design, mountain range, central citadel, river delta, forest, southern desert, volcano, cool teal ocean and top-left sunlight.\nThe continent must be fully surrounded by ocean and contained approximately inside x=15% to 85%, y=15% to 85% of this same landscape canvas. It is currently too large. Reframe the landmass moderately smaller within the same canvas so there is open teal ocean and soft clouds along every image edge. Keep the citadel with snowy peaks near x=50%, y=40%. Repaint continuous ocean and a very subtle parchment-like texture fading unobtrusively at the outer ocean edges. Preserve the original illustration's forms and finish, avoid any new landmass or character.\nRequested output remains 3200 \u00d7 1800 PNG sRGB if native supported; never include a frame, labels, writing, letters, numbers, compass, grid, logo, watermark, signature, UI, currency symbol, dominant purple or magenta or saturated gold. No visible borders."
+    }
+  },
+  "layers": {
+    "subject": {
+      "file": "layers/news-subject.png",
+      "source_file": "/Users/arshia/.codex/generated_images/01a1d68f-c3ee-7201-860e-8c8bdebb0deb/exec-a139f51a-4a32-4ca5-a003-a03b1926cc76.png",
+      "input_file": "news.png",
+      "prompt_file": "prompts/news-subject.txt",
+      "prompt": "Use case: background-extraction. Edit target: the supplied original fantasy continent relief image.\nCreate a subject-only layer with REAL PNG ALPHA transparency. Retain precisely the continent relief landmass: all mountains, snowy peaks, central citadel, castles, forests, river delta, southern desert, volcano and small adjacent rocky coastal islands. Retain those pixels in exactly the same canvas coordinates, orientation, scale and perspective as the supplied image. Keep internal lakes and rivers and internal atmospheric haze as part of the landmass. Remove every surrounding ocean area, cloud around the edges, sky light rays and parchment-like outer texture, leaving fully transparent pixels outside the coastline. Wispy smoke directly attached to the volcano may remain with graded alpha.\nAbsolutely no resizing, centering, cropping or recomposition: keep the complete same landscape canvas and exact coastline geometry. Do not generate a new island. Do not add a floor, shadow, background color or checkerboard. The background must be truly transparent, not a painted grid. Clean, antialiased shoreline silhouette. No labels, text, numbers, logos, watermarks, border or UI.\nOutput: PNG with alpha at the exact input canvas dimensions, native resolution.",
+      "width": 1672,
+      "height": 941,
+      "format": "PNG",
+      "color_channels": "RGBA",
+      "color_profile": "untagged RGB",
+      "real_alpha_verified": true,
+      "alpha_verification": {
+        "min": 0,
+        "max": 255,
+        "fully_transparent_pixels": 985814,
+        "partially_transparent_pixels": 586994,
+        "fully_opaque_pixels": 544,
+        "bounding_box_nonzero_alpha": [
+          0,
+          0,
+          1669,
+          901
+        ]
+      },
+      "requested_same_canvas": true,
+      "same_canvas_achieved": true
+    },
+    "background": {
+      "file": "layers/news-background.png",
+      "source_file": "/Users/arshia/.codex/generated_images/01a1d68f-c3ee-7201-860e-8c8bdebb0deb/exec-cc19f5bf-da6a-4e0d-acf4-490d417a08c5.png",
+      "input_file": "news.png",
+      "prompt_file": "prompts/news-background.txt",
+      "prompt": "Use case: precise-object-edit. Edit target: the supplied original fantasy continent relief image.\nCreate a clean background plate by removing the ENTIRE continent relief landmass and every small offshore island. Remove all mountains, central citadel, castles, forests, delta, desert, volcano and its smoke. Paint the revealed area as uninterrupted deep teal ocean, matching the existing original ocean texture and top-left sunlight. Keep the existing soft clouds around the edges, upper-left god rays, subtle parchment-like edge texture and cool atmospheric depth, all at exactly the same original positions, scale and perspective. Leave no land or floating subject fragments.\nKeep EXACT same landscape canvas, framing, horizon, lighting and outer-edge cloud geometry as the input. Do not zoom, crop, recompose or create a new scene. Only the subject area is replaced by plausible ocean. No islands, coastlines, continents, boats, new objects, writing, text, labels, letters, numbers, logo, watermark, signature, frame or UI.\nOutput: opaque PNG at the exact input canvas dimensions, native resolution.",
+      "width": 1672,
+      "height": 941,
+      "format": "PNG",
+      "color_channels": "RGB",
+      "color_profile": "untagged RGB",
+      "same_canvas_achieved": true
+    },
+    "registration": "AI-generated extraction and inpainting. Visual framing broadly preserved; exact pixel registration and exact reconstruction are not established. No manual resizing or recomposition performed.",
+    "production_ready": false,
+    "caveats": [
+      "Visible colored fringe and speckled residue around parts of the transparent coastline. Background plate cleanly removes continent. Alpha bbox includes tiny residual pixels beyond the visible subject."
+    ]
+  },
+  "visual_review": {
+    "completed": true,
+    "strengths": [
+      "Centered snowy citadel with forest, desert, volcano and river delta.",
+      "Framing edit reduced landmass toward requested 15\u201385% region and left ocean around all edges.",
+      "No visible lettering, labels, watermark or UI."
+    ],
+    "limitations": [
+      "Native output is below the requested dimensions and stated minimum; not upscaled.",
+      "sRGB was requested but output is untagged RGB; no color conversion applied.",
+      "No independent rights clearance or publication approval is claimed."
+    ]
+  },
+  "scope": "New local artwork only; app code, existing artwork and tracked documents unchanged.",
+  "files": {
+    "news.png": {
+      "width": 1672,
+      "height": 941,
+      "bytes": 2741105,
+      "sha256": "2d755736c07a3b4f8c5513c1f1f54099125b3e62f0dc685765375b6d693f9c53",
+      "channels": "RGB"
+    },
+    "drafts/news-original.png": {
+      "width": 1672,
+      "height": 941,
+      "bytes": 3199916,
+      "sha256": "6027ceaf11db4abaf9b4df21b080333d1e00a4229ab8f40e4f088bcda3bf8886",
+      "channels": "RGB"
+    },
+    "layers/news-subject.png": {
+      "width": 1672,
+      "height": 941,
+      "bytes": 1518129,
+      "sha256": "6d27ed4b5695e3ff30514a2fabfb717497fdade141794f9fab25a831a01d7d59",
+      "channels": "RGBA"
+    },
+    "layers/news-background.png": {
+      "width": 1672,
+      "height": 941,
+      "bytes": 1914187,
+      "sha256": "bb303f615cfae8ca590b0284d9716a5c7b72dc2ca27255a4cce749985157b918",
+      "channels": "RGB"
+    }
+  },
+  "prompt_verification": "Exact call prompts embedded in this JSON. Prompt text files match apart from terminal newlines."
+}

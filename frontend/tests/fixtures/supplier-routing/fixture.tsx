@@ -7,9 +7,15 @@ import "../../../app/ui/controls.css";
 // Every app root loads the site chrome, which holds the global icon sizes.
 import "../../../app/ui/site-chrome.css";
 import { createRoot } from "react-dom/client";
-import { createBrowserRouter, RouterProvider } from "react-router";
+import {
+  createBrowserRouter,
+  Link,
+  Outlet,
+  RouterProvider,
+} from "react-router";
 import AdminShell from "../../../app/admin/shell";
-import { PageHeader } from "../../../app/ui/page-header";
+import { PageHeader, PageTitleProvider } from "../../../app/ui/page-header";
+import { RouteFocus } from "../../../app/ui/route-focus";
 import { AuthorizedIdentity } from "../../../app/identity/frame";
 import type { Session } from "../../../app/identity/api";
 import { ShopProductEditor } from "../../../app/shop/editor";
@@ -202,11 +208,15 @@ function Page() {
     <AuthorizedIdentity value={{ session, refresh: async () => {} }}>
       <AdminShell session={session} title="Product sourcing">
         <main id="main" className="page identity-page" data-portal="admin">
-          <PageHeader title="Product sourcing" eyebrow="Admin workspace" />
-          <p className="eyebrow">
-            Isolated review · synthetic data · no external requests
-          </p>
-          <ShopProductEditor />
+          {/* As in the app: the Identity frame's PageTitleProvider, so the
+              record's title is the page's single h1 (round 12, L4). */}
+          <PageTitleProvider>
+            <PageHeader title="Product sourcing" eyebrow="Admin workspace" />
+            <p className="eyebrow">
+              Isolated review · synthetic data · no external requests
+            </p>
+            <ShopProductEditor />
+          </PageTitleProvider>
         </main>
       </AdminShell>
     </AuthorizedIdentity>
@@ -217,8 +227,28 @@ if (!root) throw new Error("Missing fixture root");
 createRoot(root).render(
   <RouterProvider
     router={createBrowserRouter([
-      { path: "/admin/shop/:id", element: <Page /> },
-      { path: "/admin/shop", element: <h1>Private shop catalog</h1> },
+      {
+        element: (
+          <>
+            <RouteFocus />
+            <Outlet />
+          </>
+        ),
+        children: [
+          { path: "/admin/shop/:id", element: <Page /> },
+          {
+            path: "/admin/shop",
+            element: (
+              <main id="main">
+                <h1>Private shop catalog</h1>
+                <Link to="/admin/shop/product-86?section=routing&stage=ready">
+                  Open the product
+                </Link>
+              </main>
+            ),
+          },
+        ],
+      },
     ])}
   />,
 );

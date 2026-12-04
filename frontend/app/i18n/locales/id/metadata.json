@@ -224,7 +224,8 @@
     "yourPurchaseReviews": "Ulasan pembelian Anda"
   },
   "submissionNew": {
-    "submitAnAccount": "Ajukan akun"
+    "submitAnAccount": "Ajukan akun",
+    "backToSelling": "Penjualan"
   },
   "discountsAdminRequest": {
     "sellerDiscountRequest": "Permintaan diskon penjual"
@@ -247,7 +248,7 @@
   "home": {
     "title": "PLAYORA Games | Isi Ulang Game, Boosting, dan Akun",
     "description": "Isi ulang game, cari layanan boosting, dan lihat akun game yang dijual di PLAYORA Games. Cek game yang tersedia, harga, dan detail pengirimannya.",
-    "imageAlt": "Miya, Illidan, dan Ahri dalam ilustrasi kuil fantasi hijau PLAYORA"
+    "shareImageAlt": "Tumpukan permata biru sian di samping kartu akun game berwarna gelap, dengan garis tipis cahaya hijau giok, di atas latar hijau tua"
   },
   "contact": {
     "description": "Hubungi tim PLAYORA melalui email, temukan kanal sosial kami, atau buka pesan pribadi Anda."
@@ -287,6 +288,6 @@
     "account": "Akun Anda"
   },
   "games": {
-    "description": "Jelajahi game yang sudah diterbitkan, layanan boosting sesuai kebutuhan, dan paket tetap."
+    "description": "Jelajahi game PLAYORA, boost sesuai kebutuhan, dan paket rank tetap."
   }
 }

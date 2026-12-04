@@ -250,9 +250,10 @@ for (const width of [390, 1440]) {
   }, info) => {
     await page.setViewportSize({ width, height: 1000 });
     await page.goto(origin + "/admin/delivery?state=unknown");
-    await expect(page.getByRole("note")).toContainText(
-      "Duplicate delivery risk.",
-    );
+    // The admin phone note (J2) is also a note on this page.
+    await expect(
+      page.getByRole("note").filter({ hasText: "Duplicate delivery risk." }),
+    ).toBeVisible();
     await expect(
       page.getByText("Unknown · may still be delivered", { exact: true }),
     ).toBeVisible();
@@ -383,9 +384,10 @@ for (const width of [390, 1440]) {
         name: "Needs attention · Purchase outcome unknown",
       }),
     ).toBeVisible();
-    await expect(page.getByRole("note")).toContainText(
-      "Duplicate delivery risk.",
-    );
+    // The admin phone note (J2) is also a note on this page.
+    await expect(
+      page.getByRole("note").filter({ hasText: "Duplicate delivery risk." }),
+    ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Check supplier status", exact: true }),
     ).toHaveCount(0);

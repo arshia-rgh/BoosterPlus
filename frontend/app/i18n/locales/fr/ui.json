@@ -164,10 +164,10 @@
     "pages": "Pages",
     "resultsMore": "{{value}} {{noun}} · suite sur la page suivante",
     "results": "{{value}} {{noun}}",
-    "refreshing": "Actualisation…",
     "refresh": "Actualiser",
     "resultCount": "Résultats : {{value}}",
-    "resultCountMore": "Résultats : {{value}} · suite à la page suivante"
+    "resultCountMore": "Résultats : {{value}} · suite à la page suivante",
+    "updating": "Mise à jour…"
   },
   "loadingImage": {
     "artworkUnavailable": "Illustration indisponible",
@@ -184,7 +184,7 @@
     "discountedPrice": "Prix réduit,",
     "originalPrice": "Prix initial",
     "originalTotal": "Total initial",
-    "off": "{{percent}} de réduction",
+    "off": "−{{percent}}",
     "optionDiscount": "{{label}} · {{now}} ({{discount}}, au lieu de {{original}})",
     "youSave": "Vous économisez {{amount}}",
     "discountEnds": "Fin de la réduction",
@@ -205,12 +205,11 @@
     "dismiss": "Fermer"
   },
   "recordDrafts": {
-    "discardDraftsAndLeave": "Abandonner les brouillons et quitter",
-    "order": "commande",
     "description": "Les sections de la commande conservent les messages non envoyés et les mises à jour de livraison. Quitter cette commande les efface.",
     "pending": "Une opération est en cours. Restez ici jusqu’à la fin ou suivez les étapes de récupération avant de quitter la page.",
-    "keepDrafts": "Conserver vos brouillons : {{record}} ?",
-    "stay": "Rester sur {{record}}"
+    "leaveTitle": "Quitter sans enregistrer ces modifications ?",
+    "stayButton": "Rester",
+    "leaveWithoutSaving": "Quitter sans enregistrer"
   },
   "loading": {
     "page": "Chargement de votre page…"
@@ -226,7 +225,8 @@
     "sections": "Sections de {{title}}"
   },
   "format": {
-    "atLeast": "Au moins {{value}}"
+    "atLeast": "Au moins {{value}}",
+    "updated": "Mis à jour {{time}}"
   },
   "validation": {
     "maximumCharacters": "Utilisez {{maximum, number}} caractères au maximum."
@@ -251,5 +251,40 @@
     "support": "assistance",
     "media": "médias"
   },
-  "unknown": "Inconnu"
+  "unknown": "Inconnu",
+  "identityRef": {
+    "namedLabel": "{{kind}} {{name}}, référence {{reference}}, copier l’identifiant complet",
+    "label": "{{kind}} {{reference}}, copier l’identifiant complet",
+    "copied": "Copié",
+    "fullId": "Identifiant {{kind}} {{id}}",
+    "copiedStatus": "Identifiant {{kind}} copié."
+  },
+  "numberStepper": {
+    "decrease": "Diminuer {{label}}",
+    "increase": "Augmenter {{label}}"
+  },
+  "scenes": {
+    "skipAnimation": "Passer l’animation",
+    "playScene": "Lire la scène",
+    "pauseScene": "Mettre la scène en pause",
+    "rotateItem": "Faire pivoter l’article",
+    "turnLeft": "Tourner à gauche",
+    "turnRight": "Tourner à droite",
+    "resetView": "Réinitialiser la vue",
+    "animatedScenes": "Scènes animées",
+    "preferenceAuto": "Auto",
+    "preferenceOn": "Activées",
+    "preferenceOff": "Désactivées"
+  },
+  "preview3d": {
+    "play": "Lire la scène 3D",
+    "pause": "Mettre la scène 3D en pause",
+    "title": "Aperçu 3D expérimental ; ce n’est pas le design approuvé",
+    "badge": "Aperçu 3D",
+    "turnOff": "Désactiver"
+  },
+  "editorLock": {
+    "title": "La modification nécessite un écran plus grand.",
+    "body": "Ouvrez cette page sur un ordinateur pour apporter des modifications."
+  }
 }

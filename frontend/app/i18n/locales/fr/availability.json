@@ -24,32 +24,31 @@
     "manageAvailabilityAlerts": "Gérer les alertes de disponibilité",
     "yourAvailabilityAlerts": "Vos alertes de disponibilité",
     "alertsDonTReserveAPackageOrPrice": "Les alertes ne réservent ni forfait ni prix. Jusqu'à 50 alertes actives.",
-    "refreshAlerts": "Actualiser les alertes",
     "nextAvailabilityAlerts": "Alertes de disponibilité suivantes",
     "newestAvailabilityAlerts": "Alertes de disponibilité les plus récentes",
     "stopFor": "Arrêter les e-mails pour {{label}}",
     "reactivateFor": "Réactiver les e-mails pour {{label}}",
-    "empty": "Aucun abonnement pour le moment. <games>Explorer les jeux</games>."
+    "empty": "Aucune alerte pour l’instant. <games>Découvrir les jeux</games>.",
+    "couldNotLoadYourAlerts": "Nous n’avons pas pu charger vos alertes."
   },
   "unsubscribe": {
     "stopPackageAvailabilityEmails": "Arrêter les e-mails de disponibilité de forfaits",
     "checkingThisUnsubscribeLink": "Vérification du lien de désabonnement…",
-    "confirmToStopEmailsForThePackage": "Confirmez pour ne plus recevoir les e-mails de disponibilité du forfait associé à ce lien. Vos préférences de notification pour les commandes restent les mêmes.",
+    "confirmToStopEmailsForThePackage": "Confirmez pour arrêter les e-mails de disponibilité concernant le forfait de ce lien. Vos e-mails de suivi de commande ne sont pas concernés.",
     "stopTheseAvailabilityEmails": "Arrêter ces e-mails de disponibilité",
     "theseAvailabilityEmailsAreStoppedAnEmail": "Vous ne recevrez plus ces alertes de disponibilité par e-mail. Un message déjà envoyé peut encore vous parvenir.",
-    "thisLinkIsNoLongerCurrentOr": "Ce lien n'est plus valide ou a déjà été utilisé.",
+    "thisLinkIsNoLongerCurrentOr": "Ce lien a expiré ou a déjà été utilisé.",
     "retryLinkCheck": "Réessayer la vérification du lien",
     "signInToManageAllPackageAlerts": "Se connecter pour gérer toutes les alertes de forfaits"
   },
   "copy": {
     "useAPriceWithUpToTwoDecimalPlaces": "Utilisez un prix avec au maximum deux décimales.",
-    "capacityIsCurrentlyAvailableCheckTheOfferBeforeOrdering": "De la capacité est disponible ; vérifiez l'offre avant de commander.",
     "currentlyUnavailable": "Actuellement indisponible.",
     "emailAlertsOn": "Alertes par e-mail activées",
     "emailAlertsPaused": "Alertes par e-mail suspendues",
     "emailAlertsOff": "Alertes par e-mail désactivées",
     "loadingAvailabilityAlerts": "Chargement des alertes de disponibilité…",
-    "couldNotLoadAvailabilityAlertsUseRefreshAlertsToTryAgain": "Impossible de charger les alertes de disponibilité. Utilisez « Actualiser les alertes » pour réessayer."
+    "placesAreAvailableNow": "Des places sont disponibles maintenant. Vérifiez l’offre avant de commander."
   },
   "consent": {
     "variant": "Envoyez-moi un e-mail lorsque cette variante redevient disponible. Je comprends que cela ne réserve pas de place et ne garantit pas de prix."

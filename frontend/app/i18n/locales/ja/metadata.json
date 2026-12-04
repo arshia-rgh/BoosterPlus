@@ -224,7 +224,8 @@
     "yourPurchaseReviews": "購入レビュー"
   },
   "submissionNew": {
-    "submitAnAccount": "アカウントを申請"
+    "submitAnAccount": "アカウントを申請",
+    "backToSelling": "販売"
   },
   "discountsAdminRequest": {
     "sellerDiscountRequest": "出品者の割引申請"
@@ -247,7 +248,7 @@
   "home": {
     "title": "PLAYORA Games | ゲームのチャージ、ブースティング、アカウント",
     "description": "PLAYORA Gamesでゲームのチャージを購入したり、ブースティングサービスやゲームアカウントを探したりできます。対応ゲーム、料金、受け渡し方法をご覧ください。",
-    "imageAlt": "PLAYORAの緑の幻想的な神殿にいるミヤ、イリダン、アーリ"
+    "shareImageAlt": "暗い色のゲームアカウントカードの横に積まれたシアンブルーの宝石と、細いジェードグリーンの光の線。背景は深い緑"
   },
   "contact": {
     "description": "PLAYORAチームへのメール、公式SNS、非公開メッセージをご利用いただけます。"
@@ -287,6 +288,6 @@
     "account": "アカウント"
   },
   "games": {
-    "description": "公開中のゲーム、カスタムブースティングサービス、固定パッケージを探せます。"
+    "description": "PLAYORAのゲーム、カスタムブースト、固定ランクパッケージを探せます。"
   }
 }

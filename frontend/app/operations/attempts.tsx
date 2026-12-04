@@ -93,13 +93,13 @@ function History({ id }: { id: string }) {
           <ol className="secondary-list">
             {resource.data.items.map((item) => (
               <li key={`${String(item.generation)}:${String(item.number)}`}>
-                <h4>
+                <h3 className="subsection-heading">
                   {t("operations:messages.runAttempt", {
                     defaultValue: "Run {{run}} · Attempt {{attempt}}",
                     run: formatNumber(item.generation + 1),
                     attempt: formatNumber(item.number),
                   })}
-                </h4>
+                </h3>
                 <p>{outcomeLabels(t).get(item.outcome)}</p>
                 <p>
                   <Trans

@@ -1,0 +1,34 @@
+/* Game thumbnail (asset 3; R-037, R-039): 16:9, at most 160 × 90, a fixed
+   box so nothing moves when it loads. */
+@layer features {
+  .game-thumbnail {
+    position: relative;
+    display: block;
+    flex: none;
+    overflow: clip;
+    inline-size: 160px;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+  }
+  .game-thumbnail::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px var(--image-hairline);
+    pointer-events: none;
+  }
+  .game-thumbnail img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+  /* Phones: a smaller thumbnail keeps the name on the same line. */
+  @media not (min-width: 768px) {
+    .game-thumbnail {
+      inline-size: 112px;
+    }
+  }
+}

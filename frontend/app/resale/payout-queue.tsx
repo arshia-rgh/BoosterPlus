@@ -1,5 +1,6 @@
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
+import { ListSkeleton, pillText, StaffRefresh } from "../ui/list-rows";
 import { LocalTime } from "../ui/local-time";
 import { useCallback, useEffect, useId, useState } from "react";
 import { Link, useSearchParams } from "../portal-router";
@@ -74,18 +75,24 @@ function PayoutCard({
           defaultValue: "USD {{amount}}",
           amount: formatMinor(converted.amount_minor),
         })
-      : `${transfer.amount} ${transfer.currency.toUpperCase()}`;
+      : // AA2: USD reads "USD 64.00" like the rest; walletAmount never rounds.
+        transfer.currency.toLowerCase() === "usd"
+        ? t("payoutQueue.uSD", {
+            defaultValue: "USD {{value}}",
+            value: walletAmount(transfer.amount),
+          })
+        : `${transfer.amount} ${transfer.currency.toUpperCase()}`;
   return (
     <article className="finance-payout-card">
       <div className="finance-review-summary">
         <div className="order-section-heading">
-          <h3>{amount}</h3>
+          <h3 className="money">{amount}</h3>
           <strong className="order-state-label">
             {settlement?.required
               ? t("payoutQueue.settlementReviewNeeded", {
                   defaultValue: "Settlement review needed",
                 })
-              : transfer.state.replaceAll("_", " ")}
+              : pillText(transfer.state)}
           </strong>
         </div>
         {transfer.beneficiary_id && (
@@ -274,23 +281,22 @@ export default function SellerPayoutQueue() {
             "Review the accepted amount and due conditions before crediting the seller’s USD wallet.",
         })}
       </p>
+      {/* Round 12 (L3): announced, not painted: the line used to take a
+          row until the read answered, then go, pulling everything up. */}
       {resource.loading && (
-        <p role="status">
+        <p role="status" className="ui-visually-hidden">
           {t("payoutQueue.checkingPayoutObligations", {
             defaultValue: "Checking payout obligations…",
           })}
         </p>
       )}
 
-      <Action
-        variant="secondary"
-        disabled={pending || resource.loading}
-        onClick={resource.reload}
-      >
-        {t("payoutQueue.refreshPayoutQueue", {
-          defaultValue: "Refresh payout queue",
-        })}
-      </Action>
+      <StaffRefresh
+        loading={resource.loading}
+        requestedAt={resource.requestedAt}
+        disabled={pending}
+        reload={resource.reload}
+      />
       <ErrorNotice error={resource.error ?? session.error} />
       {!!resource.error && data && (
         <p role="status">
@@ -299,6 +305,17 @@ export default function SellerPayoutQueue() {
               "Your payout drafts are kept. Refresh the queue before recording a decision or releasing proceeds.",
           })}
         </p>
+      )}
+      {/* Round 12 (L3): one skeleton until the first read answers, and
+          nothing below it painted, so the list never pushes the conditions
+          down after first paint (CLS 0.07). */}
+      {!data && !resource.error && !session.error && !accessDenied && (
+        <ListSkeleton
+          label={t("payoutQueue.loadingSellerPayouts", {
+            defaultValue: "Loading seller payouts…",
+          })}
+          variant="cards"
+        />
       )}
       {data?.items.map((item) => (
         <PayoutCard
@@ -345,19 +362,21 @@ export default function SellerPayoutQueue() {
           })}
         </Action>
       )}
-      <Disclosure
-        className="order-detail-disclosure"
-        summary={t("payoutQueue.payoutConditions", {
-          defaultValue: "Payout conditions",
-        })}
-      >
-        <p>
-          {t("payoutQueue.eachAmountBelongsToAnAcceptedSeller", {
-            defaultValue:
-              "Each amount belongs to an accepted seller offer. Buy-first offers require account access requested securely in chat. Consignment also requires settled buyer payment, acknowledged delivery and completed inspection. Active disputes or unresolved refunds hold consignment payouts for review. Confirmed buyer refunds require a separate seller settlement decision. Staff then release the reviewed proceeds when all delivery conditions are met.",
+      {(data || resource.error || session.error || accessDenied) && (
+        <Disclosure
+          className="order-detail-disclosure"
+          summary={t("payoutQueue.payoutConditions", {
+            defaultValue: "Payout conditions",
           })}
-        </p>{" "}
-      </Disclosure>
+        >
+          <p>
+            {t("payoutQueue.eachAmountBelongsToAnAcceptedSeller", {
+              defaultValue:
+                "Each amount belongs to an accepted seller offer. Buy-first offers require account access requested securely in chat. Consignment also requires settled buyer payment, acknowledged delivery and completed inspection. Active disputes or unresolved refunds hold consignment payouts for review. Confirmed buyer refunds require a separate seller settlement decision. Staff then release the reviewed proceeds when all delivery conditions are met.",
+            })}
+          </p>{" "}
+        </Disclosure>
+      )}
     </section>
   );
 }

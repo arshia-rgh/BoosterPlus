@@ -211,13 +211,14 @@
     "hoursAfterEligibility": "条件達成後{{payoutDelayHours}}／{{payoutDeadlineHours}}時間",
     "offerExpires": "オファー有効期限：<time/>",
     "noAcceptedAgreementIsReadyForHandover": "引き渡しの準備ができた合意済み契約はありません。次の手順は<link/>をご確認ください。",
-    "walletProceeds": "ウォレット入金額 · {{value}}",
+    "walletProceeds": "ウォレット入金額",
     "payoutDelay_one": "支払い待機時間：{{count, number}}時間。",
     "payoutDelay_other": "支払い待機時間：{{count, number}}時間。",
     "offerStatus": "オファー：{{state}}",
     "payoutTargetHandover": "先に記録した引き渡しの時点から{{duration}}以内を目安に、販売者への支払い手続きを始めます。",
     "payoutTargetAccountDetails": "安全な方法でアカウント情報を受け取り、合意した支払い条件がそろってから、{{duration}}以内を目安に販売者への支払い手続きを始めます。",
-    "payoutTargetConsignment": "購入者による受取確認、検収期間の終了、売買の完了、すべての紛争の解決を待ちます。これらの条件がそろってから、{{duration}}以内を目安に販売者への支払い手続きを始めます。"
+    "payoutTargetConsignment": "購入者による受取確認、検収期間の終了、売買の完了、すべての紛争の解決を待ちます。これらの条件がそろってから、{{duration}}以内を目安に販売者への支払い手続きを始めます。",
+    "noCurrentOffer": "現在のオファーはありません。"
   },
   "payoutQueue": {
     "sellerSettlementNeedsASeparateStaffReview": "販売代金を解放するには、スタッフによる別途の精算確認が必要です。購入者への返金は個別に処理されます。",
@@ -229,7 +230,6 @@
     "sellerPayoutObligations": "販売者への支払義務",
     "reviewTheAcceptedAmountAndDueConditions": "販売者のUSDウォレットへ入金する前に、合意済み金額と支払条件を確認してください。",
     "checkingPayoutObligations": "支払義務を確認中…",
-    "refreshPayoutQueue": "支払いキューを更新",
     "yourPayoutDraftsAreKeptRefreshThe": "支払いの下書きは保持されています。判断の記録や売上金の支払い前にキューを更新してください。",
     "noOutstandingSellerObligations": "販売者への未払い金はありません。",
     "moreSellerObligations": "販売者への支払義務をさらに表示",
@@ -243,7 +243,8 @@
     "payoutConditions": "支払い条件",
     "acceptedWalletAmountUSDReviewedPayable": "合意済みウォレット額：USD {{amount}} · 確認済み支払額：USD {{amount1}} {{value}}",
     "due": "支払期日 <time/>",
-    "transferVersion": "送金 <code/> · 版 {{version}}"
+    "transferVersion": "送金 <code/> · 版 {{version}}",
+    "loadingSellerPayouts": "出品者への支払いを読み込んでいます…"
   },
   "ownership": {
     "cancel": "キャンセル",
@@ -349,7 +350,7 @@
     "enterAPositivePriceWithAtMost": "正の価格を小数点以下2桁以内で入力してください。",
     "enterAThreeLetterListingCurrencySuchAs": "USDなどの3文字の出品通貨を入力してください。",
     "enterAListingCurrencyToComparePrices": "価格を比較するには出品通貨を入力してください。",
-    "currencyHelp": "価格で絞り込むには、USDなどの通貨を入力してください。"
+    "currencyHelp": "例：USD。価格で絞り込む場合に必要です。"
   },
   "accountPresentation": {
     "region": "地域",
@@ -375,14 +376,12 @@
     "accountGallery": "アカウントギャラリー",
     "totalPrice": "合計価格",
     "previewImageNotLoaded": "プレビュー画像が未読み込み",
-    "noAccountScreenshot": "アカウントのスクリーンショットなし",
     "hoursAfterVerifiedPayment": "入金確認後{{deliveryMinHours}}～{{deliveryMaxHours}}時間",
     "hoursAfterYouAcknowledgeDelivery": "受取確認後{{disputeHours}}時間",
     "account": "{{game}}アカウント",
     "video": "<content/> 動画",
     "viewAccount": "アカウントを表示 <detail/>",
     "titleImage": "{{title}} — タイトル画像",
-    "listingImage": "{{title}} — 出品プレビュー",
     "skinCount_one": "{{count, number}}個のスキン",
     "skinCount_other": "{{count, number}}個のスキン",
     "skinCollection": "スキンコレクション"
@@ -462,7 +461,6 @@
     "listingPreview": "出品プレビューを{{value}}",
     "continueTo": "{{value}}へ進む",
     "onSale2": "売却時：{{value}}{{value1}}",
-    "buyerPays2": "購入者の支払額 {{currency}} {{amount}}",
     "characteristicName": "特性{{value}}の名前",
     "characteristicValue": "特性{{value}}の値",
     "noAre": "{{value1}}の{{value}}はありません。",
@@ -654,9 +652,9 @@
     "accessPaused": "アクセス停止中",
     "accountAccessIsPausedWhilePLAYORAReviews": "PLAYORAが未解決ケースを確認している間、アカウントアクセスは停止されます。受け渡しと受取の記録は変更されません。",
     "accountAccessUnavailable": "アカウントアクセス利用不可",
-    "paymentMustBeVerifiedAndHoldsResolved": "アクセスには入金確認と保留の解除が必要です。",
+    "paymentMustBeVerifiedAndHoldsResolved": "お支払いが確認され、保留がすべて解除されるとアクセスできるようになります。",
     "preparingAccountAccess": "アカウントアクセスを準備中",
-    "theTeamIsPreparingProtectedAccountAccess": "チームが保護されたアカウントアクセスを準備しています。準備ができたらこちらにお戻りください。",
+    "theTeamIsPreparingProtectedAccountAccess": "チームがお客様の保護されたアカウントアクセスを準備しています。準備ができたらこちらをご確認ください。",
     "receiptConfirmed": "受取確認済み",
     "youConfirmedReceiptYourAgreedSupportAnd": "受取を確認しました。合意済みのサポート条件と紛争条件は引き続き適用されます。",
     "accountAccessReady": "アカウントアクセス準備完了",

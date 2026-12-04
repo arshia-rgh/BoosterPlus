@@ -85,7 +85,6 @@
     "reviewAndPublication": "Peninjauan dan publikasi",
     "reviewPublish": "Tinjau dan terbitkan",
     "reviewSavedDraft": "Tinjau draf tersimpan dan pemeriksaan publikasinya sebelum menerbitkan.",
-    "revisionSuffix": "· revisi {{revision}}",
     "saveChanges": "Simpan perubahan",
     "savedDraftPreview": "Pratinjau draf tersimpan",
     "savedRevisionNumber": "Revisi tersimpan {{revision}}",
@@ -101,7 +100,13 @@
     "variantSummary": "{{name}} · {{price}} · {{minimum}}–{{maximum}} jam",
     "viewReleaseHistory": "Lihat riwayat rilis",
     "waitForTheCurrentActionToFinish": "Tunggu tindakan saat ini selesai sebelum keluar.",
-    "youHaveUnsavedCatalogEdits": "Ada perubahan katalog yang belum disimpan."
+    "youHaveUnsavedCatalogEdits": "Ada perubahan katalog yang belum disimpan.",
+    "gameCatalogs": "Katalog game",
+    "gamesColumnGame": "Game",
+    "gamesColumnSlug": "Slug",
+    "gamesColumnStatus": "Status",
+    "gamesColumnRevision": "Revisi",
+    "viewGame": "Lihat {{game}}"
   },
   "articlePromotionTarget": {
     "checkingSelectedArticle": "Memeriksa artikel terpilih…",
@@ -209,7 +214,25 @@
     "statusRevision": "· {{status}} · revisi {{revision}}",
     "theEndInstantIsExclusiveEnterAn": "Waktu akhir tidak termasuk. Masukkan stempel waktu ISO dengan zona waktu.",
     "yourDraftIsBasedOnTheLatest": "Draf Anda berdasarkan revisi tersimpan terbaru.",
-    "zeroMeansUnlimitedHeldAndRedeemedUses": "Nol berarti tanpa batas. Penggunaan yang dicadangkan dan ditebus dihitung di semua revisi; mengedit atau mengembalikan dana kupon tidak mengatur ulang penggunaannya."
+    "zeroMeansUnlimitedHeldAndRedeemedUses": "Nol berarti tanpa batas. Penggunaan yang dicadangkan dan ditebus dihitung di semua revisi; mengedit atau mengembalikan dana kupon tidak mengatur ulang penggunaannya.",
+    "viewCode": "Lihat {{code}}",
+    "facts": {
+      "all": "Semua",
+      "none": "Tidak ada",
+      "name": "Nama",
+      "status": "Status",
+      "statusValue": "{{status}} · revisi {{revision}}",
+      "discount": "Diskon",
+      "fixedAmount": "{{value}} unit minor {{currency}}",
+      "minimumSubtotal": "Subtotal minimum (unit minor)",
+      "maximumDiscount": "Diskon maksimum (unit minor)",
+      "games": "Game",
+      "services": "Layanan",
+      "packages": "Paket",
+      "categories": "Kategori",
+      "runs": "Berlaku",
+      "runsRange": "<start/> hingga <end/>"
+    }
   },
   "couponValidation": {
     "chooseAtLeastOneCategory": "Pilih setidaknya satu kategori.",

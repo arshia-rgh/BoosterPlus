@@ -47,7 +47,6 @@
     "payFromYourWallet": "ウォレットから支払う",
     "creditUsedFirst": "クレジットを優先使用",
     "afterPayment": "支払い後",
-    "thisCheckExpired": "この確認の有効期限が切れました。",
     "checkAgain": "再確認",
     "earlierCryptoCheckout": "以前の暗号資産による支払い",
     "supportCanCheckTheOriginalPaymentPlease": "この注文を二重に支払わないでください。最初の支払いはサポートが確認できます。",
@@ -73,9 +72,6 @@
     "madeUpOf": "内訳：{{value}}。",
     "topUpsHaveAMinimumAmount": "<amount/> 入金には最低金額があります。",
     "cashCredit": "現金 <detail/> · クレジット <detail1/>",
-    "cash": "現金 <detail/> <content/>",
-    "beingChecked2": "{{amount}} · 確認中",
-    "creditLabel": "クレジット",
     "refused": "処理できませんでした。金額を確認して、もう一度お試しください。",
     "payAmount": "{{amount}}を支払う",
     "nextBoost": "次にPLAYORAがブースターを割り当てます。注文画面で確認できます。",
@@ -84,20 +80,23 @@
     "cashAndCredit": "現金{{cash}}とクレジット{{credit}}",
     "cashOnly": "現金{{cash}}",
     "creditFirst": "クレジットを優先使用します。返金は元の現金とクレジットに戻されます。",
-    "paidFromTheirWallet": "相手のウォレットから{{amount}}支払い済み",
-    "paidFromYourWallet": "ウォレットから{{amount}}支払い済み",
-    "paidAmount": "{{amount}}支払い済み"
+    "beingCheckedRich": "<amount/> · 確認中",
+    "paidAmountRich": "<amount/>支払い済み",
+    "paidFromYourWalletRich": "ウォレットから<amount/>支払い済み",
+    "paidFromTheirWalletRich": "相手のウォレットから<amount/>支払い済み",
+    "cashOnlyRich": "現金<detail/>",
+    "walletCheckExpired": "このウォレット確認の有効期限が切れました。"
   },
   "refundRows": {
     "refunds": "返金",
     "cancelled": "キャンセル済み",
     "seeItInYourWallet": "ウォレットで確認",
     "refundTerms": "返金条件",
-    "toYourWallet": "ウォレットへ{{value}}",
     "sentToWallet": "ウォレットに送金済み",
     "waitingForApproval": "承認待ち",
     "cashAndCreditBack": "現金{{cash}}とクレジット{{credit}}を返金。",
-    "cashBackOnly": "現金{{cash}}を返金。"
+    "cashBackOnly": "現金{{cash}}を返金。",
+    "toYourWalletRich": "ウォレットへ<amount/>"
   },
   "refunds": {
     "refunds": "返金",
@@ -177,12 +176,10 @@
     "retryExactRefundProposal": "同じ返金案を再送信",
     "proposeRefund": "返金を提案",
     "proposeAnotherRefund": "別の返金を提案",
-    "refundUSD": "返金 · USD {{value}}",
     "wallet": "ウォレット {{beneficiaryId}}",
     "acceptedWalletAmountUSDReviewedSettlement": "合意済みウォレット入金額：USD {{amount}}。確認済み精算額：USD {{amount1}} {{value}}",
     "creditedToWalletUSD": "ウォレット入金済み · USD {{credit}}",
     "cashRestoredUSDRestrictedSpendingCredit": "現金の返還：USD {{amount}} · 制限付き利用クレジットの返還：USD {{amount1}}。利用クレジットには元のカテゴリ制限が維持されます。",
-    "proposedWalletCreditUSD2": "ウォレット入金の提案額 · USD {{amount}}",
     "wallet2": "{{value}} · ウォレット{{id}}",
     "totalRefundUSDCashRestoredUSD": "返金総額：USD {{amount}} · 現金の返還：USD {{amount1}} · 利用クレジットの返還：USD {{amount2}}。",
     "spendingCreditKeepsItsOriginalCategoryRestrictions2": "利用クレジットには元のカテゴリ制限が維持され、出金できません。{{value}}",
@@ -196,12 +193,12 @@
     "iReviewedTheEligibilityAndExactCredit": "ウォレット{{value}}へのUSD {{credit}}の正確な入金額と対象条件を確認しました",
     "iAgreeToReceiveUSDInMy": "元の{{amount}} {{value}}の支払い義務に対し、PLAYORAウォレットでUSD {{credit}}を受け取ることに同意します",
     "iReviewedUSDCashAndUSDSpending": "{{value2}}（ウォレット{{id}}）の現金USD {{value}}と利用クレジットUSD {{value1}}を確認しました",
-    "pendingReview_one": "{{count, number}}件の返金記録に確認が必要です。返金履歴で現在の状態と提案されたウォレット入金を確認してください。",
-    "pendingReview_other": "{{count, number}}件の返金記録に確認が必要です。返金履歴で現在の状態と提案されたウォレット入金を確認してください。",
     "walletShownInRecord": "この記録に表示されているもの",
     "creditSellerWallet": "販売者のウォレットに入金",
     "thisCustomer": "この購入者",
-    "cancelledAfterReview": " · 確認後に取り消されました。"
+    "cancelledAfterReview": " · 確認後に取り消されました。",
+    "proposedWalletCreditRich": "ウォレット入金の提案額 · <amount/>",
+    "stillOpen_other": "{{count, number}}件の返金がまだ処理中です。返金履歴で状態と提示されたウォレット入金を確認してください。"
   },
   "cases": {
     "tryAgain": "再試行",
@@ -288,19 +285,19 @@
     "youAlreadyHaveAnOpenCaseReply": "すでに対応中のケースがあります。そちらに返信してください。<content/>",
     "pLAYORASupport2": "PLAYORAサポート · <content/>",
     "pastCases": "過去のケース · {{count, number}}",
-    "refundToWallet": "返金：ウォレットへ{{amount}}",
     "afterAcknowledgement": "受領確認後。既存の期限がこれより遅い場合は維持されます",
-    "fromDelivery": "納品から"
+    "fromDelivery": "納品から",
+    "refundToWalletRich": "返金：ウォレットへ<amount/>",
+    "phoneCaseState": "ケース：{{state}}",
+    "phoneLastDecision": "最新の判断：{{decision}}"
   },
   "finance": {
     "finance": "財務",
-    "order": "注文{{value}}",
     "financeSectionsKeepUnsavedPolicyPayoutAnd": "財務の各セクションでは、未保存のポリシー・送金・精算の内容が保持されます。財務を離れるか送金ページを変更すると、下書きが破棄されます。",
     "financeViews": "財務ビュー",
     "reviewReceivedFundsPaymentExceptionsAndCheckout": "受領済み資金、支払いの例外、支払いポリシーを確認します。注文価格と暗号資産の領収書は別々に管理されます。",
     "paymentQueue": "支払いキュー",
     "paymentFilter": "支払いフィルター",
-    "refreshFinance": "財務を更新",
     "loadingPaymentQueue": "支払いキューを読み込み中…",
     "noMatchingPaymentAttempts": "一致する支払い試行はありません。",
     "latestPayments": "最新の支払い",
@@ -313,7 +310,8 @@
     "hostedCheckout": "外部決済ページ",
     "attempt": "試行{{id}}",
     "payment": "支払い{{paymentId}}",
-    "checked": "{{value}} · 確認日時 {{value1}}"
+    "checked": "{{value}} · 確認日時 {{value1}}",
+    "orderReferenceRich": "注文<id/>"
   },
   "afterCancellation": {
     "done": "完了",
@@ -553,25 +551,24 @@
     "noObservationRecorded": "観測記録なし",
     "theLatestProviderCheckFailedAnyAmounts": "最新の決済事業者確認に失敗しました。表示される金額は上記の以前の観測記録によるものです。",
     "usePaymentForReconciliation": "支払い{{paymentId}}を照合に使用",
-    "providerPaymentSummary": "決済事業者の支払い{{reference}} · {{status}}"
+    "providerPayment": "決済事業者の支払い{{reference}}"
   },
   "caseQueue": {
     "openServiceCases": "未解決のサービスケース",
-    "refreshCaseQueue": "ケース一覧を更新",
     "noOpenCases": "未解決のケースはありません。",
     "firstCases": "最初のケース",
     "moreCases": "さらにケースを表示",
     "outgoingExceptions": "出金処理の例外",
-    "refreshOutgoingExceptions": "出金の例外を更新",
     "noOutgoingExceptionsRecorded": "出金処理の例外は記録されていません。",
     "firstOutgoingExceptions": "最初の出金例外",
     "moreOutgoingExceptions": "さらに出金の例外を表示",
-    "order": "{{value}} · 注文{{value1}}",
     "automaticProviderTransfersProviderObservationsCannot": "決済事業者の自動送金：{{value}}。決済事業者の観測結果から承認が作成されることはありません。",
     "inspectProviderTransfer": "決済事業者の送金{{paymentId}}を確認",
     "enabled": "有効",
     "paused": "一時停止",
-    "statusUnavailable": "状態不明"
+    "statusUnavailable": "状態不明",
+    "orderReference": "注文{{id}}",
+    "loadingServiceCases": "サービスケースを読み込んでいます…"
   },
   "manualPayout": {
     "payoutCompletionRecordedByStaff": "スタッフが送金完了を記録",
@@ -603,16 +600,16 @@
     "noProviderReferenceConfirmed": "決済事業者の参照は確認されていません。",
     "notRecorded": "記録なし",
     "transfer": "送金{{id}}。",
-    "revision": "改訂版{{version}} · {{value}}",
     "actualWalletCreditUSDCashUSD": "実際のウォレット入金：USD {{amount}} · 現金：USD {{amount1}} · 制限付きクレジット：USD {{amount2}}。",
     "reviewedSellerPayableUSDOriginalAccepted": "確認済みの販売者支払額：USD {{amount}}。当初の合意済み手取り額：USD {{amount1}}。",
-    "attempt": "試行{{id}} · {{value}}",
     "evidenceRequiresReview": "証拠の確認が必要です：{{value}}。",
     "inspectOutgoingReference": "出金参照{{providerId}}を確認",
     "staffRecordedTransactionCompletedNotAutomatically": "スタッフ記録の取引：{{transactionHash}} · 完了日時<time/>。ブロックチェーン上で自動検証されていません。",
     "lastMatchedProviderCheck": "最後に一致した決済事業者の確認：<content/>",
     "destinationAtThisRevision": "この改訂版の送金先：{{address}}",
-    "providerReference": "決済事業者の参照{{providerId}}"
+    "providerReference": "決済事業者の参照{{providerId}}",
+    "revisionNumber": "改訂版{{version}}",
+    "attemptId": "試行{{id}}"
   },
   "policyWorkspace": {
     "checkingPaymentPolicy": "支払いポリシーを確認中…",
@@ -811,5 +808,26 @@
     "missed_target": "目標未達時の条件",
     "refund_basis": "返金計算の条件",
     "refund_fees": "返金手数料の条件"
+  },
+  "staffLine": {
+    "unknownState": "照合中 · 状態 {{state}}",
+    "new": "決済を準備中",
+    "creating": "支払いリンクを要求中",
+    "uncertain": "請求書の作成が未確認 · 照合中",
+    "awaiting_payment": "顧客の支払い待ち",
+    "confirming": "入金を検出 · 決済事業者が処理中",
+    "settled": "確認済み・注文に割り当て済み",
+    "closed": "決済は終了しました",
+    "exception": "財務確認が必要",
+    "underpaid": "支払い不足 · 財務確認が必要",
+    "overpaid": "過払い · 注文は支払い済み、超過分は確認用に記録",
+    "network_review": "入金の報告あり · ネットワークを確認中",
+    "wrong_route": "異なる資産またはネットワーク · 財務確認が必要",
+    "timing_review": "決済期限後に着金 · 確認が必要",
+    "retired_contract": "終了した契約への入金 · 注文は再開されません",
+    "duplicate_payment": "契約は支払い済み · 追加の入金は確認が必要",
+    "payment_reversed": "決済事業者が取り消しを報告 · 作業は保留中",
+    "invoice_uncertain": "請求書の作成が未確認 · 確認中",
+    "reviewCount_other": "照合中 · 決済事業者の支払い{{count, number}}件に確認が必要"
   }
 }

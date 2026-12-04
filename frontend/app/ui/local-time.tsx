@@ -1,11 +1,16 @@
 import { useSyncExternalStore } from "react";
 import { relativeTime } from "../i18n/date";
 import { useI18n } from "../i18n/provider";
-import { formatDate, useTimeZone, type DateStyle } from "./format";
+import {
+  formatDate,
+  formatRelative,
+  useTimeZone,
+  type DateStyle,
+} from "./format";
 
 /**
- * A timestamp in the viewer's own time zone (DESIGN §2.4), SSR-safe: the
- * first render matches the server's UTC text, then it switches to local time.
+ * A timestamp in the viewer's own time zone (R-006), SSR-safe: the first
+ * render matches the server's UTC text, then it switches to local time.
  */
 export function LocalTime({
   value,
@@ -62,6 +67,57 @@ export function FeedTime({ value }: { value: string }) {
       title={relative ? absolute : undefined}
       aria-label={relative ? absolute : undefined}
     >
+      {relative ?? absolute}
+    </time>
+  );
+}
+
+const minute = 60_000;
+function subscribeMinute(update: () => void) {
+  const timer = window.setInterval(update, minute);
+  document.addEventListener("visibilitychange", update);
+  return () => {
+    window.clearInterval(timer);
+    document.removeEventListener("visibilitychange", update);
+  };
+}
+// Rounded to the minute so repeated reads return the same snapshot.
+const currentMinute = () => Math.floor(Date.now() / minute) * minute;
+const noClock = () => null;
+
+/**
+ * The current minute after hydration, null during SSR and hydration, so
+ * relative wording never causes a hydration mismatch.
+ */
+export function useMinuteClock() {
+  return useSyncExternalStore(subscribeMinute, currentMinute, noClock);
+}
+
+/**
+ * Relative time for activity and notification feeds and the "Latest
+ * update" line only (R-006): "2 h ago" under 24 hours, with the absolute
+ * time in `title` and the accessible name; absolute otherwise.
+ */
+export function RelativeTime({
+  value,
+  prefix = "",
+}: {
+  value: string;
+  prefix?: string;
+}) {
+  const { locale } = useI18n();
+  const timeZone = useTimeZone();
+  const now = useMinuteClock();
+  const absolute = formatDate(value, { style: "date-time", timeZone, locale });
+  const relative = now === null ? null : formatRelative(value, now, locale);
+  if (!absolute) return null;
+  return (
+    <time
+      dateTime={value}
+      title={relative ? absolute : undefined}
+      aria-label={relative ? `${prefix}${absolute}` : undefined}
+    >
+      {prefix}
       {relative ?? absolute}
     </time>
   );

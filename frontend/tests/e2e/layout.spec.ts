@@ -56,9 +56,7 @@ test("shared layouts reflow with long labels, narrow screens and enlarged text",
     // This real-API fixture intentionally has no Google provider. Its single
     // offered sign-in method must retain a visible, keyboard-accessible consent.
     await expect(
-      page.getByText(
-        "Google sign-in is currently unavailable. Continue with email.",
-      ),
+      page.getByText("Google sign-in is unavailable right now."),
     ).toBeVisible();
     await expect(termsLinks).toHaveCount(1);
     for (const link of await termsLinks.all()) {
@@ -85,7 +83,15 @@ test("shared layouts reflow with long labels, narrow screens and enlarged text",
       }),
     ).toBeVisible();
     await fitsViewport(page);
-    await page.getByText("Lost access to your email?", { exact: true }).click();
+    // UX163: recovery is a modal, closed from its own Close button, and focus
+    // returns to the trigger.
+    await page
+      .getByRole("button", { name: "Close account recovery", exact: true })
+      .click();
+    await expect(page.locator("dialog.email-recovery-dialog")).toBeHidden();
+    await expect(
+      page.getByText("Lost access to your email?", { exact: true }),
+    ).toBeFocused();
     // Synthetic copy stress only: no auth/session or business state is replaced.
     await page.locator("main h1").evaluate((e) => {
       e.textContent =

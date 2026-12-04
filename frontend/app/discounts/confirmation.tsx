@@ -8,16 +8,19 @@ export function DiscountConfirmation({
   busy,
   close,
   children,
+  money,
 }: {
   title: string;
   busy: boolean;
   close: () => void;
   children: ReactNode;
+  money?: boolean;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const label = useId();
   return (
     <Dialog
+      money={money}
       className="discount-confirm-dialog"
       aria-labelledby={label}
       initialFocus={heading}
