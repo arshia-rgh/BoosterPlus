@@ -1,5 +1,14 @@
 # Implementation progress
 
+## HOME252/253 home link after a language change, delivered (5 December 2026)
+
+- **Request:** after changing language, clicking the PLAYORA logo showed "Error 500" until a reload; find, fix and deploy (AGENTS.md HOME252/253).
+- **Cause:** the client fetches a language home page's data from `/ru.data`. `server.mjs` sent it to the English handler (404), and `i18n/locale.ts` `pathLocale` then read the language as English.
+- **Fix:** `04702478` (server) and `49cfe7d7` (`pathLocale`) accept a language followed by `.data`. Regression checks in `tests/server.test.mjs` and `app/i18n/locale.test.ts` fail on the old code.
+- **Checks:** the normal full hook on both commits: 3,710 component tests, 26 server tests, Go and deployment checks.
+- **Release:** signed `04702478` then `49cfe7d7`, live at unchanged schema 60, no migration (CI 47411951489 / 47425340826, image builds 47417443636 / 47433029570). HOME252 preflight attempt 1 stopped behind the scheduled backup and is archived. No pre-release backup (standing pause); rollback unqualified; never migrate down. See `docs/home-link-release-2026-12-05.md`.
+- **Not covered:** Safari, real devices, screen readers, signed-in pages.
+
 ## RANK251 home hero picture, ringed rank ends and hover preview, delivered (4 December 2026)
 
 - **Request:** the owner disliked the home hero's picture and its fit with the rank picker, reported a delay on the first rank click, asked two designers (ui-ux-pro-max, design-taste-frontend) to decide and review until pass, kept the picker, and supplied the new picture from the designers' prompt (AGENTS.md RANK251).
