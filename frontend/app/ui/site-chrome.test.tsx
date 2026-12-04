@@ -263,20 +263,45 @@ it("lists contact channels and payments in text in the footer (§7.3)", () => {
   expect(payments).toHaveTextContent("BNB Smart Chain");
 });
 
-it("gives the booster header slots for the wallet chip, bell and avatar", () => {
+it("gives the booster header slots for the wallet chip, bell, avatar and language", () => {
   const ui = show("/booster/orders");
   expect(ui.container.querySelector("#customer-wallet-slot")).not.toBeNull();
   expect(ui.container.querySelector("#customer-activity-slot")).not.toBeNull();
-  expect(within(screen.getByRole("banner")).queryByRole("combobox")).toBeNull();
+  const banner = () => within(screen.getByRole("banner"));
+  expect(banner().queryByRole("combobox")).toBeNull();
+  expect(
+    banner().getByRole("button", { name: "Language: English (EN)" }),
+  ).toBeInTheDocument();
   expect(
     within(screen.getByRole("contentinfo")).getByRole("combobox"),
   ).toHaveValue("en");
   ui.unmount();
   const entry = show("/booster/login");
   expect(entry.container.querySelector("#customer-activity-slot")).toBeNull();
-  expect(within(screen.getByRole("banner")).getByRole("combobox")).toHaveValue(
+  expect(
+    banner().getByRole("button", { name: "Language: English (EN)" }),
+  ).toBeInTheDocument();
+});
+
+it("lists every language as a link to the same page, marking the current one", () => {
+  show("/games");
+  const menu = document.getElementById("language-menu") as HTMLElement;
+  const rows = within(menu).getAllByRole("link", { hidden: true });
+  expect(rows.map((row) => row.getAttribute("hreflang"))).toEqual([
     "en",
-  );
+    "ar",
+    "fr",
+    "id",
+    "ja",
+    "zh-Hans",
+    "ru",
+  ]);
+  expect(
+    within(menu).getByRole("link", { name: "English", hidden: true }),
+  ).toHaveAttribute("aria-current", "true");
+  expect(
+    within(menu).getByRole("link", { name: "العربية", hidden: true }),
+  ).toHaveAttribute("lang", "ar");
 });
 
 it("shows a licensed game thumbnail in the Games menu as its 64 × 64 square, and catalog art otherwise (asset 3)", () => {

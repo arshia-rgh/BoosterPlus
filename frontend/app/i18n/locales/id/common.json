@@ -1,5 +1,9 @@
 {
   "language": "Bahasa",
+  "languageTrigger": "Bahasa: {{language}} ({{code}})",
+  "languageSuggest": "Halaman ini tersedia dalam Bahasa Indonesia.",
+  "languageSwitch": "Ganti ke Bahasa Indonesia",
+  "languageKeep": "Tetap dalam bahasa Inggris",
   "skipToContent": "Lewati ke konten",
   "unavailable": "Tidak tersedia",
   "loading": "Memuat…",

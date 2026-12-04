@@ -145,7 +145,7 @@ it("shows a shared-art card item's amount instead of the game picture (§6.7)", 
 
 it("uses the news page translations for unavailable artwork and preserves the author's description", async () => {
   const page = await loadRequestI18n(
-    new Request("https://playora.test/games/mlbb/news?lang=fr"),
+    new Request("https://playora.test/fr/games/mlbb/news"),
   );
   expect(page.resources.fr).not.toHaveProperty("shop");
   render(

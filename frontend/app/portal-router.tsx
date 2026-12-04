@@ -17,6 +17,7 @@ import {
   useNavigate as useRouterNavigate,
   useNavigation as useRouterNavigation,
   useInRouterContext,
+  useHref,
   createSearchParams,
   useSearchParams as useRouterSearchParams,
   useBlocker as useRouterBlocker,
@@ -36,7 +37,7 @@ import {
   portalDestination,
   type PortalRouting,
 } from "./portal/routing";
-import { explicitLocale, localizeDestination } from "./i18n/locale";
+import { explicitLocale, localizeDestination, pathLocale } from "./i18n/locale";
 
 export * from "react-router";
 
@@ -104,9 +105,14 @@ export function usePortalDestination() {
   const routing = useContext(RoutingContext);
   const location = useRouterLocation();
   const locale = explicitLocale(new URLSearchParams(location.search));
+  // Storefront: the router's basename (`/ru`) names the language; links to
+  // another host carry it as that host's `lang` query.
+  const prefix = useHref("/");
+  const pageLocale = locale ?? pathLocale(prefix);
   return useCallback(
-    (to: To) => portalDestination(localizeDestination(to, locale), routing),
-    [routing, locale],
+    (to: To) =>
+      portalDestination(localizeDestination(to, locale), routing, pageLocale),
+    [routing, locale, pageLocale],
   );
 }
 export const Link = forwardRef<HTMLAnchorElement, LinkProps>(
@@ -141,11 +147,21 @@ const RouterAnchor = forwardRef<
   AnchorHTMLAttributes<HTMLAnchorElement>
 >(function RouterAnchor({ href, children, ...props }, ref) {
   const destination = usePortalDestination()(href ?? "");
+  const base = useHref("/");
+  // A plain anchor bypasses the router, so it takes the language prefix here.
+  const localized =
+    base !== "/" &&
+    typeof destination === "string" &&
+    destination.startsWith("/") &&
+    !destination.startsWith("//") &&
+    !/^\/api(?:[/?#]|$)/.test(destination)
+      ? base + (destination === "/" ? "" : destination)
+      : destination;
   return (
     <a
       {...props}
       ref={ref}
-      href={typeof destination === "string" ? destination : undefined}
+      href={typeof localized === "string" ? localized : undefined}
     >
       {children}
     </a>

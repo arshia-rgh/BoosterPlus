@@ -68,10 +68,10 @@ function DraftMoney() {
 
 it("preserves canonical fractional amounts, focus and invalid drafts while switching to Arabic", async () => {
   const { resources: fr } = await loadRequestI18n(
-    new Request("https://playora.test/account/wallet?lang=fr"),
+    new Request("https://playora.test/fr/account/wallet"),
   );
   const { resources: ar } = await loadRequestI18n(
-    new Request("https://playora.test/account/wallet?lang=ar"),
+    new Request("https://playora.test/ar/account/wallet"),
   );
   expect(ar.ar).not.toHaveProperty("catalogAdmin");
   const view = render(

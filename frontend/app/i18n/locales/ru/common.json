@@ -1,5 +1,9 @@
 {
   "language": "Язык",
+  "languageTrigger": "Язык: {{language}} ({{code}})",
+  "languageSuggest": "Эта страница доступна на русском языке.",
+  "languageSwitch": "Перейти на русский",
+  "languageKeep": "Оставить английский",
   "skipToContent": "Перейти к содержимому",
   "unavailable": "Недоступно",
   "loading": "Загрузка…",

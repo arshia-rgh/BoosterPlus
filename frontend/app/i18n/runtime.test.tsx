@@ -114,12 +114,12 @@ describe("request-scoped translations", () => {
     );
     expect(screen.getByTestId("copy").outerHTML).toBe(arPage);
   });
-  it("changes language through root data without remounting the draft or losing router state", async () => {
+  it("changes a staff host's language through root data without remounting the draft or losing router state", async () => {
     const router = createMemoryRouter(
       [
         {
           path: "/orders/:id",
-          loader: ({ request }) => loadRequestI18n(request),
+          loader: ({ request }) => loadRequestI18n(request, "booster"),
           element: <LocaleRoute />,
           hydrateFallbackElement: <p>Loading fixture</p>,
         },
@@ -205,7 +205,7 @@ describe("request-scoped translations", () => {
   });
   it("includes only the requested locale and English fallback in root loader data", async () => {
     const data = await loadRequestI18n(
-      new Request("https://example.test/?lang=fr"),
+      new Request("https://example.test/fr"),
       "customer",
     );
     expect(data.locale).toBe("fr");

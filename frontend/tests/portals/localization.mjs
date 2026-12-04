@@ -23,8 +23,8 @@ function usesStorefrontSheet(page) {
   return page.viewportSize().width < 1024;
 }
 
-// The storefront sheet is the only header language control below 1024.
-// Exercise the same trigger and dismiss action a visitor uses.
+// Below 1024 the Menu sheet keeps a language select beside the header globe.
+// Choosing there loads the page in the new language, which closes the sheet.
 async function inStorefrontSheet(page, check) {
   const trigger = page.locator(".menu-button");
   await trigger.click();
@@ -37,18 +37,69 @@ async function inStorefrontSheet(page, check) {
     "The open menu's language selector needs a 44px touch target",
   );
   await check(selector);
-  await sheet.locator(".site-menu-close").click();
   await expect(sheet).toBeHidden();
-  await expect(trigger).toBeFocused();
 }
 
-async function entryLanguage(page, portal, check) {
-  if (portal === "customer" && usesStorefrontSheet(page)) {
-    await expect(page.locator(".header-entry-language")).toBeHidden();
-    await inStorefrontSheet(page, check);
-  } else {
-    await check(page.getByRole("banner").getByRole("combobox"));
+// Admin keeps its entry select; the storefront and pro headers open a list of
+// language links from the globe button.
+async function openHeaderLanguage(page) {
+  const trigger = page.getByRole("banner").locator(".header-language");
+  await trigger.click();
+  const menu = page.locator("#language-menu");
+  await expect(menu).toBeVisible();
+  return { trigger, menu };
+}
+
+async function languageNames(page, portal) {
+  if (portal === "admin")
+    return page
+      .getByRole("banner")
+      .getByRole("combobox")
+      .locator("option")
+      .allTextContents();
+  const { menu } = await openHeaderLanguage(page);
+  const rows = await menu.locator(".language-menu-row").allTextContents();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  return rows;
+}
+
+async function currentLanguage(page, portal, locale) {
+  if (portal === "admin") {
+    await expect(page.getByRole("banner").getByRole("combobox")).toHaveValue(
+      locale,
+    );
+    return;
   }
+  const { menu } = await openHeaderLanguage(page);
+  const current = menu.locator('[aria-current="true"]');
+  await expect(current).toHaveAttribute("hreflang", locale);
+  await expect(current).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+}
+
+/** Choose a language from the header and return the control that was used. */
+async function chooseLanguage(page, portal, locale) {
+  if (portal === "admin") {
+    const selector = page.getByRole("banner").getByRole("combobox");
+    await selector.selectOption(locale);
+    return selector;
+  }
+  const { trigger, menu } = await openHeaderLanguage(page);
+  await menu.locator(`a[hreflang="${locale}"]`).click();
+  return trigger;
+}
+
+// A storefront language change loads a new document; its selects work once
+// the page has hydrated.
+async function hydrated(page) {
+  await expect(page.locator("html")).toHaveAttribute("data-hydrated", "");
+}
+
+/** Storefront language prefix (English has none). */
+function prefix(locale) {
+  return locale === "en" ? "" : `/${locale.toLowerCase()}`;
 }
 
 async function fits(page, locator) {
@@ -98,17 +149,21 @@ export async function localizationJourney(
     for (const [portal, origin] of Object.entries(origins)) {
       const response = await page.goto(`${origin}/login?return=account#main`);
       assert.equal(response.status(), 200);
-      assert.match(await response.text(), /<html[^>]+lang="fr"[^>]+dir="ltr"/);
-      await entryLanguage(page, portal, async (selector) => {
-        await expect(selector).toHaveValue("fr");
-        assert.deepEqual(
-          await selector.locator("option").allTextContents(),
-          names,
-        );
-      });
+      // The storefront takes its language from the path alone; staff hosts
+      // still negotiate from the browser.
+      const negotiated = portal === "customer" ? "en" : "fr";
+      assert.match(
+        await response.text(),
+        new RegExp(`<html[^>]+lang="${negotiated}"[^>]+dir="ltr"`),
+      );
+      await currentLanguage(page, portal, negotiated);
+      assert.deepEqual(await languageNames(page, portal), names);
       const input = page
         .locator('.sign-in-panel input[name="email"]:visible')
         .first();
+      // A storefront language change loads another URL, so the typed email
+      // stays only on staff hosts, where the language is a query change.
+      const keepsInput = portal !== "customer";
       await input.fill("bilingual@example.test");
       for (const locale of languages) {
         const direction = locale === "ar" ? "rtl" : "ltr";
@@ -121,16 +176,18 @@ export async function localizationJourney(
             "utf8",
           ),
         );
-        await entryLanguage(page, portal, async (selector) => {
-          await selector.selectOption(locale);
-          await expect(page.locator("html")).toHaveAttribute("lang", locale);
-          await fits(page, selector);
-        });
+        const control = await chooseLanguage(page, portal, locale);
+        await expect(page.locator("html")).toHaveAttribute("lang", locale);
+        await fits(page, control);
+        if (portal === "customer")
+          assert.equal(new URL(page.url()).pathname, `${prefix(locale)}/login`);
         await expect(page.locator("html")).toHaveAttribute("dir", direction);
         await expect(page.getByRole("heading", { level: 1 })).toHaveText(
           catalog.identity[portalTitles[portal]],
         );
-        await expect(input).toHaveValue("bilingual@example.test");
+        if (keepsInput)
+          await expect(input).toHaveValue("bilingual@example.test");
+        else await input.fill("bilingual@example.test");
         assert.equal(new URL(page.url()).searchParams.get("return"), "account");
         assert.equal(new URL(page.url()).hash, "#main");
         assert.equal(
@@ -176,28 +233,29 @@ export async function localizationJourney(
           await page.keyboard.press("Escape");
         }
       }
+      // A saved choice sends an unprefixed storefront page to its language.
       const persisted = await page.goto(`${origin}/login`);
       assert.match(await persisted.text(), /<html[^>]+lang="ru"[^>]+dir="ltr"/);
-      await entryLanguage(page, portal, (selector) =>
-        expect(selector).toHaveValue("ru"),
-      );
+      if (portal === "customer")
+        assert.equal(new URL(page.url()).pathname, "/ru/login");
+      await currentLanguage(page, portal, "ru");
       if (portal !== "customer") {
         // Only the source host has the saved Russian preference.
         await context.addCookies([
           { name: "playora_locale", value: "en", url: origins.customer },
         ]);
         const terms = page
-          .locator(`a[href^="${origins.customer}/terms"]`)
+          .locator(`a[href^="${origins.customer}/ru/terms"]`)
           .first();
         await expect(terms).toHaveAttribute(
           "href",
-          origins.customer + "/terms?lang=ru",
+          origins.customer + "/ru/terms",
         );
         const [termsPage] = await Promise.all([
           context.waitForEvent("page"),
           terms.click(),
         ]);
-        await expect(termsPage).toHaveURL(origins.customer + "/terms?lang=ru");
+        await expect(termsPage).toHaveURL(origins.customer + "/ru/terms");
         await expect(termsPage.locator("html")).toHaveAttribute("lang", "ru");
         await termsPage.close();
         await expect(page).toHaveURL(origin + "/login");
@@ -244,20 +302,28 @@ export async function localizationJourney(
           await page.setViewportSize(viewport);
         }
       }
+      // Old `?lang=` links still work: the storefront moves them to the path.
       await page.goto(`${origin}/account/preferences?lang=ar`);
+      if (portal === "customer")
+        assert.equal(new URL(page.url()).pathname, "/ar/account/preferences");
       const preference = page
         .locator('[aria-labelledby="display-preferences-title"]')
         .getByRole("combobox");
       await expect(preference).toHaveValue("ar");
       await fits(page, preference);
+      await hydrated(page);
       await preference.selectOption("ru");
       await expect(page.locator("html")).toHaveAttribute("lang", "ru");
-      assert.equal(new URL(page.url()).pathname, "/account/preferences");
+      assert.equal(
+        new URL(page.url()).pathname,
+        `${portal === "customer" ? "/ru" : ""}/account/preferences`,
+      );
       if (portal === "customer") {
         const workspaceFooter = page
           .getByRole("contentinfo")
           .getByRole("combobox");
         await expect(workspaceFooter).toHaveValue("ru");
+        await hydrated(page);
         await workspaceFooter.selectOption("fr");
         await expect(preference).toHaveValue("fr");
       }
@@ -269,6 +335,7 @@ export async function localizationJourney(
     assert.equal(contact.status(), 200);
     const heading = page.getByRole("heading", { level: 1 });
     await expect(heading).toHaveText("Contacter PLAYORA");
+    await hydrated(page);
     const selectJapanese = async (selector) => {
       await selector.selectOption("ja");
       await expect(page.locator("html")).toHaveAttribute("lang", "ja");
@@ -278,9 +345,10 @@ export async function localizationJourney(
     else
       await selectJapanese(page.getByRole("contentinfo").getByRole("combobox"));
     await expect(heading).toHaveText("PLAYORAに問い合わせる");
+    assert.match(new URL(page.url()).pathname, /^\/ja\//);
     assert.equal(
       new URL(page.url()).search,
-      "?ticket=a%2fb~c&ref=order%20history&lang=ja",
+      "?ticket=a%2fb~c&ref=order%20history",
     );
     assert.equal(new URL(page.url()).hash, "#main");
     assert.deepEqual(errors, []);

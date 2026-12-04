@@ -358,6 +358,72 @@ test(
     });
     t.after(() => stop(child));
     await started(child, url);
+    // Storefront languages live in the path (English bare); old forms move.
+    const moved = async (path, headers = {}) => {
+      const response = await fetch(url + path, { redirect: "manual", headers });
+      return [response.status, response.headers.get("location")];
+    };
+    const html = { accept: "text/html" };
+    assert.deepEqual(await moved("/games?after=x&lang=ru&q=1"), [
+      301,
+      "/ru/games?after=x&q=1",
+    ]);
+    assert.deepEqual(await moved("/?lang=zh-Hans"), [301, "/zh-hans"]);
+    assert.deepEqual(await moved("/games?lang=en"), [301, "/games"]);
+    assert.deepEqual(await moved("/games?lang=zh-TW"), [301, "/games"]);
+    assert.deepEqual(await moved("/fr/games?lang=ar"), [301, "/fr/games"]);
+    assert.deepEqual(await moved("/RU/games"), [301, "/ru/games"]);
+    assert.deepEqual(await moved("/zh-Hans"), [301, "/zh-hans"]);
+    assert.deepEqual(await moved("/ar/"), [301, "/ar"]);
+    // `/en/…` chooses English: saved, uncached, then the bare URL.
+    assert.deepEqual(await moved("/en"), [302, "/"]);
+    const english = await fetch(url + "/en/games/x?a=1", {
+      redirect: "manual",
+    });
+    assert.equal(english.status, 302);
+    assert.equal(english.headers.get("location"), "/games/x?a=1");
+    assert.equal(english.headers.get("cache-control"), "private, no-store");
+    assert.match(
+      english.headers.get("set-cookie") ?? "",
+      /^playora_locale=en;/,
+    );
+    const saved = await fetch(url + "/games/x?a=1", {
+      redirect: "manual",
+      headers: { ...html, cookie: "playora_locale=ja" },
+    });
+    assert.equal(saved.status, 302);
+    assert.equal(saved.headers.get("location"), "/ja/games/x?a=1");
+    assert.equal(saved.headers.get("cache-control"), "private, no-store");
+    assert.match(saved.headers.get("vary") ?? "", /Cookie/);
+    // A chosen language page, English choices, data and resources never bounce.
+    for (const [path, cookie, site] of [
+      ["/ja/robots.txt", "playora_locale=ru"],
+      ["/robots.txt", "playora_locale=ru"],
+      ["/games.data", "playora_locale=ru"],
+      ["/games", "playora_locale=en"],
+      // Within the site (Back to an English page included).
+      ["/games", "playora_locale=ru", "same-origin"],
+    ])
+      assert.notEqual(
+        (
+          await fetch(url + path, {
+            redirect: "manual",
+            headers: {
+              ...html,
+              cookie,
+              ...(site ? { "sec-fetch-site": site } : {}),
+            },
+          })
+        ).status,
+        302,
+        path,
+      );
+    // The API keeps its own `lang` query.
+    assert.equal(
+      (await fetch(url + "/api/v1/ping?lang=ru", { redirect: "manual" }))
+        .status,
+      200,
+    );
     const artwork = await fetch(url + "/artwork/ascension-1536.jpg");
     assert.equal(artwork.status, 200);
     assert.equal(

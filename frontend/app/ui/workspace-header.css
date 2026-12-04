@@ -1,0 +1,23 @@
+@layer features {
+  /* Signed-in booster header below 768: the wallet chip and bell keep it on one
+     row; the footer select carries the language here (as on the storefront). */
+  @media not (min-width: 768px) {
+    :where(
+        [data-portal-header="booster"]
+          .header-actions:has(> [id="customer-wallet-slot"])
+      )
+      > .header-language {
+      display: none;
+    }
+  }
+  /* To 1024 the globe stands alone there (its name keeps the language). */
+  @media not (min-width: 1024px) {
+    :where(
+        [data-portal-header="booster"]
+          .header-actions:has(> [id="customer-wallet-slot"])
+      )
+      .header-language-code {
+      display: none;
+    }
+  }
+}

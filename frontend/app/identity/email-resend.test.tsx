@@ -21,6 +21,7 @@ async function open(
   portal: Portal,
   next?: () => Promise<Response>,
   search = "",
+  prefix = "",
 ) {
   let requests = 0;
   const bodies: unknown[] = [];
@@ -58,7 +59,7 @@ async function open(
   });
   vi.stubGlobal("fetch", fetcher);
   const path = portal === "customer" ? "/login" : `/${portal}/login`;
-  window.history.replaceState({}, "", path + search);
+  window.history.replaceState({}, "", prefix + path + search);
   render(
     <MemoryRouter initialEntries={[path]}>
       <Login />
@@ -269,10 +270,10 @@ it("does not replace a working challenge when resend timing is missing", async (
   expect(screen.queryByText(/New code requested/)).not.toBeInTheDocument();
 });
 
-it("uses the explicit page language for the verification email when the saved preference differs", async () => {
+it("uses the page's path language for the verification email when the saved preference differs", async () => {
   document.cookie = "playora_locale=ar; Path=/";
   try {
-    const { fetcher } = await open("customer", undefined, "?lang=fr-CA");
+    const { fetcher } = await open("customer", undefined, "", "/fr");
     expect(
       fetcher.mock.calls.some(([url]) =>
         url.endsWith("/email/request?lang=fr"),

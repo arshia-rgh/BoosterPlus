@@ -2,11 +2,7 @@ import { configuredPublicOrigin } from "./origin.server";
 import { publicAPIHeaders } from "../portal/routing.server";
 import { listingSchema, type Listing } from "../catalog/model";
 import { languageAlternates, localePath } from "./public-metadata";
-import {
-  SUPPORTED_LOCALES,
-  normalizeLocale,
-  type Locale,
-} from "../i18n/locale";
+import { SUPPORTED_LOCALES, pathLocale, type Locale } from "../i18n/locale";
 
 export function xmlText(value: string): string {
   return value
@@ -81,9 +77,7 @@ export async function publicSitemap(
   const origin = configuredPublicOrigin();
   if (!origin) return unavailable();
   const locale =
-    normalizeLocale(
-      request ? new URL(request.url).searchParams.get("lang") : null,
-    ) ?? "en";
+    (request ? pathLocale(new URL(request.url).pathname) : null) ?? "en";
   const pages = new Set([
     "/",
     "/games",

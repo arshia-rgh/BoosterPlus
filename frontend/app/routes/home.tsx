@@ -3,6 +3,7 @@ import { configuredPublicOrigin } from "../brand/origin.server";
 import { loadHome } from "../site/loaders.server";
 import { loadCatalog, loadGame } from "../catalog/loaders.server";
 import { HomePage } from "../home/page";
+import { LanguageSuggestion } from "../i18n/language-suggestion";
 import { defaultHome } from "../site/content";
 import {
   metadataTranslator,
@@ -66,4 +67,11 @@ export async function loader() {
     shareOrigin: configuredPublicOrigin(),
   };
 }
-export default HomePage;
+export default function Home(props: Parameters<typeof HomePage>[0]) {
+  return (
+    <>
+      <LanguageSuggestion />
+      <HomePage {...props} />
+    </>
+  );
+}

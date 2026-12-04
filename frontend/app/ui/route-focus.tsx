@@ -18,7 +18,7 @@ function deliberate() {
   );
 }
 
-function focusHeading() {
+export function focusHeading() {
   const heading = document.querySelector<HTMLElement>("main h1");
   if (!heading) return;
   if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");

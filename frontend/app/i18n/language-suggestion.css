@@ -1,0 +1,46 @@
+@layer features {
+  /* First-visit language offer: one line under the header, never sticky. */
+  .language-suggestion {
+    border-block-end: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .language-suggestion > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-4);
+    padding-block: var(--space-1);
+  }
+  /* Both answers are the same 44 px text control; only the offer is jade. */
+  .language-suggestion a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--control-h-md);
+    color: var(--action);
+  }
+  .language-suggestion .language-suggestion-keep {
+    color: var(--text-muted);
+  }
+  @media (hover: hover) {
+    .language-suggestion .language-suggestion-keep:hover {
+      color: var(--text);
+    }
+  }
+  /* The line is in the visitor's language on an English page, so it brings
+     the script faces that locale-scripts.css gives translated pages. */
+  .language-suggestion:lang(ar) {
+    font-family:
+      "Geeza Pro", "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+    font-size: var(--fs-body);
+  }
+  .language-suggestion:lang(ja) {
+    font-family:
+      "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", Meiryo,
+      sans-serif;
+  }
+  .language-suggestion:lang(zh) {
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  }
+}

@@ -187,3 +187,23 @@ describe("locale resolution", () => {
     ).toBe(false);
   });
 });
+
+describe("storefront path languages", () => {
+  it("maps languages to lowercase prefixes, English bare", async () => {
+    const { localePrefix, pathLocale } = await import("./locale");
+    expect(localePrefix("en")).toBe("");
+    expect(localePrefix("zh-Hans")).toBe("/zh-hans");
+    expect(pathLocale("/zh-hans/games")).toBe("zh-Hans");
+    expect(pathLocale("/ru")).toBe("ru");
+    expect(pathLocale("/en/games")).toBeNull();
+    expect(pathLocale("/RU/games")).toBeNull();
+    expect(pathLocale("/games")).toBeNull();
+  });
+  it("reads only the path on the storefront", () => {
+    const request = new Request("https://playora.test/games?lang=fr", {
+      headers: { cookie: "playora_locale=ar", "accept-language": "ja" },
+    });
+    expect(resolveLocale(request, true)).toBe("en");
+    expect(resolveLocale(request)).toBe("fr");
+  });
+});

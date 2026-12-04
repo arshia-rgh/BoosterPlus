@@ -1,5 +1,15 @@
 # Implementation progress
 
+## LANG249 header language switcher and language in the URL, local (4 December 2026)
+
+- **Request:** "need to have it at the header, also shouldnt be like playoragames.com/en or playoragames.com/ru or ....", with a designer deciding through ui-ux-pro-max and design-taste-frontend, then impeccable and unslop reviews. Read as: a header language control, and the language in the storefront path. If the owner meant the opposite (no `/ru`-style paths), the URL part needs their confirmation.
+- **Design:** spec in the session scratchpad (`lang-design/SPEC.md`); deviations recorded in the review findings.
+- **Storefront URLs:** English unprefixed; `/ar`, `/fr`, `/id`, `/ja`, `/zh-hans`, `/ru` (one React Router handler per prefix, prefix as `basename`). `?lang=` → 301 to the path; `/en/…` → 302 that saves English; a saved choice → 302 only for arrivals from outside the site. Canonicals, hreflang and sitemaps use the prefixed URLs. Admin and booster hosts keep `?lang=`. See `docs/internationalization.md`.
+- **Header:** globe button with the code (768–1023 and from 1280), opening a list of language links; hidden on signed-in storefront phones below 480 and in the signed-in booster header below 768 (footer select covers them). A first visit whose browser prefers another language gets one suggestion line in that language (browse and home), never a redirect. Shared CSS 9,210 of 9,216 bytes gz.
+- **Reviews:** impeccable FAIL (rounds 1–2), PASS round 3 (one P2 then fixed by the parent, not re-reviewed); unslop FAIL (rounds 1–2), PASS round 3. Findings: `docs/redesign/review-2026-11-15/{impeccable,unslop}/lang-2026-12-04/findings.md`. Round 1 ran partly against broken review servers (stale build, no API key), a parent setup error.
+- **Checks:** typecheck, ESLint/Stylelint, Prettier, i18n checks, 3,705 unit tests, 26 server tests; the localized portal browser journey passes on desktop and mobile. The other two `test:portals` subtests fail on main since build 43 (they expect the removed sign-in gate art) and are not in the commit hook.
+- **Open:** native-speaker review of the four new strings in six languages; Arabic native name drawn in a fallback face on English pages (needs shared bytes); the booster workspace header wraps at 480–599 px from its "Booster workspace" label (older than this change); not deployed. Not covered: WebKit, real devices, screen readers.
+
 ## I18N248 seven-language website delivered (4 December 2026)
 
 - Live `6ab73b7d` at schema 60: `feat/playora-i18n` was updated with main, reviewed by native-speaker agents and the seven redesign reviewers (PASS in round 3), then merged and deployed. Record: `docs/i18n-release-2026-12-04.md`.

@@ -28,3 +28,25 @@ it("keeps standalone preview anchors usable and preserves explicit language in r
     "_blank",
   );
 });
+
+it("gives plain storefront anchors the page's language prefix, but never API links", () => {
+  render(
+    <MemoryRouter basename="/ru" initialEntries={["/ru/games"]}>
+      <Anchor href="/games/demo">Game</Anchor>
+      <Anchor href="/">Home</Anchor>
+      <Anchor href="/api/v1/files/1">File</Anchor>
+    </MemoryRouter>,
+  );
+  expect(screen.getByRole("link", { name: "Game" })).toHaveAttribute(
+    "href",
+    "/ru/games/demo",
+  );
+  expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute(
+    "href",
+    "/ru",
+  );
+  expect(screen.getByRole("link", { name: "File" })).toHaveAttribute(
+    "href",
+    "/api/v1/files/1",
+  );
+});

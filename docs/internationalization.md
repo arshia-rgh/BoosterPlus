@@ -72,46 +72,63 @@ such as money inputs and image fallbacks read from `ui` on every route.
 
 ## Detection, persistence and URLs
 
-Precedence is:
+**Storefront (customer host).** The language is part of the path. English is
+unprefixed; the others use lowercase prefixes `/ar`, `/fr`, `/id`, `/ja`,
+`/zh-hans` and `/ru` (hreflang stays `zh-Hans`). The page language comes from
+the path alone. `server.mjs` serves one React Router handler per prefix, with the
+prefix as its `basename`, so `Link`, `navigate` and loader redirects keep the
+language and `useLocation().pathname` stays unprefixed. It also redirects:
 
-1. A nonempty `?lang=` value in the requested URL.
-2. The host-only `playora_locale` cookie.
-3. Supported candidates in weighted `Accept-Language` order.
-4. English.
+- `?lang=xx` → 301 to `/xx/<path>`, keeping the other query fields in order;
+  `?lang=en` or an unsupported value → 301 to the unprefixed path. A path
+  prefix wins over `?lang`.
+- `/en/…` is how links choose English: a 302 to the unprefixed path that sets
+  `playora_locale=en` and is never cached, so it also works in a new tab,
+  before hydration and without JavaScript. A wrong-case prefix → 301 to
+  lowercase; `/<prefix>/` → 301 to `/<prefix>`.
+- An unprefixed HTML GET or HEAD with a saved non-English `playora_locale`
+  cookie, arriving from outside the site (not `Sec-Fetch-Site: same-origin`,
+  so Back to an English page stays English) → 302 to the prefixed path
+  (`Cache-Control: private, no-store`, `Vary: Cookie`). Data (`.data`), XML and
+  text paths are never redirected, and `/api` is untouched.
 
-An unsupported explicit route or saved choice falls back to English rather than
-being overwritten by browser detection. Unsupported browser candidates are
-skipped. No account setting, database column or session field stores language.
+A first visit to an unprefixed public page with no saved choice and a
+non-English `Accept-Language` stays in English and shows one suggestion line in
+the browser's language (`LanguageSuggestion`, on browse and home). Browser
+language never redirects.
 
-The selector writes a one-year, `SameSite=Lax`, path `/` cookie, with `Secure` on
-HTTPS. It replaces the current URL's language query while retaining the path,
-other query parameters, hash and navigation state, and avoids scrolling to the
-top. On the storefront, visitors can change language in the footer or open
-Menu below 1024 px. Customer and booster workspaces have a footer selector.
-Staff can use the admin account menu. All three portals also offer language
-selection on sign-in and in the **Language and times** section of account
-preferences. Cookies are scoped to each host. Links to another configured
-portal carry an explicit URL language or the source host's saved preference,
-including English. A language
-already present on the destination link takes precedence. If the source has
-only a browser preference, the destination can honor its own saved preference.
-Filter and pagination updates through the portal router retain an explicit
-language. An unsaved-edit guard permits a change to the language alone while
-continuing to protect changes of record, filter, hash or navigation state
-that the editor normally guards.
+**Admin and booster hosts.** They keep the query scheme. Precedence: a
+nonempty `?lang=`, then the host-only `playora_locale` cookie, then supported
+`Accept-Language` candidates in weighted order, then English. An unsupported
+explicit or saved value falls back to English. No account setting, database
+column or session field stores language.
 
-Use the existing `Link`, `Anchor` and routing wrappers, not bespoke locale URL
-concatenation. Internal destinations retain the current locale; external links,
-API paths and fragment-only links remain unchanged. Do not localize opaque
-request keys or reorder/rebuild business parameters unnecessarily.
+**Changing language.** The header language button (`HeaderLanguage`, storefront
+and booster headers) opens a list of real links, one per language. It is hidden
+where the signed-in header has no room (storefront below 480 px, booster
+workspace below 768 px); the Menu sheet or footer select covers those widths. The footer,
+the storefront Menu below 1024 px, sign-in pages and **Language and times**
+keep the select. Admin uses its account menu. Every control writes a one-year,
+`SameSite=Lax`, path `/` cookie (`Secure` on HTTPS). On the storefront the
+change is a full page load to the other prefix; unsaved forms keep their
+leave-page warning. On staff hosts it replaces only the `lang` query, keeping
+the record, unsaved form and navigation state mounted.
 
-Existing unprefixed paths remain valid. Public canonical URLs use the existing
-trusted origin; English drops `lang`, and other languages use normalized
-`?lang=<locale>`. Alternate links include all seven languages and `x-default`.
-The public sitemap index lists language-specific page/news sitemaps; individual
-sitemaps retain one URL per item. They include language alternates when those annotations fit within the 50 MiB uncompressed limit. Larger sitemaps keep every localized URL and its publication timestamp; each page also declares its reciprocal HTML alternates. Private routes remain
-noindex. Language routing does not authorize indexing private or unavailable
-content, and does not translate authored article/game names.
+Cookies are host-scoped. Links to another portal carry the source page's path
+language, or the saved preference (English included); a language already on
+the destination link wins. Use the existing `Link`, `Anchor` and routing
+wrappers, not hand-built locale URLs. External links, API paths and
+fragment-only links stay unchanged. Do not localize opaque request keys or
+rebuild business parameters.
+
+**Indexing.** Canonicals are the page's own prefixed URL on the trusted origin.
+Alternate links cover all seven languages, with `x-default` on the unprefixed
+English URL. The sitemap index lists `/<prefix>/sitemap-pages.xml` and the news
+sitemaps per language; each sitemap takes its language from its path and keeps
+one URL per item, with language alternates while they fit the 50 MiB limit.
+Private routes stay noindex. Language routing never makes private or
+unavailable content indexable and does not translate authored article or game
+names.
 
 ## Adding, changing and removing copy
 

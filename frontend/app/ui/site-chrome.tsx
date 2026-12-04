@@ -3,8 +3,6 @@ import {
   useEffect,
   useId,
   useState,
-  type FocusEvent,
-  type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
 } from "react";
@@ -26,8 +24,9 @@ import { cardArtwork } from "../catalog/artwork";
 import { Icon, type IconName } from "./icon";
 import symbol from "./primitives/playora-symbol.svg";
 import "./site-chrome.css";
+import { tooltipDismissal } from "./tooltip-dismissal";
 import { useI18n } from "../i18n/provider";
-import { LanguageSelector } from "../i18n/selector";
+import { HeaderLanguage, LanguageSelector } from "../i18n/selector";
 
 const serviceEntries: { kind: ServiceKind; label: string; icon: IconName }[] = [
   { kind: "boost", label: "Boosting", icon: "lightning" },
@@ -505,7 +504,6 @@ function BoosterHeader({ entry }: { entry: boolean }) {
         >
           <PortalMark />
         </Link>
-        {entry && <LanguageSelector />}
         <span className="workspace-label">
           {t("navigation.boosterWorkspace", {
             defaultValue: "Booster workspace",
@@ -513,12 +511,15 @@ function BoosterHeader({ entry }: { entry: boolean }) {
         </span>
         {/* §7.1: portal mark, wallet chip, bell and avatar menu; navigation
             lives in the rail, the top tabs or the bottom bar. */}
-        {!entry && (
-          <div className="header-actions">
-            <div id="customer-wallet-slot" />
-            <div id="customer-activity-slot" />
-          </div>
-        )}
+        <div className="header-actions">
+          <HeaderLanguage />
+          {!entry && (
+            <>
+              <div id="customer-wallet-slot" />
+              <div id="customer-activity-slot" />
+            </>
+          )}
+        </div>
       </div>
     </header>
   );
@@ -528,31 +529,6 @@ function BoosterHeader({ entry }: { entry: boolean }) {
  * WCAG 1.4.13 for the icon-only Help tooltip: Escape hides it whether it was
  * opened by focus or by hover; it returns on the next hover or focus.
  */
-const tooltipDismissal = {
-  onKeyDown(event: KeyboardEvent<HTMLAnchorElement>) {
-    if (event.key === "Escape")
-      event.currentTarget.setAttribute("data-tooltip-dismissed", "");
-  },
-  onBlur(event: FocusEvent<HTMLAnchorElement>) {
-    event.currentTarget.removeAttribute("data-tooltip-dismissed");
-  },
-  onMouseEnter(event: MouseEvent<HTMLAnchorElement>) {
-    const link = event.currentTarget;
-    const escape = (key: globalThis.KeyboardEvent) => {
-      if (key.key === "Escape") link.setAttribute("data-tooltip-dismissed", "");
-    };
-    document.addEventListener("keydown", escape);
-    link.addEventListener(
-      "mouseleave",
-      () => {
-        document.removeEventListener("keydown", escape);
-        link.removeAttribute("data-tooltip-dismissed");
-      },
-      { once: true },
-    );
-  },
-};
-
 type ChromeProps = {
   /** Root loader navigation; absent or null falls back to /games. */
   games?: readonly NavGame[] | null | undefined;
@@ -656,9 +632,7 @@ export function SiteHeader({ games: data }: ChromeProps = {}) {
             <Icon name="question" />
             <span>{t("navigation.help", { defaultValue: "Help" })}</span>
           </NavLink>
-          {isLoginPage(pathname) && (
-            <LanguageSelector className="language-selector header-entry-language" />
-          )}
+          <HeaderLanguage />
           <div id="customer-wallet-slot" />
           <div id="customer-activity-slot" />
           <Link className="header-link header-sign-in" to="/login">

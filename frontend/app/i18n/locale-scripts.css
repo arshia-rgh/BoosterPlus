@@ -38,6 +38,23 @@
 }
 
 @layer overrides {
+  /* Icon-only header tooltips centre under their icon in RTL too
+     (site-chrome uses a physical translate). */
+  :is(.header-help, .header-language):dir(rtl)::before {
+    translate: 50% 0;
+  }
+  /* "Русский" on a Japanese or Chinese page: the page's CJK face would draw
+     full-width Cyrillic. */
+  .language-menu-row:lang(ru) {
+    font-family:
+      "Playora Sans",
+      system-ui,
+      -apple-system,
+      "Segoe UI",
+      Roboto,
+      "Noto Sans",
+      sans-serif;
+  }
   /* Local glyph fallbacks keep non-Latin shaping intact without fetching fonts.
      Display compression/tracking is for Latin; Arabic and CJK need more leading. */
   :where(:lang(ar), :lang(ja), :lang(zh)) :where(h1, h2, h3, .display) {

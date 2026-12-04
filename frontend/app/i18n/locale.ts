@@ -78,11 +78,41 @@ export function savedLocale(request: Request): Locale | null {
 // Match one range so an unrecognized tag or invalid quality cannot discard its neighbors.
 const languageWeight = /^q=(0|1|0\.[0-9]{0,3}|1\.0{0,3})$/i;
 
-/** Explicit route selection, then host-only preference, then browser negotiation. */
-export function resolveLocale(request: Request): Locale {
+/** Storefront URL prefix: lowercase, never for English (`/ru/games`, `/zh-hans/games`). */
+export function localePrefix(locale: Locale): string {
+  return locale === DEFAULT_LOCALE ? "" : `/${locale.toLowerCase()}`;
+}
+
+/** The language a storefront path names, or null for an unprefixed (English) path. */
+export function pathLocale(pathname: string): Locale | null {
+  const first = /^\/([^/]+)/.exec(pathname)?.[1] ?? "";
+  return (
+    SUPPORTED_LOCALES.find(
+      (locale) =>
+        locale !== DEFAULT_LOCALE && localePrefix(locale) === `/${first}`,
+    ) ?? null
+  );
+}
+
+/** Storefront paths carry the language; mirrored staff paths in development keep the query. */
+export function usesPathLocale(pathname: string, portal: string): boolean {
+  return (
+    portal === "customer" && !/^\/(?:admin|booster)(?:[/.]|$)/i.test(pathname)
+  );
+}
+
+/** Storefront: the path alone decides (unprefixed is English). Staff hosts: query, then saved choice, then browser. */
+export function resolveLocale(request: Request, pathMode = false): Locale {
+  if (pathMode)
+    return pathLocale(new URL(request.url).pathname) ?? DEFAULT_LOCALE;
   const selected =
     explicitLocale(new URL(request.url).searchParams) ?? savedLocale(request);
   if (selected) return selected;
+  return browserLocale(request);
+}
+
+/** Weighted Accept-Language choice among supported languages, else English. */
+export function browserLocale(request: Request): Locale {
   const header = request.headers.get("accept-language") ?? "";
   if (header.length > 4096) return DEFAULT_LOCALE;
   let best: Locale = DEFAULT_LOCALE;
@@ -154,3 +184,9 @@ export function shouldRevalidateLocale({
     currentUrl.searchParams.get("lang") !== nextUrl.searchParams.get("lang")
   );
 }
+
+/** Native names in SUPPORTED_LOCALES order (never translated). */
+export const LOCALE_ENTRIES = Object.entries(LOCALE_NAMES) as [
+  Locale,
+  string,
+][];

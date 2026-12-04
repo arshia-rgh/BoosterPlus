@@ -16,7 +16,7 @@ export async function legacyAccountLoader({
   request: Request;
   params: Record<string, string | undefined>;
 }) {
-  const locale = resolveLocale(request);
+  const locale = resolveLocale(request, true);
   const t = createTranslator(
     locale,
     await loadResources(locale, ["resale"]),
@@ -56,7 +56,6 @@ export async function legacyAccountLoader({
       )
     )
       query.set("request", reference);
-    if (input.get("lang")) query.set("lang", locale);
     return redirect(
       `/games/${listing.slug}/accounts/${id}${query.size ? `?${query}` : ""}`,
       {

@@ -133,7 +133,8 @@
   /* Phones: logo · wallet chip · Menu (DESIGN §12). Help and sign-in live
      in the menu sheet below 768. */
   .header-help,
-  .header-sign-in {
+  .header-sign-in,
+  .header-language-code {
     display: none;
   }
   .header-sign-in {
@@ -190,11 +191,18 @@
       clip-path: inset(50%);
       white-space: nowrap;
     }
+    /* Signed in, the Menu sheet and footer carry the language here. */
+    /* A session cookie means a wallet chip is coming (see the session-hint
+       rules below), so the globe never appears and then leaves. */
+    [data-session-hint="checking"] .header-language {
+      display: none;
+    }
   }
 
   @media (min-width: 768px) {
     .header-help,
-    .header-sign-in {
+    .header-sign-in,
+    .header-language-code {
       display: inline-flex;
     }
   }
@@ -228,7 +236,8 @@
     .primary-nav-link::after {
       inset-inline: var(--space-2);
     }
-    .header-help > span {
+    .header-help > span,
+    .header-language-code {
       position: absolute;
       inline-size: 1px;
       block-size: 1px;
@@ -237,7 +246,7 @@
     }
     /* Icon-only Help gets the IconButton tooltip (§6.2, §6.4): same name,
        500 ms on hover, immediately on focus, Escape hides it. */
-    .header-help::before {
+    :is(.header-help, .header-language)::before {
       content: attr(data-tooltip);
       position: absolute;
       inset-block-start: 100%;
@@ -257,16 +266,16 @@
       pointer-events: none;
       transition: opacity var(--dur-fast) var(--ease-standard);
     }
-    .header-help:hover::before {
+    :is(.header-help, .header-language):hover::before {
       opacity: 1;
       pointer-events: auto;
       transition-delay: 500ms;
     }
-    .header-help:focus-visible::before {
+    :is(.header-help, .header-language):focus-visible::before {
       opacity: 1;
       transition-delay: 0ms;
     }
-    .header-help[data-tooltip-dismissed]::before {
+    :is(.header-help, .header-language)[data-tooltip-dismissed]::before {
       opacity: 0;
       transition-delay: 0ms;
     }
@@ -739,9 +748,6 @@
     display: none;
   }
   @media not (min-width: 1024px) {
-    .header-entry-language {
-      display: none;
-    }
     .site-header .avatar-menu {
       display: none;
     }
@@ -783,6 +789,11 @@
     [data-portal-header="booster"] .workspace-label {
       display: none;
     }
+  }
+
+  /* Header language: globe alone on phones and at 1024–1279 (tooltip). */
+  .header-language-code {
+    gap: var(--space-2);
   }
 
   /* "Shop for which game?" (03 §2.2): a small popover under its link. */
@@ -831,6 +842,13 @@
     .service-games-row:hover {
       background: var(--surface-3);
     }
+  }
+  /* The language list shares that popover but ends under its trigger. */
+  .language-menu {
+    inset-inline: auto var(--menu-end, var(--wrap-margin));
+  }
+  .language-menu-row > .icon {
+    color: var(--action);
   }
 
   /* Footer payments (§7.3): named in text until official marks exist. */

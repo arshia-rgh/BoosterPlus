@@ -21,18 +21,18 @@ it("does not guess a public hostname and emits only released canonical URLs with
   const response = await loader({
     params: { slug: "fixture-game" },
     request: new Request(
-      "https://playora.example/games/fixture-game/news/sitemap.xml?lang=ar",
+      "https://playora.example/ar/games/fixture-game/news/sitemap.xml",
     ),
   });
   expect(response.headers.get("Cache-Control")).toBe("no-store");
   const xml = await response.text();
   expect(xml).toContain(
-    "<loc>https://playora.example/games/fixture-game/news/fixture-guide?lang=ar</loc>",
+    "<loc>https://playora.example/ar/games/fixture-game/news/fixture-guide</loc>",
   );
   expect(xml.match(/<url>/g)).toHaveLength(1);
   expect(xml.match(/hreflang=/g)).toHaveLength(8);
   expect(xml).toContain(
-    'hreflang="zh-Hans" href="https://playora.example/games/fixture-game/news/fixture-guide?lang=zh-Hans"',
+    'hreflang="zh-Hans" href="https://playora.example/zh-hans/games/fixture-game/news/fixture-guide"',
   );
 });
 
@@ -47,10 +47,10 @@ it("retains every localized URL and timestamp when alternate annotations would e
   expect(Buffer.byteLength(body)).toBeLessThanOrEqual(700);
   expect(body.match(/<loc>/g)).toHaveLength(2);
   expect(body).toContain(
-    "/news/one?lang=fr</loc><lastmod>2026-11-13</lastmod>",
+    "/fr/games/example/news/one</loc><lastmod>2026-11-13</lastmod>",
   );
   expect(body).toContain(
-    "/news/two?lang=fr</loc><lastmod>2026-11-14</lastmod>",
+    "/fr/games/example/news/two</loc><lastmod>2026-11-14</lastmod>",
   );
   expect(body).not.toContain("hreflang=");
   expect(

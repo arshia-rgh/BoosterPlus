@@ -1,5 +1,9 @@
 {
   "language": "اللغة",
+  "languageTrigger": "اللغة: {{language}} ({{code}})",
+  "languageSuggest": "هذه الصفحة متاحة باللغة العربية.",
+  "languageSwitch": "التبديل إلى العربية",
+  "languageKeep": "الإبقاء على الإنجليزية",
   "skipToContent": "انتقل إلى المحتوى",
   "unavailable": "غير متاح",
   "loading": "جارٍ التحميل…",

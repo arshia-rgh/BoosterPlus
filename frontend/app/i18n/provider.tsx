@@ -5,25 +5,33 @@ import { createI18n } from "./runtime";
 import { createFormatters } from "./format";
 import { DEFAULT_LOCALE, localeDirection, type Locale } from "./locale";
 
-const LocaleContext = createContext<{ locale: Locale; instance: i18n } | null>(
-  null,
-);
+const LocaleContext = createContext<{
+  locale: Locale;
+  instance: i18n;
+  pathMode: boolean;
+} | null>(null);
 
 /** Uses the very same preloaded data for SSR and hydration; never detects language during render. */
 export function I18nProvider({
   locale,
   resources,
+  pathMode = false,
   children,
 }: {
   locale: Locale;
   resources: Resource;
+  /** Storefront: the language is the URL's first path segment. */
+  pathMode?: boolean;
   children: ReactNode;
 }) {
   const instance = useMemo(
     () => createI18n(locale, resources),
     [locale, resources],
   );
-  const value = useMemo(() => ({ locale, instance }), [locale, instance]);
+  const value = useMemo(
+    () => ({ locale, instance, pathMode }),
+    [locale, instance, pathMode],
+  );
   return (
     <LocaleContext value={value}>
       <I18nextProvider i18n={instance}>{children}</I18nextProvider>
@@ -45,6 +53,7 @@ export function useI18n(namespace = "common") {
     t,
     i18n: instance,
     locale,
+    pathMode: context?.pathMode ?? false,
     dir: localeDirection(locale),
     ...formatters,
   };

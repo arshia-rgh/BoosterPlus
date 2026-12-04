@@ -25,6 +25,7 @@ export type IconName =
   | "dots-three"
   | "envelope-simple"
   | "game-controller"
+  | "globe-simple"
   | "gauge"
   | "gear-six"
   | "hand-pointing"

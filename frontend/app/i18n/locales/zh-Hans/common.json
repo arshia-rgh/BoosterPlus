@@ -1,5 +1,9 @@
 {
   "language": "语言",
+  "languageTrigger": "语言：{{language}}（{{code}}）",
+  "languageSuggest": "此页面提供简体中文版本。",
+  "languageSwitch": "切换到简体中文",
+  "languageKeep": "继续使用英文",
   "skipToContent": "跳至内容",
   "unavailable": "暂不可用",
   "loading": "加载中…",

@@ -3,7 +3,7 @@ import { readNews } from "../news/loaders.server";
 import { z } from "../validation";
 import { articlePath } from "../news/model";
 import { localizedUrlSet } from "../brand/sitemap.server";
-import { normalizeLocale } from "../i18n/locale";
+import { pathLocale } from "../i18n/locale";
 const schema = z.object({
   items: z
     .array(
@@ -37,9 +37,7 @@ export async function loader({
   // Each locale has its own sitemap so the 50,000-URL bound stays unchanged.
   // Sitemap content is public and must never depend on a visitor's cookie.
   const locale =
-    normalizeLocale(
-      request ? new URL(request.url).searchParams.get("lang") : null,
-    ) ?? "en";
+    (request ? pathLocale(new URL(request.url).pathname) : null) ?? "en";
   return localizedUrlSet(
     origin,
     locale,

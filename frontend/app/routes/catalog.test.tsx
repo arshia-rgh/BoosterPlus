@@ -59,10 +59,10 @@ const oneService = {
   configuration: { services: [{ key: "rank" }], packages: [] },
 };
 
-it("renders the games description in the negotiated document language", async () => {
+it("renders the games description in the page's path language", async () => {
   const loaderData = await loadRequestI18n(
-    new Request("https://playora.test/games", {
-      headers: { "accept-language": "fr-CA" },
+    new Request("https://playora.test/fr/games", {
+      headers: { "accept-language": "ja" },
     }),
   );
   const matches = [

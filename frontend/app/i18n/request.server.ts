@@ -1,5 +1,17 @@
-import { availableNamespaces, loadResources } from "./runtime";
-import { resolveLocale } from "./locale";
+import {
+  availableNamespaces,
+  createTranslator,
+  loadResources,
+} from "./runtime";
+import {
+  browserLocale,
+  DEFAULT_LOCALE,
+  localePrefix,
+  pathLocale,
+  resolveLocale,
+  savedLocale,
+  usesPathLocale,
+} from "./locale";
 import type { Portal } from "../identity/portal";
 
 // Shared navigation, verification, field controls and metadata appear in every app.
@@ -229,7 +241,36 @@ export async function loadRequestI18n(
   request: Request,
   portal: Portal = "customer",
 ) {
-  const locale = resolveLocale(request);
-  const namespaces = routeNamespaces(new URL(request.url).pathname, portal);
-  return { locale, resources: await loadResources(locale, namespaces) };
+  const pathname = new URL(request.url).pathname;
+  const pathMode = usesPathLocale(pathname, portal);
+  const locale = resolveLocale(request, pathMode);
+  const namespaces = routeNamespaces(
+    pathMode ? pathname.slice(localePrefix(locale).length) || "/" : pathname,
+    portal,
+  );
+  return {
+    locale,
+    pathMode,
+    resources: await loadResources(locale, namespaces),
+    suggestion: pathMode ? await languageSuggestion(request, pathname) : null,
+  };
+}
+
+/** A first visit to an English page whose browser prefers another language gets one quiet offer, in that language. */
+async function languageSuggestion(request: Request, pathname: string) {
+  if (pathLocale(pathname) || savedLocale(request)) return null;
+  const locale = browserLocale(request);
+  if (locale === DEFAULT_LOCALE) return null;
+  const t = createTranslator(
+    locale,
+    await loadResources(locale, ["common"]),
+    "common",
+  );
+  const label = t("language"),
+    message = t("languageSuggest"),
+    accept = t("languageSwitch"),
+    keep = t("languageKeep");
+  return label && message && accept && keep
+    ? { locale, label, message, accept, keep }
+    : null;
 }

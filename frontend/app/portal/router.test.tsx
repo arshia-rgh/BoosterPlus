@@ -53,6 +53,7 @@ it.each(["ar", "en"] as const)(
             Terms
           </Link>
           <Anchor href="/terms?lang=ja">Japanese terms</Anchor>
+          <Anchor href="/?a=1&lang=fr&b=%2f">French home</Anchor>
           <Link to="/admin/account">Account</Link>
           <Anchor href="/api/v1/export">Export</Anchor>
           <Anchor href="https://example.test/help">Help</Anchor>
@@ -61,11 +62,17 @@ it.each(["ar", "en"] as const)(
     );
     expect(screen.getByText("Terms")).toHaveAttribute(
       "href",
-      origins.customer + "/terms?version=v1&lang=" + locale + "#details",
+      origins.customer +
+        (locale === "en" ? "" : "/" + locale) +
+        "/terms?version=v1#details",
     );
     expect(screen.getByText("Japanese terms")).toHaveAttribute(
       "href",
-      origins.customer + "/terms?lang=ja",
+      origins.customer + "/ja/terms",
+    );
+    expect(screen.getByText("French home")).toHaveAttribute(
+      "href",
+      origins.customer + "/fr?a=1&b=%2f",
     );
     expect(screen.getByText("Account")).toHaveAttribute("href", "/account");
     expect(screen.getByText("Export")).toHaveAttribute(

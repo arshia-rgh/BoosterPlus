@@ -122,7 +122,11 @@ export function Layout({ children }: { children: ReactNode }) {
         <Links />
       </head>
       <body className="storefront-app" data-portal={data?.routing?.portal}>
-        <I18nProvider locale={locale} resources={data?.resources ?? {}}>
+        <I18nProvider
+          locale={locale}
+          resources={data?.resources ?? {}}
+          pathMode={data?.pathMode ?? false}
+        >
           <PortalRoutingProvider routing={data?.routing ?? null}>
             <MediaOriginContext.Provider value={data?.mediaOrigin ?? null}>
               <OrderMomentContext.Provider value={orderMomentRuntime}>

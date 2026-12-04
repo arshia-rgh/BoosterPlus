@@ -1,5 +1,9 @@
 {
   "language": "Language",
+  "languageTrigger": "Language: {{language}} ({{code}})",
+  "languageSuggest": "This page is available in English.",
+  "languageSwitch": "Switch to English",
+  "languageKeep": "Keep English",
   "skipToContent": "Skip to content",
   "unavailable": "Unavailable",
   "loading": "Loading…",

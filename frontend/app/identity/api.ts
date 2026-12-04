@@ -1,4 +1,4 @@
-import { normalizeLocale } from "../i18n/locale";
+import { normalizeLocale, pathLocale } from "../i18n/locale";
 import type { FieldIssue } from "../ui/form-validation";
 import {
   localizedText,
@@ -406,7 +406,11 @@ async function read(
     path.startsWith("/auth/") &&
     typeof window !== "undefined"
   ) {
-    const explicit = new URLSearchParams(window.location.search).get("lang");
+    // The storefront names its language in the path (unprefixed is English).
+    const explicit =
+      portal === "customer"
+        ? pathLocale(window.location.pathname)
+        : new URLSearchParams(window.location.search).get("lang");
     if (explicit)
       url +=
         (url.includes("?") ? "&" : "?") +

@@ -1,6 +1,7 @@
 import type { MetaArgs } from "../portal-router";
 import { publicOrigin } from "./share";
 import {
+  localePrefix,
   normalizeLocale,
   SUPPORTED_LOCALES,
   type Locale,
@@ -53,17 +54,17 @@ export function canonicalPath(pathname: string, search = "") {
     const version = input.get("version");
     if (version) query.set("version", version);
   }
-  const locale = normalizeLocale(input.get("lang") ?? "");
-  if (locale && locale !== "en") query.set("lang", locale);
   return path + (query.size ? "?" + query.toString() : "");
 }
 
-/** The existing URL is the English canonical; other languages retain its filters. */
+/** English is the unprefixed URL; other languages add their prefix and keep its filters. */
 export function localePath(path: string, locale: Locale) {
   const url = new URL(path, "https://playora.invalid");
-  if (locale === "en") url.searchParams.delete("lang");
-  else url.searchParams.set("lang", locale);
-  return url.pathname + url.search;
+  url.searchParams.delete("lang");
+  const prefix = localePrefix(locale);
+  return (
+    prefix + (prefix && url.pathname === "/" ? "" : url.pathname) + url.search
+  );
 }
 
 export function languageAlternates(origin: string, path: string) {

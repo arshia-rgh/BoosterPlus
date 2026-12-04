@@ -48,7 +48,7 @@ it("resolves only public data and retains bounded review recovery", async () => 
   );
   expect(result.status).toBe(302);
   expect(result.headers.get("Location")).toBe(
-    `/games/game/accounts/${listing.id}?step=review&request=${reference}&lang=zh-Hans`,
+    `/games/game/accounts/${listing.id}?step=review&request=${reference}`,
   );
   expect(result.headers.get("Cache-Control")).toBe("no-store");
   expect(fetcher.mock.calls[0]?.[1]).toMatchObject({

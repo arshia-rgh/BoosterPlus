@@ -4,9 +4,7 @@ import { loadRequestI18n, routeNamespaces } from "./request.server";
 import { shouldRevalidateLocale } from "./locale";
 
 it("keeps public discovery free of unrelated staff and financial catalogs", async () => {
-  const home = await loadRequestI18n(
-    new Request("https://playora.test/?lang=fr"),
-  );
+  const home = await loadRequestI18n(new Request("https://playora.test/fr"));
   const t = createTranslator("fr", home.resources, "account");
   expect(t("walletHeader.openWallet")).toBe("Ouvrir le portefeuille");
   expect(Object.keys(home.resources)).toEqual(["en", "fr"]);
@@ -70,7 +68,7 @@ it.each(["/games/test", "/favorites"])(
   "loads the translated favorites actions for %s",
   async (path) => {
     const data = await loadRequestI18n(
-      new Request("https://playora.test" + path + "?lang=fr"),
+      new Request("https://playora.test/fr" + path),
     );
     const t = createTranslator("fr", data.resources, "catalog");
     expect(t("favorites.saveGameToFavorites")).toBe(
@@ -136,3 +134,43 @@ it.each([
     );
   },
 );
+
+it("reads the storefront language from the path; staff hosts keep the query", async () => {
+  const fr = await loadRequestI18n(
+    new Request("https://playora.test/fr/games"),
+  );
+  expect([fr.locale, fr.pathMode]).toEqual(["fr", true]);
+  const english = await loadRequestI18n(
+    new Request("https://playora.test/games?lang=fr", {
+      headers: { cookie: "playora_locale=ar", "accept-language": "ja" },
+    }),
+  );
+  expect([english.locale, english.suggestion]).toEqual(["en", null]);
+  const staff = await loadRequestI18n(
+    new Request("https://pro.playora.test/orders?lang=fr"),
+    "booster",
+  );
+  expect([staff.locale, staff.pathMode]).toEqual(["fr", false]);
+});
+
+it("offers a first visitor their browser language once, in that language", async () => {
+  const first = await loadRequestI18n(
+    new Request("https://playora.test/games", {
+      headers: { "accept-language": "ru-RU,ru;q=0.9,en;q=0.5" },
+    }),
+  );
+  expect(first.locale).toBe("en");
+  expect(first.suggestion).toEqual({
+    locale: "ru",
+    label: "Язык",
+    message: "Эта страница доступна на русском языке.",
+    accept: "Перейти на русский",
+    keep: "Оставить английский",
+  });
+  const kept = await loadRequestI18n(
+    new Request("https://playora.test/games", {
+      headers: { "accept-language": "ru", cookie: "playora_locale=en" },
+    }),
+  );
+  expect(kept.suggestion).toBeNull();
+});
