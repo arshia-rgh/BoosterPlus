@@ -1,5 +1,17 @@
 # Implementation progress
 
+## RANK251 home hero picture, ringed rank ends and hover preview, delivered (4 December 2026)
+
+- **Request:** the owner disliked the home hero's picture and its fit with the rank picker, reported a delay on the first rank click, asked two designers (ui-ux-pro-max, design-taste-frontend) to decide and review until pass, kept the picker, and supplied the new picture from the designers' prompt (AGENTS.md RANK251).
+- **Design:** DESIGN.md §15.10, with §1.3, §3.4, §5.5, §5.6, §7.4, §10.3, §11 and §13 updated. The owner chose the old frame's size and place (480 × 480, 360 × 360 at 1024–1279) over the designers' 4:5 frame.
+- **Implementation:** `home/hero-ladder.tsx` (ringed ends, per-rank stroke pieces, preview), `home/home.css`, `home/portal.tsx` (`mlbb-climb` files), one optional `preview` prop on `catalog/rank-ladder.tsx`, `catalog/medallion-scene.ts` (sheet cell at once, faces warmed at idle), `i18n/locale-scripts.css` (picture mirrored in RTL), `scripts/check-home-budget.mjs`. No new strings.
+- **First-click delay:** the coin waited about 800 ms for a 320 px face file. The emblem is now 80% of its disc, so it is never drawn above the sprite's own pixels and a rank change downloads nothing at device pixel ratio 2 or less.
+- **Reviews:** round 1 FAIL (the picture took the largest contentful paint), round 2 PASS from both with a colour grade, round 3 PASS from both on the square frame.
+- **Checks:** the normal full hook on the merge: 470 files / 3,710 component tests, 26 server tests, budgets (portal files 31,277 / 23,160 / 12,544 / 9,528 bytes), Go and deployment checks.
+- **Release:** signed `fbf62c64` live since about 17:18 UTC at unchanged schema 60, no migration (CI 47374936383, image build 47382981202, first-attempt activation). No pre-release backup (standing pause); rollback unqualified; never migrate down. See `docs/rank-pair-release-2026-12-04.md`.
+- **Open:** owner's word on the coins turning on a hover preview and on the pair without rank names. With the square frame the picture can be the largest contentful paint in some languages (zh-Hans at 1280, and with a cached web font), as on main.
+- **Not covered:** Safari, Firefox, real devices, screen readers; the six other languages were measured in the English development page, and only Arabic was checked live.
+
 ## SIGNIN250 split sign-in page with the moving logo, delivered (4 December 2026)
 
 - **Request:** the owner asked for a sign-in page with a very nice logo and small motion on one half and the existing sign-in card on the other, decided by the redesign sessions, then implemented and deployed (AGENTS.md SIGNIN250).
