@@ -21,13 +21,11 @@ the guide before considering a feature complete. Update the guide whenever
 architecture or conventions change. Native-speaker review needs must be stated.
 Scheduled emails remain English by the owner's explicit current decision.
 
-For this internationalization task, the owner's explicit instruction supersedes
-the older main-only workflow: work exclusively in the isolated
-`feat/playora-i18n` worktree based on local main
-`d9a067d9d7d8559104064316f1cf89c402945361`, commit only there after verification,
-and never merge, rebase, cherry-pick, push, deploy or publish without a later
-explicit instruction. Preserve the original checkout and all its uncommitted
-work. Existing qualification and business/security rules remain in force.
+The `feat/playora-i18n` branch was brought up to date with main, reviewed by
+native speakers and the seven redesign reviewers, and merged into main on
+4 December 2026 at the owner's instruction ("merge the branch and push then
+deploy"). Its branch-only commit exception has ended: the normal main-only
+workflow applies again.
 
 ## Repository and delivery
 

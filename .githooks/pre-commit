@@ -5,15 +5,7 @@ if ! git diff --quiet; then
   printf '%s\n' 'Stage the intended tracked changes before committing: checks must match the staged source.' >&2
   exit 1
 fi
-branch=$(git branch --show-current)
-# The owner explicitly authorized this isolated i18n branch on 13 November
-# 2026. Retain every normal staged-source check; this is not a gate bypass.
-i18n_worktree=false
-if [ "$branch" = feat/playora-i18n ] &&
-   [ "$(git rev-parse --git-dir)" != "$(git rev-parse --git-common-dir)" ]; then
-  i18n_worktree=true
-fi
-if [ "$branch" != main ] && [ "$i18n_worktree" != true ]; then
+if [ "$(git branch --show-current)" != main ]; then
   printf '%s\n' 'Repository policy requires commits on main.' >&2
   exit 1
 fi

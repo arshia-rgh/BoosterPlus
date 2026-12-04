@@ -18,10 +18,7 @@ checks and relevant behavioral/layout checks before marking work complete, and
 update the guide when architecture or conventions change. Record native-speaker
 review needs. Scheduled emails remain English by explicit owner decision.
 
-The current owner-authorized i18n work stays exclusively on `feat/playora-i18n`
-in its separate worktree. Do not modify the original checkout, integrate into
-main, push, deploy or publish. Follow the current task-specific authority in
-AGENTS.md rather than its historical main-only instructions.
+The i18n branch was merged into main on 4 December 2026; work on main as usual.
 
 ## Design specification
 
