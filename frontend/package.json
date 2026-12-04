@@ -10,7 +10,7 @@
     "dev": "node scripts/dev.mjs",
     "build": "npm run build:storefront && npm run build:admin && npm run build:booster && npm run budget:scenes -- --boundary",
     "start": "node --env-file-if-exists=.env server.mjs",
-    "typecheck": "FRONTEND_APP=storefront react-router typegen && FRONTEND_APP=admin react-router typegen && FRONTEND_APP=booster react-router typegen && tsc --noEmit",
+    "typecheck": "FRONTEND_APP=storefront react-router typegen && FRONTEND_APP=admin react-router typegen && FRONTEND_APP=booster react-router typegen && node --max-old-space-size=6144 node_modules/typescript/bin/tsc --noEmit",
     "lint": "node --max-old-space-size=8192 node_modules/eslint/bin/eslint.js . --max-warnings 0 && npm run lint:css",
     "lint:css": "stylelint \"app/**/*.css\" \"admin-app/**/*.css\" \"booster-app/**/*.css\" --max-warnings 0",
     "format": "prettier --write .",
