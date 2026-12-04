@@ -1,16 +1,31 @@
-/* Sign-in card (register R-010): one card of about 400 px on the ground
-   colour, horizontally centred and top-aligned so an error line grows
-   downward and never moves the primary. No art on any portal. */
+/* Sign-in page (register R-010, amended by the owner on 4 December 2026).
+   Below 64rem: one card of about 400 px on the ground colour, centred and
+   top-aligned so an error line grows downward and never moves the primary.
+   From 64rem (a container query, so large text or zoom collapses it): the
+   wordmark stage on the sunken ground at the inline start, the card at the
+   inline end. Brand mark only, no game art. */
 @layer features {
   body:has(.sign-in-layout) {
     background: var(--canvas);
   }
-  .sign-in-layout[data-layout="card"] {
+  .sign-in-layout {
+    container: sign-in / inline-size;
+    /* The bar above the page with its 1 px border: the storefront header
+       (customer and pro), or the admin top bar (min-height in admin.css). */
+    --sign-in-bar: calc(var(--header-h) + 1px);
+  }
+  .admin-app .sign-in-layout {
+    --sign-in-bar: 78px;
+  }
+  .sign-in-split {
     display: grid;
     justify-items: center;
-    padding: clamp(48px, 12vh, 120px) var(--wrap-margin) var(--space-12);
+    /* Twice the margin: the page's own inline padding moved here (sign-in.css)
+       so the split can reach both viewport edges. */
+    padding: clamp(48px, 12vh, 120px) calc(2 * var(--wrap-margin))
+      var(--space-12);
   }
-  .sign-in-layout[data-layout="card"] .sign-in-panel {
+  .sign-in-split .sign-in-panel {
     inline-size: min(100%, 400px);
     min-inline-size: 0;
     padding: var(--space-6);
@@ -19,8 +34,165 @@
     background: var(--surface-1);
   }
   @media (min-width: 768px) {
-    .sign-in-layout[data-layout="card"] .sign-in-panel {
+    .sign-in-split .sign-in-panel {
       padding: var(--space-8);
+    }
+  }
+  .sign-in-brand {
+    display: none;
+  }
+  .sign-in-brand-logo {
+    display: block;
+    inline-size: clamp(280px, 30vw, 460px);
+    block-size: auto;
+    aspect-ratio: 551 / 104;
+    overflow: visible;
+    direction: ltr;
+  }
+  @container sign-in (min-width: 64rem) {
+    .sign-in-split {
+      grid-template-columns: 1fr 1fr;
+      padding: 0;
+      min-block-size: calc(100svh - var(--sign-in-bar));
+    }
+    .sign-in-split .sign-in-panel {
+      grid-column: 2;
+      grid-row: 1;
+      justify-self: center;
+      align-self: start;
+      margin-block: clamp(48px, 12vh, 120px) var(--space-12);
+    }
+    .sign-in-brand {
+      display: block;
+      grid-column: 1;
+      grid-row: 1;
+      align-self: stretch;
+      justify-self: stretch;
+      background: var(--surface-sunken);
+      border-inline-end: 1px solid var(--line);
+    }
+  }
+  .sign-in-brand-frame {
+    position: sticky;
+    inset-block-start: var(--sign-in-bar);
+    block-size: calc(100svh - var(--sign-in-bar));
+    display: grid;
+    place-items: center;
+    padding-inline: var(--space-8);
+  }
+  /* The admin top bar scrolls away instead of sticking, so the frame sticks
+     at 0 once it has gone. */
+  .admin-app .sign-in-brand-frame {
+    inset-block-start: 0;
+  }
+
+  /* During the session check the stage is empty, at every motion setting,
+     so the brand arrives with the card. The reveal shows the still logo if
+     JavaScript never arrives. */
+  .sign-in-brand[data-brand="wait"] svg {
+    opacity: 0;
+    /* stylelint-disable-next-line playora/token-values -- literal on purpose: the tokens are zeroed until hydration */
+    animation: brand-reveal 0s 4s forwards;
+  }
+  /* The entrance: literal durations, never the --dur-* tokens, which the
+     server's html[data-motion="reduce"] zeroes until hydration. "play" is
+     only set after hydration, so the html gate is already settled. Only the
+     mint parts move; the letters are painted at once. Settles at 1,160 ms. */
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    :where(html:not([data-motion="reduce"]))
+      .sign-in-brand[data-brand="play"]
+      :is(.brand-p, .brand-shard) {
+      transform-box: fill-box;
+      transform-origin: center;
+      /* Longhands: a nameless shorthand is minified to "none". */
+      /* stylelint-disable-next-line playora/token-values -- literal on purpose: the tokens are zeroed until hydration */
+      animation-duration: 480ms;
+      animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+      animation-fill-mode: both;
+    }
+    :where(html:not([data-motion="reduce"]))
+      .sign-in-brand[data-brand="play"]
+      .brand-p {
+      animation-name: brand-p;
+    }
+    :where(html:not([data-motion="reduce"]))
+      .sign-in-brand[data-brand="play"]
+      .brand-shard {
+      animation-name: brand-shard;
+      animation-delay: 120ms;
+    }
+    :where(html:not([data-motion="reduce"]))
+      .sign-in-brand[data-brand="play"]
+      :is(.brand-arc-a, .brand-arc-b) {
+      transform-box: fill-box;
+      /* stylelint-disable-next-line playora/token-values -- literal on purpose: the tokens are zeroed until hydration */
+      animation-duration: 900ms;
+      animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+      animation-delay: 260ms;
+      animation-fill-mode: both;
+    }
+    :where(html:not([data-motion="reduce"]))
+      .sign-in-brand[data-brand="play"]
+      .brand-arc-a {
+      transform-origin: 22px 26px;
+      animation-name: brand-arc-a;
+    }
+    :where(html:not([data-motion="reduce"]))
+      .sign-in-brand[data-brand="play"]
+      .brand-arc-b {
+      transform-origin: 18px 20px;
+      animation-name: brand-arc-b;
+    }
+  }
+  @keyframes brand-reveal {
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes brand-p {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+  @keyframes brand-shard {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+  @keyframes brand-arc-a {
+    from {
+      opacity: 0;
+      transform: rotate(-120deg);
+    }
+    45% {
+      opacity: 1;
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes brand-arc-b {
+    from {
+      opacity: 0;
+      transform: rotate(120deg);
+    }
+    45% {
+      opacity: 1;
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @media (forced-colors: active) {
+    .sign-in-brand-logo path {
+      fill: CanvasText;
+    }
+    .sign-in-brand {
+      border-inline-end-color: CanvasText;
     }
   }
 }

@@ -1,0 +1,116 @@
+[
+ {
+  "k": "a11y customer 1440",
+  "v": {
+   "axe": [],
+   "tree": "",
+   "h1": 1,
+   "landmarksInStage": 0,
+   "stops": [
+    "A:Skip to content@8",
+    "A:PLAYORA home@64",
+    "A:Games@240",
+    "A:Help@1079",
+    "BUTTON:Language: English (EN)@1170",
+    "A:Sign in@1273",
+    "INPUT:@913",
+    "INPUT:@913"
+   ]
+  }
+ },
+ {
+  "k": "a11y customer 1024",
+  "v": {
+   "axe": [],
+   "tree": "",
+   "h1": 1,
+   "landmarksInStage": 0,
+   "stops": [
+    "A:Skip to content@8",
+    "A:PLAYORA home@32",
+    "A:Games@168",
+    "A:Help@793",
+    "BUTTON:Language: English (EN)@841",
+    "A:Sign in@889",
+    "INPUT:@601",
+    "INPUT:@601"
+   ]
+  }
+ },
+ {
+  "k": "a11y admin 1440",
+  "v": {
+   "axe": [],
+   "tree": "",
+   "h1": 1,
+   "landmarksInStage": 0,
+   "stops": [
+    "A:Skip to content@8",
+    "A:@43",
+    "SELECT:EnglishالعربيةFrançais@666",
+    "A:Visit storefront ↗@1273",
+    "INPUT:@913",
+    "INPUT:@913",
+    "A:account terms@1027",
+    "BUTTON:Send verification code@913"
+   ]
+  }
+ },
+ {
+  "k": "a11y admin 1024",
+  "v": {
+   "axe": [],
+   "tree": "",
+   "h1": 1,
+   "landmarksInStage": 0,
+   "stops": [
+    "A:Skip to content@8",
+    "A:@31",
+    "SELECT:EnglishالعربيةFrançais@458",
+    "A:Visit storefront ↗@869",
+    "INPUT:@601",
+    "INPUT:@601",
+    "A:account terms@715",
+    "BUTTON:Send verification code@601"
+   ]
+  }
+ },
+ {
+  "k": "a11y booster 1440",
+  "v": {
+   "axe": [],
+   "tree": "",
+   "h1": 1,
+   "landmarksInStage": 0,
+   "stops": [
+    "A:Skip to content@8",
+    "A:PLAYORA booster worksp@64",
+    "BUTTON:Language: English (EN)@1278",
+    "INPUT:@913",
+    "INPUT:@913",
+    "A:account terms@1027",
+    "BUTTON:Send verification code@913",
+    "BUTTON:Continue with GooglePl@913"
+   ]
+  }
+ },
+ {
+  "k": "a11y booster 1024",
+  "v": {
+   "axe": [],
+   "tree": "",
+   "h1": 1,
+   "landmarksInStage": 0,
+   "stops": [
+    "A:Skip to content@8",
+    "A:PLAYORA booster worksp@32",
+    "BUTTON:Language: English (EN)@948",
+    "INPUT:@601",
+    "INPUT:@601",
+    "A:account terms@715",
+    "BUTTON:Send verification code@601",
+    "BUTTON:Continue with GooglePl@601"
+   ]
+  }
+ }
+]

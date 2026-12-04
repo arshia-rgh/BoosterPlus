@@ -54,6 +54,18 @@
     block-size: 32px;
     border-radius: var(--radius-sm);
   }
+  /* Full bleed for the split: the page's inline padding moves into
+     .sign-in-split (sign-in-gate.css), so the card below 1024 is unmoved. */
+  :is(.workspace-experience, .admin-app) .page.portal-sign-in,
+  .account-layout .identity-page.portal-sign-in {
+    padding-inline: 0;
+  }
+  /* The split's wordmark stage names the brand; the small mark would repeat it. */
+  @container sign-in (min-width: 64rem) {
+    .sign-in-mark {
+      display: none;
+    }
+  }
   /* The mark already names the portal; the heading's eyebrow would repeat it. */
   .sign-in-panel .page-heading .eyebrow {
     display: none;

@@ -220,7 +220,7 @@ The PLAYORA logo's **O is a segmented portal** that separates PLAY from ORA. The
 | **World** | Home, games directory, game hub, product lists and product pages, news, How it works | Choosing your next rank | **Product material:** the rank ladder, rank emblems and medallion coins, typographic tile plates, item renders on shop item pages, seller screenshots in the account gallery, news covers, and the approved Accounts service picture. **Game art only through a portal:** the homepage portal (P-4) and the approved hub banner (P-5) | Alternating full-bleed bands, 48 / 64 / 96 px padding (§4.2) |
 | **Ledger** | Sign-in, purchase review, payment, wallet, orders, messages, selling, settings, booster portal, admin | A calm, exact receipt | **None**, except the rank emblem and the rank-up moment on a completed boost (§11.2) | Compact: 24–40 px between sections |
 
-You step into the world to choose and step out of it to pay. Sign-in carries no art in any portal (R-010).
+You step into the world to choose and step out of it to pay. Sign-in carries no art in any portal (R-010), with one exception the owner decided on 4 December 2026. From 1024 px, half of the sign-in page shows the PLAYORA wordmark on the sunken ground, assembling once in 1.16 s and then still. It is the brand mark only: no game art, characters, scenes or WebGL.
 
 ### 1.2 Personality
 
@@ -490,7 +490,7 @@ Set through `[data-register="world|ledger"]` and `[data-density="compact|comfort
 | Workspace column | `--workspace-max` 1120 px | Every customer and booster workspace page (R-075) |
 | Reading column | `68ch` | Articles, policies, How it works |
 | Purchase dialog | 760 px | Review step at ≥ 768 |
-| Sign-in card | about 400 px | All three sign-in portals (R-010) |
+| Sign-in card | about 400 px | All three sign-in portals (R-010, as amended 4 December 2026). From 1024 px the card sits in the inline-end half beside the wordmark stage. |
 | Admin full | 100% at `xl` | Data tables only |
 
 ### 4.5 Fixed sizes
@@ -765,7 +765,7 @@ Shared: the whole card is one link (an `<a>` on the title with a `::after` click
 | **ProtectedField** | `••••••••` on `--surface-sunken` + lock icon · "Reveal" shows the value in `--font-mono` with a visible countdown, hides on visibility change · "Copy". Never in logs, titles or notifications. |
 | **Uploader** | Drop zone + "Choose files" (drag never required). Per file: thumbnail, name, size, progress with % text, Remove/Replace. Named required slots; during requested changes required files show **Replace**, never Remove. |
 | **MediaGallery / Viewer** | Account-detail gallery (the one picture grid with a rim): thumbnails → full-screen viewer dialog with prev/next, arrow keys, zoom buttons and pinch, native video controls, "3 of 5". No auto-advance. |
-| **Sign-in card** (R-010) | No art in any portal. One card of about 400 px on `--canvas`, centred horizontally, top-aligned with `padding-block-start: clamp(48px, 12vh, 120px)` so an error grows downward. Order: wordmark, h1, the portal label for staff, email, the terms checkbox above the primary, the primary, "Lost access to your email?". A single-field form shows its error inline only (R-011). Staff authenticator step: focus on the code input, "Verify" the only primary, "Not you? Sign out" as a link under it (R-009). |
+| **Sign-in page** (R-010, as amended 4 December 2026, owner decision) | Below 1024 px, or at large text or zoom, the page is one card of about 400 px on `--canvas`, as before. From 1024 px (`64rem` of page width, a container query; about 1039 px windows with classic scrollbars) the page splits into halves:<br>• **The inline-start half** is the logo stage: flat `--surface-sunken`, with a 1 px `--line` hairline at the seam. It holds the inline `playora-dark.svg` wordmark at `clamp(280px, 30vw, 460px)`, sticky and centred below the header, `aria-hidden`.<br>• **The inline-end half** is the card, which hides its small mark.<br>• **The motion:** the P and the O ring assemble once when the card first appears (1.16 s, transform and opacity only, literal durations under `prefers-reduced-motion: no-preference`). It never plays during the session-check loader, never replays between steps or when the stage is shown again, and shows the still logo if the session check outlasts the 4 s no-JavaScript reveal. It is still under reduced motion, forced colours and the account's Reduce motion; "Animated scenes: Off" governs the 3D stages only.<br>• **The portals:** identical on customer, admin and pro. No game art, no WebGL and no text beside the logo.<br>The card is centred in its half and top-aligned with `padding-block-start: clamp(48px, 12vh, 120px)`, so an error grows downward. Order: wordmark (the wordmark row is hidden from 1024 px), h1, the portal label for staff, email, the terms checkbox above the primary, the primary, "Lost access to your email?". A single-field form shows its error inline only (R-011). Staff authenticator step: focus on the code input, "Verify" the only primary, "Not you? Sign out" as a link under it (R-009). |
 | **Verify dialog** | Opened by `403 recent_auth_required`. "Confirm it's you"; names the protected action; Authenticator / Email code (only methods the identity has); one OTP input; on success the action retries once. |
 | **MFA enrollment** (R-012) | Scan-first dialog with the backend QR, "Can't scan? Show setup key", code input; "Enable authenticator" is the full-width 48 px primary, styled disabled until six digits; "Cancel setup" a neutral text button under it. Recovery codes in a separate dialog: mono codes, Copy, Download, acknowledgement before "Done". |
 | **Sell flow** (R-081) | A full page at `/sell/new` with a three-step stepper (deep-linkable), not a dialog. |
@@ -1218,6 +1218,12 @@ The rebuild under `docs/redesign/review-2026-11-15/implementation-plan.md` ran 2
 - **Not built yet:** the 80 px ladder object on package pages (F-04); the hero pair's stroke redraw (P-1); the portal's no-climb variant (P-4).
 - **Rank sheet fit:** uneven wrapping of the "Mythical" names at 320; "Mythical Glory" 0.5 px from its border on a 522–575 px sheet.
 - **Not tested:** no physical device, Safari or screen-reader pass.
+
+### 15.9 Owner decision: the split sign-in page (4 December 2026)
+
+The owner asked: "for the sign-in page i want to make it better, current sign in modal is ok, but i want those kinds of sign in pages that in the half of the page is very nice logo with some small motions and the other half is the sign in modal, please use the redesign sessions and let them decide about more beatiful sign-in page as i told you and then implement and then deploy".
+
+This releases R-010 for the brand wordmark on the sign-in page only (§1.1, §4.5, §6.9). Game art, characters, scenes and WebGL stay off every sign-in portal. The art director's final specification is [signin-2026-12-04/SPEC.md](docs/redesign/review-2026-11-15/signin-2026-12-04/SPEC.md), with the brief beside it.
 
 ---
 

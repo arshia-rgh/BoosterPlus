@@ -1,0 +1,32 @@
+[
+ {
+  "k": "slow session 5.5 s",
+  "v": [
+   "13ms wait/svg0.00/p1.00",
+   "4072ms wait/svg1.00/p1.00",
+   "5697ms still/svg1.00/p1.00"
+  ]
+ },
+ {
+  "k": "customer scenes=off",
+  "v": {
+   "brand": "play",
+   "anims": 4
+  }
+ },
+ {
+  "k": "reduced motion, loader 1.5 s",
+  "v": {
+   "during": {
+    "brand": "wait",
+    "svgOpacity": "0",
+    "loader": true
+   },
+   "after": {
+    "brand": "still",
+    "svgOpacity": "1",
+    "anims": 0
+   }
+  }
+ }
+]

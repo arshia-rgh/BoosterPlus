@@ -2045,7 +2045,11 @@ function PortalIdentity({
           <PageDocumentTitle
             fallback={entry ? title : (documentTitle ?? title)}
           />
-          <SignInLayout enabled={entry} portal={portal}>
+          <SignInLayout
+            enabled={entry}
+            ready={Boolean(shown) || Boolean(failure)}
+            portal={portal}
+          >
             <PageHeader
               title={title}
               before={entry ? undefined : before}

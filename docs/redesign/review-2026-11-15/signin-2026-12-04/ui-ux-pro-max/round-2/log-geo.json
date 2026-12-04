@@ -1,0 +1,434 @@
+[
+ {
+  "k": "geo customer 1440x900",
+  "v": {
+   "scrollH": 900,
+   "innerH": 900,
+   "scrollW": 1440,
+   "headerBottom": 65,
+   "headerH": "64px",
+   "svg": [
+    144,
+    442,
+    432,
+    82
+   ],
+   "panel": [
+    880,
+    173,
+    400,
+    513
+   ],
+   "brand": [
+    0,
+    720,
+    835
+   ]
+  }
+ },
+ {
+  "k": "scrolled customer 1440x900",
+  "v": {
+   "scrollY": 0,
+   "svgTop": 442,
+   "svgBottom": 523,
+   "headerBottom": 65
+  }
+ },
+ {
+  "k": "geo customer 1440x1200",
+  "v": {
+   "scrollH": 1200,
+   "innerH": 1200,
+   "scrollW": 1440,
+   "headerBottom": 65,
+   "headerH": "64px",
+   "svg": [
+    144,
+    592,
+    432,
+    82
+   ],
+   "panel": [
+    880,
+    185,
+    400,
+    513
+   ],
+   "brand": [
+    0,
+    720,
+    1135
+   ]
+  }
+ },
+ {
+  "k": "scrolled customer 1440x1200",
+  "v": {
+   "scrollY": 0,
+   "svgTop": 592,
+   "svgBottom": 673,
+   "headerBottom": 65
+  }
+ },
+ {
+  "k": "geo customer 1280x600",
+  "v": {
+   "scrollH": 698,
+   "innerH": 600,
+   "scrollW": 1280,
+   "headerBottom": 65,
+   "headerH": "64px",
+   "svg": [
+    128,
+    296,
+    384,
+    72
+   ],
+   "panel": [
+    760,
+    137,
+    400,
+    513
+   ],
+   "brand": [
+    0,
+    640,
+    633
+   ]
+  }
+ },
+ {
+  "k": "scrolled customer 1280x600",
+  "v": {
+   "scrollY": 98,
+   "svgTop": 296,
+   "svgBottom": 369,
+   "headerBottom": 65
+  }
+ },
+ {
+  "k": "geo customer 1024x768",
+  "v": {
+   "scrollH": 768,
+   "innerH": 768,
+   "scrollW": 1024,
+   "headerBottom": 65,
+   "headerH": "64px",
+   "svg": [
+    102,
+    388,
+    307,
+    58
+   ],
+   "panel": [
+    568,
+    157,
+    400,
+    511
+   ],
+   "brand": [
+    0,
+    512,
+    703
+   ]
+  }
+ },
+ {
+  "k": "scrolled customer 1024x768",
+  "v": {
+   "scrollY": 0,
+   "svgTop": 388,
+   "svgBottom": 445,
+   "headerBottom": 65
+  }
+ },
+ {
+  "k": "geo admin 1440x900",
+  "v": {
+   "scrollH": 956,
+   "innerH": 900,
+   "scrollW": 1440,
+   "headerBottom": 78,
+   "headerH": "64px",
+   "svg": [
+    144,
+    448,
+    432,
+    82
+   ],
+   "panel": [
+    880,
+    186,
+    400,
+    722
+   ],
+   "brand": [
+    0,
+    720,
+    878
+   ]
+  }
+ },
+ {
+  "k": "scrolled admin 1440x900",
+  "v": {
+   "scrollY": 56,
+   "svgTop": 392,
+   "svgBottom": 474,
+   "headerBottom": 22
+  }
+ },
+ {
+  "k": "geo admin 1440x1200",
+  "v": {
+   "scrollH": 1200,
+   "innerH": 1200,
+   "scrollW": 1440,
+   "headerBottom": 78,
+   "headerH": "64px",
+   "svg": [
+    144,
+    598,
+    432,
+    82
+   ],
+   "panel": [
+    880,
+    198,
+    400,
+    722
+   ],
+   "brand": [
+    0,
+    720,
+    1122
+   ]
+  }
+ },
+ {
+  "k": "scrolled admin 1440x1200",
+  "v": {
+   "scrollY": 0,
+   "svgTop": 598,
+   "svgBottom": 680,
+   "headerBottom": 78
+  }
+ },
+ {
+  "k": "geo admin 1280x600",
+  "v": {
+   "scrollH": 920,
+   "innerH": 600,
+   "scrollW": 1280,
+   "headerBottom": 78,
+   "headerH": "64px",
+   "svg": [
+    128,
+    303,
+    384,
+    72
+   ],
+   "panel": [
+    760,
+    150,
+    400,
+    722
+   ],
+   "brand": [
+    0,
+    640,
+    842
+   ]
+  }
+ },
+ {
+  "k": "scrolled admin 1280x600",
+  "v": {
+   "scrollY": 320,
+   "svgTop": 225,
+   "svgBottom": 297,
+   "headerBottom": -242
+  }
+ },
+ {
+  "k": "geo admin 1024x768",
+  "v": {
+   "scrollH": 936,
+   "innerH": 768,
+   "scrollW": 1024,
+   "headerBottom": 78,
+   "headerH": "64px",
+   "svg": [
+    102,
+    394,
+    307,
+    58
+   ],
+   "panel": [
+    568,
+    170,
+    400,
+    718
+   ],
+   "brand": [
+    0,
+    512,
+    858
+   ]
+  }
+ },
+ {
+  "k": "scrolled admin 1024x768",
+  "v": {
+   "scrollY": 168,
+   "svgTop": 316,
+   "svgBottom": 374,
+   "headerBottom": -90
+  }
+ },
+ {
+  "k": "geo booster 1440x900",
+  "v": {
+   "scrollH": 900,
+   "innerH": 900,
+   "scrollW": 1440,
+   "headerBottom": 65,
+   "headerH": "64px",
+   "svg": [
+    144,
+    442,
+    432,
+    82
+   ],
+   "panel": [
+    880,
+    173,
+    400,
+    673
+   ],
+   "brand": [
+    0,
+    720,
+    835
+   ]
+  }
+ },
+ {
+  "k": "scrolled booster 1440x900",
+  "v": {
+   "scrollY": 0,
+   "svgTop": 442,
+   "svgBottom": 523,
+   "headerBottom": 65
+  }
+ },
+ {
+  "k": "geo booster 1440x1200",
+  "v": {
+   "scrollH": 1200,
+   "innerH": 1200,
+   "scrollW": 1440,
+   "headerBottom": 65,
+   "headerH": "64px",
+   "svg": [
+    144,
+    592,
+    432,
+    82
+   ],
+   "panel": [
+    880,
+    185,
+    400,
+    673
+   ],
+   "brand": [
+    0,
+    720,
+    1135
+   ]
+  }
+ },
+ {
+  "k": "scrolled booster 1440x1200",
+  "v": {
+   "scrollY": 0,
+   "svgTop": 592,
+   "svgBottom": 673,
+   "headerBottom": 65
+  }
+ },
+ {
+  "k": "geo booster 1280x600",
+  "v": {
+   "scrollH": 858,
+   "innerH": 600,
+   "scrollW": 1280,
+   "headerBottom": 65,
+   "headerH": "64px",
+   "svg": [
+    128,
+    296,
+    384,
+    72
+   ],
+   "panel": [
+    760,
+    137,
+    400,
+    673
+   ],
+   "brand": [
+    0,
+    640,
+    793
+   ]
+  }
+ },
+ {
+  "k": "scrolled booster 1280x600",
+  "v": {
+   "scrollY": 258,
+   "svgTop": 296,
+   "svgBottom": 369,
+   "headerBottom": 65
+  }
+ },
+ {
+  "k": "geo booster 1024x768",
+  "v": {
+   "scrollH": 876,
+   "innerH": 768,
+   "scrollW": 1024,
+   "headerBottom": 65,
+   "headerH": "64px",
+   "svg": [
+    102,
+    388,
+    307,
+    58
+   ],
+   "panel": [
+    568,
+    157,
+    400,
+    671
+   ],
+   "brand": [
+    0,
+    512,
+    811
+   ]
+  }
+ },
+ {
+  "k": "scrolled booster 1024x768",
+  "v": {
+   "scrollY": 108,
+   "svgTop": 388,
+   "svgBottom": 445,
+   "headerBottom": 65
+  }
+ }
+]

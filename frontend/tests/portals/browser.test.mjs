@@ -71,10 +71,11 @@ async function started(child, frontendPort, host) {
 async function healthySignInScene(page) {
   await expect(page.locator(".site-footer")).toHaveCount(0);
   await expect(page.locator(".site-ambient")).toHaveCount(0);
-  // Direction C (DESIGN §7.1, R-010): one card on the ground colour with no
+  // Direction C (DESIGN §7.1, R-010 as amended 4 December 2026): the card
+  // on the ground colour, beside the wordmark stage from 1024 px; no game
   // art on any portal or viewport; no gate, backdrop, rain or lightning.
   const scene = page.locator(".sign-in-layout");
-  await expect(scene).toHaveAttribute("data-layout", "card");
+  await expect(scene).toHaveAttribute("data-layout", "split");
   await expect(scene.locator(".sign-in-gate")).toHaveCount(0);
   assert.deepEqual(
     await scene
@@ -87,7 +88,10 @@ async function healthySignInScene(page) {
     [],
     "The sign-in scene shows brand marks only, never artwork",
   );
-  await expect(scene.locator(".sign-in-mark")).toBeVisible();
+  const mark = scene.locator(".sign-in-mark");
+  if ((page.viewportSize()?.width ?? 0) >= 1024)
+    await expect(mark).toBeHidden();
+  else await expect(mark).toBeVisible();
   const outer = await scene.boundingBox();
   const panel = await scene.locator(".sign-in-panel").boundingBox();
   assert.ok(outer && panel);

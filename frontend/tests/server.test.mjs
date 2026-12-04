@@ -880,8 +880,15 @@ for (const application of ["storefront", "admin", "both"]) {
             /class="service-explorer"|class="home-hero"/,
           );
           if (route === "/admin/login") {
-            // R-010: one sign-in card, no art and no slogan block.
-            assert.match(html, /data-layout="card"/);
+            // R-010 (amended 4 December 2026): the split page, whose
+            // wordmark stage waits for the card; no art, no slogan block.
+            assert.match(html, /data-layout="split"/);
+            const stages = [
+              ...html.matchAll(/<div class="sign-in-brand"[^>]*>/g),
+            ];
+            assert.equal(stages.length, 1);
+            assert.match(stages[0][0], /aria-hidden="true"/);
+            assert.match(stages[0][0], /data-brand="wait"/);
             assert.doesNotMatch(html, /class="sign-in-story"/);
             assert.doesNotMatch(html, /sign-in-gate-carved/);
           }
