@@ -1,11 +1,15 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "../portal-router";
 import { useI18n } from "../i18n/provider";
 import { climbState } from "../catalog/rank-goal-fields";
-import { RankEmblem, rankArtwork } from "../catalog/rank-emblem";
+import { RankEmblem, rankArtwork, rankFamilies } from "../catalog/rank-emblem";
 import { MedallionSlot } from "../catalog/medallion-slot";
 import { hasPortal, HomePortal } from "./portal";
-import RankLadder, { ladderCheck } from "../catalog/rank-ladder";
+import RankLadder, {
+  ladderCheck,
+  type LadderSide,
+} from "../catalog/rank-ladder";
+import { useMotionReduced } from "../ui/reduced-motion";
 import type { Configuration } from "../catalog/model";
 import { boostingPath } from "../catalog/boost-urls";
 import type { ClimbChoice, HeroClimb } from "./hero-climb";
@@ -27,6 +31,9 @@ export function HeroLadder({ climb }: { climb: HeroClimb }) {
     climb.example ? { ...climb.example } : {},
   );
   const [touched, setTouched] = useState(false);
+  // A stop the pointer rests on, or focus is on: the pair shows it on the
+  // end being edited before it is chosen. The track never changes.
+  const [preview, setPreview] = useState<{ side: LadderSide; key: string }>();
   const state = climbState(
     service,
     config,
@@ -59,13 +66,18 @@ export function HeroLadder({ climb }: { climb: HeroClimb }) {
   const messageId = `${id}-message`;
   const label = (key: string | undefined) =>
     state.options.find((option) => option.key === key)?.label ?? "";
+  const shown = { current: state.current.key, goal: state.goal.key };
+  const previewing =
+    preview && preview.key !== shown[preview.side] ? preview.side : undefined;
+  if (preview) shown[preview.side] = preview.key;
   return (
     <div className="home-climb" data-example={example || undefined}>
       <HeroPair
         slug={climb.slug}
-        now={label(state.current.key)}
-        goal={label(state.goal.key)}
-        invalid={check.state === "invalid"}
+        now={label(shown.current)}
+        goal={label(shown.goal)}
+        invalid={check.state === "invalid" && !previewing}
+        preview={previewing}
       />
       <p className="home-climb-label" id={`${id}-label`}>
         {example
@@ -83,7 +95,11 @@ export function HeroLadder({ climb }: { climb: HeroClimb }) {
         check={check}
         unit={state.unit}
         messageId={messageId}
+        preview={(side, key) => {
+          setPreview(key ? { side, key } : undefined);
+        }}
         change={(side, key) => {
+          setPreview(undefined);
           setTouched(true);
           setRanks((previous) =>
             side === "current"
@@ -118,90 +134,132 @@ export function HeroLadder({ climb }: { climb: HeroClimb }) {
 }
 
 /*
- * P-1's stroke in the pair box's own 480 × 480 frame: Now (128 px) centred
- * at (96, 336), Goal (160 px) at (368, 128); the line runs ring edge to ring
- * edge. The box scales to 360 at 1024, so the frame scales with it.
+ * The pair's frame, the 480 × 480 portal (360 at 1024): Now (a 128 px
+ * disc) centred at (112, 368), Goal (160 px) at (352, 128), each 48 px in
+ * from its corner. home.css places the discs by the same numbers, as
+ * percentages.
  */
-const NOW = { x: 96, y: 336, r: 64 };
-// P-4: with the portal, Now sits half outside its bottom-left edge.
-const PORTAL_NOW = { x: 16, y: 464, r: 64 };
-const GOAL = { x: 368, y: 128, r: 80 };
-function strokeEnds(NOW: { x: number; y: number; r: number }) {
+const NOW = { x: 112, y: 368, r: 64 };
+const GOAL = { x: 352, y: 128, r: 80 };
+const GAP = 6;
+
+/**
+ * The climb stroke, ring edge to ring edge, in one piece per rank climbed
+ * (§15.1 item 2: per-step dashes, never a gradient).
+ */
+export function strokePieces(count: number) {
   const dx = GOAL.x - NOW.x,
     dy = GOAL.y - NOW.y,
     length = Math.hypot(dx, dy);
   const ux = dx / length,
     uy = dy / length;
-  return {
-    x1: NOW.x + ux * NOW.r,
-    y1: NOW.y + uy * NOW.r,
-    x2: GOAL.x - ux * GOAL.r,
-    y2: GOAL.y - uy * GOAL.r,
-  };
+  const piece = (length - NOW.r - GOAL.r - GAP * (count - 1)) / count;
+  return Array.from({ length: count }, (_, index) => {
+    const from = NOW.r + index * (piece + GAP);
+    return {
+      x1: NOW.x + ux * from,
+      y1: NOW.y + uy * from,
+      x2: NOW.x + ux * (from + piece),
+      y2: NOW.y + uy * (from + piece),
+    };
+  });
 }
-const strokes = { plain: strokeEnds(NOW), portal: strokeEnds(PORTAL_NOW) };
 
 /**
- * P-1 (owner-adopted): the hero's focal pair at ≥ 1024. It mirrors the
- * track's selection (the same state, so the same frame): Now lower left,
- * Goal upper right, joined by one jade stroke. Decorative: the track's
- * radio group and labels speak the state. An invalid goal turns the stroke
- * to dashed amber. Missing art leaves a neutral ring with the rank name.
- * The endpoint boxes are where the medallions mount (Full tier, A).
+ * The hero's focal pair at ≥ 1024 (P-1, P-4; owner, 4 December 2026). It
+ * stands inside the portal, beside the headline: Now lower at
+ * the start side, Goal upper at the end side, each on the ladder's own
+ * ringed disc, joined by the climb stroke. A stop the pointer rests on or
+ * focus is on shows on the end being edited, with that ring and the stroke
+ * neutral until it is chosen (jade means chosen). Decorative, with no
+ * words: the track's radio group and labels speak the state. An invalid
+ * goal turns the stroke to dashed amber. Missing art leaves the fallback
+ * icon. The boxes are where the medallions mount (Full tier, A).
  */
 function HeroPair({
   slug,
   now,
   goal,
   invalid,
+  preview,
 }: {
   slug: string;
   now: string;
   goal: string;
   invalid: boolean;
+  preview: LadderSide | undefined;
 }) {
   const portal = hasPortal();
+  const from = rankArtwork(slug, now),
+    to = rankArtwork(slug, goal);
+  const climbed =
+    from && to ? rankFamilies.indexOf(to) - rankFamilies.indexOf(from) : 1;
   return (
     <div
       className="home-pair"
       data-hero-pair
-      data-portal={portal || undefined}
+      data-medallion-warm
+      data-preview={preview}
       aria-hidden="true"
     >
       {portal && <HomePortal />}
-      <svg
-        className="home-pair-stroke"
-        viewBox="0 0 480 480"
-        data-invalid={invalid || undefined}
-        focusable="false"
-      >
-        <line {...(portal ? strokes.portal : strokes.plain)} />
-      </svg>
-      <PairEnd end="now" slug={slug} label={now} />
-      <PairEnd end="goal" slug={slug} label={goal} />
+      {now && goal && (
+        <svg
+          className="home-pair-stroke"
+          viewBox="0 0 480 480"
+          data-invalid={invalid || undefined}
+          focusable="false"
+        >
+          {strokePieces(invalid ? 1 : Math.max(1, climbed)).map((piece) => (
+            <line key={piece.x1} {...piece} />
+          ))}
+        </svg>
+      )}
+      <PairEnd end="now" family={from} invalid={false} />
+      <PairEnd end="goal" family={to} invalid={invalid} />
     </div>
   );
 }
 
 function PairEnd({
   end,
-  slug,
-  label,
+  family,
+  invalid,
 }: {
   end: "now" | "goal";
-  slug: string;
-  label: string;
+  family: ReturnType<typeof rankArtwork>;
+  invalid: boolean;
 }) {
-  const family = label ? rankArtwork(slug, label) : undefined;
   const box = useRef<HTMLSpanElement>(null);
+  const reduced = useMotionReduced();
+  // A new rank fades in on the same element (--dur-hover): no new picture
+  // is decoded, so the emblem is never blank. The coin, when it draws,
+  // turns instead (its 2D emblem is hidden).
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (reduced) return;
+    const emblem = box.current?.querySelector(".rank-goal-emblem");
+    if (typeof emblem?.animate !== "function") return;
+    emblem.animate(
+      [
+        { opacity: 0, scale: 0.92 },
+        { opacity: 1, scale: 1 },
+      ],
+      { duration: 140, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
+    );
+  }, [family, reduced]);
   return (
-    <span className="home-pair-end" data-pair-end={end}>
-      <span
-        className="home-pair-box"
-        ref={box}
-        data-missing={!family || undefined}
-      >
-        {family && <RankEmblem source={family} />}
+    <span
+      className="home-pair-end"
+      data-pair-end={end}
+      data-invalid={invalid || undefined}
+    >
+      <span className="home-pair-box" ref={box}>
+        <RankEmblem source={family} />
         {/* P-1 (R-018): the page's two coins, Full tier only (A). */}
         {family && (
           <MedallionSlot
@@ -211,7 +269,6 @@ function PairEnd({
           />
         )}
       </span>
-      <span className="home-pair-label">{label}</span>
     </span>
   );
 }

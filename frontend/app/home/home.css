@@ -125,6 +125,7 @@
       align-self: center;
       justify-self: end;
       inline-size: 360px;
+      pointer-events: none;
     }
     .home-hero-actions {
       grid-column: 1 / span 7;
@@ -139,14 +140,22 @@
     .home-title {
       max-inline-size: 14ch;
     }
+    /* The frame's size, shape and place are the owner's (4 December 2026:
+       "the position and size of like the old one"). At 480 × 480 the
+       picture can be the largest contentful paint, as it was before. */
     .home-pair {
       inline-size: 480px;
     }
   }
 
-  /* P-1 focal pair (aria-hidden): Now lower left, Goal upper right, one
-     jade stroke edge to edge between them. Only from 1024; below, the
-     track is the picture. Positions are the spec's, in the box's frame. */
+  /* The focal pair (aria-hidden), only from 1024; below, the track is the
+     picture. A 480 × 480 frame (360 at 1024): Now a 128 px disc centred at
+     (112, 368), Goal a 160 px disc at (352, 128), as in hero-ladder.tsx
+     (96 and 120 px at 1024). Each end is the ladder's endpoint mark,
+     enlarged: a
+     --surface-2 disc with the ladder's ring, neutral for Now and jade for
+     Goal. The emblem takes 80% of its disc, so it is never drawn above
+     the sprite's own pixels (128 px at 1×, 256 px at 2×). No words. */
   .home-pair {
     display: none;
   }
@@ -169,6 +178,7 @@
     stroke-width: 2;
     stroke-linecap: round;
     vector-effect: non-scaling-stroke;
+    transition: stroke var(--dur-hover) var(--ease-out);
   }
   .home-pair-stroke[data-invalid] line {
     stroke: var(--warning);
@@ -177,42 +187,48 @@
   .home-pair-end {
     position: absolute;
     display: grid;
-    justify-items: center;
-    gap: var(--space-2);
+    place-items: center;
+    aspect-ratio: 1;
+    border: 2px solid var(--text-subtle);
+    border-radius: 50%;
+    background: var(--surface-2);
+    transition: border-color var(--dur-hover) var(--ease-out);
   }
   .home-pair-end[data-pair-end="now"] {
-    inset-block-start: 56.6667%;
-    inset-inline-start: 6.6667%;
+    inset-block-start: 63.3333%;
+    inset-inline-start: 10%;
     inline-size: 26.6667%;
   }
   .home-pair-end[data-pair-end="goal"] {
     inset-block-start: 10%;
-    inset-inline-start: 60%;
+    inset-inline-start: 56.6667%;
     inline-size: 33.3333%;
+    border-color: var(--action);
+  }
+  .home-pair-end[data-invalid] {
+    border-color: var(--warning);
+  }
+  /* A preview is not a choice: its end's ring goes and the stroke turns
+     neutral until the stop is chosen (jade means chosen). */
+  [data-preview] > .home-pair-stroke line {
+    stroke: var(--line-control);
+  }
+  .home-pair[data-preview="current"] > [data-pair-end="now"],
+  .home-pair[data-preview="goal"] > [data-pair-end="goal"] {
+    border-color: transparent;
   }
   .home-pair-box {
     display: grid;
     place-items: center;
-    inline-size: 100%;
+    inline-size: 80%;
     aspect-ratio: 1;
   }
   .home-pair-box .rank-goal-emblem {
     --emblem-size: 100%;
   }
-  .home-pair-box[data-missing] {
-    border: 2px solid var(--line-control);
-    border-radius: 50%;
-  }
-  .home-pair-label {
-    color: var(--text);
-    font-size: var(--fs-h3);
-    font-weight: 600;
-    white-space: nowrap;
-  }
-  /* P-4: the portal fills the pair's box (480, or 360 at 1024): radius
-     28 px, the §5.5 rim broken by a 32 px gap at the top-right corner (a
-     mask on the rim only; the picture is never cut), and a scrim so the
-     labels read. Now stands half outside the bottom-left edge. */
+  /* P-4: the portal fills the pair's frame: radius 28 px and the §5.5 rim,
+     broken by a 32 px gap at the top-right corner (a mask on the rim only;
+     the picture is never cut). */
   .home-portal {
     position: absolute;
     inset: 0;
@@ -232,36 +248,18 @@
   .home-portal[data-failed] > picture {
     visibility: hidden;
   }
-  .home-portal::before,
   .home-portal::after {
     content: "";
     position: absolute;
     inset: 0;
     border-radius: inherit;
     pointer-events: none;
-  }
-  .home-portal::before {
-    background: linear-gradient(to top, rgb(6 17 13 / 70%), transparent 45%);
-  }
-  .home-portal::after {
     box-shadow: var(--rim-aperture);
     mask: conic-gradient(
       rgb(0 0 0) 0deg 42.3deg,
       transparent 42.3deg 47.7deg,
       rgb(0 0 0) 47.7deg
     );
-  }
-  /* Over the picture a label gets its own dark backing, so it reads at
-     ≥ 4.5:1 wherever it falls on the art (the scrim covers the lower part
-     only). */
-  [data-portal] .home-pair-label {
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-sm);
-    background: rgb(6 17 13 / 82%);
-  }
-  [data-portal] > [data-pair-end="now"] {
-    inset-block-start: 83.3333%;
-    inset-inline-start: -10%;
   }
   @media print {
     .home-portal {
@@ -283,7 +281,7 @@
     .home-pair-stroke line {
       stroke: CanvasText;
     }
-    .home-pair-box[data-missing] {
+    .home-pair-end {
       border-color: CanvasText;
     }
   }

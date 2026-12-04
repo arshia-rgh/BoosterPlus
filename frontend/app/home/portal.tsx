@@ -2,17 +2,18 @@ import { useCallback, useState } from "react";
 import { useImageFailureRef } from "../ui/image-failure";
 
 /**
- * P-4 (owner-adopted): one static portal on `/`, from 1024, holding the
- * owner-approved asset-3 plate (3b, the emblem-free background). It is the
- * P-1 pair's background; the pair stands in front of it. Decorative (the h1
- * carries the meaning), eager but low priority so the h1 stays the LCP, and
- * a fixed box so nothing shifts. A file that fails leaves the --surface-2
- * fill and the rim. No motion, no scroll link, no WebGL.
+ * P-4 (owner-adopted): one static portal on `/`, from 1024. It is the P-1
+ * pair's frame (480 × 480, or 360 at 1024); the pair stands inside it.
+ * Decorative (the h1 carries the meaning), eager and a fixed box so nothing
+ * shifts. A file that fails leaves the --surface-2 fill and the rim. No
+ * motion, no scroll link, no WebGL.
  *
- * Asset 3b (coordinator-confirmed, 26 November): the emblem-free asset-3
- * plate, a 1:1 crop on the middle lane, at 480 and 960 px.
+ * The picture (owner-supplied, 4 December 2026) puts misted steps under
+ * the Now disc and a gateway behind the Goal disc. It is the top square of
+ * docs/brand/playora/battleground-2026-12-04/battleground-v3-1920x2400.png,
+ * graded to the page's green (DESIGN.md §15.10).
  */
-const plate = { name: "mlbb-plate" } as { name: string } | null;
+const plate = { name: "mlbb-climb" } as { name: string } | null;
 
 /** A 1 × 1 transparent GIF: what a hidden portal "loads", with no request. */
 const emptyImage =
