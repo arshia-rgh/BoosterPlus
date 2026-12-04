@@ -46,5 +46,15 @@ func TestConfiguration(t *testing.T) {
 		if err == nil && cfg.HTTPAddress == "" {
 			t.Fatal("missing default listener")
 		}
+		if err != nil {
+			continue
+		}
+		for raw, want := range map[string]int{"": 10, "30": 30, "0": 0, "201": 0, "many": 0} {
+			values["DATABASE_MAX_OPEN_CONNS"] = raw
+			sized, sizeErr := config.Load(func(key string) string { return values[key] })
+			if (sizeErr == nil) != (want > 0) || sized.DatabaseMaxConns != want {
+				t.Errorf("pool size %q: got %d, %v", raw, sized.DatabaseMaxConns, sizeErr)
+			}
+		}
 	}
 }

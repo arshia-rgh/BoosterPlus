@@ -1,6 +1,7 @@
 package shop
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strconv"
@@ -14,7 +15,9 @@ import (
 func (s *Store) registerPurchase(mux *http.ServeMux) {
 	s.registerSupplierCheckout(mux)
 	mux.HandleFunc("GET /api/v1/games/{slug}/shop/filters", s.auth.Protect("", shopProblem(func(w http.ResponseWriter, r *http.Request, _ *identity.Principal) error {
-		out, err := s.PublicFilters(r.Context(), r.PathValue("slug"))
+		slug := r.PathValue("slug")
+		// Only published game slugs produce a value, so the keys stay bounded.
+		out, err := s.filters.Get(r.Context(), slug, func(ctx context.Context) (PublicFilters, error) { return s.PublicFilters(ctx, slug) })
 		if err != nil {
 			return err
 		}

@@ -18,6 +18,10 @@ func sessionLifetime(portal Portal) time.Duration {
 	return 12 * time.Hour
 }
 
+// sessionTouchEvery bounds last-seen writes per session, so idle expiry can
+// come at most this much early. It must stay far below the shortest idle TTL.
+const sessionTouchEvery = time.Minute
+
 func sessionIdleTTL(portal Portal) time.Duration {
 	if portal == PortalCustomer {
 		return 30 * 24 * time.Hour
@@ -48,8 +52,10 @@ func (s *Service) Authenticate(ctx context.Context, token string, portal Portal)
 	if !portal.permitsUser(account) {
 		return nil, ErrUnauthenticated
 	}
-	// Avoid treating a MySQL no-op update (same clock tick) as a revoked session.
-	if !session.LastSeenAt.Before(now) {
+	// One write a minute is enough for idle expiry (30 minutes at the shortest);
+	// the read above already refused a revoked or expired session. This also
+	// avoids treating a MySQL no-op update (same clock tick) as a revoked session.
+	if now.Sub(session.LastSeenAt) < sessionTouchEvery {
 		return &Principal{User: account, Session: session}, nil
 	}
 	count, touchErr := s.client.AuthSession.Update().Where(authsession.IDEQ(session.ID), authsession.RevokedAtIsNil(), authsession.LastSeenAtGT(now.Add(-sessionIdleTTL(portal))), authsession.ExpiresAtGT(now)).SetLastSeenAt(now).Save(ctx)

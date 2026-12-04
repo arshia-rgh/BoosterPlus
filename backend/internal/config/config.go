@@ -17,17 +17,20 @@ import (
 
 // Config contains process configuration. Never log the whole value.
 type Config struct {
-	Environment    string
-	HTTPAddress    string
-	DatabaseDSN    string
-	Identity       identity.Config
-	Media          Media
-	Vault          *vault.Keyring
-	Crypto         Crypto
-	PrivacyJournal *privacyjournal.Journal
-	Suppliers      []suppliers.Config
-	FazerCatalog   *fazercards.Config
-	PriceSync      time.Duration
+	Environment string
+	HTTPAddress string
+	DatabaseDSN string
+	// DatabaseMaxConns bounds this process's database pool. With several API
+	// instances the database sees instances times this many connections.
+	DatabaseMaxConns int
+	Identity         identity.Config
+	Media            Media
+	Vault            *vault.Keyring
+	Crypto           Crypto
+	PrivacyJournal   *privacyjournal.Journal
+	Suppliers        []suppliers.Config
+	FazerCatalog     *fazercards.Config
+	PriceSync        time.Duration
 }
 
 // Load rejects unknown environments and malformed listener addresses.
@@ -46,6 +49,14 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 	if err := database.Validate(cfg.DatabaseDSN, cfg.Environment); err != nil {
 		return Config{}, err
+	}
+	cfg.DatabaseMaxConns = 10
+	if raw := getenv("DATABASE_MAX_OPEN_CONNS"); raw != "" {
+		limit, limitErr := strconv.Atoi(raw)
+		if limitErr != nil || limit < 1 || limit > 200 {
+			return Config{}, errors.New("DATABASE_MAX_OPEN_CONNS must be a number from 1 to 200")
+		}
+		cfg.DatabaseMaxConns = limit
 	}
 	auth, authErr := Identity(getenv, cfg.Environment)
 	if authErr != nil {
