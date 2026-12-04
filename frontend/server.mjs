@@ -443,10 +443,14 @@ function savedPrefix(cookie = "") {
  */
 function serveCustomer(req, res, next) {
   if (!handlers.customer) return next();
-  const segment = /^\/([^/]+)(?=\/|$)/.exec(req.path)?.[1] ?? "";
+  // `/ru.data` is the language home page's route data: React Router appends
+  // `.data` to the basename itself.
+  const segment = /^\/([^/]+?)(?=\/|\.data$|$)/.exec(req.path)?.[1] ?? "";
   const lower = segment.toLowerCase();
   const read = ["GET", "HEAD"].includes(req.method);
-  const prefixed = pathLocales.includes(lower) || lower === "en";
+  const prefixed =
+    pathLocales.includes(lower) ||
+    (lower === "en" && req.path[segment.length + 1] !== ".");
   const rest = prefixed ? req.path.slice(segment.length + 1) : req.path;
   const query = req.originalUrl.slice(
     req.originalUrl.indexOf("?") + 1 || req.originalUrl.length,

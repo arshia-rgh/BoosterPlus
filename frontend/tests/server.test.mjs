@@ -375,6 +375,9 @@ test(
     assert.deepEqual(await moved("/RU/games"), [301, "/ru/games"]);
     assert.deepEqual(await moved("/zh-Hans"), [301, "/zh-hans"]);
     assert.deepEqual(await moved("/ar/"), [301, "/ar"]);
+    // A language home page's route data (client navigation to `/ru`).
+    assert.equal((await fetch(url + "/ru.data")).status, 200);
+    assert.deepEqual(await moved("/RU.data"), [301, "/ru.data"]);
     // `/en/…` chooses English: saved, uncached, then the bare URL.
     assert.deepEqual(await moved("/en"), [302, "/"]);
     const english = await fetch(url + "/en/games/x?a=1", {
