@@ -1,5 +1,9 @@
 # Implementation progress
 
+## I18N248 seven-language website delivered (4 December 2026)
+
+- Live `6ab73b7d` at schema 60: `feat/playora-i18n` was updated with main, reviewed by native-speaker agents and the seven redesign reviewers (PASS in round 3), then merged and deployed. Record: `docs/i18n-release-2026-12-04.md`.
+
 ## THREEJS242 smoother story, Retina pictures, scroll-video evaluation, local (14 November 2026)
 
 - **Request:** "make it smoother, the storyline has lags and dont have good quality", and check scroll-based video for the story.
