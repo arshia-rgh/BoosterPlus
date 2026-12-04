@@ -8,7 +8,7 @@ import { useImageFailureRef } from "../ui/image-failure";
  * shifts. A file that fails leaves the --surface-2 fill and the rim. No
  * motion, no scroll link, no WebGL.
  *
- * The picture (owner-supplied, 4 December 2026) puts a dark landing under
+ * The picture (owner-supplied, 4 December 2026) puts misted steps under
  * the Now disc and a gateway behind the Goal disc. It is the top square of
  * docs/brand/playora/battleground-2026-12-04/battleground-v3-1920x2400.png,
  * graded to the page's green (DESIGN.md §15.10).
