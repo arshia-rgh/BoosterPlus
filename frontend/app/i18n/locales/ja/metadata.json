@@ -24,10 +24,10 @@
     "newsAdmin": "ニュース — PLAYORA",
     "games": "ゲーム — PLAYORA",
     "review": "購入レビューの履歴 — PLAYORA",
-    "service": "カスタムブースティング — PLAYORA",
+    "service": "カスタムブースト — PLAYORA",
     "availability": "パッケージ通知 — PLAYORA",
     "gameReviews": "お客様のレビュー — PLAYORA",
-    "availabilityUnsubscribe": "入荷通知メールの停止 — PLAYORA",
+    "availabilityUnsubscribe": "空き状況の通知メールの停止 — PLAYORA",
     "discountsAdminRecord": "割引 — PLAYORA",
     "newsEditorAdmin": "記事エディター — PLAYORA",
     "suppliersAdmin": "仕入先 — PLAYORA",
@@ -255,7 +255,7 @@
   },
   "boosting": {
     "title": "{{game}}のブースティング — PLAYORA",
-    "description": "{{game}}の固定ランクパッケージとカスタムブースティング。支払い前に価格を確認できます。"
+    "description": "{{game}}の固定ランクパッケージとカスタムブースト。支払い前に価格を確認できます。"
   },
   "finance": {
     "title": "財務",
@@ -266,7 +266,7 @@
       "wallet-activity": "ウォレットの履歴",
       "cases": "返金",
       "payouts": "出品者の収益",
-      "booster-earnings": "ブースターの収益",
+      "booster-earnings": "ブースターの報酬",
       "payments": "注文の支払い",
       "wallet-settings": "ウォレット設定",
       "policy": "支払いポリシー",

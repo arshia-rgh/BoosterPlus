@@ -6,7 +6,7 @@
     "backToPLAYORA": "Вернуться в PLAYORA",
     "aQuestionBeforeYouStartHelpWith": "Вопрос перед началом, помощь с заказом или проблемы со входом.",
     "supportHours": "Часы поддержки: {{hours}}",
-    "orderQuestionsSharedProofAndRepliesFrom": "Вопросы по заказам, общие доказательства и ответы команды хранятся вместе в ваших личных сообщениях.",
+    "orderQuestionsSharedProofAndRepliesFrom": "Вопросы по заказам, присланные подтверждения и ответы команды хранятся вместе в ваших личных сообщениях.",
     "goToYourMessages": "Перейти к сообщениям",
     "ifYouReNotSignedInYouLlSign": "Если потребуется войти в аккаунт, после входа откроются ваши сообщения.",
     "otherWays": "Другие способы",
@@ -32,7 +32,7 @@
     "pLAYORAArtwork": "Изображение PLAYORA",
     "noArtwork": "Без изображения",
     "showAnimatedRankJourney": "Показывать анимацию пути по рангам",
-    "showBoostPathways": "Показывать пути прокачки",
+    "showBoostPathways": "Показывать пути буста",
     "showOrderSteps": "Показывать этапы заказа",
     "businessContactEmail": "Рабочая контактная почта",
     "supportHoursAndTimezone": "Часы поддержки и часовой пояс",
@@ -62,8 +62,8 @@
     "plainTextOnlySignInLinksUnsubscribeLinks": "Только обычный текст. Ссылки входа и отписки, проверки согласия и предупреждения о доступности остаются обязательными. Письма аутентификации настраиваются отдельно.",
     "activityEmailSubject": "Тема письма о событиях",
     "activityEmailIntroduction": "Вступление письма о событиях",
-    "availabilityEmailSubject": "Тема письма о доступности",
-    "availabilityEmailIntroduction": "Вступление письма о доступности",
+    "availabilityEmailSubject": "Тема письма о наличии",
+    "availabilityEmailIntroduction": "Вступление письма о наличии",
     "emailFooter": "Нижняя часть письма",
     "publishingNewTermsRequiresTheNewVersion": "После публикации пользователям нужно будет принять новые условия при следующем входе и при принятии нового заказа. Для уже заключённых соглашений действует ранее принятая версия.",
     "approvedAccountTermsAndPrivacyText": "Утверждённый текст условий аккаунта и конфиденциальности"
@@ -75,7 +75,7 @@
     "answer": "Ответ",
     "featured": "Рекомендуемое",
     "title": "Заголовок",
-    "enabled": "Включён",
+    "enabled": "Включено",
     "headline": "Главный заголовок",
     "legal": "Правовые документы",
     "retention": "Хранение",
@@ -112,8 +112,8 @@
     "preserve_evidence": "Сохранять доказательства",
     "activity_subject": "Тема уведомления о событиях",
     "activity_intro": "Вступление уведомления о событиях",
-    "availability_subject": "Тема уведомления о доступности",
-    "availability_intro": "Вступление уведомления о доступности",
+    "availability_subject": "Тема уведомления о наличии",
+    "availability_intro": "Вступление уведомления о наличии",
     "footer": "Нижний колонтитул"
   },
   "serviceLabels": {
@@ -125,8 +125,8 @@
   },
   "contentPreview": {
     "notSet": "Не задано",
-    "enabled": "Включён",
-    "disabled": "Выключен",
+    "enabled": "Включено",
+    "disabled": "Выключено",
     "noneConfigured": "Ничего не настроено",
     "readableSavedContent": "Читаемое сохранённое содержимое",
     "draft": "Черновик {{version}}",
@@ -136,11 +136,11 @@
     "terms": "Условия",
     "privacy": "Конфиденциальность",
     "refunds": "Возвраты",
-    "delivery": "Выдача",
+    "delivery": "Доставка",
     "sectionTitleAndIntroduction": "Заголовок и введение раздела",
     "homepageServiceIntroductions": "Вводные тексты услуг на главной",
     "serviceIntroductions": "Вводные тексты услуг",
-    "homepageSectionsAppearInThisOrderBoost": "Разделы главной идут в порядке: Прокачка, Аккаунты, Магазин, Оплата, Новости. Каждый ведёт к выбору игры. Тексты остаются закрытыми до публикации.",
+    "homepageSectionsAppearInThisOrderBoost": "Разделы главной идут в порядке: Бустинг, Аккаунты, Магазин, Оплата, Новости. Каждый ведёт к выбору игры. Тексты остаются закрытыми до публикации.",
     "useReviewedServiceIntroductions": "Использовать проверенные вводные тексты услуг",
     "sectionTitle": "Заголовок раздела «{{section}}»",
     "upTo100Characters": "До 100 символов.",
@@ -168,7 +168,7 @@
     "noPublishedVersions": "Нет опубликованных версий.",
     "kinds": {
       "home": "Главная страница",
-      "notifications": "Тексты писем о событиях и доступности",
+      "notifications": "Тексты писем о событиях и наличии",
       "legal": "Условия аккаунта и конфиденциальность (владелец)",
       "retention": "Политика хранения при удалении (владелец)"
     },
@@ -224,7 +224,7 @@
   "howItWorks": {
     "sections": {
       "selling": {
-        "title": "Продажи",
+        "title": "Продажа",
         "lead": "Продажа аккаунта начинается с закрытой проверки командой PLAYORA.",
         "point1": "Отправьте аккаунт на закрытую проверку с запрошенными данными и материалами.",
         "point2": "Наша команда проверит его и пришлёт предложение с ценой, комиссиями и сроками выплаты.",
@@ -241,7 +241,7 @@
         "title": "Безопасность",
         "lead": "Личные данные защищены от оформления до выполнения заказа.",
         "point1": "Данные входа в игру передаются только через защищённые формы в чате заказа.",
-        "point2": "Для чувствительных действий требуется подтвердить личность кодом."
+        "point2": "При важных действиях нужно подтвердить, что это вы, с помощью кода."
       },
       "refunds": {
         "title": "Возвраты",
@@ -257,14 +257,14 @@
     "privateQuestions": "Личные вопросы по заказам задавайте через сообщения аккаунта.",
     "emailLabel": "Почта:",
     "chooseYourGame": "Выберите игру",
-    "termsAndPolicies": "Условия и политики",
+    "termsAndPolicies": "Условия и правила",
     "howBuyingWorks": "Как купить"
   },
   "policyDocument": {
     "updated": "Обновлено <time/>",
     "yourDataAndPrivacy": "Ваши данные и конфиденциальность",
     "askAQuestion": "Задать вопрос",
-    "termsAndPolicies": "Условия и политики",
+    "termsAndPolicies": "Условия и правила",
     "accountTerms": "Условия аккаунта",
     "developmentPreviewAccountTerms": "Предварительные условия аккаунта для разработки",
     "accountTermsAndPrivacy": "Условия аккаунта и конфиденциальность",
@@ -275,7 +275,7 @@
   },
   "policyError": {
     "contactSupport": "Связаться с поддержкой",
-    "termsAndPolicies": "Условия и политики",
+    "termsAndPolicies": "Условия и правила",
     "policyUnavailablePLAYORA": "Политика недоступна — PLAYORA",
     "thisPolicyIsUnavailable": "Эта политика недоступна",
     "thisSectionIsNotPublishedInTheRequested": "В запрошенной версии нет этого раздела или ссылка неверна.",
@@ -283,7 +283,7 @@
     "requestedVersion": "Запрошенная версия: {{version}}",
     "retryThisPolicy": "Попробовать снова",
     "currentPolicy": "Текущая политика",
-    "allTermsPolicies": "Все условия и политики"
+    "allTermsPolicies": "Все условия и правила"
   },
   "policyText": {
     "contentsTitle": "Содержание",

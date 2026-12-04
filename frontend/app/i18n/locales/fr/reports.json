@@ -1,7 +1,7 @@
 {
   "pages": {
     "previewAndDownloadUpTo100Records": "Prévisualisez et téléchargez jusqu’à 100 enregistrements par page.",
-    "financialReportsShowWalletAmountsInUSD": "Les rapports financiers affichent les montants du portefeuille en USD et les quantités crypto historiques par actif et réseau, en distinguant les preuves confirmées des obligations en attente. Chaque rapport précise sa base temporelle et de comptabilisation ; aucune conversion ni total de revenus n’est déduit.",
+    "financialReportsShowWalletAmountsInUSD": "Les rapports financiers affichent les montants du portefeuille en USD et les quantités crypto historiques par actif et réseau, en distinguant les preuves confirmées des obligations en attente. Chaque rapport précise sa base temporelle et de comptabilisation ; aucune conversion ni total de revenus n’est déduit.",
     "auditReportsAreRestrictedToTheOwner": "Les rapports d’audit sont réservés au propriétaire.",
     "reportFilters": "Filtres du rapport",
     "report": "Rapport",
@@ -18,7 +18,7 @@
     "status": "Statut",
     "search": "Recherche",
     "apply": "Appliquer",
-    "filtersHelp": "Les dates sont en UTC : la date « Du » est incluse, la date « Au » ne l’est pas. La recherche porte sur un nom, un alias, une action ou un identifiant d’enregistrement exact.",
+    "filtersHelp": "Les dates sont en UTC : la date « Du » est incluse, la date « Au » ne l’est pas. La recherche porte sur un nom, un alias, une action ou un identifiant d’enregistrement exact.",
     "chooseAReportThenApply": "Choisissez un rapport et ses filtres, puis cliquez sur Appliquer pour prévisualiser jusqu’à 100 enregistrements."
   },
   "copy": {
@@ -49,7 +49,7 @@
     "network": "Réseau",
     "obligationID": "ID de l’obligation",
     "obligationCreatedUTC": "Création de l’obligation (UTC)",
-    "obligationsCreatedInFromToUTCCurrentExecutionStateOriginalObligationsRemainUnchangedBySellerSettleme": "Obligations créées dans [début, fin), UTC ; état d’exécution actuel. Les révisions des règlements vendeurs ne modifient pas les obligations initiales. Les colonnes de solde réel et de crédit restreint affichent uniquement les centimes USD enregistrés ; une cellule vide indique l’absence de crédit enregistré. Les transferts externes historiques conservent leur devise et leur circuit. Les obligations en attente ne sont pas des dépenses payées ; aucune conversion ni total de revenu net.",
+    "obligationsCreatedInFromToUTCCurrentExecutionStateOriginalObligationsRemainUnchangedBySellerSettleme": "Obligations créées dans [début, fin), UTC ; état d’exécution actuel. Les révisions des règlements vendeurs ne modifient pas les obligations initiales. Les colonnes de solde réel et de crédit restreint affichent uniquement les centimes USD enregistrés ; une cellule vide indique l’absence de crédit enregistré. Les transferts externes historiques conservent leur devise et leur circuit. Les obligations en attente ne sont pas des dépenses payées ; aucune conversion ni total de revenu net.",
     "occurredUTC": "Survenu (UTC)",
     "orderID": "ID de commande",
     "originalObligationAmount": "Montant initial de l’obligation",
@@ -57,8 +57,8 @@
     "permanentSlug": "Identifiant d’URL permanent",
     "publishedReleaseID": "ID de la version publiée",
     "receiptID": "Identifiant du reçu",
-    "receiptsFirstRecordedInFromToUTCExactOrderReceiptsInTheirRecordedCurrencyWalletReceiptsRecordAUSDDeb": "Reçus enregistrés pour la première fois dans [début, fin), UTC ; reçus exacts dans leur devise enregistrée. Les reçus du portefeuille consignent un débit en USD du solde client. Aucune conversion fiduciaire, aucun revenu net ni total multidevise.",
-    "recordsCreatedInFromToUTCCurrentOperationalStateAtGenerationTimeNoFinancialRecognitionOrRevenueTotal": "Enregistrements créés dans [début, fin), UTC ; état opérationnel actuel lors de la génération. Aucune comptabilisation financière ni total de revenus.",
+    "receiptsFirstRecordedInFromToUTCExactOrderReceiptsInTheirRecordedCurrencyWalletReceiptsRecordAUSDDeb": "Reçus enregistrés pour la première fois dans [début, fin), UTC ; reçus exacts dans leur devise enregistrée. Les reçus du portefeuille consignent un débit en USD du solde client. Aucune conversion fiduciaire, aucun revenu net ni total multidevise.",
+    "recordsCreatedInFromToUTCCurrentOperationalStateAtGenerationTimeNoFinancialRecognitionOrRevenueTotal": "Enregistrements créés dans [début, fin), UTC ; état opérationnel actuel lors de la génération. Aucune comptabilisation financière ni total de revenus.",
     "service": "Service",
     "staffAccountID": "ID du compte du personnel",
     "staffAlias": "Alias du personnel",
@@ -119,9 +119,9 @@
     "exception": "anomalie"
   },
   "messages": {
-    "downloaded": "Page du rapport téléchargée. Référence d’audit : {{audit}}",
-    "previewCount_one": "Aperçu : {{countLabel}} enregistrement",
-    "previewCount_other": "Aperçu : {{countLabel}} enregistrements",
+    "downloaded": "Page du rapport téléchargée. Référence d’audit : {{audit}}",
+    "previewCount_one": "Aperçu : {{countLabel}} enregistrement",
+    "previewCount_other": "Aperçu : {{countLabel}} enregistrements",
     "generated": "Généré à {{time}}. Le texte est conservé à l’identique dans le téléchargement JSON.",
     "caption": "Page du rapport {{kind}}",
     "orders": "Commandes",
@@ -131,6 +131,6 @@
     "catalog": "Catalogue",
     "staff": "Personnel",
     "audits": "Événements d’audit (propriétaire)",
-    "previewCount_many": "Aperçu : {{countLabel}} enregistrements"
+    "previewCount_many": "Aperçu : {{countLabel}} enregistrements"
   }
 }

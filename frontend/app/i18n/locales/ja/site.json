@@ -136,7 +136,7 @@
     "terms": "利用規約",
     "privacy": "プライバシー",
     "refunds": "返金",
-    "delivery": "提供",
+    "delivery": "納品",
     "sectionTitleAndIntroduction": "セクションの見出しと紹介文",
     "homepageServiceIntroductions": "ホームページのサービス紹介",
     "serviceIntroductions": "サービス紹介",
@@ -245,7 +245,7 @@
       },
       "refunds": {
         "title": "返金",
-        "lead": "返金と販売者への支払いは、注文時に同意した条件に従います。",
+        "lead": "返金と出品者への支払いは、注文時に同意した条件に従います。",
         "point1": "返金についてのお問い合わせは、注文の「ヘルプ」からどうぞ。"
       }
     },

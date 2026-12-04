@@ -81,7 +81,7 @@
     "waiting": "{{label}}, ожидают: {{countLabel}}",
     "filterDiscounts": "Фильтр скидок",
     "category": "Категория",
-    "boostServices": "Услуги прокачки"
+    "boostServices": "Услуги буста"
   },
   "model": {
     "checkTheHighlightedFields": "Проверьте выделенные поля.",
@@ -101,14 +101,14 @@
     "everything": "Всё",
     "noEndDate": "Без даты окончания",
     "endedAutomatically": "Завершено автоматически",
-    "boostServices": "Услуги прокачки",
+    "boostServices": "Услуги буста",
     "thisDiscountCouldnTBeSavedCheckTheFieldsAndTryAgain": "Не удалось сохранить скидку. Проверьте поля и повторите попытку.",
     "thisDiscountNoLongerExists": "Этой скидки больше нет.",
-    "boostPackages": "Пакеты прокачки",
+    "boostPackages": "Пакеты буста",
     "customServices": "Индивидуальные услуги",
     "customService": "Индивидуальная услуга",
     "pLAYORAOwnedAccounts": "Аккаунты PLAYORA",
-    "boostServicesFixedPackagesAndCustomEstimates": "Услуги прокачки: готовые пакеты и индивидуальные расчёты.",
+    "boostServicesFixedPackagesAndCustomEstimates": "Услуги буста: готовые пакеты и индивидуальные заказы с примерной стоимостью.",
     "shopManualAndSupplierShopProducts": "Магазин: товары с ручной обработкой и товары поставщиков.",
     "accountsPLAYORAOwnedAccountsOnlySellerAccountsUseTheirOwnDiscounts": "Аккаунты: только принадлежащие PLAYORA. Для аккаунтов продавцов действуют отдельные скидки.",
     "boostScope": "{{games}} · пакеты и индивидуальные расчёты{{exclusions}}",
@@ -181,7 +181,7 @@
     "discountRequestWaiting": "Заявка на скидку ожидает рассмотрения",
     "sellerRequested": "Продавец запросил скидку {{percent}}.",
     "reviewRequest": "Рассмотреть заявку на скидку {{percent}}",
-    "onEstimates": "{{offer}} на оценки"
+    "onEstimates": "{{offer}} на примерную стоимость"
   },
   "editor": {
     "discount": "Скидка",
@@ -280,7 +280,7 @@
     "overlapCount_few": "Также действуют {{countLabel}} предложения",
     "overlapCount_many": "Также действуют {{countLabel}} предложений",
     "overlapCount_other": "Также действуют {{countLabel}} предложения",
-    "onQuotes": "{{offer}} на расчёты цены"
+    "onQuotes": "{{offer}} на расчёты стоимости"
   },
   "table": {
     "item": "Позиция",

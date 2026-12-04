@@ -83,7 +83,7 @@
     "assignedWorkSubmittedForAdministratorCompletionReview": "عمل مسند قُدّم لمراجعة المسؤول قبل الإتمام.",
     "assignmentsWithAnAcceptedNetAmountAwaitingASeparateStaffReleaseWorkOrSettlementReviewMayStillBeRequi": "مهام بمبلغ صافٍ مقبول بانتظار صرف منفصل من الموظفين؛ قد تظل مراجعة العمل أو التسوية مطلوبة.",
     "awaitingPayment": "بانتظار الدفع",
-    "boosterWithdrawals": "سحوبات لاعبي التعزيز",
+    "boosterWithdrawals": "سحوبات المعزّزين",
     "checkoutsExpiringWithin24Hours": "عمليات دفع تنتهي خلال 24 ساعة",
     "completionReviews": "مراجعات الإتمام",
     "confirmedBookingsStartingWithinTheNext24HoursMeasuredInUTC": "حجوزات مؤكدة تبدأ خلال 24 ساعة القادمة، محسوبة بتوقيت UTC.",
@@ -137,9 +137,9 @@
     "signInOrSecurityEmail": "بريد تسجيل دخول أو أمان",
     "accountActivityEmail": "بريد نشاط الحساب",
     "privateImageSafetyCheck": "فحص سلامة صورة خاصة",
-    "availabilityUpdate": "تحديث التوافر",
-    "matchingAvailabilityAlerts": "مطابقة تنبيهات التوافر",
-    "availabilityEmail": "بريد التوافر",
+    "availabilityUpdate": "تحديث التوفر",
+    "matchingAvailabilityAlerts": "مطابقة تنبيهات التوفر",
+    "availabilityEmail": "بريد التوفر",
     "supplierPriceCheck": "فحص أسعار المورّد",
     "unsupportedBackgroundTask": "مهمة خلفية غير مدعومة",
     "running": "قيد التشغيل",
@@ -165,6 +165,6 @@
     "quietQueues": "طوابير دون عناصر حالية ({{countLabel}})",
     "oldestRunnable": "كان موعد أقدم مهمة قابلة للتشغيل <time/>.",
     "jobFailure": "{{kind}}: {{failure}}",
-    "countsBasis": "الأعداد محسوبة عند وقت التحديث أعلاه. الدفع واستثناءات المدفوعات والتحويلات الصادرة موجودة في <finance>المالية</finance>، والإجماليات المسجلة في <reports>التقارير</reports>."
+    "countsBasis": "الأعداد محسوبة عند وقت التحديث أعلاه. الدفع واستثناءات المدفوعات والتحويلات الصادرة موجودة في <finance>الشؤون المالية</finance>، والإجماليات المسجلة في <reports>التقارير</reports>."
   }
 }

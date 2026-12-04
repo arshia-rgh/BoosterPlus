@@ -43,7 +43,7 @@ it.each<Locale>(["en", "ar", "fr", "id", "ja", "zh-Hans", "ru"])(
         ["ar", "المالك"],
         ["fr", "Propriétaire"],
         ["id", "Pemilik"],
-        ["ja", "所有者"],
+        ["ja", "オーナー"],
         ["zh-Hans", "所有者"],
         ["ru", "Владелец"],
       ]).get(locale),

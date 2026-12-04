@@ -17,7 +17,7 @@
     "claimedByAnotherStaffMember": "已由其他工作人员领取。",
     "compatibility": "兼容性",
     "confirmAction": "确认：{{action}}",
-    "customerAccessChanged": "交付访问权限已变更。请重新检查权限或登录您的客户账号。",
+    "customerAccessChanged": "交付访问权限已变更。请重新检查权限或登录您的客户账户。",
     "customerVisibleUpdate": "客户可见更新",
     "deliveryAction": "交付操作",
     "deliveryActionsAreUnavailableForTheCurrent": "当前订单状态下无法执行交付操作。",
@@ -33,9 +33,9 @@
     "privateRecipient": "私密接收方",
     "purchaseSummary": "{{variant}} · 数量 {{quantity}} · <money>{{amount}}</money>",
     "recentVerificationIsRequiredDetailsHideWhen": "需要近期验证。离开此分区、切换窗口或一分钟后，详情会隐藏。",
-    "recipientAccessRequiresPaidActiveDeliveryAssigned": "访问接收方信息需要已付款且分配给您的进行中交付，或使用所有者账号。请先领取或接管符合条件的任务。",
+    "recipientAccessRequiresPaidActiveDeliveryAssigned": "访问接收方信息需要已付款且分配给您的进行中交付，或使用所有者账户。请先领取或接管符合条件的任务。",
     "recipientDetailsAreOnFileAndHidden": "接收方详情已保存，并在此处隐藏。",
-    "recipientDetailsNeedReviewContactSupportBefore": "接收方详情需要审核。交付前请联系支持。",
+    "recipientDetailsNeedReviewContactSupportBefore": "接收方详情需要审核。交付前请联系客服。",
     "refreshDelivery": "刷新交付",
     "resumeDelivery": "恢复交付",
     "returnForCorrection": "退回修改",
@@ -43,7 +43,7 @@
     "reviewTheCustomerFacingExplanationForIssuingNo": "检查向客户说明不退款原因的解释。",
     "saving": "正在保存…",
     "shopDelivery": "商店交付",
-    "staffAccessChanged": "交付访问权限已变更。请重新检查权限，或使用管理员或所有者账号登录。",
+    "staffAccessChanged": "交付访问权限已变更。请重新检查权限，或使用管理员或所有者账户登录。",
     "staffDeliveryActions": "员工交付操作",
     "submitDeliveryForReview": "提交交付审核",
     "takeOverDelivery": "接管交付",
@@ -65,7 +65,7 @@
     "retryEvidenceList": "重试凭证列表",
     "saveAScannedProofImageAsAn": "将已扫描的凭证图片作为内部员工凭证保存在“消息”中，然后刷新此列表。",
     "selectedProof": "已选凭证",
-    "shopDeliverySupport": "商店交付支持"
+    "shopDeliverySupport": "商店交付客服"
   },
   "deliveryMethod": {
     "account": "账号登录 · 24–72小时",
@@ -524,7 +524,7 @@
     "editRecipient": "编辑接收人",
     "enterOnlyTheRequestedGameIDs": "此处只需填写所要求的游戏 ID。切勿输入密码。",
     "estimatedDelivery": "预计交付",
-    "existingPurchasesRemainAvailableInMyAccount": "您之前的购买仍保留在您的账号中。",
+    "existingPurchasesRemainAvailableInMyAccount": "您之前的购买仍保留在您的账户中。",
     "fees": "费用",
     "fieldCharacterLimit": "请将{{label}}缩短至 {{maximum}} 个字符以内。",
     "fieldHelpLimit": "{{help}} 最多 {{maximum}} 个字符。",
@@ -653,7 +653,7 @@
       "ready": "可领取处理",
       "submitted": "等待交付审核",
       "supplier": "供应商交付",
-      "unpaid": "未付款 / 付款支持"
+      "unpaid": "未付款 / 付款客服"
     },
     "staffShort": "工作人员 {{id}}",
     "updatedAt": "更新于 <time>{{time}}</time>"
@@ -706,7 +706,7 @@
       "not_submitted": "购买请求未发送",
       "outcome_uncertain": "购买结果未知",
       "partial_delivery": "部分已交付",
-      "payment_or_case_review": "付款或服务案件暂挂",
+      "payment_or_case_review": "付款或服务工单暂挂",
       "price_review": "价格超出此订单限额",
       "product_review": "无法确认报价",
       "submission_already_claimed": "购买任务已被领取",
@@ -754,7 +754,7 @@
     "supplierOrder": "供应商订单",
     "supplierResponse": "供应商响应",
     "unknownMayStillBeDelivered": "未知 · 仍可能交付",
-    "yourAccountCanTManageThisDeliveryAsk": "您的账号无法管理此交付。请联系管理员或所有者审核此订单。",
+    "yourAccountCanTManageThisDeliveryAsk": "您的账户无法管理此交付。请联系管理员或所有者审核此订单。",
     "explanation": {
       "awaiting_payment": "正在等待核实客户付款。尚未购买任何内容。",
       "selecting": "付款已核实。正在比较供应商的当前报价，尚未购买任何内容。",
@@ -763,7 +763,7 @@
       "delivered": "供应商已确认按此订单完整交付。",
       "resolved": "工作人员已处理完此交付。",
       "supplier_rejected": "供应商拒绝了购买请求，因此未购买任何内容。请求不会重发。请自行交付并记录完成，或注明客户可见的原因后将订单标记为失败。",
-      "insufficient_balance": "供应商因其账号余额不足而拒绝购买。即使充值也不会重新发送请求。请自行交付并记录完成，或注明客户可见的原因后将订单标记为失败。",
+      "insufficient_balance": "供应商因其账户余额不足而拒绝购买。即使充值也不会重新发送请求。请自行交付并记录完成，或注明客户可见的原因后将订单标记为失败。",
       "supplier_failed": "供应商报告订单已失败、已取消或已退款。自行交付前，请与供应商确认未交付任何内容。",
       "outcome_uncertain": "购买请求已发送，但结果未知，供应商仍可能交付。供应商确认结果前请勿手动交付。状态检查只会读取信息。",
       "partial_delivery": "供应商仅交付了部分订单。手动交付前请准确核实已交付的内容。",
@@ -775,8 +775,8 @@
       "product_review": "所选报价无法确认（不可用、已变更或无法读取），因此未购买任何内容。请自行交付并记录完成，或将订单标记为失败。",
       "eligibility_review": "无法证实任何关联报价符合客户已接受的条件，例如账号国家限制。未购买任何内容。请检查客户账号，然后自行交付并记录完成，或将订单标记为失败。",
       "no_eligible_source": "在订单限价或购买权限范围内没有可用的关联报价，因此未购买任何内容。请自行交付并记录完成，或将订单标记为失败。",
-      "payment_or_case_review": "付款暂挂或服务案件影响此订单。请先处理。供应商证据已保留。",
-      "not_submitted": "唯一一次购买请求在发送前已停止（购买已暂停或供应商账号检查失败），因此未购买任何内容。该请求以后也不会发送。请自行交付并记录完成，或将订单标记为失败。",
+      "payment_or_case_review": "付款暂挂或服务工单影响此订单。请先处理。供应商证据已保留。",
+      "not_submitted": "唯一一次购买请求在发送前已停止（购买已暂停或供应商账户检查失败），因此未购买任何内容。该请求以后也不会发送。请自行交付并记录完成，或将订单标记为失败。",
       "internal_error": "因已保存的交付详情或商品数据无效，无法准备购买此订单，未购买任何内容。请自行交付并记录完成，或将订单标记为失败。",
       "submission_already_claimed": "此前的版本已领取此订单的购买请求。该请求绝不会重发。自行交付前请与供应商确认结果。"
     }
@@ -885,7 +885,7 @@
     "noDeliveryDetailsAreRequiredForThis": "此商品无需交付详情。",
     "noDetailsNeededYourCodeAppearsIn": "无需填写详情。交付后代码会显示在订单中。",
     "optionalField": "{{label}}（可选）",
-    "orderingIsTemporarilyUnavailableExistingOrdersRemain": "目前无法下单。您现有的订单仍保留在您的账号中。",
+    "orderingIsTemporarilyUnavailableExistingOrdersRemain": "目前无法下单。您现有的订单仍保留在您的账户中。",
     "placingOrder": "正在下单…",
     "priceValidSeconds_one": "价格有效期为 {{amount}} 秒。",
     "priceValidSeconds_other": "价格有效期为 {{amount}} 秒。",
@@ -930,7 +930,7 @@
   "supplierResolution": {
     "102000CharactersNeverShownToTheCustomer": "10–2,000 个字符。绝不向客户显示。请勿包含凭据。",
     "10600CharactersShownExactlyAsWrittenDonT": "10–600 个字符，将原样显示。请勿提及供应商、余额、成本或内部错误。",
-    "aPaymentHoldOrServiceCaseAffectsThis": "付款暂挂或服务案件影响此订单。请先处理。",
+    "aPaymentHoldOrServiceCaseAffectsThis": "付款暂挂或服务工单影响此订单。请先处理。",
     "aSupplierStatusCheckIsRunningRefreshIn": "正在检查供应商状态。请稍后刷新，查看可用操作。",
     "closeReview": "关闭审核",
     "completedDeliveryRecorded": "已记录交付完成。",
@@ -1019,7 +1019,7 @@
     "back": "返回",
     "beneficiaryWallet": "收款钱包 {{id}} · {{amount}}",
     "blocked": {
-      "active_service_case": "此退款审核已由服务案件处理。请在现有案件中继续。",
+      "active_service_case": "此退款审核已由服务工单处理。请在现有工单中继续。",
       "delivery_not_failed": "此交付未被记录为失败。",
       "historical_payment_review": "此笔付款需要在财务中进行历史付款审核。",
       "nothing_remaining": "已无尚未预留的可退款金额。"
@@ -1037,7 +1037,7 @@
     "laterRefundReview": "后续退款审核",
     "latestCredit": "最近入账 <time/>",
     "noRefundIssued": "尚未退款",
-    "openTheOrderSServiceCase": "打开订单服务案件",
+    "openTheOrderSServiceCase": "打开订单服务工单",
     "partialWalletRefund": "已将部分退款 {{amount}} 退回您的钱包",
     "reasonShownToTheCustomer": "向客户显示的原因",
     "recordingRefund": "正在记录退款…",

@@ -17,7 +17,7 @@
   },
   "forecast": {
     "calculateDeliveryRange": "حساب نطاق التسليم",
-    "reviewARangeFromThePurchasedRules": "راجع نطاقًا يستند إلى القواعد المشتراة وطابور العمل المعيّن والجلسات المؤكدة. طبّقه خلال عشر دقائق. عند طلب التأكيد، تحقق برمز المصادقة أو البريد. تتطلب التغييرات معاينة جديدة.",
+    "reviewARangeFromThePurchasedRules": "راجع نطاقًا يستند إلى القواعد المشتراة وطابور العمل المُسنَد والجلسات المؤكدة. طبّقه خلال عشر دقائق. عند طلب التأكيد، تحقق برمز المصادقة أو البريد. تتطلب التغييرات معاينة جديدة.",
     "calculateDeliveryForecast": "حساب توقع التسليم",
     "deliveryEstimateReason": "سبب تقدير التسليم",
     "applyDeliveryForecast": "تطبيق توقع التسليم",
@@ -35,18 +35,18 @@
   },
   "coordination": {
     "sharedChatAndProof": "المحادثة المشتركة والإثبات",
-    "theCustomerTheAssignedBoosterAndPLAYORA": "يقرأ العميل والمعزز المعيّن ودعم PLAYORA هذه المحادثة. تُشارك بيانات الدخول عبر نموذج خاص فيها فقط، وليس كرسالة عادية.",
+    "theCustomerTheAssignedBoosterAndPLAYORA": "يقرأ العميل والمعزز المُسنَد ودعم PLAYORA هذه المحادثة. تُشارك بيانات الدخول عبر نموذج خاص فيها فقط، وليس كرسالة عادية.",
     "sharingWithTheBoosterIsPaused": "المشاركة مع المعزز متوقفة مؤقتًا.",
     "openTheSharedChat": "فتح المحادثة المشتركة",
     "thereSNoSharedChatForThisOrder": "لا توجد محادثة مشتركة لهذا الطلب بعد."
   },
   "boosterWorkspace": {
     "assignmentQueue": "قائمة المهام",
-    "onlyYourAssignedWorkAppearsHereEach": "تظهر هنا أعمالك المعيّنة فقط. تجمع كل مهمة تعليماتها وتقدمها ورسائلها وجلساتها.",
+    "onlyYourAssignedWorkAppearsHereEach": "تظهر هنا أعمالك المُسنَدة فقط. تجمع كل مهمة تعليماتها وتقدمها ورسائلها وجلساتها.",
     "searchGameOrFullOrderID": "البحث باسم اللعبة أو معرّف الطلب الكامل",
     "assignmentStatus": "حالة المهمة",
     "myAvailability": "توفري",
-    "loadingAssignedWork": "جارٍ تحميل العمل المعيّن…",
+    "loadingAssignedWork": "جارٍ تحميل العمل المُسنَد…",
     "newestAssignments": "أحدث المهام",
     "olderAssignments": "المهام الأقدم",
     "assignment": "المهمة",
@@ -105,12 +105,12 @@
     "weReChoosingYourBooster": "نعمل على اختيار معززك.",
     "loading": "جارٍ التحميل…",
     "boosterLine": "المعزز: {{booster}}",
-    "assigned": "مُعيَّن",
-    "notAssigned": "غير مُعيَّن"
+    "assigned": "مُسنَد",
+    "notAssigned": "غير مُسنَد"
   },
   "calendar": {
     "staffingProfile": "ملف التوظيف",
-    "tagsHelpManualAssignmentTheyDoNot": "تساعد الوسوم في التعيين اليدوي ولا تمنح صلاحيات. عالج الجلسات المستقبلية المؤكدة قبل إيقاف التقويم.",
+    "tagsHelpManualAssignmentTheyDoNot": "تساعد الوسوم في الإسناد اليدوي ولا تمنح صلاحيات. عالج الجلسات المستقبلية المؤكدة قبل إيقاف التقويم.",
     "declaredAvailability": "التوفر المعلن",
     "calendarTimeZoneIANA": "المنطقة الزمنية للتقويم (IANA)",
     "forExampleUTCAsiaTehranOrEuropeLondon": "مثل UTC أو Asia/Tehran أو Europe/London.",
@@ -294,11 +294,11 @@
     "writeAShortMessageForTheCustomer": "اكتب رسالة قصيرة للعميل.",
     "tickThisToConfirmTheBoosterAndPay": "حدد هذا لتأكيد المعزّز والأجر.",
     "changeBooster": "تغيير المعزّز",
-    "assignABooster": "تعيين معزّز",
+    "assignABooster": "إسناد الطلب إلى معزّز",
     "loadingBoosters": "جارٍ تحميل المعزّزين…",
     "chooseABooster2": "اختيار معزّز",
     "saving": "جارٍ الحفظ…",
-    "assignBooster": "تعيين المعزّز",
+    "assignBooster": "إسناد إلى معزّز",
     "enterAWholeNumberFrom0To99": "أدخل عددًا صحيحًا من 0 إلى 99.",
     "chooseAValidStartDateAndTime": "اختر تاريخ ووقت بدء صالحين.",
     "chooseAFinishAfterTheStart": "اختر نهاية بعد البداية.",
@@ -437,7 +437,7 @@
     "awaitingApproval": "بانتظار الموافقة"
   },
   "sentences": {
-    "isNowTheBoosterTheOrderIsPausedUntilTheyAcceptThePay": "أُسند تنفيذ رفع التصنيف إلى {{value}}. يظل الطلب معلّقًا إلى حين موافقة المنفّذ على الأجر.",
+    "isNowTheBoosterTheOrderIsPausedUntilTheyAcceptThePay": "أصبح {{value}} المعزّز. يظل الطلب معلّقًا إلى حين موافقته على الأجر.",
     "isAssignedTheyLlSeeThePayOfferNow": "أُسندت المهمة إلى {{value}}. سيظهر له عرض الأجر الآن.",
     "canTTakeOrdersRightNowChooseAnotherBooster": "لا يستطيع {{value}} قبول الطلبات حاليًا. اختر معزّزًا آخر.",
     "theCustomerSeesThisOnTheirOrderForExampleWillPlayYourOrder": "يرى العميل هذا في طلبه، مثل «{{value}} سيلعب طلبك».",
@@ -503,6 +503,6 @@
     "remove": "إزالة"
   },
   "workPresentation": {
-    "boost": "تعزيز"
+    "boost": "رفع التصنيف"
   }
 }

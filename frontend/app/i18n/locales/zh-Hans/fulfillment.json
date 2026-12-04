@@ -55,10 +55,10 @@
     "completionApprovalDoesNotReleaseFundsAutomatically": "完成审批不会自动释放资金。",
     "thisOlderWorkHasNoNewPay": "此历史工作没有新的报酬协议，未据此推算任何收益金额。",
     "progressUpdate": "进度更新",
-    "theCustomerSeesYourUpdatesFinishedWork": "客户可看到您的更新。完成的工作将提交给 PLAYORA 支持审批。",
+    "theCustomerSeesYourUpdatesFinishedWork": "客户可看到您的更新。完成的工作将提交给 PLAYORA 客服审批。",
     "addProofInMessages": "在消息中添加凭证",
     "sharedChat": "共享聊天",
-    "theCustomerYouAndPLAYORASupportAll": "客户、您和 PLAYORA 支持都能阅读此聊天。登录信息只会通过私密表单提供。",
+    "theCustomerYouAndPLAYORASupportAll": "客户、您和 PLAYORA 客服都能阅读此聊天。登录信息只会通过私密表单提供。",
     "assignmentSessions": "任务场次",
     "viewProtectedAccessInMessages": "在消息中查看受保护访问凭据",
     "checkingCurrentAssignmentAccess": "正在检查当前任务访问权限…",
@@ -80,7 +80,7 @@
     "payUnavailable": "报酬不可用",
     "payAgreed": "已约定",
     "payDeclined": "已拒绝",
-    "payProposed": "已提议 · 请在收益中查看",
+    "payProposed": "已提议 · 请在“收益”中查看",
     "reportedProgressPercent": "已报告进度：{{percent}}",
     "agreedNetRich": "已约定净额 <amount/>",
     "proposedNetRich": "提议净额 <amount/>"
@@ -155,7 +155,7 @@
     "availableWindow": "可用时段",
     "moreAvailableWindows": "更多可用时段",
     "firstAvailableWindows": "首批可用时段",
-    "noFreeWindowsInThisPeriodAsk": "此期间没有空闲时段。请联系支持或选择其他期间。",
+    "noFreeWindowsInThisPeriodAsk": "此期间没有空闲时段。请联系客服或选择其他期间。",
     "askAboutASession": "咨询场次",
     "sessionTimeZoneIANA": "场次时区（IANA）",
     "enterLocalStartEndTimesForThisZone": "请按此时区填写开始和结束时间。如果同一时刻出现两次，请选择第一次或第二次。",
@@ -197,7 +197,7 @@
     "deliveryForecastNeedsReviewExecutionOrAssigned": "交付预测需重新审核：执行情况或分配产能已变更。之前的时间范围已保留供参考。",
     "reportedRich": "已报告进度：<amount>{{percent}}</amount>",
     "estimateRich": "当前预计交付时间：<start/> – <finish/>。这不会更改已接受的协议。",
-    "customerScheduleChanged": "您的代练师日程有变。我们会确认新的完成日期。"
+    "customerScheduleChanged": "您的代练日程有变。我们会确认新的完成日期。"
   },
   "readiness": {
     "beforeWorkCanStart": "开始工作前",
@@ -243,7 +243,7 @@
     "nextSessionAndPay": "下一个场次和报酬"
   },
   "actions": {
-    "booster": "代练员",
+    "booster": "代练",
     "checkAgain": "重新检查",
     "changingTheBoosterPausesTheOrderAnd": "更换代练会暂停订单并删除已保存的游戏登录信息。再次分享之前，请让客户更改游戏密码。",
     "boosterSPay": "代练报酬",
@@ -278,7 +278,7 @@
     "cannotStart": "暂时无法开始。"
   },
   "copy": {
-    "booster": "代练员",
+    "booster": "代练",
     "boosterSPay": "代练报酬",
     "workAndPayTerms": "工作与报酬条款",
     "messageToTheCustomer": "发送给客户的消息",
@@ -380,7 +380,7 @@
     "viewAcceptedTermsAndEarnings": "查看已接受条款和收益",
     "seeTheOfferYouDeclined": "查看您拒绝的报价",
     "reviewAndRespondToPayAgreement": "审核并回复报酬协议",
-    "thereSNoSharedChatForThisJobYetAskPLAYORASupportToOpenIt": "此工作尚无共享聊天。请联系 PLAYORA 支持开启。",
+    "thereSNoSharedChatForThisJobYetAskPLAYORASupportToOpenIt": "此工作尚无共享聊天。请联系 PLAYORA 客服开启。",
     "sharedMessagesAreClosedForThisJob": "此工作的共享消息已关闭。",
     "confirmYourIdentityToContinuePrivateDetailsRemainHiddenUntilAccessIsCheckedAgain": "请验证身份以继续。重新检查访问权限之前，私人信息将保持隐藏。",
     "verifyToContinue": "验证以继续",
@@ -403,7 +403,7 @@
     "requestAccountAccess": "请求账号访问权限",
     "needsReview": "需要审核。 ",
     "readyForReview": "可供审核。 ",
-    "lockedNowThatWorkHasStartedAskSupportToPauseTheOrderIfYouNeedToChangeThem": "工作已开始，现已锁定。如需更改，请联系支持暂停订单。",
+    "lockedNowThatWorkHasStartedAskSupportToPauseTheOrderIfYouNeedToChangeThem": "工作已开始，现已锁定。如需更改，请联系客服暂停订单。",
     "stillNeededTheHighlightedDetails": "仍需补充：突出显示的资料。",
     "nextShareYourGameSignInUsingThePrivateFormInMessages": "接下来，请通过消息中的私密表单分享游戏登录信息。",
     "nextWeLlAskForYourGameSignIn": "接下来，我们将请求您的游戏登录信息。",
@@ -473,9 +473,9 @@
     "all": "全部状态"
   },
   "staffRole": {
-    "booster": "代练员",
+    "booster": "代练",
     "admin": "管理员",
-    "support": "支持",
+    "support": "客服",
     "media": "媒体"
   },
   "forecastReason": {

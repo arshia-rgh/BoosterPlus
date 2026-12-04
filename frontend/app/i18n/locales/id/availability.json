@@ -6,7 +6,7 @@
     "saveAccountAlert": "Simpan notifikasi akun",
     "selectAGame": "Pilih game",
     "regionOptional": "Wilayah (opsional)",
-    "rankOptional": "Peringkat (opsional)",
+    "rankOptional": "Rank (opsional)",
     "currencyOptional": "Mata uang (opsional)",
     "eGUSD": "misalnya USD",
     "maxPriceOptional": "Harga maksimum (opsional)",
@@ -28,8 +28,8 @@
     "newestAvailabilityAlerts": "Notifikasi ketersediaan terbaru",
     "stopFor": "Hentikan email untuk {{label}}",
     "reactivateFor": "Aktifkan kembali email untuk {{label}}",
-    "empty": "Belum ada peringatan. <games>Jelajahi game</games>.",
-    "couldNotLoadYourAlerts": "Kami tidak dapat memuat peringatan Anda."
+    "empty": "Belum ada notifikasi. <games>Jelajahi game</games>.",
+    "couldNotLoadYourAlerts": "Kami tidak dapat memuat notifikasi Anda."
   },
   "unsubscribe": {
     "stopPackageAvailabilityEmails": "Hentikan email ketersediaan paket",

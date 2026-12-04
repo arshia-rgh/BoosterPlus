@@ -91,11 +91,11 @@
     "unavailable": "Tidak tersedia: {{category}}"
   },
   "customBoostAction": {
-    "chooseACustomService": "Pilih layanan khusus",
-    "chooseYourCustomService": "Pilih boost khusus",
+    "chooseACustomService": "Pilih layanan kustom",
+    "chooseYourCustomService": "Pilih boost kustom",
     "closeServiceChoices": "Tutup pilihan layanan",
-    "configureCustomBoost": "Atur boosting khusus",
-    "customBoosting": "Boosting khusus",
+    "configureCustomBoost": "Atur boost kustom",
+    "customBoosting": "Boosting kustom",
     "yourGoalYourBoost": "Tentukan target rank Anda."
   },
   "deliveryHours": {
@@ -221,7 +221,7 @@
     "gameTemporarilyUnavailablePLAYORA": "Game sementara tidak tersedia — PLAYORA",
     "gameUnavailable": "Game tidak tersedia",
     "gameUnavailablePLAYORA": "Game tidak tersedia — PLAYORA",
-    "itMayHaveBeenChangedOrRemoved": "Opsi ini mungkin telah berubah atau dihapus. Layanan lain untuk game ini masih tersedia.",
+    "itMayHaveBeenChangedOrRemoved": "Mungkin sudah diubah atau dihapus. Layanan lain untuk game ini masih tersedia.",
     "loadingSection": "Memuat bagian…",
     "orderingIsPausedForThisGame": "Pemesanan untuk game ini dijeda.",
     "pleaseTryAgainNoOrderOrPayment": "Coba lagi. Membuka halaman ini tidak membuat pesanan atau pembayaran.",
@@ -293,8 +293,8 @@
     "chooseAPackageServiceFirst": "Pilih layanan paket terlebih dahulu.",
     "chooseHowThisOfferUsesThisField": "Pilih cara penawaran ini menggunakan kolom ini",
     "compatibleDelivery": "Pilih informasi pengiriman yang sesuai dengan isi tetap paket ini.",
-    "customBoost": "Butuh yang berbeda? Pilih boosting khusus.",
-    "customBoostLink": "Butuh yang berbeda? <link>Pilih boosting khusus</link>",
+    "customBoost": "Butuh yang berbeda? Pilih boost kustom.",
+    "customBoostLink": "Butuh yang berbeda? <link>Pilih boost kustom</link>",
     "customersMustProvideThisWhenItIs": "Pelanggan harus mengisi ini saat terlihat. Isi dan harga paket tetap.",
     "defineFixedContents": "Tentukan isi tetap",
     "excludedFields": "Kolom yang dikecualikan",
@@ -308,7 +308,7 @@
     "removedField": "Kolom “{{field}}” yang dihapus masih dirujuk.",
     "removeObsolete": "Hapus kolom usang {{field}}",
     "removeUnavailable": "Hapus nilai tetap yang tidak tersedia {{value}}",
-    "setTheOfferSRanksGoalsWinRatePromise": "Atur rank, tujuan, janji win rate, hero, dan preferensi lain yang termasuk dalam penawaran. Kumpulkan hanya fakta khusus pelanggan yang diperlukan untuk kelayakan atau pengiriman. Jangan ubah penawaran tetap menjadi formulir khusus.",
+    "setTheOfferSRanksGoalsWinRatePromise": "Atur rank, tujuan, janji win rate, hero, dan preferensi lain yang termasuk dalam penawaran. Kumpulkan hanya fakta khusus pelanggan yang diperlukan untuk kelayakan atau pengiriman. Jangan ubah penawaran tetap menjadi formulir kustom.",
     "thisOlderOfferNeedsAFixedScopeReview": "Penawaran lama ini perlu peninjauan cakupan tetap sebelum menerima pesanan baru. Pesanan yang ada mempertahankan kesepakatannya.",
     "unavailableValue": "Nilai tetap tidak tersedia: {{value}}. Opsi ini tidak lagi ada dalam pilihan kolom."
   },
@@ -347,7 +347,7 @@
     "boosting": "Boosting",
     "boostingIsCurrentlyUnavailable": "Boosting saat ini tidak tersedia",
     "browseAllGames": "Lihat semua game",
-    "buildACustomBoost": "Buat boosting khusus",
+    "buildACustomBoost": "Buat boost kustom",
     "buildService": "Buat {{service}}",
     "chooseAService": "Pilih layanan",
     "chooseService": "Pilih {{service}}",
@@ -361,8 +361,8 @@
       "boost": "Setidaknya {{amount}} opsi",
       "shop": "Setidaknya {{amount}} item"
     },
-    "customBoost": "Boosting khusus",
-    "customBoosting": "Boosting khusus",
+    "customBoost": "Boost kustom",
+    "customBoosting": "Boosting kustom",
     "fixedPackage": "Paket tetap",
     "gamePages": "Halaman game",
     "games": "Game",
@@ -371,7 +371,7 @@
     "nextGames": "Game berikutnya",
     "noCustomBoostingServicesArePublishedYet": "Belum ada boost kustom yang tersedia.",
     "noPackages": "Belum ada paket saat ini.",
-    "noPackagesCustom": "Belum ada paket saat ini. Buat boosting khusus sebagai gantinya.",
+    "noPackagesCustom": "Belum ada paket saat ini. Buat boost kustom sebagai gantinya.",
     "noServicesArePublishedForThisGame": "Belum ada layanan yang diterbitkan untuk game ini.",
     "openBoosting": "Buka boosting",
     "packages": "Paket",
@@ -477,7 +477,7 @@
   },
   "serviceRows": {
     "line": {
-      "boost": "Paket tetap, atau pendakian kustom ke peringkat yang Anda inginkan.",
+      "boost": "Paket tetap, atau kenaikan kustom ke rank yang Anda inginkan.",
       "shop": "Diamond, pass, dan item dalam game lainnya.",
       "accounts": "Akun yang ditinjau tim kami, atau jual akun Anda.",
       "news": "Catatan patch, pembaruan, dan panduan."

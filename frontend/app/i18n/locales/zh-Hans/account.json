@@ -24,7 +24,7 @@
     "confirmedSession": "已确认的场次",
     "proposedSession": "已提议 · 等待确认",
     "payForProduct": "为 {{product}} 付款{{total}}",
-    "sendSupportThisReference": "如果问题持续出现，请将此参考编号发送给支持团队：{{reference}}。",
+    "sendSupportThisReference": "如果问题持续出现，请将此参考编号发送给客服：{{reference}}。",
     "walletAndUpdates": "钱包与动态",
     "nextSession": "下一场次",
     "laterSessionsAreOnEachOrder": "之后的场次显示在各个订单中。",
@@ -32,7 +32,7 @@
     "allMessages": "全部消息"
   },
   "copy": {
-    "yourAccount": "您的账号",
+    "yourAccount": "您的账户",
     "signOut": "退出登录",
     "boosterWorkspace": "代练工作区",
     "reviewYourQuote": "查看报价",
@@ -44,13 +44,13 @@
     "accounts": "账号",
     "news": "资讯",
     "notifications": "通知",
-    "boosterAccount": "代练账号",
+    "boosterAccount": "代练账户",
     "signingOut": "正在退出…",
-    "accountWorkspace": "账号工作区",
+    "accountWorkspace": "账户工作区",
     "boosterNavigation": "代练导航",
-    "accountNavigation": "账号导航",
+    "accountNavigation": "账户导航",
     "moreBoosterPages": "更多代练页面",
-    "moreAccountPages": "更多账号页面",
+    "moreAccountPages": "更多账户页面",
     "addTheRequestedInformation": "添加所需信息",
     "openCheckout": "打开结账页面",
     "waitingForOurReview": "等待我们审核",
@@ -83,7 +83,7 @@
     "Administration": "管理",
     "Home": "首页",
     "Earnings": "收益",
-    "Availabilityalerts": "可用性提醒",
+    "Availabilityalerts": "名额提醒",
     "Notifications": "通知",
     "waitingCount": "{{label}}，等待您处理：{{countLabel}}",
     "unreadCount": "{{label}}，未读 {{countLabel}}",
@@ -95,7 +95,7 @@
     "reviewCurrentDetails": "继续前请查看当前详情。"
   },
   "headerAccount": {
-    "accountMenu": "账号菜单"
+    "accountMenu": "账户菜单"
   },
   "walletHeader": {
     "walletCashSpendingCredit": "钱包，现金 {{amount}}，消费额度 {{amount1}}",

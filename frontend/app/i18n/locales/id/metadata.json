@@ -15,7 +15,7 @@
     "wallet": "Dompet — PLAYORA",
     "jobsAdmin": "Tugas — PLAYORA",
     "support": "Pesan — PLAYORA",
-    "boosterEarning": "Perjanjian bayaran — PLAYORA",
+    "boosterEarning": "Kesepakatan bayaran — PLAYORA",
     "discountsAdminNew": "Diskon baru — PLAYORA",
     "gameNews": "Berita dan panduan — PLAYORA",
     "accountProduct": "Detail akun — PLAYORA",
@@ -24,7 +24,7 @@
     "newsAdmin": "Berita — PLAYORA",
     "games": "Game — PLAYORA",
     "review": "Riwayat ulasan pembelian — PLAYORA",
-    "service": "Boosting khusus — PLAYORA",
+    "service": "Boost kustom — PLAYORA",
     "availability": "Notifikasi paket — PLAYORA",
     "gameReviews": "Ulasan pelanggan — PLAYORA",
     "availabilityUnsubscribe": "Hentikan email ketersediaan — PLAYORA",
@@ -42,7 +42,7 @@
     "conversation": "Percakapan — PLAYORA",
     "submission": "Pengajuan akun — PLAYORA",
     "boosterOrder": "Pesanan yang ditugaskan — PLAYORA",
-    "accounts": "Pasar akun — PLAYORA",
+    "accounts": "Marketplace akun — PLAYORA",
     "shopProductAdmin": "Editor produk toko — PLAYORA",
     "shopOrdersAdmin": "Pengiriman toko — PLAYORA",
     "couponAdmin": "Kupon — PLAYORA",
@@ -117,7 +117,7 @@
     "messages": "Pesan"
   },
   "boosterEarning": {
-    "payAgreement": "Perjanjian bayaran"
+    "payAgreement": "Kesepakatan bayaran"
   },
   "discountsAdminNew": {
     "newDiscount": "Diskon baru"
@@ -163,7 +163,7 @@
     "checkConversationAccess": "Periksa akses percakapan",
     "returnToAssignedWork": "Kembali ke pekerjaan yang ditugaskan",
     "orderChat": "Chat pesanan",
-    "findingAssignment": "Mencari tugas untuk percakapan ini…",
+    "findingAssignment": "Mencari penugasan untuk percakapan ini…",
     "unavailable": "Percakapan ini tidak tersedia dalam sesi booster Anda saat ini."
   },
   "reviewAdmin": {
@@ -176,7 +176,7 @@
     "conversation": "Percakapan"
   },
   "earningsAdmin": {
-    "boosterPayAgreement": "Perjanjian bayaran booster"
+    "boosterPayAgreement": "Kesepakatan bayaran booster"
   },
   "submission": {
     "accountSubmission": "Pengajuan akun"
@@ -246,8 +246,8 @@
     "submissions": "Pengajuan"
   },
   "home": {
-    "title": "PLAYORA Games | Isi Ulang Game, Boosting, dan Akun",
-    "description": "Isi ulang game, cari layanan boosting, dan lihat akun game yang dijual di PLAYORA Games. Cek game yang tersedia, harga, dan detail pengirimannya.",
+    "title": "PLAYORA Games | Top Up Game, Boosting & Akun",
+    "description": "Top up game, cari layanan boosting, dan lihat akun game yang dijual di PLAYORA Games. Cek game yang tersedia, harga, dan detail pengirimannya.",
     "shareImageAlt": "Tumpukan permata biru sian di samping kartu akun game berwarna gelap, dengan garis tipis cahaya hijau giok, di atas latar hijau tua"
   },
   "contact": {
@@ -255,7 +255,7 @@
   },
   "boosting": {
     "title": "Boosting {{game}} — PLAYORA",
-    "description": "Paket peringkat tetap dan boosting khusus untuk {{game}}, dengan harga diketahui sebelum pembayaran."
+    "description": "Paket rank tetap dan boost kustom untuk {{game}}, dengan harga jelas sebelum Anda membayar."
   },
   "finance": {
     "title": "Keuangan",
@@ -288,6 +288,6 @@
     "account": "Akun Anda"
   },
   "games": {
-    "description": "Jelajahi game PLAYORA, boost sesuai kebutuhan, dan paket rank tetap."
+    "description": "Jelajahi game PLAYORA, boost kustom, dan paket rank tetap."
   }
 }

@@ -32,7 +32,10 @@ it.each<Locale>(["en", "ar", "fr", "id", "ja", "zh-Hans", "ru"])(
     );
     fireEvent.change(
       screen.getByLabelText(
-        t("sentences.date", { label: "Authored label שלום" }),
+        t("sentences.date", { label: "Authored label שלום" }).replace(
+          /\s+/g,
+          " ",
+        ),
       ),
       { target: { value: "2026-11-02" } },
     );
@@ -42,7 +45,10 @@ it.each<Locale>(["en", "ar", "fr", "id", "ja", "zh-Hans", "ru"])(
     });
     fireEvent.change(
       screen.getByLabelText(
-        t("sentences.time", { label: "Authored label שלום" }),
+        t("sentences.time", { label: "Authored label שלום" }).replace(
+          /\s+/g,
+          " ",
+        ),
       ),
       { target: { value: "02:45" } },
     );

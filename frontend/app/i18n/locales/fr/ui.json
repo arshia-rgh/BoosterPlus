@@ -30,9 +30,9 @@
     "opensNewTab": "(s’ouvre dans un nouvel onglet)",
     "footerDescription": "Boosting, comptes et recharges en jeu.",
     "operator": "Géré par l’équipe PLAYORA.",
-    "moreGames": "D’autres jeux à venir :",
+    "moreGames": "D’autres jeux à venir :",
     "gameServices": "Services pour {{game}}",
-    "chooseServiceGame": "{{service}} pour quel jeu ?",
+    "chooseServiceGame": "{{service}} pour quel jeu ?",
     "emailContact": "Écrire à {{email}}",
     "services": {
       "boost": "Boosting",
@@ -70,16 +70,16 @@
     "select": "Sélectionner {{name}}",
     "row": "ligne",
     "rowsLower": "lignes",
-    "noRows": "Aucun élément « {{noun}} » sur cette page",
-    "showingMore": "Affichage de {{start}} à {{end}} : {{noun}} ; suite sur la page suivante",
-    "showingTotal": "Affichage de {{start}} à {{end}} sur {{total}} : {{noun}}",
+    "noRows": "Aucun élément « {{noun}} » sur cette page",
+    "showingMore": "Affichage de {{start}} à {{end}} : {{noun}} ; suite sur la page suivante",
+    "showingTotal": "Affichage de {{start}} à {{end}} sur {{total}} : {{noun}}",
     "page": "Page {{page}}",
     "selected_one": "{{count}} ligne sélectionnée",
     "selected_many": "{{count}} lignes sélectionnées",
     "selected_other": "{{count}} lignes sélectionnées",
     "noResults": "Aucun résultat sur cette page",
     "resultRange": "Résultats {{start}}–{{end}} sur {{total}}",
-    "resultRangeMore": "Résultats {{start}}–{{end}} ; suite à la page suivante"
+    "resultRangeMore": "Résultats {{start}}–{{end}} ; suite à la page suivante"
   },
   "detailDialog": {
     "close": "Fermer",
@@ -112,7 +112,7 @@
     "signInWorkspace": "Connexion · {{workspace}}",
     "retryAfter": "Trop de requêtes. Vous pourrez réessayer après {{time}}.",
     "errorCode": "Erreur {{status}}",
-    "stillNotWorking": "Toujours bloqué ?"
+    "stillNotWorking": "Toujours bloqué ?"
   },
   "feedback": {
     "tryAgain": "Réessayer"
@@ -150,9 +150,9 @@
     "filtersCount": "Filtres ({{count, number}})",
     "filters": "Filtres",
     "search": "Rechercher",
-    "removeSearch": "Supprimer le filtre de recherche : {{search}}",
-    "searchValue": "Recherche : {{search}}",
-    "removeFilter": "Supprimer le filtre {{label}} : {{value}}"
+    "removeSearch": "Supprimer le filtre de recherche : {{search}}",
+    "searchValue": "Recherche : {{search}}",
+    "removeFilter": "Supprimer le filtre {{label}} : {{value}}"
   },
   "listNavigation": {
     "firstPage": "Première page",
@@ -165,8 +165,8 @@
     "resultsMore": "{{value}} {{noun}} · suite sur la page suivante",
     "results": "{{value}} {{noun}}",
     "refresh": "Actualiser",
-    "resultCount": "Résultats : {{value}}",
-    "resultCountMore": "Résultats : {{value}} · suite à la page suivante",
+    "resultCount": "Résultats : {{value}}",
+    "resultCountMore": "Résultats : {{value}} · suite à la page suivante",
     "updating": "Mise à jour…"
   },
   "loadingImage": {
@@ -207,7 +207,7 @@
   "recordDrafts": {
     "description": "Les sections de la commande conservent les messages non envoyés et les mises à jour de livraison. Quitter cette commande les efface.",
     "pending": "Une opération est en cours. Restez ici jusqu’à la fin ou suivez les étapes de récupération avant de quitter la page.",
-    "leaveTitle": "Quitter sans enregistrer ces modifications ?",
+    "leaveTitle": "Quitter sans enregistrer ces modifications ?",
     "stayButton": "Rester",
     "leaveWithoutSaving": "Quitter sans enregistrer"
   },
@@ -279,7 +279,7 @@
   "preview3d": {
     "play": "Lire la scène 3D",
     "pause": "Mettre la scène 3D en pause",
-    "title": "Aperçu 3D expérimental ; ce n’est pas le design approuvé",
+    "title": "Aperçu 3D expérimental ; ce n’est pas le design approuvé",
     "badge": "Aperçu 3D",
     "turnOff": "Désactiver"
   },

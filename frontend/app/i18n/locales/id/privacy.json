@@ -1,7 +1,7 @@
 {
   "pages": {
     "downloadYourData": "Unduh data Anda",
-    "downloadYourDataOneCategoryAtA": "Unduh data Anda satu kategori setiap kali (hingga 100 catatan per kategori). Ekspor berisi informasi pribadi, jadi simpan secara privat.",
+    "downloadYourDataOneCategoryAtA": "Unduh data Anda per kategori, satu per satu (hingga 100 catatan per kategori). Ekspor berisi informasi pribadi, jadi simpan secara pribadi.",
     "activeOrdersDisputesUnsettledPayoutsInventoryAnd": "Penghapusan akan tertunda jika masih ada pesanan aktif, sengketa, pembayaran yang belum selesai, inventaris, atau permintaan bantuan yang belum ditangani sampai tuntas. Pemilik harus menyelesaikan peninjauan, dan semua masa penyimpanan harus berakhir. Perjanjian keuangan, bukti sengketa, dan riwayat audit tetap disimpan sesuai kebijakan yang disetujui. Pembersihan file dilacak terpisah. Cadangan mengikuti kebijakan yang diterbitkan oleh operator.",
     "manageOwnerRetentionPolicy": "Kelola kebijakan retensi pemilik",
     "requestAccountDeletion": "Minta penghapusan akun",
@@ -35,7 +35,7 @@
     "forms": "Formulir",
     "receipts": "Tanda terima",
     "walletEntries": "Entri dompet",
-    "walletTopups": "Isi ulang dompet",
+    "walletTopups": "Top up dompet",
     "walletWithdrawals": "Penarikan dompet",
     "walletConversions": "Konversi dompet",
     "walletGrants": "Pemberian saldo dompet",

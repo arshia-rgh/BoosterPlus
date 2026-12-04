@@ -16,5 +16,5 @@
   "item_other": "{{count}} éléments",
   "answerTrue": "vrai",
   "answerFalse": "faux",
-  "cosmeticsAnswer": "{{category}} · {{countLabel}} : {{names}}"
+  "cosmeticsAnswer": "{{category}} · {{countLabel}} : {{names}}"
 }

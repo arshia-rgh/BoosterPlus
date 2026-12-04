@@ -27,7 +27,7 @@
     "service": "رفع تصنيف مخصص — PLAYORA",
     "availability": "تنبيهات الباقات — PLAYORA",
     "gameReviews": "تقييمات العملاء — PLAYORA",
-    "availabilityUnsubscribe": "إيقاف رسائل التوافر — PLAYORA",
+    "availabilityUnsubscribe": "إيقاف رسائل التوفر — PLAYORA",
     "discountsAdminRecord": "الخصم — PLAYORA",
     "newsEditorAdmin": "محرر المقالات — PLAYORA",
     "suppliersAdmin": "الموردون — PLAYORA",
@@ -49,7 +49,7 @@
     "adminCalendar": "التقويم — PLAYORA",
     "orders": "الطلبات — PLAYORA",
     "accountsAdmin": "مخزون الحسابات — PLAYORA",
-    "accountListingAdmin": "عرض الحساب — PLAYORA",
+    "accountListingAdmin": "إعلان الحساب — PLAYORA",
     "wantedAccountsAdmin": "الحسابات المطلوبة — PLAYORA",
     "boosterOrders": "المهام المسندة — PLAYORA",
     "reviews": "تقييمات مشترياتك — PLAYORA",
@@ -59,7 +59,7 @@
     "favorites": "العناصر المحفوظة — PLAYORA",
     "notificationsAdmin": "النشاط — PLAYORA",
     "ordersAdmin": "الطلبات — PLAYORA",
-    "submissionsAdmin": "الطلبات المقدمة — PLAYORA",
+    "submissionsAdmin": "طلبات البيع المقدمة — PLAYORA",
     "gameServices": "خدمات الألعاب — PLAYORA",
     "articleUnavailable": "المقال غير متاح — PLAYORA",
     "shopProduct": "منتج المتجر",
@@ -164,7 +164,7 @@
     "returnToAssignedWork": "العودة إلى المهام المسندة",
     "orderChat": "محادثة الطلب",
     "findingAssignment": "جارٍ البحث عن المهمة المرتبطة بهذه المحادثة…",
-    "unavailable": "هذه المحادثة غير متاحة في جلسة معزز التصنيف الحالية."
+    "unavailable": "هذه المحادثة غير متاحة في جلستك الحالية كمعزّز."
   },
   "reviewAdmin": {
     "moderatePurchaseReview": "الإشراف على تقييم الشراء"
@@ -212,7 +212,7 @@
     "walletDetail": "تفاصيل المحفظة"
   },
   "accountListingAdmin": {
-    "accountListing": "عرض الحساب"
+    "accountListing": "إعلان الحساب"
   },
   "wantedAccountsAdmin": {
     "wantedAccounts": "الحسابات المطلوبة"
@@ -243,7 +243,7 @@
     "orders": "الطلبات"
   },
   "submissionsAdmin": {
-    "submissions": "الطلبات المقدمة"
+    "submissions": "طلبات البيع المقدمة"
   },
   "home": {
     "title": "PLAYORA Games | شحن الألعاب ورفع التصنيف والحسابات",
@@ -266,7 +266,7 @@
       "wallet-activity": "نشاط المحفظة",
       "cases": "المبالغ المستردة",
       "payouts": "أرباح البائعين",
-      "booster-earnings": "أرباح معززي التصنيف",
+      "booster-earnings": "أرباح المعزّزين",
       "payments": "مدفوعات الطلبات",
       "wallet-settings": "إعدادات المحفظة",
       "policy": "سياسة الدفع",
@@ -278,7 +278,7 @@
     "order": "الطلب"
   },
   "portal": {
-    "booster": "بوابة معزز التصنيف",
+    "booster": "بوابة المعزّز",
     "settings": "الإعدادات",
     "profile": "ملفك الشخصي",
     "security": "أمان الحساب",

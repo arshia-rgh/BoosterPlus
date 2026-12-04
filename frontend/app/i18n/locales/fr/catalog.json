@@ -36,7 +36,7 @@
     "selectedChoices": "Choix sélectionnés",
     "selectedCount": "{{amount}} sélectionnés",
     "selectedOf": "{{selected}} sur {{maximum}} sélectionnés",
-    "selectedValue": "Sélection : {{value}}"
+    "selectedValue": "Sélection : {{value}}"
   },
   "controls": {
     "absoluteStartingStarsOptional": "Étoiles de départ absolues (facultatif)",
@@ -49,7 +49,7 @@
     "atLeast": "Au moins",
     "atMost": "Au plus",
     "availableOptions": "Options disponibles",
-    "checkHighlighted": "Vérifiez les détails signalés avant de continuer :",
+    "checkHighlighted": "Vérifiez les détails signalés avant de continuer :",
     "conditionField": "Champ de condition",
     "conditionNumber": "Condition {{number}}",
     "conditionOperator": "Opérateur de condition",
@@ -71,7 +71,7 @@
     "optionKey": "Clé de l’option",
     "optionLabel": "Libellé de l’option",
     "optionNumber": "Option {{number}}",
-    "optionOrderDefinesRankProgressionRepresentEach": "L’ordre des options définit la progression des rangs. Créez une entrée par division ; les unités sont les étoiles ou points nécessaires pour franchir cet intervalle. Une valeur de départ absolue permet de saisir le total des étoiles (par exemple, Honor commence à 25 et couvre 25 étoiles : les clients saisissent 25–49).",
+    "optionOrderDefinesRankProgressionRepresentEach": "L’ordre des options définit la progression des rangs. Créez une entrée par division ; les unités sont les étoiles ou points nécessaires pour franchir cet intervalle. Une valeur de départ absolue permet de saisir le total des étoiles (par exemple, Honor commence à 25 et couvre 25 étoiles : les clients saisissent 25–49).",
     "remove": "Retirer",
     "removeConditionValue": "Retirer la valeur de condition {{number}}",
     "selectField": "Sélectionner un champ",
@@ -90,7 +90,7 @@
     "publicReview": "Ces détails vérifiés seront publics après publication.",
     "quantity": "Quantité du groupe {{number}}",
     "removeGroup": "Retirer le groupe de skins {{number}}",
-    "unavailable": "Indisponible : {{category}}"
+    "unavailable": "Indisponible : {{category}}"
   },
   "customBoostAction": {
     "chooseACustomService": "Choisir un service personnalisé",
@@ -102,29 +102,29 @@
   },
   "deliveryHours": {
     "agreedClock": "Heures calendaires, comptées dès que le paiement est vérifié et que les informations et accès nécessaires à la livraison sont prêts.",
-    "requested": "Délai demandé : {{minimum}}–{{maximum}} heures",
-    "requestedClock": "Délai demandé en heures écoulées après vérification du paiement et disponibilité des informations ou accès nécessaires à la livraison. Le devis final confirme le délai convenu ; cette demande ne constitue pas une garantie."
+    "requested": "Délai demandé : {{minimum}}–{{maximum}} heures",
+    "requestedClock": "Délai demandé en heures écoulées après vérification du paiement et disponibilité des informations ou accès nécessaires à la livraison. Le devis final confirme le délai convenu ; cette demande ne constitue pas une garantie."
   },
   "detailBreadcrumb": {
     "breadcrumb": "Fil d’Ariane"
   },
   "dynamicForm": {
     "optionalMarker": "(facultatif)",
-    "addACoupon": "Ajouter un coupon",
+    "addACoupon": "Ajouter un code promo",
     "checking": "Vérification…",
     "checkSelections": "Vérifier les choix",
     "choose": "Choisir…",
     "chooseAWinRatePreferenceAndEnterValid": "Choisissez une préférence de taux de victoire et saisissez des pourcentages valides avant de continuer.",
     "codesDonTCombineWithDiscountsWeUse": "Les codes ne se cumulent pas avec les réductions. Nous appliquons l’option qui donne le prix le plus bas.",
     "continue": "Continuer",
-    "coupon": "Coupon",
+    "coupon": "Code promo",
     "couponApplied": "{{code}} est appliqué.",
-    "couponBetter": "{{code}} donne un meilleur prix que la réduction de {{percent}} ; nous avons donc appliqué le code.",
-    "couponCodeOptional": "Code du coupon (facultatif)",
-    "couponSummary": "Coupon · {{code}}",
+    "couponBetter": "{{code}} donne un meilleur prix que la réduction de {{percent}} ; nous avons donc appliqué le code.",
+    "couponCodeOptional": "Code promo (facultatif)",
+    "couponSummary": "Code promo · {{code}}",
     "deliveryAfterPayment": "{{minimum}}–{{maximum}} heures après le paiement et la mise à disposition de l’accès requis",
-    "discountBetter": "Votre réduction donne un prix identique ou inférieur ; {{code}} n’a donc pas été utilisé. Vous pouvez garder le code pour une autre commande.",
-    "discountPercentBetter": "Votre réduction de {{percent}} donne un prix identique ou inférieur ; {{code}} n’a donc pas été utilisé. Vous pouvez garder le code pour une autre commande.",
+    "discountBetter": "Votre réduction donne un prix identique ou inférieur ; {{code}} n’a donc pas été utilisé. Vous pouvez garder le code pour une autre commande.",
+    "discountPercentBetter": "Votre réduction de {{percent}} donne un prix identique ou inférieur ; {{code}} n’a donc pas été utilisé. Vous pouvez garder le code pour une autre commande.",
     "editChoices": "Modifier les choix",
     "estimatedDelivery": "Délai estimé",
     "fieldFeedback": "Retour sur {{field}}",
@@ -152,11 +152,11 @@
     "requiredField": "{{field}} (obligatoire)",
     "requiredMarker": "(obligatoire)",
     "reviewOrder": "Vérifier la commande",
-    "savedCategoriesMatchYourChoicesAllChoices": "Vos catégories enregistrées correspondent à ces choix. Toutes les options restent affichées ; utilisez le bouton de limitation pour réduire la liste.",
+    "savedCategoriesMatchYourChoicesAllChoices": "Vos catégories enregistrées correspondent à ces choix. Toutes les options restent affichées ; utilisez le bouton de limitation pour réduire la liste.",
     "saveRevisedRequest": "Enregistrer la demande modifiée",
     "selectionsCheckedNoOrderHasBeenCreated": "Choix vérifiés. Aucune commande n’a encore été créée.",
     "serviceSelections": "Choix pour {{service}}",
-    "sharedFields": "Après le paiement, le booster qui vous est attribué peut voir ces champs : {{fields}}. L’accès au jeu est demandé séparément, et seulement lorsque le booster joue sur votre compte.",
+    "sharedFields": "Après le paiement, le booster qui vous est attribué peut voir ces champs : {{fields}}. L’accès au jeu est demandé séparément, et seulement lorsque le booster joue sur votre compte.",
     "shareOptionalEvidenceInTheOrderSMessages": "Partagez les justificatifs facultatifs dans les messages de la commande après son envoi.",
     "staffWillQuote": "Notre équipe vous enverra un devis",
     "startOver": "Recommencer",
@@ -165,7 +165,7 @@
     "yourDeliveryInformation": "Vos informations de livraison",
     "yourGoal": "Votre objectif",
     "yourPreferences": "Vos préférences",
-    "yourGoalSpoken": "Votre objectif : {{goal}}.",
+    "yourGoalSpoken": "Votre objectif : {{goal}}.",
     "editGoal": "Modifier l’objectif",
     "whereAndWhen": "Où et quand",
     "moreAboutYourBoost": "Plus de détails sur votre boost",
@@ -223,7 +223,7 @@
     "notReservedPriceAndAvailabilityAreConfirmed": "Non réservé. Le prix et la disponibilité sont confirmés lorsque vous continuez.",
     "originalPrice": "Prix initial",
     "remaining": "{{amount}} restants",
-    "serviceHighlights": "À la une : {{service}}",
+    "serviceHighlights": "À la une : {{service}}",
     "updatingPrice": "Actualisation du prix…"
   },
   "gameShell": {
@@ -259,7 +259,7 @@
     "chooseShared": "Choisissez un rôle commun si vous souhaitez limiter vos choix.",
     "clearChild": "Correspondance établie à partir de votre choix. Effacez ce choix pour retirer sa catégorie.",
     "compatibleRole": "Choisissez un rôle compatible ou effacez-le pour sélectionner des héros de rôles différents.",
-    "differentRoles": "Vos choix relèvent de rôles différents ; vous ne pouvez donc pas les limiter à un seul rôle.",
+    "differentRoles": "Vos choix relèvent de rôles différents ; vous ne pouvez donc pas les limiter à un seul rôle.",
     "filtered": "Filtré par {{category}}.",
     "incompatibleRemoved": "Les choix incompatibles ont été retirés. Vérifiez les choix disponibles ci-dessous.",
     "limit": "Limiter {{choices}} à {{category}}",
@@ -305,8 +305,8 @@
     "chooseAPackageServiceFirst": "Choisissez d’abord le service du forfait.",
     "chooseHowThisOfferUsesThisField": "Choisissez l’utilisation de ce champ dans cette offre",
     "compatibleDelivery": "Choisissez des informations de livraison compatibles avec le contenu fixe de ce forfait.",
-    "customBoost": "Besoin d’autre chose ? Choisissez un boost personnalisé.",
-    "customBoostLink": "Besoin d’autre chose ? <link>Choisissez un boost personnalisé</link>",
+    "customBoost": "Besoin d’autre chose ? Choisissez un boost personnalisé.",
+    "customBoostLink": "Besoin d’autre chose ? <link>Choisissez un boost personnalisé</link>",
     "customersMustProvideThisWhenItIs": "Les clients doivent fournir cette information lorsque le champ est visible. Le contenu et le prix du forfait restent fixes.",
     "defineFixedContents": "Définir le contenu fixe",
     "excludedFields": "Champs exclus",
@@ -317,12 +317,12 @@
     "fixedPackageValue": "Valeur fixe du forfait",
     "includedInThisPackage": "Inclus dans ce forfait",
     "notIncludedInThisOffer": "Non inclus dans cette offre",
-    "removedField": "Le champ supprimé « {{field}} » est toujours référencé.",
+    "removedField": "Le champ supprimé « {{field}} » est toujours référencé.",
     "removeObsolete": "Retirer le champ obsolète {{field}}",
     "removeUnavailable": "Retirer la valeur fixe indisponible {{value}}",
     "setTheOfferSRanksGoalsWinRatePromise": "Définissez ici les rangs, objectifs, engagements de taux de victoire, héros et autres préférences incluses. Recueillez uniquement les informations propres au client nécessaires à l’éligibilité ou à la livraison. Ne transformez pas une offre fixe en formulaire personnalisé.",
     "thisOlderOfferNeedsAFixedScopeReview": "Cette ancienne offre nécessite une vérification de son contenu fixe avant d’accepter de nouvelles commandes. Les commandes existantes conservent leur accord.",
-    "unavailableValue": "Valeur fixe indisponible : {{value}}. Cette option ne figure plus parmi les choix du champ."
+    "unavailableValue": "Valeur fixe indisponible : {{value}}. Cette option ne figure plus parmi les choix du champ."
   },
   "packageTilePrice": {
     "availableOptions_many": "{{amount}} options disponibles",
@@ -331,14 +331,14 @@
     "beingReviewed": "En cours de vérification",
     "currentlyUnavailable": "Actuellement indisponible",
     "deliveryVariesByOption": "Le délai varie selon l’option",
-    "estimatedHours": "Estimation : {{minimum}}–{{maximum}} h",
+    "estimatedHours": "Estimation : {{minimum}}–{{maximum}} h",
     "priceAwaitingReview": "Prix en attente de vérification"
   },
   "priceEstimate": {
     "checkYourSelectionsToUpdateTheEstimate": "Vérifiez vos choix pour actualiser l’estimation.",
     "chooseYourGoalAndRequiredPreferencesTo": "Choisissez votre objectif et les préférences obligatoires pour obtenir une estimation.",
-    "couponChecksDoNotReserveAUse": "Vérifier un coupon ne l’utilise pas. Les limites personnelles s’appliquent une fois connecté, et l’éligibilité est de nouveau vérifiée avant le paiement.",
-    "discountQuoteWindow": "Demandez votre devis pendant cette réduction : nous la maintenons sur tout devis envoyé dans les 30 jours.",
+    "couponChecksDoNotReserveAUse": "Vérifier un code promo ne l’utilise pas. Les limites personnelles s’appliquent lorsque vous êtes connecté, et l’éligibilité est de nouveau vérifiée avant le paiement.",
+    "discountQuoteWindow": "Demandez votre devis pendant cette réduction : nous la maintenons sur tout devis envoyé dans les 30 jours.",
     "estimate": "Estimation",
     "estimatedPrice": "Prix estimé",
     "estimateStaffConfirm": "Estimation · à confirmer par l’équipe",
@@ -429,7 +429,7 @@
     "starCount_other": "{{count, number}} étoiles"
   },
   "rankUnits": {
-    "help": "{{rank}} : {{minimum}}–{{maximum}} étoiles. {{help}}",
+    "help": "{{rank}} : {{minimum}}–{{maximum}} étoiles. {{help}}",
     "invalid": "Saisissez {{minimum}}–{{maximum}} étoiles pour le rang sélectionné, ou changez de rang."
   },
   "services": {
@@ -465,7 +465,7 @@
     "lowerError": "Saisissez un taux de victoire inférieur de 0 à 100, avec une décimale maximum.",
     "lowerLabel": "Taux de victoire inférieur (%)",
     "orderedError": "Saisissez un taux de victoire supérieur à la limite inférieure ({{percent}}).",
-    "previousRequest": "Demande précédente : {{percent}}. Choisissez à nouveau une préférence pour décrire votre demande actuelle.",
+    "previousRequest": "Demande précédente : {{percent}}. Choisissez à nouveau une préférence pour décrire votre demande actuelle.",
     "upperError": "Saisissez un taux de victoire supérieur de 0 à 100, avec une décimale maximum.",
     "upperLabel": "Taux de victoire supérieur (%)"
   },
@@ -492,7 +492,7 @@
   },
   "serviceRows": {
     "line": {
-      "boost": "Des forfaits fixes, ou une ascension sur mesure jusqu’au rang de votre choix.",
+      "boost": "Des forfaits fixes, ou une progression sur mesure jusqu’au rang de votre choix.",
       "shop": "Diamants, passes et autres objets en jeu.",
       "accounts": "Des comptes vérifiés par notre équipe, ou vendez le vôtre.",
       "news": "Notes de patch, actualités et guides."
@@ -505,8 +505,8 @@
     "goalMustBeAbove": "Votre objectif doit être au-dessus de {{rank}}",
     "editingGoal": "Modification de votre objectif. Choisissez votre rang visé.",
     "notChosen": "non choisi",
-    "currentName": "Actuel : {{rank}}{{stars}}",
-    "goalName": "Objectif : {{rank}}{{stars}}",
+    "currentName": "Actuel : {{rank}}{{stars}}",
+    "goalName": "Objectif : {{rank}}{{stars}}",
     "editing": "Modification",
     "now": "Actuel",
     "goal": "Objectif",
@@ -536,7 +536,7 @@
   "featuredPlate": {
     "skins": "skins",
     "kind": {
-      "package": "Pack de boost",
+      "package": "Forfait de boost",
       "account": "Compte",
       "news": "Actualités",
       "shop": "Objet en jeu"

@@ -3,17 +3,17 @@
     "seeAllGames": "Lihat semua game",
     "howBuyingWorks": "Cara membeli",
     "choose": "Pilih",
-    "pickAPackageAnItemAnAccount": "Pilih paket, item, akun, atau peningkatan peringkat khusus.",
+    "pickAPackageAnItemAnAccount": "Pilih paket, item, akun, atau kenaikan rank kustom.",
     "details": "Detail",
     "review": "Tinjau",
-    "seeTheExactPriceAndTermsBefore": "Periksa harga akhir dan ketentuannya sebelum Anda dikenai biaya.",
+    "seeTheExactPriceAndTermsBefore": "Lihat harga pasti dan ketentuannya sebelum ada biaya yang ditagih.",
     "pay": "Bayar",
     "payFromYourPLAYORAWalletAndFollow": "Bayar dari dompet PLAYORA dan pantau pesanan secara langsung.",
-    "payFromYourPLAYORAWalletTopUp": "Bayar dari dompet PLAYORA. Isi saldo dengan kripto melalui halaman aman NOWPayments. Penarikan dibayarkan dalam USDT di BNB Smart Chain.",
+    "payFromYourPLAYORAWalletTopUp": "Bayar dari dompet PLAYORA. Top up dengan kripto di halaman aman NOWPayments. Penarikan dibayarkan dalam USDT di BNB Smart Chain.",
     "paymentTerms": "Ketentuan pembayaran",
     "howPLAYORAWorks": "Cara kerja PLAYORA",
     "submitItWithScreenshotsAndASkins": "Kirim akun beserta tangkapan layar dan video skin.",
-    "getAnOfferWithThePriceTiming": "Terima penawaran yang mencantumkan harga, waktu, dan biaya.",
+    "getAnOfferWithThePriceTiming": "Dapatkan penawaran berisi harga, waktu, dan biaya.",
     "getPaidWhenItSells": "Terima pembayaran sesuai ketentuan dalam penawaran Anda.",
     "startSelling": "Mulai menjual",
     "questions": "Pertanyaan",
@@ -34,7 +34,7 @@
     "defaultNotice": "Periksa cakupan dan ketentuan setiap item sebelum checkout.",
     "defaultFaq": {
       "customBoost": {
-        "question": "Bagaimana cara kerja boosting khusus?",
+        "question": "Bagaimana cara kerja boosting kustom?",
         "answer": "Pilih game, lalu isi rank saat ini, rank tujuan, dan opsi yang diinginkan. Formulir akan menampilkan perkiraan harga. Tim kami meninjau permintaan Anda dan mengirimkan penawaran akhir untuk Anda setujui sebelum membayar."
       },
       "playTogether": {

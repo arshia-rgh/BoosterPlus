@@ -280,7 +280,7 @@
     "pay_final_not_allowed": "Bayaran akhir hanya dapat ditetapkan setelah pembatalan, pengembalian dana, atau penugasan ulang.",
     "pay_not_agreed": "Booster belum pernah menyetujui bayaran, jadi tidak ada yang perlu ditetapkan.",
     "pay_case_open": "Tutup kasus yang terbuka terlebih dahulu.",
-    "protected_transfer_unavailable": "Berbagi privat sedang tidak tersedia, jadi tidak ada yang dibagikan. Coba lagi dalam beberapa menit.",
+    "protected_transfer_unavailable": "Berbagi pribadi sedang tidak tersedia, jadi tidak ada yang dibagikan. Coba lagi dalam beberapa menit.",
     "conversation_service_hold": "Dijeda karena kasus layanan masih terbuka.",
     "media_busy": "Terlalu banyak unggahan sedang berjalan. Coba unggahan ini lagi sebentar.",
     "media_capacity": "Unggahan dijeda karena penyimpanan penuh. Coba lagi nanti atau beri tahu dukungan.",

@@ -196,7 +196,7 @@
     "offerUnderMinute": "不到一分钟后结束"
   },
   "gameAccounts": {
-    "noNewPurchases": "此游戏目前不接受新的账号购买。您已有的购买仍在“我的账号”中。",
+    "noNewPurchases": "此游戏目前不接受新的账号购买。您已有的购买仍在“我的账户”中。",
     "unavailable": "账号当前不可用"
   },
   "gameCards": {
@@ -225,7 +225,7 @@
     "loadingSection": "正在加载栏目…",
     "orderingIsPausedForThisGame": "此游戏已暂停接单。",
     "pleaseTryAgainNoOrderOrPayment": "请重试。打开此页面不会创建订单或付款。",
-    "pleaseTryAgainShortlyYourExistingOrders": "请稍后重试。您现有的订单仍在“我的账号”中。",
+    "pleaseTryAgainShortlyYourExistingOrders": "请稍后重试。您现有的订单仍在“我的账户”中。",
     "questionsAbout": "关于{{game}}的问题",
     "retryThisSection": "重试此栏目",
     "reviews": "评价",
@@ -324,7 +324,7 @@
   "priceEstimate": {
     "checkYourSelectionsToUpdateTheEstimate": "检查您的选项以更新估价。",
     "chooseYourGoalAndRequiredPreferencesTo": "选择目标和必填偏好以查看估价。",
-    "couponChecksDoNotReserveAUse": "检查优惠券不会使用它。登录后适用个人限额，付款前会再次核实资格。",
+    "couponChecksDoNotReserveAUse": "检查优惠券不会占用其使用次数。登录后适用个人限额，付款前会再次核实资格。",
     "discountQuoteWindow": "在折扣有效期内申请报价，我们会在30天内发出的报价中保留该折扣。",
     "estimate": "估价",
     "estimatedPrice": "预计价格",
@@ -384,7 +384,7 @@
     "temporarilyUnavailable": "暂时不可用",
     "theLineupIsBeingPrepared": "暂无游戏",
     "thisPackageVariantIsUnavailableChooseA": "此套餐规格不可用。请选择当前可用规格并确认价格后继续。",
-    "thisServiceIsNotAcceptingNewRequests": "此服务目前不接受新请求。您现有的订单仍在“我的账号”中。",
+    "thisServiceIsNotAcceptingNewRequests": "此服务目前不接受新请求。您现有的订单仍在“我的账户”中。",
     "whatSIncluded": "包含内容",
     "yourBoostDetails": "您的代练详情",
     "yourDeliveryDetails": "您的交付详情",
@@ -460,7 +460,7 @@
     "favoriteCouldNotBeSaved": "无法保存收藏",
     "viewFavorites": "查看收藏",
     "yourSavedOffers": "您收藏的项目",
-    "savedItemsDoNotReserveAvailabilityOr": "保存商品不会为你保留该商品或其价格。",
+    "savedItemsDoNotReserveAvailabilityOr": "保存商品不会为您保留该商品或其价格。",
     "savedItemsCouldNotBeUpdated": "无法更新已保存项目",
     "loadingSavedItems": "正在加载已保存项目…",
     "nextFavorites": "下一页收藏",
@@ -523,7 +523,7 @@
     "kind": {
       "package": "代练套餐",
       "account": "账号",
-      "news": "新闻",
+      "news": "资讯",
       "shop": "游戏内物品"
     }
   },

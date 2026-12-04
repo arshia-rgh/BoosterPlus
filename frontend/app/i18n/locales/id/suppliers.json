@@ -153,7 +153,7 @@
   },
   "routingWorkspace": {
     "region": "Wilayah",
-    "instantTopUp": "Isi ulang instan",
+    "instantTopUp": "Top up instan",
     "needsReview": "Perlu ditinjau",
     "digitalCode": "Kode digital",
     "privateSupplierOffers": "Penawaran pemasok privat",
@@ -385,7 +385,7 @@
     "enabledGames_other": "{{count, number}} game aktif"
   },
   "routingApi": {
-    "instantTopUp": "Isi ulang instan",
+    "instantTopUp": "Top up instan",
     "digitalCode": "Kode digital",
     "accountSignIn": "Login akun",
     "onePack": "Satu paket",
@@ -438,7 +438,7 @@
   "purchasing": {
     "livePurchasingDisabled": "Pembelian langsung dinonaktifkan",
     "catalogAccessOnlyYouCanReviewAnd": "Hanya akses katalog. Anda dapat meninjau dan menautkan penawaran; pengiriman tidak diaktifkan pada penerapan ini. Akses uji coba memakai lingkungan langsung.",
-    "playerIDTopUpsOnlyDigitalCodesAreNot": "Hanya isi ulang lewat ID pemain. Pembelian kode digital belum diaktifkan.",
+    "playerIDTopUpsOnlyDigitalCodesAreNot": "Hanya top up lewat ID pemain. Pembelian kode digital belum diaktifkan.",
     "existingDeliveriesContinueToUpdateWhilePaused": "Pengiriman yang ada terus diperbarui saat dijeda.",
     "sandbox": "Sandbox",
     "sandboxPurchasingEnabled": "Pembelian sandbox diaktifkan",

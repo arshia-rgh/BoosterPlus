@@ -36,7 +36,7 @@
     "shopPurchase": "Pembelian toko",
     "accountPurchase": "Pembelian akun",
     "fixedPackage": "Paket tetap",
-    "customBoost": "Boosting khusus"
+    "customBoost": "Boost kustom"
   },
   "nextAction": {
     "reviewTheDeliveryDecisionAndContactSupport": "Tinjau keputusan pengiriman dan hubungi dukungan",
@@ -145,7 +145,7 @@
     "search": "Cari",
     "allStatuses": "Semua status",
     "allTypes": "Semua jenis",
-    "customBoost": "Boosting khusus",
+    "customBoost": "Boost kustom",
     "accountPurchase": "Pembelian akun",
     "shopPurchase": "Pembelian toko",
     "customerID": "ID pelanggan",
@@ -485,12 +485,12 @@
     "messageUs": "Kirim pesan kepada kami",
     "addDetails": "Tambahkan detail",
     "yourBoosterChanged": "Booster Anda telah berubah.",
-    "changeYourGamePasswordNowThenShareTheNewSign": "Ubah kata sandi game Anda sekarang, lalu bagikan data login baru melalui formulir privat.",
+    "changeYourGamePasswordNowThenShareTheNewSign": "Ubah kata sandi game Anda sekarang, lalu bagikan data login baru melalui formulir pribadi.",
     "shareSignIn": "Bagikan data login",
-    "shareYourGameSignInUsingThePrivateForm": "Bagikan data login game Anda melalui formulir privat.",
+    "shareYourGameSignInUsingThePrivateForm": "Bagikan data login game Anda melalui formulir pribadi.",
     "neverSendItAsANormalMessage": "Jangan pernah mengirimkannya melalui pesan biasa.",
     "openForm": "Buka formulir",
-    "changeYourGamePasswordNowWeLlSendAPrivate": "Ubah kata sandi game Anda sekarang. Kami akan mengirim formulir privat untuk data login baru; jangan kirim melalui chat.",
+    "changeYourGamePasswordNowWeLlSendAPrivate": "Ubah kata sandi game Anda sekarang. Kami akan mengirim formulir pribadi untuk data login baru; jangan kirim melalui chat.",
     "weLlAskForYourGameSignInSoon": "Kami akan segera meminta data login game Anda.",
     "suggestATimeToPlay": "Usulkan waktu bermain.",
     "workStartsOnceATimeIsConfirmed": "Pekerjaan dimulai setelah waktu dikonfirmasi.",

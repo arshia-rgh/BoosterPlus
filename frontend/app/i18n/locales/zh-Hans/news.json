@@ -65,7 +65,7 @@
     "sourceURLOptional": "来源网址（可选）",
     "gamePatchVersionOptional": "游戏／补丁版本（可选）",
     "cover": "封面",
-    "thisTitleImageAppearsOnNewsCards": "此标题图片会显示在新闻卡片和文章开头。其他图片请添加到正文中。",
+    "thisTitleImageAppearsOnNewsCards": "此标题图片会显示在资讯卡片和文章开头。其他图片请添加到正文中。",
     "coverImageDescription": "封面图片描述",
     "describeWhatTheImageShowsForReaders": "请为无法看到图片的读者描述图片内容，最多300个字符。使用封面时必填。",
     "coverImageAttributionRights": "封面图片署名／权利",
@@ -98,7 +98,7 @@
     "newestHistory": "最新历史"
   },
   "error": {
-    "backToNewsGuides": "返回新闻与指南"
+    "backToNewsGuides": "返回资讯与攻略"
   },
   "imageRowEditor": {
     "imagesInThisRow": "此行中的图片",
@@ -133,14 +133,14 @@
     "articlePages": "文章分页"
   },
   "public": {
-    "newsFilters": "新闻筛选",
+    "newsFilters": "资讯筛选",
     "articles": "文章",
     "noArticlesMatchTryAnotherSearchOr": "没有匹配的文章。请尝试其他搜索或稍后再来。",
-    "clearNewsFilters": "清除新闻筛选",
+    "clearNewsFilters": "清除资讯筛选",
     "backToTheNewestArticles": "返回最新文章",
-    "backToNewsGuides": "返回新闻与指南",
-    "moreNews": "更多新闻",
-    "moreNewsCouldnTLoadThisArticleIs": "无法加载更多新闻。此文章仍可阅读。",
+    "backToNewsGuides": "返回资讯与攻略",
+    "moreNews": "更多资讯",
+    "moreNewsCouldnTLoadThisArticleIs": "无法加载更多资讯。此文章仍可阅读。",
     "tryAgain": "重试"
   },
   "validation": {
@@ -180,11 +180,11 @@
     "restoreAsPrivateDraft": "恢复为私密草稿",
     "archiveAndRemovePublicArticle": "归档并移除公开文章",
     "thisArticleIsUnavailable": "此文章不可用",
-    "newsCouldNotBeLoaded": "无法加载新闻",
-    "itMayNoLongerBePublishedYourGameAndNewsFiltersArePreserved": "该文章可能已被撤下。您的游戏和新闻筛选条件已保留。",
+    "newsCouldNotBeLoaded": "无法加载资讯",
+    "itMayNoLongerBePublishedYourGameAndNewsFiltersArePreserved": "该文章可能已被撤下。您的游戏和资讯筛选条件已保留。",
     "yourReadingContextIsPreservedRetryWhenTheConnectionIsAvailable": "已为您保留阅读位置。恢复联网后请重试。",
-    "retryNews": "重试新闻",
-    "checkingNews": "正在检查新闻…",
+    "retryNews": "重新加载资讯",
+    "checkingNews": "正在检查资讯…",
     "chooseGame": "选择游戏",
     "creatingDraft": "正在创建草稿…",
     "createArticleDraft": "创建文章草稿",
@@ -208,13 +208,13 @@
     "allTypes": "全部类型",
     "noArticlesFound": "未找到文章",
     "noArticlesMatchTheseFiltersClearTheFiltersOrCreateAPrivateDraft": "没有符合这些筛选条件的文章。请清除筛选条件或创建私密草稿。",
-    "searchNewsAndGuides": "搜索新闻与指南",
+    "searchNewsAndGuides": "搜索资讯与攻略",
     "searchArticles": "搜索文章",
     "readingType": "阅读类型",
     "allArticles": "所有文章",
     "loading": "加载中…",
     "loadMore": "加载更多",
-    "newsGuides": "新闻与指南",
+    "newsGuides": "资讯与攻略",
     "title": "标题",
     "articleURLSlug": "文章网址标识",
     "summary": "摘要",
@@ -273,7 +273,7 @@
     "boosting": "代练",
     "shop": "商店",
     "accounts": "账号",
-    "backToNews": "返回新闻与指南",
+    "backToNews": "返回资讯与攻略",
     "gameServices": "{{game}}服务",
     "pictureAlt": "{{title}} — 图片 {{number}}",
     "byAuthor": "作者：{{author}}",

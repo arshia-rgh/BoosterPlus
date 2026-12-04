@@ -22,7 +22,7 @@
     "servicesHeading": "サービス",
     "contactSupport": "お問い合わせ・サポート",
     "howItWorks": "PLAYORAの仕組み",
-    "yourMessages": "あなたのメッセージ",
+    "yourMessages": "メッセージ",
     "policies": "ポリシー",
     "dataPrivacy": "データとプライバシー",
     "sellAccount": "アカウントを売る",
@@ -169,7 +169,7 @@
   },
   "loadingImage": {
     "artworkUnavailable": "画像を表示できません",
-    "unavailableAlt": "{{alt}} — アートワークを利用できません"
+    "unavailableAlt": "{{alt}} — 画像を表示できません"
   },
   "priceRange": {
     "discountVariesByOption": "割引はオプションによって異なります",
@@ -195,7 +195,7 @@
     "originalWording": "元の表記",
     "lineBase": "基本料金",
     "lineBounds": "設定された価格の上下限",
-    "lineMinimumBase": "最低基本見積額",
+    "lineMinimumBase": "基本概算料金の下限",
     "lineAccountBase": "アカウントの基本価格",
     "lineBuyerCommission": "購入者手数料（{{percent}}）"
   },
@@ -239,13 +239,13 @@
     "currencyLabel": "{{label}}（{{currency}}）",
     "enterAnAmountSuchAs1250": "12.50のように金額を入力してください。",
     "enterAnAmountSuchAs1250Extra": "12.50のように金額を入力してください。追加の小数桁は正確な料金計算のために保持されます。",
-    "invalidPrecision": "通貨記号やカンマを使わず、小数点以下{{precision}}桁までの非負金額を入力してください。"
+    "invalidPrecision": "通貨記号やカンマを使わず、0以上の金額を小数点以下{{precision}}桁までで入力してください。"
   },
   "roles": {
     "customer": "お客様",
     "booster": "ブースター",
     "administrator": "管理者",
-    "owner": "所有者",
+    "owner": "オーナー",
     "support": "サポート",
     "media": "メディア"
   },

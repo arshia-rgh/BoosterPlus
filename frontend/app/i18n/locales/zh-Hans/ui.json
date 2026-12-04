@@ -20,7 +20,7 @@
     "assignmentConversations": "任务对话",
     "termsPolicies": "条款与政策",
     "servicesHeading": "服务",
-    "contactSupport": "联系与支持",
+    "contactSupport": "联系与客服",
     "howItWorks": "PLAYORA使用说明",
     "yourMessages": "您的消息",
     "policies": "政策",
@@ -224,7 +224,7 @@
   },
   "format": {
     "atLeast": "至少{{value}}",
-    "updated": "更新于：{{time}}"
+    "updated": "更新于 {{time}}"
   },
   "validation": {
     "maximumCharacters": "最多可输入 {{maximum, number}} 个字符。"
@@ -243,10 +243,10 @@
   },
   "roles": {
     "customer": "客户",
-    "booster": "代练员",
+    "booster": "代练",
     "administrator": "管理员",
     "owner": "所有者",
-    "support": "支持",
+    "support": "客服",
     "media": "媒体"
   },
   "unknown": "未知",

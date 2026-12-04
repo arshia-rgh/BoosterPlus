@@ -31,7 +31,7 @@
     "thisAccountIsNotAvailableForThis": "هذا الحساب غير متاح لهذه اللعبة. اختر حسابًا من سوق هذه اللعبة.",
     "askAboutThisAccount": "الاستفسار عن هذا الحساب",
     "accountPurchaseReviews": "تقييمات شراء الحسابات",
-    "noAvailableAccountsMatchTheseFilters": "لا توجد حسابات متاحة تطابق هذه المرشحات.",
+    "noAvailableAccountsMatchTheseFilters": "لا توجد حسابات متاحة تطابق عوامل التصفية هذه.",
     "thereAreNoMoreAccountsInThis": "لا توجد حسابات أخرى في هذا العرض.",
     "noAccountsAreAvailableRightNow": "لا توجد حسابات متاحة الآن.",
     "getNotifiedAboutAccounts": "تلقي إشعارات عن الحسابات",
@@ -56,7 +56,7 @@
   "sellerSettlement": {
     "customer": "العميل",
     "cancelled": "ملغى",
-    "enterAnAmount": "أدخل مبلغاً",
+    "enterAnAmount": "أدخل مبلغًا",
     "wallet": "{{value}} · المحفظة {{id}}",
     "beneficiary": "المستفيد: <link/>",
     "sellerSettlementReview": "مراجعة تسوية البائع",
@@ -120,9 +120,9 @@
     "accountBasePrice": "السعر الأساسي للحساب",
     "sellerCommission10": "عمولة البائع (10%)",
     "yourNetProceeds": "صافي عائداتك",
-    "exactCryptoYouReceive": "المبلغ الدقيق من العملات الرقمية الذي تتلقاه",
+    "exactCryptoYouReceive": "المبلغ الدقيق من العملات المشفرة الذي تتلقاه",
     "theseProceedsAreCreditedToYourPLAYORA": "تُضاف هذه العائدات إلى محفظة PLAYORA عند استيفاء الأهلية والموافقة.",
-    "cryptoIsRoundedUpwardToSixDecimal": "تُقرّب العملات الرقمية للأعلى إلى ست منازل عشرية. تتحمل PLAYORA رسوم الإرسال؛ ويبقى صافي المبلغ المقبول ثابتًا.",
+    "cryptoIsRoundedUpwardToSixDecimal": "تُقرّب العملات المشفرة للأعلى إلى ست منازل عشرية. تتحمل PLAYORA رسوم الإرسال؛ ويبقى صافي المبلغ المقبول ثابتًا.",
     "accountBasePriceUSD": "السعر الأساسي للحساب (USD)",
     "sellerWalletProceeds": "عائدات محفظة البائع",
     "agreedAccountBasePriceUSD": "السعر الأساسي المتفق عليه للحساب (USD)",
@@ -218,7 +218,7 @@
     "payoutTargetConsignment": "المدة المستهدفة لبدء صرف مستحقات البائع هي {{duration}}. يبدأ حسابها بعد أن يؤكد المشتري الاستلام وتنتهي مهلة الفحص وتكتمل عملية البيع وتُحل أي نزاعات.",
     "offerExpires": "انتهاء العرض: <time/>",
     "noAcceptedAgreementIsReadyForHandover": "لا توجد اتفاقية مقبولة جاهزة للتسليم. <link/> لمعرفة الخطوة التالية.",
-    "walletProceeds": "عائدات المحفظة",
+    "walletProceeds": "العائدات إلى المحفظة",
     "payoutDelay_one": "تأخير الصرف: ساعة واحدة.",
     "payoutDelay_other": "تأخير الصرف: {{count, number}} ساعة.",
     "offerStatus": "العرض: {{state}}",
@@ -306,9 +306,9 @@
     "lookingForADifferentAccountMessageOur": "تبحث عن حساب مختلف؟ راسل فريقنا بما تريد شراءه."
   },
   "filterPanel": {
-    "closeFilters": "إغلاق المرشحات",
+    "closeFilters": "إغلاق عوامل التصفية",
     "filterAccounts": "تصفية الحسابات",
-    "accountFilters": "مرشحات الحسابات"
+    "accountFilters": "عوامل تصفية الحسابات"
   },
   "listingMedia": {
     "moveUp": "نقل لأعلى",
@@ -345,7 +345,7 @@
   },
   "marketFilters": {
     "game": "اللعبة",
-    "accountFilters": "مرشحات الحسابات",
+    "accountFilters": "عوامل تصفية الحسابات",
     "searchAccounts": "البحث عن الحسابات",
     "accountRegion": "منطقة الحساب",
     "accountRank": "رتبة الحساب",
@@ -477,7 +477,7 @@
     "characteristicValue": "قيمة الخاصية {{value}}",
     "noAre": "لا توجد {{value}} بحالة {{value1}}.",
     "showing": "عرض {{value}} {{value1}}.",
-    "yourFiltersAreKept": "مرشحاتك محفوظة. {{value}}",
+    "yourFiltersAreKept": "عوامل التصفية الخاصة بك محفوظة. {{value}}",
     "sellerPayoutNotConfirmed": " لم تُؤكّد دفعة البائع بعد.",
     "confirmOwned": "أؤكد أن PLAYORA تملك هذا الحساب، وأنني راجعت كل حقل وصورة عامة وأزلت المعلومات الخاصة.",
     "confirmSeller": "راجعت كل حقل عام وصورة محددة، مع إذن بالنشر، وأزلت المعلومات الخاصة",
@@ -686,7 +686,7 @@
     "enterAWholeNumberFrom0To": "أدخل عددًا صحيحًا من 0 إلى 8,759 ساعة.",
     "enter18760HoursLaterThanThePayout": "أدخل من 1 إلى 8,760 ساعة، بعد فترة تأخير الصرف.",
     "enterAPositiveUSDBasePriceWith": "أدخل سعرًا أساسيًا موجبًا بالدولار الأمريكي بمنزلتين عشريتين كحد أقصى.",
-    "enterAPositiveQuotedNumberOfCrypto": "أدخل عددًا موجبًا لوحدات العملة الرقمية المسعّرة لكل USD.",
+    "enterAPositiveQuotedNumberOfCrypto": "أدخل عددًا موجبًا لوحدات العملة المشفرة المسعّرة لكل USD.",
     "enterTheActualConversionSource3200Characters": "أدخل مصدر التحويل الفعلي، من 3 إلى 200 حرف.",
     "useAConversionQuoteFromThePast": "استخدم سعر تحويل من آخر 24 ساعة.",
     "useALowerBasePriceWithinThe": "استخدم سعرًا أساسيًا أقل ضمن الحد المدعوم لإجمالي المشتري.",

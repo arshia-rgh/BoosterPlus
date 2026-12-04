@@ -10,7 +10,7 @@
     "goalRank": "目标段位",
     "currentStars": "当前星数",
     "goalStars": "目标星数",
-    "whereYouPlay": "游戏所在地",
+    "whereYouPlay": "游戏区服",
     "serverInRegion": "{{server}}（{{region}}）",
     "status": {
       "unavailable": "目前无法下单。",
@@ -43,7 +43,7 @@
     "theseSelectionsNeedAManualPriceReviewContinueToRequestAQuoteFromOurTeam": "您选的项目需要人工核价。请继续下一步，向我们索取报价。",
     "yourProvisionalPackageDiscountIsShownHereEligibilityIsCheckedAgainAtCheckout": "此套餐折扣为暂定，结账时会再次核对资格。",
     "yourProvisionalEstimateIsShownHereOurTeamConfirmsTheFinalQuoteBeforeYouPay": "此处显示您的暂定估价。付款前，我们的团队会确认最终报价。",
-    "selectionsCheckedReviewAndConsentBelowToSubmit": "选择已检查。请查看并接受下方条款后提交。",
+    "selectionsCheckedReviewAndConsentBelowToSubmit": "已检查您的选择。请查看并接受下方条款后提交。",
     "addYourDetailsThenContinue": "填好所需信息后再继续。",
     "chooseYourGoalToSeeAnEstimate": "选择目标以查看估价。",
     "yourPackage": "您的套餐",

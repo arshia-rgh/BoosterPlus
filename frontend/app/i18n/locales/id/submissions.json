@@ -218,7 +218,7 @@
     "originalRate": "{{amount}} dengan kurs pada perjanjian awal Anda.",
     "price": "Harga",
     "priceAndDiscount": "Harga dan diskon",
-    "proposalSummary": "Diskon {{discount}} {{ending}}. Usulan harga pembeli: {{price}}; pembayaran Anda akan menjadi {{payout}}. Dikirim {{date}}.",
+    "proposalSummary": "Diskon {{discount}} {{ending}}. Usulan harga pembeli: {{price}}; dana yang akan Anda terima: {{payout}}. Dikirim {{date}}.",
     "receiveAtAgreedRate": "Anda menerima {{amount}} dengan kurs dalam perjanjian. Pembeli melihat “{{discount}}” selama diskon berlaku.",
     "removeDiscount": "Hapus diskon?",
     "removeDiscount2": "Hapus diskon",

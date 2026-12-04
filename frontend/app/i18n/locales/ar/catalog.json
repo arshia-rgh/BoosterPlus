@@ -77,7 +77,7 @@
     "optionKey": "مفتاح الخيار",
     "optionLabel": "تسمية الخيار",
     "optionNumber": "الخيار {{number}}",
-    "optionOrderDefinesRankProgressionRepresentEach": "يحدد ترتيب الخيارات تدرج الرتب. مثّل كل تقسيم كمدخل؛ الوحدات هي النجوم أو النقاط اللازمة لاجتياز تلك المرحلة. تتيح قيمة البداية المطلقة للعملاء إدخال مجموع النجوم (مثلًا، تبدأ Honor عند 25 وتمتد 25 نجمة، فيدخل العملاء 25–49).",
+    "optionOrderDefinesRankProgressionRepresentEach": "يحدد ترتيب الخيارات تدرج الرتب. مثّل كل درجة كمدخل؛ الوحدات هي النجوم أو النقاط اللازمة لاجتياز تلك المرحلة. تتيح قيمة البداية المطلقة للعملاء إدخال مجموع النجوم (مثلًا، تبدأ Honor عند 25 وتمتد 25 نجمة، فيدخل العملاء 25–49).",
     "remove": "إزالة",
     "removeConditionValue": "إزالة قيمة الشرط {{number}}",
     "selectField": "اختر حقلًا",
@@ -102,12 +102,12 @@
     "chooseACustomService": "اختر خدمة مخصصة",
     "chooseYourCustomService": "اختر خدمة رفع تصنيف مخصصة",
     "closeServiceChoices": "إغلاق خيارات الخدمات",
-    "configureCustomBoost": "إعداد تعزيز مخصص",
-    "customBoosting": "تعزيز مخصص",
+    "configureCustomBoost": "إعداد رفع تصنيف مخصص",
+    "customBoosting": "رفع تصنيف مخصص",
     "yourGoalYourBoost": "حدّد الرتبة التي تريد الوصول إليها."
   },
   "deliveryHours": {
-    "agreedClock": "ساعات تقويمية تُحتسب بمجرد التحقق من الدفع وجاهزية تفاصيل التسليم والوصول المطلوبة.",
+    "agreedClock": "ساعات متصلة تُحتسب بمجرد التحقق من الدفع وجاهزية تفاصيل التسليم والوصول المطلوبة.",
     "requested": "المدة المطلوبة {{minimum}}–{{maximum}} ساعة",
     "requestedClock": "الساعات المنقضية المطلوبة بعد التحقق من الدفع وجاهزية معلومات التسليم أو الوصول المطلوبة. يؤكد عرض السعر النهائي الموعد المتفق عليه؛ وهذا الطلب ليس ضمانًا."
   },
@@ -165,7 +165,7 @@
     "saveRevisedRequest": "حفظ الطلب المعدّل",
     "selectionsCheckedNoOrderHasBeenCreated": "تم التحقق من الخيارات. لم يُنشأ أي طلب بعد.",
     "serviceSelections": "خيارات {{service}}",
-    "sharedFields": "بعد الدفع، يمكن للمعزّز المعيّن لك رؤية هذه الحقول: {{fields}}. يُطلب الوصول إلى اللعبة بشكل منفصل، وفقط عندما يلعب المعزّز على حسابك.",
+    "sharedFields": "بعد الدفع، يمكن للمعزّز المُسنَد إليك رؤية هذه الحقول: {{fields}}. يُطلب الوصول إلى اللعبة بشكل منفصل، وفقط عندما يلعب المعزّز على حسابك.",
     "shareOptionalEvidenceInTheOrderSMessages": "شارك الأدلة الاختيارية في رسائل الطلب بعد إرساله.",
     "staffWillQuote": "سيرسل فريقنا عرض سعر",
     "startOver": "البدء من جديد",
@@ -177,7 +177,7 @@
     "yourGoalSpoken": "هدفك: {{goal}}.",
     "editGoal": "تعديل الهدف",
     "whereAndWhen": "أين ومتى",
-    "moreAboutYourBoost": "المزيد عن تعزيزك",
+    "moreAboutYourBoost": "المزيد عن طلب رفع التصنيف",
     "chooseWhereYouPlay": "اختر أين تلعب.",
     "chooseAnOption": "اختر خيارًا.",
     "enterAValue": "أدخل قيمة.",
@@ -274,7 +274,7 @@
     "retryThisSection": "إعادة تحميل هذا القسم",
     "reviews": "المراجعات",
     "sectionaccounts": "حسابات {{game}}",
-    "sectionBoost": "تعزيز {{game}}",
+    "sectionBoost": "رفع التصنيف في {{game}}",
     "sectionnews": "أخبار {{game}}",
     "sectionReviews": "مراجعات {{game}}",
     "sectionsFor": "أقسام {{game}}",
@@ -310,7 +310,7 @@
   },
   "packageOverview": {
     "addTheDetailsYourBoosterNeeds": "أضف التفاصيل التي يحتاجها معزّزك.",
-    "assignmentDelivery": "تعيّن PLAYORA منفّذًا لرفع التصنيف. تتراوح مدة التسليم بالساعات بين {{minimum}} و{{maximum}}، ويبدأ حسابها بعد التحقق من الدفع وتوفّر الوصول المطلوب.",
+    "assignmentDelivery": "تُسند PLAYORA الطلب إلى معزّز. تتراوح مدة التسليم بالساعات بين {{minimum}} و{{maximum}}، ويبدأ حسابها بعد التحقق من الدفع وتوفّر الوصول المطلوب.",
     "availability": {
       "available": "متاح للطلب.",
       "checked": "يتم التحقق من التوفر عند الطلب.",
@@ -321,7 +321,7 @@
     "chooseYourPackageAndContinue": "اختر باقتك وتابع.",
     "continue": "متابعة",
     "deliveryHours": "{{minimum}}–{{maximum}} ساعة",
-    "elapsedCalendarHoursFromVerifiedPaymentAnd": "ساعات تقويمية تُحتسب من التحقق من الدفع بعد أن تصبح تفاصيل التسليم والوصول لديك جاهزة.",
+    "elapsedCalendarHoursFromVerifiedPaymentAnd": "ساعات متصلة تُحتسب من التحقق من الدفع بعد أن تصبح تفاصيل التسليم والوصول لديك جاهزة.",
     "followProgressAndMessagePLAYORAOnYour": "تابع التقدم وتواصل مع PLAYORA من صفحة طلبك.",
     "packageScope": "نطاق الباقة",
     "price": "السعر",
@@ -341,8 +341,8 @@
     "chooseAPackageServiceFirst": "اختر خدمة الباقة أولًا.",
     "chooseHowThisOfferUsesThisField": "اختر كيفية استخدام هذا الحقل في العرض",
     "compatibleDelivery": "اختر معلومات تسليم متوافقة مع المحتوى الثابت لهذه الباقة.",
-    "customBoost": "تحتاج شيئًا مختلفًا؟ اختر تعزيزًا مخصصًا.",
-    "customBoostLink": "تحتاج شيئًا مختلفًا؟ <link>اختر تعزيزًا مخصصًا</link>",
+    "customBoost": "تحتاج شيئًا مختلفًا؟ اختر رفع تصنيف مخصصًا.",
+    "customBoostLink": "تحتاج شيئًا مختلفًا؟ <link>اختر رفع تصنيف مخصصًا</link>",
     "customersMustProvideThisWhenItIs": "يجب على العملاء تقديم هذا الحقل عند ظهوره. يبقى محتوى الباقة وسعرها ثابتين.",
     "defineFixedContents": "تحديد المحتوى الثابت",
     "excludedFields": "الحقول المستبعدة",
@@ -396,10 +396,10 @@
   },
   "public": {
     "alwaysSupport": "دعم على مدار الساعة",
-    "boosting": "تعزيز المستوى",
-    "boostingIsCurrentlyUnavailable": "تعزيز المستوى غير متاح حاليًا",
+    "boosting": "رفع التصنيف",
+    "boostingIsCurrentlyUnavailable": "رفع التصنيف غير متاح حاليًا",
     "browseAllGames": "تصفح جميع الألعاب",
-    "buildACustomBoost": "أنشئ تعزيزًا مخصصًا",
+    "buildACustomBoost": "أنشئ طلب رفع تصنيف مخصص",
     "buildService": "أنشئ {{service}}",
     "chooseAService": "اختر خدمة",
     "chooseService": "اختر {{service}}",
@@ -413,19 +413,19 @@
       "boost": "{{amount}} خيار على الأقل",
       "shop": "{{amount}} عنصر على الأقل"
     },
-    "customBoost": "تعزيز مخصص",
-    "customBoosting": "تعزيز مخصص",
+    "customBoost": "رفع تصنيف مخصص",
+    "customBoosting": "رفع تصنيف مخصص",
     "fixedPackage": "باقة ثابتة",
     "gamePages": "صفحات الألعاب",
     "games": "الألعاب",
     "howItWorks": "كيف يعمل",
     "howPricingWorks": "كيفية التسعير",
     "nextGames": "الألعاب التالية",
-    "noCustomBoostingServicesArePublishedYet": "لا تتوفر تعزيزات مخصّصة بعد.",
+    "noCustomBoostingServicesArePublishedYet": "لا تتوفر خدمات رفع تصنيف مخصّصة بعد.",
     "noPackages": "لا توجد باقات حاليًا.",
-    "noPackagesCustom": "لا توجد باقات حاليًا. أنشئ تعزيزًا مخصصًا بدلًا من ذلك.",
+    "noPackagesCustom": "لا توجد باقات حاليًا. أنشئ طلب رفع تصنيف مخصص بدلًا من ذلك.",
     "noServicesArePublishedForThisGame": "لم تُنشر خدمات لهذه اللعبة بعد.",
-    "openBoosting": "افتح تعزيز المستوى",
+    "openBoosting": "افتح رفع التصنيف",
     "packages": "الباقات",
     "packageVariant": "خيار الباقة",
     "pickYourCurrentAndTargetRankSee": "اختر رتبتك الحالية والمستهدفة. شاهد التقدير أثناء الاختيار.",
@@ -438,12 +438,12 @@
     "thisPackageVariantIsUnavailableChooseA": "خيار الباقة هذا غير متاح. اختر خيارًا حاليًا وراجع سعره قبل المتابعة.",
     "thisServiceIsNotAcceptingNewRequests": "لا تقبل هذه الخدمة طلبات جديدة حاليًا. لا تزال طلباتك الحالية في حسابي.",
     "whatSIncluded": "ما المشمول",
-    "yourBoostDetails": "تفاصيل تعزيزك",
+    "yourBoostDetails": "تفاصيل طلب رفع التصنيف",
     "yourDeliveryDetails": "تفاصيل التسليم الخاصة بك",
     "yourGoalAndEstimate": "هدفك وتقديرك",
     "saleOnEstimates": "{{off}} على التقديرات",
     "saleOnQuotes": "{{off}} على عروض الأسعار",
-    "rankPair": "{{from}} ← {{to}}"
+    "rankPair": "من {{from}} إلى {{to}}"
   },
   "rankGoalFields": {
     "climb": "من {{from}}{{fromUnits}} إلى {{to}}{{toUnits}}.",
@@ -479,7 +479,7 @@
   },
   "services": {
     "accounts": "الحسابات",
-    "boost": "تعزيز المستوى",
+    "boost": "رفع التصنيف",
     "news": "الأخبار",
     "shop": "المتجر",
     "temporarilyUnavailable": "خدمات هذه اللعبة غير متاحة مؤقتًا."
@@ -538,7 +538,7 @@
   "serviceRows": {
     "line": {
       "boost": "باقات ثابتة، أو صعود مخصّص إلى الرتبة التي تريدها.",
-      "shop": "الماسات والبطاقات وعناصر أخرى داخل اللعبة.",
+      "shop": "الألماس والبطاقات وعناصر أخرى داخل اللعبة.",
       "accounts": "حسابات راجعها فريقنا، أو بِع حسابك.",
       "news": "ملاحظات التحديثات والأخبار والأدلة."
     }
@@ -561,12 +561,12 @@
     "to": "إلى",
     "addStarsFor": "{{rank}} · أضف نجومك الحالية",
     "setGoalTo": "اجعل الهدف {{rank}}",
-    "currentDivision": "التقسيم الحالي",
-    "goalDivision": "التقسيم المستهدف",
-    "lowerCurrentDivision": "خفض التقسيم الحالي",
-    "lowerGoalDivision": "خفض التقسيم المستهدف",
-    "raiseCurrentDivision": "رفع التقسيم الحالي",
-    "raiseGoalDivision": "رفع التقسيم المستهدف"
+    "currentDivision": "الدرجة الحالية",
+    "goalDivision": "الدرجة المستهدفة",
+    "lowerCurrentDivision": "خفض الدرجة الحالية",
+    "lowerGoalDivision": "خفض الدرجة المستهدفة",
+    "raiseCurrentDivision": "رفع الدرجة الحالية",
+    "raiseGoalDivision": "رفع الدرجة المستهدفة"
   },
   "rankSheet": {
     "yourCurrentRank": "رتبتك الحالية",
@@ -579,9 +579,9 @@
     "otherNotListed": "آخر / غير مدرج"
   },
   "featuredPlate": {
-    "skins": "أزياء",
+    "skins": "مظاهر",
     "kind": {
-      "package": "باقة تعزيز",
+      "package": "باقة رفع تصنيف",
       "account": "حساب",
       "news": "أخبار",
       "shop": "عنصر داخل اللعبة"

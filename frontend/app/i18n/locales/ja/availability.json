@@ -34,7 +34,7 @@
   "unsubscribe": {
     "stopPackageAvailabilityEmails": "パッケージの受付再開メールを停止",
     "checkingThisUnsubscribeLink": "配信停止リンクを確認中…",
-    "confirmToStopEmailsForThePackage": "このリンクのパッケージに関する在庫通知メールを停止するには確認してください。注文の更新メールには影響しません。",
+    "confirmToStopEmailsForThePackage": "このリンクのパッケージに関する空き状況の通知メールを停止するには、確認してください。注文の更新メールには影響しません。",
     "stopTheseAvailabilityEmails": "この受付再開メールを停止",
     "theseAvailabilityEmailsAreStoppedAnEmail": "このパッケージの受付に関する通知メールは配信停止しました。すでに送信中のメールは届く場合があります。",
     "thisLinkIsNoLongerCurrentOr": "このリンクは期限切れか、すでに使用されています。",

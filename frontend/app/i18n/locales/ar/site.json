@@ -15,7 +15,7 @@
     "linkNotAvailableYet": "الرابط غير متاح بعد",
     "canTSignIn": "لا يمكنك تسجيل الدخول؟",
     "emailUsWithAShortDescriptionOf": "راسلنا بوصف موجز للمشكلة، من بريد حسابك إن أمكن. لا تُضمّن كلمات مرور أو رموز المصادقة أو رموز الاسترداد مطلقًا.",
-    "emailForAccountAccess": "مراسلة البريد لاستعادة الوصول إلى الحساب"
+    "emailForAccountAccess": "راسلنا بشأن الوصول إلى حسابك"
   },
   "contentFields": {
     "newQuestion": "سؤال جديد",
@@ -48,11 +48,11 @@
     "internalOfferingPath": "المسار الداخلي للعرض",
     "removeOffering": "إزالة العرض {{index}}",
     "addFeaturedOffering": "إضافة عرض مميز",
-    "enterEveryPeriodExplicitlyTheseAreMinimum": "أدخل كل مدة صراحةً. هذه هي الحدود الدنيا للأيام بعد أحدث سجل ذي صلة قبل محو الملف الشخصي. تمنع السجلات التجارية النشطة الحذف دائمًا. تُحفظ الاتفاقات المالية وإثباتات النقل والنزاعات وسجل التدقيق. يتبع محو النسخ الاحتياطية السياسة المدخلة أدناه.",
+    "enterEveryPeriodExplicitlyTheseAreMinimum": "أدخل كل مدة صراحةً. هذه هي الحدود الدنيا للأيام بعد أحدث سجل ذي صلة قبل محو الملف الشخصي. تمنع السجلات التجارية النشطة الحذف دائمًا. تُحفظ الاتفاقات المالية وأدلة التحويلات وأدلة النزاعات وسجل التدقيق. يتبع محو النسخ الاحتياطية السياسة المدخلة أدناه.",
     "financialRecords": "السجلات المالية",
     "closedDisputes": "النزاعات المغلقة",
     "securityAuditHistory": "سجل تدقيق الأمان",
-    "resolvedOrdinarySupport": "الدعم العادي المحلول",
+    "resolvedOrdinarySupport": "طلبات الدعم العادية المحلولة",
     "gracePeriodAfterRequest": "فترة السماح بعد الطلب",
     "daysLabel": "{{label}} (أيام)",
     "customerFacingRetentionAndRetainedEvidencePolicy": "سياسة الاحتفاظ بالبيانات والأدلة المعروضة للعميل",
@@ -130,7 +130,7 @@
     "noneConfigured": "لم يُضبط شيء",
     "readableSavedContent": "المحتوى المحفوظ القابل للقراءة",
     "draft": "مسودة {{version}}",
-    "savedRevision": "المراجعة المحفوظة {{version}}. تُعرض القيم أدناه كنص؛ يستخدم النشر هذا المحتوى المحفوظ نفسه."
+    "savedRevision": "النسخة المحفوظة {{version}}. تُعرض القيم أدناه كنص؛ يستخدم النشر هذا المحتوى المحفوظ نفسه."
   },
   "discoveryFields": {
     "terms": "الشروط",
@@ -151,7 +151,7 @@
     "cookies": "ملفات تعريف الارتباط",
     "complaints": "الشكاوى",
     "policySections": "أقسام السياسة",
-    "optionalStructuredSectionsArePartOfThis": "الأقسام المنظمة الاختيارية جزء من هذه المراجعة القانونية غير القابلة للتغيير. احتفظ بالاتفاق الكامل أعلاه. لا يعيد النشر كتابة الإصدار الذي قبله العميل سابقًا. أدخل سياسة معتمدة؛ لا يُنشأ نص قانوني هنا.",
+    "optionalStructuredSectionsArePartOfThis": "الأقسام المنظمة الاختيارية جزء من هذه النسخة القانونية غير القابلة للتغيير. احتفظ بالاتفاق الكامل أعلاه. لا يعيد النشر كتابة الإصدار الذي قبله العميل سابقًا. أدخل سياسة معتمدة؛ لا يُنشأ نص قانوني هنا.",
     "sectionNumber": "قسم السياسة {{index}}",
     "policyKind": "نوع السياسة",
     "policySectionTitle": "عنوان قسم السياسة",
@@ -183,11 +183,11 @@
     "keepEditingContent": "متابعة تحرير المحتوى",
     "discardContentDraftAndLeave": "تجاهل مسودة المحتوى والمغادرة",
     "content": "المحتوى",
-    "savedRevision": "{{kind}} · المراجعة المحفوظة {{version}}",
+    "savedRevision": "{{kind}} · النسخة المحفوظة {{version}}",
     "write": "كتابة",
     "previewPublish": "معاينة ونشر",
     "checkCurrentDraft": "التحقق من المسودة الحالية",
-    "aNewerSavedRevisionIsAvailableYour": "تتوفر مراجعة محفوظة أحدث. تغييراتك المحلية ما زالت هنا. راجعها قبل تجاهلها.",
+    "aNewerSavedRevisionIsAvailableYour": "تتوفر نسخة محفوظة أحدث. تغييراتك المحلية ما زالت هنا. راجعها قبل تجاهلها.",
     "latestSavedDraftLoadedLocalChangesDiscarded": "حُمّلت أحدث مسودة محفوظة؛ وتُجاهلت التغييرات المحلية.",
     "discardLocalChangesAndLoadLatestDraft": "تجاهل التغييرات المحلية وتحميل أحدث مسودة",
     "savePrivateDraft": "حفظ مسودة خاصة",
@@ -233,7 +233,7 @@
       "paying": {
         "title": "الدفع",
         "lead": "تدفع بالدولار الأمريكي من محفظة PLAYORA.",
-        "point1": "اشحن محفظتك بالعملات الرقمية عبر NOWPayments.",
+        "point1": "اشحن محفظتك بالعملات المشفرة عبر NOWPayments.",
         "point2": "بعد تأكيد الشحن، ادفع للطلبات من رصيدك المتاح.",
         "point3": "تابع كل دفعة في محفظتك واطلب السحب منها."
       },
@@ -288,7 +288,7 @@
   "policyText": {
     "contentsTitle": "المحتويات",
     "jumpToAPolicySection": "الانتقال إلى قسم من السياسة",
-    "contents_zero": "المحتويات · لا أقسام ({{countLabel}})",
+    "contents_zero": "المحتويات · عدد الأقسام: {{countLabel}}",
     "contents_one": "المحتويات · عدد الأقسام: {{countLabel}}",
     "contents_two": "المحتويات · عدد الأقسام: {{countLabel}}",
     "contents_few": "المحتويات · {{countLabel}} أقسام",

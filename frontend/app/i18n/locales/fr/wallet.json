@@ -7,7 +7,7 @@
     "eligibleCategories": "Catégories admissibles",
     "grantSpendingCredit": "Accorder du crédit d’achat",
     "aCreditRequestNeedsReviewOpenIt": "Une demande de crédit doit être vérifiée. Ouvrez-la pour consulter le résultat enregistré.",
-    "anEarlierRequestIsSavedCheckThis": "Une demande antérieure est enregistrée. Vérifiez cette même demande pour retrouver son résultat ; le montant et les catégories restent inchangés.",
+    "anEarlierRequestIsSavedCheckThis": "Une demande antérieure est enregistrée. Vérifiez cette même demande pour retrouver son résultat ; le montant et les catégories restent inchangés.",
     "sharedSpendingCreditAmount": "Montant partagé du crédit d’achat",
     "internalReason": "Motif interne",
     "enterAtLeast10CharactersThisReason": "Saisissez au moins 10 caractères. Ce motif est enregistré pour le personnel.",
@@ -84,7 +84,7 @@
     "weCouldnTLoadTheWalletTerms": "Impossible de charger les conditions du portefeuille."
   },
   "booster": {
-    "yourEarningsWallet": "Votre portefeuille de revenus",
+    "yourEarningsWallet": "Votre portefeuille de gains",
     "loading": "Chargement…",
     "unavailable": "Indisponible",
     "heldForWithdrawals": "Réservé aux retraits",
@@ -137,11 +137,11 @@
     "historicalWalletActivity": "Activité historique du portefeuille",
     "balanceAndReference": "Solde et référence",
     "viewReceipt": "Voir le reçu",
-    "walletReference": "Référence du portefeuille : {{id}}",
+    "walletReference": "Référence du portefeuille : {{id}}",
     "cash2": "<money>{{value}}</money> en fonds",
     "spendingCredit2": "<money>{{value}}</money> en crédit d’achat",
     "withdrawalHold2": "<money>{{value}}</money> en réserve de retrait",
-    "sourceReference": "Référence source : <code/>",
+    "sourceReference": "Référence source : <code/>",
     "viewFullReceiptFor": "Voir le reçu complet pour {{value}}",
     "forCategories": "<amount/> · Pour {{categories}}"
   },
@@ -170,7 +170,7 @@
     "tickThisToAcceptTheFundingTerms": "Cochez cette case pour accepter les conditions de financement avant de continuer.",
     "yourAvailableBalanceChangedReviewTheAmount": "Votre solde disponible a changé. Vérifiez le montant et réessayez.",
     "withdrawFunds": "Retirer des fonds",
-    "topUpFunds": "Ajouter des fonds",
+    "topUpFunds": "Recharger",
     "withdrawalAmount": "Montant du retrait",
     "withdrawalAddress": "Adresse de retrait",
     "reviewYourWithdrawal": "Vérifier votre retrait",
@@ -210,7 +210,7 @@
     "boosting": "Boosting",
     "unavailable": "Indisponible",
     "loading": "Chargement…",
-    "cash2": "<detail/> en espèces <content/>",
+    "cash2": "<detail/> en fonds <content/>",
     "creditLabel": "crédit",
     "topUp": "Recharger",
     "availableCash": "Fonds disponibles",
@@ -284,7 +284,7 @@
     "releasedHolds": "Réserves libérées",
     "ratePaysProcessingFee": "Taux {{value}} · Frais de traitement payés par {{value1}}",
     "topUpAcceptedSettings": "Rechargement {{id}} · Paramètres acceptés {{settingsVersion}}",
-    "internalReason": "Motif interne : {{reason}}",
+    "internalReason": "Motif interne : {{reason}}",
     "recordedBy": "Enregistré par {{actorId}}",
     "showingTheSelectedDeposit": "Affichage du dépôt sélectionné. <link/>"
   },
@@ -310,7 +310,7 @@
     "minimumWithdrawal": "Retrait minimum",
     "refreshSettings": "Actualiser les paramètres",
     "takeOverThisHeldRequest": "Reprendre cette demande réservée",
-    "availableOnlyIfTheAssignedStaffMember": "Disponible uniquement si le membre du personnel assigné a perdu l’accès. Vérifiez les transferts déjà envoyés, y compris les transactions en attente. Les fonds demandés restent réservés.",
+    "availableOnlyIfTheAssignedStaffMember": "Disponible uniquement si le membre du personnel attribué a perdu l’accès. Vérifiez les transferts déjà envoyés, y compris les transactions en attente. Les fonds demandés restent réservés.",
     "reasonForTakeover": "Motif de la reprise",
     "iCheckedThePreviousStaffMemberSTransfer": "J’ai vérifié les transferts et les envois en attente du membre du personnel précédent",
     "cancelTakeover": "Annuler la reprise",
@@ -351,7 +351,7 @@
     "enterTheReasonTheCustomerShouldSee": "Saisissez le motif que le client doit voir.",
     "walletHolder": "Titulaire du portefeuille",
     "awaitingStaff": "En attente du personnel",
-    "assignedToYou": "Assigné à vous",
+    "assignedToYou": "Attribué à vous",
     "claimedProcessing": "Pris en charge / en traitement",
     "transferSent": "Transfert envoyé",
     "failedHoldReleased": "Échec · Réserve libérée",
@@ -386,7 +386,7 @@
     "reviewWithdrawal2": "Vérifier le retrait de {{amount}}",
     "enterLocalTimeIn": "Saisissez l’heure locale de {{timeZone}}.",
     "you": "vous",
-    "assignedTo": "Assigné à {{person}}",
+    "assignedTo": "Attribué à {{person}}",
     "booster": "booster",
     "customerNoun": "client",
     "loadingWithdrawalRequests": "Chargement des demandes de retrait…",
@@ -456,7 +456,7 @@
     "legacy_seller_payout": "Produit de la vente du compte"
   },
   "page": {
-    "contactSupport": "Contacter le support",
+    "contactSupport": "Contacter l’assistance",
     "availableCash": "Fonds disponibles",
     "heldForWithdrawals": "Réservé aux retraits",
     "viewCreditGrant": "Voir le crédit accordé",
@@ -499,7 +499,7 @@
     "spendingAndWithdrawalsArePausedWhileFinance": "Les paiements et les retraits sont suspendus pendant que notre équipe examine un paiement. <link/>",
     "payForItFromYour": "<link/> · Payez depuis votre portefeuille sur cette page.",
     "forNoExpiryCannotBe": "Pour {{value}} · Sans expiration · Non retirable",
-    "weCantFindThisRequestInYourWallet": "Nous ne trouvons pas cette demande dans votre portefeuille. Contactez le support en indiquant sa référence."
+    "weCantFindThisRequestInYourWallet": "Nous ne trouvons pas cette demande dans votre portefeuille. Contactez l’assistance en indiquant sa référence."
   },
   "actions": {
     "topUp": "Recharger",
@@ -514,7 +514,7 @@
     "loadingThisCreditReceipt": "Chargement du reçu de crédit…",
     "checkThisCreditReceiptAgain": "Vérifier ce reçu de crédit à nouveau",
     "forOneSharedAmountAcrossThese": "Pour {{value}}. Un montant unique partagé entre ces catégories.",
-    "grantReference": "Référence de l’attribution : {{id}}",
+    "grantReference": "Référence de l’attribution : {{id}}",
     "addedAt": "Ajouté le <time/>"
   },
   "sourceTitles": {
@@ -539,9 +539,9 @@
     "seller": "Versement approuvé par l’équipe pour régler la somme qui vous est due en tant que vendeur selon l’accord que vous avez accepté.",
     "booster": "Gains convenus débloqués après une décision distincte du personnel.",
     "topup": "Financement vérifié crédité aux fonds disponibles.",
-    "held": "Fonds réservés pour votre retrait ; ils ne peuvent pas être dépensés pendant la réserve.",
-    "released": "Retrait échoué ; les fonds réservés sont à nouveau disponibles.",
+    "held": "Fonds réservés pour votre retrait ; ils ne peuvent pas être dépensés pendant la réserve.",
+    "released": "Retrait échoué ; les fonds réservés sont à nouveau disponibles.",
     "completed": "Le personnel a enregistré le transfert terminé et utilisé la réserve existante.",
-    "restricted": "Crédit d’achat restreint ; non retirable."
+    "restricted": "Crédit d’achat restreint ; non retirable."
   }
 }

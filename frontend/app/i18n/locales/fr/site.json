@@ -5,7 +5,7 @@
     "email": "E-mail",
     "backToPLAYORA": "Retour à PLAYORA",
     "aQuestionBeforeYouStartHelpWith": "Une question avant de commencer, de l’aide pour une commande ou un problème de connexion.",
-    "supportHours": "Horaires de l’assistance : {{hours}}",
+    "supportHours": "Horaires de l’assistance : {{hours}}",
     "orderQuestionsSharedProofAndRepliesFrom": "Les questions sur vos commandes, les preuves partagées et les réponses de l’équipe restent réunies dans vos messages privés.",
     "goToYourMessages": "Accéder à vos messages",
     "ifYouReNotSignedInYouLlSign": "Si vous devez vous connecter, vos messages s’ouvriront après la connexion.",
@@ -13,7 +13,7 @@
     "openChannel": "Ouvrir PLAYORA sur {{name}} (nouvel onglet)",
     "opensInANewTab": "S’ouvre dans un nouvel onglet",
     "linkNotAvailableYet": "Lien pas encore disponible",
-    "canTSignIn": "Impossible de vous connecter ?",
+    "canTSignIn": "Impossible de vous connecter ?",
     "emailUsWithAShortDescriptionOf": "Écrivez-nous une brève description du problème, depuis l’adresse de votre compte si possible. N’incluez jamais de mots de passe, de codes d’authentification ou de récupération.",
     "emailForAccountAccess": "Écrire pour l’accès au compte"
   },
@@ -77,7 +77,7 @@
     "title": "Titre",
     "enabled": "Activé",
     "headline": "Titre principal",
-    "legal": "Mentions légales",
+    "legal": "Juridique",
     "retention": "Conservation",
     "accent": "Accent",
     "description": "Description",
@@ -130,7 +130,7 @@
     "noneConfigured": "Aucun élément configuré",
     "readableSavedContent": "Contenu enregistré lisible",
     "draft": "Brouillon {{version}}",
-    "savedRevision": "Révision enregistrée {{version}}. Les valeurs ci-dessous sont affichées en texte ; la publication utilise exactement ce contenu enregistré."
+    "savedRevision": "Révision enregistrée {{version}}. Les valeurs ci-dessous sont affichées en texte ; la publication utilise exactement ce contenu enregistré."
   },
   "discoveryFields": {
     "terms": "Conditions",
@@ -140,7 +140,7 @@
     "sectionTitleAndIntroduction": "Titre et introduction de la section",
     "homepageServiceIntroductions": "Présentations des services de la page d’accueil",
     "serviceIntroductions": "Présentations des services",
-    "homepageSectionsAppearInThisOrderBoost": "Les sections de la page d’accueil apparaissent dans cet ordre : Boost, Comptes, Boutique, Paiement, Actualités. Chaque section mène au choix du jeu. Le texte reste privé jusqu’à sa publication.",
+    "homepageSectionsAppearInThisOrderBoost": "Les sections de la page d’accueil apparaissent dans cet ordre : Boost, Comptes, Boutique, Paiement, Actualités. Chaque section mène au choix du jeu. Le texte reste privé jusqu’à sa publication.",
     "useReviewedServiceIntroductions": "Utiliser les présentations de services vérifiées",
     "sectionTitle": "Titre de la section {{section}}",
     "upTo100Characters": "Jusqu’à 100 caractères.",
@@ -151,7 +151,7 @@
     "cookies": "Cookies",
     "complaints": "Réclamations",
     "policySections": "Sections de la politique",
-    "optionalStructuredSectionsArePartOfThis": "Les sections structurées facultatives font partie de cette révision juridique immuable. Conservez l’accord complet ci-dessus. La publication ne réécrit pas la version déjà acceptée par un client. Saisissez une politique approuvée ; aucun texte juridique n’est généré ici.",
+    "optionalStructuredSectionsArePartOfThis": "Les sections structurées facultatives font partie de cette révision juridique immuable. Conservez l’accord complet ci-dessus. La publication ne réécrit pas la version déjà acceptée par un client. Saisissez une politique approuvée ; aucun texte juridique n’est généré ici.",
     "sectionNumber": "Section de politique {{index}}",
     "policyKind": "Type de politique",
     "policySectionTitle": "Titre de la section de politique",
@@ -178,7 +178,7 @@
     "contentIsUnavailable": "Le contenu est indisponible.",
     "retryContent": "Réessayer le contenu",
     "reviewedContentPublished": "Contenu vérifié publié.",
-    "keepYourContentDraft": "Conserver votre brouillon de contenu ?",
+    "keepYourContentDraft": "Conserver votre brouillon de contenu ?",
     "changingEditorsOrLeavingDiscardsUnsavedContent": "Changer d’éditeur ou quitter abandonne le contenu non enregistré.",
     "keepEditingContent": "Continuer la modification",
     "discardContentDraftAndLeave": "Abandonner le brouillon et quitter",
@@ -188,10 +188,10 @@
     "previewPublish": "Aperçu et publication",
     "checkCurrentDraft": "Vérifier le brouillon actuel",
     "aNewerSavedRevisionIsAvailableYour": "Une révision enregistrée plus récente est disponible. Vos modifications locales sont toujours là. Vérifiez-les avant de les abandonner.",
-    "latestSavedDraftLoadedLocalChangesDiscarded": "Dernier brouillon enregistré chargé ; modifications locales abandonnées.",
+    "latestSavedDraftLoadedLocalChangesDiscarded": "Dernier brouillon enregistré chargé ; modifications locales abandonnées.",
     "discardLocalChangesAndLoadLatestDraft": "Abandonner les modifications locales et charger le dernier brouillon",
     "savePrivateDraft": "Enregistrer le brouillon privé",
-    "checkTheCurrentDraftBeforeSavingYourChanges": "Vérifiez le brouillon actuel avant d’enregistrer ; vos modifications restent ici.",
+    "checkTheCurrentDraftBeforeSavingYourChanges": "Vérifiez le brouillon actuel avant d’enregistrer ; vos modifications restent ici.",
     "reviewSavedRevision": "Vérifier la révision enregistrée",
     "unsavedChangesAreNotInThisPreview": "Les modifications non enregistrées ne figurent pas dans cet aperçu. Revenez à Rédiger et enregistrez-les d’abord.",
     "publishThisExactSavedRevision": "Publier cette révision enregistrée exacte",
@@ -224,7 +224,7 @@
   "howItWorks": {
     "sections": {
       "selling": {
-        "title": "Ventes",
+        "title": "Vendre",
         "lead": "La vente d’un compte commence par un examen privé réalisé par l’équipe PLAYORA.",
         "point1": "Soumettez le compte en privé avec les informations et médias demandés.",
         "point2": "Notre équipe l’examine et envoie une offre précisant le prix, les frais et le calendrier de paiement.",
@@ -233,7 +233,7 @@
       "paying": {
         "title": "Payer",
         "lead": "Vous payez en USD depuis votre portefeuille PLAYORA.",
-        "point1": "Alimentez votre portefeuille en crypto via NOWPayments.",
+        "point1": "Rechargez votre portefeuille en crypto via NOWPayments.",
         "point2": "Une fois le rechargement confirmé, payez vos commandes avec votre solde disponible.",
         "point3": "Suivez chaque paiement dans votre portefeuille et demandez-y un retrait."
       },
@@ -255,7 +255,7 @@
     "howPLAYORAWorks": "Comment fonctionne PLAYORA",
     "chooseYourGameReviewTheDetailsAnd": "Chaque service présente ses conditions avant que vous vous engagiez. Voici comment acheter, payer ou vendre.",
     "privateQuestions": "Utilisez les messages de votre compte pour les questions privées sur vos commandes.",
-    "emailLabel": "E-mail :",
+    "emailLabel": "E-mail :",
     "chooseYourGame": "Choisissez votre jeu",
     "termsAndPolicies": "Conditions et politiques",
     "howBuyingWorks": "Comment acheter"
@@ -268,19 +268,19 @@
     "accountTerms": "Conditions du compte",
     "developmentPreviewAccountTerms": "Aperçu de développement des conditions du compte",
     "accountTermsAndPrivacy": "Conditions du compte et confidentialité",
-    "version": "Version : {{version}}",
+    "version": "Version : {{version}}",
     "printThisPolicy": "Imprimer cette politique",
     "requestedVersion": "Vous lisez la version demandée de l’accord. <current>Lire la version actuellement publiée</current>. Consulter une version plus récente ne modifie pas l’accord que vous avez accepté.",
     "policyContents": "Sommaire de la politique"
   },
   "policyError": {
-    "contactSupport": "Contacter le support",
+    "contactSupport": "Contacter l’assistance",
     "termsAndPolicies": "Conditions et politiques",
     "policyUnavailablePLAYORA": "Politique indisponible — PLAYORA",
     "thisPolicyIsUnavailable": "Cette politique n’est pas disponible",
     "thisSectionIsNotPublishedInTheRequested": "Cette section ne figure pas dans la version demandée, ou le lien est incorrect.",
     "weCouldNotLoadTheRequestedPolicyPlease": "Nous n’avons pas pu charger cette politique. Réessayez. Nous n’en affichons pas une autre à sa place.",
-    "requestedVersion": "Version demandée : {{version}}",
+    "requestedVersion": "Version demandée : {{version}}",
     "retryThisPolicy": "Réessayer",
     "currentPolicy": "Politique actuelle",
     "allTermsPolicies": "Toutes les conditions et politiques"

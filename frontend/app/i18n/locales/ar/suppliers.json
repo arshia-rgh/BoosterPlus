@@ -196,7 +196,7 @@
     "theProductOrImportChangedReloadAnd": "تغيّر المنتج أو الاستيراد. أعد تحميل المصادر الحالية وراجعها قبل الحفظ مجددًا.",
     "reviewedProductIdentity": "هوية المنتج المُراجعة",
     "theSavedBenefitAndConditionsAreLocked": "المحتوى المقدّم والشروط المحفوظة مقفلة. اختلاف المحتوى يتطلب منتجًا آخر.",
-    "useConfirmedProductFactsTitlesOrDiamond": "استخدم حقائق المنتج المؤكدة. العناوين أو عدد الماسات وحدهما لا يثبتان تطابق الإصدار أو المكافأة أو المنطقة.",
+    "useConfirmedProductFactsTitlesOrDiamond": "استخدم حقائق المنتج المؤكدة. العناوين أو عدد الألماس وحدهما لا يثبتان تطابق الإصدار أو المكافأة أو المنطقة.",
     "chooseDelivery": "اختر طريقة التسليم",
     "accountSignIn": "تسجيل الدخول إلى الحساب",
     "sourceRequirementsNeedAttention": "متطلبات المصدر تحتاج إلى انتباه",
@@ -239,7 +239,7 @@
     "adminSignIn": "تسجيل دخول الإدارة",
     "shopProducts": "منتجات المتجر",
     "search": "بحث",
-    "clearFilters": "مسح المرشحات",
+    "clearFilters": "مسح عوامل التصفية",
     "firstProducts": "المنتجات الأولى",
     "cancelImport": "إلغاء الاستيراد",
     "needsReview": "يحتاج إلى مراجعة",
@@ -335,7 +335,7 @@
     "importCompleteProductsAndOffersNothingWas": "اكتمل الاستيراد: {{value}} منتج و{{value1}} عرض. لم يُنشر شيء.",
     "productsProcessed": "{{value}} · تمت معالجة {{value1}} منتج",
     "connectionSettings": "إعدادات الاتصال",
-    "moreFilters": "المزيد من المرشحات"
+    "moreFilters": "المزيد من عوامل التصفية"
   },
   "automation": {
     "shopProducts": "منتجات المتجر",
@@ -465,7 +465,7 @@
     "fazercards-production": "FazerCards · فعلي"
   },
   "templateKinds": {
-    "diamonds": "ماسات",
+    "diamonds": "ألماس",
     "weekly_pass": "بطاقات أسبوعية",
     "twilight_pass": "بطاقات Twilight",
     "code": "رموز رقمية"

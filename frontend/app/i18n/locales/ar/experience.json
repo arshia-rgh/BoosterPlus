@@ -10,7 +10,7 @@
     "goalRank": "الرتبة المستهدفة",
     "currentStars": "النجوم الحالية",
     "goalStars": "النجوم المستهدفة",
-    "whereYouPlay": "مكان لعبك",
+    "whereYouPlay": "أين تلعب",
     "serverInRegion": "{{server}} ({{region}})",
     "status": {
       "unavailable": "غير متاح للطلب حاليًا.",

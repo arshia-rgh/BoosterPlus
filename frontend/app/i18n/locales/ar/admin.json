@@ -58,15 +58,15 @@
     "filterStaff": "تصفية الموظفين",
     "accessName": "الوصول: {{name}}",
     "missing": "هذا الشخص ليس في الصفحة الحالية. غيّر البحث أو الصفحة للعثور عليه.",
-    "authenticatorOn": "المصادقة مفعّلة",
-    "authenticatorOff": "المصادقة غير مفعّلة"
+    "authenticatorOn": "تطبيق المصادقة مفعّل",
+    "authenticatorOff": "تطبيق المصادقة غير مفعّل"
   },
   "directoryFilters": {
     "filterThisList": "تصفية هذه القائمة"
   },
   "governance": {
     "auditRecoveryReview": "مراجعة التدقيق والاسترداد",
-    "ownerOnlyEvidenceAndAccountRecoveryAuditFilters": "أدلة واسترداد حسابات للمالك فقط. تطابق مرشحات التدقيق المعرّفات الدقيقة؛ تشمل التواريخ يوم UTC كاملًا.",
+    "ownerOnlyEvidenceAndAccountRecoveryAuditFilters": "أدلة واسترداد حسابات للمالك فقط. تطابق عوامل تصفية التدقيق المعرّفات الدقيقة؛ تشمل التواريخ يوم UTC كاملًا.",
     "ifThisActionNeedsFreshVerificationConfirm": "إذا تطلب الإجراء تحققًا حديثًا، فأكده في مربع الحوار هنا.",
     "filterAudit": "تصفية التدقيق",
     "refreshAudit": "تحديث التدقيق",
@@ -126,7 +126,7 @@
     "moduleCount_two": "عدد الوحدات: {{countLabel}}",
     "moduleCount_few": "عدد الوحدات: {{countLabel}}",
     "moduleCount_many": "عدد الوحدات: {{countLabel}}",
-    "editingNeedsALargerScreen": "يتطلب التحرير شاشة أكبر.",
+    "editingNeedsALargerScreen": "يتطلب التعديل شاشة أكبر.",
     "openThisPageOnAComputer": "افتح هذه الصفحة على جهاز كمبيوتر لإجراء التغييرات."
   },
   "staffInvitation": {
@@ -186,7 +186,7 @@
     "removeUpload": "إزالة الملف المرفوع…",
     "retryScan": "إعادة محاولة الفحص…",
     "noMatchingMedia": "لا توجد وسائط مطابقة",
-    "changeTheAccountOrStatusFilter": "غيّر مرشح الحساب أو الحالة.",
+    "changeTheAccountOrStatusFilter": "غيّر عامل تصفية الحساب أو الحالة.",
     "unattachedUpload": "ملف مرفوع غير مرفق",
     "subscription": "اشتراك",
     "customer": "العميل",
@@ -197,7 +197,7 @@
     "customerWallet": "محفظة العميل",
     "suppressEmails": "إيقاف الرسائل…",
     "noMatchingSubscriptions": "لا توجد اشتراكات مطابقة",
-    "changeTheCustomerOrStatusFilter": "غيّر مرشح العميل أو الحالة.",
+    "changeTheCustomerOrStatusFilter": "غيّر عامل تصفية العميل أو الحالة.",
     "allStatuses": "كل الحالات",
     "enterACompleteAccountIDOrLeaveItBlankForAllAccounts": "أدخل معرّف حساب كاملًا، أو اتركه فارغًا لجميع الحسابات.",
     "name": "الاسم",
@@ -326,7 +326,7 @@
   },
   "search": {
     "keywords1": "الرئيسية",
-    "keywords2": "طلبات قائمة تعزيز",
+    "keywords2": "طلبات قائمة رفع التصنيف",
     "keywords3": "دعم صندوق محادثات دردشة",
     "keywords4": "تقويم موظفين جلسات جدول",
     "keywords5": "إشعارات",
@@ -336,7 +336,7 @@
     "keywords9": "طلبات بائعين",
     "keywords10": "متجر طلبات تسليم قائمة تنفيذ",
     "keywords11": "مورد كتالوج مكتبة توجيه أتمتة",
-    "keywords12": "قوائم حسابات",
+    "keywords12": "إعلانات الحسابات",
     "keywords13": "حسابات مبيعات بائعين",
     "keywords14": "مدفوعات سحب إيداع محافظ صرف أرباح سياسة مطابقة",
     "keywords15": "استرداد مراجعات قضايا",

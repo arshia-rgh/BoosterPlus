@@ -14,8 +14,8 @@
     "opensInANewTab": "在新标签页中打开",
     "linkNotAvailableYet": "链接暂不可用",
     "canTSignIn": "无法登录？",
-    "emailUsWithAShortDescriptionOf": "请发送邮件简述问题，尽可能使用账号绑定邮箱。切勿包含密码、验证器代码或恢复码。",
-    "emailForAccountAccess": "通过邮件咨询账号访问问题"
+    "emailUsWithAShortDescriptionOf": "请发送邮件简述问题，尽量使用您的账户邮箱。切勿包含密码、身份验证器代码或恢复码。",
+    "emailForAccountAccess": "账户登录问题请发邮件"
   },
   "contentFields": {
     "newQuestion": "新问题",
@@ -62,11 +62,11 @@
     "plainTextOnlySignInLinksUnsubscribeLinks": "仅限纯文本。登录链接、退订链接、同意检查和供应警告仍为必需。身份验证邮件单独处理。",
     "activityEmailSubject": "动态邮件主题",
     "activityEmailIntroduction": "动态邮件简介",
-    "availabilityEmailSubject": "供应通知邮件主题",
-    "availabilityEmailIntroduction": "供应通知邮件简介",
+    "availabilityEmailSubject": "名额提醒邮件主题",
+    "availabilityEmailIntroduction": "名额提醒邮件简介",
     "emailFooter": "邮件页脚",
     "publishingNewTermsRequiresTheNewVersion": "新条款发布后，用户须在下次登录时以及接受新订单时同意新条款。现有协议继续沿用已接受的版本。",
-    "approvedAccountTermsAndPrivacyText": "已批准的账号条款及隐私文本"
+    "approvedAccountTermsAndPrivacyText": "已批准的账户条款及隐私文本"
   },
   "contentLabels": {
     "home": "首页",
@@ -112,8 +112,8 @@
     "preserve_evidence": "保留证据",
     "activity_subject": "动态主题",
     "activity_intro": "动态简介",
-    "availability_subject": "供应通知主题",
-    "availability_intro": "供应通知简介",
+    "availability_subject": "名额提醒主题",
+    "availability_intro": "名额提醒简介",
     "footer": "页脚"
   },
   "serviceLabels": {
@@ -140,7 +140,7 @@
     "sectionTitleAndIntroduction": "分区标题和介绍",
     "homepageServiceIntroductions": "首页服务介绍",
     "serviceIntroductions": "服务介绍",
-    "homepageSectionsAppearInThisOrderBoost": "首页分区按以下顺序显示：代练、账号、商店、付款、新闻。每个分区都通向游戏选择页。文案在发布前保持私密。",
+    "homepageSectionsAppearInThisOrderBoost": "首页分区按以下顺序显示：代练、账号、商店、付款、资讯。每个分区都通向游戏选择页。文案在发布前保持私密。",
     "useReviewedServiceIntroductions": "使用已审核的服务介绍",
     "sectionTitle": "{{section}}分区标题",
     "upTo100Characters": "最多100个字符。",
@@ -168,8 +168,8 @@
     "noPublishedVersions": "没有已发布版本。",
     "kinds": {
       "home": "首页",
-      "notifications": "动态及供应通知邮件文案",
-      "legal": "账号条款与隐私（所有者）",
+      "notifications": "动态及名额提醒邮件文案",
+      "legal": "账户条款与隐私（所有者）",
       "retention": "删除与保留政策（所有者）"
     },
     "draftChangesStayPrivateLegalAndRetention": "草稿保持私密。法律政策和保留政策需由所有者处理，发布需要最近完成身份验证器或电子邮件验证。",
@@ -251,10 +251,10 @@
     },
     "questions": "常见问题",
     "contactPLAYORA": "联系PLAYORA",
-    "howPLAYORAWorksPLAYORA": "使用指南 — PLAYORA",
-    "howPLAYORAWorks": "PLAYORA使用指南",
+    "howPLAYORAWorksPLAYORA": "使用说明 — PLAYORA",
+    "howPLAYORAWorks": "PLAYORA使用说明",
     "chooseYourGameReviewTheDetailsAnd": "每项服务都会在您确认前列出条款。以下是购买、付款和出售的流程。",
-    "privateQuestions": "有关订单的私密问题，请使用账号消息。",
+    "privateQuestions": "有关订单的私密问题，请使用您账户中的消息。",
     "emailLabel": "邮箱：",
     "chooseYourGame": "选择游戏",
     "termsAndPolicies": "条款与政策",
@@ -265,16 +265,16 @@
     "yourDataAndPrivacy": "您的数据与隐私",
     "askAQuestion": "提出问题",
     "termsAndPolicies": "条款与政策",
-    "accountTerms": "账号条款",
-    "developmentPreviewAccountTerms": "开发预览版账号条款",
-    "accountTermsAndPrivacy": "账号条款与隐私",
+    "accountTerms": "账户条款",
+    "developmentPreviewAccountTerms": "开发预览版账户条款",
+    "accountTermsAndPrivacy": "账户条款与隐私",
     "version": "版本：{{version}}",
     "printThisPolicy": "打印此政策",
     "requestedVersion": "您正在阅读所请求的协议版本。<current>阅读当前已发布版本</current>。查看较新版本不会改变您已接受的协议。",
     "policyContents": "政策目录"
   },
   "policyError": {
-    "contactSupport": "联系支持团队",
+    "contactSupport": "联系客服",
     "termsAndPolicies": "条款与政策",
     "policyUnavailablePLAYORA": "政策不可用 — PLAYORA",
     "thisPolicyIsUnavailable": "此政策暂不可用",

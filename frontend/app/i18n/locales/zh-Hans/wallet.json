@@ -199,7 +199,7 @@
     "setToTheYourOrderNeeds": "已设为订单所需的 {{amount}}。",
     "withdraw": "提现 {{amount}}",
     "availableAmount": "· 可用 <money>{{amount}}</money>",
-    "weCouldntConfirmWhetherThisWentThrough": "我们无法确认此操作是否成功。请查看钱包活动，或重新检查同一申请。",
+    "weCouldntConfirmWhetherThisWentThrough": "我们无法确认此操作是否成功。请查看钱包动态，或重新检查同一申请。",
     "ourTeamReviewsAndSendsThisWithdrawalByHand": "我们的团队会审核并手动发送这笔提现。在发送或解除冻结之前，该金额会被冻结，您无法使用。如果提现失败，金额会退回您的可用现金。"
   },
   "balance": {
@@ -245,12 +245,12 @@
   },
   "staffHistory": {
     "refreshActivity": "刷新动态",
-    "booster": "代练员",
+    "booster": "代练",
     "customer": "客户",
     "customerID": "客户 ID",
     "allStatuses": "全部状态",
     "customers": "客户",
-    "boosters": "代练员",
+    "boosters": "代练",
     "refunds": "退款",
     "deposits": "充值记录",
     "boosterEarnings": "代练收益",
@@ -456,7 +456,7 @@
     "legacy_seller_payout": "账号销售收益"
   },
   "page": {
-    "contactSupport": "联系支持团队",
+    "contactSupport": "联系客服",
     "availableCash": "可用现金",
     "heldForWithdrawals": "提现冻结金额",
     "viewCreditGrant": "查看额度发放",
@@ -499,7 +499,7 @@
     "spendingAndWithdrawalsArePausedWhileFinance": "我们的团队正在核查一笔付款，期间暂停使用钱包付款和提现。 <link/>",
     "payForItFromYour": "<link/> · 在该页面使用钱包付款。",
     "forNoExpiryCannotBe": "适用于 {{value}} · 无有效期 · 不可提现",
-    "weCantFindThisRequestInYourWallet": "我们在您的钱包中找不到此申请。请联系支持团队并附上参考编号。"
+    "weCantFindThisRequestInYourWallet": "我们在您的钱包中找不到此申请。请联系客服并附上参考编号。"
   },
   "actions": {
     "topUp": "充值",

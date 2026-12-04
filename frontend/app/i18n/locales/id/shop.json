@@ -71,7 +71,7 @@
     "account": "Masuk akun · 24–72 jam",
     "code": "Pengiriman kode instan",
     "hours": "{{minimum}}–{{maximum}} jam",
-    "id": "Isi ulang instan"
+    "id": "Top up instan"
   },
   "detailIntro": {
     "aboutThisProduct": "Tentang produk ini",
@@ -594,7 +594,7 @@
     "weCouldnTConfirmYourOrderYetCheck": "Kami belum dapat mengonfirmasi pesanan Anda. Periksa lagi harga dan ketersediaan saat ini sebelum mengonfirmasi.",
     "whereShouldWeDeliver": "Ke mana kami harus mengirim?",
     "wholeQuantityRange": "Masukkan bilangan bulat dari {{minimum}} hingga {{maximum}}.",
-    "youPayFromYourPLAYORAWalletOn": "Bayar dari dompet PLAYORA Anda di halaman berikutnya sebelum waktu reservasi habis. Saldo baru dipotong saat Anda membayar. Isi ulang dulu jika saldo kurang.",
+    "youPayFromYourPLAYORAWalletOn": "Bayar dari dompet PLAYORA Anda di halaman berikutnya sebelum waktu reservasi habis. Saldo baru dipotong saat Anda membayar. Top up dulu jika saldo kurang.",
     "yourReservationResultIsUncertain": "Kami tidak dapat mengonfirmasi reservasi Anda",
     "filtersDidNotLoad": "Filter tidak dapat dimuat.",
     "errorDetails": "Detail",
@@ -913,7 +913,7 @@
     "weCreateYourOrderAtThisPrice": "Kami membuat pesanan Anda dengan harga ini.",
     "weHavenTConfirmedWhetherYourOrderWas": "Kami belum memastikan apakah pesanan Anda tersimpan. Periksa pesanan ini dengan permintaan yang sama sebelum memulai pembelian lain.",
     "weHavenTConfirmedYourOrder": "Kami belum mengonfirmasi pesanan Anda",
-    "youPayFromYourPLAYORAWalletOn": "Bayar dari dompet PLAYORA Anda di halaman berikutnya sebelum tenggat yang tertera. Saldo baru dipotong saat Anda membayar. Isi ulang dulu jika saldo kurang.",
+    "youPayFromYourPLAYORAWalletOn": "Bayar dari dompet PLAYORA Anda di halaman berikutnya sebelum tenggat yang tertera. Saldo baru dipotong saat Anda membayar. Top up dulu jika saldo kurang.",
     "chooseField": "Pilih {{label}}."
   },
   "supplierRecipient": {

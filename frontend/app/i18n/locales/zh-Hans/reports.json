@@ -75,7 +75,7 @@
     "orders": "订单",
     "paymentReceipts": "付款凭证",
     "refundObligations": "退款债务",
-    "sellerPayouts": "卖家结算款",
+    "sellerPayouts": "卖家打款",
     "catalog": "目录",
     "staff": "员工",
     "auditEventsOwner": "审计事件（所有者）",
@@ -127,7 +127,7 @@
     "orders": "订单",
     "receipts": "付款凭证",
     "refunds": "退款债务",
-    "payouts": "卖家结算款",
+    "payouts": "卖家打款",
     "catalog": "目录",
     "staff": "员工",
     "audits": "审计事件（所有者）"

@@ -50,7 +50,7 @@
     "customer": "客户",
     "admin": "管理员",
     "owner": "所有者",
-    "booster": "代练员",
+    "booster": "代练",
     "system": "系统",
     "staff": "工作人员"
   },
@@ -182,7 +182,7 @@
     "purchase_status_updated": "撰写此评价后，购买状态发生了变化。评价仍然可见。",
     "fulfillment_status_updated": "完成后，履行状态发生了变化。评价仍然可见。",
     "refund_recorded": "此购买已记录退款。评价仍然可见。",
-    "dispute_in_progress": "此购买有一个尚未结案的服务问题。评价仍然可见。"
+    "dispute_in_progress": "此购买有一个尚未关闭的服务工单。评价仍然可见。"
   },
   "stars": {
     "rating": "{{rating}}分（满分5分）"

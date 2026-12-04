@@ -1,6 +1,6 @@
 {
   "pages": {
-    "boosterWallet": "Votre portefeuille de revenus — PLAYORA",
+    "boosterWallet": "Votre portefeuille de gains — PLAYORA",
     "discountsAdmin": "Réductions — PLAYORA",
     "conversationAdmin": "Gérer la conversation — PLAYORA",
     "package": "Forfait fixe — PLAYORA",
@@ -20,14 +20,14 @@
     "gameNews": "Actualités et guides — PLAYORA",
     "accountProduct": "Détails du compte — PLAYORA",
     "contact": "Nous contacter — PLAYORA",
-    "boosterEarnings": "Vos revenus — PLAYORA",
+    "boosterEarnings": "Vos gains — PLAYORA",
     "newsAdmin": "Actualités — PLAYORA",
     "games": "Jeux — PLAYORA",
     "review": "Historique de l’avis d’achat — PLAYORA",
     "service": "Boosting sur mesure — PLAYORA",
     "availability": "Alertes de forfaits — PLAYORA",
     "gameReviews": "Avis des clients — PLAYORA",
-    "availabilityUnsubscribe": "Arrêter les emails de disponibilité — PLAYORA",
+    "availabilityUnsubscribe": "Arrêter les e-mails de disponibilité — PLAYORA",
     "discountsAdminRecord": "Réduction — PLAYORA",
     "newsEditorAdmin": "Éditeur d’articles — PLAYORA",
     "suppliersAdmin": "Fournisseurs — PLAYORA",
@@ -72,7 +72,7 @@
     "privacy": "Confidentialité"
   },
   "boosterWallet": {
-    "yourEarningsWallet": "Votre portefeuille de revenus"
+    "yourEarningsWallet": "Votre portefeuille de gains"
   },
   "discountsAdmin": {
     "discounts": "Réductions"
@@ -123,7 +123,7 @@
     "newDiscount": "Nouvelle réduction"
   },
   "boosterEarnings": {
-    "yourEarnings": "Vos revenus"
+    "yourEarnings": "Vos gains"
   },
   "newsAdmin": {
     "news": "Actualités"
@@ -251,7 +251,7 @@
     "shareImageAlt": "Un tas de gemmes bleu cyan à côté d’une carte de compte de jeu sombre, avec un mince trait de lumière jade, sur un fond vert foncé"
   },
   "contact": {
-    "description": "Contactez l’équipe PLAYORA par email, retrouvez nos réseaux sociaux ou ouvrez vos messages privés."
+    "description": "Contactez l’équipe PLAYORA par e-mail, retrouvez nos réseaux sociaux ou ouvrez vos messages privés."
   },
   "boosting": {
     "title": "Boosting {{game}} — PLAYORA",

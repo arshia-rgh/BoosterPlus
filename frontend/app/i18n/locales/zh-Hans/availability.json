@@ -16,27 +16,27 @@
     "game": "游戏"
   },
   "pages": {
-    "packageAvailabilityEmails": "套餐可用邮件通知",
+    "packageAvailabilityEmails": "套餐名额提醒邮件",
     "followAvailability": "关注可用状态",
     "getAnEmailWhenThisPackageReopens": "此套餐重新开放时接收邮件。",
-    "availabilityAlertsEnabled": "已启用可用通知。",
-    "enableAvailabilityEmails": "启用可用邮件通知",
-    "manageAvailabilityAlerts": "管理可用通知",
-    "yourAvailabilityAlerts": "您的可用通知",
+    "availabilityAlertsEnabled": "已启用名额提醒。",
+    "enableAvailabilityEmails": "启用名额提醒邮件",
+    "manageAvailabilityAlerts": "管理名额提醒",
+    "yourAvailabilityAlerts": "您的名额提醒",
     "alertsDonTReserveAPackageOrPrice": "通知不预留套餐或锁定价格。最多可启用50项。",
-    "nextAvailabilityAlerts": "下一页可用通知",
-    "newestAvailabilityAlerts": "最新可用通知",
+    "nextAvailabilityAlerts": "下一页名额提醒",
+    "newestAvailabilityAlerts": "最新名额提醒",
     "stopFor": "停止 {{label}} 的邮件",
     "reactivateFor": "重新启用 {{label}} 的邮件",
     "empty": "暂无提醒。<games>浏览游戏</games>。",
     "couldNotLoadYourAlerts": "无法加载您的提醒。"
   },
   "unsubscribe": {
-    "stopPackageAvailabilityEmails": "退订套餐开放通知邮件",
+    "stopPackageAvailabilityEmails": "退订套餐名额提醒邮件",
     "checkingThisUnsubscribeLink": "正在检查退订链接…",
-    "confirmToStopEmailsForThePackage": "确认后将停止此链接中套餐的可用性邮件。您的订单更新邮件不受影响。",
-    "stopTheseAvailabilityEmails": "退订这些套餐开放通知",
-    "theseAvailabilityEmailsAreStoppedAnEmail": "您已退订这些套餐开放通知。已经发出的邮件仍可能送达。",
+    "confirmToStopEmailsForThePackage": "确认后，将不再接收此链接中套餐的名额提醒邮件。您的订单更新邮件不受影响。",
+    "stopTheseAvailabilityEmails": "退订这些名额提醒邮件",
+    "theseAvailabilityEmailsAreStoppedAnEmail": "您已退订这些名额提醒邮件。已经发出的邮件仍可能送达。",
     "thisLinkIsNoLongerCurrentOr": "此链接已过期或已被使用。",
     "retryLinkCheck": "重试链接检查",
     "signInToManageAllPackageAlerts": "登录以管理所有套餐通知"
@@ -47,7 +47,7 @@
     "emailAlertsOn": "邮件通知已启用",
     "emailAlertsPaused": "邮件通知已暂停",
     "emailAlertsOff": "邮件通知已关闭",
-    "loadingAvailabilityAlerts": "正在加载可用通知…",
+    "loadingAvailabilityAlerts": "正在加载名额提醒…",
     "placesAreAvailableNow": "现在有名额。下单前请先查看优惠详情。"
   },
   "consent": {

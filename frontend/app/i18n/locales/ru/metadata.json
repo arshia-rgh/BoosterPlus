@@ -4,7 +4,7 @@
     "discountsAdmin": "Скидки — PLAYORA",
     "conversationAdmin": "Управление перепиской — PLAYORA",
     "package": "Готовый пакет — PLAYORA",
-    "submissionAdmin": "Проверка заявки на аккаунт — PLAYORA",
+    "submissionAdmin": "Проверка заявки на продажу аккаунта — PLAYORA",
     "order": "Детали заказа — PLAYORA",
     "boosterHome": "Сегодня — PLAYORA",
     "reportsAdmin": "Отчёты — PLAYORA",
@@ -17,7 +17,7 @@
     "support": "Сообщения — PLAYORA",
     "boosterEarning": "Соглашение об оплате — PLAYORA",
     "discountsAdminNew": "Новая скидка — PLAYORA",
-    "gameNews": "Новости и руководства — PLAYORA",
+    "gameNews": "Новости и гайды — PLAYORA",
     "accountProduct": "Данные аккаунта — PLAYORA",
     "contact": "Связаться с нами — PLAYORA",
     "boosterEarnings": "Ваш заработок — PLAYORA",
@@ -25,9 +25,9 @@
     "games": "Игры — PLAYORA",
     "review": "История отзыва о покупке — PLAYORA",
     "service": "Индивидуальный бустинг — PLAYORA",
-    "availability": "Уведомления о пакетах — PLAYORA",
+    "availability": "Оповещения о пакетах — PLAYORA",
     "gameReviews": "Отзывы клиентов — PLAYORA",
-    "availabilityUnsubscribe": "Отключить письма о доступности — PLAYORA",
+    "availabilityUnsubscribe": "Отключить письма о наличии — PLAYORA",
     "discountsAdminRecord": "Скидка — PLAYORA",
     "newsEditorAdmin": "Редактор статей — PLAYORA",
     "suppliersAdmin": "Поставщики — PLAYORA",
@@ -40,20 +40,20 @@
     "reviewAdmin": "Модерация отзыва о покупке — PLAYORA",
     "catalogAdmin": "Редактор каталога — PLAYORA",
     "conversation": "Переписка — PLAYORA",
-    "submission": "Заявка на аккаунт — PLAYORA",
+    "submission": "Заявка на продажу аккаунта — PLAYORA",
     "boosterOrder": "Назначенный заказ — PLAYORA",
     "accounts": "Магазин аккаунтов — PLAYORA",
-    "shopProductAdmin": "Редактор товаров магазина — PLAYORA",
+    "shopProductAdmin": "Редактор товара магазина — PLAYORA",
     "shopOrdersAdmin": "Выдача товаров — PLAYORA",
     "couponAdmin": "Купоны — PLAYORA",
     "adminCalendar": "Календарь — PLAYORA",
     "orders": "Заказы — PLAYORA",
-    "accountsAdmin": "Запас аккаунтов — PLAYORA",
+    "accountsAdmin": "Аккаунты в наличии — PLAYORA",
     "accountListingAdmin": "Объявление об аккаунте — PLAYORA",
     "wantedAccountsAdmin": "Запросы на аккаунты — PLAYORA",
     "boosterOrders": "Назначенные задания — PLAYORA",
     "reviews": "Ваши отзывы о покупках — PLAYORA",
-    "submissionNew": "Подать заявку на аккаунт — PLAYORA",
+    "submissionNew": "Подать аккаунт на продажу — PLAYORA",
     "gameAccounts": "Игровые аккаунты — PLAYORA",
     "discountsAdminRequest": "Запрос продавца на скидку — PLAYORA",
     "favorites": "Сохранённое — PLAYORA",
@@ -84,7 +84,7 @@
     "manageConversation": "Управление перепиской"
   },
   "submissionAdmin": {
-    "reviewAccountSubmission": "Проверка заявки на аккаунт"
+    "reviewAccountSubmission": "Проверка заявки на продажу аккаунта"
   },
   "order": {
     "orderDetails": "Детали заказа"
@@ -132,7 +132,7 @@
     "purchaseReviewHistory": "История отзыва о покупке"
   },
   "availability": {
-    "packageAlerts": "Уведомления о пакетах"
+    "packageAlerts": "Оповещения о пакетах"
   },
   "discountsAdminRecord": {
     "discount": "Скидка"
@@ -163,8 +163,8 @@
     "checkConversationAccess": "Проверить доступ к переписке",
     "returnToAssignedWork": "Вернуться к назначенным заданиям",
     "orderChat": "Чат заказа",
-    "findingAssignment": "Поиск задания для этого диалога…",
-    "unavailable": "Этот диалог недоступен в текущем сеансе бустера."
+    "findingAssignment": "Поиск задания для этой переписки…",
+    "unavailable": "Эта переписка недоступна в текущем сеансе бустера."
   },
   "reviewAdmin": {
     "moderatePurchaseReview": "Модерация отзыва о покупке"
@@ -179,7 +179,7 @@
     "boosterPayAgreement": "Соглашение об оплате бустера"
   },
   "submission": {
-    "accountSubmission": "Заявка на аккаунт"
+    "accountSubmission": "Заявка на продажу аккаунта"
   },
   "privacy": {
     "yourDataAndPrivacy": "Ваши данные и конфиденциальность"
@@ -191,7 +191,7 @@
     "siteContent": "Содержимое сайта"
   },
   "shopProductAdmin": {
-    "shopProductEditor": "Редактор товаров магазина"
+    "shopProductEditor": "Редактор товара магазина"
   },
   "shopOrdersAdmin": {
     "shopDeliveries": "Выдача товаров"
@@ -206,7 +206,7 @@
     "orders": "Заказы"
   },
   "accountsAdmin": {
-    "accountsInventory": "Запас аккаунтов"
+    "accountsInventory": "Аккаунты в наличии"
   },
   "personWalletAdmin": {
     "walletDetail": "Данные кошелька"
@@ -224,8 +224,8 @@
     "yourPurchaseReviews": "Ваши отзывы о покупках"
   },
   "submissionNew": {
-    "submitAnAccount": "Подать заявку на аккаунт",
-    "backToSelling": "Продажа"
+    "submitAnAccount": "Подать аккаунт на продажу",
+    "backToSelling": "Продажи"
   },
   "discountsAdminRequest": {
     "sellerDiscountRequest": "Запрос продавца на скидку"
@@ -246,8 +246,8 @@
     "submissions": "Заявки"
   },
   "home": {
-    "title": "PLAYORA Games | Пополнение игр, бустинг и аккаунты",
-    "description": "В PLAYORA Games можно купить игровое пополнение, выбрать услуги бустинга и посмотреть игровые аккаунты. Узнайте, какие игры доступны, сколько стоят предложения и как проходит доставка.",
+    "title": "PLAYORA Games | Пополнение в играх, бустинг и аккаунты",
+    "description": "В PLAYORA Games можно купить пополнения для игр, выбрать услуги бустинга и посмотреть игровые аккаунты. Узнайте, какие игры доступны, сколько стоят предложения и как проходит доставка.",
     "shareImageAlt": "Горка сине-голубых самоцветов рядом с тёмной карточкой игрового аккаунта и тонкой линией нефритового света на тёмно-зелёном фоне"
   },
   "contact": {
@@ -265,8 +265,8 @@
       "deposits": "Пополнения",
       "wallet-activity": "История кошелька",
       "cases": "Возвраты",
-      "payouts": "Доходы продавцов",
-      "booster-earnings": "Доходы бустеров",
+      "payouts": "Заработок продавцов",
+      "booster-earnings": "Заработок бустеров",
       "payments": "Платежи по заказам",
       "wallet-settings": "Настройки кошелька",
       "policy": "Правила оплаты",

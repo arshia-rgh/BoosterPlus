@@ -22,8 +22,8 @@
     "deliveryEstimateReason": "Причина оценки срока доставки",
     "applyDeliveryForecast": "Применить прогноз доставки",
     "operatingZoneRich": "Рабочий часовой пояс: {{zone}}. Рассчитано <time/> по правилу {{rule}}. Необходимы постоянная доступность и требуемый доступ к игре. Принятые условия доставки не меняются.",
-    "startWindow": "Ожидаемое окно начала: {{range}}",
-    "finishWindow": "Ожидаемое окно завершения: {{range}}"
+    "startWindow": "Ожидаемые сроки начала: {{range}}",
+    "finishWindow": "Ожидаемые сроки завершения: {{range}}"
   },
   "agenda": {
     "calendarAvailability": "Календарь и доступность",
@@ -31,7 +31,7 @@
     "moreSessions": "Другие сессии",
     "playTogether": "Совместная игра",
     "viewAssignment": "Открыть назначение",
-    "loadError": "Не удалось загрузить ваши сеансы."
+    "loadError": "Не удалось загрузить ваши сессии."
   },
   "coordination": {
     "sharedChatAndProof": "Общий чат и подтверждения",
@@ -52,7 +52,7 @@
     "assignment": "Назначение",
     "refreshAssignment": "Обновить назначение",
     "yourPayAgreement": "Ваше соглашение об оплате",
-    "completionApprovalDoesNotReleaseFundsAutomatically": "Одобрение завершения не разблокирует средства автоматически.",
+    "completionApprovalDoesNotReleaseFundsAutomatically": "Одобрение завершения не зачисляет средства автоматически.",
     "thisOlderWorkHasNoNewPay": "Для этой старой работы нет нового соглашения об оплате. Сумма заработка не рассчитывалась предположительно.",
     "progressUpdate": "Обновление прогресса",
     "theCustomerSeesYourUpdatesFinishedWork": "Клиент видит ваши обновления. Завершённая работа передаётся поддержке PLAYORA на одобрение.",
@@ -82,8 +82,8 @@
     "payDeclined": "отклонено",
     "payProposed": "предложено · проверьте в разделе «Заработок»",
     "reportedProgressPercent": "Указанный прогресс: {{percent}}",
-    "agreedNetRich": "Согласовано к выплате: <amount/>",
-    "proposedNetRich": "Предложено к выплате: <amount/>"
+    "agreedNetRich": "Согласовано: <amount/> чистыми",
+    "proposedNetRich": "Предложено: <amount/> чистыми"
   },
   "handoff": {
     "yourGameID": "Ваш ID в игре",
@@ -234,10 +234,10 @@
     "loadingYourAssignedOrders": "Загрузка назначенных вам заказов…",
     "keepYourAvailabilityCurrent": "Поддерживайте доступное время актуальным",
     "pay": "Оплата",
-    "earnings": "Доходы",
+    "earnings": "Заработок",
     "loadingPay": "Загрузка оплаты…",
     "noneActive": "Нет активных назначений.",
-    "awaitingRelease": "согласовано, ожидает выплаты",
+    "awaitingRelease": "согласовано, ожидает зачисления",
     "loadOrders": "Не удалось загрузить назначенные вам заказы.",
     "refreshOrders": "Не удалось обновить назначенные вам заказы.",
     "loadPay": "Не удалось загрузить вашу оплату.",
@@ -306,10 +306,10 @@
     "reviewHold": "Проверить приостановку",
     "confirmHold": "Подтвердить приостановку",
     "reviewCompletionRequest": "Проверить запрос о завершении",
-    "submitTheCompletedWorkForAdministratorReviewKeepProofInTheAssignmentConversationSubmittingCompletion": "Отправьте выполненную работу администратору на проверку. Сохраните доказательства в переписке по назначению. Отправка не приводит к выплате заработка.",
+    "submitTheCompletedWorkForAdministratorReviewKeepProofInTheAssignmentConversationSubmittingCompletion": "Отправьте выполненную работу администратору на проверку. Сохраните доказательства в переписке по назначению. Отправка не приводит к зачислению заработка.",
     "submitCompletion": "Отправить на проверку завершения",
     "approveWork": "Одобрить работу",
-    "reviewTheDeliveredWorkAndProofBeforeApprovingCompletionApprovalDoesNotReleaseBoosterEarningsAutomati": "Перед одобрением проверьте выполненную работу и доказательства. Одобрение не выплачивает заработок бустеру автоматически.",
+    "reviewTheDeliveredWorkAndProofBeforeApprovingCompletionApprovalDoesNotReleaseBoosterEarningsAutomati": "Перед одобрением проверьте выполненную работу и доказательства. Одобрение не зачисляет заработок бустеру автоматически.",
     "confirmApproval": "Подтвердить одобрение",
     "sendBack": "Вернуть на доработку",
     "useTheCustomerVisibleUpdateAboveToExplainTheWorkThatStillNeedsToBeCompleted": "В обновлении для клиента выше объясните, какую работу ещё нужно выполнить.",
@@ -328,9 +328,9 @@
     "nextConfirmedSession": "Следующая подтверждённая сессия",
     "sessionAgenda": "Расписание сессий",
     "yourNextSession": "Следующая сессия",
-    "upcomingSessions": "Предстоящие сеансы",
+    "upcomingSessions": "Предстоящие сессии",
     "proposalsNeedYourResponseAProposedTimeIsNotAConfirmedBooking": "Предложения ждут вашего ответа. Предложенное время не является подтверждённым бронированием.",
-    "loadingSessions": "Загрузка сеансов…",
+    "loadingSessions": "Загрузка сессий…",
     "noUpcomingConfirmedSession": "Нет предстоящих подтверждённых сессий.",
     "noUpcomingSessionsOnThisPage": "На этой странице нет предстоящих сессий.",
     "confirmed": "Подтверждена",
@@ -429,7 +429,7 @@
     "onHoldOpenItToSeeTheReasonAndWhatResumingNeeds": "Приостановлено. Откройте, чтобы узнать причину и условия возобновления.",
     "openItToSeeWhetherYouCanStart": "Откройте, чтобы узнать, можно ли начать.",
     "youReWorkingOnThisKeepTheCustomerUpdated": "Вы работаете над этим заказом. Держите клиента в курсе.",
-    "approvedYourPayIsReleasedSeparately": "Одобрено. Оплата выплачивается отдельно.",
+    "approvedYourPayIsReleasedSeparately": "Одобрено. Оплата зачисляется отдельно.",
     "thisJobWasCancelledNoMoreWorkIsNeeded": "Работа отменена. Больше ничего выполнять не нужно.",
     "thisJobIsClosedNoActionIsNeeded": "Работа закрыта. Действия не требуются.",
     "awaitingApproval": "Ожидает одобрения"

@@ -28,11 +28,11 @@
     "proofPublished": "Un nouveau justificatif a été publié dans la conversation de la commande.",
     "reviewHold": "Les travaux sont suspendus pendant que PLAYORA examine cette commande.",
     "reviewFinished": "PLAYORA a terminé l’examen de cette commande.",
-    "accept": "Action du client : acceptation du prix.",
-    "decline": "Action du client : refus du prix.",
-    "cancel": "Action du client : annulation de la commande.",
-    "clarify": "Action du client : demande de précision.",
-    "reject": "Action du client : rejet de la demande."
+    "accept": "Action du client : acceptation du prix.",
+    "decline": "Action du client : refus du prix.",
+    "cancel": "Action du client : annulation de la commande.",
+    "clarify": "Action du client : demande de précision.",
+    "reject": "Action du client : rejet de la demande."
   },
   "pay": {
     "reassigned": "Le travail a été réattribué. Vos conditions de rémunération enregistrées restent en vigueur. L’équipe doit vérifier votre part avant son versement.",
@@ -49,12 +49,12 @@
   },
   "booking": {
     "replaced": "Remplacée par une nouvelle proposition de session.",
-    "reassigned": "L’affectation a changé. Proposez une nouvelle session.",
+    "reassigned": "L’attribution a changé. Proposez une nouvelle session.",
     "orderComplete": "La commande est terminée et les sessions à venir sont closes."
   },
   "dynamic": {
-    "finalPay": "L’équipe a fixé votre rémunération finale pour cette commande à {{amount}}, contre {{previous}} auparavant. Motif : {{reason}}",
-    "handoff": "Détails mis à jour : {{fields}}.",
-    "forecast": "{{note}}\nPrévision opérationnelle ({{zone}}, règle {{rule}}) : début entre {{startEarly}} et {{startLate}}, fin entre {{endEarly}} et {{endLate}}. Les conditions de livraison acceptées restent en vigueur."
+    "finalPay": "L’équipe a fixé votre rémunération finale pour cette commande à {{amount}}, contre {{previous}} auparavant. Motif : {{reason}}",
+    "handoff": "Détails mis à jour : {{fields}}.",
+    "forecast": "{{note}}\nPrévision opérationnelle ({{zone}}, règle {{rule}}) : début entre {{startEarly}} et {{startLate}}, fin entre {{endEarly}} et {{endLate}}. Les conditions de livraison acceptées restent en vigueur."
   }
 }

@@ -17,14 +17,14 @@
     "getPaidWhenItSells": "Recevez votre paiement selon les conditions de votre offre.",
     "startSelling": "Commencer à vendre",
     "questions": "Questions",
-    "headlineGame": "Boost de rang, diamants et comptes pour <game>{{game}}</game>.",
-    "headlineGames": "Boost de rang, diamants et comptes.",
+    "headlineGame": "Boosts de rang, diamants et comptes pour <game>{{game}}</game>.",
+    "headlineGames": "Boosts de rang, diamants et comptes.",
     "gameServices": "Services pour {{game}}",
     "noGames": "Aucun jeu n’est encore disponible.",
     "gamesFailed": "Impossible de charger les jeux.",
     "sellGameAccount": "Vendez votre compte {{game}}",
-    "moreAnswers": "Plus de réponses dans le guide de fonctionnement",
-    "moreGames": "D’autres jeux à venir : {{games}}.",
+    "moreAnswers": "Plus de réponses dans « Comment ça marche »",
+    "moreGames": "D’autres jeux à venir : {{games}}.",
     "serviceLabels": {
       "boost": "Boosting",
       "shop": "Boutique",
@@ -34,27 +34,27 @@
     "defaultNotice": "Vérifiez le périmètre et les conditions de chaque article avant de passer commande.",
     "defaultFaq": {
       "customBoost": {
-        "question": "Comment fonctionne le boosting sur mesure ?",
+        "question": "Comment fonctionne le boosting sur mesure ?",
         "answer": "Choisissez le jeu, indiquez votre rang actuel, le rang visé et les options souhaitées. Le formulaire affiche une estimation. Notre équipe examine votre demande et vous envoie un devis définitif à accepter avant de payer."
       },
       "playTogether": {
-        "question": "Puis-je jouer avec mon booster ?",
-        "answer": "Les deux sont possibles : vous pouvez jouer avec votre booster, ou le booster peut jouer sur votre compte. Chaque service ou forfait indique les modes proposés et ce qu’il demande."
+        "question": "Puis-je jouer avec mon booster ?",
+        "answer": "Les deux sont possibles : vous pouvez jouer avec votre booster, ou le booster peut jouer sur votre compte. Chaque service ou forfait indique les modes proposés et ce qu’il demande."
       },
       "fixedPackages": {
-        "question": "Quelle est la particularité des forfaits fixes ?",
+        "question": "Quelle est la particularité des forfaits fixes ?",
         "answer": "Le contenu et le prix du forfait sont fixés à l’avance. Vous payez avant le début de la prestation, sans attendre de devis."
       },
       "followOrder": {
-        "question": "Comment suivre ma commande ?",
-        "answer": "Tout se trouve dans votre compte : historique des commandes, messages privés, prestation convenue, suivi du statut, planning et preuves en photo."
+        "question": "Comment suivre ma commande ?",
+        "answer": "Tout se trouve dans votre compte : historique des commandes, messages privés, prestation convenue, suivi du statut, planning et preuves en photo."
       },
       "sellAccount": {
-        "question": "Puis-je vendre un compte de jeu ?",
+        "question": "Puis-je vendre un compte de jeu ?",
         "answer": "Oui. Envoyez-le à notre équipe en privé pour examen. Rien n’est vendu tant que vous n’avez pas accepté une offre qui précise le prix, les délais, les frais et les conditions de propriété."
       }
     },
-    "supportAnswers247": "Le support répond 24 h/24, 7 j/7",
+    "supportAnswers247": "L’assistance répond 24 h/24, 7 j/7",
     "allGames": "Tous les jeux"
   },
   "featured": {
@@ -75,7 +75,7 @@
     "exampleClimb": "Exemple de progression. Choisissez vos propres rangs.",
     "yourClimb": "Votre progression",
     "buildThisClimb": "Configurer cette progression",
-    "browsePackages": "Parcourir les packs"
+    "browsePackages": "Parcourir les forfaits"
   },
   "story": {
     "skip": "Passer l’histoire",

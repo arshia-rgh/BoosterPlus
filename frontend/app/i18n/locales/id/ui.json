@@ -169,7 +169,7 @@
   },
   "loadingImage": {
     "artworkUnavailable": "Gambar tidak tersedia",
-    "unavailableAlt": "{{alt}} — ilustrasi tidak tersedia"
+    "unavailableAlt": "{{alt}} — gambar tidak tersedia"
   },
   "priceRange": {
     "discountVariesByOption": "Diskon berbeda menurut opsi",
@@ -195,7 +195,7 @@
     "originalWording": "Teks asli",
     "lineBase": "Harga dasar",
     "lineBounds": "Batas harga yang ditetapkan",
-    "lineMinimumBase": "Estimasi dasar minimum",
+    "lineMinimumBase": "Perkiraan dasar minimum",
     "lineAccountBase": "Harga dasar akun",
     "lineBuyerCommission": "Komisi pembeli ({{percent}})"
   },
@@ -223,14 +223,14 @@
     "sections": "Bagian {{title}}"
   },
   "format": {
-    "atLeast": "Setidaknya {{value}}",
+    "atLeast": "Minimal {{value}}",
     "updated": "Diperbarui {{time}}"
   },
   "validation": {
     "maximumCharacters": "Gunakan paling banyak {{maximum, number}} karakter."
   },
   "workspaceNavigation": {
-    "people": "Orang",
+    "people": "Pengguna",
     "boosters": "Booster",
     "staff": "Staf"
   },

@@ -24,7 +24,7 @@
     "localCheckoutWindow": "Batas waktu pembayaran lokal",
     "serviceRemediesAndAppealTerms": "Ketentuan penyelesaian layanan dan banding",
     "notSet": "Belum ditetapkan",
-    "payFromYourWalletInUSDNOWPayments": "Bayar dari dompet Anda dalam USD. NOWPayments menangani isi ulang dompet.",
+    "payFromYourWalletInUSDNOWPayments": "Bayar dari dompet Anda dalam USD. NOWPayments menangani top up dompet.",
     "thisAgreementDescribesDirectCryptoCheckout": "Perjanjian ini menjelaskan pembayaran kripto langsung.",
     "minutes": "{{windowMinutes, number}} menit",
     "disputeWindowHoursAppealWindowHoursMaximum": "Batas waktu sengketa: {{disputeHours, number}} jam. Batas waktu banding: {{appealHours, number}} jam. Maksimal banding: {{maxAppeals, number}}."
@@ -61,7 +61,7 @@
     "tickThisToAgreeBeforePaying": "Centang untuk menyetujui sebelum membayar.",
     "weCouldnTCheckYourWallet": "Dompet Anda tidak dapat diperiksa.",
     "messageSupport": "Hubungi dukungan",
-    "topUp": "Isi ulang ",
+    "topUp": "Top up ",
     "paymentRecorded": "Pembayaran tercatat",
     "paying": "Membayar…",
     "seeItInTheCustomerSWallet": "Lihat di dompet pelanggan",
@@ -70,7 +70,7 @@
     "weCouldnTLoadYourPayment": "Pembayaran Anda tidak dapat dimuat.",
     "youNeedMore": "Anda memerlukan {{amount}} lagi.",
     "madeUpOf": "Terdiri dari {{value}}.",
-    "topUpsHaveAMinimumAmount": "<amount/> Isi ulang memiliki jumlah minimum.",
+    "topUpsHaveAMinimumAmount": "<amount/> Top up memiliki jumlah minimum.",
     "cashCredit": "<detail/> tunai · <detail1/> kredit",
     "refused": "Proses tidak berhasil. Periksa jumlahnya dan coba lagi.",
     "payAmount": "Bayar {{amount}}",
@@ -357,7 +357,7 @@
     "customerPaymentPolicy": "Kebijakan pembayaran pelanggan",
     "enterApprovedTermsBlankFieldsCannotBe": "Masukkan ketentuan yang disetujui. Kolom kosong tidak dapat diterbitkan. Ketentuan disimpan bersama setiap pembayaran.",
     "useTheseTermsForWalletPurchases": "Gunakan ketentuan ini untuk pembelian dompet",
-    "newPurchasesRequireAPublishedWalletAgreement": "Pembelian baru memerlukan perjanjian dompet yang diterbitkan. Tinjau teks pelanggan dan penyelesaiannya sebelum menerbitkan. Pemilik mengatur biaya, kurs, dan minimum isi ulang baru di pengaturan Dompet.",
+    "newPurchasesRequireAPublishedWalletAgreement": "Pembelian baru memerlukan perjanjian dompet yang diterbitkan. Tinjau teks pelanggan dan penyelesaiannya sebelum menerbitkan. Pemilik mengatur biaya, kurs, dan minimum top up baru di pengaturan Dompet.",
     "localCheckoutWindowInMinutes151440": "Batas waktu pembayaran lokal dalam menit (15–1440)",
     "walletPurchasesUseUSDCustomersChooseA": "Pembelian dompet menggunakan USD. Pelanggan memilih koin dan jaringan yang didukung di NOWPayments saat menambahkan dana.",
     "enableUSDPricing": "Aktifkan harga USD",
@@ -645,7 +645,7 @@
   },
   "preparationDialog": {
     "thisIsTakingALittleLongerWeRe": "Proses ini sedikit lebih lama. Kami masih memeriksa tautan pembayaran Anda.",
-    "preparingYourWalletTopUp": "Menyiapkan isi ulang dompet Anda.",
+    "preparingYourWalletTopUp": "Menyiapkan top up dompet Anda.",
     "preparingYourSecureCheckout": "Menyiapkan pembayaran aman Anda.",
     "contactSupport": "Hubungi dukungan",
     "contactOrderSupport": "Hubungi dukungan pesanan",
@@ -826,7 +826,7 @@
     "timing_review": "Tiba setelah batas waktu checkout · perlu ditinjau",
     "retired_contract": "Dana untuk perjanjian yang ditutup · pesanan tidak diaktifkan kembali",
     "duplicate_payment": "Perjanjian sudah didanai · dana tambahan perlu ditinjau",
-    "payment_reversed": "Penyedia melaporkan pembatalan · pekerjaan ditahan",
+    "payment_reversed": "Penyedia melaporkan pembalikan pembayaran · pekerjaan ditahan",
     "invoice_uncertain": "Pembuatan faktur belum terkonfirmasi · sedang diperiksa",
     "reviewCount_other": "Sedang direkonsiliasi · {{count, number}} pembayaran penyedia perlu ditinjau"
   }

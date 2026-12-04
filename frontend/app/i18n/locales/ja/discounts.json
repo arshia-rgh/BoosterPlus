@@ -105,10 +105,10 @@
     "customServices": "カスタムサービス",
     "customService": "カスタムサービス",
     "pLAYORAOwnedAccounts": "PLAYORA所有のアカウント",
-    "boostServicesFixedPackagesAndCustomEstimates": "ランクアップサービス：固定パッケージとカスタム見積もり。",
+    "boostServicesFixedPackagesAndCustomEstimates": "ブーストサービス：固定パッケージとカスタムブーストの概算料金。",
     "shopManualAndSupplierShopProducts": "ショップ：手動処理の商品と仕入先の商品。",
     "accountsPLAYORAOwnedAccountsOnlySellerAccountsUseTheirOwnDiscounts": "アカウント：PLAYORA所有分のみ。出品者のアカウントには専用の割引が適用されます。",
-    "boostScope": "{{games}} · パッケージとカスタム見積もり{{exclusions}}",
+    "boostScope": "{{games}} · パッケージとカスタムブーストの概算料金{{exclusions}}",
     "accountScope": "{{games}} · PLAYORA所有{{exclusions}}",
     "gameScope": "{{games}}{{exclusions}}",
     "dateRange": "{{start}} – {{end}}",
@@ -148,7 +148,7 @@
     "noDiscountOnThisItem": "この項目に割引はありません。",
     "addADiscount": "割引を追加",
     "until": " · {{date}}まで",
-    "customSummary": "{{name}} · {{scope}}{{until}}。カスタム見積もりには{{percent}}の割引が表示されます。",
+    "customSummary": "{{name}} · {{scope}}{{until}}。カスタムブーストの概算料金には{{percent}}の割引が表示されます。",
     "limitedSummary": "{{name}}（{{configured}}）· {{floor}}により{{actual}}までに制限されています。",
     "noSavingSummary": "{{name}}（{{percent}}）· {{floor}}による制限のため値引きはありません。",
     "summary": "{{name}} · {{scope}}{{until}}。",
@@ -166,7 +166,7 @@
     "discountRequestWaiting": "割引リクエスト待機中",
     "sellerRequested": "出品者は{{percent}}の割引をリクエストしました。",
     "reviewRequest": "{{percent}}の割引リクエストを審査",
-    "onEstimates": "見積もり{{offer}}"
+    "onEstimates": "概算料金{{offer}}"
   },
   "editor": {
     "discount": "割引",

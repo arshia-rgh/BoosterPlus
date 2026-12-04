@@ -49,7 +49,7 @@
   "roles": {
     "customer": "顧客",
     "admin": "管理者",
-    "owner": "所有者",
+    "owner": "オーナー",
     "booster": "ブースター",
     "system": "システム",
     "staff": "スタッフ"
@@ -95,7 +95,7 @@
     "reviewsFromCompletedPaidPurchasesAppearHere": "支払いと処理が完了した購入のレビューがここに表示されます。",
     "reviewPages": "レビューのページ",
     "purchaseReviews": "購入レビュー",
-    "reviewsBelongToCompletedPaidPurchasesYouCan": "購入は支払いと完了の後にレビューできます。感想の編集や取り下げはその注文から行えます。",
+    "reviewsBelongToCompletedPaidPurchasesYouCan": "お支払いが済み、完了した購入はレビューできます。感想の編集や取り下げは、その注文から行えます。",
     "loadingReviews": "レビューを読み込み中…",
     "openAnEligibleCompletedOrderToLeave": "対象となる完了済みの注文を開いて感想を書く",
     "moreReviews": "レビューをもっと見る",

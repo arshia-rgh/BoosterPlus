@@ -101,7 +101,7 @@
   "deliveryHours": {
     "agreedClock": "暦時間で数えます。支払いの確認が完了し、納品に必要な情報とアクセスが用意された時点から計算します。",
     "requested": "希望時間：{{minimum}}～{{maximum}}時間",
-    "requestedClock": "支払い確認が完了し、納品に必要な情報またはアクセスが用意された後からの希望経過時間です。合意した納期は最終見積もりで確定します。この希望は保証ではありません。"
+    "requestedClock": "希望する所要時間です。暦時間で数え、支払いが確認され、納品に必要な情報またはアクセスが用意された時点から計算します。合意した納期は最終見積もりで確定します。この希望は保証ではありません。"
   },
   "detailBreadcrumb": {
     "breadcrumb": "パンくずリスト"
@@ -137,7 +137,7 @@
     "keptOpenWhileItShowsYourFile": "ファイル表示中は開いたままになります。",
     "keptOpenWhileYourFileUploads": "ファイルのアップロード中は開いたままになります。",
     "no": "いいえ",
-    "noEstimateYet": "見積もりはまだありません",
+    "noEstimateYet": "概算料金はまだありません",
     "none": "なし",
     "oneCodePerOrder": "1注文につき1コード。",
     "optionalField": "{{field}}（任意）",
@@ -164,9 +164,9 @@
     "yourPreferences": "ご希望",
     "yourGoalSpoken": "目標：{{goal}}。",
     "editGoal": "目標を編集",
-    "whereAndWhen": "場所と時間",
+    "whereAndWhen": "地域と日時",
     "moreAboutYourBoost": "ブーストの詳細",
-    "chooseWhereYouPlay": "プレイする場所を選んでください。",
+    "chooseWhereYouPlay": "プレイする地域を選んでください。",
     "chooseAnOption": "選択肢を選んでください。",
     "enterAValue": "値を入力してください。",
     "chooseAGoalAboveYourCurrentRank": "現在のランクより上の目標を選んでください。"
@@ -258,7 +258,7 @@
     "noSharedRole": "これらの選択肢に共通のロールはありません。1つのロールを選ぶには、選択を解除または変更してください。"
   },
   "liveEstimate": {
-    "updateFailed": "見積もりを更新できませんでした。選択内容は保持されています。"
+    "updateFailed": "概算料金を更新できませんでした。選択内容は保持されています。"
   },
   "model": {
     "pricePending": "価格は確認待ちです",
@@ -277,7 +277,7 @@
     "chooseYourPackageAndContinue": "パッケージを選んで続行してください。",
     "continue": "続行",
     "deliveryHours": "{{minimum}}～{{maximum}}時間",
-    "elapsedCalendarHoursFromVerifiedPaymentAnd": "暦時間で数えます。お届け情報とアクセスの準備が整った時点で、支払い確認時から計算します。",
+    "elapsedCalendarHoursFromVerifiedPaymentAnd": "暦時間で数えます。納品に必要な情報とアクセスの準備が整い次第、支払い確認時点から計算します。",
     "followProgressAndMessagePLAYORAOnYour": "注文ページで進捗を確認し、PLAYORAにメッセージを送れます。",
     "packageScope": "パッケージ内容",
     "price": "価格",
@@ -322,23 +322,23 @@
     "priceAwaitingReview": "価格の確認待ち"
   },
   "priceEstimate": {
-    "checkYourSelectionsToUpdateTheEstimate": "選択内容を確認して見積もりを更新してください。",
-    "chooseYourGoalAndRequiredPreferencesTo": "目標と必須の希望項目を選ぶと、見積もりが表示されます。",
+    "checkYourSelectionsToUpdateTheEstimate": "選択内容を確認して概算料金を更新してください。",
+    "chooseYourGoalAndRequiredPreferencesTo": "目標と必須の希望項目を選ぶと、概算料金が表示されます。",
     "couponChecksDoNotReserveAUse": "クーポンを確認しても使用済みにはなりません。ログイン中は個人の利用上限が適用され、お支払い前に利用資格を再確認します。",
     "discountQuoteWindow": "割引期間中に見積もりを依頼すると、30日以内に送る見積もりにその割引を適用します。",
-    "estimate": "見積もり",
-    "estimatedPrice": "見積価格",
-    "estimateStaffConfirm": "見積もり · スタッフが確定",
-    "expires": "この見積もりは{{time}}に期限切れとなります",
+    "estimate": "概算料金",
+    "estimatedPrice": "概算料金",
+    "estimateStaffConfirm": "概算料金 · スタッフが確定",
+    "expires": "この概算料金は{{time}}に期限切れとなります",
     "packageDiscountIsProvisionalUntilCheckout": "パッケージの割引はチェックアウトまで暫定です。",
     "priceBreakdown": "価格の内訳",
-    "priceEstimate": "価格の見積もり",
+    "priceEstimate": "概算料金",
     "staffConfirmTheFinalPrice": "最終価格はチームが確定します。",
     "subtotal": "小計",
-    "thisEstimateHasExpiredRefreshItFor": "この見積もりは期限切れです。最新の価格に更新してください。",
+    "thisEstimateHasExpiredRefreshItFor": "この概算料金は期限切れです。最新の価格に更新してください。",
     "thisOfferingIsCurrentlyUnavailable": "現在、こちらはご注文いただけません。",
     "tryAgain": "再試行",
-    "weCouldnTCalculateAnEstimateYouCan": "見積もりを計算できませんでした。このまま続行でき、チームからお見積もりをお送りします。",
+    "weCouldnTCalculateAnEstimateYouCan": "概算料金を計算できませんでした。このまま続行でき、チームから見積もりをお送りします。",
     "yourSelectionsNeedAManualPriceReview": "選択内容の価格をスタッフが確認する必要があります。",
     "updating": "更新中…"
   },
@@ -376,7 +376,7 @@
     "openBoosting": "ブーストを開く",
     "packages": "パッケージ",
     "packageVariant": "パッケージのバリエーション",
-    "pickYourCurrentAndTargetRankSee": "現在のランクと目標ランクを選んでください。選択に合わせて見積もりが表示されます。",
+    "pickYourCurrentAndTargetRankSee": "現在のランクと目標ランクを選んでください。選択に合わせて概算料金が表示されます。",
     "publishedGamesAndTheirAvailableServicesWill": "公開されたゲームと利用可能なサービスがここに表示されます。",
     "readNewsGuides": "ニュースとガイドを読む",
     "servicesAreNotAvailableYet": "サービスはまだ利用できません",
@@ -388,9 +388,9 @@
     "whatSIncluded": "含まれる内容",
     "yourBoostDetails": "ブーストの詳細",
     "yourDeliveryDetails": "納品に必要な詳細",
-    "yourGoalAndEstimate": "目標と見積もり",
-    "saleOnEstimates": "見積もりが{{off}}",
-    "saleOnQuotes": "お見積もりが{{off}}",
+    "yourGoalAndEstimate": "目標と概算料金",
+    "saleOnEstimates": "概算料金{{off}}",
+    "saleOnQuotes": "見積額{{off}}",
     "rankPair": "{{from}} → {{to}}"
   },
   "rankGoalFields": {
@@ -477,7 +477,7 @@
   },
   "serviceRows": {
     "line": {
-      "boost": "固定パッケージ、または目標ランクまでのカスタムクライム。",
+      "boost": "固定パッケージ、または目標ランクまでのカスタムランクアップ。",
       "shop": "ダイヤ、パス、その他のゲーム内アイテム。",
       "accounts": "チームが確認したアカウント、またはご自身のアカウントの売却。",
       "news": "パッチノート、アップデート、ガイド。"
@@ -514,7 +514,7 @@
     "closeRankList": "ランク一覧を閉じる"
   },
   "whereYouPlay": {
-    "label": "プレイする場所",
+    "label": "プレイする地域",
     "chooseServer": "サーバーを選択…",
     "otherNotListed": "その他 / 一覧にない"
   },

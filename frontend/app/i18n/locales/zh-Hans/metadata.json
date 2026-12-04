@@ -27,7 +27,7 @@
     "service": "自定义代练 — PLAYORA",
     "availability": "套餐提醒 — PLAYORA",
     "gameReviews": "客户评价 — PLAYORA",
-    "availabilityUnsubscribe": "停止库存通知邮件 — PLAYORA",
+    "availabilityUnsubscribe": "停止名额提醒邮件 — PLAYORA",
     "discountsAdminRecord": "折扣 — PLAYORA",
     "newsEditorAdmin": "文章编辑器 — PLAYORA",
     "suppliersAdmin": "供应商 — PLAYORA",
@@ -281,11 +281,11 @@
     "booster": "代练门户",
     "settings": "设置",
     "profile": "您的个人资料",
-    "security": "账号安全",
+    "security": "账户安全",
     "sessions": "您的登录会话",
     "recovery": "恢复码",
     "preferences": "您的偏好设置",
-    "account": "您的账号"
+    "account": "您的账户"
   },
   "games": {
     "description": "浏览 PLAYORA 的游戏、自定义代练和固定段位套餐。"

@@ -9,7 +9,7 @@
     "seeTheExactPriceAndTermsBefore": "請求前に、支払う金額と条件を確認します。",
     "pay": "支払う",
     "payFromYourPLAYORAWalletAndFollow": "PLAYORAウォレットで支払い、注文の進行状況を確認します。",
-    "payFromYourPLAYORAWalletTopUp": "PLAYORAウォレットでお支払いください。NOWPaymentsの安全なページで暗号資産を使って入金できます。出金はBNB Smart Chain上のUSDTで行われます。",
+    "payFromYourPLAYORAWalletTopUp": "お支払いはPLAYORAウォレットから。NOWPaymentsの安全なページで暗号資産を使ってチャージできます。出金はBNB Smart Chain上のUSDTで行われます。",
     "paymentTerms": "支払い条件",
     "howPLAYORAWorks": "PLAYORAの仕組み",
     "submitItWithScreenshotsAndASkins": "スクリーンショットとスキンの動画を添えて提出します。",
@@ -23,7 +23,7 @@
     "noGames": "現在利用できるゲームはありません。",
     "gamesFailed": "ゲームを読み込めませんでした。",
     "sellGameAccount": "{{game}}のアカウントを売る",
-    "moreAnswers": "利用ガイドでほかの回答を見る",
+    "moreAnswers": "「ご利用の流れ」でほかの回答を見る",
     "moreGames": "今後追加されるゲーム：{{games}}。",
     "serviceLabels": {
       "boost": "ブースティング",
@@ -34,7 +34,7 @@
     "defaultNotice": "購入手続きの前に、各商品の内容と条件をご確認ください。",
     "defaultFaq": {
       "customBoost": {
-        "question": "カスタムブースティングはどうやって申し込みますか？",
+        "question": "カスタムブーストはどのような流れですか？",
         "answer": "ゲームを選び、現在のランク、目標ランク、希望するオプションを入力すると、概算料金が表示されます。チームが依頼内容を確認して最終見積もりを送り、同意後にお支払いいただきます。"
       },
       "playTogether": {

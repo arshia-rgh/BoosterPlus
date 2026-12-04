@@ -92,7 +92,7 @@
     "tryAgain": "حاول مرة أخرى",
     "contactPLAYORA": "تواصل مع PLAYORA",
     "administration": "الإدارة",
-    "boosterWorkspace": "مساحة عمل المنفّذ",
+    "boosterWorkspace": "مساحة عمل المعزّز",
     "myAccount": "حسابي",
     "goHome": "الانتقال إلى الصفحة الرئيسية",
     "offline": "أنت غير متصل بالإنترنت",
@@ -121,8 +121,8 @@
     "tryAgain": "حاول مرة أخرى"
   },
   "filterDisclosure": {
-    "filterEditsAreNotAppliedYet": "لم تُطبّق تعديلات المرشحات بعد.",
-    "appliedFilters": "المرشحات المطبّقة"
+    "filterEditsAreNotAppliedYet": "لم تُطبَّق تعديلات التصفية بعد.",
+    "appliedFilters": "عوامل التصفية المطبّقة"
   },
   "formValidation": {
     "fieldsToCheck": "حقول تحتاج إلى مراجعة",
@@ -136,7 +136,7 @@
     "optional": "اختياري",
     "characters": "استخدم من {{min}} إلى {{max, number}} حرفًا.",
     "wholeNumber": "أدخل عددًا صحيحًا قبل المتابعة.",
-    "highlighted": "راجع الحقول المحددة قبل المتابعة.",
+    "highlighted": "راجع الحقول المميّزة قبل المتابعة.",
     "tooLong": "اختصر هذه القيمة قبل المتابعة.",
     "tooShort": "أدخل القيمة كاملة قبل المتابعة.",
     "minimum": "أدخل قيمة لا تقل عن {{minimum}}.",
@@ -144,18 +144,18 @@
     "validValue": "أدخل قيمة صالحة."
   },
   "listFilters": {
-    "appliedFilters": "المرشحات المطبّقة",
+    "appliedFilters": "عوامل التصفية المطبّقة",
     "clearAll": "مسح الكل",
-    "closeFilters": "إغلاق المرشحات",
-    "resetFilters": "إعادة ضبط المرشحات",
+    "closeFilters": "إغلاق التصفية",
+    "resetFilters": "إعادة ضبط التصفية",
     "cancel": "إلغاء",
-    "applyFilters": "تطبيق المرشحات",
-    "filtersCount": "المرشحات ({{count, number}})",
-    "filters": "المرشحات",
+    "applyFilters": "تطبيق التصفية",
+    "filtersCount": "التصفية ({{count, number}})",
+    "filters": "التصفية",
     "search": "بحث",
-    "removeSearch": "إزالة مرشح البحث: {{search}}",
+    "removeSearch": "إزالة تصفية البحث: {{search}}",
     "searchValue": "البحث: {{search}}",
-    "removeFilter": "إزالة مرشح {{label}}: {{value}}"
+    "removeFilter": "إزالة عامل التصفية {{label}}: {{value}}"
   },
   "listNavigation": {
     "firstPage": "الصفحة الأولى",
@@ -174,7 +174,7 @@
   },
   "loadingImage": {
     "artworkUnavailable": "الصورة غير متاحة",
-    "unavailableAlt": "{{alt}} — الرسم غير متاح"
+    "unavailableAlt": "{{alt}} — الصورة غير متاحة"
   },
   "priceRange": {
     "discountVariesByOption": "يختلف الخصم حسب الخيار",
@@ -189,7 +189,7 @@
     "originalTotal": "الإجمالي الأصلي",
     "off": "−{{percent}}",
     "optionDiscount": "{{label}} · {{now}} ({{discount}}، سابقًا {{original}})",
-    "youSave": "توفر {{amount}}",
+    "youSave": "توفّر {{amount}}",
     "discountEnds": "ينتهي الخصم",
     "discountSmall": "خصم (أقل من {{threshold}})",
     "lineDiscount": "خصم",
@@ -228,7 +228,7 @@
     "sections": "أقسام {{title}}"
   },
   "format": {
-    "atLeast": "على الأقل {{value}}",
+    "atLeast": "{{value}} على الأقل",
     "updated": "آخر تحديث {{time}}"
   },
   "validation": {
@@ -247,11 +247,11 @@
     "invalidPrecision": "أدخل مبلغًا غير سالب بما يصل إلى {{precision}} منازل عشرية، دون رمز عملة أو فواصل."
   },
   "roles": {
-    "customer": "العميل",
-    "booster": "المعزّز",
+    "customer": "عميل",
+    "booster": "معزّز",
     "administrator": "مسؤول",
     "owner": "مالك",
-    "support": "الدعم",
+    "support": "دعم",
     "media": "وسائط"
   },
   "unknown": "غير معروف",

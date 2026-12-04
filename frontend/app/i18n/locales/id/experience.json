@@ -6,10 +6,10 @@
     "detailsCount": "{{chosen}} dari {{total}} detail ditambahkan",
     "answeredCount": "{{chosen}} dari {{total}} dijawab",
     "estimate": "Estimasi",
-    "currentRank": "Peringkat saat ini",
-    "goalRank": "Peringkat target",
+    "currentRank": "Rank saat ini",
+    "goalRank": "Rank tujuan",
     "currentStars": "Bintang saat ini",
-    "goalStars": "Bintang target",
+    "goalStars": "Bintang tujuan",
     "whereYouPlay": "Tempat Anda bermain",
     "serverInRegion": "{{server}} ({{region}})",
     "status": {

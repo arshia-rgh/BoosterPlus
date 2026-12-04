@@ -80,10 +80,10 @@ for (const [language, catalog] of Object.entries(catalogs)) {
         );
         expect(
           await screen.findByText(
-            catalog.identity.staffSignInInstructions.replace(
-              "{{portal}}",
-              signInRole,
-            ),
+            // Testing Library collapses the page's non-breaking spaces.
+            catalog.identity.staffSignInInstructions
+              .replace("{{portal}}", signInRole)
+              .replace(/\s+/g, " "),
           ),
         ).toBeVisible();
         const heading =
@@ -100,7 +100,8 @@ for (const [language, catalog] of Object.entries(catalogs)) {
           catalog.identity.askWorkspaceAccess
             .replace("{{group}}", group.label)
             .replace("{{section}}", section.label)
-            .replace("{{portal}}", workspace),
+            .replace("{{portal}}", workspace)
+            .replace(/\s+/g, " "),
         );
         expect(help).toBeVisible();
         expect(help).toHaveTextContent(group.label);
