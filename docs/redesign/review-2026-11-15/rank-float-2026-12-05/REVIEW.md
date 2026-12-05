@@ -240,3 +240,8 @@ The owner looked at the preview and said: "the reaction to hover is too much and
 - **No breath on leaving.** The one breath plays on load only.
 - Measured in headless Chromium at 1440 × 900: over the headline rotateY 8° rotateX 4° (rest, nothing written); plate centre the same; top-right corner 5.18° and 1.74°; bottom-left 10.82° and 6.26°; off the plate back to rest with `data-float="rest"`. The nod and the sweep on a chosen rank are unchanged.
 - This supersedes proposal criteria 15 to 17 and 22's "on return". The design agent has not reviewed it.
+
+The owner then said: "why it is not strait? it is Crooked", and, on seeing it square, "ok it can be crooked but a little not too much".
+
+- **A small resting tilt.** `--fx` is `-0.3 × direction + 0.3 × --px` and `--fy` is `0.2 + 0.3 × --py`: the plate rests at 3° about Y and 1.6° about X (it was 8° and 4°), and a pointer over it leans it by at most 3° and 2.4° from there. The ground shadow, the pool, the sheen and the discs' shadows are unchanged.
+- This supersedes the pose in proposal criteria 4 and 6. The design agent has not reviewed it.

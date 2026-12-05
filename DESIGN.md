@@ -1246,7 +1246,7 @@ The owner asked to "Redesign the Homepage Rank Picker Visual into a Premium Inte
 What this changes, for the homepage portal and pair only (§1.3, §5.5, §7.4, §10.2, §10.3, §12, §13):
 
 - **The object.** The portal is the face of a thin plate of dark glass that floats in front of the page: an edge behind it, a ground shadow and a pool of light under it, the picture a little behind the glass, the two discs and the climb stroke in front of it. All of it is CSS (`perspective`, `preserve-3d`); no library and no new WebGL. The footprint is the old frame and is never transformed.
-- **Rest.** The plate stands turned toward the headline (10° × 0.8 about Y, 8° × 0.5 about X) in plain CSS, so the first paint, and a page without JavaScript, is already the finished object.
+- **Rest.** The plate stands turned a little toward the headline (3° about Y, 1.6° about X) in plain CSS, so the first paint, and a page without JavaScript, is already the finished object. The first build stood at 8° and 4°; the owner said "why it is not strait? it is Crooked", then "ok it can be crooked but a little not too much" (5 December 2026).
 - **Pointer.** Only a mouse or pen over the plate itself moves it, and gently: the plate leans toward the pointer by at most 3° about Y and 2.4° about X from its resting pose, the picture shifts against the lean and the sheen moves a little. Leaving the plate returns it to rest. The first build turned the plate up to 10° and 8° toward a pointer anywhere in the hero; the owner said "the reaction to hover is too much and also make it that hover on it do the reaction, currently wherever the mouse is that will reaction" (5 December 2026). It is the one exception to "no tilt" and "no parallax". The pair still takes no pointer events and holds nothing focusable.
 - **A chosen rank.** The changed end nods toward the viewer (180 ms) and, when the climb is valid, one band of light climbs from Now to Goal (700 ms). A preview gives neither.
 - **Idle.** One 4.2 s breath (6 px) after load, then still. No loop.
@@ -1255,7 +1255,7 @@ What this changes, for the homepage portal and pair only (§1.3, §5.5, §7.4, �
 - **Reduced motion, forced colours, print.** Reduced motion keeps the resting plate and removes every movement. Forced colours and print remove the tilt and the light layers and keep the old flat pair.
 - **Unchanged.** The ladder, its preview, the mode switch, the message line, "Build this climb", the discs' sizes and places at rest (within 5%), the coins and the 4 December no-download fix.
 
-The owner has seen the plate and asked only for the pointer change above. Awaiting the owner's word: the plate showing below 1024; and the two items of §15.10. The design agent has not reviewed the gentler pointer response.
+The owner has seen the plate and asked for the pointer and rest changes above. Awaiting the owner's word: the plate showing below 1024; and the two items of §15.10. The design agent has not reviewed the gentler pointer response or the smaller resting tilt.
 
 Not covered: Safari and Firefox (Safari can drop rounded clipping on transformed children in a 3D context); real touch devices; screen readers; the six other languages (the development server does not serve them); the browser journeys in `tests/e2e`; a paint or frame-time recording. Layout shift was measured on the development server only, where it equals `main` at 768 and 1440 and is 0.09 against 0.07 at 390 (the web font's swap moves the picker, and now the plate with it).
 

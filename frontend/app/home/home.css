@@ -154,12 +154,14 @@
   .home-pair {
     --pair: min(188px, max(144px, 43vw));
     --radius-plate: calc(var(--pair) * 0.0583);
-    /* Where the plate faces, -1…1: the resting pose, plus a small lean
-       toward a pointer that is over the plate (--px/--py, -1…1 across it). */
+    /* Where the plate faces, -1…1. At rest it is turned only a little
+       toward the headline, 3° and 1.6° (owner, 5 December 2026: "it can be
+       crooked but a little not too much"); a pointer over the plate leans
+       it a little more or less (--px/--py, -1…1 across it). */
     --px: 0;
     --py: 0;
-    --fx: calc(-0.8 * var(--inline-direction) + var(--px) * 0.3);
-    --fy: calc(0.5 + var(--py) * 0.3);
+    --fx: calc(-0.3 * var(--inline-direction) + var(--px) * 0.3);
+    --fy: calc(0.2 + var(--py) * 0.3);
     --nx: 0;
     --ny: 0;
     --float-dur: var(--dur-value);
