@@ -1,5 +1,17 @@
 # Implementation progress
 
+## PERF254 local load test and less database work on public reads, delivered (5 December 2026)
+
+- **Request:** load test locally, find and fix problems without touching the frontend or design, caching allowed, and make sure the backend can run as several instances later; work on a new branch (AGENTS.md PERF254).
+- **Found:** at 60 journeys a second on one API instance requests queued on the database: the public figures scanned every shop product, the accounts list ran about 100 statements per page, every signed-in request wrote the session row, and the shop filter facets ran an aggregate on each visit.
+- **Changed (backend only):** batched accounts browse (`resale/browse.go`, `resale/listings.go`); `internal/shortcache` used for 30 seconds by the figures and shop filter facets in the API only; `last_seen_at` written at most once a minute (`identity/session.go`); `DATABASE_MAX_OPEN_CONNS` (default 10). No migration, no response body change, no frontend change.
+- **Result (local, one instance, 60 journeys/s):** p95 644 ms to 24 ms, p99 3.3 s to 29 ms. Two instances took 120 journeys/s cleanly. Full tables and limits in `docs/loadtest-local-2026-12-05.md`.
+- **Several instances:** shared state is already in the database; run one worker; the production compose file still has one `api` service.
+- **Checks:** the branch ran `make -C backend stage-check` (second run passed) and focused integration tests; the merge passed the normal full hook (470 files / 3,710 component tests, 26 server tests, Go and deployment checks).
+- **Release:** signed `398dde19` live since about 00:55 UTC at unchanged schema 60, no migration (CI 47437840660, image build 47444763147, preflight attempt 2, first-attempt activation). No pre-release backup (standing pause); rollback unqualified; never migrate down. See `docs/loadtest-release-2026-12-05.md`.
+- **Left for later:** the shop list reads the game's whole catalog to sort by discounted price; the rate limiter runs a transaction per key; a 500's cause is not logged; `loadtest`'s own check fails on main with "Source inventory drift"; qualify two workers and add a balancer or replicas before running more than one instance live.
+- **Not covered:** the full integration suite and browser journeys on the merge, signed-in live journeys, any load against the live site.
+
 ## HOME252/253 home link after a language change, delivered (5 December 2026)
 
 - **Request:** after changing language, clicking the PLAYORA logo showed "Error 500" until a reload; find, fix and deploy (AGENTS.md HOME252/253).
