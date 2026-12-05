@@ -430,7 +430,52 @@ test("the logo stays in view below the header on the tall admin card", async ({
   expect(logo.y + logo.height).toBeLessThanOrEqual(800);
 });
 
-test("the settled logo matches playora-dark.svg at 460 px", async ({
+test("the pointer over the logo half moves the light, and leaving returns it", async ({
+  page,
+}) => {
+  await mockAuth(page, "customer");
+  await open(page, "/login", 1440);
+  const pose = () =>
+    stage(page).evaluate((element) => ({
+      x: Number(element.querySelector(".brand-key")?.getAttribute("x")),
+      transform: getComputedStyle(element.querySelector("svg") as Element)
+        .transform,
+    }));
+  // The intro pass ends at the rest pose.
+  await expect.poll(async () => (await pose()).x, { timeout: 5000 }).toBe(190);
+  // Over the card half: nothing moves.
+  await page.mouse.move(1100, 500);
+  await page.waitForTimeout(300);
+  expect(await pose()).toEqual({ x: 190, transform: "none" });
+  // Over the last letters, low on the stage: the light follows and the
+  // plate leans.
+  await page.mouse.move(560, 700, { steps: 5 });
+  await expect.poll(async () => (await pose()).x).toBeGreaterThan(450);
+  expect((await pose()).transform).not.toBe("none");
+  // Onto the card: back to the server-rendered rest pose, then still.
+  await page.mouse.move(1100, 500, { steps: 5 });
+  await expect
+    .poll(pose, { timeout: 5000 })
+    .toEqual({ x: 190, transform: "none" });
+  expect(await pathAnimations(page)).toBe(0);
+});
+
+test("the pointer does not move the light with motion reduced", async ({
+  page,
+}) => {
+  await mockAuth(page, "customer");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page, "/login", 1440);
+  await page.mouse.move(560, 700, { steps: 5 });
+  await page.waitForTimeout(400);
+  await expect(stage(page).locator(".brand-key").first()).toHaveAttribute(
+    "x",
+    "190",
+  );
+  await expect(stage(page).locator("svg")).toHaveCSS("transform", "none");
+});
+
+test("the plate's silhouette matches playora-dark.svg at 460 px", async ({
   page,
 }) => {
   await mockAuth(page, "customer");
@@ -445,19 +490,6 @@ test("the settled logo matches playora-dark.svg at 460 px", async ({
       ),
     );
     const asset = await (await fetch("/brand/playora-dark.svg")).text();
-    // Path data: the inline parts, joined back, are the asset's paths.
-    const shape = (path: Element) =>
-      `${path.getAttribute("transform") ?? path.parentElement?.getAttribute("transform") ?? ""}|${path.getAttribute("d") ?? ""}`;
-    const inline = parts.map(shape);
-    const mint = (cls: string) =>
-      inline[parts.findIndex((part) => part.classList.contains(cls))] ?? "";
-    const joined = [
-      `|${mint("brand-p").slice(1)}${mint("brand-shard").slice(1)}`,
-      ...inline.slice(0, 6),
-      `translate(351 20)|${mint("brand-arc-a").split("|")[1] ?? ""}${mint("brand-arc-b").split("|")[1] ?? ""}`,
-    ];
-    const source = new DOMParser().parseFromString(asset, "image/svg+xml");
-    const expected = [...source.querySelectorAll("path")].map(shape);
     // Raster: both drawn at 460 px; the settled state of every part applied.
     const width = 460;
     const height = Math.round((460 * 104) / 551);
@@ -473,8 +505,14 @@ test("the settled logo matches playora-dark.svg at 460 px", async ({
       context.drawImage(image, 0, 0, width, height);
       return context.getImageData(0, 0, width, height).data;
     };
+    // The plate without its filter, in the asset's flat colours: the lit
+    // picture adds only light and the side wall to this silhouette.
     const clone = svg.cloneNode(true) as SVGSVGElement;
     clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    clone.removeAttribute("style");
+    clone.querySelector(".brand-metal")?.removeAttribute("filter");
+    clone.querySelector(".brand-letters")?.setAttribute("fill", "#eeeae0");
+    clone.querySelector(".brand-mint")?.setAttribute("fill", "#b4e8cb");
     [...clone.querySelectorAll("path")].forEach((part, index) => {
       const style = getComputedStyle(parts[index] as Element);
       part.setAttribute("opacity", style.opacity);
@@ -487,6 +525,7 @@ test("the settled logo matches playora-dark.svg at 460 px", async ({
     const theirs = await draw(url(asset));
     let differing = 0;
     let alpha = 0;
+    let colour = 0;
     for (let index = 0; index < mine.length; index += 4) {
       const delta = [0, 1, 2, 3].map((channel) =>
         // Premultiplied, so a colour under zero alpha does not count.
@@ -496,18 +535,19 @@ test("the settled logo matches playora-dark.svg at 460 px", async ({
         ),
       );
       if (delta.some((value) => value > 0)) differing += 1;
+      colour = Math.max(colour, ...delta.slice(0, 3));
       alpha = Math.max(
         alpha,
         Math.abs((mine[index + 3] ?? 0) - (theirs[index + 3] ?? 0)),
       );
     }
-    return { joined, expected, differing, alpha };
+    return { differing, alpha, colour };
   });
-  expect(result.joined).toEqual(result.expected);
   test.info().annotations.push({
     type: "overlay at 460 px",
-    description: `${String(result.differing)} edge pixels differ, alpha within ${String(result.alpha)}/255`,
+    description: `${String(result.differing)} edge pixels differ, alpha within ${String(result.alpha)}/255, colour within ${String(Math.round(result.colour))}/255`,
   });
   // Splitting a path into parts changes anti-aliasing on edge pixels only.
   expect(result.alpha).toBeLessThanOrEqual(10);
+  expect(result.colour).toBeLessThanOrEqual(10);
 });

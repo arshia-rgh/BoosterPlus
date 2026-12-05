@@ -1,0 +1,166 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>PLAYORA metal sign-in logo: reference prototype (values as amended in review round 1, 5 Dec 2026)</title>
+<!-- Design reference only. Open in a normal browser window (it needs scripts).
+     The production version has NO inline <style>/<script>: CSS goes in
+     sign-in-gate.css, JS in a module, per PROPOSAL.md. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #071611; }
+  .stage { height: 100%; inline-size: 50%; display: grid; place-items: center; background: #030a07;
+    border-inline-end: 1px solid #16261f; touch-action: pan-y; }
+  svg { display: block; inline-size: clamp(320px, 36vw, 560px); aspect-ratio: 551 / 104; overflow: visible; direction: ltr; }
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    svg { transform: perspective(1000px) rotateX(calc(var(--brand-tilt-y, 0) * -5deg)) rotateY(calc(var(--brand-tilt-x, 0) * 8deg)); }
+  }
+  @media (forced-colors: active) { .brand-metal { filter: none; } path { fill: CanvasText; } }
+</style>
+<div class="stage" id="stage">
+<svg id="logo" viewBox="0 0 551 104" focusable="false" fill-rule="evenodd">
+  <defs>
+    <linearGradient id="brand-env" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="300" y2="0" spreadMethod="repeat" gradientTransform="translate(30 0) skewX(-30)">
+      <stop offset="0" stop-color="#5f6a6a"/><stop offset=".16" stop-color="#858f8e"/><stop offset=".3" stop-color="#c2cac8"/><stop offset=".345" stop-color="#f4f5f0"/><stop offset=".43" stop-color="#fafaf5"/><stop offset=".47" stop-color="#cfd6d3"/><stop offset=".5" stop-color="#727d7c"/><stop offset=".58" stop-color="#3f4948"/><stop offset=".7" stop-color="#5d6867"/><stop offset=".86" stop-color="#a7b0af"/><stop offset="1" stop-color="#5f6a6a"/>
+    </linearGradient>
+    <linearGradient id="brand-env-mint" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="300" y2="0" spreadMethod="repeat" gradientTransform="translate(30 0) skewX(-30)">
+      <stop offset="0" stop-color="#74ad90"/><stop offset=".16" stop-color="#90c8aa"/><stop offset=".3" stop-color="#bfeed6"/><stop offset=".345" stop-color="#cff4e0"/><stop offset=".43" stop-color="#d9f8e7"/><stop offset=".47" stop-color="#b4e8cb"/><stop offset=".5" stop-color="#7fbd9d"/><stop offset=".58" stop-color="#528c70"/><stop offset=".7" stop-color="#6ea88b"/><stop offset=".86" stop-color="#a2d9bc"/><stop offset="1" stop-color="#74ad90"/>
+    </linearGradient>
+    <filter id="brand-steel" filterUnits="userSpaceOnUse" x="-20" y="-24" width="591" height="152" color-interpolation-filters="sRGB">
+      <!-- 1. Height map: a 2.2-unit chamfer inside the silhouette, flat plateau -->
+      <feGaussianBlur in="SourceAlpha" stdDeviation="1.5" result="soft"/>
+      <feComponentTransfer in="soft" result="ramp"><feFuncA type="table" tableValues="0 0 0 0 0 0 .17 .35 .56 .85 1"/></feComponentTransfer>
+      <feGaussianBlur in="ramp" stdDeviation=".35" result="bevel"/>
+      <!-- 2. Brushing: horizontal grooves cut 6% into the plateau -->
+      <feTurbulence type="fractalNoise" baseFrequency=".02 .8" numOctaves="2" seed="3" result="noise"/>
+      <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0" result="grooves"/>
+      <feComposite in="bevel" in2="grooves" operator="arithmetic" k1=".06" k2=".94" k3="0" k4="0" result="height"/>
+      <!-- 3. Key light (pointer): body falloff + streaked specular pool -->
+      <feDiffuseLighting in="height" surfaceScale="1.5" diffuseConstant="1.15" lighting-color="#ffffff" result="diff"><fePointLight class="brand-key" x="190" y="-40" z="90"/></feDiffuseLighting>
+      <feSpecularLighting in="height" surfaceScale="1.5" specularConstant=".8" specularExponent="60" lighting-color="#ffffff" result="spec"><fePointLight class="brand-key" x="190" y="-40" z="46"/></feSpecularLighting>
+      <!-- 4. Rim (pointer direction): polished chamfers facing the light -->
+      <feSpecularLighting class="brand-rim" in="bevel" surfaceScale="1.5" specularConstant="1" specularExponent="7" lighting-color="#ffffff" result="rim0"><feDistantLight class="brand-rim-light" azimuth="227.3" elevation="4"/></feSpecularLighting>
+      <feComponentTransfer in="rim0" result="rim"><feFuncA type="linear" slope="1.35" intercept="-.2"/></feComponentTransfer>
+      <!-- 5. Kicker (fixed, cool, lower right): keeps the far chamfers off the black -->
+      <feSpecularLighting in="bevel" surfaceScale="1.5" specularConstant=".6" specularExponent="14" lighting-color="#8fa5a0" result="kick"><feDistantLight azimuth="40" elevation="20"/></feSpecularLighting>
+      <!-- 6. Face: reflection gradient x grain x body light, plus the three lights -->
+      <feColorMatrix in="noise" type="matrix" values=".16 0 0 0 .86  .16 0 0 0 .86  .16 0 0 0 .86  0 0 0 0 1" result="grain"/>
+      <feComposite in="SourceGraphic" in2="grain" operator="arithmetic" k1="1.06" k2="0" k3="0" k4="0" result="tex"/>
+      <feComposite in="tex" in2="diff" operator="arithmetic" k1=".56" k2=".36" k3="0" k4="0" result="lit"/>
+      <feComposite in="kick" in2="lit" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="lit2"/>
+      <feComposite in="rim" in2="lit2" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="lit3"/>
+      <feComposite in="spec" in2="lit3" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="shine"/>
+      <feComposite in="shine" in2="SourceAlpha" operator="in" result="face"/>
+      <!-- 7. Plate thickness: the dark side wall under the face -->
+      <feOffset class="brand-side" in="SourceAlpha" dx="0" dy="2.4" result="drop"/>
+      <feFlood flood-color="#1c2624" result="wall"/>
+      <feComposite in="wall" in2="drop" operator="in" result="side"/>
+      <feMerge><feMergeNode in="side"/><feMergeNode in="face"/></feMerge>
+    </filter>
+  </defs>
+  <g class="brand-metal" filter="url(#brand-steel)">
+    <g class="brand-letters" fill="url(#brand-env)">
+      <path d="M105 22H138Q158 22 158 40T138 58H123V82H105V47H136Q141 47 141 40T136 33H105Z"/>
+      <path d="M164 22H182V66H210V82H164Z"/>
+      <path d="M216 82 241 22H259L284 82H264L259 69H239L234 82ZM244 55H254L249 40Z"/>
+      <path d="M284 22H305L318 43 331 22H352L327 59V82H309V59Z"/>
+      <path d="M416 22H448Q469 22 469 40Q469 52 456 56L475 82H453L434 57V82H416V47H445Q451 47 451 40T445 33H416Z"/>
+      <path d="M475 82 500 22H518L543 82H523L518 69H498L493 82ZM503 55H513L508 40Z"/>
+    </g>
+    <g class="brand-mint" fill="url(#brand-env-mint)">
+      <path class="brand-p" d="M12 4H45C65 4 76 17 76 35S64 65 45 65H39V43L55 32 30 18V33L4 51V18Q4 4 12 4Z"/>
+      <path class="brand-shard" d="M4 62 29 44V80L4 97Z"/>
+      <path class="brand-arc-a" d="M394 24A30 30 0 0 0 358 71L370 59A14 14 0 0 1 385 38Z"/>
+      <path class="brand-arc-b" d="M402 30 390 42A14 14 0 0 1 374 64L362 76A30 30 0 0 0 402 30Z"/>
+    </g>
+  </g>
+</svg>
+</div>
+<script>
+  // Reference behaviour for app/identity/sign-in-light.ts (see PROPOSAL.md §6).
+  const stage = document.getElementById("stage");
+  const svg = document.getElementById("logo");
+  const keys = svg.querySelectorAll(".brand-key");
+  const envs = svg.querySelectorAll("linearGradient");
+  const rim = svg.querySelector(".brand-rim");
+  const rimLight = svg.querySelector(".brand-rim-light");
+  const side = svg.querySelector(".brand-side");
+  const REST = { x: 190, y: -40, tx: 0, ty: 0 };
+  const now = { ...REST }, goal = { ...REST };
+  let tauLight = 110, tauTilt = 176, raf = 0, last = 0, box = null, slow = 0, off = false, hold = 0;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches || matchMedia("(forced-colors: active)").matches;
+
+  function paint() {
+    const x = now.x.toFixed(1), y = now.y.toFixed(1);
+    for (const key of keys) { key.setAttribute("x", x); key.setAttribute("y", y); }
+    // Rim: from the light's direction; fades out as the light crosses the middle, so its flip is never seen.
+    const dx = now.x - 275, dy = now.y - 52;
+    rimLight.setAttribute("azimuth", (((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360).toFixed(1));
+    rim.setAttribute("specularConstant", clamp(Math.hypot(dx / 3, dy) / 60, 0, 1).toFixed(2));
+    const shift = (30 + now.tx * 90).toFixed(1);
+    for (const env of envs) env.setAttribute("gradientTransform", `translate(${shift} 0) skewX(-30)`);
+    side.setAttribute("dx", (-now.tx * 1.6).toFixed(2));
+    side.setAttribute("dy", (2.4 - now.ty * 1.2).toFixed(2));
+    svg.style.setProperty("--brand-tilt-x", now.tx.toFixed(3));
+    svg.style.setProperty("--brand-tilt-y", now.ty.toFixed(3));
+  }
+  function step(t) {
+    const dt = Math.min(64, t - (last || t));
+    // Slow-device guard: 20 tracked frames in a row over 40 ms end tracking for this page view.
+    if (last) slow = t - last > 40 && t - last < 250 && !document.hidden ? slow + 1 : 0;
+    last = t;
+    if (slow >= 20) { off = true; Object.assign(now, REST); Object.assign(goal, REST); paint(); raf = 0; return; }
+    const a = 1 - Math.exp(-dt / tauLight), b = 1 - Math.exp(-dt / tauTilt);
+    now.x += (goal.x - now.x) * a; now.y += (goal.y - now.y) * a;
+    now.tx += (goal.tx - now.tx) * b; now.ty += (goal.ty - now.ty) * b;
+    const moving = Math.abs(goal.x - now.x) + Math.abs(goal.y - now.y) > 0.3 || Math.abs(goal.tx - now.tx) + Math.abs(goal.ty - now.ty) > 0.004;
+    if (!moving) Object.assign(now, goal);
+    paint();
+    if (moving) raf = requestAnimationFrame(step); else { raf = 0; last = 0; }
+  }
+  const kick = () => { if (!raf && !off) raf = requestAnimationFrame(step); };
+  // Geometry never comes from the tilted svg's own rect (that would feed the tilt back into the light).
+  function measure() {
+    const frame = stage.getBoundingClientRect();
+    const width = parseFloat(getComputedStyle(svg).width);
+    box = { frame, k: 551 / width, left: frame.left + (frame.width - width) / 2, top: frame.top + (frame.height - (width * 104) / 551) / 2 };
+  }
+  function aim(event) {
+    if (off || reduced()) return;
+    sweeping = false; // the pointer takes over from the intro pass; smoothing joins the two
+    if (!box) measure();
+    clearTimeout(hold);
+    goal.x = clamp((event.clientX - box.left) * box.k, -80, 631);
+    goal.y = clamp((event.clientY - box.top) * box.k, -110, 214);
+    goal.tx = clamp(((event.clientX - box.frame.left) / box.frame.width) * 2 - 1, -1, 1);
+    goal.ty = clamp(((event.clientY - box.frame.top) / box.frame.height) * 2 - 1, -1, 1);
+    tauLight = 110; tauTilt = 176; kick();
+  }
+  function release(delay) {
+    clearTimeout(hold);
+    hold = setTimeout(() => { Object.assign(goal, REST); tauLight = 280; tauTilt = 450; kick(); }, delay);
+  }
+  stage.addEventListener("pointerenter", measure);
+  addEventListener("resize", () => { box = null; });
+  stage.addEventListener("pointermove", aim);
+  stage.addEventListener("pointerdown", aim);
+  stage.addEventListener("pointerleave", (event) => release(event.pointerType === "touch" ? 1200 : 0));
+  stage.addEventListener("pointerup", (event) => { if (event.pointerType === "touch") release(1200); });
+  stage.addEventListener("pointercancel", () => release(1200));
+
+  // The one-time light pass that follows the assembly (data-brand="play" in the app).
+  let sweeping = false;
+  function sweep() {
+    if (reduced()) return;
+    sweeping = true;
+    Object.assign(now, { x: 640, y: 20, tx: 0, ty: 0 }); paint();
+    const start = performance.now() + 260, from = { x: 640, y: 20 };
+    const ease = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+    const pass = (t) => {
+      if (!sweeping) return;
+      const p = clamp((t - start) / 1600, 0, 1), e = ease(p);
+      now.x = from.x + (REST.x - from.x) * e; now.y = from.y + (REST.y - from.y) * e; paint();
+      if (p < 1) requestAnimationFrame(pass); else { Object.assign(goal, REST); sweeping = false; }
+    };
+    requestAnimationFrame(pass);
+  }
+  sweep();
+</script>

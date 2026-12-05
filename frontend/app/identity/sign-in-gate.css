@@ -3,7 +3,9 @@
    top-aligned so an error line grows downward and never moves the primary.
    From 64rem (a container query, so large text or zoom collapses it): the
    wordmark stage on the sunken ground at the inline start, the card at the
-   inline end. Brand mark only, no game art. */
+   inline end. Brand mark only, no game art. The wordmark is a steel plate
+   drawn by an SVG filter in sign-in-layout.tsx; sign-in-light.ts moves its
+   light and sets its tilt (owner, 5 December 2026). */
 @layer features {
   body:has(.sign-in-layout) {
     background: var(--canvas);
@@ -40,10 +42,13 @@
   }
   .sign-in-brand {
     display: none;
+    /* A tap or a sideways drag aims the light; a vertical drag scrolls. */
+    touch-action: pan-y;
   }
   .sign-in-brand-logo {
     display: block;
-    inline-size: clamp(280px, 30vw, 460px);
+    /* Large enough for the plate's 2.2-unit chamfer to read as an edge. */
+    inline-size: clamp(320px, 36vw, 560px);
     block-size: auto;
     aspect-ratio: 551 / 104;
     overflow: visible;
@@ -190,6 +195,9 @@
   @media (forced-colors: active) {
     .sign-in-brand-logo path {
       fill: CanvasText;
+    }
+    .sign-in-brand-logo .brand-metal {
+      filter: none;
     }
     .sign-in-brand {
       border-inline-end-color: CanvasText;
