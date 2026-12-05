@@ -701,6 +701,7 @@ Accessible names are unique per control ("Current division", "Goal division", "C
 | **Skeleton** | Static `--surface-2` blocks at the final size for loads over 300 ms. **No shimmer.** Workspaces render their frame (nav, h1, a 32 px account placeholder) from first paint and skeleton only the content; never "Sign in" while the session request is pending (R-007). Target CLS 0. |
 | **Spinner** | 16/20/24, inside buttons and small inline loads only. |
 | **Page loader** | Where the final layout is known, a Skeleton. Where it is not (checkout preparation, access checks): the PLAYORA symbol in one rotating `--action` ring, `role="status"`, only for loads over 300 ms; it stops under reduced motion (§15.6 item 31). |
+| **Route-change bar** (§15.13) | While the next page's data loads the current page stays, and a 2 px `--action` bar grows from the inline-start edge along the top of the window: nothing for the first 300 ms, then toward 90% over 6 s, where it waits. It leaves at once on arrival. `transform` only; under reduced motion it appears at its resting width. Decorative (`aria-hidden`): the h1 focus on arrival is the announcement. All three portals. |
 | **PanelState** | Empty: a centred block of about 360 px, a 40 px icon, a one-line title ("No orders yet"), one sentence and one real next action; search and filters hidden until there is a record (R-017). Error: a rose icon, plain words and a secondary "Try again"; a copyable reference only when it is a real request ID. Offline and paused: a calm notice with what still works. |
 
 ### 6.7 Cards and tiles
@@ -1279,6 +1280,15 @@ Not covered: Safari and Firefox (Safari can drop rounded clipping on transformed
 ---
 
 ## Appendix — sources
+
+### 15.13 Owner decision: the route-change bar (6 December 2026)
+
+The owner reported that a click "get stuck and nothing happens and suddenly that page will open", with "no browser loading and link change", and replied "yes do all then deploy" to the proposal that named "a thin progress bar at the top while a navigation is pending".
+
+- A page change inside the site keeps the old page and address until the next page's data has arrived, and the browser shows no loading for it. The route-change bar (§6.6) is the sign that the click was taken.
+- It is the one page-level loading mark besides Skeletons and the page loader (§15.6 item 31). It is not a status mark: `--action`, 2 px, no text, no shimmer.
+- Its sheet loads after hydration, outside the shared sheet, which stays at 9,210 of 9,216 bytes.
+- No designer has reviewed it.
 
 - Owner and review records: [owner-answers.md](docs/redesign/review-2026-11-15/owner-answers.md), [owner-decisions.md](docs/redesign/review-2026-11-15/owner-decisions.md), [register.md](docs/redesign/review-2026-11-15/register.md) §5, [art-director/proposals-spec.md](docs/redesign/review-2026-11-15/art-director/proposals-spec.md), [implementation/final-report.md](docs/redesign/review-2026-11-15/implementation/final-report.md).
 - Approved base: [01-visual-directions.md](docs/redesign/01-visual-directions.md) §4, §6.1; [02-design-system.md](docs/redesign/02-design-system.md); [03-ux-architecture.md](docs/redesign/03-ux-architecture.md); [04-page-specifications.md](docs/redesign/04-page-specifications.md); invariants in [00-audit.md](docs/redesign/00-audit.md) §5.

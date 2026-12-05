@@ -110,6 +110,19 @@ export default defineConfig(({ mode }) => {
       ...(admin || booster ? [] : [previewAssets()]),
       ...prune,
     ],
+    build: {
+      rolldownOptions: {
+        output: {
+          // Translation catalogs load by name in the browser
+          // (i18n/root-data.ts). The prefix keeps `home-*.js` and the like
+          // naming one route chunk each, as the budget checks expect.
+          chunkFileNames: (chunk) =>
+            chunk.facadeModuleId?.includes("/i18n/locales/")
+              ? "assets/locale-[name]-[hash].js"
+              : "assets/[name]-[hash].js",
+        },
+      },
+    },
     server: {
       host: "127.0.0.1",
       port: admin ? 5174 : booster ? 5175 : 5173,

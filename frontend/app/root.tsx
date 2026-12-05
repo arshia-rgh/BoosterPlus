@@ -24,6 +24,7 @@ import "./styles.css";
 import { SiteFooter, SiteHeader } from "./ui/site-chrome";
 import { RouteFocus } from "./ui/route-focus";
 import { ToastRegion } from "./ui/primitives/toast";
+import { NavigationProgress } from "./ui/navigation-progress";
 import { FoundationHead, MotionRoot } from "./ui/foundation";
 import { loadNavigation } from "./experience/navigation.server";
 import "./ui/design-system.css";
@@ -35,6 +36,7 @@ import { I18nProvider } from "./i18n/provider";
 import { createTranslator } from "./i18n/runtime";
 import { localeDirection, shouldRevalidateLocale } from "./i18n/locale";
 import { loadRequestI18n } from "./i18n/request.server";
+import { rootClientLoader, useHeldRootData } from "./i18n/root-data";
 import { OrderMomentContext } from "./orders/moment-slot";
 import { orderMomentRuntime } from "./orders/moment-runtime";
 import { MedallionContext } from "./catalog/medallion-slot";
@@ -65,9 +67,13 @@ export async function loader({ request }: LoaderFunctionArgs) {
   };
 }
 export const shouldRevalidate = shouldRevalidateLocale;
+// Path changes add catalogs in the browser; see i18n/root-data.ts.
+export const clientLoader =
+  rootClientLoader<Awaited<ReturnType<typeof loader>>>();
 
 export function Layout({ children }: { children: ReactNode }) {
   const data = useRouteLoaderData<typeof loader>("root");
+  useHeldRootData(data);
   const locale = data?.locale ?? "en";
   const t = createTranslator(locale, data?.resources);
   const home = useRouteLoaderData<{ shareOrigin: string | null }>(
@@ -143,6 +149,7 @@ export function Layout({ children }: { children: ReactNode }) {
                   <SiteFooter games={data?.navigation} />
                   <ActionVerificationDialog />
                   <ToastRegion />
+                  <NavigationProgress />
                   {!workspace && data?.routing?.portal !== "booster" && (
                     <CustomerActivity />
                   )}

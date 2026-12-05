@@ -41,7 +41,9 @@ for an explicit selection. Browser negotiation skips those candidates.
 - `frontend/app/i18n/locales/<locale>/<namespace>.json`: all frontend catalogs.
 - `frontend/app/i18n/locale.ts`: supported locales, normalization, detection,
   internal-link locale preservation and root-loader revalidation.
-- `frontend/app/i18n/request.server.ts`: route families and required namespaces.
+- `frontend/app/i18n/request.server.ts`: the server's root data for a request.
+- `frontend/app/i18n/route-namespaces.ts`: route families and required namespaces.
+- `frontend/app/i18n/root-data.ts`: the browser adds catalogs on a path change.
 - `frontend/app/i18n/runtime.ts`: independent i18next instances and lazy catalog
   imports; no mutable global server language.
 - `frontend/app/i18n/provider.tsx`: React context and `useI18n`.
@@ -63,9 +65,21 @@ responses retain their original paths, codes and contract.
 The root loader loads only English plus the selected locale, and only the
 current route family's catalogs. Public discovery does not receive unrelated
 staff/finance catalogs. Transaction routes load the namespaces needed by their
-kept-mounted sections and dialogs. Route or language changes revalidate this
-root data; ordinary filter/section query changes do not. The exact same resources
-initialize SSR and hydration. When adding a route or embedding another product
+kept-mounted sections and dialogs. The exact same resources initialize SSR and
+hydration.
+
+After that the browser keeps what it has (`frontend/app/i18n/root-data.ts`). On
+a path change the root's client loader works out the next route family's
+catalogs with the same `routeNamespaces` map (`route-namespaces.ts`), loads only
+the missing ones from their hashed static files (`assets/locale-*.js`) and adds
+them to the root data; the rest of the root data is not fetched again. It asks
+the server for the root data again only when the language may have changed (a
+storefront path naming another language, or a staff page whose `lang` query
+changed) or when a catalog file fails to load. Ordinary filter/section query
+changes still do nothing. The storefront build therefore also publishes the
+staff catalogs as static files; they hold interface wording only.
+
+When adding a route or embedding another product
 area, update `routeNamespaces` and its coverage tests. Check nested dialogs,
 permission-dependent panels, image failures and order history. Shared controls
 such as money inputs and image fallbacks read from `ui` on every route.

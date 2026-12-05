@@ -1,0 +1,29 @@
+/* The route-change bar (DESIGN §15.13). Loaded after hydration, outside the
+   shared sheet, which is at its byte limit. */
+@layer primitives {
+  .navigation-progress {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline: 0;
+    z-index: var(--z-toast);
+    block-size: 2px;
+    background: var(--action);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    pointer-events: none;
+  }
+  [dir="rtl"] .navigation-progress {
+    transform-origin: 100% 50%;
+  }
+  /* Nothing under 300 ms (§9); then it creeps toward 90% and waits there.
+     At rest it is scaled to nothing, and idle has no transition, so the bar
+     leaves at once. Under reduced motion the duration token is zero and the
+     bar appears at its resting width. */
+  .navigation-progress[data-pending] {
+    transform: scaleX(0.9);
+    transition: transform calc(var(--dur-fill) * 10) var(--ease-out);
+    /* The 300 ms threshold, not a motion length: it holds under reduced
+       motion too. */
+    transition-delay: 300ms;
+  }
+}
