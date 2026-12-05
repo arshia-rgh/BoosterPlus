@@ -472,7 +472,8 @@ test("homepage respects transfer and layout-shift budgets under production CSP",
     "style-src 'self'",
   );
   await expect(page.locator(".home-title")).toBeVisible();
-  // P-4: one static portal aperture, shown from 1024 only (AE1).
+  // P-4: one portal, the face of the floating plate, at every width (5
+  // December 2026; before, from 1024 only).
   const portal = page.locator(".home-portal img");
   const portalShown = (await portal.count()) > 0 && (await portal.isVisible());
   if (portalShown)
@@ -540,7 +541,7 @@ test("homepage respects transfer and layout-shift budgets under production CSP",
       remoteResources: resources.filter(
         (item) => new URL(item.name).origin !== location.origin,
       ).length,
-      // P-4: the portal plate is the homepage's one picture (from 1024).
+      // P-4: the portal plate is the homepage's one picture.
       image: resources
         .filter((item) => /\/artwork\/portal\//.test(item.name))
         .map((item) => ({

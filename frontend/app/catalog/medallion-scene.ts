@@ -354,7 +354,13 @@ function warmFaces(state: Shared, box: HTMLElement) {
 
 function draw(state: Shared, view: View, now: number) {
   if (!state.sprite) loadSprite(state, view.box);
-  const rect = view.box.getBoundingClientRect();
+  // The layout box, not the drawn one: the home plate tilts its discs, and
+  // a transformed box a hair over the sheet's cell would ask for the file.
+  const bounds = view.box.getBoundingClientRect();
+  const rect = {
+    width: view.box.offsetWidth || bounds.width,
+    height: view.box.offsetHeight || bounds.height,
+  };
   if (!rect.width || !rect.height) return false;
   const ratio = state.renderer.getPixelRatio();
   // The sheet cell is the sheet's height; a box drawn larger takes the file.

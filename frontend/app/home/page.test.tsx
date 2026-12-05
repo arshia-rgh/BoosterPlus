@@ -235,6 +235,55 @@ it("carries the visitor's rank pair, without stars, to the configurator", () => 
   );
 });
 
+it("leans the plate toward a mouse over it, not one elsewhere in the hero or a touch, and nods at a chosen rank, not a preview", () => {
+  vi.stubGlobal("requestAnimationFrame", (run: FrameRequestCallback) => {
+    run(0);
+    return 0;
+  });
+  const { container } = show({ ...defaultHome, catalog, heroClimb: climb });
+  const pair = container.querySelector(".home-pair") as HTMLElement;
+  const hero = container.querySelector(".home-hero") as HTMLElement;
+  pair.getBoundingClientRect = () => new DOMRect(100, 100, 200, 200);
+  const read = (name: string) => pair.style.getPropertyValue(name);
+  const move = (pointerType: string, clientX: number, clientY: number) => {
+    const event = new MouseEvent("pointermove", {
+      bubbles: true,
+      clientX,
+      clientY,
+    });
+    Object.defineProperty(event, "pointerType", { value: pointerType });
+    hero.dispatchEvent(event);
+  };
+  // A touch drag is a scroll: the plate keeps its CSS pose.
+  move("touch", 250, 150);
+  expect([read("--px"), read("--py")]).toEqual(["", ""]);
+  // So does a mouse over the headline.
+  move("mouse", 40, 150);
+  expect([read("--px"), read("--py"), pair.dataset.float]).toEqual([
+    "",
+    "",
+    undefined,
+  ]);
+  move("mouse", 250, 150);
+  expect([read("--px"), read("--py")]).toEqual(["0.500", "-0.500"]);
+  // Off the plate, still in the hero: back to rest.
+  move("mouse", 40, 150);
+  expect([read("--px"), read("--py"), pair.dataset.float]).toEqual([
+    "",
+    "",
+    "rest",
+  ]);
+  fireEvent.click(screen.getByRole("radio", { name: "Goal" }));
+  const mythic = screen
+    .getAllByRole("option")
+    .find((option) => option.getAttribute("aria-label") === "Mythic");
+  if (!mythic) throw new Error("expected a Mythic stop");
+  fireEvent.focus(mythic);
+  expect(read("--nx")).toBe("");
+  fireEvent.click(mythic);
+  expect([read("--nx"), read("--ny")]).toEqual(["-0.4", "0.4"]);
+});
+
 it("previews a focused stop in the pair without choosing it, one stroke piece per rank climbed", () => {
   vi.useFakeTimers();
   try {

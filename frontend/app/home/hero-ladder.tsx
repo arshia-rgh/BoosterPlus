@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { Link } from "../portal-router";
 import { useI18n } from "../i18n/provider";
 import { climbState } from "../catalog/rank-goal-fields";
@@ -34,6 +34,9 @@ export function HeroLadder({ climb }: { climb: HeroClimb }) {
   // A stop the pointer rests on, or focus is on: the pair shows it on the
   // end being edited before it is chosen. The track never changes.
   const [preview, setPreview] = useState<{ side: LadderSide; key: string }>();
+  // The end whose rank was last chosen (a new object per choice): the plate
+  // nods toward it. Presentation only.
+  const [nod, setNod] = useState<{ side: LadderSide }>();
   const state = climbState(
     service,
     config,
@@ -78,6 +81,8 @@ export function HeroLadder({ climb }: { climb: HeroClimb }) {
         goal={label(shown.goal)}
         invalid={check.state === "invalid" && !previewing}
         preview={previewing}
+        nod={nod}
+        valid={!blocked}
       />
       <p className="home-climb-label" id={`${id}-label`}>
         {example
@@ -101,6 +106,7 @@ export function HeroLadder({ climb }: { climb: HeroClimb }) {
         change={(side, key) => {
           setPreview(undefined);
           setTouched(true);
+          setNod({ side });
           setRanks((previous) =>
             side === "current"
               ? { ...previous, from: key }
@@ -165,14 +171,141 @@ export function strokePieces(count: number) {
   });
 }
 
+/** One breath: the plate rises 6 px and settles, once. Never a loop. */
+function breathe(pair: HTMLElement) {
+  const bob = pair.querySelector(".home-float-bob");
+  if (typeof bob?.animate !== "function" || bob.getAnimations().length) return;
+  const timing = { duration: 4200, easing: "cubic-bezier(0.45, 0, 0.55, 1)" };
+  bob.animate({ translate: ["0 0", "0 -6px", "0 0"] }, timing);
+  pair
+    .querySelector(".home-float-shadow")
+    ?.animate({ scale: [1, 0.97, 1], opacity: [1, 0.8, 1] }, timing);
+}
+
 /**
- * The hero's focal pair at ≥ 1024 (P-1, P-4; owner, 4 December 2026). It
- * stands inside the portal, beside the headline: Now lower at
- * the start side, Goal upper at the end side, each on the ladder's own
- * ringed disc, joined by the climb stroke. A stop the pointer rests on or
- * focus is on shows on the end being edited, with that ring and the stroke
- * neutral until it is chosen (jade means chosen). Decorative, with no
- * words: the track's radio group and labels speak the state. An invalid
+ * The plate leans a little toward a mouse or pen that is over it (owner,
+ * 5 December 2026: only the plate reacts, and gently). The pair takes no
+ * pointer events, so the hero is listened to and the footprint is tested.
+ * It writes --px and --py (-1…1 across the plate) at most once per frame
+ * and home.css does the rest with transitions: no loop runs. A touch drag
+ * is a scroll and is ignored. When the pointer leaves the plate it returns
+ * to its CSS pose. Nothing attaches under reduced motion.
+ */
+function usePlateFollow(
+  ref: RefObject<HTMLDivElement | null>,
+  reduced: boolean,
+) {
+  useEffect(() => {
+    const pair = ref.current;
+    const hero = pair?.closest<HTMLElement>(".home-hero");
+    if (!pair || !hero || reduced) return;
+    let frame = 0,
+      x = 0,
+      y = 0;
+    const rest = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      if (!pair.style.getPropertyValue("--px")) return;
+      pair.dataset.float = "rest";
+      pair.style.removeProperty("--px");
+      pair.style.removeProperty("--py");
+    };
+    const write = () => {
+      frame = 0;
+      // The footprint: it is never transformed. Only a pointer over the
+      // plate itself turns it (owner, 5 December 2026).
+      const box = pair.getBoundingClientRect();
+      const px = ((x - box.left) / box.width) * 2 - 1,
+        py = ((y - box.top) / box.height) * 2 - 1;
+      if (!(Math.abs(px) <= 1 && Math.abs(py) <= 1)) {
+        rest();
+        return;
+      }
+      pair.style.setProperty("--px", px.toFixed(3));
+      pair.style.setProperty("--py", py.toFixed(3));
+      delete pair.dataset.float;
+    };
+    const move = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
+      x = event.clientX;
+      y = event.clientY;
+      frame ||= requestAnimationFrame(write);
+    };
+    const hidden = () => {
+      if (document.hidden) rest();
+    };
+    hero.addEventListener("pointermove", move, { passive: true });
+    hero.addEventListener("pointerleave", rest);
+    document.addEventListener("visibilitychange", hidden);
+    breathe(pair);
+    return () => {
+      hero.removeEventListener("pointermove", move);
+      hero.removeEventListener("pointerleave", rest);
+      document.removeEventListener("visibilitychange", hidden);
+      cancelAnimationFrame(frame);
+      pair.style.removeProperty("--px");
+      pair.style.removeProperty("--py");
+      delete pair.dataset.float;
+    };
+  }, [ref, reduced]);
+}
+
+/**
+ * A chosen rank (never a preview): the end that changed tips toward the
+ * viewer for a moment, and on a valid climb one band of light crosses the
+ * glass from the Now corner to the Goal corner.
+ */
+function usePlateNod(
+  ref: RefObject<HTMLDivElement | null>,
+  nod: { side: LadderSide } | undefined,
+  valid: boolean,
+  reduced: boolean,
+) {
+  const played = useRef(nod);
+  useEffect(() => {
+    const pair = ref.current;
+    if (nod === played.current) return;
+    played.current = nod;
+    if (!nod || !pair || reduced) return;
+    const tip = nod.side === "goal" ? -0.4 : 0.4;
+    pair.style.setProperty("--nx", String(tip));
+    pair.style.setProperty("--ny", String(-tip));
+    const release = () => {
+      pair.style.removeProperty("--nx");
+      pair.style.removeProperty("--ny");
+    };
+    const timer = window.setTimeout(release, 180);
+    const sweep = pair.querySelector(".home-float-sweep");
+    if (valid && typeof sweep?.animate === "function") {
+      const way = getComputedStyle(pair).direction === "rtl" ? -1 : 1;
+      sweep.animate(
+        [
+          { translate: `${String(-30 * way)}% 30%`, opacity: 0, offset: 0 },
+          { opacity: 1, offset: 0.2 },
+          { opacity: 1, offset: 0.8 },
+          { translate: `${String(30 * way)}% -30%`, opacity: 0, offset: 1 },
+        ],
+        { duration: 700, easing: "cubic-bezier(0.45, 0, 0.55, 1)" },
+      );
+    }
+    return () => {
+      window.clearTimeout(timer);
+      release();
+    };
+  }, [ref, nod, valid, reduced]);
+}
+
+/**
+ * The hero's focal pair (P-1, P-4; owner, 4 and 5 December 2026): the
+ * portal plate, a thin plate of dark glass floating beside the headline
+ * (after the actions below 1024). The picture lies behind its face; Now
+ * hangs in front, lower at the start side, and Goal nearer still, upper at
+ * the end side, each on the ladder's own ringed disc, joined by the climb
+ * stroke, which rises between them. home.css draws the pose, the depth and
+ * the light; the two hooks above only move them. A stop the pointer rests
+ * on or focus is on shows on the end being edited, with that ring and the
+ * stroke neutral until it is chosen (jade means chosen). Decorative, with
+ * no words: the track's radio group and labels speak the state. An invalid
  * goal turns the stroke to dashed amber. Missing art leaves the fallback
  * icon. The boxes are where the medallions mount (Full tier, A).
  */
@@ -182,14 +315,22 @@ function HeroPair({
   goal,
   invalid,
   preview,
+  nod,
+  valid,
 }: {
   slug: string;
   now: string;
   goal: string;
   invalid: boolean;
   preview: LadderSide | undefined;
+  nod: { side: LadderSide } | undefined;
+  valid: boolean;
 }) {
   const portal = hasPortal();
+  const pair = useRef<HTMLDivElement>(null);
+  const reduced = useMotionReduced();
+  usePlateFollow(pair, reduced);
+  usePlateNod(pair, nod, valid, reduced);
   const from = rankArtwork(slug, now),
     to = rankArtwork(slug, goal);
   const climbed =
@@ -201,22 +342,30 @@ function HeroPair({
       data-medallion-warm
       data-preview={preview}
       aria-hidden="true"
+      ref={pair}
     >
-      {portal && <HomePortal />}
-      {now && goal && (
-        <svg
-          className="home-pair-stroke"
-          viewBox="0 0 480 480"
-          data-invalid={invalid || undefined}
-          focusable="false"
-        >
-          {strokePieces(invalid ? 1 : Math.max(1, climbed)).map((piece) => (
-            <line key={piece.x1} {...piece} />
-          ))}
-        </svg>
-      )}
-      <PairEnd end="now" family={from} invalid={false} />
-      <PairEnd end="goal" family={to} invalid={invalid} />
+      <span className="home-float-pool" />
+      <span className="home-float-shadow" />
+      <div className="home-float-bob">
+        <div className="home-float">
+          <span className="home-float-edge" />
+          {portal && <HomePortal />}
+          {now && goal && (
+            <svg
+              className="home-pair-stroke"
+              viewBox="0 0 480 480"
+              data-invalid={invalid || undefined}
+              focusable="false"
+            >
+              {strokePieces(invalid ? 1 : Math.max(1, climbed)).map((piece) => (
+                <line key={piece.x1} {...piece} />
+              ))}
+            </svg>
+          )}
+          <PairEnd end="now" family={from} invalid={false} />
+          <PairEnd end="goal" family={to} invalid={invalid} />
+        </div>
+      </div>
     </div>
   );
 }

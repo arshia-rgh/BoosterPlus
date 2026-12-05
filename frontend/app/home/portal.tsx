@@ -2,11 +2,13 @@ import { useCallback, useState } from "react";
 import { useImageFailureRef } from "../ui/image-failure";
 
 /**
- * P-4 (owner-adopted): one static portal on `/`, from 1024. It is the P-1
- * pair's frame (480 × 480, or 360 at 1024); the pair stands inside it.
- * Decorative (the h1 carries the meaning), eager and a fixed box so nothing
- * shifts. A file that fails leaves the --surface-2 fill and the rim. No
- * motion, no scroll link, no WebGL.
+ * P-4 (owner-adopted): one portal on `/`. It is the face of the P-1 pair's
+ * floating plate (owner, 5 December 2026): the picture lies behind the
+ * glass, under four light layers that home.css draws (the discs' shadows,
+ * the lip's shadow, the glare, and the sweep hero-ladder.tsx plays when a
+ * rank is chosen). Decorative (the h1 carries the meaning), eager and a
+ * fixed box so nothing shifts. A file that fails leaves the --surface-2
+ * fill, the rim and the light. No scroll link, no WebGL.
  *
  * The picture (owner-supplied, 4 December 2026) puts misted steps under
  * the Now disc and a gateway behind the Goal disc. It is the top square of
@@ -14,10 +16,6 @@ import { useImageFailureRef } from "../ui/image-failure";
  * graded to the page's green (DESIGN.md §15.10).
  */
 const plate = { name: "mlbb-climb" } as { name: string } | null;
-
-/** A 1 × 1 transparent GIF: what a hidden portal "loads", with no request. */
-const emptyImage =
-  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
 export function hasPortal() {
   return plate !== null;
@@ -32,7 +30,9 @@ export function HomePortal() {
   if (!plate) return null;
   const file = (size: 480 | 960, type: "avif" | "webp") =>
     `/artwork/portal/${plate.name}-${String(size)}.${type}`;
-  const sizes = "(min-width: 1280px) 480px, 360px";
+  // Below 1024 the plate is at most 208 px: 160px keeps a 3× phone and a
+  // 2× tablet on the 480 file.
+  const sizes = "(min-width: 1280px) 480px, (min-width: 1024px) 360px, 160px";
   return (
     <div
       className="home-portal"
@@ -40,9 +40,6 @@ export function HomePortal() {
       aria-hidden="true"
     >
       <picture>
-        {/* AE1: the portal is hidden below 1024, so it fetches nothing
-            there (the first matching source wins; data: is allowed). */}
-        <source media="(max-width: 1023px)" srcSet={emptyImage} />
         <source
           type="image/avif"
           srcSet={`${file(480, "avif")} 480w, ${file(960, "avif")} 960w`}
@@ -62,6 +59,10 @@ export function HomePortal() {
           onError={fail}
         />
       </picture>
+      <span className="home-float-shade" />
+      <span className="home-float-reveal" />
+      <span className="home-float-glare" />
+      <span className="home-float-sweep" />
     </div>
   );
 }
