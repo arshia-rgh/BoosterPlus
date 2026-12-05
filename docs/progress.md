@@ -1,5 +1,15 @@
 # Implementation progress
 
+## STEEL255 the steel sign-in logo, delivered (5 December 2026)
+
+- **Request:** make the sign-in logo a premium metallic object lit by the pointer, keeping the split page and every sign-in function; a design agent decides and reviews until it approves; work on its own branch (AGENTS.md STEEL255).
+- **Changed (frontend only):** the logo half is a brushed-steel plate drawn by an SVG lighting filter in the inline logo (`identity/sign-in-layout.tsx`); `identity/sign-in-light.ts` aims the key light, the rim, the reflection and a tilt of at most 8° / 5° at the pointer; `sign-in-gate.css` sizes the logo `clamp(320px, 36vw, 560px)`. Still under reduced motion and forced colours. No canvas, image, dependency or new string.
+- **Review:** the design agent requested changes in rounds 1 and 2 and approved in round 3 (`docs/redesign/review-2026-11-15/signin-metal-2026-12-05/`). `DESIGN.md` §15.11 records the owner's decision.
+- **Checks:** the merge passed the normal full hook (471 files / 3,713 component tests, 26 server tests, Go and deployment checks, staff-build boundary). On the branch: the sign-in browser spec passed in Chromium (62) and WebKit (31).
+- **Release:** signed `ef2a462c` live since 09:37 UTC at unchanged schema 60, no migration (CI 47497447593 attempt 2, image build 47504062896, first-attempt activation). CI attempt 1 failed an unrelated `moment-region` test and is kept. No pre-release backup (standing pause); rollback unqualified; never migrate down. See `docs/signin-steel-release-2026-12-05.md`.
+- **Left open:** the admin sign-in page scrolls by 56 px at 1440 × 900 from its card's height; the flaky `moment-region` test.
+- **Not covered:** Firefox, real Safari, real touch devices, screen readers, signed-in live journeys.
+
 ## PERF254 local load test and less database work on public reads, delivered (5 December 2026)
 
 - **Request:** load test locally, find and fix problems without touching the frontend or design, caching allowed, and make sure the backend can run as several instances later; work on a new branch (AGENTS.md PERF254).

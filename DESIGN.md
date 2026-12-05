@@ -1251,7 +1251,7 @@ What this changes, for the sign-in logo stage only (§1.1, §6.9, §10, §13):
 - **Motion off.** Under OS reduced motion, the account's Reduce motion or forced colours: the lit plate at rest (a flat system-colour logo in forced colours), with no pass, tracking or tilt.
 - **Size.** `clamp(320px, 36vw, 560px)`, so the chamfer reads as an edge.
 
-The design agent's proposal and its three review rounds are in [signin-metal-2026-12-05/](docs/redesign/review-2026-11-15/signin-metal-2026-12-05/PROPOSAL.md). On branch `feature/premium-metallic-playora-logo`; not merged or deployed.
+The design agent's proposal and its three review rounds are in [signin-metal-2026-12-05/](docs/redesign/review-2026-11-15/signin-metal-2026-12-05/PROPOSAL.md). Live since 5 December 2026 as `ef2a462c` (STEEL255, `docs/signin-steel-release-2026-12-05.md`).
 
 Not covered: Firefox, real Safari, real touch devices, screen readers; the motion was measured from sampled values, not watched.
 
