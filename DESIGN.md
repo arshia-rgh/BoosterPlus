@@ -240,7 +240,7 @@ Voice: plain sentence-case English. Headings name things ("Mobile Legends accoun
 2. **Jade means "you can act" or "you selected this"; champagne means "money".** No other use of either colour. Jade is never a status colour (R-004).
 3. **The product is the picture.** No generated scenery, characters or backdrops anywhere (R-001), with one exception: the homepage portal's owner-supplied picture (§15.10). Game art appears only through a portal, and only in the two places of §1.1. Words never sit on art, with one exception: the NewsCard overlay for articles with a cover (D5).
 4. **Tone, not shadow.** Surfaces separate by the surface ladder and the World bands. Exactly one shadow exists, for floating layers. The homepage plate's own ground shadow and lights are the one exception (§15.11).
-5. **Motion explains change.** No ambient loops, no scroll-reveal, no text motion, no entrance on hero text (R-033). The authored motions are listed in §10.3. Nothing moves near money. The homepage plate turns toward a mouse pointer (§15.11).
+5. **Motion explains change.** No ambient loops, no scroll-reveal, no text motion, no entrance on hero text (R-033). The authored motions are listed in §10.3. Nothing moves near money. The homepage plate leans toward a mouse pointer that is over it (§15.11).
 6. **One pattern per job.** One ladder, one stepper, one consent, one filter bar, one pager, one money formatter, one date formatter, one dialog, one tile language.
 7. **Honest emptiness.** Empty and unavailable content takes the least space possible; absent sections are removed, not filled.
 8. **Always know who acts next.** Every order, sale and conversation shows whose move it is in a word with a status mark.
@@ -603,7 +603,7 @@ Native `<dialog>` and `popover` render in the top layer. **Focus not obscured (2
 - The frame's size, shape and place are the owner's (§15.10). In English the h1 is the largest contentful paint on a cold load (240,845 px² at 1280 and 261,480 at 1440, against the plate's 230,400). Where the headline is shorter (Arabic, Chinese), or once the web font is cached (Latin headline 212,000 at 1280), the picture can be the largest paint, as it could before this change.
 - The hero's focal pair (§7.4) stands **inside** it: the Now disc over the steps, the Goal disc over the gateway.
 - No scrim and no words. In right-to-left pages the picture, the stroke and the rim gap are mirrored (`scale: -1 1`), so the steps stay under Now.
-- Nothing in the picture is animated. The plate it is the face of turns toward a mouse pointer, and the picture shifts a few pixels behind the glass as it does (§15.11). Under reduced motion it is still.
+- Nothing in the picture is animated. The plate it is the face of leans toward a mouse pointer that is over it, and the picture shifts a few pixels behind the glass as it does (§15.11). Under reduced motion it is still.
 
 **The hub banner** (P-5): on a game with owner-approved art, one 21:9 aperture (`aspect-ratio: 21 / 9`), radius `--radius-aperture` (12 px), with `--rim-aperture`. A game without approved art shows no banner and no empty box.
 
@@ -972,7 +972,7 @@ The earlier duration tokens stay until their consumers migrate to the three I-3 
 | **Paid step** (R-079) | The "Paid" segment of the step track fills over 320 ms once, for every order kind; the amount is static; the check appears with no motion of its own (D8) |
 | **Completed boost** (R-079, P-3, D9, D17) | §11.2 |
 | Shop and account completion | A plain status change with a still check (D9) |
-| **Home plate** (§15.11) | Follows a mouse in the hero over `--dur-value`; returns to rest over `--dur-fill`; one 4.2 s breath on load and on return; on a chosen rank a 180 ms nod and, when the climb is valid, one 700 ms band of light. Nothing under reduced motion |
+| **Home plate** (§15.11) | Leans toward a mouse over the plate (at most 3° and 2.4° from rest) over `--dur-value`; returns to rest over `--dur-fill`; one 4.2 s breath on load; on a chosen rank a 180 ms nod and, when the climb is valid, one 700 ms band of light. Nothing under reduced motion |
 | Page navigation | None |
 
 ---
@@ -1241,21 +1241,21 @@ Not covered: Safari, Firefox, real devices, screen readers; the six other langua
 
 ### 15.11 Owner instruction: the floating portal plate (5 December 2026)
 
-The owner asked to "Redesign the Homepage Rank Picker Visual into a Premium Interactive Floating Experience", meaning "the IMAGE / VISUAL PART of the rank picker" only ("I do not want to redesign or replace the rank picker functionality"), with the sample card on pinkcard.cc as a reference for the feel ("Do not simply copy the Visa card"). A design agent proposed four directions and chose the portal plate; the proposal and both review rounds are in [rank-float-2026-12-05/](docs/redesign/review-2026-11-15/rank-float-2026-12-05/) (round 1 FAIL with twelve changes, round 2 PASS with one). It is on the branch `feature/interactive-floating-rank-picker`, not merged, and the owner has not yet seen it: everything below is provisional until they have.
+The owner asked to "Redesign the Homepage Rank Picker Visual into a Premium Interactive Floating Experience", meaning "the IMAGE / VISUAL PART of the rank picker" only ("I do not want to redesign or replace the rank picker functionality"), with the sample card on pinkcard.cc as a reference for the feel ("Do not simply copy the Visa card"). A design agent proposed four directions and chose the portal plate; the proposal and both review rounds are in [rank-float-2026-12-05/](docs/redesign/review-2026-11-15/rank-float-2026-12-05/) (round 1 FAIL with twelve changes, round 2 PASS with one). It is on the branch `feature/interactive-floating-rank-picker`, not merged.
 
 What this changes, for the homepage portal and pair only (§1.3, §5.5, §7.4, §10.2, §10.3, §12, §13):
 
 - **The object.** The portal is the face of a thin plate of dark glass that floats in front of the page: an edge behind it, a ground shadow and a pool of light under it, the picture a little behind the glass, the two discs and the climb stroke in front of it. All of it is CSS (`perspective`, `preserve-3d`); no library and no new WebGL. The footprint is the old frame and is never transformed.
 - **Rest.** The plate stands turned toward the headline (10° × 0.8 about Y, 8° × 0.5 about X) in plain CSS, so the first paint, and a page without JavaScript, is already the finished object.
-- **Pointer.** With a mouse or pen anywhere in the hero the plate turns its face toward the pointer (at most 10° and 8°), the picture shifts against the tilt and the sheen crosses the glass. Leaving the hero returns it to rest. It is the one exception to "no tilt" and "no parallax". The pair still takes no pointer events and holds nothing focusable.
+- **Pointer.** Only a mouse or pen over the plate itself moves it, and gently: the plate leans toward the pointer by at most 3° about Y and 2.4° about X from its resting pose, the picture shifts against the lean and the sheen moves a little. Leaving the plate returns it to rest. The first build turned the plate up to 10° and 8° toward a pointer anywhere in the hero; the owner said "the reaction to hover is too much and also make it that hover on it do the reaction, currently wherever the mouse is that will reaction" (5 December 2026). It is the one exception to "no tilt" and "no parallax". The pair still takes no pointer events and holds nothing focusable.
 - **A chosen rank.** The changed end nods toward the viewer (180 ms) and, when the climb is valid, one band of light climbs from Now to Goal (700 ms). A preview gives neither.
-- **Idle.** One 4.2 s breath (6 px) after load and after the pointer leaves, then still. No loop.
+- **Idle.** One 4.2 s breath (6 px) after load, then still. No loop.
 - **Touch.** A touch never tilts the plate (it scrolls the page); choosing a rank gives the nod and the band.
 - **Below 1024.** The plate now shows: 208 px at the end of the actions row at 768, and 144 to 188 px (43vw) centred under the actions below that. This reverses "No portal, no pair" below 1024 (§7.4) and costs phones the 480 px picture (about 12.5 KB as AVIF). In English the h1 stays the largest contentful paint at 390 and 430 px wide; a shorter headline (Japanese, Chinese, Arabic) was not measured and the picture may be the larger paint there, as it already can be on desktop (§5.5).
 - **Reduced motion, forced colours, print.** Reduced motion keeps the resting plate and removes every movement. Forced colours and print remove the tilt and the light layers and keep the old flat pair.
 - **Unchanged.** The ladder, its preview, the mode switch, the message line, "Build this climb", the discs' sizes and places at rest (within 5%), the coins and the 4 December no-download fix.
 
-Awaiting the owner's word: the whole plate; the plate showing below 1024; and the two items of §15.10.
+The owner has seen the plate and asked only for the pointer change above. Awaiting the owner's word: the plate showing below 1024; and the two items of §15.10. The design agent has not reviewed the gentler pointer response.
 
 Not covered: Safari and Firefox (Safari can drop rounded clipping on transformed children in a 3D context); real touch devices; screen readers; the six other languages (the development server does not serve them); the browser journeys in `tests/e2e`; a paint or frame-time recording. Layout shift was measured on the development server only, where it equals `main` at 768 and 1440 and is 0.09 against 0.07 at 390 (the web font's swap moves the picker, and now the plate with it).
 

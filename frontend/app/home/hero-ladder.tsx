@@ -183,11 +183,13 @@ function breathe(pair: HTMLElement) {
 }
 
 /**
- * The plate turns its face toward a mouse or pen anywhere in the hero. It
- * writes --fx and --fy (-1…1) at most once per frame and home.css does the
- * rest with transitions: no loop runs. A touch drag is a scroll and is
- * ignored. When the pointer leaves, the plate returns to its CSS pose and
- * breathes once. Nothing attaches under reduced motion.
+ * The plate leans a little toward a mouse or pen that is over it (owner,
+ * 5 December 2026: only the plate reacts, and gently). The pair takes no
+ * pointer events, so the hero is listened to and the footprint is tested.
+ * It writes --px and --py (-1…1 across the plate) at most once per frame
+ * and home.css does the rest with transitions: no loop runs. A touch drag
+ * is a scroll and is ignored. When the pointer leaves the plate it returns
+ * to its CSS pose. Nothing attaches under reduced motion.
  */
 function usePlateFollow(
   ref: RefObject<HTMLDivElement | null>,
@@ -200,20 +202,27 @@ function usePlateFollow(
     let frame = 0,
       x = 0,
       y = 0;
+    const rest = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      if (!pair.style.getPropertyValue("--px")) return;
+      pair.dataset.float = "rest";
+      pair.style.removeProperty("--px");
+      pair.style.removeProperty("--py");
+    };
     const write = () => {
       frame = 0;
-      // The footprint: it is never transformed.
+      // The footprint: it is never transformed. Only a pointer over the
+      // plate itself turns it (owner, 5 December 2026).
       const box = pair.getBoundingClientRect();
-      const dx = x - (box.left + box.width / 2),
-        dy = y - (box.top + box.height / 2);
-      pair.style.setProperty(
-        "--fx",
-        (dx / Math.hypot(dx, box.width)).toFixed(3),
-      );
-      pair.style.setProperty(
-        "--fy",
-        (dy / Math.hypot(dy, box.width * 0.8)).toFixed(3),
-      );
+      const px = ((x - box.left) / box.width) * 2 - 1,
+        py = ((y - box.top) / box.height) * 2 - 1;
+      if (!(Math.abs(px) <= 1 && Math.abs(py) <= 1)) {
+        rest();
+        return;
+      }
+      pair.style.setProperty("--px", px.toFixed(3));
+      pair.style.setProperty("--py", py.toFixed(3));
       delete pair.dataset.float;
     };
     const move = (event: PointerEvent) => {
@@ -221,15 +230,6 @@ function usePlateFollow(
       x = event.clientX;
       y = event.clientY;
       frame ||= requestAnimationFrame(write);
-    };
-    const rest = () => {
-      cancelAnimationFrame(frame);
-      frame = 0;
-      if (!pair.style.getPropertyValue("--fx")) return;
-      pair.dataset.float = "rest";
-      pair.style.removeProperty("--fx");
-      pair.style.removeProperty("--fy");
-      breathe(pair);
     };
     const hidden = () => {
       if (document.hidden) rest();
@@ -243,8 +243,8 @@ function usePlateFollow(
       hero.removeEventListener("pointerleave", rest);
       document.removeEventListener("visibilitychange", hidden);
       cancelAnimationFrame(frame);
-      pair.style.removeProperty("--fx");
-      pair.style.removeProperty("--fy");
+      pair.style.removeProperty("--px");
+      pair.style.removeProperty("--py");
       delete pair.dataset.float;
     };
   }, [ref, reduced]);

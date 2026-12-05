@@ -150,13 +150,16 @@
      mark, enlarged: a --surface-2 disc with the ladder's ring, neutral for
      Now and jade for Goal. No words. The pose and every light are plain
      CSS, so the first paint is the finished object; the hook only writes
-     --fx/--fy (the pointer) and --nx/--ny (the nod). */
+     --px/--py (the pointer) and --nx/--ny (the nod). */
   .home-pair {
     --pair: min(188px, max(144px, 43vw));
     --radius-plate: calc(var(--pair) * 0.0583);
-    /* Where the plate faces, -1…1: the resting pose until a pointer moves. */
-    --fx: calc(-0.8 * var(--inline-direction));
-    --fy: 0.5;
+    /* Where the plate faces, -1…1: the resting pose, plus a small lean
+       toward a pointer that is over the plate (--px/--py, -1…1 across it). */
+    --px: 0;
+    --py: 0;
+    --fx: calc(-0.8 * var(--inline-direction) + var(--px) * 0.3);
+    --fy: calc(0.5 + var(--py) * 0.3);
     --nx: 0;
     --ny: 0;
     --float-dur: var(--dur-value);
@@ -244,7 +247,7 @@
   .home-float-bob {
     perspective: calc(var(--pair) * 2);
   }
-  /* The plate turns its face toward the pointer: ±10° and ±8°. */
+  /* The plate leans toward a pointer over it: 3° and 2.4° from rest. */
   .home-float {
     transform-style: preserve-3d;
     transform: rotateX(calc((var(--fy) + var(--ny)) * -8deg))

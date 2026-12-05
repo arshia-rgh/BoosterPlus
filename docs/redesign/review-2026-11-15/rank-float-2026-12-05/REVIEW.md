@@ -230,3 +230,13 @@ Motion watched in real time (scrubbed and read instead); real print media and re
 - **Headless Chromium (Playwright, development server), after R1:** the largest contentful paint is the h1 at 320, 390, 430, 768, 1024, 1280, 1440 and 1920 (390 × 844: 36,803; 430 × 932: 43,524). No sideways scroll and no console errors at any of them. Layout shift is the web font's swap, as on `main`: equal at 768 and 1440, 0.09 against 0.07 at 390, because the plate now moves with the picker.
 - **Behaviour, same run:** the pointer follow, the return to rest with one breath, the nod and one sweep on a valid choice, nothing left running when idle except the header's own animation, no hit inside the pair, a touch pointer ignored, reduced motion still with no coins, forced colours and print flat, and the posed plate in the markup with JavaScript off.
 - **Not run:** the `tests/e2e` journeys (they need the database fixture), Safari, Firefox, a real touch device, the other six languages.
+
+## Owner feedback after the first commit (5 December 2026)
+
+The owner looked at the preview and said: "the reaction to hover is too much and also make it that hover on it do the reaction, currently wherever the mouse is that will reaction".
+
+- **Only the plate reacts.** The hero is still listened to (the pair takes no pointer events), but the hook now tests the pointer against the plate's footprint and writes `--px`/`--py` (-1…1 across the plate). A pointer anywhere else leaves the CSS pose.
+- **Gentler.** `--fx` and `--fy` are the resting pose plus 0.3 of `--px`/`--py`: at most 3° about Y and 2.4° about X from rest (it was up to 18° and 12° of travel). The picture's shift and the sheen follow by the same 0.3.
+- **No breath on leaving.** The one breath plays on load only.
+- Measured in headless Chromium at 1440 × 900: over the headline rotateY 8° rotateX 4° (rest, nothing written); plate centre the same; top-right corner 5.18° and 1.74°; bottom-left 10.82° and 6.26°; off the plate back to rest with `data-float="rest"`. The nod and the sweep on a chosen rank are unchanged.
+- This supersedes proposal criteria 15 to 17 and 22's "on return". The design agent has not reviewed it.
