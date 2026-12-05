@@ -1,5 +1,15 @@
 # Implementation progress
 
+## FLOAT256 the floating portal plate, delivered (5 December 2026)
+
+- **Request:** make the picture beside the home hero's rank picker a premium floating object that reacts to the pointer, without changing the picker; a design agent proposes and reviews until it approves; work on its own branch (AGENTS.md FLOAT256).
+- **Changed (frontend only):** the portal is the face of a glass plate built with CSS 3D (`home/hero-ladder.tsx`, `home/portal.tsx`, `home/home.css`). It rests turned 3° and 1.6°, leans by at most 3° and 2.4° under a mouse over the plate, nods and shows one band of light when a rank is chosen, and now also shows below 1024 px. Still under reduced motion; flat in forced colours and print. No library, image or new string. `catalog/medallion-scene.ts` measures the layout box.
+- **Review:** the design agent failed round 1 and passed round 2 (`docs/redesign/review-2026-11-15/rank-float-2026-12-05/`). The owner then asked for a hover-only, gentler response and a smaller resting tilt; the design agent has not reviewed those. `DESIGN.md` §15.12 records it.
+- **Checks:** the merge passed the normal full hook (471 files / 3,714 component tests, Go and deployment checks). On the branch the gate was run by hand for each commit, and headless Chromium checked 320 to 1920 px: the h1 is the largest paint, no sideways scroll, no console errors.
+- **Release:** signed `e1ca8cc1` live since 11:11 UTC at unchanged schema 60, no migration (CI 47507361875, image build 47511493827, first-attempt activation). No pre-release backup (standing pause); rollback unqualified; never migrate down. See `docs/float-plate-release-2026-12-05.md`.
+- **Left open:** the owner's word on the plate showing below 1024 px.
+- **Not covered:** Safari, Firefox, real touch devices, screen readers, the `tests/e2e` journeys, signed-in live journeys.
+
 ## STEEL255 the steel sign-in logo, delivered (5 December 2026)
 
 - **Request:** make the sign-in logo a premium metallic object lit by the pointer, keeping the split page and every sign-in function; a design agent decides and reviews until it approves; work on its own branch (AGENTS.md STEEL255).
