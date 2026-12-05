@@ -1,5 +1,16 @@
 # Implementation progress
 
+## NAV257 a click shows it is loading, delivered (6 December 2026)
+
+- **Request:** find why a click inside the site seems stuck with no loading sign, then "yes do all then deploy" (AGENTS.md NAV257).
+- **Cause:** in-site navigation waits silently for the next page's data, and each click re-sent the next page's translation catalog with the root data.
+- **Changed (frontend only, three portals):** a 2 px route-change bar (`ui/navigation-progress.tsx`, `.css`; `DESIGN.md` §6.6, §15.13); a root client loader that keeps root data and loads only missing catalogs from hashed static files (`i18n/root-data.ts`); the shared route-to-catalog map (`i18n/route-namespaces.ts`); catalog chunks named `assets/locale-*` (`vite.config.ts`). No string was added. `docs/internationalization.md` describes the loading.
+- **Not added:** loading on hover. Page data is `no-store`, so the browser fetched it twice.
+- **Checks:** the normal full hook (473 files / 3,720 component tests, 26 server tests, Go and deployment checks), including five new unit tests. Locally, a production build against the mock API: page data without the root, catalogs loaded once, Russian pages reached by clicks identical to their server render on six pages, no console error under the strict CSP.
+- **Release:** signed `c9edb897` live since 22:02 UTC on 5 December at unchanged schema 60, no migration (CI 47569283445, image build 47573179602, first-attempt activation). No pre-release backup (standing pause); rollback unqualified; never migrate down. See `docs/navigation-release-2026-12-06.md`.
+- **Live:** the bar shows on every click in English, Russian and Arabic; the shop's page data went from 619 KB to 105 KB uncompressed; the first live check stopped on one click that took over 20 seconds, with the cause not established, and two later runs passed.
+- **Not covered:** a designer's review of the bar, the admin and booster apps signed in, Safari, Firefox, real devices, screen readers, signed-in live journeys.
+
 ## FLOAT256 the floating portal plate, delivered (5 December 2026)
 
 - **Request:** make the picture beside the home hero's rank picker a premium floating object that reacts to the pointer, without changing the picker; a design agent proposes and reviews until it approves; work on its own branch (AGENTS.md FLOAT256).
