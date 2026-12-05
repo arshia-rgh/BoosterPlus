@@ -235,6 +235,47 @@ it("carries the visitor's rank pair, without stars, to the configurator", () => 
   );
 });
 
+it("turns the plate toward a mouse in the hero, not a touch, and nods at a chosen rank, not a preview", () => {
+  vi.stubGlobal("requestAnimationFrame", (run: FrameRequestCallback) => {
+    run(0);
+    return 1;
+  });
+  const { container } = show({ ...defaultHome, catalog, heroClimb: climb });
+  const pair = container.querySelector(".home-pair") as HTMLElement;
+  const hero = container.querySelector(".home-hero") as HTMLElement;
+  const read = (name: string) => pair.style.getPropertyValue(name);
+  const move = (pointerType: string) => {
+    const event = new MouseEvent("pointermove", {
+      bubbles: true,
+      clientX: 40,
+      clientY: 30,
+    });
+    Object.defineProperty(event, "pointerType", { value: pointerType });
+    hero.dispatchEvent(event);
+  };
+  // A touch drag is a scroll: the plate keeps its CSS pose.
+  move("touch");
+  expect([read("--fx"), read("--fy")]).toEqual(["", ""]);
+  // The test DOM's boxes are empty, so any offset is a full turn.
+  move("mouse");
+  expect([read("--fx"), read("--fy")]).toEqual(["1.000", "1.000"]);
+  hero.dispatchEvent(new Event("pointerleave"));
+  expect([read("--fx"), read("--fy"), pair.dataset.float]).toEqual([
+    "",
+    "",
+    "rest",
+  ]);
+  fireEvent.click(screen.getByRole("radio", { name: "Goal" }));
+  const mythic = screen
+    .getAllByRole("option")
+    .find((option) => option.getAttribute("aria-label") === "Mythic");
+  if (!mythic) throw new Error("expected a Mythic stop");
+  fireEvent.focus(mythic);
+  expect(read("--nx")).toBe("");
+  fireEvent.click(mythic);
+  expect([read("--nx"), read("--ny")]).toEqual(["-0.4", "0.4"]);
+});
+
 it("previews a focused stop in the pair without choosing it, one stroke piece per rank climbed", () => {
   vi.useFakeTimers();
   try {
