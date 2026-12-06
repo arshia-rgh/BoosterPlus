@@ -90,8 +90,10 @@ def compatible_rollback(current_schema, target):
 
 
 def check_remote_run(run, commit, workflow, event, tree=None):
-    # CI runs on the branch, not on main (owner policy, 6 December 2026), so its
-    # run is bound to the release by file tree. The build run stays exact-commit.
+    # .github/workflows/ci.yml (tree job) restates the tree rule below; change both.
+    # The CI run is bound to the release by file tree: main's own run may be
+    # cancelled by a newer merge or skip its checks after a tree match (owner,
+    # 7 December 2026, cards #429/#430). The build run stays exact-commit.
     if not isinstance(run, dict) or run.get("path") != workflow or run.get("event") != event or run.get("status") != "completed" or run.get("conclusion") != "success" or run.get("head_repository", {}).get("full_name") != REPOSITORY:
         raise ValueError("Authenticated workflow evidence does not qualify this exact release")
     head = run.get("head_commit")
