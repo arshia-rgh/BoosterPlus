@@ -2,11 +2,16 @@
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import shutil
+import ssl
 import subprocess
+import time
 
 COMPONENTS = ("pd", "tikv", "tidb", "storage", "object-gateway", "operations")
+LEAF_DAYS = 90
+MINIMUM_DAYS = 60  # a renewed leaf must last at least this long
 
 
 def private_write(path, value):
@@ -17,10 +22,98 @@ def private_write(path, value):
 
 def openssl(*arguments):
     try:
-        subprocess.run(["openssl", *map(str, arguments)], check=True,
-                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+        return subprocess.run(["openssl", *map(str, arguments)], check=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60).stdout.decode()
     except (OSError, subprocess.SubprocessError):
         raise ValueError("Certificate operation failed; incomplete material was retained privately") from None
+
+
+def sign_leaf(pki, path, names, output):
+    """Sign path/request.csr with the private CA for exactly these subjectAltName entries."""
+    try:
+        private_write(path / "extensions.cnf", "basicConstraints=critical,CA:FALSE\n"
+                      "keyUsage=critical,digitalSignature,keyEncipherment\n"
+                      "extendedKeyUsage=serverAuth,clientAuth\nsubjectAltName=" + names + "\n")
+        openssl("x509", "-req", "-in", path / "request.csr", "-CA", pki / "ca.crt",
+                "-CAkey", pki / "ca.key", "-set_serial", "0x" + secrets.token_hex(16),
+                "-days", LEAF_DAYS, "-sha256", "-extfile", path / "extensions.cnf", "-out", output)
+    finally:
+        for name in ("request.csr", "extensions.cnf"):
+            (path / name).unlink(missing_ok=True)
+
+
+def describe(path):
+    """Subject CNs, sorted subjectAltName entries and expiry of a PEM certificate."""
+    # -text, -subject and -enddate print the same way in OpenSSL 3 and LibreSSL.
+    text = openssl("x509", "-in", path, "-noout", "-subject", "-nameopt", "RFC2253", "-enddate", "-text")
+    subject = re.search(r"^subject=\s*(.*)$", text, re.M)
+    expires = re.search(r"^notAfter=(.*)$", text, re.M)
+    if not subject or not expires:
+        raise ValueError("Certificate subject or expiry is unreadable")
+    alternative = re.search(r"X509v3 Subject Alternative Name:.*\n\s*(.*)", text)
+    names = sorted(tuple(item.strip().split(":", 1)) for item in alternative.group(1).split(",")) if alternative else []
+    return ([part[3:] for part in subject.group(1).split(",") if part.startswith("CN=")],
+            names, ssl.cert_time_to_seconds(expires.group(1).strip()))
+
+
+def renew(directory, name, now=None):
+    """Replace one leaf certificate in place; its key, CN, SANs and the CA stay the same.
+
+    Only server.crt changes, through one atomic rename inside the mounted
+    directory, so a running service never sees a certificate that does not
+    match its key. server.crt.previous keeps the earlier leaf; a repeated run
+    leaves it alone while it is still valid.
+    """
+    if name not in COMPONENTS:
+        raise ValueError("Unknown private data component")
+    pki = Path(directory) / "pki"
+    path = pki / name
+    for item in (pki, path):
+        if not item.is_absolute() or item.is_symlink() or not item.is_dir():
+            raise ValueError("Private certificate directories must be real absolute directories")
+    if path.stat().st_uid != os.getuid():
+        raise ValueError("Renew as the account that owns the private certificate directory")
+    if (path / "ca.crt").read_bytes() != (pki / "ca.crt").read_bytes():
+        raise ValueError("Component trust differs from the private CA; a CA change is a separate procedure")
+    current, staged, previous = path / "server.crt", path / "server.crt.new", path / "server.crt.previous"
+    subject, names, expires = describe(current)
+    if subject != [name] or not names or any(kind not in ("DNS", "IP Address") for kind, _ in names):
+        raise ValueError("Existing leaf identity is not the expected component identity")
+    extension = ",".join(("DNS:" if kind == "DNS" else "IP:") + value for kind, value in names)
+    old_umask = os.umask(0o077)
+    try:
+        for leftover in (staged, path / "request.csr", path / "extensions.cnf"):
+            leftover.unlink(missing_ok=True)  # only this tool's names; never the live files
+        openssl("req", "-new", "-key", path / "server.key", "-subj", "/CN=" + name, "-out", path / "request.csr")
+        sign_leaf(pki, path, extension, staged)
+        new_subject, new_names, new_expires = describe(staged)
+        if new_subject != subject or new_names != names:
+            raise ValueError("Renewed leaf identity differs from the existing leaf")
+        if new_expires < expires or new_expires - (time.time() if now is None else now) < MINIMUM_DAYS * 86400:
+            raise ValueError("Renewed leaf would not extend validity by the required margin")
+        openssl("verify", "-CAfile", path / "ca.crt", staged)
+        # Raises unless the new certificate belongs to the unchanged private key.
+        ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER).load_cert_chain(staged, path / "server.key")
+        with open(staged, "rb") as stream:
+            os.fsync(stream.fileno())
+        # A repeated run keeps the original leaf while it is still valid.
+        try:
+            keep = previous.is_file() and not previous.is_symlink() and describe(previous)[2] > time.time()
+        except ValueError:
+            keep = False
+        if not keep:
+            previous.unlink(missing_ok=True)  # never write through a planted link
+            shutil.copyfile(current, previous)
+        os.replace(staged, current)
+        descriptor = os.open(path, os.O_RDONLY)
+        try:
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
+    finally:
+        staged.unlink(missing_ok=True)
+        os.umask(old_umask)
+    return new_expires
 
 
 def prepare(directory, *, qualification=False):
@@ -50,18 +143,11 @@ def prepare(directory, *, qualification=False):
             path = pki / name
             path.mkdir(mode=0o700)
             # PD also verifies its own client endpoint through loopback.
-            names = name + (",IP:127.0.0.1" if name == "pd" or (qualification and name == "tidb") else "")
-            private_write(path / "extensions.cnf", "basicConstraints=critical,CA:FALSE\n"
-                          "keyUsage=critical,digitalSignature,keyEncipherment\n"
-                          "extendedKeyUsage=serverAuth,clientAuth\nsubjectAltName=DNS:" + names + "\n")
+            names = "DNS:" + name + (",IP:127.0.0.1" if name == "pd" or (qualification and name == "tidb") else "")
             openssl("req", "-newkey", "rsa:3072", "-nodes", "-subj", "/CN=" + name,
                     "-keyout", path / "server.key", "-out", path / "request.csr")
-            openssl("x509", "-req", "-in", path / "request.csr", "-CA", pki / "ca.crt",
-                    "-CAkey", pki / "ca.key", "-set_serial", "0x" + secrets.token_hex(16),
-                    "-days", "90", "-sha256", "-extfile", path / "extensions.cnf", "-out", path / "server.crt")
+            sign_leaf(pki, path, names, path / "server.crt")
             shutil.copyfile(pki / "ca.crt", path / "ca.crt")
-            (path / "request.csr").unlink()
-            (path / "extensions.cnf").unlink()
         credentials = {name: secrets.token_hex(32) for name in
                        ("root", "runtime", "migration", "s3_admin", "s3_runtime", "s3_backup")}
         # Only generated hexadecimal values enter SQL. No user input or shell expansion.
