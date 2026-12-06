@@ -3,7 +3,7 @@ SHELL := /bin/sh
 GOVULNCHECK_DATABASE ?= https://vuln.go.dev
 .PHONY: help host-check validate preflight config-check pull up status logs smoke migrate-status migrate-plan migrate-up release rollback backup backup-verify restore-drill restore-point-drill pre-commit staging-test docker-build
 .PHONY: data-prepare artifact-sign artifact-verify release-resume rollback-resume backup-init backup-recover
-.PHONY: monitor monitor-notify monitor-status dashboard mail-prepare
+.PHONY: monitor monitor-notify monitor-status dashboard mail-prepare data-tls-renew mail-tls-reload data-tls-rehearsal
 .PHONY: webmail-prepare webmail-open
 webmail-prepare:
 	python3 deploy/manage.py webmail-prepare
@@ -20,13 +20,16 @@ backup-retention:
 .PHONY: media-config
 media-config:
 	python3 deploy/manage.py media-config
-help host-check data-prepare mail-prepare artifact-sign artifact-verify validate preflight config-check pull up status logs smoke migrate-status migrate-plan migrate-up release release-resume rollback rollback-resume backup backup-init backup-verify backup-recover restore-drill restore-point-drill monitor monitor-notify monitor-status dashboard media-backup pitr-start pitr-status pitr-snapshot:
+help host-check data-prepare mail-prepare artifact-sign artifact-verify validate preflight config-check pull up status logs smoke migrate-status migrate-plan migrate-up release release-resume rollback rollback-resume backup backup-init backup-verify backup-recover restore-drill restore-point-drill monitor monitor-notify monitor-status dashboard media-backup pitr-start pitr-status pitr-snapshot data-tls-renew mail-tls-reload:
 	python3 deploy/manage.py $@
 docker-build:
 	docker build -t boosterplus-gateway:local gateway
 staging-test:
 	python3 -u deploy/staging.py
 .PHONY: self-hosted-test self-hosted-smoke
+# Disposable local containers only; set GATEWAY_IMAGE to a locally built gateway image.
+data-tls-rehearsal:
+	python3 -u deploy/tls_rehearsal.py
 self-hosted-test:
 	python3 -u deploy/self_hosted_test.py
 self-hosted-smoke:

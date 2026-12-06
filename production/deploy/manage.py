@@ -264,7 +264,7 @@ def validate(manifest, staging=False):
 def main():
     action = sys.argv[1] if len(sys.argv) > 1 else "help"
     if action == "help":
-        print("host-check data-prepare mail-prepare media-config media-backup backup-scheduled backup-retention pitr-start pitr-status pitr-snapshot artifact-sign artifact-verify validate config-check preflight pull up status logs smoke migrate-status migrate-plan migrate-up release release-resume rollback rollback-resume backup-init backup backup-verify backup-recover restore-drill restore-point-drill monitor monitor-notify monitor-status dashboard; load-test, qualification-init and qualification-check are separate Make targets. staging-test and pre-commit use disposable resources. See production/OWNER_REQUIREMENTS.md and LAUNCH_EXECUTION.md for qualification boundaries.")
+        print("host-check data-prepare mail-prepare media-config media-backup backup-scheduled backup-retention pitr-start pitr-status pitr-snapshot artifact-sign artifact-verify validate config-check preflight pull up status logs smoke migrate-status migrate-plan migrate-up release release-resume rollback rollback-resume backup-init backup backup-verify backup-recover restore-drill restore-point-drill monitor monitor-notify monitor-status dashboard data-tls-renew mail-tls-reload; load-test, qualification-init and qualification-check are separate Make targets. staging-test and pre-commit use disposable resources. See production/OWNER_REQUIREMENTS.md and LAUNCH_EXECUTION.md for qualification boundaries.")
         return
     if action == "host-check":
         from host import inspect
@@ -322,6 +322,14 @@ def main():
     if action in ("backup", "backup-init", "backup-verify", "backup-recover", "restore-drill"):
         from backup import main as backup
         backup(action, manifest)
+        return
+    if action == "data-tls-renew":
+        from tls_renewal import renew_all
+        renew_all(manifest, os.environ.get("DATA_TLS_COMPONENTS", "").split())
+        return
+    if action == "mail-tls-reload":
+        from tls_renewal import reload_mail
+        reload_mail(manifest)
         return
     if action == "dashboard":
         from dashboard import write

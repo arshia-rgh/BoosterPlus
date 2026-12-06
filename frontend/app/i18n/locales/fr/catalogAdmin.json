@@ -153,7 +153,7 @@
   },
   "coupons": {
     "340UppercaseLettersDigitsUnderscoresOrHyphens": "De 3 à 40 lettres majuscules, chiffres, tirets bas ou tirets. Les codes ne peuvent être ni renommés ni réutilisés.",
-    "aboveZeroAtMost100Percent": "Supérieur à zéro, au plus 100 %.",
+    "percentageWithinStaffLimits": "Supérieur à zéro. Les administrateurs peuvent aller jusqu’à {{admin}} %, le propriétaire jusqu’à {{owner}} %.",
     "accountResaleCategoryPlatformFunded": "Catégorie revente de comptes (financée par la plateforme)",
     "boostingCategory": "Catégorie boosting",
     "checkCurrentCouponRevision": "Vérifier la révision actuelle du code promo",
@@ -203,7 +203,7 @@
     "percentage": "Pourcentage",
     "perCustomerUsageLimit": "Limite par client",
     "permanentCode": "Code permanent : {{code}}",
-    "positiveWholeMinorUnits": "Nombre entier positif d’unités mineures.",
+    "fixedWithinStaffLimits": "Nombre entier positif d’unités mineures, au plus {{admin}} % du sous-total minimum ({{owner}} % pour le propriétaire).",
     "refreshCouponList": "Actualiser la liste des codes promo",
     "resaleDiscountsMustNotReduceAcceptedSeller": "Les réductions sur la revente ne doivent pas diminuer le montant accepté dû au vendeur. Le paiement de revente devient disponible avec le commerce de comptes.",
     "revision": "Révision {{revision}}",

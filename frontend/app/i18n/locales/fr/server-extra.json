@@ -13,6 +13,8 @@
     "newsLength": "Le champ « {{label}} » doit contenir au maximum {{maximum}} caractères (actuellement {{current}}).",
     "newsRequired": "Renseignez le champ « {{label}} » avant publication.",
     "discountOwner": "Seul le propriétaire peut fixer une réduction supérieure à {{maximum}} %. Saisissez {{maximum}} ou moins.",
+    "discountMaximum": "Les réductions supérieures à {{maximum}} % ne sont pas autorisées. Saisissez {{maximum}} ou moins.",
+    "couponFixedShare": "Un coupon à montant fixe peut représenter au plus {{maximum}} % du sous-total minimum. Augmentez le sous-total minimum ou réduisez le montant.",
     "chooseItems": "Choisissez au maximum {{maximum}} articles.",
     "excludeItems": "Excluez au maximum {{maximum}} articles.",
     "chooseGames": "Choisissez au maximum {{maximum}} jeux.",

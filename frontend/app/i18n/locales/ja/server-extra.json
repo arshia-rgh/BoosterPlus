@@ -13,6 +13,8 @@
     "newsLength": "{{label}}は{{maximum}}文字以内にしてください（現在{{current}}文字）。",
     "newsRequired": "公開前に{{label}}を入力してください。",
     "discountOwner": "{{maximum}}%を超える割引を設定できるのはオーナーだけです。{{maximum}}以下を入力してください。",
+    "discountMaximum": "{{maximum}}%を超える割引は設定できません。{{maximum}}以下を入力してください。",
+    "couponFixedShare": "定額クーポンは最小小計の{{maximum}}%までです。最小小計を上げるか、金額を下げてください。",
     "chooseItems": "アイテムを最大{{maximum}}件選んでください。",
     "excludeItems": "アイテムを最大{{maximum}}件除外してください。",
     "chooseGames": "ゲームを最大{{maximum}}件選んでください。",

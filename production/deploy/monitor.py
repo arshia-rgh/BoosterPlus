@@ -26,6 +26,31 @@ THRESHOLDS = {"jobs_failed": 0, "jobs_oldest_runnable_seconds": 120, "jobs_expir
               "outgoing_uncertain": 0, "outgoing_reconciliation_oldest_seconds": 300}
 
 
+def expiry(prefix, seconds_left, warn_days=30):
+    """A first alert, then a distinct one at 14 days so delivery repeats."""
+    return ([prefix + "_expires"] if seconds_left < warn_days * 86400 else []) + \
+        ([prefix + "_expires_soon"] if seconds_left < 14 * 86400 else [])
+
+
+def served_mail_certificate(manifest):
+    """Leaf (DER) the mail daemon serves on port 25, and its expiry."""
+    # Public transfer TLS probe sends no message and does not authenticate.
+    with smtplib.SMTP(manifest["MAIL_HOST"], 25, timeout=10) as smtp:
+        smtp.ehlo()
+        smtp.starttls(context=ssl.create_default_context())
+        return smtp.sock.getpeercert(binary_form=True), ssl.cert_time_to_seconds(smtp.sock.getpeercert()["notAfter"])
+
+
+def stored_mail_certificate(manifest):
+    """Leaf (DER) of Caddy's current certificate file for the mail host."""
+    host = manifest["MAIL_HOST"]
+    stored = Path(manifest["DATA_DIRECTORY"]) / "data/gateway/caddy/certificates/acme-v02.api.letsencrypt.org-directory" / host / (host + ".crt")
+    chain = bounded(stored).decode()
+    end = "-----END CERTIFICATE-----"
+    # Caddy stores the leaf first, followed by its intermediates.
+    return ssl.PEM_cert_to_DER_cert(chain[:chain.index(end) + len(end)])
+
+
 def evaluate(snapshot, at):
     alerts = []
     if not isinstance(snapshot, dict) or not isinstance(snapshot.get("values"), dict):
@@ -131,16 +156,17 @@ def collect(manifest):
     filesystem = os.statvfs(manifest["DATA_DIRECTORY"])
     if filesystem.f_files and filesystem.f_favail / filesystem.f_files < .10:
         alerts.append("inode_pressure")
-    for name in ("pd", "tikv", "tidb", "storage", "object-gateway", "operations"):
-        cert = Path(manifest["DATA_DIRECTORY"]) / "pki" / name / "server.crt"
-        result = subprocess.run(["openssl", "x509", "-in", str(cert), "-checkend", "1209600", "-noout"], capture_output=True, timeout=10, check=False)
-        if result.returncode:
-            alerts.append("certificate_" + name + "_expires")
+    from provision import COMPONENTS, describe
+    for name in COMPONENTS:
+        try:
+            alerts += expiry("certificate_" + name, describe(Path(manifest["DATA_DIRECTORY"]) / "pki" / name / "server.crt")[2] - at)
+        except (OSError, ValueError, KeyError, ssl.SSLError):
+            alerts.append("certificate_" + name + "_unavailable")
     try:
         with socket.create_connection((manifest["SITE_ADDRESS"], 443), timeout=10) as connection:
             with ssl.create_default_context().wrap_socket(connection, server_hostname=manifest["SITE_ADDRESS"]) as tls:
-                if ssl.cert_time_to_seconds(tls.getpeercert()["notAfter"]) - at < 14 * 86400:
-                    alerts.append("public_certificate_expires")
+                # Caddy renews at 30 days left; warn once it has failed to for 9 days.
+                alerts += expiry("public_certificate", ssl.cert_time_to_seconds(tls.getpeercert()["notAfter"]) - at, 21)
     except (OSError, ValueError, KeyError):
         alerts.append("public_tls_unavailable")
     try:
@@ -158,12 +184,14 @@ def collect(manifest):
             details["smtp_queue_count"] = len(entries)
             if any(at - int(item["arrival_time"]) > 300 for item in entries):
                 alerts.append("smtp_queue_delayed")
-            # Public transfer TLS probe sends no message and does not authenticate.
-            with smtplib.SMTP(manifest["MAIL_HOST"], 25, timeout=10) as smtp:
-                smtp.ehlo()
-                smtp.starttls(context=ssl.create_default_context())
-                if ssl.cert_time_to_seconds(smtp.sock.getpeercert()["notAfter"]) - at < 14 * 86400:
-                    alerts.append("mail_certificate_expires")
+            served, expires = served_mail_certificate(manifest)
+            alerts += expiry("mail_certificate", expires - at, 21)
+            try:
+                # The mail daemon keeps its start-up copy; Caddy renewals need make mail-tls-reload.
+                if served != stored_mail_certificate(manifest):
+                    alerts.append("mail_certificate_stale")
+            except (OSError, ValueError):
+                alerts.append("mail_certificate_store_unavailable")
         except (OSError, ValueError, RuntimeError, KeyError, smtplib.SMTPException):
             alerts.append("smtp_probe_unavailable")
     try:
