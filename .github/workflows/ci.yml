@@ -1,11 +1,12 @@
 name: Quality and security
 on:
-  # Owner policy, 6 December 2026: every change reaches main through a pull
-  # request, so CI qualifies the branch and main is not run again. The release
+  # Owner policy, 7 December 2026 (cards #429 and #430): a pull request merges
+  # on its own green CI, and CI on main qualifies the combined result once per
+  # batch (cancel-in-progress keeps only the newest main run). The release
   # build requires a passed run on a commit with the same file tree as main.
   # record/** carries release records only (AGENTS.md, docs/) and skips CI.
   push:
-    branches-ignore: [main, 'record/**']
+    branches-ignore: ['record/**']
 permissions:
   contents: read
 concurrency:
@@ -14,7 +15,48 @@ concurrency:
 # Owner policy, 5 October 2026: hosted CI is service-free. Heavy database,
 # browser and production runtime qualification is explicit on the server.
 jobs:
+  # A merge of an up-to-date branch gives main the file tree its branch run
+  # already passed. Then every check is skipped and the run still succeeds.
+  tree:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      passed: ${{ steps.match.outputs.passed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find a passed run for this file tree
+        id: match
+        # Any error or hang here means the checks run.
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The release build's rule (check_remote_run), restated here so that
+          # code under test never decides its own skip: a successful push run
+          # of ci.yml in this repository whose head commit has this file tree.
+          tree=$(git rev-parse 'HEAD^{tree}')
+          run=""
+          for page in 1 2 3 4 5; do
+            # Prints the matching run id (or nothing), then the page size.
+            found=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=push&status=success&per_page=100&page=$page" \
+              --jq "(first(.workflow_runs[] | select(.path == \".github/workflows/ci.yml\" and .event == \"push\" and .status == \"completed\" and .conclusion == \"success\" and .head_repository.full_name == \"$GITHUB_REPOSITORY\" and .head_commit.tree_id == \"$tree\") | .id) // \"\"), (.workflow_runs | length)")
+            run=$(sed -n 1p <<< "$found")
+            if [ -n "$run" ] || [ "$(sed -n 2p <<< "$found")" -lt 100 ]; then break; fi
+          done
+          if [[ "$run" =~ ^[1-9][0-9]*$ ]]; then
+            echo "passed=true" >> "$GITHUB_OUTPUT"
+            echo "Skipped every check: file tree ${tree:0:12} already passed in $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
   repository:
+    needs: tree
+    if: needs.tree.outputs.passed != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -24,7 +66,9 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
+          # The backend job owns the go.sum-keyed cache; saving a smaller one
+          # first from here would leave the backend job cold.
+          cache: false
       - name: Install pinned static and security tools
         run: |
           make -C backend bootstrap
@@ -45,9 +89,11 @@ jobs:
         run: make -C production preparation-check
 
   # Owner policy, 7 December 2026 (card #429): an area whose inputs already
-  # passed on this branch today is skipped. The cache marker only names the
-  # passing run; the skip is granted after the GitHub API confirms that run.
+  # passed today on this branch or on main is skipped. The cache marker only
+  # names the passing run; the GitHub API must confirm that run first.
   area:
+    needs: tree
+    if: needs.tree.outputs.passed != 'true'
     name: ${{ matrix.area }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -102,19 +148,22 @@ jobs:
       - name: Verify the earlier pass
         id: skip
         if: steps.marker.outputs.cache-matched-key != ''
-        # Any error here means the checks run.
+        # Any error or hang here means the checks run.
         continue-on-error: true
+        timeout-minutes: 3
         env:
           GH_TOKEN: ${{ github.token }}
           DIGEST: ${{ steps.key.outputs.digest }}
           TODAY: ${{ steps.key.outputs.today }}
+          # Markers saved by main runs are readable from every branch.
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           run=$(cat .cache/ci-pass/run-id)
           [[ "$run" =~ ^[1-9][0-9]{0,19}$ ]] || { echo "Malformed marker; running the checks."; exit 0; }
           IFS=$'\x1f' read -r path event branch repository sha < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" \
             --jq '[.path, .event, .head_branch, .head_repository.full_name, .head_sha] | map(. // "") | join("\u001f")')
-          if [ "$path" != .github/workflows/ci.yml ] || [ "$event" != push ] || [ "$branch" != "$GITHUB_REF_NAME" ] || [ "$repository" != "$GITHUB_REPOSITORY" ]; then
-            echo "Marker run $run is not a CI push run on this branch; running the checks."; exit 0
+          if [ "$path" != .github/workflows/ci.yml ] || [ "$event" != push ] || [ -z "$branch" ] || { [ "$branch" != "$GITHUB_REF_NAME" ] && [ "$branch" != "$DEFAULT_BRANCH" ]; } || [ "$repository" != "$GITHUB_REPOSITORY" ]; then
+            echo "Marker run $run is not a CI push run on this branch or $DEFAULT_BRANCH; running the checks."; exit 0
           fi
           # The job's own start, since a re-run resets the run's start time.
           IFS=$'\x1f' read -r conclusion started < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" \

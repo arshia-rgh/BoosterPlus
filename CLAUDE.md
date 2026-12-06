@@ -166,9 +166,6 @@ push**:
   exists for a commit with the same file tree as the `main` commit. If that
   ever fails, push that `main` commit to a `verify/<short-sha>` branch, let CI
   run there, and build again.
-- CI runs `repository`, `backend` and `frontend` as parallel jobs. A green run
-  may skip `backend` or `frontend` when the job summary says the same area
-  inputs already passed on that branch the same day (owner, 7 December 2026).
 - A failed CI run is kept as evidence. Fix the cause; a rerun is acceptable
   only for a failure shown to be unrelated to the change.
 - **GitHub Actions billing or budget (owner, 6 December 2026).** If a CI run

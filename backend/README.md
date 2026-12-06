@@ -190,5 +190,3 @@ Schema 41 is forward-only. An image downgrade cannot merge newly independent
 accounts or safely restore schema 40. A return to the previous identity model
 requires a separately verified pre-migration restore and reconciliation plan.
 The normal runtime readiness check rejects mismatched schema versions.
-
-<!-- Card #429 skip proof: backend-only change. -->
