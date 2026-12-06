@@ -159,7 +159,7 @@ push**:
 - CI (`.github/workflows/ci.yml`) runs on every push to a branch. It does not
   run on `main`, and it does not run on `record/**`.
 - A branch may be merged only when CI is green on its head commit **and** the
-  branch contains current `origin/main`. Then `main` after the merge has the
+  branch contains current `origin/main` (the one exception is in 1.9). Then `main` after the merge has the
   same files CI checked. If `main` moved, merge it into the branch, push and
   wait for CI again.
 - The release build proves this: it refuses to build unless a passed CI run
@@ -177,8 +177,8 @@ push**:
   contains `main` and that CI is green on that head:
 
   ```bash
-  git fetch origin && git merge-base --is-ancestor origin/main origin/<branch>
-  gh pr merge <number> --repo arshia-rgh/BoosterPlus --merge --delete-branch
+  git fetch origin && git merge-base --is-ancestor origin/main origin/<branch> && \
+    gh pr merge <number> --repo arshia-rgh/BoosterPlus --merge --delete-branch
   ```
 
   `--repo` is required: without it `gh` tries to switch the local branch, which
