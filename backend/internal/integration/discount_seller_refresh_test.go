@@ -36,7 +36,7 @@ func TestDiscountRefreshCouponAndAutomaticShareMinimumFloor(t *testing.T) {
 	}
 	f.game = game
 	rule := startDiscount(t, f, f.admin, discountRule(f, "Floor offer", 90, discounts.ScopeAll, nil))
-	coupon, err := f.catalog.SaveCoupon(ctx, f.admin, "", 0, catalog.CouponDefinition{Code: "FLOOR100", Name: "Floor fixture", Enabled: true, Kind: "percentage", Value: "100", Currency: "USD", StartsAt: f.now().Add(-time.Hour), EndsAt: f.now().Add(time.Hour), MinimumSubtotal: "0", Games: []string{}, Services: []string{}, Packages: []string{}, Categories: []string{"boosting"}})
+	coupon, err := f.catalog.SaveCoupon(ctx, f.admin, "", 0, catalog.CouponDefinition{Code: "FLOOR90", Name: "Floor fixture", Enabled: true, Kind: "percentage", Value: "90", Currency: "USD", StartsAt: f.now().Add(-time.Hour), EndsAt: f.now().Add(time.Hour), MinimumSubtotal: "0", Games: []string{}, Services: []string{}, Packages: []string{}, Categories: []string{"boosting"}})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -153,7 +153,7 @@
   },
   "coupons": {
     "340UppercaseLettersDigitsUnderscoresOrHyphens": "От 3 до 40 заглавных букв, цифр, подчёркиваний или дефисов. Коды нельзя переименовывать или использовать повторно.",
-    "aboveZeroAtMost100Percent": "Больше нуля, не более 100 процентов.",
+    "percentageWithinStaffLimits": "Больше нуля. Администраторы могут установить до {{admin}}%, владелец — до {{owner}}%.",
     "accountResaleCategoryPlatformFunded": "Категория перепродажи аккаунтов (за счёт платформы)",
     "boostingCategory": "Категория бустинга",
     "checkCurrentCouponRevision": "Проверить текущую редакцию купона",
@@ -203,7 +203,7 @@
     "percentage": "Процент",
     "perCustomerUsageLimit": "Лимит использований на клиента",
     "permanentCode": "Постоянный код: {{code}}",
-    "positiveWholeMinorUnits": "Положительное целое число минимальных денежных единиц.",
+    "fixedWithinStaffLimits": "Положительное целое число минимальных денежных единиц, не более {{admin}}% минимальной промежуточной суммы (для владельца — {{owner}}%).",
     "refreshCouponList": "Обновить список купонов",
     "resaleDiscountsMustNotReduceAcceptedSeller": "Скидки при перепродаже не должны уменьшать согласованную выплату продавцу. Оплата перепродажи становится доступна вместе с торговлей аккаунтами.",
     "revision": "Редакция {{revision}}",

@@ -13,6 +13,8 @@
     "newsLength": "{{label}} harus berisi paling banyak {{maximum}} karakter (saat ini {{current}}).",
     "newsRequired": "Masukkan {{label}} sebelum diterbitkan.",
     "discountOwner": "Hanya pemilik yang dapat menetapkan diskon di atas {{maximum}}%. Masukkan {{maximum}} atau kurang.",
+    "discountMaximum": "Diskon di atas {{maximum}}% tidak diizinkan. Masukkan {{maximum}} atau kurang.",
+    "couponFixedShare": "Kupon nominal tetap paling banyak {{maximum}}% dari subtotal minimum. Naikkan subtotal minimum atau turunkan nominalnya.",
     "chooseItems": "Pilih paling banyak {{maximum}} item.",
     "excludeItems": "Kecualikan paling banyak {{maximum}} item.",
     "chooseGames": "Pilih paling banyak {{maximum}} game.",

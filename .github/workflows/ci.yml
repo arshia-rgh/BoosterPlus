@@ -1,22 +1,64 @@
 name: Quality and security
 on:
-  # Owner policy, 6 December 2026: every change reaches main through a pull
-  # request, so CI qualifies the branch and main is not run again. The release
+  # Owner policy, 7 December 2026 (cards #429 and #430): a pull request merges
+  # on its own green CI, and CI on main qualifies the combined result once per
+  # batch (cancel-in-progress keeps only the newest main run). The release
   # build requires a passed run on a commit with the same file tree as main.
   # record/** carries release records only (AGENTS.md, docs/) and skips CI.
   push:
-    branches-ignore: [main, 'record/**']
+    branches-ignore: ['record/**']
 permissions:
   contents: read
 concurrency:
   group: quality-${{ github.ref }}
   cancel-in-progress: true
+# Owner policy, 5 October 2026: hosted CI is service-free. Heavy database,
+# browser and production runtime qualification is explicit on the server.
 jobs:
-  verify:
+  # A merge of an up-to-date branch gives main the file tree its branch run
+  # already passed. Then every check is skipped and the run still succeeds.
+  tree:
     runs-on: ubuntu-24.04
-    # Owner policy, 5 October 2026: hosted CI is service-free. Heavy database,
-    # browser and production runtime qualification is explicit on the server.
-    timeout-minutes: 60
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      passed: ${{ steps.match.outputs.passed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find a passed run for this file tree
+        id: match
+        # Any error or hang here means the checks run.
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The release build's rule (check_remote_run), restated here so that
+          # code under test never decides its own skip: a successful push run
+          # of ci.yml in this repository whose head commit has this file tree.
+          tree=$(git rev-parse 'HEAD^{tree}')
+          run=""
+          for page in 1 2 3 4 5; do
+            # Prints the matching run id (or nothing), then the page size.
+            found=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=push&status=success&per_page=100&page=$page" \
+              --jq "(first(.workflow_runs[] | select(.path == \".github/workflows/ci.yml\" and .event == \"push\" and .status == \"completed\" and .conclusion == \"success\" and .head_repository.full_name == \"$GITHUB_REPOSITORY\" and .head_commit.tree_id == \"$tree\") | .id) // \"\"), (.workflow_runs | length)")
+            run=$(sed -n 1p <<< "$found")
+            if [ -n "$run" ] || [ "$(sed -n 2p <<< "$found")" -lt 100 ]; then break; fi
+          done
+          if [[ "$run" =~ ^[1-9][0-9]*$ ]]; then
+            echo "passed=true" >> "$GITHUB_OUTPUT"
+            echo "Skipped every check: file tree ${tree:0:12} already passed in $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+  repository:
+    needs: tree
+    if: needs.tree.outputs.passed != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     env:
       GOSUMDB: sum.golang.org
     steps:
@@ -24,25 +66,153 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version-file: frontend/.node-version
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          # The backend job owns the go.sum-keyed cache; saving a smaller one
+          # first from here would leave the backend job cold.
+          cache: false
       - name: Install pinned static and security tools
         run: |
           make -C backend bootstrap
           cd backend
           GOBIN="$GITHUB_WORKSPACE/.tools" go install github.com/zricethezav/gitleaks/v8@v8.30.1
           GOBIN="$GITHUB_WORKSPACE/.tools" go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+      # production webmail-template-test loads jsdom from frontend/node_modules.
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: frontend/.node-version
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
       - name: Install locked frontend dependencies
         run: make -C frontend install
       - name: Repository policy, secrets, workflow and contracts
         run: make check-repository
-      - name: Backend static, security, race unit tests and builds
-        run: make -C backend stage-check
-      - name: Frontend static, security, component tests and builds
-        run: make -C frontend stage-check
       - name: Deployment unit tests and configuration validation without service startup
         run: make -C production preparation-check
+
+  # Owner policy, 7 December 2026 (card #429): an area whose inputs already
+  # passed today on this branch or on main is skipped. The cache marker only
+  # names the passing run; the GitHub API must confirm that run first.
+  area:
+    needs: tree
+    if: needs.tree.outputs.passed != 'true'
+    name: ${{ matrix.area }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - area: backend
+            # backend/ plus every path outside it that backend stage-check
+            # reads (Go tests open ../../../docs and ../../../frontend files).
+            # shortcut: kept by hand, so a new cross-area read must be added
+            # here; upgrade to a repository-check guard if this list grows.
+            inputs: backend docs/catalog docs/legal frontend/contracts frontend/tests/fixtures/mlbb-catalog
+          - area: frontend
+            # frontend/Makefile contract-update copies the backend contract.
+            inputs: frontend backend/api/openapi.json
+    env:
+      GOSUMDB: sum.golang.org
+      AREA: ${{ matrix.area }}
+      INPUTS: ${{ matrix.inputs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Keep the actions: read token away from dependency and test code.
+          persist-credentials: false
+      - name: Compute the area pass key
+        id: key
+        run: |
+          # Tool versions are pinned inside these trees (go.mod, .node-version,
+          # Makefiles, lockfiles) and in this workflow file.
+          read -ra inputs <<< "$INPUTS"
+          revisions=$(git rev-parse "${inputs[@]/#/HEAD:}" HEAD:.github/workflows/ci.yml)
+          digest=$(sha256sum <<< "$revisions" | cut -c1-64)
+          # The UTC date makes a pass expire daily, so live vulnerability
+          # databases (govulncheck, npm audit) are queried at least once a day.
+          today=$(date -u +%F)
+          {
+            echo "digest=$digest"
+            echo "today=$today"
+            # Each attempt saves its own entry; restore takes the newest one.
+            echo "prefix=ci-pass-$AREA-$today-$digest-"
+          } >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: marker
+        with:
+          path: .cache/ci-pass
+          key: ${{ steps.key.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ${{ steps.key.outputs.prefix }}
+      - name: Verify the earlier pass
+        id: skip
+        if: steps.marker.outputs.cache-matched-key != ''
+        # Any error or hang here means the checks run.
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ steps.key.outputs.digest }}
+          TODAY: ${{ steps.key.outputs.today }}
+          # Markers saved by main runs are readable from every branch.
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          run=$(cat .cache/ci-pass/run-id)
+          [[ "$run" =~ ^[1-9][0-9]{0,19}$ ]] || { echo "Malformed marker; running the checks."; exit 0; }
+          IFS=$'\x1f' read -r path event branch repository sha < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" \
+            --jq '[.path, .event, .head_branch, .head_repository.full_name, .head_sha] | map(. // "") | join("\u001f")')
+          if [ "$path" != .github/workflows/ci.yml ] || [ "$event" != push ] || [ -z "$branch" ] || { [ "$branch" != "$GITHUB_REF_NAME" ] && [ "$branch" != "$DEFAULT_BRANCH" ]; } || [ "$repository" != "$GITHUB_REPOSITORY" ]; then
+            echo "Marker run $run is not a CI push run on this branch or $DEFAULT_BRANCH; running the checks."; exit 0
+          fi
+          # The job's own start, since a re-run resets the run's start time.
+          IFS=$'\x1f' read -r conclusion started < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" \
+            --jq ".jobs[] | select(.name == \"$AREA\") | [.conclusion, .started_at] | map(. // \"\") | join(\"\u001f\")")
+          if [ "$conclusion" != success ] || [ "${started:0:10}" != "$TODAY" ]; then
+            echo "Marker run $run has no $AREA job that passed today; running the checks."; exit 0
+          fi
+          # The checkout keeps no credentials, so authenticate this one fetch.
+          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraheader \
+            GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" \
+            git fetch --no-tags --depth=1 origin "$sha"
+          read -ra inputs <<< "$INPUTS"
+          revisions=$(git rev-parse "${inputs[@]/#/$sha:}" "$sha:.github/workflows/ci.yml")
+          [ "$(sha256sum <<< "$revisions" | cut -c1-64)" = "$DIGEST" ] || { echo "Marker run $run checked other inputs; running the checks."; exit 0; }
+          echo "skip=true" >> "$GITHUB_OUTPUT"
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run"
+          echo "Skipped $AREA checks: the same inputs ($INPUTS, ci.yml) passed today in $url at ${sha:0:12}." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        if: matrix.area == 'backend' && steps.skip.outputs.skip != 'true'
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: Install pinned backend tools
+        if: matrix.area == 'backend' && steps.skip.outputs.skip != 'true'
+        run: make -C backend bootstrap
+      - name: Backend static, security, race unit tests and builds
+        if: matrix.area == 'backend' && steps.skip.outputs.skip != 'true'
+        run: make -C backend stage-check
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        if: matrix.area == 'frontend' && steps.skip.outputs.skip != 'true'
+        with:
+          node-version-file: frontend/.node-version
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install locked frontend dependencies
+        if: matrix.area == 'frontend' && steps.skip.outputs.skip != 'true'
+        run: make -C frontend install
+      - name: Frontend static, security, component tests and builds
+        if: matrix.area == 'frontend' && steps.skip.outputs.skip != 'true'
+        run: make -C frontend stage-check
+
+      # Implicit success(): a failed or cancelled check never records a pass.
+      - name: Record the pass
+        if: steps.skip.outputs.skip != 'true'
+        run: mkdir -p .cache/ci-pass && echo "$GITHUB_RUN_ID" > .cache/ci-pass/run-id
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.skip.outputs.skip != 'true'
+        with:
+          path: .cache/ci-pass
+          key: ${{ steps.key.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}

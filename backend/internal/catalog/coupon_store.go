@@ -95,6 +95,9 @@ func (s *Store) SaveCoupon(ctx context.Context, p *identity.Principal, id string
 	}
 	var result CouponView
 	err = s.auth.StaffTransaction(ctx, p, true, func(tx *ent.Tx, current *identity.Principal) error {
+		if issues := couponLimitIssues(c, identity.Require(current, "owner") == nil); len(issues) > 0 {
+			return &Invalid{issues}
+		}
 		var row *ent.Coupon
 		var writeErr error
 		action := "coupon.created"
@@ -331,6 +334,49 @@ func (s *Store) CheckCoupon(ctx context.Context, p *identity.Principal, slug str
 	result.Lines = append(result.Lines, PriceLine{"coupon", "Coupon " + policy.Code, "-" + discount})
 	if policy.EndsAt.Before(result.ExpiresAt) {
 		result.ExpiresAt = policy.EndsAt
+	}
+	return result, nil
+}
+
+// CouponLimitEntry is a stored coupon above the administrator limit. Needs is
+// "owner" (allowed only to the owner), "not_allowed" (above 90%) or
+// "unreadable" (a stored definition that cannot be parsed).
+type CouponLimitEntry struct {
+	ID              string `json:"id"`
+	Code            string `json:"code"`
+	Version         int    `json:"version"`
+	Enabled         bool   `json:"enabled"`
+	Kind            string `json:"kind"`
+	Value           string `json:"value"`
+	Currency        string `json:"currency"`
+	MinimumSubtotal string `json:"minimum_subtotal"`
+	Needs           string `json:"needs"`
+}
+
+// CouponsAboveLimits lists, for the owner's review, every stored coupon an
+// administrator could not save enabled today. It changes nothing.
+func CouponsAboveLimits(ctx context.Context, client *ent.Client) ([]CouponLimitEntry, error) {
+	rows, err := client.Coupon.Query().Order(ent.Asc(coupon.FieldCode)).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	result := []CouponLimitEntry{}
+	for _, row := range rows {
+		c, readErr := couponDefinition(row.Definition)
+		if readErr != nil {
+			result = append(result, CouponLimitEntry{ID: row.ID, Code: row.Code, Version: row.Version, Needs: "unreadable"})
+			continue
+		}
+		enabled := c
+		enabled.Enabled = true
+		if len(couponLimitIssues(enabled, false)) == 0 {
+			continue
+		}
+		needs := "owner"
+		if len(couponLimitIssues(enabled, true)) > 0 {
+			needs = "not_allowed"
+		}
+		result = append(result, CouponLimitEntry{row.ID, row.Code, row.Version, c.Enabled, c.Kind, c.Value, c.Currency, c.MinimumSubtotal, needs})
 	}
 	return result, nil
 }

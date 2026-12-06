@@ -153,7 +153,7 @@
   },
   "coupons": {
     "340UppercaseLettersDigitsUnderscoresOrHyphens": "大文字、数字、アンダースコア、ハイフンの3～40文字。コードの変更や再利用はできません。",
-    "aboveZeroAtMost100Percent": "0より大きく100%以下。",
+    "percentageWithinStaffLimits": "0より大きい値。管理者は{{admin}}%まで、オーナーは{{owner}}%まで設定できます。",
     "accountResaleCategoryPlatformFunded": "アカウント再販売カテゴリ（プラットフォーム負担）",
     "boostingCategory": "ブースティングのカテゴリ",
     "checkCurrentCouponRevision": "現在のクーポンリビジョンを確認",
@@ -203,7 +203,7 @@
     "percentage": "パーセント",
     "perCustomerUsageLimit": "お客様ごとの使用回数上限",
     "permanentCode": "固定コード：{{code}}",
-    "positiveWholeMinorUnits": "補助通貨単位の正の整数。",
+    "fixedWithinStaffLimits": "補助通貨単位の正の整数。最小小計の{{admin}}%まで（オーナーは{{owner}}%まで）。",
     "refreshCouponList": "クーポン一覧を更新",
     "resaleDiscountsMustNotReduceAcceptedSeller": "再販売の割引で合意済みの出品者受取額を減らしてはいけません。再販売の決済はアカウント取引機能で利用可能になります。",
     "revision": "リビジョン {{revision}}",
