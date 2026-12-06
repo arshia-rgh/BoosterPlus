@@ -52,6 +52,8 @@ describe("server validation presentation", () => {
         "Title must be 160 characters or fewer (currently 2100).",
         "Enter cover image attribution / rights before publication.",
         "Discounts above 40% need the owner. Enter 40 or less.",
+        "Discounts above 90% are not allowed. Enter 90 or less.",
+        "A fixed coupon can be at most 50% of the minimum subtotal. Raise the minimum subtotal or lower the amount.",
         "Choose up to 200 items.",
         "Exclude up to 40 items.",
         "Choose up to 20 games.",

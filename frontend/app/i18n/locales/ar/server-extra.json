@@ -13,6 +13,8 @@
     "newsLength": "الحد الأقصى لعدد أحرف «{{label}}» هو {{maximum}}. العدد الحالي: {{current}}.",
     "newsRequired": "أدخل {{label}} قبل النشر.",
     "discountOwner": "وحده المالك يستطيع تحديد خصم يتجاوز {{maximum}}%. أدخل {{maximum}} أو أقل.",
+    "discountMaximum": "لا يُسمح بخصم يتجاوز {{maximum}}%. أدخل {{maximum}} أو أقل.",
+    "couponFixedShare": "لا يمكن أن تتجاوز القسيمة الثابتة {{maximum}}% من الحد الأدنى للمجموع الفرعي. ارفع الحد الأدنى للمجموع الفرعي أو خفّض المبلغ.",
     "chooseItems": "اختر عناصر بحد أقصى {{maximum}}.",
     "excludeItems": "استبعد عناصر بحد أقصى {{maximum}}.",
     "chooseGames": "اختر ألعابًا بحد أقصى {{maximum}}.",

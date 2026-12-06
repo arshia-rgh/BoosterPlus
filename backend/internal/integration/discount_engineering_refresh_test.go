@@ -474,19 +474,17 @@ func TestDiscountRefreshCouponReadFailureDoesNotIssueHigherQuote(t *testing.T) {
 func TestDiscountRefreshLegacyIssuedCouponQuoteKeepsAcceptedFigures(t *testing.T) {
 	f := orderDB(t)
 	ctx := t.Context()
-	coupon, err := f.catalog.SaveCoupon(ctx, f.admin, "", 0, catalog.CouponDefinition{Code: "LEGACY100", Name: "Legacy issued coupon", Enabled: true, Kind: "percentage", Value: "100", Currency: "USD", StartsAt: f.now().Add(-time.Hour), EndsAt: f.now().Add(time.Hour), MinimumSubtotal: "0", Games: []string{}, Services: []string{}, Packages: []string{}, Categories: []string{"boosting"}})
-	if err != nil {
-		t.Fatal(err)
-	}
+	// A 100% coupon stored before the role limits; it can no longer be saved.
+	coupon := storedCoupon(t, f.auth.client, catalog.CouponDefinition{Code: "LEGACY100", Name: "Legacy issued coupon", Enabled: true, Kind: "percentage", Value: "100", Currency: "USD", StartsAt: f.now().Add(-time.Hour), EndsAt: f.now().Add(time.Hour), MinimumSubtotal: "0", Games: []string{}, Services: []string{}, Packages: []string{}, Categories: []string{"boosting"}})
 	input := f.input("custom")
-	input.CouponCode = coupon.Definition.Code
+	input.CouponCode = coupon.Code
 	detail, err := f.store.Create(ctx, f.buyer, input)
 	if err != nil {
 		t.Fatal(err)
 	}
 	quoted, err := f.store.IssueQuote(ctx, f.admin, detail.Order.ID, f.quote(detail))
-	if err != nil || quoted.Quote == nil || quoted.Quote.Data.AmountMinor != "100" {
-		t.Fatal("new quotes must use the USD 1.00 minimum:", err)
+	if err != nil || quoted.Quote == nil || quoted.Quote.Data.AmountMinor != "200" {
+		t.Fatal("new quotes must keep the 90% maximum and USD 1.00 minimum:", err)
 	}
 	// Reconstruct an immutable quote issued by schema-50 code before this
 	// release. New quote creation above cannot produce the old one-cent floor.
@@ -503,6 +501,21 @@ func TestDiscountRefreshLegacyIssuedCouponQuoteKeepsAcceptedFigures(t *testing.T
 	}
 	if count, countErr := f.auth.client.CouponClaim.Query().Where(couponclaim.CouponIDEQ(coupon.ID)).Count(ctx); countErr != nil || count != 1 {
 		t.Fatal("the accepted legacy quote claims its coupon once", count, countErr)
+	}
+	// A new quote with the same stored coupon keeps the 90% bound and can be accepted.
+	input = f.input("custom")
+	input.CouponCode = coupon.Code
+	second, err := f.store.Create(ctx, f.buyer, input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	quoted, err = f.store.IssueQuote(ctx, f.admin, second.Order.ID, f.quote(second))
+	if err != nil || quoted.Quote == nil || quoted.Quote.Data.AmountMinor != "200" {
+		t.Fatal("new quote must keep the 90% bound:", err)
+	}
+	accepted, err = f.store.Transition(ctx, f.buyer, second.Order.ID, "accept", false, orders.Action{Version: quoted.Order.Version, QuoteID: quoted.Quote.ID, AcceptTerms: true, TermsVersion: quoted.Quote.Data.TermsVersion})
+	if err != nil || accepted.Contract == nil || accepted.Contract.Data.AmountMinor != "200" {
+		t.Fatal("a bounded quote with a stored above-limit coupon must be acceptable:", err)
 	}
 }
 

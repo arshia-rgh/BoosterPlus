@@ -44,7 +44,9 @@ func TestCouponExactEligibilityAndRounding(t *testing.T) {
 		}, "100", "USD", "same", "same", "same", false, ""},
 		{"at minimum", func(_ *CouponDefinition) {}, "100", "USD", "game", "service", "", false, ""},
 		{"below minimum", func(_ *CouponDefinition) {}, "99", "USD", "game", "service", "", false, ""},
-		{"oversized fixed stays at floor", func(c *CouponDefinition) { c.Kind = "fixed"; c.Value = "999999" }, "1234", "USD", "game", "service", "", true, "100"},
+		{"oversized fixed stays at the 90% bound", func(c *CouponDefinition) { c.Kind = "fixed"; c.Value = "999999" }, "1234", "USD", "game", "service", "", true, "123"},
+		{"stored 100% coupon stays at the 90% bound", func(c *CouponDefinition) { c.Value = "100" }, "10000", "USD", "game", "service", "", true, "1000"},
+		{"90% rounds like automatic discounts", func(c *CouponDefinition) { c.Value = "90" }, "1001", "USD", "game", "service", "", true, "100"},
 		{"one minor unit", func(_ *CouponDefinition) {}, "1", "USD", "game", "service", "", false, ""},
 		{"no effective discount", func(c *CouponDefinition) { c.Value = "0.000001" }, "100", "USD", "game", "service", "", false, ""},
 		{"resale excluded", func(c *CouponDefinition) { c.Categories = []string{"account_resale"} }, "100", "USD", "game", "service", "", false, ""},
@@ -81,6 +83,48 @@ func TestCouponPolicyValidation(t *testing.T) {
 			change(&c)
 			if len(validateCoupon(c)) == 0 {
 				t.Fatal("invalid policy accepted")
+			}
+		})
+	}
+}
+func TestCouponRoleLimits(t *testing.T) {
+	t.Parallel()
+	now := time.Now()
+	cases := []struct {
+		name         string
+		change       func(*CouponDefinition)
+		admin, owner bool
+		adminMessage string
+	}{
+		{"admin percentage limit", func(c *CouponDefinition) { c.Value = "50" }, true, true, ""},
+		{"above admin percentage", func(c *CouponDefinition) { c.Value = "50.01" }, false, true, "Discounts above 50% need the owner. Enter 50 or less."},
+		{"owner percentage limit", func(c *CouponDefinition) { c.Value = "90" }, false, true, ""},
+		{"above owner percentage", func(c *CouponDefinition) { c.Value = "90.000001" }, false, false, ""},
+		{"full discount", func(c *CouponDefinition) { c.Value = "100" }, false, false, ""},
+		{"fixed within admin share", func(c *CouponDefinition) { c.Kind = "fixed"; c.Value = "500"; c.MinimumSubtotal = "1000" }, true, true, ""},
+		{"fixed above admin share", func(c *CouponDefinition) { c.Kind = "fixed"; c.Value = "501"; c.MinimumSubtotal = "1000" }, false, true, "A fixed coupon can be at most 50% of the minimum subtotal. Raise the minimum subtotal or lower the amount."},
+		{"fixed within owner share", func(c *CouponDefinition) { c.Kind = "fixed"; c.Value = "900"; c.MinimumSubtotal = "1000" }, false, true, ""},
+		{"fixed above owner share", func(c *CouponDefinition) { c.Kind = "fixed"; c.Value = "901"; c.MinimumSubtotal = "1000" }, false, false, ""},
+		{"fixed without minimum subtotal", func(c *CouponDefinition) { c.Kind = "fixed"; c.Value = "1"; c.MinimumSubtotal = "0" }, false, false, ""},
+		{"disabled coupon can be switched off", func(c *CouponDefinition) { c.Value = "100"; c.Enabled = false }, true, true, ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			c := couponFixture(now)
+			tc.change(&c)
+			if len(validateCoupon(c)) > 0 {
+				t.Fatal("fixture invalid", validateCoupon(c))
+			}
+			admin, owner := couponLimitIssues(c, false), couponLimitIssues(c, true)
+			if (len(admin) == 0) != tc.admin || (len(owner) == 0) != tc.owner {
+				t.Fatal(admin, owner)
+			}
+			if tc.adminMessage != "" && (admin[0].Path != "value" || admin[0].Message != tc.adminMessage) {
+				t.Fatal(admin)
+			}
+			if !tc.owner && c.Kind == "percentage" && owner[0].Message != "Discounts above 90% are not allowed. Enter 90 or less." {
+				t.Fatal(owner)
 			}
 		})
 	}

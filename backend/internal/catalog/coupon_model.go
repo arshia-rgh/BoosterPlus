@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"fmt"
 	"math/big"
 	"regexp"
 	"slices"
@@ -99,12 +100,51 @@ func validateCoupon(c CouponDefinition) []Issue {
 	return issues
 }
 
-func couponAmount(c CouponDefinition, subtotal *big.Rat, currency, game, service, pack, category string, now time.Time) (*big.Rat, bool) {
-	return couponAmountWithFloor(c, subtotal, currency, game, service, pack, category, now, discounts.MinimumTotal)
+// couponShare is the largest share of a subtotal, in percent, that a coupon can
+// take. It is nil when unbounded: a fixed amount without a minimum subtotal.
+func couponShare(c CouponDefinition) *big.Rat {
+	value, ok := decimal(c.Value)
+	if !ok {
+		return nil
+	}
+	if c.Kind == "percentage" {
+		return value
+	}
+	minimum, ok := decimal(c.MinimumSubtotal)
+	if !ok || minimum.Sign() <= 0 {
+		return nil
+	}
+	return value.Mul(value, big.NewRat(100, 1)).Quo(value, minimum)
 }
 
-// The smaller legacy floor is used only when accepting an already issued quote.
-func couponAmountWithFloor(c CouponDefinition, subtotal *big.Rat, currency, game, service, pack, category string, now time.Time, minimumTotal int64) (*big.Rat, bool) {
+// couponLimitIssues applies the staff discount limits: administrators up to
+// 50%, the owner up to 90%. A disabled coupon may still be saved, so staff can
+// always switch off a stored coupon that is above the limits.
+func couponLimitIssues(c CouponDefinition, owner bool) []Issue {
+	maximum := int64(discounts.AdminMaximum)
+	if owner {
+		maximum = discounts.OwnerMaximum
+	}
+	share := couponShare(c)
+	if !c.Enabled || share != nil && share.Cmp(big.NewRat(maximum, 1)) <= 0 {
+		return nil
+	}
+	message := fmt.Sprintf("Discounts above %d%% need the owner. Enter %d or less.", maximum, maximum)
+	if c.Kind == "fixed" {
+		message = fmt.Sprintf("A fixed coupon can be at most %d%% of the minimum subtotal. Raise the minimum subtotal or lower the amount.", maximum)
+	} else if owner {
+		message = fmt.Sprintf("Discounts above %d%% are not allowed. Enter %d or less.", maximum, maximum)
+	}
+	return []Issue{{"value", message}}
+}
+
+func couponAmount(c CouponDefinition, subtotal *big.Rat, currency, game, service, pack, category string, now time.Time) (*big.Rat, bool) {
+	return couponAmountWithFloor(c, subtotal, currency, game, service, pack, category, now, discounts.MinimumTotal, discounts.OwnerMaximum)
+}
+
+// The smaller legacy floor and an unbounded share (100) are used only when
+// accepting a quote issued before these limits; new prices use couponAmount.
+func couponAmountWithFloor(c CouponDefinition, subtotal *big.Rat, currency, game, service, pack, category string, now time.Time, minimumTotal, maximumShare int64) (*big.Rat, bool) {
 	if len(validateCoupon(c)) > 0 || !c.Enabled || now.Before(c.StartsAt) || !now.Before(c.EndsAt) || currency != c.Currency || !slices.Contains(c.Categories, category) {
 		return nil, false
 	}
@@ -133,8 +173,13 @@ func couponAmountWithFloor(c CouponDefinition, subtotal *big.Rat, currency, game
 		}
 	}
 	// Coupons and automatic discounts compete only after applying the same
-	// minimum total; an unused coupon must not win by bypassing the floor.
-	limit := new(big.Rat).Sub(subtotal, floor)
+	// minimum total and 90% maximum; an unused coupon must not win by bypassing
+	// them. Stored coupons above the role limits are bounded here as well.
+	lowest := new(big.Rat).Mul(subtotal, big.NewRat(100-maximumShare, 100))
+	if lowest.Cmp(floor) < 0 {
+		lowest = floor
+	}
+	limit := new(big.Rat).Sub(subtotal, lowest)
 	if discount.Cmp(limit) > 0 {
 		discount.Set(limit)
 	}

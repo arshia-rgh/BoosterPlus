@@ -153,7 +153,7 @@
   },
   "coupons": {
     "340UppercaseLettersDigitsUnderscoresOrHyphens": "3–40个大写字母、数字、下划线或连字符。代码无法重命名或重复使用。",
-    "aboveZeroAtMost100Percent": "大于零且不超过100%。",
+    "percentageWithinStaffLimits": "大于零。管理员最多可设置 {{admin}}%，所有者最多 {{owner}}%。",
     "accountResaleCategoryPlatformFunded": "账号转售类别（平台出资）",
     "boostingCategory": "代练类别",
     "checkCurrentCouponRevision": "检查当前优惠券修订版本",
@@ -203,7 +203,7 @@
     "percentage": "百分比",
     "perCustomerUsageLimit": "每位客户使用次数上限",
     "permanentCode": "永久代码：{{code}}",
-    "positiveWholeMinorUnits": "正整数最小货币单位。",
+    "fixedWithinStaffLimits": "正整数最小货币单位，最多为最低小计的 {{admin}}%（所有者为 {{owner}}%）。",
     "refreshCouponList": "刷新优惠券列表",
     "resaleDiscountsMustNotReduceAcceptedSeller": "转售折扣不得减少已接受的卖家所得。账号交易功能开放后可进行转售结账。",
     "revision": "修订版本 {{revision}}",

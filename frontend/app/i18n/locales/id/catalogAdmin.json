@@ -153,7 +153,7 @@
   },
   "coupons": {
     "340UppercaseLettersDigitsUnderscoresOrHyphens": "3–40 huruf besar, angka, garis bawah, atau tanda hubung. Kode tidak dapat diganti namanya atau digunakan ulang.",
-    "aboveZeroAtMost100Percent": "Di atas nol, maksimal 100 persen.",
+    "percentageWithinStaffLimits": "Di atas nol. Administrator dapat menetapkan hingga {{admin}}%, pemilik hingga {{owner}}%.",
     "accountResaleCategoryPlatformFunded": "Kategori penjualan ulang akun (didanai platform)",
     "boostingCategory": "Kategori boosting",
     "checkCurrentCouponRevision": "Periksa revisi kupon saat ini",
@@ -203,7 +203,7 @@
     "percentage": "Persentase",
     "perCustomerUsageLimit": "Batas penggunaan per pelanggan",
     "permanentCode": "Kode permanen: {{code}}",
-    "positiveWholeMinorUnits": "Bilangan bulat positif dalam unit minor.",
+    "fixedWithinStaffLimits": "Bilangan bulat positif dalam unit minor, paling banyak {{admin}}% dari subtotal minimum ({{owner}}% untuk pemilik).",
     "refreshCouponList": "Segarkan daftar kupon",
     "resaleDiscountsMustNotReduceAcceptedSeller": "Diskon penjualan ulang tidak boleh mengurangi hasil penjual yang telah disepakati. Checkout penjualan ulang tersedia bersama perdagangan akun.",
     "revision": "Revisi {{revision}}",
