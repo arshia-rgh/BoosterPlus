@@ -397,3 +397,69 @@ it("gives the legacy service 404 a document title", () => {
     { name: "robots", content: "noindex" },
   ]);
 });
+
+// Card 13: under a `/ar` basename `request.url` keeps the prefix, and React
+// Router adds it again to a redirect. Every loader must answer a prefixed
+// request exactly as it answers the English one.
+it.each(["ar", "fr", "id", "ja", "zh-hans", "ru"])(
+  "answers /%s requests with the English redirects and seeds",
+  async (prefix) => {
+    const cases: [
+      (args: {
+        params: Record<string, string>;
+        request: Request;
+      }) => Promise<unknown>,
+      Record<string, string>,
+      string,
+    ][] = [
+      [serviceLoader, { service: "custom" }, "/games/test/boosting/custom"],
+      [serviceLoader, { service: "custom" }, "/games/test/boosting/custom/"],
+      [
+        serviceLoader,
+        { service: "custom" },
+        "/games/test/boosting/custom.data?_routes=routes%2Fservice",
+      ],
+      [
+        serviceLoader,
+        { service: "custom" },
+        "/games/test/boosting/custom/_.data",
+      ],
+      [serviceLoader, { service: "rank" }, "/games/test/boosting/rank?step=2"],
+      [legacyLoader, { service: "rank" }, "/games/test/services/rank?coupon=A"],
+      [gameLoader, {}, "/games/test?path=custom"],
+      [gameLoader, {}, "/games/test?service=boost"],
+    ];
+    vi.mocked(loadGame).mockResolvedValue(oneService as never);
+    for (const [load, params, path] of cases) {
+      const answer = (at: string) =>
+        moved(() =>
+          load({
+            params: { slug: "test", ...params },
+            request: new Request(`http://localhost${at}`),
+          }),
+        );
+      expect(await answer(`/${prefix}${path}`), path).toBe(await answer(path));
+    }
+    expect(
+      await moved(() =>
+        serviceLoader({
+          params: { slug: "test", service: "custom" },
+          request: new Request(
+            `http://localhost/${prefix}/games/test/boosting/custom`,
+          ),
+        }),
+      ),
+    ).toBeNull();
+    // The hub reads its own offers in every language; a detail page none.
+    vi.mocked(loadDiscoverySeed).mockClear();
+    const at = (path: string) =>
+      new Request(`http://localhost/${prefix}${path}`);
+    await gameLoader({ params: { slug: "test" }, request: at("/games/test") });
+    await shellLoader({ params: { slug: "test" }, request: at("/games/test") });
+    await shellLoader({
+      params: { slug: "test" },
+      request: at("/games/test/shop/item"),
+    });
+    expect(loadDiscoverySeed).toHaveBeenCalledTimes(1);
+  },
+);

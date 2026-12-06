@@ -2,13 +2,14 @@
 import ssl
 import urllib.error
 import urllib.request
+from urllib.parse import urljoin
 
 
 def client(ca=None):
     return urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=ssl.create_default_context(cafile=ca)))
 
 
-def public_smoke(origin, ca=None, *, admin_origin, booster_origin):
+def public_smoke(origin, ca=None, *, admin_origin, booster_origin, languages=True):
     opener = client(ca)
     # Page titles shipped by the Portal redesign (REDESIGN43, 29 November 2026).
     routes = ((origin, "/", "PLAYORA"), (origin, "/games", "Games — PLAYORA"), (origin, "/account", "Your account"),
@@ -31,6 +32,9 @@ def public_smoke(origin, ca=None, *, admin_origin, booster_origin):
             raise RuntimeError("Unexpected private API response") from None
     print("HTTPS routing, trusted API boundary, private caching and security headers passed")
     portal_smoke(origin, admin_origin, booster_origin, ca)
+    # A release from before card 13 still self-redirects; a rollback to it must not fail on that.
+    if languages:
+        language_smoke(origin, ca)
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -67,6 +71,21 @@ def portal_smoke(origin, admin_origin, booster_origin, ca=None):
                 if error.code != 403 or error.headers.get("Location"):
                     raise RuntimeError("Unexpected cross-portal identity response") from None
     print("Separate portal HTTPS, safe legacy redirects, host-only cookies and identity origin isolation passed")
+
+
+def language_smoke(origin, ca=None):
+    """A language-prefixed custom boost must never redirect to itself (card 13)."""
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect(),
+                                        urllib.request.HTTPSHandler(context=ssl.create_default_context(cafile=ca)))
+    url = origin + "/ar/games/mobile-legends/boosting/custom"
+    try:
+        with opener.open(url, timeout=15):
+            pass
+    except urllib.error.HTTPError as error:
+        location = error.headers.get("Location")
+        if location and urljoin(url, location) == url:
+            raise RuntimeError("Prefixed custom boost redirects to itself") from None
+    print("Prefixed custom boost does not redirect to itself")
 
 
 def redirect_smoke(http_origin, https_origin):
