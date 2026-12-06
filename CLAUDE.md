@@ -64,7 +64,7 @@ Yes or No. If Yes, the card also carries the `design-change` label.
 - [ ] Designer reviews PASS (design change only)
 - [ ] Owner approved the preview (design change only)
 - [ ] Commit gate passed, pushed, PR opened
-- [ ] CI green on the branch head, branch up to date with `main`
+- [ ] CI green on the branch head, branch synced with `main` (or batch-merged and qualified on a verify branch, 1.9)
 - [ ] Owner said merge; merged
 - [ ] Released on the owner's instruction; release record merged
 ```
@@ -159,9 +159,11 @@ push**:
 - CI (`.github/workflows/ci.yml`) runs on every push to a branch. It does not
   run on `main`, and it does not run on `record/**`.
 - A branch may be merged only when CI is green on its head commit **and** the
-  branch contains current `origin/main` (the one exception is in 1.9). Then `main` after the merge has the
+  branch contains current `origin/main`. Then `main` after the merge has the
   same files CI checked. If `main` moved, merge it into the branch, push and
-  wait for CI again.
+  wait for CI again, but only when the branch is the next to merge (1.9). The
+  one exception is a batch merge (1.9), qualified instead on a
+  `verify/<short-sha>` branch.
 - The release build proves this: it refuses to build unless a passed CI run
   exists for a commit with the same file tree as the `main` commit. If that
   ever fails, push that `main` commit to a `verify/<short-sha>` branch, let CI
@@ -191,11 +193,20 @@ push**:
   fails in a worktree after the merge has already happened. Then set the card
   to **Merged** and remove the worktree. The only exception to asking is a
   release record (1.10).
-- Every merge moves `main`, release records included, so every other open
-  branch must merge `origin/main` and pass CI again before its own merge. If
-  the owner says to merge several PRs at once, do them one at a time this way,
-  or merge them and qualify the result on a `verify/<short-sha>` branch (1.8)
-  before any release.
+- Every merge moves `main`, release records included. Sync a branch (merge
+  `origin/main`, push, wait for green CI) only when it is the next PR to merge,
+  not each time `main` moves (owner, 7 December 2026). A PR is next to merge
+  once the owner has said merge for it and no other merge is under way. The
+  owner's go-ahead covers the synced head when the sync merge had no conflicts;
+  after a conflict, show the owner the resolution and ask again.
+- If the owner says to merge several PRs at once, the default is to merge them
+  in sequence, each with green CI on its current head commit, skipping the
+  `merge-base` check above. A PR that no longer merges cleanly is synced first,
+  as in the bullet above. Then qualify the `main` commit to be released once on
+  a `verify/<short-sha>` branch (1.8) before any release. If that run fails, do
+  not release and merge nothing but the fix: open a fix card and tell the owner which
+  merged PRs the failure involves. Syncing and merging them one at a time as
+  above is also allowed.
 - **A merge is not a release.** Release only when the owner tells you to. The
   owner may wait for several cards to merge and release them together. Before
   you start, say which `main` commit and which cards the release contains. The
