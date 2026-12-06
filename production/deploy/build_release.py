@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import subprocess
 
-from artifacts import REPOSITORY, validate
+from artifacts import REPOSITORY, check_remote_run, validate
 
 ROOT = Path(__file__).resolve().parents[2]
 BUILDS = {
@@ -18,16 +18,18 @@ BUILDS = {
 }
 
 
-def successful_quality_run(commit):
+def successful_quality_run(tree):
+    """CI qualifies the branch; main carries the same file tree after the merge."""
     result = subprocess.run(["gh", "api", "repos/" + REPOSITORY +
-                             "/actions/workflows/ci.yml/runs?head_sha=" + commit +
-                             "&branch=main&event=push&status=success&per_page=20"],
+                             "/actions/workflows/ci.yml/runs?event=push&status=success&per_page=100"],
                             capture_output=True, text=True, timeout=60, check=True)
-    runs = json.loads(result.stdout).get("workflow_runs", [])
-    return next((run["id"] for run in runs if run.get("head_sha") == commit
-                 and run.get("head_branch") == "main" and run.get("event") == "push"
-                 and run.get("conclusion") == "success" and run.get("status") == "completed"
-                 and run.get("head_repository", {}).get("full_name") == REPOSITORY), None)
+    for run in json.loads(result.stdout).get("workflow_runs", []):
+        try:
+            check_remote_run(run, None, ".github/workflows/ci.yml", "push", tree)
+        except ValueError:
+            continue
+        return run["id"]
+    return None
 
 
 def build():
@@ -36,9 +38,10 @@ def build():
         raise ValueError("Artifact build requires this repository's main-branch Actions workflow")
     if subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, cwd=ROOT).strip() != commit:
         raise ValueError("Checkout does not match the workflow source commit")
-    quality = successful_quality_run(commit)
+    tree = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], text=True, cwd=ROOT).strip()
+    quality = successful_quality_run(tree)
     if not quality:
-        raise ValueError("A successful lightweight CI gate on this exact main commit is required before publishing artifacts")
+        raise ValueError("No passed CI run has this commit's file tree: merge only branches that are up to date with main and green, or push this commit to a verify/ branch and wait for CI")
     schema = int(re.search(r"const SchemaVersion = (\d+)", (ROOT / "backend/internal/database/schema.go").read_text()).group(1))
     output = ROOT / ".cache/release"
     output.mkdir(parents=True, exist_ok=False)

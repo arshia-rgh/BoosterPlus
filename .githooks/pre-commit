@@ -5,8 +5,9 @@ if ! git diff --quiet; then
   printf '%s\n' 'Stage the intended tracked changes before committing: checks must match the staged source.' >&2
   exit 1
 fi
-if [ "$(git branch --show-current)" != main ]; then
-  printf '%s\n' 'Repository policy requires commits on main.' >&2
+# Owner policy, 6 December 2026: one card, one branch; main changes only through pull requests.
+if [ "$(git branch --show-current)" = main ]; then
+  printf '%s\n' 'Repository policy: do not commit on main. Work on the card branch and open a pull request.' >&2
   exit 1
 fi
 exec python3 scripts/commit_gate.py

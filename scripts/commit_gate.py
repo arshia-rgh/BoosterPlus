@@ -42,7 +42,7 @@ def scope(paths):
     for path in paths:
         relative = PurePosixPath(path)
         if path.startswith(("docs/",)) or path in {
-            "README.md", "AGENTS.md", "UI_UX_ROADMAP.md", "IMPLEMENTATION_PHASES.md",
+            "README.md", "AGENTS.md", "CLAUDE.md", "UI_UX_ROADMAP.md", "IMPLEMENTATION_PHASES.md",
             "BOOSTER_PLUS_SPEC.md", "final-launch.md", "frontend/README.md", "backend/README.md",
         }:
             continue

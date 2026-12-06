@@ -28,6 +28,18 @@ class ArtifactPolicy(unittest.TestCase):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 check_remote_run(dict(run, **{key: value}), "a" * 40, ".github/workflows/ci.yml", "push")
 
+    def test_branch_quality_run_binds_by_tree(self):
+        run = {"head_sha": "c" * 40, "head_branch": "feat/1-card", "path": ".github/workflows/ci.yml",
+               "event": "push", "status": "completed", "conclusion": "success",
+               "head_commit": {"tree_id": "d" * 40}, "head_repository": {"full_name": REPOSITORY}}
+        check_remote_run(run, "a" * 40, ".github/workflows/ci.yml", "push", "d" * 40)
+        with self.assertRaises(ValueError):  # without a tree, a branch run never qualifies
+            check_remote_run(run, "a" * 40, ".github/workflows/ci.yml", "push")
+        for change in ({"head_commit": {"tree_id": "e" * 40}}, {"head_commit": None}, {"conclusion": "failure"},
+                       {"event": "pull_request"}, {"head_repository": {"full_name": "other/repo"}}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                check_remote_run(dict(run, **change), "a" * 40, ".github/workflows/ci.yml", "push", "d" * 40)
+
     def test_mutations_and_incompatible_rollback(self):
         good = fixture()
         validate(good)

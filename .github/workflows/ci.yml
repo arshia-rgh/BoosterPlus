@@ -1,8 +1,11 @@
 name: Quality and security
 on:
+  # Owner policy, 6 December 2026: every change reaches main through a pull
+  # request, so CI qualifies the branch and main is not run again. The release
+  # build requires a passed run on a commit with the same file tree as main.
+  # record/** carries release records only (AGENTS.md, docs/) and skips CI.
   push:
-    branches: [main]
-  pull_request:
+    branches-ignore: [main, 'record/**']
 permissions:
   contents: read
 concurrency:
