@@ -7,6 +7,7 @@ import { loadGame } from "../catalog/loaders.server";
 import { loadDiscoverySeed } from "../catalog/discovery-loader.server";
 import { GameShell } from "../catalog/game-shell";
 import type { Release } from "../catalog/model";
+import { routePath } from "../i18n/locale";
 export { GameUnavailable as ErrorBoundary } from "../catalog/game-shell";
 export async function loader({
   params,
@@ -21,7 +22,7 @@ export async function loader({
   // row arriving after hydration never pushes its list, alerts or FAQ down
   // (CLS). The hub reads its own (routes/game), and a detail page (a
   // package, item, account or article) shows no featured row.
-  const pathname = request ? new URL(request.url).pathname : "";
+  const pathname = request ? routePath(new URL(request.url)) : "";
   const seeded =
     !!pathname &&
     !/^\/games\/[^/]+\/?$/.test(pathname) &&

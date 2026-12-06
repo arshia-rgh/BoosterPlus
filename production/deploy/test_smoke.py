@@ -5,7 +5,7 @@ from unittest.mock import patch
 import urllib.error
 from urllib.parse import urlsplit
 
-from smoke import portal_smoke
+from smoke import language_smoke, portal_smoke
 
 
 class Response:
@@ -65,6 +65,33 @@ class PortalSmokeTest(unittest.TestCase):
     def test_wrong_portal_success_fails(self):
         with self.assertRaisesRegex(RuntimeError, "different portal"):
             self.check(wrong_portal_allowed=True)
+
+
+class LanguageSmokeTest(unittest.TestCase):
+    url = "https://playora.test/ar/games/mobile-legends/boosting/custom"
+
+    def check(self, code=None, location=None):
+        class Opener:
+            def open(self, request, timeout):
+                if code is None:
+                    return Response()
+                headers = Message()
+                if location is not None:
+                    headers["Location"] = location
+                raise urllib.error.HTTPError(request, code, "answer", headers, None)
+
+        with patch("smoke.urllib.request.build_opener", return_value=Opener()):
+            language_smoke("https://playora.test")
+
+    def test_rendered_page_or_other_target_passes(self):
+        self.check()
+        self.check(301, "/ar/games/mobile-legends/boosting")
+        self.check(404)
+
+    def test_self_redirect_fails(self):
+        for location in (self.url, "/ar/games/mobile-legends/boosting/custom"):
+            with self.subTest(location=location), self.assertRaisesRegex(RuntimeError, "redirects to itself"):
+                self.check(301, location)
 
 
 if __name__ == "__main__":

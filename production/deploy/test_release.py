@@ -133,6 +133,16 @@ class ReleaseLifecycle(unittest.TestCase):
         self.assertFalse(any(call[-3:] == ["db", "migrate", "up"] for call in self.calls))
         self.assertEqual(self.calls[-1][0], "stop")
 
+    def test_default_smoke_checks_languages_except_on_rollback(self):
+        # Card 13: a rollback may target a release that still self-redirects.
+        self.manifest.update(ADMIN_SITE_ADDRESS="admin.fixture.invalid", BOOSTER_SITE_ADDRESS="pro.fixture.invalid")
+        with patch("release.verify", return_value=self.target), patch("smoke.public_smoke") as smoke:
+            execute(self.manifest, self.root, runner=self.runner)
+            write(self.root / "operations", "boosterplus-fixture-backup.json",
+                  {"project": "boosterplus-fixture", "state": "verified", "commit": "a" * 40, "consistent_at": time.time()})
+            execute(self.manifest, self.root, runner=self.runner, rollback=True)
+        self.assertEqual([call.kwargs["languages"] for call in smoke.call_args_list], [True, False])
+
     def test_backups_schema_and_adoption_fail_closed(self):
         for value in ("39\nwarning", "-1", "secret", "", "1" * 21):
             with self.assertRaises(ValueError):

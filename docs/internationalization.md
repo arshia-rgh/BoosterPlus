@@ -91,7 +91,12 @@ unprefixed; the others use lowercase prefixes `/ar`, `/fr`, `/id`, `/ja`,
 `/zh-hans` and `/ru` (hreflang stays `zh-Hans`). The page language comes from
 the path alone. `server.mjs` serves one React Router handler per prefix, with the
 prefix as its `basename`, so `Link`, `navigate` and loader redirects keep the
-language and `useLocation().pathname` stays unprefixed. It also redirects:
+language and `useLocation().pathname` stays unprefixed. A loader's
+`request.url` still carries the prefix (and `.data` on a client navigation), so
+a loader reads its path with `routePath(new URL(request.url))` from
+`app/i18n/locale.ts` and throws redirect targets without the prefix: React
+Router adds the basename once. Comparing the raw pathname with a canonical path
+loops in every language but English (card 13). `server.mjs` also redirects:
 
 - `?lang=xx` → 301 to `/xx/<path>`, keeping the other query fields in order;
   `?lang=en` or an unsupported value → 301 to the unprefixed path. A path

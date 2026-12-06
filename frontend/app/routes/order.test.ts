@@ -42,3 +42,20 @@ it("drops React Router's _routes parameter from the redirect (round 8, F8)", () 
     location("/orders/a.data?section=progress&_routes=routes%2Forder"),
   ).toBe("302 /orders/a/progress");
 });
+
+it.each(["ar", "fr", "id", "ja", "zh-hans", "ru"])(
+  "redirects /%s order links like English; the basename is added once (card 13)",
+  (prefix) => {
+    for (const path of [
+      "/orders/a",
+      "/orders/a/payment",
+      "/orders/a?section=messages&from=active",
+      "/orders/a/foo",
+      "/orders/a.data?section=progress&_routes=routes%2Forder",
+    ])
+      expect(location(`/${prefix}${path}`), path).toBe(location(path));
+    expect(location(`/${prefix}/orders/a?section=messages`)).toBe(
+      "302 /orders/a/messages",
+    );
+  },
+);

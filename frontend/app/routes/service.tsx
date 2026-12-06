@@ -13,6 +13,7 @@ import {
   movedPermanently,
 } from "../catalog/boost-urls";
 import { ServicePage } from "../catalog/public";
+import { routePath } from "../i18n/locale";
 import { capabilitiesFor } from "../catalog/public-discovery";
 export function meta(args: PublicMetaArgs = {}) {
   return [
@@ -43,8 +44,8 @@ export async function loader({
   // One canonical address per configurator: a lone service lives at /custom.
   const canonical = customBoostPath(release.slug, key, services);
   const url = request ? new URL(request.url) : null;
-  // A client navigation's data request ends in ".data"; it is the same page.
-  const path = url?.pathname.replace(/\.data$/, "").replace(/\/+$/, "");
+  // A client navigation's ".data" request is the same page; `/ar` is the basename.
+  const path = url && routePath(url).replace(/\/+$/, "");
   if (url && path !== canonical)
     movedPermanently(canonical + carriedQuery(url.searchParams));
   return release;

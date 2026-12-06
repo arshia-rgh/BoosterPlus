@@ -202,6 +202,22 @@ describe("storefront path languages", () => {
     expect(pathLocale("/RU/games")).toBeNull();
     expect(pathLocale("/games")).toBeNull();
   });
+  it("gives loaders the path their routes match (card 13)", async () => {
+    const { routePath } = await import("./locale");
+    const path = (at: string) => routePath(new URL(`http://localhost${at}`));
+    expect(path("/ar/games/x/boosting/custom")).toBe(
+      "/games/x/boosting/custom",
+    );
+    expect(path("/zh-hans/orders/a.data")).toBe("/orders/a");
+    expect(path("/ru.data")).toBe("/");
+    expect(path("/ru")).toBe("/");
+    expect(path("/games/x.data")).toBe("/games/x");
+    expect(path("/ar/games/x/_.data")).toBe("/games/x/");
+    expect(path("/games/x/_.data")).toBe("/games/x/");
+    // Not a language: `/en` and other casings are moved by the server.
+    expect(path("/RU/games")).toBe("/RU/games");
+    expect(path("/russia/games")).toBe("/russia/games");
+  });
   it("reads only the path on the storefront", () => {
     const request = new Request("https://playora.test/games?lang=fr", {
       headers: { cookie: "playora_locale=ar", "accept-language": "ja" },

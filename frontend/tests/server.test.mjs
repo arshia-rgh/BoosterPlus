@@ -210,6 +210,147 @@ test(
 );
 
 test(
+  "language prefixes reach the same loader redirects as English (card 13)",
+  { timeout: 30000 },
+  async (t) => {
+    const fixture = JSON.parse(
+      await readFile(
+        new URL(
+          "./fixtures/mlbb-catalog/configuration167.json",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    );
+    fixture.configuration.discovery.capabilities.find(
+      (value) => value.service === "shop",
+    ).state = "active";
+    const release = {
+      id: "fixture-release",
+      game_id: "fixture-game",
+      slug: "example",
+      version: 1,
+      paused: false,
+      created_at: "2026-10-25T00:00:00Z",
+      configuration: fixture.configuration,
+    };
+    const alias = "00000000-0000-4000-8000-00000000000a";
+    const survivor = "00000000-0000-4000-8000-00000000000b";
+    const seeds = [];
+    const backend = createServer((req, res) => {
+      res.setHeader("Content-Type", "application/json");
+      if (req.url === "/api/v1/auth/session")
+        return res.end(JSON.stringify({ terms_version: "approved-test-v1" }));
+      if (req.url === "/api/v1/catalog/games/example")
+        return res.end(JSON.stringify(release));
+      if (req.url?.startsWith("/api/v1/catalog/games/example/discovery"))
+        seeds.push(req.url);
+      if (req.url === `/api/v1/games/example/shop/${alias}`)
+        return res.end(
+          JSON.stringify({
+            id: survivor,
+            game_id: "fixture-game",
+            game_slug: "example",
+            release_id: "fixture-release",
+            version: 1,
+            available: {},
+            definition: {
+              title: "",
+              description: "",
+              category: "",
+              asset: "",
+              asset_alt: "",
+              asset_source: "",
+              reviewed: false,
+              variants: [],
+              recipient: [],
+              policy: {
+                delivery_min_hours: 0,
+                delivery_max_hours: 0,
+                reservation_minutes: 0,
+                delivery_terms: "",
+                cancellation_terms: "",
+                refund_terms: "",
+                fees: "",
+                evidence_required: true,
+                review_enabled: false,
+                review_terms: "",
+              },
+            },
+          }),
+        );
+      res.statusCode = 404;
+      res.end(JSON.stringify({ code: "not_found" }));
+    });
+    const backendPort = await listen(backend);
+    t.after(() => new Promise((resolve) => backend.close(resolve)));
+    const frontendPort = await port();
+    const origin = "http://127.0.0.1:" + frontendPort;
+    const child = spawn(process.execPath, ["server.mjs"], {
+      env: {
+        ...process.env,
+        HOST: "127.0.0.1",
+        PORT: String(frontendPort),
+        FRONTEND_APP: "storefront",
+        APP_ENV: "production",
+        API_ORIGIN: "http://127.0.0.1:" + backendPort,
+        PROXY_SHARED_KEY: randomBytes(32).toString("hex"),
+        TERMS_VERSION: "approved-test-v1",
+        ACCOUNT_TERMS_TEXT: "Approved test terms",
+        ADMIN_PUBLIC_ORIGIN: "",
+        BOOSTER_PUBLIC_ORIGIN: "",
+        TRUST_PROXY_CIDRS: "",
+      },
+      stdio: "ignore",
+    });
+    t.after(() => stop(child));
+    await started(child, origin + "/healthz");
+    const reach = async (path) => {
+      const response = await fetch(origin + path, { redirect: "manual" });
+      await response.arrayBuffer();
+      return [response.status, response.headers.get("location")];
+    };
+    const game = "/games/example";
+    for (const prefix of ["", "/ar", "/fr", "/id", "/ja", "/zh-hans", "/ru"]) {
+      const custom = `${prefix}${game}/boosting/custom`;
+      // The canonical page renders; its key form, the old service address
+      // and a merged shop ID each move once, inside the same language.
+      assert.deepEqual(await reach(custom), [200, null], custom);
+      assert.deepEqual(
+        await reach(`${prefix}${game}/boosting/rank_boost?step=review`),
+        [301, `${custom}?step=review`],
+      );
+      assert.deepEqual(await reach(`${prefix}${game}/services/rank_boost`), [
+        301,
+        custom,
+      ]);
+      assert.deepEqual(
+        await reach(`${prefix}${game}/shop/${alias}?quantity=2`),
+        [301, `${prefix}${game}/shop/${survivor}?quantity=2`],
+      );
+      // A client navigation's route data is the page itself, not a move.
+      const data = await fetch(
+        `${origin}${custom}.data?_routes=routes%2Fservice`,
+        { redirect: "manual" },
+      );
+      await data.arrayBuffer();
+      assert.equal(data.status, 200, `${custom}.data`);
+      assert.deepEqual(
+        await reach(`${prefix}/orders/x?section=messages&from=active`),
+        [302, `${prefix}/orders/x/messages?from=active`],
+      );
+      assert.deepEqual(await reach(`${prefix}/orders/x/foo`), [
+        302,
+        `${prefix}/orders/x`,
+      ]);
+      // The hub reads its discovery seed in every language.
+      seeds.length = 0;
+      assert.equal((await reach(`${prefix}${game}`))[0], 200);
+      assert.equal(seeds.length, 1, `${prefix}${game} discovery seed`);
+    }
+  },
+);
+test(
   "public server validates terms and proxies only trusted headers",
   { timeout: 20000 },
   async (t) => {
