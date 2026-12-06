@@ -10,6 +10,7 @@ import {
   movedPermanently,
 } from "../catalog/boost-urls";
 import { GamePage } from "../catalog/game-pages";
+import { routePath } from "../i18n/locale";
 export async function loader({
   params,
   context,
@@ -24,7 +25,7 @@ export async function loader({
   // and accounts lists reuse this loader; their offers come from the game
   // layout's loader (round 7), so they are read only once.
   const hub =
-    !request || /^\/games\/[^/]+\/?$/.test(new URL(request.url).pathname);
+    !request || /^\/games\/[^/]+\/?$/.test(routePath(new URL(request.url)));
   const [release, initialDiscovery] = await Promise.all([
     loadGame(params.slug, context),
     hub ? loadDiscoverySeed(request, params.slug) : null,

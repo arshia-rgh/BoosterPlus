@@ -95,6 +95,18 @@ export function pathLocale(pathname: string): Locale | null {
   );
 }
 
+/**
+ * A loader request's path as its routes see it: no `.data` suffix and no
+ * language prefix. Under a `/ru` basename `request.url` keeps the prefix,
+ * while React Router adds it again to every redirect a loader throws.
+ */
+export function routePath(url: URL): string {
+  // A trailing-slash page's data is `/games/x/_.data` (React Router's getNormalizedPath).
+  const path = url.pathname.replace(/\/_\.data$/, "/").replace(/\.data$/, "");
+  const locale = pathLocale(path);
+  return (locale ? path.slice(localePrefix(locale).length) : path) || "/";
+}
+
 /** Storefront paths carry the language; mirrored staff paths in development keep the query. */
 export function usesPathLocale(pathname: string, portal: string): boolean {
   return (
