@@ -168,6 +168,12 @@ push**:
   run there, and build again.
 - A failed CI run is kept as evidence. Fix the cause; a rerun is acceptable
   only for a failure shown to be unrelated to the change.
+- **GitHub Actions billing or budget (owner, 6 December 2026).** If a CI run
+  or any other Actions run cannot start or fails because of billing, a spending
+  limit or the Actions budget, stop that card. Tell the owner what you saw (run
+  link and message) and wait until the owner says it is fixed. Do not work
+  around it, rerun it repeatedly, change workflows, merge without green CI, or
+  create a card for it.
 
 ### 1.9 Merge and release
 
