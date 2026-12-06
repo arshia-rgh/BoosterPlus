@@ -24,8 +24,8 @@ Scheduled emails remain English by the owner's explicit current decision.
 The `feat/playora-i18n` branch was brought up to date with main, reviewed by
 native speakers and the seven redesign reviewers, and merged into main on
 4 December 2026 at the owner's instruction ("merge the branch and push then
-deploy"). Its branch-only commit exception has ended: the normal main-only
-workflow applies again.
+deploy"). Its branch-only commit exception has ended. Since 6 December 2026 the card
+workflow in `CLAUDE.md` §1 applies.
 
 ## Repository and delivery
 

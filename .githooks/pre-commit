@@ -6,8 +6,9 @@ if ! git diff --quiet; then
   exit 1
 fi
 # Owner policy, 6 December 2026: one card, one branch; main changes only through pull requests.
-if [ "$(git branch --show-current)" = main ]; then
-  printf '%s\n' 'Repository policy: do not commit on main. Work on the card branch and open a pull request.' >&2
+branch=$(git branch --show-current)
+if [ -z "$branch" ] || [ "$branch" = main ]; then
+  printf '%s\n' 'Repository policy: do not commit on main or a detached HEAD. Work on the card branch and open a pull request.' >&2
   exit 1
 fi
 exec python3 scripts/commit_gate.py

@@ -20,15 +20,19 @@ BUILDS = {
 
 def successful_quality_run(tree):
     """CI qualifies the branch; main carries the same file tree after the merge."""
-    result = subprocess.run(["gh", "api", "repos/" + REPOSITORY +
-                             "/actions/workflows/ci.yml/runs?event=push&status=success&per_page=100"],
-                            capture_output=True, text=True, timeout=60, check=True)
-    for run in json.loads(result.stdout).get("workflow_runs", []):
-        try:
-            check_remote_run(run, None, ".github/workflows/ci.yml", "push", tree)
-        except ValueError:
-            continue
-        return run["id"]
+    for page in range(1, 6):  # every branch push adds a run; look back 500 passed runs
+        result = subprocess.run(["gh", "api", "repos/" + REPOSITORY +
+                                 "/actions/workflows/ci.yml/runs?event=push&status=success&per_page=100&page=" + str(page)],
+                                capture_output=True, text=True, timeout=60, check=True)
+        runs = json.loads(result.stdout).get("workflow_runs", [])
+        for run in runs:
+            try:
+                check_remote_run(run, None, ".github/workflows/ci.yml", "push", tree)
+            except ValueError:
+                continue
+            return run["id"]
+        if len(runs) < 100:
+            break
     return None
 
 

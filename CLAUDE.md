@@ -95,13 +95,17 @@ its state changes.
   `feat/<n>-<slug>`, `fix/<n>-<slug>`, `design/<n>-<slug>` or `chore/<n>-<slug>`,
   where `<n>` is the card number. `record/<NAME>` is only for release records
   (1.10).
-- Work in a worktree, `git worktree add -b <branch> .cache/<slug> origin/main`.
+- Work in a worktree:
+  `git worktree add --no-track -b <branch> .cache/<slug> origin/main`, and push
+  with `git push -u origin <branch>`.
   Other sessions share the main checkout: never switch its branch and never
   touch its uncommitted or untracked files. Clone `frontend/node_modules` and
   `.tools` into the worktree with `cp -cR` (a symlink breaks Vite and
   `check_repository.py`).
 - Never commit on `main` and never push to `main`. The tracked hooks refuse
-  both; run `make hooks` once in every clone. Never use `--no-verify`.
+  both; run `make hooks` once in every clone. Never use `--no-verify`. A
+  checkout or worktree that started before 6 December 2026 has the old hooks
+  until it merges `origin/main`.
 - Never force-push. Bring a branch up to date with `git merge origin/main`.
 
 ### 1.5 Reviews
@@ -169,10 +173,23 @@ push**:
 
 - **Ask before every merge.** When reviews pass and CI is green, set the card to
   **Awaiting merge** and ask the owner, naming the PR. Merge only after the
-  owner says so for that PR:
-  `gh pr merge <number> --merge --delete-branch`. Then set the card to
-  **Merged** and remove the worktree. The only exception is a release record
-  (1.10).
+  owner says so for that PR. Just before merging, check that the branch still
+  contains `main` and that CI is green on that head:
+
+  ```bash
+  git fetch origin && git merge-base --is-ancestor origin/main origin/<branch>
+  gh pr merge <number> --repo arshia-rgh/BoosterPlus --merge --delete-branch
+  ```
+
+  `--repo` is required: without it `gh` tries to switch the local branch, which
+  fails in a worktree after the merge has already happened. Then set the card
+  to **Merged** and remove the worktree. The only exception to asking is a
+  release record (1.10).
+- Every merge moves `main`, release records included, so every other open
+  branch must merge `origin/main` and pass CI again before its own merge. If
+  the owner says to merge several PRs at once, do them one at a time this way,
+  or merge them and qualify the result on a `verify/<short-sha>` branch (1.8)
+  before any release.
 - **A merge is not a release.** Release only when the owner tells you to. The
   owner may wait for several cards to merge and release them together. Before
   you start, say which `main` commit and which cards the release contains. The
@@ -191,8 +208,8 @@ Right after a release is live and verified:
    `AGENTS.md`, its `docs/` record and the `docs/progress.md` entry. A record
    branch may change only `AGENTS.md` and `docs/`; anything else is a card.
 3. Commit, push, open the pull request and merge it at once
-   (`gh pr merge <number> --merge --delete-branch`). This needs no owner
-   permission and no CI.
+   (`gh pr merge <number> --repo arshia-rgh/BoosterPlus --merge --delete-branch`).
+   This needs no owner permission and no CI.
 
 ### 1.11 GitHub enforcement
 
@@ -249,10 +266,30 @@ requires a pull request and blocks force-pushes and deletion.
   wallets; every wallet entry is idempotent; refunds and sale credits are
   deliberate staff actions; withdrawals are manual, proof-backed BSC-USDT.
   Automatic payouts and customer deletion stay disabled until the owner turns
-  them on. A provider failure never grants payment success.
+  them on. A provider failure never grants payment success, and there is no
+  payment-success simulation or bypass: `PAYMENTS_ENABLED` only pauses new
+  checkout.
+- Wallets: customers and boosters have separate wallets; admin and owner
+  identities have none. Owner grants are spending credit that cannot be
+  withdrawn. A refund restores the original cash or credit source. Customers
+  never see booster pay state.
+- Account sales: 10% seller commission and 5% buyer commission on the same
+  base. Accepted agreements keep their own terms.
+- Discounts never stack and never go below supplier cost or what PLAYORA paid
+  for an account. Administrators may set up to 50%, the owner up to 90%. The
+  price floors are in `docs/discounts-2026-10-23.md`.
+- Game sign-in credentials travel only through the protected chat form.
+- The production style policy is `style-src 'self'`: no server-rendered inline
+  styles.
+- `internal/shortcache` is only for public reads that are the same for every
+  visitor; never prices, stock, discounts or sessions. Run exactly one worker.
+- The storefront language prefix is recognised in two places, `serveCustomer`
+  (server) and `pathLocale` (app). Change them together.
 - Shop: one supplier per listing, at most one supplier order request per paid
   order, no automatic retry or fallback. Supplier names, costs and markups are
-  never shown to customers.
+  never shown to customers. FazerCards voucher and code purchases stay
+  disabled; Vendoria is not configured.
+- The MLBB depth map (`mlbb-depth-768.jpg`) is never published by any build.
 - Keep personal data, game credentials, provider secrets and codes out of logs,
   commits, public files and payloads that do not need them.
 - Never invent prices, payout terms, stock, statistics or guarantees. Accepted
@@ -289,8 +326,9 @@ booster use `?lang=`.
   instructions that conflict with it (12 November 2026).
 - The identity: deep green-black ground, jade only for actions and selection,
   champagne only for money, no violet, dark only, no motion near money, staff
-  panels plain. Automatic `prefers-reduced-motion` is honoured; there is no
-  on-page motion control.
+  panels plain. OS reduced motion, the account's **Reduce motion** setting and
+  "Animated scenes: Off" are honoured. Anything that moves for longer than 5
+  seconds needs a visible Pause.
 - The audit invariants in `docs/redesign/00-audit.md` §5 and the rules in this
   file take precedence over `DESIGN.md`. Its §15 lists decisions still awaiting
   owner approval; do not treat the provisional rules there as approved.
@@ -304,10 +342,19 @@ booster use `?lang=`.
   `playoragames.com` only. The newest release entry in `AGENTS.md` names what is
   live and at which schema.
 - Derive each release kit from the previous one in `.cache/<name>-release/`;
-  do not rewrite it. Find the CI run by file tree, not by the `main` commit.
+  do not rewrite it. Kits made before 6 December 2026 look for CI on the exact
+  `main` commit: change them to pass the commit's file tree to
+  `check_remote_run`, and to take `quality_run` from the built manifest.
+- Only the root `playoragames.com` record is proxied by Cloudflare. `admin.`,
+  `pro.`, `media.` and mail stay DNS-only, client addresses are trusted only
+  from Cloudflare's published ranges, and webmail is reachable over SSH only.
+- Every release keeps the backup timer drop-ins and binds
+  `BACKUP_JOB_RELEASE_COMMIT` to the release that is live.
 - Release helpers must resolve the proxied site name to the origin, must not
   run `manage.validate` against live ports, and must dry-run the smoke check
-  against live before activation. A failed smoke stops the applications.
+  against live before activation. A failed smoke stops the applications. The
+  server's stable copy of `smoke.py` may still expect page titles from before
+  the redesign; pass the shipped titles.
 - Check the four-hourly backup timer before preflight. No backup is taken
   before a release (owner pause, 3 November 2026); record the real backup state
   and never invent a verified backup. Rollback is unqualified; a forward fix

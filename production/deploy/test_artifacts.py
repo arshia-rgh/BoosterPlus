@@ -5,7 +5,9 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 from artifacts import COMPONENTS, REPOSITORY, check_remote_run, compatible_rollback, validate, verify
+from build_release import successful_quality_run
 
 
 def fixture():
@@ -39,6 +41,17 @@ class ArtifactPolicy(unittest.TestCase):
                        {"event": "pull_request"}, {"head_repository": {"full_name": "other/repo"}}):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 check_remote_run(dict(run, **change), "a" * 40, ".github/workflows/ci.yml", "push", "d" * 40)
+
+    def test_build_finds_the_quality_run_by_tree_across_pages(self):
+        def run(identifier, tree, **change):
+            return dict({"id": identifier, "head_sha": "c" * 40, "head_branch": "feat/1-card", "path": ".github/workflows/ci.yml",
+                         "event": "push", "status": "completed", "conclusion": "success",
+                         "head_commit": {"tree_id": tree}, "head_repository": {"full_name": REPOSITORY}}, **change)
+        pages = [[run(n, "e" * 40) for n in range(99)] + [run(100, "d" * 40, conclusion="failure")], [run(200, "d" * 40)]]
+        with patch("build_release.subprocess.run", side_effect=[subprocess.CompletedProcess([], 0, json.dumps({"workflow_runs": page})) for page in pages]):
+            self.assertEqual(successful_quality_run("d" * 40), 200)
+        with patch("build_release.subprocess.run", return_value=subprocess.CompletedProcess([], 0, json.dumps({"workflow_runs": pages[1]}))):
+            self.assertIsNone(successful_quality_run("f" * 40))
 
     def test_mutations_and_incompatible_rollback(self):
         good = fixture()
