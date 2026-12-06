@@ -1,6 +1,303 @@
-@AGENTS.md
+# PLAYORA working rules
 
-## Localization policy
+This file is the standing rulebook for every agent in this repository.
+
+[AGENTS.md](AGENTS.md) is the dated record of the owner's decisions and of every
+release. It is not loaded automatically. Read its entries for the area you are
+about to change, and its newest entries before any release. If a dated owner
+decision there is newer than a rule here and conflicts with it, the newer
+decision wins; correct this file in the same card.
+
+## 1. Delivery workflow (owner, 6 December 2026)
+
+One task is one card, one branch and one pull request. Nothing reaches `main`
+any other way. This replaces the earlier "work directly on `main`" rule.
+
+### 1.1 Cards
+
+- The board is the GitHub project **PLAYORA**:
+  <https://github.com/users/arshia-rgh/projects/5>. A card is an issue in
+  `arshia-rgh/BoosterPlus` that is on the board.
+- Every change to a tracked file needs a card first. If the owner asks for work
+  in chat and no card exists, create the card, then start. Questions and
+  read-only investigation need no card.
+- Create a card, then give it a status:
+
+  ```bash
+  gh issue create --title "<short title>" --body-file <file> --project PLAYORA
+  scripts/card-status.sh <issue-number> "Backlog"
+  ```
+
+  Add `--label design-change` for a design card (see 1.5) and `--label bug` for
+  a defect.
+- You may create a card yourself for a bug, a problem or anything you find that
+  is a separate task. Put it in **Backlog**, tell the owner in your reply, and do
+  not start it until the owner asks. Fix it inside the current card only when the
+  current card cannot pass without it.
+- Never put secrets, credentials or customer data in a card, a comment or a
+  pull request.
+
+### 1.2 What a card contains
+
+Write the body so that an agent with no other context can do the task:
+
+```markdown
+## Problem
+What is wrong or missing, where it shows (page, route, file), and how to see it.
+
+## Why
+Why it matters, and the owner's words if the owner asked for it.
+
+## Scope
+What will change. What is out of scope.
+
+## Design change
+Yes or No. If Yes, the card also carries the `design-change` label.
+
+## Done when
+- [ ] One checkbox for each result that can be checked
+
+## Workflow
+- [ ] Branch from current `main`, in its own worktree
+- [ ] Strings localized in all seven catalogs (if wording changed)
+- [ ] Engineer review PASS
+- [ ] Designer reviews PASS (design change only)
+- [ ] Owner approved the preview (design change only)
+- [ ] Commit gate passed, pushed, PR opened
+- [ ] CI green on the branch head, branch up to date with `main`
+- [ ] Owner said merge; merged
+- [ ] Released on the owner's instruction; release record merged
+```
+
+Tick a box only when it is true (`gh issue edit <n> --body-file <file>`). Remove
+a workflow line that does not apply and say why in a comment. The card is done
+when every box is ticked; close it then.
+
+### 1.3 Statuses
+
+Move the card with `scripts/card-status.sh <issue-number> "<Status>"` each time
+its state changes.
+
+| Status | Meaning |
+| --- | --- |
+| Backlog | Recorded. The owner has not asked for it yet. |
+| Ready | The owner asked for it. Not started. |
+| In progress | The branch exists and work is under way. |
+| In review | Engineer and designer agent review rounds. |
+| Owner preview | Design change: the local preview is up, waiting for the owner. |
+| Awaiting merge | PR open, reviews passed, CI green. Waiting for the owner to say merge. |
+| Merged | On `main`. Not released yet. |
+| Released | Live, and the release record is merged. |
+
+### 1.4 Branches
+
+- One branch per card, from current `origin/main`:
+  `feat/<n>-<slug>`, `fix/<n>-<slug>`, `design/<n>-<slug>` or `chore/<n>-<slug>`,
+  where `<n>` is the card number. `record/<NAME>` is only for release records
+  (1.10).
+- Work in a worktree:
+  `git worktree add --no-track -b <branch> .cache/<slug> origin/main`, and push
+  with `git push -u origin <branch>`.
+  Other sessions share the main checkout: never switch its branch and never
+  touch its uncommitted or untracked files. Clone `frontend/node_modules` and
+  `.tools` into the worktree with `cp -cR` (a symlink breaks Vite and
+  `check_repository.py`).
+- Never commit on `main` and never push to `main`. The tracked hooks refuse
+  both; run `make hooks` once in every clone. Never use `--no-verify`. A
+  checkout or worktree that started before 6 December 2026 has the old hooks
+  until it merges `origin/main`.
+- Never force-push. Bring a branch up to date with `git merge origin/main`.
+
+### 1.5 Reviews
+
+This is the owner's standing instruction to spawn review agents. Every card
+gets as many review rounds as it needs.
+
+- **Engineer review, every card.** One software engineer agent using the
+  `code-review` skill reviews the card's whole diff against the card. Add a
+  second agent with the `security-review` skill when the card touches sign-in,
+  sessions, money, uploads, secrets, permissions or deployment.
+- **Designer reviews, design-change cards.** A card is a design change when it
+  changes anything a person sees or does: UI, layout, styling, motion, copy
+  presentation or interaction. Use at least two designer agents, **one skill
+  per agent**: `ui-ux-pro-max` and `design-taste-frontend`. Add `impeccable`,
+  `unslop` or `design-pro` (again one agent each) for a new page, a redesign or
+  motion. Designers review the rendered page in a browser, at 390 and 1440 px,
+  and in Arabic when layout changed. They also check it against `DESIGN.md`.
+- A round ends in an explicit **PASS** or **FAIL** from each reviewer. Fix every
+  finding, then send the fix back to the same reviewer. Repeat until every
+  reviewer passes. A missing review is not a pass.
+- Record each round as a comment on the card: reviewer, round number, verdict
+  and findings. Keep failed rounds; never relabel one as passed.
+- A change made after a PASS goes back to the reviewers it affects.
+
+### 1.6 Design-change cards: owner preview before commit
+
+For a design-change card, after the reviews pass and **before any commit or
+push**:
+
+1. Start a local server from the card's worktree (a `.claude/launch.json`
+   configuration, or the same command on a free port) and leave it running.
+2. Give the owner the `http://127.0.0.1:<port>/...` links to the changed pages,
+   say what to look at, and attach screenshots.
+3. Set the card to **Owner preview** and wait.
+4. Commit and push only after the owner approves. If the owner asks for
+   changes, make them, repeat the affected reviews and show the preview again.
+
+### 1.7 Commit, push, pull request
+
+- Stage by explicit path. Review the staged diff, keep secrets and generated
+  runtime data out, and run `git diff --check`.
+- `git commit` runs the tracked hook, which runs `scripts/commit_gate.py` on the
+  staged paths. Set `TMPDIR` to a real `/private/...` path on macOS.
+- Push the branch and open a pull request whose body starts with `Card: #<n>`
+  and says what changed, what was checked and what was not.
+- Commit messages and PR titles say what changed in plain words.
+
+### 1.8 CI
+
+- CI (`.github/workflows/ci.yml`) runs on every push to a branch. It does not
+  run on `main`, and it does not run on `record/**`.
+- A branch may be merged only when CI is green on its head commit **and** the
+  branch contains current `origin/main` (the one exception is in 1.9). Then `main` after the merge has the
+  same files CI checked. If `main` moved, merge it into the branch, push and
+  wait for CI again.
+- The release build proves this: it refuses to build unless a passed CI run
+  exists for a commit with the same file tree as the `main` commit. If that
+  ever fails, push that `main` commit to a `verify/<short-sha>` branch, let CI
+  run there, and build again.
+- A failed CI run is kept as evidence. Fix the cause; a rerun is acceptable
+  only for a failure shown to be unrelated to the change.
+
+### 1.9 Merge and release
+
+- **Ask before every merge.** When reviews pass and CI is green, set the card to
+  **Awaiting merge** and ask the owner, naming the PR. Merge only after the
+  owner says so for that PR. Just before merging, check that the branch still
+  contains `main` and that CI is green on that head:
+
+  ```bash
+  git fetch origin && git merge-base --is-ancestor origin/main origin/<branch> && \
+    gh pr merge <number> --repo arshia-rgh/BoosterPlus --merge --delete-branch
+  ```
+
+  `--repo` is required: without it `gh` tries to switch the local branch, which
+  fails in a worktree after the merge has already happened. Then set the card
+  to **Merged** and remove the worktree. The only exception to asking is a
+  release record (1.10).
+- Every merge moves `main`, release records included, so every other open
+  branch must merge `origin/main` and pass CI again before its own merge. If
+  the owner says to merge several PRs at once, do them one at a time this way,
+  or merge them and qualify the result on a `verify/<short-sha>` branch (1.8)
+  before any release.
+- **A merge is not a release.** Release only when the owner tells you to. The
+  owner may wait for several cards to merge and release them together. Before
+  you start, say which `main` commit and which cards the release contains. The
+  instruction covers that one release and is then used up.
+- A release always comes from `main`, after the merge, never from a branch.
+- After the release, set every card in it to **Released**, tick its last box
+  and close it.
+
+### 1.10 Release records
+
+Right after a release is live and verified:
+
+1. Branch `record/<NAME>` from `origin/main` (`<NAME>` is the release name,
+   for example `NAV258`).
+2. Add the release entry at the top of "Repository and delivery" in
+   `AGENTS.md`, its `docs/` record and the `docs/progress.md` entry. A record
+   branch may change only `AGENTS.md` and `docs/`; anything else is a card.
+3. Commit, push, open the pull request and merge it at once
+   (`gh pr merge <number> --repo arshia-rgh/BoosterPlus --merge --delete-branch`).
+   This needs no owner permission and no CI.
+
+### 1.11 GitHub enforcement
+
+The repository is private on a free GitHub plan, where GitHub offers neither
+branch protection nor rulesets. The tracked hooks in `.githooks/` enforce the
+rule locally. If the owner upgrades to GitHub Pro, add a ruleset on `main` that
+requires a pull request and blocks force-pushes and deletion.
+
+## 2. Standing rules
+
+### 2.1 Repository and checks
+
+- One Git monorepo with independent `backend/` and `frontend/` projects. Keep
+  their dependency graphs, builds, Dockerfiles and Makefiles separate.
+- Never discard remote work or another person's work. Files you did not create
+  (prototypes, cameo, proposals, brand sources, load-test edits) stay untouched
+  and out of your commits.
+- The commit gate picks its scope from the staged paths: documentation runs the
+  repository checks, storefront/admin/booster UI runs the frontend checks, and
+  everything else runs `make deploy-check`. The complete suite
+  (`make full-gate`) runs only when the owner asks for it (14 October 2026).
+  Never report a focused run as a full pass.
+- Add or update a regression test with every behaviour change, and run the
+  affected integration and browser scenarios. Never delete coverage, skip a
+  failing check, lower a threshold or suppress a finding to get a pass. A narrow
+  suppression needs an inline reason and review.
+- Never say a check passed when it did not run. Keep failed runs, failed review
+  rounds and failed release attempts as evidence, and record what was not
+  covered (for example Safari, real devices, screen readers, signed-in live
+  journeys) in `docs/progress.md` and the release record.
+- Security findings are fixed, not accepted. An acceptance needs the owner's
+  exact words and covers only the exact findings named.
+- Tests use isolated resources. Never run destructive tests, load tests, live
+  purchases, invoices, payouts, supplier orders or messages against production
+  without the owner's bounded authorization for that one test.
+- Keep tools pinned and lockfiles committed.
+
+### 2.2 Architecture and security
+
+- Follow `BOOSTER_PLUS_SPEC.md` and `IMPLEMENTATION_PHASES.md`.
+- Go backend with Ent for queries. Schema changes are explicit SQL migrations
+  in `backend/migration/`, run by the Cobra CLI. Never use Ent or Atlas
+  migrations or automatic startup migration, including in tests.
+- Migrations are forward-only. Never run `db migrate down` on production and
+  never start an older application against a newer schema. A schema change
+  needs a migrated-schema `database.Ready` and API-startup regression before
+  activation.
+- Sign-in is passwordless (Google or email). Staff complete an authenticator
+  check at every sign-in; protected actions accept one recent factor.
+- Customer, admin and booster are independent accounts with separate sessions,
+  hosts (`playoragames.com`, `admin.`, `pro.`) and permissions. The admin and
+  booster builds contain no 3D scene code.
+- Money: purchases debit the customer's USD wallet; NOWPayments only funds
+  wallets; every wallet entry is idempotent; refunds and sale credits are
+  deliberate staff actions; withdrawals are manual, proof-backed BSC-USDT.
+  Automatic payouts and customer deletion stay disabled until the owner turns
+  them on. A provider failure never grants payment success, and there is no
+  payment-success simulation or bypass: `PAYMENTS_ENABLED` only pauses new
+  checkout.
+- Wallets: customers and boosters have separate wallets; admin and owner
+  identities have none. Owner grants are spending credit that cannot be
+  withdrawn. A refund restores the original cash or credit source. Customers
+  never see booster pay state.
+- Account sales: 10% seller commission and 5% buyer commission on the same
+  base. Accepted agreements keep their own terms.
+- Discounts never stack and never go below supplier cost or what PLAYORA paid
+  for an account. Administrators may set up to 50%, the owner up to 90%. The
+  price floors are in `docs/discounts-2026-10-23.md`.
+- Game sign-in credentials travel only through the protected chat form.
+- The production style policy is `style-src 'self'`: no server-rendered inline
+  styles.
+- `internal/shortcache` is only for public reads that are the same for every
+  visitor; never prices, stock, discounts or sessions. Run exactly one worker.
+- The storefront language prefix is recognised in two places, `serveCustomer`
+  (server) and `pathLocale` (app). Change them together.
+- Shop: one supplier per listing, at most one supplier order request per paid
+  order, no automatic retry or fallback. Supplier names, costs and markups are
+  never shown to customers. FazerCards voucher and code purchases stay
+  disabled; Vendoria is not configured.
+- The MLBB depth map (`mlbb-depth-768.jpg`) is never published by any build.
+- Keep personal data, game credentials, provider secrets and codes out of logs,
+  commits, public files and payloads that do not need them.
+- Never invent prices, payout terms, stock, statistics or guarantees. Accepted
+  contracts, agreements and published policies are never rewritten.
+- A missing business decision blocks only the feature that depends on it. Ask
+  the owner; do not guess.
+
+### 2.3 Localization
 
 Follow [docs/internationalization.md](docs/internationalization.md). Every new
 or changed application-owned user-facing string must use localization, including
@@ -17,17 +314,55 @@ Preserve user/third-party content and identifiers. Run the guide's localization
 checks and relevant behavioral/layout checks before marking work complete, and
 update the guide when architecture or conventions change. Record native-speaker
 review needs. Scheduled emails remain English by explicit owner decision.
+Storefront languages live in the path (`/ru/...`, English unprefixed); admin and
+booster use `?lang=`.
 
-The i18n branch was merged into main on 4 December 2026; work on main as usual.
+### 2.4 Design
 
-## Design specification
+- `DESIGN.md` (repository root) is the design specification for the approved
+  redesign, Direction C "Portal". Read it before any UI, styling, layout, motion
+  or component work, and follow its tokens and rules. For UI, layout, copy
+  presentation and interaction it prevails over earlier owner design
+  instructions that conflict with it (12 November 2026).
+- The identity: deep green-black ground, jade only for actions and selection,
+  champagne only for money, no violet, dark only, no motion near money, staff
+  panels plain. OS reduced motion, the account's **Reduce motion** setting and
+  "Animated scenes: Off" are honoured. Anything that moves for longer than 5
+  seconds needs a visible Pause.
+- The audit invariants in `docs/redesign/00-audit.md` §5 and the rules in this
+  file take precedence over `DESIGN.md`. Its §15 lists decisions still awaiting
+  owner approval; do not treat the provisional rules there as approved.
+- A design decision the owner made in a release entry of `AGENTS.md` (for
+  example the 480 px rank frame, RANK251) stands until the owner changes it.
+- Approval of a design does not authorize implementation, merge or release.
 
-- `DESIGN.md` (repository root) is the implementation-ready design specification for the approved redesign, Direction C "Portal". Read it before any UI, styling, layout, motion or component work, and follow its tokens and rules.
-- Version 2 (27 November 2026) describes the redesign as shipped in build 30, after the 15–27 November review (`docs/redesign/review-2026-11-15/`); version 1 is kept in `docs/redesign/review-2026-11-15/retired/DESIGN-2026-11-15.md`. The audit invariants in `docs/redesign/00-audit.md` §5 and the repository rules in `AGENTS.md` take precedence over it.
-- Its §15 lists design decisions still awaiting owner approval; do not treat the provisional rules there as approved.
-- Approval of the design does not authorize implementation or deployment.
+### 2.5 Production and releases
 
-## Ponytail
+- Production is one server, **185.110.191.22**, behind Cloudflare for
+  `playoragames.com` only. The newest release entry in `AGENTS.md` names what is
+  live and at which schema.
+- Derive each release kit from the previous one in `.cache/<name>-release/`;
+  do not rewrite it. Kits made before 6 December 2026 look for CI on the exact
+  `main` commit: change them to pass the commit's file tree to
+  `check_remote_run`, and to take `quality_run` from the built manifest.
+- Only the root `playoragames.com` record is proxied by Cloudflare. `admin.`,
+  `pro.`, `media.` and mail stay DNS-only, client addresses are trusted only
+  from Cloudflare's published ranges, and webmail is reachable over SSH only.
+- Every release keeps the backup timer drop-ins and binds
+  `BACKUP_JOB_RELEASE_COMMIT` to the release that is live.
+- Release helpers must resolve the proxied site name to the origin, must not
+  run `manage.validate` against live ports, and must dry-run the smoke check
+  against live before activation. A failed smoke stops the applications. The
+  server's stable copy of `smoke.py` may still expect page titles from before
+  the redesign; pass the shipped titles.
+- Check the four-hourly backup timer before preflight. No backup is taken
+  before a release (owner pause, 3 November 2026); record the real backup state
+  and never invent a verified backup. Rollback is unqualified; a forward fix
+  may be needed.
+- Image scans, signatures, schema compatibility, preflight and post-release
+  health checks are never skipped.
+
+### 2.6 Ponytail
 
 - Use ponytail mode (the `ponytail:ponytail` skill, level full) for coding work: the smallest change that fully solves the task, ending each reply with what was skipped or not checked and any risk.
-- It works inside `AGENTS.md`, `DESIGN.md` and the review gates. It never removes a required check, test, review round, owner decision, security or privacy rule, or anything the owner asked for.
+- It works inside this file, `AGENTS.md`, `DESIGN.md` and the review gates. It never removes a required check, test, review round, owner decision, security or privacy rule, or anything the owner asked for.

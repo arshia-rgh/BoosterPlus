@@ -89,8 +89,13 @@ def compatible_rollback(current_schema, target):
         raise ValueError("Rollback rejected: target app is incompatible with the current schema; use a forward fix")
 
 
-def check_remote_run(run, commit, workflow, event):
-    if not isinstance(run, dict) or run.get("head_sha") != commit or run.get("head_branch") != "main" or run.get("path") != workflow or run.get("event") != event or run.get("status") != "completed" or run.get("conclusion") != "success" or run.get("head_repository", {}).get("full_name") != REPOSITORY:
+def check_remote_run(run, commit, workflow, event, tree=None):
+    # CI runs on the branch, not on main (owner policy, 6 December 2026), so its
+    # run is bound to the release by file tree. The build run stays exact-commit.
+    if not isinstance(run, dict) or run.get("path") != workflow or run.get("event") != event or run.get("status") != "completed" or run.get("conclusion") != "success" or run.get("head_repository", {}).get("full_name") != REPOSITORY:
+        raise ValueError("Authenticated workflow evidence does not qualify this exact release")
+    head = run.get("head_commit")
+    if (not isinstance(head, dict) or head.get("tree_id") != tree) if tree else (run.get("head_sha") != commit or run.get("head_branch") != "main"):
         raise ValueError("Authenticated workflow evidence does not qualify this exact release")
 
 
@@ -109,12 +114,16 @@ def sign(directory, private_key, password_file):
     bounded(password_file, 4096)
     with tempfile.TemporaryDirectory(prefix="playora-authenticated-release-") as name:
         downloaded = Path(name)
-        for key, workflow, event in (("quality_run", ".github/workflows/ci.yml", "push"),
-                                     ("build_run", ".github/workflows/release.yml", "workflow_dispatch")):
+        tree = subprocess.run(["gh", "api", "repos/" + REPOSITORY + "/git/commits/" + document["commit"], "--jq", ".tree.sha"],
+                              capture_output=True, text=True, check=True, timeout=60).stdout.strip()
+        if not re.fullmatch(r"[a-f0-9]{40}", tree):
+            raise ValueError("Release commit has no readable file tree")
+        for key, workflow, event, bound in (("quality_run", ".github/workflows/ci.yml", "push", tree),
+                                            ("build_run", ".github/workflows/release.yml", "workflow_dispatch", None)):
             identifier = document[key].rsplit("/", 1)[1]
             output = subprocess.run(["gh", "api", "repos/" + REPOSITORY + "/actions/runs/" + identifier],
                                     capture_output=True, text=True, check=True, timeout=60).stdout
-            check_remote_run(json.loads(output), document["commit"], workflow, event)
+            check_remote_run(json.loads(output), document["commit"], workflow, event, bound)
         subprocess.run(["gh", "run", "download", document["build_run"].rsplit("/", 1)[1],
                         "--repo", REPOSITORY, "--name", "release-bundle", "--dir", str(downloaded)],
                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True, timeout=180)

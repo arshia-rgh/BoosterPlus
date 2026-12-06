@@ -16,7 +16,7 @@ class GateScopeTest(unittest.TestCase):
         self.assertIn(["make", "-C", "backend", "stage-check"], preparation_commands(["backend/internal/opsmetrics/metrics.go"]))
 
     def test_docs(self):
-        self.assertEqual(scope(["docs/ux/review.md", "README.md"]), "repository")
+        self.assertEqual(scope(["docs/ux/review.md", "README.md", "CLAUDE.md", "AGENTS.md"]), "repository")
 
     def test_ui(self):
         self.assertEqual(scope(["frontend/app/orders/detail.tsx", "frontend/public/art.webp", "frontend/tests/e2e/orders.spec.ts", "docs/progress.md"]), "frontend")
