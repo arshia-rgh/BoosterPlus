@@ -228,7 +228,7 @@ function CouponFacts({ coupon }: { coupon: Coupon }) {
 }
 
 export default function Coupons() {
-  const { t } = useI18n("catalogAdmin");
+  const { t, formatNumber } = useI18n("catalogAdmin");
   // Below 768 coupons are for reading (DESIGN §7.4).
   const locked = useEditorLock();
   const [items, setItems] = useState<Coupon[]>([]),
@@ -696,11 +696,17 @@ export default function Coupons() {
                 }}
                 help={
                   c.kind === "percentage"
-                    ? t("coupons.aboveZeroAtMost100Percent", {
-                        defaultValue: "Above zero, at most 100 percent.",
+                    ? t("coupons.percentageWithinStaffLimits", {
+                        admin: formatNumber(50),
+                        owner: formatNumber(90),
+                        defaultValue:
+                          "Above zero. Administrators can set up to {{admin}}%, the owner up to {{owner}}%.",
                       })
-                    : t("coupons.positiveWholeMinorUnits", {
-                        defaultValue: "Positive whole minor units.",
+                    : t("coupons.fixedWithinStaffLimits", {
+                        admin: formatNumber(50),
+                        owner: formatNumber(90),
+                        defaultValue:
+                          "Positive whole minor units, at most {{admin}}% of the minimum subtotal ({{owner}}% for the owner).",
                       })
                 }
               />

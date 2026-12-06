@@ -153,7 +153,7 @@
   },
   "coupons": {
     "340UppercaseLettersDigitsUnderscoresOrHyphens": "3–40 uppercase letters, digits, underscores or hyphens. Codes cannot be renamed or reused.",
-    "aboveZeroAtMost100Percent": "Above zero, at most 100 percent.",
+    "percentageWithinStaffLimits": "Above zero. Administrators can set up to {{admin}}%, the owner up to {{owner}}%.",
     "accountResaleCategoryPlatformFunded": "Account resale category (platform funded)",
     "boostingCategory": "Boosting category",
     "checkCurrentCouponRevision": "Check current coupon revision",
@@ -203,7 +203,7 @@
     "percentage": "Percentage",
     "perCustomerUsageLimit": "Per-customer usage limit",
     "permanentCode": "Permanent code: {{code}}",
-    "positiveWholeMinorUnits": "Positive whole minor units.",
+    "fixedWithinStaffLimits": "Positive whole minor units, at most {{admin}}% of the minimum subtotal ({{owner}}% for the owner).",
     "refreshCouponList": "Refresh coupon list",
     "resaleDiscountsMustNotReduceAcceptedSeller": "Resale discounts must not reduce accepted seller proceeds. Resale checkout becomes available with account commerce.",
     "revision": "Revision {{revision}}",

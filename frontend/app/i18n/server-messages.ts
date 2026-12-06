@@ -54,6 +54,18 @@ export function localizeServerMessage(
     );
   if (discount?.[1])
     return dynamic("discountOwner", { maximum: number(discount[1]) });
+  const discountMaximum =
+    /^Discounts above ([0-9]{1,3})% are not allowed\. Enter \1 or less\.$/.exec(
+      message,
+    );
+  if (discountMaximum?.[1])
+    return dynamic("discountMaximum", { maximum: number(discountMaximum[1]) });
+  const fixedShare =
+    /^A fixed coupon can be at most ([0-9]{1,3})% of the minimum subtotal\. Raise the minimum subtotal or lower the amount\.$/.exec(
+      message,
+    );
+  if (fixedShare?.[1])
+    return dynamic("couponFixedShare", { maximum: number(fixedShare[1]) });
   const skins =
     /^Total can’t be lower than the ([0-9]{1,19}) skins named below\.$/.exec(
       message,

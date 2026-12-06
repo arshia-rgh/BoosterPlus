@@ -153,7 +153,7 @@
   },
   "coupons": {
     "340UppercaseLettersDigitsUnderscoresOrHyphens": "من 3 إلى 40 حرفًا كبيرًا أو رقمًا أو شرطة سفلية أو شرطة. لا يمكن إعادة تسمية الرموز أو إعادة استخدامها.",
-    "aboveZeroAtMost100Percent": "أكبر من صفر وحتى 100 بالمئة.",
+    "percentageWithinStaffLimits": "أكبر من صفر. يستطيع المسؤولون تحديد ما يصل إلى {{admin}}%، والمالك ما يصل إلى {{owner}}%.",
     "accountResaleCategoryPlatformFunded": "فئة إعادة بيع الحسابات (بتمويل المنصة)",
     "boostingCategory": "فئة رفع التصنيف",
     "checkCurrentCouponRevision": "التحقق من نسخة القسيمة الحالية",
@@ -203,7 +203,7 @@
     "percentage": "نسبة مئوية",
     "perCustomerUsageLimit": "حد الاستخدام لكل عميل",
     "permanentCode": "الرمز الدائم: {{code}}",
-    "positiveWholeMinorUnits": "عدد صحيح موجب بالوحدات الصغرى.",
+    "fixedWithinStaffLimits": "عدد صحيح موجب بالوحدات الصغرى، لا يتجاوز {{admin}}% من الحد الأدنى للمجموع الفرعي ({{owner}}% للمالك).",
     "refreshCouponList": "تحديث قائمة القسائم",
     "resaleDiscountsMustNotReduceAcceptedSeller": "يجب ألا تقلل خصومات إعادة البيع مستحقات البائع المتفق عليها. يصبح إتمام شراء إعادة البيع متاحًا مع تجارة الحسابات.",
     "revision": "النسخة {{revision}}",

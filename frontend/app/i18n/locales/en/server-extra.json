@@ -28,6 +28,8 @@
     "newsLength": "{{label}} must be {{maximum}} characters or fewer (currently {{current}}).",
     "newsRequired": "Enter {{label}} before publication.",
     "discountOwner": "Discounts above {{maximum}}% need the owner. Enter {{maximum}} or less.",
+    "discountMaximum": "Discounts above {{maximum}}% are not allowed. Enter {{maximum}} or less.",
+    "couponFixedShare": "A fixed coupon can be at most {{maximum}}% of the minimum subtotal. Raise the minimum subtotal or lower the amount.",
     "chooseItems": "Choose up to {{maximum}} items.",
     "excludeItems": "Exclude up to {{maximum}} items.",
     "chooseGames": "Choose up to {{maximum}} games.",

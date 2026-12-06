@@ -3,6 +3,7 @@ import { metadataTranslator } from "../brand/public-metadata";
 import type { PublicMetaArgs } from "../brand/public-metadata";
 import Identity from "../identity/identity";
 import OrderDetail from "../orders/detail";
+import { routePath } from "../i18n/locale";
 import { OrderBackLink } from "../orders/back-link";
 import {
   orderSections,
@@ -28,8 +29,9 @@ export function loader({ request }: { request?: Request } = {}) {
   const url = new URL(request.url);
   // A client-side navigation reaches this loader through React Router's
   // single fetch, whose path ends in ".data" (`/orders/:id.data`). The
-  // redirect must name the page, never that data path (build 10).
-  url.pathname = url.pathname.replace(/\.data$/, "");
+  // redirect must name the page, never that data path (build 10), and never
+  // the `/ar` basename, which React Router adds again.
+  url.pathname = routePath(url);
   // React Router's own single-fetch parameter never reaches the address
   // (round 8, F8).
   url.searchParams.delete("_routes");
