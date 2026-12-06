@@ -21,22 +21,30 @@ type CouponOffer struct{ Slug, Service, Package, Currency, SubtotalMinor string 
 // Reserve the returned version in the same transaction after comparing the exact
 // result to what the customer accepted. Checks alone do not create an entitlement.
 func ContractDiscount(ctx context.Context, tx *ent.Tx, userID, code string, offer CouponOffer, now time.Time) (*Discount, string, error) {
-	return contractDiscountWithFloor(ctx, tx, userID, code, offer, now, discounts.MinimumTotal)
+	return contractDiscountWithFloor(ctx, tx, userID, code, offer, now, discounts.MinimumTotal, discounts.OwnerMaximum)
 }
 
 // ContractDiscountForIssuedQuote honours the legacy floor only for a stored
 // issued quote below the new minimum. New quote creation never uses this path.
 // Eligibility, availability and claim limits are still checked, and callers
 // must compare both the saved total and the complete versioned coupon result.
+// A quote issued before the 90% bound keeps its figures: the unbounded result
+// is used only when it equals the issued total. Quotes expire within seven days.
 func ContractDiscountForIssuedQuote(ctx context.Context, tx *ent.Tx, userID, code string, offer CouponOffer, now time.Time, issuedAmount string) (*Discount, string, error) {
 	floor := int64(discounts.MinimumTotal)
 	if amount, err := strconv.ParseInt(issuedAmount, 10, 64); err == nil && amount > 0 && amount < floor {
 		floor = 1
 	}
-	return contractDiscountWithFloor(ctx, tx, userID, code, offer, now, floor)
+	discount, total, err := contractDiscountWithFloor(ctx, tx, userID, code, offer, now, floor, discounts.OwnerMaximum)
+	if err == nil && total != issuedAmount {
+		if legacy, legacyTotal, legacyErr := contractDiscountWithFloor(ctx, tx, userID, code, offer, now, floor, 100); legacyErr == nil && legacyTotal == issuedAmount {
+			return legacy, legacyTotal, nil
+		}
+	}
+	return discount, total, err
 }
 
-func contractDiscountWithFloor(ctx context.Context, tx *ent.Tx, userID, code string, offer CouponOffer, now time.Time, floor int64) (*Discount, string, error) {
+func contractDiscountWithFloor(ctx context.Context, tx *ent.Tx, userID, code string, offer CouponOffer, now time.Time, floor, maximumShare int64) (*Discount, string, error) {
 	if code == "" {
 		return nil, offer.SubtotalMinor, nil
 	}
@@ -62,7 +70,7 @@ func contractDiscountWithFloor(ctx context.Context, tx *ent.Tx, userID, code str
 	if !ok {
 		return invalid()
 	}
-	total, ok := couponAmountWithFloor(c, subtotal, offer.Currency, offer.Slug, offer.Service, offer.Package, "boosting", now, floor)
+	total, ok := couponAmountWithFloor(c, subtotal, offer.Currency, offer.Slug, offer.Service, offer.Package, "boosting", now, floor, maximumShare)
 	if !ok {
 		return invalid()
 	}

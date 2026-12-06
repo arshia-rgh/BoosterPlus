@@ -229,3 +229,133 @@ func TestCouponHTTPAndAbuseLimits(t *testing.T) {
 		t.Fatal("old staff factors changed financial policy", err)
 	}
 }
+
+// storedCoupon writes a coupon as an earlier release could, bypassing today's save limits.
+func storedCoupon(t *testing.T, client *ent.Client, c catalog.CouponDefinition) *ent.Coupon {
+	t.Helper()
+	raw, err := json.Marshal(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var data map[string]any
+	if err = json.Unmarshal(raw, &data); err != nil {
+		t.Fatal(err)
+	}
+	row, err := client.Coupon.Create().SetCode(c.Code).SetDefinition(data).Save(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return row
+}
+
+func TestCouponRoleLimitsAndStoredCoupons(t *testing.T) {
+	f := authDB(t, nil)
+	ctx := t.Context()
+	admin := catalogAdmin(t, f)
+	store := catalog.New(f.client, f.service)
+	d := couponGame(t, store, admin)
+	refused := func(p *identity.Principal, id string, version int, c catalog.CouponDefinition, message string) {
+		t.Helper()
+		_, err := store.SaveCoupon(ctx, p, id, version, c)
+		var invalid *catalog.Invalid
+		if !errors.As(err, &invalid) || len(invalid.Issues) != 1 || invalid.Issues[0].Path != "value" || invalid.Issues[0].Message != message {
+			t.Fatal("coupon above the role limit saved", c.Code, err)
+		}
+	}
+	policy := func(code, kind, value, minimum string) catalog.CouponDefinition {
+		c := couponPolicy()
+		c.Code, c.Kind, c.Value, c.MinimumSubtotal, c.GlobalLimit, c.CustomerLimit = code, kind, value, minimum, 0, 0
+		return c
+	}
+	// Administrators: at most 50%, including fixed amounts against the minimum subtotal.
+	refused(admin, "", 0, policy("ADMIN100", "percentage", "100", "0"), "Discounts above 50% need the owner. Enter 50 or less.")
+	refused(admin, "", 0, policy("ADMIN51", "percentage", "50.5", "0"), "Discounts above 50% need the owner. Enter 50 or less.")
+	refused(admin, "", 0, policy("ADMINFIXED", "fixed", "501", "1000"), "A fixed coupon can be at most 50% of the minimum subtotal. Raise the minimum subtotal or lower the amount.")
+	refused(admin, "", 0, policy("ADMINOPEN", "fixed", "100", "0"), "A fixed coupon can be at most 50% of the minimum subtotal. Raise the minimum subtotal or lower the amount.")
+	if _, err := store.SaveCoupon(ctx, admin, "", 0, policy("ADMINHALF", "fixed", "500", "1000")); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := f.client.Coupon.Query().Count(ctx); err != nil || n != 1 {
+		t.Fatal("refused coupons must not be stored", n, err)
+	}
+	// Staff can always save a coupon switched off, even above the limits.
+	off := policy("OFF100", "percentage", "100", "0")
+	off.Enabled = false
+	offView, err := store.SaveCoupon(ctx, admin, "", 0, off)
+	if err != nil {
+		t.Fatal(err)
+	}
+	off.Enabled = true
+	refused(admin, offView.ID, offView.Version, off, "Discounts above 50% need the owner. Enter 50 or less.")
+
+	// The owner: at most 90%.
+	if _, err = f.client.User.UpdateOneID(admin.User.ID).SetRole(identity.RoleOwner).Save(ctx); err != nil {
+		t.Fatal(err)
+	}
+	owner := f.principalFromSession(t, admin)
+	refused(owner, "", 0, policy("OWNER91", "percentage", "90.01", "0"), "Discounts above 90% are not allowed. Enter 90 or less.")
+	refused(owner, "", 0, policy("OWNERFIXED", "fixed", "901", "1000"), "A fixed coupon can be at most 90% of the minimum subtotal. Raise the minimum subtotal or lower the amount.")
+	refused(owner, offView.ID, offView.Version, off, "Discounts above 90% are not allowed. Enter 90 or less.")
+	ownerView, err := store.SaveCoupon(ctx, owner, "", 0, policy("OWNER90", "percentage", "90", "0"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// An administrator cannot edit the owner's coupon while it stays above 50%.
+	if _, err = f.client.User.UpdateOneID(admin.User.ID).SetRole(identity.RoleAdmin).Save(ctx); err != nil {
+		t.Fatal(err)
+	}
+	admin = f.principalFromSession(t, admin)
+	edited := ownerView.Definition
+	edited.Name = "Renamed by an administrator"
+	refused(admin, ownerView.ID, ownerView.Version, edited, "Discounts above 50% need the owner. Enter 50 or less.")
+
+	// Coupons stored before these limits are not changed, but redemption keeps
+	// the automatic-discount bounds: at most 90% off and never below USD 1.00.
+	stored := policy("STORED100", "percentage", "100", "0")
+	storedRow := storedCoupon(t, f.client, stored)
+	storedFixed := storedCoupon(t, f.client, policy("STOREDFIXED", "fixed", "999999", "0"))
+	check := catalog.CouponCheck{ReleaseID: d.CurrentRelease, Service: "boost", Package: "pack", Variant: "basic", Answers: catalog.Answers{"mode": json.RawMessage(`"solo"`)}}
+	for _, code := range []string{"STORED100", "STOREDFIXED", "OWNER90"} {
+		check.Code = code
+		result, checkErr := store.CheckCoupon(ctx, nil, d.Slug, check)
+		if checkErr != nil || result.AmountMinor != "123" {
+			t.Fatal("redemption went past the 90% bound", code, result.AmountMinor, checkErr)
+		}
+	}
+	check.Package, check.Variant, check.Code = "", "", "STORED100"
+	if result, checkErr := store.CheckCoupon(ctx, nil, d.Slug, check); checkErr != nil || result.AmountMinor != "100" {
+		t.Fatal("redemption went below the USD 1.00 minimum", result.AmountMinor, checkErr)
+	}
+	if row, getErr := f.client.Coupon.Get(ctx, storedRow.ID); getErr != nil || row.Version != 1 || row.Definition["value"] != "100" {
+		t.Fatal("stored coupon changed", row, getErr)
+	}
+
+	// The owner's report lists every coupon above the administrator limit, and
+	// an unreadable stored definition without hiding the others.
+	if _, err = f.client.Coupon.Create().SetCode("BROKEN").SetDefinition(map[string]any{"name": 1}).Save(ctx); err != nil {
+		t.Fatal(err)
+	}
+	report, err := catalog.CouponsAboveLimits(ctx, f.client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, entry := range report {
+		got[entry.Code] = entry.Needs
+		if entry.Code == "OFF100" && entry.Enabled {
+			t.Fatal("report changed the enabled state", entry)
+		}
+	}
+	want := map[string]string{"BROKEN": "unreadable", "OFF100": "not_allowed", "OWNER90": "owner", "STORED100": "not_allowed", "STOREDFIXED": "not_allowed"}
+	if len(got) != len(want) {
+		t.Fatal(report)
+	}
+	for code, needs := range want {
+		if got[code] != needs {
+			t.Fatal(code, report)
+		}
+	}
+	if storedFixed.Code != "STOREDFIXED" {
+		t.Fatal(storedFixed)
+	}
+}
