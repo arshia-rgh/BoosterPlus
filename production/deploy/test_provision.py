@@ -5,7 +5,7 @@ import subprocess
 import ssl
 import tempfile
 import unittest
-from provision import COMPONENTS, prepare, private_write
+from provision import COMPONENTS, describe, prepare, private_write, renew
 from manage import read_env
 
 
@@ -93,6 +93,57 @@ class ProvisionMaterial(unittest.TestCase):
                 self.assertEqual((Path(directory) / "partial").stat().st_mode & 0o777, 0o700)
             finally:
                 os.umask(mask)
+
+
+class RenewLeaves(unittest.TestCase):
+    def test_renewal_keeps_key_identity_and_trust_and_extends_expiry(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = prepare(Path(directory) / "install", qualification=True)
+            for name in COMPONENTS:
+                leaf = root / "pki" / name
+                key, old = (leaf / "server.key").read_bytes(), (leaf / "server.crt").read_bytes()
+                subject, names, expires = describe(leaf / "server.crt")
+                renewed = renew(root, name)
+                self.assertEqual((leaf / "server.key").read_bytes(), key)
+                self.assertEqual((leaf / "server.crt.previous").read_bytes(), old)
+                self.assertNotEqual((leaf / "server.crt").read_bytes(), old)
+                self.assertEqual(describe(leaf / "server.crt"), (subject, names, renewed))
+                self.assertGreaterEqual(renewed, expires)
+                self.assertEqual((leaf / "server.crt").stat().st_mode & 0o777, 0o600)
+                self.assertEqual(sorted(p.name for p in leaf.iterdir()),
+                                 ["ca.crt", "server.crt", "server.crt.previous", "server.key"])
+                # A repeated run keeps the original, still-valid leaf as .previous.
+                renew(root, name)
+                self.assertEqual((leaf / "server.crt.previous").read_bytes(), old)
+                handshake(leaf, name)
+                if name in ("pd", "tidb"):  # qualification also gives TiDB a loopback name
+                    handshake(leaf, "127.0.0.1")
+                with self.assertRaises(ssl.SSLCertVerificationError):
+                    handshake(leaf, "wrong-host")
+
+    def test_refuses_wrong_identity_changed_trust_short_margin_and_symlinks(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = prepare(Path(directory) / "install")
+            pki = root / "pki"
+            before = (pki / "pd/server.crt").read_bytes()
+            (pki / "pd/server.crt").write_bytes((pki / "tikv/server.crt").read_bytes())
+            with self.assertRaisesRegex(ValueError, "identity"):
+                renew(root, "pd")
+            (pki / "pd/server.crt").write_bytes(before)
+            with self.assertRaisesRegex(ValueError, "margin"):
+                renew(root, "pd", now=describe(pki / "pd/server.crt")[2])
+            self.assertEqual((pki / "pd/server.crt").read_bytes(), before)
+            self.assertFalse((pki / "pd/server.crt.new").exists())
+            self.assertFalse((pki / "pd/server.crt.previous").exists())
+            (pki / "tidb/ca.crt").write_bytes((pki / "tidb/server.crt").read_bytes())
+            with self.assertRaisesRegex(ValueError, "trust"):
+                renew(root, "tidb")
+            with self.assertRaises(ValueError):
+                renew(root, "unknown")
+            (pki / "operations").rename(pki / "operations-real")
+            (pki / "operations").symlink_to(pki / "operations-real")
+            with self.assertRaisesRegex(ValueError, "real absolute"):
+                renew(root, "operations")
 
 
 if __name__ == "__main__":
