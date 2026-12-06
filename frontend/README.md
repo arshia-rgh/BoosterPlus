@@ -98,5 +98,3 @@ DI00–DI14 replace the historical UI described above. Public discovery treats c
 Customer `/login`, admin `/admin/login` and booster `/booster/login` are separate passwordless experiences; customer sessions do not authorize staff. Admin/booster enrollment, challenge, recovery and recent verification stay in their own workspace. Orders and sale records retain ID/status, ordinary drafts and local sections. Admin shop delivery and article editors use saved revisions, explicit publication, conflict recovery and permission checks. Private views receive noindex and no-store; neither replaces backend authorization.
 
 Set optional server-only `PUBLIC_SITE_ORIGIN` for canonical game/article URLs. No new transition-specific environment variable is required. Proxy request limits match bounded business schemas; secrets never belong in browser environment variables. [Journey qualification](../docs/redesign/JOURNEY_QUALIFICATION.md) maps accepted flows to real-service fixture scenarios and security regressions. Final aggregate checks and review are DI15; R10/R11 stay held.
-
-<!-- Card #429 skip proof: frontend-only change. -->
