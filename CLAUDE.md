@@ -267,6 +267,9 @@ requires a pull request and blocks force-pushes and deletion.
   rounds and failed release attempts as evidence, and record what was not
   covered (for example Safari, real devices, screen readers, signed-in live
   journeys) in `docs/progress.md` and the release record.
+- A failing test found during a card is fixed in that card or recorded as its
+  own card, and the card number goes wherever the failure is mentioned. Never
+  record it only as "pre-existing" (card #421, 7 December 2026).
 - Security findings are fixed, not accepted. An acceptance needs the owner's
   exact words and covers only the exact findings named.
 - Tests use isolated resources. Never run destructive tests, load tests, live

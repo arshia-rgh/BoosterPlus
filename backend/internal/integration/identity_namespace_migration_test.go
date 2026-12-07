@@ -163,9 +163,6 @@ func TestIdentityNamespaceMigrationPreservesStaffAndCommerce(t *testing.T) {
 	if err := r.Apply(t.Context(), 41); err != nil {
 		t.Fatal(err)
 	}
-	if err := database.Ready(t.Context(), db); err != nil {
-		t.Fatal(err)
-	}
 	for i, query := range unchanged {
 		if upgradeDigest(t, db, query) != before[i] {
 			t.Fatalf("staff credentials, commercial terms or evidence changed: projection %d", i)
@@ -191,6 +188,13 @@ func TestIdentityNamespaceMigrationPreservesStaffAndCommerce(t *testing.T) {
 		t.Fatal("rejected namespace rollback dirtied the migration journal", err)
 	}
 	assertNamespaceConstraints(t, db)
+	// The application starts only on the complete current schema.
+	if err := r.Apply(t.Context(), database.SchemaVersion); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.Ready(t.Context(), db); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func assertNamespaceConstraints(t *testing.T, db *sql.DB) {

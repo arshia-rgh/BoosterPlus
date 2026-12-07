@@ -177,8 +177,14 @@ func TestOperationsOverviewAndBoundedQueuePagination(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if strings.Contains(string(raw), f.buyer.User.Email) || strings.Contains(string(raw), "ordinary customer note") || strings.Contains(string(raw), "amount_minor") {
-		t.Fatal("dashboard exposed unnecessary private or financial data")
+	if strings.Contains(string(raw), f.buyer.User.Email) || strings.Contains(string(raw), "ordinary customer note") {
+		t.Fatal("dashboard exposed unnecessary private data")
+	}
+	// Withdrawal queue totals are the only deliberate amounts (WALLET221).
+	withoutWithdrawals := overview
+	withoutWithdrawals.Withdrawals = nil
+	if raw, e = json.Marshal(withoutWithdrawals); e != nil || strings.Contains(string(raw), "amount_minor") {
+		t.Fatal("dashboard exposed unnecessary financial data", e)
 	}
 	for _, p := range []*identity.Principal{f.buyer, f.other} {
 		if _, e = s.Overview(ctx, p); e == nil {
