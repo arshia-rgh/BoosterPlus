@@ -64,7 +64,7 @@ Yes or No. If Yes, the card also carries the `design-change` label.
 - [ ] Designer reviews PASS (design change only)
 - [ ] Owner approved the preview (design change only)
 - [ ] Commit gate passed, pushed, PR opened
-- [ ] CI green on the branch head, branch up to date with `main`
+- [ ] CI green on the branch head, merges into `main` without conflicts
 - [ ] Owner said merge; merged
 - [ ] Released on the owner's instruction; release record merged
 ```
@@ -156,16 +156,34 @@ push**:
 
 ### 1.8 CI
 
-- CI (`.github/workflows/ci.yml`) runs on every push to a branch. It does not
-  run on `main`, and it does not run on `record/**`.
-- A branch may be merged only when CI is green on its head commit **and** the
-  branch contains current `origin/main` (the one exception is in 1.9). Then `main` after the merge has the
-  same files CI checked. If `main` moved, merge it into the branch, push and
-  wait for CI again.
-- The release build proves this: it refuses to build unless a passed CI run
-  exists for a commit with the same file tree as the `main` commit. If that
-  ever fails, push that `main` commit to a `verify/<short-sha>` branch, let CI
-  run there, and build again.
+- CI (`.github/workflows/ci.yml`) runs on every push to a branch and on every
+  push to `main`. It does not run on `record/**`. A newer push to `main`
+  cancels the run still in progress there, so a burst of merges leaves one
+  finished run, on the last commit.
+- A run skips work that already passed. The `main` run is skipped when a
+  passed run already exists for the same file tree (a `--merge` of a branch
+  that contained `main` has the branch head's tree). The `backend` and
+  `frontend` areas skip their checks only when the marker check in `ci.yml`
+  (card #429) confirms that the same area inputs already passed under its
+  conditions. A green run may include such skips.
+- A PR may be merged when CI is green on its own head commit and it merges
+  into `main` without conflicts (owner, 7 December 2026). It does not have to
+  contain current `origin/main`, and it is not synced or rerun before merge.
+- The release gate: the release build refuses to build unless a passed CI run
+  exists for a commit with the same file tree as the `main` commit. CI on
+  `main` normally provides it. If no usable run exists (for example its run
+  was cancelled by a later push, or the last run was cancelled and no later
+  push came), push that `main` commit to a
+  `verify/<short-sha>` branch, let CI run there, and build again.
+- **Accepted risk (owner, 7 December 2026).** Two PRs that merge cleanly can
+  still break each other, and `main` can be red between merges. This is caught
+  by CI on `main` before release, not before merge. A red `main` blocks every
+  release until it is fixed forward through a new card. After each merge, the
+  merging agent checks the next finished `main` run
+  (`gh run list --repo arshia-rgh/BoosterPlus --workflow ci.yml --branch main --limit 1`);
+  if it is red, it creates a `bug` card and tells the owner. If that run was
+  cancelled by a later merge, the agent who made the later merge checks the
+  run on it instead.
 - A failed CI run is kept as evidence. Fix the cause; a rerun is acceptable
   only for a failure shown to be unrelated to the change.
 - **GitHub Actions billing or budget (owner, 6 December 2026).** If a CI run
@@ -179,23 +197,25 @@ push**:
 
 - **Ask before every merge.** When reviews pass and CI is green, set the card to
   **Awaiting merge** and ask the owner, naming the PR. Merge only after the
-  owner says so for that PR. Just before merging, check that the branch still
-  contains `main` and that CI is green on that head:
+  owner says so for that PR. Just before merging, check that CI is green on the
+  PR's head and merge only that head; `gh pr merge` refuses a PR with
+  conflicts:
 
   ```bash
-  git fetch origin && git merge-base --is-ancestor origin/main origin/<branch> && \
-    gh pr merge <number> --repo arshia-rgh/BoosterPlus --merge --delete-branch
+  sha=$(gh pr view <number> --repo arshia-rgh/BoosterPlus --json headRefOid -q .headRefOid) && \
+    gh pr checks <number> --repo arshia-rgh/BoosterPlus && \
+    gh pr merge <number> --repo arshia-rgh/BoosterPlus --merge --delete-branch \
+      --match-head-commit "$sha"
   ```
 
   `--repo` is required: without it `gh` tries to switch the local branch, which
   fails in a worktree after the merge has already happened. Then set the card
   to **Merged** and remove the worktree. The only exception to asking is a
   release record (1.10).
-- Every merge moves `main`, release records included, so every other open
-  branch must merge `origin/main` and pass CI again before its own merge. If
-  the owner says to merge several PRs at once, do them one at a time this way,
-  or merge them and qualify the result on a `verify/<short-sha>` branch (1.8)
-  before any release.
+- Several green PRs may be merged one after another, each on the owner's word.
+  A PR that no longer merges cleanly merges `origin/main`, resolves the
+  conflict, pushes and waits for green CI on the new head. The owner's go-ahead
+  does not cover a conflict resolution: show it and ask again.
 - **A merge is not a release.** Release only when the owner tells you to. The
   owner may wait for several cards to merge and release them together. Before
   you start, say which `main` commit and which cards the release contains. The
@@ -215,7 +235,8 @@ Right after a release is live and verified:
    branch may change only `AGENTS.md` and `docs/`; anything else is a card.
 3. Commit, push, open the pull request and merge it at once
    (`gh pr merge <number> --repo arshia-rgh/BoosterPlus --merge --delete-branch`).
-   This needs no owner permission and no CI.
+   This needs no owner permission and no CI before the merge (the push to
+   `main` still starts a `main` run).
 
 ### 1.11 GitHub enforcement
 
