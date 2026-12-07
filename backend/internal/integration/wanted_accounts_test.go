@@ -32,24 +32,22 @@ func TestWantedAccountMigrationStartupReadiness(t *testing.T) {
 	if err := database.Ready(t.Context(), db); err == nil {
 		t.Fatal("schema47 must not start a schema48 application")
 	}
+	// Schema 51 is the newest reversible version; 52 onward are forward-only.
+	if err := r.Apply(t.Context(), 51); err != nil {
+		t.Fatal(err)
+	}
+	// The CLI may step back over 48: it removes only staff-authored notices.
+	if err := r.Down(t.Context(), 51-47); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Verify(t.Context()); err != nil || schemaHas(t, db, "wanted_accounts", "") {
+		t.Fatal("the rollback must remove the schema48 wanted accounts table:", err)
+	}
 	if err := r.Apply(t.Context(), 0); err != nil {
 		t.Fatal(err)
 	}
 	if err := database.Ready(t.Context(), db); err != nil {
 		t.Fatal("migrated wanted accounts must pass actual API/worker startup readiness:", err)
-	}
-	// The CLI may step back over 48: it removes only staff-authored notices.
-	if err := r.Down(t.Context(), database.SchemaVersion-47); err != nil {
-		t.Fatal(err)
-	}
-	if err := database.Ready(t.Context(), db); err == nil {
-		t.Fatal("schema47 after rollback must not start a schema48 application")
-	}
-	if err := r.Apply(t.Context(), 0); err != nil {
-		t.Fatal(err)
-	}
-	if err := database.Ready(t.Context(), db); err != nil {
-		t.Fatal("reapplied migration must pass readiness:", err)
 	}
 	if _, err := db.ExecContext(t.Context(), "ALTER TABLE wanted_accounts MODIFY COLUMN visible VARCHAR(5) NOT NULL DEFAULT 'false'"); err != nil {
 		t.Fatal(err)

@@ -142,7 +142,7 @@ func TestSupplierMerchantMigrationStartupAndForwardOnly(t *testing.T) {
 	if err := database.Ready(t.Context(), db); err != nil {
 		t.Fatal("migrated startup failed", err)
 	}
-	// Later reversible migrations must not hide the schema46 forward-only fence.
+	// Rollback from the current schema is refused; TestEachForwardOnlyFenceRefusesItsOwnStep checks the schema46 fence itself.
 	if err := migration.Down(t.Context(), database.SchemaVersion-45); err == nil || !strings.Contains(err.Error(), "forward-only") {
 		t.Fatal("merchant evidence downgrade accepted", err)
 	}

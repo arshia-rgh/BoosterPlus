@@ -66,20 +66,18 @@ func TestDiscountMigrationStartupReadinessAndRollbackGuard(t *testing.T) {
 	if err := database.Ready(ctx, db); err == nil {
 		t.Fatal("schema50 must not start a schema51 application")
 	}
-	if err := r.Apply(ctx, 0); err != nil {
+	// Schema 51 is the newest reversible version; 52 onward are forward-only.
+	if err := r.Apply(ctx, 51); err != nil {
 		t.Fatal(err)
-	}
-	if err := database.Ready(ctx, db); err != nil {
-		t.Fatal("migrated discounts must pass actual API/worker startup readiness:", err)
 	}
 	// Without discounted evidence the CLI may step back over 51 and reapply.
 	if err := r.Down(ctx, 1); err != nil {
 		t.Fatal(err)
 	}
-	if err := database.Ready(ctx, db); err == nil {
-		t.Fatal("schema50 after rollback must not start a schema51 application")
+	if err := r.Verify(ctx); err != nil || schemaHas(t, db, "discounts", "") || schemaHas(t, db, "supplier_quotes", "discount") {
+		t.Fatal("the rollback must remove the schema51 discount tables and columns:", err)
 	}
-	if err := r.Apply(ctx, 0); err != nil {
+	if err := r.Apply(ctx, 51); err != nil {
 		t.Fatal(err)
 	}
 	for name, seed := range map[string]string{
@@ -89,15 +87,21 @@ func TestDiscountMigrationStartupReadinessAndRollbackGuard(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			subtest := t.Context()
 			executeSQL(t, db, seed)
-			if err := r.Down(subtest, 1); err == nil || !strings.Contains(err.Error(), "forward-only") {
+			if err := r.Down(subtest, 1); err == nil || !strings.Contains(err.Error(), "discounted contracts and approved seller discounts are forward-only") {
 				t.Fatal("rollback must refuse discounted evidence:", err)
 			}
-			if err := database.Ready(subtest, db); err != nil {
+			if err := r.Verify(subtest); err != nil {
 				t.Fatal("a refused rollback must not leave an interrupted journal:", err)
 			}
 			executeSQL(t, db, "DELETE FROM seller_discounts")
 			executeSQL(t, db, "DELETE FROM order_contracts")
 		})
+	}
+	if err := r.Apply(ctx, 0); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.Ready(ctx, db); err != nil {
+		t.Fatal("migrated discounts must pass actual API/worker startup readiness:", err)
 	}
 	executeSQL(t, db, "DROP INDEX seller_discount_live ON seller_discounts")
 	if err := database.Ready(ctx, db); err == nil {

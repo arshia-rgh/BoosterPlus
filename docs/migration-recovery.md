@@ -13,6 +13,14 @@ First installation creates only the lock table before ownership is acquired. Jou
 5. After validating the actual resulting schema, reconcile the affected journal/version entry as part of the documented repair. Record operator, reason, original values, final values, and SQL. There is intentionally no generic `force success` CLI shortcut.
 6. Release only the confirmed old lock owner after the old process and DDL have stopped. Run read-only verification, apply any required forward correction, then resume the release.
 
+## Forward-only migrations
+
+Every migration needs a Down body. A migration that may never be reversed uses exactly one Down statement, `SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '<reason>';`, as its marker (card #422). `migrate.Load` reads it, and `db migrate down` refuses any range that contains a marked version before it writes the journal or runs a statement. TiDB itself rejects `SIGNAL`; the statement is only the marker and a second fence. Do not add the marker to a published file: that changes its checksum. Versions 41–43, 50 and 51 keep their own checks in `Runner.Down`.
+
+`db migrate create` writes the marker as the Down body with a placeholder reason that `migrate.Load` refuses; replace the reason, or replace the marker with a reviewed Down body. Down bodies may not use non-transactional `BATCH` statements.
+
+If a Down step fails, the journal row returns to `applied` only when nothing ran: Goose failed before its first statement, or the server refused that first statement with an error that changes nothing (`rejectedBeforeChange` in `runner.go`, for example a syntax error or a duplicate entry). An interrupted (`KILL`) or timed-out statement, any later failure, and a failure after Goose reached its version log leave the row `running` and need the recovery above.
+
 If a normal successful command cannot release its lock because the database became unavailable, verify the schema/journal first and then use the same stopped-runner checks. Never delete an unknown runner's lock merely to make a deployment proceed.
 
 The integration suite proves that partial DDL remains present, its interrupted journal blocks retries, changed SQL is rejected, unknown/mismatched version records block mutation, and only one concurrent runner can apply each version. It does not replace an operator-reviewed recovery of production data.

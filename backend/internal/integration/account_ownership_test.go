@@ -68,11 +68,9 @@ func TestAccountOwnershipMigrationStartupReadiness(t *testing.T) {
 	if err := database.Ready(ctx, db); err == nil {
 		t.Fatal("schema49 must not start a schema50 application")
 	}
-	if err := r.Apply(ctx, 0); err != nil {
+	// Schema 51 is the newest reversible version; 52 onward are forward-only.
+	if err := r.Apply(ctx, 51); err != nil {
 		t.Fatal(err)
-	}
-	if err := database.Ready(ctx, db); err != nil {
-		t.Fatal("migrated ownership must pass actual API/worker startup readiness:", err)
 	}
 	if listingOrigin(t, db, consignment) != "consignment" || listingOrigin(t, db, bought) != "buy_first" {
 		t.Fatal("origin was not derived from each accepted seller offer")
@@ -82,29 +80,32 @@ func TestAccountOwnershipMigrationStartupReadiness(t *testing.T) {
 		t.Fatal("origin must have no default")
 	}
 	// Without PLAYORA-created inventory the CLI may step back over 50 without deleting rows.
-	if err := r.Down(ctx, database.SchemaVersion-49); err != nil {
+	if err := r.Down(ctx, 51-49); err != nil {
 		t.Fatal(err)
 	}
-	if err := database.Ready(ctx, db); err == nil {
-		t.Fatal("schema49 after rollback must not start a schema50 application")
+	if err := r.Verify(ctx); err != nil || schemaHas(t, db, "account_listings", "origin") {
+		t.Fatal("the rollback must remove the schema50 origin column:", err)
 	}
 	var rows int
 	if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM account_listings").Scan(&rows); err != nil || rows != 2 {
 		t.Fatal("rollback must keep every seller listing", rows, err)
 	}
+	if err := r.Apply(ctx, 51); err != nil {
+		t.Fatal(err)
+	}
+	owned := uuid.NewString()
+	executeSQL(t, db, "INSERT INTO account_listings(id,origin,game_id,game_name,slug,draft,created_at,updated_at) VALUES (?,'playora',?,'Synthetic','synthetic','{}',UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))", owned, uuid.NewString())
+	if err := r.Down(ctx, 51-49); err == nil || !strings.Contains(err.Error(), "PLAYORA-owned inventory is forward-only") {
+		t.Fatal("rollback must refuse PLAYORA-owned inventory:", err)
+	}
+	if err := r.Verify(ctx); err != nil {
+		t.Fatal("a refused rollback must not leave an interrupted journal:", err)
+	}
 	if err := r.Apply(ctx, 0); err != nil {
 		t.Fatal(err)
 	}
 	if err := database.Ready(ctx, db); err != nil {
-		t.Fatal("reapplied migration must pass readiness:", err)
-	}
-	owned := uuid.NewString()
-	executeSQL(t, db, "INSERT INTO account_listings(id,origin,game_id,game_name,slug,draft,created_at,updated_at) VALUES (?,'playora',?,'Synthetic','synthetic','{}',UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))", owned, uuid.NewString())
-	if err := r.Down(ctx, database.SchemaVersion-49); err == nil || !strings.Contains(err.Error(), "forward-only") {
-		t.Fatal("rollback must refuse PLAYORA-owned inventory:", err)
-	}
-	if err := database.Ready(ctx, db); err != nil {
-		t.Fatal("a refused rollback must not leave an interrupted journal:", err)
+		t.Fatal("migrated ownership must pass actual API/worker startup readiness:", err)
 	}
 	executeSQL(t, db, "DROP INDEX account_inventory_origin ON account_listings")
 	if err := database.Ready(ctx, db); err == nil {

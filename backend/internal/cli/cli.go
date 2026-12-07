@@ -141,7 +141,7 @@ func create(output io.Writer, directory, name string) (result error) {
 	if err != nil {
 		return fmt.Errorf("create migration: %w", err)
 	}
-	_, writeErr := file.WriteString("-- +goose NO TRANSACTION\n-- +goose Up\n\n-- +goose Down\n")
+	_, writeErr := file.WriteString("-- +goose NO TRANSACTION\n-- +goose Up\n\n-- +goose Down\n-- Forward-only by default. Replace the reason, or replace the marker with a reviewed Down body.\nSIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '" + migrate.ScaffoldReason + "';\n")
 	if finishErr := errors.Join(writeErr, file.Close()); finishErr != nil {
 		return finishErr
 	}
