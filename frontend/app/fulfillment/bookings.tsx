@@ -6,7 +6,7 @@ import { useI18n } from "../i18n/provider";
 import { separator } from "../ui/separators";
 import { pillText } from "../ui/list-rows";
 import { orderSectionPath } from "../orders/presentation";
-import { PhoneEditNote } from "../admin/editor-lock";
+import { PhoneEditNote } from "../ui/editor-lock";
 import { FieldValidation, ValidationSummary } from "../ui/form-validation";
 import { LocalTime as LocalTimeText } from "../ui/local-time";
 import { useActionValidation } from "../ui/action-validation";

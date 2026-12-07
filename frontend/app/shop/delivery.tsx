@@ -3,7 +3,7 @@ import { OwnedTerm } from "../i18n/owned-term";
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
-import { PhoneEditNote } from "../admin/editor-lock";
+import { PhoneEditNote } from "../ui/editor-lock";
 import {
   SupplierDelivery,
   SupplierFeedback,
@@ -29,7 +29,8 @@ import {
 import { deliverySchema, recipientSchema, type ShopDelivery } from "./model";
 import { EvidenceChoice } from "./delivery-evidence";
 import { sessionEventMatches } from "../identity/portal";
-import { CustomerFinancialOutcome, LaterShopRefund } from "./wallet-refund";
+import { CustomerFinancialOutcome } from "./wallet-refund";
+import { useStaffSlots } from "../portal/staff-slots";
 
 function DeliveryWork({
   data,
@@ -361,6 +362,7 @@ export default function ShopDeliveryPanel({
   changed: () => void;
 }) {
   const { t, i18n, formatNumber, formatMoney } = useI18n("shop");
+  const { LaterShopRefund } = useStaffSlots();
   const [accessChanged, setAccessChanged] = useState(false);
   const [notice, setNotice] = useState<
     (NonNullable<SupplierNotice> & { orderID: string; userID: string }) | null
@@ -592,7 +594,7 @@ export default function ShopDeliveryPanel({
                 failed={data.state === "failed"}
               />
             )}
-            {admin && data.state === "failed" && (
+            {admin && data.state === "failed" && LaterShopRefund && (
               <LaterShopRefund
                 order={id}
                 changed={() => {

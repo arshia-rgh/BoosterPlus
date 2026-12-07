@@ -8,7 +8,7 @@ import {
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useResource } from "../orders/resource";
-import { EditorLockContext } from "../admin/editor-lock";
+import { EditorLockContext } from "../ui/editor-lock";
 import { APIError, post, sessionSchema } from "../identity/api";
 import { AuthorizedIdentity } from "../identity/frame";
 import { I18nProvider } from "../i18n/provider";

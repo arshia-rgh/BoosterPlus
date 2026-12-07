@@ -12,7 +12,7 @@ import {
   localizedText,
   type LocalizedText,
 } from "../i18n/message";
-import { useEditorLock } from "../admin/editor-lock";
+import { useEditorLock } from "../ui/editor-lock";
 import { ArticleGroup } from "./editor-group";
 import { Loading } from "../ui/loading";
 import ArtworkUpload from "../artwork/upload";

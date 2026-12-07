@@ -5,7 +5,7 @@ import { translatedLabel } from "./labels";
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
 import { Disclosure } from "../ui/primitives/disclosure";
-import { PhoneEditNote } from "../admin/editor-lock";
+import { PhoneEditNote } from "../ui/editor-lock";
 import {
   useCallback,
   useContext,

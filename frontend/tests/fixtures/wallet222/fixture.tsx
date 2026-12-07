@@ -6,6 +6,8 @@ import "../../../app/ui/base.css";
 import "../../../app/ui/controls.css";
 import "../../../app/ui/site-chrome.css";
 import { createRoot } from "react-dom/client";
+import { StaffSlotsContext } from "../../../app/portal/staff-slots";
+import { staffSlots } from "../../../app/admin/staff-slots";
 import { createBrowserRouter, RouterProvider, useLocation } from "react-router";
 import Identity from "../../../app/identity/identity";
 import { IdentityFrame } from "../../../app/identity/frame";
@@ -23,7 +25,7 @@ import Directory from "../../../app/admin/directory";
 import OperationsOverview from "../../../app/operations/overview";
 import { TransferRecord } from "../../../app/payments/refunds";
 import { SellerSettlementReview } from "../../../app/resale/seller-settlement";
-import { LaterShopRefund } from "../../../app/shop/wallet-refund";
+import { LaterShopRefund } from "../../../app/shop/wallet-refund-admin";
 import { SupplierDelivery } from "../../../app/shop/supplier-delivery";
 import { SupplierResolution } from "../../../app/shop/supplier-resolution";
 import { supplierDelivery } from "../supplier-shop/data";
@@ -274,5 +276,7 @@ const routes = [
 const root = document.getElementById("root");
 if (root)
   createRoot(root).render(
-    <RouterProvider router={createBrowserRouter(routes)} />,
+    <StaffSlotsContext value={staffSlots}>
+      <RouterProvider router={createBrowserRouter(routes)} />
+    </StaffSlotsContext>,
   );

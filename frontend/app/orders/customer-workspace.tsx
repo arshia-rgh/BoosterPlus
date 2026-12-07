@@ -8,7 +8,7 @@ import {
 import type { Location } from "../portal-router";
 import RequestConfirmation from "./request-confirmation";
 import { Link, useLocation } from "../portal-router";
-import { useState } from "react";
+import { lazy, Suspense, useState, type ComponentType } from "react";
 import type { Session } from "../identity/api";
 import { Action, ErrorNotice } from "../catalog/controls";
 import {
@@ -26,22 +26,17 @@ import { createPortal } from "react-dom";
 import { ListPill } from "../ui/list-rows";
 import { orderTone } from "./presentation";
 import { RecordShell } from "../ui/record-shell";
-import OrderMessages from "../support/order-messages";
 import { OrderSteps, orderStep } from "../experience/order-progress";
-import FulfillmentPanel from "../fulfillment/panel";
 import { OrderDetailsCard } from "../fulfillment/order-details-card";
 import { useOrderActivity, useOrderWork } from "./order-work";
 import { explanation, latestUpdate } from "./order-activity";
-import { clarityOrder, orderClarity } from "./order-clarity";
+// The customer rules only: order-clarity.ts also holds the staff wording (#344).
+import { customerClarity } from "./order-clarity-customer";
+import { clarityOrder } from "./order-clarity-shared";
 import { OrderStatusBanner } from "./order-status-banner";
 import { OrderTimeline } from "./order-timeline";
 import ShopOutcome from "./shop-outcome";
-import Checkout from "../payments/checkout";
-import Cases from "../payments/cases";
 import { useActiveCaseState } from "../payments/case-state";
-import ShopDeliveryPanel from "../shop/delivery";
-import AccountDelivery from "../resale/delivery";
-import PurchaseReview from "../reviews/form";
 import { useOrderReviewed } from "../reviews/use-reviewed";
 import { readSection, sectionLocation } from "../ui/record-section";
 import { Disclosure } from "../ui/primitives/disclosure";
@@ -51,6 +46,29 @@ import { summarizeReceipts, useOrderMoment } from "./moment-slot";
 import { ClimbLadder } from "../catalog/package-ladder";
 import { RankUp } from "./rank-up";
 import type { PaymentHistoryState } from "../payments/checkout";
+
+// #344: the sections besides Overview load when first opened, so the order
+// page's first load stays within its budget (check-customer-bundle.mjs).
+// Each waits in its own Suspense, so the rest of its section stays shown.
+function onDemand<P extends object>(
+  load: () => Promise<{ default: ComponentType<P> }>,
+) {
+  const Component = lazy(load);
+  return function OnDemand(props: P) {
+    return (
+      <Suspense fallback={null}>
+        <Component {...props} />
+      </Suspense>
+    );
+  };
+}
+const OrderMessages = onDemand(() => import("../support/order-messages"));
+const FulfillmentPanel = onDemand(() => import("../fulfillment/panel"));
+const Checkout = onDemand(() => import("../payments/checkout"));
+const Cases = onDemand(() => import("../payments/cases"));
+const ShopDeliveryPanel = onDemand(() => import("../shop/delivery"));
+const AccountDelivery = onDemand(() => import("../resale/delivery"));
+const PurchaseReview = onDemand(() => import("../reviews/form"));
 
 function QuoteComparison({ detail }: { detail: Detail }) {
   const { t, formatMoney, formatNumber } = useI18n("orders");
@@ -360,8 +378,7 @@ export default function CustomerWorkspace({
   // J7: a finished order's review, read once, so the card never asks for a
   // review that exists (and waits for it, so the action doesn't jump).
   const review = useOrderReviewed(detail.order.id, state === "completed");
-  const clarity = orderClarity(
-    "customer",
+  const clarity = customerClarity(
     {
       ...clarityOrder(
         detail,
@@ -378,7 +395,6 @@ export default function CustomerWorkspace({
       reviewed: review.reviewed,
     },
     work,
-    null,
     t,
     locale,
   );
@@ -608,405 +624,393 @@ export default function CustomerWorkspace({
           keepMounted={["overview", "messages", "progress", "delivery", "help"]}
         >
           {(section, visible) => (
-            <>
-              <fieldset className="order-current-data" disabled={refreshing}>
-                <legend className="sr-only">
-                  {t("customerWorkspace.sectionLabel", {
-                    defaultValue: "Order workspace · {{section}}",
-                    section:
-                      sections.find((item) => item.id === section)?.label ?? "",
-                  })}
-                </legend>
-                {section === "overview" && (
-                  <>
-                    <RequestConfirmation detail={detail} />
-                    <div id="order-shop-outcome" tabIndex={-1}>
-                      <ShopOutcome order={detail.order} />
-                    </div>
-                    {work && (
-                      <OrderDetailsCard
-                        shared={work.shared}
-                        caption={t(
-                          "customerWorkspace.yourBoosterSeesTheseDetails",
-                          { defaultValue: "Your booster sees these details." },
-                        )}
-                      />
-                    )}
-                    {detail.quote && !contract && (
-                      <section
-                        id="order-quote"
-                        tabIndex={-1}
-                        aria-label={t("customerWorkspace.currentQuote", {
-                          defaultValue: "Current quote",
+            <fieldset className="order-current-data" disabled={refreshing}>
+              <legend className="sr-only">
+                {t("customerWorkspace.sectionLabel", {
+                  defaultValue: "Order workspace · {{section}}",
+                  section:
+                    sections.find((item) => item.id === section)?.label ?? "",
+                })}
+              </legend>
+              {section === "overview" && (
+                <>
+                  <RequestConfirmation detail={detail} />
+                  <div id="order-shop-outcome" tabIndex={-1}>
+                    <ShopOutcome order={detail.order} />
+                  </div>
+                  {work && (
+                    <OrderDetailsCard
+                      shared={work.shared}
+                      caption={t(
+                        "customerWorkspace.yourBoosterSeesTheseDetails",
+                        { defaultValue: "Your booster sees these details." },
+                      )}
+                    />
+                  )}
+                  {detail.quote && !contract && (
+                    <section
+                      id="order-quote"
+                      tabIndex={-1}
+                      aria-label={t("customerWorkspace.currentQuote", {
+                        defaultValue: "Current quote",
+                      })}
+                      className="catalog-section order-quote"
+                    >
+                      <h2>
+                        {t("customerWorkspace.quoteRevision", {
+                          defaultValue: "Current quote · revision {{revision}}",
+                          revision: detail.quote.data.revision,
                         })}
-                        className="catalog-section order-quote"
-                      >
-                        <h2>
-                          {t("customerWorkspace.quoteRevision", {
-                            defaultValue:
-                              "Current quote · revision {{revision}}",
-                            revision: detail.quote.data.revision,
-                          })}
-                        </h2>
-                        <Agreement data={detail.quote.data} />
-                        <QuoteComparison detail={detail} />
-                        {!termsValid && (
-                          <p role="alert">
-                            {t(
-                              "customerWorkspace.termsChangedRequestAnUpdatedQuoteBefore",
-                              {
-                                defaultValue:
-                                  "Terms changed. Request an updated quote before accepting.",
-                              },
-                            )}
-                          </p>
-                        )}
-                      </section>
-                    )}
-                    {!contract && !detail.quote && (
-                      <p className="order-estimate">
-                        {detail.estimate.outcome === "estimated"
-                          ? t("customerWorkspace.originalEstimate", {
-                              defaultValue: "Original estimate: {{price}}. ",
-                              price: formatMoney(
-                                detail.estimate.amount_minor,
-                                detail.estimate.currency,
-                              ),
-                            })
-                          : ""}
-                        {t("customerWorkspace.finalPriceReview", {
-                          defaultValue: "Our team confirms the final price.",
-                        })}
-                        {detail.estimate.discount_lock &&
-                          new Date(detail.estimate.discount_lock.until) >
-                            new Date() && (
-                            <>
-                              {" "}
-                              <Trans
-                                i18n={i18n}
-                                t={t}
-                                i18nKey="customerWorkspace.lockedDiscount"
-                                defaults="Your {{percent}} discount is kept on any quote we send by <time/>."
-                                values={{
-                                  percent: formatNumber(
-                                    detail.estimate.discount_lock.percent / 100,
-                                    {
-                                      style: "percent",
-                                      maximumFractionDigits: 2,
-                                    },
-                                  ),
-                                }}
-                                components={{
-                                  time: (
-                                    <LocalTime
-                                      value={
-                                        detail.estimate.discount_lock.until
-                                      }
-                                      style="date"
-                                    />
-                                  ),
-                                }}
-                              />
-                            </>
+                      </h2>
+                      <Agreement data={detail.quote.data} />
+                      <QuoteComparison detail={detail} />
+                      {!termsValid && (
+                        <p role="alert">
+                          {t(
+                            "customerWorkspace.termsChangedRequestAnUpdatedQuoteBefore",
+                            {
+                              defaultValue:
+                                "Terms changed. Request an updated quote before accepting.",
+                            },
                           )}
-                      </p>
-                    )}
-                    {contract && (
-                      <section
-                        className="catalog-section"
-                        aria-label={t("customerWorkspace.acceptedPrice", {
-                          defaultValue: "Accepted price",
-                        })}
-                        data-money-card
-                      >
-                        <h2>
-                          {t("customerWorkspace.acceptedTotal", {
-                            defaultValue: "Accepted total",
-                          })}
-                        </h2>
-                        {/* Round 12 (L7): a money value, so champagne. */}
-                        <strong className="money" data-money-slot>
-                          {formatMoney(
-                            contract.data.amount_minor,
-                            contract.data.currency,
-                          )}
-                        </strong>
-                        <p>
-                          {paid
-                            ? t("customerWorkspace.paid", {
-                                defaultValue: "Paid.",
-                              })
-                            : contract.payment_state === "retired"
-                              ? t("customerWorkspace.thisPriceWasReplaced", {
-                                  defaultValue: "This price was replaced.",
-                                })
-                              : t("customerWorkspace.notPaidYet", {
-                                  defaultValue: "Not paid yet.",
-                                })}
                         </p>
-                        {paid && (
-                          <div className="order-primary-actions">
-                            {localLink(
-                              "payment",
-                              t("customerWorkspace.viewPayment", {
-                                defaultValue: "View payment",
-                              }),
-                            )}
-                            {localLink(
-                              account || shop ? "delivery" : "progress",
-                              shop
-                                ? t("customerWorkspace.reviewShopDelivery", {
-                                    defaultValue: "Review shop delivery",
-                                  })
-                                : account
-                                  ? t(
-                                      "customerWorkspace.reviewAccountDelivery",
-                                      {
-                                        defaultValue: "Review account delivery",
-                                      },
-                                    )
-                                  : t(
-                                      "customerWorkspace.viewProgressSessions",
-                                      {
-                                        defaultValue:
-                                          "View progress & sessions",
-                                      },
-                                    ),
-                            )}
-                          </div>
+                      )}
+                    </section>
+                  )}
+                  {!contract && !detail.quote && (
+                    <p className="order-estimate">
+                      {detail.estimate.outcome === "estimated"
+                        ? t("customerWorkspace.originalEstimate", {
+                            defaultValue: "Original estimate: {{price}}. ",
+                            price: formatMoney(
+                              detail.estimate.amount_minor,
+                              detail.estimate.currency,
+                            ),
+                          })
+                        : ""}
+                      {t("customerWorkspace.finalPriceReview", {
+                        defaultValue: "Our team confirms the final price.",
+                      })}
+                      {detail.estimate.discount_lock &&
+                        new Date(detail.estimate.discount_lock.until) >
+                          new Date() && (
+                          <>
+                            {" "}
+                            <Trans
+                              i18n={i18n}
+                              t={t}
+                              i18nKey="customerWorkspace.lockedDiscount"
+                              defaults="Your {{percent}} discount is kept on any quote we send by <time/>."
+                              values={{
+                                percent: formatNumber(
+                                  detail.estimate.discount_lock.percent / 100,
+                                  {
+                                    style: "percent",
+                                    maximumFractionDigits: 2,
+                                  },
+                                ),
+                              }}
+                              components={{
+                                time: (
+                                  <LocalTime
+                                    value={detail.estimate.discount_lock.until}
+                                    style="date"
+                                  />
+                                ),
+                              }}
+                            />
+                          </>
                         )}
-                        <Disclosure
-                          data-order-section="Accepted agreement"
-                          summary={t("customerWorkspace.acceptedAgreement", {
-                            defaultValue: "Accepted agreement",
-                          })}
-                        >
-                          {/* Rerun38g: the disclosure's panel is already the
+                    </p>
+                  )}
+                  {contract && (
+                    <section
+                      className="catalog-section"
+                      aria-label={t("customerWorkspace.acceptedPrice", {
+                        defaultValue: "Accepted price",
+                      })}
+                      data-money-card
+                    >
+                      <h2>
+                        {t("customerWorkspace.acceptedTotal", {
+                          defaultValue: "Accepted total",
+                        })}
+                      </h2>
+                      {/* Round 12 (L7): a money value, so champagne. */}
+                      <strong className="money" data-money-slot>
+                        {formatMoney(
+                          contract.data.amount_minor,
+                          contract.data.currency,
+                        )}
+                      </strong>
+                      <p>
+                        {paid
+                          ? t("customerWorkspace.paid", {
+                              defaultValue: "Paid.",
+                            })
+                          : contract.payment_state === "retired"
+                            ? t("customerWorkspace.thisPriceWasReplaced", {
+                                defaultValue: "This price was replaced.",
+                              })
+                            : t("customerWorkspace.notPaidYet", {
+                                defaultValue: "Not paid yet.",
+                              })}
+                      </p>
+                      {paid && (
+                        <div className="order-primary-actions">
+                          {localLink(
+                            "payment",
+                            t("customerWorkspace.viewPayment", {
+                              defaultValue: "View payment",
+                            }),
+                          )}
+                          {localLink(
+                            account || shop ? "delivery" : "progress",
+                            shop
+                              ? t("customerWorkspace.reviewShopDelivery", {
+                                  defaultValue: "Review shop delivery",
+                                })
+                              : account
+                                ? t("customerWorkspace.reviewAccountDelivery", {
+                                    defaultValue: "Review account delivery",
+                                  })
+                                : t("customerWorkspace.viewProgressSessions", {
+                                    defaultValue: "View progress & sessions",
+                                  }),
+                          )}
+                        </div>
+                      )}
+                      <Disclosure
+                        data-order-section="Accepted agreement"
+                        summary={t("customerWorkspace.acceptedAgreement", {
+                          defaultValue: "Accepted agreement",
+                        })}
+                      >
+                        {/* Rerun38g: the disclosure's panel is already the
                               region named by its trigger; a second
                               "Accepted agreement" landmark broke
                               landmark-unique. */}
-                          <section>
-                            <h2>
-                              {t("customerWorkspace.acceptedAgreement", {
-                                defaultValue: "Accepted agreement",
-                              })}
-                            </h2>
-                            <Agreement
-                              data={contract.data}
-                              accepted
-                              fixedShop={
-                                detail.estimate.evaluator === "fixed_shop_price"
-                              }
-                            />
-                          </section>
-                        </Disclosure>
-                      </section>
+                        <section>
+                          <h2>
+                            {t("customerWorkspace.acceptedAgreement", {
+                              defaultValue: "Accepted agreement",
+                            })}
+                          </h2>
+                          <Agreement
+                            data={contract.data}
+                            accepted
+                            fixedShop={
+                              detail.estimate.evaluator === "fixed_shop_price"
+                            }
+                          />
+                        </section>
+                      </Disclosure>
+                    </section>
+                  )}
+                  <Decisions
+                    detail={detail}
+                    admin={false}
+                    termsValid={termsValid}
+                    done={reload}
+                  />
+                  {!account && !shop && (
+                    <FollowingDisclosure
+                      className="order-section"
+                      data-order-section="Selections & reorder"
+                      summary={t("customerWorkspace.selectionsReorder", {
+                        defaultValue: "Selections & reorder",
+                      })}
+                      open={state === "needs_information"}
+                    >
+                      <RequestDetails
+                        detail={detail}
+                        admin={false}
+                        done={reload}
+                      />
+                    </FollowingDisclosure>
+                  )}
+                  <Disclosure
+                    className="order-section"
+                    data-order-section="Order activity"
+                    summary={t("customerWorkspace.orderActivity", {
+                      defaultValue: "Order activity",
+                    })}
+                    defaultOpen
+                  >
+                    <OrderTimeline activity={activity} viewer="customer" />
+                    {!account && !shop && (
+                      <QuoteHistory
+                        base={base}
+                        revision={detail.order.version}
+                      />
                     )}
-                    <Decisions
+                  </Disclosure>
+                </>
+              )}
+              {section === "messages" && (
+                <OrderMessages
+                  detail={detail}
+                  visible={visible && !suspended}
+                />
+              )}
+              {section === "progress" && (
+                <>
+                  <h2 id="order-progress-title">
+                    {t("customerWorkspace.progressSessions", {
+                      defaultValue: "Progress & sessions",
+                    })}
+                  </h2>
+                  <p>
+                    {t(
+                      "customerWorkspace.yourBoosterAndPLAYORAPostUpdatesHere",
+                      {
+                        defaultValue:
+                          "Your booster and PLAYORA post updates here. Progress is their estimate, not a live reading from the game.",
+                      },
+                    )}
+                  </p>
+                  {paid ? (
+                    <FulfillmentPanel
                       detail={detail}
                       admin={false}
-                      termsValid={termsValid}
-                      done={reload}
+                      reload={reload}
+                      visible={visible && !suspended}
+                      disabled={refreshing}
+                      localCoordination
+                      state={workState}
                     />
-                    {!account && !shop && (
-                      <FollowingDisclosure
-                        className="order-section"
-                        data-order-section="Selections & reorder"
-                        summary={t("customerWorkspace.selectionsReorder", {
-                          defaultValue: "Selections & reorder",
-                        })}
-                        open={state === "needs_information"}
-                      >
-                        <RequestDetails
-                          detail={detail}
-                          admin={false}
-                          done={reload}
-                        />
-                      </FollowingDisclosure>
-                    )}
-                    <Disclosure
-                      className="order-section"
-                      data-order-section="Order activity"
-                      summary={t("customerWorkspace.orderActivity", {
-                        defaultValue: "Order activity",
-                      })}
-                      defaultOpen
-                    >
-                      <OrderTimeline activity={activity} viewer="customer" />
-                      {!account && !shop && (
-                        <QuoteHistory
-                          base={base}
-                          revision={detail.order.version}
-                        />
+                  ) : (
+                    <p>
+                      {t("customerWorkspace.progressAfterPayment", {
+                        defaultValue:
+                          "Progress and scheduling become available after your payment is verified.",
+                      })}{" "}
+                      {localLink(
+                        "payment",
+                        t("customerWorkspace.viewPaymentStatus", {
+                          defaultValue: "View payment status",
+                        }),
                       )}
-                    </Disclosure>
-                  </>
-                )}
-                {section === "messages" && (
-                  <OrderMessages
+                    </p>
+                  )}
+                  {state === "completed" && (
+                    <PurchaseReview orderID={detail.order.id} completed />
+                  )}
+                </>
+              )}
+              {section === "delivery" && (
+                <>
+                  {shop && (
+                    <h2 id="order-delivery-title">
+                      {t("customerWorkspace.itemDelivery", {
+                        defaultValue: "Item delivery",
+                      })}
+                    </h2>
+                  )}
+                  {shop ? (
+                    <ShopDeliveryPanel
+                      id={detail.order.id}
+                      visible={visible && !suspended && !refreshing}
+                      changed={reload}
+                    />
+                  ) : (
+                    <AccountDelivery
+                      visible={visible && !suspended && !refreshing}
+                      id={detail.order.id}
+                      admin={false}
+                      owner={false}
+                      paid={
+                        paid &&
+                        ["queued", "in_progress", "completed"].includes(state)
+                      }
+                      changed={reload}
+                    />
+                  )}
+                  {state === "completed" && (
+                    <PurchaseReview orderID={detail.order.id} completed />
+                  )}
+                </>
+              )}
+              {section === "payment" &&
+                !suspended &&
+                (contract ? (
+                  <Checkout
                     detail={detail}
-                    visible={visible && !suspended}
+                    admin={false}
+                    changed={reload}
+                    onHistory={setPaymentHistory}
                   />
-                )}
-                {section === "progress" && (
-                  <>
-                    <h2 id="order-progress-title">
-                      {t("customerWorkspace.progressSessions", {
-                        defaultValue: "Progress & sessions",
+                ) : (
+                  <section className="catalog-section">
+                    <h2>
+                      {t("customerWorkspace.noPaymentDue", {
+                        defaultValue: "No payment due",
                       })}
                     </h2>
                     <p>
                       {t(
-                        "customerWorkspace.yourBoosterAndPLAYORAPostUpdatesHere",
+                        "customerWorkspace.thisRequestNeedsAnAcceptedFinalQuote",
                         {
                           defaultValue:
-                            "Your booster and PLAYORA post updates here. Progress is their estimate, not a live reading from the game.",
+                            "You pay only after you accept a final quote. Sending this request doesn’t charge you.",
                         },
                       )}
                     </p>
-                    {paid ? (
-                      <FulfillmentPanel
-                        detail={detail}
-                        admin={false}
-                        reload={reload}
-                        visible={visible && !suspended}
-                        disabled={refreshing}
-                        localCoordination
-                        state={workState}
-                      />
-                    ) : (
-                      <p>
-                        {t("customerWorkspace.progressAfterPayment", {
-                          defaultValue:
-                            "Progress and scheduling become available after your payment is verified.",
-                        })}{" "}
-                        {localLink(
-                          "payment",
-                          t("customerWorkspace.viewPaymentStatus", {
-                            defaultValue: "View payment status",
-                          }),
-                        )}
-                      </p>
+                    {localLink(
+                      "overview",
+                      t("customerWorkspace.reviewYourRequest", {
+                        defaultValue: "Review your request",
+                      }),
                     )}
-                    {state === "completed" && (
-                      <PurchaseReview orderID={detail.order.id} completed />
-                    )}
-                  </>
-                )}
-                {section === "delivery" && (
-                  <>
-                    {shop && (
-                      <h2 id="order-delivery-title">
-                        {t("customerWorkspace.itemDelivery", {
-                          defaultValue: "Item delivery",
-                        })}
-                      </h2>
-                    )}
-                    {shop ? (
-                      <ShopDeliveryPanel
-                        id={detail.order.id}
-                        visible={visible && !suspended && !refreshing}
-                        changed={reload}
-                      />
-                    ) : (
-                      <AccountDelivery
-                        visible={visible && !suspended && !refreshing}
-                        id={detail.order.id}
-                        admin={false}
-                        owner={false}
-                        paid={
-                          paid &&
-                          ["queued", "in_progress", "completed"].includes(state)
-                        }
-                        changed={reload}
-                      />
-                    )}
-                    {state === "completed" && (
-                      <PurchaseReview orderID={detail.order.id} completed />
-                    )}
-                  </>
-                )}
-                {section === "payment" &&
-                  !suspended &&
-                  (contract ? (
-                    <Checkout
+                  </section>
+                ))}
+              {section === "help" && (
+                <>
+                  {contract ? (
+                    <Cases
                       detail={detail}
                       admin={false}
+                      owner={false}
                       changed={reload}
-                      onHistory={setPaymentHistory}
+                      visible={visible && !suspended && !refreshing}
+                      messagesLink={localLink(
+                        "messages",
+                        t("customerWorkspace.openMessages", {
+                          defaultValue: "Open messages",
+                        }),
+                      )}
+                      notifyUpdates={session.user?.notify_updates ?? false}
                     />
                   ) : (
                     <section className="catalog-section">
                       <h2>
-                        {t("customerWorkspace.noPaymentDue", {
-                          defaultValue: "No payment due",
+                        {t("customerWorkspace.help", {
+                          defaultValue: "Help",
                         })}
                       </h2>
                       <p>
-                        {t(
-                          "customerWorkspace.thisRequestNeedsAnAcceptedFinalQuote",
-                          {
-                            defaultValue:
-                              "You pay only after you accept a final quote. Sending this request doesn’t charge you.",
-                          },
-                        )}
+                        {t("customerWorkspace.askAQuestionChatWithUsAbout", {
+                          defaultValue:
+                            "Questions about this order? Chat with us.",
+                        })}
                       </p>
                       {localLink(
-                        "overview",
-                        t("customerWorkspace.reviewYourRequest", {
-                          defaultValue: "Review your request",
+                        "messages",
+                        t("customerWorkspace.openMessages", {
+                          defaultValue: "Open messages",
                         }),
                       )}
                     </section>
-                  ))}
-                {section === "help" && (
-                  <>
-                    {contract ? (
-                      <Cases
-                        detail={detail}
-                        admin={false}
-                        owner={false}
-                        changed={reload}
-                        visible={visible && !suspended && !refreshing}
-                        messagesLink={localLink(
-                          "messages",
-                          t("customerWorkspace.openMessages", {
-                            defaultValue: "Open messages",
-                          }),
-                        )}
-                        notifyUpdates={session.user?.notify_updates ?? false}
-                      />
-                    ) : (
-                      <section className="catalog-section">
-                        <h2>
-                          {t("customerWorkspace.help", {
-                            defaultValue: "Help",
-                          })}
-                        </h2>
-                        <p>
-                          {t("customerWorkspace.askAQuestionChatWithUsAbout", {
-                            defaultValue:
-                              "Questions about this order? Chat with us.",
-                          })}
-                        </p>
-                        {localLink(
-                          "messages",
-                          t("customerWorkspace.openMessages", {
-                            defaultValue: "Open messages",
-                          }),
-                        )}
-                      </section>
-                    )}
-                    {contract && state !== "completed" && (
-                      <PurchaseReview
-                        orderID={detail.order.id}
-                        completed={false}
-                      />
-                    )}
-                  </>
-                )}
-              </fieldset>
-            </>
+                  )}
+                  {contract && state !== "completed" && (
+                    <PurchaseReview
+                      orderID={detail.order.id}
+                      completed={false}
+                    />
+                  )}
+                </>
+              )}
+            </fieldset>
           )}
         </RecordShell>
       </div>

@@ -1,5 +1,5 @@
 import { submissionEventMessage } from "./event-message";
-import { roleLabel } from "../admin/labels";
+import { roleLabel } from "../ui/role-label";
 import { useI18n } from "../i18n/provider";
 import { separator } from "../ui/separators";
 import { ActionFields, requireText } from "../ui/action-fields";
@@ -15,7 +15,7 @@ import {
   stateLabel,
   type Submission,
 } from "./model";
-import { PhoneEditNote } from "../admin/editor-lock";
+import { PhoneEditNote } from "../ui/editor-lock";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { Dialog } from "../ui/primitives/dialog";
 import "../ui/leave-prompt.css";

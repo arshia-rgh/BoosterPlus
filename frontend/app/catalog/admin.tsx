@@ -51,7 +51,7 @@ import {
   type Issue,
 } from "./model";
 import { Disclosure } from "../ui/primitives/disclosure";
-import { useEditorLock } from "../admin/editor-lock";
+import { useEditorLock } from "../ui/editor-lock";
 import { ListFilters } from "../ui/list-filters";
 
 function Preview({ draft, issues }: { draft: Draft; issues: Issue[] }) {

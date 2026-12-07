@@ -30,7 +30,7 @@ import {
   type FieldIssue,
 } from "../ui/form-validation";
 import { WorkspaceDialog } from "../ui/detail-dialog";
-import { PhoneEditNote } from "../admin/editor-lock";
+import { PhoneEditNote } from "../ui/editor-lock";
 import {
   WalletHistory,
   WalletRecordLink,

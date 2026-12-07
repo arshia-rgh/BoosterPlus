@@ -10,7 +10,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ShopAutomation } from "./automation";
 import type { AutomationRule } from "./automation-model";
 import { AuthorizedIdentity } from "../identity/frame";
-import { EditorLockContext } from "../admin/editor-lock";
+import { EditorLockContext } from "../ui/editor-lock";
 import { post, type Session } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { fixtureSession } from "../../tests/fixtures/seller-offer/data";

@@ -7,6 +7,8 @@ import "../../../app/ui/controls.css";
 import "../../../app/ui/site-chrome.css";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
+import { StaffSlotsContext } from "../../../app/portal/staff-slots";
+import { staffSlots } from "../../../app/admin/staff-slots";
 import { MemoryRouter } from "react-router";
 import { ProductFields } from "../../../app/shop/fields";
 import { ProductPreview } from "../../../app/shop/preview";
@@ -100,4 +102,8 @@ function Fixture() {
 }
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing synthetic fixture root");
-createRoot(root).render(<Fixture />);
+createRoot(root).render(
+  <StaffSlotsContext value={staffSlots}>
+    <Fixture />
+  </StaffSlotsContext>,
+);

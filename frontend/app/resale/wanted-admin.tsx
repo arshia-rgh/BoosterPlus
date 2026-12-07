@@ -13,7 +13,7 @@ const copy = (
 ) => (t ? t(key, { defaultValue: value }) : value);
 import { useI18n } from "../i18n/provider";
 import { formatDate, useTimeZone } from "../ui/format";
-import { useEditorLock } from "../admin/editor-lock";
+import { useEditorLock } from "../ui/editor-lock";
 import { useEffect, useRef, useState } from "react";
 import { Anchor, useNavigation, useSearchParams } from "../portal-router";
 import { Action, Check, ErrorNotice, Select, Text } from "../catalog/controls";

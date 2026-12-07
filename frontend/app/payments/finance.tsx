@@ -3,7 +3,7 @@ import { paymentIssueLabel } from "./labels";
 import { useI18n } from "../i18n/provider";
 import { ListSkeleton, StaffRefresh } from "../ui/list-rows";
 import { useViewNav } from "../admin/view-nav";
-import { EditorLock } from "../admin/editor-lock";
+import { EditorLock } from "../ui/editor-lock";
 import { RecordDraftBoundary } from "../ui/record-drafts";
 import { formatDate, localZone } from "../ui/format";
 import SellerPayoutQueue from "../resale/payout-queue";

@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { Link, MemoryRouter, Route, Routes } from "react-router";
 import { expect, it } from "vitest";
 import AdminApp, { ErrorBoundary } from "../../admin-app/root";
+import { useStaffSlots } from "../portal/staff-slots";
+import { staffSlots } from "./staff-slots";
 
 function Preview() {
   return (
@@ -66,4 +68,35 @@ it("leaves local section focus intact and focuses an unavailable destination", (
   expect(
     screen.getByRole("heading", { name: "We can’t find that page" }),
   ).toHaveFocus();
+});
+
+// #344: shared screens show their staff parts only inside this provider.
+it("gives admin pages every staff part of the shared screens", () => {
+  function Probe() {
+    const slots = useStaffSlots();
+    return (
+      <output>
+        {Object.keys(staffSlots)
+          .filter(
+            (key) =>
+              slots[key as keyof typeof slots] ===
+              staffSlots[key as keyof typeof staffSlots],
+          )
+          .join(",")}
+      </output>
+    );
+  }
+  render(
+    <MemoryRouter>
+      <Routes>
+        <Route element={<AdminApp />}>
+          <Route index element={<Probe />} />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  );
+  expect(Object.values(staffSlots).every(Boolean)).toBe(true);
+  expect(screen.getByRole("status")).toHaveTextContent(
+    Object.keys(staffSlots).join(","),
+  );
 });

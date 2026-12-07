@@ -1,5 +1,5 @@
 import { createContext, useContext, type ReactNode } from "react";
-import { Icon } from "../ui/icon";
+import { Icon } from "./icon";
 import { useI18n } from "../i18n/provider";
 
 /**

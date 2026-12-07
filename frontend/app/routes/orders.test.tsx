@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
+import { MemoryRouter } from "react-router";
 import Orders, { meta as ordersMeta } from "./orders";
 import Order, { meta as orderMeta } from "./order";
 import AdminOrders, { meta as adminOrdersMeta } from "./orders-admin";
@@ -15,15 +16,11 @@ vi.mock("../identity/identity", () => ({
     children: ReactNode;
   }) => <section aria-label={capability}>{children}</section>,
 }));
-vi.mock("../orders/list", () => ({
-  default: ({ admin = false }: { admin?: boolean }) => (
-    <p>{admin ? "Admin queue" : "My order history"}</p>
-  ),
-}));
-vi.mock("../orders/detail", () => ({
-  default: ({ admin = false }: { admin?: boolean }) => (
-    <p>{admin ? "Admin order" : "Customer order"}</p>
-  ),
+vi.mock("../orders/list", () => ({ default: () => <p>My order history</p> }));
+vi.mock("../orders/admin-list", () => ({ default: () => <p>Admin queue</p> }));
+vi.mock("../orders/detail", () => ({ default: () => <p>Customer order</p> }));
+vi.mock("../orders/admin-workspace", () => ({
+  default: () => <p>Admin order</p>,
 }));
 vi.mock("../orders/favorites", () => ({ default: () => <p>My favorites</p> }));
 it("keeps customer and administrator routes behind distinct identity capabilities", () => {
@@ -36,13 +33,13 @@ it("keeps customer and administrator routes behind distinct identity capabilitie
   ])
     expect(meta()[0]?.title).toContain("PLAYORA");
   render(
-    <>
+    <MemoryRouter>
       <Orders />
       <Order />
       <AdminOrders />
       <AdminOrder />
       <Favorites />
-    </>,
+    </MemoryRouter>,
   );
   expect(screen.getAllByRole("region", { name: "account" })).toHaveLength(3);
   expect(screen.getAllByRole("region", { name: "admin" })).toHaveLength(2);

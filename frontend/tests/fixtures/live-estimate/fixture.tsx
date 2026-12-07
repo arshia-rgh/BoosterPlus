@@ -6,6 +6,8 @@ import "../../../app/ui/controls.css";
 // .icon size; without it stepper icons render at the SVG default 300 px.
 import "../../../app/ui/site-chrome.css";
 import { createRoot } from "react-dom/client";
+import { StaffSlotsContext } from "../../../app/portal/staff-slots";
+import { staffSlots } from "../../../app/admin/staff-slots";
 import {
   createBrowserRouter,
   RouterProvider,
@@ -177,4 +179,8 @@ const router = createBrowserRouter([
 ]);
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing preview root");
-createRoot(root).render(<RouterProvider router={router} />);
+createRoot(root).render(
+  <StaffSlotsContext value={staffSlots}>
+    <RouterProvider router={router} />
+  </StaffSlotsContext>,
+);

@@ -1,5 +1,4 @@
 import { useI18n } from "../i18n/provider";
-import AdminOrderWorkspace from "./admin-workspace";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "../validation";
 import { Link, useLocation, useParams } from "../portal-router";
@@ -258,8 +257,7 @@ function OrderSession() {
   );
 }
 
-export default function OrderDetail({ admin = false }: { admin?: boolean }) {
+export default function OrderDetail() {
   const { id = "" } = useParams();
-  if (admin) return <AdminOrderWorkspace />;
   return <OrderSession key={"customer:" + id} />;
 }

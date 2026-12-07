@@ -15,6 +15,7 @@ import {
   row,
   sentences,
   shortDateTime,
+  signInFormAction,
   waitingToStart,
   wasReassigned,
   wasSentBack,
@@ -63,17 +64,6 @@ function adminMessages(t: Translator, locale: Locale) {
         ? `/admin/finance/booster-earnings/${work.earnings_id}`
         : `${financeViewPath("booster-earnings")}?order_id=${order.id}`,
     };
-  }
-
-  /** Sends the shared chat's dialog in, preset. Older orders must open that chat. */
-  function signInFormAction(work: ClarityWork, label: string): ClarityAction {
-    return work?.coordination_id
-      ? {
-          label,
-          section: "messages",
-          params: { channel: "coordination", form: "game_access" },
-        }
-      : { label, section: workSection };
   }
 
   /** One admin sentence for a blocker. The checklist and Start line reuse it. */
@@ -526,7 +516,7 @@ function adminMessages(t: Translator, locale: Locale) {
         );
   }
 
-  return { adminClarity, adminBlocker, signInFormAction };
+  return { adminClarity, adminBlocker };
 }
 export function adminClarity(
   order: ClarityOrder,
@@ -545,12 +535,6 @@ export function adminBlocker(
   locale: Locale = "en",
 ): Clarity {
   return adminMessages(t, locale).adminBlocker(blocker, work, order);
-}
-export function signInFormAction(
-  work: ClarityWork,
-  label: string,
-): ClarityAction {
-  return adminMessages(createTranslator(), "en").signInFormAction(work, label);
 }
 export const adminPrimaryBlocker = (blockers: readonly Blocker[]) =>
   primaryBlocker(

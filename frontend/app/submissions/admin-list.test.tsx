@@ -8,7 +8,7 @@ import {
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { get } from "../identity/api";
-import { SubmissionList } from "./pages";
+import AdminSubmissionList from "./admin-list";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   get: vi.fn(),
@@ -63,7 +63,7 @@ it("lists staff submissions in a queue table that starts with the ones waiting f
   vi.mocked(get).mockResolvedValue({ items: [row], next: "" });
   render(
     <MemoryRouter initialEntries={["/admin/submissions"]}>
-      <SubmissionList admin />
+      <AdminSubmissionList />
     </MemoryRouter>,
   );
   const table = await screen.findByRole("table", {
@@ -93,7 +93,7 @@ it("filters by any submission status with ListFilters beside the saved views", a
   vi.mocked(get).mockResolvedValue({ items: [row], next: "" });
   render(
     <MemoryRouter initialEntries={["/admin/submissions"]}>
-      <SubmissionList admin />
+      <AdminSubmissionList />
     </MemoryRouter>,
   );
   await screen.findByRole("table", { name: "Account submissions" });

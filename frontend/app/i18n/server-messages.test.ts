@@ -18,6 +18,15 @@ describe("server validation presentation", () => {
       expect(localizeServerMessage(message, t, "ar")).toBe(message);
     }
   });
+  it("leaves a message exact where the page has no server catalog", () => {
+    expect(
+      localizeServerMessage(
+        "This field is required.",
+        createTranslator("ar", {}),
+        "ar",
+      ),
+    ).toBe("This field is required.");
+  });
   it("translates known validation copy at display without changing the source", () => {
     const issue = { path: "title", message: "This field is required." };
     const ar = localizeServerMessage(

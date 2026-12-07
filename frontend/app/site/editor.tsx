@@ -5,7 +5,7 @@ import {
 } from "../i18n/message";
 import { useI18n } from "../i18n/provider";
 import { useHomeNavigation } from "./home-editor";
-import { EditorLock } from "../admin/editor-lock";
+import { EditorLock } from "../ui/editor-lock";
 import { LocalTime } from "../ui/local-time";
 import "../ui/secondary.css";
 import "./content-editor.css";

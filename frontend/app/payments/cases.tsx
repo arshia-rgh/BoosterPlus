@@ -54,8 +54,8 @@ import {
   staffTurn,
   textIssues,
 } from "./case-labels";
-import { shortDateTime } from "../orders/order-clarity";
-import { PhoneEditNote } from "../admin/editor-lock";
+import { shortDateTime } from "../orders/order-clarity-shared";
+import { PhoneEditNote } from "../ui/editor-lock";
 import "./workspace.css";
 import "./cases.css";
 import "../orders/progressive-details.css";

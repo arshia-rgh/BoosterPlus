@@ -2,7 +2,7 @@ import { useI18n } from "../i18n/provider";
 import { metadataTranslator } from "../brand/public-metadata";
 import type { PublicMetaArgs } from "../brand/public-metadata";
 import Identity from "../identity/identity";
-import { SubmissionList } from "../submissions/pages";
+import AdminSubmissionList from "../submissions/admin-list";
 export function meta(args: PublicMetaArgs = {}) {
   return [
     {
@@ -19,7 +19,7 @@ export default function Page() {
       title={t("submissionsAdmin.submissions", { defaultValue: "Submissions" })}
       capability="admin"
     >
-      <SubmissionList admin />
+      <AdminSubmissionList />
     </Identity>
   );
 }

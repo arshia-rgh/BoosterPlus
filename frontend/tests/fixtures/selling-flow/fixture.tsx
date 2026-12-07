@@ -2,9 +2,12 @@
 // layer order that every other stylesheet relies on (DESIGN.md §13).
 import "../../../app/ui/tokens.css";
 import { createRoot } from "react-dom/client";
+import { StaffSlotsContext } from "../../../app/portal/staff-slots";
+import { staffSlots } from "../../../app/admin/staff-slots";
 import { createBrowserRouter, RouterProvider, Outlet } from "react-router";
 import SubmissionWorkspace from "../../../app/submissions/workspace";
 import { SubmissionList, NewSubmission } from "../../../app/submissions/pages";
+import AdminSubmissionList from "../../../app/submissions/admin-list";
 import { InventoryDetail } from "../../../app/resale/inventory";
 import SellerPayoutQueue from "../../../app/resale/payout-queue";
 import { AuthorizedIdentity } from "../../../app/identity/frame";
@@ -594,7 +597,7 @@ const router = createBrowserRouter([
       },
       { path: "/sell/:id", element: <SubmissionWorkspace /> },
       { path: "/admin/accounts/:id", element: <InventoryDetail /> },
-      { path: "/admin/submissions", element: <SubmissionList admin /> },
+      { path: "/admin/submissions", element: <AdminSubmissionList /> },
       { path: "/admin/payout-review", element: <SellerPayoutQueue /> },
       { path: "/sell", element: <SubmissionList /> },
       { path: "/sell/new", element: <NewSubmission /> },
@@ -604,4 +607,8 @@ const router = createBrowserRouter([
 ]);
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing fixture root");
-createRoot(root).render(<RouterProvider router={router} />);
+createRoot(root).render(
+  <StaffSlotsContext value={staffSlots}>
+    <RouterProvider router={router} />
+  </StaffSlotsContext>,
+);

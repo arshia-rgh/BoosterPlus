@@ -25,7 +25,7 @@ import { useDismiss, useStoredPreference } from "../ui/data-table";
 import { orderListCrumb } from "../orders/admin-views";
 import { BreadcrumbReturn } from "../ui/record-return";
 import { PageHeaderNote } from "../ui/page-header";
-import { EditorLockContext } from "./editor-lock";
+import { EditorLockContext } from "../ui/editor-lock";
 import {
   adminBreadcrumbs,
   currentModule,

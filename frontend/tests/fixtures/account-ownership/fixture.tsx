@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, Outlet, RouterProvider } from "react-router";
 import AdminShell from "../../../app/admin/shell";
-import OrderList from "../../../app/orders/list";
+import AdminOrderList from "../../../app/orders/admin-list";
 import { PageHeader } from "../../../app/ui/page-header";
 import { AuthorizedIdentity } from "../../../app/identity/frame";
 import type { Session } from "../../../app/identity/api";
@@ -566,7 +566,7 @@ createRoot(root).render(
       },
       {
         element: <Frame title="Orders" />,
-        children: [{ path: "/admin/orders", element: <OrderList admin /> }],
+        children: [{ path: "/admin/orders", element: <AdminOrderList /> }],
       },
       {
         element: <Frame title="Account listing" />,

@@ -7,6 +7,8 @@ import "../../../app/ui/controls.css";
 import "../../../app/ui/site-chrome.css";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
+import { StaffSlotsContext } from "../../../app/portal/staff-slots";
+import { staffSlots } from "../../../app/admin/staff-slots";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import { AuthorizedIdentity } from "../../../app/identity/frame";
 import type { Session } from "../../../app/identity/api";
@@ -229,7 +231,9 @@ function View() {
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing fixture root");
 createRoot(root).render(
-  <RouterProvider
-    router={createBrowserRouter([{ path: "*", element: <View /> }])}
-  />,
+  <StaffSlotsContext value={staffSlots}>
+    <RouterProvider
+      router={createBrowserRouter([{ path: "*", element: <View /> }])}
+    />
+  </StaffSlotsContext>,
 );

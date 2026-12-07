@@ -194,3 +194,60 @@ export function primaryBlocker(
   if (pay) return pay;
   return blockers.find(isYours) ?? blockers[0];
 }
+
+/** Order facts for the banner, shared by the customer and admin workspaces. */
+export function clarityOrder(
+  detail: {
+    order: {
+      id: string;
+      kind: ClarityOrder["kind"];
+      state: string;
+      slug: string;
+      service: string;
+      shop_resolution?: string | undefined;
+    };
+    contract?: { payment_state: string } | undefined;
+    quote?: { data: { expires_at: string } } | undefined;
+    offer: {
+      configuration: {
+        services: {
+          key: string;
+          fields: { label: string; stage?: string; required?: boolean }[];
+        }[];
+      };
+    };
+  },
+  note: { message: string; by: string } | null,
+): ClarityOrder {
+  const service = detail.offer.configuration.services.find(
+    (candidate) => candidate.key === detail.order.service,
+  );
+  return {
+    id: detail.order.id,
+    kind: detail.order.kind,
+    state: detail.order.state,
+    slug: detail.order.slug,
+    shop_resolution: detail.order.shop_resolution,
+    paid: detail.contract?.payment_state === "settled",
+    quote_expires_at: detail.quote?.data.expires_at,
+    note: note?.message,
+    note_by: note?.by,
+    detail_fields: (service?.fields ?? [])
+      .filter((field) => field.stage === "fulfillment" && field.required)
+      .map((field) => field.label),
+  };
+}
+
+/** Sends the shared chat's dialog in, preset. Older orders must open that chat. */
+export function signInFormAction(
+  work: ClarityWork,
+  label: string,
+): ClarityAction {
+  return work?.coordination_id
+    ? {
+        label,
+        section: "messages",
+        params: { channel: "coordination", form: "game_access" },
+      }
+    : { label, section: "fulfillment" };
+}

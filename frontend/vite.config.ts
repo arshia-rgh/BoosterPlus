@@ -74,6 +74,40 @@ function previewOnlyDepthMap(): Plugin {
   };
 }
 
+/**
+ * Staff-only translation catalogs (#344). The customer route families never
+ * load them (i18n/route-namespaces.ts), and the suppliers catalog names the
+ * supplier, so the storefront build replaces them with an empty catalog and
+ * publishes none of their text. check-customer-bundle.mjs fails a storefront
+ * build that still contains them.
+ */
+const staffNamespaces = [
+  "admin",
+  "catalogAdmin",
+  "operations",
+  "reports",
+  "suppliers",
+];
+function storefrontWithoutStaffCatalogs(): Plugin {
+  const stub = "\0playora-staff-catalog";
+  const staff = new RegExp(
+    `/i18n/locales/[^/]+/(?:${staffNamespaces.join("|")})\\.json$`,
+  );
+  return {
+    name: "playora-storefront-without-staff-catalogs",
+    apply: "build",
+    enforce: "pre",
+    async resolveId(source, importer) {
+      if (!/\.json$/.test(source)) return null;
+      const resolved = await this.resolve(source, importer, { skipSelf: true });
+      return resolved && staff.test(resolved.id) ? stub : null;
+    },
+    load(id) {
+      return id === stub ? "export default {};" : null;
+    },
+  };
+}
+
 // OA-2 (H-BT10b-3): the shader-chunk prune runs in every storefront build,
 // since the endpoint coins ship there; admin and booster stay unpruned and
 // three-free. Loaded only for the storefront, so a staff build never reads
@@ -107,7 +141,9 @@ export default defineConfig(({ mode }) => {
     plugins: [
       previewOnlyDepthMap(),
       reactRouter(),
-      ...(admin || booster ? [] : [previewAssets()]),
+      ...(admin || booster
+        ? []
+        : [previewAssets(), storefrontWithoutStaffCatalogs()]),
       ...prune,
     ],
     build: {

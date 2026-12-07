@@ -4,6 +4,8 @@ import { expect, it, vi } from "vitest";
 import FulfillmentPanel from "./panel";
 import type { Work } from "./model";
 import type { Detail } from "../orders/model";
+import { StaffSlotsContext } from "../portal/staff-slots";
+import { staffSlots } from "../admin/staff-slots";
 
 // Round 14 (S2): below 768 the admin is for reading (R-088). The work's
 // controls are edit entries; the phone keeps progress and the booster.
@@ -44,18 +46,20 @@ const detail = { order: { id: "synthetic-order" } } as Detail;
 const panel = (value: Work | null) =>
   render(
     <MemoryRouter>
-      <FulfillmentPanel
-        detail={detail}
-        admin
-        reload={vi.fn()}
-        state={{
-          work: value,
-          missing: !value,
-          error: null,
-          checked: true,
-          reload: vi.fn(),
-        }}
-      />
+      <StaffSlotsContext value={staffSlots}>
+        <FulfillmentPanel
+          detail={detail}
+          admin
+          reload={vi.fn()}
+          state={{
+            work: value,
+            missing: !value,
+            error: null,
+            checked: true,
+            reload: vi.fn(),
+          }}
+        />
+      </StaffSlotsContext>
     </MemoryRouter>,
   ).container;
 

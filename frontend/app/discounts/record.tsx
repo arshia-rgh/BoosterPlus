@@ -9,7 +9,7 @@ import { Icon } from "../ui/icon";
 import { useI18n } from "../i18n/provider";
 import { RecordReturn } from "../ui/record-return";
 import { OwnedPageTitle } from "../ui/page-header";
-import { EditorLock } from "../admin/editor-lock";
+import { EditorLock } from "../ui/editor-lock";
 import { useContext, useMemo, useRef, useState } from "react";
 import { APIError, errorMessage } from "../identity/api";
 import { AuthorizedIdentity } from "../identity/frame";

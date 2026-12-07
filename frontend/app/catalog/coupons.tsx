@@ -1,6 +1,6 @@
 import { useI18n } from "../i18n/provider";
 import { Trans } from "react-i18next";
-import { useEditorLock } from "../admin/editor-lock";
+import { useEditorLock } from "../ui/editor-lock";
 import {
   FieldValidation,
   useFormValidation,

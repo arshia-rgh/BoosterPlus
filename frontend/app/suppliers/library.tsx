@@ -13,7 +13,7 @@ import { useI18n } from "../i18n/provider";
 import { isAmount } from "../ui/money";
 import { joinSeparators, separator } from "../ui/separators";
 import { Disclosure } from "../ui/primitives/disclosure";
-import { useEditorLock } from "../admin/editor-lock";
+import { useEditorLock } from "../ui/editor-lock";
 import { LocalTime } from "../ui/local-time";
 import { ShopAutomation } from "./automation";
 import { FormDialog, useFormGuard } from "../support/forms/dialog";

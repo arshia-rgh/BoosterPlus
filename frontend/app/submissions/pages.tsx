@@ -31,14 +31,8 @@ import {
   type SellStep,
 } from "./sell-dialog";
 import "./sell.css";
-import AdminSubmissionList from "./admin-list";
 
-export function SubmissionList({ admin = false }: { admin?: boolean }) {
-  // Staff get the admin queue template (04 §14.1 A), not admin branches.
-  if (admin) return <AdminSubmissionList />;
-  return <SellerSubmissionList />;
-}
-function SellerSubmissionList() {
+export function SubmissionList() {
   const { t, i18n } = useI18n("submissions");
   const [params, setParams] = useSearchParams();
   const after = params.get("after") ?? "";

@@ -335,15 +335,19 @@ it("exposes verification errors with a useful retry and rejects foreign handoff 
   expect(
     screen.getByRole("button", { name: "Check required action" }),
   ).toBeEnabled();
+  // The API pins the supplier's host (#344); the customer build checks shape.
+  expect(safeVerificationURL("https://verify.example.invalid/order")).toBe(
+    true,
+  );
+  expect(safeVerificationURL("http://verify.example.invalid/order")).toBe(
+    false,
+  );
   expect(
-    safeVerificationURL("https://nexus.amadeustech.dev/verify", true),
+    safeVerificationURL("https://user:secret@verify.example.invalid/order"),
   ).toBe(false);
-  expect(
-    safeVerificationURL(
-      "https://nexus-sandbox.amadeustech.dev.evil.invalid/verify",
-      true,
-    ),
-  ).toBe(false);
+  expect(safeVerificationURL("https://verify.example.invalid/order#x")).toBe(
+    false,
+  );
   expect(
     safeRobloxURL("https://www.roblox.com/users/123/profile?redirect=evil"),
   ).toBe(false);

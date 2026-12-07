@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { get } from "../identity/api";
-import { BoosterOrder } from "./panel";
+import { BoosterOrder } from "./booster-workspace";
 import type { Work } from "./model";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),

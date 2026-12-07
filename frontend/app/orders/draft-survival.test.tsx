@@ -117,7 +117,7 @@ const detail = (version: number, state = "needs_information"): Detail =>
       : {}),
   });
 
-it("keeps an open request editor and draft when an admin changes the order", () => {
+it("keeps an open request editor and draft when an admin changes the order", async () => {
   const view = render(
     <MemoryRouter>
       <RequestDetails detail={detail(2)} admin={false} done={vi.fn()} />
@@ -128,7 +128,8 @@ it("keeps an open request editor and draft when an admin changes the order", () 
   for (const name of ["Revise request", "Reorder with current catalog"])
     expect(screen.getByRole("button", { name })).toHaveClass("secondary");
   fireEvent.click(screen.getByRole("button", { name: "Revise request" }));
-  const draft = screen.getByLabelText("Draft");
+  // The request form loads on demand (#344).
+  const draft = await screen.findByLabelText("Draft");
   fireEvent.change(draft, { target: { value: "Half typed" } });
   expect(screen.queryByText(/This order changed/)).not.toBeInTheDocument();
   view.rerender(
@@ -165,6 +166,7 @@ it("won't save over a quote the customer hasn't seen until they choose to", asyn
   const view = render(mount(detail(2)));
   fireEvent.click(screen.getByRole("button", { name: "Revise request" }));
   view.rerender(mount(detail(3, "quoted")));
+  await screen.findByRole("button", { name: "Save revised request" });
   await act(async () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Save revised request" }),

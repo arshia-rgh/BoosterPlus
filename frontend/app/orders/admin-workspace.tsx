@@ -59,7 +59,7 @@ import "./order-workspace.css";
 import "./admin-workspace.css";
 import { productName } from "./product-names";
 import { ListSkeleton } from "../ui/list-rows";
-import { PhoneEditNote } from "../admin/editor-lock";
+import { PhoneEditNote } from "../ui/editor-lock";
 const sectionDefinitions = [
   { id: "overview", label: "Overview" },
   { id: "request", label: "Request & decisions" },

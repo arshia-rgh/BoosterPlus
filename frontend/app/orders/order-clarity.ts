@@ -27,8 +27,12 @@ export type {
   ClarityOrder,
   Role,
 } from "./order-clarity-shared";
-export { shortDateTime } from "./order-clarity-shared";
-export { adminBlocker, signInFormAction } from "./order-clarity-admin";
+export {
+  clarityOrder,
+  shortDateTime,
+  signInFormAction,
+} from "./order-clarity-shared";
+export { adminBlocker } from "./order-clarity-admin";
 export { boosterBlocker } from "./order-clarity-booster";
 
 /**
@@ -121,49 +125,6 @@ export function resumeNeeds(
         defaultValue:
           "Resuming needs accepted pay, the customer's details, no open help request and a confirmed play time.",
       });
-}
-
-/** Order facts for the banner, shared by the customer and admin workspaces. */
-export function clarityOrder(
-  detail: {
-    order: {
-      id: string;
-      kind: ClarityOrder["kind"];
-      state: string;
-      slug: string;
-      service: string;
-      shop_resolution?: string | undefined;
-    };
-    contract?: { payment_state: string } | undefined;
-    quote?: { data: { expires_at: string } } | undefined;
-    offer: {
-      configuration: {
-        services: {
-          key: string;
-          fields: { label: string; stage?: string; required?: boolean }[];
-        }[];
-      };
-    };
-  },
-  note: { message: string; by: string } | null,
-): ClarityOrder {
-  const service = detail.offer.configuration.services.find(
-    (candidate) => candidate.key === detail.order.service,
-  );
-  return {
-    id: detail.order.id,
-    kind: detail.order.kind,
-    state: detail.order.state,
-    slug: detail.order.slug,
-    shop_resolution: detail.order.shop_resolution,
-    paid: detail.contract?.payment_state === "settled",
-    quote_expires_at: detail.quote?.data.expires_at,
-    note: note?.message,
-    note_by: note?.by,
-    detail_fields: (service?.fields ?? [])
-      .filter((field) => field.stage === "fulfillment" && field.required)
-      .map((field) => field.label),
-  };
 }
 
 export type { ClarityReadiness, ClarityWork };

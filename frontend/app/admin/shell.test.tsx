@@ -6,7 +6,7 @@ import { expect, it, vi } from "vitest";
 import AdminShell, { isEditorPath } from "./shell";
 import { sessionSchema } from "../identity/api";
 import { PageHeader } from "../ui/page-header";
-import { EditorLock } from "./editor-lock";
+import { EditorLock } from "../ui/editor-lock";
 import { RecordReturn } from "../ui/record-return";
 
 const base = {

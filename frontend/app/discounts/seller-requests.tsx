@@ -14,7 +14,7 @@ import { networkLabel } from "../payments/routes";
 import { joinSeparators } from "../ui/separators";
 import { isAmount } from "../ui/money";
 import { OwnedPageTitle } from "../ui/page-header";
-import { PhoneEditNote } from "../admin/editor-lock";
+import { PhoneEditNote } from "../ui/editor-lock";
 import { RecordReturn } from "../ui/record-return";
 import { useEffect, useRef, useState } from "react";
 import { errorMessage } from "../identity/api";

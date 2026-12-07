@@ -1,6 +1,6 @@
 import { useI18n } from "../i18n/provider";
 import { useId, useState } from "react";
-import { useEditorLock } from "../admin/editor-lock";
+import { useEditorLock } from "../ui/editor-lock";
 import { Action, ErrorNotice, Text } from "../catalog/controls";
 import { useResource } from "../orders/resource";
 import { productsSchema } from "../shop/model";

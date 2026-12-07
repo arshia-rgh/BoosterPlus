@@ -6,7 +6,7 @@ import { sectionLocation } from "../ui/record-section";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { APIError, post } from "../identity/api";
 import { ClarityLink } from "../orders/clarity-link";
-import { signInFormAction } from "../orders/order-clarity";
+import { signInFormAction } from "../orders/order-clarity-shared";
 import { conversationSchema } from "../support/model";
 import { active, type Blocker, type Work } from "./model";
 
