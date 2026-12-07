@@ -96,7 +96,11 @@ language and `useLocation().pathname` stays unprefixed. A loader's
 a loader reads its path with `routePath(new URL(request.url))` from
 `app/i18n/locale.ts` and throws redirect targets without the prefix: React
 Router adds the basename once. Comparing the raw pathname with a canonical path
-loops in every language but English (card 13). `server.mjs` also redirects:
+loops in every language but English (card 13). The routing lives in
+`frontend/customer-routing.mjs` (`serveCustomer`); the storefront dev server
+runs the same code over its dev build (`scripts/dev-language-prefixes.mjs`,
+card 14), so `/ar/…` previews render as in production. `serveCustomer` also
+redirects:
 
 - `?lang=xx` → 301 to `/xx/<path>`, keeping the other query fields in order;
   `?lang=en` or an unsupported value → 301 to the unprefixed path. A path
