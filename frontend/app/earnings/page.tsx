@@ -18,7 +18,7 @@ import { formatDate, useTimeZone } from "../ui/format";
 import { financeViewPath } from "../payments/finance-views";
 import { LocalTime } from "../ui/local-time";
 import { Disclosure } from "../ui/primitives/disclosure";
-import { PhoneEditNote } from "../admin/editor-lock";
+import { PhoneEditNote } from "../ui/editor-lock";
 import { useState, useRef } from "react";
 import { Link, useParams, useSearchParams } from "../portal-router";
 import { useResource } from "../orders/resource";

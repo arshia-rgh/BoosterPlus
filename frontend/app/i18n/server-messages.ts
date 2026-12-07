@@ -1,4 +1,3 @@
-import english from "./locales/en/server.json";
 import extra from "./locales/en/server-extra.json";
 import type { Translator } from "./runtime";
 import type { Locale } from "./locale";
@@ -6,15 +5,37 @@ import { createFormatters } from "./format";
 
 // The wire contract stays English. Only repository-owned, exact source copy is
 // translated at presentation; custom rejection rules and provider text survive.
-const fixed = new Map([
-  ...Object.entries(english.fields).map(
-    ([key, text]) => [text, `server:fields.${key}`] as const,
-  ),
+const extraFixed = new Map([
   ...Object.entries(extra.values).map(
     ([key, text]) => [text, `server-extra:values.${key}`] as const,
   ),
   [extra.dynamic.integer, "server-extra:dynamic.integer"] as const,
 ]);
+// The English field messages come from the `server` catalog the page already
+// loaded with its language (#344: the bundle no longer carries a second
+// copy). Where it is not loaded, its translation is not either, and the
+// message stays exact, as before.
+const fieldKeys = new WeakMap<Translator, Map<string, string>>();
+function fixedKey(message: string, t: Translator) {
+  let keys = fieldKeys.get(t);
+  if (!keys) {
+    const english: unknown = t("server:fields", {
+      lng: "en",
+      returnObjects: true,
+      defaultValue: {},
+    });
+    keys = new Map(
+      Object.entries(english && typeof english === "object" ? english : {})
+        .filter(
+          (entry): entry is [string, string] => typeof entry[1] === "string",
+        )
+        .map(([key, text]) => [text, `server:fields.${key}`]),
+    );
+    // A later navigation may still add the catalog to this translator.
+    if (keys.size) fieldKeys.set(t, keys);
+  }
+  return extraFixed.get(message) ?? keys.get(message);
+}
 const newsLabels = new Map<string, string>(
   Object.entries(extra.labels).map(([key, text]) => [text, key]),
 );
@@ -32,7 +53,7 @@ export function localizeServerMessage(
   locale: Locale = "en",
 ): string {
   if (locale === "en") return message;
-  const key = fixed.get(message);
+  const key = fixedKey(message, t);
   if (key) return t(key, { defaultValue: message });
   const { formatNumber, formatMoney } = createFormatters(locale);
   const number = (value: string) => formatNumber(BigInt(value));

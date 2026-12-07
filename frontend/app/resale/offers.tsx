@@ -46,7 +46,7 @@ import {
 } from "./model";
 import { denied } from "../support/chat-state";
 import { Disclosure } from "../ui/primitives/disclosure";
-import { PhoneEditNote } from "../admin/editor-lock";
+import { PhoneEditNote } from "../ui/editor-lock";
 import { ConsentCheckbox } from "../ui/consent-checkbox";
 
 import "./marketplace.css";

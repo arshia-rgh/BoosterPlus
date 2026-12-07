@@ -1,6 +1,6 @@
 import { useI18n } from "../i18n/provider";
 import { useContext, useEffect, useRef, useState } from "react";
-import { useEditorLock } from "../admin/editor-lock";
+import { useEditorLock } from "../ui/editor-lock";
 import { AuthorizedIdentity } from "../identity/frame";
 import { post } from "../identity/api";
 import { Action, ErrorNotice } from "../catalog/controls";

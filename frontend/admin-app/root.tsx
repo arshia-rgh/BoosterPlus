@@ -15,6 +15,8 @@ import {
 import type { ReactNode } from "react";
 import { IdentityFrame } from "../app/identity/frame";
 import AdminShell from "../app/admin/shell";
+import { StaffSlotsContext } from "../app/portal/staff-slots";
+import { staffSlots } from "../app/admin/staff-slots";
 import AccountRouteFocus from "../app/account/route-focus";
 import "../app/ui/base.css";
 import "../app/ui/controls.css";
@@ -86,8 +88,10 @@ export function Layout({ children }: { children: ReactNode }) {
 export default function App() {
   return (
     <IdentityFrame value={AdminShell}>
-      <AccountRouteFocus />
-      <Outlet />
+      <StaffSlotsContext value={staffSlots}>
+        <AccountRouteFocus />
+        <Outlet />
+      </StaffSlotsContext>
     </IdentityFrame>
   );
 }

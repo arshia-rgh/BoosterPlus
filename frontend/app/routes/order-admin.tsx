@@ -1,5 +1,5 @@
 import Identity from "../identity/identity";
-import OrderDetail from "../orders/detail";
+import AdminOrderWorkspace from "../orders/admin-workspace";
 import { useParams } from "../portal-router";
 import { useI18n } from "../i18n/provider";
 import type { Translator } from "../i18n/runtime";
@@ -30,7 +30,7 @@ export default function Page() {
   const { id } = useParams();
   return (
     <Identity record title={orderTitle(id, t)} capability="admin">
-      <OrderDetail admin />
+      <AdminOrderWorkspace />
     </Identity>
   );
 }

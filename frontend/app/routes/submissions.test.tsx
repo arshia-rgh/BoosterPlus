@@ -15,10 +15,11 @@ vi.mock("../identity/identity", () => ({
     children: ReactNode;
   }) => <section aria-label={capability}>{children}</section>,
 }));
+vi.mock("../submissions/admin-list", () => ({
+  default: () => <p>Review queue</p>,
+}));
 vi.mock("../submissions/pages", () => ({
-  SubmissionList: ({ admin = false }: { admin?: boolean }) => (
-    <p>{admin ? "Review queue" : "Seller history"}</p>
-  ),
+  SubmissionList: () => <p>Seller history</p>,
   SubmissionDetail: ({ admin = false }: { admin?: boolean }) => (
     <p>{admin ? "Review decisions" : "Seller submission"}</p>
   ),

@@ -9,11 +9,9 @@ import { LocalTime } from "../ui/local-time";
 import { ActionFields, requireText } from "../ui/action-fields";
 import { supplierContractDelivery } from "../shop/delivery-method";
 import "../ui/secondary.css";
-import { DownloadImage } from "../media/attachment";
-import { useEffect, useId, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "../portal-router";
 import { Action, ErrorNotice, Issues, Text } from "../catalog/controls";
-import DynamicForm from "../catalog/dynamic-form";
 import { Trans } from "react-i18next";
 import { createTranslator, type Translator } from "../i18n/runtime";
 import type { Locale } from "../i18n/locale";
@@ -43,8 +41,15 @@ import { termsPage, useTermsDocument } from "./consent-terms";
 import { ConsentCheckbox } from "../ui/consent-checkbox";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { Dialog } from "../ui/primitives/dialog";
-import { PhoneEditNote } from "../admin/editor-lock";
+import { PhoneEditNote } from "../ui/editor-lock";
 import "../ui/leave-prompt.css";
+// #344: the request form loads when someone edits or reorders, not with the order page.
+const DynamicForm = lazy(() => import("../catalog/dynamic-form"));
+const DownloadImage = lazy(() =>
+  import("../media/attachment").then((module) => ({
+    default: module.DownloadImage,
+  })),
+);
 function selectionLabel(
   field: Field | undefined,
   value: unknown,
@@ -743,17 +748,19 @@ function ReorderForm({ draft }: { draft: Reorder }) {
         })}
       </p>
       <Issues issues={draft.issues} />
-      <DynamicForm
-        key={draft.offer.id}
-        config={draft.offer.configuration}
-        service={service}
-        releaseID={draft.offer.id}
-        slug={draft.offer.slug}
-        stage="order"
-        pack={draft.package}
-        variant={variant}
-        initialAnswers={draft.answers}
-      />
+      <Suspense fallback={null}>
+        <DynamicForm
+          key={draft.offer.id}
+          config={draft.offer.configuration}
+          service={service}
+          releaseID={draft.offer.id}
+          slug={draft.offer.slug}
+          stage="order"
+          pack={draft.package}
+          variant={variant}
+          initialAnswers={draft.answers}
+        />
+      </Suspense>
     </section>
   );
 }
@@ -837,7 +844,9 @@ export function RequestDetails({
                 {service?.fields.find((field) => field.key === key)?.type ===
                   "attachment" && Array.isArray(value)
                   ? value.map((id) => (
-                      <DownloadImage key={id} id={id} admin={admin} />
+                      <Suspense key={id} fallback={null}>
+                        <DownloadImage id={id} admin={admin} />
+                      </Suspense>
                     ))
                   : selectionLabel(
                       service?.fields.find((field) => field.key === key),
@@ -942,18 +951,20 @@ export function RequestDetails({
                   "Saving your changes withdraws the current quote and sends the request back for review.",
               })}
             </p>
-            <DynamicForm
-              config={detail.offer.configuration}
-              service={service}
-              releaseID={detail.offer.id}
-              slug={detail.offer.slug}
-              stage="order"
-              intakeScope={detail.order.id}
-              initialAnswers={detail.answers}
-              initialCoupon={detail.coupon_code}
-              validationPath={`/orders/${detail.order.id}/validate`}
-              onCommit={revise}
-            />
+            <Suspense fallback={null}>
+              <DynamicForm
+                config={detail.offer.configuration}
+                service={service}
+                releaseID={detail.offer.id}
+                slug={detail.offer.slug}
+                stage="order"
+                intakeScope={detail.order.id}
+                initialAnswers={detail.answers}
+                initialCoupon={detail.coupon_code}
+                validationPath={`/orders/${detail.order.id}/validate`}
+                onCommit={revise}
+              />
+            </Suspense>
           </>
         )}
       </section>

@@ -6,7 +6,7 @@ import {
 } from "./labels";
 import { useI18n } from "../i18n/provider";
 import { joinSeparators } from "../ui/separators";
-import { useEditorLock } from "../admin/editor-lock";
+import { useEditorLock } from "../ui/editor-lock";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { LocalTime } from "../ui/local-time";
 import { Loading } from "../ui/loading";

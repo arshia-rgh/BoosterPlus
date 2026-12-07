@@ -7,7 +7,7 @@ const copy = (t: Translator | undefined, key: string, value: string) =>
 import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
 import { Link, useLocation, type Location } from "../portal-router";
-import { PhoneEditNote } from "../admin/editor-lock";
+import { PhoneEditNote } from "../ui/editor-lock";
 import { LocalTime } from "../ui/local-time";
 import { useEffect, useRef, useState } from "react";
 import { Action, Check, ErrorNotice, Issues, Text } from "../catalog/controls";

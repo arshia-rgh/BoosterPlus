@@ -7,6 +7,8 @@ import "../../../app/ui/controls.css";
 import "../../../app/ui/site-chrome.css";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
+import { StaffSlotsContext } from "../../../app/portal/staff-slots";
+import { staffSlots } from "../../../app/admin/staff-slots";
 import { createBrowserRouter, Outlet, RouterProvider } from "react-router";
 import { GameShop } from "../../../app/shop/public";
 import GameShopProduct from "../../../app/routes/game-shop-product";
@@ -553,73 +555,75 @@ function AdminPage({
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing fixture root");
 createRoot(root).render(
-  <div
-    className={
-      document.body.dataset.portal === "customer" ? "experience" : undefined
-    }
-  >
-    <RouterProvider
-      router={createBrowserRouter([
-        {
-          // The storefront header sits above the game bar as in the app
-          // root; without it the sticky game bar (top: --header-h) would
-          // cover the breadcrumb.
-          element: (
-            <>
-              <SiteHeader />
-              <GameShell release={release}>
-                <Outlet />
-              </GameShell>
-            </>
-          ),
-          children: [
-            {
-              path: "/games/:slug/shop",
-              loader: () => release,
-              element: <GameShop />,
-            },
-            {
-              path: "/games/:slug/shop/:id",
-              loader: () => release,
-              element: <GameShopProduct />,
-            },
-          ],
-        },
-        { path: "/delivery", element: <DeliveryPage /> },
-        {
-          path: "/admin/manual-delivery",
-          element: (
-            <main className="page">
-              <PageHeader title="Manual delivery" />
-              <ShopDeliveryPanel id="manual-order" admin changed={() => {}} />
-            </main>
-          ),
-        },
-        {
-          path: "/admin/orders/:id",
-          element: (
-            <main className="page">
-              <PageHeader title="Existing staff order destination" />
-            </main>
-          ),
-        },
-        {
-          // 03 §3.1: purchases land on the order's Payment path.
-          path: "/orders/:id/:section?",
-          element: (
-            <main className="page">
-              <h1>Existing payment destination</h1>
-            </main>
-          ),
-        },
-        { path: "/admin/shop/suppliers", element: <AdminPage /> },
-        { path: "/admin/shop/orders", element: <AdminPage view="queue" /> },
-        { path: "/admin/shop/:id", element: <AdminPage editor /> },
-        {
-          path: "/admin/shop",
-          element: <AdminPage view="products" />,
-        },
-      ])}
-    />
-  </div>,
+  <StaffSlotsContext value={staffSlots}>
+    <div
+      className={
+        document.body.dataset.portal === "customer" ? "experience" : undefined
+      }
+    >
+      <RouterProvider
+        router={createBrowserRouter([
+          {
+            // The storefront header sits above the game bar as in the app
+            // root; without it the sticky game bar (top: --header-h) would
+            // cover the breadcrumb.
+            element: (
+              <>
+                <SiteHeader />
+                <GameShell release={release}>
+                  <Outlet />
+                </GameShell>
+              </>
+            ),
+            children: [
+              {
+                path: "/games/:slug/shop",
+                loader: () => release,
+                element: <GameShop />,
+              },
+              {
+                path: "/games/:slug/shop/:id",
+                loader: () => release,
+                element: <GameShopProduct />,
+              },
+            ],
+          },
+          { path: "/delivery", element: <DeliveryPage /> },
+          {
+            path: "/admin/manual-delivery",
+            element: (
+              <main className="page">
+                <PageHeader title="Manual delivery" />
+                <ShopDeliveryPanel id="manual-order" admin changed={() => {}} />
+              </main>
+            ),
+          },
+          {
+            path: "/admin/orders/:id",
+            element: (
+              <main className="page">
+                <PageHeader title="Existing staff order destination" />
+              </main>
+            ),
+          },
+          {
+            // 03 §3.1: purchases land on the order's Payment path.
+            path: "/orders/:id/:section?",
+            element: (
+              <main className="page">
+                <h1>Existing payment destination</h1>
+              </main>
+            ),
+          },
+          { path: "/admin/shop/suppliers", element: <AdminPage /> },
+          { path: "/admin/shop/orders", element: <AdminPage view="queue" /> },
+          { path: "/admin/shop/:id", element: <AdminPage editor /> },
+          {
+            path: "/admin/shop",
+            element: <AdminPage view="products" />,
+          },
+        ])}
+      />
+    </div>
+  </StaffSlotsContext>,
 );

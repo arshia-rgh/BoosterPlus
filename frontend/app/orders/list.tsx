@@ -39,7 +39,6 @@ import {
   Segments,
   UnreadBadge,
 } from "../ui/list-rows";
-import AdminOrderList from "./admin-list";
 // Only order IDs and filters, never form bodies. Clear at every identity boundary.
 const listAnchors = new Map<string, string>();
 let listEpoch = 0;
@@ -398,10 +397,7 @@ function OrderListView() {
   );
 }
 
-export default function OrderList({ admin = false }: { admin?: boolean }) {
+export default function OrderList() {
   const [params] = useSearchParams();
-  // Staff get the admin queue template (04 §14.1 A): a separate view, not
-  // admin branches inside the customer list.
-  if (admin) return <AdminOrderList key={"admin:" + params.toString()} />;
   return <OrderListView key={"customer:" + params.toString()} />;
 }

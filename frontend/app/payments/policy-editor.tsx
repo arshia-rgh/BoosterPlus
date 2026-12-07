@@ -4,7 +4,7 @@ import {
   type LocalizedText,
 } from "../i18n/message";
 import { useI18n } from "../i18n/provider";
-import { useEditorLock } from "../admin/editor-lock";
+import { useEditorLock } from "../ui/editor-lock";
 import { Disclosure } from "../ui/primitives/disclosure";
 import "./policy-editor.css";
 import {

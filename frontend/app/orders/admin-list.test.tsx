@@ -9,6 +9,7 @@ import { MemoryRouter, Route, Routes, useLocation, Link } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { get } from "../identity/api";
 import OrderList from "./list";
+import AdminOrderList from "./admin-list";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   get: vi.fn(),
@@ -52,7 +53,7 @@ it("shows staff triage in the queue table and returns from a named action to the
   render(
     <MemoryRouter initialEntries={["/admin/orders?game=game&state=submitted"]}>
       <Routes>
-        <Route path="/admin/orders" element={<OrderList admin />} />
+        <Route path="/admin/orders" element={<AdminOrderList />} />
         <Route path="/admin/orders/:id" element={<Detail />} />
       </Routes>
     </MemoryRouter>,
@@ -119,7 +120,7 @@ it("offers saved views that the order API can filter", async () => {
   vi.mocked(get).mockResolvedValue({ orders: [order], next: "" });
   render(
     <MemoryRouter initialEntries={["/admin/orders?state=submitted"]}>
-      <OrderList admin />
+      <AdminOrderList />
     </MemoryRouter>,
   );
   const views = await screen.findByRole("navigation", {
@@ -137,7 +138,7 @@ it("uses staff no-match recovery for advanced filters", async () => {
   vi.mocked(get).mockResolvedValue({ orders: [], next: "" });
   render(
     <MemoryRouter initialEntries={["/admin/orders?assigned=unassigned"]}>
-      <OrderList admin />
+      <AdminOrderList />
     </MemoryRouter>,
   );
   expect(
@@ -199,7 +200,7 @@ it("names the product, title first, on the phone card, and never starts a line w
   const { container } = render(
     <MemoryRouter initialEntries={["/admin/orders"]}>
       <Routes>
-        <Route path="/admin/orders" element={<OrderList admin />} />
+        <Route path="/admin/orders" element={<AdminOrderList />} />
       </Routes>
     </MemoryRouter>,
   );

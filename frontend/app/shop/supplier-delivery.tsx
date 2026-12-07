@@ -6,7 +6,7 @@ import { useI18n } from "../i18n/provider";
 import { orderSectionPath } from "../orders/presentation";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { LocalTime } from "../ui/local-time";
-import { SupplierAttention } from "./supplier-attention";
+import { useStaffSlots } from "../portal/staff-slots";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { Link } from "../portal-router";
@@ -22,7 +22,7 @@ import {
 import type { ShopDelivery } from "./model";
 import { productDeliveryLabel } from "./delivery-method";
 import type { z } from "../validation";
-import { CustomerFinancialOutcome, LaterShopRefund } from "./wallet-refund";
+import { CustomerFinancialOutcome } from "./wallet-refund";
 
 const statusLabels = new Map(
   Object.entries({
@@ -108,6 +108,7 @@ function PrivateDelivery({
   onNotice,
 }: DeliveryProps & { onNotice: (value: Message) => void }) {
   const { t, locale, i18n, formatNumber, formatMoney } = useI18n("shop");
+  const { SupplierAttention, LaterShopRefund } = useStaffSlots();
   const closedOrder = ["cancelled", "expired", "rejected"].includes(
     data.order_state,
   );
@@ -217,8 +218,7 @@ function PrivateDelivery({
   const methodLabel = productDeliveryLabel(data.purchase.product, t, locale);
   const verifiedAction =
     action &&
-    ((action.kind === "verification" &&
-      safeVerificationURL(action.url, !!data.supplier?.testing)) ||
+    ((action.kind === "verification" && safeVerificationURL(action.url)) ||
       (action.kind === "join_game" && safeRobloxURL(action.profile_url)));
   return (
     <ActionFields error={error} busy={busy}>
@@ -399,10 +399,10 @@ function PrivateDelivery({
             failed={staffFailed}
           />
         )}
-        {admin && staffFailed && (
+        {admin && staffFailed && LaterShopRefund && (
           <LaterShopRefund order={data.order_id} changed={refresh} />
         )}
-        {admin && (
+        {admin && SupplierAttention && (
           <SupplierAttention
             orderID={data.order_id}
             onNotice={onNotice}
@@ -510,7 +510,7 @@ function PrivateDelivery({
                 })}
               </p>
             ) : action.kind === "verification" &&
-              safeVerificationURL(action.url, !!data.supplier?.testing) ? (
+              safeVerificationURL(action.url) ? (
               <>
                 <p>
                   {t(
@@ -730,16 +730,16 @@ export function safeRedemptionURL(value: string) {
   }
 }
 
-export function safeVerificationURL(value: string, testing: boolean) {
+/**
+ * The API accepts a verification link only on the supplier's own host
+ * (backend `suppliers.verificationURL`); the customer build never names the
+ * supplier (#344), so this re-checks only the shape.
+ */
+export function safeVerificationURL(value: string) {
   try {
     const url = new URL(value);
     return (
-      url.protocol === "https:" &&
-      url.host ===
-        (testing ? "nexus-sandbox.amadeustech.dev" : "nexus.amadeustech.dev") &&
-      !url.username &&
-      !url.password &&
-      !url.hash
+      url.protocol === "https:" && !url.username && !url.password && !url.hash
     );
   } catch {
     return false;

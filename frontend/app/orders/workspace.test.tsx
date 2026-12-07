@@ -219,7 +219,8 @@ it("leads completed boosts with work and feedback while keeping cases and receip
   fireEvent.click(
     await screen.findByRole("link", { name: "Progress & sessions" }),
   );
-  expect(screen.getByText("Work progress and proof")).toBeVisible();
+  // Sections besides Overview load when first opened (#344).
+  expect(await screen.findByText("Work progress and proof")).toBeVisible();
   expect(screen.getByText("Eligible purchase feedback")).toBeVisible();
   expect(screen.queryByText("Formal service cases")).not.toBeInTheDocument();
   expect(
@@ -255,7 +256,7 @@ it("shows completed account handoff and preserves account-purchase feedback", as
       .querySelector("[data-money-slot]"),
   ).toHaveClass("money");
   fireEvent.click(screen.getByRole("link", { name: "Delivery" }));
-  expect(screen.getByText("Protected account handoff")).toBeVisible();
+  expect(await screen.findByText("Protected account handoff")).toBeVisible();
   expect(screen.getByText("Eligible purchase feedback")).toBeVisible();
   expect(screen.queryByText("Work progress and proof")).not.toBeInTheDocument();
   await waitFor(() => {
@@ -475,7 +476,7 @@ it("retains order identity, list context and a local message draft through secti
   ).toHaveTextContent("Copy");
   expect(document.querySelector(".order-record-ref")).toHaveClass("mono");
   fireEvent.click(screen.getByRole("link", { name: "Messages" }));
-  fireEvent.change(screen.getByLabelText("Private order draft"), {
+  fireEvent.change(await screen.findByLabelText("Private order draft"), {
     target: { value: "Keep this local draft" },
   });
   fireEvent.click(screen.getByRole("link", { name: "Overview" }));
@@ -520,7 +521,9 @@ it("keeps unpaid progress unavailable and reopens checkout from a fresh mount", 
   ).toBeVisible();
   expect(screen.queryByText("Work progress and proof")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("link", { name: "Payment" }));
-  expect(screen.getByText("Authoritative payment details")).toBeVisible();
+  expect(
+    await screen.findByText("Authoritative payment details"),
+  ).toBeVisible();
   fireEvent.click(screen.getByRole("link", { name: "Overview" }));
   expect(
     screen.queryByText("Authoritative payment details"),

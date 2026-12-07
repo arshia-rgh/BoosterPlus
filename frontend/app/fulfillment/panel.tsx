@@ -4,15 +4,14 @@ import "../ui/secondary.css";
 import { WorkSummary } from "./work-summary";
 import Bookings from "./bookings";
 import Coordination from "./coordination";
-import ForecastControls from "./forecast";
 import { Action, ErrorNotice } from "../catalog/controls";
 import type { Detail } from "../orders/model";
 import type { OrderWorkState, WorkReadinessState } from "../orders/order-work";
-import { Assignment, ExecutionActions } from "./actions";
+import { useStaffSlots } from "../portal/staff-slots";
 import Handoff from "./handoff";
 import { active } from "./model";
 import { Link } from "../portal-router";
-import { PhoneEditNote } from "../admin/editor-lock";
+import { PhoneEditNote } from "../ui/editor-lock";
 
 /** The Work tab for staff and Progress tab for customers. */
 export default function FulfillmentPanel({
@@ -35,6 +34,7 @@ export default function FulfillmentPanel({
   readiness?: WorkReadinessState;
 }) {
   const { t } = useI18n("fulfillment");
+  const { Assignment, ExecutionActions, ForecastControls } = useStaffSlots();
   const { work, missing } = state;
   const refresh = () => {
     state.reload();
@@ -103,7 +103,7 @@ export default function FulfillmentPanel({
             {!admin && work.state === "in_progress" && (
               <Handoff detail={detail} work={work} reload={refresh} />
             )}
-            {admin && (
+            {admin && ExecutionActions && (
               <div data-edit-entry>
                 <ExecutionActions
                   work={work}
@@ -131,7 +131,7 @@ export default function FulfillmentPanel({
               reload={refresh}
               blockers={readiness?.data?.blockers ?? []}
             />
-            {admin && active(work) && (
+            {admin && active(work) && ForecastControls && Assignment && (
               <div data-edit-entry>
                 <ForecastControls work={work} reload={refresh} />
                 <Assignment
@@ -147,12 +147,14 @@ export default function FulfillmentPanel({
           admin ? (
             <>
               <div data-edit-entry>
-                <Assignment
-                  id={detail.order.id}
-                  orderVersion={detail.order.version}
-                  work={null}
-                  reload={refresh}
-                />
+                {Assignment && (
+                  <Assignment
+                    id={detail.order.id}
+                    orderVersion={detail.order.version}
+                    work={null}
+                    reload={refresh}
+                  />
+                )}
               </div>
               <div className="order-phone-summary" data-phone-only>
                 <PhoneEditNote />
@@ -182,4 +184,3 @@ export default function FulfillmentPanel({
     </section>
   );
 }
-export { BoosterQueue, BoosterOrder } from "./booster-workspace";

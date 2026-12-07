@@ -2,6 +2,7 @@ import tseslint from "typescript-eslint";
 import hooks from "eslint-plugin-react-hooks";
 import a11y from "eslint-plugin-jsx-a11y";
 import security from "eslint-plugin-security";
+import { sharedModules, staffModules } from "./scripts/staff-modules.mjs";
 
 const routerImports = {
   paths: [
@@ -37,6 +38,35 @@ const showModalRule = {
   message:
     "Open dialogs through the shared Dialog primitive (ui/primitives/dialog.tsx, DESIGN §6.4).",
 };
+
+// #344: the import texts of staff modules (scripts/staff-modules.mjs), for a
+// module in `folder` ("" for any folder). shortcut: same-folder names are
+// matched one subfolder deep ("../name"); check-customer-bundle.mjs catches
+// deeper ones at build time.
+const staffImports = (folder) => ({
+  group: [
+    ...staffModules.flatMap((path) => {
+      const module = path.replace(/\.\{ts,tsx\}$/, "");
+      const sameFolder =
+        folder &&
+        !module.endsWith("/**") &&
+        module.startsWith(`app/${folder}/`);
+      const name = module.replace(/^app\/[^/]+\//, "");
+      return [
+        module.replace(/^app\//, "**/"),
+        ...(sameFolder ? [`./${name}`, `../${name}`] : []),
+      ];
+    }),
+    "!**/*.css",
+    ...sharedModules.map(
+      (path) =>
+        "!" + path.replace(/^app\//, "**/").replace(/\.\{ts,tsx\}$/, ""),
+    ),
+  ],
+  allowTypeImports: true,
+  message:
+    "Staff code stays out of customer bundles (#344): import it from a staff module or pass it through portal/staff-slots.ts.",
+});
 
 export default tseslint.config(
   {
@@ -112,11 +142,33 @@ export default tseslint.config(
               message:
                 "Scene code receives view models only (threejs-experience-spec §14.6).",
             },
+            // Scene modules are customer code too (#344).
+            staffImports(""),
           ],
         },
       ],
     },
   },
+  // #344: customer and shared modules import no staff module, so no
+  // storefront route reaches one. Staff screens reach shared screens'
+  // staff parts through portal/staff-slots.ts, filled by the admin app.
+  // check-customer-bundle.mjs proves the built result. Type imports are
+  // erased; stylesheets hold no endpoints or supplier names. A same-folder
+  // import ("./name", or "../name" from a subfolder) is matched only inside
+  // that folder's own block. The scenes block above carries the same group,
+  // since a later block's rule replaces an earlier one.
+  ...["", ...new Set(staffModules.map((path) => path.split("/")[1]))].map(
+    (folder) => ({
+      files: [folder ? `app/${folder}/**/*.{ts,tsx}` : "app/**/*.{ts,tsx}"],
+      ignores: ["**/*.test.{ts,tsx}", "app/scenes/**", ...staffModules],
+      rules: {
+        "no-restricted-imports": [
+          "error",
+          { ...routerImports, patterns: [staffImports(folder)] },
+        ],
+      },
+    }),
+  ),
   {
     // The shared dialog primitive is the one owner of showModal() (§6.4).
     files: ["app/ui/primitives/dialog.tsx"],

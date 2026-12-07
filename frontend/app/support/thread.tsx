@@ -8,7 +8,6 @@ import { RecordReturn } from "../ui/record-return";
 import { Icon } from "../ui/icon";
 import { OwnedPageTitle } from "../ui/page-header";
 import { formatDate, useTimeZone } from "../ui/format";
-import { mediaReturn } from "../admin/directory-filters";
 import {
   useCallback,
   useContext,
@@ -40,7 +39,7 @@ import Composer from "./composer";
 import { ChatFormCard } from "./forms/card";
 import { LegacyChatAccess } from "./forms/legacy";
 import { CreateChatForm } from "./forms/create";
-import StaffControls from "./staff-controls";
+import { useStaffSlots } from "../portal/staff-slots";
 import { Disclosure } from "../ui/primitives/disclosure";
 import "./chat.css";
 import { motionReduced } from "../ui/reduced-motion";
@@ -602,7 +601,8 @@ function ThreadSession({
   const inboxSearch = inboxState.success
     ? "?" + new URLSearchParams(inboxState.data.inboxSearch).toString()
     : "";
-  const mediaBack = admin ? mediaReturn(location.state) : null;
+  const { ThreadControls, mediaReturn } = useStaffSlots();
+  const mediaBack = admin ? (mediaReturn?.(location.state) ?? null) : null;
   const viewer = admin ? "admin" : booster ? "booster" : "customer";
   const status = chat.thread
     ? viewerStateLabel(chat.thread.state, viewer, t)
@@ -717,8 +717,8 @@ function ThreadSession({
                   refresh={retry}
                 />
                 <LegacyChatAccess base={base} />
-                {admin && (
-                  <StaffControls
+                {admin && ThreadControls && (
+                  <ThreadControls
                     thread={chat.thread}
                     done={() => {
                       void refresh();

@@ -22,7 +22,7 @@ vi.mock("../identity/identity", () => ({
     children: ReactNode;
   }) => <section aria-label={capability}>{children}</section>,
 }));
-vi.mock("../fulfillment/panel", () => ({
+vi.mock("../fulfillment/booster-workspace", () => ({
   BoosterQueue: () => <p>Assigned queue</p>,
   BoosterOrder: () => <p>Assigned detail</p>,
 }));

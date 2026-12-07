@@ -2,7 +2,7 @@ import { useI18n } from "../i18n/provider";
 import { Trans } from "react-i18next";
 import { ListSkeleton } from "../ui/list-rows";
 import { Confirmation } from "../ui/form-validation";
-import { PhoneEditNote } from "./editor-lock";
+import { PhoneEditNote } from "../ui/editor-lock";
 import { IdentityRef } from "../ui/identity-ref";
 import { LocalTime } from "../ui/local-time";
 import { useContext, useEffect, useRef, useState } from "react";
