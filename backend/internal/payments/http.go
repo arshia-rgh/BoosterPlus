@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/httpapi"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/payments/nowpayments"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/walletledger"
@@ -128,12 +129,27 @@ func (s *Store) Register(mux *http.ServeMux) {
 		defer cancel()
 		r.Body = http.MaxBytesReader(w, r.Body, 256<<10)
 		body, err := io.ReadAll(r.Body)
-		if err == nil && len(r.Header.Values("X-Nowpayments-Sig")) == 1 {
-			err = s.Receive(ctx, body, r.Header.Get("X-Nowpayments-Sig"))
-		} else {
+		reason := "store"
+		switch {
+		case err != nil:
+			reason, err = "body", nowpayments.ErrSignature
+		case len(r.Header.Values("X-Nowpayments-Sig")) != 1:
 			err = nowpayments.ErrSignature
+		default:
+			err = s.Receive(ctx, body, r.Header.Get("X-Nowpayments-Sig"))
 		}
 		if err != nil {
+			switch {
+			case reason == "body":
+			case errors.Is(err, nowpayments.ErrSignature):
+				reason = "signature"
+			case errors.Is(err, ErrInvalid), errors.Is(err, walletledger.ErrInvalid):
+				reason = "invalid"
+			case errors.Is(err, ErrConflict), errors.Is(err, walletledger.ErrConflict), errors.Is(err, walletledger.ErrInsufficient), errors.Is(err, walletledger.ErrFrozen), errors.Is(err, ErrFundingChanged):
+				reason = "conflict"
+			}
+			httpapi.Reject(ctx, reason)
+			httpapi.Fail(ctx, err)
 			if remaining := problem(w, err); remaining != nil {
 				w.WriteHeader(http.StatusServiceUnavailable)
 			}

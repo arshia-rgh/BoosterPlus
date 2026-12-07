@@ -42,6 +42,10 @@ func run() int {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	if err := database.LogDriverTo(logger); err != nil {
+		logger.ErrorContext(ctx, "database driver logger rejected", "error", err)
+		return 1
+	}
 	if err := work(ctx, logger); err != nil {
 		logger.ErrorContext(ctx, "worker stopped", "error", err)
 		return 1

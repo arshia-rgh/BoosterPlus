@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -52,11 +53,24 @@ func TestOperationalRoutesAndPrivacy(t *testing.T) {
 func TestPanicAndBodyLimit(t *testing.T) {
 	logger := slog.New(slog.DiscardHandler)
 	t.Run("panic", func(t *testing.T) {
-		handler := security(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { panic("secret") }), logger, false)
+		var logs bytes.Buffer
+		handler := security(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { panic("secret") }), slog.New(slog.NewJSONHandler(&logs, nil)), false)
 		response := httptest.NewRecorder()
 		handler.ServeHTTP(response, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil))
-		if response.Code != 500 || strings.Contains(response.Body.String(), "secret") {
-			t.Fatal(response)
+		if response.Code != 500 || strings.Contains(response.Body.String(), "secret") || strings.Contains(logs.String(), "secret") {
+			t.Fatal(response, logs.String())
+		}
+		var panicked map[string]any
+		for _, row := range logLines(t, &logs) {
+			if row["msg"] == "request panic" {
+				panicked = row
+			}
+			if row["msg"] == "request failed" {
+				t.Fatal("panic logged twice", row)
+			}
+		}
+		if panicked["panic_type"] != "string" || !strings.Contains(fmt.Sprint(panicked["stack"]), "http_test.go") || panicked["request_id"] != response.Header().Get("X-Request-ID") {
+			t.Fatal(panicked)
 		}
 	})
 	t.Run("oversized", func(t *testing.T) {

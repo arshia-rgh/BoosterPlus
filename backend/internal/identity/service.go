@@ -147,6 +147,7 @@ func (s *Service) sensitive(p *Principal) error {
 
 // transaction retries only known serialization failures; all effects remain inside the transaction.
 func (s *Service) transaction(ctx context.Context, fn func(*ent.Tx) error) error {
+	var conflict error
 	for attempt := 0; attempt < 3; attempt++ {
 		// After waiting on auth_controls, subsequent authorization reads must see
 		// committed changes. TiDB snapshot isolation would preserve stale owner counts.
@@ -158,6 +159,7 @@ func (s *Service) transaction(ctx context.Context, fn func(*ent.Tx) error) error
 		if operationErr != nil {
 			rollbackErr := tx.Rollback()
 			if rollbackErr == nil && serializationFailure(operationErr) && ctx.Err() == nil {
+				conflict = operationErr
 				continue
 			}
 			return errors.Join(operationErr, rollbackErr)
@@ -172,8 +174,10 @@ func (s *Service) transaction(ctx context.Context, fn func(*ent.Tx) error) error
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
+		conflict = commitErr
 	}
-	return errors.New("identity transaction contention")
+	// Wrapped so the request log shows which TiDB conflict exhausted the retries.
+	return fmt.Errorf("identity transaction contention: %w", conflict)
 }
 
 func serializationFailure(err error) bool {

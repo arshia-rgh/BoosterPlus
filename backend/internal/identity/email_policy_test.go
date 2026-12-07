@@ -22,7 +22,7 @@ func TestEmailRequestFeedback(t *testing.T) {
 		{ErrLimited, http.StatusTooManyRequests, "rate_limited", "120"},
 	} {
 		w := httptest.NewRecorder()
-		respondError(w, test.err)
+		respondError(w, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil), test.err)
 		var body struct {
 			Code string `json:"code"`
 		}

@@ -21,6 +21,20 @@ class RequestMetrics(unittest.TestCase):
         self.assertIsNone(aggregate(b'', at)['p95_ms'])
         with self.assertRaises(ValueError): aggregate(b'x' * ((16 << 20) + 1), at)
 
+    def test_server_errors_by_route_and_webhook_rejections(self):
+        at = 1800000000
+        stamp = datetime.fromtimestamp(at - 1, timezone.utc).isoformat()
+        line = lambda **row: json.dumps({'time': stamp, 'method': 'POST', 'duration_ms': 3, **row})
+        rows = [line(msg='request completed', status=500, route='GET /api/v1/conversations') for _ in range(3)]
+        rows += [line(msg='request completed', status=503, route='POST /api/v1/webhooks/payments/nowpayments'), line(msg='request completed', status=200, route='GET /api/v1/me')]
+        rows += [line(msg='webhook rejected', status=400, reason='signature'), line(msg='webhook rejected', status=503, reason='store'), line(msg='webhook rejected', status=400, reason='signature')]
+        rows += [line(msg='request completed', status=500, route='/x?email=private-marker'), line(msg='webhook rejected', reason='private-marker sig')]
+        result = aggregate('\n'.join(rows).encode(), at)
+        self.assertEqual(result['server_errors_by_route'], {'GET /api/v1/conversations': 3, 'POST /api/v1/webhooks/payments/nowpayments': 1})
+        self.assertEqual(result['webhook_rejections'], {'signature': 2, 'store': 1})
+        self.assertEqual(result['malformed_lines'], 2)
+        self.assertNotIn('private-marker', json.dumps(result))
+
     def test_invalid_samples_and_offline_dashboard_escape(self):
         at = 1800000000
         row = {'time': datetime.fromtimestamp(at, timezone.utc).isoformat(), 'msg': 'request completed', 'method': 'GET', 'status': 200, 'duration_ms': -1}

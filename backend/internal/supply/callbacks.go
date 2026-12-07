@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/fazercards"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/httpapi"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 )
 
@@ -34,6 +35,7 @@ func signedStatusCallback(signatureHeader string, receive func(context.Context, 
 		w.Header().Set("Cache-Control", "no-store")
 		mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 		if err != nil || mediaType != "application/json" || r.Header.Get("Content-Encoding") != "" {
+			httpapi.Reject(r.Context(), "media_type")
 			w.WriteHeader(http.StatusUnsupportedMediaType)
 			return
 		}
@@ -41,6 +43,7 @@ func signedStatusCallback(signatureHeader string, receive func(context.Context, 
 		raw, err := io.ReadAll(r.Body)
 		defer clear(raw)
 		if err != nil {
+			httpapi.Reject(r.Context(), "body")
 			w.WriteHeader(http.StatusRequestEntityTooLarge)
 			return
 		}
@@ -51,12 +54,16 @@ func signedStatusCallback(signatureHeader string, receive func(context.Context, 
 		case err == nil:
 			w.WriteHeader(http.StatusNoContent)
 		case errors.Is(err, suppliers.ErrSignature):
+			httpapi.Reject(ctx, "signature")
 			w.WriteHeader(http.StatusForbidden)
 		case errors.Is(err, suppliers.ErrEvidence), errors.Is(err, fazercards.ErrEvidence):
+			httpapi.Reject(ctx, "evidence")
 			w.WriteHeader(http.StatusUnprocessableEntity)
 		default:
 			// Includes unknown attempts and interactive events not yet connected.
 			// A successful acknowledgement would otherwise discard their delivery.
+			httpapi.Reject(ctx, "store")
+			httpapi.Fail(ctx, err)
 			w.WriteHeader(http.StatusServiceUnavailable)
 		}
 	}
