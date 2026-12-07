@@ -15,6 +15,7 @@ import (
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/authidentity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/httpapi"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/i18n"
 )
 
@@ -117,13 +118,14 @@ func (s *Service) handleWith(next endpoint, bodyLimit int64, publicRead, mintBro
 		w.Header().Set("Vary", "Cookie, Origin, X-Playora-Portal, Accept-Language")
 		portal, portalErr := requestPortal(r)
 		if portalErr != nil {
-			respondError(w, portalErr)
+			respondError(w, r, portalErr)
 			return
 		}
 		if !s.config.requestOriginMatches(r, portal, publicRead) {
-			respondError(w, ErrForbidden)
+			respondError(w, r, ErrForbidden)
 			return
 		}
+		httpapi.Portal(r.Context(), string(portal))
 		state := requestState{portal: portal}
 		if cookie, cookieErr := r.Cookie(s.cookieName(state.portal, "browser")); cookieErr == nil && len(cookie.Value) >= 40 && len(cookie.Value) <= 128 {
 			state.browser = cookie.Value
@@ -144,7 +146,7 @@ func (s *Service) handleWith(next endpoint, bodyLimit int64, publicRead, mintBro
 					s.cookie(w, state.portal, "session", "", -1)
 				}
 			default:
-				respondError(w, authErr)
+				respondError(w, r, authErr)
 				return
 			}
 		}
@@ -153,17 +155,17 @@ func (s *Service) handleWith(next endpoint, bodyLimit int64, publicRead, mintBro
 			origin := r.Header.Get("Origin")
 			allowed := s.config.mutationOriginMatches(origin, portal)
 			if origin == "" || !allowed || !hmac.Equal([]byte(r.Header.Get("X-Csrf-Token")), []byte(s.csrf(state.portal, state.browser, state.token))) {
-				respondError(w, ErrForbidden)
+				respondError(w, r, ErrForbidden)
 				return
 			}
 			if r.Header.Get("Sec-Fetch-Site") == "cross-site" {
-				respondError(w, ErrForbidden)
+				respondError(w, r, ErrForbidden)
 				return
 			}
 			r.Body = http.MaxBytesReader(w, r.Body, bodyLimit)
 		}
 		if err := next(w, r.WithContext(i18n.WithLocale(r.Context(), i18n.Request(r))), state); err != nil {
-			respondError(w, err)
+			respondError(w, r, err)
 		}
 	}
 }
@@ -206,7 +208,8 @@ func respond(w http.ResponseWriter, status int, value any) error {
 	w.WriteHeader(status)
 	return json.NewEncoder(w).Encode(value)
 }
-func respondError(w http.ResponseWriter, err error) {
+func respondError(w http.ResponseWriter, r *http.Request, err error) {
+	httpapi.Fail(r.Context(), err)
 	status, code := http.StatusInternalServerError, "unavailable"
 	switch {
 	case errors.Is(err, ErrInvalid):

@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/go-sql-driver/mysql"
@@ -13,6 +14,13 @@ import (
 
 // ErrConfiguration deliberately omits DSNs, which can contain credentials.
 var ErrConfiguration = errors.New("invalid database configuration")
+
+// LogDriverTo sends the MySQL driver's own messages (lost connections, packet
+// errors) to the structured log; by default they are plain stderr lines that
+// request_metrics cannot read. The driver logs no query text, arguments or DSN.
+func LogDriverTo(logger *slog.Logger) error {
+	return mysql.SetLogger(slog.NewLogLogger(logger.Handler(), slog.LevelError))
+}
 
 // Open validates a DSN and pings the database; it never modifies schema.
 func Open(ctx context.Context, dsn, environment string) (*sql.DB, error) {

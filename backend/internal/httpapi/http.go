@@ -4,11 +4,20 @@ package httpapi
 import (
 	"context"
 	"crypto/rand"
+	"database/sql"
+	"database/sql/driver"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
+	"runtime/debug"
+	"strconv"
 	"strings"
 	"time"
+
+	"github.com/go-sql-driver/mysql"
 )
 
 // Ready checks critical dependencies without changing application state.
@@ -66,9 +75,79 @@ func (w *response) Write(data []byte) (int, error) {
 }
 func (w *response) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 
+// outcome is what handlers report about a request for its single log line.
+type outcome struct {
+	portal, rejected string
+	cause            error
+}
+
+type outcomeKey struct{}
+
+func outcomeOf(ctx context.Context) *outcome {
+	o, ok := ctx.Value(outcomeKey{}).(*outcome)
+	if !ok || o == nil {
+		return &outcome{}
+	}
+	return o
+}
+
+// Fail records why a request failed. The access middleware logs its class once
+// when the response status is 500 or above; the error text is never logged.
+func Fail(ctx context.Context, err error) {
+	if o := outcomeOf(ctx); o.cause == nil {
+		o.cause = err
+	}
+}
+
+// Portal records the audience (customer, admin or booster) for the access line.
+func Portal(ctx context.Context, portal string) { outcomeOf(ctx).portal = portal }
+
+// Reject records why a provider callback was refused, as a short fixed reason
+// such as "signature" or "store". The middleware logs it once; never pass
+// request bodies, headers or signatures.
+func Reject(ctx context.Context, reason string) { outcomeOf(ctx).rejected = reason }
+
+// Class maps an error to a bounded, data-free label: driver messages can carry
+// SQL text or personal data, so only error numbers and Go type names are used.
+func Class(err error) string {
+	var mysqlErr *mysql.MySQLError
+	var netErr net.Error
+	switch {
+	case err == nil:
+		return "unreported"
+	case errors.Is(err, context.Canceled):
+		return "canceled"
+	case errors.Is(err, context.DeadlineExceeded):
+		return "deadline"
+	case errors.As(err, &mysqlErr):
+		return "mysql_" + strconv.Itoa(int(mysqlErr.Number))
+	case errors.Is(err, driver.ErrBadConn), errors.Is(err, mysql.ErrInvalidConn), errors.Is(err, sql.ErrConnDone):
+		return "db_connection"
+	case errors.Is(err, sql.ErrTxDone):
+		return "db_tx_done"
+	case errors.As(err, &netErr) && netErr.Timeout():
+		return "net_timeout"
+	case errors.As(err, &netErr):
+		return "net"
+	}
+	for {
+		// errors.Join hides its members from errors.Unwrap; follow the first (Join drops nils).
+		if joined, ok := err.(interface{ Unwrap() []error }); ok && len(joined.Unwrap()) > 0 {
+			err = joined.Unwrap()[0]
+		} else if next := errors.Unwrap(err); next != nil {
+			err = next
+		} else {
+			return fmt.Sprintf("other:%T", err)
+		}
+	}
+}
+
 func security(next http.Handler, logger *slog.Logger, production bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
+		result := &outcome{}
+		// The mux sets r.Pattern on this request, so the deferred log sees the route.
+		r = r.WithContext(context.WithValue(ctx, outcomeKey{}, result))
 		started := time.Now()
 		requestID := rand.Text()
 		w.Header().Set("X-Request-ID", requestID)
@@ -82,13 +161,20 @@ func security(next http.Handler, logger *slog.Logger, production bool) http.Hand
 		}
 		wrapped := &response{ResponseWriter: w}
 		defer func() {
-			if recover() != nil {
-				logger.ErrorContext(ctx, "request panic", "request_id", requestID)
+			fields := []any{"request_id", requestID, "method", r.Method, "route", r.Pattern, "portal", result.portal}
+			if value := recover(); value != nil {
+				// The panic value may hold request data; its type and the stack do not.
+				logger.ErrorContext(ctx, "request panic", append(fields, "panic_type", fmt.Sprintf("%T", value), "stack", trimmedStack())...)
 				if wrapped.status == 0 {
 					problem(ctx, logger, wrapped, http.StatusInternalServerError, "Internal server error")
 				}
+			} else if wrapped.status >= http.StatusInternalServerError {
+				logger.ErrorContext(ctx, "request failed", append(fields, "status", wrapped.status, "error_class", Class(result.cause))...)
 			}
-			logger.InfoContext(ctx, "request completed", "request_id", requestID, "method", r.Method, "status", wrapped.status, "duration_ms", time.Since(started).Milliseconds())
+			if result.rejected != "" {
+				logger.WarnContext(ctx, "webhook rejected", append(fields, "status", wrapped.status, "reason", result.rejected)...)
+			}
+			logger.InfoContext(ctx, "request completed", append(fields, "status", wrapped.status, "duration_ms", time.Since(started).Milliseconds())...)
 		}()
 		limit := int64(1 << 20)
 		if r.Method == http.MethodPut && (strings.HasPrefix(r.URL.Path, "/api/v1/media/") || strings.HasPrefix(r.URL.Path, "/api/v1/admin/media/") || strings.HasPrefix(r.URL.Path, "/api/v1/admin/artwork/")) && strings.HasSuffix(r.URL.Path, "/bytes") {
@@ -97,6 +183,18 @@ func security(next http.Handler, logger *slog.Logger, production bool) http.Hand
 		r.Body = http.MaxBytesReader(w, r.Body, limit)
 		next.ServeHTTP(wrapped, r)
 	})
+}
+
+// trimmedStack keeps the frames nearest the panic and drops the goroutine header.
+func trimmedStack() string {
+	stack := string(debug.Stack())
+	if _, rest, ok := strings.Cut(stack, "\n"); ok {
+		stack = rest
+	}
+	if len(stack) > 4096 {
+		stack = stack[:4096]
+	}
+	return stack
 }
 
 func writeJSON(ctx context.Context, logger *slog.Logger, w http.ResponseWriter, status int, value any) {

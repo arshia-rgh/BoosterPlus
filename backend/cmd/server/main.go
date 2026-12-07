@@ -11,6 +11,7 @@ import (
 
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/app"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/config"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/database"
 )
 
 func main() { os.Exit(run()) }
@@ -24,6 +25,10 @@ func run() int {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	if err := database.LogDriverTo(logger); err != nil {
+		logger.ErrorContext(ctx, "database driver logger rejected", "error", err)
+		return 1
+	}
 	cfg, err := config.Load(os.Getenv)
 	if err != nil {
 		logger.ErrorContext(ctx, "configuration rejected", "error", err)
