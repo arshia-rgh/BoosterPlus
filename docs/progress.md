@@ -1,5 +1,13 @@
 # Implementation progress
 
+## AUDIT259 first card-workflow release, delivered (7 December 2026)
+
+- **Request:** "do release now", then "Yes, release 9e3a1f63" (AGENTS.md AUDIT259).
+- **Cards:** #13 language redirect loop (PR #426), #145 coupon discount limits (PR #427), #236 TLS renewal tooling only (PR #433), #1, #429, #430 workflow and CI (PRs #2, #434, #431).
+- **Release:** signed `9e3a1f63` live since 10:47 UTC at unchanged schema 60, no migration (CI by tree 47722021017 / 47719334951, image build 47801180279, first-attempt activation, `language_smoke` after activation). No pre-release backup (standing pause); rollback unqualified; never migrate down. See `docs/audit-release-2026-12-07.md`.
+- **Live:** the custom boost answers 200 in all seven languages, and the Arabic home hero opens it; the click makes two identical `.data` requests (also in English), so #13 stays open on that box.
+- **Not covered:** coupon limits signed in on live, #236's production renewal, the admin and booster apps signed in, Safari, Firefox, real devices, screen readers.
+
 ## NAV257 a click shows it is loading, delivered (6 December 2026)
 
 - **Request:** find why a click inside the site seems stuck with no loading sign, then "yes do all then deploy" (AGENTS.md NAV257).
