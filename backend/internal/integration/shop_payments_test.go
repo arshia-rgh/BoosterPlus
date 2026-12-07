@@ -26,7 +26,9 @@ import (
 func shopPaymentOrder(t *testing.T, f *paymentFixture) (orders.Detail, *ent.ShopReservation, *ent.ShopStock) {
 	t.Helper()
 	ctx := t.Context()
-	now := time.Unix(f.base.auth.clock.Load(), 0)
+	// UTC like every production writer: expiry compares the JSON expires_at as
+	// a canonical UTC string, so a local-offset deadline would never be due.
+	now := time.Unix(f.base.auth.clock.Load(), 0).UTC()
 	catalog := shopStore(f.base)
 	product, err := catalog.Create(ctx, f.base.admin, f.base.game.ID, shopDefinition())
 	if err != nil {

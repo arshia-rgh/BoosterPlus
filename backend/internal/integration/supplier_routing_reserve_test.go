@@ -9,8 +9,12 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/ordercontract"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/orderevent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/supplierroutingplan"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/payments"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/shop"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/suppliers"
 )
@@ -118,5 +122,65 @@ func TestSupplierRoutingReservePendingLimitRollsBack(t *testing.T) {
 	}
 	if n, err := client.SupplierPurchase.Query().Count(ctx); err != nil || n != 0 {
 		t.Fatal("unpaid checkout selected supplier", n, err)
+	}
+}
+
+// Card #444: a shared checkout accepted through the real writer must expire on
+// the payment maintenance pass once its window ends, and not a minute before.
+func TestSupplierRoutingReservedCheckoutExpiresAfterWindow(t *testing.T) {
+	f := newRoutingQuoteFixture(t)
+	ctx, client := t.Context(), f.base.auth.client
+	detail, err := f.store.ReserveRouting(ctx, f.base.buyer, f.base.game.Slug, f.purchase.ShopProductID, routingAcceptance(f, f.acceptedQuote(t, "1")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	purchase, err := client.Order.Get(ctx, detail.OrderID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var deadline string
+	if err = f.base.auth.db.QueryRowContext(ctx, "SELECT JSON_UNQUOTE(JSON_EXTRACT(data,'$.expires_at')) FROM order_contracts WHERE id=?", purchase.CurrentContract).Scan(&deadline); err != nil || !strings.HasSuffix(deadline, "Z") {
+		t.Fatal("accepted deadline is not canonical UTC", deadline, err)
+	}
+	store := payments.New(client, f.base.auth.service, newPaymentProvider(t), "fixture:synthetic-merchant", true, f.base.now)
+	maintain := func(minutes int) {
+		t.Helper()
+		f.base.auth.clock.Add(int64(minutes * 60))
+		if e := store.Maintain(ctx); e != nil {
+			t.Fatal(e)
+		}
+	}
+	maintain(29) // the fixture policy reserves for 30 minutes
+	plan, err := client.SupplierRoutingPlan.Query().Where(supplierroutingplan.OrderIDEQ(detail.OrderID)).Only(ctx)
+	if err != nil || plan.State != "awaiting_payment" {
+		t.Fatal("checkout expired inside its window", err)
+	}
+	if contract, e := client.OrderContract.Get(ctx, purchase.CurrentContract); e != nil || contract.PaymentState == ordercontract.PaymentStateRetired {
+		t.Fatal("contract retired inside its window", e)
+	}
+	maintain(2)
+	maintain(1)
+	expired, err := client.SupplierRoutingPlan.Get(ctx, plan.ID)
+	if err != nil || expired.State != "cancelled" || expired.Issue != "checkout_expired" || expired.SelectedPurchaseID != nil || expired.Version != plan.Version+1 || expired.InputSecretID != plan.InputSecretID {
+		t.Fatal("unpaid shared checkout did not expire once with its evidence kept", err)
+	}
+	contract, err := client.OrderContract.Get(ctx, purchase.CurrentContract)
+	if err != nil || contract.PaymentState != ordercontract.PaymentStateRetired || contract.ActiveOrderID != nil || contract.CapacityHeld {
+		t.Fatal("expired shared contract still payable", err)
+	}
+	purchase, err = client.Order.Get(ctx, purchase.ID)
+	if err != nil || purchase.State != order.StateExpired {
+		t.Fatal("unpaid shared order did not expire", err)
+	}
+	count, err := client.OrderEvent.Query().Where(orderevent.OrderIDEQ(purchase.ID), orderevent.ActionEQ("supplier_routing_checkout_expired")).Count(ctx)
+	if err != nil || count != 1 {
+		t.Fatal("expiry event missing or duplicated", count, err)
+	}
+	var jobs int
+	if err = f.base.auth.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM jobs WHERE kind='supplier.route'").Scan(&jobs); err != nil || jobs != 0 {
+		t.Fatal("expiry scheduled a supplier route", jobs, err)
+	}
+	if n, err := client.SupplierPurchase.Query().Count(ctx); err != nil || n != 0 || f.provider.calls.Load() != 0 || f.fazer.calls.Load() != 0 {
+		t.Fatal("expiry made a supplier purchase", n, err)
 	}
 }

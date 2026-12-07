@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -267,6 +268,11 @@ func TestSupplierRoutingLifecycleRejectsConflictingAndWrongObligations(t *testin
 func TestSupplierRoutingUnpaidExpiryRetainsFenceAndIsIdempotent(t *testing.T) {
 	f := newRoutingLifecycleFixture(t)
 	ctx, client := t.Context(), f.base.auth.client
+	// Card #444: a local-offset deadline is never due to the UTC string prefilter.
+	var deadline string
+	if err := f.base.auth.db.QueryRowContext(ctx, "SELECT JSON_UNQUOTE(JSON_EXTRACT(data,'$.expires_at')) FROM order_contracts WHERE id=?", f.contract.ID).Scan(&deadline); err != nil || !strings.HasSuffix(deadline, "Z") {
+		t.Fatal("fixture deadline is not canonical UTC", deadline, err)
+	}
 	f.base.auth.clock.Add(int64(time.Hour / time.Second))
 	for range 2 {
 		if err := f.payment.store.Maintain(ctx); err != nil {
