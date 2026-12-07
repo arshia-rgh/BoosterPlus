@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"strings"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 )
@@ -102,12 +103,13 @@ func enqueue(ctx context.Context, tx executor, kind, key string, payload json.Ra
 	return actualID, nil
 }
 
-// Claim returns a leased job, or nil when no due job can be claimed.
-func (s *Store) Claim(ctx context.Context) (*Job, error) {
+// Claim returns a leased job, or nil when no due job can be claimed. With
+// kinds it claims only those kinds, preferring them in the order given.
+func (s *Store) Claim(ctx context.Context, kinds ...string) (*Job, error) {
 	if err := s.retireExhausted(ctx); err != nil {
 		return nil, err
 	}
-	ids, err := s.candidates(ctx)
+	ids, err := s.candidates(ctx, kinds)
 	if err != nil {
 		return nil, err
 	}
@@ -123,8 +125,21 @@ func (s *Store) Claim(ctx context.Context) (*Job, error) {
 	return nil, nil // No due work is a normal queue result, not a failed lease.
 }
 
-func (s *Store) candidates(ctx context.Context) (_ []string, resultErr error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id FROM jobs WHERE attempts<max_attempts AND ((state='pending' AND available_at<=UTC_TIMESTAMP(6)) OR (state='running' AND lease_until<UTC_TIMESTAMP(6))) ORDER BY available_at,id LIMIT 16`)
+func (s *Store) candidates(ctx context.Context, kinds []string) (_ []string, resultErr error) {
+	query, order := `SELECT id FROM jobs WHERE attempts<max_attempts AND ((state='pending' AND available_at<=UTC_TIMESTAMP(6)) OR (state='running' AND lease_until<UTC_TIMESTAMP(6)))`, ` ORDER BY available_at,id LIMIT 16`
+	args := make([]any, 0, 2*len(kinds))
+	if len(kinds) > 0 {
+		marks := strings.TrimSuffix(strings.Repeat("?,", len(kinds)), ",")
+		query += " AND kind IN (" + marks + ")"
+		order = " ORDER BY FIELD(kind," + marks + "),available_at,id LIMIT 16"
+		for range 2 {
+			for _, kind := range kinds {
+				args = append(args, kind)
+			}
+		}
+	}
+	// #nosec G202 -- only fixed SQL and "?" placeholders are concatenated; kinds are bound arguments.
+	rows, err := s.db.QueryContext(ctx, query+order, args...)
 	if err != nil {
 		return nil, fmt.Errorf("find due jobs: %w", err)
 	}

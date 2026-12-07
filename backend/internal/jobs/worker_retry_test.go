@@ -66,7 +66,7 @@ func TestRunRecoversClaimDeadlock(t *testing.T) {
 				store := newClaimSQLStore(t, steps)
 				effects := 0
 				started := time.Now()
-				err := Run(ctx, store, map[string]Handler{"system.ping": func(_ context.Context, job Job) error {
+				err := runLane(ctx, store, nil, map[string]Handler{"system.ping": func(_ context.Context, job Job) error {
 					effects++
 					if job.ID != "job-1" || job.Owner != owner || job.Attempts != 1 {
 						t.Error("handler received an incorrect claim")
@@ -93,7 +93,7 @@ func TestRunBoundsRepeatedClaimDeadlocks(t *testing.T) {
 			steps = append(steps, claimSQLStep{kind: "begin"}, claimSQLStep{kind: "exec", prefix: "UPDATE jobs SET state='failed'", err: last}, claimSQLStep{kind: "rollback"})
 		}
 		started := time.Now()
-		err := Run(t.Context(), newClaimSQLStore(t, steps), nil, claimTestLogger())
+		err := runLane(t.Context(), newClaimSQLStore(t, steps), nil, nil, claimTestLogger())
 		elapsed := time.Since(started)
 		if !errors.Is(err, last) || elapsed < 300*time.Millisecond || elapsed >= 600*time.Millisecond {
 			t.Fatalf("unbounded/incorrect retry: err=%v, elapsed=%s", err, elapsed)
@@ -115,7 +115,7 @@ func TestRunClaimCancellation(t *testing.T) {
 				}
 				store := newClaimSQLStore(t, steps)
 				done := make(chan error, 1)
-				go func() { done <- Run(ctx, store, nil, claimTestLogger()) }()
+				go func() { done <- runLane(ctx, store, nil, nil, claimTestLogger()) }()
 				synctest.Wait()
 				started := time.Now()
 				cancel()
@@ -150,7 +150,7 @@ func TestRunPropagatesNonRetryableClaimErrors(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				steps := []claimSQLStep{{kind: "begin"}, {kind: "exec", prefix: "UPDATE jobs SET state='failed'", err: test.err}, {kind: "rollback", err: test.rollback}}
 				started := time.Now()
-				err := Run(t.Context(), newClaimSQLStore(t, steps), nil, claimTestLogger())
+				err := runLane(t.Context(), newClaimSQLStore(t, steps), nil, nil, claimTestLogger())
 				if !errors.Is(err, test.err) || (test.rollback != nil && !errors.Is(err, test.rollback)) || time.Since(started) != 0 {
 					t.Fatalf("non-retryable error was delayed or lost: %v", err)
 				}

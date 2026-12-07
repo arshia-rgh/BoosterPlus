@@ -20,8 +20,9 @@ type Config struct {
 	Environment string
 	HTTPAddress string
 	DatabaseDSN string
-	// DatabaseMaxConns bounds this process's database pool. With several API
-	// instances the database sees instances times this many connections.
+	// DatabaseMaxConns bounds this process's database pool; 0 (unset) keeps
+	// the process default: 10 for the API, jobs.PoolSize for the worker. With
+	// several API instances the database sees instances times this many.
 	DatabaseMaxConns int
 	Identity         identity.Config
 	Media            Media
@@ -50,7 +51,6 @@ func Load(getenv func(string) string) (Config, error) {
 	if err := database.Validate(cfg.DatabaseDSN, cfg.Environment); err != nil {
 		return Config{}, err
 	}
-	cfg.DatabaseMaxConns = 10
 	if raw := getenv("DATABASE_MAX_OPEN_CONNS"); raw != "" {
 		limit, limitErr := strconv.Atoi(raw)
 		if limitErr != nil || limit < 1 || limit > 200 {

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"math/big"
+	"sync"
 	"time"
 
 	"github.com/go-sql-driver/mysql"
@@ -14,15 +15,57 @@ import (
 // Handler executes idempotent effects, honoring context cancellation.
 type Handler func(context.Context, Job) error
 
-// Run processes jobs until cancellation, renewing leases while handlers run.
+// Lanes are the claim loops of the one worker process. Sign-in and account
+// mail have a lane of their own, in priority order, so they never wait behind
+// slow supplier, payment or video jobs; the other lanes take any kind.
+var Lanes = [][]string{{"identity.email", "activity.email"}, nil, nil, nil}
+
+// PoolSize is the worker's database pool when DATABASE_MAX_OPEN_CONNS is unset:
+// per lane a claim or handler connection, a nested read and a heartbeat, plus
+// one for each maintenance loop the worker starts.
+const PoolSize = 24
+
+// Run processes jobs on every lane until cancellation, renewing leases while
+// handlers run. A lane that fails stops the others; Run returns only after
+// every lane and its handler have returned.
 func Run(ctx context.Context, store *Store, handlers map[string]Handler, logger *slog.Logger) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	errs := make([]error, len(Lanes))
+	var lanes sync.WaitGroup
+	for i, kinds := range Lanes {
+		lanes.Go(func() {
+			if errs[i] = runLane(ctx, store, kinds, handlers, logger); errs[i] != nil {
+				cancel()
+			}
+		})
+	}
+	lanes.Wait()
+	return errors.Join(errs...)
+}
+
+// Serial lets at most one call of handler run at a time across all lanes.
+func Serial(handler Handler) Handler {
+	slot := make(chan struct{}, 1)
+	return func(ctx context.Context, job Job) error {
+		select {
+		case slot <- struct{}{}:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+		defer func() { <-slot }()
+		return handler(ctx, job)
+	}
+}
+
+func runLane(ctx context.Context, store *Store, kinds []string, handlers map[string]Handler, logger *slog.Logger) error {
 	ticker := time.NewTicker(time.Second)
 	defer ticker.Stop()
 	for {
 		if ctx.Err() != nil {
 			return nil
 		}
-		job, err := claimWithRetry(ctx, store)
+		job, err := claimWithRetry(ctx, store, kinds)
 		if err != nil {
 			if ctx.Err() != nil {
 				return nil
@@ -47,13 +90,13 @@ func Run(ctx context.Context, store *Store, handlers map[string]Handler, logger 
 	}
 }
 
-func claimWithRetry(ctx context.Context, store *Store) (*Job, error) {
+func claimWithRetry(ctx context.Context, store *Store, kinds []string) (*Job, error) {
 	const maxAttempts = 3
 	for attempt := 0; ; attempt++ {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		job, err := store.Claim(ctx)
+		job, err := store.Claim(ctx, kinds...)
 		if err == nil || attempt+1 == maxAttempts || !claimDeadlock(err) {
 			return job, err
 		}

@@ -63,6 +63,12 @@ func work(ctx context.Context, logger *slog.Logger) (result error) {
 		return err
 	}
 	defer func() { result = errors.Join(result, db.Close()) }()
+	pool := poolSize(cfg.DatabaseMaxConns)
+	db.SetMaxOpenConns(pool)
+	db.SetMaxIdleConns(max(1, pool/2))
+	if pool < jobs.PoolSize {
+		logger.WarnContext(ctx, "worker database pool is below what its lanes need", "pool", pool, "recommended", jobs.PoolSize)
+	}
 	if err = database.Ready(ctx, db); err != nil {
 		return err
 	}
@@ -168,9 +174,20 @@ func work(ctx context.Context, logger *slog.Logger) (result error) {
 	}
 	handlers["activity.email"] = notices.EmailHandler(sender)
 	handlers["media.scan"] = files.ScanHandler()
-	handlers["media.video"] = files.VideoHandler()
+	// Lanes run jobs side by side; one video step at a time keeps the worker's
+	// memory where the single loop had it, under the soft limit above.
+	handlers["media.video"] = jobs.Serial(files.VideoHandler())
 	handlers["availability.changed"] = alerts.ChangedHandler()
 	handlers["availability.fanout"] = alerts.FanoutHandler()
 	handlers["availability.email"] = alerts.EmailHandler(sender)
 	return jobs.Run(ctx, jobs.New(db), handlers, logger)
+}
+
+// poolSize honours DATABASE_MAX_OPEN_CONNS; unset, it fits every job lane,
+// its heartbeat and the maintenance loops.
+func poolSize(configured int) int {
+	if configured > 0 {
+		return configured
+	}
+	return jobs.PoolSize
 }
