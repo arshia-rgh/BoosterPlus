@@ -18,14 +18,13 @@
     "getPaidWhenItSells": "按报价中的约定收款。",
     "startSelling": "开始出售",
     "questions": "常见问题",
-    "headlineGame": "<game>{{game}}</game> 排位代练、钻石和账号。",
-    "headlineGames": "排位代练、钻石和账号。",
+    "headlineGame": "<game>{{game}}</game> 代练、游戏道具和账号。",
+    "headlineGames": "代练、游戏道具和账号。",
     "gameServices": "{{game}}服务",
     "noGames": "暂未开放任何游戏。",
     "gamesFailed": "无法加载游戏。",
     "sellGameAccount": "出售您的{{game}}账号",
     "moreAnswers": "在使用说明中查看更多解答",
-    "moreGames": "更多游戏即将推出：{{games}}。",
     "serviceLabels": {
       "boost": "代练",
       "shop": "商店",
@@ -56,7 +55,15 @@
       }
     },
     "supportAnswers247": "客服全天候答复",
-    "allGames": "全部游戏"
+    "allGames": "全部游戏",
+    "heroSentence": {
+      "mobileLegends": "<game>{{game}}</game> 排位代练、钻石和账号。",
+      "dota2": "<game>{{game}}</game> MMR 代练和账号。",
+      "leagueOfLegends": "<game>{{game}}</game> 排位代练和账号。",
+      "valorant": "<game>{{game}}</game> 排位代练和账号。",
+      "wildRift": "<game>{{game}}</game> 排位代练和账号。",
+      "worldOfWarcraft": "<game>{{game}}</game> 团本、地下城和练级代练。"
+    }
   },
   "featured": {
     "featuredOffers": "精选优惠",

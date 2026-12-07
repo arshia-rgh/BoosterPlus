@@ -200,7 +200,6 @@
     "unavailable": "Accounts are currently unavailable"
   },
   "gameCards": {
-    "comingLater": "Coming later",
     "servicePaused": "{{service}} · paused",
     "open": "Open",
     "liveGames": "Live games",
@@ -530,5 +529,17 @@
   "climbChoice": {
     "filledExample": "We filled in the example climb, {{from}} to {{to}}. Change anything below.",
     "filled": "We filled in {{from}} to {{to}}. Change anything below."
+  },
+  "gameState": {
+    "paused": "Paused",
+    "notOpenYet": "Not open yet",
+    "pausedGames": "<label>Paused:</label> {{games}}.",
+    "notOpenGames": "<label>Not open yet:</label> {{games}}.",
+    "notOffered": {
+      "boost": "The shop and accounts aren’t offered for {{game}}.",
+      "shop": "Boosting and accounts aren’t offered for {{game}}.",
+      "accounts": "Boosting and the shop aren’t offered for {{game}}."
+    },
+    "notOpenHeading": "Not open yet"
   }
 }

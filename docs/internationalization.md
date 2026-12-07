@@ -336,6 +336,47 @@ field keys and stable semantic section IDs, never translated labels as keys.
 Do not add language to an upload effect's lifecycle dependencies or reset a
 private media grant, payment operation or dirty form merely to update wording.
 
+## Game availability wording (card #372, 8 December 2026)
+
+Owner decisions on #375: "Paused" and "Not open yet" are approved; game names
+stay Latin in every language; no promise and no count.
+
+- State words live in `catalog:gameState`: `paused`, `notOpenYet` (one
+  game), `notOpenHeading` (the /games heading over the list), and the
+  list lines `pausedGames` and `notOpenGames`, used on home and in the Games
+  menu. Fill `{{games}}` with `gameNameList` (`Intl.ListFormat`, each name
+  isolated). `<label>` marks the state word; the translation owns the space
+  after it (none after a full-width colon). Translator note: no
+  date, no promise ("coming soon", "will reopen", "Скоро", "即将推出",
+  "Segera hadir" are wrong), and no count of games or services.
+- `catalog:gameState.notOffered.{boost,shop,accounts}` is one complete
+  sentence for each single open service. Never build it from a joined list:
+  French and Russian verbs agree with the subject.
+- The home h1 uses `home:page.heroSentence.<game>`, written for each game
+  ("diamonds" is Mobile Legends only). A game without one uses the neutral
+  `page.headlineGame`; `page.headlineGames` is the headline without a game.
+  The owner approves each sentence in the preview.
+- `ui:navigation.footerGameMarks` is the notice that game names and marks
+  belong to their owners. The switcher card (#373) places it.
+- Staff pause reasons are English authored text and render with
+  `lang="en" dir="auto"` (`capabilitiesFor(...).authored`). The whole-game
+  pause sentence is translated (`catalog:services.temporarilyUnavailable`), so
+  it is not marked.
+- Catalog game descriptions are authored data. Wild Rift's says "League of
+  Legends: Wild Rift" while its name is "Wild Rift"; it goes to the staff copy
+  pass. No page shows a closed game's description.
+
+Native-speaker review needed for these strings in all six languages, most of
+all: Japanese `未公開` for "Not open yet" (`未提供` overlaps the
+not-offered sentences; `準備中` reads as a promise); the singular French
+`Pas encore ouvert` and Russian `Пока не открыто` state words next to the
+plural headings `Pas encore ouverts` and `Пока не открыты`; Arabic `رفع التصنيف` in the neutral headline, which narrows
+"boosts" to rank boosting; Russian `Пока не открыто` and the plural
+`Пока не открыты`; Arabic `لم تُفتح بعد` and the `لا يتوفر … ولا …`
+sentences; the World of Warcraft and Dota 2 gaming terms (raid, dungeon,
+leveling, MMR); and the non-affiliation notice, which may also get legal
+review.
+
 ## Adding another language
 
 1. Add the locale and native name to the frontend locale registry and normalize

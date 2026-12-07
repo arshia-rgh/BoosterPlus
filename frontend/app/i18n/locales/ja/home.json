@@ -18,14 +18,13 @@
     "getPaidWhenItSells": "提示された条件に従って代金を受け取ります。",
     "startSelling": "販売を始める",
     "questions": "よくある質問",
-    "headlineGame": "<game>{{game}}</game>のランクブースト、ダイヤ、アカウント。",
-    "headlineGames": "ランクブースト、ダイヤ、アカウント。",
+    "headlineGame": "<game>{{game}}</game>のブースト、ゲーム内アイテム、アカウント。",
+    "headlineGames": "ブースト、ゲーム内アイテム、アカウント。",
     "gameServices": "{{game}}のサービス",
     "noGames": "現在利用できるゲームはありません。",
     "gamesFailed": "ゲームを読み込めませんでした。",
     "sellGameAccount": "{{game}}のアカウントを売る",
     "moreAnswers": "「ご利用の流れ」でほかの回答を見る",
-    "moreGames": "今後追加されるゲーム：{{games}}。",
     "serviceLabels": {
       "boost": "ブースティング",
       "shop": "ショップ",
@@ -56,7 +55,15 @@
       }
     },
     "supportAnswers247": "サポートは24時間365日対応",
-    "allGames": "すべてのゲーム"
+    "allGames": "すべてのゲーム",
+    "heroSentence": {
+      "mobileLegends": "<game>{{game}}</game>のランクブースト、ダイヤ、アカウント。",
+      "dota2": "<game>{{game}}</game>のMMRブーストとアカウント。",
+      "leagueOfLegends": "<game>{{game}}</game>のランクブーストとアカウント。",
+      "valorant": "<game>{{game}}</game>のランクブーストとアカウント。",
+      "wildRift": "<game>{{game}}</game>のランクブーストとアカウント。",
+      "worldOfWarcraft": "<game>{{game}}</game>のレイド、ダンジョン、レベリングのブースト。"
+    }
   },
   "featured": {
     "featuredOffers": "注目のオファー",

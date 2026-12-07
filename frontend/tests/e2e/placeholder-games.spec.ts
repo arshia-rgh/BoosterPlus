@@ -39,7 +39,7 @@ for (const width of [390, 1280])
       route.fulfill({ status: 401, json: { code: "unauthorized" } }),
     );
     await page.goto(origin);
-    // 04 §3: h1 "Games", live games first, then "Coming later". R-037: live
+    // 04 §3: h1 "Games", live games first, then "Not open yet". R-037: live
     // games are rows (one link each, the service order Boosting · Shop ·
     // Accounts · News) and games still to come are a plain list, never links.
     await expect(
@@ -62,7 +62,7 @@ for (const width of [390, 1280])
     ).toBe(true);
     const later = page.locator(".game-later");
     await expect(
-      later.getByRole("heading", { name: "Coming later", exact: true }),
+      later.getByRole("heading", { name: "Not open yet", exact: true }),
     ).toBeVisible();
     await expect(later.getByRole("listitem")).toHaveCount(5);
     await expect(later.getByRole("link")).toHaveCount(0);

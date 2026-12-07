@@ -18,14 +18,13 @@
     "getPaidWhenItSells": "استلم مستحقاتك وفق الشروط الواردة في عرضك.",
     "startSelling": "ابدأ البيع",
     "questions": "الأسئلة",
-    "headlineGame": "رفع التصنيف والألماس والحسابات في <game>{{game}}</game>.",
-    "headlineGames": "رفع التصنيف والألماس والحسابات.",
+    "headlineGame": "رفع التصنيف والعناصر داخل اللعبة والحسابات في <game>{{game}}</game>.",
+    "headlineGames": "رفع التصنيف والعناصر داخل اللعبة والحسابات.",
     "gameServices": "خدمات {{game}}",
     "noGames": "لا توجد ألعاب متاحة بعد.",
     "gamesFailed": "تعذّر تحميل الألعاب.",
     "sellGameAccount": "بِع حسابك في {{game}}",
     "moreAnswers": "المزيد من الإجابات في قسم كيفية العمل",
-    "moreGames": "ألعاب أخرى قريبًا: {{games}}.",
     "serviceLabels": {
       "boost": "رفع التصنيف",
       "shop": "المتجر",
@@ -56,7 +55,15 @@
       }
     },
     "supportAnswers247": "الدعم متاح على مدار الساعة طوال أيام الأسبوع",
-    "allGames": "كل الألعاب"
+    "allGames": "كل الألعاب",
+    "heroSentence": {
+      "mobileLegends": "رفع التصنيف والألماس والحسابات في <game>{{game}}</game>.",
+      "dota2": "رفع MMR والحسابات في <game>{{game}}</game>.",
+      "leagueOfLegends": "رفع التصنيف والحسابات في <game>{{game}}</game>.",
+      "valorant": "رفع التصنيف والحسابات في <game>{{game}}</game>.",
+      "wildRift": "رفع التصنيف والحسابات في <game>{{game}}</game>.",
+      "worldOfWarcraft": "خدمات الغارات والزنزانات ورفع المستوى في <game>{{game}}</game>."
+    }
   },
   "featured": {
     "featuredOffers": "عروض مميزة",

@@ -1,4 +1,11 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { I18nProvider } from "../i18n/provider";
@@ -422,11 +429,63 @@ it("leaves off services out of the hero", () => {
   ]);
 });
 
+it("writes the hero sentence for each game, never another game's words (card #372)", () => {
+  show({
+    ...defaultHome,
+    catalog: { next: "", games: [game("dota-2", "Dota 2", true)] },
+  });
+  expect(
+    screen.getByRole("heading", {
+      level: 1,
+      name: "MMR boosts and accounts for Dota 2.",
+    }),
+  ).toBeInTheDocument();
+  cleanup();
+  // A game without its own sentence gets the neutral one.
+  show({
+    ...defaultHome,
+    catalog: { next: "", games: [game("wow", "WoW", true)] },
+  });
+  expect(
+    screen.getByRole("heading", {
+      level: 1,
+      name: "Boosts, in-game items and accounts for WoW.",
+    }),
+  ).toBeInTheDocument();
+});
+
+it.each(["en", "ar", "fr", "id", "ja", "zh-Hans", "ru"] as const)(
+  "keeps Mobile Legends' diamonds out of every other %s headline (card #372)",
+  async (locale) => {
+    const resources = await loadResources(locale, ["home"]);
+    const { page } = Reflect.get(resources, locale).home as {
+      page: {
+        headlineGame: string;
+        headlineGames: string;
+        heroSentence: Record<string, string>;
+      };
+    };
+    const { mobileLegends, ...others } = page.heroSentence;
+    expect(mobileLegends).toMatch(
+      /diamond|الألماس|diamants|ダイヤ|钻石|алмаз/i,
+    );
+    for (const line of [
+      page.headlineGame,
+      page.headlineGames,
+      ...Object.values(others),
+    ]) {
+      expect(line).not.toMatch(/diamond|الألماس|diamants|ダイヤ|钻石|алмаз/i);
+    }
+  },
+);
+
 it("collapses games still to come into one line, never full cards (D9)", () => {
   const { container } = show();
   expect(container.querySelector(".discovery-game-card")).toBeNull();
   expect(screen.queryByRole("heading", { name: "Dota 2" })).toBeNull();
-  const later = screen.getByText(/More games coming: Dota 2, WoW\./);
+  // The state word is its own span; the names follow it (card #372).
+  const later = screen.getByText("Not open yet:").closest("p") as HTMLElement;
+  expect(later).toHaveTextContent("Not open yet: Dota 2, WoW. See all games");
   expect(
     within(later).getByRole("link", { name: "See all games" }),
   ).toHaveAttribute("href", "/games");
@@ -651,7 +710,7 @@ it("stays honest when no game is live", () => {
   expect(
     screen.getByRole("heading", {
       level: 1,
-      name: "Rank boosts, diamonds and accounts.",
+      name: "Boosts, in-game items and accounts.",
     }),
   ).toBeInTheDocument();
   expect(screen.getByText(/No games are open yet\./)).toBeInTheDocument();
@@ -659,7 +718,9 @@ it("stays honest when no game is live", () => {
   expect(screen.queryByRole("link", { name: "Build this climb" })).toBeNull();
   expect(screen.queryByRole("region", { name: /Sell your/ })).toBeNull();
   expect(data.paths.some((path) => path.includes("/discovery"))).toBe(false);
-  expect(screen.getByText(/More games coming: Dota 2\./)).toBeInTheDocument();
+  expect(document.querySelector(".home-later")).toHaveTextContent(
+    "Not open yet: Dota 2.",
+  );
 });
 
 it("keeps the sections in the agreed order (R-020)", () => {

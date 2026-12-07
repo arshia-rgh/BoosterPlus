@@ -64,7 +64,7 @@ it("puts live games first as whole-row links, and lists games still to come in p
   );
   expect(
     screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
-  ).toEqual(["NewsOnly", "MobileLegends", "Coming later"]);
+  ).toEqual(["NewsOnly", "MobileLegends", "Not open yet"]);
   // Each live game is one link: Tab lands once per game, ending in "Open".
   const rows = screen.getAllByRole("link");
   expect(rows.map((row) => row.getAttribute("href"))).toEqual([
@@ -74,7 +74,7 @@ it("puts live games first as whole-row links, and lists games still to come in p
   expect(rows[1]).toHaveClass("game-row");
   expect(rows[1]).toHaveTextContent(/^MobileLegendsBoostingNewsOpen$/);
   // Games still to come: names in a plain list, no cards, links or art.
-  const later = screen.getByRole("region", { name: "Coming later" });
+  const later = screen.getByRole("region", { name: "Not open yet" });
   expect(
     within(later)
       .getAllByRole("listitem")
@@ -159,7 +159,7 @@ it("preserves legacy capability fallback and reacts to changed availability", ()
   );
   expect(screen.getAllByRole("link")).toHaveLength(1);
   expect(
-    within(screen.getByRole("region", { name: "Coming later" })).getByText(
+    within(screen.getByRole("region", { name: "Not open yet" })).getByText(
       "Legacy · paused",
     ),
   ).toBeVisible();

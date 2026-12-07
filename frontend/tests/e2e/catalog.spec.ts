@@ -15,10 +15,18 @@ test("home and game catalog are accessible and navigate correctly", async ({
   const label = (await services.getAttribute("aria-label")) ?? "";
   expect(label).toMatch(/^.+ services$/);
   const game = label.replace(/ services$/, "");
-  // 04 §2.2: the h1 names the category and the live game (copy review,
-  // 132cd3c1: "Rank boosts, diamonds and accounts for {game}.").
+  // 04 §2.2: the h1 names the live game. Card #372: each game has its own
+  // sentence ("diamonds" is Mobile Legends only); others get the neutral one.
+  const sentences: Record<string, string> = {
+    "Mobile Legends": "Rank boosts, diamonds and accounts for",
+    "Dota 2": "MMR boosts and accounts for",
+    "League of Legends": "Rank boosts and accounts for",
+    VALORANT: "Rank boosts and accounts for",
+    "Wild Rift": "Rank boosts and accounts for",
+    "World of Warcraft": "Raid, dungeon and leveling boosts for",
+  };
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    `Rank boosts, diamonds and accounts for ${game}.`,
+    `${sentences[game] ?? "Boosts, in-game items and accounts for"} ${game}.`,
   );
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.setViewportSize({ width: 390, height: 844 });

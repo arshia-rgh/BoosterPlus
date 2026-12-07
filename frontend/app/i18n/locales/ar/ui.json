@@ -30,7 +30,6 @@
     "opensNewTab": "(يفتح في علامة تبويب جديدة)",
     "footerDescription": "رفع التصنيف والحسابات والشحن داخل اللعبة.",
     "operator": "بإدارة فريق PLAYORA.",
-    "moreGames": "ألعاب أخرى قريبًا:",
     "gameServices": "خدمات {{game}}",
     "chooseServiceGame": "لأي لعبة تريد {{service}}؟",
     "emailContact": "راسلنا على {{email}}",
@@ -39,7 +38,8 @@
       "shop": "المتجر",
       "accounts": "الحسابات",
       "news": "الأخبار"
-    }
+    },
+    "footerGameMarks": "أسماء الألعاب وعلاماتها ملك لأصحابها. لا ترتبط PLAYORA بناشري الألعاب ولا تحظى بتأييدهم."
   },
   "consentCheckbox": {
     "thisBoxIsTheCompleteAgreement": "هذا المربع يتضمن الاتفاقية كاملة.",

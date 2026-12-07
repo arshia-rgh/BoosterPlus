@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useI18n } from "../i18n/provider";
 import type { Translator } from "../i18n/runtime";
 import { useImageFailureRef } from "../ui/image-failure";
@@ -17,7 +17,7 @@ export type ServiceRow = {
   /** A real count of 10 or more from catalog figures, with its noun. */
   count?: { value: number; noun: string } | undefined;
   /** Why a paused service can't be opened. */
-  paused?: string | undefined;
+  paused?: ReactNode;
 };
 
 const card = (service: ServiceKind, width: 240 | 480, type: "avif" | "webp") =>

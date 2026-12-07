@@ -200,7 +200,6 @@
     "unavailable": "账号当前不可用"
   },
   "gameCards": {
-    "comingLater": "即将推出",
     "servicePaused": "{{service}} · 已暂停",
     "open": "打开",
     "liveGames": "可用游戏",
@@ -530,5 +529,17 @@
   "climbChoice": {
     "filledExample": "我们已填入示例路线：从{{from}}到{{to}}。您可以在下方修改任何内容。",
     "filled": "我们已填入从{{from}}到{{to}}。您可以在下方修改任何内容。"
+  },
+  "gameState": {
+    "paused": "已暂停",
+    "notOpenYet": "尚未开放",
+    "pausedGames": "<label>已暂停：</label>{{games}}。",
+    "notOpenGames": "<label>尚未开放：</label>{{games}}。",
+    "notOffered": {
+      "boost": "{{game}} 不提供商店和账号。",
+      "shop": "{{game}} 不提供代练和账号。",
+      "accounts": "{{game}} 不提供代练和商店。"
+    },
+    "notOpenHeading": "尚未开放"
   }
 }

@@ -18,14 +18,13 @@
     "getPaidWhenItSells": "Recevez votre paiement selon les conditions de votre offre.",
     "startSelling": "Commencer à vendre",
     "questions": "Questions",
-    "headlineGame": "Boosts de rang, diamants et comptes pour <game>{{game}}</game>.",
-    "headlineGames": "Boosts de rang, diamants et comptes.",
+    "headlineGame": "Boosts, objets en jeu et comptes pour <game>{{game}}</game>.",
+    "headlineGames": "Boosts, objets en jeu et comptes.",
     "gameServices": "Services pour {{game}}",
     "noGames": "Aucun jeu n’est encore disponible.",
     "gamesFailed": "Impossible de charger les jeux.",
     "sellGameAccount": "Vendez votre compte {{game}}",
     "moreAnswers": "Plus de réponses dans « Comment ça marche »",
-    "moreGames": "D’autres jeux à venir : {{games}}.",
     "serviceLabels": {
       "boost": "Boosting",
       "shop": "Boutique",
@@ -56,7 +55,15 @@
       }
     },
     "supportAnswers247": "L’assistance répond 24 h/24, 7 j/7",
-    "allGames": "Tous les jeux"
+    "allGames": "Tous les jeux",
+    "heroSentence": {
+      "mobileLegends": "Boosts de rang, diamants et comptes pour <game>{{game}}</game>.",
+      "dota2": "Boosts de MMR et comptes pour <game>{{game}}</game>.",
+      "leagueOfLegends": "Boosts de rang et comptes pour <game>{{game}}</game>.",
+      "valorant": "Boosts de rang et comptes pour <game>{{game}}</game>.",
+      "wildRift": "Boosts de rang et comptes pour <game>{{game}}</game>.",
+      "worldOfWarcraft": "Boosts de raid, de donjon et de niveau pour <game>{{game}}</game>."
+    }
   },
   "featured": {
     "featuredOffers": "Offres à la une",

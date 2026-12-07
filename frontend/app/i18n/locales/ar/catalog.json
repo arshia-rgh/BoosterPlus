@@ -244,7 +244,6 @@
     "unavailable": "الحسابات غير متاحة حاليًا"
   },
   "gameCards": {
-    "comingLater": "قادم لاحقًا",
     "servicePaused": "{{service}} · متوقف مؤقتًا",
     "open": "فتح",
     "liveGames": "الألعاب المتاحة",
@@ -590,5 +589,17 @@
   "climbChoice": {
     "filledExample": "ملأنا مثال الصعود، من {{from}} إلى {{to}}. غيّر ما تشاء أدناه.",
     "filled": "ملأنا الصعود من {{from}} إلى {{to}}. غيّر ما تشاء أدناه."
+  },
+  "gameState": {
+    "paused": "متوقفة مؤقتًا",
+    "notOpenYet": "لم تُفتح بعد",
+    "pausedGames": "<label>متوقفة مؤقتًا:</label> {{games}}.",
+    "notOpenGames": "<label>لم تُفتح بعد:</label> {{games}}.",
+    "notOffered": {
+      "boost": "لا يتوفر المتجر ولا الحسابات للعبة {{game}}.",
+      "shop": "لا يتوفر رفع التصنيف ولا الحسابات للعبة {{game}}.",
+      "accounts": "لا يتوفر رفع التصنيف ولا المتجر للعبة {{game}}."
+    },
+    "notOpenHeading": "لم تُفتح بعد"
   }
 }

@@ -323,3 +323,40 @@ it("centres the current bar item on its own scroller, never with scrollIntoView 
       Reflect.deleteProperty(list, key);
   }
 });
+// Card #372: staff write pause reasons in English, so they are marked
+// lang="en"; the whole-game pause sentence is ours and translated.
+it("marks a staff pause reason as English, not the translated whole-game pause", () => {
+  const capabilities = (["boost", "accounts", "shop", "news"] as const).map(
+    (service) => ({
+      service,
+      state: service === "shop" ? ("paused" as const) : ("active" as const),
+      description: "",
+      reason: service === "shop" ? "Restocking this week." : "",
+    }),
+  );
+  const staff: Release = {
+    ...release,
+    paused: false,
+    configuration: { ...release.configuration, discovery: { capabilities } },
+  };
+  const bar = (value: Release) =>
+    render(
+      <RouterProvider
+        router={createMemoryRouter(
+          [{ path: "*", element: <GameBar release={value} /> }],
+          { initialEntries: ["/games/example"] },
+        )}
+      />,
+    );
+  const first = bar(staff);
+  expect(screen.getByText("Restocking this week.")).toHaveAttribute(
+    "lang",
+    "en",
+  );
+  first.unmount();
+  bar({ ...staff, paused: true });
+  const sentence = screen.getAllByText(
+    /Services for this game are temporarily unavailable\./,
+  )[0];
+  expect(sentence?.closest("[lang]")).toBeNull();
+});

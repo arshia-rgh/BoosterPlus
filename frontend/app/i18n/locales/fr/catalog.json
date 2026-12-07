@@ -211,7 +211,6 @@
     "unavailable": "Les comptes sont actuellement indisponibles"
   },
   "gameCards": {
-    "comingLater": "À venir",
     "servicePaused": "{{service}} · en pause",
     "open": "Ouvrir",
     "liveGames": "Jeux disponibles",
@@ -545,5 +544,17 @@
   "climbChoice": {
     "filledExample": "Nous avons rempli la progression d’exemple, de {{from}} à {{to}}. Modifiez ce que vous voulez ci-dessous.",
     "filled": "Nous avons rempli la progression de {{from}} à {{to}}. Modifiez ce que vous voulez ci-dessous."
+  },
+  "gameState": {
+    "paused": "En pause",
+    "notOpenYet": "Pas encore ouvert",
+    "pausedGames": "<label>En pause :</label> {{games}}.",
+    "notOpenGames": "<label>Pas encore ouverts :</label> {{games}}.",
+    "notOffered": {
+      "boost": "La boutique et les comptes ne sont pas proposés pour {{game}}.",
+      "shop": "Le boosting et les comptes ne sont pas proposés pour {{game}}.",
+      "accounts": "Le boosting et la boutique ne sont pas proposés pour {{game}}."
+    },
+    "notOpenHeading": "Pas encore ouverts"
   }
 }

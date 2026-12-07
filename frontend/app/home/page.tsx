@@ -8,7 +8,7 @@ import type { HomeContent } from "../site/model";
 import type { Listing } from "../catalog/model";
 import { countOf, useLiveFigures } from "../catalog/live-figures";
 import { useCatalogFigures } from "../catalog/use-catalog-figures";
-import type { ServiceKind } from "../catalog/public-discovery";
+import { gameNameList, type ServiceKind } from "../catalog/public-discovery";
 import { serviceHref } from "../experience/navigation";
 import { ServiceRows, serviceLine } from "../catalog/service-rows";
 import { Disclosure } from "../ui/primitives/disclosure";
@@ -51,11 +51,56 @@ const serviceCopy = (
   },
 });
 
+// Card #372: each game's hero sentence is written for that game ("diamonds" is
+// Mobile Legends only). A game without one gets the neutral sentence.
+const heroSentences = new Map<string, [string, string]>([
+  [
+    "mobile-legends",
+    [
+      "mobileLegends",
+      "Rank boosts, diamonds and accounts for <game>{{game}}</game>.",
+    ],
+  ],
+  ["dota-2", ["dota2", "MMR boosts and accounts for <game>{{game}}</game>."]],
+  [
+    "league-of-legends",
+    ["leagueOfLegends", "Rank boosts and accounts for <game>{{game}}</game>."],
+  ],
+  [
+    "valorant",
+    ["valorant", "Rank boosts and accounts for <game>{{game}}</game>."],
+  ],
+  [
+    "wild-rift",
+    ["wildRift", "Rank boosts and accounts for <game>{{game}}</game>."],
+  ],
+  [
+    "world-of-warcraft",
+    [
+      "worldOfWarcraft",
+      "Raid, dungeon and leveling boosts for <game>{{game}}</game>.",
+    ],
+  ],
+]);
+
+/** The h1's catalog key and English default for the lead game. */
+const headline = (slug?: string): [string, string] => {
+  if (!slug)
+    return ["page.headlineGames", "Boosts, in-game items and accounts."];
+  const sentence = heroSentences.get(slug);
+  return sentence
+    ? [`page.heroSentence.${sentence[0]}`, sentence[1]]
+    : [
+        "page.headlineGame",
+        "Boosts, in-game items and accounts for <game>{{game}}</game>.",
+      ];
+};
+
 /**
  * Home (BT-05; R-020, R-032 to R-036). Natural section heights, nothing
  * pinned or scroll-linked, no paintings, scenes or canvas: a ladder-led hero,
  * the service rows, How buying works, featured offers, selling, reviews, the
- * questions and one "More games coming" line from catalog data.
+ * questions and one "Not open yet" line from catalog data.
  */
 export function HomePage({
   loaderData = defaultHome,
@@ -68,6 +113,7 @@ export function HomePage({
   const { live, later } = homeGames(content.catalog);
   const lead = live[0];
   const services = lead ? activeServices(lead) : [];
+  const title = headline(lead?.slug);
   const accountsOpen =
     !!lead && services.includes("accounts") && (lead.intake_enabled ?? true);
   const defaultContent =
@@ -109,12 +155,8 @@ export function HomePage({
             <Trans
               i18n={i18n}
               t={t}
-              i18nKey={lead ? "page.headlineGame" : "page.headlineGames"}
-              defaults={
-                lead
-                  ? "Rank boosts, diamonds and accounts for <game>{{game}}</game>."
-                  : "Rank boosts, diamonds and accounts."
-              }
+              i18nKey={title[0]}
+              defaults={title[1]}
               values={{
                 // The game name never splits across headline lines.
                 game:
@@ -278,20 +320,20 @@ export function HomePage({
         </div>
         {later.length > 0 && (
           <p className="wrap home-later">
-            {t("page.moreGames", {
-              defaultValue: "More games coming: {{games}}.",
-              games: new Intl.ListFormat(locale, {
-                // Unit lists join Chinese names with no separator at all.
-                type: locale === "en" ? "unit" : "conjunction",
-              }).format(
-                // A name never splits, and Latin names keep their order in RTL.
-                later.map((game) =>
-                  locale === "en"
-                    ? game.name
-                    : `\u2068${game.name.replaceAll(" ", "\u00a0")}\u2069`,
+            <Trans
+              i18n={i18n}
+              t={catalogT}
+              ns="catalog"
+              i18nKey="gameState.notOpenGames"
+              defaults="<label>Not open yet:</label> {{games}}."
+              values={{
+                games: gameNameList(
+                  later.map((game) => game.name),
+                  locale,
                 ),
-              ),
-            })}{" "}
+              }}
+              components={{ label: <span /> }}
+            />{" "}
             <Link className="standalone-link" to="/games">
               {t("page.seeAllGames", { defaultValue: "See all games" })}
             </Link>

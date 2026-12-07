@@ -103,7 +103,7 @@
     }
   }
 
-  /* Coming later: a plain list, never cards or links (R-037, D9). */
+  /* Not open yet: a plain list, never cards or links (R-037, D9). */
   .game-later {
     margin-block-start: var(--space-12);
   }

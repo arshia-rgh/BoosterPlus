@@ -18,14 +18,13 @@
     "getPaidWhenItSells": "Get paid on the terms in your offer.",
     "startSelling": "Start selling",
     "questions": "Questions",
-    "headlineGame": "Rank boosts, diamonds and accounts for <game>{{game}}</game>.",
-    "headlineGames": "Rank boosts, diamonds and accounts.",
+    "headlineGame": "Boosts, in-game items and accounts for <game>{{game}}</game>.",
+    "headlineGames": "Boosts, in-game items and accounts.",
     "gameServices": "{{game}} services",
     "noGames": "No games are open yet.",
     "gamesFailed": "Games could not load.",
     "sellGameAccount": "Sell your {{game}} account",
     "moreAnswers": "More answers in How it works",
-    "moreGames": "More games coming: {{games}}.",
     "serviceLabels": {
       "boost": "Boosting",
       "shop": "Shop",
@@ -56,7 +55,15 @@
       }
     },
     "supportAnswers247": "Support answers 24/7",
-    "allGames": "All games"
+    "allGames": "All games",
+    "heroSentence": {
+      "mobileLegends": "Rank boosts, diamonds and accounts for <game>{{game}}</game>.",
+      "dota2": "MMR boosts and accounts for <game>{{game}}</game>.",
+      "leagueOfLegends": "Rank boosts and accounts for <game>{{game}}</game>.",
+      "valorant": "Rank boosts and accounts for <game>{{game}}</game>.",
+      "wildRift": "Rank boosts and accounts for <game>{{game}}</game>.",
+      "worldOfWarcraft": "Raid, dungeon and leveling boosts for <game>{{game}}</game>."
+    }
   },
   "featured": {
     "featuredOffers": "Featured offers",
