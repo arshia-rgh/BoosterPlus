@@ -74,7 +74,8 @@ func TestFinanceEvidenceRejectsAmountsFromMismatchedAttempt(t *testing.T) {
 		t.Fatal("missing linked exception", err)
 	}
 	evidence := queue.Attempts[0].Evidence[0]
-	if evidence.Issue != "unknown_attempt" || evidence.ExpectedAmount != "" || evidence.ReceivedAmount != "" || evidence.Currency != "" || evidence.Network != "" {
+	// A payment ID bound to its first attempt cannot move to another one (WALLET221).
+	if evidence.Issue != "reference_mismatch" || evidence.ExpectedAmount != "" || evidence.ReceivedAmount != "" || evidence.Currency != "" || evidence.Network != "" {
 		t.Fatal("misassociated amounts exposed", evidence)
 	}
 }

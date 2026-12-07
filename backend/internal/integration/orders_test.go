@@ -619,7 +619,7 @@ func TestOrderStageCouponValidation(t *testing.T) {
 	p := catalogAdmin(t, f)
 	store := catalog.New(f.client, f.service)
 	d := couponGame(t, store, p)
-	c := d.Configuration
+	c := pricedAboveMinimum(d.Configuration)
 	c.Services[0].Fields = append(c.Services[0].Fields, catalog.Field{Key: "note", Label: "Note", Type: "short_text", Stage: "order", Required: true, MaxLength: 100})
 	c.Packages[0].Variants[0].RequiredFields = []string{"mode", "note"}
 	d, err := store.Mutate(ctx, p, d.ID, "save", catalog.Change{Revision: d.Revision, Configuration: c})
@@ -635,7 +635,7 @@ func TestOrderStageCouponValidation(t *testing.T) {
 	}
 	input := catalog.CouponCheck{ReleaseID: d.CurrentRelease, Service: "boost", Stage: "order", Code: "SAVE50", Answers: catalog.Answers{"mode": json.RawMessage(`"solo"`), "note": json.RawMessage(`"Ordinary instruction"`)}}
 	result, err := store.CheckCoupon(ctx, nil, d.Slug, input)
-	if err != nil || result.AmountMinor != "50" || result.Answers["note"] == nil {
+	if err != nil || result.AmountMinor != "500" || result.Answers["note"] == nil {
 		t.Fatal("order fields broke price calculation", result, err)
 	}
 	delete(input.Answers, "note")

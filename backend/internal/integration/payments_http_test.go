@@ -17,9 +17,11 @@ import (
 	"github.com/santhosh-tekuri/jsonschema/v6"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/api"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/httpapi"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/payments"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/walletledger"
 )
 
 func TestPaymentsHTTPStrictInputOwnershipCSRFAndDurableInbox(t *testing.T) {
@@ -58,7 +60,26 @@ func TestPaymentsHTTPStrictInputOwnershipCSRFAndDurableInbox(t *testing.T) {
 		handler.ServeHTTP(w, r)
 		return w
 	}
-	input := payments.StartInput{ContractID: d.Contract.ID, PolicyID: f.policy.ID, AcceptPolicy: true}
+	// Checkout debits the customer's funded USD wallet (WALLET221).
+	policy := f.policy.Data
+	policy.Method = "wallet"
+	settings, err := f.store.SavePolicy(ctx, f.base.admin, payments.PolicyInput{Version: 2, Action: "publish", Data: policy})
+	if err != nil {
+		t.Fatal(err)
+	}
+	preview, err := f.store.PreviewWalletFunding(ctx, buyer, d.Order.ID, d.Contract.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = f.base.auth.service.SystemTransaction(ctx, func(tx *ent.Tx) error {
+		return walletledger.Credit(ctx, tx, buyer.User.ID, "topup", "fixture", preview.ShortfallMinor, time.Now())
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if preview, err = f.store.PreviewWalletFunding(ctx, buyer, d.Order.ID, d.Contract.ID); err != nil || !preview.Sufficient {
+		t.Fatal("funded wallet", preview, err)
+	}
+	input := payments.StartInput{Wallet: true, FundingToken: preview.FundingToken, ContractID: d.Contract.ID, PolicyID: settings.Published.ID, AcceptPolicy: true}
 	raw, err := json.Marshal(input)
 	if err != nil {
 		t.Fatal(err)

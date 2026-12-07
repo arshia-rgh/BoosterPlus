@@ -11,8 +11,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/santhosh-tekuri/jsonschema/v6"
-
 	"github.com/arshia-rgh/BoosterPlus/backend/api"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/authmessage"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/httpapi"
@@ -20,7 +18,10 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/jobs"
 )
 
-func TestManualPayoutHTTPOwnerCSRFStrictInputAndContract(t *testing.T) {
+// WALLET221 (3 November 2026) retired the manual seller payout route: sale
+// proceeds are credited to the seller's wallet. A fully authorized owner request
+// must find no route, and the obligation must stay unchanged.
+func TestManualPayoutHTTPRouteStaysRetired(t *testing.T) {
 	f := resaleDB(t, "buy_first")
 	row := manualObligation(t, f, true)
 	owner := manualHTTPOwner(t, f)
@@ -42,62 +43,36 @@ func TestManualPayoutHTTPOwnerCSRFStrictInputAndContract(t *testing.T) {
 	if err := response.Body.Close(); err != nil {
 		t.Fatal(err)
 	}
-	call := func(body, origin, csrf string, authenticated bool) *httptest.ResponseRecorder {
-		request := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/v1/admin/payouts/"+row.ID+"/manual", strings.NewReader(body))
-		if authenticated {
-			request.AddCookie(cookie)
-			for _, c := range cookies {
-				request.AddCookie(c)
-			}
-		}
-		request.Header.Set("Content-Type", "application/json")
-		request.Header.Set("Origin", origin)
-		request.Header.Set("X-Csrf-Token", csrf)
-		recorder := httptest.NewRecorder()
-		handler.ServeHTTP(recorder, request)
-		return recorder
-	}
 	input, err := json.Marshal(manualInput(f, row))
 	if err != nil {
 		t.Fatal(err)
 	}
-	body := string(input)
-	for _, c := range []struct {
-		body, origin, csrf string
-		auth               bool
-		want               int
-	}{
-		{body, "http://localhost", session.CSRF, false, http.StatusForbidden},
-		{body, "https://evil.test", session.CSRF, true, http.StatusForbidden},
-		{body, "http://localhost", "", true, http.StatusForbidden},
-		{body + body, "http://localhost", session.CSRF, true, http.StatusUnprocessableEntity},
-		{strings.TrimSuffix(body, "}") + `,"send":true}`, "http://localhost", session.CSRF, true, http.StatusUnprocessableEntity},
-	} {
-		if got := call(c.body, c.origin, c.csrf, c.auth); got.Code != c.want {
-			t.Fatalf("HTTP boundary: want %d got %d", c.want, got.Code)
+	post := func(action, body string) int {
+		request := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/v1/admin/payouts/"+row.ID+"/"+action, strings.NewReader(body))
+		request.AddCookie(cookie)
+		for _, c := range cookies {
+			request.AddCookie(c)
 		}
+		request.Header.Set("Content-Type", "application/json")
+		request.Header.Set("Origin", "http://localhost")
+		request.Header.Set("X-Csrf-Token", session.CSRF)
+		recorder := httptest.NewRecorder()
+		handler.ServeHTTP(recorder, request)
+		return recorder.Code
 	}
-	got := call(body, "http://localhost", session.CSRF, true)
-	if got.Code != http.StatusOK || got.Header().Get("Cache-Control") != "no-store" {
-		t.Fatal("manual record HTTP", got.Code, got.Body.String())
+	// The live sibling route answers, so the 404 below is not an unmounted router.
+	if code := post("approve", `{}`); code == http.StatusNotFound {
+		t.Fatal("payout routes are not mounted")
 	}
-	var contract, decoded any
-	if err = json.Unmarshal(api.Contract, &contract); err != nil {
-		t.Fatal(err)
+	if code := post("manual", string(input)); code != http.StatusNotFound {
+		t.Fatal("retired manual payout route answered", code)
 	}
-	if err = json.Unmarshal(got.Body.Bytes(), &decoded); err != nil {
-		t.Fatal(err)
+	if strings.Contains(string(api.Contract), "/api/v1/admin/payouts/{id}/manual") {
+		t.Fatal("API contract still publishes a manual payout route")
 	}
-	compiler := jsonschema.NewCompiler()
-	if err = compiler.AddResource("contract.json", contract); err != nil {
-		t.Fatal(err)
-	}
-	schema, err := compiler.Compile("contract.json#/components/schemas/RefundTransfer")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err = schema.Validate(decoded); err != nil {
-		t.Fatal(err)
+	rows, err := f.store.SellerPayouts(t.Context(), f.base.other, f.offer.SubmissionID, false)
+	if err != nil || len(rows) != 1 || rows[0].Version != row.Version || rows[0].State != row.State {
+		t.Fatal("retired route changed the payout obligation", err)
 	}
 }
 

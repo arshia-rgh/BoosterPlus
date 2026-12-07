@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -25,6 +26,17 @@ import (
 func couponPolicy() catalog.CouponDefinition {
 	now := time.Now()
 	return catalog.CouponDefinition{Code: "SAVE50", Name: "Synthetic test discount", Enabled: true, Kind: "percentage", Value: "50", Currency: "USD", StartsAt: now.Add(-time.Hour), EndsAt: now.Add(time.Hour), MinimumSubtotal: "0", GlobalLimit: 3, CustomerLimit: 1, Categories: []string{"boosting"}}
+}
+
+// pricedAboveMinimum gives the boost an exact 1000.5 subtotal, so a 50% coupon
+// lands above the USD 1.00 minimum and shows whether rounding comes after it.
+func pricedAboveMinimum(c catalog.Configuration) catalog.Configuration {
+	pricing := *c.Services[0].Pricing
+	pricing.BaseMinor = "1000.5"
+	pricing.Cases = []catalog.PriceCase{{Key: "solo", Answers: catalog.Answers{"mode": json.RawMessage(`"solo"`)}, Outcome: "estimated", AmountMinor: "1001"}}
+	c.Services = slices.Clone(c.Services)
+	c.Services[0].Pricing = &pricing
+	return c
 }
 func couponGame(t *testing.T, store *catalog.Store, p *identity.Principal) catalog.Draft {
 	t.Helper()
@@ -56,6 +68,13 @@ func TestCouponPoliciesClaimsAndAtomicity(t *testing.T) {
 		}
 	}
 	d := couponGame(t, store, p)
+	d, err := store.Mutate(ctx, p, d.ID, "save", catalog.Change{Revision: d.Revision, Configuration: pricedAboveMinimum(d.Configuration)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d, err = store.Mutate(ctx, p, d.ID, "publish", catalog.Change{Revision: d.Revision}); err != nil {
+		t.Fatal(err)
+	}
 	policy := couponPolicy()
 	view, err := store.SaveCoupon(ctx, p, "", 0, policy)
 	if err != nil {
@@ -66,7 +85,8 @@ func TestCouponPoliciesClaimsAndAtomicity(t *testing.T) {
 	}
 	input := catalog.CouponCheck{ReleaseID: d.CurrentRelease, Service: "boost", Code: " save50 ", Answers: catalog.Answers{"mode": json.RawMessage(`"solo"`)}}
 	result, err := store.CheckCoupon(ctx, buyer, d.Slug, input)
-	if err != nil || result.AmountMinor != "50" || result.Discount == nil || result.Discount.AmountMinor != "51" {
+	// 50% of the exact 1000.5 is 500.25, rounded to 500; the shown 1001 saves 501.
+	if err != nil || result.AmountMinor != "500" || result.Discount == nil || result.Discount.AmountMinor != "501" {
 		t.Fatal("discount rounded before calculation", result, err)
 	}
 	if count, countErr := f.client.CouponClaim.Query().Count(ctx); countErr != nil || count != 0 {
@@ -202,7 +222,8 @@ func TestCouponHTTPAndAbuseLimits(t *testing.T) {
 	if res := call("/api/v1/admin/catalog/coupons", `{}`, "http://localhost"); res.Code != 403 {
 		t.Fatal("anonymous administration", res.Code)
 	}
-	if res := call(endpoint, body, "http://localhost"); res.Code != 200 || !strings.Contains(res.Body.String(), `"amount_minor":"50"`) {
+	// The shared 100.5 subtotal at 50% stops at the USD 1.00 minimum.
+	if res := call(endpoint, body, "http://localhost"); res.Code != 200 || !strings.Contains(res.Body.String(), `"amount_minor":"100"`) {
 		t.Fatal(res.Code, res.Body.String())
 	}
 	for _, bad := range []string{strings.Replace(body, d.CurrentRelease, "stale", 1), strings.Replace(body, `"code"`, `"amount_minor"`, 1), strings.Replace(body, `"SAVE50"`, `"UNKNOWN"`, 1), strings.Repeat("x", 262145)} {

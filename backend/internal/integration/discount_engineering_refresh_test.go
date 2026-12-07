@@ -664,8 +664,9 @@ func TestDiscountRefreshSupplierFreshCostIsPersistedFloor(t *testing.T) {
 	base.admin = base.auth.principalFromSession(t, base.admin)
 	rule := startDiscount(t, base, base.admin, discountRule(base, "Supplier floor", 90, discounts.ScopeCategory, func(d *discounts.Definition) { d.Category = discounts.CategoryShop }))
 	public, err := f.shop.Published(ctx, base.game.Slug, f.product.ID)
-	if err != nil || public.From == nil || public.From.AmountMinor != "123" {
-		t.Fatal("the published display uses its known original supplier cost:", err)
+	// 90% off 1234 leaves 123.4; whole-cent rounding may not exceed the 90% maximum (FAZER209).
+	if err != nil || public.From == nil || public.From.AmountMinor != "124" {
+		t.Fatal("the published display must stop at the 90% maximum above its supplier cost:", public.From, err)
 	}
 	// The fresh provider quote raises the cost from 1.005 to 9.9991 USD.
 	// Its ceil-to-cent floor is exactly USD 10.00, above the 90% result.

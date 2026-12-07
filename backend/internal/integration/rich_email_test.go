@@ -39,7 +39,7 @@ func TestRichEmailIdentityPresentationSurvivesEncryptedQueue(t *testing.T) {
 		t.Fatal("verification code presentation or encrypted privacy boundary changed")
 	}
 	html, err := emailtemplate.Render(message.Subject, message.Body, message.View)
-	if err != nil || strings.Count(html, message.View.Code) != 1 || !strings.Contains(html, "customer portal login") {
+	if err != nil || strings.Count(html, message.View.Code) != 1 || !strings.Contains(html, "to sign in in the customer portal") {
 		t.Fatal("incorrect verification markup", err)
 	}
 	row, err = f.client.AuthMessage.Get(ctx, row.ID)
