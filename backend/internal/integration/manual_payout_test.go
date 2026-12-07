@@ -163,7 +163,7 @@ func TestManualPayoutExactTermsAuthorizationAndIdempotentCompletion(t *testing.T
 	if err = database.Ready(ctx, f.base.auth.db); err != nil {
 		t.Fatal("schema42 readiness", err)
 	}
-	// Later reversible migrations must not hide the schema42 forward-only fence.
+	// Rollback from the current schema is refused; TestEachForwardOnlyFenceRefusesItsOwnStep checks the schema42 fence itself.
 	if err = runner(t, f.base.auth.db).Down(ctx, database.SchemaVersion-41); err == nil {
 		t.Fatal("manual financial receipts allowed destructive rollback")
 	}

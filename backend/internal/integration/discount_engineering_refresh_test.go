@@ -50,15 +50,16 @@ func TestDiscountRefreshRollbackGuardsUnacceptedPromises(t *testing.T) {
 			db := testDB(t)
 			r := runner(t, db)
 			ctx := t.Context()
-			if err := r.Apply(ctx, 0); err != nil {
+			// Schema 51 is the newest reversible version; 52 onward are forward-only.
+			if err := r.Apply(ctx, 51); err != nil {
 				t.Fatal(err)
 			}
 			executeSQL(t, db, tc.seed)
-			if err := r.Down(ctx, 1); err == nil || !strings.Contains(err.Error(), "forward-only") {
+			if err := r.Down(ctx, 1); err == nil || !strings.Contains(err.Error(), "discounted contracts and approved seller discounts are forward-only") {
 				t.Fatal("an unaccepted discount promise must prevent rollback:", err)
 			}
-			if err := database.Ready(ctx, db); err != nil {
-				t.Fatal("a refused rollback must leave migration readiness intact:", err)
+			if err := r.Verify(ctx); err != nil {
+				t.Fatal("a refused rollback must leave the migration journal intact:", err)
 			}
 			executeSQL(t, db, "DELETE FROM "+tc.table)
 			if err := r.Down(ctx, 1); err != nil {

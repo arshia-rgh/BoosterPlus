@@ -398,3 +398,158 @@ func TestSQLIsFrozenAfterValidation(t *testing.T) {
 		t.Fatal(verifyErr)
 	}
 }
+
+// journalSnapshot captures every journal and version-log row, timestamps included.
+func journalSnapshot(t *testing.T, db *sql.DB) string {
+	t.Helper()
+	var journal, versions string
+	if err := db.QueryRowContext(t.Context(), "SELECT IFNULL(GROUP_CONCAT(CONCAT_WS('|',version,state,started_at,IFNULL(finished_at,'-')) ORDER BY version SEPARATOR ';'),'') FROM schema_migration_journal").Scan(&journal); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRowContext(t.Context(), "SELECT IFNULL(GROUP_CONCAT(CONCAT_WS('|',id,version_id,is_applied) ORDER BY id SEPARATOR ';'),'') FROM goose_db_version").Scan(&versions); err != nil {
+		t.Fatal(err)
+	}
+	return journal + "\n" + versions
+}
+
+func TestForwardOnlyRollbackIsRefusedBeforeTheJournalWrite(t *testing.T) {
+	db := testDB(t)
+	r := runner(t, db)
+	ctx := t.Context()
+	if err := r.Apply(ctx, 0); err != nil {
+		t.Fatal(err)
+	}
+	before := journalSnapshot(t, db)
+	// One step, the whole marked range, and a range that would otherwise reach the schema 51 check.
+	for _, steps := range []int{1, database.SchemaVersion - 51, database.SchemaVersion - 50} {
+		if err := r.Down(ctx, steps); err == nil || !strings.Contains(err.Error(), "forward-only") || !strings.Contains(err.Error(), r.Files()[database.SchemaVersion-1].Name) {
+			t.Fatalf("down %d must be refused in Go by the newest marked migration: %v", steps, err)
+		}
+		if journalSnapshot(t, db) != before {
+			t.Fatalf("down %d changed the journal or version log", steps)
+		}
+	}
+	if err := r.Apply(ctx, 0); err != nil {
+		t.Fatal("migrate up after a refused rollback:", err)
+	}
+	if err := database.Ready(ctx, db); err != nil {
+		t.Fatal("a refused rollback must keep startup readiness:", err)
+	}
+}
+
+func TestRejectedFirstDownStatementRestoresTheJournal(t *testing.T) {
+	const up = "-- +goose NO TRANSACTION\n-- +goose Up\nCREATE TABLE guarded(id INT PRIMARY KEY);\nINSERT INTO guarded VALUES (1);\n-- +goose Down\n"
+	t.Run("guard rejected before any change", func(t *testing.T) {
+		db := testDB(t)
+		r, err := migrate.New(db, fstest.MapFS{"000001_guarded.sql": {Data: []byte(up + "INSERT INTO guarded VALUES (1);\nDROP TABLE guarded;\n")}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := r.Apply(t.Context(), 0); err != nil {
+			t.Fatal(err)
+		}
+		before := journalSnapshot(t, db)
+		if err := r.Down(t.Context(), 1); err == nil || !strings.Contains(err.Error(), "journal row was restored") {
+			t.Fatal("the rejected guard must fail the rollback and restore the journal:", err)
+		}
+		if journalSnapshot(t, db) != before {
+			t.Fatal("a rejected first statement must leave the journal unchanged")
+		}
+		if err := r.Verify(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+	})
+	t.Run("NOT NULL change refused over NULL rows", func(t *testing.T) {
+		db := testDB(t)
+		r, err := migrate.New(db, fstest.MapFS{"000001_nullable.sql": {Data: []byte("-- +goose NO TRANSACTION\n-- +goose Up\nCREATE TABLE nullable(id INT PRIMARY KEY, owner VARCHAR(36) NULL);\nINSERT INTO nullable VALUES (1, NULL);\n-- +goose Down\nALTER TABLE nullable MODIFY COLUMN owner VARCHAR(36) NOT NULL;\nDROP TABLE nullable;\n")}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := r.Apply(t.Context(), 0); err != nil {
+			t.Fatal(err)
+		}
+		before := journalSnapshot(t, db)
+		if err := r.Down(t.Context(), 1); err == nil || !strings.Contains(err.Error(), "journal row was restored") {
+			t.Fatal("a refused NOT NULL change must restore the journal:", err)
+		}
+		if journalSnapshot(t, db) != before || !schemaHas(t, db, "nullable", "owner") {
+			t.Fatal("a refused NOT NULL change must leave the journal and schema unchanged")
+		}
+	})
+	t.Run("failure after DDL stays interrupted", func(t *testing.T) {
+		db := testDB(t)
+		r, err := migrate.New(db, fstest.MapFS{"000001_guarded.sql": {Data: []byte(up + "CREATE TABLE ran_first(id INT);\nINSERT INTO guarded VALUES (1);\n")}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := r.Apply(t.Context(), 0); err != nil {
+			t.Fatal(err)
+		}
+		if err := r.Down(t.Context(), 1); err == nil || !strings.Contains(err.Error(), "interrupted") {
+			t.Fatal("a failure after DDL must report an interrupted migration:", err)
+		}
+		if _, err := r.Status(t.Context()); !errors.Is(err, migrate.ErrDrift) {
+			t.Fatal("a failure after DDL must keep the row running for manual recovery:", err)
+		}
+	})
+}
+
+// schemaHas reports whether the test schema has the table, or the column when one is named.
+func schemaHas(t *testing.T, db *sql.DB, table, column string) bool {
+	t.Helper()
+	query, args := "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=?", []any{table}
+	if column != "" {
+		query, args = "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name=? AND column_name=?", []any{table, column}
+	}
+	var count int
+	if err := db.QueryRowContext(t.Context(), query, args...).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	return count > 0
+}
+
+func TestEachForwardOnlyFenceRefusesItsOwnStep(t *testing.T) {
+	db := testDB(t)
+	r := runner(t, db)
+	ctx := t.Context()
+	type fence struct {
+		version int64
+		reason  string
+	}
+	fences := []fence{
+		{41, "identity namespaces are forward-only"},
+		{42, "manual payout receipts are forward-only"},
+		{43, "private chat form replies are forward-only"},
+		{45, "000045_supplier_purchases.sql is forward-only"},
+		{46, "000046_supplier_merchant_binding.sql is forward-only"},
+		{47, "000047_supplier_shop_checkout.sql is forward-only"},
+	}
+	for _, file := range r.Files()[51:] {
+		fences = append(fences, fence{file.Version, file.Name + " is forward-only"})
+	}
+	for _, fence := range fences {
+		if fence.version == 52 {
+			// From the newest reversible version, a range crossing an inner marked version is refused whole.
+			if err := r.Apply(ctx, 51); err != nil {
+				t.Fatal(err)
+			}
+			before := journalSnapshot(t, db)
+			if err := r.Down(ctx, 51-44); err == nil || !strings.Contains(err.Error(), "000047_supplier_shop_checkout.sql is forward-only") {
+				t.Fatal("a rollback from schema51 across schema47 must be refused:", err)
+			}
+			if journalSnapshot(t, db) != before {
+				t.Fatal("the schema51-to-44 refusal changed the journal")
+			}
+		}
+		if err := r.Apply(ctx, fence.version); err != nil {
+			t.Fatal(err)
+		}
+		before := journalSnapshot(t, db)
+		if err := r.Down(ctx, 1); err == nil || !strings.Contains(err.Error(), fence.reason) {
+			t.Fatalf("schema%d must refuse its own rollback: %v", fence.version, err)
+		}
+		if journalSnapshot(t, db) != before {
+			t.Fatalf("the schema%d refusal changed the journal", fence.version)
+		}
+	}
+}

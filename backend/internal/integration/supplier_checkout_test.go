@@ -393,7 +393,7 @@ func TestSupplierCheckoutMigratedStartupAndForwardOnly(t *testing.T) {
 	if e := database.Ready(t.Context(), db); e != nil {
 		t.Fatal(e)
 	}
-	// Later reversible migrations must not hide the schema47 forward-only fence.
+	// Rollback from the current schema is refused; TestEachForwardOnlyFenceRefusesItsOwnStep checks the schema47 fence itself.
 	if e := m.Down(t.Context(), database.SchemaVersion-46); e == nil || !strings.Contains(e.Error(), "forward-only") {
 		t.Fatal("unsafe downgrade", e)
 	}

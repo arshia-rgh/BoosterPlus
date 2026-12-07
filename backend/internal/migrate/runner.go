@@ -7,10 +7,13 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log/slog"
+	"sync/atomic"
 	"time"
 
 	"github.com/go-sql-driver/mysql"
 	"github.com/pressly/goose/v3"
+	"github.com/pressly/goose/v3/database"
 )
 
 // ErrLocked requires operator investigation; migration locks never expire automatically.
@@ -21,10 +24,62 @@ var ErrDrift = errors.New("migration integrity failure")
 
 // Runner owns SQL migration execution. Never use it from server or worker startup.
 type Runner struct {
-	db     *sql.DB
-	source fs.FS
-	files  []File
+	db         *sql.DB
+	source     fs.FS
+	files      []File
+	statements statementCounter
+	versions   *versionLog
 }
+
+// versionLog records whether goose reached the version-log delete, which it does
+// only after every Down statement succeeded.
+type versionLog struct {
+	database.Store
+	tables  tableChecker
+	deleted atomic.Bool
+}
+
+// tableChecker is goose's optional native existence check, which embedding would hide.
+type tableChecker interface {
+	TableExists(ctx context.Context, db database.DBTxConn) (bool, error)
+}
+
+func newVersionLog() (*versionLog, error) {
+	store, err := database.NewStore(database.DialectMySQL, goose.DefaultTablename)
+	if err != nil {
+		return nil, fmt.Errorf("initialize migration version log: %w", err)
+	}
+	tables, ok := store.(tableChecker)
+	if !ok {
+		return nil, errors.New("migration version log lacks its table check")
+	}
+	return &versionLog{Store: store, tables: tables}, nil
+}
+
+func (v *versionLog) Delete(ctx context.Context, db database.DBTxConn, version int64) error {
+	v.deleted.Store(true)
+	return v.Store.Delete(ctx, db, version)
+}
+
+func (v *versionLog) TableExists(ctx context.Context, db database.DBTxConn) (bool, error) {
+	return v.tables.TableExists(ctx, db)
+}
+
+// statementCounter counts statements goose starts. It keeps no statement text.
+type statementCounter struct{ started atomic.Int64 }
+
+func (c *statementCounter) Enabled(context.Context, slog.Level) bool { return true }
+
+func (c *statementCounter) Handle(_ context.Context, record slog.Record) error {
+	if record.Message == "executing statement" {
+		c.started.Add(1)
+	}
+	return nil
+}
+
+func (c *statementCounter) WithAttrs([]slog.Attr) slog.Handler { return c }
+
+func (c *statementCounter) WithGroup(string) slog.Handler { return c }
 
 // Status reports the journal state without mutating the schema.
 type Status struct {
@@ -43,7 +98,11 @@ func New(db *sql.DB, source fs.FS) (*Runner, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Runner{db: db, source: frozen, files: files}, nil
+	versions, err := newVersionLog()
+	if err != nil {
+		return nil, err
+	}
+	return &Runner{db: db, source: frozen, files: files, versions: versions}, nil
 }
 
 // Files returns a copy of the migration manifest.
@@ -146,6 +205,12 @@ func (r *Runner) Down(ctx context.Context, steps int) error {
 		if int64(steps) > current {
 			return errors.New("rollback exceeds applied migrations")
 		}
+		// Refuse before any journal write or statement; 45-47 and 52+ carry the marker.
+		for version := current; version > current-int64(steps); version-- {
+			if file := r.files[version-1]; file.ForwardOnly != "" {
+				return fmt.Errorf("migration %s is forward-only (%s); rollback requires a separately verified pre-migration restore", file.Name, file.ForwardOnly)
+			}
+		}
 		if current >= 51 && current-int64(steps) < 51 {
 			var approved bool
 			// Older code would compare allocations with list amounts and the original
@@ -168,15 +233,6 @@ func (r *Runner) Down(ctx context.Context, steps int) error {
 			if owned {
 				return errors.New("PLAYORA-owned inventory is forward-only; rollback across schema 50 requires a separately verified pre-migration restore")
 			}
-		}
-		if current >= 47 && current-int64(steps) < 47 {
-			return errors.New("supplier checkout evidence is forward-only; rollback across schema 47 requires a separately verified pre-migration restore")
-		}
-		if current >= 46 && current-int64(steps) < 46 {
-			return errors.New("supplier merchant evidence is forward-only; rollback across schema 46 requires a separately verified pre-migration restore")
-		}
-		if current >= 45 && current-int64(steps) < 45 {
-			return errors.New("supplier purchase evidence is forward-only; rollback across schema 45 requires a separately verified pre-migration restore")
 		}
 		if current >= 43 && current-int64(steps) < 43 {
 			return errors.New("private chat form replies are forward-only; rollback across schema 43 requires a separately verified pre-migration restore")
@@ -218,7 +274,7 @@ func (r *Runner) exclusive(ctx context.Context, action func(*goose.Provider) err
 	if journalErr := r.bootstrapJournal(ctx); journalErr != nil {
 		return journalErr
 	}
-	provider, err := goose.NewProvider(goose.DialectMySQL, r.db, r.source, goose.WithDisableGlobalRegistry(true))
+	provider, err := goose.NewProvider(goose.DialectCustom, r.db, r.source, goose.WithStore(r.versions), goose.WithDisableGlobalRegistry(true), goose.WithVerbose(true), goose.WithSlog(slog.New(&r.statements)))
 	if err != nil {
 		return fmt.Errorf("initialize SQL migration provider: %w", err)
 	}
@@ -230,11 +286,35 @@ func (r *Runner) exclusive(ctx context.Context, action func(*goose.Provider) err
 
 func (r *Runner) applyOne(ctx context.Context, provider *goose.Provider, version int64, up bool) error {
 	file := r.files[version-1]
+	var startedAt time.Time
+	var finishedAt sql.NullTime
+	if !up {
+		if err := r.db.QueryRowContext(ctx, "SELECT started_at, finished_at FROM schema_migration_journal WHERE version=?", version).Scan(&startedAt, &finishedAt); err != nil {
+			return fmt.Errorf("read migration journal: %w", err)
+		}
+	}
 	_, err := r.db.ExecContext(ctx, `INSERT INTO schema_migration_journal (version, filename, checksum, state, started_at) VALUES (?, ?, ?, 'running', UTC_TIMESTAMP(6)) ON DUPLICATE KEY UPDATE state='running', started_at=UTC_TIMESTAMP(6), finished_at=NULL`, file.Version, file.Name, file.Checksum)
 	if err != nil {
 		return fmt.Errorf("record migration attempt: %w", err)
 	}
+	r.statements.started.Store(0)
+	r.versions.deleted.Store(false)
 	if _, applyErr := provider.ApplyVersion(ctx, version, up); applyErr != nil {
+		if !up && unchanged(applyErr, r.statements.started.Load(), r.versions.deleted.Load()) {
+			// The restore must survive the cancellation that may have caused the failure.
+			restore, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+			defer cancel()
+			result, restoreErr := r.db.ExecContext(restore, "UPDATE schema_migration_journal SET state='applied', started_at=?, finished_at=? WHERE version=? AND state='running'", startedAt, finishedAt, version)
+			if restoreErr == nil {
+				if rows, rowsErr := result.RowsAffected(); rowsErr != nil || rows != 1 {
+					restoreErr = errors.Join(errors.New("journal row was not the running attempt"), rowsErr)
+				}
+			}
+			if restoreErr != nil {
+				return errors.Join(fmt.Errorf("migration %s interrupted; inspect schema and journal before recovery: %w", file.Name, applyErr), fmt.Errorf("restore migration journal: %w", restoreErr))
+			}
+			return fmt.Errorf("rollback of %s refused before it changed anything; its journal row was restored (earlier steps of this command stay rolled back): %w", file.Name, applyErr)
+		}
 		return fmt.Errorf("migration %s interrupted; inspect schema and journal before recovery: %w", file.Name, applyErr)
 	}
 	state := "applied"
@@ -246,4 +326,39 @@ func (r *Runner) applyOne(ctx context.Context, provider *goose.Provider, version
 		return fmt.Errorf("finalize migration journal: %w", err)
 	}
 	return nil
+}
+
+// rejectedBeforeChange lists server errors that refuse a statement before it
+// changes anything. Interrupts (1317), timeouts and unknown errors are not here:
+// a killed session's TiDB DDL job may still finish.
+var rejectedBeforeChange = map[uint16]bool{
+	1048: true, // column cannot be null
+	1050: true, // table exists
+	1054: true, // unknown column
+	1060: true, // duplicate column
+	1061: true, // duplicate key name
+	1062: true, // duplicate entry
+	1064: true, // syntax error
+	1091: true, // cannot drop a missing column or key
+	1138: true, // invalid use of NULL
+	1265: true, // strict-mode truncation; TiDB's answer when NULL rows block a NOT NULL change (migration 050's first Down statement)
+	1146: true, // table does not exist
+	1451: true, // referenced row
+	1452: true, // missing referenced row
+	1644: true, // SIGNAL
+}
+
+// unchanged reports that a failed Down step changed nothing: goose failed before
+// its first statement, or the server refused that first statement outright. It
+// assumes one statement is atomic; Load refuses non-transactional BATCH DML.
+func unchanged(err error, started int64, deleted bool) bool {
+	if deleted {
+		return false
+	}
+	var partial *goose.PartialError
+	if !errors.As(err, &partial) {
+		return started == 0
+	}
+	var rejected *mysql.MySQLError
+	return started == 1 && errors.As(partial.Err, &rejected) && rejectedBeforeChange[rejected.Number]
 }
