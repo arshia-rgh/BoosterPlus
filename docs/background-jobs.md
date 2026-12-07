@@ -4,6 +4,19 @@ The worker polls a TiDB-backed queue. NATS is not needed for this topology. Busi
 
 Idempotency keys are unique, and reusing a key with a different kind or canonical JSON payload is rejected. JSON integers retain their original precision. Claims use conditional updates, random ownership tokens, a 30-second lease and a 10-second heartbeat. A failed handler retries with bounded exponential backoff, up to five attempts by default. An exhausted or abandoned final lease becomes a failed job. Handler panics become generic errors without logging their contents. Shutdown cancels work and leaves unacknowledged work available for lease recovery.
 
+## Lanes and concurrency
+
+There is still exactly one worker process. Inside it, `jobs.Run` runs four claim loops ("lanes", `jobs.Lanes`), so sign-in mail never waits behind a slow job (card #320):
+
+| Lane | Kinds | Order |
+| --- | --- | --- |
+| Mail | `identity.email`, then `activity.email` | sign-in codes first, then by due time |
+| General (three lanes) | every kind, mail included | by due time |
+
+Each lane claims one job at a time with the same fenced lease, so two lanes never hold the same job; a lane that fails stops the others, and shutdown returns only after every lane's handler has returned. Handlers of different jobs, including two jobs of the same kind, can now run at the same time. `media.video` is wrapped in `jobs.Serial`, so at most one video step runs at a time and worker memory stays where the single loop had it, under the 320 MiB soft limit. A due video step waits for that slot inside its claimed lane, so several queued video steps can hold general lanes for a while (never the mail lane).
+
+The worker's database pool follows `DATABASE_MAX_OPEN_CONNS` when it is set. Unset, it is `jobs.PoolSize` (24): three connections per lane (claim or handler, a nested read, the heartbeat) plus one per maintenance loop. Setting the variable for the API also sets it for the worker, which shares the backend env file; keep it at 24 or more, or a lease heartbeat can wait for a connection and cancel its own job. The worker still uses a smaller value as given and logs a warning at start; it does not raise it.
+
 Delivery is **at least once**. Ownership checks fence acknowledgement, renewal and failure updates. They cannot undo an external side effect that happened before a worker crashed. Handlers must use business/provider idempotency keys and honor cancellation; database effects must also use transactional business-state guards. Financial handlers use immutable attempts, provider evidence and reconciliation. A retry never supplies payment success.
 
 The initial `system.ping` handler demonstrates queue execution without making an external call. Use the runtime CLI in local Compose:

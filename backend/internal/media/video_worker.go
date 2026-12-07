@@ -14,8 +14,9 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/jobs"
 )
 
-// Step budgets keep each media.video job short: the single runner processes all
-// job kinds sequentially, so a step never blocks sign-in mail or payments long.
+// Step budgets keep each media.video job short so a step never holds a worker
+// lane long. Sign-in mail has its own lane; the worker runs one video step at
+// a time (jobs.Serial) to bound memory.
 const (
 	videoStepTimeout = 45 * time.Second
 	videoStepBudget  = 15 * time.Second

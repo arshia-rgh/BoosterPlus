@@ -49,10 +49,11 @@ func TestConfiguration(t *testing.T) {
 		if err != nil {
 			continue
 		}
-		for raw, want := range map[string]int{"": 10, "30": 30, "0": 0, "201": 0, "many": 0} {
+		// -1 marks a rejected value; 0 (unset) leaves each process its default.
+		for raw, want := range map[string]int{"": 0, "30": 30, "0": -1, "201": -1, "many": -1} {
 			values["DATABASE_MAX_OPEN_CONNS"] = raw
 			sized, sizeErr := config.Load(func(key string) string { return values[key] })
-			if (sizeErr == nil) != (want > 0) || sized.DatabaseMaxConns != want {
+			if (sizeErr == nil) != (want >= 0) || sized.DatabaseMaxConns != max(want, 0) {
 				t.Errorf("pool size %q: got %d, %v", raw, sized.DatabaseMaxConns, sizeErr)
 			}
 		}

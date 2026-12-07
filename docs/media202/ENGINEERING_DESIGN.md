@@ -263,7 +263,7 @@ Server qualification against real clamd: (a) a clean synthetic MP4 passes; (b) E
 
 Register `handlers["media.video"]` in `cmd/worker/main.go`; add `media.video` to `operations.supportedKind`; add metric `media_video_oldest_seconds` (queued rows) beside `media_scan_oldest_seconds`.
 
-The single job runner processes all job kinds sequentially, so a long video job would delay sign-in emails and payment reconciliation. The handler therefore runs **one bounded step per job** and enqueues its continuation in the same transaction as its progress. The continuation's `available_at=now` places it behind other ready jobs.
+The job runner originally processed all job kinds sequentially, so a long video job would delay sign-in emails and payment reconciliation. Since card #320 the worker runs several lanes, sign-in mail has its own, and video steps run one at a time (`jobs.Serial`); short steps still keep a general lane free. The handler therefore runs **one bounded step per job** and enqueues its continuation in the same transaction as its progress. The continuation's `available_at=now` places it behind other ready jobs.
 
 Each invocation:
 

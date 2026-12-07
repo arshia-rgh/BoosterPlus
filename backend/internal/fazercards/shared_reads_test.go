@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -111,5 +112,29 @@ func TestMissingProductIsUnavailableNotAFailedCheck(t *testing.T) {
 	quote, err := client.QuoteOffer(t.Context(), reviewed, "86", "1")
 	if !errors.Is(err, suppliers.ErrUnavailable) || quote.Connection != suppliers.FazerProduction || quote.MerchantID != client.MerchantID() || quote.Product.ID != reviewed.ID || quote.Offer.ID != "86" || quote.Offer.Available {
 		t.Fatal("missing product was not reported as this exact offer being unavailable", quote, err)
+	}
+}
+
+// Worker lanes run supplier jobs side by side (card #320); the shared read
+// cache must stay race-free and give correct quotes under concurrent use. It
+// does not coalesce simultaneous misses, so the read count is only bounded.
+func TestConcurrentBackgroundQuotesAreRaceFree(t *testing.T) {
+	reviewed := reviewedQuoteFixture(t, topupQuoteBody, TopUp)
+	var fail atomic.Bool
+	client, accounts, _ := countingQuoteClient(t, &fail)
+	now := time.Date(2026, time.October, 31, 6, 0, 0, 0, time.UTC)
+	client.now = func() time.Time { return now }
+	shared := suppliers.WithSharedObservation(t.Context())
+	var quotes sync.WaitGroup
+	for range 8 {
+		quotes.Go(func() {
+			if quote, err := client.QuoteOffer(shared, reviewed, "86", "1"); err != nil || quote.TotalCost != "1.2345" {
+				t.Error("concurrent quote", err)
+			}
+		})
+	}
+	quotes.Wait()
+	if accounts.Load() < 1 || accounts.Load() > 8 {
+		t.Fatal("unexpected account reads", accounts.Load())
 	}
 }
