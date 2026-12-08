@@ -26,7 +26,8 @@ The earlier “no new generation” note describes the initial atlas only. The n
 
 | File | Identity and source |
 | --- | --- |
-| `game-mlbb.png` | Generated Miya / Mobile Legends fan illustration; [prompt record](GAME_ART_PROMPTS.md) |
+| [`miya-wallpaper-1920x1080.jpg`](../brand/playora/game-art/mobile-legends/) (game art kit master) | Miya desktop wallpaper, Moonton's official hero Wallpaper gallery (1920 × 1080, sha256 `52ffa419…bc3bb`); [source page](https://www.mobilelegends.com/hero/detail?channelid=3309114&heroid=1). Replaced the generated picture on 8 December 2026 (card #476): cropped to 3:2 at x 300–1920, which also removes the corner logo. The hub banner and the Games-menu thumbnails are cut from the same file ([Asset 3 handover](../brand/playora/redesign-assets-2026-11-15/03-game-thumbnail/HANDOVER.md)) |
+| `game-mlbb.png` | Superseded (card #476). Generated Miya / Mobile Legends fan illustration; [prompt record](GAME_ART_PROMPTS.md) |
 | `game-wow.jpg` | World of Warcraft publisher homepage masthead, troll/temple scene; [source page](https://worldofwarcraft.blizzard.com/en-us/) |
 | `game-lol.jpg` | Ahri splash, Riot Data Dragon; [source page](https://www.leagueoflegends.com/en-us/champions/ahri/) |
 | `game-valorant.png` | Jett agent banner; [source page](https://playvalorant.com/en-us/agents/jett/) |
