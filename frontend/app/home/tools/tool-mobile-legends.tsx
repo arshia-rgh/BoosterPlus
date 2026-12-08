@@ -1,18 +1,34 @@
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
-import { Link } from "../portal-router";
-import { useI18n } from "../i18n/provider";
-import { climbState } from "../catalog/rank-goal-fields";
-import { RankEmblem, rankArtwork, rankFamilies } from "../catalog/rank-emblem";
-import { MedallionSlot } from "../catalog/medallion-slot";
-import { hasPortal, HomePortal } from "./portal";
+import { Link } from "../../portal-router";
+import { useI18n } from "../../i18n/provider";
+import { climbState } from "../../catalog/rank-goal-fields";
+import {
+  RankEmblem,
+  rankArtwork,
+  rankFamilies,
+} from "../../catalog/rank-emblem";
+import { MedallionSlot } from "../../catalog/medallion-slot";
+import { hasPortal, HomePortal } from "../portal";
 import RankLadder, {
   ladderCheck,
   type LadderSide,
-} from "../catalog/rank-ladder";
-import { useMotionReduced } from "../ui/reduced-motion";
-import type { Configuration } from "../catalog/model";
-import { boostingPath } from "../catalog/boost-urls";
-import type { ClimbChoice, HeroClimb } from "./hero-climb";
+} from "../../catalog/rank-ladder";
+import { useMotionReduced } from "../../ui/reduced-motion";
+import type { Configuration } from "../../catalog/model";
+import { boostingPath } from "../../catalog/boost-urls";
+import type { ClimbChoice, HeroClimb } from "../hero-climb";
+import { BoostLink, type ToolProps } from "../slot";
+
+/**
+ * Mobile Legends' homepage tool (card #456): the climb, moved here unchanged
+ * from home/hero-ladder.tsx so it loads as its own chunk. It draws the
+ * game's aperture itself, the floating plate. Without a climb (no rank
+ * progression published) the primary is the boosting page.
+ */
+export default function MobileLegendsTool({ climb, game }: ToolProps) {
+  return climb ? <HeroLadder climb={climb} /> : <BoostLink slug={game.slug} />;
+}
+export const ownsAperture = true;
 
 /**
  * The home hero's climb (BT-05, R-032, taste C-1; hero option C, agreed by
@@ -54,6 +70,7 @@ export function HeroLadder({ climb }: { climb: HeroClimb }) {
   const goal = { key: state.goal.key, stars: undefined };
   const check = ladderCheck(state.options, current, goal, false, state.unit, t);
   const choice: ClimbChoice = {
+    service: service.key,
     answers: {
       ...(ranks.from ? { [rule.from]: ranks.from } : {}),
       ...(ranks.to ? { [rule.to]: ranks.to } : {}),

@@ -353,3 +353,36 @@ it("puts paused games on their own plain line, never with the not-open games (ca
     "Paused:",
   );
 });
+
+it("on home, links only the selected game's active services, and none without a game (card #456)", () => {
+  const ui = render(
+    <MemoryRouter initialEntries={["/"]}>
+      <SiteHeader
+        games={[mlbb, { ...dota, live: true, services: ["accounts"] }]}
+        homeGame={{ slug: "dota-2", services: ["accounts"] }}
+      />
+      <SiteFooter games={[mlbb]} />
+    </MemoryRouter>,
+  );
+  const nav = screen.getByRole("navigation", { name: "Main navigation" });
+  expect(
+    within(nav)
+      .getAllByRole("link")
+      .map((link) => [link.textContent, link.getAttribute("href")]),
+  ).toEqual([["Accounts", "/games/dota-2/accounts"]]);
+  // The footer says whose marks the game names are (#373).
+  expect(screen.getByRole("contentinfo")).toHaveTextContent(
+    "Game names and marks belong to their owners.",
+  );
+  ui.unmount();
+  render(
+    <MemoryRouter initialEntries={["/"]}>
+      <SiteHeader games={[mlbb]} homeGame={null} />
+    </MemoryRouter>,
+  );
+  expect(
+    within(
+      screen.getByRole("navigation", { name: "Main navigation" }),
+    ).queryAllByRole("link"),
+  ).toEqual([]);
+});

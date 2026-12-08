@@ -527,7 +527,8 @@
   },
   "climbChoice": {
     "filledExample": "我们已填入示例路线：从{{from}}到{{to}}。您可以在下方修改任何内容。",
-    "filled": "我们已填入从{{from}}到{{to}}。您可以在下方修改任何内容。"
+    "filled": "我们已填入从{{from}}到{{to}}。您可以在下方修改任何内容。",
+    "filledChoices": "我们已填入您在首页的选择。您可以在下方修改任何内容。"
   },
   "gameState": {
     "paused": "已暂停",

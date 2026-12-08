@@ -22,6 +22,19 @@ for (const [pattern, limit, label] of [
   if (size > limit) throw new Error(`${label}: ${size} bytes exceeds ${limit}`);
   console.log(`${label}: ${size}/${limit} bytes`);
 }
+// Card #456 (O1(f)): each game's homepage tool is its own chunk, never
+// home-*. Generic ceilings, with per-file overrides measured per game card.
+// tool-mobile-legends measured 3,027 bytes at card #456: no override.
+const toolOverrides = new Map(/** @type {[string, number][]} */ ([]));
+for (const name of files.filter((file) => /^tool-.*\.(js|css)$/.test(file))) {
+  const stem = name.replace(/-[\w-]{8}\.(js|css)$/, "");
+  const css = name.endsWith(".css");
+  const limit = toolOverrides.get(stem) ?? (css ? 2 : 4) * 1024;
+  const size = gzipSync(await readFile(new URL(name, assets))).byteLength;
+  if (size > limit)
+    throw new Error(`Homepage tool ${name}: ${size} bytes exceeds ${limit}`);
+  console.log(`Homepage tool ${name} (gzip): ${size}/${limit} bytes`);
+}
 // The World depth island (D4) is superseded by the shared scene stage
 // (threejs-experience-spec §17.1): its hook is removed, so no island chunk is
 // built. Scene chunks, posters and textures are checked by

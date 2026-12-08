@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter, createMemoryRouter, RouterProvider } from "react-router";
+import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import Home, { meta as homeMeta, loader as homeLoader } from "./home";
 import Games, { meta as gamesMeta } from "./games";
@@ -18,9 +18,9 @@ afterEach(() => {
 describe("prelaunch catalog", () => {
   it("provides a real game navigation link without offering unavailable checkout", () => {
     render(
-      <MemoryRouter>
-        <Home />
-      </MemoryRouter>,
+      <RouterProvider
+        router={createMemoryRouter([{ path: "/", element: <Home /> }])}
+      />,
     );
     expect(
       screen.getByRole("link", { name: /See all games/i }),
@@ -74,13 +74,22 @@ it("loads published homepage content through the server boundary", async () => {
       ),
     ),
   );
-  expect((await homeLoader()).start_rank).toBe("Warrior");
+  expect(
+    (await homeLoader({ request: new Request("https://playoragames.com/") }))
+      .start_rank,
+  ).toBe("Warrior");
 });
 
 it("renders homepage share metadata only with configured public origin", async () => {
   vi.stubEnv("PUBLIC_SITE_ORIGIN", "https://playora.example");
   try {
-    expect(homeMeta({ loaderData: await homeLoader() })).toContainEqual({
+    expect(
+      homeMeta({
+        loaderData: await homeLoader({
+          request: new Request("https://playoragames.com/"),
+        }),
+      }),
+    ).toContainEqual({
       property: "og:url",
       content: "https://playora.example/",
     });

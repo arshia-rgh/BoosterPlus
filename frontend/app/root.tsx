@@ -21,7 +21,7 @@ import type { ReactNode } from "react";
 import "./ui/base.css";
 import "./ui/controls.css";
 import "./styles.css";
-import { SiteFooter, SiteHeader } from "./ui/site-chrome";
+import { SiteFooter, SiteHeader, type HomeGame } from "./ui/site-chrome";
 import { RouteFocus } from "./ui/route-focus";
 import { ToastRegion } from "./ui/primitives/toast";
 import { NavigationProgress } from "./ui/navigation-progress";
@@ -76,9 +76,10 @@ export function Layout({ children }: { children: ReactNode }) {
   useHeldRootData(data);
   const locale = data?.locale ?? "en";
   const t = createTranslator(locale, data?.resources);
-  const home = useRouteLoaderData<{ shareOrigin: string | null }>(
-    "routes/home",
-  );
+  const home = useRouteLoaderData<{
+    shareOrigin: string | null;
+    homeGame?: HomeGame | null;
+  }>("routes/home");
   const workspace = useMatches().some(
     (match) => match.id === "routes/workspace",
   );
@@ -142,7 +143,10 @@ export function Layout({ children }: { children: ReactNode }) {
                   </a>
                   <MotionRoot />
                   <RouteFocus />
-                  <SiteHeader games={data?.navigation} />
+                  <SiteHeader
+                    games={data?.navigation}
+                    homeGame={home ? (home.homeGame ?? null) : undefined}
+                  />
                   {children}
                   {/* BT-10a (H-BT10a-1): no scene preference; the motion
                       setting lives on the preferences pages. */}

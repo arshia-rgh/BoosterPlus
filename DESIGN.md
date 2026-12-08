@@ -241,8 +241,8 @@ Voice: plain sentence-case English. Headings name things ("Mobile Legends accoun
 3. **The product is the picture.** No generated scenery, characters or backdrops anywhere (R-001), with one exception: the homepage portal's owner-supplied picture (§15.10). Game art appears only through a portal, and only in the two places of §1.1. Words never sit on art, with one exception: the NewsCard overlay for articles with a cover (D5).
 4. **Tone, not shadow.** Surfaces separate by the surface ladder and the World bands. Exactly one shadow exists, for floating layers. The homepage plate's own ground shadow and lights are the one exception (§15.12).
 5. **Motion explains change.** No ambient loops, no scroll-reveal, no text motion, no entrance on hero text (R-033). The authored motions are listed in §10.3. Nothing moves near money. The homepage plate leans toward a mouse pointer that is over it (§15.12).
-6. **One pattern per job.** One ladder, one stepper, one consent, one filter bar, one pager, one money formatter, one date formatter, one dialog, one tile language.
-7. **Honest emptiness.** Empty and unavailable content takes the least space possible; absent sections are removed, not filled.
+6. **One pattern per job.** One ladder, one stepper, one consent, one filter bar, one pager, one money formatter, one date formatter, one dialog, one tile language. On `/` each game's hero tool is its own (§7.4, §15.14); the one ladder holds for the configurator.
+7. **Honest emptiness.** Empty and unavailable content takes the least space possible; absent sections are removed, not filled. The one exception is the homepage hero tool of a game whose boosting is paused or off: it stays, greyed (§6.1's disabled .45 plus grayscale, in a disabled fieldset described by the state line), with nothing selected and no price (§7.4, §15.14). §6.7's 40% rule is not extended to it.
 8. **Always know who acts next.** Every order, sale and conversation shows whose move it is in a word with a status mark.
 
 ### 1.4 What the reference systems contributed
@@ -271,7 +271,7 @@ The Awesome Design MD library was studied for principles, not looks.
 
 Both families are self-hosted (the CSP has no font CDN), `font-display: swap`, with their licence files shipped beside them. The `@font-face` rules live in `ui/tokens.css`; the ASCII face is declared before the subset so the browser tries the small file first.
 
-### 2.2 Scale — ten sizes
+### 2.2 Scale — ten sizes, plus the face
 
 | Token | Size (min → max) | Line height | Weight | Width | Tracking | Use |
 |---|---|---|---|---|---|---|
@@ -285,6 +285,7 @@ Both families are self-hosted (the CSP has no font CDN), `font-display: swap`, w
 | `--fs-body` | 1rem / 16 | 1.55 | 400 | 100% | 0 | Default text, inputs, buttons (500), field labels (500) |
 | `--fs-small` | 0.875rem / 14 | 1.45 | 400 / 500 | 100% | 0 | Help text, table cells, metadata, rank-sheet names |
 | `--fs-micro` | 0.8125rem / 13 | 1.4 | 500 | 100% | 0 | Status words, badge labels, phone rank-sheet names below a 490 px grid (~520 px sheet); never paragraphs |
+| `--fs-face-short` / `-medium` / `-long` | 18 / 12 / 8 cqi of the aperture, at most 86 / 58 / 38 (their size in a 480 px box) | 1 | 560 | 118% | −0.045em | The typographic face only (§5.5; card #456): a game's name in an aperture without approved art, by name length; `aria-hidden`, never body text. Defined in `home/home.css` |
 
 **Workspace and admin h1** (R-014): 32 px, weight 600, line height 1.15, in a 64 px page-header row with the h1 at the start, the primary action at the end and a 1 px `--line` rule under it.
 
@@ -605,9 +606,11 @@ Native `<dialog>` and `popover` render in the top layer. **Focus not obscured (2
 - No scrim and no words. In right-to-left pages the picture, the stroke and the rim gap are mirrored (`scale: -1 1`), so the steps stay under Now.
 - Nothing in the picture is animated. The plate it is the face of leans toward a mouse pointer that is over it, and the picture shifts a few pixels behind the glass as it does (§15.12). Under reduced motion it is still.
 
+**Game apertures on `/`** (card #456, §15.14): each game's stage has its own aperture proportion and place, set in `home/stages/<slug>.ts`: Mobile Legends 1:1 (the portal above), Dota 2 4:5, League of Legends 16:9 after the hero, VALORANT a 3:1 band, Wild Rift 9:16, World of Warcraft 21:9. One per page, `aria-hidden`, radius `--radius-aperture`, static. Only owner-approved art (O8) carries `--rim-aperture`. The floating plate (§15.12) is Mobile Legends' only. Without approved art an aperture shows the **typographic face**: the game's name as live text in `--text-muted` on `--surface-2` inside a static 1 px `--line` edge, one line, never mirrored, no rim, at one of three sizes by name length (`--fs-face-short` up to 6 characters, `--fs-face-medium` up to 12, `--fs-face-long` beyond; §2.2). A failed picture keeps the `--surface-2` box, without the edge. Only the tool greys; the aperture never does.
+
 **The hub banner** (P-5): on a game with owner-approved art, one 21:9 aperture (`aspect-ratio: 21 / 9`), radius `--radius-aperture` (12 px), with `--rim-aperture`. A game without approved art shows no banner and no empty box.
 
-The rim is reserved for real art through a portal: the homepage portal, the hub banner and the account-detail gallery. Plates, thumbnails and every other picture have none.
+The rim is reserved for real art through a portal: the homepage portal and game apertures with approved art, the hub banner and the account-detail gallery. Plates, thumbnails and every other picture have none.
 
 **Words on art:** never, except the NewsCard overlay for articles with a cover (D5).
 
@@ -683,6 +686,7 @@ Accessible names are unique per control ("Current division", "Goal division", "C
 ### 6.5 Navigation-type components
 
 - **Tabs:** in-page panels only. Selected = 2 px `--action` underline + `--text`; others `--text-muted`. Record sections are **links with URLs**, styled like tabs, and stay sticky under the record header on staff records (R-092).
+- **Game keys** (home, #373, card #456): a labelled `nav` of links with URLs (`/?game=<slug>`; the lead game is `/`), styled like tabs: selected = 2 px `--action` underline + `--text` and `aria-current="true"`; others `--text-muted`, `--text` on hover. Each key names its game (`<bdi>`) and says its state in words under it (its active services, "Paused" with the neutral dot, or "Not open yet"). Open and paused games always show, plus the selected one; games not open yet fill up to eight keys, then "All games". At least 44 px, not sticky, no roving tabindex; the row scrolls sideways at 390, opens with the selected key centred (the lead game stays at the start) and centres a key reached by keyboard, never one a mouse press focuses; the focus ring is drawn inside the key. A press replaces the history entry, keeps the scroll and keeps focus on the key.
 - **Disclosure:** `<button aria-expanded>` + region (no raw `<details>`). Used for FAQ, "What's included", optional groups, "How pay works" (R-096) and long non-consent terms. **Terms the user consents to are never hidden in a disclosure.**
 - **Breadcrumbs:** depth ≥ 3; last item `aria-current="page"`; phones show only "← Parent".
 - **Stepper (purchase):** Choose → Details → Review → Pay. Ordered list; `aria-current="step"`; completed steps link back with drafts kept. One stepper for shop, boosting, packages and accounts. The **Paid** step fills once on payment (§10.3). "How buying works" (home and How it works) draws the same four steps as the stepper's node track: 24 px numbered nodes joined by one 1 px `--line-control` hairline, the step title `--fs-h3` beside its node, one muted sentence under it (§15.6 item 29).
@@ -827,8 +831,8 @@ One component (`catalog/rank-ladder.tsx`) on the configurator Goal step, reused 
 
 | Template | Layout at 1440 (12 columns) | At 390 |
 |---|---|---|
-| **Home** (R-020, P-6) | Hero (canvas) → services (sunken) → How buying works (canvas) → featured offers (sunken) → sell your account (canvas) → what buyers say (sunken) → questions, with the "More games coming" line from catalog data (canvas) → footer. Natural section heights; nothing pinned or scroll-linked | Same order, one column |
-| **Home hero** (R-032, P-1, P-4, D4–D6) | `min-block-size: calc(100svh - var(--header-h))`, centred. Columns 1–7: h1 ("Rank boosts, diamonds and accounts for Mobile Legends.", `--fs-display`, `max-inline-size: 14ch`), the quiet service-link row, then "Build this climb" (primary) and "Browse packages" (link). Columns 8–12: the 480 × 480 portal (360 × 360 at 1024), centred beside the text, with the **focal pair** inside it. Each end is the ladder's endpoint mark, enlarged: a `--surface-2` disc with a 2 px ring (Now 128 px, lower at the start side, ring `--text-subtle`; Goal 160 px, upper at the end side, ring `--action`, or `--warning` when the goal is not above Now; 96 and 120 px at 1024; each 10% of the frame in from its corner), holding the emblem or coin at 80% of the disc, so it is never drawn above the sprite's own pixels and a rank change downloads nothing. The ends are joined ring to ring by a 2 px `--action` stroke cut into one piece per rank climbed (one dashed `--warning` line when invalid). No labels: the pair has no words and is `aria-hidden` (the track below speaks the state). **Preview:** resting the mouse on a stop for 80 ms, or focusing it, shows that rank in the end being edited without choosing it; the stroke turns `--line-control` and that end's ring clears, because jade means chosen. Leaving (after 120 ms), blur, a mode switch or a choice ends it. Touch has no preview. The track never changes during a preview. Row 2: the interactive ladder. No price line except the visitor's own real estimate (D5). The h1 is visible at first paint | h1 · links · From/To rows · actions, then the plate (§15.12): 144 to 188 px, centred. At 768: h1 (≤ 3 lines) then the track, with a 208 px plate at the end of the actions row |
+| **Home** (R-020, P-6) | Hero (canvas) → services (sunken) → How buying works (canvas) → featured offers (sunken) → sell your account (canvas) → what buyers say (sunken) → questions (canvas) → footer. Every game's state is said by its key in the hero (§6.5); there is no "More games coming" line (card #456). Natural section heights; nothing pinned or scroll-linked | Same order, one column |
+| **Home hero** (R-032, P-1, P-4, D4–D6; card #456) | `min-block-size: calc(100svh - var(--header-h))`, **start-aligned** (`align-items: start`, so a game switch never moves the key row or the h1's first line). First the game keys (§6.5), then the selected game's stage. Row 1 is the same for every game: the h1 and the state line in columns 1–7, `max-inline-size: 14ch`. The h1 is the game's authored sentence while every service it names is active, else "{{game}} on PLAYORA."; the state line says a paused or closed state in a word and a sentence, at full contrast, never the staff reason. The tool, its composition and the aperture are the game's own (§5.5; FINAL-r2 §2.2). Mobile Legends, its stage: columns 1–7: h1 ("Rank boosts, diamonds and accounts for Mobile Legends.", `--fs-display`, `max-inline-size: 14ch`), the quiet service-link row, then "Build this climb" (primary) and "Browse packages" (link). Columns 8–12: the 480 × 480 portal (360 × 360 at 1024), centred beside the text, with the **focal pair** inside it. Each end is the ladder's endpoint mark, enlarged: a `--surface-2` disc with a 2 px ring (Now 128 px, lower at the start side, ring `--text-subtle`; Goal 160 px, upper at the end side, ring `--action`, or `--warning` when the goal is not above Now; 96 and 120 px at 1024; each 10% of the frame in from its corner), holding the emblem or coin at 80% of the disc, so it is never drawn above the sprite's own pixels and a rank change downloads nothing. The ends are joined ring to ring by a 2 px `--action` stroke cut into one piece per rank climbed (one dashed `--warning` line when invalid). No labels: the pair has no words and is `aria-hidden` (the track below speaks the state). **Preview:** resting the mouse on a stop for 80 ms, or focusing it, shows that rank in the end being edited without choosing it; the stroke turns `--line-control` and that end's ring clears, because jade means chosen. Leaving (after 120 ms), blur, a mode switch or a choice ends it. Touch has no preview. The track never changes during a preview. Row 2: the interactive ladder. No price line except the visitor's own real estimate (D5). The h1 is visible at first paint | h1 · links · From/To rows · actions, then the plate (§15.12): 144 to 188 px, centred. At 768: h1 (≤ 3 lines) then the track, with a 208 px plate at the end of the actions row |
 | **Games directory** | Full-width rows (§6.7) | Same |
 | **Game hub header** (P-5, R-039) | Columns 1–5: h1 (`--fs-display`), lead (`max-inline-size: 40ch`), "Save game to favorites". Columns 6–12: the 21:9 banner (about 750 × 321). Then "Choose a service" as whole-card rows; the first service row starts above y = 900 | Banner full width, then the h1 (`--fs-h1`) and lead. Without approved art: no banner, the h1 alone |
 | **Boosting list** (R-040) | A full-width "Custom boost" band with the read-only ladder and "Build a custom boost", then package tiles (3 across from 1024, 2 at 768–1023) | One column |
@@ -874,7 +878,8 @@ Use a dialog for short, focused tasks (review, confirm, verify, in-chat form, to
 
 | Step | Button |
 |---|---|
-| Home hero | "Build this climb" |
+| Home hero | "Build this climb" (Mobile Legends); "Build this boost" (every other game's tool, and its disabled button when nothing of the game is open) |
+| Home hero, boosting paused or off | The first active of shop, accounts, news, after the greyed tool: "Open the shop", "Browse accounts" or "Read the news" |
 | Choose → Details | "Continue" |
 | Details → Review | "Review order" |
 | Review (all products) | "Continue to payment" |
@@ -974,6 +979,7 @@ The earlier duration tokens stay until their consumers migrate to the three I-3 
 | **Completed boost** (R-079, P-3, D9, D17) | §11.2 |
 | Shop and account completion | A plain status change with a still check (D9) |
 | **Home plate** (§15.12) | Leans toward a mouse over the plate (at most 3° and 2.4° from rest) over `--dur-value`; returns to rest over `--dur-fill`; one 4.2 s breath on load; on a chosen rank a 180 ms nod and, when the climb is valid, one 700 ms band of light. Nothing under reduced motion |
+| **Home game tools** (card #456) | A key press swaps the stage instantly: no cross-fade, because aperture shapes differ. Each game's tool has at most one value motion, built by that game's card over `--dur-value`: Dota 2's pips fade in when a medal is chosen, League of Legends' vertical stroke redraws, VALORANT's RR fill (`scaleX`), a Wild Rift pip fills; World of Warcraft has none. A greyed tool never moves. Nothing under reduced motion |
 | Page navigation | None |
 
 ---
@@ -1004,6 +1010,7 @@ The byte limits are enforced by the scripts; every limit is frozen; raising one 
 | Three.js code for the coins | ≤ 130 KB gz, lazily loaded, never before LCP (R-018) |
 | Emblem faces | ≤ 60 KB each, ≤ 600 KB total; first view ≤ 130 KB (D10) |
 | Home route JS / home CSS / root CSS | 12 KiB gz / 8 KiB gz / 9 KiB gz (D7) |
+| Home game tools (card #456) | Each `tool-<slug>-*.js` 4 KiB gz, each `tool-*.css` 2 KiB gz, with per-file overrides in `check-home-budget.mjs`; the shared sheet takes nothing |
 | Portal plate (`mlbb-climb`) | 960² ≤ 180 KB, 480² ≤ 90 KB (the existing hero-artwork ceilings in `check-home-budget.mjs`) |
 | Phone LCP | Within build 26 + 10% on every measured route (the review's baseline; measured by the §4 measurement step, not enforced by a script) |
 | Web vitals | LCP ≤ 2.5 s (mid-range phone), CLS 0 target and < 0.1 limit, INP ≤ 200 ms (targets, measured, not script-enforced) |
@@ -1105,9 +1112,11 @@ Also: `touch-action: manipulation` on controls; hover never carries information;
 | `features` | Feature CSS, semantic tokens only |
 | `overrides` | Utilities (`.visually-hidden`, `.wrap`); the only `!important` |
 
+Homepage tools (card #456): each game's tool is `home/tools/tool-<slug>.tsx`, found by a lazy `import.meta.glob` in `home/slot.tsx` (no registry to edit), built as its own `tool-<slug>-*` chunk, never `home-*`. The selected tool is filled on the server before rendering; others load when their key is pressed. Per-game data lives in `home/stages/<slug>.ts`. Tools render fields through `home/field-renderer.tsx` (never `DynamicForm`) and hand off `{ service, answers }`, which `catalog/climb-choice.ts` validates against the release.
+
 Markup hooks: `<main data-register="world|ledger">`, `<body data-portal="customer|booster|admin">` (portal identity by name, never colour), `data-density="compact|comfortable"`, `html[data-motion="reduce"]`.
 
-Key files: `ui/tokens.css`, `ui/type-scale.css`, `ui/tile-plate.css`, `catalog/rank-ladder.tsx`/`.css`, `home/hero-ladder.tsx`, `home/portal.tsx`, `catalog/game-shell.tsx`/`.css`, `catalog/medallion-*.ts(x)`, `orders/rank-up.tsx`, `orders/moment-slot.tsx`, `ui/reduced-motion.ts`.
+Key files: `ui/tokens.css`, `ui/type-scale.css`, `ui/tile-plate.css`, `catalog/rank-ladder.tsx`/`.css`, `home/tools/tool-mobile-legends.tsx`, `home/portal.tsx`, `catalog/game-shell.tsx`/`.css`, `catalog/medallion-*.ts(x)`, `orders/rank-up.tsx`, `orders/moment-slot.tsx`, `ui/reduced-motion.ts`.
 
 ---
 
@@ -1289,6 +1298,10 @@ The owner reported that a click "get stuck and nothing happens and suddenly that
 - It is the one page-level loading mark besides Skeletons and the page loader (§15.6 item 31). It is not a status mark: `--action`, 2 px, no text, no shimmer.
 - Its sheet loads after hydration, outside the shared sheet, which stays at 9,210 of 9,216 bytes.
 - No designer has reviewed it.
+
+### 15.14 Owner decision: per-game homepage heroes (8 December 2026)
+
+The owner approved every recommendation of the homepage per-game plan (O1–O12; the record is on card #456). Card #456 applies O1 (a)–(f): the per-game hero tools and the start-aligned hero (§1.3 rule 6, §7.4), the game apertures and the typographic face (§5.5), the greyed tool as the one exception to "absent sections are removed" (§1.3 rule 7), the tools' value motions (§10.3), the new labels (§8.4), the game keys (§6.5) and the `tool-*` chunks and budgets (§11.3, §14). For Mobile Legends the start alignment is the only change. O1 (g) and §6.11 belong to card #457. No game gets its own accent colour, typeface or heading position.
 
 - Owner and review records: [owner-answers.md](docs/redesign/review-2026-11-15/owner-answers.md), [owner-decisions.md](docs/redesign/review-2026-11-15/owner-decisions.md), [register.md](docs/redesign/review-2026-11-15/register.md) §5, [art-director/proposals-spec.md](docs/redesign/review-2026-11-15/art-director/proposals-spec.md), [implementation/final-report.md](docs/redesign/review-2026-11-15/implementation/final-report.md).
 - Approved base: [01-visual-directions.md](docs/redesign/01-visual-directions.md) §4, §6.1; [02-design-system.md](docs/redesign/02-design-system.md); [03-ux-architecture.md](docs/redesign/03-ux-architecture.md); [04-page-specifications.md](docs/redesign/04-page-specifications.md); invariants in [00-audit.md](docs/redesign/00-audit.md) §5.

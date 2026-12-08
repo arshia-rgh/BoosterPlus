@@ -361,7 +361,17 @@ stay Latin in every language; no promise and no count.
   `page.headlineGame`; `page.headlineGames` is the headline without a game.
   The owner approves each sentence in the preview.
 - `ui:navigation.footerGameMarks` is the notice that game names and marks
-  belong to their owners. The switcher card (#373) places it.
+  belong to their owners. The footer shows it (card #456).
+- The homepage game switcher (card #456) adds `home:switcher.*` (the key
+  row's label and the "{{game}}: {{state}}" announcement), `home:state.*`
+  (the state line: no date, no promise, no count), `home:page.headlineOnPlayora`
+  ("{{game}} on PLAYORA.", shown when a game's own sentence would claim a
+  service that is not open) and `home:tool.*` (the greyed tool's legend and
+  the labels "Build this boost", "Open the shop", "Browse accounts", "Read the
+  news"), plus `catalog:climbChoice.filledChoices`. A key's service list is
+  joined with `Intl.ListFormat`. Game names in keys, the h1 and the state line
+  are `<bdi>`; the typographic face is `lang="en" dir="ltr"` and never
+  mirrors. Staff pause reasons never render on the homepage.
 - Staff pause reasons are English authored text and render with
   `lang="en" dir="auto"` (`capabilitiesFor(...).authored`). The whole-game
   pause sentence is translated (`catalog:services.temporarilyUnavailable`), so
@@ -378,8 +388,12 @@ plural headings `Pas encore ouverts` and `Пока не открыты`; Arabic 
 "boosts" to rank boosting; Russian `Пока не открыто` and the plural
 `Пока не открыты`; Arabic `لم تُفتح بعد` and the `لا يتوفر … ولا …`
 sentences; the World of Warcraft and Dota 2 gaming terms (raid, dungeon,
-leveling, MMR); and the non-affiliation notice, which may also get legal
-review.
+leveling, MMR); the non-affiliation notice, which may also get legal
+review; and the switcher strings of card #456: the state sentences
+("Boosting is paused for {{game}}." and "… isn't open … yet"), whose word
+order around a Latin game name is untested by a native reader in Arabic and
+Japanese, and "Build this boost", where Arabic `ابنِ رفع التصنيف هذا` narrows
+"boost" to rank boosting as the neutral headline does.
 
 ## Adding another language
 

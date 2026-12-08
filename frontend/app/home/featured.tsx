@@ -1,5 +1,6 @@
 import { useI18n } from "../i18n/provider";
 import type { ReactNode } from "react";
+import type { ServiceKind } from "../catalog/public-discovery";
 import { monoFigures } from "../ui/mono-figures";
 import { Link } from "../portal-router";
 import { useResource } from "../orders/resource";
@@ -31,6 +32,13 @@ function offerHref(slug: string, offer: Offer) {
   return `/games/${slug}/accounts/${encodeURIComponent(offer.listing_id ?? "")}`;
 }
 
+// Card #456: an offer shows only while its service is active.
+const offerService = {
+  package: "boost",
+  account: "accounts",
+  shop: "shop",
+} as const;
+
 /**
  * Featured offers (04 §2.3, R-035): up to four of the live game's
  * published, active offers. No badge (the section names them), champagne
@@ -43,10 +51,13 @@ function offerHref(slug: string, offer: Offer) {
 export function HomeFeatured({
   slug,
   game,
+  services,
   fallback = null,
 }: {
   slug: string;
   game: string;
+  /** The game's active services; offers of any other service are left out. */
+  services?: readonly ServiceKind[];
   fallback?: ReactNode;
 }) {
   const { t, formatMoney } = useI18n("home");
@@ -66,6 +77,7 @@ export function HomeFeatured({
     .filter(
       (item) =>
         item.target !== "news" &&
+        (!services || services.includes(offerService[item.target])) &&
         Date.parse(item.starts_at) <= now &&
         (item.ends_at === undefined || Date.parse(item.ends_at) > now) &&
         // A sale that ended behind an open-ended offer would show a stale

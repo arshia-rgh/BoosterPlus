@@ -63,7 +63,8 @@
       "valorant": "رفع التصنيف والحسابات في <game>{{game}}</game>.",
       "wildRift": "رفع التصنيف والحسابات في <game>{{game}}</game>.",
       "worldOfWarcraft": "خدمات الغارات والزنزانات ورفع المستوى في <game>{{game}}</game>."
-    }
+    },
+    "headlineOnPlayora": "<game>{{game}}</game> على PLAYORA."
   },
   "featured": {
     "featuredOffers": "عروض مميزة",
@@ -96,5 +97,22 @@
     "climbBody": "اختر أين أنت وأين تريد أن تصل. يعطيك نموذج رفع التصنيف المخصّص السعر الفعلي.",
     "belowCurrent": " (أدنى من الحالية)",
     "detailsBody": "أضف معرّف اللعبة والاختيارات التي تحدد الطلب."
+  },
+  "switcher": {
+    "label": "الألعاب على PLAYORA",
+    "announce": "{{game}}: {{state}}"
+  },
+  "state": {
+    "gamePaused": "<game>{{game}}</game> متوقفة مؤقتًا على PLAYORA.",
+    "gameNotOpen": "<game>{{game}}</game> لم تُفتح على PLAYORA بعد.",
+    "boostPaused": "رفع التصنيف متوقف مؤقتًا في <game>{{game}}</game>.",
+    "boostNotOpen": "رفع التصنيف لم يُفتح بعد في <game>{{game}}</game>."
+  },
+  "tool": {
+    "legend": "رفع التصنيف في {{game}}",
+    "buildThisBoost": "ابنِ رفع التصنيف هذا",
+    "openShop": "افتح المتجر",
+    "browseAccounts": "تصفّح الحسابات",
+    "readNews": "اقرأ الأخبار"
   }
 }

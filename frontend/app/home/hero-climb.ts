@@ -102,19 +102,31 @@ export function heroClimbFor(release: Release): HeroClimb | undefined {
 }
 
 /**
- * The navigation state "Build this climb" carries to the configurator: the
- * visitor's exact pair (with any stars they set), and whether it is still the
- * untouched example, so the configurator's notice can say so.
+ * The navigation state a homepage tool carries to the configurator (card
+ * #456, the generic hand-off): the service, the visitor's answers to its
+ * estimate-stage fields (MLBB: the exact rank pair, with any stars), and
+ * whether it is still the untouched example, so the notice can say so.
  */
-export type ClimbChoice = { answers: Answers; example: boolean };
+export type ClimbChoice = {
+  service: string;
+  answers: Record<string, string | string[]>;
+  example: boolean;
+};
 
 export function isClimbChoice(value: unknown): value is ClimbChoice {
   if (!value || typeof value !== "object") return false;
-  const { answers, example } = value as Partial<ClimbChoice>;
+  const { service, answers, example } = value as Partial<ClimbChoice>;
   return (
+    typeof service === "string" &&
     typeof example === "boolean" &&
     !!answers &&
     typeof answers === "object" &&
-    Object.values(answers).every((item) => typeof item === "string")
+    !Array.isArray(answers) &&
+    Object.values(answers).every(
+      (item) =>
+        typeof item === "string" ||
+        (Array.isArray(item) &&
+          item.every((entry) => typeof entry === "string")),
+    )
   );
 }

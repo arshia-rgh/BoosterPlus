@@ -288,3 +288,43 @@ func TestDiscoveryMigrationUpgradeRollbackAndReadiness(t *testing.T) {
 		t.Fatal("missing discovery index passed readiness")
 	}
 }
+
+// Card #456: the homepage reads a game's release in every state, so the
+// public game read serves it while boosting is paused and with every
+// service off; only unpublished or archived games are hidden.
+func TestPublicGameReadServesEveryCapabilityState(t *testing.T) {
+	f := orderDB(t)
+	ctx := t.Context()
+	mux := http.NewServeMux()
+	f.auth.service.Register(mux)
+	f.catalog.Register(mux)
+	read := func(label string) {
+		t.Helper()
+		r := httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/v1/catalog/games/"+f.game.Slug, nil)
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, r)
+		var body struct {
+			Slug          string `json:"slug"`
+			Configuration struct {
+				Services []json.RawMessage `json:"services"`
+			} `json:"configuration"`
+		}
+		if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &body) != nil || body.Slug != f.game.Slug || len(body.Configuration.Services) == 0 {
+			t.Fatal(label, w.Code, w.Body.String())
+		}
+	}
+	c := f.game.Configuration
+	c.Discovery = &catalog.Discovery{Capabilities: catalog.Capabilities(c, false)}
+	for i := range c.Discovery.Capabilities {
+		if c.Discovery.Capabilities[i].Service == "boost" {
+			c.Discovery.Capabilities[i].State = "paused"
+		}
+	}
+	saveDiscovery(t, f, c)
+	read("boost paused")
+	for i := range c.Discovery.Capabilities {
+		c.Discovery.Capabilities[i].State = "off"
+	}
+	saveDiscovery(t, f, c)
+	read("every service off")
+}
