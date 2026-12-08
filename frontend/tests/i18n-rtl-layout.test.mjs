@@ -60,7 +60,7 @@ test("RTL mirrors layout while keeping code, art and physical geometry intact", 
       <img id="art" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
       <div id="play" class="media-slot-play"></div>
       <div id="badge" class="media-slot-chips"></div>
-      <div id="emblem" class="rank-goal-emblem"><img id="sprite" data-rank="epic" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></div>
+      <div id="emblem" class="rank-goal-emblem"><img id="sprite" data-rank="epic" data-cell="4" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></div>
     </main></body></html>`);
   const result = await page.evaluate(() => {
     const style = (id, pseudo) =>

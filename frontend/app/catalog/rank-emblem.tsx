@@ -1,93 +1,95 @@
 import { useCallback, useState } from "react";
-import { ServiceIcon } from "../ui/service-icon";
 import type { Option } from "./model";
+import { rankSets, type RankSheet } from "./rank-sets";
+import { rankFamilies, type RankFamily } from "./rank-sets/mobile-legends";
 import "./rank-emblem.css";
 
 /**
  * The 2D rank emblem and the rank-family model (register R-041). No scene
  * code: the Rank Ladder, the admin catalog preview and the order record all
- * use it.
+ * use it. Each game's art comes from its rank set (`rank-sets/<slug>.ts`).
  */
-// One decoded sheet keeps switching ranks independent of the network.
-// Asset 1 (19 November 2026): the 128 px sheet at 1×, the 256 px sheet from
-// 1.5× (threejs round 5 §3.5); AVIF first, WebP otherwise. This is the one
-// path map for the emblem art. The older `ranks-176-v1.webp` stays on disk.
-const sheet = (size: 128 | 256, type: "avif" | "webp") =>
-  `/artwork/mlbb-ranks/ranks-${String(size)}-v2.${type}`;
-export const rankSprite = sheet(128, "webp");
-export const rankSpriteAvif = sheet(128, "avif");
-export const rankSpriteSets = {
-  avif: `${sheet(128, "avif")} 1x, ${sheet(256, "avif")} 2x`,
-  webp: `${sheet(128, "webp")} 1x, ${sheet(256, "webp")} 2x`,
-} as const;
-export const rankFamilies = [
-  "warrior",
-  "elite",
-  "master",
-  "grandmaster",
-  "epic",
-  "legend",
-  "mythic",
-  "honor",
-  "glory",
-  "immortal",
-] as const;
-export type RankFamily = (typeof rankFamilies)[number];
+export { rankFamilies, type RankFamily };
+
+/** A game's rank sheet; undefined for a game without licensed art. */
+export function rankSheet(slug: string): RankSheet | undefined {
+  // eslint-disable-next-line security/detect-object-injection -- Own-property lookup in a fixed registry.
+  return Object.hasOwn(rankSets, slug) ? rankSets[slug]?.sheet : undefined;
+}
+
+const sources = (sheet: RankSheet) =>
+  ({
+    avif: `${sheet.src(128, "avif")} 1x, ${sheet.src(256, "avif")} 2x`,
+    webp: `${sheet.src(128, "webp")} 1x, ${sheet.src(256, "webp")} 2x`,
+  }) as const;
+
+// Mobile Legends' sheet, for the code that draws it outside an emblem.
+const mlbb = rankSheet("mobile-legends");
+if (!mlbb) throw new Error("Mobile Legends has no rank sheet");
+export const rankSprite = mlbb.src(128, "webp");
+export const rankSpriteAvif = mlbb.src(128, "avif");
+export const rankSpriteSets = sources(mlbb);
 /** The sprite's cell order, left to right (one square cell per family). */
 export const rankSpriteOrder: readonly RankFamily[] = rankFamilies;
 
-/** Labels, not opaque catalog keys, identify art. Unknown games/ranks stay neutral. */
-export function rankArtwork(
-  slug: string,
-  label: string,
-): RankFamily | undefined {
-  if (slug !== "mobile-legends") return;
-  const normalized = label.trim().toLowerCase().replace(/\s+/g, " ");
-  const parts = normalized.split(" ");
-  const first = parts[0] ?? "";
-  const lower =
-    ["warrior", "elite", "master", "grandmaster", "epic", "legend"].includes(
-      first,
-    ) &&
-    (parts.length === 1 ||
-      (parts.length === 2 &&
-        ["i", "ii", "iii", "iv", "v"].includes(parts[1] ?? "")))
-      ? first
-      : undefined;
-  const family =
-    lower ??
-    new Map([
-      ["mythic", "mythic"],
-      ["mythical honor", "honor"],
-      ["mythical glory", "glory"],
-      ["mythical immortal", "immortal"],
-    ]).get(normalized);
-  return rankFamilies.find((rank) => rank === family);
+/** The art name of a catalog rank label in its game's sheet, if any. */
+export function rankArtwork(slug: string, label: string): string | undefined {
+  // eslint-disable-next-line security/detect-object-injection -- Own-property lookup in a fixed registry.
+  const set = Object.hasOwn(rankSets, slug) ? rankSets[slug] : undefined;
+  const art = set?.art?.(label);
+  return art && set?.sheet?.cells.includes(art) ? art : undefined;
 }
 
-export function RankEmblem({ source }: { source: RankFamily | undefined }) {
-  const [failedSource, setFailedSource] = useState<RankFamily>();
+/** Coins and scenes stay Mobile Legends only (O6): its family, if any. */
+export function rankFamily(slug: string, label: string) {
+  if (slug !== "mobile-legends") return;
+  const art = rankArtwork(slug, label);
+  return rankFamilies.find((family) => family === art);
+}
+
+/**
+ * One cell of the game's sheet; a rank without art, or whose art failed to
+ * load, is a typographic stop: its name in an emblem-sized ring (§6.11).
+ */
+export function RankEmblem({
+  slug,
+  source,
+  name,
+  fit = [],
+}: {
+  slug: string;
+  source: string | undefined;
+  name: string;
+  /** The other names drawn beside this one, so their stops share a size. */
+  fit?: readonly string[];
+}) {
+  const [failedSource, setFailedSource] = useState<string>();
+  // Keyed by game too, so one game's failed cell never hides another's.
+  const key = source && `${slug}:${source}`;
   // A new selection may retry a failed request without remounting healthy images.
-  if (failedSource && failedSource !== source) setFailedSource(undefined);
+  if (failedSource && failedSource !== key) setFailedSource(undefined);
   // R-030: a server-rendered picture can fail before hydration, when React's
   // onError is not attached yet; a finished image with no pixels is failed.
   const settled = useCallback(
     (image: HTMLImageElement | null) => {
-      if (image?.complete && image.currentSrc && !image.naturalWidth && source)
-        setFailedSource(source);
+      if (image?.complete && image.currentSrc && !image.naturalWidth && key)
+        setFailedSource(key);
     },
-    [source],
+    [key],
   );
+  const sheet = rankSheet(slug);
+  // The stylesheet places cells 0 to 9 (§6.11: at most ten stations).
+  const cell = source ? (sheet?.cells.indexOf(source) ?? -1) : -1;
   return (
     <span className="rank-goal-emblem" aria-hidden="true">
-      {source && source !== failedSource ? (
+      {sheet && source && cell >= 0 && cell <= 9 && key !== failedSource ? (
         <picture>
-          <source type="image/avif" srcSet={rankSpriteSets.avif} />
+          <source type="image/avif" srcSet={sources(sheet).avif} />
           <img
-            src={rankSprite}
-            srcSet={rankSpriteSets.webp}
+            src={sheet.src(128, "webp")}
+            srcSet={sources(sheet).webp}
             alt=""
-            width={1280}
+            width={128 * sheet.cells.length}
             height={128}
             decoding="async"
             // One shared sprite; never the page's largest paint (BT-05 LCP).
@@ -95,20 +97,97 @@ export function RankEmblem({ source }: { source: RankFamily | undefined }) {
             fetchPriority="low"
             loading="lazy"
             data-rank={source}
+            data-cell={cell}
             ref={settled}
             onError={() => {
-              setFailedSource(source);
+              setFailedSource(key);
             }}
           />
         </picture>
       ) : (
-        <ServiceIcon kind="boost" />
+        <TypographicStop name={name} fit={fit} />
       )}
     </span>
   );
 }
 
-const divisionPattern = /^(.*\S)\s+(I|II|III|IV|V|VI|VII|VIII|IX|X)$/;
+/** A listed rank without its points ("Mythical Glory 60★" → "Mythical Glory"). */
+export const plainRank = (rank: string) =>
+  rank.replace(/\s*\d[\d,]*\s*★?\s*$/u, "").trim();
+
+/** A rank label without its division: "Epic V" and "Gold 3" are "Epic", "Gold". */
+export function tierName(name: string) {
+  return divisionPattern.exec(name.trim())?.[1] ?? name.trim();
+}
+
+function stopLines(name: string) {
+  const plain = tierName(name);
+  const lines: string[] = [];
+  for (const word of plain.split(/\s+/).filter(Boolean)) {
+    const last = lines.at(-1);
+    if (last !== undefined && (word.length <= 3 || last.length <= 3))
+      lines[lines.length - 1] = `${last} ${word}`;
+    else lines.push(word);
+  }
+  return lines.length > 3
+    ? [...lines.slice(0, 2), lines.slice(2).join(" ")]
+    : lines;
+}
+
+// Playora Sans 600 runs about 0.64 em per Latin character, 1 em per wide
+// (CJK) one; each line block fits the ring's chord at its height.
+const chords = [88, 80, 68];
+function stopSize(name: string) {
+  const lines = stopLines(name);
+  const width = (line: string) =>
+    0.64 * line.length + 0.36 * (line.match(/[\u2e80-\uffff]/gu)?.length ?? 0);
+  const longest = Math.max(0.64, ...lines.map(width));
+  return Math.min(15, (chords[lines.length - 1] ?? 68) / longest);
+}
+
+/**
+ * The rank name in the ladder's type, scaled with the box like an emblem: a
+ * 100-unit view, the tier name without its division, words of three letters
+ * or fewer kept with a neighbour, at most three lines, and no word ever
+ * broken (F-12). It echoes the visible caption, so it is sized by the ring,
+ * not the type scale (§6.11).
+ */
+function TypographicStop({
+  name,
+  fit,
+}: {
+  name: string;
+  fit: readonly string[];
+}) {
+  const lines = stopLines(name);
+  // One size for every stop drawn together, fitted to the longest name.
+  const size = Math.min(stopSize(name), ...fit.map(stopSize));
+  const top = 50 - ((lines.length - 1) * size * 1.15) / 2;
+  return (
+    <svg
+      className="rank-goal-emblem-name"
+      viewBox="0 0 100 100"
+      focusable="false"
+    >
+      <circle cx="50" cy="50" r="48.75" />
+      <text x="50" fontSize={size.toFixed(2)}>
+        {lines.map((line, index) => (
+          <tspan
+            key={`${String(index)}-${line}`}
+            x="50"
+            y={(top + index * size * 1.15).toFixed(2)}
+          >
+            {line}
+          </tspan>
+        ))}
+      </text>
+    </svg>
+  );
+}
+
+// Roman ("Epic V") or numbered ("Gold 3") divisions; never a bare number.
+// A number of two or more digits ("Top 500", "Level 10") is part of the name.
+const divisionPattern = /^(.*\S)\s+(I|II|III|IV|V|VI|VII|VIII|IX|X|[1-9])$/;
 
 export type RankFamilyGroup = {
   name: string;
@@ -117,9 +196,10 @@ export type RankFamilyGroup = {
 
 /**
  * Presentation only (audit §5 item 18): catalog rank options are
- * per-division keys. Consecutive "Name IV", "Name III"… options become one
- * family card with a division stepper; anything else is its own card, so
- * every option stays selectable and its exact key is what is submitted.
+ * per-division keys. Consecutive "Name IV", "Name III"… or "Name 1",
+ * "Name 2"… options become one family card with a division stepper;
+ * anything else is its own card, so every option stays selectable and its
+ * exact key is what is submitted.
  */
 export function rankFamilyGroups(options: readonly Option[]) {
   const groups: RankFamilyGroup[] = [];

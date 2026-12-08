@@ -1,4 +1,4 @@
-import { rankArtwork, rankFamilyGroups } from "../catalog/rank-emblem";
+import { rankFamily, rankFamilyGroups } from "../catalog/rank-emblem";
 import { optionsFor, type Release } from "../catalog/model";
 import type { RankFamily } from "../scenes/types";
 
@@ -6,7 +6,8 @@ import type { RankFamily } from "../scenes/types";
  * The rank families of a game's published boosting catalog, for the home
  * Climb demo (threejs-experience-spec §6.6): the first progression's rank
  * options, grouped with the configurator's own `rankFamilyGroups`, mapped to
- * rank art through `rankArtwork`; families without art are omitted.
+ * Mobile Legends rank art through `rankFamily`; families without art are
+ * omitted.
  */
 export function catalogFamilies(release: Release): RankFamily[] {
   // A response that is not a release (or is still loading) has no climb.
@@ -20,7 +21,7 @@ export function catalogFamilies(release: Release): RankFamily[] {
     if (!field) continue;
     const families: RankFamily[] = [];
     for (const group of rankFamilyGroups(optionsFor(field, config))) {
-      const art = rankArtwork(
+      const art = rankFamily(
         release.slug,
         group.entries[0]?.option.label ?? "",
       );

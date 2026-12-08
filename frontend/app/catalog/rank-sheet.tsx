@@ -1,12 +1,7 @@
 import { useRef } from "react";
 import { Dialog } from "../ui/primitives/dialog";
 import { useI18n } from "../i18n/provider";
-import {
-  RankEmblem,
-  rankArtwork,
-  longRankName,
-  type RankFamilyGroup,
-} from "./rank-emblem";
+import { RankEmblem, longRankName, type RankFamilyGroup } from "./rank-emblem";
 import type { LadderSide } from "./rank-ladder";
 
 /**
@@ -16,6 +11,7 @@ import type { LadderSide } from "./rank-ladder";
  * Dialog owns the focus trap, Escape and the return of focus to its row.
  */
 export function RankSheet({
+  slug,
   open,
   side,
   stops,
@@ -24,11 +20,12 @@ export function RankSheet({
   choose,
   close,
 }: {
+  slug: string;
   open: boolean;
   side: LadderSide;
   stops: readonly {
     group: RankFamilyGroup;
-    family: ReturnType<typeof rankArtwork>;
+    art: string | undefined;
   }[];
   selected: number;
   disabled: (index: number) => boolean;
@@ -93,7 +90,12 @@ export function RankSheet({
                   if (index === selected) close();
                 }}
               />
-              <RankEmblem source={stop.family} />
+              <RankEmblem
+                slug={slug}
+                source={stop.art}
+                name={stop.group.name}
+                fit={stops.map((item) => item.group.name)}
+              />
               <span
                 className="rank-sheet-name"
                 data-long={longRankName(stop.group.name) || undefined}

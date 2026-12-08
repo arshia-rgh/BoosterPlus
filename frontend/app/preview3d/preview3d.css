@@ -44,7 +44,9 @@
     inset: calc(var(--space-6) * -1) 0;
     pointer-events: none;
   }
-  .rank-stage[data-preview3d] :where(.rank-goal-emblem) :is(img, .icon),
+  .rank-stage[data-preview3d]
+    :where(.rank-goal-emblem)
+    :is(img, .icon, .rank-goal-emblem-name),
   .rank-stage[data-preview3d] .rank-stage-path {
     visibility: hidden;
   }
