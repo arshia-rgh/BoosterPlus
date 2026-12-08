@@ -11,7 +11,7 @@ import {
   type PublicMetaArgs,
 } from "../brand/public-metadata";
 import { heroClimbFor } from "../home/hero-climb";
-import { activeServices, homeGames } from "../home/live-games";
+import { activeServices, gameGroups } from "../catalog/game-state";
 
 export function meta({
   loaderData: data,
@@ -54,7 +54,7 @@ export async function loader() {
   ]);
   // BT-05 (R-032): the hero ladder needs the lead game's climb, cut down to
   // its rank fields on the server. Without it the hero shows no ladder.
-  const lead = homeGames(catalog).live[0];
+  const lead = gameGroups(catalog).open[0];
   const release =
     lead && activeServices(lead).includes("boost")
       ? await loadGame(lead.slug).catch(() => null)

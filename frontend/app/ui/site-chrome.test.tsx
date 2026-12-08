@@ -7,15 +7,15 @@ import { SiteFooter, SiteHeader } from "./site-chrome";
 const mlbb: NavGame = {
   slug: "mobile-legends",
   name: "Mobile Legends",
-  asset: "/catalog-assets/game-mlbb-1536.jpg",
   live: true,
+  paused: false,
   services: ["boost", "shop", "accounts", "news"],
 };
 const dota: NavGame = {
   slug: "dota-2",
   name: "Dota 2",
-  asset: "",
   live: false,
+  paused: false,
   services: [],
 };
 
@@ -205,8 +205,8 @@ it("asks which game a service is for when two live games offer it (03 §2.2)", (
   const wr: NavGame = {
     slug: "wild-rift",
     name: "Wild Rift",
-    asset: "",
     live: true,
+    paused: false,
     services: ["boost"],
   };
   const ui = show("/", [mlbb, wr, dota]);
@@ -304,11 +304,8 @@ it("lists every language as a link to the same page, marking the current one", (
   ).toHaveAttribute("lang", "ar");
 });
 
-it("shows a licensed game thumbnail in the Games menu as its 64 × 64 square, and catalog art otherwise (asset 3)", () => {
-  const ui = show("/", [
-    mlbb,
-    { ...dota, live: true, asset: "/catalog-assets/game-dota.jpg" },
-  ]);
+it("shows a licensed game thumbnail in the Games menu as its 64 × 64 square, and never catalog art (asset 3, card #370)", () => {
+  const ui = show("/", [mlbb, { ...dota, live: true }]);
   const menu = ui.container.querySelector("#games-menu") as HTMLElement;
   const thumbs = [...menu.querySelectorAll(".nav-game-thumb img")];
   expect(thumbs[0]).toHaveAttribute(
@@ -317,5 +314,42 @@ it("shows a licensed game thumbnail in the Games menu as its 64 × 64 square, an
   );
   expect(thumbs[0]).toHaveAttribute("width", "64");
   expect(thumbs[0]).toHaveAttribute("height", "64");
-  expect(thumbs[1]?.getAttribute("src")).toMatch(/catalog-assets/);
+  // A live game without an approved thumbnail shows its name alone.
+  expect(thumbs).toHaveLength(1);
+  const row = within(menu)
+    .getByRole("link", { name: "Dota 2", hidden: true })
+    .closest("li") as HTMLElement;
+  expect(row.querySelector("img, .nav-game-thumb")).toBeNull();
+  expect(menu.innerHTML).not.toMatch(/catalog-assets/);
+});
+
+it("puts paused games on their own plain line, never with the not-open games (card #370)", () => {
+  const ui = show("/", [
+    mlbb,
+    { ...dota, paused: true },
+    { ...dota, slug: "valorant", name: "VALORANT" },
+    { ...dota, slug: "wild-rift", name: "Wild Rift", paused: true },
+  ]);
+  const menu = ui.container.querySelector("#games-menu") as HTMLElement;
+  const lines = [...menu.querySelectorAll(".games-menu-later p")].map(
+    (line) => line.textContent,
+  );
+  expect(lines).toEqual([
+    "Not open yet: VALORANT.",
+    "Paused: Dota 2, Wild Rift.",
+  ]);
+  expect(
+    within(menu).queryByRole("link", {
+      name: /Dota 2|Wild Rift/,
+      hidden: true,
+    }),
+  ).toBeNull();
+  const paused = menu.querySelectorAll(".games-menu-later p")[1] as HTMLElement;
+  expect(paused.querySelector("img, a")).toBeNull();
+  // No "Paused:" line without paused games.
+  ui.unmount();
+  const plain = show("/");
+  expect(plain.container.querySelector("#games-menu")).not.toHaveTextContent(
+    "Paused:",
+  );
 });

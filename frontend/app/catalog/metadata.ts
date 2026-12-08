@@ -4,6 +4,7 @@ import {
   type PublicMetaArgs,
 } from "../brand/public-metadata";
 import type { Release } from "./model";
+import { publicDescription } from "./game-state";
 export function gameMetadata({
   loaderData: data,
   ...args
@@ -19,9 +20,10 @@ export function gameMetadata({
       },
       { name: "robots", content: "noindex" },
     ];
+  const description = publicDescription(data);
   return [
     { title: `${data.configuration.name} — PLAYORA` },
-    { name: "description", content: data.configuration.description },
+    ...(description ? [{ name: "description", content: description }] : []),
     ...publicPageMetadata(args, {
       origin: data.public_origin,
       path: `/games/${data.slug}`,

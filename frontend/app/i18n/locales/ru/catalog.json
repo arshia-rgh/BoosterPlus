@@ -224,8 +224,7 @@
   "gameCards": {
     "servicePaused": "{{service}} · приостановлено",
     "open": "Открыть",
-    "liveGames": "Доступные игры",
-    "gamePaused": "{{game}} · приостановлено"
+    "liveGames": "Доступные игры"
   },
   "gameDiscovery": {
     "couponAdded": "Код <code>{{code}}</code> будет добавлен при продолжении.",

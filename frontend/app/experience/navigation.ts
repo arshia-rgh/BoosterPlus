@@ -1,39 +1,33 @@
 import type { Listing } from "../catalog/model";
 import type { ServiceKind } from "../catalog/public-discovery";
+import { activeServices, gameGroups, type Game } from "../catalog/game-state";
 import { boostingPath } from "../catalog/boost-urls";
 
 /** One game as the storefront header and footer need it (DESIGN §7.2). */
 export type NavGame = {
   slug: string;
   name: string;
-  asset: string;
+  /** Card #370: the shared classifier's "several" or "one". */
   live: boolean;
+  /** Paused as a whole, or every purchasable service paused. */
+  paused: boolean;
   services: ServiceKind[];
 };
 
-const order: ServiceKind[] = ["boost", "shop", "accounts", "news"];
-
 export function navigationGames(listing: Listing): NavGame[] {
-  return listing.games
-    .filter((game) => game.published && !game.archived)
-    .map((game) => {
-      const capabilities = game.capabilities ?? [
-        { service: "boost" as const, state: "active" as const },
-      ];
-      const services = order.filter((service) =>
-        capabilities.some(
-          (item) => item.service === service && item.state === "active",
-        ),
-      );
-      return {
-        slug: game.slug,
-        name: game.name,
-        asset: game.asset,
-        live: !game.paused && services.length > 0,
-        services,
-      };
-    })
-    .sort((a, b) => Number(b.live) - Number(a.live));
+  const { open, paused, notOpen } = gameGroups(listing);
+  const nav = (game: Game, live: boolean, isPaused: boolean) => ({
+    slug: game.slug,
+    name: game.name,
+    live,
+    paused: isPaused,
+    services: live ? activeServices(game) : [],
+  });
+  return [
+    ...open.map((game) => nav(game, true, false)),
+    ...paused.map((game) => nav(game, false, true)),
+    ...notOpen.map((game) => nav(game, false, false)),
+  ];
 }
 
 /** The single place that builds a service URL (D8: boosting is a path). */

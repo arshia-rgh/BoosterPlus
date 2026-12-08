@@ -202,8 +202,7 @@
   "gameCards": {
     "servicePaused": "{{service}} · 一時停止中",
     "open": "開く",
-    "liveGames": "提供中のゲーム",
-    "gamePaused": "{{game}} · 一時停止中"
+    "liveGames": "提供中のゲーム"
   },
   "gameDiscovery": {
     "couponAdded": "続行するとコード<code>{{code}}</code>が追加されます。",

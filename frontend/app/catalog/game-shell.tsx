@@ -26,6 +26,7 @@ import {
   useMatches,
 } from "../portal-router";
 import { GameDiscovery } from "./game-discovery";
+import { publicDescription } from "./game-state";
 import {
   capabilitiesFor,
   serviceLabel,
@@ -133,6 +134,8 @@ export function GameShell({
   // (DESIGN §7.3, 03 §2.3), so the hero never repeats.
   const selected = selectedService(pathname, query);
   const hub = /^\/games\/[^/]+\/?$/.test(pathname) && !selected;
+  // Card #370: never a not-open game's description.
+  const lead = firstSentence(publicDescription(release));
   const faq = release.configuration.faqs.length > 0 && (
     <section className="game-faq game-band" aria-labelledby="game-faq-title">
       <h2 id="game-faq-title">
@@ -228,9 +231,9 @@ export function GameShell({
                 {!banner && <GameThumbnail slug={release.slug} />}
                 <h1 className="display">{release.configuration.name}</h1>
               </div>
-              {firstSentence(release.configuration.description) && (
+              {lead && (
                 <p className="game-hub-lead" dir="auto" lang="en">
-                  {firstSentence(release.configuration.description)}
+                  {lead}
                 </p>
               )}
               {paused}

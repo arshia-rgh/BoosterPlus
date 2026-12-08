@@ -202,8 +202,7 @@
   "gameCards": {
     "servicePaused": "{{service}} · paused",
     "open": "Open",
-    "liveGames": "Live games",
-    "gamePaused": "{{game}} · paused"
+    "liveGames": "Live games"
   },
   "gameDiscovery": {
     "couponAdded": "Code <code>{{code}}</code> is added when you continue.",

@@ -18,7 +18,7 @@ const base = {
   revision: 1,
 };
 
-it("orders live games first and keeps only active services", () => {
+it("orders open, paused, then not-open games; keeps only active services", () => {
   const listing = {
     next: "",
     games: [
@@ -47,21 +47,30 @@ it("orders live games first and keeps only active services", () => {
         ],
       },
       { ...base, slug: "old", name: "Old", archived: true },
+      // Card #370: a game paused as a whole stays, in its own group.
+      { ...base, slug: "apex", name: "Apex", paused: true, capabilities: [] },
     ],
   } as Listing;
   expect(navigationGames(listing)).toEqual([
     {
       slug: "mobile-legends",
       name: "Mobile Legends",
-      asset: "/a.jpg",
       live: true,
+      paused: false,
       services: ["boost", "news"],
+    },
+    {
+      slug: "apex",
+      name: "Apex",
+      live: false,
+      paused: true,
+      services: [],
     },
     {
       slug: "dota-2",
       name: "Dota 2",
-      asset: "/a.jpg",
       live: false,
+      paused: false,
       services: [],
     },
   ]);
@@ -76,15 +85,15 @@ it("points header links at the current, the only, or the directory", () => {
   const a: NavGame = {
     slug: "a",
     name: "A",
-    asset: "",
     live: true,
+    paused: false,
     services: ["shop", "news"],
   };
   const b: NavGame = {
     slug: "b",
     name: "B",
-    asset: "",
     live: true,
+    paused: false,
     services: ["shop"],
   };
   expect(headerServiceHref([a], "shop", null)).toBe("/games/a/shop");
@@ -92,4 +101,36 @@ it("points header links at the current, the only, or the directory", () => {
   expect(headerServiceHref([a, b], "shop", "b")).toBe("/games/b/shop");
   expect(headerServiceHref([a, b], "news", "b")).toBe("/games/a/news");
   expect(headerServiceHref([a, b], "accounts", null)).toBeNull();
+});
+
+it("gives a news-only game no header News link: it is not open (card #370)", () => {
+  const listing = {
+    next: "",
+    games: [
+      {
+        ...base,
+        slug: "wild-rift",
+        name: "Wild Rift",
+        capabilities: (["boost", "shop", "accounts", "news"] as const).map(
+          (service) => ({
+            service,
+            state: service === "news" ? ("active" as const) : ("off" as const),
+            description: "",
+            reason: "",
+          }),
+        ),
+      },
+    ],
+  } as Listing;
+  const games = navigationGames(listing);
+  expect(games).toEqual([
+    {
+      slug: "wild-rift",
+      name: "Wild Rift",
+      live: false,
+      paused: false,
+      services: [],
+    },
+  ]);
+  expect(headerServiceHref(games, "news", null)).toBeNull();
 });

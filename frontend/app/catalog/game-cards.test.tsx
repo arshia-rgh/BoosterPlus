@@ -48,9 +48,12 @@ const figures = {
   support_24_7: true,
 };
 
-it("puts live games first as whole-row links, and lists games still to come in plain text (R-037)", () => {
+it("puts open games first as whole-row links, then paused rows, and lists not-open games in plain text (R-037, card #370)", () => {
   const games = [
-    game("Placeholder"),
+    {
+      ...game("Placeholder"),
+      description: "Boosting is not available for Placeholder yet.",
+    },
     { ...game("Paused", [activeBoost]), paused: true },
     game("NewsOnly", [activeNews]),
     game("PausedService", [{ ...activeBoost, state: "paused" }]),
@@ -62,26 +65,39 @@ it("puts live games first as whole-row links, and lists games still to come in p
       <GameCards games={games} headingLevel={2} intent="?path=custom" />
     </MemoryRouter>,
   );
+  // Open, then paused, then not open; slug order inside each group.
   expect(
     screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
-  ).toEqual(["NewsOnly", "MobileLegends", "Not open yet"]);
-  // Each live game is one link: Tab lands once per game, ending in "Open".
+  ).toEqual(["MobileLegends", "Paused", "PausedService", "Not open yet"]);
+  // Each open game is one link: Tab lands once per game, ending in "Open".
+  // News does not count, so a news-only game is not open (card #370).
   const rows = screen.getAllByRole("link");
   expect(rows.map((row) => row.getAttribute("href"))).toEqual([
-    "/games/newsonly?path=custom",
     "/games/mobilelegends?path=custom",
   ]);
-  expect(rows[1]).toHaveClass("game-row");
-  expect(rows[1]).toHaveTextContent(/^MobileLegendsBoostingNewsOpen$/);
-  // Games still to come: names in a plain list, no cards, links or art.
+  expect(rows[0]).toHaveClass("game-row");
+  expect(rows[0]).toHaveTextContent(/^MobileLegendsBoostingNewsOpen$/);
+  // Paused games stay in the main list: rows that are not links, no "Open".
+  const paused = screen.getByRole("list", { name: "Paused" });
+  expect(
+    within(paused)
+      .getAllByRole("listitem")
+      .map((item) => item.textContent),
+  ).toEqual(["Paused" + "Paused", "PausedService" + "Boosting · paused"]);
+  expect(paused.querySelector(".game-row")).toHaveAttribute("data-paused");
+  expect(within(paused).queryByRole("link")).toBeNull();
+  expect(within(paused).queryByText("Open")).toBeNull();
+  // Not-open games: names in a plain list, no cards, links or art.
   const later = screen.getByRole("region", { name: "Not open yet" });
   expect(
     within(later)
       .getAllByRole("listitem")
       .map((item) => item.textContent),
-  ).toEqual(["Placeholder", "Paused · paused", "PausedService"]);
+  ).toEqual(["NewsOnly", "Placeholder"]);
   expect(within(later).queryByRole("link")).toBeNull();
   expect(container.querySelector("img")).toBeNull();
+  // No closed game's catalog description, no counts.
+  expect(container).not.toHaveTextContent(/not available|\d/);
   // No alerts exist yet, so there is no "Get notified" (R-037).
   expect(screen.queryByText(/notif/i)).toBeNull();
   expect(games).toEqual(original);
@@ -140,10 +156,10 @@ it("keeps off services hidden and a game with only a paused service out of the l
   expect(screen.queryByRole("link")).not.toBeInTheDocument();
 });
 
-it("preserves legacy capability fallback and reacts to changed availability", () => {
+it("treats a game with no capability list as not open (card #370) and reacts to changed availability", () => {
   const legacy = game("Legacy");
   delete legacy.capabilities;
-  const next = game("Next", [activeNews]);
+  const next = game("Next", [activeBoost]);
   const view = render(
     <MemoryRouter>
       <GameCards games={[game("Off"), legacy, next]} />
@@ -151,7 +167,12 @@ it("preserves legacy capability fallback and reacts to changed availability", ()
   );
   expect(
     screen.getAllByRole("link").map((el) => el.getAttribute("href")),
-  ).toEqual(["/games/legacy", "/games/next"]);
+  ).toEqual(["/games/next"]);
+  expect(
+    within(screen.getByRole("region", { name: "Not open yet" })).getByText(
+      "Legacy",
+    ),
+  ).toBeVisible();
   view.rerender(
     <MemoryRouter>
       <GameCards games={[{ ...legacy, paused: true }, next]} />
@@ -159,10 +180,11 @@ it("preserves legacy capability fallback and reacts to changed availability", ()
   );
   expect(screen.getAllByRole("link")).toHaveLength(1);
   expect(
-    within(screen.getByRole("region", { name: "Not open yet" })).getByText(
-      "Legacy · paused",
-    ),
+    within(screen.getByRole("list", { name: "Paused" })).getByRole("heading", {
+      name: "Legacy",
+    }),
   ).toBeVisible();
+  expect(screen.queryByRole("region", { name: "Not open yet" })).toBeNull();
 });
 
 it("renders nothing for an empty filtered game list", () => {

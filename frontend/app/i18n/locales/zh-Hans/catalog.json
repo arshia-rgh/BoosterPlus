@@ -202,8 +202,7 @@
   "gameCards": {
     "servicePaused": "{{service}} · 已暂停",
     "open": "打开",
-    "liveGames": "可用游戏",
-    "gamePaused": "{{game}} · 已暂停"
+    "liveGames": "可用游戏"
   },
   "gameDiscovery": {
     "couponAdded": "继续时将添加优惠码<code>{{code}}</code>。",

@@ -17,6 +17,20 @@
     padding: 0;
     list-style: none;
   }
+  /* Card #370: paused rows continue the list; they are not links. */
+  .game-rows + .game-rows {
+    margin-block-start: var(--space-3);
+  }
+  .game-row[data-paused] {
+    background: transparent;
+  }
+  .game-row[data-paused] .game-row-name {
+    color: var(--text-muted);
+  }
+  /* DESIGN §6.7/§8.5: unavailable is a muted tile, its picture at 40%. */
+  .game-row[data-paused] .game-thumbnail {
+    opacity: 0.4;
+  }
   .game-row {
     /* D14: a text-size-aware stack, as the service rows (D1b). The text's
        flex basis is 0, so the wrap never triggers at normal sizes. */
@@ -44,7 +58,7 @@
     }
   }
   @media (hover: hover) {
-    .game-row:hover {
+    .game-row:not([data-paused]):hover {
       border-color: color-mix(in srgb, var(--action) 40%, transparent);
     }
   }

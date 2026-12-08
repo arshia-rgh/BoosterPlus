@@ -643,6 +643,9 @@
     border-block-start: 1px solid var(--line);
     color: var(--text-muted);
   }
+  .home-later > p + p {
+    margin-block-start: var(--space-2);
+  }
   .home-notice {
     margin-block-start: var(--space-4);
   }

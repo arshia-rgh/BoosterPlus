@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { listingSchema } from "../../app/catalog/model";
-import { activeServices } from "../../app/home/live-games";
+import { activeServices } from "../../app/catalog/game-state";
 
 test("home and game catalog are accessible and navigate correctly", async ({
   page,
@@ -31,7 +31,7 @@ test("home and game catalog are accessible and navigate correctly", async ({
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.setViewportSize({ width: 390, height: 844 });
   // The links are the lead game's active services, in the home page's order
-  // (activeServices), so the expected list comes from the published catalog:
+  // (catalog/game-state activeServices), so the expected list comes from the published catalog:
   // a persisted game may have Shop or News off.
   const listing = listingSchema.parse(
     await (await page.request.get("/api/v1/catalog/games")).json(),

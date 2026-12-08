@@ -485,10 +485,81 @@ it("collapses games still to come into one line, never full cards (D9)", () => {
   expect(screen.queryByRole("heading", { name: "Dota 2" })).toBeNull();
   // The state word is its own span; the names follow it (card #372).
   const later = screen.getByText("Not open yet:").closest("p") as HTMLElement;
-  expect(later).toHaveTextContent("Not open yet: Dota 2, WoW. See all games");
+  expect(later).toHaveTextContent(/^Not open yet: Dota 2, WoW\.$/);
+  // Card #370: the link to all games is its own line under the names.
   expect(
-    within(later).getByRole("link", { name: "See all games" }),
+    within(later.parentElement as HTMLElement).getByRole("link", {
+      name: "See all games",
+    }),
   ).toHaveAttribute("href", "/games");
+});
+
+it("keeps paused games on their own muted line, never as not open, and never leading (card #370)", () => {
+  const state = (
+    g: ReturnType<typeof game>,
+    states: Record<string, "off" | "active" | "paused">,
+  ) => ({
+    ...g,
+    capabilities: g.capabilities.map((item) => ({
+      ...item,
+      state: states[item.service] ?? item.state,
+    })),
+  });
+  const { container } = show({
+    ...defaultHome,
+    catalog: {
+      next: "",
+      games: [
+        // Every service paused, the game not paused.
+        state(game("apex", "Apex", true), {
+          boost: "paused",
+          shop: "paused",
+          accounts: "paused",
+          news: "paused",
+        }),
+        // Paused as a whole.
+        { ...game("dota-2", "Dota 2", true), paused: true },
+        // News only: not open, never the lead.
+        state(game("aaa-news", "News Game", false), { news: "active" }),
+        // One purchasable service: may lead (slug order after the others).
+        state(game("lol", "League", false), { shop: "active" }),
+        mlbb,
+        game("wow", "WoW", false),
+      ],
+    },
+  });
+  // Slug order without the owner order (card #371): League leads.
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+    "for League.",
+  );
+  const lines = [...container.querySelectorAll(".home-later p")];
+  expect(lines.map((line) => line.textContent)).toEqual([
+    "Not open yet: News Game, WoW.",
+    "Paused: Apex, Dota 2.",
+    "See all games",
+  ]);
+  // The state word is its own span; the names are isolated for RTL.
+  expect(screen.getByText("Paused:").tagName).toBe("SPAN");
+  expect(container.querySelector(".home-later")).not.toHaveTextContent(
+    /Not open yet:[^.]*(Apex|Dota)/,
+  );
+  // The paused line carries no link.
+  expect(within(lines[1] as HTMLElement).queryByRole("link")).toBeNull();
+});
+
+it("shows the paused line alone when no game is not open (card #370)", () => {
+  const { container } = show({
+    ...defaultHome,
+    catalog: {
+      next: "",
+      games: [mlbb, { ...game("dota-2", "Dota 2", true), paused: true }],
+    },
+  });
+  expect(
+    [...container.querySelectorAll(".home-later p")].map(
+      (line) => line.textContent,
+    ),
+  ).toEqual(["Paused: Dota 2.", "See all games"]);
 });
 
 it("shows text-led service rows, each with its picture, and real counts only (R-034)", () => {
