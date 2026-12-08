@@ -106,7 +106,21 @@
     "gamesColumnSlug": "المعرّف في الرابط",
     "gamesColumnStatus": "الحالة",
     "gamesColumnRevision": "النسخة",
-    "viewGame": "عرض {{game}}"
+    "viewGame": "عرض {{game}}",
+    "homepagePosition": "الترتيب في الصفحة الرئيسية",
+    "positionNumber": "الترتيب (1–999)",
+    "positionHelp": "تظهر الأرقام الأصغر أولًا في الصفحة الرئيسية، وتتصدّرها أول لعبة مفتوحة. يُطبَّق الترتيب الجديد فورًا دون نشر، ويبدأ نسخة جديدة من المسودة.",
+    "savePosition": "حفظ الترتيب",
+    "gamesColumnPosition": "الترتيب",
+    "gamesColumnHomepage": "الصفحة الرئيسية",
+    "homeOpen": "مفتوحة",
+    "homeNotOpen": "لم تُفتح بعد",
+    "homePaused": "متوقفة مؤقتًا",
+    "homeNotListed": "غير معروضة",
+    "homeAfterPublish": "بعد النشر: {{state}}",
+    "positionInvalid": "أدخل عددًا صحيحًا من 1 إلى 999.",
+    "positionNeedsSavedDraft": "احفظ تغييرات المسودة أو تجاهلها أولًا لتغيير الترتيب.",
+    "positionSaved": "تم حفظ الترتيب، والصفحة الرئيسية تستخدمه الآن."
   },
   "articlePromotionTarget": {
     "checkingSelectedArticle": "جارٍ التحقق من المقال المحدد…",

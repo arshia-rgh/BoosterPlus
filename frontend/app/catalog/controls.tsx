@@ -300,8 +300,11 @@ export function Action({
   disabled = false,
   variant,
   size,
+  describedBy,
 }: {
   name?: string;
+  /** An element that explains why the action is unavailable. */
+  describedBy?: string | undefined;
   children: ReactNode;
   onClick: () => void;
   disabled?: boolean;
@@ -335,7 +338,10 @@ export function Action({
         data-size={size}
         onClick={onClick}
         disabled={disabled}
-        aria-describedby={error ? id + "-error" : undefined}
+        aria-describedby={
+          [describedBy, error && id + "-error"].filter(Boolean).join(" ") ||
+          undefined
+        }
       >
         {children}
       </button>

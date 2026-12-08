@@ -34,6 +34,8 @@ type Game struct {
 	Archived bool `json:"archived,omitempty"`
 	// CurrentRelease holds the value of the "current_release" field.
 	CurrentRelease string `json:"current_release,omitempty"`
+	// DisplayOrder holds the value of the "display_order" field.
+	DisplayOrder int `json:"display_order,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt    time.Time `json:"created_at,omitempty"`
 	selectValues sql.SelectValues
@@ -48,7 +50,7 @@ func (*Game) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case game.FieldPublished, game.FieldPaused, game.FieldArchived:
 			values[i] = new(sql.NullBool)
-		case game.FieldVersion:
+		case game.FieldVersion, game.FieldDisplayOrder:
 			values[i] = new(sql.NullInt64)
 		case game.FieldID, game.FieldSlug, game.FieldName, game.FieldCurrentRelease:
 			values[i] = new(sql.NullString)
@@ -125,6 +127,12 @@ func (_m *Game) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.CurrentRelease = value.String
 			}
+		case game.FieldDisplayOrder:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field display_order", values[i])
+			} else if value.Valid {
+				_m.DisplayOrder = int(value.Int64)
+			}
 		case game.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field created_at", values[i])
@@ -190,6 +198,9 @@ func (_m *Game) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("current_release=")
 	builder.WriteString(_m.CurrentRelease)
+	builder.WriteString(", ")
+	builder.WriteString("display_order=")
+	builder.WriteString(fmt.Sprintf("%v", _m.DisplayOrder))
 	builder.WriteString(", ")
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))

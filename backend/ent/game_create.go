@@ -108,6 +108,20 @@ func (_c *GameCreate) SetNillableCurrentRelease(v *string) *GameCreate {
 	return _c
 }
 
+// SetDisplayOrder sets the "display_order" field.
+func (_c *GameCreate) SetDisplayOrder(v int) *GameCreate {
+	_c.mutation.SetDisplayOrder(v)
+	return _c
+}
+
+// SetNillableDisplayOrder sets the "display_order" field if the given value is not nil.
+func (_c *GameCreate) SetNillableDisplayOrder(v *int) *GameCreate {
+	if v != nil {
+		_c.SetDisplayOrder(*v)
+	}
+	return _c
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (_c *GameCreate) SetCreatedAt(v time.Time) *GameCreate {
 	_c.mutation.SetCreatedAt(v)
@@ -191,6 +205,10 @@ func (_c *GameCreate) defaults() {
 		v := game.DefaultCurrentRelease
 		_c.mutation.SetCurrentRelease(v)
 	}
+	if _, ok := _c.mutation.DisplayOrder(); !ok {
+		v := game.DefaultDisplayOrder
+		_c.mutation.SetDisplayOrder(v)
+	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		v := game.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
@@ -245,6 +263,14 @@ func (_c *GameCreate) check() error {
 	if v, ok := _c.mutation.CurrentRelease(); ok {
 		if err := game.CurrentReleaseValidator(v); err != nil {
 			return &ValidationError{Name: "current_release", err: fmt.Errorf(`ent: validator failed for field "Game.current_release": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.DisplayOrder(); !ok {
+		return &ValidationError{Name: "display_order", err: errors.New(`ent: missing required field "Game.display_order"`)}
+	}
+	if v, ok := _c.mutation.DisplayOrder(); ok {
+		if err := game.DisplayOrderValidator(v); err != nil {
+			return &ValidationError{Name: "display_order", err: fmt.Errorf(`ent: validator failed for field "Game.display_order": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
@@ -321,6 +347,10 @@ func (_c *GameCreate) createSpec() (*Game, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.CurrentRelease(); ok {
 		_spec.SetField(game.FieldCurrentRelease, field.TypeString, value)
 		_node.CurrentRelease = value
+	}
+	if value, ok := _c.mutation.DisplayOrder(); ok {
+		_spec.SetField(game.FieldDisplayOrder, field.TypeInt, value)
+		_node.DisplayOrder = value
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(game.FieldCreatedAt, field.TypeTime, value)

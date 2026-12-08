@@ -106,7 +106,21 @@
     "gamesColumnSlug": "スラッグ",
     "gamesColumnStatus": "ステータス",
     "gamesColumnRevision": "リビジョン",
-    "viewGame": "{{game}}を表示"
+    "viewGame": "{{game}}を表示",
+    "homepagePosition": "ホームページでの表示順",
+    "positionNumber": "表示順（1–999）",
+    "positionHelp": "数字が小さいほどホームページの前に表示され、最初の受付中のゲームが先頭になります。新しい表示順は公開しなくてもすぐに反映され、下書きの新しいリビジョンになります。",
+    "savePosition": "表示順を保存",
+    "gamesColumnPosition": "表示順",
+    "gamesColumnHomepage": "ホームページ",
+    "homeOpen": "受付中",
+    "homeNotOpen": "未開始",
+    "homePaused": "一時停止中",
+    "homeNotListed": "非表示",
+    "homeAfterPublish": "公開後：{{state}}",
+    "positionInvalid": "1〜999の整数を入力してください。",
+    "positionNeedsSavedDraft": "表示順を変更するには、先に下書きの変更を保存するか破棄してください。",
+    "positionSaved": "表示順を保存しました。ホームページに今すぐ反映されます。"
   },
   "articlePromotionTarget": {
     "checkingSelectedArticle": "選択した記事を確認中…",

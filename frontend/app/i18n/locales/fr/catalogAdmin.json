@@ -106,7 +106,21 @@
     "gamesColumnSlug": "Slug",
     "gamesColumnStatus": "Statut",
     "gamesColumnRevision": "Révision",
-    "viewGame": "Voir {{game}}"
+    "viewGame": "Voir {{game}}",
+    "homepagePosition": "Rang sur la page d’accueil",
+    "positionNumber": "Rang d’affichage (1–999)",
+    "positionHelp": "Les numéros les plus bas apparaissent en premier sur la page d’accueil, et le premier jeu ouvert en occupe la tête. Un nouveau rang s’applique immédiatement, sans publication, et crée une nouvelle révision du brouillon.",
+    "savePosition": "Enregistrer le rang",
+    "gamesColumnPosition": "Rang",
+    "gamesColumnHomepage": "Page d’accueil",
+    "homeOpen": "Ouvert",
+    "homeNotOpen": "Pas encore ouvert",
+    "homePaused": "En pause",
+    "homeNotListed": "Non affiché",
+    "homeAfterPublish": "Après publication : {{state}}",
+    "positionInvalid": "Saisissez un nombre entier de 1 à 999.",
+    "positionNeedsSavedDraft": "Enregistrez ou annulez d’abord les modifications du brouillon pour changer le rang.",
+    "positionSaved": "Rang enregistré. La page d’accueil l’utilise dès maintenant."
   },
   "articlePromotionTarget": {
     "checkingSelectedArticle": "Vérification de l’article sélectionné…",

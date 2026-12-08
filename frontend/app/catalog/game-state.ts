@@ -49,21 +49,20 @@ export function activeServices(game: Game): ServiceKind[] {
   );
 }
 
-/**
- * The one place game order is decided. shortcut: slug order until card #371's
- * owner-set `display_order` merges; sort by it here when it does.
- */
-function ordered(games: readonly Game[]) {
-  return [...games].sort((a, b) =>
-    a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0,
+/** The owner's order (#371): lower `display_order` first, then slug. The one
+ * place game order is decided for home, `/games`, the menu and staff. */
+export function byDisplayOrder(a: Game, b: Game) {
+  return (
+    (a.display_order ?? 100) - (b.display_order ?? 100) ||
+    (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0)
   );
 }
 
 /** Published games in the three display groups, each in display order. */
 export function gameGroups(catalog: Pick<Listing, "games"> | null | undefined) {
-  const games = ordered(
-    (catalog?.games ?? []).filter((game) => game.published && !game.archived),
-  );
+  const games = (catalog?.games ?? [])
+    .filter((game) => game.published && !game.archived)
+    .toSorted(byDisplayOrder);
   return {
     open: games.filter(isOpen),
     paused: games.filter((game) => gameState(game) === "paused"),
@@ -81,4 +80,25 @@ export function publicDescription(release: Release) {
     (item) => purchasable.includes(item.service) && item.state !== "off",
   );
   return opened ? release.configuration.description : "";
+}
+
+/** What the home page does with a game, for the staff catalog (#371). */
+export type HomeState = "open" | "notOpen" | "paused" | "notListed";
+export function homeState(game: Game): HomeState {
+  if (!game.published || game.archived) return "notListed";
+  const state = gameState(game);
+  return state === "several" || state === "one" ? "open" : state;
+}
+
+/** The live state (published release) and the state after the draft is
+ * published, for the staff catalog list (#371). */
+export function staffHomeStates(game: Game): {
+  live: HomeState;
+  next: HomeState;
+} {
+  const live = game.live_capabilities
+    ? homeState({ ...game, capabilities: game.live_capabilities })
+    : "notListed";
+  const next = homeState({ ...game, published: true });
+  return { live, next };
 }

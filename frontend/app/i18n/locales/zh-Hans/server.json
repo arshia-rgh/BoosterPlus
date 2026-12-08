@@ -439,6 +439,7 @@
     "privatePreviewOnly": "编辑中的配置仅可在管理员私有预览中使用。",
     "secureMessageLength": "请输入 1–4,000 个字符的消息。敏感信息请通过安全凭据流程提供。",
     "reasonLength": "请填写原因，最多 2,000 个字符。",
-    "detailedMessageLength": "请输入 10 至 4,000 个字符。"
+    "detailedMessageLength": "请输入 10 至 4,000 个字符。",
+    "catalogDisplayOrderRange": "请使用 1 到 999 之间的整数。"
   }
 }

@@ -1,7 +1,7 @@
 import { homeTitle, homeDescription, shareMetadata } from "../brand/share";
 import { configuredPublicOrigin } from "../brand/origin.server";
 import { loadHome } from "../site/loaders.server";
-import { loadCatalog, loadGame } from "../catalog/loaders.server";
+import { loadAllGames, loadGame } from "../catalog/loaders.server";
 import { HomePage } from "../home/page";
 import { LanguageSuggestion } from "../i18n/language-suggestion";
 import { defaultHome } from "../site/content";
@@ -50,7 +50,7 @@ export function meta({
 export async function loader() {
   const [content, catalog] = await Promise.all([
     loadHome(),
-    loadCatalog(new Request("https://playora.invalid/games")).catch(() => null),
+    loadAllGames().catch(() => null),
   ]);
   // BT-05 (R-032): the hero ladder needs the lead game's climb, cut down to
   // its rank fields on the server. Without it the hero shows no ladder.

@@ -25,6 +25,7 @@ func (Game) Fields() []ent.Field {
 		field.Bool("paused").Default(false),
 		field.Bool("archived").Default(false),
 		field.String("current_release").MaxLen(36).Default(""),
+		field.Int("display_order").Default(100).Range(1, 999),
 		field.Time("created_at").Default(time.Now).Immutable(),
 	}
 }
