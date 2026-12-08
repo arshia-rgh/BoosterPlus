@@ -293,10 +293,12 @@ it("retired variants require an explicit current selection and preserve history"
   ).toBeNull();
   // Variant radio cards (04 §5.3).
   fireEvent.click(screen.getByRole("radio", { name: /Duo package/ }));
+  // The URL can update a tick before the picker re-renders under a loaded
+  // worker (as on the back navigation below), so wait for both.
   await waitFor(() => {
     expect(router.state.location.search).toBe("?variant=duo&coupon=SAVE");
+    expect(checked()).toBe("duo");
   });
-  expect(checked()).toBe("duo");
   await act(async () => {
     await router.navigate(-1);
   });

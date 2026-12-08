@@ -386,17 +386,23 @@ it("centres the current bar item on its own scroller, never with scrollIntoView 
       Reflect.deleteProperty(list, key);
   }
 });
-// Card #372: staff write pause reasons in English, so they are marked
-// lang="en"; the whole-game pause sentence is ours and translated.
-it("marks a staff pause reason as English, not the translated whole-game pause", () => {
-  const capabilities = (["boost", "accounts", "shop", "news"] as const).map(
-    (service) => ({
-      service,
-      state: service === "shop" ? ("paused" as const) : ("active" as const),
-      description: "",
-      reason: service === "shop" ? "Restocking this week." : "",
-    }),
-  );
+// Card #459 (owner O9): the bar lists only active services, like the header.
+// Paused and off services are absent, with no staff reason, and a game with
+// nothing open keeps only its own link and Reviews.
+it("lists only a game's active services in the game bar", () => {
+  const capabilities = (
+    [
+      ["boost", "active"],
+      ["shop", "paused"],
+      ["accounts", "off"],
+      ["news", "active"],
+    ] as const
+  ).map(([service, state]) => ({
+    service,
+    state,
+    description: "",
+    reason: service === "shop" ? "Restocking this week." : "",
+  }));
   const staff: Release = {
     ...release,
     paused: false,
@@ -411,15 +417,63 @@ it("marks a staff pause reason as English, not the translated whole-game pause",
         )}
       />,
     );
+  const links = () =>
+    screen
+      .getAllByRole("link")
+      .map((link) => link.textContent)
+      .slice(1);
   const first = bar(staff);
-  expect(screen.getByText("Restocking this week.")).toHaveAttribute(
-    "lang",
-    "en",
-  );
+  expect(links()).toEqual(["Boosting", "News", "Reviews"]);
+  expect(screen.queryByText(/Restocking/)).toBeNull();
+  expect(screen.queryByText(/paused/i)).toBeNull();
+  expect(first.container.querySelector('[aria-disabled="true"]')).toBeNull();
   first.unmount();
   bar({ ...staff, paused: true });
-  const sentence = screen.getAllByText(
-    /Services for this game are temporarily unavailable\./,
-  )[0];
-  expect(sentence?.closest("[lang]")).toBeNull();
+  expect(links()).toEqual(["Reviews"]);
+  expect(screen.queryByText(/temporarily unavailable/)).toBeNull();
+});
+// Card #459: the phone edge fade is only for a bar whose links scroll, so a
+// short bar (Reviews alone) is not faded.
+it("fades the game bar's edges only while its links overflow", () => {
+  const observe = vi.fn();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe = observe;
+      disconnect = vi.fn();
+    },
+  );
+  const list = HTMLUListElement.prototype;
+  const show = (scrollWidth: number) => {
+    Object.defineProperty(list, "scrollWidth", {
+      value: scrollWidth,
+      configurable: true,
+    });
+    Object.defineProperty(list, "clientWidth", {
+      value: 300,
+      configurable: true,
+    });
+    return render(
+      <RouterProvider
+        router={createMemoryRouter(
+          [{ path: "*", element: <GameBar release={release} /> }],
+          { initialEntries: ["/games/example"] },
+        )}
+      />,
+    );
+  };
+  try {
+    const short = show(300);
+    expect(short.container.querySelector("ul")).not.toHaveAttribute(
+      "data-overflow",
+    );
+    short.unmount();
+    const long = show(800);
+    expect(long.container.querySelector("ul")).toHaveAttribute("data-overflow");
+    expect(observe).toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+    for (const key of ["scrollWidth", "clientWidth"])
+      Reflect.deleteProperty(list, key);
+  }
 });
