@@ -14,11 +14,8 @@ import { heroClimbFor } from "../home/hero-climb";
 import { toolViewFor } from "../home/tool-view";
 import { hasTool, preloadModule, preloadTool } from "../home/slot";
 import { toolAssets } from "../home/tool-assets.server";
-import {
-  activeServices,
-  selectedHomeGame,
-  serviceState,
-} from "../catalog/game-state";
+import { activeServices } from "../catalog/game-state";
+import { selectedHomeGame, serviceState } from "../home/home-games";
 
 export function meta({
   loaderData: data,

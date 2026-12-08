@@ -1,12 +1,8 @@
 import { useEffect, useRef } from "react";
 import { Link, useLocation, useNavigation } from "../portal-router";
 import { useI18n } from "../i18n/provider";
-import {
-  activeServices,
-  gameState,
-  serviceState,
-  type Game,
-} from "../catalog/game-state";
+import { activeServices, gameState, type Game } from "../catalog/game-state";
+import { serviceState } from "./home-games";
 import { preloadModule, preloadTool } from "./slot";
 
 // #373: open and paused games always; not-open ones up to about 8 keys.

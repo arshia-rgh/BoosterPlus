@@ -18,13 +18,8 @@ import { Icon } from "../ui/icon";
 import { HomeFeatured } from "./featured";
 import { HomeReviews } from "./reviews";
 import type { HeroClimb } from "./hero-climb";
-import {
-  activeServices,
-  gameState,
-  homeGames,
-  serviceState,
-  type Game,
-} from "../catalog/game-state";
+import { activeServices, gameState, type Game } from "../catalog/game-state";
+import { homeGames, serviceState } from "./home-games";
 import { FavoriteButton } from "../orders/favorites";
 import { GameKeys, usePendingGame } from "./game-keys";
 import { stageFor, type Stage } from "./stage";

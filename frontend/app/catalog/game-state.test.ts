@@ -1,13 +1,6 @@
 import { expect, it } from "vitest";
-import {
-  activeServices,
-  gameGroups,
-  gameState,
-  homeGames,
-  selectedHomeGame,
-  serviceState,
-  type Game,
-} from "./game-state";
+import { activeServices, gameGroups, gameState, type Game } from "./game-state";
+import { homeGames, selectedHomeGame, serviceState } from "../home/home-games";
 
 type State = "off" | "active" | "paused";
 /** A literal catalog summary with the given boost, shop, accounts, news states. */
