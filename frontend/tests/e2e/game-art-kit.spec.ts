@@ -1,16 +1,46 @@
 import { expect, test, type Page } from "@playwright/test";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import type { ArtMaster, GameArt } from "../../app/catalog/game-art";
+import type {
+  ArtMaster,
+  ArtMasters,
+  GameArt,
+} from "../../app/catalog/game-art";
 
 // Card #374: the acceptance test of the game art kit (docs/game-art-kit.md).
 // It decodes every kit file in the browser, so it needs no image library.
 // Byte ceilings are checked by scripts/check-home-budget.mjs.
 const at = (path: string) =>
   fileURLToPath(new URL(`../../${path}`, import.meta.url));
-const records = JSON.parse(
-  readFileSync(at("app/catalog/game-art.json"), "utf8"),
-) as Record<string, GameArt>;
+const read = <T>(path: string) =>
+  JSON.parse(readFileSync(at(path), "utf8")) as Record<string, T>;
+const masters = read<ArtMasters>("app/catalog/game-art-masters.json");
+// Each record with its masters, which the app never imports.
+type KitRecord = GameArt & {
+  master: ArtMaster;
+  portal?: { ratio: [number, number]; master?: ArtMaster };
+};
+const records: Record<string, KitRecord> = Object.fromEntries(
+  Object.entries(read<GameArt>("app/catalog/game-art.json")).map(
+    ([slug, art]) => {
+      const own = masters[slug];
+      if (!own) throw new Error(`${slug} has no masters record`);
+      return [
+        slug,
+        {
+          ...art,
+          master: own.master,
+          ...(art.portal && {
+            portal: {
+              ...art.portal,
+              ...(own.portal && { master: own.portal }),
+            },
+          }),
+        },
+      ];
+    },
+  ),
+);
 const repo = (path: string) =>
   fileURLToPath(new URL(`../../../${path}`, import.meta.url));
 
@@ -51,7 +81,7 @@ async function decode(page: Page, path: string): Promise<Pixels> {
 }
 
 /** Every file a record ships, with the size it must have. */
-function exportsOf(art: GameArt) {
+function exportsOf(art: KitRecord) {
   const files: {
     path: string;
     width: number;

@@ -1,0 +1,15 @@
+{
+  "mobile-legends": {
+    "master": {
+      "file": "docs/brand/playora/game-art/mobile-legends/miya-wallpaper-1920x1080.jpg",
+      "width": 1920,
+      "height": 1080,
+      "source": "Moonton, official Miya desktop wallpaper from the hero Wallpaper gallery at https://www.mobilelegends.com/hero/detail?channelid=3309114&heroid=1, file https://akmweb.youngjoygame.com/web/gms/52ffa4191d18fd4ae07d55b6915f05efe67c93a2d0284384be732cefc74654c9.jpg, downloaded 8 December 2026 (card #476)",
+      "licence": "Owner, 8 December 2026: \"its responsibility is to find a appripriate image for mlbb scale to needed and use it\" and \"i want replaced both\" (card #476; supersedes the 19 November asset 3 approval)",
+      "focal": {
+        "x": 40,
+        "y": 35
+      }
+    }
+  }
+}
