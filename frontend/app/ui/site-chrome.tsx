@@ -80,10 +80,10 @@ function sectionCurrent(pathname: string, service: ServiceKind) {
 }
 
 function GameThumb({ game }: { game: NavGame }) {
-  // Asset 3: a game's licensed thumbnail, as the 64 × 64 centre-square crop
+  // Asset 3: a game's approved kit thumbnail (#374), as the 64 × 64 centre-square crop
   // the owner kept (A-Q5). Card #370: never catalog art; a game without an
   // approved thumbnail shows its name alone.
-  const thumbnail = gameThumbnail(game.slug);
+  const thumbnail = gameThumbnail(game.slug, game.art);
   // R-030: a picture that fails leaves the plain tile, never a broken glyph.
   const [failed, setFailed] = useState(false);
   const fail = useCallback(() => {

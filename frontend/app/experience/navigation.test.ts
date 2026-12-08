@@ -134,3 +134,29 @@ it("gives a news-only game no header News link: it is not open (card #370)", () 
   ]);
   expect(headerServiceHref(games, "news", null)).toBeNull();
 });
+
+it("carries a game's art approval to the header (#374)", () => {
+  const game = (slug: string, art_approved?: boolean) => ({
+    ...base,
+    slug,
+    name: slug,
+    ...(art_approved === undefined ? {} : { art_approved }),
+    capabilities: [
+      {
+        service: "boost" as const,
+        state: "active" as const,
+        description: "",
+        reason: "",
+      },
+    ],
+  });
+  const nav = navigationGames({
+    next: "",
+    games: [game("a", true), game("b", false), game("c")],
+  });
+  expect(nav.map((g) => [g.slug, g.art ?? false])).toEqual([
+    ["a", true],
+    ["b", false],
+    ["c", false],
+  ]);
+});

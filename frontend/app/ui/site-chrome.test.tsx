@@ -10,6 +10,7 @@ const mlbb: NavGame = {
   live: true,
   paused: false,
   services: ["boost", "shop", "accounts", "news"],
+  art: true,
 };
 const dota: NavGame = {
   slug: "dota-2",
@@ -304,8 +305,14 @@ it("lists every language as a link to the same page, marking the current one", (
   ).toHaveAttribute("lang", "ar");
 });
 
+it("shows no thumbnail in the Games menu while a game's art is not approved (#374)", () => {
+  const ui = show("/", [{ ...mlbb, art: false }]);
+  const menu = ui.container.querySelector("#games-menu") as HTMLElement;
+  expect(menu.querySelectorAll(".nav-game-thumb img")).toHaveLength(0);
+});
+
 it("shows a licensed game thumbnail in the Games menu as its 64 × 64 square, and never catalog art (asset 3, card #370)", () => {
-  const ui = show("/", [mlbb, { ...dota, live: true }]);
+  const ui = show("/", [mlbb, { ...dota, live: true, art: true }]);
   const menu = ui.container.querySelector("#games-menu") as HTMLElement;
   const thumbs = [...menu.querySelectorAll(".nav-game-thumb img")];
   expect(thumbs[0]).toHaveAttribute(

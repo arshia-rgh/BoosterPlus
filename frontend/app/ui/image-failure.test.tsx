@@ -41,7 +41,9 @@ afterEach(() => {
 });
 
 it("hides a game thumbnail that already failed: the name stands alone (asset 3)", () => {
-  const { container } = render(<GameThumbnail slug="mobile-legends" />);
+  const { container } = render(
+    <GameThumbnail slug="mobile-legends" approved />,
+  );
   expect(container).toBeEmptyDOMElement();
 });
 

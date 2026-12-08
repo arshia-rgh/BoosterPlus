@@ -63,6 +63,41 @@ for (const [name, limit] of [
   console.log(`Hero artwork ${name}: ${size}/${limit} bytes`);
 }
 
+// Card #374: every file of the game art kit (app/catalog/game-art.json),
+// approved or not, under its export's ceiling. A game card adds its files
+// and its kit record; it needs no line here.
+const kit = JSON.parse(
+  await readFile(new URL("../app/catalog/game-art.json", import.meta.url)),
+);
+for (const art of Object.values(kit)) {
+  const files = [];
+  const both = (path, limit) =>
+    files.push([`${path}.avif`, limit], [`${path}.webp`, limit]);
+  if (art.thumbnail) {
+    both(`public/artwork/game-thumbs/${art.name}-thumb-160x90`, 10000);
+    both(`public/artwork/game-thumbs/${art.name}-thumb-320x180`, 25000);
+  }
+  if (art.banner)
+    for (const [width, limit] of [
+      [640, 60000],
+      [960, 90000],
+      [1920, 180000],
+    ])
+      both(`app/catalog/banners/${art.name}-banner-${width}`, limit);
+  if (art.portal?.ratio)
+    for (const [width, limit] of [
+      [480, 90000],
+      [960, 180000],
+    ])
+      both(`public/artwork/portal/${art.name}-${width}`, limit);
+  for (const [name, limit] of files) {
+    const { size } = await stat(new URL(`../${name}`, import.meta.url));
+    if (size > limit)
+      throw new Error(`Game art ${name} exceeds ${limit} bytes`);
+    console.log(`Game art ${name}: ${size}/${limit} bytes`);
+  }
+}
+
 const share = await stat(
   new URL("../public/brand/playora-share-v2.jpg", import.meta.url),
 );

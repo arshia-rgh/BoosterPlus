@@ -440,6 +440,7 @@
     "secureMessageLength": "请输入 1–4,000 个字符的消息。敏感信息请通过安全凭据流程提供。",
     "reasonLength": "请填写原因，最多 2,000 个字符。",
     "detailedMessageLength": "请输入 10 至 4,000 个字符。",
-    "catalogDisplayOrderRange": "请使用 1 到 999 之间的整数。"
+    "catalogDisplayOrderRange": "请使用 1 到 999 之间的整数。",
+    "catalogArtApprovedRequired": "请说明这款游戏的美术是否已批准。"
   }
 }

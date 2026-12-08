@@ -120,7 +120,21 @@
     "homeAfterPublish": "Après publication : {{state}}",
     "positionInvalid": "Saisissez un nombre entier de 1 à 999.",
     "positionNeedsSavedDraft": "Enregistrez ou annulez d’abord les modifications du brouillon pour changer le rang.",
-    "positionSaved": "Rang enregistré. La page d’accueil l’utilise dès maintenant."
+    "positionSaved": "Rang enregistré. La page d’accueil l’utilise dès maintenant.",
+    "gameArt": "Visuels du jeu",
+    "artApproved": "Approuvés : tant que le jeu est en ligne, les visiteurs voient ses visuels partout où un fichier existe.",
+    "artNotApproved": "Non approuvés : les visiteurs ne voient aucun visuel de ce jeu.",
+    "artFiles": "Fichiers de visuels dans cette version : {{files}}.",
+    "artNoFiles": "Cette version ne contient aucun fichier de visuel pour ce jeu. L’approbation sera possible une fois qu’ils seront livrés.",
+    "artThumbnail": "vignette",
+    "artBanner": "bannière de la page du jeu",
+    "artPortal": "image de la page d’accueil",
+    "artNeedsSavedDraft": "Enregistrez ou annulez d’abord les modifications du brouillon pour changer l’approbation des visuels.",
+    "approveArt": "Approuver les visuels",
+    "withdrawArt": "Retirer l’approbation des visuels",
+    "artKitOnly": "Le visuel de « {{section}} » est distinct : il n’est jamais affiché comme visuel du jeu.",
+    "artApprovedSaved": "Visuels approuvés.",
+    "artWithdrawnSaved": "Approbation des visuels retirée."
   },
   "articlePromotionTarget": {
     "checkingSelectedArticle": "Vérification de l’article sélectionné…",

@@ -36,6 +36,8 @@ export function HomePortal() {
   return (
     <div
       className="home-portal"
+      // The climb is PLAYORA's own picture, so RTL mirrors it (#374).
+      data-climb
       data-failed={failed || undefined}
       aria-hidden="true"
     >

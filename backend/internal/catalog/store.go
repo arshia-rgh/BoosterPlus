@@ -42,6 +42,7 @@ type Draft struct {
 	Archived       bool          `json:"archived"`
 	CurrentRelease string        `json:"current_release"`
 	DisplayOrder   int           `json:"display_order"`
+	ArtApproved    bool          `json:"art_approved"`
 	Configuration  Configuration `json:"configuration"`
 }
 
@@ -69,15 +70,20 @@ type Summary struct {
 	Archived         bool               `json:"archived"`
 	Revision         int                `json:"revision"`
 	DisplayOrder     int                `json:"display_order"`
+	// ArtApproved gates the game's kit art everywhere (#374).
+	ArtApproved bool `json:"art_approved"`
 }
 
 // Release is customer-safe, excludes actor identity and always pins all components.
 type Release struct {
-	ID            string        `json:"id"`
-	GameID        string        `json:"game_id"`
-	Slug          string        `json:"slug"`
-	Version       int           `json:"version"`
-	Paused        bool          `json:"paused"`
+	ID      string `json:"id"`
+	GameID  string `json:"game_id"`
+	Slug    string `json:"slug"`
+	Version int    `json:"version"`
+	Paused  bool   `json:"paused"`
+	// ArtApproved is live game state (#374). Like Paused, a snapshot taken
+	// from this view keeps the value it had then; omitted when off.
+	ArtApproved   bool          `json:"art_approved,omitempty"`
 	CreatedAt     time.Time     `json:"created_at"`
 	Configuration Configuration `json:"configuration"`
 }
@@ -102,7 +108,7 @@ func document(c Configuration) (map[string]any, error) {
 }
 func draft(g *ent.Game) (Draft, error) {
 	c, err := configuration(g.Configuration)
-	return Draft{g.ID, g.Slug, g.Version, g.Published, g.Paused, g.Archived, g.CurrentRelease, g.DisplayOrder, c}, err
+	return Draft{g.ID, g.Slug, g.Version, g.Published, g.Paused, g.Archived, g.CurrentRelease, g.DisplayOrder, g.ArtApproved, c}, err
 }
 
 // List returns at most 50 entries with a stable slug cursor. Callers sort by
@@ -119,7 +125,7 @@ func (s *Store) List(ctx context.Context, p *identity.Principal, admin bool, aft
 	}
 	query := s.client.Game.Query().Order(ent.Asc(game.FieldSlug)).Limit(51)
 	if !admin {
-		query.Where(game.PublishedEQ(true), game.ArchivedEQ(false)).Select(game.FieldID, game.FieldSlug, game.FieldCurrentRelease, game.FieldPaused, game.FieldPublished, game.FieldArchived, game.FieldVersion, game.FieldDisplayOrder)
+		query.Where(game.PublishedEQ(true), game.ArchivedEQ(false)).Select(game.FieldID, game.FieldSlug, game.FieldCurrentRelease, game.FieldPaused, game.FieldPublished, game.FieldArchived, game.FieldVersion, game.FieldDisplayOrder, game.FieldArtApproved)
 	}
 	if after != "" {
 		query.Where(game.SlugGT(after))
@@ -164,7 +170,7 @@ func (s *Store) List(ctx context.Context, p *identity.Principal, admin bool, aft
 			HeroLayout:   c.HeroLayout,
 			Capabilities: Capabilities(c, g.Paused), IntakeEnabled: c.Intake != nil && Available(c, g.Paused, "accounts"),
 			ID: g.ID, Slug: g.Slug, Name: c.Name, Description: c.Description, Asset: c.Asset, AssetAlt: c.AssetAlt,
-			Paused: g.Paused, Published: g.Published, Archived: g.Archived, Revision: g.Version, DisplayOrder: g.DisplayOrder,
+			Paused: g.Paused, Published: g.Published, Archived: g.Archived, Revision: g.Version, DisplayOrder: g.DisplayOrder, ArtApproved: g.ArtApproved,
 		})
 	}
 	return result, nil
@@ -221,6 +227,8 @@ type Change struct {
 	Configuration Configuration `json:"configuration"`
 	// DisplayOrder is read only by the "position" action.
 	DisplayOrder int `json:"display_order,omitempty"`
+	// ArtApproved is read only by the "art" action, which requires it.
+	ArtApproved *bool `json:"art_approved,omitempty"`
 }
 
 // Mutate atomically saves, publishes or changes availability. Published snapshots
@@ -238,7 +246,10 @@ func (s *Store) Mutate(ctx context.Context, p *identity.Principal, id, action st
 	if action == "position" && (input.DisplayOrder < 1 || input.DisplayOrder > 999) {
 		return output, &Invalid{[]Issue{{"display_order", "Use a whole number from 1 to 999."}}}
 	}
-	err := s.auth.StaffTransaction(ctx, p, action == "publish", func(tx *ent.Tx, current *identity.Principal) error {
+	if action == "art" && input.ArtApproved == nil {
+		return output, &Invalid{[]Issue{{"art_approved", "Say whether the game's art is approved."}}}
+	}
+	err := s.auth.StaffTransaction(ctx, p, action == "publish" || action == "art", func(tx *ent.Tx, current *identity.Principal) error {
 		g, readErr := tx.Game.Get(ctx, id)
 		if readErr != nil {
 			return readErr
@@ -283,6 +294,10 @@ func (s *Store) Mutate(ctx context.Context, p *identity.Principal, id, action st
 			// Takes effect at once, like a pause: order is not part of a release.
 			// It bumps the revision too, so an open draft or preview must reload.
 			update.SetDisplayOrder(input.DisplayOrder)
+		case "art":
+			// Takes effect at once, like a position: the art files ship with the
+			// build, so the switch is not part of a release.
+			update.SetArtApproved(*input.ArtApproved)
 		case "pause":
 			update.SetPaused(true)
 		case "resume":
@@ -328,13 +343,17 @@ func (s *Store) Mutate(ctx context.Context, p *identity.Principal, id, action st
 		if getErr != nil {
 			return getErr
 		}
-		if action != "save" && action != "position" {
+		if action != "save" && action != "position" && action != "art" {
 			if err := availabilityevents.Changed(ctx, tx, id); err != nil {
 				return err
 			}
 		}
 		if action == "position" {
 			_, err := tx.AuthAudit.Create().SetID(rand.Text()).SetActorID(current.User.ID).SetAction("catalog.position").SetTargetID(id).SetCreatedAt(time.Now()).SetMetadata(map[string]string{"revision": strconv.Itoa(updated.Version), "display_order": strconv.Itoa(updated.DisplayOrder), "previous_display_order": strconv.Itoa(g.DisplayOrder)}).Save(ctx)
+			return err
+		}
+		if action == "art" {
+			_, err := tx.AuthAudit.Create().SetID(rand.Text()).SetActorID(current.User.ID).SetAction("catalog.art").SetTargetID(id).SetCreatedAt(time.Now()).SetMetadata(map[string]string{"revision": strconv.Itoa(updated.Version), "art_approved": strconv.FormatBool(updated.ArtApproved), "previous_art_approved": strconv.FormatBool(g.ArtApproved)}).Save(ctx)
 			return err
 		}
 		return record(ctx, tx, current, "catalog."+action, id, updated.Version)
@@ -364,7 +383,7 @@ func (s *Store) Published(ctx context.Context, slug string) (Release, error) {
 	return view, err
 }
 func (s *Store) publishedRelease(ctx context.Context, slug string) (Release, error) {
-	g, err := s.client.Game.Query().Select(game.FieldID, game.FieldSlug, game.FieldCurrentRelease, game.FieldPaused).Where(game.SlugEQ(slug), game.PublishedEQ(true), game.ArchivedEQ(false)).Only(ctx)
+	g, err := s.client.Game.Query().Select(game.FieldID, game.FieldSlug, game.FieldCurrentRelease, game.FieldPaused, game.FieldArtApproved).Where(game.SlugEQ(slug), game.PublishedEQ(true), game.ArchivedEQ(false)).Only(ctx)
 	if err != nil {
 		return Release{}, err
 	}
@@ -376,7 +395,7 @@ func (s *Store) publishedRelease(ctx context.Context, slug string) (Release, err
 }
 func releaseView(g *ent.Game, r *ent.CatalogRelease) (Release, error) {
 	c, err := configuration(r.Configuration)
-	return Release{r.ID, g.ID, g.Slug, r.Version, g.Paused, r.CreatedAt, c}, err
+	return Release{ID: r.ID, GameID: g.ID, Slug: g.Slug, Version: r.Version, Paused: g.Paused, ArtApproved: g.ArtApproved, CreatedAt: r.CreatedAt, Configuration: c}, err
 }
 
 // History reads a bounded page of immutable releases, even after archiving.

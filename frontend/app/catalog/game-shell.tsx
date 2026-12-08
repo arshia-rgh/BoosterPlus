@@ -69,7 +69,9 @@ export function GameShell({
   const failBanner = useCallback(() => {
     setBannerFailed(release.slug);
   }, [release.slug]);
-  const banner = hasGameBanner(release.slug) && bannerFailed !== release.slug;
+  const banner =
+    hasGameBanner(release.slug, release.art_approved) &&
+    bannerFailed !== release.slug;
   const matches = useMatches();
   // The featured offers are read on the server (BT-06, round 7, CLS): by
   // the hub's loader on the hub, by the game layout's loader elsewhere.
@@ -223,12 +225,23 @@ export function GameShell({
             className="wrap game-hub-header"
             data-banner={banner || undefined}
           >
-            {banner && <GameBanner slug={release.slug} onFail={failBanner} />}
+            {banner && (
+              <GameBanner
+                slug={release.slug}
+                approved={release.art_approved}
+                onFail={failBanner}
+              />
+            )}
             <div className="game-hub-text">
               {/* Round 6 (all five): the thumbnail sits beside the h1
                   from 768 px, top-aligned, and above it on phones. */}
               <div className="game-hub-title">
-                {!banner && <GameThumbnail slug={release.slug} />}
+                {!banner && (
+                  <GameThumbnail
+                    slug={release.slug}
+                    approved={release.art_approved}
+                  />
+                )}
                 <h1 className="display">{release.configuration.name}</h1>
               </div>
               {lead && (
