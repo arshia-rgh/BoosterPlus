@@ -63,7 +63,8 @@
       "valorant": "Boost rank dan akun untuk <game>{{game}}</game>.",
       "wildRift": "Boost rank dan akun untuk <game>{{game}}</game>.",
       "worldOfWarcraft": "Boost raid, dungeon, dan leveling untuk <game>{{game}}</game>."
-    }
+    },
+    "headlineOnPlayora": "<game>{{game}}</game> di PLAYORA."
   },
   "featured": {
     "featuredOffers": "Penawaran unggulan",
@@ -91,5 +92,22 @@
     "climbBody": "Pilih posisi Anda sekarang dan tujuan Anda. Formulir boost kustom memberikan harga sebenarnya.",
     "belowCurrent": " (di bawah saat ini)",
     "detailsBody": "Tambahkan ID game Anda dan pilihan yang membentuk pesanan."
+  },
+  "switcher": {
+    "label": "Game di PLAYORA",
+    "announce": "{{game}}: {{state}}"
+  },
+  "state": {
+    "gamePaused": "<game>{{game}}</game> sedang dijeda di PLAYORA.",
+    "gameNotOpen": "<game>{{game}}</game> belum dibuka di PLAYORA.",
+    "boostPaused": "Boosting untuk <game>{{game}}</game> sedang dijeda.",
+    "boostNotOpen": "Boosting untuk <game>{{game}}</game> belum dibuka."
+  },
+  "tool": {
+    "legend": "Boosting untuk {{game}}",
+    "buildThisBoost": "Susun boost ini",
+    "openShop": "Buka toko",
+    "browseAccounts": "Lihat akun",
+    "readNews": "Baca berita"
   }
 }

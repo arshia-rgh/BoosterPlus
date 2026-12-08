@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import prepared from "../../tests/fixtures/mlbb-catalog/configuration.json";
 import { configurationSchema, type Release } from "../catalog/model";
 import { heroClimbFor } from "./hero-climb";
-import { HeroLadder } from "./hero-ladder";
+import { HeroLadder } from "./tools/tool-mobile-legends";
 
 // A game without rank art (#457): its hero pair draws typographic stops,
 // and both ends share one size (§6.11), whatever their name lengths.

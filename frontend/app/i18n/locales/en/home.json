@@ -63,7 +63,8 @@
       "valorant": "Rank boosts and accounts for <game>{{game}}</game>.",
       "wildRift": "Rank boosts and accounts for <game>{{game}}</game>.",
       "worldOfWarcraft": "Raid, dungeon and leveling boosts for <game>{{game}}</game>."
-    }
+    },
+    "headlineOnPlayora": "<game>{{game}}</game> on PLAYORA."
   },
   "featured": {
     "featuredOffers": "Featured offers",
@@ -92,5 +93,22 @@
     "climbBody": "Pick where you are and where you want to be. The custom boost form gives the actual price.",
     "belowCurrent": " (below current)",
     "detailsBody": "Add your game ID and the choices that shape the order."
+  },
+  "switcher": {
+    "label": "Games on PLAYORA",
+    "announce": "{{game}}: {{state}}"
+  },
+  "state": {
+    "gamePaused": "<game>{{game}}</game> is paused on PLAYORA.",
+    "gameNotOpen": "<game>{{game}}</game> isn’t open on PLAYORA yet.",
+    "boostPaused": "Boosting is paused for <game>{{game}}</game>.",
+    "boostNotOpen": "Boosting isn’t open for <game>{{game}}</game> yet."
+  },
+  "tool": {
+    "legend": "Boosting for {{game}}",
+    "buildThisBoost": "Build this boost",
+    "openShop": "Open the shop",
+    "browseAccounts": "Browse accounts",
+    "readNews": "Read the news"
   }
 }

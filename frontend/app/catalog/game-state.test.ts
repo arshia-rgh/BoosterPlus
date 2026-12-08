@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { activeServices, gameGroups, gameState, type Game } from "./game-state";
+import { homeGames, selectedHomeGame, serviceState } from "../home/home-games";
 
 type State = "off" | "active" | "paused";
 /** A literal catalog summary with the given boost, shop, accounts, news states. */
@@ -140,4 +141,31 @@ it("groups published games, keeps paused ones, drops unpublished and archived, i
   expect(slugs(groups.paused)).toEqual(["dota-2", "valorant"]);
   expect(slugs(groups.notOpen)).toEqual(["lol", "wow"]);
   expect(gameGroups(null)).toEqual({ open: [], paused: [], notOpen: [] });
+});
+
+it("orders the homepage keys open, paused, not open, and stages ?game= only when it is listed (card #456)", () => {
+  const catalog = {
+    games: [
+      summary("c-later", ["off", "off", "off", "active"]),
+      summary("b-paused", ["paused", "off", "off", "off"]),
+      summary("a-hidden", ["active", "off", "off", "off"], {
+        published: false,
+      }),
+      summary("d-open", ["active", "off", "off", "off"]),
+    ],
+  };
+  expect(homeGames(catalog).map((game) => game.slug)).toEqual([
+    "d-open",
+    "b-paused",
+    "c-later",
+  ]);
+  expect(selectedHomeGame(catalog, "c-later")?.slug).toBe("c-later");
+  expect(selectedHomeGame(catalog, "a-hidden")?.slug).toBe("d-open");
+  expect(selectedHomeGame(catalog, null)?.slug).toBe("d-open");
+  expect(selectedHomeGame(null, "d-open")).toBeUndefined();
+  const open = homeGames(catalog)[0] as Game;
+  expect(serviceState(open, "boost")).toBe("active");
+  expect(serviceState({ ...open, capabilities: undefined }, "boost")).toBe(
+    "off",
+  );
 });

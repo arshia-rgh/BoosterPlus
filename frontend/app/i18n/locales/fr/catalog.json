@@ -544,7 +544,8 @@
   },
   "climbChoice": {
     "filledExample": "Nous avons rempli la progression d’exemple, de {{from}} à {{to}}. Modifiez ce que vous voulez ci-dessous.",
-    "filled": "Nous avons rempli la progression de {{from}} à {{to}}. Modifiez ce que vous voulez ci-dessous."
+    "filled": "Nous avons rempli la progression de {{from}} à {{to}}. Modifiez ce que vous voulez ci-dessous.",
+    "filledChoices": "Nous avons repris vos choix de la page d’accueil. Modifiez ce que vous voulez ci-dessous."
   },
   "gameState": {
     "paused": "En pause",

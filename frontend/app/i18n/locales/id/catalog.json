@@ -529,7 +529,8 @@
   },
   "climbChoice": {
     "filledExample": "Kami mengisi contoh kenaikan, {{from}} ke {{to}}. Ubah apa saja di bawah.",
-    "filled": "Kami mengisi {{from}} ke {{to}}. Ubah apa saja di bawah."
+    "filled": "Kami mengisi {{from}} ke {{to}}. Ubah apa saja di bawah.",
+    "filledChoices": "Kami mengisi pilihan Anda dari beranda. Ubah apa saja di bawah."
   },
   "gameState": {
     "paused": "Dijeda",

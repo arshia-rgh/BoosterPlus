@@ -13730,7 +13730,10 @@ export interface operations {
   };
   getCatalogGame: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Set only by the storefront's home loader for a valid `?game=` stage. Counts one homepage stage view for the game's slug on the UTC day, under a per-slug ceiling per minute; no visitor data is read or stored. */
+        from?: "home";
+      };
       header?: never;
       path: {
         slug: string;

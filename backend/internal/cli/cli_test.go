@@ -31,7 +31,7 @@ func TestOfflineCommands(t *testing.T) {
 
 func TestDestructiveAndInvalidCommandsFailBeforeDatabaseAccess(t *testing.T) {
 	t.Parallel()
-	for _, args := range [][]string{{"db", "migrate", "down", "--steps", "1"}, {"db", "migrate", "create", "../../unsafe"}, {"db", "migrate", "up", "unexpected"}, {"coupons", "over-limit", "unexpected"}, {"coupons", "over-limit"}} {
+	for _, args := range [][]string{{"db", "migrate", "down", "--steps", "1"}, {"db", "migrate", "create", "../../unsafe"}, {"db", "migrate", "up", "unexpected"}, {"coupons", "over-limit", "unexpected"}, {"coupons", "over-limit"}, {"home-views", "unexpected"}, {"home-views"}} {
 		var output bytes.Buffer
 		command := cli.New(&output, func(string) string { return "production" })
 		command.SetArgs(args)

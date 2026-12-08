@@ -161,6 +161,9 @@ export default defineConfig(({ mode }) => {
       ...prune,
     ],
     build: {
+      // The storefront server reads it to modulepreload the selected
+      // homepage tool (home/tool-assets.server.ts); dotfiles are not served.
+      manifest: !admin && !booster,
       rolldownOptions: {
         output: {
           // Translation catalogs load by name in the browser

@@ -11,7 +11,11 @@ import {
   type PublicMetaArgs,
 } from "../brand/public-metadata";
 import { heroClimbFor } from "../home/hero-climb";
-import { activeServices, gameGroups } from "../catalog/game-state";
+import { toolViewFor } from "../home/tool-view";
+import { hasTool, preloadModule, preloadTool } from "../home/slot";
+import { toolAssets } from "../home/tool-assets.server";
+import { activeServices } from "../catalog/game-state";
+import { selectedHomeGame, serviceState } from "../home/home-games";
 
 export function meta({
   loaderData: data,
@@ -47,23 +51,47 @@ export function meta({
     },
   ];
 }
-export async function loader() {
+export async function loader({ request }: { request: Request }) {
   const [content, catalog] = await Promise.all([
     loadHome(),
     loadAllGames().catch(() => null),
   ]);
-  // BT-05 (R-032): the hero ladder needs the lead game's climb, cut down to
-  // its rank fields on the server. Without it the hero shows no ladder.
-  const lead = gameGroups(catalog).open[0];
-  const release =
-    lead && activeServices(lead).includes("boost")
-      ? await loadGame(lead.slug).catch(() => null)
-      : null;
+  // Card #456: `?game=` names the stage when it is a listed game; otherwise
+  // the lead game. Its release is read in every state, then cut down on the
+  // server: the priced climb (BT-05, R-032) only while boosting is active,
+  // else a tool view with no price in it.
+  const key = new URL(request.url).searchParams.get("game");
+  const game = selectedHomeGame(catalog, key);
+  const boost = game ? serviceState(game, "boost") : "off";
+  const [release] = await Promise.all([
+    // Card #466: only a valid `?game=` is counted, on the server.
+    game
+      ? loadGame(game.slug, undefined, key === game.slug).catch(() => null)
+      : null,
+    // The selected tool (or the shared greyed frame) renders in the first
+    // HTML without suspending.
+    game && preloadTool(game.slug),
+    game && boost !== "active" && preloadModule("frame"),
+  ]);
+  const heroClimb =
+    release && boost === "active" ? (heroClimbFor(release) ?? null) : null;
   return {
     ...content,
     defaultContent: content === defaultHome,
     catalog,
-    heroClimb: release ? (heroClimbFor(release) ?? null) : null,
+    heroClimb,
+    toolView: release && !heroClimb ? toolViewFor(release) : null,
+    // The header's service links on `/` (none without a game).
+    homeGame: game ? { slug: game.slug, services: activeServices(game) } : null,
+    // The selected tool's built chunks, modulepreloaded with the first HTML.
+    toolAssets: game
+      ? toolAssets([
+          ...(hasTool(game.slug)
+            ? [`app/home/tools/tool-${game.slug}.tsx`]
+            : []),
+          ...(boost !== "active" ? ["app/home/greyed-frame.tsx"] : []),
+        ])
+      : [],
     shareOrigin: configuredPublicOrigin(),
   };
 }

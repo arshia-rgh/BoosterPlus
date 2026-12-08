@@ -5,7 +5,7 @@ import { useImageFailureRef } from "../ui/image-failure";
  * P-4 (owner-adopted): one portal on `/`. It is the face of the P-1 pair's
  * floating plate (owner, 5 December 2026): the picture lies behind the
  * glass, under four light layers that home.css draws (the discs' shadows,
- * the lip's shadow, the glare, and the sweep hero-ladder.tsx plays when a
+ * the lip's shadow, the glare, and the sweep tools/tool-mobile-legends.tsx plays when a
  * rank is chosen). Decorative (the h1 carries the meaning), eager and a
  * fixed box so nothing shifts. A file that fails leaves the --surface-2
  * fill, the rim and the light. No scroll link, no WebGL.

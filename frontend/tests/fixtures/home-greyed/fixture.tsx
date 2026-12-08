@@ -1,0 +1,134 @@
+// Production roots load the token layer first: it declares the cascade layer order.
+import "../../../app/ui/tokens.css";
+// Test-only fixture (card #456): the greyed hero tool and every shared field
+// control inside a greyed region. No network, no account data.
+import { createRoot } from "react-dom/client";
+import { createBrowserRouter, RouterProvider } from "react-router";
+import { emptyField, type Field } from "../../../app/catalog/model";
+import GreyedFrame from "../../../app/home/greyed-frame";
+import { ToolField } from "../../../app/home/field-renderer";
+import { stageFor } from "../../../app/home/stage";
+import type { Game } from "../../../app/catalog/game-state";
+import "../../../app/ui/base.css";
+import "../../../app/ui/controls.css";
+import "../../../app/styles.css";
+import "../../../app/ui/design-system.css";
+import "../../../app/catalog/discovery.css";
+import "../../../app/home/home.css";
+
+const options = ["one", "two", "three"].map((key) => ({
+  key,
+  label: `Option ${key}`,
+  units: 0,
+}));
+const field = (key: string, type: string, extra: Partial<Field> = {}) =>
+  ({ ...emptyField(key), label: key, type, ...extra }) as Field;
+const ranks = {
+  key: "ranks",
+  label: "Ranks",
+  kind: "rank",
+  options: options.map((option) => ({ ...option, units: 4 })),
+};
+const game = {
+  slug: "wild-rift",
+  name: "Wild Rift",
+  paused: false,
+  capabilities: [],
+} as unknown as Game;
+const fields = [
+  field("Radio cards", "radio", { options }),
+  field("Several choices", "multiselect", { options }),
+  field("Count", "integer", { min: "0", max: "10" }),
+  field("Win rate", "win_rate", { min: "0", max: "100", unit: "%" }),
+  field("Server", "select", { options }),
+];
+
+function Page() {
+  return (
+    <main className="home-page wrap">
+      <p id="state">Paused. Boosting is paused for Wild Rift.</p>
+      <section aria-label="Shared frame, published">
+        <GreyedFrame
+          game={game}
+          stage={stageFor("wild-rift")}
+          climb={null}
+          describedBy="state"
+          primary={null}
+          view={{
+            slug: "wild-rift",
+            config: { references: [ranks] as never },
+            services: [
+              {
+                key: "rank_boost",
+                name: "Rank boost",
+                description: "",
+                evaluator: "rank-v1",
+                fields: [
+                  field("from_rank", "rank", { reference: "ranks" }),
+                  field("to_rank", "rank", { reference: "ranks" }),
+                ],
+                rules: [
+                  {
+                    key: "climb",
+                    kind: "progression",
+                    message: "",
+                    from: "from_rank",
+                    to: "to_rank",
+                    from_units: "",
+                    to_units: "",
+                  },
+                ],
+              },
+            ] as never,
+          }}
+        />
+      </section>
+      <section aria-label="Shared frame, blank">
+        <GreyedFrame
+          game={game}
+          stage={stageFor("wild-rift")}
+          climb={null}
+          describedBy="state"
+          primary={{
+            label: "Browse accounts",
+            to: "/games/wild-rift/accounts",
+          }}
+          view={null}
+        />
+      </section>
+      <section aria-label="Every field control">
+        <fieldset className="tool-fieldset" disabled aria-describedby="state">
+          <legend className="visually-hidden">Boosting for Wild Rift</legend>
+          <div className="tool-greyed home-frame" data-greyed>
+            {fields.map((item) => (
+              <ToolField
+                key={item.key}
+                field={item}
+                config={{ references: [] }}
+              />
+            ))}
+            <div className="home-hero-actions">
+              <button
+                type="button"
+                className="btn"
+                data-variant="primary"
+                data-size="lg"
+                disabled
+              >
+                Build this boost
+              </button>
+            </div>
+          </div>
+        </fieldset>
+      </section>
+    </main>
+  );
+}
+
+const root = document.getElementById("root");
+if (!root) throw new Error("Missing fixture root");
+createRoot(root).render(
+  <RouterProvider
+    router={createBrowserRouter([{ path: "*", element: <Page /> }])}
+  />,
+);

@@ -63,7 +63,8 @@
       "valorant": "<game>{{game}}</game>のランクブーストとアカウント。",
       "wildRift": "<game>{{game}}</game>のランクブーストとアカウント。",
       "worldOfWarcraft": "<game>{{game}}</game>のレイド、ダンジョン、レベリングのブースト。"
-    }
+    },
+    "headlineOnPlayora": "PLAYORAの<game>{{game}}</game>。"
   },
   "featured": {
     "featuredOffers": "注目のオファー",
@@ -91,5 +92,22 @@
     "climbBody": "現在地と目標を選んでください。実際の価格はカスタムブーストのフォームで表示されます。",
     "belowCurrent": "（現在より下）",
     "detailsBody": "ゲームIDと注文内容を決める選択肢を入力します。"
+  },
+  "switcher": {
+    "label": "PLAYORAのゲーム",
+    "announce": "{{game}}：{{state}}"
+  },
+  "state": {
+    "gamePaused": "PLAYORAでの<game>{{game}}</game>は一時停止中です。",
+    "gameNotOpen": "PLAYORAでの<game>{{game}}</game>はまだ公開されていません。",
+    "boostPaused": "<game>{{game}}</game>のブースティングは一時停止中です。",
+    "boostNotOpen": "<game>{{game}}</game>のブースティングはまだ公開されていません。"
+  },
+  "tool": {
+    "legend": "{{game}}のブースティング",
+    "buildThisBoost": "このブーストを作成",
+    "openShop": "ショップを開く",
+    "browseAccounts": "アカウントを見る",
+    "readNews": "ニュースを読む"
   }
 }

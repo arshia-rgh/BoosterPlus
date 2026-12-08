@@ -542,7 +542,17 @@ type ChromeProps = {
   games?: readonly NavGame[] | null | undefined;
 };
 
-export function SiteHeader({ games: data }: ChromeProps = {}) {
+/** The homepage's selected game and its active services (card #456). */
+export type HomeGame = { slug: string; services: readonly ServiceKind[] };
+
+export function SiteHeader({
+  games: data,
+  homeGame,
+}: ChromeProps & {
+  /** On `/` (and locale roots): the selected game, or null when there is
+   * none or the listing failed. Undefined on every other page. */
+  homeGame?: HomeGame | null | undefined;
+} = {}) {
   const services = useServices();
   const { t } = useI18n("ui");
   const { pathname } = useLocation();
@@ -552,8 +562,20 @@ export function SiteHeader({ games: data }: ChromeProps = {}) {
   const slug = currentGameSlug(pathname);
   // R-038: on a game's pages the game bar carries the sections, so the site
   // header keeps only the logo, Games, Help and the account (one underline).
+  // Card #456: on `/` only the selected game's active services, straight to
+  // that game, with no popover and no fallback to other games.
   const serviceLinks: ServiceLink[] = (slug ? [] : services).flatMap(
     (service) => {
+      if (homeGame !== undefined)
+        return homeGame?.services.includes(service.kind)
+          ? [
+              {
+                ...service,
+                to: serviceHref(homeGame.slug, service.kind),
+                choices: null,
+              },
+            ]
+          : [];
       const to = headerServiceHref(games, service.kind, slug);
       return to
         ? [
@@ -794,6 +816,13 @@ export function SiteFooter({ games: data }: ChromeProps = {}) {
           <p>
             {t("navigation.footerDescription", {
               defaultValue: "Boosting, accounts and in-game top-ups.",
+            })}
+          </p>
+          {/* #373: the non-affiliation notice (card #372 wording). */}
+          <p>
+            {t("navigation.footerGameMarks", {
+              defaultValue:
+                "Game names and marks belong to their owners. PLAYORA is not affiliated with or endorsed by the game publishers.",
             })}
           </p>
         </div>

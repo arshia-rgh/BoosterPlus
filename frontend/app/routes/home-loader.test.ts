@@ -39,6 +39,9 @@ const game = (boost: boolean) =>
     ),
   }) satisfies Listing["games"][number];
 const release = { id: "release-1", slug: "mobile-legends", configuration };
+const at = (search = "") => ({
+  request: new Request(`https://playoragames.com/${search}`),
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -48,8 +51,13 @@ beforeEach(() => {
 it("cuts the lead game's climb on the server for the hero (BT-05)", async () => {
   reads.loadAllGames.mockResolvedValue({ next: "", games: [game(true)] });
   reads.loadGame.mockResolvedValue(release);
-  const data = await loader();
-  expect(reads.loadGame).toHaveBeenCalledWith("mobile-legends");
+  const data = await loader(at());
+  // No `?game=`: the lead game's read is not counted (card #466).
+  expect(reads.loadGame).toHaveBeenCalledWith(
+    "mobile-legends",
+    undefined,
+    false,
+  );
   expect(data.heroClimb?.service.fields).toHaveLength(4);
   expect(data.heroClimb?.priced).toBe(false);
 });
@@ -57,21 +65,65 @@ it("cuts the lead game's climb on the server for the hero (BT-05)", async () => 
 it("shows no hero climb when the game can't load, has no boost or no climb", async () => {
   reads.loadAllGames.mockResolvedValue({ next: "", games: [game(true)] });
   reads.loadGame.mockRejectedValue(new Error("down"));
-  expect((await loader()).heroClimb).toBeNull();
+  expect((await loader(at())).heroClimb).toBeNull();
 
   reads.loadGame.mockResolvedValue({
     ...release,
     configuration: { ...configuration, services: [] },
   });
-  expect((await loader()).heroClimb).toBeNull();
+  expect((await loader(at())).heroClimb).toBeNull();
 
-  reads.loadGame.mockClear();
   reads.loadAllGames.mockResolvedValue({ next: "", games: [game(false)] });
-  expect((await loader()).heroClimb).toBeNull();
-  expect(reads.loadGame).not.toHaveBeenCalled();
+  expect((await loader(at())).heroClimb).toBeNull();
 
   reads.loadAllGames.mockRejectedValue(new Error("down"));
-  const empty = await loader();
+  const empty = await loader(at());
   expect(empty.catalog).toBeNull();
   expect(empty.heroClimb).toBeNull();
+});
+
+it("stages the game named by ?game=, else the lead game, and reads its release in every state (card #456)", async () => {
+  const other = {
+    ...game(false),
+    id: "wr",
+    slug: "wild-rift",
+    name: "Wild Rift",
+  };
+  reads.loadAllGames.mockResolvedValue({
+    next: "",
+    games: [game(true), other],
+  });
+  reads.loadGame.mockResolvedValue({ ...release, slug: "wild-rift" });
+  const picked = await loader(at("?game=wild-rift"));
+  // One release read per switch (FINAL-r2 §2.1).
+  expect(reads.loadGame).toHaveBeenCalledTimes(1);
+  // A valid `?game=` marks the read for the server's count (card #466).
+  expect(reads.loadGame).toHaveBeenCalledWith("wild-rift", undefined, true);
+  expect(picked.homeGame).toEqual({
+    slug: "wild-rift",
+    services: ["shop", "accounts", "news"],
+  });
+  // Boosting is off: no priced climb, only the tool view, with no price in it.
+  expect(picked.heroClimb).toBeNull();
+  const view = JSON.stringify(picked.toolView);
+  expect(picked.toolView?.services.length).toBeGreaterThan(0);
+  for (const priced of ["pricing", "amount_minor", "prices", "service_sales"])
+    expect(view).not.toContain(`"${priced}":`);
+  expect(
+    picked.toolView?.services.every((s) =>
+      s.fields.every((f) => f.stage === "estimate"),
+    ),
+  ).toBe(true);
+
+  reads.loadGame.mockClear();
+  reads.loadGame.mockResolvedValue(release);
+  expect((await loader(at("?game=unknown"))).homeGame?.slug).toBe(
+    "mobile-legends",
+  );
+  // An unknown `?game=` stages the lead game uncounted (card #466).
+  expect(reads.loadGame).toHaveBeenCalledWith(
+    "mobile-legends",
+    undefined,
+    false,
+  );
 });
