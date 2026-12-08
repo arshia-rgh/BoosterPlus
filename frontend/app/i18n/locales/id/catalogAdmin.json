@@ -106,7 +106,21 @@
     "gamesColumnSlug": "Slug",
     "gamesColumnStatus": "Status",
     "gamesColumnRevision": "Revisi",
-    "viewGame": "Lihat {{game}}"
+    "viewGame": "Lihat {{game}}",
+    "homepagePosition": "Posisi di beranda",
+    "positionNumber": "Posisi (1–999)",
+    "positionHelp": "Angka yang lebih kecil tampil lebih dulu di beranda, dan game terbuka pertama menjadi yang utama. Posisi baru langsung berlaku tanpa perlu menerbitkan, dan membuat revisi draf baru.",
+    "savePosition": "Simpan posisi",
+    "gamesColumnPosition": "Posisi",
+    "gamesColumnHomepage": "Beranda",
+    "homeOpen": "Buka",
+    "homeNotOpen": "Belum dibuka",
+    "homePaused": "Dijeda",
+    "homeNotListed": "Tidak ditampilkan",
+    "homeAfterPublish": "Setelah diterbitkan: {{state}}",
+    "positionInvalid": "Masukkan bilangan bulat dari 1 sampai 999.",
+    "positionNeedsSavedDraft": "Simpan atau buang perubahan draf terlebih dahulu untuk mengubah posisi.",
+    "positionSaved": "Posisi disimpan. Beranda sudah memakainya sekarang."
   },
   "articlePromotionTarget": {
     "checkingSelectedArticle": "Memeriksa artikel terpilih…",

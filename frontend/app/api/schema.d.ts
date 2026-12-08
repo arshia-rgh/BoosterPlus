@@ -629,6 +629,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/catalog/games/{id}/position": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * positionCatalogGame
+     * @description Sets the owner-set display_order (1-999, lower first) at once, without a publish, and records it in the staff audit.
+     */
+    post: operations["positionCatalogGame"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/catalog/games/{id}/resume": {
     parameters: {
       query?: never;
@@ -7992,6 +8012,7 @@ export interface components {
       paused: boolean;
       archived: boolean;
       current_release: string;
+      display_order: number;
       configuration: components["schemas"]["CatalogConfiguration"];
     };
     CatalogListing: {
@@ -8011,6 +8032,10 @@ export interface components {
       revision: number;
       intake_enabled?: boolean;
       capabilities: components["schemas"]["CatalogCapabilityPolicy"][];
+      /** @description Staff listing only: the services of the published release, beside the draft's capabilities. Omitted for a game never published. */
+      live_capabilities?: components["schemas"]["CatalogCapabilityPolicy"][];
+      /** @description Owner-set position: lower first, ties by slug. The listing itself stays in slug order, so the after= cursor never skips or repeats a game. */
+      display_order: number;
       hero_layout?: components["schemas"]["CatalogHeroLayout"];
     };
     CatalogRelease: {
@@ -8026,6 +8051,8 @@ export interface components {
     CatalogChange: {
       revision: number;
       configuration: components["schemas"]["CatalogConfiguration"];
+      /** @description Read only by the position action, which takes effect at once without a publish. */
+      display_order?: number;
     };
     CatalogCreate: {
       slug: string;
@@ -14129,6 +14156,61 @@ export interface operations {
     };
   };
   pauseCatalogDraft: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CatalogChange"];
+      };
+    };
+    responses: {
+      /** @description Successful catalog response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CatalogDraft"];
+        };
+      };
+      /** @description Revision changed or availability conflicts; reload the current catalog. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CatalogProblem"];
+        };
+      };
+      /** @description Configuration/request validation failed. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CatalogProblem"];
+        };
+      };
+      /** @description Request rejected; stable public error code. No secrets are returned. */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  positionCatalogGame: {
     parameters: {
       query?: never;
       header: {

@@ -39,6 +39,35 @@ export function loadCatalog(request: Request) {
     listingSchema,
   );
 }
+/** Every public game: follows the slug cursor (50 a page) to the end. */
+export async function loadAllGames() {
+  const deadline = Date.now() + 10_000;
+  const listing = await loadCatalog(
+    new Request("https://playora.invalid/games"),
+  );
+  // shortcut: at most 20 pages (1,000 games), and the deadline is checked between
+  // reads (worst case 10 s + one 8 s read); a partial read can change the hero
+  // lead past 50 games. Revisit if the catalog grows past that.
+  for (
+    let page = 1;
+    listing.next && page < 20 && Date.now() < deadline;
+    page++
+  ) {
+    try {
+      const next = await loadCatalog(
+        new Request(
+          "https://playora.invalid/games?after=" +
+            encodeURIComponent(listing.next),
+        ),
+      );
+      listing.games.push(...next.games);
+      listing.next = next.next;
+    } catch {
+      break; // A later page failing keeps the games already read.
+    }
+  }
+  return listing;
+}
 const games = createContext<Map<string, Promise<Release>> | null>(null);
 export function loadGame(
   slug: string | undefined,

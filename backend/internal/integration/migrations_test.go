@@ -148,6 +148,28 @@ func TestTiDBMigrationLifecycleAndEntQueries(t *testing.T) {
 	if !errors.As(duplicateErr, &duplicate) || duplicate.Number != 1062 {
 		t.Fatal("unique constraint not enforced", duplicateErr)
 	}
+	// Raw SQL at schema 40: current Ent maps columns added later.
+	if _, err := db.ExecContext(t.Context(), "INSERT INTO games(id,slug,name,configuration,version,published,paused,archived,current_release,created_at) VALUES (?,?,?,JSON_OBJECT('mode','draft'),1,FALSE,FALSE,FALSE,'',UTC_TIMESTAMP(6))", "00000000-0000-4000-8000-000000000002", "down-fixture", "Down fixture"); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Down(t.Context(), 40-1); err != nil {
+		t.Fatal(err)
+	}
+	var gameTables int
+	if err := db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='games'").Scan(&gameTables); err != nil || gameTables != 0 {
+		t.Fatal("down did not remove the game table", gameTables, err)
+	}
+	if err := r.Apply(t.Context(), 0); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.User.Get(t.Context(), legacyID); err != nil {
+		t.Fatal("upgrade lost existing user:", err)
+	}
+	if err := database.Ready(t.Context(), db); err != nil {
+		t.Fatal(err)
+	}
+	// Ent maps the current schema (games.display_order is 61), so its
+	// round trip runs after the upgrade.
 	created, createErr := client.Game.Create().SetSlug("migration-fixture").SetName("Mobile Legends").SetConfiguration(map[string]any{"mode": "draft", "regions": []string{"example"}}).Save(t.Context())
 	if createErr != nil {
 		t.Fatal(createErr)
@@ -169,21 +191,6 @@ func TestTiDBMigrationLifecycleAndEntQueries(t *testing.T) {
 	loaded, loadErr = client.Game.Get(t.Context(), created.ID)
 	if loadErr != nil || loaded.Name != "Mobile Legends" {
 		t.Fatalf("rollback failed: %v", loadErr)
-	}
-	if err := r.Down(t.Context(), 40-1); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := client.Game.Query().All(t.Context()); err == nil {
-		t.Fatal("down did not remove the game table")
-	}
-	if err := r.Apply(t.Context(), 0); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := client.User.Get(t.Context(), legacyID); err != nil {
-		t.Fatal("upgrade lost existing user:", err)
-	}
-	if err := database.Ready(t.Context(), db); err != nil {
-		t.Fatal(err)
 	}
 }
 

@@ -41,6 +41,7 @@ type Draft struct {
 	Paused         bool          `json:"paused"`
 	Archived       bool          `json:"archived"`
 	CurrentRelease string        `json:"current_release"`
+	DisplayOrder   int           `json:"display_order"`
 	Configuration  Configuration `json:"configuration"`
 }
 
@@ -52,19 +53,22 @@ type Listing struct {
 
 // Summary deliberately takes the public name/description from a release, not a draft.
 type Summary struct {
-	HeroLayout    *HeroLayout        `json:"hero_layout,omitempty"`
-	Capabilities  []CapabilityPolicy `json:"capabilities"`
-	IntakeEnabled bool               `json:"intake_enabled,omitempty"`
-	ID            string             `json:"id"`
-	Slug          string             `json:"slug"`
-	Name          string             `json:"name"`
-	Description   string             `json:"description"`
-	Asset         string             `json:"asset"`
-	AssetAlt      string             `json:"asset_alt"`
-	Paused        bool               `json:"paused"`
-	Published     bool               `json:"published"`
-	Archived      bool               `json:"archived"`
-	Revision      int                `json:"revision"`
+	HeroLayout   *HeroLayout        `json:"hero_layout,omitempty"`
+	Capabilities []CapabilityPolicy `json:"capabilities"`
+	// LiveCapabilities is staff-only: the published release's services beside the draft's.
+	LiveCapabilities []CapabilityPolicy `json:"live_capabilities,omitempty"`
+	IntakeEnabled    bool               `json:"intake_enabled,omitempty"`
+	ID               string             `json:"id"`
+	Slug             string             `json:"slug"`
+	Name             string             `json:"name"`
+	Description      string             `json:"description"`
+	Asset            string             `json:"asset"`
+	AssetAlt         string             `json:"asset_alt"`
+	Paused           bool               `json:"paused"`
+	Published        bool               `json:"published"`
+	Archived         bool               `json:"archived"`
+	Revision         int                `json:"revision"`
+	DisplayOrder     int                `json:"display_order"`
 }
 
 // Release is customer-safe, excludes actor identity and always pins all components.
@@ -98,10 +102,11 @@ func document(c Configuration) (map[string]any, error) {
 }
 func draft(g *ent.Game) (Draft, error) {
 	c, err := configuration(g.Configuration)
-	return Draft{g.ID, g.Slug, g.Version, g.Published, g.Paused, g.Archived, g.CurrentRelease, c}, err
+	return Draft{g.ID, g.Slug, g.Version, g.Published, g.Paused, g.Archived, g.CurrentRelease, g.DisplayOrder, c}, err
 }
 
-// List returns at most 50 entries with a stable slug cursor.
+// List returns at most 50 entries with a stable slug cursor. Callers sort by
+// display_order themselves: re-sorting here would make after= skip or repeat games.
 func (s *Store) List(ctx context.Context, p *identity.Principal, admin bool, after string) (Listing, error) {
 	result := Listing{Games: []Summary{}}
 	if admin {
@@ -114,7 +119,7 @@ func (s *Store) List(ctx context.Context, p *identity.Principal, admin bool, aft
 	}
 	query := s.client.Game.Query().Order(ent.Asc(game.FieldSlug)).Limit(51)
 	if !admin {
-		query.Where(game.PublishedEQ(true), game.ArchivedEQ(false)).Select(game.FieldID, game.FieldSlug, game.FieldCurrentRelease, game.FieldPaused, game.FieldPublished, game.FieldArchived, game.FieldVersion)
+		query.Where(game.PublishedEQ(true), game.ArchivedEQ(false)).Select(game.FieldID, game.FieldSlug, game.FieldCurrentRelease, game.FieldPaused, game.FieldPublished, game.FieldArchived, game.FieldVersion, game.FieldDisplayOrder)
 	}
 	if after != "" {
 		query.Where(game.SlugGT(after))
@@ -159,7 +164,7 @@ func (s *Store) List(ctx context.Context, p *identity.Principal, admin bool, aft
 			HeroLayout:   c.HeroLayout,
 			Capabilities: Capabilities(c, g.Paused), IntakeEnabled: c.Intake != nil && Available(c, g.Paused, "accounts"),
 			ID: g.ID, Slug: g.Slug, Name: c.Name, Description: c.Description, Asset: c.Asset, AssetAlt: c.AssetAlt,
-			Paused: g.Paused, Published: g.Published, Archived: g.Archived, Revision: g.Version,
+			Paused: g.Paused, Published: g.Published, Archived: g.Archived, Revision: g.Version, DisplayOrder: g.DisplayOrder,
 		})
 	}
 	return result, nil
@@ -214,6 +219,8 @@ func (s *Store) Create(ctx context.Context, p *identity.Principal, slug string, 
 type Change struct {
 	Revision      int           `json:"revision"`
 	Configuration Configuration `json:"configuration"`
+	// DisplayOrder is read only by the "position" action.
+	DisplayOrder int `json:"display_order,omitempty"`
 }
 
 // Mutate atomically saves, publishes or changes availability. Published snapshots
@@ -227,6 +234,9 @@ func (s *Store) Mutate(ctx context.Context, p *identity.Principal, id, action st
 		if issues := ValidateConfiguration(input.Configuration, false); len(issues) > 0 {
 			return output, &Invalid{issues}
 		}
+	}
+	if action == "position" && (input.DisplayOrder < 1 || input.DisplayOrder > 999) {
+		return output, &Invalid{[]Issue{{"display_order", "Use a whole number from 1 to 999."}}}
 	}
 	err := s.auth.StaffTransaction(ctx, p, action == "publish", func(tx *ent.Tx, current *identity.Principal) error {
 		g, readErr := tx.Game.Get(ctx, id)
@@ -269,6 +279,10 @@ func (s *Store) Mutate(ctx context.Context, p *identity.Principal, id, action st
 				return createErr
 			}
 			update.SetPublished(true).SetCurrentRelease(release.ID)
+		case "position":
+			// Takes effect at once, like a pause: order is not part of a release.
+			// It bumps the revision too, so an open draft or preview must reload.
+			update.SetDisplayOrder(input.DisplayOrder)
 		case "pause":
 			update.SetPaused(true)
 		case "resume":
@@ -314,10 +328,14 @@ func (s *Store) Mutate(ctx context.Context, p *identity.Principal, id, action st
 		if getErr != nil {
 			return getErr
 		}
-		if action != "save" {
+		if action != "save" && action != "position" {
 			if err := availabilityevents.Changed(ctx, tx, id); err != nil {
 				return err
 			}
+		}
+		if action == "position" {
+			_, err := tx.AuthAudit.Create().SetID(rand.Text()).SetActorID(current.User.ID).SetAction("catalog.position").SetTargetID(id).SetCreatedAt(time.Now()).SetMetadata(map[string]string{"revision": strconv.Itoa(updated.Version), "display_order": strconv.Itoa(updated.DisplayOrder), "previous_display_order": strconv.Itoa(g.DisplayOrder)}).Save(ctx)
+			return err
 		}
 		return record(ctx, tx, current, "catalog."+action, id, updated.Version)
 	})

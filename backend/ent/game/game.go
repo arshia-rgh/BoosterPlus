@@ -29,6 +29,8 @@ const (
 	FieldArchived = "archived"
 	// FieldCurrentRelease holds the string denoting the current_release field in the database.
 	FieldCurrentRelease = "current_release"
+	// FieldDisplayOrder holds the string denoting the display_order field in the database.
+	FieldDisplayOrder = "display_order"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
 	FieldCreatedAt = "created_at"
 	// Table holds the table name of the game in the database.
@@ -46,6 +48,7 @@ var Columns = []string{
 	FieldPaused,
 	FieldArchived,
 	FieldCurrentRelease,
+	FieldDisplayOrder,
 	FieldCreatedAt,
 }
 
@@ -78,6 +81,10 @@ var (
 	DefaultCurrentRelease string
 	// CurrentReleaseValidator is a validator for the "current_release" field. It is called by the builders before save.
 	CurrentReleaseValidator func(string) error
+	// DefaultDisplayOrder holds the default value on creation for the "display_order" field.
+	DefaultDisplayOrder int
+	// DisplayOrderValidator is a validator for the "display_order" field. It is called by the builders before save.
+	DisplayOrderValidator func(int) error
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// DefaultID holds the default value on creation for the "id" field.
@@ -127,6 +134,11 @@ func ByArchived(opts ...sql.OrderTermOption) OrderOption {
 // ByCurrentRelease orders the results by the current_release field.
 func ByCurrentRelease(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCurrentRelease, opts...).ToFunc()
+}
+
+// ByDisplayOrder orders the results by the display_order field.
+func ByDisplayOrder(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDisplayOrder, opts...).ToFunc()
 }
 
 // ByCreatedAt orders the results by the created_at field.

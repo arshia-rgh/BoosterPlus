@@ -245,6 +245,32 @@
     font-variant-numeric: tabular-nums;
     text-align: end;
   }
+  /* #371: the after-publish state is a second, quieter line. */
+  .catalog-games-next {
+    display: block;
+    color: var(--text-muted);
+  }
+  .catalog-position {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+    margin-block: var(--space-6);
+    padding-block-start: var(--space-5);
+    border-block-start: 1px solid var(--line);
+  }
+  .catalog-position :is(h3, p) {
+    margin: 0;
+  }
+  .catalog-position h3 {
+    font-size: var(--fs-body);
+  }
+  .catalog-position p {
+    font-size: var(--fs-small);
+  }
+  /* Numeric inputs are about 12ch wide (DESIGN §6.3, R-081). */
+  .catalog-position input {
+    max-inline-size: 12ch;
+  }
   @media not (min-width: 768px) {
     .catalog-games thead {
       position: absolute;
@@ -270,10 +296,13 @@
     .catalog-games tbody .catalog-games-number {
       text-align: start;
     }
-    .catalog-games tbody .catalog-games-number::before {
+    .catalog-games
+      tbody
+      :is(.catalog-games-number, .catalog-games-home)::before {
       content: attr(data-label) " ";
+      color: var(--text-muted);
     }
-    .catalog-games tbody .catalog-games-slug {
+    .catalog-games tbody :is(.catalog-games-slug, .catalog-games-home) {
       grid-column: 1 / -1;
     }
   }

@@ -2126,6 +2126,88 @@
         ]
       }
     },
+    "/api/v1/admin/catalog/games/{id}/position": {
+      "post": {
+        "operationId": "positionCatalogGame",
+        "summary": "positionCatalogGame",
+        "description": "Sets the owner-set display_order (1-999, lower first) at once, without a publish, and records it in the staff audit.",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful catalog response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogDraft"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Revision changed or availability conflicts; reload the current catalog.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogProblem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Configuration/request validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogProblem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected; stable public error code. No secrets are returned.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogChange"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/admin/catalog/games/{id}/resume": {
       "post": {
         "operationId": "resumeCatalogDraft",
@@ -34159,6 +34241,11 @@
           "current_release": {
             "type": "string"
           },
+          "display_order": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999
+          },
           "configuration": {
             "$ref": "#/components/schemas/CatalogConfiguration"
           }
@@ -34171,6 +34258,7 @@
           "paused",
           "archived",
           "current_release",
+          "display_order",
           "configuration"
         ]
       },
@@ -34234,6 +34322,20 @@
               "$ref": "#/components/schemas/CatalogCapabilityPolicy"
             }
           },
+          "live_capabilities": {
+            "type": "array",
+            "maxItems": 4,
+            "description": "Staff listing only: the services of the published release, beside the draft's capabilities. Omitted for a game never published.",
+            "items": {
+              "$ref": "#/components/schemas/CatalogCapabilityPolicy"
+            }
+          },
+          "display_order": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999,
+            "description": "Owner-set position: lower first, ties by slug. The listing itself stays in slug order, so the after= cursor never skips or repeats a game."
+          },
           "hero_layout": {
             "$ref": "#/components/schemas/CatalogHeroLayout"
           }
@@ -34249,7 +34351,8 @@
           "published",
           "archived",
           "revision",
-          "capabilities"
+          "capabilities",
+          "display_order"
         ]
       },
       "CatalogRelease": {
@@ -34298,6 +34401,12 @@
           },
           "configuration": {
             "$ref": "#/components/schemas/CatalogConfiguration"
+          },
+          "display_order": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999,
+            "description": "Read only by the position action, which takes effect at once without a publish."
           }
         },
         "required": ["revision", "configuration"]

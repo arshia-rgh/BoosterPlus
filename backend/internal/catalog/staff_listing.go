@@ -6,6 +6,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/catalogrelease"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/game"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 )
@@ -49,12 +50,34 @@ func (s *Store) StaffList(ctx context.Context, p *identity.Principal, input Staf
 			result.Next = rows[49].Slug
 			rows = rows[:50]
 		}
+		ids := make([]string, 0, len(rows))
+		for _, row := range rows {
+			if row.CurrentRelease != "" {
+				ids = append(ids, row.CurrentRelease)
+			}
+		}
+		releases, err := tx.CatalogRelease.Query().Where(catalogrelease.IDIn(ids...)).Select(catalogrelease.FieldID, catalogrelease.FieldGameID, catalogrelease.FieldConfiguration).All(ctx)
+		if err != nil {
+			return err
+		}
+		live := map[string]Configuration{}
+		for _, release := range releases {
+			c, err := configuration(release.Configuration)
+			if err != nil {
+				return err
+			}
+			live[release.GameID+"/"+release.ID] = c
+		}
 		for _, row := range rows {
 			c, err := configuration(row.Configuration)
 			if err != nil {
 				return err
 			}
-			result.Games = append(result.Games, Summary{HeroLayout: c.HeroLayout, Capabilities: Capabilities(c, row.Paused), IntakeEnabled: c.Intake != nil && Available(c, row.Paused, "accounts"), ID: row.ID, Slug: row.Slug, Name: c.Name, Description: c.Description, Asset: c.Asset, AssetAlt: c.AssetAlt, Paused: row.Paused, Published: row.Published, Archived: row.Archived, Revision: row.Version})
+			var liveCapabilities []CapabilityPolicy
+			if published, ok := live[row.ID+"/"+row.CurrentRelease]; ok {
+				liveCapabilities = Capabilities(published, row.Paused)
+			}
+			result.Games = append(result.Games, Summary{LiveCapabilities: liveCapabilities, DisplayOrder: row.DisplayOrder, HeroLayout: c.HeroLayout, Capabilities: Capabilities(c, row.Paused), IntakeEnabled: c.Intake != nil && Available(c, row.Paused, "accounts"), ID: row.ID, Slug: row.Slug, Name: c.Name, Description: c.Description, Asset: c.Asset, AssetAlt: c.AssetAlt, Paused: row.Paused, Published: row.Published, Archived: row.Archived, Revision: row.Version})
 		}
 		return nil
 	})

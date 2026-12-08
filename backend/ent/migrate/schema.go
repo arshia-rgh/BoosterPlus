@@ -1187,6 +1187,7 @@ var (
 		{Name: "paused", Type: field.TypeBool, Default: false},
 		{Name: "archived", Type: field.TypeBool, Default: false},
 		{Name: "current_release", Type: field.TypeString, Size: 36, Default: ""},
+		{Name: "display_order", Type: field.TypeInt, Default: 100},
 		{Name: "created_at", Type: field.TypeTime},
 	}
 	// GamesTable holds the schema information for the "games" table.
@@ -1198,7 +1199,7 @@ var (
 			{
 				Name:    "games_report_created",
 				Unique:  false,
-				Columns: []*schema.Column{GamesColumns[9], GamesColumns[0]},
+				Columns: []*schema.Column{GamesColumns[10], GamesColumns[0]},
 			},
 		},
 	}

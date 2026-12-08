@@ -336,6 +336,8 @@ export const draftSchema = z.object({
   paused: z.boolean(),
   archived: z.boolean(),
   current_release: z.string(),
+  /** Owner-set position (1–999, lower first); it changes without a publish. */
+  display_order: z.number().int().optional(),
   configuration: configurationSchema,
 });
 export const releaseSchema = z.object({
@@ -365,6 +367,10 @@ export const summarySchema = z.object({
   published: z.boolean(),
   archived: z.boolean(),
   revision: z.number().int(),
+  /** Always sent by the API; optional so fixtures parse, read as 100. */
+  display_order: z.number().int().optional(),
+  /** Staff listing only: the published release's services beside the draft's. */
+  live_capabilities: z.array(capabilitySchema).optional(),
 });
 export const listingSchema = z.object({
   games: list(summarySchema),

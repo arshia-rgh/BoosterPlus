@@ -32085,23 +32085,25 @@ func (m *FulfillmentMutation) ResetEdge(name string) error {
 // GameMutation represents an operation that mutates the Game nodes in the graph.
 type GameMutation struct {
 	config
-	op              Op
-	typ             string
-	id              *string
-	slug            *string
-	name            *string
-	configuration   *map[string]interface{}
-	version         *int
-	addversion      *int
-	published       *bool
-	paused          *bool
-	archived        *bool
-	current_release *string
-	created_at      *time.Time
-	clearedFields   map[string]struct{}
-	done            bool
-	oldValue        func(context.Context) (*Game, error)
-	predicates      []predicate.Game
+	op               Op
+	typ              string
+	id               *string
+	slug             *string
+	name             *string
+	configuration    *map[string]interface{}
+	version          *int
+	addversion       *int
+	published        *bool
+	paused           *bool
+	archived         *bool
+	current_release  *string
+	display_order    *int
+	adddisplay_order *int
+	created_at       *time.Time
+	clearedFields    map[string]struct{}
+	done             bool
+	oldValue         func(context.Context) (*Game, error)
+	predicates       []predicate.Game
 }
 
 var _ ent.Mutation = (*GameMutation)(nil)
@@ -32516,6 +32518,62 @@ func (m *GameMutation) ResetCurrentRelease() {
 	m.current_release = nil
 }
 
+// SetDisplayOrder sets the "display_order" field.
+func (m *GameMutation) SetDisplayOrder(i int) {
+	m.display_order = &i
+	m.adddisplay_order = nil
+}
+
+// DisplayOrder returns the value of the "display_order" field in the mutation.
+func (m *GameMutation) DisplayOrder() (r int, exists bool) {
+	v := m.display_order
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDisplayOrder returns the old "display_order" field's value of the Game entity.
+// If the Game object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GameMutation) OldDisplayOrder(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDisplayOrder is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDisplayOrder requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDisplayOrder: %w", err)
+	}
+	return oldValue.DisplayOrder, nil
+}
+
+// AddDisplayOrder adds i to the "display_order" field.
+func (m *GameMutation) AddDisplayOrder(i int) {
+	if m.adddisplay_order != nil {
+		*m.adddisplay_order += i
+	} else {
+		m.adddisplay_order = &i
+	}
+}
+
+// AddedDisplayOrder returns the value that was added to the "display_order" field in this mutation.
+func (m *GameMutation) AddedDisplayOrder() (r int, exists bool) {
+	v := m.adddisplay_order
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetDisplayOrder resets all changes to the "display_order" field.
+func (m *GameMutation) ResetDisplayOrder() {
+	m.display_order = nil
+	m.adddisplay_order = nil
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (m *GameMutation) SetCreatedAt(t time.Time) {
 	m.created_at = &t
@@ -32586,7 +32644,7 @@ func (m *GameMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *GameMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 10)
 	if m.slug != nil {
 		fields = append(fields, game.FieldSlug)
 	}
@@ -32610,6 +32668,9 @@ func (m *GameMutation) Fields() []string {
 	}
 	if m.current_release != nil {
 		fields = append(fields, game.FieldCurrentRelease)
+	}
+	if m.display_order != nil {
+		fields = append(fields, game.FieldDisplayOrder)
 	}
 	if m.created_at != nil {
 		fields = append(fields, game.FieldCreatedAt)
@@ -32638,6 +32699,8 @@ func (m *GameMutation) Field(name string) (ent.Value, bool) {
 		return m.Archived()
 	case game.FieldCurrentRelease:
 		return m.CurrentRelease()
+	case game.FieldDisplayOrder:
+		return m.DisplayOrder()
 	case game.FieldCreatedAt:
 		return m.CreatedAt()
 	}
@@ -32665,6 +32728,8 @@ func (m *GameMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldArchived(ctx)
 	case game.FieldCurrentRelease:
 		return m.OldCurrentRelease(ctx)
+	case game.FieldDisplayOrder:
+		return m.OldDisplayOrder(ctx)
 	case game.FieldCreatedAt:
 		return m.OldCreatedAt(ctx)
 	}
@@ -32732,6 +32797,13 @@ func (m *GameMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetCurrentRelease(v)
 		return nil
+	case game.FieldDisplayOrder:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDisplayOrder(v)
+		return nil
 	case game.FieldCreatedAt:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -32750,6 +32822,9 @@ func (m *GameMutation) AddedFields() []string {
 	if m.addversion != nil {
 		fields = append(fields, game.FieldVersion)
 	}
+	if m.adddisplay_order != nil {
+		fields = append(fields, game.FieldDisplayOrder)
+	}
 	return fields
 }
 
@@ -32760,6 +32835,8 @@ func (m *GameMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
 	case game.FieldVersion:
 		return m.AddedVersion()
+	case game.FieldDisplayOrder:
+		return m.AddedDisplayOrder()
 	}
 	return nil, false
 }
@@ -32775,6 +32852,13 @@ func (m *GameMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddVersion(v)
+		return nil
+	case game.FieldDisplayOrder:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDisplayOrder(v)
 		return nil
 	}
 	return fmt.Errorf("unknown Game numeric field %s", name)
@@ -32826,6 +32910,9 @@ func (m *GameMutation) ResetField(name string) error {
 		return nil
 	case game.FieldCurrentRelease:
 		m.ResetCurrentRelease()
+		return nil
+	case game.FieldDisplayOrder:
+		m.ResetDisplayOrder()
 		return nil
 	case game.FieldCreatedAt:
 		m.ResetCreatedAt()

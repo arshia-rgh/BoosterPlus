@@ -439,6 +439,7 @@
     "privatePreviewOnly": "編集中の設定は、管理者専用の非公開プレビューでのみ使用できます。",
     "secureMessageLength": "メッセージは 1～4,000 文字で入力してください。機密情報には認証情報専用の安全な手続きを使用してください。",
     "reasonLength": "理由を 2,000 文字以内で記入してください。",
-    "detailedMessageLength": "10～4,000 文字で入力してください。"
+    "detailedMessageLength": "10～4,000 文字で入力してください。",
+    "catalogDisplayOrderRange": "1〜999の整数を使用してください。"
   }
 }

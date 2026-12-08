@@ -1706,8 +1706,14 @@ func init() {
 	game.DefaultCurrentRelease = gameDescCurrentRelease.Default.(string)
 	// game.CurrentReleaseValidator is a validator for the "current_release" field. It is called by the builders before save.
 	game.CurrentReleaseValidator = gameDescCurrentRelease.Validators[0].(func(string) error)
+	// gameDescDisplayOrder is the schema descriptor for display_order field.
+	gameDescDisplayOrder := gameFields[9].Descriptor()
+	// game.DefaultDisplayOrder holds the default value on creation for the display_order field.
+	game.DefaultDisplayOrder = gameDescDisplayOrder.Default.(int)
+	// game.DisplayOrderValidator is a validator for the "display_order" field. It is called by the builders before save.
+	game.DisplayOrderValidator = gameDescDisplayOrder.Validators[0].(func(int) error)
 	// gameDescCreatedAt is the schema descriptor for created_at field.
-	gameDescCreatedAt := gameFields[9].Descriptor()
+	gameDescCreatedAt := gameFields[10].Descriptor()
 	// game.DefaultCreatedAt holds the default value on creation for the created_at field.
 	game.DefaultCreatedAt = gameDescCreatedAt.Default.(func() time.Time)
 	// gameDescID is the schema descriptor for id field.
