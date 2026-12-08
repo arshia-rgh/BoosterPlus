@@ -438,7 +438,10 @@
     "currentStars": "Текущие звёзды",
     "goalStars": "Целевые звёзды",
     "starCount_one": "{{count, number}} звезда",
-    "starCount_other": "{{count, number}} звезды"
+    "starCount_other": "{{count, number}} звезды",
+    "numberRange": "Введите число от {{min, number}} до {{max, number}}.",
+    "numberStep": "Используйте шаг {{step, number}}, например {{lower, number}} или {{upper, number}}.",
+    "numberStepOne": "Используйте шаг {{step, number}}, например {{lower, number}}."
   },
   "rankUnits": {
     "help": "{{rank}}: {{minimum}}–{{maximum}} звёзд. {{help}}",

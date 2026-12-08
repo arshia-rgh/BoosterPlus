@@ -408,7 +408,10 @@
     "currentStars": "現在のスター",
     "goalStars": "目標スター",
     "starCount_one": "{{count, number}}スター",
-    "starCount_other": "{{count, number}}スター"
+    "starCount_other": "{{count, number}}スター",
+    "numberRange": "{{min, number}}～{{max, number}}の数値を入力してください。",
+    "numberStep": "{{step, number}}刻みで入力してください（例：{{lower, number}}または{{upper, number}}）。",
+    "numberStepOne": "{{step, number}}刻みで入力してください（例：{{lower, number}}）。"
   },
   "rankUnits": {
     "help": "{{rank}}：{{minimum}}～{{maximum}}スター。{{help}}",

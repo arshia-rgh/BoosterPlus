@@ -441,6 +441,17 @@
     "reasonLength": "Tulis alasan dengan panjang maksimal 2.000 karakter.",
     "detailedMessageLength": "Tulis minimal 10 dan maksimal 4.000 karakter.",
     "catalogDisplayOrderRange": "Gunakan bilangan bulat dari 1 sampai 999.",
-    "catalogArtApprovedRequired": "Tentukan apakah gambar game disetujui."
+    "catalogArtApprovedRequired": "Tentukan apakah gambar game disetujui.",
+    "numericProgressionFields": "Pilih dua kolom bilangan bulat berbeda yang dikumpulkan pada tahap yang sama untuk nilai saat ini dan nilai target.",
+    "bandStartField": "Pilih kolom angka awal pada tahap estimasi.",
+    "bandTargetField": "Pilih kolom angka target lain pada tahap estimasi.",
+    "bandRequired": "Tambahkan setidaknya satu rentang harga.",
+    "bandRange": "Akhiri setiap rentang di atas awalnya, antara 0 dan 1.000.000.",
+    "bandContiguous": "Mulai rentang ini tepat di akhir rentang sebelumnya; rentang tidak boleh berjarak atau tumpang tindih.",
+    "bandPointPrice": "Masukkan harga per poin yang tepat dan tidak negatif.",
+    "bandCoverage": "Cakup setiap angka yang dapat dipilih pelanggan, dari nilai minimum kolom awal hingga nilai maksimum kolom target.",
+    "bandNeedsClimbRule": "Tambahkan aturan “Angka target harus lebih tinggi” untuk kedua kolom ini.",
+    "bandStartRange": "Mulai setiap rentang dari 0 atau lebih.",
+    "oneClimbPerService": "Satu layanan hanya memuat satu kenaikan: gunakan kenaikan peringkat atau kenaikan angka, bukan keduanya."
   }
 }

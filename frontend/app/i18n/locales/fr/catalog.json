@@ -423,7 +423,10 @@
     "currentStars": "Étoiles actuelles",
     "goalStars": "Étoiles visées",
     "starCount_one": "{{count, number}} étoile",
-    "starCount_other": "{{count, number}} étoiles"
+    "starCount_other": "{{count, number}} étoiles",
+    "numberRange": "Saisissez un nombre entre {{min, number}} et {{max, number}}.",
+    "numberStep": "Utilisez des pas de {{step, number}}, par exemple {{lower, number}} ou {{upper, number}}.",
+    "numberStepOne": "Utilisez des pas de {{step, number}}, par exemple {{lower, number}}."
   },
   "rankUnits": {
     "help": "{{rank}} : {{minimum}}–{{maximum}} étoiles. {{help}}",

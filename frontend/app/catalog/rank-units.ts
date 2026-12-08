@@ -13,8 +13,10 @@ export function isRankGoalField(service: Service, field: Field): boolean {
     field.type === "rank" ||
     service.rules.some(
       (rule) =>
-        rule.kind === "progression" &&
-        (rule.from_units === field.key || rule.to_units === field.key),
+        (rule.kind === "progression" &&
+          (rule.from_units === field.key || rule.to_units === field.key)) ||
+        (rule.kind === "numeric_progression" &&
+          (rule.from === field.key || rule.to === field.key)),
     )
   );
 }

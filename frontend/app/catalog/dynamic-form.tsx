@@ -1,3 +1,4 @@
+import { goalIssues, goalSummaryValues, goalWaiting } from "./number-climb";
 import {
   localizedText,
   resolveLocalizedText,
@@ -11,11 +12,9 @@ import ChoiceInput from "./choice-input";
 import { BoostConfigurationFields } from "./boost-preferences";
 import PriceEstimate from "./price-estimate";
 import {
-  climbIssues,
   climbRecap,
   starCount,
   climbMessageId,
-  climbSummaryValues,
   climbWords,
   NumberStepper,
   rankUnitsMessage,
@@ -176,6 +175,7 @@ function answerFacts(
                     locale,
                   ),
                 })),
+                locale,
               ),
           },
         ]
@@ -222,9 +222,17 @@ export function Input({
     | { scope: string; pending: (busy: boolean) => void; onSignIn: () => void }
     | undefined;
 }) {
-  const { t, locale } = useI18n("catalog");
+  const { t, locale, formatNumber } = useI18n("catalog");
   const validation = useContext(FieldValidation);
   const name = validationName ?? field.key;
+  // A number climb's stepper (card #458) shows its own catalog bounds.
+  const range =
+    presentation?.kind === "stepper"
+      ? (presentation.range ??
+        (/^-?\d+$/.test(field.min) && /^-?\d+$/.test(field.max)
+          ? `${formatNumber(Number(field.min))}–${formatNumber(Number(field.max))}`
+          : undefined))
+      : undefined;
   // The Rank Ladder's steppers carry their own name and range (R-054,
   // R-055); the range in the label replaces the hint.
   const named =
@@ -274,9 +282,7 @@ export function Input({
   const labelContent = (
     <>
       {fieldLabel}
-      {presentation?.kind === "stepper" && presentation.range
-        ? ` (${presentation.range})`
-        : ""}
+      {range ? ` (${range})` : ""}
       {required ? (
         <span className="field-flag" data-flag="required">
           {" "}
@@ -905,9 +911,7 @@ function ConfigurationForm({
     (!field.required_when || revealedByPreference(field));
   // The Rank Ladder's step (BT-03): the estimate stage of a custom boost.
   const ladderStep = stage === "estimate" && !variant;
-  const goalProblems = ladderStep
-    ? climbIssues(service, config, values, t)
-    : [];
+  const goalProblems = ladderStep ? goalIssues(service, config, values, t) : [];
   const goalRule = service.rules.find((rule) => rule.kind === "progression");
   // D11: a paused or unavailable service names its note the same way, and
   // pressing Continue then moves focus to that note.
@@ -952,8 +956,7 @@ function ConfigurationForm({
         return !rankUnitsError(service, config, field, estimateAnswers, t);
       }) &&
     // No estimate request without a valid climb (R-044, PR-3).
-    (!!variant ||
-      climbIssues(service, config, estimateAnswers, t).length === 0);
+    (!!variant || goalIssues(service, config, estimateAnswers, t).length === 0);
   const live = useLiveEstimate({
     // On Details it runs only once a preference there changed the figure
     // (PR-5); arriving on Details sends no second request.
@@ -1009,7 +1012,7 @@ function ConfigurationForm({
       fixed={!!variant}
       compact={liveSummary}
       context={climbWords(service, config, values, t)}
-      waiting={goalProblems[0]?.message}
+      waiting={goalWaiting(goalProblems, service, values)}
       state={priceState}
       message={live.message}
       retry={retryEstimate}
@@ -1047,7 +1050,7 @@ function ConfigurationForm({
     // A submitted climb error belongs to one field but describes both endpoints.
     const nextGoalProblems =
       issues.length && goalProblems.length
-        ? climbIssues(service, config, next, t)
+        ? goalIssues(service, config, next, t)
         : [];
     setIssues((current) =>
       current
@@ -1131,9 +1134,9 @@ function ConfigurationForm({
     // missing current stars never reaches the server, gets no price and
     // never advances; later steps still refuse a goal below the current rank.
     const whereKeys = where ? [where.parent.key, where.child.key] : [];
-    const goalIssues = ladderStep
+    const stepIssues = ladderStep
       ? [
-          ...climbIssues(service, config, values, t),
+          ...goalIssues(service, config, values, t),
           // R-061: an early Continue names every other required answer on
           // the Goal step and focuses the first; the server still checks.
           ...(split
@@ -1201,11 +1204,11 @@ function ConfigurationForm({
           !isKnownZone(values[field.key] as string),
       )
       .map((field) => ({ path: field.key, message: zoneMessage }));
-    if (preferenceIssues.length || goalIssues.length || zoneIssues.length) {
+    if (preferenceIssues.length || stepIssues.length || zoneIssues.length) {
       if (!quiet)
-        setIssues([...preferenceIssues, ...goalIssues, ...zoneIssues]);
+        setIssues([...preferenceIssues, ...stepIssues, ...zoneIssues]);
       setValid(false);
-      if (goalIssues.length && (!journey || stage === "estimate"))
+      if (stepIssues.length && (!journey || stage === "estimate"))
         setEstimate(null);
       return;
     }
@@ -1841,7 +1844,7 @@ function ConfigurationForm({
               <SelectionSummary
                 config={config}
                 service={service}
-                values={climbSummaryValues(service, config, values)}
+                values={goalSummaryValues(service, config, values)}
                 barBlocked={goalBlocked}
                 barDisabled={uploadPending}
                 stage={stage}

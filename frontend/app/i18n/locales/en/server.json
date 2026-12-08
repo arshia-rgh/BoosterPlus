@@ -441,6 +441,17 @@
     "reasonLength": "Write a reason, up to 2,000 characters.",
     "detailedMessageLength": "Write at least 10 characters, up to 4,000.",
     "catalogDisplayOrderRange": "Use a whole number from 1 to 999.",
-    "catalogArtApprovedRequired": "Say whether the game's art is approved."
+    "catalogArtApprovedRequired": "Say whether the game's art is approved.",
+    "numericProgressionFields": "Choose two distinct whole-number fields collected at the same stage for the current and target values.",
+    "bandStartField": "Choose an estimate-stage starting number field.",
+    "bandTargetField": "Choose a distinct estimate-stage target number field.",
+    "bandRequired": "Add at least one price band.",
+    "bandRange": "End each band above its start, between 0 and 1,000,000.",
+    "bandContiguous": "Start this band where the previous band ends; bands cannot leave gaps or overlap.",
+    "bandPointPrice": "Enter a nonnegative exact price per point.",
+    "bandCoverage": "Cover every number customers can choose, from the starting field's minimum to the target field's maximum.",
+    "bandNeedsClimbRule": "Add a “Target number must be higher” rule for these two fields.",
+    "bandStartRange": "Start each band at 0 or above.",
+    "oneClimbPerService": "A service holds one climb: use a rank progression or a number climb, not both."
   }
 }

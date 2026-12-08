@@ -63,6 +63,19 @@ export function BoostConfigurationFields({
       (!Array.isArray(value) || value.length > 0)
     );
   });
+  // A number climb (card #458): current and target as a pair of steppers
+  // whose labels show their bounds; the server checks to > from.
+  const numbers = service.rules.flatMap((rule) => {
+    const pair = [rule.from, rule.to].flatMap((key) =>
+      fields.filter((field) => field.key === key && field.type === "integer"),
+    );
+    return rule.kind === "numeric_progression" &&
+      rule.from !== rule.to &&
+      pair.length === 2
+      ? [{ key: rule.key, pair }]
+      : [];
+  });
+  const paired = new Set(numbers.flatMap(({ pair }) => pair));
   const counting = countingHelp
     ? fields.filter(
         (field) =>
@@ -130,7 +143,21 @@ export function BoostConfigurationFields({
           )}
         </div>
       ) : (
-        <RankGoalFields {...props} />
+        <>
+          {numbers.map(({ key, pair }) => (
+            <div key={key} className="configuration-fields">
+              {pair.map((field) => (
+                <Fragment key={field.key}>
+                  {renderField(field, { kind: "stepper" })}
+                </Fragment>
+              ))}
+            </div>
+          ))}
+          <RankGoalFields
+            {...props}
+            fields={fields.filter((field) => !paired.has(field))}
+          />
+        </>
       )}
       {counting.length > 0 && (
         <Disclosure

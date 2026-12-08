@@ -441,6 +441,17 @@
     "reasonLength": "请填写原因，最多 2,000 个字符。",
     "detailedMessageLength": "请输入 10 至 4,000 个字符。",
     "catalogDisplayOrderRange": "请使用 1 到 999 之间的整数。",
-    "catalogArtApprovedRequired": "请说明这款游戏的美术是否已批准。"
+    "catalogArtApprovedRequired": "请说明这款游戏的美术是否已批准。",
+    "numericProgressionFields": "请为当前值和目标值选择两个在同一阶段收集的不同整数字段。",
+    "bandStartField": "请选择估价阶段的起始数值字段。",
+    "bandTargetField": "请选择另一个估价阶段的目标数值字段。",
+    "bandRequired": "请至少添加一个价格区段。",
+    "bandRange": "每个区段的终点必须高于起点，并在 0 到 1,000,000 之间。",
+    "bandContiguous": "此区段必须从上一个区段的终点开始；区段之间不能留有空隙或重叠。",
+    "bandPointPrice": "请输入非负的精确每点价格。",
+    "bandCoverage": "请覆盖客户可选择的每一个数值，从起始字段的最小值到目标字段的最大值。",
+    "bandNeedsClimbRule": "请为这两个字段添加“目标数值必须更高”规则。",
+    "bandStartRange": "每个区段的起点必须为 0 或以上。",
+    "oneClimbPerService": "一项服务只能包含一种提升：请使用段位提升或数值提升，不能同时使用。"
   }
 }

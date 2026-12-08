@@ -8132,6 +8132,11 @@ export interface components {
       rank: string;
       amount_minor: string;
     };
+    CatalogNumberBand: {
+      from: number;
+      to: number;
+      point_minor: string;
+    };
     CatalogPriceRule: {
       key: string;
       label: string;
@@ -8143,6 +8148,7 @@ export interface components {
       from_units: string;
       to_units: string;
       intervals: components["schemas"]["CatalogRankPrice"][] | null;
+      bands?: components["schemas"]["CatalogNumberBand"][];
       when?: components["schemas"]["CatalogCondition"];
     };
     CatalogPriceCase: {

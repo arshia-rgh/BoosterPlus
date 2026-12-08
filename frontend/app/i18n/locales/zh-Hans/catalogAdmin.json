@@ -465,7 +465,8 @@
     "variantKey": "规格键",
     "variantName": "规格名称",
     "variantNumber": "规格{{number}}",
-    "winRatePreference": "胜率偏好"
+    "winRatePreference": "胜率偏好",
+    "targetNumberMustBeHigher": "目标数值必须更高"
   },
   "faqEditor": {
     "addFAQ": "添加常见问题",
@@ -597,7 +598,8 @@
       "multiplier": "乘数",
       "per_unit": "每单位",
       "percentage": "百分比",
-      "rank_interval": "段位区间"
+      "rank_interval": "段位区间",
+      "numeric_bands": "数值区段"
     },
     "manualReview": "人工审核",
     "manualReviewOnly": "仅人工审核",
@@ -633,7 +635,19 @@
     "startWithTheBasePriceThenApply": "从基础价格开始，依次应用规则。限制适用于结果，总额只进行一次分币舍入。更改货币只改变标签，不改变数字价格；请核查每个金额。",
     "stopTheAutomaticEstimateAndAskFor": "此条件匹配时停止自动估算，并要求工作人员报价。",
     "unavailableInterval": "不可用或重复的区间：{{rank}}。请移除并在下方当前段位设置价格。",
-    "useSyntheticSelectionsOnlySetTheExpected": "仅使用模拟选择。请自行设置预期结果；发布时会根据当前表单和规则检查每个示例。"
+    "useSyntheticSelectionsOnlySetTheExpected": "仅使用模拟选择。请自行设置预期结果；发布时会根据当前表单和规则检查每个示例。",
+    "addBandPrices": "按区段为每一个提升的点数加上每点价格。",
+    "numberBandSum": "数值提升，按区段定价",
+    "priceStartingNumberField": "起始数值字段",
+    "priceTargetNumberField": "目标数值字段",
+    "bandHelp": "每个区段包含起点，直到终点（不含终点）。每个区段应从上一个区段的终点开始，并覆盖客户可选择的每一个数值。",
+    "bandNumber": "区段 {{number}}",
+    "bandStart": "区段起点",
+    "bandEnd": "区段终点",
+    "pricePerPoint": "每点价格",
+    "removeBandNumber": "删除区段 {{number}}",
+    "addBand": "添加区段",
+    "pricePerPointHelp": "每一点的价格，例如 0.015。"
   },
   "pricingPreview": {
     "actualResult": "实际结果：{{result}}",

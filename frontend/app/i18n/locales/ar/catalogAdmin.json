@@ -465,7 +465,8 @@
     "variantKey": "مفتاح الخيار",
     "variantName": "اسم الخيار",
     "variantNumber": "الخيار {{number}}",
-    "winRatePreference": "تفضيل نسبة الفوز"
+    "winRatePreference": "تفضيل نسبة الفوز",
+    "targetNumberMustBeHigher": "يجب أن يكون الرقم المستهدف أعلى"
   },
   "faqEditor": {
     "addFAQ": "إضافة سؤال شائع",
@@ -601,7 +602,8 @@
       "multiplier": "مضاعف",
       "per_unit": "لكل وحدة",
       "percentage": "نسبة مئوية",
-      "rank_interval": "فترة رتبة"
+      "rank_interval": "فترة رتبة",
+      "numeric_bands": "نطاقات رقمية"
     },
     "manualReview": "مراجعة يدوية",
     "manualReviewOnly": "مراجعة يدوية فقط",
@@ -637,7 +639,19 @@
     "startWithTheBasePriceThenApply": "ابدأ بالسعر الأساسي ثم طبّق القواعد بالترتيب. تُطبق الحدود على النتيجة، ويُقرّب الإجمالي مرة واحدة إلى السنتات. تغيير العملة يغير تسميتها لا الأسعار الرقمية؛ راجع كل مبلغ.",
     "stopTheAutomaticEstimateAndAskFor": "أوقف التقدير التلقائي واطلب عرضًا من الفريق عند تطابق هذا الشرط.",
     "unavailableInterval": "فترة غير متاحة أو مكررة: {{rank}}. أزلها واضبط السعر للرتبة الحالية أدناه.",
-    "useSyntheticSelectionsOnlySetTheExpected": "استخدم اختيارات اصطناعية فقط. حدد النتيجة المتوقعة بنفسك؛ يفحص النشر كل مثال وفق النموذج والقواعد الحالية."
+    "useSyntheticSelectionsOnlySetTheExpected": "استخدم اختيارات اصطناعية فقط. حدد النتيجة المتوقعة بنفسك؛ يفحص النشر كل مثال وفق النموذج والقواعد الحالية.",
+    "addBandPrices": "أضف سعر كل نقطة لكل نقطة يتم صعودها، نطاقًا بعد نطاق.",
+    "numberBandSum": "صعود رقمي، مُسعَّر حسب النطاق",
+    "priceStartingNumberField": "حقل رقم البداية",
+    "priceTargetNumberField": "حقل الرقم المستهدف",
+    "bandHelp": "يشمل النطاق بدايته حتى نهايته دون أن يشملها. ابدأ كل نطاق حيث ينتهي النطاق الذي قبله، وغطِّ كل رقم يمكن للعملاء اختياره.",
+    "bandNumber": "النطاق {{number}}",
+    "bandStart": "بداية النطاق",
+    "bandEnd": "نهاية النطاق",
+    "pricePerPoint": "السعر لكل نقطة",
+    "removeBandNumber": "إزالة النطاق {{number}}",
+    "addBand": "إضافة نطاق",
+    "pricePerPointHelp": "سعر النقطة الواحدة، مثل 0.015."
   },
   "pricingPreview": {
     "actualResult": "النتيجة الفعلية: {{result}}",

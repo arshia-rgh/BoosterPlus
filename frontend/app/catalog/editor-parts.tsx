@@ -658,7 +658,13 @@ export function RuleEditor({
   const { t } = useI18n("catalogAdmin");
   const options = [
     ["", t("editorParts.noField", { defaultValue: "No field" })],
-    ...fields.map((field) => [field.key, `${field.label} (${field.key})`]),
+    ...fields
+      // A number climb compares two whole numbers (card #458).
+      .filter(
+        (field) =>
+          rule.kind !== "numeric_progression" || field.type === "integer",
+      )
+      .map((field) => [field.key, `${field.label} (${field.key})`]),
   ] as [string, string][];
   return (
     <>
@@ -715,6 +721,12 @@ export function RuleEditor({
               "ordered_numbers",
               t("editorParts.minimumMustNotExceedMaximum", {
                 defaultValue: "Minimum must not exceed maximum",
+              }),
+            ],
+            [
+              "numeric_progression",
+              t("editorParts.targetNumberMustBeHigher", {
+                defaultValue: "Target number must be higher",
               }),
             ],
           ]}

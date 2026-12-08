@@ -408,7 +408,10 @@
     "currentStars": "Current stars",
     "goalStars": "Goal stars",
     "starCount_one": "{{count}} star",
-    "starCount_other": "{{count}} stars"
+    "starCount_other": "{{count}} stars",
+    "numberRange": "Enter a number from {{min, number}} to {{max, number}}.",
+    "numberStep": "Use steps of {{step, number}}, such as {{lower, number}} or {{upper, number}}.",
+    "numberStepOne": "Use steps of {{step, number}}, such as {{lower, number}}."
   },
   "rankUnits": {
     "help": "{{rank}}: {{minimum}}–{{maximum}} stars. {{help}}",
