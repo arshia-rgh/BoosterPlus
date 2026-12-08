@@ -72,6 +72,19 @@
     gap: var(--space-3);
     margin-block-start: var(--space-4);
   }
+  /* The greyed climb (#460): its fieldset has no box, so the ladder and
+     the actions are laid out as the live climb's. */
+  .home-climb > .tool-fieldset {
+    display: contents;
+  }
+  /* Greyed, the ladder asks for nothing and shows no side as chosen. */
+  .home-climb-ladder .rank-ladder-message {
+    display: none;
+  }
+  .home-climb-ladder .rank-ladder-mode-option:has(> :checked) {
+    background: none;
+    color: var(--text-muted);
+  }
   .home-climb-label {
     color: var(--text-muted);
     font-size: var(--fs-small);
@@ -129,13 +142,27 @@
     .home-hero .home-climb {
       display: contents;
     }
-    .home-climb > .home-hero-actions {
+    .home-climb .home-hero-actions {
       grid-column: 1 / span 7;
       grid-row: 3;
     }
     .home-hero .home-climb-label,
+    .home-hero .home-climb-ladder,
     .home-hero .rank-ladder {
       grid-column: 1 / -1;
+    }
+    /* The greyed climb (#460): the state line adds a row, so the actions
+       follow the links in order, the plate spans one row more and a
+       closing 1fr row takes its extra height, as for an aperture. Only a
+       greyed climb has a state line. */
+    .home-stage:has(> .home-state):has(.home-climb) {
+      grid-template-rows: repeat(4, auto) 1fr;
+    }
+    .home-stage:has(> .home-state) .home-hero-actions {
+      grid-row: auto;
+    }
+    .home-climb > .tool-fieldset > .home-climb-ladder {
+      order: 1;
     }
   }
   @media (min-width: 1280px) {
@@ -198,12 +225,52 @@
       grid-template-columns: minmax(0, 1fr) auto;
       column-gap: var(--space-6);
     }
-    .home-climb > :is(.home-climb-label, .rank-ladder) {
+    .home-climb > :is(.home-climb-label, .rank-ladder),
+    .home-climb > .tool-fieldset > .home-climb-ladder {
       grid-column: 1 / -1;
     }
     .home-pair {
       --pair: 208px;
       margin-block-start: 0;
+    }
+  }
+  /* #480: a phone held sideways (430 px tall or less, 768 to 1023 wide):
+     the desktop order in two columns. The plate stands beside the h1, the
+     actions follow the h1 (and the state line), and the links, the label
+     and the ladder come after, so "Build this climb" is on the first
+     screen at 844 × 390 and 932 × 430. The h1 keeps its place. */
+  @media (min-width: 768px) and (not (min-width: 1024px)) and (max-height: 430px) {
+    /* Every game's h1 one step smaller, so a switch never changes it;
+       its first line stays where it is. */
+    .home-title {
+      font-size: var(--fs-h2);
+    }
+    .home-stage:has(.home-climb) {
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: var(--space-6);
+    }
+    .home-hero .home-climb {
+      display: contents;
+    }
+    .home-stage:has(.home-climb) > .home-hero-links,
+    .home-climb > :is(.home-climb-label, .rank-ladder),
+    .home-climb > .tool-fieldset > .home-climb-ladder {
+      order: 1;
+      grid-column: 1 / -1;
+    }
+    .home-climb .home-hero-actions {
+      align-self: start;
+    }
+    .home-stage:has(.home-climb) > .home-closed-actions {
+      grid-column: 1;
+    }
+    .home-pair {
+      grid-area: 1 / 2 / span 2;
+      align-self: start;
+      margin-block: 0;
+    }
+    .home-stage:has(> .home-state) .home-pair {
+      grid-row: 1 / span 3;
     }
   }
   /* From 1024 the plate stands beside the headline. The frame's size, shape
@@ -219,6 +286,10 @@
       order: 0;
       justify-self: end;
       margin-block: 0;
+    }
+    /* Greyed (#460): down to the closing 1fr row. */
+    .home-stage:has(> .home-state) .home-pair {
+      grid-row: 1 / span 5;
     }
   }
   @media (min-width: 1280px) {
@@ -396,6 +467,10 @@
         var(--cast) 55%,
         transparent
       );
+  }
+  /* The bare (greyed) plate has no discs, so no shadows of them (#460). */
+  .home-pair[data-bare] .home-float-shade {
+    display: none;
   }
   /* The picture is recessed: the lip's shadow along the top and end
      edges, under the key light falling in at the Goal corner. */
