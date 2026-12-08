@@ -222,7 +222,6 @@
     "unavailable": "Аккаунты сейчас недоступны"
   },
   "gameCards": {
-    "comingLater": "Позже",
     "servicePaused": "{{service}} · приостановлено",
     "open": "Открыть",
     "liveGames": "Доступные игры",
@@ -560,5 +559,17 @@
   "climbChoice": {
     "filledExample": "Мы подставили пример подъёма: с {{from}} до {{to}}. Измените что угодно ниже.",
     "filled": "Мы подставили подъём с {{from}} до {{to}}. Измените что угодно ниже."
+  },
+  "gameState": {
+    "paused": "Приостановлено",
+    "notOpenYet": "Пока не открыто",
+    "pausedGames": "<label>Приостановлены:</label> {{games}}.",
+    "notOpenGames": "<label>Пока не открыты:</label> {{games}}.",
+    "notOffered": {
+      "boost": "Магазин и аккаунты для {{game}} не предлагаются.",
+      "shop": "Бустинг и аккаунты для {{game}} не предлагаются.",
+      "accounts": "Бустинг и магазин для {{game}} не предлагаются."
+    },
+    "notOpenHeading": "Пока не открыты"
   }
 }

@@ -30,7 +30,6 @@
     "opensNewTab": "（在新标签页中打开）",
     "footerDescription": "代练、账号和游戏充值。",
     "operator": "由PLAYORA团队运营。",
-    "moreGames": "更多游戏即将推出：",
     "gameServices": "{{game}}服务",
     "chooseServiceGame": "您想为哪款游戏选择{{service}}？",
     "emailContact": "电子邮件：{{email}}",
@@ -39,7 +38,8 @@
       "shop": "商店",
       "accounts": "账号",
       "news": "资讯"
-    }
+    },
+    "footerGameMarks": "游戏名称和商标归其各自所有者所有。PLAYORA 与游戏发行商无关联，也未获得其认可。"
   },
   "consentCheckbox": {
     "thisBoxIsTheCompleteAgreement": "此框包含完整协议。",

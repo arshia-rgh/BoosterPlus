@@ -18,14 +18,13 @@
     "getPaidWhenItSells": "Получите оплату на условиях полученного предложения.",
     "startSelling": "Начать продажу",
     "questions": "Вопросы",
-    "headlineGame": "Буст ранга, алмазы и аккаунты для <game>{{game}}</game>.",
-    "headlineGames": "Буст ранга, алмазы и аккаунты.",
+    "headlineGame": "Буст, внутриигровые предметы и аккаунты для <game>{{game}}</game>.",
+    "headlineGames": "Буст, внутриигровые предметы и аккаунты.",
     "gameServices": "Услуги для {{game}}",
     "noGames": "Доступных игр пока нет.",
     "gamesFailed": "Не удалось загрузить игры.",
     "sellGameAccount": "Продайте аккаунт {{game}}",
     "moreAnswers": "Больше ответов в разделе «Как это работает»",
-    "moreGames": "Скоро появятся новые игры: {{games}}.",
     "serviceLabels": {
       "boost": "Бустинг",
       "shop": "Магазин",
@@ -56,7 +55,15 @@
       }
     },
     "supportAnswers247": "Поддержка отвечает круглосуточно",
-    "allGames": "Все игры"
+    "allGames": "Все игры",
+    "heroSentence": {
+      "mobileLegends": "Буст ранга, алмазы и аккаунты для <game>{{game}}</game>.",
+      "dota2": "Буст MMR и аккаунты для <game>{{game}}</game>.",
+      "leagueOfLegends": "Буст ранга и аккаунты для <game>{{game}}</game>.",
+      "valorant": "Буст ранга и аккаунты для <game>{{game}}</game>.",
+      "wildRift": "Буст ранга и аккаунты для <game>{{game}}</game>.",
+      "worldOfWarcraft": "Буст рейдов, подземелий и прокачки для <game>{{game}}</game>."
+    }
   },
   "featured": {
     "featuredOffers": "Рекомендуемые предложения",

@@ -394,11 +394,17 @@ export function GameBar({ release }: { release: Release }) {
                     })}
                     <span className="visually-hidden">
                       :{" "}
-                      {policy.reason ||
+                      {policy.authored ? (
+                        <span lang="en" dir="auto">
+                          {policy.reason}
+                        </span>
+                      ) : (
+                        policy.reason ||
                         t("gameShell.serviceUnavailable", {
                           defaultValue: "{{service}} isn't available right now",
                           service: label,
-                        })}
+                        })
+                      )}
                     </span>
                   </span>
                 )}

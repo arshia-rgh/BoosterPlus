@@ -30,7 +30,6 @@
     "opensNewTab": "(открывается в новой вкладке)",
     "footerDescription": "Бустинг, аккаунты и пополнение в играх.",
     "operator": "Сайтом управляет команда PLAYORA.",
-    "moreGames": "Скоро новые игры:",
     "gameServices": "Услуги для {{game}}",
     "chooseServiceGame": "{{service}} для какой игры?",
     "emailContact": "Написать на {{email}}",
@@ -39,7 +38,8 @@
       "shop": "Магазин",
       "accounts": "Аккаунты",
       "news": "Новости"
-    }
+    },
+    "footerGameMarks": "Названия и товарные знаки игр принадлежат их владельцам. PLAYORA не связана с издателями игр и не одобрена ими."
   },
   "consentCheckbox": {
     "thisBoxIsTheCompleteAgreement": "В этом блоке приведено полное соглашение.",

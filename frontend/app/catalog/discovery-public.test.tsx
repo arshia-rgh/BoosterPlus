@@ -59,7 +59,7 @@ it("keeps off services hidden and paused games non-interactive without losing id
     </MemoryRouter>,
   );
   expect(screen.queryByRole("link")).not.toBeInTheDocument();
-  // A paused game keeps its name in the plain "Coming later" list (R-037).
+  // A paused game keeps its name in the plain "Not open yet" list (R-037).
   expect(screen.getByText("Example · paused")).toBeVisible();
   expect(screen.queryByText("Shop")).not.toBeInTheDocument();
   rerender(

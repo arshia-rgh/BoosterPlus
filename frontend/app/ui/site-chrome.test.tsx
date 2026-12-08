@@ -58,7 +58,7 @@ it("lists live games with their services, then the games still to come", () => {
   expect(
     within(live).getByRole("link", { name: "Mobile Legends", hidden: true }),
   ).toHaveAttribute("href", "/games/mobile-legends");
-  expect(menu).toHaveTextContent("More games coming: Dota 2");
+  expect(menu).toHaveTextContent("Not open yet: Dota 2");
   expect(
     within(menu as HTMLElement).queryByRole("link", {
       name: "Dota 2",

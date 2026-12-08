@@ -18,14 +18,13 @@
     "getPaidWhenItSells": "Terima pembayaran sesuai ketentuan dalam penawaran Anda.",
     "startSelling": "Mulai menjual",
     "questions": "Pertanyaan",
-    "headlineGame": "Boost rank, diamond, dan akun untuk <game>{{game}}</game>.",
-    "headlineGames": "Boost rank, diamond, dan akun.",
+    "headlineGame": "Boost, item dalam game, dan akun untuk <game>{{game}}</game>.",
+    "headlineGames": "Boost, item dalam game, dan akun.",
     "gameServices": "Layanan {{game}}",
     "noGames": "Belum ada game yang tersedia.",
     "gamesFailed": "Game tidak dapat dimuat.",
     "sellGameAccount": "Jual akun {{game}} Anda",
     "moreAnswers": "Jawaban lainnya di Cara kerja",
-    "moreGames": "Game lain segera hadir: {{games}}.",
     "serviceLabels": {
       "boost": "Boosting",
       "shop": "Toko",
@@ -56,7 +55,15 @@
       }
     },
     "supportAnswers247": "Dukungan menjawab 24/7",
-    "allGames": "Semua game"
+    "allGames": "Semua game",
+    "heroSentence": {
+      "mobileLegends": "Boost rank, diamond, dan akun untuk <game>{{game}}</game>.",
+      "dota2": "Boost MMR dan akun untuk <game>{{game}}</game>.",
+      "leagueOfLegends": "Boost rank dan akun untuk <game>{{game}}</game>.",
+      "valorant": "Boost rank dan akun untuk <game>{{game}}</game>.",
+      "wildRift": "Boost rank dan akun untuk <game>{{game}}</game>.",
+      "worldOfWarcraft": "Boost raid, dungeon, dan leveling untuk <game>{{game}}</game>."
+    }
   },
   "featured": {
     "featuredOffers": "Penawaran unggulan",

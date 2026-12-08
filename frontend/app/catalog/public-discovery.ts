@@ -5,6 +5,21 @@ import { capabilitySchema } from "./discovery-model";
 import type { Release } from "./model";
 import type { TFunction } from "i18next";
 
+/**
+ * Game names joined for a "Paused:" or "Not open yet:" line (card #372).
+ * A name never splits, and Latin names keep their order in RTL.
+ */
+export function gameNameList(names: readonly string[], locale: string) {
+  return new Intl.ListFormat(locale, {
+    // Unit lists join Chinese names with no separator at all.
+    type: locale === "en" ? "unit" : "conjunction",
+  }).format(
+    names.map((name) =>
+      locale === "en" ? name : `\u2068${name.replaceAll(" ", "\u00a0")}\u2069`,
+    ),
+  );
+}
+
 export const serviceNames = {
   boost: "Boosting",
   shop: "Shop",
@@ -77,6 +92,7 @@ export function capabilitiesFor(release: Release, t?: TFunction) {
     return release.paused && policy.state !== "off"
       ? {
           ...policy,
+          authored: false,
           state: "paused" as const,
           reason: t
             ? t("services.temporarilyUnavailable", {
@@ -85,7 +101,8 @@ export function capabilitiesFor(release: Release, t?: TFunction) {
               })
             : "Services for this game are temporarily unavailable.",
         }
-      : policy;
+      : // Staff write reasons in English; mark them so (card #372).
+        { ...policy, authored: policy.reason !== "" };
   });
 }
 export function serviceAvailable(release: Release, kind: ServiceKind) {

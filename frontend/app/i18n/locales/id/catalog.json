@@ -200,7 +200,6 @@
     "unavailable": "Akun saat ini tidak tersedia"
   },
   "gameCards": {
-    "comingLater": "Segera hadir",
     "servicePaused": "{{service}} · dijeda",
     "open": "Buka",
     "liveGames": "Game yang tersedia",
@@ -530,5 +529,17 @@
   "climbChoice": {
     "filledExample": "Kami mengisi contoh kenaikan, {{from}} ke {{to}}. Ubah apa saja di bawah.",
     "filled": "Kami mengisi {{from}} ke {{to}}. Ubah apa saja di bawah."
+  },
+  "gameState": {
+    "paused": "Dijeda",
+    "notOpenYet": "Belum dibuka",
+    "pausedGames": "<label>Dijeda:</label> {{games}}.",
+    "notOpenGames": "<label>Belum dibuka:</label> {{games}}.",
+    "notOffered": {
+      "boost": "Toko dan akun tidak tersedia untuk {{game}}.",
+      "shop": "Boosting dan akun tidak tersedia untuk {{game}}.",
+      "accounts": "Boosting dan toko tidak tersedia untuk {{game}}."
+    },
+    "notOpenHeading": "Belum dibuka"
   }
 }

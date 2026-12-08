@@ -180,7 +180,7 @@ export default function GameCards({
         // R-037: games still to come are a plain list, not cards.
         <section className="game-later" aria-labelledby={laterTitle}>
           <LaterHeading id={laterTitle} className="game-later-label">
-            {t("gameCards.comingLater", { defaultValue: "Coming later" })}
+            {t("gameState.notOpenHeading", { defaultValue: "Not open yet" })}
           </LaterHeading>
           <ul className="game-later-list">
             {later.map((game) => (

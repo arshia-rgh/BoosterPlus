@@ -30,7 +30,6 @@
     "opensNewTab": "(s’ouvre dans un nouvel onglet)",
     "footerDescription": "Boosting, comptes et recharges en jeu.",
     "operator": "Géré par l’équipe PLAYORA.",
-    "moreGames": "D’autres jeux à venir :",
     "gameServices": "Services pour {{game}}",
     "chooseServiceGame": "{{service}} pour quel jeu ?",
     "emailContact": "Écrire à {{email}}",
@@ -39,7 +38,8 @@
       "shop": "Boutique",
       "accounts": "Comptes",
       "news": "Actualités"
-    }
+    },
+    "footerGameMarks": "Les noms et marques des jeux appartiennent à leurs propriétaires. PLAYORA n’est ni affilié aux éditeurs de jeux ni approuvé par eux."
   },
   "consentCheckbox": {
     "thisBoxIsTheCompleteAgreement": "Ce cadre contient l’intégralité de l’accord.",

@@ -30,7 +30,6 @@
     "opensNewTab": "(terbuka di tab baru)",
     "footerDescription": "Boosting, akun, dan top up dalam game.",
     "operator": "Dikelola oleh tim PLAYORA.",
-    "moreGames": "Game lain segera hadir:",
     "gameServices": "Layanan {{game}}",
     "chooseServiceGame": "{{service}} untuk game apa?",
     "emailContact": "Kirim email ke {{email}}",
@@ -39,7 +38,8 @@
       "shop": "Toko",
       "accounts": "Akun",
       "news": "Berita"
-    }
+    },
+    "footerGameMarks": "Nama dan merek game adalah milik pemiliknya masing-masing. PLAYORA tidak berafiliasi dengan penerbit game dan tidak didukung oleh mereka."
   },
   "consentCheckbox": {
     "thisBoxIsTheCompleteAgreement": "Kotak ini berisi seluruh perjanjian.",

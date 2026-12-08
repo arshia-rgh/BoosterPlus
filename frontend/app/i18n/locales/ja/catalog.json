@@ -200,7 +200,6 @@
     "unavailable": "アカウントは現在ご利用いただけません"
   },
   "gameCards": {
-    "comingLater": "今後公開予定",
     "servicePaused": "{{service}} · 一時停止中",
     "open": "開く",
     "liveGames": "提供中のゲーム",
@@ -530,5 +529,17 @@
   "climbChoice": {
     "filledExample": "例のランクアップ（{{from}}から{{to}}）を入力しました。下で自由に変更できます。",
     "filled": "{{from}}から{{to}}を入力しました。下で自由に変更できます。"
+  },
+  "gameState": {
+    "paused": "一時停止中",
+    "notOpenYet": "未公開",
+    "pausedGames": "<label>一時停止中：</label>{{games}}。",
+    "notOpenGames": "<label>未公開：</label>{{games}}。",
+    "notOffered": {
+      "boost": "{{game}}のショップとアカウントは提供していません。",
+      "shop": "{{game}}のブースティングとアカウントは提供していません。",
+      "accounts": "{{game}}のブースティングとショップは提供していません。"
+    },
+    "notOpenHeading": "未公開"
   }
 }

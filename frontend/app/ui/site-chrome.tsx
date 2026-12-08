@@ -19,12 +19,13 @@ import {
   type NavGame,
 } from "../experience/navigation";
 import { contactEmail, contactLinks } from "../site/contact-config";
-import type { ServiceKind } from "../catalog/public-discovery";
+import { gameNameList, type ServiceKind } from "../catalog/public-discovery";
 import { cardArtwork } from "../catalog/artwork";
 import { Icon, type IconName } from "./icon";
 import symbol from "./primitives/playora-symbol.svg";
 import "./site-chrome.css";
 import { tooltipDismissal } from "./tooltip-dismissal";
+import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
 import { HeaderLanguage, LanguageSelector } from "../i18n/selector";
 
@@ -125,6 +126,7 @@ function GameThumb({ game }: { game: NavGame }) {
 function GamesMenu({ games }: { games: readonly NavGame[] }) {
   const services = useServices();
   const { t } = useI18n("ui");
+  const { t: catalogT, i18n, locale } = useI18n("catalog");
   const live = games.filter((game) => game.live);
   const later = games.filter((game) => !game.live);
   return (
@@ -173,12 +175,22 @@ function GamesMenu({ games }: { games: readonly NavGame[] }) {
         <div className="games-menu-later">
           {later.length > 0 && (
             <p>
-              <span className="games-menu-later-label">
-                {t("navigation.moreGames", {
-                  defaultValue: "More games coming:",
-                })}
-              </span>{" "}
-              {later.map((game) => game.name).join(", ")}
+              <Trans
+                i18n={i18n}
+                t={catalogT}
+                ns="catalog"
+                i18nKey="gameState.notOpenGames"
+                defaults="<label>Not open yet:</label> {{games}}."
+                values={{
+                  games: gameNameList(
+                    later.map((game) => game.name),
+                    locale,
+                  ),
+                }}
+                components={{
+                  label: <span className="games-menu-later-label" />,
+                }}
+              />
             </p>
           )}
           <Link

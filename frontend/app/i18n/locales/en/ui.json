@@ -30,7 +30,6 @@
     "opensNewTab": "(opens in a new tab)",
     "footerDescription": "Boosting, accounts and in-game top-ups.",
     "operator": "Operated by the PLAYORA team.",
-    "moreGames": "More games coming:",
     "gameServices": "{{game}} services",
     "chooseServiceGame": "{{service}} for which game?",
     "emailContact": "Email {{email}}",
@@ -39,7 +38,8 @@
       "shop": "Shop",
       "accounts": "Accounts",
       "news": "News"
-    }
+    },
+    "footerGameMarks": "Game names and marks belong to their owners. PLAYORA is not affiliated with or endorsed by the game publishers."
   },
   "consentCheckbox": {
     "thisBoxIsTheCompleteAgreement": "This box is the complete agreement.",

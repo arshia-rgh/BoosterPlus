@@ -142,11 +142,17 @@ export function GamePage() {
               })}
             </h2>
             <p>
-              {policy?.reason ||
+              {policy?.authored ? (
+                <span lang="en" dir="auto">
+                  {policy.reason}
+                </span>
+              ) : (
+                policy?.reason ||
                 t("public.thisServiceIsNotAcceptingNewRequests", {
                   defaultValue:
                     "This service isn’t taking new requests. Your existing orders are still in My account.",
-                })}
+                })
+              )}
             </p>
           </section>
         ) : selected === "accounts" ? (
@@ -265,12 +271,18 @@ function ServiceChooser({
                 ? { value: count, noun: countNouns[item.service] }
                 : undefined,
             paused:
-              item.state === "paused"
-                ? item.reason ||
+              item.state === "paused" ? (
+                item.authored ? (
+                  <span lang="en" dir="auto">
+                    {item.reason}
+                  </span>
+                ) : (
+                  item.reason ||
                   t("public.temporarilyUnavailable", {
                     defaultValue: "Temporarily unavailable",
                   })
-                : undefined,
+                )
+              ) : undefined,
           };
         })}
       />
@@ -371,11 +383,17 @@ export function BoostingPage() {
           })}
         </h2>
         <p>
-          {policy?.reason ||
+          {policy?.authored ? (
+            <span lang="en" dir="auto">
+              {policy.reason}
+            </span>
+          ) : (
+            policy?.reason ||
             t("public.thisServiceIsNotAcceptingNewRequests", {
               defaultValue:
                 "This service isn’t taking new requests. Your existing orders are still in My account.",
-            })}
+            })
+          )}
         </p>
       </section>
     );
