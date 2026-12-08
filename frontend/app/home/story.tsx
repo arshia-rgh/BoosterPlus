@@ -689,13 +689,23 @@ export function HomeStory({
                   aria-hidden="true"
                 >
                   <span className="rank-stage-plate" data-side="current">
-                    <RankEmblem source={climb.from} />
+                    <RankEmblem
+                      slug={slug}
+                      source={climb.from}
+                      name={familyName(climb.from)}
+                      fit={[familyName(climb.to)]}
+                    />
                     <span className="rank-stage-name">
                       {familyName(climb.from)}
                     </span>
                   </span>
                   <span className="rank-stage-plate" data-side="target">
-                    <RankEmblem source={climb.to} />
+                    <RankEmblem
+                      slug={slug}
+                      source={climb.to}
+                      name={familyName(climb.to)}
+                      fit={[familyName(climb.from)]}
+                    />
                     <span className="rank-stage-name">
                       {familyName(climb.to)}
                     </span>

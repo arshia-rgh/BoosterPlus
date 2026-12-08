@@ -9,7 +9,7 @@ import {
 // Direct modules, not rank-goal-fields, so the scene chunk does not pull in
 // the Rank Ladder (BT-03).
 import {
-  rankArtwork,
+  rankFamily,
   rankFamilyGroups,
   type RankFamilyGroup,
 } from "../catalog/rank-emblem";
@@ -38,7 +38,7 @@ export function ascentFamilies(slug: string, options: readonly Option[]) {
   const seen = new Set<RankFamily>();
   const list: FamilyEntry[] = [];
   for (const group of rankFamilyGroups(options)) {
-    const family = rankArtwork(slug, group.entries[0]?.option.label ?? "");
+    const family = rankFamily(slug, group.entries[0]?.option.label ?? "");
     if (!family || seen.has(family)) continue;
     seen.add(family);
     list.push({ family, group });

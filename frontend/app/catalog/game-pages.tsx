@@ -338,12 +338,26 @@ function PackagePlate({ release, pack }: { release: Release; pack: Package }) {
   const variant = pack.variants[0];
   const climb = variant && fixedClimb(release, service, variant, t);
   const [from, to] = climb ?? [];
+  // Every plate on the list shares one ring size: the game's whole rank set.
+  const fit = release.configuration.references
+    .filter((reference) => reference.kind === "rank")
+    .flatMap((reference) => reference.options.map((option) => option.label));
   return from && to ? (
     <TilePlate>
       <span className="plate-ranks">
-        <RankEmblem source={rankArtwork(release.slug, from.rank)} />
+        <RankEmblem
+          slug={release.slug}
+          source={rankArtwork(release.slug, from.rank)}
+          name={from.rank}
+          fit={fit}
+        />
         <Icon name="arrow-right" directional />
-        <RankEmblem source={rankArtwork(release.slug, to.rank)} />
+        <RankEmblem
+          slug={release.slug}
+          source={rankArtwork(release.slug, to.rank)}
+          name={to.rank}
+          fit={fit}
+        />
       </span>
       <span className="plate-ranks-label">
         {t("public.rankPair", {

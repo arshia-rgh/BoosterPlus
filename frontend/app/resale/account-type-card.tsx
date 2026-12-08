@@ -1,5 +1,5 @@
 import { sharedGameArt } from "../shop/artwork";
-import { RankEmblem, rankArtwork } from "../catalog/rank-emblem";
+import { RankEmblem, plainRank, rankArtwork } from "../catalog/rank-emblem";
 import { accountCount } from "./account-summary";
 import type { PublicListing } from "./model";
 import "./account-type-card.css";
@@ -16,8 +16,7 @@ export function ownScreenshots(images: readonly string[]) {
 
 /** The rank's emblem family from a listed rank ("Mythical Glory 60★"). */
 function emblemFor(slug: string, rank: string) {
-  const plain = rank.replace(/\s*\d[\d,]*\s*★?\s*$/u, "").trim();
-  return rankArtwork(slug, rank) ?? rankArtwork(slug, plain);
+  return rankArtwork(slug, rank) ?? rankArtwork(slug, plainRank(rank));
 }
 
 /**
@@ -42,7 +41,11 @@ export function AccountTypeCard({
   // facts the page states in words, so they are not page text twice.
   return (
     <div className="account-type-card" data-size={size} aria-hidden="true">
-      <RankEmblem source={emblemFor(listing.slug, listing.product.rank)} />
+      <RankEmblem
+        slug={listing.slug}
+        source={emblemFor(listing.slug, listing.product.rank)}
+        name={plainRank(listing.product.rank)}
+      />
       {(heroes !== undefined || skins !== undefined) && (
         <span className="account-type-counts">
           {heroes !== undefined && (
@@ -82,7 +85,11 @@ export function AccountPlate({
   return (
     <TilePlate marker={marker}>
       <span className="plate-account">
-        <RankEmblem source={emblem} />
+        <RankEmblem
+          slug={listing.slug}
+          source={emblem}
+          name={plainRank(listing.product.rank)}
+        />
         {skins !== undefined && (
           <span className="plate-account-count">
             <PlateAmount amount={String(skins)} unit="skins" />

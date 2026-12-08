@@ -1,6 +1,6 @@
 import { climbState } from "../catalog/rank-goal-fields";
 import { endText } from "../catalog/rank-ladder";
-import { RankEmblem, rankArtwork } from "../catalog/rank-emblem";
+import { RankEmblem, rankArtwork, rankFamily } from "../catalog/rank-emblem";
 import {
   matches,
   type Answers,
@@ -54,20 +54,22 @@ export function RankUp({
   // Build-37 run: answers that don't make a climb (a fixed package) get no
   // rank block, but the card keeps its own heading and reason.
   if (!state || !goal) return <>{children}</>;
-  const family = rankArtwork(release.slug, goal.label);
+  const art = rankArtwork(release.slug, goal.label);
+  // Coins stay Mobile Legends only (O6).
+  const family = rankFamily(release.slug, goal.label);
   const startLabel = state.options.find(
     (option) => option.key === state.current.key,
   )?.label;
-  const start = startLabel ? rankArtwork(release.slug, startLabel) : undefined;
+  const start = startLabel ? rankFamily(release.slug, startLabel) : undefined;
   return (
     <div className="rank-up" data-held={held || undefined}>
       <span
         className="rank-up-coin"
         ref={box}
-        data-missing={!family || undefined}
+        data-missing={!art || undefined}
         aria-hidden="true"
       >
-        {family && <RankEmblem source={family} />}
+        <RankEmblem slug={release.slug} source={art} name={goal.label} />
         {/* P-3: one coin, only when the moment plays, so Three.js loads only
             then; it turns once from the start rank (A). */}
         {coin && family && start && (

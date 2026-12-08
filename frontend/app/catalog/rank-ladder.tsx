@@ -19,6 +19,7 @@ import type { Option } from "./model";
 import {
   RankEmblem,
   rankArtwork,
+  rankFamily,
   rankFamilyGroups,
   longRankName,
   type RankFamilyGroup,
@@ -157,7 +158,10 @@ export function ladderCheck(
 
 type Stop = {
   group: RankFamilyGroup;
-  family: ReturnType<typeof rankArtwork>;
+  /** The game's rank art, if licensed (O6). */
+  art: string | undefined;
+  /** Mobile Legends only: the coin's family (coins stay MLBB-only). */
+  family: ReturnType<typeof rankFamily>;
 };
 
 /** Where a family's group sits among the stops, for an option key. */
@@ -302,10 +306,15 @@ export default function RankLadder({
   const locked = disabled || inDisabled;
   // Checked again when acted on, so a stale render never lets a change in.
   const lockedNow = () => disabled || fieldsetOff();
-  const stops: Stop[] = rankFamilyGroups(options).map((group) => ({
-    group,
-    family: rankArtwork(slug, group.entries[0]?.option.label ?? ""),
-  }));
+  const stops: Stop[] = rankFamilyGroups(options).map((group) => {
+    const label = group.entries[0]?.option.label ?? "";
+    return {
+      group,
+      art: rankArtwork(slug, label),
+      family: rankFamily(slug, label),
+    };
+  });
+  const stopNames = stops.map((stop) => stop.group.name);
   const fromIndex = options.findIndex((option) => option.key === current.key);
   const fromOption = fromIndex >= 0 ? options.at(fromIndex) : undefined;
   const goalOption = options.find((option) => option.key === goal.key);
@@ -620,7 +629,12 @@ export default function RankLadder({
                     undefined
                   }
                 >
-                  <RankEmblem source={stop.family} />
+                  <RankEmblem
+                    slug={slug}
+                    source={stop.art}
+                    name={stop.group.name}
+                    fit={stopNames}
+                  />
                   {box && stop.family && medallions && (
                     <MedallionSlot
                       endpoint={box === goalBox ? "goal" : "current"}
@@ -728,7 +742,12 @@ export default function RankLadder({
                   className="rank-ladder-row-emblem"
                   ref={side === "current" ? currentRowBox : goalRowBox}
                 >
-                  <RankEmblem source={stops.at(index)?.family} />
+                  <RankEmblem
+                    slug={slug}
+                    source={stops.at(index)?.art}
+                    name={stops.at(index)?.group.name ?? ""}
+                    fit={stopNames}
+                  />
                   {medallions && family && (
                     <MedallionSlot
                       endpoint={side}
@@ -776,7 +795,12 @@ export default function RankLadder({
                 }}
               >
                 {index >= 0 ? (
-                  <RankEmblem source={stops.at(index)?.family} />
+                  <RankEmblem
+                    slug={slug}
+                    source={stops.at(index)?.art}
+                    name={stops.at(index)?.group.name ?? ""}
+                    fit={stopNames}
+                  />
                 ) : (
                   // R-059: no rank is shown before one is chosen.
                   <span className="rank-ladder-row-empty" aria-hidden="true" />
@@ -815,6 +839,7 @@ export default function RankLadder({
               dialog mounted at the click is closed again by React's
               development double effect, whose queued close event wins. */}
           <RankSheet
+            slug={slug}
             open={sheetOpen}
             side={sheetSide}
             stops={stops}

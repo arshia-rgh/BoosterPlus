@@ -147,7 +147,13 @@ export function PackageVisual({
                     </span>
                   )}
                   <div className="fixed-rank">
-                    <RankEmblem key={source ?? end.rank} source={source} />
+                    <RankEmblem
+                      key={source ?? end.rank}
+                      slug={release.slug}
+                      source={source}
+                      name={end.rank}
+                      fit={climb.map((item) => item.rank)}
+                    />
                     <small>
                       {index === 0
                         ? t("packageOverview.startingRank", {
