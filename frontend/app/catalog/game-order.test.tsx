@@ -96,6 +96,13 @@ it("keeps the owner's lead when another game opens (#371)", () => {
 it("names the home state the way the home page treats a game", () => {
   expect(homeState(game("a"))).toBe("open");
   expect(homeState(game("a", { capabilities: off }))).toBe("notOpen");
+  // Card #370: news never opens a game, in the staff list too.
+  const newsOnly = off.map((policy) =>
+    policy.service === "news"
+      ? { ...policy, state: "active" as const }
+      : policy,
+  );
+  expect(homeState(game("a", { capabilities: newsOnly }))).toBe("notOpen");
   expect(homeState(game("a", { paused: true }))).toBe("paused");
   expect(homeState(game("a", { published: false }))).toBe("notListed");
   expect(homeState(game("a", { archived: true }))).toBe("notListed");
