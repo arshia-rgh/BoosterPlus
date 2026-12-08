@@ -2,7 +2,7 @@ import { optionsFor, type Configuration, type Service } from "./model";
 import {
   RankEmblem,
   rankArtwork,
-  rankFamilies,
+  rankSheet,
   type RankFamilyGroup,
 } from "./rank-emblem";
 import "./rank-stage.css";
@@ -56,8 +56,9 @@ export function stageDistance(
   const options = Math.max(0, Math.min(stageSteps, to.index - from.index));
   const start = rankArtwork(slug, from.label),
     end = rankArtwork(slug, to.label);
-  if (!start || !end) return options;
-  const levels = rankFamilies.indexOf(end) - rankFamilies.indexOf(start);
+  const cells = rankSheet(slug)?.cells;
+  if (!start || !end || !cells) return options;
+  const levels = cells.indexOf(end) - cells.indexOf(start);
   return Math.max(Math.min(options, 1), Math.min(stageSteps, levels));
 }
 
@@ -90,7 +91,12 @@ export function RankStage({
         data-preview={preview || undefined}
       >
         <span className="rank-stage-plate" data-side="current">
-          <RankEmblem source={rankArtwork(slug, from?.label ?? "")} />
+          <RankEmblem
+            slug={slug}
+            source={rankArtwork(slug, from?.label ?? "")}
+            name={from?.label ?? ""}
+            fit={[to?.label ?? ""]}
+          />
           <span className="rank-stage-name">
             {from?.label ??
               t("rankGoalFields.current", { defaultValue: "Current" })}
@@ -113,7 +119,12 @@ export function RankStage({
           data-side="target"
           data-empty={!to || undefined}
         >
-          <RankEmblem source={rankArtwork(slug, to?.label ?? "")} />
+          <RankEmblem
+            slug={slug}
+            source={rankArtwork(slug, to?.label ?? "")}
+            name={to?.label ?? ""}
+            fit={[from?.label ?? ""]}
+          />
           <span className="rank-stage-name">
             {to?.label ??
               t("rankGoalFields.target", { defaultValue: "Target" })}

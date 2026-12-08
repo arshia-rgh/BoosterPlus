@@ -72,13 +72,15 @@ function show(path = "/games/fixture-game/news", resources?: Resource) {
   return { router, loads, view };
 }
 
-it("renders one overlay NewsCard per article, with the first as the lead card (04 §8.1)", async () => {
+it("renders one overlay NewsCard per article; four share two rows with no lead (#115)", async () => {
   vi.useFakeTimers({ now: new Date("2026-11-15T12:00:00Z"), toFake: ["Date"] });
   show();
   const cards = await screen.findAllByRole("article");
   expect(cards).toHaveLength(4);
-  expect(cards[0]).toHaveAttribute("data-lead", "true");
-  expect(cards[1]).not.toHaveAttribute("data-lead");
+  for (const card of cards) {
+    expect(card).not.toHaveAttribute("data-lead");
+    expect(card).toHaveAttribute("data-span", "6");
+  }
   for (const card of cards) {
     // One link per card: the title, which covers the card (DESIGN §6.7).
     const links = within(card).getAllByRole("link");
@@ -92,6 +94,33 @@ it("renders one overlay NewsCard per article, with the first as the lead card (0
     }),
   ).toHaveAttribute("href", "/games/fixture-game/news/fixture-article-1");
   expect(screen.getByRole("status")).toHaveTextContent("Showing 4 articles");
+});
+
+it("makes the newest article with a cover the lead on the unfiltered first page (#115)", async () => {
+  const saved = new Map(pages);
+  try {
+    const { router } = show();
+    await screen.findAllByRole("article");
+    pages.set("lead", { items: [1, 2, 3, 4, 5].map(article), next: "" });
+    await act(() => router.navigate("/games/fixture-game/news?after=lead"));
+    // A later page has no lead, and its short last row shares the width.
+    let cards = screen.getAllByRole("article");
+    expect(cards[0]).not.toHaveAttribute("data-lead");
+    expect(cards[3]).toHaveAttribute("data-span", "6");
+    pages.set("", { items: [1, 2, 3, 4, 5].map(article), next: "" });
+    await act(() => router.navigate("/games/fixture-game/news"));
+    cards = screen.getAllByRole("article");
+    expect(cards[0]).toHaveAttribute("data-lead", "true");
+    expect(cards[0]?.querySelector("img")).toHaveAttribute(
+      "fetchpriority",
+      "high",
+    );
+    expect(cards[1]).not.toHaveAttribute("data-span");
+    expect(cards[4]).toHaveAttribute("data-span", "6");
+  } finally {
+    pages.clear();
+    for (const [key, value] of saved) pages.set(key, value);
+  }
 });
 
 it("appends the next page in place with Load more and focuses the first new article (DESIGN §6.5)", async () => {

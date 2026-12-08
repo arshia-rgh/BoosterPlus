@@ -28,6 +28,15 @@ func ValidPath(path string) bool {
 	return localPath.MatchString(path) || uploadedPath.MatchString(path)
 }
 
+// UploadID returns the artwork ID of a canonical checked upload path.
+func UploadID(path string) (string, bool) {
+	match := uploadedPath.FindStringSubmatch(path)
+	if match == nil {
+		return "", false
+	}
+	return match[1], true
+}
+
 // Check prevents a draft or publication from referencing incomplete/wrong-purpose uploads.
 func Check(ctx context.Context, c *ent.Client, path, purpose string) error {
 	if path == "" || localPath.MatchString(path) {

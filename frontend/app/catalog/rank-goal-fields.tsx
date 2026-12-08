@@ -14,7 +14,7 @@ import {
 } from "./model";
 import { rankUnitsError, rankUnitsField } from "./rank-units";
 import "./rank-goal-fields.css";
-import { rankSpriteAvif, rankSpriteSets } from "./rank-emblem";
+import { rankSheet } from "./rank-emblem";
 export {
   RankEmblem,
   rankArtwork,
@@ -412,15 +412,17 @@ export default function RankGoalFields({
       })
     : [];
   const other = fields.filter((field) => !used.has(field.key));
+  // Warm the game's own rank sheet, when it has one (§6.11).
+  const sheet = rankSheet(slug);
   return (
     <>
-      {pairs.length > 0 && slug === "mobile-legends" && (
+      {pairs.length > 0 && sheet && (
         <link
           rel="preload"
           as="image"
           type="image/avif"
-          href={rankSpriteAvif}
-          imageSrcSet={rankSpriteSets.avif}
+          href={sheet.src(128, "avif")}
+          imageSrcSet={`${sheet.src(128, "avif")} 1x, ${sheet.src(256, "avif")} 2x`}
         />
       )}
       {pairs.map((pair) => (

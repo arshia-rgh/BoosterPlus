@@ -2,6 +2,7 @@ package news
 
 import (
 	"context"
+	"encoding/base64"
 	"slices"
 	"strings"
 	"time"
@@ -13,7 +14,9 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/articleevent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/articlerevision"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/articleslug"
+	entartwork "github.com/arshia-rgh/BoosterPlus/backend/ent/artwork"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/game"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/artwork"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 )
@@ -171,6 +174,15 @@ type PublicArticle struct {
 	PublishedAt time.Time  `json:"published_at"`
 	UpdatedAt   time.Time  `json:"updated_at"`
 	Redirect    bool       `json:"redirect"`
+	// AssetFocus is the uploaded cover's focal point (0–100 each way), so a
+	// list can crop the uncropped upload where the editor chose (#115).
+	AssetFocus *Focus `json:"asset_focus,omitempty"`
+}
+
+// Focus is a focal point in percent of the picture's width and height.
+type Focus struct {
+	X int `json:"x"`
+	Y int `json:"y"`
 }
 
 // PublicPage lists released summaries, without article bodies.
@@ -221,12 +233,21 @@ func projectArticle(r *ent.Article, rev *ent.ArticleRevision, g *ent.Game, body 
 	if !body {
 		d.Blocks = []Block{}
 	}
-	return PublicArticle{r.ID, g.Slug, rev.ID, d, *r.PublishedAt, *r.PublicUpdatedAt, false}, nil
+	return PublicArticle{r.ID, g.Slug, rev.ID, d, *r.PublishedAt, *r.PublicUpdatedAt, false, nil}, nil
 }
 
 // Browse searches released metadata only; unpublished edits cannot leak into discovery.
 func (s *Store) Browse(ctx context.Context, slug string, f Filters) (out PublicPage, err error) {
 	out.Items = []PublicArticle{}
+	// Public pages are newest first, so their cursor carries the publication time with the ID.
+	var at time.Time
+	var after string
+	if f.After != "" {
+		if at, after, err = cursor(f.After); err != nil {
+			return out, ErrInvalid
+		}
+		f.After = ""
+	}
 	if !validFilters(f) || f.State != "" || f.GameID != "" || f.Author != "" {
 		return out, ErrInvalid
 	}
@@ -234,9 +255,9 @@ func (s *Store) Browse(ctx context.Context, slug string, f Filters) (out PublicP
 	if err != nil {
 		return out, err
 	}
-	q := s.client.Article.Query().Where(article.GameIDEQ(g.ID), article.CurrentRevisionNEQ(""), article.StateIn("published", "scheduled")).Order(ent.Asc(article.FieldID)).Limit(25)
-	if f.After != "" {
-		q.Where(article.IDGT(f.After))
+	q := s.client.Article.Query().Where(article.GameIDEQ(g.ID), article.CurrentRevisionNEQ(""), article.StateIn("published", "scheduled"), article.PublishedAtNotNil()).Order(ent.Desc(article.FieldPublishedAt), ent.Desc(article.FieldID)).Limit(25)
+	if after != "" {
+		q.Where(article.Or(article.PublishedAtLT(at), article.And(article.PublishedAtEQ(at), article.IDLT(after))))
 	}
 	if f.Kind != "" || strings.TrimSpace(f.Search) != "" {
 		q.Where(func(sel *sql.Selector) {
@@ -256,14 +277,14 @@ func (s *Store) Browse(ctx context.Context, slug string, f Filters) (out PublicP
 		return out, err
 	}
 	if len(rows) > 24 {
-		out.Next = rows[23].ID
+		out.Next = continuation(*rows[23].PublishedAt, rows[23].ID)
 		rows = rows[:24]
 	}
 	ids := make([]string, 0, len(rows))
 	for _, r := range rows {
 		ids = append(ids, r.CurrentRevision)
 	}
-	revisions, err := s.client.ArticleRevision.Query().Where(articlerevision.IDIn(ids...)).Limit(24).All(ctx)
+	revisions, err := s.client.ArticleRevision.Query().Where(articlerevision.IDIn(ids...)).Select(articlerevision.FieldID, articlerevision.FieldArticleID, articlerevision.FieldData).Limit(24).All(ctx)
 	if err != nil {
 		return out, err
 	}
@@ -278,7 +299,58 @@ func (s *Store) Browse(ctx context.Context, slug string, f Filters) (out PublicP
 		}
 		out.Items = append(out.Items, v)
 	}
-	return out, nil
+	return out, s.focus(ctx, out.Items)
+}
+
+// focus attaches each uploaded cover's focal point in one bounded query.
+func (s *Store) focus(ctx context.Context, items []PublicArticle) error {
+	ids := make([]string, 0, len(items))
+	for _, v := range items {
+		if id, ok := artwork.UploadID(v.Definition.Asset); ok {
+			ids = append(ids, id)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	rows, err := s.client.Artwork.Query().Where(entartwork.IDIn(ids...)).Select(entartwork.FieldID, entartwork.FieldFocusX, entartwork.FieldFocusY).All(ctx)
+	if err != nil {
+		return err
+	}
+	byID := make(map[string]Focus, len(rows))
+	for _, row := range rows {
+		byID[row.ID] = Focus{row.FocusX, row.FocusY}
+	}
+	for i := range items {
+		if id, ok := artwork.UploadID(items[i].Definition.Asset); ok {
+			if f, found := byID[id]; found {
+				items[i].AssetFocus = &f
+			}
+		}
+	}
+	return nil
+}
+
+func cursor(value string) (time.Time, string, error) {
+	if len(value) > 160 {
+		return time.Time{}, "", ErrInvalid
+	}
+	raw, e := base64.RawURLEncoding.DecodeString(value)
+	if e != nil {
+		return time.Time{}, "", ErrInvalid
+	}
+	parts := strings.Split(string(raw), "\n")
+	if len(parts) != 2 || !validID(parts[1]) {
+		return time.Time{}, "", ErrInvalid
+	}
+	at, e := time.Parse(time.RFC3339Nano, parts[0])
+	if e != nil {
+		return time.Time{}, "", ErrInvalid
+	}
+	return at, parts[1], nil
+}
+func continuation(at time.Time, id string) string {
+	return base64.RawURLEncoding.EncodeToString([]byte(at.UTC().Format(time.RFC3339Nano) + "\n" + id))
 }
 
 // Read resolves only known same-game slug claims to the currently public revision.

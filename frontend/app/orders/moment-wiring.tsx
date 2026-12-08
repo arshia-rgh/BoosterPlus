@@ -3,7 +3,7 @@ import { MomentRegion } from "../scenes/moment-region";
 import { momentFor } from "../scenes/moment-state";
 import { builtInGame } from "../catalog/artwork";
 import { optionsFor } from "../catalog/model";
-import { rankArtwork } from "../catalog/rank-emblem";
+import { rankFamily } from "../catalog/rank-emblem";
 import { momentPlate, tokenAtlas } from "../scenes/assets";
 import type { MomentScene } from "../scenes/moment-region";
 import { momentInput, useBoostClear } from "./moment-signals";
@@ -77,7 +77,7 @@ function targetFamily(detail: Detail) {
   const option = optionsFor(field, config).find(
     (candidate) => candidate.key === value,
   );
-  return option ? rankArtwork(detail.offer.slug, option.label) : undefined;
+  return option ? rankFamily(detail.offer.slug, option.label) : undefined;
 }
 
 export function momentScene(detail: Detail): MomentScene {

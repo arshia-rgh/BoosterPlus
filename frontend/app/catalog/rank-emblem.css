@@ -17,46 +17,71 @@
   .rank-goal-emblem img {
     position: absolute;
     inset-block-start: 0;
-    /* The sprite's cells run left to right, whatever the reading direction. */
+    /* The sprite's cells run left to right, whatever the reading direction,
+       one square cell per emblem box; its width follows its cell count. */
     left: 0;
-    inline-size: 1000%;
+    inline-size: auto;
     max-inline-size: none;
     block-size: 100%;
   }
-  /* External rules also apply before hydration under the production CSP. */
-  .rank-goal-emblem img[data-rank="warrior"] {
-    transform: translateX(-0%);
+  /* External rules also apply before hydration under the production CSP.
+     A sheet holds at most ten cells (§6.11). */
+  .rank-goal-emblem img[data-cell="1"] {
+    left: -100%;
   }
-  .rank-goal-emblem img[data-rank="elite"] {
-    transform: translateX(-10%);
+  .rank-goal-emblem img[data-cell="2"] {
+    left: -200%;
   }
-  .rank-goal-emblem img[data-rank="master"] {
-    transform: translateX(-20%);
+  .rank-goal-emblem img[data-cell="3"] {
+    left: -300%;
   }
-  .rank-goal-emblem img[data-rank="grandmaster"] {
-    transform: translateX(-30%);
+  .rank-goal-emblem img[data-cell="4"] {
+    left: -400%;
   }
-  .rank-goal-emblem img[data-rank="epic"] {
-    transform: translateX(-40%);
+  .rank-goal-emblem img[data-cell="5"] {
+    left: -500%;
   }
-  .rank-goal-emblem img[data-rank="legend"] {
-    transform: translateX(-50%);
+  .rank-goal-emblem img[data-cell="6"] {
+    left: -600%;
   }
-  .rank-goal-emblem img[data-rank="mythic"] {
-    transform: translateX(-60%);
+  .rank-goal-emblem img[data-cell="7"] {
+    left: -700%;
   }
-  .rank-goal-emblem img[data-rank="honor"] {
-    transform: translateX(-70%);
+  .rank-goal-emblem img[data-cell="8"] {
+    left: -800%;
   }
-  .rank-goal-emblem img[data-rank="glory"] {
-    transform: translateX(-80%);
+  .rank-goal-emblem img[data-cell="9"] {
+    left: -900%;
   }
-  .rank-goal-emblem img[data-rank="immortal"] {
-    transform: translateX(-90%);
+  /* The typographic stop: a rank without licensed art (§6.11). */
+  .rank-goal-emblem-name {
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
   }
-  .rank-goal-emblem svg {
-    inline-size: 57%;
-    block-size: 57%;
-    color: var(--text-subtle);
+  .rank-goal-emblem-name circle {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
+  }
+  .rank-goal-emblem-name text {
+    fill: var(--text-muted);
+    font-weight: 600;
+    text-anchor: middle;
+    dominant-baseline: central;
+    user-select: none;
+  }
+  /* Framed ends (the home pair, the rank-up coin) draw their own ring. */
+  :is(.home-pair-box, .rank-up-coin) :where(.rank-goal-emblem-name circle) {
+    stroke: transparent;
+  }
+  @media (forced-colors: active) {
+    .rank-goal-emblem-name circle {
+      stroke: CanvasText;
+    }
+    .rank-goal-emblem-name text {
+      fill: CanvasText;
+    }
   }
 }
