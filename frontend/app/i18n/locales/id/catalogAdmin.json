@@ -120,7 +120,21 @@
     "homeAfterPublish": "Setelah diterbitkan: {{state}}",
     "positionInvalid": "Masukkan bilangan bulat dari 1 sampai 999.",
     "positionNeedsSavedDraft": "Simpan atau buang perubahan draf terlebih dahulu untuk mengubah posisi.",
-    "positionSaved": "Posisi disimpan. Beranda sudah memakainya sekarang."
+    "positionSaved": "Posisi disimpan. Beranda sudah memakainya sekarang.",
+    "gameArt": "Gambar game",
+    "artApproved": "Disetujui: selama game ini tayang, pengunjung melihat gambarnya di mana pun ada berkasnya.",
+    "artNotApproved": "Belum disetujui: pengunjung tidak melihat gambar apa pun untuk game ini.",
+    "artFiles": "Berkas gambar dalam build ini: {{files}}.",
+    "artNoFiles": "Build ini belum memiliki berkas gambar untuk game ini. Persetujuan bisa diberikan setelah berkasnya dirilis.",
+    "artThumbnail": "gambar mini",
+    "artBanner": "banner halaman game",
+    "artPortal": "gambar beranda",
+    "artNeedsSavedDraft": "Simpan atau buang dulu perubahan draf untuk mengubah persetujuan gambar.",
+    "approveArt": "Setujui gambar",
+    "withdrawArt": "Tarik persetujuan gambar",
+    "artKitOnly": "Gambar di {{section}} terpisah: tidak pernah ditampilkan sebagai gambar game.",
+    "artApprovedSaved": "Gambar disetujui.",
+    "artWithdrawnSaved": "Persetujuan gambar ditarik."
   },
   "articlePromotionTarget": {
     "checkingSelectedArticle": "Memeriksa artikel terpilih…",

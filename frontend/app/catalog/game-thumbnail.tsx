@@ -1,20 +1,18 @@
 import { preload } from "react-dom";
 import { useCallback, useState } from "react";
 import { useImageFailureRef } from "../ui/image-failure";
+import { approvedArt } from "./game-art";
 import "./game-thumbnail.css";
 
 /**
- * Asset 3 (owner: "Approve it", 19 November 2026): the licensed game
- * thumbnails, 16:9, keyed by game. This is the one path map; a game not in
- * it keeps what it showed before (its name alone, or its catalog art in the
- * header Games menu). The older `game-mlbb-*` art stays on disk.
+ * The game's 16:9 kit thumbnail (#374; asset 3 for Mobile Legends), as AVIF
+ * and WebP density sets, only while its art is approved. Without one the
+ * game shows its name alone. The older `game-mlbb-*` art stays on disk.
  */
-const thumbnails = new Map([["mobile-legends", "mlbb"]]);
-
-/** The AVIF and WebP density sets for a game's thumbnail, if it has one. */
-export function gameThumbnail(slug: string) {
-  const name = thumbnails.get(slug);
-  if (!name) return;
+export function gameThumbnail(slug: string, approved: boolean | undefined) {
+  const art = approvedArt(slug, approved);
+  if (!art?.thumbnail) return;
+  const { name } = art;
   const file = (size: "160x90" | "320x180", type: "avif" | "webp") =>
     `/artwork/game-thumbs/${name}-thumb-${size}.${type}`;
   return {
@@ -31,9 +29,11 @@ export function gameThumbnail(slug: string) {
  */
 export function GameThumbnail({
   slug,
+  approved,
   className = "game-thumbnail",
 }: {
   slug: string;
+  approved: boolean | undefined;
   className?: string;
 }) {
   const [failed, setFailed] = useState(false);
@@ -41,7 +41,7 @@ export function GameThumbnail({
     setFailed(true);
   }, []);
   const settled = useImageFailureRef(fail);
-  const thumbnail = gameThumbnail(slug);
+  const thumbnail = gameThumbnail(slug, approved);
   if (!thumbnail || failed) return null;
   return (
     <span className={className} aria-hidden="true">
@@ -63,13 +63,12 @@ export function GameThumbnail({
 }
 
 /**
- * P-5 (owner-adopted): a game with owner-approved art shows it once on its
+ * P-5 (owner-adopted): a game with approved kit art (#374) shows it once on its
  * hub, as a 21:9 aperture beside the h1 from 1024 and above it below. Asset
  * 3's master, cropped to 1920 × 823 (y 128–951). Decorative: the h1 names
  * the game. A file that fails to load reports it, so the header falls back
  * to its shipped layout with no empty box.
  */
-const banners = new Map([["mobile-legends", "mlbb"]]);
 // AE13: content-hashed build files, cached as immutable, so a returning
 // phone paints the banner (the hub's LCP) with no revalidation round trip.
 const bannerFiles = import.meta.glob<string>("./banners/*.{avif,webp}", {
@@ -78,20 +77,23 @@ const bannerFiles = import.meta.glob<string>("./banners/*.{avif,webp}", {
   import: "default",
 });
 
-export function hasGameBanner(slug: string) {
-  return banners.has(slug);
+export function hasGameBanner(slug: string, approved: boolean | undefined) {
+  return Boolean(approvedArt(slug, approved)?.banner);
 }
 
 export function GameBanner({
   slug,
+  approved,
   onFail,
 }: {
   slug: string;
+  approved: boolean | undefined;
   onFail: () => void;
 }) {
   const settled = useImageFailureRef(onFail);
-  const name = banners.get(slug);
-  if (!name) return null;
+  const art = approvedArt(slug, approved);
+  if (!art?.banner) return null;
+  const { name } = art;
   const file = (width: 640 | 960 | 1920, type: "avif" | "webp") =>
     bannerFiles[`./banners/${name}-banner-${String(width)}.${type}`] ?? "";
   const sizes = "(min-width: 1024px) 58vw, 100vw";

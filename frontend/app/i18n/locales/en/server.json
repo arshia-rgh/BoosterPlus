@@ -440,6 +440,7 @@
     "secureMessageLength": "Write a message of 1–4,000 characters. Use the secure credential workflow for secrets.",
     "reasonLength": "Write a reason, up to 2,000 characters.",
     "detailedMessageLength": "Write at least 10 characters, up to 4,000.",
-    "catalogDisplayOrderRange": "Use a whole number from 1 to 999."
+    "catalogDisplayOrderRange": "Use a whole number from 1 to 999.",
+    "catalogArtApprovedRequired": "Say whether the game's art is approved."
   }
 }

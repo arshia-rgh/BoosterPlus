@@ -1712,8 +1712,12 @@ func init() {
 	game.DefaultDisplayOrder = gameDescDisplayOrder.Default.(int)
 	// game.DisplayOrderValidator is a validator for the "display_order" field. It is called by the builders before save.
 	game.DisplayOrderValidator = gameDescDisplayOrder.Validators[0].(func(int) error)
+	// gameDescArtApproved is the schema descriptor for art_approved field.
+	gameDescArtApproved := gameFields[10].Descriptor()
+	// game.DefaultArtApproved holds the default value on creation for the art_approved field.
+	game.DefaultArtApproved = gameDescArtApproved.Default.(bool)
 	// gameDescCreatedAt is the schema descriptor for created_at field.
-	gameDescCreatedAt := gameFields[10].Descriptor()
+	gameDescCreatedAt := gameFields[11].Descriptor()
 	// game.DefaultCreatedAt holds the default value on creation for the created_at field.
 	game.DefaultCreatedAt = gameDescCreatedAt.Default.(func() time.Time)
 	// gameDescID is the schema descriptor for id field.

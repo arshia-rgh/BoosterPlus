@@ -122,6 +122,20 @@ func (_c *GameCreate) SetNillableDisplayOrder(v *int) *GameCreate {
 	return _c
 }
 
+// SetArtApproved sets the "art_approved" field.
+func (_c *GameCreate) SetArtApproved(v bool) *GameCreate {
+	_c.mutation.SetArtApproved(v)
+	return _c
+}
+
+// SetNillableArtApproved sets the "art_approved" field if the given value is not nil.
+func (_c *GameCreate) SetNillableArtApproved(v *bool) *GameCreate {
+	if v != nil {
+		_c.SetArtApproved(*v)
+	}
+	return _c
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (_c *GameCreate) SetCreatedAt(v time.Time) *GameCreate {
 	_c.mutation.SetCreatedAt(v)
@@ -209,6 +223,10 @@ func (_c *GameCreate) defaults() {
 		v := game.DefaultDisplayOrder
 		_c.mutation.SetDisplayOrder(v)
 	}
+	if _, ok := _c.mutation.ArtApproved(); !ok {
+		v := game.DefaultArtApproved
+		_c.mutation.SetArtApproved(v)
+	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		v := game.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
@@ -272,6 +290,9 @@ func (_c *GameCreate) check() error {
 		if err := game.DisplayOrderValidator(v); err != nil {
 			return &ValidationError{Name: "display_order", err: fmt.Errorf(`ent: validator failed for field "Game.display_order": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.ArtApproved(); !ok {
+		return &ValidationError{Name: "art_approved", err: errors.New(`ent: missing required field "Game.art_approved"`)}
 	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "Game.created_at"`)}
@@ -351,6 +372,10 @@ func (_c *GameCreate) createSpec() (*Game, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.DisplayOrder(); ok {
 		_spec.SetField(game.FieldDisplayOrder, field.TypeInt, value)
 		_node.DisplayOrder = value
+	}
+	if value, ok := _c.mutation.ArtApproved(); ok {
+		_spec.SetField(game.FieldArtApproved, field.TypeBool, value)
+		_node.ArtApproved = value
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(game.FieldCreatedAt, field.TypeTime, value)

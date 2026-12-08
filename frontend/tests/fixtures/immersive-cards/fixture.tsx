@@ -30,6 +30,8 @@ const release: Release = {
   slug: "mobile-legends",
   version: 1,
   paused: false,
+  // Migration 62 approves Mobile Legends' kit art (#374).
+  art_approved: true,
   created_at: "2026-10-24T00:00:00Z",
   configuration: configurationSchema.parse(catalog.configuration),
 };

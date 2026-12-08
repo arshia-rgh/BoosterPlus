@@ -338,6 +338,8 @@ export const draftSchema = z.object({
   current_release: z.string(),
   /** Owner-set position (1–999, lower first); it changes without a publish. */
   display_order: z.number().int().optional(),
+  /** Card #374: staff-set; it changes without a publish. */
+  art_approved: z.boolean().optional(),
   configuration: configurationSchema,
 });
 export const releaseSchema = z.object({
@@ -346,6 +348,8 @@ export const releaseSchema = z.object({
   slug: z.string(),
   version: z.number().int(),
   paused: z.boolean(),
+  /** Card #374: the game's kit art shows only while this is true. */
+  art_approved: z.boolean().optional(),
   created_at: z.string(),
   configuration: configurationSchema,
   /** Server prices by "package/variant"; present on the public game read. */
@@ -369,6 +373,8 @@ export const summarySchema = z.object({
   revision: z.number().int(),
   /** Always sent by the API; optional so fixtures parse, read as 100. */
   display_order: z.number().int().optional(),
+  /** Card #374: the game's kit art shows only while this is true. */
+  art_approved: z.boolean().optional(),
   /** Staff listing only: the published release's services beside the draft's. */
   live_capabilities: z.array(capabilitySchema).optional(),
 });

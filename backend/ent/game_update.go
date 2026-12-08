@@ -159,6 +159,20 @@ func (_u *GameUpdate) AddDisplayOrder(v int) *GameUpdate {
 	return _u
 }
 
+// SetArtApproved sets the "art_approved" field.
+func (_u *GameUpdate) SetArtApproved(v bool) *GameUpdate {
+	_u.mutation.SetArtApproved(v)
+	return _u
+}
+
+// SetNillableArtApproved sets the "art_approved" field if the given value is not nil.
+func (_u *GameUpdate) SetNillableArtApproved(v *bool) *GameUpdate {
+	if v != nil {
+		_u.SetArtApproved(*v)
+	}
+	return _u
+}
+
 // Mutation returns the GameMutation object of the builder.
 func (_u *GameUpdate) Mutation() *GameMutation {
 	return _u.mutation
@@ -265,6 +279,9 @@ func (_u *GameUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.AddedDisplayOrder(); ok {
 		_spec.AddField(game.FieldDisplayOrder, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.ArtApproved(); ok {
+		_spec.SetField(game.FieldArtApproved, field.TypeBool, value)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -418,6 +435,20 @@ func (_u *GameUpdateOne) AddDisplayOrder(v int) *GameUpdateOne {
 	return _u
 }
 
+// SetArtApproved sets the "art_approved" field.
+func (_u *GameUpdateOne) SetArtApproved(v bool) *GameUpdateOne {
+	_u.mutation.SetArtApproved(v)
+	return _u
+}
+
+// SetNillableArtApproved sets the "art_approved" field if the given value is not nil.
+func (_u *GameUpdateOne) SetNillableArtApproved(v *bool) *GameUpdateOne {
+	if v != nil {
+		_u.SetArtApproved(*v)
+	}
+	return _u
+}
+
 // Mutation returns the GameMutation object of the builder.
 func (_u *GameUpdateOne) Mutation() *GameMutation {
 	return _u.mutation
@@ -554,6 +585,9 @@ func (_u *GameUpdateOne) sqlSave(ctx context.Context) (_node *Game, err error) {
 	}
 	if value, ok := _u.mutation.AddedDisplayOrder(); ok {
 		_spec.AddField(game.FieldDisplayOrder, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.ArtApproved(); ok {
+		_spec.SetField(game.FieldArtApproved, field.TypeBool, value)
 	}
 	_node = &Game{config: _u.config}
 	_spec.Assign = _node.assignValues

@@ -120,7 +120,21 @@
     "homeAfterPublish": "发布后：{{state}}",
     "positionInvalid": "请输入 1 到 999 之间的整数。",
     "positionNeedsSavedDraft": "请先保存或放弃草稿更改，再修改排序。",
-    "positionSaved": "排序已保存，首页现已使用。"
+    "positionSaved": "排序已保存，首页现已使用。",
+    "gameArt": "游戏美术",
+    "artApproved": "已批准：游戏上线期间，只要有文件，访客就能看到它的美术图。",
+    "artNotApproved": "未批准：访客看不到这款游戏的任何美术图。",
+    "artFiles": "此版本中的美术文件：{{files}}。",
+    "artNoFiles": "此版本没有这款游戏的美术文件。文件发布后即可批准。",
+    "artThumbnail": "缩略图",
+    "artBanner": "游戏页横幅",
+    "artPortal": "首页图片",
+    "artNeedsSavedDraft": "请先保存或放弃草稿更改，再更改美术批准。",
+    "approveArt": "批准美术",
+    "withdrawArt": "撤回美术批准",
+    "artKitOnly": "“{{section}}”中的美术图是独立的：从不作为游戏美术图显示。",
+    "artApprovedSaved": "美术已批准。",
+    "artWithdrawnSaved": "美术批准已撤回。"
   },
   "articlePromotionTarget": {
     "checkingSelectedArticle": "正在检查已选文章…",

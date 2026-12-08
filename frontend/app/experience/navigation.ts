@@ -12,6 +12,8 @@ export type NavGame = {
   /** Paused as a whole, or every purchasable service paused. */
   paused: boolean;
   services: ServiceKind[];
+  /** Card #374: its kit art is approved. */
+  art?: boolean;
 };
 
 export function navigationGames(listing: Listing): NavGame[] {
@@ -22,6 +24,7 @@ export function navigationGames(listing: Listing): NavGame[] {
     live,
     paused: isPaused,
     services: live ? activeServices(game) : [],
+    ...(game.art_approved ? { art: true } : {}),
   });
   return [
     ...open.map((game) => nav(game, true, false)),

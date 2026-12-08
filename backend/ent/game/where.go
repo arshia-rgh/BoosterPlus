@@ -104,6 +104,11 @@ func DisplayOrder(v int) predicate.Game {
 	return predicate.Game(sql.FieldEQ(FieldDisplayOrder, v))
 }
 
+// ArtApproved applies equality check predicate on the "art_approved" field. It's identical to ArtApprovedEQ.
+func ArtApproved(v bool) predicate.Game {
+	return predicate.Game(sql.FieldEQ(FieldArtApproved, v))
+}
+
 // CreatedAt applies equality check predicate on the "created_at" field. It's identical to CreatedAtEQ.
 func CreatedAt(v time.Time) predicate.Game {
 	return predicate.Game(sql.FieldEQ(FieldCreatedAt, v))
@@ -412,6 +417,16 @@ func DisplayOrderLT(v int) predicate.Game {
 // DisplayOrderLTE applies the LTE predicate on the "display_order" field.
 func DisplayOrderLTE(v int) predicate.Game {
 	return predicate.Game(sql.FieldLTE(FieldDisplayOrder, v))
+}
+
+// ArtApprovedEQ applies the EQ predicate on the "art_approved" field.
+func ArtApprovedEQ(v bool) predicate.Game {
+	return predicate.Game(sql.FieldEQ(FieldArtApproved, v))
+}
+
+// ArtApprovedNEQ applies the NEQ predicate on the "art_approved" field.
+func ArtApprovedNEQ(v bool) predicate.Game {
+	return predicate.Game(sql.FieldNEQ(FieldArtApproved, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.

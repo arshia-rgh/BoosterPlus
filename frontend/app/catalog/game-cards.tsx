@@ -77,7 +77,7 @@ function GameRow({
       // eslint-disable-next-line @typescript-eslint/no-deprecated -- its replacement, React's <ViewTransition>, is not in stable React 19.2; switch when it ships
       viewTransition
     >
-      <GameThumbnail slug={game.slug} />
+      <GameThumbnail slug={game.slug} approved={game.art_approved} />
       <span className="game-row-text">
         <Heading className="game-row-name">{game.name}</Heading>
         {offered.length > 0 && (
@@ -136,7 +136,7 @@ function PausedRow({
   );
   return (
     <div className="game-row" data-paused="">
-      <GameThumbnail slug={game.slug} />
+      <GameThumbnail slug={game.slug} approved={game.art_approved} />
       <span className="game-row-text">
         <Heading className="game-row-name">{game.name}</Heading>
         <span className="game-row-services">
