@@ -2,7 +2,12 @@ import { resolveLocalizedText } from "../i18n/message";
 import { createTranslator } from "../i18n/runtime";
 import { expect, it } from "vitest";
 import prepared from "../../tests/fixtures/mlbb-catalog/configuration.json";
-import { configurationSchema, type Release } from "../catalog/model";
+import {
+  configurationSchema,
+  emptyField,
+  type Release,
+  type Service,
+} from "../catalog/model";
 import { climbChoiceHandoff } from "../catalog/climb-choice";
 import { heroClimbFor, isClimbChoice } from "./hero-climb";
 
@@ -66,9 +71,11 @@ it("hands over only a valid climb, and says when it is the example", () => {
   const climb = heroClimbFor(release);
   if (!climb?.example) throw new Error("expected the example climb");
   const answers = { from_rank: climb.example.from, to_rank: climb.example.to };
-  expect(isClimbChoice({ answers, example: true })).toBe(true);
+  expect(isClimbChoice({ service: service.key, answers, example: true })).toBe(
+    true,
+  );
   const example = climbChoiceHandoff({
-    state: { climbChoice: { answers, example: true } },
+    state: { climbChoice: { service: service.key, answers, example: true } },
     hasDraft: false,
     service,
     config: configuration,
@@ -84,7 +91,7 @@ it("hands over only a valid climb, and says when it is the example", () => {
   // A saved draft wins; a goal at or below the current rank is ignored.
   expect(
     climbChoiceHandoff({
-      state: { climbChoice: { answers, example: false } },
+      state: { climbChoice: { service: service.key, answers, example: false } },
       hasDraft: true,
       service,
       config: configuration,
@@ -94,6 +101,7 @@ it("hands over only a valid climb, and says when it is the example", () => {
     climbChoiceHandoff({
       state: {
         climbChoice: {
+          service: service.key,
           answers: { from_rank: answers.to_rank, to_rank: answers.from_rank },
           example: false,
         },
@@ -103,4 +111,91 @@ it("hands over only a valid climb, and says when it is the example", () => {
       config: configuration,
     }),
   ).toBeUndefined();
+});
+
+it("takes a homepage tool's choices only for this service, with known keys and allowed values (card #456)", () => {
+  const climb = heroClimbFor(release);
+  if (!climb?.example) throw new Error("expected the example climb");
+  const answers = { from_rank: climb.example.from, to_rank: climb.example.to };
+  const handoff = (choice: unknown) =>
+    climbChoiceHandoff({
+      state: { climbChoice: choice },
+      hasDraft: false,
+      service,
+      config: configuration,
+    });
+  expect(isClimbChoice({ answers, example: false })).toBe(false);
+  expect(
+    handoff({ service: "other", answers, example: false }),
+  ).toBeUndefined();
+  // One unknown key or value rejects the whole hand-off.
+  expect(
+    handoff({
+      service: service.key,
+      answers: { ...answers, price: "1" },
+      example: false,
+    }),
+  ).toBeUndefined();
+  expect(
+    handoff({
+      service: service.key,
+      answers: { ...answers, from_rank: "nope" },
+      example: false,
+    }),
+  ).toBeUndefined();
+  expect(
+    handoff({
+      service: service.key,
+      answers: { ...answers, to_units: "-1" },
+      example: false,
+    }),
+  ).toBeUndefined();
+  expect(
+    handoff({
+      service: service.key,
+      answers: { ...answers, to_units: ["1"] },
+      example: false,
+    }),
+  ).toBeUndefined();
+  // Choices without a rank pair still arrive, with their own notice.
+  const mode = service.fields.find((field) => field.key === "fulfillment_mode");
+  const option = mode?.options[0]?.key;
+  if (!option) throw new Error("fixture needs a fulfilment mode");
+  const filled = handoff({
+    service: service.key,
+    answers: { fulfillment_mode: option },
+    example: false,
+  });
+  expect(filled?.answers).toEqual({ fulfillment_mode: option });
+  expect(
+    filled && resolveLocalizedText(filled.notice, createTranslator()),
+  ).toBe("We filled in your choices from the homepage. Change anything below.");
+});
+
+it("accepts a tool's yes/no and decimal choices only inside the field's own range (card #456)", () => {
+  const tool: Service = {
+    key: "duo",
+    name: "Duo",
+    description: "",
+    evaluator: "",
+    fields: [
+      { ...emptyField("together"), type: "boolean" },
+      { ...emptyField("rate"), type: "decimal", min: "0", max: "100" },
+    ],
+    rules: [],
+  };
+  const handoff = (answers: Record<string, string>) =>
+    climbChoiceHandoff({
+      state: { climbChoice: { service: "duo", answers, example: false } },
+      hasDraft: false,
+      service: tool,
+      config: configuration,
+    });
+  expect(handoff({ together: "true", rate: "55.5" })?.answers).toEqual({
+    together: true,
+    rate: "55.5",
+  });
+  expect(handoff({ together: "yes" })).toBeUndefined();
+  expect(handoff({ rate: "100.01" })).toBeUndefined();
+  expect(handoff({ rate: "1e2" })).toBeUndefined();
 });

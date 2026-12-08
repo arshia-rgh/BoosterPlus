@@ -272,7 +272,8 @@ it("sizes Direction C text with the type tokens only: the eight of §2.2 plus th
         .matchAll(/font-size:\s*([^;]+);/g))
         if (
           // `--fs-numeral`: the P-2 tile plate numeral (build 27).
-          !/^(?:var\(--fs-(?:display|h1|h2|h3|title|numeral|lead|body|small|micro)\)|inherit|0)$/.test(
+          // `--fs-face-*`: the aperture's typographic face (§2.2, card #456).
+          !/^(?:var\(--fs-(?:display|h1|h2|h3|title|numeral|lead|body|small|micro|face-short|face-medium|face-long)\)|inherit|0)$/.test(
             value.trim(),
           )
         )
@@ -320,7 +321,8 @@ it("keeps storefront stylesheets on the type tokens in every layer (§2.2)", asy
     const css = readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     for (const [, value = ""] of css.matchAll(/font-size:\s*([^;]+);/g))
       if (
-        !/^(?:var\(--fs-(?:display|h1|h2|h3|title|lead|body|small|micro)\)|inherit|0)$/.test(
+        // `--fs-face-*`: the aperture's typographic face, aria-hidden (§2.2, card #456).
+        !/^(?:var\(--fs-(?:display|h1|h2|h3|title|lead|body|small|micro|face-short|face-medium|face-long)\)|inherit|0)$/.test(
           value.trim(),
         )
       )

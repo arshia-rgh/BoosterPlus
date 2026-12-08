@@ -1,3 +1,5 @@
+import { Suspense, useEffect, useId, useRef, useState } from "react";
+import { preloadModule } from "react-dom";
 import { useI18n } from "../i18n/provider";
 import type { Translator } from "../i18n/runtime";
 import { Trans } from "react-i18next";
@@ -15,15 +17,27 @@ import { Disclosure } from "../ui/primitives/disclosure";
 import { Icon } from "../ui/icon";
 import { HomeFeatured } from "./featured";
 import { HomeReviews } from "./reviews";
-import { HeroLadder } from "./hero-ladder";
 import type { HeroClimb } from "./hero-climb";
-import { activeServices, gameGroups, type Game } from "../catalog/game-state";
-import { GameLine } from "../catalog/game-line";
+import { activeServices, gameState, type Game } from "../catalog/game-state";
+import { homeGames, serviceState } from "./home-games";
+import { FavoriteButton } from "../orders/favorites";
+import { GameKeys, usePendingGame } from "./game-keys";
+import { stageFor, type Stage } from "./stage";
+import { BoostLink, GreyedTool, useTool, type GreyedProps } from "./slot";
+import type { ToolView } from "./tool-view";
+import { Aperture } from "./aperture";
 import "./home.css";
 
 export type HomeData = HomeContent & {
   catalog?: Listing | null;
   heroClimb?: HeroClimb | null;
+  /** The selected game's price-free tool view (card #456). */
+  toolView?: ToolView | null;
+  /** The selected game (validated `?game=`, else the lead) and its active
+   * services; the header reads it on `/` (card #456). */
+  homeGame?: { slug: string; services: ServiceKind[] } | null;
+  /** The selected tool's built files, preloaded with the first HTML. */
+  toolAssets?: string[];
   defaultContent?: boolean;
 };
 
@@ -52,56 +66,27 @@ const serviceCopy = (
   },
 });
 
-// Card #372: each game's hero sentence is written for that game ("diamonds" is
-// Mobile Legends only). A game without one gets the neutral sentence.
-const heroSentences = new Map<string, [string, string]>([
-  [
-    "mobile-legends",
-    [
-      "mobileLegends",
-      "Rank boosts, diamonds and accounts for <game>{{game}}</game>.",
-    ],
-  ],
-  ["dota-2", ["dota2", "MMR boosts and accounts for <game>{{game}}</game>."]],
-  [
-    "league-of-legends",
-    ["leagueOfLegends", "Rank boosts and accounts for <game>{{game}}</game>."],
-  ],
-  [
-    "valorant",
-    ["valorant", "Rank boosts and accounts for <game>{{game}}</game>."],
-  ],
-  [
-    "wild-rift",
-    ["wildRift", "Rank boosts and accounts for <game>{{game}}</game>."],
-  ],
-  [
-    "world-of-warcraft",
-    [
-      "worldOfWarcraft",
-      "Raid, dungeon and leveling boosts for <game>{{game}}</game>.",
-    ],
-  ],
-]);
-
-/** The h1's catalog key and English default for the lead game. */
-const headline = (slug?: string): [string, string] => {
-  if (!slug)
+/** The h1's catalog key and English default (card #456, O2): the game's
+ * authored sentence only while every service it names is active. */
+function headline(
+  game: Game | undefined,
+  stage: Stage,
+  services: readonly ServiceKind[],
+): [string, string] {
+  if (!game)
     return ["page.headlineGames", "Boosts, in-game items and accounts."];
-  const sentence = heroSentences.get(slug);
-  return sentence
-    ? [`page.heroSentence.${sentence[0]}`, sentence[1]]
-    : [
-        "page.headlineGame",
-        "Boosts, in-game items and accounts for <game>{{game}}</game>.",
-      ];
-};
+  const { sentence } = stage;
+  return sentence.claims.every((service) => services.includes(service))
+    ? [sentence.key, sentence.defaults]
+    : ["page.headlineOnPlayora", "<game>{{game}}</game> on PLAYORA."];
+}
 
 /**
- * Home (BT-05; R-020, R-032 to R-036). Natural section heights, nothing
- * pinned or scroll-linked, no paintings, scenes or canvas: a ladder-led hero,
- * the service rows, How buying works, featured offers, selling, reviews, the
- * questions and one "Not open yet" line from catalog data.
+ * Home (BT-05; R-020, R-032 to R-036; card #456). Natural section heights,
+ * nothing pinned or scroll-linked: the game switcher, then the selected
+ * game's stage (its h1, its state line and its own hero tool and aperture),
+ * the service rows, How buying works, featured offers, selling, reviews and
+ * the questions. Every part of a service that is not active is left out.
  */
 export function HomePage({
   loaderData = defaultHome,
@@ -111,12 +96,16 @@ export function HomePage({
   const copy = serviceCopy(t, catalogT);
   const content = loaderData;
   const figures = useLiveFigures(useCatalogFigures());
-  const { open, paused, notOpen } = gameGroups(content.catalog);
-  const lead = open[0];
-  const services = lead ? activeServices(lead) : [];
-  const title = headline(lead?.slug);
+  // React hoists these into the head of the server HTML.
+  for (const href of content.toolAssets ?? []) preloadModule(href);
+  const games = homeGames(content.catalog);
+  const game =
+    games.find((item) => item.slug === content.homeGame?.slug) ?? games[0];
+  const stage = stageFor(game?.slug);
+  const services = game ? activeServices(game) : [];
+  const title = headline(game, stage, services);
   const accountsOpen =
-    !!lead && services.includes("accounts") && (lead.intake_enabled ?? true);
+    !!game && services.includes("accounts") && (game.intake_enabled ?? true);
   const defaultContent =
     content === defaultHome || content.defaultContent === true;
   // Published home content is authored in English; the defaults are translated.
@@ -141,16 +130,26 @@ export function HomePage({
         }
       : faq;
   });
-  const climb =
-    lead && services.includes("boost") && content.heroClimb?.slug === lead.slug
-      ? content.heroClimb
-      : undefined;
   // R-036: the 24/7 line only when the published site content says so.
   const around = /24\s*\/\s*7/.test(content.support_hours);
+  const pending = usePendingGame(games[0]);
+  const busy = !!game && !!pending && pending !== game.slug;
+  // One polite announcement after a switch renders the new stage (#373);
+  // never on the first render.
+  const [announcement, setAnnouncement] = useState("");
+  const shown = useRef(game?.slug);
+  useEffect(() => {
+    if (!game || shown.current === game.slug) return;
+    shown.current = game.slug;
+    setAnnouncement(stateAnnouncement(game, t, catalogT, locale));
+  }, [game, t, catalogT, locale]);
   return (
     <main id="main" className="home-page" data-register="world">
       <section className="home-hero" aria-labelledby="home-title">
-        <div className="wrap">
+        {game && content.catalog && (
+          <GameKeys games={games} selected={game.slug} />
+        )}
+        <div className="wrap home-stage" aria-busy={busy || undefined}>
           {/* D6. No entrance animation: the h1 is the first paint (R-033). */}
           <h1 id="home-title" className="display home-title">
             <Trans
@@ -162,35 +161,27 @@ export function HomePage({
                 // The game name never splits across headline lines.
                 game:
                   locale === "en"
-                    ? lead?.name
-                    : lead?.name.replaceAll(" ", "\u00a0"),
+                    ? game?.name
+                    : game?.name.replaceAll(" ", "\u00a0"),
               }}
               components={{ game: <bdi /> }}
             />
           </h1>
-          {lead ? (
-            <>
-              {/* D4: a quiet row of the service links, under the h1. */}
-              <nav
-                className="home-hero-links"
-                aria-label={t("page.gameServices", {
-                  defaultValue: "{{game}} services",
-                  game: lead.name,
-                })}
-              >
-                <ul>
-                  {services.map((service) => (
-                    <li key={service}>
-                      <Link to={serviceHref(lead.slug, service)}>
-                        {/* eslint-disable-next-line security/detect-object-injection -- service is the closed ServiceKind union. */}
-                        {copy[service].label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-              {climb && <HeroLadder climb={climb} />}
-            </>
+          {game ? (
+            // Outside the keyed stage: a switch keeps the old stage (busy)
+            // until the new tool has loaded, never a stage without it.
+            <Suspense fallback={null}>
+              <GameStage
+                key={game.slug}
+                game={game}
+                stage={stage}
+                services={services}
+                copy={copy}
+                climb={content.heroClimb ?? null}
+                view={content.toolView ?? null}
+                announce={setAnnouncement}
+              />
+            </Suspense>
           ) : (
             <p className="home-empty">
               {content.catalog
@@ -204,11 +195,21 @@ export function HomePage({
             </p>
           )}
         </div>
+        <p className="visually-hidden" role="status">
+          {announcement}
+        </p>
       </section>
+      {game && stage.aperturePlacement === "after-hero" && (
+        // O12: the picture after the hero, in the hero's band (not counted
+        // by the band alternation, home.css).
+        <div className="wrap home-after-hero">
+          <Aperture stage={stage} name={game.name} />
+        </div>
+      )}
 
-      {lead && (
+      {game && services.length > 0 && (
         <HomeServiceRows
-          game={lead}
+          game={game}
           services={services}
           figures={figures}
           copy={copy}
@@ -242,7 +243,9 @@ export function HomePage({
         </div>
       </section>
 
-      {lead && <HomeFeatured slug={lead.slug} game={lead.name} />}
+      {game && services.length > 0 && (
+        <HomeFeatured slug={game.slug} game={game.name} services={services} />
+      )}
 
       {accountsOpen && (
         <section className="home-section" aria-labelledby="home-sell">
@@ -250,7 +253,7 @@ export function HomePage({
             <h2 id="home-sell">
               {t("page.sellGameAccount", {
                 defaultValue: "Sell your {{game}} account",
-                game: lead.name,
+                game: game.name,
               })}
             </h2>
             <ol className="home-sell-steps">
@@ -277,7 +280,7 @@ export function HomePage({
         </section>
       )}
 
-      <HomeReviews gameSlug={lead?.slug ?? null} />
+      {game && <HomeReviews game={game} />}
 
       <section className="home-section" aria-labelledby="home-questions">
         <div className="wrap home-questions">
@@ -319,35 +322,6 @@ export function HomePage({
             ))}
           </div>
         </div>
-        {(notOpen.length > 0 || paused.length > 0) && (
-          // Card #370: not-open games, then paused ones on their own muted
-          // line, never as "not open"; the link to all games on its own line.
-          <div className="wrap home-later">
-            {notOpen.length > 0 && (
-              <p>
-                <GameLine
-                  i18nKey="gameState.notOpenGames"
-                  defaults="<label>Not open yet:</label> {{games}}."
-                  games={notOpen}
-                />
-              </p>
-            )}
-            {paused.length > 0 && (
-              <p>
-                <GameLine
-                  i18nKey="gameState.pausedGames"
-                  defaults="<label>Paused:</label> {{games}}."
-                  games={paused}
-                />
-              </p>
-            )}
-            <p>
-              <Link className="standalone-link" to="/games">
-                {t("page.seeAllGames", { defaultValue: "See all games" })}
-              </Link>
-            </p>
-          </div>
-        )}
         {content.notice && (
           <p
             className="wrap home-notice"
@@ -361,6 +335,263 @@ export function HomePage({
         )}
       </section>
     </main>
+  );
+}
+
+// §4: the live primary beside a greyed tool, in this order.
+const primaryOrder = ["shop", "accounts", "news"] as const;
+
+type Line = { word: string; dot: boolean; key: string; defaults: string };
+
+/** The state line (card #456, O2), or null while boosting is active. */
+function stateLine(game: Game, catalogT: Translator): Line | null {
+  const paused = catalogT("gameState.paused", { defaultValue: "Paused" });
+  const notOpen = catalogT("gameState.notOpenYet", {
+    defaultValue: "Not open yet",
+  });
+  const state = gameState(game);
+  if (state === "paused")
+    return {
+      word: paused,
+      dot: true,
+      key: "state.gamePaused",
+      defaults: "<game>{{game}}</game> is paused on PLAYORA.",
+    };
+  if (state === "notOpen")
+    return {
+      word: notOpen,
+      dot: false,
+      key: "state.gameNotOpen",
+      defaults: "<game>{{game}}</game> isn’t open on PLAYORA yet.",
+    };
+  const boost = serviceState(game, "boost");
+  if (boost === "active") return null;
+  return boost === "paused"
+    ? {
+        word: paused,
+        dot: true,
+        key: "state.boostPaused",
+        defaults: "Boosting is paused for <game>{{game}}</game>.",
+      }
+    : {
+        word: notOpen,
+        dot: false,
+        key: "state.boostNotOpen",
+        defaults: "Boosting isn’t open for <game>{{game}}</game> yet.",
+      };
+}
+
+/** What the switch announces: "{{game}}: {{state}}" (#373, card #456). */
+export function stateAnnouncement(
+  game: Game,
+  t: Translator,
+  catalogT: Translator,
+  locale: string,
+) {
+  // The key's own words: the game's state while it is closed, else its
+  // open services without News (game-keys.tsx); the state line says the rest.
+  const closed = gameState(game);
+  const copy = serviceCopy(t, catalogT);
+  const state =
+    closed === "paused" || closed === "notOpen"
+      ? stateLine(game, catalogT)?.word
+      : new Intl.ListFormat(locale, { type: "conjunction" }).format(
+          activeServices(game).flatMap((service) =>
+            // eslint-disable-next-line security/detect-object-injection -- service is the closed ServiceKind union.
+            service === "news" ? [] : [copy[service].label],
+          ),
+        );
+  return t("switcher.announce", {
+    defaultValue: "{{game}}: {{state}}",
+    game: game.name,
+    state,
+  });
+}
+
+/**
+ * The selected game's stage under the h1 (card #456): the state line, the
+ * quick service links of an open game, the game's own hero tool (live, or
+ * greyed while boosting is paused or off) and its aperture, and for a
+ * closed game "Save game to favorites". Keyed by game, so a switch is
+ * instant, with no cross-fade.
+ */
+function GameStage({
+  game,
+  stage,
+  services,
+  copy,
+  climb,
+  view,
+  announce,
+}: {
+  game: Game;
+  stage: Stage;
+  services: readonly ServiceKind[];
+  copy: ReturnType<typeof serviceCopy>;
+  climb: HeroClimb | null;
+  view: ToolView | null;
+  announce: (message: string) => void;
+}) {
+  const { t, i18n, locale } = useI18n("home");
+  const { t: catalogT } = useI18n("catalog");
+  const stateId = useId();
+  const stateRef = useRef<HTMLParagraphElement>(null);
+  const tool = useRef<HTMLDivElement>(null);
+  const focusInTool = useRef(false);
+  const state = gameState(game);
+  const closed = state === "paused" || state === "notOpen";
+  const line = stateLine(game, catalogT);
+  const boost = serviceState(game, "boost");
+  const labels = {
+    shop: t("tool.openShop", { defaultValue: "Open the shop" }),
+    accounts: t("tool.browseAccounts", { defaultValue: "Browse accounts" }),
+    news: t("tool.readNews", { defaultValue: "Read the news" }),
+  };
+  const kind = primaryOrder.find((service) => services.includes(service));
+  const primary = kind
+    ? {
+        // eslint-disable-next-line security/detect-object-injection -- kind is one of the three primary services.
+        label: labels[kind],
+        to: serviceHref(game.slug, kind),
+      }
+    : null;
+  // §4: when boosting stops while focus is in the tool, focus moves to the
+  // state line and the new state is announced once.
+  const wasActive = useRef(boost === "active");
+  useEffect(() => {
+    const was = wasActive.current;
+    wasActive.current = boost === "active";
+    if (!was || boost === "active" || !focusInTool.current) return;
+    const active = document.activeElement;
+    if (active && active !== document.body && !tool.current?.contains(active))
+      return;
+    focusInTool.current = false;
+    stateRef.current?.focus();
+    announce(stateAnnouncement(game, t, catalogT, locale));
+  }, [boost, game, t, catalogT, locale, announce]);
+  return (
+    <>
+      {line && (
+        <p className="home-state" id={stateId} tabIndex={-1} ref={stateRef}>
+          <span className="home-state-word">
+            {line.dot && <span className="home-state-dot" aria-hidden="true" />}
+            {line.word}
+          </span>{" "}
+          <span className="home-state-sentence">
+            <Trans
+              i18n={i18n}
+              t={t}
+              i18nKey={line.key}
+              defaults={line.defaults}
+              values={{ game: game.name }}
+              components={{ game: <bdi /> }}
+            />
+          </span>
+        </p>
+      )}
+      {!closed && services.length > 0 && (
+        /* D4: a quiet row of the service links, under the h1. */
+        <nav
+          className="home-hero-links"
+          aria-label={t("page.gameServices", {
+            defaultValue: "{{game}} services",
+            game: game.name,
+          })}
+        >
+          <ul>
+            {services.map((service) => (
+              <li key={service}>
+                <Link to={serviceHref(game.slug, service)}>
+                  {/* eslint-disable-next-line security/detect-object-injection -- service is the closed ServiceKind union. */}
+                  {copy[service].label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+      <div
+        className="home-tool"
+        ref={tool}
+        onFocus={() => {
+          focusInTool.current = true;
+        }}
+        onBlur={(event) => {
+          const next = event.relatedTarget;
+          if (next instanceof Node && !tool.current?.contains(next))
+            focusInTool.current = false;
+          // A click on the page: the element is still there and enabled,
+          // so focus left on purpose. A disabled or replaced element did not.
+          const left = event.target;
+          if (!next)
+            setTimeout(() => {
+              if (left.isConnected && !left.matches(":disabled"))
+                focusInTool.current = false;
+            });
+        }}
+      >
+        <HeroTool
+          game={game}
+          stage={stage}
+          climb={climb}
+          view={view}
+          boost={boost}
+          primary={primary}
+          describedBy={stateId}
+        />
+      </div>
+      {closed && (
+        // A closed stage's live actions: the keys, favorites and News (as
+        // the primary above, once). No hub link (FINAL-r2 §2.1).
+        <div className="home-closed-actions">
+          <FavoriteButton kind="game" slug={game.slug} gameLabel />
+        </div>
+      )}
+    </>
+  );
+}
+
+/** The game's tool, live or greyed, and its in-hero aperture. */
+function HeroTool({
+  boost,
+  primary,
+  describedBy,
+  ...props
+}: Omit<GreyedProps, "primary"> & {
+  boost: "active" | "paused" | "off";
+  primary: GreyedProps["primary"];
+}) {
+  const module = useTool(props.game.slug);
+  const aperture = props.stage.aperturePlacement === "in-hero" && (
+    <Aperture stage={props.stage} name={props.game.name} />
+  );
+  if (boost !== "active")
+    return (
+      <>
+        <GreyedTool
+          {...props}
+          module={module}
+          describedBy={describedBy}
+          primary={primary}
+        />
+        {aperture}
+      </>
+    );
+  const Live = module?.default;
+  // §6: boosting active with no tool file, or a failed release read: no
+  // tool, and the primary is the game's boosting page.
+  if (!Live || (!props.climb && !props.view))
+    return (
+      <>
+        <BoostLink slug={props.game.slug} />
+        {aperture}
+      </>
+    );
+  return (
+    <>
+      <Live {...props} />
+      {!(module.ownsAperture && props.climb) && aperture}
+    </>
   );
 }
 

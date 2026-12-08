@@ -63,7 +63,8 @@
       "valorant": "<game>{{game}}</game> 排位代练和账号。",
       "wildRift": "<game>{{game}}</game> 排位代练和账号。",
       "worldOfWarcraft": "<game>{{game}}</game> 团本、地下城和练级代练。"
-    }
+    },
+    "headlineOnPlayora": "PLAYORA 上的 <game>{{game}}</game>。"
   },
   "featured": {
     "featuredOffers": "精选优惠",
@@ -91,5 +92,22 @@
     "climbBody": "选择您当前的位置和想要达到的目标。自定义代练表单会给出实际价格。",
     "belowCurrent": "（低于当前）",
     "detailsBody": "填写您的游戏 ID 以及决定订单内容的选项。"
+  },
+  "switcher": {
+    "label": "PLAYORA 上的游戏",
+    "announce": "{{game}}：{{state}}"
+  },
+  "state": {
+    "gamePaused": "<game>{{game}}</game> 在 PLAYORA 上已暂停。",
+    "gameNotOpen": "<game>{{game}}</game> 尚未在 PLAYORA 上开放。",
+    "boostPaused": "<game>{{game}}</game> 的代练已暂停。",
+    "boostNotOpen": "<game>{{game}}</game> 的代练尚未开放。"
+  },
+  "tool": {
+    "legend": "{{game}} 代练",
+    "buildThisBoost": "定制这项代练",
+    "openShop": "打开商店",
+    "browseAccounts": "浏览账号",
+    "readNews": "阅读资讯"
   }
 }

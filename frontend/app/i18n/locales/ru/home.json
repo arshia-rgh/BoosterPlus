@@ -63,7 +63,8 @@
       "valorant": "Буст ранга и аккаунты для <game>{{game}}</game>.",
       "wildRift": "Буст ранга и аккаунты для <game>{{game}}</game>.",
       "worldOfWarcraft": "Буст рейдов, подземелий и прокачки для <game>{{game}}</game>."
-    }
+    },
+    "headlineOnPlayora": "<game>{{game}}</game> на PLAYORA."
   },
   "featured": {
     "featuredOffers": "Рекомендуемые предложения",
@@ -94,5 +95,22 @@
     "climbBody": "Выберите, где вы сейчас и куда хотите подняться. Точную цену покажет форма индивидуального буста.",
     "belowCurrent": " (ниже текущего)",
     "detailsBody": "Укажите игровой ID и параметры заказа."
+  },
+  "switcher": {
+    "label": "Игры на PLAYORA",
+    "announce": "{{game}}: {{state}}"
+  },
+  "state": {
+    "gamePaused": "<game>{{game}}</game> на PLAYORA приостановлена.",
+    "gameNotOpen": "<game>{{game}}</game> на PLAYORA пока не открыта.",
+    "boostPaused": "Бустинг для <game>{{game}}</game> приостановлен.",
+    "boostNotOpen": "Бустинг для <game>{{game}}</game> пока не открыт."
+  },
+  "tool": {
+    "legend": "Бустинг для {{game}}",
+    "buildThisBoost": "Собрать этот буст",
+    "openShop": "Открыть магазин",
+    "browseAccounts": "Смотреть аккаунты",
+    "readNews": "Читать новости"
   }
 }

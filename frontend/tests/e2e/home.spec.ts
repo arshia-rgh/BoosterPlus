@@ -149,9 +149,9 @@ for (const [width, height] of [
   });
 }
 
-// R-034 and D9 replaced the five-tab service explorer and the homepage game
-// picker: one whole-row link per active service of the lead game, and games
-// not open yet share one line with no links of their own.
+// R-034 replaced the five-tab service explorer: one whole-row link per
+// active service of the lead game. Card #456 replaced D9's footnote with the
+// game key row.
 test("every homepage service row leads to its service and enlarged text reflows", async ({
   page,
 }, info) => {
@@ -168,9 +168,12 @@ test("every homepage service row leads to its service and enlarged text reflows"
       "href",
       serviceHref(lead.slug, service),
     );
-  const later = page.locator(".home-later");
-  if (await later.count())
-    await expect(later.getByRole("link")).toHaveText(["See all games"]);
+  // Card #456: the key row names the games; the lead game's key is current.
+  const keys = page.getByRole("navigation", { name: "Games on PLAYORA" });
+  if (await keys.count())
+    await expect(keys.locator('a[aria-current="true"] bdi')).toHaveText(
+      lead.name,
+    );
   await rows.first().locator("a.service-row").click();
   await expect(page).toHaveURL(serviceHref(lead.slug, active[0] ?? "boost"));
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();

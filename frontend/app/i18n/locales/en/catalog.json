@@ -526,7 +526,8 @@
   },
   "climbChoice": {
     "filledExample": "We filled in the example climb, {{from}} to {{to}}. Change anything below.",
-    "filled": "We filled in {{from}} to {{to}}. Change anything below."
+    "filled": "We filled in {{from}} to {{to}}. Change anything below.",
+    "filledChoices": "We filled in your choices from the homepage. Change anything below."
   },
   "gameState": {
     "paused": "Paused",

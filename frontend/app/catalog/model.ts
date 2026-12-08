@@ -471,7 +471,10 @@ export function emptyVariant(
     excluded_fields: [],
   };
 }
-export function optionsFor(field: Field, config: Configuration): Option[] {
+export function optionsFor(
+  field: Field,
+  config: Pick<Configuration, "references">,
+): Option[] {
   return field.reference
     ? (config.references.find((ref) => ref.key === field.reference)?.options ??
         [])

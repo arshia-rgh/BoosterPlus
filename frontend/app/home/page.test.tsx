@@ -6,8 +6,13 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { useEffect, useState } from "react";
+import {
+  createMemoryRouter,
+  RouterProvider,
+  useLoaderData,
+} from "react-router";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { I18nProvider } from "../i18n/provider";
 import { loadResources } from "../i18n/runtime";
 import { defaultHome } from "../site/content";
@@ -20,6 +25,13 @@ import * as api from "../identity/api";
 import prepared from "../../tests/fixtures/mlbb-catalog/configuration.json";
 import { heroClimbFor, type HeroClimb } from "./hero-climb";
 import { HomePage, type HomeData } from "./page";
+import { preloadModule, preloadTool } from "./slot";
+import { toolViewFor } from "./tool-view";
+
+// The server fills the slot's module cache before rendering; so does this.
+beforeAll(async () => {
+  await Promise.all([preloadTool("mobile-legends"), preloadModule("frame")]);
+});
 
 const climb = heroClimbFor({
   id: "release-1",
@@ -112,12 +124,12 @@ const catalog: Listing = {
   games: [game("dota-2", "Dota 2", false), mlbb, game("wow", "WoW", false)],
 };
 
-function show(content: HomeData = { ...defaultHome, catalog }) {
-  return render(
-    <MemoryRouter>
-      <HomePage loaderData={content} />
-    </MemoryRouter>,
+function show(content: HomeData = { ...defaultHome, catalog }, url = "/") {
+  const router = createMemoryRouter(
+    [{ path: "/", element: <HomePage loaderData={content} /> }],
+    { initialEntries: [url] },
   );
+  return render(<RouterProvider router={router} />);
 }
 
 /** The home page in a data router, to read the hand-off's navigation state. */
@@ -389,14 +401,24 @@ it("names the game in Arabic and hides selling when seller intake is closed", as
   const resources = await loadResources("ar", ["home"]);
   render(
     <I18nProvider locale="ar" resources={resources}>
-      <MemoryRouter>
-        <HomePage
-          loaderData={{
-            ...defaultHome,
-            catalog: { next: "", games: [{ ...mlbb, intake_enabled: false }] },
-          }}
-        />
-      </MemoryRouter>
+      <RouterProvider
+        router={createMemoryRouter([
+          {
+            path: "/",
+            element: (
+              <HomePage
+                loaderData={{
+                  ...defaultHome,
+                  catalog: {
+                    next: "",
+                    games: [{ ...mlbb, intake_enabled: false }],
+                  },
+                }}
+              />
+            ),
+          },
+        ])}
+      />
     </I18nProvider>,
   );
   const title = screen.getByRole("heading", { level: 1 });
@@ -479,39 +501,27 @@ it.each(["en", "ar", "fr", "id", "ja", "zh-Hans", "ru"] as const)(
   },
 );
 
-it("collapses games still to come into one line, never full cards (D9)", () => {
-  const { container } = show();
-  expect(container.querySelector(".discovery-game-card")).toBeNull();
-  expect(screen.queryByRole("heading", { name: "Dota 2" })).toBeNull();
-  // The state word is its own span; the names follow it (card #372).
-  const later = screen.getByText("Not open yet:").closest("p") as HTMLElement;
-  expect(later).toHaveTextContent(/^Not open yet: Dota 2, WoW\.$/);
-  // Card #370: the link to all games is its own line under the names.
-  expect(
-    within(later.parentElement as HTMLElement).getByRole("link", {
-      name: "See all games",
-    }),
-  ).toHaveAttribute("href", "/games");
+const withStates = (
+  g: ReturnType<typeof game>,
+  states: Record<string, "off" | "active" | "paused">,
+) => ({
+  ...g,
+  capabilities: g.capabilities.map((item) => ({
+    ...item,
+    state: states[item.service] ?? item.state,
+  })),
 });
+const keyRow = () =>
+  screen.getByRole("navigation", { name: "Games on PLAYORA" });
 
-it("keeps paused games on their own muted line, never as not open, and never leading (card #370)", () => {
-  const state = (
-    g: ReturnType<typeof game>,
-    states: Record<string, "off" | "active" | "paused">,
-  ) => ({
-    ...g,
-    capabilities: g.capabilities.map((item) => ({
-      ...item,
-      state: states[item.service] ?? item.state,
-    })),
-  });
+it("names every game as a key that says its state in words, open games first (card #456, #370)", () => {
   const { container } = show({
     ...defaultHome,
     catalog: {
       next: "",
       games: [
         // Every service paused, the game not paused.
-        state(game("apex", "Apex", true), {
+        withStates(game("apex", "Apex", true), {
           boost: "paused",
           shop: "paused",
           accounts: "paused",
@@ -520,46 +530,130 @@ it("keeps paused games on their own muted line, never as not open, and never lea
         // Paused as a whole.
         { ...game("dota-2", "Dota 2", true), paused: true },
         // News only: not open, never the lead.
-        state(game("aaa-news", "News Game", false), { news: "active" }),
+        withStates(game("aaa-news", "News Game", false), { news: "active" }),
         // One purchasable service: may lead (slug order after the others).
-        state(game("lol", "League", false), { shop: "active" }),
+        withStates(game("lol", "League", false), { shop: "active" }),
         mlbb,
         game("wow", "WoW", false),
       ],
     },
   });
+  expect(container.querySelector(".discovery-game-card")).toBeNull();
+  // The footnote lines are gone: the keys carry every state (#373).
+  expect(container.querySelector(".home-later")).toBeNull();
   // Slug order without the owner order (card #371): League leads.
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-    "for League.",
+    "League on PLAYORA.",
   );
-  const lines = [...container.querySelectorAll(".home-later p")];
-  expect(lines.map((line) => line.textContent)).toEqual([
-    "Not open yet: News Game, WoW.",
-    "Paused: Apex, Dota 2.",
-    "See all games",
+  const keys = within(keyRow()).getAllByRole("link");
+  expect(keys.map((key) => key.textContent)).toEqual([
+    "LeagueShop",
+    "Mobile LegendsBoosting, Shop, and Accounts",
+    "ApexPaused",
+    "Dota 2Paused",
+    "News GameNot open yet",
+    "WoWNot open yet",
   ]);
-  // The state word is its own span; the names are isolated for RTL.
-  expect(screen.getByText("Paused:").tagName).toBe("SPAN");
-  expect(container.querySelector(".home-later")).not.toHaveTextContent(
-    /Not open yet:[^.]*(Apex|Dota)/,
-  );
-  // The paused line carries no link.
-  expect(within(lines[1] as HTMLElement).queryByRole("link")).toBeNull();
+  // The lead is the plain root; the others name their game.
+  expect(keys[0]).toHaveAttribute("href", "/");
+  expect(keys[0]).toHaveAttribute("aria-current", "true");
+  expect(keys[1]).toHaveAttribute("href", "/?game=mobile-legends");
+  expect(keys[1]).not.toHaveAttribute("aria-current");
+  // Names are isolated for RTL.
+  expect(keys[1]?.querySelector("bdi")).toHaveTextContent("Mobile Legends");
 });
 
-it("shows the paused line alone when no game is not open (card #370)", () => {
-  const { container } = show({
+it("keeps open, paused and the selected game, and fills up to eight keys with games not open yet (#373)", () => {
+  const later = Array.from({ length: 10 }, (_, index) =>
+    game(`z-${String(index)}`, `Later ${String(index)}`, false),
+  );
+  show({
     ...defaultHome,
     catalog: {
       next: "",
-      games: [mlbb, { ...game("dota-2", "Dota 2", true), paused: true }],
+      games: [
+        mlbb,
+        { ...game("dota-2", "Dota 2", true), paused: true },
+        ...later,
+      ],
     },
+    homeGame: { slug: "z-9", services: [] },
+  });
+  const names = within(keyRow())
+    .getAllByRole("link")
+    .map((key) => key.querySelector("bdi")?.textContent ?? key.textContent);
+  expect(names).toEqual([
+    "Mobile Legends",
+    "Dota 2",
+    "Later 0",
+    "Later 1",
+    "Later 2",
+    "Later 3",
+    "Later 4",
+    "Later 9",
+    "All games",
+  ]);
+  expect(
+    within(keyRow()).getByRole("link", { name: "All games" }),
+  ).toHaveAttribute("href", "/games");
+});
+
+it("says why a stage is closed, greys its tool and links to a live service instead (card #456, O2, O3)", () => {
+  const wildRift = withStates(game("wild-rift", "Wild Rift", false), {
+    boost: "paused",
+    accounts: "active",
+  });
+  const { container } = show({
+    ...defaultHome,
+    catalog: { next: "", games: [wildRift] },
+    homeGame: { slug: "wild-rift", services: ["accounts"] },
+    heroClimb: null,
+    toolView: null,
+  });
+  // The authored sentence claims boosting, so the neutral h1 (O2).
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+    "Wild Rift on PLAYORA.",
+  );
+  const state = container.querySelector(".home-state") as HTMLElement;
+  expect(state).toHaveTextContent("Paused Boosting is paused for Wild Rift.");
+  // A real disabled fieldset, described by the state line, nothing priced.
+  const tool = container.querySelector("fieldset") as HTMLFieldSetElement;
+  expect(tool).toBeDisabled();
+  expect(tool).toHaveAttribute("aria-describedby", state.id);
+  expect(tool.querySelector(".tool-greyed")).not.toBeNull();
+  expect(tool).not.toHaveTextContent(/\$|USD/);
+  // The live primary sits outside the greyed fieldset.
+  const primary = screen.getByRole("link", { name: "Browse accounts" });
+  expect(tool.contains(primary)).toBe(false);
+  cleanup();
+
+  // Paused as a whole, as the API sends it (catalog.Capabilities): every
+  // service paused, with its fixed reason, which never shows. Nothing else
+  // open: the disabled "Build this boost" inside the fieldset.
+  const reason = "Services for this game are temporarily unavailable.";
+  const dota = game("dota-2", "Dota 2", true);
+  const closed = {
+    ...dota,
+    paused: true,
+    capabilities: dota.capabilities.map((item) => ({
+      ...item,
+      state: "paused" as const,
+      reason,
+    })),
+  };
+  const { container: shut } = show({
+    ...defaultHome,
+    catalog: { next: "", games: [closed] },
+    heroClimb: null,
+    toolView: null,
   });
   expect(
-    [...container.querySelectorAll(".home-later p")].map(
-      (line) => line.textContent,
-    ),
-  ).toEqual(["Paused: Dota 2.", "See all games"]);
+    screen.getByRole("button", { name: "Build this boost" }),
+  ).toBeDisabled();
+  expect(shut.querySelector(".home-state")).toHaveTextContent(
+    "Paused Dota 2 is paused on PLAYORA.",
+  );
+  expect(shut).not.toHaveTextContent(reason);
 });
 
 it("shows text-led service rows, each with its picture, and real counts only (R-034)", () => {
@@ -633,20 +727,17 @@ it("keeps FAQs as disclosures", () => {
 });
 
 it("shows reviews only from three published reviews, without a carousel", () => {
+  // The selected game's own feed (card #456).
   const review = (id: string) => ({
-    slug: "mobile-legends",
-    game: "Mobile Legends",
-    review: {
-      id,
-      rating: 5,
-      body: `Review ${id}`,
-      feedback: [],
-      response: "",
-      policy_content: "",
-      purchase_status: "verified_purchase",
-      published_at: "2026-11-01T00:00:00Z",
-      updated_at: "2026-11-01T00:00:00Z",
-    },
+    id,
+    rating: 5,
+    body: `Review ${id}`,
+    feedback: [],
+    response: "",
+    policy_content: "",
+    purchase_status: "verified_purchase",
+    published_at: "2026-11-01T00:00:00Z",
+    updated_at: "2026-11-01T00:00:00Z",
   });
   data.reviews = [review("a"), review("b")];
   const { unmount } = show();
@@ -661,6 +752,7 @@ it("shows reviews only from three published reviews, without a carousel", () => 
   expect(within(buyers).getAllByRole("article")).toHaveLength(3);
   expect(screen.getAllByText("5 out of 5")).toHaveLength(3);
   expect(screen.queryByRole("button", { name: /next|previous/i })).toBeNull();
+  expect(data.paths).toContain("/public/reviews/mobile-legends");
 });
 
 it("shows up to four active featured offers with champagne only on the price", async () => {
@@ -778,6 +870,19 @@ it("stays honest when no game is live", () => {
     ...defaultHome,
     catalog: { next: "", games: [game("dota-2", "Dota 2", false)] },
   });
+  // The only game leads, named, and says it is not open yet.
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Dota 2 on PLAYORA." }),
+  ).toBeInTheDocument();
+  expect(document.querySelector(".home-state")).toHaveTextContent(
+    /Not open yet/,
+  );
+  expect(screen.queryByRole("navigation", { name: /services/ })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Build this climb" })).toBeNull();
+  expect(screen.queryByRole("region", { name: /Sell your/ })).toBeNull();
+  expect(data.paths.some((path) => path.includes("/discovery"))).toBe(false);
+  cleanup();
+  show({ ...defaultHome, catalog: { next: "", games: [] } });
   expect(
     screen.getByRole("heading", {
       level: 1,
@@ -785,13 +890,6 @@ it("stays honest when no game is live", () => {
     }),
   ).toBeInTheDocument();
   expect(screen.getByText(/No games are open yet\./)).toBeInTheDocument();
-  expect(screen.queryByRole("navigation", { name: /services/ })).toBeNull();
-  expect(screen.queryByRole("link", { name: "Build this climb" })).toBeNull();
-  expect(screen.queryByRole("region", { name: /Sell your/ })).toBeNull();
-  expect(data.paths.some((path) => path.includes("/discovery"))).toBe(false);
-  expect(document.querySelector(".home-later")).toHaveTextContent(
-    "Not open yet: Dota 2.",
-  );
 });
 
 it("keeps the sections in the agreed order (R-020)", () => {
@@ -818,4 +916,218 @@ it("names the live game in the sell section, as text only (R-001)", () => {
     within(sell).getByRole("link", { name: "Start selling" }),
   ).toHaveAttribute("href", "/sell/new");
   expect(sell.querySelector("img")).toBeNull();
+});
+
+// Card #456: switches, focus and announcements.
+let setHome: (data: HomeData) => void = () => undefined;
+function Harness({ initial }: { initial: HomeData }) {
+  const [data, set] = useState(initial);
+  useEffect(() => {
+    setHome = set;
+  }, []);
+  return <HomePage loaderData={data} />;
+}
+function showHarness(initial: HomeData) {
+  const router = createMemoryRouter([
+    { path: "/", element: <Harness initial={initial} /> },
+  ]);
+  return render(<RouterProvider router={router} />);
+}
+const pausedBoost = (g: ReturnType<typeof game>) => ({
+  ...g,
+  capabilities: g.capabilities.map((item) =>
+    item.service === "boost" ? { ...item, state: "paused" as const } : item,
+  ),
+});
+const status = () =>
+  document.querySelector(".home-hero [role=status]") as HTMLElement;
+
+it("moves focus from a tool that greys to the state line, and announces once (card #456, §4)", async () => {
+  showHarness({ ...defaultHome, catalog, heroClimb: climb });
+  const goal = screen.getByRole("radio", { name: "Goal" });
+  act(() => {
+    goal.focus();
+  });
+  expect(status()).toHaveTextContent("");
+  await act(async () => {
+    setHome({
+      ...defaultHome,
+      catalog: {
+        ...catalog,
+        games: [pausedBoost(mlbb), ...catalog.games.slice(2)],
+      },
+      heroClimb: null,
+      homeGame: {
+        slug: "mobile-legends",
+        services: ["shop", "accounts", "news"],
+      },
+    });
+    await new Promise((resolve) => setTimeout(resolve));
+  });
+  const state = document.querySelector(".home-state") as HTMLElement;
+  expect(state).toHaveFocus();
+  expect(state).toHaveTextContent("Boosting is paused for Mobile Legends.");
+  expect(status()).toHaveTextContent("Mobile Legends: Shop and Accounts");
+});
+
+it("announces a switched stage once, never on the first render, in the key's own words (#373)", () => {
+  const wildRift = {
+    ...game("wild-rift", "Wild Rift", false),
+    capabilities: game("wild-rift", "Wild Rift", false).capabilities.map(
+      (item) =>
+        item.service === "accounts"
+          ? { ...item, state: "active" as const }
+          : item.service === "boost"
+            ? { ...item, state: "paused" as const }
+            : item,
+    ),
+  };
+  const games = { next: "", games: [mlbb, wildRift] };
+  showHarness({ ...defaultHome, catalog: games, heroClimb: climb });
+  expect(status()).toHaveTextContent("");
+  act(() => {
+    setHome({
+      ...defaultHome,
+      catalog: games,
+      homeGame: { slug: "wild-rift", services: ["accounts"] },
+    });
+  });
+  // The key says "Accounts"; the announcement says the same.
+  expect(status()).toHaveTextContent(/^Wild Rift: Accounts$/);
+  expect(
+    within(
+      screen.getByRole("navigation", { name: "Games on PLAYORA" }),
+    ).getByRole("link", { name: /Wild Rift/ }),
+  ).toHaveAttribute("aria-current", "true");
+});
+
+it("marks the pressed key at once and keeps the old stage busy while it loads (card #456)", async () => {
+  const wildRift = pausedBoost(game("wild-rift", "Wild Rift", true));
+  const content = {
+    ...defaultHome,
+    catalog: { next: "", games: [mlbb, wildRift] },
+    heroClimb: climb,
+  };
+  function FromLoader() {
+    return <HomePage loaderData={useLoaderData<HomeData>()} />;
+  }
+  const router = createMemoryRouter(
+    [
+      {
+        id: "home",
+        path: "/",
+        loader: () => new Promise<HomeData>(() => undefined),
+        element: <FromLoader />,
+      },
+    ],
+    { hydrationData: { loaderData: { home: content } } },
+  );
+  render(<RouterProvider router={router} />);
+  const keys = screen.getByRole("navigation", { name: "Games on PLAYORA" });
+  await act(async () => {
+    fireEvent.click(within(keys).getByRole("link", { name: /Wild Rift/ }));
+    await Promise.resolve();
+  });
+  expect(within(keys).getByRole("link", { name: /Wild Rift/ })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  expect(document.querySelector(".home-stage")).toHaveAttribute(
+    "aria-busy",
+    "true",
+  );
+  // The old stage stays until the new one renders.
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+    "Mobile Legends",
+  );
+});
+
+it("links an open game without its own tool to its boosting page, never a greyed tool (card #456)", () => {
+  const { container } = show({
+    ...defaultHome,
+    catalog: { next: "", games: [game("dota-2", "Dota 2", true)] },
+  });
+  expect(container.querySelector("[data-greyed]")).toBeNull();
+  expect(
+    screen.getByRole("link", { name: "Build this boost" }),
+  ).toHaveAttribute("href", "/games/dota-2/boosting");
+});
+
+it("greys a published tool with its real names and no amount (card #456, O3)", () => {
+  const release = {
+    id: "release-1",
+    slug: "mobile-legends",
+    configuration: configurationSchema.parse(prepared.configuration),
+  } as Release;
+  const view = toolViewFor(release);
+  const { container } = show({
+    ...defaultHome,
+    catalog: { next: "", games: [pausedBoost(mlbb)] },
+    heroClimb: null,
+    toolView: view,
+  });
+  const tool = container.querySelector("fieldset") as HTMLElement;
+  expect(tool).toBeDisabled();
+  expect(tool).toHaveTextContent(view.services[0]?.name ?? "missing");
+  expect(container.querySelector(".home-hero")).not.toHaveTextContent(
+    /USD|\$|€|\d+\.\d{2}/,
+  );
+});
+
+it("leaves offers of a service that is not active out of featured (card #456, 2c)", async () => {
+  const offer = (key: string, extra: Record<string, unknown>) => ({
+    key,
+    title: `Offer ${key}`,
+    description: "",
+    release_id: "r",
+    currency: "USD",
+    amount_minor: "2490",
+    starts_at: new Date(Date.now() - 86_400_000).toISOString(),
+    priority: 1,
+    indicative: false,
+    ...extra,
+  });
+  data.promotions = [
+    offer("boost", { service: "boost", target: "package", package: "pack" }),
+    offer("item", { service: "shop", target: "shop", product_id: "p1" }),
+  ];
+  const shopOff = {
+    ...mlbb,
+    capabilities: mlbb.capabilities.map((item) =>
+      item.service === "shop" ? { ...item, state: "off" as const } : item,
+    ),
+  };
+  await act(async () => {
+    show({ ...defaultHome, catalog: { next: "", games: [shopOff] } });
+    await Promise.resolve();
+  });
+  const section = screen.getByRole("region", { name: "Featured offers" });
+  expect(section).toHaveTextContent("Offer boost");
+  expect(section).not.toHaveTextContent("Offer item");
+});
+
+it("centres a key reached by keyboard, never one a mouse press focuses (card #456, impeccable r2, engineer)", () => {
+  const scroll = vi.fn();
+  Element.prototype.scrollIntoView = scroll;
+  try {
+    show();
+    const keys = screen.getByRole("navigation", { name: "Games on PLAYORA" });
+    // jsdom never matches :focus-visible, as a mouse press would not.
+    act(() => {
+      within(keys)
+        .getByRole("link", { name: /Dota 2/ })
+        .focus();
+    });
+    expect(scroll).not.toHaveBeenCalled();
+    const key = within(keys).getByRole("link", { name: /WoW/ });
+    vi.spyOn(key, "matches").mockImplementation(
+      (selector) => selector === ":focus-visible",
+    );
+    act(() => {
+      key.focus();
+    });
+    expect(scroll).toHaveBeenCalledWith({ inline: "center", block: "nearest" });
+  } finally {
+    delete (Element.prototype as Partial<Element>).scrollIntoView;
+  }
 });
