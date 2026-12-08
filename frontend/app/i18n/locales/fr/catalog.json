@@ -213,8 +213,7 @@
   "gameCards": {
     "servicePaused": "{{service}} · en pause",
     "open": "Ouvrir",
-    "liveGames": "Jeux disponibles",
-    "gamePaused": "{{game}} · en pause"
+    "liveGames": "Jeux disponibles"
   },
   "gameDiscovery": {
     "couponAdded": "Le code <code>{{code}}</code> est ajouté lorsque vous continuez.",

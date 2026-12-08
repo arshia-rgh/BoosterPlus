@@ -51,11 +51,7 @@ import {
   type Issue,
   type Listing,
 } from "./model";
-import {
-  byDisplayOrder,
-  staffHomeStates,
-  type HomeState,
-} from "../home/live-games";
+import { byDisplayOrder, staffHomeStates, type HomeState } from "./game-state";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { useEditorLock } from "../ui/editor-lock";
 import { ListFilters } from "../ui/list-filters";

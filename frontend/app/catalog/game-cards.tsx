@@ -10,6 +10,7 @@ import { useResource, type ResourceSeed } from "../orders/resource";
 import { Icon } from "../ui/icon";
 import { monoFigures } from "../ui/mono-figures";
 import { GameThumbnail } from "./game-thumbnail";
+import { gameGroups } from "./game-state";
 import "./public-discovery.css";
 
 type Game = Listing["games"][number];
@@ -19,16 +20,7 @@ const serviceOrder = Object.keys(serviceNames) as (keyof typeof serviceNames)[];
 const countNouns = { boost: "options", shop: "items", accounts: "accounts" };
 
 function offeredServices(game: Game) {
-  return (
-    game.capabilities ?? [
-      {
-        service: "boost" as const,
-        state: "active" as const,
-        description: "",
-        reason: "",
-      },
-    ]
-  )
+  return (game.capabilities ?? [])
     .filter((item) => item.state !== "off")
     .sort(
       (a, b) =>
@@ -36,11 +28,18 @@ function offeredServices(game: Game) {
     );
 }
 
-function gameAvailable(game: Game) {
-  return (
-    !game.paused &&
-    offeredServices(game).some((item) => item.state === "active")
-  );
+function ServiceName({
+  item,
+}: {
+  item: ReturnType<typeof offeredServices>[number];
+}) {
+  const { t } = useI18n("catalog");
+  return item.state === "paused"
+    ? t("gameCards.servicePaused", {
+        defaultValue: "{{service}} · paused",
+        service: serviceLabel(item.service, t),
+      })
+    : serviceLabel(item.service, t);
 }
 
 /**
@@ -90,12 +89,7 @@ function GameRow({
                   : undefined;
               return (
                 <span key={item.service}>
-                  {item.state === "paused"
-                    ? t("gameCards.servicePaused", {
-                        defaultValue: "{{service}} · paused",
-                        service: serviceLabel(item.service, t),
-                      })
-                    : serviceLabel(item.service, t)}
+                  <ServiceName item={item} />
                   {count != null && item.service !== "news" && (
                     <span className="game-row-count">
                       {/* Mono figures only: the subset font (R-035). */}{" "}
@@ -118,6 +112,46 @@ function GameRow({
         <Icon name="arrow-right" size="sm" directional />
       </span>
     </Link>
+  );
+}
+
+/**
+ * Card #370: a paused game stays in the main list, as a row that is not a
+ * link and has no "Open", on a quieter surface. A game paused as a whole
+ * reads "Paused" under its name; otherwise its services read
+ * "{service} · paused". No counts.
+ */
+function PausedRow({
+  game,
+  headingLevel,
+}: {
+  game: Game;
+  headingLevel: 2 | 3;
+}) {
+  const { t } = useI18n("catalog");
+  const Heading = headingLevel === 2 ? "h2" : "h3";
+  // Only what can be bought: an unlinked "News" would look reachable.
+  const offered = offeredServices(game).filter(
+    (item) => item.service !== "news",
+  );
+  return (
+    <div className="game-row" data-paused="">
+      <GameThumbnail slug={game.slug} />
+      <span className="game-row-text">
+        <Heading className="game-row-name">{game.name}</Heading>
+        <span className="game-row-services">
+          {game.paused || offered.length === 0 ? (
+            <span>{t("gameState.paused", { defaultValue: "Paused" })}</span>
+          ) : (
+            offered.map((item) => (
+              <span key={item.service}>
+                <ServiceName item={item} />
+              </span>
+            ))
+          )}
+        </span>
+      </span>
+    </div>
   );
 }
 
@@ -150,21 +184,19 @@ export default function GameCards({
   figures?:
     Record<string, ResourceSeed<GameFigures> & { at: number }> | undefined;
 }) {
-  // Preserve the catalog's order within each availability group without
-  // mutating shared loader data.
-  const live = games.filter(gameAvailable);
-  const later = games.filter((game) => !gameAvailable(game));
+  // Card #370: the shared classifier and its order (catalog/game-state).
+  const { open, paused, notOpen: later } = gameGroups({ games });
   const { t } = useI18n("catalog");
   const laterTitle = useId();
   const LaterHeading = headingLevel === 2 ? "h2" : "h3";
   return (
     <>
-      {live.length > 0 && (
+      {open.length > 0 && (
         <ul
           className="game-rows"
           aria-label={t("gameCards.liveGames", { defaultValue: "Live games" })}
         >
-          {live.map((game) => (
+          {open.map((game) => (
             <li key={game.id}>
               <GameRow
                 game={game}
@@ -172,6 +204,18 @@ export default function GameCards({
                 headingLevel={headingLevel}
                 seed={figures?.[game.slug]}
               />
+            </li>
+          ))}
+        </ul>
+      )}
+      {paused.length > 0 && (
+        <ul
+          className="game-rows"
+          aria-label={t("gameState.paused", { defaultValue: "Paused" })}
+        >
+          {paused.map((game) => (
+            <li key={game.id}>
+              <PausedRow game={game} headingLevel={headingLevel} />
             </li>
           ))}
         </ul>
@@ -184,14 +228,7 @@ export default function GameCards({
           </LaterHeading>
           <ul className="game-later-list">
             {later.map((game) => (
-              <li key={game.id}>
-                {game.paused
-                  ? t("gameCards.gamePaused", {
-                      defaultValue: "{{game}} · paused",
-                      game: game.name,
-                    })
-                  : game.name}
-              </li>
+              <li key={game.id}>{game.name}</li>
             ))}
           </ul>
         </section>

@@ -9,7 +9,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { get, post } from "../identity/api";
 import { useResource } from "../orders/resource";
-import { homeGames, homeState, staffHomeStates } from "../home/live-games";
+import { gameGroups, homeState, staffHomeStates } from "./game-state";
 import CatalogAdmin from "./admin";
 import { loadAllGames } from "./loaders.server";
 import { emptyConfiguration, type Draft, type Listing } from "./model";
@@ -78,10 +78,10 @@ it("keeps the owner's lead when another game opens (#371)", () => {
     next: "",
     games: [game("dota-2", { capabilities: off }), mlbb],
   };
-  expect(homeGames(closed).live[0]?.slug).toBe("mobile-legends");
+  expect(gameGroups(closed).open[0]?.slug).toBe("mobile-legends");
   // Opening a Dota 2 service: alphabetically first, but the owner order wins.
   const opened = { next: "", games: [game("dota-2"), mlbb] };
-  expect(homeGames(opened).live.map((g) => g.slug)).toEqual([
+  expect(gameGroups(opened).open.map((g) => g.slug)).toEqual([
     "mobile-legends",
     "dota-2",
   ]);
@@ -90,12 +90,19 @@ it("keeps the owner's lead when another game opens (#371)", () => {
     next: "",
     games: [game("dota-2", { display_order: 1 }), mlbb],
   };
-  expect(homeGames(reordered).live[0]?.slug).toBe("dota-2");
+  expect(gameGroups(reordered).open[0]?.slug).toBe("dota-2");
 });
 
 it("names the home state the way the home page treats a game", () => {
   expect(homeState(game("a"))).toBe("open");
   expect(homeState(game("a", { capabilities: off }))).toBe("notOpen");
+  // Card #370: news never opens a game, in the staff list too.
+  const newsOnly = off.map((policy) =>
+    policy.service === "news"
+      ? { ...policy, state: "active" as const }
+      : policy,
+  );
+  expect(homeState(game("a", { capabilities: newsOnly }))).toBe("notOpen");
   expect(homeState(game("a", { paused: true }))).toBe("paused");
   expect(homeState(game("a", { published: false }))).toBe("notListed");
   expect(homeState(game("a", { archived: true }))).toBe("notListed");
@@ -132,7 +139,7 @@ it("reads every page of the catalog for the home page", async () => {
   const listing = await loadAllGames();
   expect(listing.games.map((g) => g.slug)).toEqual(["a", "b", "c"]);
   expect(fetcher).toHaveBeenCalledTimes(3);
-  expect(homeGames(listing).live[0]?.slug).toBe("c");
+  expect(gameGroups(listing).open[0]?.slug).toBe("c");
 });
 
 const listing: Listing = {

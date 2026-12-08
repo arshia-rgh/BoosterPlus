@@ -288,6 +288,69 @@ it("paints nothing behind the hub: no picture, stage or canvas (R-039)", () => {
   ).toBeNull();
 });
 
+it("shows a not-open game's hub without its catalog description (card #370)", () => {
+  const closed: Release = {
+    ...release,
+    paused: false,
+    configuration: {
+      ...release.configuration,
+      description: "Boosting is not available for Example game yet.",
+      discovery: {
+        capabilities: (["boost", "accounts", "shop", "news"] as const).map(
+          (service) => ({ service, state: "off", description: "", reason: "" }),
+        ),
+      },
+    },
+  };
+  const show = (game: Release) =>
+    render(
+      <RouterProvider
+        router={createMemoryRouter(
+          [
+            {
+              path: "/games/:slug",
+              element: (
+                <GameShell release={game}>
+                  <h2>Available services</h2>
+                </GameShell>
+              ),
+            },
+          ],
+          { initialEntries: ["/games/example"] },
+        )}
+      />,
+    );
+  const view = show(closed);
+  expect(view.container.querySelector(".game-hub-lead")).toBeNull();
+  expect(view.container).not.toHaveTextContent("not available");
+  view.unmount();
+  // Paused as a whole without ever opening: still no promise.
+  const neverOpened = show({ ...closed, paused: true });
+  expect(neverOpened.container.querySelector(".game-hub-lead")).toBeNull();
+  neverOpened.unmount();
+  // A paused game that had a service keeps its introduction.
+  const paused = show({
+    ...closed,
+    paused: true,
+    configuration: {
+      ...closed.configuration,
+      discovery: {
+        capabilities: (["boost", "accounts", "shop", "news"] as const).map(
+          (service) => ({
+            service,
+            state: service === "boost" ? "paused" : "off",
+            description: "",
+            reason: service === "boost" ? "Paused." : "",
+          }),
+        ),
+      },
+    },
+  });
+  expect(paused.container.querySelector(".game-hub-lead")).toHaveTextContent(
+    "Boosting is not available for Example game yet.",
+  );
+});
+
 it("centres the current bar item on its own scroller, never with scrollIntoView (round 7)", () => {
   // scrollIntoView would move the sequential focus starting point, so the
   // first Tab would skip the skip link and the header.

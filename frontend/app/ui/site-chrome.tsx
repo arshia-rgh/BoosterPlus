@@ -19,13 +19,12 @@ import {
   type NavGame,
 } from "../experience/navigation";
 import { contactEmail, contactLinks } from "../site/contact-config";
-import { gameNameList, type ServiceKind } from "../catalog/public-discovery";
-import { cardArtwork } from "../catalog/artwork";
+import { type ServiceKind } from "../catalog/public-discovery";
+import { GameLine } from "../catalog/game-line";
 import { Icon, type IconName } from "./icon";
 import symbol from "./primitives/playora-symbol.svg";
 import "./site-chrome.css";
 import { tooltipDismissal } from "./tooltip-dismissal";
-import { Trans } from "react-i18next";
 import { useI18n } from "../i18n/provider";
 import { HeaderLanguage, LanguageSelector } from "../i18n/selector";
 
@@ -82,7 +81,8 @@ function sectionCurrent(pathname: string, service: ServiceKind) {
 
 function GameThumb({ game }: { game: NavGame }) {
   // Asset 3: a game's licensed thumbnail, as the 64 × 64 centre-square crop
-  // the owner kept (A-Q5); otherwise its catalog art, as before.
+  // the owner kept (A-Q5). Card #370: never catalog art; a game without an
+  // approved thumbnail shows its name alone.
   const thumbnail = gameThumbnail(game.slug);
   // R-030: a picture that fails leaves the plain tile, never a broken glyph.
   const [failed, setFailed] = useState(false);
@@ -90,9 +90,10 @@ function GameThumb({ game }: { game: NavGame }) {
     setFailed(true);
   }, []);
   const settled = useImageFailureRef(fail);
+  if (!thumbnail) return null;
   return (
     <span className="nav-game-thumb" aria-hidden="true">
-      {failed ? null : thumbnail ? (
+      {!failed && (
         <picture>
           <source type="image/avif" srcSet={thumbnail.avif} />
           <img
@@ -107,18 +108,7 @@ function GameThumb({ game }: { game: NavGame }) {
             onError={fail}
           />
         </picture>
-      ) : game.asset ? (
-        <img
-          src={cardArtwork(game.asset)}
-          alt=""
-          width="64"
-          height="64"
-          loading="lazy"
-          decoding="async"
-          ref={settled}
-          onError={fail}
-        />
-      ) : null}
+      )}
     </span>
   );
 }
@@ -126,9 +116,9 @@ function GameThumb({ game }: { game: NavGame }) {
 function GamesMenu({ games }: { games: readonly NavGame[] }) {
   const services = useServices();
   const { t } = useI18n("ui");
-  const { t: catalogT, i18n, locale } = useI18n("catalog");
   const live = games.filter((game) => game.live);
-  const later = games.filter((game) => !game.live);
+  const paused = games.filter((game) => game.paused);
+  const later = games.filter((game) => !game.live && !game.paused);
   return (
     <div id="games-menu" className="games-menu" popover="auto">
       <div className="wrap games-menu-inner">
@@ -173,25 +163,31 @@ function GamesMenu({ games }: { games: readonly NavGame[] }) {
           ))}
         </ul>
         <div className="games-menu-later">
-          {later.length > 0 && (
-            <p>
-              <Trans
-                i18n={i18n}
-                t={catalogT}
-                ns="catalog"
-                i18nKey="gameState.notOpenGames"
-                defaults="<label>Not open yet:</label> {{games}}."
-                values={{
-                  games: gameNameList(
-                    later.map((game) => game.name),
-                    locale,
-                  ),
-                }}
-                components={{
-                  label: <span className="games-menu-later-label" />,
-                }}
-              />
-            </p>
+          {(later.length > 0 || paused.length > 0) && (
+            // Card #370: paused games get their own plain line under the
+            // not-open one: no picture, no link.
+            <div>
+              {later.length > 0 && (
+                <p>
+                  <GameLine
+                    i18nKey="gameState.notOpenGames"
+                    defaults="<label>Not open yet:</label> {{games}}."
+                    games={later}
+                    labelClass="games-menu-later-label"
+                  />
+                </p>
+              )}
+              {paused.length > 0 && (
+                <p>
+                  <GameLine
+                    i18nKey="gameState.pausedGames"
+                    defaults="<label>Paused:</label> {{games}}."
+                    games={paused}
+                    labelClass="games-menu-later-label"
+                  />
+                </p>
+              )}
+            </div>
           )}
           <Link
             className="standalone-link"

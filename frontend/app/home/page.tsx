@@ -8,7 +8,7 @@ import type { HomeContent } from "../site/model";
 import type { Listing } from "../catalog/model";
 import { countOf, useLiveFigures } from "../catalog/live-figures";
 import { useCatalogFigures } from "../catalog/use-catalog-figures";
-import { gameNameList, type ServiceKind } from "../catalog/public-discovery";
+import { type ServiceKind } from "../catalog/public-discovery";
 import { serviceHref } from "../experience/navigation";
 import { ServiceRows, serviceLine } from "../catalog/service-rows";
 import { Disclosure } from "../ui/primitives/disclosure";
@@ -17,7 +17,8 @@ import { HomeFeatured } from "./featured";
 import { HomeReviews } from "./reviews";
 import { HeroLadder } from "./hero-ladder";
 import type { HeroClimb } from "./hero-climb";
-import { activeServices, homeGames, type Game } from "./live-games";
+import { activeServices, gameGroups, type Game } from "../catalog/game-state";
+import { GameLine } from "../catalog/game-line";
 import "./home.css";
 
 export type HomeData = HomeContent & {
@@ -110,8 +111,8 @@ export function HomePage({
   const copy = serviceCopy(t, catalogT);
   const content = loaderData;
   const figures = useLiveFigures(useCatalogFigures());
-  const { live, later } = homeGames(content.catalog);
-  const lead = live[0];
+  const { open, paused, notOpen } = gameGroups(content.catalog);
+  const lead = open[0];
   const services = lead ? activeServices(lead) : [];
   const title = headline(lead?.slug);
   const accountsOpen =
@@ -318,26 +319,34 @@ export function HomePage({
             ))}
           </div>
         </div>
-        {later.length > 0 && (
-          <p className="wrap home-later">
-            <Trans
-              i18n={i18n}
-              t={catalogT}
-              ns="catalog"
-              i18nKey="gameState.notOpenGames"
-              defaults="<label>Not open yet:</label> {{games}}."
-              values={{
-                games: gameNameList(
-                  later.map((game) => game.name),
-                  locale,
-                ),
-              }}
-              components={{ label: <span /> }}
-            />{" "}
-            <Link className="standalone-link" to="/games">
-              {t("page.seeAllGames", { defaultValue: "See all games" })}
-            </Link>
-          </p>
+        {(notOpen.length > 0 || paused.length > 0) && (
+          // Card #370: not-open games, then paused ones on their own muted
+          // line, never as "not open"; the link to all games on its own line.
+          <div className="wrap home-later">
+            {notOpen.length > 0 && (
+              <p>
+                <GameLine
+                  i18nKey="gameState.notOpenGames"
+                  defaults="<label>Not open yet:</label> {{games}}."
+                  games={notOpen}
+                />
+              </p>
+            )}
+            {paused.length > 0 && (
+              <p>
+                <GameLine
+                  i18nKey="gameState.pausedGames"
+                  defaults="<label>Paused:</label> {{games}}."
+                  games={paused}
+                />
+              </p>
+            )}
+            <p>
+              <Link className="standalone-link" to="/games">
+                {t("page.seeAllGames", { defaultValue: "See all games" })}
+              </Link>
+            </p>
+          </div>
         )}
         {content.notice && (
           <p

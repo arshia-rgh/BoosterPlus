@@ -202,8 +202,7 @@
   "gameCards": {
     "servicePaused": "{{service}} · dijeda",
     "open": "Buka",
-    "liveGames": "Game yang tersedia",
-    "gamePaused": "{{game}} · dijeda"
+    "liveGames": "Game yang tersedia"
   },
   "gameDiscovery": {
     "couponAdded": "Kode <code>{{code}}</code> ditambahkan saat Anda melanjutkan.",

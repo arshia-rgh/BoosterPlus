@@ -246,8 +246,7 @@
   "gameCards": {
     "servicePaused": "{{service}} · متوقف مؤقتًا",
     "open": "فتح",
-    "liveGames": "الألعاب المتاحة",
-    "gamePaused": "{{game}} · متوقفة مؤقتًا"
+    "liveGames": "الألعاب المتاحة"
   },
   "gameDiscovery": {
     "couponAdded": "يُضاف الرمز <code>{{code}}</code> عند المتابعة.",

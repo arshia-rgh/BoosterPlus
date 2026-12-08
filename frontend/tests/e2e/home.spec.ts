@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { mkdir, writeFile } from "node:fs/promises";
 import { fixture } from "./identity-fixtures";
 import { listingSchema } from "../../app/catalog/model";
-import { activeServices } from "../../app/home/live-games";
+import { activeServices } from "../../app/catalog/game-state";
 import { serviceHref } from "../../app/experience/navigation";
 
 /** The lead game (P-1): the one the hero's service links name. */
