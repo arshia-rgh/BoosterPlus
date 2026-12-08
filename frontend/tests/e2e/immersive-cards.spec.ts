@@ -510,3 +510,148 @@ test("missing account artwork stays separate from long copy at 200 percent text"
     path: info.outputPath("account-fallback-text200-390.png"),
   });
 });
+
+// #115 (owner, 8 December 2026, option A): every row of the news grid is
+// full, the lead fills its two rows, covers fill their boxes and nothing zooms.
+for (const width of [768, 1024, 1440, 1920])
+  test(`news grid has no empty cell for 1 to 8 pictured articles at ${String(width)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    for (let count = 1; count <= 8; count++) {
+      await page.goto(
+        `${origin}/games/mobile-legends/news?news=${String(count)}`,
+      );
+      const cards = page.locator(".news-grid > .news-card");
+      await expect(cards).toHaveCount(count);
+      await page.evaluate(() =>
+        Promise.all(
+          [
+            ...document.querySelectorAll<HTMLImageElement>(".news-grid img"),
+          ].map((img) => {
+            img.loading = "eager";
+            return img.decode().catch(() => undefined);
+          }),
+        ),
+      );
+      const report = await page.evaluate(() => {
+        const grid = document.querySelector(".news-grid");
+        if (!grid) throw new Error("No news grid");
+        const g = grid.getBoundingClientRect();
+        const gap = parseFloat(getComputedStyle(grid).columnGap);
+        const boxes = [...grid.children].map((c) => c.getBoundingClientRect());
+        // Every horizontal line through a card's top crosses cards from edge to edge.
+        const holes = boxes
+          .map((b) => b.top + 4)
+          .filter((y) => {
+            const row = boxes
+              .filter((b) => b.top <= y && b.bottom > y)
+              .sort((a, b) => a.left - b.left);
+            const first = row.at(0);
+            const last = row.at(-1);
+            if (!first || !last) return true;
+            return (
+              Math.abs(first.left - g.left) > 1 ||
+              Math.abs(last.right - g.right) > 1 ||
+              row.some(
+                (b, i) => i > 0 && b.left - (row[i - 1]?.right ?? 0) > gap + 1,
+              )
+            );
+          });
+        const letterboxed = [
+          ...grid.querySelectorAll(".immersive-media"),
+        ].filter((m) => {
+          const img = m.querySelector("img");
+          if (!img) return false;
+          const a = m.getBoundingClientRect();
+          const b = img.getBoundingClientRect();
+          return (
+            getComputedStyle(img).objectFit !== "cover" ||
+            Math.abs(a.width - b.width) > 1 ||
+            Math.abs(a.height - b.height) > 1
+          );
+        }).length;
+        const lead = grid.querySelector("[data-lead]");
+        return {
+          holes: holes.length,
+          letterboxed,
+          lead: Boolean(lead),
+          leadGap:
+            lead && boxes.length >= 3
+              ? Math.abs((boxes[0]?.bottom ?? 0) - (boxes[2]?.bottom ?? 0))
+              : 0,
+          scroll: document.documentElement.scrollWidth > innerWidth,
+        };
+      });
+      const { leadGap, ...shape } = report;
+      expect(shape, `${String(count)} articles`).toEqual({
+        holes: 0,
+        letterboxed: 0,
+        lead: count === 1 || count === 3 || count >= 5,
+        scroll: false,
+      });
+      // The lead's bottom meets the second stacked card's (two rows, 1024 up).
+      if (shape.lead && width >= 1024 && count > 1)
+        expect(leadGap, `${String(count)} articles`).toBeLessThanOrEqual(1);
+    }
+    // DESIGN §13.1: no zoom on hover; the title underlines instead.
+    const card = page.locator(".news-grid > .news-card").nth(1);
+    await card.hover();
+    const hover = await card.evaluate((e) => ({
+      scale: getComputedStyle(e.querySelector("img") ?? e).scale,
+      transform: getComputedStyle(e.querySelector("img") ?? e).transform,
+      // Touch devices have no hover state; there the title stays as it is.
+      underline:
+        !matchMedia("(hover: hover)").matches ||
+        getComputedStyle(e.querySelector(".immersive-link") ?? e)
+          .textDecorationLine === "underline",
+    }));
+    expect(hover).toEqual({
+      scale: "none",
+      transform: "none",
+      underline: true,
+    });
+  });
+
+test("a news card without a cover lines its title up with its row (#115)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(`${origin}/games/mobile-legends/news?news=5&text-led=3`);
+  const cards = page.locator(".news-grid > .news-card");
+  await expect(cards.nth(3)).toHaveAttribute("data-text-led", "true");
+  const tops = await Promise.all(
+    [3, 4].map((i) =>
+      cards
+        .nth(i)
+        .locator(".immersive-title")
+        .evaluate((e) => e.getBoundingClientRect().top),
+    ),
+  );
+  expect(Math.abs((tops[0] ?? 0) - (tops[1] ?? 0))).toBeLessThanOrEqual(1);
+  // Dates line up across the row too.
+  const dates = await Promise.all(
+    [3, 4].map((i) =>
+      cards
+        .nth(i)
+        .locator("time")
+        .evaluate((e) => e.getBoundingClientRect().top),
+    ),
+  );
+  expect(Math.abs((dates[0] ?? 0) - (dates[1] ?? 0))).toBeLessThanOrEqual(1);
+});
+
+test("a lone lead whose cover fails is as tall as a lone card without one (#115)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  const height = async (query: string) => {
+    await page.goto(`${origin}/games/mobile-legends/news?${query}`);
+    const card = page.locator(".news-grid > .news-card").first();
+    await expect(card).toHaveAttribute("data-text-led", "true");
+    return card.evaluate((e) => e.getBoundingClientRect().height);
+  };
+  const failed = await height("news=1&broken-art=0");
+  const plain = await height("news=1&text-led=0");
+  expect(Math.abs(failed - plain)).toBeLessThanOrEqual(1);
+});

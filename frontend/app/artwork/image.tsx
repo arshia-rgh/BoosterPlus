@@ -7,7 +7,7 @@ import "./artwork.css";
 type Props = Omit<ComponentProps<"img">, "src" | "srcSet"> & {
   source: string;
   loadingFrame?: boolean;
-  placement?: "hero" | "card" | "content" | "complete" | "background";
+  placement?: "hero" | "card" | "content" | "complete" | "background" | "lead";
 };
 export function ArtworkImage(props: Props) {
   const inRouter = useInRouterContext();
@@ -46,9 +46,11 @@ function RenderedArtwork({
       ? "card"
       : placement === "complete"
         ? "full"
-        : placement === "background"
-          ? "wide-small"
-          : "wide";
+        : placement === "lead"
+          ? "full-small"
+          : placement === "background"
+            ? "wide-small"
+            : "wide";
   return (
     <LoadingImage
       frame={loadingFrame}
@@ -74,6 +76,17 @@ function RenderedArtwork({
             <source
               media="(max-width: 380px) and (max-resolution: 1.49dppx)"
               srcSet={rendition(source, "thumb", preview)}
+            />
+          ) : placement === "lead" ? (
+            // The news lead (#115): the uncropped upload, 1024 px unless a
+            // dense screen needs the 2048 px file (measured up to 645 KB);
+            // 867 px is 8 of 12 tracks at --wrap-max.
+            <source
+              sizes={
+                props.sizes ??
+                "(min-width: 1440px) 867px, (min-width: 1024px) 66vw, 100vw"
+              }
+              srcSet={`${rendition(source, "full-small", preview)} 1024w, ${rendition(source, "full", preview)} 2048w`}
             />
           ) : placement === "complete" ? (
             <source
