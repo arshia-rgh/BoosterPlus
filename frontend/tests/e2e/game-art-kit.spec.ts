@@ -25,6 +25,9 @@ const records: Record<string, KitRecord> = Object.fromEntries(
     ([slug, art]) => {
       const own = masters[slug];
       if (!own) throw new Error(`${slug} has no masters record`);
+      // A portal master with no portal ratio would never be checked.
+      if (own.portal && !art.portal)
+        throw new Error(`${slug} has a portal master but no portal ratio`);
       return [
         slug,
         {

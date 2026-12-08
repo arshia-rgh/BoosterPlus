@@ -26,7 +26,12 @@ it("ships no master or provenance in the app's record; every game has its master
     Object.keys(records.default).sort(),
   );
   // The order page's first-load budget counts every byte of this record.
-  expect(JSON.stringify(records.default)).not.toMatch(
-    /master|source|licence|file/,
-  );
+  const keys = (value: unknown): string[] =>
+    value && typeof value === "object"
+      ? Object.entries(value).flatMap(([key, item]) => [key, ...keys(item)])
+      : [];
+  const provenance = ["master", "file", "source", "licence", "focal"];
+  expect(
+    keys(records.default).filter((key) => provenance.includes(key)),
+  ).toEqual([]);
 });

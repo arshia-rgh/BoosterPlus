@@ -64,8 +64,9 @@ export function GameThumbnail({
 
 /**
  * P-5 (owner-adopted): a game with approved kit art (#374) shows it once on its
- * hub, as a 21:9 aperture beside the h1 from 1024 and above it below. The
- * kit record (game-art.json) gives each master and its crop. Decorative: the h1 names
+ * hub, as a 21:9 aperture beside the h1 from 1024 and above it below. Its
+ * masters and crops are recorded in game-art-masters.json, outside the
+ * build. Decorative: the h1 names
  * the game. A file that fails to load reports it, so the header falls back
  * to its shipped layout with no empty box.
  */
