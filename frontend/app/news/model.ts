@@ -93,6 +93,13 @@ export const publicSchema = z.object({
   published_at: z.string(),
   updated_at: z.string(),
   redirect: z.boolean(),
+  // #115: the uploaded cover's focal point, for the lead's own crop.
+  asset_focus: z
+    .object({
+      x: z.number().int().min(0).max(100),
+      y: z.number().int().min(0).max(100),
+    })
+    .optional(),
 });
 export const publicPageSchema = z.object({
   items: z.array(publicSchema),

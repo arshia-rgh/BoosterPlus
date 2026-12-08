@@ -130,6 +130,36 @@ const articles = [
     summary: "Detailed content remains inside this article.",
   },
 }));
+// #115: ?news=N gives N pictured articles, newest first; ?text-led=i drops
+// the cover of article i; ?broken-art=i gives article i a cover that 404s.
+function pictured(search: URLSearchParams) {
+  const count = Number(search.get("news"));
+  const textLed = Number(search.get("text-led") ?? -1);
+  const broken = Number(search.get("broken-art") ?? -1);
+  const titles = articles.map((a) => a.definition.title);
+  return Array.from({ length: count }, (_, i) => ({
+    id: `pictured-${String(i)}`,
+    game_slug: release.slug,
+    revision_id: `pictured-revision-${String(i)}`,
+    published_at: new Date(Date.UTC(2026, 11, 8 - i)).toISOString(),
+    updated_at: "2026-12-08T00:00:00Z",
+    redirect: false,
+    definition: {
+      ...emptyDefinition,
+      title: titles[i % titles.length] ?? "",
+      slug: `pictured-${String(i)}`,
+      kind: "guide" as const,
+      asset:
+        i === textLed
+          ? ""
+          : i === broken
+            ? "/catalog-assets/missing-115.webp"
+            : "/catalog-assets/mlbb-mythic-climb.webp",
+      asset_alt: "Mythic climb",
+      summary: "Detailed content remains inside this article.",
+    },
+  }));
+}
 const listing = publicListingSchema.parse(account);
 listing.images = ["/catalog-assets/game-mlbb-640.jpg"];
 const original = window.fetch.bind(window);
@@ -274,10 +304,16 @@ const router = createBrowserRouter([
           { path: "shop", loader: () => release, element: <GameShop /> },
           {
             path: "news",
-            loader: () => ({
-              page: { items: articles, next: "" },
-              slug: release.slug,
-            }),
+            loader: ({ request }) => {
+              const search = new URL(request.url).searchParams;
+              return {
+                page: {
+                  items: search.has("news") ? pictured(search) : articles,
+                  next: "",
+                },
+                slug: release.slug,
+              };
+            },
             element: <NewsIndex />,
           },
           {

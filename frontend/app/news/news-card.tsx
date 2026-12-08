@@ -8,8 +8,10 @@ import { sharedGameArt } from "../shop/artwork";
 import { formatDate } from "../ui/format";
 import { monoFigures } from "../ui/mono-figures";
 import { type publicSchema } from "./model";
+import type { NewsCell } from "./grid-layout";
 import type { z } from "../validation";
 import "../ui/immersive-card.css";
+import "../catalog/artwork-framing.css";
 import "./news-card.css";
 import { TilePlate } from "../ui/tile-plate";
 
@@ -30,6 +32,14 @@ export function readMinutes(article: Article) {
   return Math.max(1, Math.round(words / 200));
 }
 
+/** R-073: only the article's own image counts as a cover; shared key art does not. */
+export function hasCover(article: Article) {
+  return (
+    validArtwork(article.definition.asset) &&
+    !sharedGameArt(article.definition.asset)
+  );
+}
+
 /**
  * NewsCard (DESIGN §6.7, D5): the art fills the card and the title and date
  * sit over a bottom gradient — the only words-over-art in the system. An
@@ -41,14 +51,16 @@ export function readMinutes(article: Article) {
 export function NewsCard({
   article,
   href,
-  lead = false,
+  cell,
   headingLevel = 3,
 }: {
   article: Article;
   href: string;
-  lead?: boolean;
+  /** Its place in the news grid (#115). */
+  cell?: NewsCell | undefined;
   headingLevel?: 2 | 3 | 4;
 }) {
+  const lead = cell?.lead ?? false;
   const { t, locale } = useI18n("news");
   const Heading = `h${String(headingLevel)}` as "h2" | "h3" | "h4";
   const value = article.definition;
@@ -56,12 +68,7 @@ export function NewsCard({
   // R-073: only the article's own image; shared key art, a missing image or
   // one that fails to load gives a text-led card, never "Artwork unavailable".
   const [failed, setFailed] = useState("");
-  const image =
-    validArtwork(value.asset) &&
-    !sharedGameArt(value.asset) &&
-    failed !== value.asset
-      ? value.asset
-      : "";
+  const image = hasCover(article) && failed !== value.asset ? value.asset : "";
   const date =
     formatDate(article.published_at, { locale }) ||
     article.published_at.slice(0, 10);
@@ -73,6 +80,12 @@ export function NewsCard({
           : "news-card immersive-card plate-card"
       }
       data-lead={lead || undefined}
+      // The lead crops the whole upload, so it needs the editor's focal point
+      // (static rules in artwork-framing.css; no inline style under the CSP).
+      data-art-desktop-x={lead && image ? article.asset_focus?.x : undefined}
+      data-art-desktop-y={lead && image ? article.asset_focus?.y : undefined}
+      data-span={cell?.span}
+      data-wide-md={cell?.wideMedium || undefined}
       data-text-led={!image || undefined}
     >
       {/* P-2 (D5 kept): an article with a cover keeps the overlay card; one
@@ -91,11 +104,15 @@ export function NewsCard({
           <ArtworkImage
             className="shop-artwork"
             source={image}
-            placement="card"
+            // The lead is not 16:10, so it crops the whole upload, not the card crop.
+            placement={lead ? "lead" : "card"}
             alt={value.asset_alt}
             width="640"
             height="400"
             loading={lead ? "eager" : "lazy"}
+            {...(lead && { fetchPriority: "high" as const })}
+            // A lone lead is the page's full width (--wrap-max, 1312 px).
+            {...(cell?.span === 12 && { sizes: "min(100vw, 1312px)" })}
             onError={() => {
               setFailed(image);
             }}

@@ -5,13 +5,17 @@ package integration
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/santhosh-tekuri/jsonschema/v6"
 
+	"github.com/arshia-rgh/BoosterPlus/backend/api"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/articleevent"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
@@ -389,5 +393,100 @@ func TestArticlePromotionAndSitemapOnlyUseCurrentPublication(t *testing.T) {
 	sitemap, e = s.Sitemap(ctx, f.game.Slug)
 	if e != nil || len(sitemap) != 0 {
 		t.Fatal("unpublished sitemap leak", e)
+	}
+}
+
+func TestArticlePublicListIsNewestFirstAcrossPages(t *testing.T) {
+	f := orderDB(t)
+	s := articleStore(f)
+	ctx := t.Context()
+	config := f.game.Configuration
+	config.Discovery = &catalog.Discovery{Capabilities: catalog.Capabilities(config, false)}
+	for i := range config.Discovery.Capabilities {
+		if config.Discovery.Capabilities[i].Service == "news" {
+			config.Discovery.Capabilities[i].State = "active"
+		}
+	}
+	saveDiscovery(t, f, config)
+	// The newest article has an uploaded cover; the list carries its focal point.
+	cover := uuid.NewString()
+	if _, e := f.auth.client.Artwork.Create().SetID(cover).SetUserID(f.admin.User.ID).SetRequestHash(strings.Repeat("d", 64)).SetPurpose("cover").SetState("ready").SetWidth(1600).SetHeight(1600).SetFocusX(20).SetFocusY(70).SetVariants(map[string]any{}).Save(ctx); e != nil {
+		t.Fatal(e)
+	}
+	// 26 articles in publication order; random UUIDs do not follow it. The second and
+	// third share a second, so the tie sits on the page boundary (positions 23 and 24).
+	for i := range 26 {
+		if i != 2 {
+			f.auth.clock.Add(1)
+		}
+		d := articleDefinition()
+		d.Slug = fmt.Sprintf("ordered-guide-%02d", i)
+		if i == 25 {
+			d.Asset, d.AssetAlt, d.AssetSource = "/api/v1/artwork/"+cover+"/wide", "Synthetic cover", "Isolated fixture artwork."
+		}
+		row, e := s.Create(ctx, f.admin, f.game.ID, d)
+		if e != nil {
+			t.Fatal(e)
+		}
+		if _, e = s.Change(ctx, f.admin, row.ID, "publish", news.Change{Version: row.Version, RevisionID: row.RevisionID}); e != nil {
+			t.Fatal(e)
+		}
+	}
+	first, e := s.Browse(ctx, f.game.Slug, news.Filters{})
+	if e != nil || len(first.Items) != 24 || first.Next == "" {
+		t.Fatal("first page", len(first.Items), e)
+	}
+	second, e := s.Browse(ctx, f.game.Slug, news.Filters{After: first.Next})
+	if e != nil || len(second.Items) != 2 || second.Next != "" {
+		t.Fatal("second page", len(second.Items), e)
+	}
+	// Both pages, cursor included, stay inside the published contract.
+	var document any
+	if e = json.Unmarshal(api.Contract, &document); e != nil {
+		t.Fatal(e)
+	}
+	compiler := jsonschema.NewCompiler()
+	if e = compiler.AddResource("contract.json", document); e != nil {
+		t.Fatal(e)
+	}
+	schema, e := compiler.Compile("contract.json#/components/schemas/ArticlePublicPage")
+	if e != nil {
+		t.Fatal(e)
+	}
+	for _, page := range []news.PublicPage{first, second} {
+		encoded, err := json.Marshal(page)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var data any
+		if e = json.Unmarshal(encoded, &data); e != nil {
+			t.Fatal(e)
+		}
+		if e = schema.Validate(data); e != nil {
+			t.Fatal("contract", e)
+		}
+	}
+	items := append(append([]news.PublicArticle{}, first.Items...), second.Items...)
+	if items[0].AssetFocus == nil || *items[0].AssetFocus != (news.Focus{X: 20, Y: 70}) || items[1].AssetFocus != nil {
+		t.Fatal("cover focal point", items[0].AssetFocus, items[1].AssetFocus)
+	}
+	if items[0].Definition.Slug != "ordered-guide-25" || items[25].Definition.Slug != "ordered-guide-00" {
+		t.Fatal("not newest first", items[0].Definition.Slug, items[25].Definition.Slug)
+	}
+	seen := map[string]bool{}
+	for i, v := range items {
+		if seen[v.ID] {
+			t.Fatal("duplicate across pages", v.ID)
+		}
+		seen[v.ID] = true
+		if i > 0 {
+			p := items[i-1]
+			if v.PublishedAt.After(p.PublishedAt) || (v.PublishedAt.Equal(p.PublishedAt) && v.ID > p.ID) {
+				t.Fatal("order broken at", i)
+			}
+		}
+	}
+	if _, e = s.Browse(ctx, f.game.Slug, news.Filters{After: items[0].ID}); !errors.Is(e, news.ErrInvalid) {
+		t.Fatal("ID-only cursor accepted", e)
 	}
 }

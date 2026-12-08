@@ -10810,6 +10810,10 @@ export interface components {
       /** Format: date-time */
       updated_at: string;
       redirect: boolean;
+      asset_focus?: {
+        x: number;
+        y: number;
+      };
     };
     ArticlePublicPage: {
       items: components["schemas"]["ArticlePublic"][];

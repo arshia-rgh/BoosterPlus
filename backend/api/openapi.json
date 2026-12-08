@@ -44045,6 +44045,23 @@
           },
           "redirect": {
             "type": "boolean"
+          },
+          "asset_focus": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "x": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "y": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              }
+            },
+            "required": ["x", "y"]
           }
         },
         "required": [
@@ -44070,7 +44087,7 @@
           },
           "next": {
             "type": "string",
-            "maxLength": 36
+            "maxLength": 160
           }
         },
         "required": ["items", "next"]

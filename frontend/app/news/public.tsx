@@ -18,7 +18,8 @@ import { capabilitiesFor } from "../catalog/public-discovery";
 import { serviceHref } from "../experience/navigation";
 import { articlePath } from "./model";
 import { ArticleContent } from "./content";
-import { NewsCard } from "./news-card";
+import { hasCover, NewsCard } from "./news-card";
+import { newsGridLayout } from "./grid-layout";
 import type { loadArticle, loadNews } from "./loaders.server";
 import "./news.css";
 import "./news-public.css";
@@ -166,8 +167,10 @@ function NewsResults({
         </button>
       </div>
     );
-  // The lead layout needs three cards: one large beside two stacked.
-  const lead = !query.has("after") && items.length >= 3;
+  // Option A (#115): a lead only on the unfiltered first page, and only for a cover.
+  const cells = newsGridLayout(items.map(hasCover), {
+    firstPage: !["after", "q", "kind"].some((k) => query.has(k)),
+  });
   return (
     <>
       <div ref={list} className="news-grid">
@@ -176,7 +179,7 @@ function NewsResults({
             key={item.id}
             article={item}
             href={href(item.definition.slug)}
-            lead={lead && index === 0}
+            cell={cells.at(index)}
           />
         ))}
       </div>
@@ -249,6 +252,9 @@ export function NewsArticle() {
   const { t } = useI18n("news");
   const { article, related, relatedUnavailable } =
     useLoaderData<typeof loadArticle>();
+  const relatedCells = newsGridLayout(related.map(hasCover), {
+    firstPage: false,
+  });
   const [params] = useSearchParams();
   const { slug = "" } = useParams();
   const revalidator = useRevalidator();
@@ -326,9 +332,10 @@ export function NewsArticle() {
             {t("public.moreNews", { defaultValue: "More news" })}
           </h2>
           <div className="news-grid">
-            {related.map((v) => (
+            {related.map((v, index) => (
               <NewsCard
                 key={v.id}
+                cell={relatedCells.at(index)}
                 article={v}
                 headingLevel={3}
                 href={`${articlePath(slug, v.definition.slug)}${query.size ? `?${query.toString()}` : ""}`}

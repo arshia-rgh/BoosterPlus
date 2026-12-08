@@ -19,7 +19,7 @@
   /* stylelint-enable playora/selector-element-outside-base */
   /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- predates the M13 lint; flatten with this family */
   html .news-card.immersive-card > .immersive-copy {
-    align-self: end;
+    align-self: stretch;
     justify-content: flex-end;
     gap: var(--space-2);
     padding: var(--space-16) var(--space-5) var(--space-5);
@@ -31,12 +31,45 @@
     );
   }
   /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
-  /* Failed art: the O mark sits above the words, never under them. */
-  /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- predates the M13 lint; flatten with this family */
+  /* #115: a cover card is its 16:10 cover box (the server's focal "card"
+     crop, an exact fit), then the copy, pulled up over the cover's bottom
+     48 px; words start where the gradient is solid. */
+  /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- #115: must outrank the html-prefixed immersive-card rules above */
+  html .news-card.immersive-card:not([data-text-led]) {
+    display: flex;
+    flex-direction: column;
+    min-block-size: 0;
+  }
+  html .news-card.immersive-card:not([data-text-led]) > .immersive-media {
+    position: relative;
+    inset: auto;
+    flex: none;
+    block-size: auto;
+    aspect-ratio: 16 / 10;
+  }
+  html .news-card.immersive-card:not([data-text-led]) > .immersive-copy {
+    flex: 1;
+    margin-block-start: calc(-1 * var(--space-12));
+  }
+  html .news-card .immersive-media img {
+    max-inline-size: none;
+    object-fit: cover;
+    object-position: 50% 50%;
+  }
+  html .news-card .immersive-meta {
+    margin-block-start: auto;
+  }
+  /* The lead below 1024 px: full width, 16:9. */
   html
-    .news-card:has(.loading-image-fallback, .shop-artwork-unavailable)
-    > .immersive-copy {
-    padding-block-start: calc(10rem + var(--space-4));
+    .news-grid
+    > .news-card[data-lead]:not([data-text-led])
+    > .immersive-media {
+    aspect-ratio: 16 / 9;
+  }
+  /* The lead crops the whole upload at the editor's focal point
+     (data-art-desktop-x/y, artwork-framing.css). */
+  html .news-grid > .news-card[data-lead] .immersive-media img {
+    object-position: var(--art-desktop-x, 50%) var(--art-desktop-y, 50%);
   }
   /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
   /* stylelint-disable playora/selector-element-outside-base -- predates the M13 lint; flatten with this family */
@@ -47,6 +80,27 @@
     letter-spacing: 0;
   }
   /* stylelint-enable playora/selector-element-outside-base */
+  /* #115: at most three lines, so a long title never grows its row; the
+     whole title stays the link's accessible name, and the focus ring is on
+     the card, outside this clip. */
+  .news-card .immersive-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+  }
+  /* #115: a title takes its own direction (plaintext, locale-scripts.css), so
+     an English title on an RTL page would start at the left, away from its
+     meta line. It shares the card's start edge instead. */
+  /* Physical on purpose: text-align: match-parent still computes to start
+     under plaintext in Chromium (checked 8 December 2026). */
+  .news-card .immersive-title:dir(rtl) {
+    text-align: right;
+  }
+  .news-card .immersive-title:dir(ltr) {
+    text-align: left;
+  }
   /* stylelint-disable playora/selector-element-outside-base -- predates the M13 lint; flatten with this family */
   html .news-card .immersive-link {
     display: inline;
@@ -63,11 +117,6 @@
     font-size: var(--fs-small);
   }
   /* stylelint-enable playora/selector-element-outside-base */
-  /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- predates the M13 lint; flatten with this family */
-  html .news-card .immersive-media img.loading-image-content {
-    transition: scale var(--dur-slow) var(--ease-standard);
-  }
-  /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
   @media (hover: hover) {
     /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- predates the M13 lint; flatten with this family */
     html .news-card.immersive-card:hover {
@@ -76,9 +125,8 @@
     }
     /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
     /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- predates the M13 lint; flatten with this family */
-    html .news-card.immersive-card:hover .loading-image-content {
-      transform: none;
-      scale: 1.03;
+    html .news-card.immersive-card:hover .immersive-link {
+      text-decoration: underline;
     }
     /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
   }
@@ -97,22 +145,60 @@
   @media (min-width: 768px) {
     .news-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-5);
     }
-    .news-grid > [data-lead] {
+  }
+  /* Two tracks only: the lead and an odd last card take the full row. */
+  @media (min-width: 768px) and (not (min-width: 1024px)) {
+    .news-grid > :is([data-lead], [data-wide-md]) {
       grid-column: 1 / -1;
     }
   }
-  /* One lead card over two tracks beside two stacked cards (04 §8.1), on
-     the P-2 auto-fit tracks rather than a three-column cap (AE9). */
+  /* Option A (owner, 8 December 2026, #115; 04 §8.1): three across on 12
+     tracks, the lead over 8 tracks and two rows beside two stacked cards.
+     grid-layout.ts gives a short last row 6-track cards (data-span). */
   @media (min-width: 1024px) {
     .news-grid {
-      grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
-      gap: var(--space-5);
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: var(--space-6);
+    }
+    .news-grid > * {
+      grid-column: span 4;
+    }
+    .news-grid > [data-span="6"] {
+      grid-column: span 6;
     }
     .news-grid > [data-lead] {
-      grid-column: span 2;
+      grid-column: span 8;
       grid-row: span 2;
     }
+    .news-grid > [data-span="12"] {
+      grid-column: 1 / -1;
+      grid-row: auto;
+    }
+    /* A lead whose cover failed is text-led and takes its short plate. */
+    .news-grid > [data-lead]:where([data-span="12"]):not([data-text-led]) {
+      aspect-ratio: 16 / 9;
+    }
+    /* The lead's cover fills the whole card (D5). */
+    /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- overrides the cover-card rules above */
+    html
+      .news-grid
+      > .news-card[data-lead]:not([data-text-led])
+      > .immersive-media {
+      position: absolute;
+      inset: 0;
+      block-size: 100%;
+      aspect-ratio: auto;
+    }
+    html
+      .news-grid
+      > .news-card[data-lead]:not([data-text-led])
+      > .immersive-copy {
+      flex: none;
+      margin-block-start: auto;
+    }
+    /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
     /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- predates the M13 lint; flatten with this family */
     html .news-grid > .news-card[data-lead] .immersive-title {
       font-size: var(--fs-h2);
@@ -139,23 +225,52 @@
   html .news-card[data-text-led] > .immersive-copy {
     align-self: stretch;
     justify-content: flex-start;
-    padding: 0;
+    /* #115: with the card gap this puts the title where a cover card's starts
+       (its 1 px border and 16 px below the cover), within 0.25 px. */
+    flex: 1;
+    /* The date sits as far from the bottom as on a cover card (its 1 px
+       border and --space-5), so dates line up across a row. */
+    padding: var(--space-1) 0 calc(var(--space-5) + 1px);
     background: none;
+  }
+  /* One column has no row to line up with: no space under the date. */
+  @media not (min-width: 768px) {
+    html .news-card[data-text-led] > .immersive-copy {
+      padding-block-end: 0;
+    }
+  }
+  html .news-card[data-text-led] .immersive-meta {
+    margin-block-start: auto;
   }
   /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
   /* AE3: a plated card never spans as the lead (it has no picture to fill
-     the space), and cards keep their own height. */
-  .news-grid {
-    align-items: start;
+     the space). #115: in the news grid its plate is 16:10 like a cover box,
+     so titles in a row start at the same height. */
+  .news-grid > [data-text-led] .tile-plate {
+    aspect-ratio: 16 / 10;
   }
-  .news-grid > [data-lead][data-text-led] {
-    grid-column: auto;
-    grid-row: auto;
+  /* A lone card without a cover: a short full-width plate, not a 16:9 box
+     of empty plate, and the lead's title size (design review, #115). */
+  .news-grid > :where([data-span="12"])[data-text-led] .tile-plate {
+    aspect-ratio: auto;
+    block-size: clamp(12rem, 22vw, 18rem);
   }
-  /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- overrides the lead title size above */
+  /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- overrides the lead title size above; the lone-card rule after it still wins */
   html .news-grid > .news-card[data-lead][data-text-led] .immersive-title {
     font-size: var(--fs-h3);
     line-height: 1.3;
   }
   /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
+  /* stylelint-disable playora/selector-element-outside-base, selector-max-specificity -- #115: outranks the html-prefixed news title rule */
+  html .news-grid > .news-card[data-span="12"][data-text-led] .immersive-title {
+    font-size: var(--fs-h2);
+    line-height: 1.2;
+  }
+  /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
+  @media (min-width: 1024px) {
+    .news-grid > [data-lead]:where([data-text-led]):not([data-span]) {
+      grid-column: span 4;
+      grid-row: auto;
+    }
+  }
 }
