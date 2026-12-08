@@ -1,4 +1,4 @@
-import { climbState } from "../catalog/rank-goal-fields";
+import { climbState } from "../catalog/climb-state";
 import { endText } from "../catalog/rank-ladder";
 import { RankEmblem, rankArtwork, rankFamily } from "../catalog/rank-emblem";
 import {
