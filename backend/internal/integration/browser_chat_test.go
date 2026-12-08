@@ -56,5 +56,21 @@ func seedBrowserChat(t *testing.T, f *authFixture, fixtures map[string]string) {
 			SetAudience(conversationread.AudiencePublic).SetSequence(120).Save(ctx); err != nil {
 			t.Fatal(err)
 		}
+		// The seven-language journey's own conversation (#14).
+		language := fixtures[project+"_languagebuyer_id"]
+		short, err := f.client.Conversation.Create().SetUserID(language).SetKind(conversation.KindPresales).
+			SetSubject("Language journey conversation").SetState(conversation.StateWaiting).
+			SetRequestKey(uuid.NewString()).SetRequestHash("synthetic-language-journey").SetCreatedBy(language).
+			SetSequence(1).SetPublicSequence(1).SetVersion(1).SetPublicVersion(1).Save(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = f.client.ConversationMessage.Create().SetConversationID(short.ID).SetSenderID(language).
+			SetSenderRole("customer").SetSenderLabel("Customer").SetSequence(1).SetPublicSequence(1).
+			SetVisibility(conversationmessage.VisibilityPublic).SetBody("Language journey message").
+			SetRequestKey(uuid.NewString()).SetRequestHash("synthetic-language-journey").Save(ctx); err != nil {
+			t.Fatal(err)
+		}
+		fixtures[project+"_language_conversation"] = short.ID
 	}
 }

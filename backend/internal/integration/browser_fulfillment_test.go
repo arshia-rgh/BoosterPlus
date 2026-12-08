@@ -54,9 +54,13 @@ func seedBrowserFulfillment(t *testing.T, f *authFixture, fixtures map[string]st
 			t.Fatal(err)
 		}
 		fixtures[project+"_work_slug"] = game.Slug
-		for _, mode := range []string{"solo", "duo"} {
-			answers := catalog.Answers{"mode": json.RawMessage(`"` + mode + `"`)}
-			row, createErr := f.client.Order.Create().SetUserID(fixtures[project+"_workbuyer_id"]).SetGameID(game.ID).SetGameName(c.Name).SetSlug(game.Slug).SetService("boost").SetPackageKey("pack").SetVariantKey("basic").SetKind(order.KindPackage).SetRequestKey(uuid.NewString()).SetRequestHash(f.service.RequestDigest("fixture", []byte(uuid.NewString()))).SetState(order.StateQueued).SetAnswers(fixtureDocument(t, answers)).SetSnapshot(fixtureDocument(t, release)).SetEstimate(fixtureDocument(t, catalog.Calculate(release, "boost", answers, now))).SetTermsVersion("test-v1").Save(ctx)
+		for _, mode := range []string{"solo", "duo", "language"} {
+			buyer, answer := fixtures[project+"_workbuyer_id"], mode
+			if mode == "language" { // The seven-language journey's own order (#14).
+				buyer, answer = fixtures[project+"_languagebuyer_id"], "solo"
+			}
+			answers := catalog.Answers{"mode": json.RawMessage(`"` + answer + `"`)}
+			row, createErr := f.client.Order.Create().SetUserID(buyer).SetGameID(game.ID).SetGameName(c.Name).SetSlug(game.Slug).SetService("boost").SetPackageKey("pack").SetVariantKey("basic").SetKind(order.KindPackage).SetRequestKey(uuid.NewString()).SetRequestHash(f.service.RequestDigest("fixture", []byte(uuid.NewString()))).SetState(order.StateQueued).SetAnswers(fixtureDocument(t, answers)).SetSnapshot(fixtureDocument(t, release)).SetEstimate(fixtureDocument(t, catalog.Calculate(release, "boost", answers, now))).SetTermsVersion("test-v1").Save(ctx)
 			if createErr != nil {
 				t.Fatal(createErr)
 			}

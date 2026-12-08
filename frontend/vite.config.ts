@@ -122,6 +122,16 @@ const prune =
         ).default(),
       ]
     : [];
+// #14: the storefront dev server routes language prefixes like server.mjs.
+// Loaded only for the storefront, like the prune above.
+const languagePrefixes =
+  process.env.FRONTEND_APP !== "admin" && process.env.FRONTEND_APP !== "booster"
+    ? (
+        (await import(
+          pathToFileURL(resolve("scripts/dev-language-prefixes.mjs")).href
+        )) as { default: () => Plugin }
+      ).default
+    : null;
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
@@ -143,7 +153,11 @@ export default defineConfig(({ mode }) => {
       reactRouter(),
       ...(admin || booster
         ? []
-        : [previewAssets(), storefrontWithoutStaffCatalogs()]),
+        : [
+            previewAssets(),
+            ...(languagePrefixes ? [languagePrefixes()] : []),
+            storefrontWithoutStaffCatalogs(),
+          ]),
       ...prune,
     ],
     build: {
