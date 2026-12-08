@@ -20,7 +20,7 @@ import { useResource } from "../orders/resource";
 import DiscoveryEditor from "./discovery-editor";
 import HeroLayoutEditor from "./hero-layout-editor";
 import ConfigurationImport from "./configuration-import";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   Link,
   useBlocker,
@@ -49,7 +49,13 @@ import {
   type Draft,
   type Release,
   type Issue,
+  type Listing,
 } from "./model";
+import {
+  byDisplayOrder,
+  staffHomeStates,
+  type HomeState,
+} from "../home/live-games";
 import { Disclosure } from "../ui/primitives/disclosure";
 import { useEditorLock } from "../ui/editor-lock";
 import { ListFilters } from "../ui/list-filters";
@@ -217,12 +223,14 @@ function Editor({
     [dirty, setDirty] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null),
-    [status, setStatus] = useState<"" | "published" | "saved">(""),
+    [status, setStatus] = useState<"" | "published" | "saved" | "position">(""),
     [preview, setPreview] = useState<{ draft: Draft; issues: Issue[] } | null>(
       null,
     ),
     [history, setHistory] = useState<Release[] | null>(null),
     [deleteConfirmed, setDeleteConfirmed] = useState(false),
+    [position, setPosition] = useState<string | null>(null),
+    [positionError, setPositionError] = useState(""),
     [reload, setReload] = useState(0),
     [faqSession, setFaqSession] = useState(0);
   // Below 768 the editor is for reading (DESIGN §7.4).
@@ -325,6 +333,35 @@ function Editor({
     focusActionError = useRef(false),
     actionOrigin = useRef<Element | null>(null),
     actionSection = useRef(section);
+  const positionBlock = useRef<HTMLFormElement>(null),
+    focusPosition = useRef(false),
+    positionNote = useId();
+  // A typed position that differs from the saved one (#371).
+  const typedPosition = position?.trim() ?? null,
+    positionChanged =
+      typedPosition !== null &&
+      (!/^\d{1,3}$/.test(typedPosition) ||
+        Number(typedPosition) !== (draft?.display_order ?? 100));
+  // The saved position disables its button, so keep focus on the field (#371).
+  // One shot: a later visit to the section keeps its normal focus.
+  useEffect(() => {
+    if (busy || !focusPosition.current) return;
+    focusPosition.current = false;
+    if (section === actionSection.current)
+      positionBlock.current?.querySelector("input")?.focus();
+  }, [busy, section]);
+  function savePosition() {
+    if (!/^\d{1,3}$/.test(typedPosition ?? "") || Number(typedPosition) < 1) {
+      setPositionError(
+        t("admin.positionInvalid", {
+          defaultValue: "Enter a whole number from 1 to 999.",
+        }),
+      );
+      positionBlock.current?.querySelector("input")?.focus();
+      return;
+    }
+    void run("position");
+  }
   useEffect(() => {
     if (busy || !focusActionError.current || !error) return;
     focusActionError.current = false;
@@ -340,12 +377,12 @@ function Editor({
   }, [busy, error, fieldIssues.length, section]);
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      (dirty || busy) &&
+      (dirty || busy || positionChanged) &&
       (nextLocation.pathname !== currentLocation.pathname ||
         new URLSearchParams(nextLocation.search).get("game") !== id),
   );
   useEffect(() => {
-    if (!dirty && !busy) return;
+    if (!dirty && !busy && !positionChanged) return;
     const prevent = (event: BeforeUnloadEvent) => {
       event.preventDefault();
     };
@@ -353,7 +390,7 @@ function Editor({
     return () => {
       window.removeEventListener("beforeunload", prevent);
     };
-  }, [dirty, busy]);
+  }, [dirty, busy, positionChanged]);
 
   useEffect(() => {
     let active = true;
@@ -430,7 +467,13 @@ function Editor({
       } else {
         const result = await post(
           path + "/" + action,
-          { revision: draft.revision, configuration: draft.configuration },
+          {
+            revision: draft.revision,
+            configuration: draft.configuration,
+            ...(action === "position"
+              ? { display_order: Number(typedPosition) }
+              : {}),
+          },
           draftSchema,
         );
         if (requestGeneration === generation.current) {
@@ -439,7 +482,17 @@ function Editor({
           setDirty(false);
           setPreview(null);
           setHistory(null);
-          setStatus(action === "publish" ? "published" : "saved");
+          if (action === "position") {
+            setPosition(null);
+            focusPosition.current = true;
+          }
+          setStatus(
+            action === "publish"
+              ? "published"
+              : action === "position"
+                ? "position"
+                : "saved",
+          );
           onSaved();
         }
       }
@@ -615,7 +668,7 @@ function Editor({
                 change={choose}
               />
             </div>
-            {status && (
+            {status && status !== "position" && (
               <p role="status">
                 {status === "published"
                   ? t("admin.catalogPublished", {
@@ -977,6 +1030,66 @@ function Editor({
                     })}
                   </Action>
                 </div>
+                <form
+                  ref={positionBlock}
+                  className="catalog-position"
+                  noValidate
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    if (!dirty && positionChanged) savePosition();
+                  }}
+                >
+                  <h3>
+                    {t("admin.homepagePosition", {
+                      defaultValue: "Homepage position",
+                    })}
+                  </h3>
+                  <Text
+                    name="display_order"
+                    label={t("admin.positionNumber", {
+                      defaultValue: "Position (1–999)",
+                    })}
+                    inputMode="numeric"
+                    value={position ?? String(draft.display_order ?? 100)}
+                    change={(value) => {
+                      setPosition(value);
+                      setPositionError("");
+                      if (status === "position") setStatus("");
+                    }}
+                    error={positionError || undefined}
+                    help={t("admin.positionHelp", {
+                      defaultValue:
+                        "Lower numbers come first on the homepage. The first open game leads it. A new position applies at once, without publishing, and starts a new draft revision.",
+                    })}
+                  />
+                  {dirty && (
+                    <p className="quiet" id={positionNote}>
+                      {t("admin.positionNeedsSavedDraft", {
+                        defaultValue:
+                          "Save or discard your draft changes first to change the position.",
+                      })}
+                    </p>
+                  )}
+                  <div>
+                    <Action
+                      variant="secondary"
+                      describedBy={dirty ? positionNote : undefined}
+                      disabled={dirty || !positionChanged}
+                      onClick={savePosition}
+                    >
+                      {t("admin.savePosition", {
+                        defaultValue: "Save position",
+                      })}
+                    </Action>
+                    <p role="status">
+                      {status === "position" &&
+                        t("admin.positionSaved", {
+                          defaultValue:
+                            "Position saved. The homepage uses it now.",
+                        })}
+                    </p>
+                  </div>
+                </form>
                 <Disclosure
                   className="catalog-disclosure catalog-maintenance"
                   summary={
@@ -999,7 +1112,7 @@ function Editor({
                                 "admin.orderingArchiveAndUnpublishedDraftControls",
                                 {
                                   defaultValue:
-                                    "Ordering, archive and unpublished-draft controls",
+                                    "Customer ordering, archive and unpublished-draft controls",
                                 },
                               )}
                       </span>
@@ -1062,9 +1175,11 @@ function Editor({
                     )}
                     <div className="catalog-actions">
                       <Action
-                        disabled={!dirty}
+                        disabled={!dirty && !positionChanged}
                         onClick={() => {
                           setReload((v) => v + 1);
+                          setPosition(null);
+                          setPositionError("");
                           setPreview(null);
                           setStatus("");
                         }}
@@ -1097,6 +1212,41 @@ function Editor({
     </FieldValidation>
   );
 }
+/** Read-only: what visitors see now, and after a publish when the draft
+ * differs (#371). The labels match the storefront's game states. */
+function HomepageCell({ game }: { game: Listing["games"][number] }) {
+  const { t } = useI18n("catalogAdmin");
+  const label = (state: HomeState) => {
+    switch (state) {
+      case "open":
+        return t("admin.homeOpen", { defaultValue: "Open" });
+      case "notOpen":
+        return t("admin.homeNotOpen", { defaultValue: "Not open yet" });
+      case "paused":
+        return t("admin.homePaused", { defaultValue: "Paused" });
+      case "notListed":
+        return t("admin.homeNotListed", { defaultValue: "Not listed" });
+    }
+  };
+  const { live, next } = staffHomeStates(game);
+  return (
+    <td
+      className="catalog-games-home"
+      data-label={t("admin.gamesColumnHomepage", { defaultValue: "Homepage" })}
+    >
+      {label(live)}
+      {next !== live && (
+        <span className="catalog-games-next">
+          {t("admin.homeAfterPublish", {
+            defaultValue: "After publish: {{state}}",
+            state: label(next),
+          })}
+        </span>
+      )}
+    </td>
+  );
+}
+
 export default function CatalogAdmin() {
   const { t } = useI18n("catalogAdmin");
   const locked = useEditorLock();
@@ -1267,10 +1417,23 @@ export default function CatalogAdmin() {
                       defaultValue: "Revision",
                     })}
                   </th>
+                  <th scope="col" className="catalog-games-number">
+                    {t("admin.gamesColumnPosition", {
+                      defaultValue: "Position",
+                    })}
+                  </th>
+                  <th scope="col">
+                    {t("admin.gamesColumnHomepage", {
+                      defaultValue: "Homepage",
+                    })}
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                {listing.games.map((game) => (
+                {/* The homepage order: position, then slug (#371). shortcut: sorts
+                    one 50-game slug page; past 50 games the top row may not be the lead.
+                    Sort on the server or read every page once the catalog passes 50 games. */}
+                {listing.games.toSorted(byDisplayOrder).map((game) => (
                   <tr key={game.id}>
                     <th scope="row">
                       <button
@@ -1314,6 +1477,15 @@ export default function CatalogAdmin() {
                     >
                       {game.revision}
                     </td>
+                    <td
+                      className="catalog-games-number"
+                      data-label={t("admin.gamesColumnPosition", {
+                        defaultValue: "Position",
+                      })}
+                    >
+                      {game.display_order ?? 100}
+                    </td>
+                    <HomepageCell game={game} />
                   </tr>
                 ))}
               </tbody>

@@ -138,6 +138,27 @@ func (_u *GameUpdate) SetNillableCurrentRelease(v *string) *GameUpdate {
 	return _u
 }
 
+// SetDisplayOrder sets the "display_order" field.
+func (_u *GameUpdate) SetDisplayOrder(v int) *GameUpdate {
+	_u.mutation.ResetDisplayOrder()
+	_u.mutation.SetDisplayOrder(v)
+	return _u
+}
+
+// SetNillableDisplayOrder sets the "display_order" field if the given value is not nil.
+func (_u *GameUpdate) SetNillableDisplayOrder(v *int) *GameUpdate {
+	if v != nil {
+		_u.SetDisplayOrder(*v)
+	}
+	return _u
+}
+
+// AddDisplayOrder adds value to the "display_order" field.
+func (_u *GameUpdate) AddDisplayOrder(v int) *GameUpdate {
+	_u.mutation.AddDisplayOrder(v)
+	return _u
+}
+
 // Mutation returns the GameMutation object of the builder.
 func (_u *GameUpdate) Mutation() *GameMutation {
 	return _u.mutation
@@ -192,6 +213,11 @@ func (_u *GameUpdate) check() error {
 			return &ValidationError{Name: "current_release", err: fmt.Errorf(`ent: validator failed for field "Game.current_release": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.DisplayOrder(); ok {
+		if err := game.DisplayOrderValidator(v); err != nil {
+			return &ValidationError{Name: "display_order", err: fmt.Errorf(`ent: validator failed for field "Game.display_order": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -233,6 +259,12 @@ func (_u *GameUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.CurrentRelease(); ok {
 		_spec.SetField(game.FieldCurrentRelease, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.DisplayOrder(); ok {
+		_spec.SetField(game.FieldDisplayOrder, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedDisplayOrder(); ok {
+		_spec.AddField(game.FieldDisplayOrder, field.TypeInt, value)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -365,6 +397,27 @@ func (_u *GameUpdateOne) SetNillableCurrentRelease(v *string) *GameUpdateOne {
 	return _u
 }
 
+// SetDisplayOrder sets the "display_order" field.
+func (_u *GameUpdateOne) SetDisplayOrder(v int) *GameUpdateOne {
+	_u.mutation.ResetDisplayOrder()
+	_u.mutation.SetDisplayOrder(v)
+	return _u
+}
+
+// SetNillableDisplayOrder sets the "display_order" field if the given value is not nil.
+func (_u *GameUpdateOne) SetNillableDisplayOrder(v *int) *GameUpdateOne {
+	if v != nil {
+		_u.SetDisplayOrder(*v)
+	}
+	return _u
+}
+
+// AddDisplayOrder adds value to the "display_order" field.
+func (_u *GameUpdateOne) AddDisplayOrder(v int) *GameUpdateOne {
+	_u.mutation.AddDisplayOrder(v)
+	return _u
+}
+
 // Mutation returns the GameMutation object of the builder.
 func (_u *GameUpdateOne) Mutation() *GameMutation {
 	return _u.mutation
@@ -432,6 +485,11 @@ func (_u *GameUpdateOne) check() error {
 			return &ValidationError{Name: "current_release", err: fmt.Errorf(`ent: validator failed for field "Game.current_release": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.DisplayOrder(); ok {
+		if err := game.DisplayOrderValidator(v); err != nil {
+			return &ValidationError{Name: "display_order", err: fmt.Errorf(`ent: validator failed for field "Game.display_order": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -490,6 +548,12 @@ func (_u *GameUpdateOne) sqlSave(ctx context.Context) (_node *Game, err error) {
 	}
 	if value, ok := _u.mutation.CurrentRelease(); ok {
 		_spec.SetField(game.FieldCurrentRelease, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.DisplayOrder(); ok {
+		_spec.SetField(game.FieldDisplayOrder, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedDisplayOrder(); ok {
+		_spec.AddField(game.FieldDisplayOrder, field.TypeInt, value)
 	}
 	_node = &Game{config: _u.config}
 	_spec.Assign = _node.assignValues

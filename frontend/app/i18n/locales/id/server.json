@@ -439,6 +439,7 @@
     "privatePreviewOnly": "Konfigurasi yang masih disusun hanya diterima dalam pratinjau pribadi administrator.",
     "secureMessageLength": "Tulis pesan sepanjang 1–4.000 karakter. Gunakan alur kredensial aman untuk data rahasia.",
     "reasonLength": "Tulis alasan dengan panjang maksimal 2.000 karakter.",
-    "detailedMessageLength": "Tulis minimal 10 dan maksimal 4.000 karakter."
+    "detailedMessageLength": "Tulis minimal 10 dan maksimal 4.000 karakter.",
+    "catalogDisplayOrderRange": "Gunakan bilangan bulat dari 1 sampai 999."
   }
 }

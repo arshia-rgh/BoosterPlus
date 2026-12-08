@@ -106,7 +106,21 @@
     "gamesColumnSlug": "网址标识",
     "gamesColumnStatus": "状态",
     "gamesColumnRevision": "修订版本",
-    "viewGame": "查看{{game}}"
+    "viewGame": "查看{{game}}",
+    "homepagePosition": "首页排序",
+    "positionNumber": "排序（1–999）",
+    "positionHelp": "数字越小，在首页越靠前；第一个开放的游戏位于首页首位。新的排序立即生效，无需发布，并会生成新的草稿修订版本。",
+    "savePosition": "保存排序",
+    "gamesColumnPosition": "排序",
+    "gamesColumnHomepage": "首页",
+    "homeOpen": "开放中",
+    "homeNotOpen": "尚未开放",
+    "homePaused": "已暂停",
+    "homeNotListed": "未展示",
+    "homeAfterPublish": "发布后：{{state}}",
+    "positionInvalid": "请输入 1 到 999 之间的整数。",
+    "positionNeedsSavedDraft": "请先保存或放弃草稿更改，再修改排序。",
+    "positionSaved": "排序已保存，首页现已使用。"
   },
   "articlePromotionTarget": {
     "checkingSelectedArticle": "正在检查已选文章…",

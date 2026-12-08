@@ -28,10 +28,10 @@ func TestCatalogJSONContract(t *testing.T) {
 		"CouponListing":        CouponListing{Coupons: []CouponView{}, Next: ""},
 		"CouponDiscount":       Discount{CouponID: "id", Version: 1, Code: "TEST50", AmountMinor: "50", Indicative: true},
 		"CatalogEstimate":      Calculate(Release{ID: "release", Version: 1, Configuration: pricedFixture()}, "boost", answers(), time.Now()),
-		"CatalogDraft":         Draft{ID: "id", Slug: "game", Revision: 1, Configuration: c},
+		"CatalogDraft":         Draft{ID: "id", Slug: "game", Revision: 1, DisplayOrder: 1, Configuration: c},
 		"CatalogRelease":       Release{ID: "release", GameID: "id", Slug: "game", Version: 1, CreatedAt: time.Now(), Configuration: c},
 		"CatalogValidation":    ValidateAnswers(c, "boost", "estimate", answers(), nil),
-		"CatalogListing":       Listing{Games: []Summary{}, Next: ""},
+		"CatalogListing":       Listing{Games: []Summary{{ID: "id", Slug: "game", Capabilities: Capabilities(c, false), LiveCapabilities: Capabilities(c, true), Revision: 1, DisplayOrder: 999}}, Next: ""},
 	} {
 		t.Run(name, func(t *testing.T) {
 			schema, err := compiler.Compile("contract.json#/components/schemas/" + name)

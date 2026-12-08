@@ -106,7 +106,21 @@
     "gamesColumnSlug": "Слаг",
     "gamesColumnStatus": "Статус",
     "gamesColumnRevision": "Редакция",
-    "viewGame": "Просмотреть {{game}}"
+    "viewGame": "Просмотреть {{game}}",
+    "homepagePosition": "Позиция на главной странице",
+    "positionNumber": "Позиция (1–999)",
+    "positionHelp": "Чем меньше число, тем выше игра на главной странице; первая открытая игра стоит во главе. Новая позиция действует сразу, без публикации, и создаёт новую редакцию черновика.",
+    "savePosition": "Сохранить позицию",
+    "gamesColumnPosition": "Позиция",
+    "gamesColumnHomepage": "Главная",
+    "homeOpen": "Открыта",
+    "homeNotOpen": "Ещё не открыта",
+    "homePaused": "Приостановлена",
+    "homeNotListed": "Не показана",
+    "homeAfterPublish": "После публикации: {{state}}",
+    "positionInvalid": "Введите целое число от 1 до 999.",
+    "positionNeedsSavedDraft": "Сначала сохраните или отмените изменения черновика, чтобы изменить позицию.",
+    "positionSaved": "Позиция сохранена. Главная страница уже использует её."
   },
   "articlePromotionTarget": {
     "checkingSelectedArticle": "Проверка выбранной статьи…",

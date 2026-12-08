@@ -5,12 +5,12 @@ import { defaultHome } from "../site/content";
 
 const reads = vi.hoisted(() => ({
   loadHome: vi.fn(),
-  loadCatalog: vi.fn(),
+  loadAllGames: vi.fn(),
   loadGame: vi.fn(),
 }));
 vi.mock("../site/loaders.server", () => ({ loadHome: reads.loadHome }));
 vi.mock("../catalog/loaders.server", () => ({
-  loadCatalog: reads.loadCatalog,
+  loadAllGames: reads.loadAllGames,
   loadGame: reads.loadGame,
 }));
 const { loader } = await import("./home");
@@ -46,7 +46,7 @@ beforeEach(() => {
 });
 
 it("cuts the lead game's climb on the server for the hero (BT-05)", async () => {
-  reads.loadCatalog.mockResolvedValue({ next: "", games: [game(true)] });
+  reads.loadAllGames.mockResolvedValue({ next: "", games: [game(true)] });
   reads.loadGame.mockResolvedValue(release);
   const data = await loader();
   expect(reads.loadGame).toHaveBeenCalledWith("mobile-legends");
@@ -55,7 +55,7 @@ it("cuts the lead game's climb on the server for the hero (BT-05)", async () => 
 });
 
 it("shows no hero climb when the game can't load, has no boost or no climb", async () => {
-  reads.loadCatalog.mockResolvedValue({ next: "", games: [game(true)] });
+  reads.loadAllGames.mockResolvedValue({ next: "", games: [game(true)] });
   reads.loadGame.mockRejectedValue(new Error("down"));
   expect((await loader()).heroClimb).toBeNull();
 
@@ -66,11 +66,11 @@ it("shows no hero climb when the game can't load, has no boost or no climb", asy
   expect((await loader()).heroClimb).toBeNull();
 
   reads.loadGame.mockClear();
-  reads.loadCatalog.mockResolvedValue({ next: "", games: [game(false)] });
+  reads.loadAllGames.mockResolvedValue({ next: "", games: [game(false)] });
   expect((await loader()).heroClimb).toBeNull();
   expect(reads.loadGame).not.toHaveBeenCalled();
 
-  reads.loadCatalog.mockRejectedValue(new Error("down"));
+  reads.loadAllGames.mockRejectedValue(new Error("down"));
   const empty = await loader();
   expect(empty.catalog).toBeNull();
   expect(empty.heroClimb).toBeNull();
