@@ -16,7 +16,8 @@ A game shows art only when both hold:
    position. It applies at once, without a publish, and every change is in
    the staff audit (`catalog.art`, old and new value).
 
-Mobile Legends starts approved (asset 3, owner, 19 November 2026). Every other
+Mobile Legends starts approved (owner, 19 November 2026; its art is the official
+Miya wallpaper since card #476, 8 December 2026). Every other
 game starts with the flag off, so it shows no picture anywhere: no thumbnail
 on `/games` or in the Games menu, no hub banner, no homepage picture. The
 catalog's own `asset` (`/catalog-assets/game-*-1536.*`) is not kit art and is
@@ -28,10 +29,10 @@ not shown on these surfaces.
 |---|---|
 | Landscape master | Committed under `docs/brand/playora/game-art/<slug>/`. The thumbnail and the hub banner are cut from it, so it is at least 1920 × 823 with a banner, or 320 × 180 with a thumbnail only. No export is ever upscaled. |
 | Portal master | Only when the homepage picture's shape cannot be cut from the landscape master (a tall 4:5 or 9:16 picture). Its own file, at least 960 wide at the portal ratio (`portal.master` in the record). |
-| Source | Per master. Publisher games: the publisher's press kit page only. Generated art is never used for a publisher's game; a generator and job are recorded only for PLAYORA's own art. |
+| Source | Per master. Publisher games: the publisher's press kit page only (Mobile Legends, card #476: Moonton's official hero Wallpaper gallery, which the owner's card named; Moonton publishes no press kit there). Generated art is never used for a publisher's game; a generator and job are recorded only for PLAYORA's own art. |
 | Licence | Per master: the owner's recorded decision for this use, with its date and words. |
 | Focal point | Per master: `x`, `y` in percent, the subject's centre, kept inside every crop cut from it. |
-| Grade | `o7` for publisher art (below). `asset-3` only for Mobile Legends' existing files. |
+| Grade | `o7` for publisher art (below). `asset-3` was Mobile Legends' generated picture until card #476; no record uses it now. |
 | Exports | The ones the game uses, from the list below. |
 
 **Content rule.** No export may carry words, logos, wordmarks, age ratings,
@@ -64,10 +65,9 @@ Masters per aperture (owner decision O8, 8 December 2026):
 - **Share card (1200 × 630): none.** The share image is brand-only (#456,
   card 01); no game art goes into it.
 - Heights from a ratio may round by one pixel (1920 × 823 halves to 412).
-- **Thumbnails.** Mobile Legends' thumbnail is asset 3's own crop, with its
-  emblem. Every other game's thumbnail is a plain 16:9 crop of its landscape
-  master around the focal point, with no emblem. Matching asset 3's emblem
-  treatment for other games needs an owner decision first.
+- **Thumbnails.** Every game's thumbnail, Mobile Legends' included since card
+  #476, is a plain 16:9 crop of its landscape master around the focal point,
+  with no emblem.
 - No page draws a kit portal yet. The card that adds the first `portal`
   record also wires the homepage to it, so the editor never lists a picture
   visitors cannot see.
@@ -132,7 +132,7 @@ so and the card adjusts the export.
 
 | Game | Rank images | Hero master art |
 |---|---|---|
-| Mobile Legends | O6 | Asset 3, approved 19 November 2026 |
+| Mobile Legends | O6 | Official Moonton Miya wallpaper (owner, 8 December 2026, card #476: "i want replaced both"); replaced asset 3, approved 19 November 2026 |
 | Dota 2, LoL, VALORANT, Wild Rift, WoW | O6 (owner, 8 December 2026: "you can use the each game rank image and use it it is ok, exactly like we did for mlbb"; #456 decisions comment) | Decision 2 on #375 (owner, 8 December 2026, comment 7495588796): the owner holds rights or press-kit permission for these games' art, and each picture is still approved through this kit. The masters are still to be supplied (O8). |
 
 The licence lets PLAYORA use the art; it does not approve a file. Each game

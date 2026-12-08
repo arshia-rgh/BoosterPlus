@@ -5,7 +5,15 @@
     "source": "Built-in image_gen; prompt recorded in GAME_ART_PROMPTS.md",
     "sha256": "b2f52218ca43203cecd5d1a8a658473ff96cb19e96b27fd9342432a5e15dbc48",
     "bytes": 2378437,
-    "use": "Local design review; public-release asset qualification remains open"
+    "use": "Superseded by docs/brand/playora/game-art/mobile-legends/miya-wallpaper-1920x1080.jpg (card #476, 8 December 2026); kept unchanged as history and no longer shipped"
+  },
+  {
+    "game": "mlbb",
+    "file": "../../../brand/playora/game-art/mobile-legends/miya-wallpaper-1920x1080.jpg",
+    "source": "https://akmweb.youngjoygame.com/web/gms/52ffa4191d18fd4ae07d55b6915f05efe67c93a2d0284384be732cefc74654c9.jpg",
+    "sha256": "52ffa4191d18fd4ae07d55b6915f05efe67c93a2d0284384be732cefc74654c9",
+    "bytes": 379716,
+    "use": "Official Moonton artwork (card #476): Miya desktop wallpaper from the hero page's Wallpaper gallery on mobilelegends.com, downloaded 8 December 2026; owner approved replacing the generated picture with official art (8 December 2026); public-release asset qualification remains open, as for the other publisher art"
   },
   {
     "game": "wow",
