@@ -69,13 +69,18 @@ export async function loadAllGames() {
   return listing;
 }
 const games = createContext<Map<string, Promise<Release>> | null>(null);
+/** `homeView` marks the home loader's read of a `?game=` stage, which the
+ * API counts per game per day (card #466). It carries no visitor data. It
+ * applies only without `context`: the per-request cache is keyed by slug. */
 export function loadGame(
   slug: string | undefined,
   context?: Readonly<RouterContextProvider>,
+  homeView = false,
 ) {
   if (!slug || !/^[a-z][a-z0-9-]{0,79}$/.test(slug)) return failure(404);
   const path = "games/" + encodeURIComponent(slug);
-  if (!context) return read(path, releaseSchema);
+  if (!context)
+    return read(homeView ? path + "?from=home" : path, releaseSchema);
   let cache = context.get(games);
   if (!cache) {
     cache = new Map();
