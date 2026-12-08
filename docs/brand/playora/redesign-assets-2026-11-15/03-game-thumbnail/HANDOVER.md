@@ -81,3 +81,11 @@ Produced 19 November 2026 by a Claude Code side session using the owner's Krea a
    - The hue check on the master found 0% violet or magenta.
    - Red appears only as the red team's base, which the owner direction asked for.
    - There are no characters, faces, hands, creatures, UI, minimap or logo.
+
+## Superseded, 8 December 2026 (card #476)
+
+The owner replaced this picture: "i want replaced both" (8 December 2026, relayed by the coordinator session; it supersedes the 19 November approval above). The shipped thumbnails (`frontend/public/artwork/game-thumbs/mlbb-thumb-*`) and hub banners (`frontend/app/catalog/banners/mlbb-banner-*`) are now cut from the official Moonton Miya wallpaper `docs/brand/playora/game-art/mobile-legends/miya-wallpaper-1920x1080.jpg`, recorded in `docs/redesign/ASSETS.md` and `docs/redesign/design/assets/game-art-manifest.json`.
+
+The crops, grade (O7) and encoder settings are in `docs/brand/playora/game-art/mobile-legends/HANDOVER.md`.
+
+The generated master and drafts in this folder stay unchanged as history and are no longer shipped.

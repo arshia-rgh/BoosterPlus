@@ -1,19 +1,19 @@
 [
   {
     "file": "game-mlbb-640.jpg",
-    "source": "docs/redesign/design/assets/game-mlbb.png",
-    "source_sha256": "b2f52218ca43203cecd5d1a8a658473ff96cb19e96b27fd9342432a5e15dbc48",
-    "sha256": "255c2160af8dbbf6af3d0a03eeef53e73cb1fce7dfc5ecc41ffc4e8eb95fdf0a",
-    "bytes": 78875,
-    "use": "Local design review; public-release asset qualification remains open"
+    "source": "docs/brand/playora/game-art/mobile-legends/miya-wallpaper-1920x1080.jpg",
+    "source_sha256": "52ffa4191d18fd4ae07d55b6915f05efe67c93a2d0284384be732cefc74654c9",
+    "sha256": "c9122dd25d967aeeb7edc2e843c573193732509d2b332fe4d666a439830eeb95",
+    "bytes": 53574,
+    "use": "Official Moonton artwork (card #476): Miya desktop wallpaper from the hero page's Wallpaper gallery on mobilelegends.com, downloaded 8 December 2026; owner approved replacing the generated picture with official art (8 December 2026); public-release asset qualification remains open, as for the other publisher art"
   },
   {
     "file": "game-mlbb-1536.jpg",
-    "source": "docs/redesign/design/assets/game-mlbb.png",
-    "source_sha256": "b2f52218ca43203cecd5d1a8a658473ff96cb19e96b27fd9342432a5e15dbc48",
-    "sha256": "b3a183b0031e2fc068012f864276284ce8db97fe4167acaab86970b7731aab02",
-    "bytes": 382748,
-    "use": "Local design review; public-release asset qualification remains open"
+    "source": "docs/brand/playora/game-art/mobile-legends/miya-wallpaper-1920x1080.jpg",
+    "source_sha256": "52ffa4191d18fd4ae07d55b6915f05efe67c93a2d0284384be732cefc74654c9",
+    "sha256": "7d6e860af28c9b0ab76c3f6794ce7fb21f2c6f6e9352f472c4f2ba16214ea6b1",
+    "bytes": 195402,
+    "use": "Official Moonton artwork (card #476): Miya desktop wallpaper from the hero page's Wallpaper gallery on mobilelegends.com, downloaded 8 December 2026; owner approved replacing the generated picture with official art (8 December 2026); public-release asset qualification remains open, as for the other publisher art"
   },
   {
     "file": "game-wow-640.jpg",

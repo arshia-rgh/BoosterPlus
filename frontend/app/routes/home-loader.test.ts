@@ -52,7 +52,12 @@ it("cuts the lead game's climb on the server for the hero (BT-05)", async () => 
   reads.loadAllGames.mockResolvedValue({ next: "", games: [game(true)] });
   reads.loadGame.mockResolvedValue(release);
   const data = await loader(at());
-  expect(reads.loadGame).toHaveBeenCalledWith("mobile-legends");
+  // No `?game=`: the lead game's read is not counted (card #466).
+  expect(reads.loadGame).toHaveBeenCalledWith(
+    "mobile-legends",
+    undefined,
+    false,
+  );
   expect(data.heroClimb?.service.fields).toHaveLength(4);
   expect(data.heroClimb?.priced).toBe(false);
 });
@@ -92,7 +97,8 @@ it("stages the game named by ?game=, else the lead game, and reads its release i
   const picked = await loader(at("?game=wild-rift"));
   // One release read per switch (FINAL-r2 §2.1).
   expect(reads.loadGame).toHaveBeenCalledTimes(1);
-  expect(reads.loadGame).toHaveBeenCalledWith("wild-rift");
+  // A valid `?game=` marks the read for the server's count (card #466).
+  expect(reads.loadGame).toHaveBeenCalledWith("wild-rift", undefined, true);
   expect(picked.homeGame).toEqual({
     slug: "wild-rift",
     services: ["shop", "accounts", "news"],
@@ -114,5 +120,10 @@ it("stages the game named by ?game=, else the lead game, and reads its release i
   expect((await loader(at("?game=unknown"))).homeGame?.slug).toBe(
     "mobile-legends",
   );
-  expect(reads.loadGame).toHaveBeenCalledWith("mobile-legends");
+  // An unknown `?game=` stages the lead game uncounted (card #466).
+  expect(reads.loadGame).toHaveBeenCalledWith(
+    "mobile-legends",
+    undefined,
+    false,
+  );
 });
