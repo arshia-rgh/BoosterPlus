@@ -43,10 +43,9 @@ const offerService = {
  * Featured offers (04 §2.3, R-035): up to four of the live game's
  * published, active offers. No badge (the section names them), champagne
  * only on the price, "N remaining" and "Ends in …" in mono from the API, the
- * "Not reserved" note once under the row, no shine. Nothing renders while loading, on failure or when no
- * offer is active (§1.3 principle 7). The home page passes no `fallback`
- * (08 unslop review): the header, hero rows and story already link every
- * service, so an absent offer leaves no section behind.
+ * "Not reserved" note once under the row, no shine. While loading, on
+ * failure or when no offer is active, the `fallback` renders: on the home,
+ * the game's real catalog items (card #384), or nothing (§1.3 principle 7).
  */
 export function HomeFeatured({
   slug,
@@ -86,7 +85,9 @@ export function HomeFeatured({
         item.remaining !== 0,
     )
     .slice(0, 4);
-  if (!offers.length) return resource.loading ? null : fallback;
+  // Card #384: the fallback (the game's real catalog items) also stands
+  // while the offers load, so the first HTML has prices in it.
+  if (!offers.length) return fallback;
   return (
     <section className="home-section" aria-labelledby="home-featured">
       <div className="wrap">
@@ -102,7 +103,7 @@ export function HomeFeatured({
             <Icon name="arrow-right" directional size="sm" />
           </Link>
         </div>
-        <ul className="home-offer-grid plate-grid">
+        <ul className="home-offer-grid plate-grid home-prices-grid">
           {offers.map((offer) => {
             const left = offer.ends_at ? relativeEnd(offer.ends_at, now) : null;
             return (

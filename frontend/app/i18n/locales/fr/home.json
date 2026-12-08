@@ -111,5 +111,22 @@
     "openShop": "Ouvrir la boutique",
     "browseAccounts": "Parcourir les comptes",
     "readNews": "Lire les actualités"
+  },
+  "prices": {
+    "title": "Prix {{game}}"
+  },
+  "promises": {
+    "label": "Nos engagements",
+    "refundTitle": "Remboursement intégral",
+    "refund": "Si nous ne respectons pas un livrable ou une condition convenus de votre commande, vous récupérez 100 % de son montant d’achat. Un travail partiel ne réduit pas ce montant.",
+    "damageTitle": "Dommages au compte",
+    "damage": "Si notre équipe endommage votre compte en fournissant un service, nous versons une indemnisation financière équitable pour le préjudice vérifié, en plus de tout remboursement.",
+    "disputesTitle": "Litiges et recours",
+    "disputes": "Vous pouvez normalement signaler un problème pendant {{days}} jours après la fin d’une commande de boost ou de boutique, et demander un second examen de toute décision."
+  },
+  "closing": {
+    "title": "Commencer avec {{game}}",
+    "allGames": "Plus de jeux sur PLAYORA",
+    "browseBoosts": "Parcourir les boosts"
   }
 }

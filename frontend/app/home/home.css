@@ -799,8 +799,8 @@
 
   /* Sections (P-6): after the hero, full-bleed bands alternate sunken and
      canvas, starting sunken. They are counted from what renders, so an
-     absent section recomputes the order; the last band (questions) is
-     always canvas, so the footer's top rule reads. */
+     absent section recomputes the order; the last band (the closing band,
+     card #384) is always canvas, so the footer's top rule reads. */
   .home-section {
     padding-block: var(--space-12);
   }
@@ -810,6 +810,11 @@
   }
   .home-page > .home-section:last-child {
     background: var(--canvas);
+  }
+  /* Card #384: where the closing band falls on a sunken turn, the band
+     before it is canvas too; a hairline keeps the two apart. */
+  :where(.home-page) > .home-closing-band:nth-child(odd of .home-section) {
+    border-block-start: 1px solid var(--line);
   }
   @media (min-width: 768px) {
     .home-section {
@@ -860,6 +865,97 @@
     flex-wrap: wrap;
     gap: var(--space-1) var(--space-6);
   }
+  /* Card #384: the three published promises, at the top of the panel. */
+  .home-promises {
+    display: grid;
+    gap: var(--space-4);
+    margin: 0 0 var(--space-4);
+    padding: 0 0 var(--space-4);
+    border-block-end: 1px solid var(--line);
+    list-style: none;
+  }
+  .home-promises p {
+    margin: var(--space-1) 0 0;
+    color: var(--text-muted);
+  }
+  /* Each promise title heads its sentence; the payment note under the rule
+     reads at the sentences' weight. */
+  .home-promises .standalone-link {
+    font-weight: 600;
+  }
+  .home-promises ~ p:not(.home-payment-links) {
+    color: var(--text-muted);
+  }
+  @media (min-width: 1024px) {
+    .home-buying {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--space-6);
+      align-items: start;
+    }
+    .home-buying > h2 {
+      grid-column: 1 / -1;
+    }
+    .home-buying > .home-steps {
+      grid-column: 1 / span 6;
+    }
+    .home-buying > .home-payment {
+      grid-column: 7 / span 6;
+      margin-block-start: 0;
+    }
+    /* Opened up beside the taller panel. */
+    .home-buying > .home-steps li {
+      padding-block-end: var(--space-10);
+    }
+  }
+
+  /* Card #384: catalog cards carry the price in champagne, as every other
+     price card does (DESIGN §6.8); never animated. */
+  /* The money slot keeps the card's rhythm between price and meta. */
+  .home-offer-money {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .home-offer :is(.package-tile-prices, .shop-published-price) {
+    display: grid;
+    gap: var(--space-1);
+  }
+  .home-offer :is(.package-tile-prices, .shop-published-price) strong {
+    color: var(--money);
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  /* Owner, 8 December 2026: phones show the first two price cards, curated
+     or catalog (the same slot). */
+  @media (width < 768px) {
+    .home-prices-grid > li:nth-child(n + 3) {
+      display: none;
+    }
+  }
+  .home-offer :is(.immersive-meta, .shop-published-price small) {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+
+  /* Card #384: the last band hands the visitor on. */
+  .home-closing {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-6);
+  }
+  .home-section .home-closing h2 {
+    margin: 0;
+  }
+  .home-closing-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin: 0;
+  }
 
   /* Sell your account: text only (R-001, no painting). */
   .home-sell {
@@ -879,6 +975,22 @@
   .home-sell-steps li::marker {
     color: var(--text-subtle);
     font-variant-numeric: tabular-nums;
+  }
+  /* Card #384: at 1440 the steps take the second half, not empty space. */
+  @media (min-width: 1024px) {
+    .home-sell {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--space-6);
+      align-items: start;
+    }
+    .home-sell > :not(.home-sell-steps) {
+      grid-column: 1 / span 5;
+    }
+    .home-sell > .home-sell-steps {
+      grid-column: 7 / span 6;
+      grid-row: 1 / span 2;
+      margin: 0;
+    }
   }
 
   /* Reviews: three static cards. */

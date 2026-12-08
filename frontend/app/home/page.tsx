@@ -17,6 +17,7 @@ import { Disclosure } from "../ui/primitives/disclosure";
 import { Icon } from "../ui/icon";
 import { HomeFeatured } from "./featured";
 import { HomeReviews } from "./reviews";
+import { HomePrices, type PricedItems } from "./prices";
 import type { HeroClimb } from "./hero-climb";
 import { activeServices, gameState, type Game } from "../catalog/game-state";
 import { homeGames, serviceState } from "./home-games";
@@ -36,6 +37,8 @@ export type HomeData = HomeContent & {
   /** The selected game (validated `?game=`, else the lead) and its active
    * services; the header reads it on `/` (card #456). */
   homeGame?: { slug: string; services: ServiceKind[] } | null;
+  /** The selected game's real catalog items for the priced band (#384). */
+  priced?: PricedItems | null;
   /** The selected tool's built files, preloaded with the first HTML. */
   toolAssets?: string[];
   defaultContent?: boolean;
@@ -217,12 +220,15 @@ export function HomePage({
       )}
 
       <section className="home-section" aria-labelledby="home-buying">
-        <div className="wrap">
+        {/* Card #384: the steps beside the payment note and the three
+            published promises, one band across the width. */}
+        <div className="wrap home-buying">
           <h2 id="home-buying">
             {t("page.howBuyingWorks", { defaultValue: "How buying works" })}
           </h2>
           <BuyingSteps />
           <div className="home-payment" data-register="ledger">
+            <HomePromises />
             <p>
               {t("page.payFromYourPLAYORAWalletTopUp", {
                 defaultValue:
@@ -244,7 +250,20 @@ export function HomePage({
       </section>
 
       {game && services.length > 0 && (
-        <HomeFeatured slug={game.slug} game={game.name} services={services} />
+        <HomeFeatured
+          slug={game.slug}
+          game={game.name}
+          services={services}
+          fallback={
+            content.priced && (
+              <HomePrices
+                slug={game.slug}
+                game={game.name}
+                items={content.priced}
+              />
+            )
+          }
+        />
       )}
 
       {accountsOpen && (
@@ -334,7 +353,140 @@ export function HomePage({
           </p>
         )}
       </section>
+      <HomeClosing game={game} services={services} />
     </main>
+  );
+}
+
+/**
+ * The three published promises (card #384), each in the words of the terms
+ * and linked to its clause. Clause anchors are the policy page's block
+ * index (`site/policy-text.tsx`) in the published terms
+ * `playora-terms-2026-11-03-wallet`; `home/promises.test.tsx` pins them.
+ */
+export const promiseLinks = {
+  refund: "/policies/refunds#policy-refunds-clause-0",
+  damage: "/policies/refunds#policy-refunds-clause-12",
+  disputes: "/policies/complaints#policy-complaints-clause-7",
+} as const;
+
+function HomePromises() {
+  const { t, formatNumber } = useI18n("home");
+  const promises = [
+    {
+      key: "refund",
+      title: t("promises.refundTitle", { defaultValue: "Full refund" }),
+      body: t("promises.refund", {
+        defaultValue:
+          "If we fail an agreed deliverable or condition of your order, you get 100% of its purchase payment back. Partial work does not reduce it.",
+      }),
+    },
+    {
+      key: "damage",
+      title: t("promises.damageTitle", { defaultValue: "Account damage" }),
+      body: t("promises.damage", {
+        defaultValue:
+          "If our team damages your account while providing a service, we pay fair monetary compensation for the verified harm, separately from any refund.",
+      }),
+    },
+    {
+      key: "disputes",
+      title: t("promises.disputesTitle", {
+        defaultValue: "Disputes and appeals",
+      }),
+      body: t("promises.disputes", {
+        defaultValue:
+          "You can normally report a problem for {{days}} days after a boost or shop order completes, and ask for a second review of any decision.",
+        // The published terms' dispute window (complaints clause 3).
+        days: formatNumber(365),
+      }),
+    },
+  ] as const;
+  return (
+    <ul
+      className="home-promises"
+      aria-label={t("promises.label", { defaultValue: "Our promises" })}
+    >
+      {promises.map((promise) => (
+        <li key={promise.key}>
+          <Link className="standalone-link" to={promiseLinks[promise.key]}>
+            {promise.title}
+          </Link>
+          <p>{promise.body}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * The page's last band (card #384): hands the visitor to the rank picker
+ * (the boosting page's ladder) or the shop, else to the games directory.
+ */
+function HomeClosing({
+  game,
+  services,
+}: {
+  game: Game | undefined;
+  services: readonly ServiceKind[];
+}) {
+  const { t } = useI18n("home");
+  const labels = {
+    boost: t("closing.browseBoosts", { defaultValue: "Browse boosts" }),
+    shop: t("tool.openShop", { defaultValue: "Open the shop" }),
+    accounts: t("tool.browseAccounts", { defaultValue: "Browse accounts" }),
+    news: t("tool.readNews", { defaultValue: "Read the news" }),
+  };
+  const open = game
+    ? (["boost", ...primaryOrder] as const).filter((service) =>
+        services.includes(service),
+      )
+    : [];
+  const [first, second] = open;
+  return (
+    <section
+      className="home-section home-closing-band"
+      aria-labelledby="home-closing"
+    >
+      <div className="wrap home-closing">
+        <h2 id="home-closing">
+          {game && first
+            ? t("closing.title", {
+                game: game.name,
+                defaultValue: "Start with {{game}}",
+              })
+            : t("closing.allGames", { defaultValue: "More games on PLAYORA" })}
+        </h2>
+        <p className="home-closing-actions">
+          {game && first ? (
+            <>
+              <Link
+                className="btn"
+                data-variant="primary"
+                to={serviceHref(game.slug, first)}
+              >
+                {/* eslint-disable-next-line security/detect-object-injection -- first is a ServiceKind. */}
+                {labels[first]}
+              </Link>
+              {second && (
+                <Link
+                  className="btn"
+                  data-variant="secondary"
+                  to={serviceHref(game.slug, second)}
+                >
+                  {/* eslint-disable-next-line security/detect-object-injection -- second is a ServiceKind. */}
+                  {labels[second]}
+                </Link>
+              )}
+            </>
+          ) : (
+            <Link className="btn" data-variant="primary" to="/games">
+              {t("page.seeAllGames", { defaultValue: "See all games" })}
+            </Link>
+          )}
+        </p>
+      </div>
+    </section>
   );
 }
 

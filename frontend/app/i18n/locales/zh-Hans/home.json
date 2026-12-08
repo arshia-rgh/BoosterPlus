@@ -109,5 +109,22 @@
     "openShop": "打开商店",
     "browseAccounts": "浏览账号",
     "readNews": "阅读资讯"
+  },
+  "prices": {
+    "title": "{{game}} 价格"
+  },
+  "promises": {
+    "label": "我们的承诺",
+    "refundTitle": "全额退款",
+    "refund": "如果我们未能完成订单中约定的交付内容或条件，你将拿回该订单 100% 的购买款项。已完成部分工作也不会减少退款。",
+    "damageTitle": "账号损害",
+    "damage": "如果我们的团队在提供服务时损害了你的账号，我们会针对经核实的损害支付公平的金钱补偿，与任何退款分开计算。",
+    "disputesTitle": "争议与申诉",
+    "disputes": "代练或商城订单完成后，你通常可在 {{days}} 天内报告问题，并可要求对任何决定进行二次审核。"
+  },
+  "closing": {
+    "title": "从 {{game}} 开始",
+    "allGames": "PLAYORA 上的更多游戏",
+    "browseBoosts": "浏览代练"
   }
 }
