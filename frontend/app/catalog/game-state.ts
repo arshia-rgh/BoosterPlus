@@ -40,8 +40,11 @@ export const isOpen = (game: Game) => {
   return state === "several" || state === "one";
 };
 
-/** An open game's active services in header order, news included as a link. */
-export function activeServices(game: Game): ServiceKind[] {
+/** A game's active services in header order, news included as a link.
+ * Callers check that the game is open where that matters. */
+export function activeServices(
+  game: Pick<Game, "capabilities">,
+): ServiceKind[] {
   return order.filter((service) =>
     (game.capabilities ?? []).some(
       (item) => item.service === service && item.state === "active",

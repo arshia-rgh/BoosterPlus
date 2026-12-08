@@ -26,7 +26,7 @@ import {
   useMatches,
 } from "../portal-router";
 import { GameDiscovery } from "./game-discovery";
-import { publicDescription } from "./game-state";
+import { activeServices, publicDescription } from "./game-state";
 import {
   capabilitiesFor,
   serviceLabel,
@@ -306,21 +306,17 @@ function sectionTitle(
   return game;
 }
 
-const barServices: { kind: ServiceKind; label: string }[] = [
-  { kind: "boost", label: "Boosting" },
-  { kind: "shop", label: "Shop" },
-  { kind: "accounts", label: "Accounts" },
-  { kind: "news", label: "News" },
-];
-
 /**
- * Game bar (DESIGN §7.3): sticky under the header on game sub-pages. Off
- * services are absent; paused ones show disabled with their reason.
+ * Game bar (DESIGN §7.3): sticky under the header on game sub-pages. Only
+ * active services are listed (card #459, owner O9): paused and off ones are
+ * absent, and the hub's own state line says what is paused.
  */
 export function GameBar({ release }: { release: Release }) {
   const { t } = useI18n("catalog");
   const { pathname, search } = useLocation();
-  const capabilities = capabilitiesFor(release, t);
+  // The header's per-service rule (#370): paused and off are absent. Unlike
+  // the header, the bar has no open-game check, so News alone still shows.
+  const services = activeServices({ capabilities: capabilitiesFor(release) });
   const slug = release.slug;
   const current = (kind: ServiceKind | "reviews") =>
     kind === "boost"
@@ -351,6 +347,25 @@ export function GameBar({ release }: { release: Release }) {
       left: left - (scroller.clientWidth - item.offsetWidth) / 2,
     });
   }, [pathname, search]);
+  useEffect(() => {
+    // Fade the edges only while the links scroll: a short bar (often just
+    // Reviews, #459) would otherwise have its own words faded.
+    const list = bar.current?.querySelector("ul");
+    if (!list) return;
+    // > 1: a fractional list width can round scrollWidth up by one pixel.
+    const measure = () =>
+      list.toggleAttribute(
+        "data-overflow",
+        list.scrollWidth - list.clientWidth > 1,
+      );
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(list);
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
   return (
     <nav
       ref={bar}
@@ -375,45 +390,17 @@ export function GameBar({ release }: { release: Release }) {
           <span>{release.configuration.name}</span>
         </Link>
         <ul className="game-bar-links">
-          {barServices.map(({ kind }) => {
-            const label = serviceLabel(kind, t);
-            const policy = capabilities.find((item) => item.service === kind);
-            if (!policy || policy.state === "off") return null;
-            return (
-              <li key={kind}>
-                {policy.state === "active" ? (
-                  <Link
-                    className="game-bar-link"
-                    to={serviceHref(slug, kind)}
-                    aria-current={current(kind) ? "page" : undefined}
-                  >
-                    {label}
-                  </Link>
-                ) : (
-                  <span className="game-bar-link" aria-disabled="true">
-                    {t("gameCards.servicePaused", {
-                      defaultValue: "{{service}} · paused",
-                      service: label,
-                    })}
-                    <span className="visually-hidden">
-                      :{" "}
-                      {policy.authored ? (
-                        <span lang="en" dir="auto">
-                          {policy.reason}
-                        </span>
-                      ) : (
-                        policy.reason ||
-                        t("gameShell.serviceUnavailable", {
-                          defaultValue: "{{service}} isn't available right now",
-                          service: label,
-                        })
-                      )}
-                    </span>
-                  </span>
-                )}
-              </li>
-            );
-          })}
+          {services.map((kind) => (
+            <li key={kind}>
+              <Link
+                className="game-bar-link"
+                to={serviceHref(slug, kind)}
+                aria-current={current(kind) ? "page" : undefined}
+              >
+                {serviceLabel(kind, t)}
+              </Link>
+            </li>
+          ))}
           <li>
             <Link
               className="game-bar-link"
