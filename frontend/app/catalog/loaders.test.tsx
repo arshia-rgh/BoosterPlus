@@ -101,3 +101,23 @@ it("shares the release between matched loaders only for the same request", async
   await gameLoader({ params, context: new RouterContextProvider() });
   expect(fetcher).toHaveBeenCalledTimes(2);
 });
+it("marks only the home stage read with a fixed flag and no visitor data (card #466)", async () => {
+  vi.stubEnv("API_ORIGIN", "http://api.example.test:8080");
+  const fetcher = vi
+    .fn()
+    .mockResolvedValue(new Response("missing", { status: 404 }));
+  vi.stubGlobal("fetch", fetcher);
+  await expect(
+    loadGame("mobile-legends", undefined, true),
+  ).rejects.toMatchObject({ status: 404 });
+  await expect(loadGame("mobile-legends")).rejects.toMatchObject({
+    status: 404,
+  });
+  const [counted, plain] = fetcher.mock.calls.map((call) => String(call[0]));
+  expect(counted).toBe(
+    "http://api.example.test:8080/api/v1/catalog/games/mobile-legends?from=home",
+  );
+  expect(plain).toBe(
+    "http://api.example.test:8080/api/v1/catalog/games/mobile-legends",
+  );
+});

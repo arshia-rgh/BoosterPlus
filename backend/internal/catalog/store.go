@@ -27,10 +27,13 @@ func (e *Invalid) Error() string { return "catalog validation failed" }
 type Store struct {
 	client *ent.Client
 	auth   *identity.Service
+	views  homeViewGate
 }
 
 // New constructs the catalog without running schema migrations or seed jobs.
-func New(client *ent.Client, auth *identity.Service) *Store { return &Store{client, auth} }
+func New(client *ent.Client, auth *identity.Service) *Store {
+	return &Store{client: client, auth: auth}
+}
 
 // Draft includes publication state separately from editable public configuration.
 type Draft struct {
