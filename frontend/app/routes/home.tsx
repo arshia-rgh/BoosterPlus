@@ -61,14 +61,15 @@ export async function loader({ request }: { request: Request }) {
   // the lead game. Its release is read in every state, then cut down on the
   // server: the priced climb (BT-05, R-032) only while boosting is active,
   // else a tool view with no price in it.
-  const game = selectedHomeGame(
-    catalog,
-    new URL(request.url).searchParams.get("game"),
-  );
+  const key = new URL(request.url).searchParams.get("game");
+  const game = selectedHomeGame(catalog, key);
   const boost = game ? serviceState(game, "boost") : "off";
   const shop = game ? serviceState(game, "shop") : "off";
   const [release, products] = await Promise.all([
-    game ? loadGame(game.slug).catch(() => null) : null,
+    // Card #466: only a valid `?game=` is counted, on the server.
+    game
+      ? loadGame(game.slug, undefined, key === game.slug).catch(() => null)
+      : null,
     // Card #384: the priced band's shop items, read only while it is open.
     game && shop === "active" ? firstShopPage(request, game.slug) : [],
     // The selected tool (or the shared greyed frame) renders in the first

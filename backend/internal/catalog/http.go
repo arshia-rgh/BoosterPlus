@@ -164,6 +164,12 @@ func (s *Store) published(w http.ResponseWriter, r *http.Request, _ *identity.Pr
 	if err != nil {
 		return err
 	}
+	// The home loader marks its read with a fixed flag (card #466); hubs and
+	// the configurator read the same game without it. A failed count never
+	// fails the page.
+	if r.URL.Query().Get("from") == "home" {
+		_ = s.CountHomeView(r.Context(), result.Slug, HomeViewCeiling) //nolint:errcheck // best-effort rough count; catalog has no logger and the page must not fail on it
+	}
 	w.Header().Set("Cache-Control", "no-store")
 	return write(w, http.StatusOK, PublicView(set, result))
 }
