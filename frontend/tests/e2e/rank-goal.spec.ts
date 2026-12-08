@@ -808,7 +808,9 @@ for (const width of [390, 1440]) {
             "section",
             { key: label, className: "fixed-rank" },
             createElement(RankEmblem, {
+              slug: "mobile-legends",
               source: rankArtwork("mobile-legends", label),
+              name: label,
             }),
             createElement("strong", null, label),
           ),

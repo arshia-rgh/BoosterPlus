@@ -2126,6 +2126,88 @@
         ]
       }
     },
+    "/api/v1/admin/catalog/games/{id}/art": {
+      "post": {
+        "operationId": "approveCatalogGameArt",
+        "summary": "approveCatalogGameArt",
+        "description": "Sets art_approved (card #374) at once, without a publish, and records the old and new value in the staff audit. Requires one recent verification factor, like publish. The game shows its kit art only while it is true.",
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful catalog response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogDraft"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Revision changed or availability conflicts; reload the current catalog.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogProblem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Configuration/request validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogProblem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected; stable public error code. No secrets are returned.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogChange"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/admin/catalog/games/{id}/position": {
       "post": {
         "operationId": "positionCatalogGame",
@@ -34246,6 +34328,10 @@
             "minimum": 1,
             "maximum": 999
           },
+          "art_approved": {
+            "type": "boolean",
+            "description": "Staff-set game art approval (#374). It changes at once, without a publish."
+          },
           "configuration": {
             "$ref": "#/components/schemas/CatalogConfiguration"
           }
@@ -34259,7 +34345,8 @@
           "archived",
           "current_release",
           "display_order",
-          "configuration"
+          "configuration",
+          "art_approved"
         ]
       },
       "CatalogListing": {
@@ -34336,6 +34423,10 @@
             "maximum": 999,
             "description": "Owner-set position: lower first, ties by slug. The listing itself stays in slug order, so the after= cursor never skips or repeats a game."
           },
+          "art_approved": {
+            "type": "boolean",
+            "description": "Card #374: the game's kit art (thumbnail, hub banner, homepage portal) shows only while this is true."
+          },
           "hero_layout": {
             "$ref": "#/components/schemas/CatalogHeroLayout"
           }
@@ -34352,7 +34443,8 @@
           "archived",
           "revision",
           "capabilities",
-          "display_order"
+          "display_order",
+          "art_approved"
         ]
       },
       "CatalogRelease": {
@@ -34373,6 +34465,10 @@
           },
           "paused": {
             "type": "boolean"
+          },
+          "art_approved": {
+            "type": "boolean",
+            "description": "Card #374: live game state, like paused. Omitted when false."
           },
           "created_at": {
             "type": "string",
@@ -34407,6 +34503,10 @@
             "minimum": 1,
             "maximum": 999,
             "description": "Read only by the position action, which takes effect at once without a publish."
+          },
+          "art_approved": {
+            "type": "boolean",
+            "description": "Read only by the \"art\" action, which requires it."
           }
         },
         "required": ["revision", "configuration"]
@@ -44045,6 +44145,23 @@
           },
           "redirect": {
             "type": "boolean"
+          },
+          "asset_focus": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "x": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "y": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              }
+            },
+            "required": ["x", "y"]
           }
         },
         "required": [
@@ -44070,7 +44187,7 @@
           },
           "next": {
             "type": "string",
-            "maxLength": 36
+            "maxLength": 160
           }
         },
         "required": ["items", "next"]
@@ -47068,6 +47185,10 @@
           },
           "paused": {
             "type": "boolean"
+          },
+          "art_approved": {
+            "type": "boolean",
+            "description": "Card #374: the game's kit art shows only while this is true. Omitted when false."
           },
           "created_at": {
             "type": "string",

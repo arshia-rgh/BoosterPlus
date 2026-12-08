@@ -52,7 +52,7 @@
   /* Sprite emblems inside a stage poster keep their own sizing (the
      stage's poster rule covers photographic posters). */
   .stage-poster .rank-goal-emblem img {
-    inline-size: 1000%;
+    inline-size: auto;
     block-size: 100%;
     object-fit: fill;
   }

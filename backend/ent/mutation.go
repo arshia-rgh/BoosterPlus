@@ -32099,6 +32099,7 @@ type GameMutation struct {
 	current_release  *string
 	display_order    *int
 	adddisplay_order *int
+	art_approved     *bool
 	created_at       *time.Time
 	clearedFields    map[string]struct{}
 	done             bool
@@ -32574,6 +32575,42 @@ func (m *GameMutation) ResetDisplayOrder() {
 	m.adddisplay_order = nil
 }
 
+// SetArtApproved sets the "art_approved" field.
+func (m *GameMutation) SetArtApproved(b bool) {
+	m.art_approved = &b
+}
+
+// ArtApproved returns the value of the "art_approved" field in the mutation.
+func (m *GameMutation) ArtApproved() (r bool, exists bool) {
+	v := m.art_approved
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldArtApproved returns the old "art_approved" field's value of the Game entity.
+// If the Game object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GameMutation) OldArtApproved(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldArtApproved is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldArtApproved requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldArtApproved: %w", err)
+	}
+	return oldValue.ArtApproved, nil
+}
+
+// ResetArtApproved resets all changes to the "art_approved" field.
+func (m *GameMutation) ResetArtApproved() {
+	m.art_approved = nil
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (m *GameMutation) SetCreatedAt(t time.Time) {
 	m.created_at = &t
@@ -32644,7 +32681,7 @@ func (m *GameMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *GameMutation) Fields() []string {
-	fields := make([]string, 0, 10)
+	fields := make([]string, 0, 11)
 	if m.slug != nil {
 		fields = append(fields, game.FieldSlug)
 	}
@@ -32671,6 +32708,9 @@ func (m *GameMutation) Fields() []string {
 	}
 	if m.display_order != nil {
 		fields = append(fields, game.FieldDisplayOrder)
+	}
+	if m.art_approved != nil {
+		fields = append(fields, game.FieldArtApproved)
 	}
 	if m.created_at != nil {
 		fields = append(fields, game.FieldCreatedAt)
@@ -32701,6 +32741,8 @@ func (m *GameMutation) Field(name string) (ent.Value, bool) {
 		return m.CurrentRelease()
 	case game.FieldDisplayOrder:
 		return m.DisplayOrder()
+	case game.FieldArtApproved:
+		return m.ArtApproved()
 	case game.FieldCreatedAt:
 		return m.CreatedAt()
 	}
@@ -32730,6 +32772,8 @@ func (m *GameMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldCurrentRelease(ctx)
 	case game.FieldDisplayOrder:
 		return m.OldDisplayOrder(ctx)
+	case game.FieldArtApproved:
+		return m.OldArtApproved(ctx)
 	case game.FieldCreatedAt:
 		return m.OldCreatedAt(ctx)
 	}
@@ -32803,6 +32847,13 @@ func (m *GameMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDisplayOrder(v)
+		return nil
+	case game.FieldArtApproved:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetArtApproved(v)
 		return nil
 	case game.FieldCreatedAt:
 		v, ok := value.(time.Time)
@@ -32913,6 +32964,9 @@ func (m *GameMutation) ResetField(name string) error {
 		return nil
 	case game.FieldDisplayOrder:
 		m.ResetDisplayOrder()
+		return nil
+	case game.FieldArtApproved:
+		m.ResetArtApproved()
 		return nil
 	case game.FieldCreatedAt:
 		m.ResetCreatedAt()

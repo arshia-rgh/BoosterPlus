@@ -629,6 +629,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/catalog/games/{id}/art": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * approveCatalogGameArt
+     * @description Sets art_approved (card #374) at once, without a publish, and records the old and new value in the staff audit. Requires one recent verification factor, like publish. The game shows its kit art only while it is true.
+     */
+    post: operations["approveCatalogGameArt"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/catalog/games/{id}/position": {
     parameters: {
       query?: never;
@@ -8013,6 +8033,8 @@ export interface components {
       archived: boolean;
       current_release: string;
       display_order: number;
+      /** @description Staff-set game art approval (#374). It changes at once, without a publish. */
+      art_approved: boolean;
       configuration: components["schemas"]["CatalogConfiguration"];
     };
     CatalogListing: {
@@ -8036,6 +8058,8 @@ export interface components {
       live_capabilities?: components["schemas"]["CatalogCapabilityPolicy"][];
       /** @description Owner-set position: lower first, ties by slug. The listing itself stays in slug order, so the after= cursor never skips or repeats a game. */
       display_order: number;
+      /** @description Card #374: the game's kit art (thumbnail, hub banner, homepage portal) shows only while this is true. */
+      art_approved: boolean;
       hero_layout?: components["schemas"]["CatalogHeroLayout"];
     };
     CatalogRelease: {
@@ -8044,6 +8068,8 @@ export interface components {
       slug: string;
       version: number;
       paused: boolean;
+      /** @description Card #374: live game state, like paused. Omitted when false. */
+      art_approved?: boolean;
       /** Format: date-time */
       created_at: string;
       configuration: components["schemas"]["CatalogConfiguration"];
@@ -8053,6 +8079,8 @@ export interface components {
       configuration: components["schemas"]["CatalogConfiguration"];
       /** @description Read only by the position action, which takes effect at once without a publish. */
       display_order?: number;
+      /** @description Read only by the "art" action, which requires it. */
+      art_approved?: boolean;
     };
     CatalogCreate: {
       slug: string;
@@ -10810,6 +10838,10 @@ export interface components {
       /** Format: date-time */
       updated_at: string;
       redirect: boolean;
+      asset_focus?: {
+        x: number;
+        y: number;
+      };
     };
     ArticlePublicPage: {
       items: components["schemas"]["ArticlePublic"][];
@@ -11593,6 +11625,8 @@ export interface components {
       slug: string;
       version: number;
       paused: boolean;
+      /** @description Card #374: the game's kit art shows only while this is true. Omitted when false. */
+      art_approved?: boolean;
       /** Format: date-time */
       created_at: string;
       configuration: components["schemas"]["CatalogConfiguration"];
@@ -14156,6 +14190,61 @@ export interface operations {
     };
   };
   pauseCatalogDraft: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CatalogChange"];
+      };
+    };
+    responses: {
+      /** @description Successful catalog response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CatalogDraft"];
+        };
+      };
+      /** @description Revision changed or availability conflicts; reload the current catalog. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CatalogProblem"];
+        };
+      };
+      /** @description Configuration/request validation failed. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CatalogProblem"];
+        };
+      };
+      /** @description Request rejected; stable public error code. No secrets are returned. */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  approveCatalogGameArt: {
     parameters: {
       query?: never;
       header: {

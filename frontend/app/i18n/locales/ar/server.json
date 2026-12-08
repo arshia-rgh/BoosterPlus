@@ -440,6 +440,7 @@
     "secureMessageLength": "اكتب رسالة من 1 إلى 4,000 حرف. استخدم المسار الآمن لبيانات الاعتماد عند مشاركة الأسرار.",
     "reasonLength": "اكتب سببًا لا يتجاوز 2,000 حرف.",
     "detailedMessageLength": "اكتب ما لا يقل عن 10 أحرف وما لا يزيد على 4,000 حرف.",
-    "catalogDisplayOrderRange": "استخدم عددًا صحيحًا من 1 إلى 999."
+    "catalogDisplayOrderRange": "استخدم عددًا صحيحًا من 1 إلى 999.",
+    "catalogArtApprovedRequired": "حدّد ما إذا كانت صور اللعبة معتمدة."
   }
 }

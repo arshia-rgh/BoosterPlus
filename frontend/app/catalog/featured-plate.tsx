@@ -4,7 +4,7 @@ import { useI18n } from "../i18n/provider";
 import type { Translator } from "../i18n/runtime";
 import { PlateAmount, PlateName, TilePlate } from "../ui/tile-plate";
 import type { DiscoveryView } from "./public-discovery";
-import { RankEmblem, rankArtwork } from "./rank-emblem";
+import { RankEmblem, plainRank, rankArtwork } from "./rank-emblem";
 
 type Offer = DiscoveryView["promotions"][number];
 
@@ -34,13 +34,25 @@ export function FeaturedPlate({ offer, slug }: { offer: Offer; slug: string }) {
   )
     return <ShopPlate title={offer.title} regions={[]} unavailable={false} />;
   const route = offer.rank_route;
+  // A featured pair fits only its own two names: the offer carries no rank
+  // set, and featured plates never sit beside the boosting-list plates.
   if (offer.target === "package" && route)
     return (
       <TilePlate>
         <span className="plate-ranks">
-          <RankEmblem source={rankArtwork(slug, route.from.label)} />
+          <RankEmblem
+            slug={slug}
+            source={rankArtwork(slug, route.from.label)}
+            name={route.from.label}
+            fit={[route.to.label]}
+          />
           <Icon name="arrow-right" directional />
-          <RankEmblem source={rankArtwork(slug, route.to.label)} />
+          <RankEmblem
+            slug={slug}
+            source={rankArtwork(slug, route.to.label)}
+            name={route.to.label}
+            fit={[route.from.label]}
+          />
         </span>
         <span className="plate-ranks-label">
           {t("public.rankPair", {
@@ -65,7 +77,7 @@ export function FeaturedPlate({ offer, slug }: { offer: Offer; slug: string }) {
     return (
       <TilePlate>
         <span className="plate-account">
-          <RankEmblem source={emblem} />
+          <RankEmblem slug={slug} source={emblem} name={plainRank(rank)} />
           {skins !== undefined && (
             <span className="plate-account-count">
               <PlateAmount

@@ -266,6 +266,7 @@
   }
   .catalog-position p {
     font-size: var(--fs-small);
+    max-inline-size: 65ch;
   }
   /* Numeric inputs are about 12ch wide (DESIGN §6.3, R-081). */
   .catalog-position input {

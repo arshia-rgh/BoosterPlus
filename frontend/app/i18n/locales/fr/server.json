@@ -440,6 +440,7 @@
     "secureMessageLength": "Rédigez un message de 1 à 4 000 caractères. Pour les secrets, utilisez le parcours sécurisé des identifiants.",
     "reasonLength": "Indiquez un motif de 2 000 caractères maximum.",
     "detailedMessageLength": "Rédigez entre 10 et 4 000 caractères.",
-    "catalogDisplayOrderRange": "Utilisez un nombre entier de 1 à 999."
+    "catalogDisplayOrderRange": "Utilisez un nombre entier de 1 à 999.",
+    "catalogArtApprovedRequired": "Indiquez si les visuels du jeu sont approuvés."
   }
 }

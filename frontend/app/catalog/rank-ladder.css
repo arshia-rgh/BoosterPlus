@@ -490,6 +490,14 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* A chosen typographic stop: the endpoint's own mark replaces its ring
+     on the track, and a filled From / To row reads as filled (§6.11). */
+  .rank-ladder-emblem[data-ring] :where(.rank-goal-emblem-name circle) {
+    stroke: transparent;
+  }
+  .rank-ladder-row .rank-goal-emblem-name circle {
+    stroke: var(--line-control);
+  }
   /* R-059: an unchosen side shows a neutral circle, never a rank. */
   .rank-ladder-row-empty {
     inline-size: 40px;

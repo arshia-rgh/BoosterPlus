@@ -167,9 +167,11 @@
     overflow-x: auto;
     list-style: none;
     scrollbar-width: none;
-    /* Edge fade hints that more links scroll in (phones). */
-    /* 32 px: wide enough that a clipped link reads as "more", not as a
-       broken word beside the game name (07 review R9). */
+  }
+  /* Edge fade hints that more links scroll in (phones), set only while they
+     overflow. 32 px: wide enough that a clipped link reads as "more", not as
+     a broken word beside the game name (07 review R9). */
+  .game-bar-links[data-overflow] {
     mask-image: linear-gradient(
       to right,
       transparent,
@@ -208,19 +210,13 @@
   .game-bar-game[aria-current="page"]::after {
     inset-inline: 0;
   }
-  .game-bar-link[aria-disabled="true"] {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
   @media (hover: hover) {
-    /* stylelint-disable playora/selector-element-outside-base -- predates the M13 lint; flatten with this family */
-    a.game-bar-link:hover {
+    .game-bar-link:hover {
       color: var(--text);
     }
-    /* stylelint-enable playora/selector-element-outside-base */
   }
   @media (min-width: 768px) {
-    .game-bar-links {
+    .game-bar-links[data-overflow] {
       mask-image: none;
     }
   }

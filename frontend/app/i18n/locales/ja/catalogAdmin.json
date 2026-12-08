@@ -120,7 +120,21 @@
     "homeAfterPublish": "公開後：{{state}}",
     "positionInvalid": "1〜999の整数を入力してください。",
     "positionNeedsSavedDraft": "表示順を変更するには、先に下書きの変更を保存するか破棄してください。",
-    "positionSaved": "表示順を保存しました。ホームページに今すぐ反映されます。"
+    "positionSaved": "表示順を保存しました。ホームページに今すぐ反映されます。",
+    "gameArt": "ゲームのアート",
+    "artApproved": "承認済み：ゲームの公開中は、ファイルがある場所で訪問者にこのゲームのアートが表示されます。",
+    "artNotApproved": "未承認：このゲームのアートは訪問者に表示されません。",
+    "artFiles": "このビルドのアートファイル：{{files}}。",
+    "artNoFiles": "このビルドにはこのゲームのアートファイルがありません。ファイルが追加されると承認できるようになります。",
+    "artThumbnail": "サムネイル",
+    "artBanner": "ゲームページのバナー",
+    "artPortal": "ホームページの画像",
+    "artNeedsSavedDraft": "アートの承認を変更する前に、下書きの変更を保存するか破棄してください。",
+    "approveArt": "アートを承認",
+    "withdrawArt": "アートの承認を取り消す",
+    "artKitOnly": "「{{section}}」のアートワークは別物で、ゲームアートとして表示されることはありません。",
+    "artApprovedSaved": "アートを承認しました。",
+    "artWithdrawnSaved": "アートの承認を取り消しました。"
   },
   "articlePromotionTarget": {
     "checkingSelectedArticle": "選択した記事を確認中…",

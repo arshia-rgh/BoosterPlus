@@ -120,7 +120,21 @@
     "homeAfterPublish": "After publish: {{state}}",
     "positionInvalid": "Enter a whole number from 1 to 999.",
     "positionNeedsSavedDraft": "Save or discard your draft changes first to change the position.",
-    "positionSaved": "Position saved. The homepage uses it now."
+    "positionSaved": "Position saved. The homepage uses it now.",
+    "gameArt": "Game art",
+    "artApproved": "Approved: while the game is live, visitors see its art wherever it has a file.",
+    "artNotApproved": "Not approved: visitors see no art for this game.",
+    "artFiles": "Art files in this build: {{files}}.",
+    "artNoFiles": "This build has no art files for this game. Approval opens once they ship.",
+    "artThumbnail": "thumbnail",
+    "artBanner": "hub banner",
+    "artPortal": "homepage picture",
+    "artNeedsSavedDraft": "Save or discard your draft changes first to change the art approval.",
+    "approveArt": "Approve art",
+    "withdrawArt": "Withdraw art approval",
+    "artKitOnly": "The artwork under {{section}} is separate: it is never shown as game art.",
+    "artApprovedSaved": "Art approved.",
+    "artWithdrawnSaved": "Art approval withdrawn."
   },
   "articlePromotionTarget": {
     "checkingSelectedArticle": "Checking selected article…",

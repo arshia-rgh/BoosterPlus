@@ -6,6 +6,8 @@ import {
   RankEmblem,
   rankArtwork,
   rankFamilies,
+  rankFamily,
+  tierName,
 } from "../../catalog/rank-emblem";
 import { MedallionSlot } from "../../catalog/medallion-slot";
 import { hasPortal, HomePortal } from "../portal";
@@ -323,8 +325,8 @@ function usePlateNod(
  * on or focus is on shows on the end being edited, with that ring and the
  * stroke neutral until it is chosen (jade means chosen). Decorative, with
  * no words: the track's radio group and labels speak the state. An invalid
- * goal turns the stroke to dashed amber. Missing art leaves the fallback
- * icon. The boxes are where the medallions mount (Full tier, A).
+ * goal turns the stroke to dashed amber. A rank without art is a
+ * typographic stop, both ends at one size (§6.11). The boxes are where the medallions mount (Full tier, A).
  */
 function HeroPair({
   slug,
@@ -348,8 +350,8 @@ function HeroPair({
   const reduced = useMotionReduced();
   usePlateFollow(pair, reduced);
   usePlateNod(pair, nod, valid, reduced);
-  const from = rankArtwork(slug, now),
-    to = rankArtwork(slug, goal);
+  const from = rankFamily(slug, now),
+    to = rankFamily(slug, goal);
   const climbed =
     from && to ? rankFamilies.indexOf(to) - rankFamilies.indexOf(from) : 1;
   return (
@@ -379,8 +381,22 @@ function HeroPair({
               ))}
             </svg>
           )}
-          <PairEnd end="now" family={from} invalid={false} />
-          <PairEnd end="goal" family={to} invalid={invalid} />
+          <PairEnd
+            end="now"
+            slug={slug}
+            name={now}
+            other={goal}
+            family={from}
+            invalid={false}
+          />
+          <PairEnd
+            end="goal"
+            slug={slug}
+            name={goal}
+            other={now}
+            family={to}
+            invalid={invalid}
+          />
         </div>
       </div>
     </div>
@@ -389,13 +405,22 @@ function HeroPair({
 
 function PairEnd({
   end,
+  slug,
+  name,
+  other,
   family,
   invalid,
 }: {
   end: "now" | "goal";
-  family: ReturnType<typeof rankArtwork>;
+  slug: string;
+  name: string;
+  /** The other end's name, so both ends share one size. */
+  other: string;
+  family: ReturnType<typeof rankFamily>;
   invalid: boolean;
 }) {
+  // A division step (Epic V → Epic IV) keeps the same picture: no fade.
+  const tier = tierName(name);
   const box = useRef<HTMLSpanElement>(null);
   const reduced = useMotionReduced();
   // A new rank fades in on the same element (--dur-hover): no new picture
@@ -417,7 +442,7 @@ function PairEnd({
       ],
       { duration: 140, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
     );
-  }, [family, reduced]);
+  }, [family, tier, reduced]);
   return (
     <span
       className="home-pair-end"
@@ -425,7 +450,12 @@ function PairEnd({
       data-invalid={invalid || undefined}
     >
       <span className="home-pair-box" ref={box}>
-        <RankEmblem source={family} />
+        <RankEmblem
+          slug={slug}
+          source={rankArtwork(slug, name)}
+          name={name}
+          fit={[other]}
+        />
         {/* P-1 (R-018): the page's two coins, Full tier only (A). */}
         {family && (
           <MedallionSlot

@@ -1,0 +1,19 @@
+{
+  "mobile-legends": {
+    "name": "mlbb",
+    "master": {
+      "file": "docs/brand/playora/redesign-assets-2026-11-15/03-game-thumbnail/masters/mlbb-thumb-master.png",
+      "width": 1920,
+      "height": 1080,
+      "source": "Asset 3: an original Krea battleground with the owner-licensed Mythical Glory emblem composited unchanged (03-game-thumbnail/HANDOVER.md)",
+      "licence": "Owner approved for thumbnails and the hub banner, 19 November 2026 (\"Approve it\")",
+      "focal": {
+        "x": 50,
+        "y": 50
+      }
+    },
+    "grade": "asset-3",
+    "thumbnail": true,
+    "banner": true
+  }
+}

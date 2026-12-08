@@ -159,6 +159,7 @@
     inset: 0;
     inline-size: 100%;
     block-size: 100%;
+    max-inline-size: none;
     max-block-size: none;
     aspect-ratio: auto;
     margin: 0;

@@ -77,7 +77,7 @@ func (s *Store) StaffList(ctx context.Context, p *identity.Principal, input Staf
 			if published, ok := live[row.ID+"/"+row.CurrentRelease]; ok {
 				liveCapabilities = Capabilities(published, row.Paused)
 			}
-			result.Games = append(result.Games, Summary{LiveCapabilities: liveCapabilities, DisplayOrder: row.DisplayOrder, HeroLayout: c.HeroLayout, Capabilities: Capabilities(c, row.Paused), IntakeEnabled: c.Intake != nil && Available(c, row.Paused, "accounts"), ID: row.ID, Slug: row.Slug, Name: c.Name, Description: c.Description, Asset: c.Asset, AssetAlt: c.AssetAlt, Paused: row.Paused, Published: row.Published, Archived: row.Archived, Revision: row.Version})
+			result.Games = append(result.Games, Summary{LiveCapabilities: liveCapabilities, DisplayOrder: row.DisplayOrder, ArtApproved: row.ArtApproved, HeroLayout: c.HeroLayout, Capabilities: Capabilities(c, row.Paused), IntakeEnabled: c.Intake != nil && Available(c, row.Paused, "accounts"), ID: row.ID, Slug: row.Slug, Name: c.Name, Description: c.Description, Asset: c.Asset, AssetAlt: c.AssetAlt, Paused: row.Paused, Published: row.Published, Archived: row.Archived, Revision: row.Version})
 		}
 		return nil
 	})

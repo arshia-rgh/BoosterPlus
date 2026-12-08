@@ -19,6 +19,7 @@ import "./admin-workspace.css";
 import { useResource } from "../orders/resource";
 import DiscoveryEditor from "./discovery-editor";
 import HeroLayoutEditor from "./hero-layout-editor";
+import { gameArtKit } from "./game-art";
 import ConfigurationImport from "./configuration-import";
 import { useEffect, useId, useRef, useState } from "react";
 import {
@@ -219,7 +220,9 @@ function Editor({
     [dirty, setDirty] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(null),
-    [status, setStatus] = useState<"" | "published" | "saved" | "position">(""),
+    [status, setStatus] = useState<
+      "" | "published" | "saved" | "position" | "art"
+    >(""),
     [preview, setPreview] = useState<{ draft: Draft; issues: Issue[] } | null>(
       null,
     ),
@@ -469,6 +472,7 @@ function Editor({
             ...(action === "position"
               ? { display_order: Number(typedPosition) }
               : {}),
+            ...(action === "art" ? { art_approved: !draft.art_approved } : {}),
           },
           draftSchema,
         );
@@ -485,8 +489,8 @@ function Editor({
           setStatus(
             action === "publish"
               ? "published"
-              : action === "position"
-                ? "position"
+              : action === "position" || action === "art"
+                ? action
                 : "saved",
           );
           onSaved();
@@ -664,7 +668,7 @@ function Editor({
                 change={choose}
               />
             </div>
-            {status && status !== "position" && (
+            {status && status !== "position" && status !== "art" && (
               <p role="status">
                 {status === "published"
                   ? t("admin.catalogPublished", {
@@ -1086,6 +1090,13 @@ function Editor({
                     </p>
                   </div>
                 </form>
+                <ArtApproval
+                  draft={draft}
+                  dirty={dirty}
+                  busy={busy}
+                  saved={status === "art"}
+                  toggle={() => void run("art")}
+                />
                 <Disclosure
                   className="catalog-disclosure catalog-maintenance"
                   summary={
@@ -1208,6 +1219,109 @@ function Editor({
     </FieldValidation>
   );
 }
+/** Card #374: the staff-set art approval. It applies at once, like the
+ * position, and shows which kit files this build has for the game. */
+function ArtApproval({
+  draft,
+  dirty,
+  busy,
+  saved,
+  toggle,
+}: {
+  draft: Draft;
+  dirty: boolean;
+  busy: boolean;
+  saved: boolean;
+  toggle: () => void;
+}) {
+  const { t, locale } = useI18n("catalogAdmin");
+  const dirtyNote = useId(),
+    filesNote = useId(),
+    block = useRef<HTMLDivElement>(null),
+    pending = useRef(false);
+  // The editor's fieldset disables this button while the request runs, which
+  // drops focus to the page: put it back when the request ends (WCAG 2.4.3).
+  // A failure moves on to its message from the editor's own effect.
+  useEffect(() => {
+    if (busy || !pending.current) return;
+    pending.current = false;
+    if (document.activeElement === document.body)
+      block.current?.querySelector("button")?.focus();
+  }, [busy]);
+  const art = gameArtKit.get(draft.slug);
+  const files = [
+    art?.thumbnail && t("admin.artThumbnail", { defaultValue: "thumbnail" }),
+    art?.banner && t("admin.artBanner", { defaultValue: "hub banner" }),
+    art?.portal && t("admin.artPortal", { defaultValue: "homepage picture" }),
+  ].filter((file): file is string => Boolean(file));
+  const approved = draft.art_approved === true;
+  // Approving a game with no files would show them, unseen, the moment a
+  // release adds them; withdrawing is always possible.
+  const blocked = dirty || (!approved && files.length === 0);
+  return (
+    <div className="catalog-position catalog-art" aria-busy={busy} ref={block}>
+      <h3>{t("admin.gameArt", { defaultValue: "Game art" })}</h3>
+      <p>
+        {approved
+          ? t("admin.artApproved", {
+              defaultValue:
+                "Approved: while the game is live, visitors see its art wherever it has a file.",
+            })
+          : t("admin.artNotApproved", {
+              defaultValue: "Not approved: visitors see no art for this game.",
+            })}
+      </p>
+      <p className="quiet" id={filesNote}>
+        {files.length
+          ? t("admin.artFiles", {
+              defaultValue: "Art files in this build: {{files}}.",
+              files: new Intl.ListFormat(locale).format(files),
+            })
+          : t("admin.artNoFiles", {
+              defaultValue:
+                "This build has no art files for this game. Approval opens once they ship.",
+            })}{" "}
+        {t("admin.artKitOnly", {
+          defaultValue:
+            "The artwork under {{section}} is separate: it is never shown as game art.",
+          section: t("admin.gameRanks", { defaultValue: "Game & ranks" }),
+        })}
+      </p>
+      {dirty && (
+        <p className="quiet" id={dirtyNote}>
+          {t("admin.artNeedsSavedDraft", {
+            defaultValue:
+              "Save or discard your draft changes first to change the art approval.",
+          })}
+        </p>
+      )}
+      <div>
+        <Action
+          variant="secondary"
+          describedBy={dirty ? dirtyNote : blocked ? filesNote : undefined}
+          disabled={blocked}
+          onClick={() => {
+            pending.current = true;
+            toggle();
+          }}
+        >
+          {approved
+            ? t("admin.withdrawArt", { defaultValue: "Withdraw art approval" })
+            : t("admin.approveArt", { defaultValue: "Approve art" })}
+        </Action>
+        <p role="status">
+          {saved &&
+            (approved
+              ? t("admin.artApprovedSaved", { defaultValue: "Art approved." })
+              : t("admin.artWithdrawnSaved", {
+                  defaultValue: "Art approval withdrawn.",
+                }))}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 /** Read-only: what visitors see now, and after a publish when the draft
  * differs (#371). The labels match the storefront's game states. */
 function HomepageCell({ game }: { game: Listing["games"][number] }) {
