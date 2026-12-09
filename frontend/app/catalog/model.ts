@@ -142,6 +142,15 @@ export const priceRuleSchema = z.object({
   from_units: z.string(),
   to_units: z.string(),
   intervals: list(z.object({ rank: z.string(), amount_minor: z.string() })),
+  bands: z
+    .array(
+      z.object({
+        from: z.number().int(),
+        to: z.number().int(),
+        point_minor: z.string(),
+      }),
+    )
+    .optional(),
   when: conditionSchema.optional(),
 });
 export const priceCaseSchema = z.object({

@@ -465,7 +465,8 @@
     "variantKey": "バリエーションキー",
     "variantName": "バリエーション名",
     "variantNumber": "バリエーション {{number}}",
-    "winRatePreference": "勝率の希望"
+    "winRatePreference": "勝率の希望",
+    "targetNumberMustBeHigher": "目標の数値は現在より高くすること"
   },
   "faqEditor": {
     "addFAQ": "よくある質問を追加",
@@ -597,7 +598,8 @@
       "multiplier": "乗数",
       "per_unit": "単位ごと",
       "percentage": "パーセント",
-      "rank_interval": "ランク区間"
+      "rank_interval": "ランク区間",
+      "numeric_bands": "数値帯"
     },
     "manualReview": "手動確認",
     "manualReviewOnly": "手動確認のみ",
@@ -633,7 +635,19 @@
     "startWithTheBasePriceThenApply": "基本料金から始めて順にルールを適用します。結果に上下限を適用し、合計を一度だけセント単位に丸めます。通貨の変更は表示名のみを変え、数値は変わりません。各金額を確認してください。",
     "stopTheAutomaticEstimateAndAskFor": "この条件に一致した場合は自動の概算を停止し、スタッフの見積もりを求めます。",
     "unavailableInterval": "利用できない、または重複する区間：{{rank}}。削除し、下の現在のランクに料金を設定してください。",
-    "useSyntheticSelectionsOnlySetTheExpected": "テスト用の選択のみを使用してください。期待結果はご自身で設定します。公開時に現在のフォームとルールで各例を検証します。"
+    "useSyntheticSelectionsOnlySetTheExpected": "テスト用の選択のみを使用してください。期待結果はご自身で設定します。公開時に現在のフォームとルールで各例を検証します。",
+    "addBandPrices": "上昇した各ポイントに、帯ごとのポイント単価を加算します。",
+    "numberBandSum": "数値の上昇（帯ごとの料金）",
+    "priceStartingNumberField": "開始数値フィールド",
+    "priceTargetNumberField": "目標数値フィールド",
+    "bandHelp": "帯は開始値から終了値の直前までを含みます。各帯は前の帯の終了値から始め、顧客が選べるすべての数値をカバーしてください。",
+    "bandNumber": "帯 {{number}}",
+    "bandStart": "帯の開始値",
+    "bandEnd": "帯の終了値",
+    "pricePerPoint": "ポイント単価",
+    "removeBandNumber": "帯 {{number}} を削除",
+    "addBand": "帯を追加",
+    "pricePerPointHelp": "1ポイントあたりの価格（例：0.015）。"
   },
   "pricingPreview": {
     "actualResult": "実際の結果：{{result}}",

@@ -344,6 +344,16 @@ func validateForm(service ServiceDefinition, refs map[string]Reference, path str
 			if !fromOK || !toOK || rule.From == rule.To || !slices.Contains([]string{"integer", "decimal"}, from.Type) || !slices.Contains([]string{"integer", "decimal"}, to.Type) || from.Stage != to.Stage || rule.FromUnits != "" || rule.ToUnits != "" {
 				add(rp, "Choose two distinct numeric fields collected at the same stage for minimum and maximum.")
 			}
+		case "numeric_progression":
+			if !fromOK || !toOK || rule.From == rule.To || from.Type != "integer" || to.Type != "integer" || from.Stage != to.Stage || rule.FromUnits != "" || rule.ToUnits != "" {
+				add(rp, "Choose two distinct whole-number fields collected at the same stage for the current and target values.")
+			}
+			// The goal summary reads one climb per service.
+			if slices.ContainsFunc(service.Rules, func(r Rule) bool {
+				return r.Kind == "progression" || (r.Kind == "numeric_progression" && r.Key != rule.Key)
+			}) {
+				add(rp, "A service holds one climb: use a rank progression or a number climb, not both.")
+			}
 		case "linked_choices":
 			validateChoiceLinks(rule, fields, refs, rp, linkedFields, add)
 		case "reject":

@@ -468,7 +468,10 @@
     "currentStars": "النجوم الحالية",
     "goalStars": "النجوم المستهدفة",
     "starCount_one": "نجمة واحدة",
-    "starCount_other": "{{count, number}} نجمة"
+    "starCount_other": "{{count, number}} نجمة",
+    "numberRange": "أدخل رقمًا من {{min, number}} إلى {{max, number}}.",
+    "numberStep": "أدخل رقمًا بخطوات قدرها {{step, number}}، مثل {{lower, number}} أو {{upper, number}}.",
+    "numberStepOne": "أدخل رقمًا بخطوات قدرها {{step, number}}، مثل {{lower, number}}."
   },
   "rankUnits": {
     "help": "{{rank}}: {{minimum}}–{{maximum}} نجمة. {{help}}",

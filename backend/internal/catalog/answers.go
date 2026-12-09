@@ -205,6 +205,11 @@ func ValidateAnswers(c Configuration, serviceKey, collectionStage string, submit
 			if lowerOK && upperOK && lower.Cmp(upper) > 0 {
 				add(rule.To, rule.Message)
 			}
+		case "numeric_progression":
+			// The target must be strictly higher; each field's own bounds are checked above.
+			lower, lowerOK := decimal(answerString(result.Answers[rule.From]))
+			upper, upperOK := decimal(answerString(result.Answers[rule.To]))
+			bad = lowerOK && upperOK && lower.Cmp(upper) >= 0
 		case "linked_choices":
 			if !matches(fields[rule.From].VisibleWhen, result.Answers, fields) || !matches(fields[rule.To].VisibleWhen, result.Answers, fields) {
 				continue

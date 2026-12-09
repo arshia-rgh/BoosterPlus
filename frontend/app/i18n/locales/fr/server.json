@@ -441,6 +441,17 @@
     "reasonLength": "Indiquez un motif de 2 000 caractères maximum.",
     "detailedMessageLength": "Rédigez entre 10 et 4 000 caractères.",
     "catalogDisplayOrderRange": "Utilisez un nombre entier de 1 à 999.",
-    "catalogArtApprovedRequired": "Indiquez si les visuels du jeu sont approuvés."
+    "catalogArtApprovedRequired": "Indiquez si les visuels du jeu sont approuvés.",
+    "numericProgressionFields": "Choisissez deux champs de nombres entiers distincts, collectés à la même étape, pour la valeur actuelle et la valeur visée.",
+    "bandStartField": "Choisissez un champ de nombre de départ de l’étape d’estimation.",
+    "bandTargetField": "Choisissez un champ de nombre visé distinct de l’étape d’estimation.",
+    "bandRequired": "Ajoutez au moins une tranche de prix.",
+    "bandRange": "Terminez chaque tranche au-dessus de son début, entre 0 et 1 000 000.",
+    "bandContiguous": "Commencez cette tranche là où se termine la précédente ; les tranches ne peuvent ni laisser d’écart ni se chevaucher.",
+    "bandPointPrice": "Saisissez un prix exact et positif ou nul par point.",
+    "bandCoverage": "Couvrez chaque nombre que les clients peuvent choisir, du minimum du champ de départ au maximum du champ visé.",
+    "bandNeedsClimbRule": "Ajoutez une règle « Le nombre visé doit être plus élevé » pour ces deux champs.",
+    "bandStartRange": "Commencez chaque tranche à 0 ou plus.",
+    "oneClimbPerService": "Un service ne contient qu’une progression : utilisez une progression de rang ou une progression chiffrée, pas les deux."
   }
 }

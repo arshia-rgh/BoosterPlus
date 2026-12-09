@@ -441,6 +441,17 @@
     "reasonLength": "理由を 2,000 文字以内で記入してください。",
     "detailedMessageLength": "10～4,000 文字で入力してください。",
     "catalogDisplayOrderRange": "1〜999の整数を使用してください。",
-    "catalogArtApprovedRequired": "ゲームのアートを承認するかどうかを指定してください。"
+    "catalogArtApprovedRequired": "ゲームのアートを承認するかどうかを指定してください。",
+    "numericProgressionFields": "現在値と目標値には、同じ段階で収集する別々の整数フィールドを2つ選んでください。",
+    "bandStartField": "見積もり段階の開始数値フィールドを選んでください。",
+    "bandTargetField": "見積もり段階の別の目標数値フィールドを選んでください。",
+    "bandRequired": "料金帯を1つ以上追加してください。",
+    "bandRange": "各帯の終了値は開始値より大きく、0〜1,000,000の範囲にしてください。",
+    "bandContiguous": "この帯は前の帯の終了値から始めてください。帯の間に隙間や重なりは作れません。",
+    "bandPointPrice": "0以上の正確なポイント単価を入力してください。",
+    "bandCoverage": "開始フィールドの最小値から目標フィールドの最大値まで、顧客が選べるすべての数値をカバーしてください。",
+    "bandNeedsClimbRule": "この2つのフィールドに「目標の数値は現在より高くすること」ルールを追加してください。",
+    "bandStartRange": "各帯は0以上から始めてください。",
+    "oneClimbPerService": "1つのサービスに設定できる上昇は1つです。ランクの上昇か数値の上昇のどちらかを使い、両方は使わないでください。"
   }
 }

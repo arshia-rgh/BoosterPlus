@@ -37,10 +37,21 @@ export function NumberStepper({
   const parsed = /^\d+$/.test(value) ? Number(value) : undefined;
   const inside = parsed !== undefined && parsed >= min && parsed <= max;
   const move = (direction: 1 | -1) => {
+    // An off-step value snaps to the neighbouring allowed value first.
+    const off =
+      parsed === undefined ? 0 : (((parsed - min) % step) + step) % step;
     const next =
       parsed === undefined
         ? min
-        : Math.min(max, Math.max(min, parsed + direction * step));
+        : Math.min(
+            max,
+            Math.max(
+              min,
+              off
+                ? parsed - off + (direction > 0 ? step : 0)
+                : parsed + direction * step,
+            ),
+          );
     change(String(next));
   };
   return (
