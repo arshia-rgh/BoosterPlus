@@ -28,6 +28,8 @@ import { heroClimbFor, type HeroClimb } from "./hero-climb";
 import { HomePage, type HomeData } from "./page";
 import { preloadModule, preloadTool } from "./slot";
 import { toolViewFor } from "./tool-view";
+import { supplierProduct } from "../../tests/fixtures/supplier-shop/data";
+import type { PricedItems } from "./prices";
 import { setMotionSetting } from "../ui/reduced-motion";
 
 // The server fills the slot's module cache before rendering; so does this.
@@ -625,7 +627,8 @@ it("says why a stage is closed, greys its tool and links to a live service inste
   expect(tool.querySelector(".tool-greyed")).not.toBeNull();
   expect(tool).not.toHaveTextContent(/\$|USD/);
   // The live primary sits outside the greyed fieldset.
-  const primary = screen.getByRole("link", { name: "Browse accounts" });
+  const hero = container.querySelector(".home-hero") as HTMLElement;
+  const primary = within(hero).getByRole("link", { name: "Browse accounts" });
   expect(tool.contains(primary)).toBe(false);
   cleanup();
 
@@ -907,6 +910,7 @@ it("keeps the sections in the agreed order (R-020)", () => {
     "home-buying",
     "home-sell",
     "home-questions",
+    "home-closing",
   ]);
 });
 it("names the live game in the sell section, as text only (R-001)", () => {
@@ -1050,8 +1054,9 @@ it("links an open game without its own tool to its boosting page, never a greyed
     catalog: { next: "", games: [game("dota-2", "Dota 2", true)] },
   });
   expect(container.querySelector("[data-greyed]")).toBeNull();
+  const hero = container.querySelector(".home-hero") as HTMLElement;
   expect(
-    screen.getByRole("link", { name: "Build this boost" }),
+    within(hero).getByRole("link", { name: "Build this boost" }),
   ).toHaveAttribute("href", "/games/dota-2/boosting");
 });
 
@@ -1317,4 +1322,129 @@ it("centres a key reached by keyboard, never one a mouse press focuses (card #45
   } finally {
     delete (Element.prototype as Partial<Element>).scrollIntoView;
   }
+});
+
+// Card #384: real prices, the promises and the closing band below the hero.
+const priced = (): PricedItems => {
+  const configuration = configurationSchema.parse(prepared.configuration);
+  const pack = configuration.packages.find(
+    (item) => item.key === "epic_to_legend",
+  );
+  if (!pack) throw new Error("Missing package fixture");
+  const item = supplierProduct("id");
+  item.id = "diamonds-86";
+  item.game_slug = "mobile-legends";
+  item.definition.title = "86 Diamonds · Global";
+  return {
+    packages: [{ pack, prices: {}, route: { from: "Epic", to: "Legend" } }],
+    shop: [item],
+  };
+};
+
+it("shows the game's real catalog prices when nothing is curated (card #384)", () => {
+  data.promotions = [];
+  data.reviews = [];
+  show({ ...defaultHome, catalog, heroClimb: climb, priced: priced() });
+  const band = screen.getByRole("region", { name: "Mobile Legends prices" });
+  expect(
+    within(band).getByRole("link", { name: "Epic to Legend" }),
+  ).toHaveAttribute("href", "/games/mobile-legends/packages/epic_to_legend");
+  expect(
+    within(band).getByRole("link", { name: "86 Diamonds · Global" }),
+  ).toHaveAttribute("href", "/games/mobile-legends/shop/diamonds-86");
+  // The exact published prices, as the boosting list and shop show them.
+  expect(within(band).getByText("USD 18.00").tagName).toBe("STRONG");
+  expect(within(band).getByText("USD 5.75").tagName).toBe("STRONG");
+  expect(band.querySelector(".plate-ranks-label")).toHaveTextContent(
+    "Epic → Legend",
+  );
+  expect(screen.queryByRole("region", { name: "Featured offers" })).toBeNull();
+  // In the agreed place: after How buying works, before selling.
+  expect(
+    [...document.querySelectorAll("main > section")].map((section) =>
+      section.getAttribute("aria-labelledby"),
+    ),
+  ).toEqual([
+    "home-title",
+    "home-services",
+    "home-buying",
+    "home-prices",
+    "home-sell",
+    "home-questions",
+    "home-closing",
+  ]);
+});
+
+it("shows curated offers in place of the catalog band", () => {
+  data.promotions = [
+    {
+      key: "weekly",
+      title: "Weekly Diamond Pass",
+      description: "",
+      service: "shop",
+      target: "shop",
+      product_id: "weekly",
+      release_id: "r",
+      currency: "USD",
+      amount_minor: "199",
+      starts_at: "2026-01-01T00:00:00Z",
+      priority: 1,
+      indicative: false,
+    },
+  ];
+  show({ ...defaultHome, catalog, priced: priced() });
+  expect(
+    screen.getByRole("region", { name: "Featured offers" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("region", { name: "Mobile Legends prices" }),
+  ).toBeNull();
+});
+
+it("leaves the band out, with no placeholder, when the catalog has nothing to show", () => {
+  data.promotions = [];
+  const { container } = show({ ...defaultHome, catalog, priced: null });
+  expect(
+    screen.queryByRole("region", { name: "Mobile Legends prices" }),
+  ).toBeNull();
+  expect(container.querySelector(".home-offer-grid")).toBeNull();
+  expect(container).not.toHaveTextContent(/USD \d/);
+});
+
+it("states the three published promises once, each linked to its terms clause", () => {
+  show();
+  const promises = screen.getByRole("list", { name: "Our promises" });
+  expect(
+    within(promises)
+      .getAllByRole("link")
+      .map((link) => [link.textContent, link.getAttribute("href")]),
+  ).toEqual([
+    ["Full refund", "/policies/refunds#policy-refunds-clause-0"],
+    ["Account damage", "/policies/refunds#policy-refunds-clause-12"],
+    ["Disputes and appeals", "/policies/complaints#policy-complaints-clause-7"],
+  ]);
+  expect(screen.getAllByRole("list", { name: "Our promises" })).toHaveLength(1);
+});
+
+it("ends with a band that hands the visitor to the rank picker or the shop", () => {
+  show({ ...defaultHome, catalog, heroClimb: climb });
+  const closing = screen.getByRole("region", {
+    name: "Start with Mobile Legends",
+  });
+  expect(
+    within(closing)
+      .getAllByRole("link")
+      .map((link) => [link.textContent, link.getAttribute("href")]),
+  ).toEqual([
+    ["Browse boosts", "/games/mobile-legends/boosting"],
+    ["Open the shop", "/games/mobile-legends/shop"],
+  ]);
+  cleanup();
+  // A closed game hands the visitor to the games directory.
+  show({
+    ...defaultHome,
+    catalog: { next: "", games: [game("dota-2", "Dota 2", false)] },
+  });
+  const other = screen.getByRole("region", { name: "More games on PLAYORA" });
+  expect(within(other).getByRole("link")).toHaveAttribute("href", "/games");
 });

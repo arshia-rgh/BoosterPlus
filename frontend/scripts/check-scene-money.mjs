@@ -334,7 +334,10 @@ const reveal = (locator) =>
  * card is hovered.
  */
 async function featuredRow(tab, label) {
-  const featured = tab.locator(".home-offer-price");
+  // Card #384: the home's catalog cards hold their price in a money slot.
+  const featured = tab.locator(
+    ".home-offer-price, .home-offer > [data-money-slot]",
+  );
   // Only the hub's row is in the server render. The boosting list, the shop
   // and the accounts list read their promotions in the browser and show the
   // row after that read, so wait for a price before deciding there is none.

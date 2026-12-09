@@ -3,19 +3,7 @@ import { expect, it } from "vitest";
 import { FeaturedPlate } from "./featured-plate";
 
 type Offer = Parameters<typeof FeaturedPlate>[0]["offer"];
-const base: Offer = {
-  key: "k",
-  title: "",
-  description: "",
-  service: "boost",
-  target: "package",
-  release_id: "r",
-  currency: "USD",
-  amount_minor: "100",
-  starts_at: "2026-11-27T00:00:00Z",
-  priority: 0,
-  indicative: false,
-};
+const base: Offer = { title: "", target: "package" };
 const plate = (offer: Partial<Offer>, slug = "mobile-legends") =>
   render(<FeaturedPlate offer={{ ...base, ...offer }} slug={slug} />).container;
 const end = (label: string) => ({ rank: label.toLowerCase(), label });

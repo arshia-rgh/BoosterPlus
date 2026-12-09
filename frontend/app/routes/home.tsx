@@ -16,6 +16,7 @@ import { hasTool, preloadModule, preloadTool } from "../home/slot";
 import { toolAssets } from "../home/tool-assets.server";
 import { activeServices } from "../catalog/game-state";
 import { selectedHomeGame, serviceState } from "../home/home-games";
+import { firstShopPage, pricedItems } from "../home/priced.server";
 
 export function meta({
   loaderData: data,
@@ -63,11 +64,14 @@ export async function loader({ request }: { request: Request }) {
   const key = new URL(request.url).searchParams.get("game");
   const game = selectedHomeGame(catalog, key);
   const boost = game ? serviceState(game, "boost") : "off";
-  const [release] = await Promise.all([
+  const shop = game ? serviceState(game, "shop") : "off";
+  const [release, products] = await Promise.all([
     // Card #466: only a valid `?game=` is counted, on the server.
     game
       ? loadGame(game.slug, undefined, key === game.slug).catch(() => null)
       : null,
+    // Card #384: the priced band's shop items, read only while it is open.
+    game && shop === "active" ? firstShopPage(request, game.slug) : [],
     // The selected tool (or the shared greyed frame) renders in the first
     // HTML without suspending.
     game && preloadTool(game.slug),
@@ -81,6 +85,13 @@ export async function loader({ request }: { request: Request }) {
     catalog,
     heroClimb,
     toolView: release && !heroClimb ? toolViewFor(release) : null,
+    // Card #384: real prices below the hero, for active services only.
+    priced: game
+      ? pricedItems(game.slug, release, products, {
+          boost: boost === "active",
+          shop: shop === "active",
+        })
+      : null,
     // The header's service links on `/` (none without a game).
     homeGame: game ? { slug: game.slug, services: activeServices(game) } : null,
     // The selected tool's built chunks, modulepreloaded with the first HTML.

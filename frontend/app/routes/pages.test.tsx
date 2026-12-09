@@ -22,9 +22,12 @@ describe("prelaunch catalog", () => {
         router={createMemoryRouter([{ path: "/", element: <Home /> }])}
       />,
     );
-    expect(
-      screen.getByRole("link", { name: /See all games/i }),
-    ).toHaveAttribute("href", "/games");
+    // The hero and the closing band (card #384) both lead to the directory.
+    const links = screen.getAllByRole("link", { name: /See all games/i });
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/games",
+      "/games",
+    ]);
     expect(screen.getByRole("heading", { name: "Questions" })).toBeVisible();
     expect(
       screen.queryByRole("button", {

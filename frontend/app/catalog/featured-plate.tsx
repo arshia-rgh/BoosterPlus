@@ -6,7 +6,12 @@ import { PlateAmount, PlateName, TilePlate } from "../ui/tile-plate";
 import type { DiscoveryView } from "./public-discovery";
 import { RankEmblem, plainRank, rankArtwork } from "./rank-emblem";
 
-type Offer = DiscoveryView["promotions"][number];
+// The plate's own facts only, so the home's catalog cards (card #384) can
+// build one from a package or shop item.
+type Offer = Pick<
+  DiscoveryView["promotions"][number],
+  "target" | "title" | "rank_route" | "account_rank" | "skin_count"
+>;
 
 /**
  * P-2: a featured or highlight card shows its item's own plate face, as in

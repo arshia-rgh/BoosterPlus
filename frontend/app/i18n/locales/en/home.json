@@ -110,5 +110,22 @@
     "openShop": "Open the shop",
     "browseAccounts": "Browse accounts",
     "readNews": "Read the news"
+  },
+  "prices": {
+    "title": "{{game}} prices"
+  },
+  "promises": {
+    "label": "Our promises",
+    "refundTitle": "Full refund",
+    "refund": "If we fail an agreed deliverable or condition of your order, you get 100% of its purchase payment back. Partial work does not reduce it.",
+    "damageTitle": "Account damage",
+    "damage": "If our team damages your account while providing a service, we pay fair monetary compensation for the verified harm, separately from any refund.",
+    "disputesTitle": "Disputes and appeals",
+    "disputes": "You can normally report a problem for {{days}} days after a boost or shop order completes, and ask for a second review of any decision."
+  },
+  "closing": {
+    "title": "Start with {{game}}",
+    "allGames": "More games on PLAYORA",
+    "browseBoosts": "Browse boosts"
   }
 }

@@ -109,5 +109,22 @@
     "openShop": "Buka toko",
     "browseAccounts": "Lihat akun",
     "readNews": "Baca berita"
+  },
+  "prices": {
+    "title": "Harga {{game}}"
+  },
+  "promises": {
+    "label": "Janji kami",
+    "refundTitle": "Pengembalian dana penuh",
+    "refund": "Jika kami gagal memenuhi hasil atau ketentuan yang disepakati dalam pesanan Anda, Anda mendapatkan kembali 100% pembayaran pembeliannya. Pekerjaan sebagian tidak menguranginya.",
+    "damageTitle": "Kerusakan akun",
+    "damage": "Jika tim kami merusak akun Anda saat memberikan layanan, kami membayar kompensasi uang yang adil atas kerugian yang terverifikasi, terpisah dari pengembalian dana apa pun.",
+    "disputesTitle": "Sengketa dan banding",
+    "disputes": "Anda biasanya dapat melaporkan masalah selama {{days}} hari setelah pesanan boost atau toko selesai, dan meminta peninjauan kedua atas keputusan apa pun."
+  },
+  "closing": {
+    "title": "Mulai dengan {{game}}",
+    "allGames": "Game lain di PLAYORA",
+    "browseBoosts": "Lihat boost"
   }
 }
