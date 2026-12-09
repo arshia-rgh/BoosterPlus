@@ -7,6 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import { useEffect, useState } from "react";
+import { renderToString } from "react-dom/server";
 import {
   createMemoryRouter,
   RouterProvider,
@@ -27,6 +28,7 @@ import { heroClimbFor, type HeroClimb } from "./hero-climb";
 import { HomePage, type HomeData } from "./page";
 import { preloadModule, preloadTool } from "./slot";
 import { toolViewFor } from "./tool-view";
+import { setMotionSetting } from "../ui/reduced-motion";
 
 // The server fills the slot's module cache before rendering; so does this.
 beforeAll(async () => {
@@ -1059,10 +1061,14 @@ it("greys a published tool with its real names and no amount (card #456, O3)", (
     slug: "mobile-legends",
     configuration: configurationSchema.parse(prepared.configuration),
   } as Release;
-  const view = toolViewFor(release);
+  // A game without a greyed form of its own: the shared frame.
+  const view = { ...toolViewFor(release), slug: "wild-rift" };
   const { container } = show({
     ...defaultHome,
-    catalog: { next: "", games: [pausedBoost(mlbb)] },
+    catalog: {
+      next: "",
+      games: [pausedBoost(game("wild-rift", "Wild Rift", true))],
+    },
     heroClimb: null,
     toolView: view,
   });
@@ -1072,6 +1078,187 @@ it("greys a published tool with its real names and no amount (card #456, O3)", (
   expect(container.querySelector(".home-hero")).not.toHaveTextContent(
     /USD|\$|€|\d+\.\d{2}/,
   );
+});
+
+const mlbbView = () =>
+  toolViewFor({
+    id: "release-1",
+    slug: "mobile-legends",
+    configuration: configurationSchema.parse(prepared.configuration),
+  } as Release);
+
+it("greys the climb with the real ten ranks, no pair, no example and no price; the open shop takes the actions' place (card #460)", () => {
+  const { container } = show({
+    ...defaultHome,
+    catalog: { next: "", games: [pausedBoost(mlbb)] },
+    heroClimb: null,
+    toolView: mlbbView(),
+  });
+  const climbBox = container.querySelector(".home-climb") as HTMLElement;
+  const fieldset = climbBox.querySelector("fieldset") as HTMLFieldSetElement;
+  expect(fieldset).toBeDisabled();
+  expect(fieldset).toHaveAttribute(
+    "aria-describedby",
+    container.querySelector(".home-state")?.id,
+  );
+  // One greyed region, the ladder, on a real box; never on .home-climb.
+  const regions = [...climbBox.querySelectorAll("[data-greyed]")];
+  expect(regions.map((region) => region.className)).toEqual([
+    "tool-greyed home-climb-ladder",
+  ]);
+  expect(climbBox).not.toHaveClass("tool-greyed");
+  const stops = within(fieldset).getAllByRole("option");
+  expect(stops.map((stop) => stop.getAttribute("aria-label"))).toEqual([
+    "Warrior",
+    "Elite",
+    "Master",
+    "Grandmaster",
+    "Epic",
+    "Legend",
+    "Mythic",
+    "Mythical Honor",
+    "Mythical Glory",
+    "Mythical Immortal",
+  ]);
+  for (const stop of stops) {
+    expect(stop).toHaveAttribute("aria-disabled", "true");
+    expect(stop).not.toHaveAttribute("aria-selected", "true");
+  }
+  // The plate keeps its picture, with no pair, stroke or coin on it.
+  // One picture: the tool's plate, never the page's aperture as well.
+  expect(container.querySelectorAll(".home-pair, .home-aperture")).toHaveLength(
+    1,
+  );
+  const pair = climbBox.querySelector(".home-pair") as HTMLElement;
+  expect(pair).toHaveAttribute("data-bare");
+  expect(pair.querySelector(".home-pair-end, .home-pair-stroke")).toBeNull();
+  expect(pair.closest("[data-greyed]")).toBeNull();
+  const hero = container.querySelector(".home-hero") as HTMLElement;
+  expect(hero.querySelector(".home-climb-label")).toBeNull();
+  expect(hero).not.toHaveTextContent(/Example|Your climb|Browse packages/);
+  expect(hero).not.toHaveTextContent(/USD|\$|€|\d+\.\d{2}/);
+  // The open shop's link takes the actions' place, live and outside.
+  const shop = within(climbBox).getByRole("link", { name: "Open the shop" });
+  expect(shop).toHaveAttribute("href", "/games/mobile-legends/shop");
+  expect(shop.closest("fieldset, [data-greyed]")).toBeNull();
+  expect(fieldset.querySelector(".home-hero-actions")).toBeNull();
+  expect(within(fieldset).queryByText("Build this climb")).toBeNull();
+});
+
+it("greys the climb's actions as a second region, a disabled Build this climb, when nothing else is open (card #460)", () => {
+  const closed = {
+    ...mlbb,
+    capabilities: mlbb.capabilities.map((item) => ({
+      ...item,
+      state: item.service === "boost" ? ("paused" as const) : ("off" as const),
+    })),
+  };
+  const { container } = show({
+    ...defaultHome,
+    catalog: { next: "", games: [closed] },
+    heroClimb: null,
+    toolView: mlbbView(),
+  });
+  const regions = [...container.querySelectorAll(".home-climb [data-greyed]")];
+  expect(regions.map((region) => region.className)).toEqual([
+    "tool-greyed home-climb-ladder",
+    "tool-greyed home-hero-actions",
+  ]);
+  expect(container.querySelectorAll(".home-pair, .home-aperture")).toHaveLength(
+    1,
+  );
+  const build = screen.getByRole("button", { name: "Build this climb" });
+  expect(build).toBeDisabled();
+  expect(build.closest("[data-greyed]")).toBe(regions[1]);
+  expect(
+    screen.queryByRole("link", { name: /Build this climb|Open/ }),
+  ).toBeNull();
+});
+
+it("keeps the greyed plate still, and serves its ladder already disabled (card #460)", () => {
+  vi.stubGlobal("requestAnimationFrame", (run: FrameRequestCallback) => {
+    run(0);
+    return 0;
+  });
+  const content = {
+    ...defaultHome,
+    catalog: { next: "", games: [pausedBoost(mlbb)] },
+    heroClimb: null,
+    toolView: mlbbView(),
+  };
+  // The first HTML, before hydration: no stop takes focus.
+  const html = document.createElement("div");
+  html.innerHTML = renderToString(
+    <RouterProvider
+      router={createMemoryRouter([
+        { path: "/", element: <HomePage loaderData={content} /> },
+      ])}
+    />,
+  );
+  const served = html.querySelector(".home-climb-ladder .rank-ladder");
+  expect(served).toHaveAttribute("data-disabled");
+  expect(html.querySelector('.home-climb-ladder [tabindex="0"]')).toBeNull();
+  // A greyed tool never moves: a mouse over the plate does not lean it.
+  const { container } = show(content);
+  const pair = container.querySelector(".home-pair") as HTMLElement;
+  pair.getBoundingClientRect = () => new DOMRect(100, 100, 200, 200);
+  const event = new MouseEvent("pointermove", {
+    bubbles: true,
+    clientX: 250,
+    clientY: 150,
+  });
+  Object.defineProperty(event, "pointerType", { value: "mouse" });
+  container.querySelector(".home-hero")?.dispatchEvent(event);
+  expect(pair.style.getPropertyValue("--px")).toBe("");
+  expect(pair.dataset.float).toBeUndefined();
+});
+
+it("redraws the climb stroke on a chosen rank over --dur-value, and not with reduced motion (card #460)", () => {
+  const animate = vi.fn();
+  vi.stubGlobal("requestAnimationFrame", () => 0);
+  Object.defineProperty(SVGElement.prototype, "animate", {
+    value: animate,
+    configurable: true,
+  });
+  const choose = (name: string) => {
+    fireEvent.click(screen.getByRole("radio", { name: "Goal" }));
+    const stop = screen
+      .getAllByRole("option")
+      .find((option) => option.getAttribute("aria-label") === name);
+    if (!stop) throw new Error(`expected a ${name} stop`);
+    fireEvent.click(stop);
+  };
+  try {
+    const { container, unmount } = show({
+      ...defaultHome,
+      catalog,
+      heroClimb: climb,
+    });
+    const pair = container.querySelector(".home-pair") as HTMLElement;
+    // As the built CSS serves the token: in seconds.
+    pair.style.setProperty("--dur-value", ".32s");
+    pair.style.setProperty("--ease-out", "cubic-bezier(0.16, 1, 0.3, 1)");
+    // The first paint draws the stroke still.
+    expect(animate).not.toHaveBeenCalled();
+    choose("Mythic");
+    expect(animate).toHaveBeenCalledTimes(1);
+    expect(animate.mock.contexts[0]).toBe(
+      pair.querySelector(".home-pair-stroke g"),
+    );
+    expect(animate).toHaveBeenCalledWith(
+      { scale: [0, 1], transformOrigin: ["112px 368px", "112px 368px"] },
+      { duration: 320, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
+    );
+    unmount();
+    animate.mockClear();
+    setMotionSetting("reduce");
+    show({ ...defaultHome, catalog, heroClimb: climb });
+    choose("Mythic");
+    expect(animate).not.toHaveBeenCalled();
+  } finally {
+    setMotionSetting("device");
+    delete (SVGElement.prototype as { animate?: unknown }).animate;
+  }
 });
 
 it("leaves offers of a service that is not active out of featured (card #456, 2c)", async () => {

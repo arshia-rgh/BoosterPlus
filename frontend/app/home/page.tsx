@@ -574,7 +574,8 @@ function HeroTool({
           describedBy={describedBy}
           primary={primary}
         />
-        {aperture}
+        {/* A tool that draws its own aperture draws it greyed too (#460). */}
+        {!(module?.ownsAperture && module.Greyed) && aperture}
       </>
     );
   const Live = module?.default;

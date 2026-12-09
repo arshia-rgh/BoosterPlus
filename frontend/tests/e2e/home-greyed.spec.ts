@@ -34,7 +34,9 @@ test("greyed hero tools render every control at .45, with hidden hit targets kep
   page,
 }) => {
   await page.goto(`${origin}/`);
-  await expect(page.locator("[data-greyed]")).toHaveCount(3);
+  // The shared frame twice, every field control, and Mobile Legends' ladder
+  // and actions (card #460).
+  await expect(page.locator("[data-greyed]")).toHaveCount(5);
   const regions = await page.evaluate(() => {
     const hidden =
       ".choice-card > input, .rank-ladder-mode-option > input, .rank-sheet-cell > input";
@@ -62,6 +64,8 @@ test("greyed hero tools render every control at .45, with hidden hit targets kep
             );
         }
         return {
+          // An actions region holds its one button; every other region more.
+          least: region.matches(".home-hero-actions") ? 1 : 4,
           box: box.width * box.height,
           fieldset: !!region.closest("fieldset:disabled"),
           grey: getComputedStyle(region).filter,
@@ -75,7 +79,7 @@ test("greyed hero tools render every control at .45, with hidden hit targets kep
     expect(region.box).toBeGreaterThan(0);
     expect(region.fieldset).toBe(true);
     expect(region.grey).toBe("grayscale(1)");
-    expect(region.checked).toBeGreaterThan(3);
+    expect(region.checked).toBeGreaterThanOrEqual(region.least);
     expect(region.wrong).toEqual([]);
   }
   // Every control inside is really disabled.

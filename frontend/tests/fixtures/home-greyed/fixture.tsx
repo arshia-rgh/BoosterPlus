@@ -4,8 +4,16 @@ import "../../../app/ui/tokens.css";
 // control inside a greyed region. No network, no account data.
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
-import { emptyField, type Field } from "../../../app/catalog/model";
+import {
+  configurationSchema,
+  emptyField,
+  type Field,
+  type Release,
+} from "../../../app/catalog/model";
 import GreyedFrame from "../../../app/home/greyed-frame";
+import { Greyed as MobileLegendsGreyed } from "../../../app/home/tools/tool-mobile-legends";
+import { toolViewFor } from "../../../app/home/tool-view";
+import prepared from "../mlbb-catalog/configuration.json";
 import { ToolField } from "../../../app/home/field-renderer";
 import { stageFor } from "../../../app/home/stage";
 import type { Game } from "../../../app/catalog/game-state";
@@ -42,6 +50,19 @@ const fields = [
   field("Win rate", "win_rate", { min: "0", max: "100", unit: "%" }),
   field("Server", "select", { options }),
 ];
+
+// Card #460: Mobile Legends' own greyed climb, its two regions.
+const mlbb = {
+  slug: "mobile-legends",
+  name: "Mobile Legends",
+  paused: false,
+  capabilities: [],
+} as unknown as Game;
+const mlbbView = toolViewFor({
+  id: "release-1",
+  slug: "mobile-legends",
+  configuration: configurationSchema.parse(prepared.configuration),
+} as Release);
 
 function Page() {
   return (
@@ -94,6 +115,16 @@ function Page() {
             to: "/games/wild-rift/accounts",
           }}
           view={null}
+        />
+      </section>
+      <section aria-label="Mobile Legends" className="home-hero">
+        <MobileLegendsGreyed
+          game={mlbb}
+          stage={stageFor("mobile-legends")}
+          climb={null}
+          describedBy="state"
+          primary={null}
+          view={mlbbView}
         />
       </section>
       <section aria-label="Every field control">
