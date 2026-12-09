@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { Link } from "../../portal-router";
 import { useI18n } from "../../i18n/provider";
-import { climbState } from "../../catalog/rank-goal-fields";
+import { climbState } from "../../catalog/climb-state";
 import {
   RankEmblem,
   rankArtwork,

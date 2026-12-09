@@ -408,7 +408,10 @@
     "currentStars": "Bintang saat ini",
     "goalStars": "Bintang tujuan",
     "starCount_one": "{{count, number}} bintang",
-    "starCount_other": "{{count, number}} bintang"
+    "starCount_other": "{{count, number}} bintang",
+    "numberRange": "Masukkan angka dari {{min, number}} sampai {{max, number}}.",
+    "numberStep": "Gunakan kelipatan langkah {{step, number}}, misalnya {{lower, number}} atau {{upper, number}}.",
+    "numberStepOne": "Gunakan kelipatan langkah {{step, number}}, misalnya {{lower, number}}."
   },
   "rankUnits": {
     "help": "{{rank}}: {{minimum}}–{{maximum}} bintang. {{help}}",

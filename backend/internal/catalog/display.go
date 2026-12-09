@@ -147,7 +147,7 @@ func withUnit(value, unit string) string {
 func progressionFields(service ServiceDefinition) map[string]bool {
 	fields := map[string]bool{}
 	for _, rule := range service.Rules {
-		if rule.Kind == "progression" {
+		if rule.Kind == "progression" || rule.Kind == "numeric_progression" {
 			for _, key := range []string{rule.From, rule.To, rule.FromUnits, rule.ToUnits} {
 				fields[key] = true
 			}

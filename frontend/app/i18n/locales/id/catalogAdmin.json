@@ -465,7 +465,8 @@
     "variantKey": "Kunci varian",
     "variantName": "Nama varian",
     "variantNumber": "Varian {{number}}",
-    "winRatePreference": "Preferensi tingkat kemenangan"
+    "winRatePreference": "Preferensi tingkat kemenangan",
+    "targetNumberMustBeHigher": "Angka target harus lebih tinggi"
   },
   "faqEditor": {
     "addFAQ": "Tambah FAQ",
@@ -597,7 +598,8 @@
       "multiplier": "pengali",
       "per_unit": "per unit",
       "percentage": "persentase",
-      "rank_interval": "interval rank"
+      "rank_interval": "interval rank",
+      "numeric_bands": "rentang angka"
     },
     "manualReview": "Peninjauan manual",
     "manualReviewOnly": "Hanya peninjauan manual",
@@ -633,7 +635,19 @@
     "startWithTheBasePriceThenApply": "Mulai dengan harga dasar, lalu terapkan aturan berurutan. Batas berlaku pada hasil, dan total dibulatkan sekali ke sen. Mengubah mata uang mengubah labelnya, bukan angka harga; tinjau setiap jumlah.",
     "stopTheAutomaticEstimateAndAskFor": "Hentikan estimasi otomatis dan minta penawaran staf jika kondisi ini cocok.",
     "unavailableInterval": "Interval tidak tersedia atau duplikat: {{rank}}. Hapus dan atur harga pada rank saat ini di bawah.",
-    "useSyntheticSelectionsOnlySetTheExpected": "Gunakan hanya pilihan sintetis. Tetapkan sendiri hasil yang diharapkan; publikasi memeriksa tiap contoh terhadap formulir dan aturan saat ini."
+    "useSyntheticSelectionsOnlySetTheExpected": "Gunakan hanya pilihan sintetis. Tetapkan sendiri hasil yang diharapkan; publikasi memeriksa tiap contoh terhadap formulir dan aturan saat ini.",
+    "addBandPrices": "Tambahkan harga per poin untuk setiap poin yang dinaikkan, per rentang.",
+    "numberBandSum": "Kenaikan angka, harga per rentang",
+    "priceStartingNumberField": "Kolom angka awal",
+    "priceTargetNumberField": "Kolom angka target",
+    "bandHelp": "Sebuah rentang mencakup awalnya hingga akhirnya, tanpa termasuk akhir itu. Mulai setiap rentang tepat di akhir rentang sebelumnya, dan cakup setiap angka yang dapat dipilih pelanggan.",
+    "bandNumber": "Rentang {{number}}",
+    "bandStart": "Awal rentang",
+    "bandEnd": "Akhir rentang",
+    "pricePerPoint": "Harga per poin",
+    "removeBandNumber": "Hapus rentang {{number}}",
+    "addBand": "Tambah rentang",
+    "pricePerPointHelp": "Harga untuk satu poin, misalnya 0.015."
   },
   "pricingPreview": {
     "actualResult": "Hasil aktual: {{result}}",

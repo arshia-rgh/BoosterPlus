@@ -465,7 +465,8 @@
     "variantKey": "Clé de la variante",
     "variantName": "Nom de la variante",
     "variantNumber": "Variante {{number}}",
-    "winRatePreference": "Préférence de taux de victoire"
+    "winRatePreference": "Préférence de taux de victoire",
+    "targetNumberMustBeHigher": "Le nombre visé doit être plus élevé"
   },
   "faqEditor": {
     "addFAQ": "Ajouter une FAQ",
@@ -598,7 +599,8 @@
       "multiplier": "multiplicateur",
       "per_unit": "par unité",
       "percentage": "pourcentage",
-      "rank_interval": "intervalle de rang"
+      "rank_interval": "intervalle de rang",
+      "numeric_bands": "tranches numériques"
     },
     "manualReview": "Vérification manuelle",
     "manualReviewOnly": "Vérification manuelle uniquement",
@@ -634,7 +636,19 @@
     "startWithTheBasePriceThenApply": "Commencez par le prix de base, puis appliquez les règles dans l’ordre. Les limites s’appliquent au résultat et le total est arrondi une seule fois au centime. Changer la devise change son libellé, pas les prix numériques ; vérifiez chaque montant.",
     "stopTheAutomaticEstimateAndAskFor": "Arrêter l’estimation automatique et demander un devis de l’équipe lorsque cette condition correspond.",
     "unavailableInterval": "Intervalle indisponible ou en double : {{rank}}. Supprimez-le et définissez le prix du rang actuel ci-dessous.",
-    "useSyntheticSelectionsOnlySetTheExpected": "Utilisez uniquement des choix fictifs. Définissez vous-même le résultat attendu ; la publication vérifie chaque exemple avec le formulaire et les règles actuels."
+    "useSyntheticSelectionsOnlySetTheExpected": "Utilisez uniquement des choix fictifs. Définissez vous-même le résultat attendu ; la publication vérifie chaque exemple avec le formulaire et les règles actuels.",
+    "addBandPrices": "Ajouter le prix par point pour chaque point gagné, tranche par tranche.",
+    "numberBandSum": "Progression chiffrée, tarifée par tranche",
+    "priceStartingNumberField": "Champ du nombre de départ",
+    "priceTargetNumberField": "Champ du nombre visé",
+    "bandHelp": "Une tranche couvre son début jusqu’à sa fin, exclue. Commencez chaque tranche là où se termine la précédente et couvrez chaque nombre que les clients peuvent choisir.",
+    "bandNumber": "Tranche {{number}}",
+    "bandStart": "Début de la tranche",
+    "bandEnd": "Fin de la tranche",
+    "pricePerPoint": "Prix par point",
+    "removeBandNumber": "Supprimer la tranche {{number}}",
+    "addBand": "Ajouter une tranche",
+    "pricePerPointHelp": "Prix d’un point, par exemple 0.015."
   },
   "pricingPreview": {
     "actualResult": "Résultat réel : {{result}}",
