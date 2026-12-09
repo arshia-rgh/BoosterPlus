@@ -10,7 +10,9 @@ A game shows art only when both hold:
 
 1. **The files ship.** The game has a record in
    `frontend/app/catalog/game-art.json` and every export it names is in the
-   build. Files arrive through a reviewed card, like any code.
+   build. Its masters (file, size, source, licence, focal point) are recorded
+   beside it in `game-art-masters.json`, which the app never imports, so no
+   visitor downloads them (card #460: the order page's first-load budget). Files arrive through a reviewed card, like any code.
 2. **Staff approved it.** `games.art_approved` (migration 62) is on. Staff
    set it in the catalog editor, under **Game art**, beside the homepage
    position. It applies at once, without a publish, and every change is in
@@ -28,7 +30,7 @@ not shown on these surfaces.
 | Item | Rule |
 |---|---|
 | Landscape master | Committed under `docs/brand/playora/game-art/<slug>/`. The thumbnail and the hub banner are cut from it, so it is at least 1920 × 823 with a banner, or 320 × 180 with a thumbnail only. No export is ever upscaled. |
-| Portal master | Only when the homepage picture's shape cannot be cut from the landscape master (a tall 4:5 or 9:16 picture). Its own file, at least 960 wide at the portal ratio (`portal.master` in the record). |
+| Portal master | Only when the homepage picture's shape cannot be cut from the landscape master (a tall 4:5 or 9:16 picture). Its own file, at least 960 wide at the portal ratio (`portal` in its `game-art-masters.json` entry). |
 | Source | Per master. Publisher games: the publisher's press kit page only (Mobile Legends, card #476: Moonton's official hero Wallpaper gallery, which the owner's card named; Moonton publishes no press kit there). Generated art is never used for a publisher's game; a generator and job are recorded only for PLAYORA's own art. |
 | Licence | Per master: the owner's recorded decision for this use, with its date and words. |
 | Focal point | Per master: `x`, `y` in percent, the subject's centre, kept inside every crop cut from it. |
@@ -117,8 +119,9 @@ checks every kit file against its ceiling, approved or not, after a build.
    words). Without it, nothing below starts.
 2. Commit the master under `docs/brand/playora/game-art/<slug>/` with a short
    handover: source, licence, crops, grade, encoder settings.
-3. Export the files, add the game's record to `game-art.json`, and run the
-   acceptance test and the budget check.
+3. Export the files, add the game's record to `game-art.json` and its
+   masters to `game-art-masters.json`, and run the acceptance test and the
+   budget check.
 4. Look at every export at full size against the content rule.
 5. After the release with the files, staff turn on **Approve art** for the
    game in the catalog editor. The button stays shut until the build has the

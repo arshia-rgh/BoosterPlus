@@ -465,7 +465,8 @@
     "variantKey": "Variant key",
     "variantName": "Variant name",
     "variantNumber": "Variant {{number}}",
-    "winRatePreference": "Win-rate preference"
+    "winRatePreference": "Win-rate preference",
+    "targetNumberMustBeHigher": "Target number must be higher"
   },
   "faqEditor": {
     "addFAQ": "Add FAQ",
@@ -597,7 +598,8 @@
       "multiplier": "multiplier",
       "per_unit": "per_unit",
       "percentage": "percentage",
-      "rank_interval": "rank_interval"
+      "rank_interval": "rank_interval",
+      "numeric_bands": "numeric_bands"
     },
     "manualReview": "Manual review",
     "manualReviewOnly": "Manual review only",
@@ -633,7 +635,19 @@
     "startWithTheBasePriceThenApply": "Start with the base price, then apply these rules in order. The limits apply to the result, and the total rounds once to cents. Changing currency changes its label, not the numeric prices; review every amount.",
     "stopTheAutomaticEstimateAndAskFor": "Stop the automatic estimate and ask for a staff quote when this condition matches.",
     "unavailableInterval": "Unavailable or duplicate interval: {{rank}}. Remove it and set the price on the current rank below.",
-    "useSyntheticSelectionsOnlySetTheExpected": "Use synthetic selections only. Set the expected result yourself; publication checks every example against the current form and rules."
+    "useSyntheticSelectionsOnlySetTheExpected": "Use synthetic selections only. Set the expected result yourself; publication checks every example against the current form and rules.",
+    "addBandPrices": "Add the price per point for every point climbed, band by band.",
+    "numberBandSum": "Number climb, priced by band",
+    "priceStartingNumberField": "Starting number field",
+    "priceTargetNumberField": "Target number field",
+    "bandHelp": "A band covers its start up to, not including, its end. Start each band where the one before it ends, and cover every number customers can choose.",
+    "bandNumber": "Band {{number}}",
+    "bandStart": "Band start",
+    "bandEnd": "Band end",
+    "pricePerPoint": "Price per point",
+    "removeBandNumber": "Remove band {{number}}",
+    "addBand": "Add band",
+    "pricePerPointHelp": "Price for one point, such as 0.015."
   },
   "pricingPreview": {
     "actualResult": "Actual result: {{result}}",

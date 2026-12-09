@@ -978,7 +978,7 @@ The earlier duration tokens stay until their consumers migrate to the three I-3 
 | Popover / menu entry | From `opacity: 0; scale: .97`, `--dur-base` |
 | Disclosure | Height via `interpolate-size` where supported, else instant |
 | **Ladder first view** | The climbed stretch fills once over `--dur-fill`, `--ease-out` |
-| **Ladder value change** | Marks and stroke move over `--dur-value`, `--ease-out`. The hero pair changes in the same frame as the track; its stroke redraw over `--dur-value` (P-1) is not built yet (§15.8). On a preview or a change the coin turns (Full tier) or the 2D emblem fades in on the same element (opacity 0 to 1, scale 0.92 to 1, `--dur-hover`, `--ease-out`; nothing under reduced motion) |
+| **Ladder value change** | Marks and stroke move over `--dur-value`, `--ease-out`. The hero pair changes in the same frame as the track; on a valid climb its stroke redraws from the current end over `--dur-value`, `--ease-out` (P-1, card #460). On a preview or a change the coin turns (Full tier) or the 2D emblem fades in on the same element (opacity 0 to 1, scale 0.92 to 1, `--dur-hover`, `--ease-out`; nothing under reduced motion) |
 | **Paid step** (R-079) | The "Paid" segment of the step track fills over 320 ms once, for every order kind; the amount is static; the check appears with no motion of its own (D8) |
 | **Completed boost** (R-079, P-3, D9, D17) | §11.2 |
 | Shop and account completion | A plain status change with a still check (D9) |
@@ -1227,7 +1227,7 @@ The rebuild under `docs/redesign/review-2026-11-15/implementation-plan.md` ran 2
 - **Rank-up shift on slow networks:** on a refunded or disputed completed boost, the space reserved for the rank-up block is removed after the clearance reads land. On slow networks that is likely after first paint, so the page shifts once (about 0.087 at 390). Closing it needs a layout ruling: an overlay, or a reserved area that never empties.
 - **Admin rail counts:** the "9+" cap on the collapsed admin rail is a product call.
 - **Backend item:** done in build 31: featured offers carry optional `rank_route`, `account_rank` and `skin_count`. Shop amounts are still read from the title, because no structured amount exists (a catalog decision).
-- **Not built yet:** the 80 px ladder object on package pages (F-04); the hero pair's stroke redraw (P-1); the portal's no-climb variant (P-4).
+- **Not built yet:** the 80 px ladder object on package pages (F-04); the portal's no-climb variant (P-4).
 - **Rank sheet fit:** uneven wrapping of the "Mythical" names at 320; "Mythical Glory" 0.5 px from its border on a 522–575 px sheet.
 - **Not tested:** no physical device, Safari or screen-reader pass.
 

@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { climbState } from "./rank-goal-fields";
+import { climbState } from "./climb-state";
 import RankLadder, { ladderCheck } from "./rank-ladder";
 import {
   matches,

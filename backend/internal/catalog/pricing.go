@@ -35,7 +35,17 @@ type PriceRule struct {
 	FromUnits string      `json:"from_units"`
 	ToUnits   string      `json:"to_units"`
 	Intervals []RankPrice `json:"intervals"`
-	When      *Condition  `json:"when,omitempty"`
+	// Bands price a climb between two integer answers (numeric_bands).
+	Bands []NumberBand `json:"bands,omitempty"`
+	When  *Condition   `json:"when,omitempty"`
+}
+
+// NumberBand prices each point in the half-open span [From, To). Bands are
+// contiguous and ascending; a point outside every band has no price.
+type NumberBand struct {
+	From       int    `json:"from"`
+	To         int    `json:"to"`
+	PointMinor string `json:"point_minor"`
 }
 
 // RankPrice identifies an adjacent transition by its starting rank key.
@@ -181,6 +191,12 @@ func evaluatePrice(c Configuration, service ServiceDefinition, answers Answers) 
 				return manual()
 			}
 			total.Add(total, amount)
+		case "numeric_bands":
+			amount, found := bandAmount(rule, answers)
+			if !found {
+				return manual()
+			}
+			total.Add(total, amount)
 		default:
 			return manual()
 		}
@@ -294,6 +310,32 @@ func rankAmount(c Configuration, fields map[string]Field, rule PriceRule, answer
 	return total, true
 }
 
+// bandAmount prices the climb from one integer answer to a higher one as the
+// sum of each band's overlap times its exact per-point price.
+func bandAmount(rule PriceRule, answers Answers) (*big.Rat, bool) {
+	start, a := decimal(answerString(answers[rule.From]))
+	end, b := decimal(answerString(answers[rule.To]))
+	if !a || !b || !start.IsInt() || !end.IsInt() || start.Cmp(end) >= 0 || len(rule.Bands) == 0 {
+		return nil, false
+	}
+	// decimal() admits at most 12 integer digits, so both fit in int64.
+	from, to := start.Num().Int64(), end.Num().Int64()
+	if from < int64(rule.Bands[0].From) || to > int64(rule.Bands[len(rule.Bands)-1].To) {
+		return nil, false
+	}
+	total := new(big.Rat)
+	for i, band := range rule.Bands {
+		price, ok := decimal(band.PointMinor)
+		if !ok || price.Sign() < 0 || band.From >= band.To || (i > 0 && band.From != rule.Bands[i-1].To) {
+			return nil, false
+		}
+		if points := min(to, int64(band.To)) - max(from, int64(band.From)); points > 0 {
+			total.Add(total, new(big.Rat).Mul(price, big.NewRat(points, 1)))
+		}
+	}
+	return total, true
+}
+
 func validatePricing(service ServiceDefinition, refs map[string]Reference, path string, publish bool, add func(string, string)) {
 	plan := service.Pricing
 	if plan == nil {
@@ -310,7 +352,7 @@ func validatePricing(service ServiceDefinition, refs map[string]Reference, path 
 		return
 	}
 	for _, rule := range plan.Rules {
-		if len(rule.Intervals) > 300 || !validConditionShape(rule.When) {
+		if len(rule.Intervals) > 300 || len(rule.Bands) > 300 || !validConditionShape(rule.When) {
 			add(path, "Pricing structure exceeds supported bounds.")
 			return
 		}
@@ -419,6 +461,8 @@ func validatePricing(service ServiceDefinition, refs map[string]Reference, path 
 					add(rp+".from_units", "Unit pricing requires positive units for every rank in the selected rank catalog. Review that catalog first.")
 				}
 			}
+		case "numeric_bands":
+			validateBands(rule, fields, service.Rules, rp, add)
 		case "manual_review":
 			if rule.When == nil {
 				add(rp+".when", "Manual review requires an explicit condition.")
@@ -430,6 +474,53 @@ func validatePricing(service ServiceDefinition, refs map[string]Reference, path 
 	validateSurcharges(plan.Surcharges, fields, refs, keys, path+".surcharges", add)
 	if len(plan.Cases) == 0 {
 		add(path+".cases", "Save at least one passing price example before publication.")
+	}
+}
+
+func validateBands(rule PriceRule, fields map[string]Field, rules []Rule, rp string, add func(string, string)) {
+	from, to := fields[rule.From], fields[rule.To]
+	fieldsOK := true
+	if from.Type != "integer" || from.Stage != "estimate" {
+		add(rp+".from", "Choose an estimate-stage starting number field.")
+		fieldsOK = false
+	}
+	if to.Type != "integer" || to.Stage != "estimate" || rule.From == rule.To {
+		add(rp+".to", "Choose a distinct estimate-stage target number field.")
+		fieldsOK = false
+	}
+	// The form, not only the price, must require a higher target.
+	if fieldsOK && !slices.ContainsFunc(rules, func(r Rule) bool {
+		return r.Kind == "numeric_progression" && r.From == rule.From && r.To == rule.To
+	}) {
+		add(rp+".to", "Add a “Target number must be higher” rule for these two fields.")
+	}
+	if len(rule.Bands) == 0 {
+		add(rp+".bands", "Add at least one price band.")
+		return
+	}
+	for j, band := range rule.Bands {
+		bp := fmt.Sprintf("%s.bands.%d", rp, j)
+		if band.From < 0 {
+			add(bp+".from", "Start each band at 0 or above.")
+		}
+		if band.To > 1000000 || band.From >= band.To {
+			add(bp+".to", "End each band above its start, between 0 and 1,000,000.")
+		}
+		if j > 0 && band.From != rule.Bands[j-1].To {
+			add(bp+".from", "Start this band where the previous band ends; bands cannot leave gaps or overlap.")
+		}
+		if price, ok := decimal(band.PointMinor); !ok || price.Sign() < 0 {
+			add(bp+".point_minor", "Enter a nonnegative exact price per point.")
+		}
+	}
+	if !fieldsOK {
+		return
+	}
+	// Every number a customer can choose must fall inside a band.
+	lowest, a := decimal(from.Min)
+	highest, b := decimal(to.Max)
+	if !a || !b || lowest.Cmp(big.NewRat(int64(rule.Bands[0].From), 1)) < 0 || highest.Cmp(big.NewRat(int64(rule.Bands[len(rule.Bands)-1].To), 1)) > 0 {
+		add(rp+".bands", "Cover every number customers can choose, from the starting field's minimum to the target field's maximum.")
 	}
 }
 

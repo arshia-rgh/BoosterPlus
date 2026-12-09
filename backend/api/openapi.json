@@ -34683,6 +34683,22 @@
         },
         "required": ["rank", "amount_minor"]
       },
+      "CatalogNumberBand": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "type": "integer"
+          },
+          "to": {
+            "type": "integer"
+          },
+          "point_minor": {
+            "type": "string"
+          }
+        },
+        "required": ["from", "to", "point_minor"]
+      },
       "CatalogPriceRule": {
         "type": "object",
         "additionalProperties": false,
@@ -34718,6 +34734,13 @@
             "type": ["array", "null"],
             "items": {
               "$ref": "#/components/schemas/CatalogRankPrice"
+            }
+          },
+          "bands": {
+            "type": "array",
+            "maxItems": 300,
+            "items": {
+              "$ref": "#/components/schemas/CatalogNumberBand"
             }
           },
           "when": {

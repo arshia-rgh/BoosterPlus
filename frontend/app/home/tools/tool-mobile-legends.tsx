@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { Link } from "../../portal-router";
 import { useI18n } from "../../i18n/provider";
-import { climbState } from "../../catalog/rank-goal-fields";
+import { climbState } from "../../catalog/climb-state";
 import {
   RankEmblem,
   rankArtwork,
@@ -11,6 +11,7 @@ import {
 } from "../../catalog/rank-emblem";
 import { MedallionSlot } from "../../catalog/medallion-slot";
 import { hasPortal, HomePortal } from "../portal";
+import { Aperture } from "../aperture";
 import RankLadder, {
   ladderCheck,
   type LadderSide,
@@ -19,7 +20,12 @@ import { useMotionReduced } from "../../ui/reduced-motion";
 import type { Configuration } from "../../catalog/model";
 import { boostingPath } from "../../catalog/boost-urls";
 import type { ClimbChoice, HeroClimb } from "../hero-climb";
-import { BoostLink, type ToolProps } from "../slot";
+import {
+  BoostLink,
+  GreyedTool,
+  type GreyedProps,
+  type ToolProps,
+} from "../slot";
 
 /**
  * Mobile Legends' homepage tool (card #456): the climb, moved here unchanged
@@ -31,6 +37,98 @@ export default function MobileLegendsTool({ climb, game }: ToolProps) {
   return climb ? <HeroLadder climb={climb} /> : <BoostLink slug={game.slug} />;
 }
 export const ownsAperture = true;
+
+/**
+ * The greyed climb (card #460, FINAL-r2 §2.2 (c)): boosting is paused or
+ * off. Two greyed regions laid out as the live climb's: the ladder, with the
+ * release's real ranks and nothing chosen, and the actions, a disabled
+ * "Build this climb". When another service is open, its live link takes the
+ * actions' place. The plate keeps its picture in full colour, with no pair
+ * on it. No label, no example, no price. Without published ranks, the shared
+ * frame.
+ */
+export function Greyed(props: GreyedProps) {
+  const { t } = useI18n("home");
+  const id = useId();
+  const { game, view, describedBy, primary } = props;
+  // The same climb heroClimbFor picks: the first rank-to-rank progression
+  // whose current rank is asked at the estimate stage.
+  let state: ReturnType<typeof climbState>;
+  for (const service of view?.services ?? []) {
+    const rule = service.rules.find((item) => item.kind === "progression");
+    state =
+      rule && climbState(service, view?.config as Configuration, {}, rule, t);
+    if (state?.rank.stage === "estimate") break;
+    state = undefined;
+  }
+  // No published ranks: the shared frame, loaded only then, and the
+  // game's aperture (this tool draws it, so the page does not).
+  if (!state)
+    return (
+      <>
+        <GreyedTool {...props} module={null} />
+        <Aperture stage={props.stage} name={game.name} />
+      </>
+    );
+  const none = { key: undefined, stars: undefined };
+  return (
+    <div className="home-climb">
+      <HeroPair slug={game.slug} now="" goal="" bare />
+      <fieldset
+        className="tool-fieldset"
+        disabled
+        aria-describedby={describedBy}
+      >
+        <legend className="visually-hidden">
+          {t("tool.legend", {
+            defaultValue: "Boosting for {{game}}",
+            game: game.name,
+          })}
+        </legend>
+        <div className="tool-greyed home-climb-ladder" data-greyed>
+          <RankLadder
+            slug={game.slug}
+            options={state.options}
+            current={none}
+            goal={none}
+            check={ladderCheck(state.options, none, none, false, state.unit, t)}
+            unit={state.unit}
+            messageId={`${id}-message`}
+            change={() => undefined}
+            disabled
+          />
+        </div>
+        {!primary && (
+          <div className="tool-greyed home-hero-actions" data-greyed>
+            <button
+              type="button"
+              className="btn"
+              data-variant="primary"
+              data-size="lg"
+              disabled
+            >
+              {t("heroLadder.buildThisClimb", {
+                defaultValue: "Build this climb",
+              })}
+            </button>
+          </div>
+        )}
+      </fieldset>
+      {primary && (
+        <div className="home-hero-actions">
+          <Link
+            className="btn"
+            data-variant="primary"
+            data-size="lg"
+            to={primary.to}
+          >
+            {primary.label}
+          </Link>
+        </div>
+      )}
+    </div>
+  );
+}
 
 /**
  * The home hero's climb (BT-05, R-032, taste C-1; hero option C, agreed by
@@ -190,6 +288,12 @@ export function strokePieces(count: number) {
   });
 }
 
+/** A CSS time ("320ms", or ".32s" as the built CSS serves it) in ms. */
+export function milliseconds(time: string) {
+  const value = parseFloat(time) || 0;
+  return time.trim().endsWith("ms") ? value : value * 1000;
+}
+
 /** One breath: the plate rises 6 px and settles, once. Never a loop. */
 function breathe(pair: HTMLElement) {
   const bob = pair.querySelector(".home-float-bob");
@@ -294,6 +398,23 @@ function usePlateNod(
       pair.style.removeProperty("--ny");
     };
     const timer = window.setTimeout(release, 180);
+    // #460: the jade stroke redraws from Now to Goal over --dur-value
+    // (DESIGN.md P-1). Transform only; the reduced-motion return above
+    // makes it instant.
+    const stroke = pair.querySelector(
+      ".home-pair-stroke:not([data-invalid]) g",
+    );
+    if (valid && typeof stroke?.animate === "function") {
+      const style = getComputedStyle(pair);
+      const origin = `${String(NOW.x)}px ${String(NOW.y)}px`;
+      stroke.animate(
+        { scale: [0, 1], transformOrigin: [origin, origin] },
+        {
+          duration: milliseconds(style.getPropertyValue("--dur-value")),
+          easing: style.getPropertyValue("--ease-out").trim() || "ease-out",
+        },
+      );
+    }
     const sweep = pair.querySelector(".home-float-sweep");
     if (valid && typeof sweep?.animate === "function") {
       const way = getComputedStyle(pair).direction === "rtl" ? -1 : 1;
@@ -332,23 +453,27 @@ function HeroPair({
   slug,
   now,
   goal,
-  invalid,
+  invalid = false,
   preview,
   nod,
-  valid,
+  valid = false,
+  bare = false,
 }: {
   slug: string;
   now: string;
   goal: string;
-  invalid: boolean;
-  preview: LadderSide | undefined;
-  nod: { side: LadderSide } | undefined;
-  valid: boolean;
+  invalid?: boolean;
+  preview?: LadderSide | undefined;
+  nod?: { side: LadderSide } | undefined;
+  valid?: boolean;
+  /** The greyed climb: the plate and its picture only, no ends (#460). */
+  bare?: boolean;
 }) {
   const portal = hasPortal();
   const pair = useRef<HTMLDivElement>(null);
   const reduced = useMotionReduced();
-  usePlateFollow(pair, reduced);
+  // A greyed tool never moves (DESIGN.md §13).
+  usePlateFollow(pair, reduced || bare);
   usePlateNod(pair, nod, valid, reduced);
   const from = rankFamily(slug, now),
     to = rankFamily(slug, goal);
@@ -360,6 +485,7 @@ function HeroPair({
       data-hero-pair
       data-medallion-warm
       data-preview={preview}
+      data-bare={bare || undefined}
       aria-hidden="true"
       ref={pair}
     >
@@ -376,27 +502,35 @@ function HeroPair({
               data-invalid={invalid || undefined}
               focusable="false"
             >
-              {strokePieces(invalid ? 1 : Math.max(1, climbed)).map((piece) => (
-                <line key={piece.x1} {...piece} />
-              ))}
+              <g>
+                {strokePieces(invalid ? 1 : Math.max(1, climbed)).map(
+                  (piece) => (
+                    <line key={piece.x1} {...piece} />
+                  ),
+                )}
+              </g>
             </svg>
           )}
-          <PairEnd
-            end="now"
-            slug={slug}
-            name={now}
-            other={goal}
-            family={from}
-            invalid={false}
-          />
-          <PairEnd
-            end="goal"
-            slug={slug}
-            name={goal}
-            other={now}
-            family={to}
-            invalid={invalid}
-          />
+          {!bare && (
+            <>
+              <PairEnd
+                end="now"
+                slug={slug}
+                name={now}
+                other={goal}
+                family={from}
+                invalid={false}
+              />
+              <PairEnd
+                end="goal"
+                slug={slug}
+                name={goal}
+                other={now}
+                family={to}
+                invalid={invalid}
+              />
+            </>
+          )}
         </div>
       </div>
     </div>

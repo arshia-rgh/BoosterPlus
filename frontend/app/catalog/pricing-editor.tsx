@@ -3,6 +3,7 @@ import { useI18n } from "../i18n/provider";
 import {
   Action,
   ConditionEditor,
+  NumberInput,
   Ordering,
   Select,
   Text,
@@ -277,13 +278,18 @@ export function PricingEditor({
                                     "Add the configured prices for the ranks crossed, including partial progress where configured.",
                                 },
                               )
-                            : t(
-                                "pricingEditor.stopTheAutomaticEstimateAndAskFor",
-                                {
+                            : rule.kind === "numeric_bands"
+                              ? t("pricingEditor.addBandPrices", {
                                   defaultValue:
-                                    "Stop the automatic estimate and ask for a staff quote when this condition matches.",
-                                },
-                              )}
+                                    "Add the price per point for every point climbed, band by band.",
+                                })
+                              : t(
+                                  "pricingEditor.stopTheAutomaticEstimateAndAskFor",
+                                  {
+                                    defaultValue:
+                                      "Stop the automatic estimate and ask for a staff quote when this condition matches.",
+                                  },
+                                )}
                 </p>
                 <Text
                   name={`${path}.pricing.rules.${String(i)}.key`}
@@ -321,6 +327,7 @@ export function PricingEditor({
                       from_units: "",
                       to_units: "",
                       intervals: [],
+                      bands: kind === "numeric_bands" ? [] : undefined,
                     });
                   }}
                   options={[
@@ -350,6 +357,12 @@ export function PricingEditor({
                       "rank_interval",
                       t("pricingEditor.rankIntervalSum", {
                         defaultValue: "Rank interval sum",
+                      }),
+                    ],
+                    [
+                      "numeric_bands",
+                      t("pricingEditor.numberBandSum", {
+                        defaultValue: "Number climb, priced by band",
                       }),
                     ],
                     [
@@ -537,6 +550,15 @@ export function PricingEditor({
                       />
                     ))}
                   </>
+                )}
+                {rule.kind === "numeric_bands" && (
+                  <BandEditor
+                    path={`${path}.pricing.rules.${String(i)}`}
+                    rule={rule}
+                    currency={plan.currency}
+                    choices={choices}
+                    patch={patch}
+                  />
                 )}
                 <ConditionEditor
                   path={`${path}.pricing.rules.${String(i)}.when`}
@@ -767,5 +789,139 @@ export function PricingEditor({
         </>
       )}
     </section>
+  );
+}
+
+/**
+ * Bands price each point of a number climb (card #458). Each band starts
+ * where the one before it ends; the server rejects gaps and overlaps.
+ */
+function BandEditor({
+  path,
+  rule,
+  currency,
+  choices,
+  patch,
+}: {
+  path: string;
+  rule: PriceRule;
+  currency: string;
+  choices: (
+    types: string[],
+    reference?: string,
+    exclude?: string,
+  ) => [string, string][];
+  patch: (value: Partial<PriceRule>) => void;
+}) {
+  const { t } = useI18n("catalogAdmin");
+  const bands = rule.bands ?? [];
+  const setBand = (index: number, value: Partial<(typeof bands)[number]>) => {
+    patch({
+      bands: bands.map((band, j) =>
+        j === index ? { ...band, ...value } : band,
+      ),
+    });
+  };
+  return (
+    <>
+      <div className="catalog-grid">
+        <Select
+          name={`${path}.from`}
+          label={t("pricingEditor.priceStartingNumberField", {
+            defaultValue: "Starting number field",
+          })}
+          value={rule.from}
+          change={(from) => {
+            patch({ from });
+          }}
+          options={choices(["integer"], undefined, rule.to)}
+        />
+        <Select
+          name={`${path}.to`}
+          label={t("pricingEditor.priceTargetNumberField", {
+            defaultValue: "Target number field",
+          })}
+          value={rule.to}
+          change={(to) => {
+            patch({ to });
+          }}
+          options={choices(["integer"], undefined, rule.from)}
+        />
+      </div>
+      <p>
+        {t("pricingEditor.bandHelp", {
+          defaultValue:
+            "A band covers its start up to, not including, its end. Start each band where the one before it ends, and cover every number customers can choose.",
+        })}
+      </p>
+      {bands.map((band, index) => (
+        <fieldset className="catalog-item" key={index}>
+          <legend>
+            {t("pricingEditor.bandNumber", {
+              defaultValue: "Band {{number}}",
+              number: index + 1,
+            })}
+          </legend>
+          <div className="catalog-grid">
+            <NumberInput
+              name={`${path}.bands.${String(index)}.from`}
+              label={t("pricingEditor.bandStart", {
+                defaultValue: "Band start",
+              })}
+              value={band.from}
+              change={(from) => {
+                setBand(index, { from });
+              }}
+            />
+            <NumberInput
+              name={`${path}.bands.${String(index)}.to`}
+              label={t("pricingEditor.bandEnd", { defaultValue: "Band end" })}
+              value={band.to}
+              change={(to) => {
+                setBand(index, { to });
+              }}
+            />
+            <MoneyInput
+              currency={currency}
+              name={`${path}.bands.${String(index)}.point_minor`}
+              label={t("pricingEditor.pricePerPoint", {
+                defaultValue: "Price per point",
+              })}
+              help={t("pricingEditor.pricePerPointHelp", {
+                defaultValue: "Price for one point, such as 0.015.",
+              })}
+              value={band.point_minor}
+              change={(point_minor) => {
+                setBand(index, { point_minor });
+              }}
+            />
+          </div>
+          <Action
+            variant="secondary"
+            onClick={() => {
+              patch({ bands: bands.filter((_, j) => j !== index) });
+            }}
+          >
+            {t("pricingEditor.removeBandNumber", {
+              defaultValue: "Remove band {{number}}",
+              number: index + 1,
+            })}
+          </Action>
+        </fieldset>
+      ))}
+      <Action
+        name={`${path}.bands`}
+        variant="secondary"
+        disabled={bands.length >= 300}
+        onClick={() => {
+          const start = bands.at(-1)?.to ?? 0;
+          patch({
+            bands: [...bands, { from: start, to: start + 1, point_minor: "" }],
+          });
+        }}
+      >
+        {t("pricingEditor.addBand", { defaultValue: "Add band" })}
+      </Action>
+    </>
   );
 }

@@ -1,0 +1,5 @@
+/* The site header's box (its height and its 1px rule), so the hero starts
+   where it does on the page. */
+.fixture-header {
+  block-size: calc(var(--header-h) + 1px);
+}

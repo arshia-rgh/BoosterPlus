@@ -408,7 +408,10 @@
     "currentStars": "当前星数",
     "goalStars": "目标星数",
     "starCount_one": "{{count, number}}星",
-    "starCount_other": "{{count, number}}星"
+    "starCount_other": "{{count, number}}星",
+    "numberRange": "请输入 {{min, number}} 到 {{max, number}} 之间的数字。",
+    "numberStep": "请按 {{step, number}} 的间隔输入，例如 {{lower, number}} 或 {{upper, number}}。",
+    "numberStepOne": "请按 {{step, number}} 的间隔输入，例如 {{lower, number}}。"
   },
   "rankUnits": {
     "help": "{{rank}}：{{minimum}}–{{maximum}}星。{{help}}",
