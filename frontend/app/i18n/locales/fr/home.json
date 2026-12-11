@@ -110,7 +110,10 @@
     "buildThisBoost": "Configurer ce boost",
     "openShop": "Ouvrir la boutique",
     "browseAccounts": "Parcourir les comptes",
-    "readNews": "Lire les actualités"
+    "readNews": "Lire les actualités",
+    "currentRR": "RR actuels",
+    "rrNotSet": "Non défini",
+    "boostType": "Type de boost"
   },
   "prices": {
     "title": "Prix {{game}}"

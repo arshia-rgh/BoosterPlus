@@ -111,7 +111,10 @@
     "buildThisBoost": "Собрать этот буст",
     "openShop": "Открыть магазин",
     "browseAccounts": "Смотреть аккаунты",
-    "readNews": "Читать новости"
+    "readNews": "Читать новости",
+    "currentRR": "Текущие RR",
+    "rrNotSet": "Не задано",
+    "boostType": "Тип буста"
   },
   "prices": {
     "title": "Цены на {{game}}"

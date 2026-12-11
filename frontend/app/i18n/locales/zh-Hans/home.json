@@ -108,7 +108,10 @@
     "buildThisBoost": "定制这项代练",
     "openShop": "打开商店",
     "browseAccounts": "浏览账号",
-    "readNews": "阅读资讯"
+    "readNews": "阅读资讯",
+    "currentRR": "当前 RR",
+    "rrNotSet": "未设置",
+    "boostType": "代练类型"
   },
   "prices": {
     "title": "{{game}} 价格"

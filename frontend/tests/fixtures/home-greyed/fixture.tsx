@@ -12,6 +12,7 @@ import {
 } from "../../../app/catalog/model";
 import GreyedFrame from "../../../app/home/greyed-frame";
 import { Greyed as MobileLegendsGreyed } from "../../../app/home/tools/tool-mobile-legends";
+import { Greyed as ValorantGreyed } from "../../../app/home/tools/tool-valorant";
 import { toolViewFor } from "../../../app/home/tool-view";
 import prepared from "../mlbb-catalog/configuration.json";
 import { ToolField } from "../../../app/home/field-renderer";
@@ -125,6 +126,58 @@ function Page() {
           describedBy="state"
           primary={null}
           view={mlbbView}
+        />
+      </section>
+      <section aria-label="VALORANT" className="home-hero">
+        {/* Card #463: the readout (outside the fieldset), the radio cards,
+            the rank selects, the RR range and number field, the region. */}
+        <ValorantGreyed
+          game={{ ...game, slug: "valorant", name: "VALORANT" }}
+          stage={stageFor("valorant")}
+          climb={null}
+          describedBy="state"
+          primary={null}
+          view={{
+            slug: "valorant",
+            config: {
+              references: [ranks, { ...ranks, key: "regions" }] as never,
+            },
+            services: ["rank_boost", "duo_boost"].map((key) => ({
+              key,
+              name: key,
+              description: "",
+              evaluator: "pricing-v1",
+              fields: [
+                field("from_rank", "rank", {
+                  reference: "ranks",
+                  stage: "estimate",
+                }),
+                field("from_units", "integer", {
+                  unit: "RR",
+                  stage: "estimate",
+                }),
+                field("to_rank", "rank", {
+                  reference: "ranks",
+                  stage: "estimate",
+                }),
+                field("region", "select", {
+                  reference: "regions",
+                  stage: "estimate",
+                }),
+              ],
+              rules: [
+                {
+                  key: "climb",
+                  kind: "progression",
+                  message: "",
+                  from: "from_rank",
+                  to: "to_rank",
+                  from_units: "from_units",
+                  to_units: "",
+                },
+              ],
+            })),
+          }}
         />
       </section>
       <section aria-label="Every field control">

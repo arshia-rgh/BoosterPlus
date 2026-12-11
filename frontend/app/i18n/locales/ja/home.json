@@ -108,7 +108,10 @@
     "buildThisBoost": "このブーストを作成",
     "openShop": "ショップを開く",
     "browseAccounts": "アカウントを見る",
-    "readNews": "ニュースを読む"
+    "readNews": "ニュースを読む",
+    "currentRR": "現在のRR",
+    "rrNotSet": "未設定",
+    "boostType": "ブーストの種類"
   },
   "prices": {
     "title": "{{game}} の料金"

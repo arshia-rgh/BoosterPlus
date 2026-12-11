@@ -23,7 +23,10 @@ it("shows only kit thumbnails whose art is approved (#374), 160 at 1× and 320 a
   expect(gameThumbnail("mobile-legends", false)).toBeUndefined();
   expect(gameThumbnail("mobile-legends", undefined)).toBeUndefined();
   // Approved but no kit files: nothing to show.
-  for (const slug of ["dota-2", "valorant", "constructor", "__proto__"])
+  expect(gameThumbnail("valorant", true)?.src).toBe(
+    "/artwork/game-thumbs/valorant-thumb-160x90.webp",
+  );
+  for (const slug of ["dota-2", "constructor", "__proto__"])
     expect(gameThumbnail(slug, true)).toBeUndefined();
   // The files are in public, unchanged sizes from the handover.
   for (const [file, limit] of [

@@ -34,9 +34,10 @@ test("greyed hero tools render every control at .45, with hidden hit targets kep
   page,
 }) => {
   await page.goto(`${origin}/`);
-  // The shared frame twice, every field control, and Mobile Legends' ladder
-  // and actions (card #460).
-  await expect(page.locator("[data-greyed]")).toHaveCount(5);
+  // The shared frame twice, every field control, Mobile Legends' ladder
+  // and actions (card #460), and VALORANT's readout, controls and actions
+  // (card #463).
+  await expect(page.locator("[data-greyed]")).toHaveCount(8);
   const regions = await page.evaluate(() => {
     const hidden =
       ".choice-card > input, .rank-ladder-mode-option > input, .rank-sheet-cell > input";
@@ -67,7 +68,12 @@ test("greyed hero tools render every control at .45, with hidden hit targets kep
           // An actions region holds its one button; every other region more.
           least: region.matches(".home-hero-actions") ? 1 : 4,
           box: box.width * box.height,
-          fieldset: !!region.closest("fieldset:disabled"),
+          // A decorative region (VALORANT's readout) sits outside it, but
+          // only when it is hidden and holds no control.
+          fieldset:
+            !!region.closest("fieldset:disabled") ||
+            (region.getAttribute("aria-hidden") === "true" &&
+              !region.querySelector("input, select, button, a, [tabindex]")),
           grey: getComputedStyle(region).filter,
           checked,
           wrong,

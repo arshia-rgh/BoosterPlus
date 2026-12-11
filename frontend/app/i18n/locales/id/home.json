@@ -108,7 +108,10 @@
     "buildThisBoost": "Susun boost ini",
     "openShop": "Buka toko",
     "browseAccounts": "Lihat akun",
-    "readNews": "Baca berita"
+    "readNews": "Baca berita",
+    "currentRR": "RR saat ini",
+    "rrNotSet": "Belum diatur",
+    "boostType": "Jenis boost"
   },
   "prices": {
     "title": "Harga {{game}}"

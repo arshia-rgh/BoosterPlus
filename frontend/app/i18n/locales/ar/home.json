@@ -113,7 +113,10 @@
     "buildThisBoost": "ابنِ رفع التصنيف هذا",
     "openShop": "افتح المتجر",
     "browseAccounts": "تصفّح الحسابات",
-    "readNews": "اقرأ الأخبار"
+    "readNews": "اقرأ الأخبار",
+    "currentRR": "RR الحالية",
+    "rrNotSet": "غير محدد",
+    "boostType": "نوع رفع التصنيف"
   },
   "prices": {
     "title": "أسعار {{game}}"

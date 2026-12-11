@@ -68,7 +68,7 @@ describe("typographic stops (#457, §6.11)", () => {
   it("draws a game without art as its rank names, never the boost glyph", () => {
     const { container } = render(
       <RankLadder
-        slug="valorant"
+        slug="constructor"
         options={numbered}
         current={end("g2")}
         goal={end("p1")}
@@ -97,7 +97,7 @@ describe("typographic stops (#457, §6.11)", () => {
     const lines = (name: string, fit?: string[]) => {
       const { container } = render(
         <RankEmblem
-          slug="valorant"
+          slug="constructor"
           source={undefined}
           name={name}
           fit={fit ?? []}
@@ -133,7 +133,6 @@ describe("per-game rank sets (#457, O6)", () => {
     expect(rankArtwork("dota-2", "Unknown 2")).toBeUndefined();
     expect(rankFamily("dota-2", "Legend 2")).toBeUndefined();
     expect(rankFamily("mobile-legends", "Legend II")).toBe("legend");
-    expect(rankArtwork("valorant", "Gold 1")).toBeUndefined();
     expect(rankArtwork("constructor", "Gold 1")).toBeUndefined();
     const { container } = render(
       <RankEmblem slug="dota-2" source="legend" name="Legend" />,

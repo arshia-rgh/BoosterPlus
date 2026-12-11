@@ -109,7 +109,10 @@
     "buildThisBoost": "Build this boost",
     "openShop": "Open the shop",
     "browseAccounts": "Browse accounts",
-    "readNews": "Read the news"
+    "readNews": "Read the news",
+    "currentRR": "Current RR",
+    "rrNotSet": "Not set",
+    "boostType": "Boost type"
   },
   "prices": {
     "title": "{{game}} prices"

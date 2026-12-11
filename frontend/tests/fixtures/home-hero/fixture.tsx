@@ -3,10 +3,14 @@ import "../../../app/ui/tokens.css";
 // Test-only fixture (card #480): the real homepage hero for Mobile Legends,
 // live or greyed, in English or Arabic, under a box the header's height.
 // No network, no account data. ?lang=ar&state=live|shop|closed
+// Card #463: ?game=valorant&state=accounts|closed is VALORANT's greyed tool
+// with its full stage (two radio cards, ranks, RR, region).
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import {
   configurationSchema,
+  emptyField,
+  type Field,
   type Listing,
   type Release,
 } from "../../../app/catalog/model";
@@ -28,6 +32,7 @@ import "./fixture.css";
 const query = new URLSearchParams(location.search);
 const arabic = query.get("lang") === "ar";
 const state = query.get("state") ?? "live";
+const valorant = query.get("game") === "valorant";
 if (arabic) await import("../../../app/i18n/locale-scripts.css");
 document.documentElement.lang = arabic ? "ar" : "en";
 document.documentElement.dir = arabic ? "rtl" : "ltr";
@@ -66,21 +71,98 @@ const mlbb = game(
       ? ["paused", "active", "active", "active"]
       : ["paused", "off", "off", "off"],
 );
+const field = (key: string, type: string, extra: Partial<Field>) =>
+  ({
+    ...emptyField(key),
+    label: key,
+    type,
+    stage: "estimate",
+    ...extra,
+  }) as Field;
+const tiers = ["Iron", "Bronze", "Silver", "Gold", "Platinum", "Diamond"];
+const ranks = {
+  key: "ranks",
+  label: "Ranks",
+  kind: "rank",
+  options: [
+    ...[...tiers, "Ascendant", "Immortal"].flatMap((tier) =>
+      [1, 2, 3].map((division) => ({
+        key: `${tier}${String(division)}`,
+        label: `${tier} ${String(division)}`,
+        units: 100,
+      })),
+    ),
+    { key: "Radiant", label: "Radiant", units: 0 },
+  ],
+};
+const regions = {
+  key: "regions",
+  label: "Regions",
+  kind: "select",
+  options: ["Europe", "North America"].map((label) => ({
+    key: label,
+    label,
+    units: 0,
+  })),
+};
+const valorantView = {
+  slug: "valorant",
+  config: { references: [ranks, regions] as never },
+  services: (
+    [
+      ["rank_boost", "Rank boost"],
+      ["duo_boost", "Duo rank boost (play with a booster)"],
+    ] as const
+  ).map(([key, name]) => ({
+    key,
+    name,
+    description: "",
+    evaluator: "pricing-v1",
+    fields: [
+      field("from_rank", "rank", { reference: "ranks" }),
+      field("from_units", "integer", { unit: "RR", min: "0", max: "100" }),
+      field("to_rank", "rank", { reference: "ranks" }),
+      field("Region", "select", { reference: "regions" }),
+    ],
+    rules: [
+      {
+        key: "climb",
+        kind: "progression" as const,
+        message: "",
+        from: "from_rank",
+        to: "to_rank",
+        from_units: "from_units",
+        to_units: "",
+      },
+    ],
+  })),
+};
 const catalog = {
   next: "",
   games: [
     mlbb,
     game("dota-2", "Dota 2", ["paused", "off", "off", "off"]),
-    game("valorant", "VALORANT", ["off", "off", "off", "off"]),
+    game(
+      "valorant",
+      "VALORANT",
+      valorant && state === "accounts"
+        ? ["paused", "off", "active", "off"]
+        : ["paused", "off", "off", "off"],
+    ),
   ],
 } as Listing;
 const data = {
   ...defaultHome,
   catalog,
-  heroClimb: state === "live" ? (heroClimbFor(release) ?? null) : null,
-  toolView: state === "live" ? null : toolViewFor(release),
+  heroClimb:
+    state === "live" && !valorant ? (heroClimbFor(release) ?? null) : null,
+  toolView: valorant
+    ? valorantView
+    : state === "live"
+      ? null
+      : toolViewFor(release),
   // As the loader's ?game=: a paused game is not the lead.
-  homeGame: { slug: "mobile-legends", services: [] },
+  homeGame: { slug: valorant ? "valorant" : "mobile-legends", services: [] },
 };
 const resources = await loadResources(arabic ? "ar" : "en", [
   "home",

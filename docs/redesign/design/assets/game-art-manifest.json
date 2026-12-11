@@ -37,7 +37,7 @@
     "source": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data/74075835ddc4e8457fb30f7fe560d2aff6d51702-5120x1772.png?accountingTag=VAL",
     "sha256": "122b618d5a6ab127ce700600a319b15b92db539efb2cee24233c252d3d3a116c",
     "bytes": 1295636,
-    "use": "Local design review; public-release asset qualification remains open"
+    "use": "VALORANT's main image (owner, 11 December 2026, card #463: \"Approve all three as recommended\"): the kit master, committed unchanged as docs/brand/playora/game-art/valorant/jett-5120x1772.png, for the hub banner and the thumbnails; public-release asset qualification remains open"
   },
   {
     "game": "dota",
@@ -54,5 +54,13 @@
     "sha256": "a2c60272662c92db6df6ba76cc8ec5ee536102d6bf56bcefe1af961390c422cf",
     "bytes": 124318,
     "use": "Local design review; public-release asset qualification remains open"
+  },
+  {
+    "game": "valorant",
+    "file": "Riot rank chart, 3500 x 2748 PNG (not committed); cut badges and hashes in ../../../brand/playora/game-art/valorant/ranks/HANDOVER.md",
+    "source": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/news_live/23b2db2e406fc78807038737efc03e710f431c1b-3500x2748.png",
+    "sha256": "e9a95d904ebfadc8b9ccbe5dcba44fb4a83b190d57eeac0c8aeb53a35e76e30c",
+    "bytes": 971985,
+    "use": "Riot's official rank chart on Riot Support, downloaded 11 December 2026 (card #463; owner: \"Approve all three as recommended\"), not committed. Nine tier badges (division 3, plus Radiant) cut from it into frontend/public/artwork/valorant-ranks/ranks-{128,256}-v1.{avif,webp}; 256 px cells are a 0.932x resample of the chart, nothing upscaled; per-file hashes in the handover"
   }
 ]
