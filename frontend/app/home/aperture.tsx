@@ -55,8 +55,11 @@ export function Aperture({
   // 61vw from 1024, the page width less its gutters below): 960 and 1920
   // widths (card #462). Card #465: World of Warcraft's 3.5:1 panorama shows
   // 800 px wide from 1024 (150% of its 21:9 window), so its shape has its own
-  // two files. Every other shape keeps the plate's 480 and 960.
-  const wide = stage.aperture === "wide-16x9";
+  // two files. Card #525: VALORANT's full-width 3:1 band (a 16:9 crop of
+  // it, 1.69 times the box wide, on a phone) takes LoL's 960 and 1920. Every
+  // other shape keeps the plate's 480 and 960.
+  const band = stage.aperture === "band-3x1";
+  const wide = stage.aperture === "wide-16x9" || band;
   const [small, large, shown] = wide
     ? [960, 1920, 0]
     : stage.aperture === "cinema-21x9"
@@ -65,11 +68,16 @@ export function Aperture({
   const file = (size: number, type: "avif" | "webp") =>
     `/artwork/portal/${art}-${String(size)}.${type}`;
   // The 9:16 picture is at most 310 px wide (200 below 1024): card #464.
-  const sizes = wide
-    ? "(min-width: 1024px) min(61vw, 867px), calc(100vw - 32px)"
-    : stage.aperture === "tall-9x16"
-      ? "(min-width: 1024px) 310px, 200px"
-      : `(min-width: 1024px) ${String(shown)}px, 100vw`;
+  const sizes = band
+    ? "(min-width: 1024px) min(100vw, 1312px), (min-width: 768px) 100vw, calc((100vw - 32px) * 1.69)"
+    : wide
+      ? "(min-width: 1024px) min(61vw, 867px), calc(100vw - 32px)"
+      : stage.aperture === "tall-9x16"
+        ? "(min-width: 1024px) 310px, 200px"
+        : stage.aperture === "cinema-21x9"
+          ? // Card #525: below 1024 the panorama is drawn 1.5 times its window.
+            "(min-width: 1024px) 800px, calc(min(100vw - 32px, 640px) * 1.5)"
+          : `(min-width: 1024px) ${String(shown)}px, 100vw`;
   return (
     <div
       className="home-aperture"

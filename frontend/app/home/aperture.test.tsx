@@ -1,5 +1,6 @@
 import { render } from "@testing-library/react";
 import { expect, it } from "vitest";
+import { gameArtKit } from "../catalog/game-art";
 import { Aperture } from "./aperture";
 import { stageFor, type Stage } from "./stage";
 import { stage as mlbb } from "./stages/mobile-legends";
@@ -67,7 +68,9 @@ it("gives the 21:9 panorama its own 800 and 1600 files and sizes, and keeps 480 
     srcset:
       "/artwork/portal/wow-flight-800.webp 800w, /artwork/portal/wow-flight-1600.webp 1600w",
     avif: "/artwork/portal/wow-flight-800.avif 800w, /artwork/portal/wow-flight-1600.avif 1600w",
-    sizes: Array(2).fill("(min-width: 1024px) 800px, 100vw"),
+    sizes: Array(2).fill(
+      "(min-width: 1024px) 800px, calc(min(100vw - 32px, 640px) * 1.5)",
+    ),
   });
   expect(files(mlbb)).toEqual({
     src: "/artwork/portal/mlbb-climb-480.webp",
@@ -110,4 +113,33 @@ it("leaves art outside the kit to its stage", () => {
   expect(container.querySelector("img")?.getAttribute("src")).toBe(
     "/artwork/portal/mlbb-climb-480.webp",
   );
+});
+
+it("serves VALORANT's 3:1 band at 960 and 1920 across the page (card #525)", () => {
+  expect(files("band-3x1")).toEqual({
+    avif: "/artwork/portal/game-960.avif 960w, /artwork/portal/game-1920.avif 1920w",
+    webp: "/artwork/portal/game-960.webp 960w, /artwork/portal/game-1920.webp 1920w",
+    src: "/artwork/portal/game-960.webp",
+    sizes: Array(2).fill(
+      "(min-width: 1024px) min(100vw, 1312px), (min-width: 768px) 100vw, calc((100vw - 32px) * 1.69)",
+    ),
+  });
+});
+
+// Card #525: the kit's widths (checked for size and bytes) are the ones the
+// game's aperture asks for, and each game's stage names its kit picture.
+it("asks for exactly the kit's portal files for every game with one", () => {
+  for (const [slug, art] of gameArtKit) {
+    if (!art.portal) continue;
+    const stage = stageFor(slug);
+    expect(stage.art, slug).toBe(art.name);
+    const { container, unmount } = render(
+      <Aperture stage={stage} name={slug} approved />,
+    );
+    const [small, large] = art.portal.widths ?? [480, 960];
+    expect(container.querySelector("img")?.getAttribute("srcset"), slug).toBe(
+      `/artwork/portal/${art.name}-${String(small)}.webp ${String(small)}w, /artwork/portal/${art.name}-${String(large)}.webp ${String(large)}w`,
+    );
+    unmount();
+  }
 });

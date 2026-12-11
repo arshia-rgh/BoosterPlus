@@ -129,7 +129,7 @@ function exportsOf(art: KitRecord) {
       );
   if (art.portal) {
     const [w, h] = art.portal.ratio;
-    for (const width of [480, 960])
+    for (const width of art.portal.widths ?? [480, 960])
       both(
         (type) =>
           at(`public/artwork/portal/${art.name}-${String(width)}.${type}`),
@@ -251,6 +251,7 @@ test("Arabic pages mirror only the climb picture, never game art (#374)", async 
     <html lang="ar" dir="rtl"><body>
       <div class="home-portal" data-climb id="climb"><img alt=""></div>
       <div class="home-portal" id="publisher"><img alt=""></div>
+      <div class="home-aperture" data-climb id="band"><img alt=""></div>
       <div class="game-hub-banner aperture" data-rim><picture><img alt=""></picture></div>
       <span class="game-thumbnail"><picture><img alt=""></picture></span>
       <span class="nav-game-thumb"><picture><img alt=""></picture></span>
@@ -271,6 +272,8 @@ test("Arabic pages mirror only the climb picture, never game art (#374)", async 
   expect(scales).toEqual([
     ["home-portal", "-1 1"],
     ["home-portal", "none"],
+    // Card #525: VALORANT's band carries data-climb while closed in.
+    ["home-aperture", "none"],
     ["game-hub-banner aperture", "none"],
     ["game-thumbnail", "none"],
     ["nav-game-thumb", "none"],
@@ -283,4 +286,5 @@ test("Arabic pages mirror only the climb picture, never game art (#374)", async 
     }, id);
   expect(await after("climb")).toBe("-1 1");
   expect(await after("publisher")).toBe("none");
+  expect(await after("band")).toBe("none");
 });
