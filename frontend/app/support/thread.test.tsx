@@ -503,6 +503,51 @@ it("puts a booster and another admin on the left for an admin, with internal not
   expect(screen.getAllByText("Needs staff reply")[0]).toBeVisible();
 });
 
+it("keeps the role chip when a customer or booster uses a support-like name (card 526)", async () => {
+  serve([
+    row(1, {
+      mine: false,
+      sender_kind: "customer",
+      sender_label: "PLAYORA support",
+      sender_id: "a",
+    }),
+    row(2, {
+      mine: false,
+      sender_kind: "booster",
+      sender_label: "PLAYORA support",
+      sender_id: "b",
+    }),
+    row(3, {
+      mine: false,
+      sender_kind: "support",
+      sender_label: "PLAYORA support",
+      sender_id: "c",
+    }),
+    row(4, {
+      mine: false,
+      sender_kind: "customer",
+      sender_label: "Customer",
+      sender_id: "d",
+    }),
+  ]);
+  render(
+    <MemoryRouter>
+      <Thread admin embedded />
+    </MemoryRouter>,
+  );
+  await screen.findByText("Body 1");
+  expect(headerOf("Body 1")).toMatch(/^PLAYORA supportCustomer\d/);
+  expect(headerOf("Body 2")).toMatch(/^PLAYORA supportBooster\d/);
+  expect(headerOf("Body 3")).toMatch(/^PLAYORA support\d/);
+  expect(headerOf("Body 4")).toMatch(/^Customer\d/);
+  expect(
+    screen
+      .getByText("Body 1")
+      .closest(".message-bubble")
+      ?.querySelector(".message-meta strong"),
+  ).toHaveAttribute("dir", "auto");
+});
+
 it("groups by sender identity, hides the repeated header and keeps it for a different person", async () => {
   serve([
     row(1, {

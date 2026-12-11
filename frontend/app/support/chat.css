@@ -304,6 +304,9 @@
   }
   .chat-workspace .message-meta strong {
     font-size: 0.8125rem;
+    /* Staff see user-chosen display names, which can be long unbroken strings. */
+    overflow-wrap: anywhere;
+    min-width: 0;
   }
   .message-role {
     border: 1px solid var(--line-control);

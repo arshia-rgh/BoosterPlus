@@ -14,6 +14,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/conversation"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/conversationmessage"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/conversationread"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/user"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/media"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/orderstate"
@@ -37,6 +38,50 @@ func messageView(row *ent.ConversationMessage, admin bool, viewerID string) Mess
 		}
 	}
 	return result
+}
+
+// removedAccount matches the label privacy erasure stores on the sender's messages.
+const removedAccount = "Removed account"
+
+// staffNames gives staff each sender's current name, read from the account rather than the stored label.
+// Only staff responses pass through here; customers and boosters keep the stored label.
+func staffNames(ctx context.Context, client *ent.Client, messages []Message) error {
+	ids := make([]string, 0, len(messages))
+	for _, message := range messages {
+		if message.SenderID != "" {
+			ids = append(ids, message.SenderID)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	rows, err := client.User.Query().Where(user.IDIn(ids...)).Select(user.FieldID, user.FieldDisplayName, user.FieldStaffAlias, user.FieldDeletedAt).All(ctx)
+	if err != nil {
+		return err
+	}
+	accounts := make(map[string]*ent.User, len(rows))
+	for _, row := range rows {
+		accounts[row.ID] = row
+	}
+	for i := range messages {
+		messages[i].SenderLabel = senderName(accounts[messages[i].SenderID], messages[i].SenderLabel)
+	}
+	return nil
+}
+
+// senderName never falls back to an e-mail address; a missing or nameless account keeps the stored label.
+func senderName(account *ent.User, stored string) string {
+	switch {
+	case account == nil:
+		return stored
+	case account.DeletedAt != nil:
+		return removedAccount
+	case strings.TrimSpace(account.DisplayName) != "":
+		return strings.TrimSpace(account.DisplayName)
+	case strings.TrimSpace(account.StaffAlias) != "":
+		return strings.TrimSpace(account.StaffAlias)
+	}
+	return stored
 }
 
 func senderKind(role string) string {
@@ -79,7 +124,10 @@ func (s *Store) Messages(ctx context.Context, p *identity.Principal, id string, 
 	for _, message := range rows {
 		result.Messages = append(result.Messages, messageView(message, admin, p.User.ID))
 	}
-	return result, nil
+	if admin {
+		err = staffNames(ctx, s.client, result.Messages)
+	}
+	return result, err
 }
 
 // Send makes the message, counters, audit and activity notice one atomic effect.
@@ -213,6 +261,13 @@ func (s *Store) Send(ctx context.Context, p *identity.Principal, id string, admi
 	if err != nil {
 		return Message{}, err
 	}
+	if admin {
+		// The message is already committed: on a lookup error keep the stored label rather than invite a resend.
+		one := []Message{result}
+		if staffNames(ctx, s.client, one) == nil {
+			result = one[0]
+		}
+	}
 	return result, nil
 }
 
@@ -308,5 +363,8 @@ func (s *Store) History(ctx context.Context, p *identity.Principal, id string, a
 	for _, message := range rows {
 		result.Messages = append(result.Messages, messageView(message, admin, p.User.ID))
 	}
-	return result, nil
+	if admin {
+		err = staffNames(ctx, s.client, result.Messages)
+	}
+	return result, err
 }
