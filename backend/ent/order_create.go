@@ -264,6 +264,20 @@ func (_c *OrderCreate) SetNillableUpdatedAt(v *time.Time) *OrderCreate {
 	return _c
 }
 
+// SetStateChangedAt sets the "state_changed_at" field.
+func (_c *OrderCreate) SetStateChangedAt(v time.Time) *OrderCreate {
+	_c.mutation.SetStateChangedAt(v)
+	return _c
+}
+
+// SetNillableStateChangedAt sets the "state_changed_at" field if the given value is not nil.
+func (_c *OrderCreate) SetNillableStateChangedAt(v *time.Time) *OrderCreate {
+	if v != nil {
+		_c.SetStateChangedAt(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *OrderCreate) SetID(v string) *OrderCreate {
 	_c.mutation.SetID(v)
@@ -356,6 +370,10 @@ func (_c *OrderCreate) defaults() {
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		v := order.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
+	}
+	if _, ok := _c.mutation.StateChangedAt(); !ok {
+		v := order.DefaultStateChangedAt()
+		_c.mutation.SetStateChangedAt(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := order.DefaultID()
@@ -522,6 +540,9 @@ func (_c *OrderCreate) check() error {
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "Order.updated_at"`)}
 	}
+	if _, ok := _c.mutation.StateChangedAt(); !ok {
+		return &ValidationError{Name: "state_changed_at", err: errors.New(`ent: missing required field "Order.state_changed_at"`)}
+	}
 	if v, ok := _c.mutation.ID(); ok {
 		if err := order.IDValidator(v); err != nil {
 			return &ValidationError{Name: "id", err: fmt.Errorf(`ent: validator failed for field "Order.id": %w`, err)}
@@ -665,6 +686,10 @@ func (_c *OrderCreate) createSpec() (*Order, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(order.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if value, ok := _c.mutation.StateChangedAt(); ok {
+		_spec.SetField(order.FieldStateChangedAt, field.TypeTime, value)
+		_node.StateChangedAt = value
 	}
 	return _node, _spec
 }

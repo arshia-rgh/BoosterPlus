@@ -164,7 +164,11 @@ func (s *Store) ChangeDelivery(ctx context.Context, p *identity.Principal, id, a
 				return e
 			}
 		}
-		row, e = tx.Order.UpdateOne(row).SetState(next).AddVersion(1).SetUpdatedAt(s.now()).Save(ctx)
+		change := tx.Order.UpdateOne(row).SetState(next).AddVersion(1).SetUpdatedAt(s.now())
+		if next != row.State {
+			change.SetStateChangedAt(s.now())
+		}
+		row, e = change.Save(ctx)
 		if e != nil {
 			return e
 		}

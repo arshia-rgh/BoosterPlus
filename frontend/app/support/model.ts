@@ -29,6 +29,9 @@ export const conversationSchema = z.object({
   slug: z.string(),
   state: z.enum(["open", "waiting", "resolved"]),
   assigned_to: z.string().optional(),
+  // Card #150: staff lists only.
+  assigned_name: z.string().optional(),
+  state_changed_at: z.string().optional(),
   version: z.number().int(),
   sequence: z.number().int(),
   unread: z.number().int(),

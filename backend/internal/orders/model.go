@@ -164,6 +164,8 @@ type StaffSummary struct {
 	// lists only, omitted when the person has none (or was erased).
 	CustomerName string `json:"customer_name,omitempty"`
 	AssignedName string `json:"assigned_name,omitempty"`
+	// StateChangedAt is when the order entered its current state.
+	StateChangedAt time.Time `json:"state_changed_at"`
 }
 
 // QuoteView exposes the customer's agreement but excludes internal staff identity.

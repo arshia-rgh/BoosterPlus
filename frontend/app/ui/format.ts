@@ -290,3 +290,30 @@ export function formatTimeRange(
     : `${formatDate(first, { ...options, style: "session" })} – ${formatDate(last, { ...options, style: "session" })}`;
   return range + zone;
 }
+
+/**
+ * Time in the current state on a staff queue (card #150): minutes under an
+ * hour, hours under two days, then days, in the locale's own unit words
+ * ("45 min", "5 hr", "3 days"). A slightly future time reads "0 min"; null
+ * for an invalid time.
+ */
+export function formatWaiting(
+  since: string,
+  now = Date.now(),
+  locale: Locale = "en",
+) {
+  // A browser clock a little behind the server reads as "0 min", not blank.
+  const minutes = Math.max(0, Math.floor((now - Date.parse(since)) / 60_000));
+  if (!Number.isFinite(minutes)) return null;
+  const [value, unit] =
+    minutes < 60
+      ? [minutes, "minute"]
+      : minutes < 2880
+        ? [Math.floor(minutes / 60), "hour"]
+        : [Math.floor(minutes / 1440), "day"];
+  return new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit,
+    unitDisplay: "short",
+  }).format(value);
+}

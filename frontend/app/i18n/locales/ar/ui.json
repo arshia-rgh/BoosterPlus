@@ -82,7 +82,8 @@
     "selected_other": "تم تحديد {{count}} صف",
     "noResults": "لا توجد نتائج في هذه الصفحة",
     "resultRange": "النتائج {{start}}–{{end}} من {{total}}",
-    "resultRangeMore": "النتائج {{start}}–{{end}}؛ المزيد في الصفحة التالية"
+    "resultRangeMore": "النتائج {{start}}–{{end}}؛ المزيد في الصفحة التالية",
+    "sortedColumnShown": "يظهر ما دامت القائمة مرتبة حسب هذا العمود"
   },
   "detailDialog": {
     "close": "إغلاق",
@@ -261,7 +262,8 @@
     "label": "{{kind}} {{reference}}، نسخ المعرّف الكامل",
     "copied": "تم النسخ",
     "fullId": "معرّف {{kind}}: {{id}}",
-    "copiedStatus": "تم نسخ معرّف {{kind}}."
+    "copiedStatus": "تم نسخ معرّف {{kind}}.",
+    "noName": "بلا اسم"
   },
   "numberStepper": {
     "decrease": "إنقاص {{label}}",

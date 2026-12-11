@@ -59,7 +59,17 @@
     "accessName": "الوصول: {{name}}",
     "missing": "هذا الشخص ليس في الصفحة الحالية. غيّر البحث أو الصفحة للعثور عليه.",
     "authenticatorOn": "تطبيق المصادقة مفعّل",
-    "authenticatorOff": "تطبيق المصادقة غير مفعّل"
+    "authenticatorOff": "تطبيق المصادقة غير مفعّل",
+    "orders": "الطلبات المدفوعة",
+    "lastOrder": "آخر طلب مدفوع",
+    "orderCount": "الطلبات المدفوعة: {{countLabel}}",
+    "orderCount_one": "الطلبات المدفوعة: {{countLabel}}",
+    "orderCount_other": "الطلبات المدفوعة: {{countLabel}}",
+    "orderCount_zero": "الطلبات المدفوعة: {{countLabel}}",
+    "orderCount_two": "الطلبات المدفوعة: {{countLabel}}",
+    "orderCount_few": "الطلبات المدفوعة: {{countLabel}}",
+    "orderCount_many": "الطلبات المدفوعة: {{countLabel}}",
+    "lastOrderOn": "آخر طلب مدفوع {{date}}"
   },
   "directoryFilters": {
     "filterThisList": "تصفية هذه القائمة"

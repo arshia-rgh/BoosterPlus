@@ -444,7 +444,9 @@
     "yourPayWasReleased": "Your pay was released",
     "yourPlaySessionWasConfirmed": "Your play session was confirmed",
     "yourWorkWasApproved": "Your work was approved",
-    "showEarlierMessages": "Show earlier messages"
+    "showEarlierMessages": "Show earlier messages",
+    "waiting": "Waiting",
+    "staffMember": "Staff member"
   },
   "chatState": {
     "boosterAlias": "{{alias}} (booster)",

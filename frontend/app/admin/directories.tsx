@@ -504,6 +504,7 @@ export function AlertDirectory() {
           kind={t("admin:copy.customer", { defaultValue: "Customer" })}
           id={item.user_id}
           name={item.customer_name}
+          person
         />
       ),
     },
@@ -593,6 +594,7 @@ export function AlertDirectory() {
                 kind={t("admin:copy.customer", { defaultValue: "Customer" })}
                 id={item.user_id}
                 name={item.customer_name}
+                person
               />
               {"\u00a0· "}
               {item.last_sent_at ? (

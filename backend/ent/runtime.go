@@ -1252,6 +1252,10 @@ func init() {
 	conversationDescCreatedAt := conversationFields[21].Descriptor()
 	// conversation.DefaultCreatedAt holds the default value on creation for the created_at field.
 	conversation.DefaultCreatedAt = conversationDescCreatedAt.Default.(func() time.Time)
+	// conversationDescStateChangedAt is the schema descriptor for state_changed_at field.
+	conversationDescStateChangedAt := conversationFields[22].Descriptor()
+	// conversation.DefaultStateChangedAt holds the default value on creation for the state_changed_at field.
+	conversation.DefaultStateChangedAt = conversationDescStateChangedAt.Default.(func() time.Time)
 	// conversationDescID is the schema descriptor for id field.
 	conversationDescID := conversationFields[0].Descriptor()
 	// conversation.DefaultID holds the default value on creation for the id field.
@@ -2136,6 +2140,10 @@ func init() {
 	orderDescUpdatedAt := orderFields[26].Descriptor()
 	// order.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	order.DefaultUpdatedAt = orderDescUpdatedAt.Default.(func() time.Time)
+	// orderDescStateChangedAt is the schema descriptor for state_changed_at field.
+	orderDescStateChangedAt := orderFields[27].Descriptor()
+	// order.DefaultStateChangedAt holds the default value on creation for the state_changed_at field.
+	order.DefaultStateChangedAt = orderDescStateChangedAt.Default.(func() time.Time)
 	// orderDescID is the schema descriptor for id field.
 	orderDescID := orderFields[0].Descriptor()
 	// order.DefaultID holds the default value on creation for the id field.

@@ -4,12 +4,16 @@ import (
 	"context"
 	"slices"
 	"strings"
+	"time"
 	"unicode/utf8"
 
+	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/authsession"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/ordercontract"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/user"
 )
 
@@ -82,6 +86,11 @@ func (s *Service) Directory(ctx context.Context, p *Principal, input UserQuery) 
 		for _, row := range rows {
 			out.Users = append(out.Users, userView(row))
 		}
+		if input.Portal == string(PortalCustomer) {
+			if e = orderActivity(ctx, tx, out.Users); e != nil {
+				return e
+			}
+		}
 		return audit(ctx, tx, s.now(), current.User.ID, "", "users.directory", "", map[string]string{"filter_digest": s.RequestDigest("directory", []byte(input.Search+"|"+input.State+"|"+input.Role+"|"+input.Portal+"|"+input.After))})
 	})
 	return out, err
@@ -122,4 +131,43 @@ func (s *Service) UserSessions(ctx context.Context, p *Principal, id string) (ou
 		return audit(ctx, tx, s.now(), current.User.ID, "", "users.sessions_read", id, map[string]string{})
 	})
 	return out, err
+}
+
+// orderActivity adds each customer's paid order count and latest paid order
+// time to one directory page: one grouped read over the page's IDs. Paid means
+// the order's active contract is settled; cancelled, rejected and expired
+// orders are left out (owner, 12 December 2026, card #150).
+func orderActivity(ctx context.Context, tx *ent.Tx, users []UserView) error {
+	ids := make([]string, 0, len(users))
+	for _, item := range users {
+		ids = append(ids, item.ID)
+	}
+	var totals []struct {
+		UserID string    `json:"user_id"`
+		Count  int       `json:"count"`
+		Max    time.Time `json:"max"`
+	}
+	paid := func(selector *sql.Selector) {
+		contract := sql.Table(ordercontract.Table)
+		selector.Where(sql.In(selector.C(order.FieldCurrentContract), sql.Select(contract.C(ordercontract.FieldID)).From(contract).Where(sql.And(
+			sql.ColumnsEQ(contract.C(ordercontract.FieldActiveOrderID), selector.C(order.FieldID)),
+			sql.ColumnsEQ(contract.C(ordercontract.FieldOrderID), selector.C(order.FieldID)),
+			sql.ColumnsEQ(contract.C(ordercontract.FieldUserID), selector.C(order.FieldUserID)),
+			sql.EQ(contract.C(ordercontract.FieldPaymentState), string(ordercontract.PaymentStateSettled)),
+		))))
+	}
+	if err := tx.Order.Query().Where(order.UserIDIn(ids...), order.StateNotIn(order.StateCancelled, order.StateRejected, order.StateExpired), paid).GroupBy(order.FieldUserID).Aggregate(ent.Count(), ent.Max(order.FieldCreatedAt)).Scan(ctx, &totals); err != nil {
+		return err
+	}
+	for i := range users {
+		count := 0
+		users[i].OrderCount = &count
+		for _, total := range totals {
+			if total.UserID == users[i].ID {
+				count, last := total.Count, total.Max
+				users[i].OrderCount, users[i].LastOrderAt = &count, &last
+			}
+		}
+	}
+	return nil
 }

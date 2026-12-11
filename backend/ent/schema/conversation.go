@@ -37,6 +37,8 @@ func (Conversation) Fields() []ent.Field {
 		field.Time("updated_at").Default(time.Now),
 		field.Time("public_updated_at").Default(time.Now),
 		field.Time("created_at").Default(time.Now).Immutable(),
+		// When the thread entered its current state (card #150); every SetState sets it.
+		field.Time("state_changed_at").Default(time.Now),
 	}
 }
 
@@ -49,5 +51,7 @@ func (Conversation) Indexes() []ent.Index {
 		index.Fields("created_by", "request_key").Unique().StorageKey("conversation_request"),
 		index.Fields("user_id", "public_updated_at", "id").StorageKey("conversation_customer"),
 		index.Fields("state", "updated_at", "id").StorageKey("conversation_inbox"),
+		index.Fields("state", "state_changed_at", "id").StorageKey("conversation_state_age"),
+		index.Fields("state_changed_at", "id").StorageKey("conversation_state_changed"),
 	}
 }

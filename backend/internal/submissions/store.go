@@ -71,7 +71,7 @@ func (s *Store) Create(ctx context.Context, p *identity.Principal, input CreateI
 		if e != nil {
 			return e
 		}
-		_, e = tx.Conversation.Create().SetID(threadID.String()).SetUserID(row.UserID).SetSubmissionID(row.ID).SetKind(conversation.KindSubmission).SetSubject("Account submission review").SetSlug(row.Slug).SetRequestKey(uuid.NewString()).SetRequestHash(s.auth.RequestDigest("submission-thread", []byte(row.ID))).SetCreatedBy(current.User.ID).SetCreatedAt(now).SetUpdatedAt(now).SetPublicUpdatedAt(now).Save(ctx)
+		_, e = tx.Conversation.Create().SetID(threadID.String()).SetUserID(row.UserID).SetSubmissionID(row.ID).SetKind(conversation.KindSubmission).SetSubject("Account submission review").SetSlug(row.Slug).SetRequestKey(uuid.NewString()).SetRequestHash(s.auth.RequestDigest("submission-thread", []byte(row.ID))).SetCreatedBy(current.User.ID).SetCreatedAt(now).SetStateChangedAt(now).SetUpdatedAt(now).SetPublicUpdatedAt(now).Save(ctx)
 		if e != nil {
 			return e
 		}

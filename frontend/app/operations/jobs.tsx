@@ -314,7 +314,7 @@ export default function BackgroundJobs() {
             kind: next.kind ?? null,
             task: null,
           });
-          query.delete("from");
+          query.delete("offset");
           query.delete("pages");
           setParams(query);
         }}

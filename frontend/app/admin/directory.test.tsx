@@ -539,3 +539,59 @@ it("hides recovery decisions on an admin phone and keeps a read-only line with t
   expect(line).toHaveTextContent("5eed819a");
   expect(line?.querySelector("input, textarea, select")).toBeNull();
 });
+
+it("shows each customer's order count and last order, on the table and the phone card (card #150)", async () => {
+  const customer = {
+    id: "customer-a",
+    portal: "customer",
+    email: "a@example.test",
+    display_name: "Ada Buyer",
+    staff_alias: "",
+    role: "customer",
+    suspended: false,
+    mfa_enabled: false,
+    notify_updates: true,
+  };
+  vi.mocked(get).mockResolvedValue({
+    users: [
+      { ...customer, order_count: 3, last_order_at: "2026-11-29T09:57:00Z" },
+      {
+        ...customer,
+        id: "customer-b",
+        email: "b@example.test",
+        display_name: "Bo Browser",
+        order_count: 0,
+      },
+    ],
+    next: "",
+  });
+  mount(
+    true,
+    false,
+    vi.fn(async () => {}),
+    "customer",
+  );
+  const table = await screen.findByRole("table");
+  for (const header of ["Paid orders", "Last paid order"])
+    expect(
+      within(table).getByRole("columnheader", { name: header }),
+    ).toBeInTheDocument();
+  const buyer = within(table)
+    .getByRole("link", { name: "Ada Buyer" })
+    .closest("tr") as HTMLElement;
+  expect(within(buyer).getByText("3")).toBeInTheDocument();
+  expect(
+    buyer.querySelector('time[datetime="2026-11-29T09:57:00Z"]'),
+  ).not.toBeNull();
+  const browser = within(table)
+    .getByRole("link", { name: "Bo Browser" })
+    .closest("tr") as HTMLElement;
+  expect(within(browser).getByText("0")).toBeInTheDocument();
+  // No last order: the cell stays empty rather than repeat the 0.
+  expect(browser.querySelector("time")).toBeNull();
+  // The phone card carries the same facts (R-091).
+  expect(
+    screen.getByText(/^3 paid orders · Last paid order /),
+  ).toBeInTheDocument();
+  expect(screen.getByText("0 paid orders")).toBeInTheDocument();
+});

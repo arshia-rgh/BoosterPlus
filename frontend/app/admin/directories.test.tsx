@@ -189,7 +189,7 @@ it("suppresses an alert from its record view, then closes it and reports on the 
   ).toHaveAttribute("role", "status");
 });
 
-it("shows alerts as phone cards with a short customer reference and capitalised statuses (round 11, J3)", () => {
+it("shows alerts as phone cards with the customer, never an ID fragment, and capitalised statuses (round 11, J3; card #150)", () => {
   vi.mocked(useResource).mockReturnValue({
     data: {
       subscriptions: [
@@ -229,14 +229,13 @@ it("shows alerts as phone cards with a short customer reference and capitalised 
   expect(text).toContain("Starlight pass");
   expect(text).toContain("Unsubscribed");
   expect(text).not.toContain("unsubscribed");
-  // The 8-character reference, never the full 36-character UUID, which
-  // stays in the tooltip.
+  // Card #150 (R-090): no ID fragment; the full ID stays in the tooltip.
   const reference = card?.querySelector(".identity-ref-button");
-  expect(reference).toHaveTextContent(/^5eed819a$/);
+  expect(reference).toHaveTextContent(/^No name$/);
   expect(text).not.toMatch(/[ \t\n]·/);
 });
 
-it("names the customer on alerts, with the reference kept, and falls back to the reference (round 13, M6)", () => {
+it("names the customer on alerts, with the reference kept for copy, and says No name without one (round 13, M6; card #150)", () => {
   const row = (
     id: string,
     user: string,
@@ -286,15 +285,12 @@ it("names the customer on alerts, with the reference kept, and falls back to the
   const [named, unnamed] = Array.from(
     container.querySelectorAll(".data-table-cards .data-table-card"),
   );
-  expect(named?.querySelector(".identity-ref-name")).toHaveTextContent(
-    "Maya Rahimi",
-  );
+  // Card #150 (R-090): the name, or "No name", never an ID fragment.
   expect(named?.querySelector(".identity-ref-button")).toHaveTextContent(
-    /^5eed819a$/,
+    /^Maya Rahimi$/,
   );
-  expect(unnamed?.querySelector(".identity-ref-name")).toBeNull();
   expect(unnamed?.querySelector(".identity-ref-button")).toHaveTextContent(
-    /^7c0ffee0$/,
+    /^No name$/,
   );
   // The phone card may wrap after the separator. The whole timestamp stays together.
   const sent = named?.querySelector("time");
@@ -305,6 +301,6 @@ it("names the customer on alerts, with the reference kept, and falls back to the
   );
   // The table (1024 and wider) names the customer too.
   expect(
-    container.querySelector(".data-table-region .identity-ref-name"),
-  ).toHaveTextContent("Maya Rahimi");
+    container.querySelector(".data-table-region .identity-ref-button"),
+  ).toHaveTextContent(/^Maya Rahimi$/);
 });

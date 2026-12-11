@@ -140,7 +140,6 @@
     "customer": "العميل",
     "unavailable": "غير متاح",
     "status": "الحالة",
-    "assignedBooster": "المعزّز المُسنَد",
     "updated": "تم التحديث",
     "search": "بحث",
     "allStatuses": "كل الحالات",
@@ -178,7 +177,11 @@
     "reviewWork": "مراجعة العمل",
     "reviewHistory": "مراجعة السجل",
     "rowName": "الطلب {{id}}، {{game}}",
-    "customerUnavailable": "العميل غير متاح"
+    "customerUnavailable": "العميل غير متاح",
+    "waiting": "الانتظار",
+    "created": "تاريخ الإنشاء",
+    "booster": "المعزّز",
+    "waitingFor": "ينتظر منذ {{duration}}"
   },
   "submit": {
     "signInToContinue": "سجّل الدخول للمتابعة",

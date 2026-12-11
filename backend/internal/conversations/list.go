@@ -12,6 +12,7 @@ import (
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/conversation"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/user"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/communication"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 )
@@ -26,6 +27,10 @@ type ListFilters struct {
 	Search   string
 	Kind     string
 	Unread   string
+	// Sort is updated (default) or waiting (time in the current state); Dir
+	// is desc (default) or asc. Staff only (card #150).
+	Sort string
+	Dir  string
 }
 
 // List returns bounded audience-scoped metadata; bodies/internal previews are never searched.
@@ -39,7 +44,35 @@ func (s *Store) List(ctx context.Context, p *identity.Principal, admin bool, inp
 	if admin {
 		updated = conversation.FieldUpdatedAt
 	}
-	q := s.client.Conversation.Query().Order(ent.Desc(updated), ent.Desc(conversation.FieldID)).Limit(51)
+	if (input.Sort != "" || input.Dir != "") && !admin {
+		return result, identity.ErrForbidden
+	}
+	switch input.Sort {
+	case "", "updated":
+	case "waiting":
+		updated = conversation.FieldStateChangedAt
+	default:
+		return result, ErrConflict
+	}
+	if input.Dir != "" && input.Dir != "asc" && input.Dir != "desc" {
+		return result, ErrConflict
+	}
+	// The column is paired with the ID so equal times keep one stable order across pages.
+	// Dir follows the value staff see: "desc" on waiting is the longest wait,
+	// which is the oldest state change time.
+	waiting := updated == conversation.FieldStateChangedAt
+	ascending := (input.Dir == "asc") != waiting
+	before, direction := sql.LT, ent.Desc
+	if ascending {
+		before, direction = sql.GT, ent.Asc
+	}
+	q := s.client.Conversation.Query().Limit(51)
+	if waiting {
+		// Threads staff owe come first, then threads the customer owes, then
+		// resolved threads, which wait on no one (card #150).
+		q.Order(func(selector *sql.Selector) { selector.OrderExpr(sql.Expr(resolvedRank(selector))) })
+	}
+	q.Order(direction(updated), direction(conversation.FieldID))
 	if !admin {
 		if err = identity.Require(p, "account"); err != nil {
 			return result, err
@@ -57,12 +90,17 @@ func (s *Store) List(ctx context.Context, p *identity.Principal, admin bool, inp
 		q.Where(conversation.UserIDEQ(input.Customer))
 	}
 	if input.After != "" {
-		instant, id, e := s.listPosition(ctx, p, admin, input.After)
+		instant, id, rank, e := s.listPosition(ctx, p, admin, input.After, updated)
 		if e != nil {
 			return result, e
 		}
 		q.Where(func(selector *sql.Selector) {
-			selector.Where(sql.Or(sql.LT(selector.C(updated), instant), sql.And(sql.EQ(selector.C(updated), instant), sql.LT(selector.C(conversation.FieldID), id))))
+			after := sql.Or(before(selector.C(updated), instant), sql.And(sql.EQ(selector.C(updated), instant), before(selector.C(conversation.FieldID), id)))
+			if waiting {
+				order := resolvedRank(selector)
+				after = sql.Or(sql.ExprP(order+" > ?", rank), sql.And(sql.ExprP(order+" = ?", rank), after))
+			}
+			selector.Where(after)
 		})
 	}
 	if input.State != "" {
@@ -123,12 +161,13 @@ func (s *Store) List(ctx context.Context, p *identity.Principal, admin bool, inp
 		return result, err
 	}
 	if len(rows) > 50 {
+		instant := position(rows[49], updated)
 		row := rows[49]
-		instant := row.PublicUpdatedAt
-		if admin {
-			instant = row.UpdatedAt
+		next := instant.UTC().Format(time.RFC3339Nano) + "|" + row.ID
+		if waiting {
+			next += "|" + rankOf(row)
 		}
-		result.Next = base64.RawURLEncoding.EncodeToString([]byte(instant.UTC().Format(time.RFC3339Nano) + "|" + row.ID))
+		result.Next = base64.RawURLEncoding.EncodeToString([]byte(next))
 		rows = rows[:50]
 	}
 	ids := make([]string, 0, len(rows))
@@ -139,9 +178,15 @@ func (s *Store) List(ctx context.Context, p *identity.Principal, admin bool, inp
 	if err != nil {
 		return Listing{}, err
 	}
+	names, err := s.staffNames(ctx, admin, rows)
+	if err != nil {
+		return Listing{}, err
+	}
 	for _, row := range rows {
 		count := unread[row.ID]
-		result.Conversations = append(result.Conversations, project(row, admin, count.Count, count.FirstSequence))
+		view := project(row, admin, count.Count, count.FirstSequence)
+		view.AssignedName = names[row.AssignedTo]
+		result.Conversations = append(result.Conversations, view)
 	}
 	if _, err = s.auth.Recheck(ctx, p, capability(admin)); err != nil {
 		return Listing{}, err
@@ -151,35 +196,96 @@ func (s *Store) List(ctx context.Context, p *identity.Principal, admin bool, inp
 
 // listPosition accepts old UUID bookmarks only after resource membership is checked.
 // New cursors carry a stable timestamp/id boundary; neither form grants authority.
-func (s *Store) listPosition(ctx context.Context, p *identity.Principal, admin bool, value string) (time.Time, string, error) {
+// listPosition reads a cursor: time, ID and, on a waiting sort only, the
+// row's rank (see resolvedRank). A bare ID is the older cursor form.
+func (s *Store) listPosition(ctx context.Context, p *identity.Principal, admin bool, value, column string) (time.Time, string, string, error) {
+	waiting := column == conversation.FieldStateChangedAt
 	if id, err := uuid.Parse(value); err == nil && id.String() == value {
 		row, e := owned(ctx, s.client, p, value, admin)
 		if e != nil {
-			return time.Time{}, "", e
+			return time.Time{}, "", "", e
 		}
-		if admin {
-			return row.UpdatedAt, row.ID, nil
-		}
-		return row.PublicUpdatedAt, row.ID, nil
+		return position(row, column), row.ID, rankOf(row), nil
 	}
 	if len(value) > 160 {
-		return time.Time{}, "", ErrConflict
+		return time.Time{}, "", "", ErrConflict
 	}
 	raw, e := base64.RawURLEncoding.DecodeString(value)
 	if e != nil {
-		return time.Time{}, "", ErrConflict
+		return time.Time{}, "", "", ErrConflict
 	}
-	stamp, ref, ok := strings.Cut(string(raw), "|")
-	if !ok {
-		return time.Time{}, "", ErrConflict
+	parts := strings.Split(string(raw), "|")
+	if len(parts) != map[bool]int{true: 3, false: 2}[waiting] || waiting && !slices.Contains([]string{"0", "1", "2"}, parts[2]) {
+		return time.Time{}, "", "", ErrConflict
 	}
-	instant, e := time.Parse(time.RFC3339Nano, stamp)
+	instant, e := time.Parse(time.RFC3339Nano, parts[0])
 	if e != nil {
-		return time.Time{}, "", ErrConflict
+		return time.Time{}, "", "", ErrConflict
 	}
-	id, e := uuid.Parse(ref)
-	if e != nil || id.String() != ref {
-		return time.Time{}, "", ErrConflict
+	id, e := uuid.Parse(parts[1])
+	if e != nil || id.String() != parts[1] {
+		return time.Time{}, "", "", ErrConflict
 	}
-	return instant, ref, nil
+	rank := ""
+	if waiting {
+		rank = parts[2]
+	}
+	return instant, parts[1], rank, nil
+}
+
+// resolvedRank orders a waiting sort by whose turn it is: open (staff owe a
+// reply) 0, waiting (the customer owes one) 1, resolved 2.
+func resolvedRank(selector *sql.Selector) string {
+	return "(CASE " + selector.C(conversation.FieldState) + " WHEN 'open' THEN 0 WHEN 'waiting' THEN 1 ELSE 2 END)"
+}
+
+func rankOf(row *ent.Conversation) string {
+	switch row.State {
+	case conversation.StateOpen:
+		return "0"
+	case conversation.StateWaiting:
+		return "1"
+	case conversation.StateResolved:
+		return "2"
+	}
+	return "2"
+}
+
+// position is a row's value in the list's sort column.
+func position(row *ent.Conversation, column string) time.Time {
+	switch column {
+	case conversation.FieldUpdatedAt:
+		return row.UpdatedAt
+	case conversation.FieldStateChangedAt:
+		return row.StateChangedAt
+	}
+	return row.PublicUpdatedAt
+}
+
+// staffNames reads the assignees' staff names for an administrative page
+// only (R-090: people by name, never an ID fragment). No email or role.
+func (s *Store) staffNames(ctx context.Context, admin bool, rows []*ent.Conversation) (map[string]string, error) {
+	result := map[string]string{}
+	ids := []string{}
+	for _, row := range rows {
+		if admin && row.AssignedTo != "" {
+			ids = append(ids, row.AssignedTo)
+		}
+	}
+	if len(ids) == 0 {
+		return result, nil
+	}
+	slices.Sort(ids)
+	people, err := s.client.User.Query().Where(user.IDIn(slices.Compact(ids)...)).Select(user.FieldID, user.FieldDisplayName, user.FieldStaffAlias).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, person := range people {
+		name := strings.Join(strings.Fields(person.StaffAlias), " ")
+		if name == "" {
+			name = strings.Join(strings.Fields(person.DisplayName), " ")
+		}
+		result[person.ID] = name
+	}
+	return result, nil
 }

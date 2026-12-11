@@ -42,6 +42,8 @@ func (Order) Fields() []ent.Field {
 		field.String("current_contract").MaxLen(36).Default(""),
 		field.Time("created_at").Default(time.Now).Immutable(),
 		field.Time("updated_at").Default(time.Now),
+		// When the order entered its current state (card #150); every SetState sets it.
+		field.Time("state_changed_at").Default(time.Now),
 	}
 }
 
@@ -53,5 +55,8 @@ func (Order) Indexes() []ent.Index {
 		index.Fields("user_id", "request_key").Unique().StorageKey("order_request"),
 		index.Fields("user_id", "created_at", "id").StorageKey("order_customer_history"),
 		index.Fields("state", "created_at", "id").StorageKey("order_admin_queue"),
+		index.Fields("state", "state_changed_at", "id").StorageKey("order_state_age"),
+		index.Fields("state_changed_at", "id").StorageKey("order_state_changed"),
+		index.Fields("updated_at", "id").StorageKey("order_updated"),
 	}
 }

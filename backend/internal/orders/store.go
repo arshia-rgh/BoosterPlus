@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
@@ -164,11 +165,26 @@ func (s *Store) List(ctx context.Context, p *identity.Principal, admin bool, cur
 	if len(filters) > 1 {
 		return result, ErrConflict
 	}
-	q := s.client.Order.Query().Order(ent.Desc(order.FieldCreatedAt), ent.Desc(order.FieldID)).Limit(51)
+	q := s.client.Order.Query().Limit(51)
+	var listing Filters
 	if len(filters) == 1 {
-		if e := applyFilters(q, admin, filters[0]); e != nil {
+		listing = filters[0]
+		if e := applyFilters(q, admin, listing); e != nil {
 			return result, e
 		}
+	}
+	key, ascending, sortErr := listOrder(listing)
+	if sortErr != nil {
+		return result, sortErr
+	}
+	waiting := key == order.FieldStateChangedAt
+	if waiting {
+		q.Order(func(selector *sql.Selector) { selector.OrderExpr(sql.Expr(closedRank(selector))) })
+	}
+	if ascending {
+		q.Order(ent.Asc(key), ent.Asc(order.FieldID))
+	} else {
+		q.Order(ent.Desc(key), ent.Desc(order.FieldID))
 	}
 	if !admin {
 		q.Where(order.UserIDEQ(p.User.ID))
@@ -194,7 +210,8 @@ func (s *Store) List(ctx context.Context, p *identity.Principal, admin bool, cur
 			return result, ErrConflict
 		}
 		parts := strings.Split(string(raw), "\n")
-		if len(parts) != 2 {
+		// A waiting cursor also carries the open (0) or closed (1) rank.
+		if len(parts) != map[bool]int{true: 3, false: 2}[waiting] || waiting && parts[2] != "0" && parts[2] != "1" {
 			return result, ErrConflict
 		}
 		at, err := time.Parse(time.RFC3339Nano, parts[0])
@@ -204,16 +221,31 @@ func (s *Store) List(ctx context.Context, p *identity.Principal, admin bool, cur
 		if _, err = uuid.Parse(parts[1]); err != nil {
 			return result, ErrConflict
 		}
-		q.Where(order.Or(order.CreatedAtLT(at), order.And(order.CreatedAtEQ(at), order.IDLT(parts[1]))))
+		before := sql.LT
+		if ascending {
+			before = sql.GT
+		}
+		q.Where(func(selector *sql.Selector) {
+			after := sql.Or(before(selector.C(key), at), sql.And(sql.EQ(selector.C(key), at), before(selector.C(order.FieldID), parts[1])))
+			if waiting {
+				rank := closedRank(selector)
+				after = sql.Or(sql.ExprP(rank+" > ?", parts[2]), sql.And(sql.ExprP(rank+" = ?", parts[2]), after))
+			}
+			selector.Where(after)
+		})
 	}
-	q.Select(order.FieldCurrentContract, order.FieldUserID, order.FieldID, order.FieldVersion, order.FieldKind, order.FieldState, order.FieldSlug, order.FieldService, order.FieldPackageKey, order.FieldVariantKey, order.FieldGameName, order.FieldCreatedAt, order.FieldUpdatedAt, order.FieldShopSnapshot, order.FieldAccountSnapshot)
+	q.Select(order.FieldStateChangedAt, order.FieldCurrentContract, order.FieldUserID, order.FieldID, order.FieldVersion, order.FieldKind, order.FieldState, order.FieldSlug, order.FieldService, order.FieldPackageKey, order.FieldVariantKey, order.FieldGameName, order.FieldCreatedAt, order.FieldUpdatedAt, order.FieldShopSnapshot, order.FieldAccountSnapshot)
 	rows, err := q.All(ctx)
 	if err != nil {
 		return result, err
 	}
 	if len(rows) > 50 {
 		last := rows[49]
-		result.Next = base64.RawURLEncoding.EncodeToString([]byte(last.CreatedAt.Format(time.RFC3339Nano) + "\n" + last.ID))
+		next := sortValue(last, key).Format(time.RFC3339Nano) + "\n" + last.ID
+		if waiting {
+			next += "\n" + rankOf(last.State)
+		}
+		result.Next = base64.RawURLEncoding.EncodeToString([]byte(next))
 		rows = rows[:50]
 	}
 	if err = s.listContext(ctx, p, admin, rows, &result); err != nil {
@@ -356,7 +388,7 @@ func (s *Store) Create(ctx context.Context, p *identity.Principal, input CreateI
 		if readErr != nil {
 			return readErr
 		}
-		row, readErr := tx.Order.Create().SetUserID(current.User.ID).SetGameID(release.GameID).SetGameName(release.Configuration.Name).SetSlug(input.Slug).SetService(input.Service).SetPackageKey(input.Package).SetVariantKey(input.Variant).SetKind(order.Kind(input.Kind)).SetRequestKey(input.RequestKey).SetRequestHash(digest).SetState(order.StateSubmitted).SetAnswers(answerData).SetSnapshot(snapshot).SetEstimate(estimateData).SetCouponCode(input.CouponCode).SetTermsVersion(input.TermsVersion).SetCreatedAt(now).SetUpdatedAt(now).Save(ctx)
+		row, readErr := tx.Order.Create().SetUserID(current.User.ID).SetGameID(release.GameID).SetGameName(release.Configuration.Name).SetSlug(input.Slug).SetService(input.Service).SetPackageKey(input.Package).SetVariantKey(input.Variant).SetKind(order.Kind(input.Kind)).SetRequestKey(input.RequestKey).SetRequestHash(digest).SetState(order.StateSubmitted).SetAnswers(answerData).SetSnapshot(snapshot).SetEstimate(estimateData).SetCouponCode(input.CouponCode).SetTermsVersion(input.TermsVersion).SetCreatedAt(now).SetStateChangedAt(now).SetUpdatedAt(now).Save(ctx)
 		if readErr != nil {
 			return readErr
 		}
@@ -394,7 +426,7 @@ func (s *Store) Create(ctx context.Context, p *identity.Principal, input CreateI
 			if contractErr != nil {
 				return contractErr
 			}
-			row, readErr = tx.Order.UpdateOne(row).SetState(order.StateAwaitingPayment).SetCurrentContract(contractID).Save(ctx)
+			row, readErr = tx.Order.UpdateOne(row).SetState(order.StateAwaitingPayment).SetStateChangedAt(now).SetCurrentContract(contractID).Save(ctx)
 			if readErr != nil {
 				return readErr
 			}

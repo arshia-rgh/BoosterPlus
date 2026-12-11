@@ -417,3 +417,155 @@ it.each([
     });
   },
 );
+it("sorts staff conversations on the server: longest waiting first in a triage view (card #150)", async () => {
+  vi.mocked(get).mockResolvedValue({
+    conversations: [
+      {
+        ...thread,
+        assigned_to: "staff-member-id",
+        assigned_name: "Lina Haddad",
+        state_changed_at: new Date(
+          Date.now() - 2 * 86_400_000 - 60_000,
+        ).toISOString(),
+      },
+      {
+        ...thread,
+        id: "resolved",
+        subject: "Closed out",
+        state: "resolved",
+        unread: 0,
+        state_changed_at: new Date(Date.now() - 9 * 86_400_000).toISOString(),
+      },
+    ],
+    next: "",
+  });
+  render(
+    <MemoryRouter initialEntries={["/admin/support?assigned=unassigned"]}>
+      <Inbox admin />
+      <Location />
+    </MemoryRouter>,
+  );
+  const table = await screen.findByRole("table", { name: /conversations/i });
+  expect(vi.mocked(get).mock.calls.at(-1)?.[0]).toContain(
+    "sort=waiting&dir=desc",
+  );
+  const waiting = within(table).getByRole("columnheader", { name: "Waiting" });
+  expect(waiting).toHaveAttribute("aria-sort", "descending");
+  const open = screen
+    .getByRole("link", { name: "Owned conversation" })
+    .closest("tr") as HTMLElement;
+  expect(within(open).getByText("2 days")).toBeInTheDocument();
+  // R-090: the assignee by name, never an ID fragment.
+  expect(
+    within(open).getByRole("button", { name: /Lina Haddad/ }),
+  ).toHaveTextContent(/^Lina Haddad$/);
+  // A resolved thread waits on no one.
+  const closed = screen
+    .getByRole("link", { name: "Closed out" })
+    .closest("tr") as HTMLElement;
+  expect(within(closed).queryByText("9 days")).toBeNull();
+  fireEvent.click(within(waiting).getByRole("button"));
+  await waitFor(() => {
+    expect(vi.mocked(get).mock.calls.at(-1)?.[0]).toContain(
+      "sort=waiting&dir=asc",
+    );
+  });
+  expect(screen.getByLabelText("Current query")).toHaveTextContent(
+    "?assigned=unassigned&sort=waiting&dir=asc",
+  );
+});
+it("lists all staff conversations by recent activity (card #150)", async () => {
+  vi.mocked(get).mockResolvedValue({ conversations: [thread], next: "" });
+  render(
+    <MemoryRouter initialEntries={["/admin/support"]}>
+      <Inbox admin />
+    </MemoryRouter>,
+  );
+  await screen.findByRole("link", { name: "Owned conversation" });
+  expect(vi.mocked(get).mock.calls.at(-1)?.[0]).toContain(
+    "sort=updated&dir=desc",
+  );
+});
+it.each(["/admin/support", "/admin/support?after=abc"])(
+  "keeps focus on the pressed sort header, not the results heading, from %s (card #150, WCAG 2.4.3)",
+  async (entry) => {
+    vi.mocked(get).mockResolvedValue({ conversations: [thread], next: "" });
+    render(
+      <MemoryRouter initialEntries={[entry]}>
+        <Inbox admin />
+      </MemoryRouter>,
+    );
+    const table = await screen.findByRole("table", { name: /conversations/i });
+    const button = within(
+      within(table).getByRole("columnheader", { name: "Updated" }),
+    ).getByRole("button");
+    button.focus();
+    fireEvent.click(button);
+    await waitFor(() => {
+      expect(vi.mocked(get).mock.calls.at(-1)?.[0]).toContain(
+        "sort=updated&dir=asc",
+      );
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /^Updated/ })).toHaveFocus();
+    });
+  },
+);
+it.each(["Needs staff reply", "Unassigned"])(
+  "moves focus to the results after choosing %s from All, though its default sort differs (card #150)",
+  async (name) => {
+    vi.mocked(get).mockResolvedValue({ conversations: [thread], next: "" });
+    render(
+      <MemoryRouter initialEntries={["/admin/support"]}>
+        <Inbox admin />
+      </MemoryRouter>,
+    );
+    await screen.findByRole("link", { name: "Owned conversation" });
+    const [view] = screen.getAllByRole("link", {
+      name: (accessible) => accessible.startsWith(name),
+    });
+    if (!view) throw new Error("no view link");
+    view.focus();
+    fireEvent.click(view);
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", { name: "Conversation results" }),
+      ).toHaveFocus();
+    });
+  },
+);
+it("moves focus to the results when a sort ends in an error (card #150)", async () => {
+  vi.mocked(get).mockResolvedValueOnce({ conversations: [thread], next: "" });
+  vi.mocked(get).mockRejectedValue(new Error("offline"));
+  render(
+    <MemoryRouter initialEntries={["/admin/support"]}>
+      <Inbox admin />
+    </MemoryRouter>,
+  );
+  const table = await screen.findByRole("table", { name: /conversations/i });
+  const button = within(
+    within(table).getByRole("columnheader", { name: "Updated" }),
+  ).getByRole("button");
+  button.focus();
+  fireEvent.click(button);
+  await waitFor(() => {
+    expect(
+      screen.getByRole("heading", { name: "Conversation results" }),
+    ).toHaveFocus();
+  });
+});
+it("keeps the chosen sort on the way back to the first staff page (card #150)", async () => {
+  vi.mocked(get).mockResolvedValue({ conversations: [], next: "" });
+  render(
+    <MemoryRouter
+      initialEntries={["/admin/support?after=old-page&sort=waiting&dir=asc"]}
+    >
+      <Inbox admin />
+    </MemoryRouter>,
+  );
+  expect(
+    await screen.findByRole("link", {
+      name: "Back to the first conversations",
+    }),
+  ).toHaveAttribute("href", "/admin/support?sort=waiting&dir=asc");
+});

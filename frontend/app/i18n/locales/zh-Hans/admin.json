@@ -59,7 +59,13 @@
     "accessName": "访问权限：{{name}}",
     "missing": "此人不在当前页面。请更改搜索条件或翻页查找。",
     "authenticatorOn": "身份验证器已开启",
-    "authenticatorOff": "身份验证器已关闭"
+    "authenticatorOff": "身份验证器已关闭",
+    "orders": "已付款订单数",
+    "lastOrder": "最近已付款订单",
+    "orderCount": "{{countLabel}} 个已付款订单",
+    "orderCount_one": "{{countLabel}} 个已付款订单",
+    "orderCount_other": "{{countLabel}} 个已付款订单",
+    "lastOrderOn": "最近已付款订单 {{date}}"
   },
   "directoryFilters": {
     "filterThisList": "筛选此列表"

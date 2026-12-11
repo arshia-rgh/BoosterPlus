@@ -444,7 +444,9 @@
     "yourPayWasReleased": "您的报酬已释放",
     "yourPlaySessionWasConfirmed": "您的游戏场次已确认",
     "yourWorkWasApproved": "您的工作已获批准",
-    "showEarlierMessages": "显示更早的消息"
+    "showEarlierMessages": "显示更早的消息",
+    "waiting": "等待时长",
+    "staffMember": "工作人员"
   },
   "chatState": {
     "boosterAlias": "{{alias}}（代练）",

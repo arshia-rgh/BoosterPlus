@@ -59,7 +59,14 @@
     "accessName": "Accès : {{name}}",
     "missing": "Cette personne n'est pas sur la page actuelle. Modifiez la recherche ou la page pour la retrouver.",
     "authenticatorOn": "Authentificateur activé",
-    "authenticatorOff": "Authentificateur désactivé"
+    "authenticatorOff": "Authentificateur désactivé",
+    "orders": "Commandes payées",
+    "lastOrder": "Dernière commande payée",
+    "orderCount": "{{countLabel}} commandes payées",
+    "orderCount_one": "{{countLabel}} commande payée",
+    "orderCount_other": "{{countLabel}} commandes payées",
+    "orderCount_many": "{{countLabel}} commandes payées",
+    "lastOrderOn": "Dernière commande payée le {{date}}"
   },
   "directoryFilters": {
     "filterThisList": "Filtrer cette liste"

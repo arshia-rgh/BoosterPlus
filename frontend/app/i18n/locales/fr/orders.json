@@ -140,7 +140,6 @@
     "customer": "Client",
     "unavailable": "Indisponible",
     "status": "Statut",
-    "assignedBooster": "Booster attribué",
     "updated": "Mis à jour",
     "search": "Rechercher",
     "allStatuses": "Tous les statuts",
@@ -178,7 +177,11 @@
     "reviewWork": "Vérifier le travail",
     "reviewHistory": "Consulter l’historique",
     "rowName": "commande {{id}}, {{game}}",
-    "customerUnavailable": "Client indisponible"
+    "customerUnavailable": "Client indisponible",
+    "waiting": "Attente",
+    "created": "Créée le",
+    "booster": "Booster",
+    "waitingFor": "En attente depuis {{duration}}"
   },
   "submit": {
     "signInToContinue": "Connectez-vous pour continuer",

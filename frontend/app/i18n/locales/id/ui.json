@@ -77,7 +77,8 @@
     "selected_other": "{{count}} baris dipilih",
     "noResults": "Tidak ada hasil di halaman ini",
     "resultRange": "Hasil {{start}}–{{end}} dari {{total}}",
-    "resultRangeMore": "Hasil {{start}}–{{end}}; lainnya di halaman berikutnya"
+    "resultRangeMore": "Hasil {{start}}–{{end}}; lainnya di halaman berikutnya",
+    "sortedColumnShown": "Ditampilkan selama daftar diurutkan menurut kolom ini"
   },
   "detailDialog": {
     "close": "Tutup",
@@ -256,7 +257,8 @@
     "label": "{{kind}} {{reference}}, salin ID lengkap",
     "copied": "Disalin",
     "fullId": "ID {{kind}} {{id}}",
-    "copiedStatus": "ID {{kind}} disalin."
+    "copiedStatus": "ID {{kind}} disalin.",
+    "noName": "Tanpa nama"
   },
   "numberStepper": {
     "decrease": "Kurangi {{label}}",

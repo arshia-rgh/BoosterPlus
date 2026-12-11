@@ -20,6 +20,9 @@ func changed(ctx context.Context, tx *ent.Tx, row *ent.Order, now time.Time, app
 	}
 	update := tx.Order.Update().Where(order.IDEQ(row.ID), order.VersionEQ(row.Version)).AddVersion(1).SetUpdatedAt(now)
 	apply(update)
+	if next, ok := update.Mutation().State(); ok && next != row.State {
+		update.SetStateChangedAt(now)
+	}
 	count, err := update.Save(ctx)
 	if err != nil {
 		return nil, err

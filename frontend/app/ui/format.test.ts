@@ -8,6 +8,7 @@ import {
   formatRelative,
   formatTimeRange,
   formatUpdated,
+  formatWaiting,
 } from "./format";
 
 it("formats money as code, space and two decimals from minor units", () => {
@@ -160,4 +161,17 @@ it("uses the selected locale for dates, ranges and relative time", async () => {
       t: createTranslator("fr", await loadResources("fr", ["ui"]), "ui"),
     }).label,
   ).toBe("Mis à jour 15 nov., 12:00");
+});
+
+it("formats time in the current state in the largest whole unit", () => {
+  const now = Date.parse("2026-12-11T12:00:00Z");
+  expect(formatWaiting("2026-12-11T11:15:00Z", now)).toBe("45 min");
+  expect(formatWaiting("2026-12-10T07:00:00Z", now)).toBe("29 hr");
+  expect(formatWaiting("2026-12-08T11:00:00Z", now)).toBe("3 days");
+  // A slightly fast server clock reads as no wait yet.
+  expect(formatWaiting("2026-12-11T13:00:00Z", now)).toBe("0 min");
+  expect(formatWaiting("not a time", now)).toBeNull();
+  expect(formatWaiting("2026-12-08T11:00:00Z", now, "ar")).not.toContain(
+    "days",
+  );
 });

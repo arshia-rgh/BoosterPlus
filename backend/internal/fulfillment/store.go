@@ -232,7 +232,11 @@ func (s *Store) Assign(ctx context.Context, p *identity.Principal, id string, in
 				if e = s.revokeInTx(ctx, tx, current, row, "reassigned"); e != nil {
 					return e
 				}
-				row, e = tx.Order.UpdateOneID(row.ID).SetState(order.StateOnHold).Save(ctx)
+				hold := tx.Order.UpdateOneID(row.ID).SetState(order.StateOnHold)
+				if row.State != order.StateOnHold {
+					hold.SetStateChangedAt(now)
+				}
+				row, e = hold.Save(ctx)
 				if e != nil {
 					return e
 				}

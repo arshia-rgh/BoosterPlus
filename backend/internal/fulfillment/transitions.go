@@ -176,7 +176,11 @@ func (s *Store) Transition(ctx context.Context, p *identity.Principal, id, audie
 		if e != nil {
 			return e
 		}
-		row, e = tx.Order.UpdateOneID(row.ID).AddVersion(1).SetState(next).SetUpdatedAt(now).Save(ctx)
+		advance := tx.Order.UpdateOneID(row.ID).AddVersion(1).SetState(next).SetUpdatedAt(now)
+		if next != row.State {
+			advance.SetStateChangedAt(now)
+		}
+		row, e = advance.Save(ctx)
 		if e != nil {
 			return e
 		}

@@ -59,7 +59,15 @@
     "accessName": "Доступ: {{name}}",
     "missing": "Этого человека нет на текущей странице. Измените поиск или страницу, чтобы найти его.",
     "authenticatorOn": "Аутентификатор включён",
-    "authenticatorOff": "Аутентификатор выключен"
+    "authenticatorOff": "Аутентификатор выключен",
+    "orders": "Оплаченные заказы",
+    "lastOrder": "Последний оплаченный заказ",
+    "orderCount": "Оплаченных заказов: {{countLabel}}",
+    "orderCount_one": "Оплаченных заказов: {{countLabel}}",
+    "orderCount_other": "Оплаченных заказов: {{countLabel}}",
+    "orderCount_few": "Оплаченных заказов: {{countLabel}}",
+    "orderCount_many": "Оплаченных заказов: {{countLabel}}",
+    "lastOrderOn": "Последний оплаченный заказ {{date}}"
   },
   "directoryFilters": {
     "filterThisList": "Фильтровать список"

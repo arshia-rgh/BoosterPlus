@@ -5,7 +5,6 @@ import { activePortal, sessionEventMatches } from "../identity/portal";
 import { useResource } from "./resource";
 import {
   listingSchema,
-  orderStatus,
   orderStatusName,
   paymentStateName,
   stateOption,
@@ -20,8 +19,11 @@ import {
   SavedViews,
   TablePagination,
   localDateTime,
+  useUrlSort,
   type Column,
 } from "../ui/data-table";
+import { formatWaiting } from "../ui/format";
+import { useMinuteClock } from "../ui/local-time";
 import { errorMessage } from "../identity/api";
 import { matchOrderView, orderViews, orderViewLabel } from "./admin-views";
 import { createTranslator, type Translator } from "../i18n/runtime";
@@ -93,14 +95,15 @@ if (typeof window !== "undefined")
     anchors.clear();
   });
 
+const closedStates = ["completed", "cancelled", "rejected", "expired"];
+
 /** Staff colour: amber when PLAYORA staff must act (DESIGN §3.6). */
 function staffTone(order: Order): ListTone {
   if (order.kind === "shop" && order.shop_resolution === "failed")
     return "problem";
   if (order.state === "submitted") return "action";
   if (order.state === "completed") return "done";
-  if (["cancelled", "rejected", "expired"].includes(order.state))
-    return "closed";
+  if (closedStates.includes(order.state)) return "closed";
   return "working";
 }
 
@@ -143,11 +146,33 @@ export default function AdminOrderList() {
   const { t, formatMoney, locale } = useI18n("orders");
   const [params, setParams] = useSearchParams();
   const base = "/admin/orders";
+  const values: FilterValues = Object.fromEntries(
+    filterKeys.flatMap((key) => {
+      const value = params.get(key);
+      return value ? [[key, value]] : [];
+    }),
+  );
+  const currentView = matchOrderView(values);
+  // A triage view (any saved view but All) shows one time column by
+  // default, Waiting, so the table fits its column from 1280 (§8.2); the
+  // All view shows Updated. Both stay under Columns (card #150).
+  const triage = !!currentView && Object.keys(currentView.query).length > 0;
+  // Card #150: an action view lists who has waited longest first; All orders
+  // lists recent activity first, on a column that is shown.
+  const ordering = useUrlSort(
+    params,
+    setParams,
+    triage
+      ? { key: "waiting", direction: "descending" }
+      : { key: "updated", direction: "descending" },
+    ["waiting", "updated", "created"],
+  );
   const query = new URLSearchParams({
     after: params.get("after") ?? "",
     ...Object.fromEntries(
       filterKeys.map((key) => [key, params.get(key) ?? ""]),
     ),
+    ...ordering.query,
   });
   const resource = useResource(`${base}?${query.toString()}`, listingSchema);
   const listSearch = params.toString();
@@ -182,13 +207,21 @@ export default function AdminOrderList() {
       }
     };
   }, [cacheKey]);
-  const values: FilterValues = Object.fromEntries(
-    filterKeys.flatMap((key) => {
-      const value = params.get(key);
-      return value ? [[key, value]] : [];
-    }),
-  );
   const filtered = Object.keys(values).length > 0;
+  const now = useMinuteClock();
+  // `label` turns the bare duration into a full message, as on the phone card.
+  const waiting = (order: Order, label?: (duration: string) => string) => {
+    const since = order.staff?.state_changed_at;
+    const text =
+      since && now !== null && !closedStates.includes(order.state)
+        ? formatWaiting(since, now, locale)
+        : null;
+    return since && text ? (
+      <time dateTime={since} title={localDateTime(since, locale)}>
+        {label ? label(text) : text}
+      </time>
+    ) : null;
+  };
   const remember = (order: Order) => () => {
     anchor.current = {
       id: order.id,
@@ -209,9 +242,10 @@ export default function AdminOrderList() {
       cell: (order) =>
         order.staff ? (
           <IdentityRef
-            kind="Customer"
+            kind={t("adminList.customer", { defaultValue: "Customer" })}
             id={order.staff.customer_id}
             name={order.staff.customer_name}
+            person
           />
         ) : (
           t("adminList.unavailable", { defaultValue: "Unavailable" })
@@ -223,14 +257,12 @@ export default function AdminOrderList() {
       // The product names the game in most views; shown from Columns.
       defaultHidden: true,
       cell: (order) => order.game_name,
-      sortValue: (order) => order.game_name,
     },
     {
       key: "product",
       header: t("adminList.product", { defaultValue: "Product" }),
       // H3: the product's own name from the order snapshot, else its kind.
       cell: (order) => productName(order, undefined, t),
-      sortValue: (order) => productName(order, undefined, t),
     },
     {
       key: "status",
@@ -238,7 +270,15 @@ export default function AdminOrderList() {
       cell: (order) => (
         <ListPill tone={staffTone(order)}>{orderStatusName(order, t)}</ListPill>
       ),
-      sortValue: (order) => orderStatus(order, t),
+    },
+    {
+      key: "waiting",
+      header: t("adminList.waiting", { defaultValue: "Waiting" }),
+      numeric: true,
+      cell: waiting,
+      sortKey: "waiting",
+      sortFirst: "descending",
+      defaultHidden: !triage,
     },
     {
       key: "total",
@@ -257,19 +297,19 @@ export default function AdminOrderList() {
             {t("adminList.notAgreed", { defaultValue: "Not agreed" })}
           </span>
         ),
-      sortValue: (order) => Number(order.accepted_price?.amount_minor ?? -1),
     },
     {
       key: "booster",
-      header: t("adminList.assignedBooster", {
-        defaultValue: "Assigned booster",
+      header: t("adminList.booster", {
+        defaultValue: "Booster",
       }),
       cell: (order) =>
         order.staff?.assigned_id ? (
           <IdentityRef
-            kind="Booster"
+            kind={t("adminList.booster", { defaultValue: "Booster" })}
             id={order.staff.assigned_id}
             name={order.staff.assigned_name}
+            person
           />
         ) : (
           <span className="data-table-quiet">
@@ -292,10 +332,21 @@ export default function AdminOrderList() {
           {localDateTime(order.updated_at, locale)}
         </time>
       ),
-      sortValue: (order) => order.updated_at,
+      sortKey: "updated",
+      defaultHidden: triage,
+    },
+    {
+      key: "created",
+      header: t("adminList.created", { defaultValue: "Created" }),
+      defaultHidden: true,
+      cell: (order) => (
+        <time dateTime={order.created_at}>
+          {localDateTime(order.created_at, locale)}
+        </time>
+      ),
+      sortKey: "created",
     },
   ];
-  const currentView = matchOrderView(values);
   return (
     <section className="orders-workspace-list admin-order-queue">
       <ListFilters
@@ -398,6 +449,7 @@ export default function AdminOrderList() {
           })
         }
         rowData={(order) => ({ "data-order-id": order.id })}
+        serverSort={ordering}
         // R-089: a phone or tablet row is three lines: the reference and
         // status, then customer · product, then the total and update time.
         card={(order) => ({
@@ -410,9 +462,10 @@ export default function AdminOrderList() {
             <>
               {order.staff ? (
                 <IdentityRef
-                  kind="Customer"
+                  kind={t("adminList.customer", { defaultValue: "Customer" })}
                   id={order.staff.customer_id}
                   name={order.staff.customer_name}
+                  person
                 />
               ) : (
                 t("adminList.customerUnavailable", {
@@ -440,11 +493,33 @@ export default function AdminOrderList() {
                 <span className="data-table-quiet">
                   {t("adminList.notAgreed", { defaultValue: "Not agreed" })}
                 </span>
-              )}{" "}
-              · {t("adminList.updated", { defaultValue: "Updated" })}{" "}
-              <time dateTime={order.updated_at}>
-                {localDateTime(order.updated_at, locale)}
-              </time>
+              )}
+              {/* No line may start with "·" (round 11, K2). */}
+              {"\u00a0· "}
+              {/* Card #150: the line follows the sort. Sorted by Waiting, an
+                  open order says how long it has waited. */}
+              {(ordering.sort.key === "waiting" &&
+                waiting(order, (duration) =>
+                  t("adminList.waitingFor", {
+                    defaultValue: "Waiting {{duration}}",
+                    duration,
+                  }),
+                )) ||
+                (ordering.sort.key === "created" && (
+                  <>
+                    {t("adminList.created", { defaultValue: "Created" })}{" "}
+                    <time dateTime={order.created_at}>
+                      {localDateTime(order.created_at, locale)}
+                    </time>
+                  </>
+                )) || (
+                  <>
+                    {t("adminList.updated", { defaultValue: "Updated" })}{" "}
+                    <time dateTime={order.updated_at}>
+                      {localDateTime(order.updated_at, locale)}
+                    </time>
+                  </>
+                )}
             </>,
           ],
         })}

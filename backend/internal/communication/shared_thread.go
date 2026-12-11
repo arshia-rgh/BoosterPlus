@@ -29,7 +29,7 @@ func EnsureSharedThread(ctx context.Context, tx *ent.Tx, row *ent.Order, actor, 
 	if err != nil {
 		return nil, false, err
 	}
-	created, err := tx.Conversation.Create().SetID(key.String()).SetUserID(row.UserID).SetKind(conversation.KindFulfillment).SetFulfillmentOrderID(row.ID).SetBoosterShared(true).SetSubject("Order chat and proof").SetSlug(row.Slug).SetRequestKey(uuid.NewString()).SetRequestHash(digest).SetCreatedBy(actor).SetCreatedAt(now).SetUpdatedAt(now).SetPublicUpdatedAt(now).Save(ctx)
+	created, err := tx.Conversation.Create().SetID(key.String()).SetUserID(row.UserID).SetKind(conversation.KindFulfillment).SetFulfillmentOrderID(row.ID).SetBoosterShared(true).SetSubject("Order chat and proof").SetSlug(row.Slug).SetRequestKey(uuid.NewString()).SetRequestHash(digest).SetCreatedBy(actor).SetCreatedAt(now).SetStateChangedAt(now).SetUpdatedAt(now).SetPublicUpdatedAt(now).Save(ctx)
 	if ent.IsConstraintError(err) {
 		return nil, false, ErrSharedThreadRace
 	}

@@ -79,7 +79,8 @@
     "selected_other": "{{count}} lignes sélectionnées",
     "noResults": "Aucun résultat sur cette page",
     "resultRange": "Résultats {{start}}–{{end}} sur {{total}}",
-    "resultRangeMore": "Résultats {{start}}–{{end}} ; suite à la page suivante"
+    "resultRangeMore": "Résultats {{start}}–{{end}} ; suite à la page suivante",
+    "sortedColumnShown": "Affichée tant que la liste est triée par cette colonne"
   },
   "detailDialog": {
     "close": "Fermer",
@@ -258,7 +259,8 @@
     "label": "{{kind}} {{reference}}, copier l’identifiant complet",
     "copied": "Copié",
     "fullId": "Identifiant {{kind}} {{id}}",
-    "copiedStatus": "Identifiant {{kind}} copié."
+    "copiedStatus": "Identifiant {{kind}} copié.",
+    "noName": "Sans nom"
   },
   "numberStepper": {
     "decrease": "Diminuer {{label}}",

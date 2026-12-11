@@ -6,7 +6,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, it, onTestFinished, vi } from "vitest";
+import { afterEach, beforeAll, expect, it, onTestFinished, vi } from "vitest";
 import { emptyConfiguration } from "../catalog/model";
 import { APIError, post } from "../identity/api";
 import { detailSchema, type Detail } from "./model";
@@ -47,6 +47,9 @@ vi.mock("../catalog/dynamic-form", async (original) => {
     },
   };
 });
+// The request form is lazy; load it once up front so a busy test run cannot
+// outlast findBy's one-second wait on the first lazy import (card #150).
+beforeAll(() => import("../catalog/dynamic-form"));
 afterEach(() => vi.clearAllMocks());
 const price = {
   quote_id: "quote",

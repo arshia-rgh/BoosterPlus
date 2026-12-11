@@ -32,6 +32,9 @@ type UserView struct {
 	Suspended     bool   `json:"suspended"`
 	MFAEnabled    bool   `json:"mfa_enabled"`
 	NotifyUpdates bool   `json:"notify_updates"`
+	// OrderCount and LastOrderAt appear on the staff customer directory only (card #150).
+	OrderCount  *int       `json:"order_count,omitempty"`
+	LastOrderAt *time.Time `json:"last_order_at,omitempty"`
 }
 
 func userView(account *ent.User) UserView {

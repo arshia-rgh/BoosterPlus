@@ -1,8 +1,18 @@
 import { I18nProvider } from "../i18n/provider";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
+import {
+  createMemoryRouter,
+  MemoryRouter,
+  RouterProvider,
+  useSearchParams,
+} from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
-import { DataTable, TablePagination, type Column } from "./data-table";
+import {
+  DataTable,
+  TablePagination,
+  useUrlSort,
+  type Column,
+} from "./data-table";
 
 type Row = { id: string; name: string; total: number };
 const rows: Row[] = [
@@ -100,6 +110,11 @@ it("switches density and column visibility, and remembers both", () => {
   expect(compact).toHaveAttribute("aria-pressed", "true");
   fireEvent.click(comfortable);
   expect(comfortable).toHaveAttribute("aria-pressed", "true");
+  // Card #150: a density change saves no column choice, so a view's own
+  // default hidden columns never carry into another view.
+  expect(
+    JSON.parse(window.localStorage.getItem("playora.table.test") ?? "{}"),
+  ).toEqual({ density: "comfortable" });
   expect(document.querySelector(".data-table")).toHaveAttribute(
     "data-density",
     "comfortable",
@@ -115,7 +130,10 @@ it("switches density and column visibility, and remembers both", () => {
   ).not.toBeInTheDocument();
   expect(
     JSON.parse(window.localStorage.getItem("playora.table.test") ?? "{}"),
-  ).toEqual({ density: "comfortable", hidden: ["total"] });
+  ).toEqual({
+    density: "comfortable",
+    columns: { note: true, total: false },
+  });
 });
 
 it("offers row actions in a menu that closes with Escape", async () => {
@@ -240,7 +258,7 @@ it("numbers pages and keeps a truthful count line across cursors (§6.5)", async
   const query = new URLSearchParams(router.state.location.search);
   expect(query.get("state")).toBe("open");
   expect(query.get("after")).toBe("c2");
-  expect(query.get("from")).toBe("50");
+  expect(query.get("offset")).toBe("50");
   document.body.innerHTML = "";
   pager([`/list?${query.toString()}`], 23, "");
   expect(screen.getByRole("status")).toHaveTextContent(
@@ -394,4 +412,57 @@ it("keeps a card to one link (no row menu) and drops empty lines (round 9, G4/G6
       { name: /Actions for/ },
     ).length,
   ).toBeGreaterThan(0);
+});
+
+function ServerSorted({ wait }: { wait: boolean }) {
+  const [params, setParams] = useSearchParams();
+  const ordering = useUrlSort(
+    params,
+    setParams,
+    { key: "total", direction: "descending" },
+    ["total"],
+  );
+  const shown = wait && params.get("dir") === "asc" ? null : rows;
+  return (
+    <DataTable<Row>
+      id="drop"
+      label="Things"
+      columns={columns.map((column) =>
+        column.key === "total" ? { ...column, sortKey: "total" } : column,
+      )}
+      rows={shown}
+      loading={shown === null}
+      rowKey={(row) => row.id}
+      rowName={(row) => row.name}
+      rowLink={(row) => ({ to: `/list/${row.id}`, label: row.name })}
+      empty={{ title: "Nothing yet", description: "Add one." }}
+      serverSort={ordering}
+    />
+  );
+}
+it("drops a pending sort focus when the table leaves before its rows arrive (card #150)", async () => {
+  const first = render(
+    <MemoryRouter initialEntries={["/list"]}>
+      <ServerSorted wait />
+    </MemoryRouter>,
+  );
+  fireEvent.click(
+    within(screen.getByRole("columnheader", { name: /Total/ })).getByRole(
+      "button",
+    ),
+  );
+  first.unmount();
+  await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+  // Coming back to the same URL later must not pull focus to the header.
+  render(
+    <MemoryRouter initialEntries={["/list?sort=total&dir=asc"]}>
+      <ServerSorted wait={false} />
+    </MemoryRouter>,
+  );
+  await act(() => Promise.resolve());
+  expect(
+    within(screen.getByRole("columnheader", { name: /Total/ })).getByRole(
+      "button",
+    ),
+  ).not.toHaveFocus();
 });

@@ -139,7 +139,7 @@ func (s *Store) listContext(ctx context.Context, p *identity.Principal, admin bo
 		}
 		if admin {
 			assigned := assignments[row.ID]
-			item.Staff = &StaffSummary{SupplierDelivery: supplierOrders[row.ID], SupplierAttention: attention[row.ID], DeliveryState: deliveryStates[row.ID], CustomerID: row.UserID, AssignedID: assigned, PaymentState: "no_agreement", CustomerName: names[row.UserID].customer, AssignedName: names[assigned].staff}
+			item.Staff = &StaffSummary{SupplierDelivery: supplierOrders[row.ID], SupplierAttention: attention[row.ID], DeliveryState: deliveryStates[row.ID], CustomerID: row.UserID, AssignedID: assigned, PaymentState: "no_agreement", CustomerName: names[row.UserID].customer, AssignedName: names[assigned].staff, StateChangedAt: row.StateChangedAt}
 		}
 		flag := flags[row.ID]
 		item.Unread = &flag

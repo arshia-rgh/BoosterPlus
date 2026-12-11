@@ -333,7 +333,11 @@ func (s *Store) formMessage(ctx context.Context, tx *ent.Tx, p *identity.Princip
 	if !admin {
 		next = conversation.StateOpen
 	}
-	count, err := tx.Conversation.Update().Where(conversation.IDEQ(thread.ID), conversation.VersionEQ(thread.Version)).AddVersion(1).AddPublicVersion(1).AddSequence(1).AddPublicSequence(1).SetState(next).SetUpdatedAt(s.now()).SetPublicUpdatedAt(s.now()).Save(ctx)
+	update := tx.Conversation.Update().Where(conversation.IDEQ(thread.ID), conversation.VersionEQ(thread.Version)).AddVersion(1).AddPublicVersion(1).AddSequence(1).AddPublicSequence(1).SetState(next).SetUpdatedAt(s.now()).SetPublicUpdatedAt(s.now())
+	if next != thread.State {
+		update.SetStateChangedAt(s.now())
+	}
+	count, err := update.Save(ctx)
 	if err != nil {
 		return err
 	}

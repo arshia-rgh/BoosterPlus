@@ -167,10 +167,13 @@ func (s *Store) Send(ctx context.Context, p *identity.Principal, id string, admi
 		if input.Visibility == "public" {
 			create.SetPublicSequence(row.PublicSequence + 1)
 			update.AddPublicSequence(1).AddPublicVersion(1).SetPublicUpdatedAt(now)
+			next := conversation.StateOpen
 			if staffSender {
-				update.SetState(conversation.StateWaiting)
-			} else {
-				update.SetState(conversation.StateOpen)
+				next = conversation.StateWaiting
+			}
+			update.SetState(next)
+			if next != row.State {
+				update.SetStateChangedAt(now)
 			}
 		}
 		message, e := create.Save(ctx)

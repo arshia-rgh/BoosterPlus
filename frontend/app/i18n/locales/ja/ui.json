@@ -77,7 +77,8 @@
     "selected_other": "{{count}}行を選択済み",
     "noResults": "このページに結果はありません",
     "resultRange": "結果 {{total}} 件中 {{start}}–{{end}} 件",
-    "resultRangeMore": "結果 {{start}}–{{end}} 件。続きは次のページ"
+    "resultRangeMore": "結果 {{start}}–{{end}} 件。続きは次のページ",
+    "sortedColumnShown": "この列で並べ替えている間は表示されます"
   },
   "detailDialog": {
     "close": "閉じる",
@@ -256,7 +257,8 @@
     "label": "{{kind}} {{reference}}、完全なIDをコピー",
     "copied": "コピーしました",
     "fullId": "{{kind}} ID {{id}}",
-    "copiedStatus": "{{kind}} IDをコピーしました。"
+    "copiedStatus": "{{kind}} IDをコピーしました。",
+    "noName": "名前なし"
   },
   "numberStepper": {
     "decrease": "{{label}}を減らす",

@@ -159,7 +159,6 @@
     "product": "Product",
     "status": "Status",
     "total": "Total",
-    "assignedBooster": "Assigned booster",
     "payment": "Payment",
     "updated": "Updated",
     "searchGameOrFullOrderID": "Search game or full order ID",
@@ -189,7 +188,11 @@
     "reviewWork": "Review work",
     "reviewHistory": "Review history",
     "rowName": "order {{id}}, {{game}}",
-    "customerUnavailable": "Customer unavailable"
+    "customerUnavailable": "Customer unavailable",
+    "waiting": "Waiting",
+    "created": "Created",
+    "booster": "Booster",
+    "waitingFor": "Waiting {{duration}}"
   },
   "requestRecovery": {
     "interruptedRequest": "Interrupted request",
