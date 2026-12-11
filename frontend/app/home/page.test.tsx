@@ -39,6 +39,7 @@ import { setMotionSetting } from "../ui/reduced-motion";
 beforeAll(async () => {
   await Promise.all([
     preloadTool("mobile-legends"),
+    preloadTool("dota-2"),
     preloadTool("world-of-warcraft"),
     preloadModule("frame"),
   ]);
@@ -406,7 +407,7 @@ it("keeps an invalid climb on the hero and points to its reason instead of leavi
     build.getAttribute("aria-describedby") ?? "",
   );
   expect(reason).toHaveFocus();
-  expect(reason).toHaveTextContent(/above Mythic/);
+  expect(reason).toHaveTextContent(/above \u2068Mythic/);
 });
 it("names the game in Arabic and hides selling when seller intake is closed", async () => {
   const resources = await loadResources("ar", ["home"]);
@@ -470,7 +471,7 @@ it("writes the hero sentence for each game, never another game's words (card #37
   expect(
     screen.getByRole("heading", {
       level: 1,
-      name: "MMR boosts and accounts for Dota 2.",
+      name: "Medal boosts for Dota 2.",
     }),
   ).toBeInTheDocument();
   cleanup();

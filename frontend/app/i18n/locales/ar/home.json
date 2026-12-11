@@ -58,7 +58,7 @@
     "allGames": "كل الألعاب",
     "heroSentence": {
       "mobileLegends": "رفع التصنيف والألماس والحسابات في <game>{{game}}</game>.",
-      "dota2": "رفع MMR والحسابات في <game>{{game}}</game>.",
+      "dota2": "رفع الميدالية في <game>{{game}}</game>.",
       "leagueOfLegends": "رفع التصنيف والحسابات في <game>{{game}}</game>.",
       "valorant": "رفع التصنيف والحسابات في <game>{{game}}</game>.",
       "wildRift": "رفع التصنيف والحسابات في <game>{{game}}</game>.",
@@ -125,6 +125,15 @@
       "recap": "طلبك",
       "recapPart": "<label>{{label}}</label>: <value>{{value}}</value>"
     }
+  },
+  "dotaTool": {
+    "currentStars": "النجوم الحالية ({{min}}–{{max}})",
+    "goalStars": "النجوم المستهدفة ({{min}}–{{max}})",
+    "currentUnits": "{{unit}} الحالية ({{min}}–{{max}})",
+    "goalUnits": "{{unit}} المستهدفة ({{min}}–{{max}})",
+    "addGoalStars": "أضف نجوم هدفك",
+    "stars": "النجوم",
+    "position": "المركز"
   },
   "prices": {
     "title": "أسعار {{game}}"

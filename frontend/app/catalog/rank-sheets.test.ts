@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { rankSheet } from "./rank-emblem";
+import { rankArtwork, rankSheet } from "./rank-emblem";
 import { rankSets } from "./rank-sets";
 
 // Every game's real sheet (no mocks here), so each game card's art is held
@@ -34,5 +34,20 @@ describe("rank sheets", () => {
     // Card #465: Blizzard's six PvP tiers and the Mythic+ keystone (unused
     // until card #514).
     expect(rankSheet("world-of-warcraft")?.cells).toHaveLength(7);
+    expect(rankSheet("dota-2")?.cells).toHaveLength(8);
+  });
+
+  it("names Dota 2's medal for a medal label, with or without stars (#461)", () => {
+    expect(rankArtwork("dota-2", "Herald")).toBe("herald");
+    expect(rankArtwork("dota-2", " immortal ")).toBe("immortal");
+    expect(rankArtwork("dota-2", "Legend 3")).toBe("legend");
+    for (const label of [
+      "Legend 6",
+      "Legend III",
+      "Divine Top 10",
+      "Mythic",
+      "",
+    ])
+      expect(rankArtwork("dota-2", label)).toBeUndefined();
   });
 });

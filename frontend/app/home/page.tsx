@@ -99,8 +99,12 @@ export function HomePage({
   const copy = serviceCopy(t, catalogT);
   const content = loaderData;
   const figures = useLiveFigures(useCatalogFigures());
-  // React hoists these into the head of the server HTML.
-  for (const href of content.toolAssets ?? []) preloadModule(href);
+  const sheets = (content.toolAssets ?? []).filter((href) =>
+    href.endsWith(".css"),
+  );
+  // React hoists these modulepreloads into the head of the server HTML.
+  for (const href of content.toolAssets ?? [])
+    if (!sheets.includes(href)) preloadModule(href);
   const games = homeGames(content.catalog);
   const game =
     games.find((item) => item.slug === content.homeGame?.slug) ?? games[0];
@@ -151,6 +155,14 @@ export function HomePage({
   }, [game, t, catalogT, locale]);
   return (
     <main id="main" className="home-page" data-register="world">
+      {/* Card #461: the tool's sheets style the first paint. In place, not
+          hoisted, so they follow the root sheet that declares the cascade
+          layer order. The fragment keeps Vite from taking them for its own
+          (it would then skip its head copy, and these leave with the page):
+          the same file, from the cache, stays for later pages. */}
+      {sheets.map((href) => (
+        <link key={href} rel="stylesheet" href={`${href}#home-tool`} />
+      ))}
       <section className="home-hero" aria-labelledby="home-title">
         {game && content.catalog && (
           <GameKeys games={games} selected={game.slug} />

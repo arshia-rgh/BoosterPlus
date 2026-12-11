@@ -45,7 +45,7 @@
     "source": "https://cdn.steamstatic.com/apps/dota2/images/bladeform_legacy/bg_01.jpg",
     "sha256": "2614d8907eb35e33718869553bc1a5bf467b4c12405aca6bca9807d0e3308950",
     "bytes": 363654,
-    "use": "Local design review; public-release asset qualification remains open"
+    "use": "Original of the Dota 2 kit master (card #461, 11 December 2026): kept unchanged; upscaled once with Krea as the owner's one-time exception, see docs/brand/playora/game-art/dota-2/HANDOVER.md"
   },
   {
     "game": "wildrift",
@@ -118,5 +118,77 @@
     "sha256": "702e1ab0fe74a143513ef32047d90e33910706e9dfe7a13b00727fd5d8f2f34a",
     "bytes": 2556,
     "use": "Official Blizzard icon, WoW rank sheet cell \"keystone\" (card #465), downloaded 11 December 2026; upscaled to 256 px with Krea Topaz Standard under the owner's one-time exception (\"Approve all three as recommended\", 11 December 2026); see ranks/README.md"
+  },
+  {
+    "game": "dota",
+    "file": "../../../brand/playora/game-art/dota-2/juggernaut-bladeform-krea-2560x1515.jpg",
+    "source": "game-dota.jpg upscaled with Krea (Topaz Standard, High Fidelity V2, job 9ef57f19-2a76-409a-937d-5d732ce7de40, output sha256 1f2e4f146900ebefef248a35ba8139257fbffc153a398edc215f2029b45fac08), reduced to 2560 × 1515",
+    "sha256": "c3a13b11f62c46ea91db52c6550e12f9af25ddedd5a9133653c4a680310e8f15",
+    "bytes": 445842,
+    "use": "Dota 2 kit master (card #461): hub banner and thumbnails. Owner, 11 December 2026: \"Approve all three as recommended\" (one-time upscale exception)"
+  },
+  {
+    "game": "dota",
+    "file": "medal: SeasonalRank1-0.png (in frontend/public/artwork/dota-ranks/ranks-*-v1 sheets)",
+    "source": "https://static.wikia.nocookie.net/dota2_gamepedia/images/8/8f/SeasonalRank1-0.png/revision/latest?format=original (Dota 2 wiki on Fandom, a third-party host of Valve's original medal art), downloaded 11 December 2026",
+    "sha256": "a2fab7f7ed6144681aaa5f88fde2ae836614020a1c9a9bc6daffeaa0b47b5eed",
+    "bytes": 49946,
+    "use": "Dota 2 Herald medal (card #461); licence O6; owner approved the source 11 December 2026"
+  },
+  {
+    "game": "dota",
+    "file": "medal: SeasonalRank2-0.png (in frontend/public/artwork/dota-ranks/ranks-*-v1 sheets)",
+    "source": "https://static.wikia.nocookie.net/dota2_gamepedia/images/0/0c/SeasonalRank2-0.png/revision/latest?format=original (Dota 2 wiki on Fandom, a third-party host of Valve's original medal art), downloaded 11 December 2026",
+    "sha256": "732bdc8c6bd8b3065df55cb42592b42e964ea4cc7115d92d336fb058ae0759c0",
+    "bytes": 52514,
+    "use": "Dota 2 Guardian medal (card #461); licence O6; owner approved the source 11 December 2026"
+  },
+  {
+    "game": "dota",
+    "file": "medal: SeasonalRank3-0.png (in frontend/public/artwork/dota-ranks/ranks-*-v1 sheets)",
+    "source": "https://static.wikia.nocookie.net/dota2_gamepedia/images/d/de/SeasonalRank3-0.png/revision/latest?format=original (Dota 2 wiki on Fandom, a third-party host of Valve's original medal art), downloaded 11 December 2026",
+    "sha256": "a11e60c371ea81e581137be5e377e26809ee5490fc45b1e857f8d4418e722b1f",
+    "bytes": 61995,
+    "use": "Dota 2 Crusader medal (card #461); licence O6; owner approved the source 11 December 2026"
+  },
+  {
+    "game": "dota",
+    "file": "medal: SeasonalRank4-0.png (in frontend/public/artwork/dota-ranks/ranks-*-v1 sheets)",
+    "source": "https://static.wikia.nocookie.net/dota2_gamepedia/images/b/b5/SeasonalRank4-0.png/revision/latest?format=original (Dota 2 wiki on Fandom, a third-party host of Valve's original medal art), downloaded 11 December 2026",
+    "sha256": "b0456a02ecfb1bfaca841a6bfd429f403470153e4bd792ef32a8699809d5234f",
+    "bytes": 66949,
+    "use": "Dota 2 Archon medal (card #461); licence O6; owner approved the source 11 December 2026"
+  },
+  {
+    "game": "dota",
+    "file": "medal: SeasonalRank5-0.png (in frontend/public/artwork/dota-ranks/ranks-*-v1 sheets)",
+    "source": "https://static.wikia.nocookie.net/dota2_gamepedia/images/8/8b/SeasonalRank5-0.png/revision/latest?format=original (Dota 2 wiki on Fandom, a third-party host of Valve's original medal art), downloaded 11 December 2026",
+    "sha256": "a2707a46f135cc18815bd9c74a3ee29db89f02cf5a95faf8f0da3768df71790b",
+    "bytes": 85985,
+    "use": "Dota 2 Legend medal (card #461); licence O6; owner approved the source 11 December 2026"
+  },
+  {
+    "game": "dota",
+    "file": "medal: SeasonalRank6-0.png (in frontend/public/artwork/dota-ranks/ranks-*-v1 sheets)",
+    "source": "https://static.wikia.nocookie.net/dota2_gamepedia/images/c/c1/SeasonalRank6-0.png/revision/latest?format=original (Dota 2 wiki on Fandom, a third-party host of Valve's original medal art), downloaded 11 December 2026",
+    "sha256": "1e300ecfacc6bdb07433b63d549198dae640c9b6d771eb432ff49965ad728e3d",
+    "bytes": 107297,
+    "use": "Dota 2 Ancient medal (card #461); licence O6; owner approved the source 11 December 2026"
+  },
+  {
+    "game": "dota",
+    "file": "medal: SeasonalRank7-0.png (in frontend/public/artwork/dota-ranks/ranks-*-v1 sheets)",
+    "source": "https://static.wikia.nocookie.net/dota2_gamepedia/images/3/39/SeasonalRank7-0.png/revision/latest?format=original (Dota 2 wiki on Fandom, a third-party host of Valve's original medal art), downloaded 11 December 2026",
+    "sha256": "c87acfaf749c5438fb3b736dfe4b47f1e709a9a0415111fd84dd1e0a8377ec8c",
+    "bytes": 99787,
+    "use": "Dota 2 Divine medal (card #461); licence O6; owner approved the source 11 December 2026"
+  },
+  {
+    "game": "dota",
+    "file": "medal: SeasonalRankTop0.png (in frontend/public/artwork/dota-ranks/ranks-*-v1 sheets)",
+    "source": "https://static.wikia.nocookie.net/dota2_gamepedia/images/f/f2/SeasonalRankTop0.png/revision/latest?format=original (Dota 2 wiki on Fandom, a third-party host of Valve's original medal art), downloaded 11 December 2026",
+    "sha256": "88327c77488f5b1e5b9438136414d9172ed02f1bc6c728b80383774188e89673",
+    "bytes": 129097,
+    "use": "Dota 2 Immortal medal (card #461); licence O6; owner approved the source 11 December 2026"
   }
 ]
