@@ -19,7 +19,7 @@ test("home and game catalog are accessible and navigate correctly", async ({
   // sentence ("diamonds" is Mobile Legends only); others get the neutral one.
   const sentences: Record<string, string> = {
     "Mobile Legends": "Rank boosts, diamonds and accounts for",
-    "Dota 2": "MMR boosts and accounts for",
+    "Dota 2": "Medal boosts for",
     "League of Legends": "Rank boosts and accounts for",
     VALORANT: "Rank boosts and accounts for",
     "Wild Rift": "Rank boosts and accounts for",

@@ -65,7 +65,7 @@ export async function loader({ request }: { request: Request }) {
   const game = selectedHomeGame(catalog, key);
   const boost = game ? serviceState(game, "boost") : "off";
   const shop = game ? serviceState(game, "shop") : "off";
-  const [release, products] = await Promise.all([
+  const [release, products, tool] = await Promise.all([
     // Card #466: only a valid `?game=` is counted, on the server.
     game
       ? loadGame(game.slug, undefined, key === game.slug).catch(() => null)
@@ -77,8 +77,15 @@ export async function loader({ request }: { request: Request }) {
     game && preloadTool(game.slug),
     game && boost !== "active" && preloadModule("frame"),
   ]);
+  // Card #461: only a tool that reads the priced climb gets it; the others
+  // read the tool view, with the service's other estimate-stage fields.
   const heroClimb =
-    release && boost === "active" ? (heroClimbFor(release) ?? null) : null;
+    release &&
+    boost === "active" &&
+    // A tool chunk that failed to load keeps the climb, as before card #461.
+    (!tool || ("readsClimb" in tool && tool.readsClimb))
+      ? (heroClimbFor(release) ?? null)
+      : null;
   return {
     ...content,
     defaultContent: content === defaultHome,
@@ -94,13 +101,19 @@ export async function loader({ request }: { request: Request }) {
       : null,
     // The header's service links on `/` (none without a game).
     homeGame: game ? { slug: game.slug, services: activeServices(game) } : null,
-    // The selected tool's built chunks, modulepreloaded with the first HTML.
+    // The selected tool's built chunks (modulepreloaded) and its own
+    // stylesheet, all in the first HTML.
     toolAssets: game
       ? toolAssets([
           ...(hasTool(game.slug)
             ? [`app/home/tools/tool-${game.slug}.tsx`]
             : []),
-          ...(boost !== "active" ? ["app/home/greyed-frame.tsx"] : []),
+          // Only a tool whose Greyed never falls back to the shared frame
+          // leaves it out (Mobile Legends falls back without ranks).
+          ...(boost !== "active" &&
+          !(tool && "ownsGreyed" in tool && tool.ownsGreyed)
+            ? ["app/home/greyed-frame.tsx"]
+            : []),
         ])
       : [],
     shareOrigin: configuredPublicOrigin(),

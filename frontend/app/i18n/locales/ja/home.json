@@ -58,7 +58,7 @@
     "allGames": "すべてのゲーム",
     "heroSentence": {
       "mobileLegends": "<game>{{game}}</game>のランクブースト、ダイヤ、アカウント。",
-      "dota2": "<game>{{game}}</game>のMMRブーストとアカウント。",
+      "dota2": "<game>{{game}}</game>のメダルブースト。",
       "leagueOfLegends": "<game>{{game}}</game>のランクブーストとアカウント。",
       "valorant": "<game>{{game}}</game>のランクブーストとアカウント。",
       "wildRift": "<game>{{game}}</game>のランクブーストとアカウント。",
@@ -109,6 +109,15 @@
     "openShop": "ショップを開く",
     "browseAccounts": "アカウントを見る",
     "readNews": "ニュースを読む"
+  },
+  "dotaTool": {
+    "currentStars": "現在のスター（{{min}}–{{max}}）",
+    "goalStars": "目標スター（{{min}}–{{max}}）",
+    "currentUnits": "現在の{{unit}}（{{min}}–{{max}}）",
+    "goalUnits": "目標の{{unit}}（{{min}}–{{max}}）",
+    "addGoalStars": "目標のスターを追加してください",
+    "stars": "スター",
+    "position": "ポジション"
   },
   "prices": {
     "title": "{{game}} の料金"

@@ -1,5 +1,6 @@
 import { isClimbChoice } from "../home/hero-climb";
-import { starRange } from "./rank-ladder";
+import { endText, starRange } from "./rank-ladder";
+import { validStars } from "./climb-state";
 import { localizedText, type LocalizedText } from "../i18n/message";
 import {
   optionsFor,
@@ -63,9 +64,31 @@ export function climbChoiceHandoff({
   const options = optionsFor(field, config);
   const from = options.findIndex((o) => o.key === answers[rule.from]);
   const to = options.findIndex((o) => o.key === answers[rule.to]);
-  if (from < 0 || to <= from) return;
-  const fromLabel = options.at(from)?.label ?? "";
-  const toLabel = options.at(to)?.label ?? "";
+  // A climb within one rank (its stars, R-043) is a climb too, with both
+  // ends' stars inside the rank's range, as `climbState` reads them.
+  const rank = options.at(from);
+  const answer = (key: string | undefined) =>
+    // eslint-disable-next-line security/detect-object-injection -- key is one of the rule's own field keys.
+    key ? answers[key] : undefined;
+  const fromStars = validStars(answer(rule.from_units), rank);
+  const toStars = validStars(answer(rule.to_units), rank);
+  // Missing current stars count as the rank's lowest, as `ladderCheck` does.
+  const floor =
+    answer(rule.from_units) === undefined ? starRange(rank)?.low : fromStars;
+  const within =
+    to === from &&
+    toStars !== undefined &&
+    floor !== undefined &&
+    toStars > floor;
+  if (from < 0 || to < from || (to === from && !within)) return;
+  // Within one rank the stars tell the ends apart ("Legend ★1 to Legend
+  // ★4"), as the ladder's short form; only stars the visitor chose.
+  const fromLabel = within
+    ? endText(rank, fromStars)
+    : (options.at(from)?.label ?? "");
+  const toLabel = within
+    ? endText(options.at(to), toStars)
+    : (options.at(to)?.label ?? "");
   // PR-3: the goal stars show a visible 0 (the goal rank's minimum), as a
   // fresh pick does; the current stars stay empty for the visitor to add.
   const goalLow = starRange(options.at(to))?.low;
