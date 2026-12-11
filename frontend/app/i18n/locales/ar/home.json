@@ -62,9 +62,15 @@
       "leagueOfLegends": "رفع التصنيف والحسابات في <game>{{game}}</game>.",
       "valorant": "رفع التصنيف والحسابات في <game>{{game}}</game>.",
       "wildRift": "رفع التصنيف والحسابات في <game>{{game}}</game>.",
-      "worldOfWarcraft": "خدمات الغارات والزنزانات ورفع المستوى في <game>{{game}}</game>."
+      "worldOfWarcraft": "غارات وزنزانات ورفع مستوى في <game>{{game}}</game>"
     },
-    "headlineOnPlayora": "<game>{{game}}</game> على PLAYORA."
+    "headlineOnPlayora": "<game>{{game}}</game> على PLAYORA.",
+    "gameCopy": {
+      "worldOfWarcraft": {
+        "customBoostAnswer": "اختر النشاط الذي تريد أن ننجزه لك، مثل زنزانة أو غارة، وأجب عن خياراته. يراجع فريقنا طلبك ويرسل لك عرض السعر النهائي لتوافق عليه قبل الدفع.",
+        "sellStep1": "أرسله مع لقطات شاشة لشخصياته وعتادها."
+      }
+    }
   },
   "featured": {
     "featuredOffers": "عروض مميزة",
@@ -114,6 +120,11 @@
     "openShop": "افتح المتجر",
     "browseAccounts": "تصفّح الحسابات",
     "readNews": "اقرأ الأخبار",
+    "worldOfWarcraft": {
+      "question": "ما النشاط الذي تريد أن ننجزه لك؟",
+      "recap": "طلبك",
+      "recapPart": "<label>{{label}}</label>: <value>{{value}}</value>"
+    },
     "currentRR": "RR الحالية",
     "rrNotSet": "غير محدد",
     "boostType": "نوع رفع التصنيف"
@@ -143,5 +154,11 @@
     "title": "ابدأ مع {{game}}",
     "allGames": "المزيد من الألعاب على PLAYORA",
     "browseBoosts": "تصفّح خدمات رفع التصنيف"
+  },
+  "lolTool": {
+    "need": "ما الذي تحتاجه؟",
+    "currentLp": "نقاط LP الحالية",
+    "recap": "من {{from}} إلى {{to}}",
+    "lpRange": "({{min}}–{{max}})"
   }
 }

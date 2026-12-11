@@ -11,6 +11,18 @@
     "thumbnail": true,
     "banner": true
   },
+  "world-of-warcraft": {
+    "name": "wow",
+    "grade": "o7",
+    "thumbnail": true,
+    "banner": true
+  },
+  "league-of-legends": {
+    "name": "lol",
+    "grade": "o7",
+    "thumbnail": true,
+    "banner": true
+  },
   "valorant": {
     "name": "valorant",
     "grade": "o7",

@@ -64,7 +64,13 @@
       "wildRift": "<game>{{game}}</game>のランクブーストとアカウント。",
       "worldOfWarcraft": "<game>{{game}}</game>のレイド、ダンジョン、レベリングのブースト。"
     },
-    "headlineOnPlayora": "PLAYORAの<game>{{game}}</game>。"
+    "headlineOnPlayora": "PLAYORAの<game>{{game}}</game>。",
+    "gameCopy": {
+      "worldOfWarcraft": {
+        "customBoostAnswer": "ダンジョンやレイドなど、依頼したいコンテンツを選び、そのオプションに答えてください。チームが依頼内容を確認して最終見積もりを送り、同意後にお支払いいただきます。",
+        "sellStep1": "キャラクターと装備のスクリーンショットを添えて提出します。"
+      }
+    }
   },
   "featured": {
     "featuredOffers": "注目のオファー",
@@ -109,6 +115,11 @@
     "openShop": "ショップを開く",
     "browseAccounts": "アカウントを見る",
     "readNews": "ニュースを読む",
+    "worldOfWarcraft": {
+      "question": "何を依頼しますか？",
+      "recap": "依頼内容",
+      "recapPart": "<label>{{label}}</label>：<value>{{value}}</value>"
+    },
     "currentRR": "現在のRR",
     "rrNotSet": "未設定",
     "boostType": "ブーストの種類"
@@ -138,5 +149,11 @@
     "title": "{{game}} を始める",
     "allGames": "PLAYORA のほかのゲーム",
     "browseBoosts": "ブーストを見る"
+  },
+  "lolTool": {
+    "need": "何が必要ですか？",
+    "currentLp": "現在のLP",
+    "recap": "{{from}} から {{to}} へ",
+    "lpRange": "（{{min}}～{{max}}）"
   }
 }

@@ -64,7 +64,13 @@
       "wildRift": "Boosts de rang et comptes pour <game>{{game}}</game>.",
       "worldOfWarcraft": "Boosts de raid, de donjon et de niveau pour <game>{{game}}</game>."
     },
-    "headlineOnPlayora": "<game>{{game}}</game> sur PLAYORA."
+    "headlineOnPlayora": "<game>{{game}}</game> sur PLAYORA.",
+    "gameCopy": {
+      "worldOfWarcraft": {
+        "customBoostAnswer": "Choisissez l’activité que nous réaliserons pour vous, par exemple un donjon ou un raid, puis répondez à ses options. Notre équipe examine votre demande et vous envoie un devis définitif à accepter avant de payer.",
+        "sellStep1": "Soumettez-le avec des captures d’écran de ses personnages et de leur équipement."
+      }
+    }
   },
   "featured": {
     "featuredOffers": "Offres à la une",
@@ -111,6 +117,11 @@
     "openShop": "Ouvrir la boutique",
     "browseAccounts": "Parcourir les comptes",
     "readNews": "Lire les actualités",
+    "worldOfWarcraft": {
+      "question": "Que voulez-vous faire ?",
+      "recap": "Votre boost",
+      "recapPart": "<label>{{label}}</label> : <value>{{value}}</value>"
+    },
     "currentRR": "RR actuels",
     "rrNotSet": "Non défini",
     "boostType": "Type de boost"
@@ -140,5 +151,11 @@
     "title": "Commencer avec {{game}}",
     "allGames": "Plus de jeux sur PLAYORA",
     "browseBoosts": "Parcourir les boosts"
+  },
+  "lolTool": {
+    "need": "De quoi avez-vous besoin ?",
+    "currentLp": "LP actuels",
+    "recap": "De {{from}} à {{to}}",
+    "lpRange": "({{min}} à {{max}})"
   }
 }

@@ -25,6 +25,32 @@
       }
     }
   },
+  "world-of-warcraft": {
+    "master": {
+      "file": "docs/brand/playora/game-art/world-of-warcraft/midnight-epic-edition-1920x1080.jpg",
+      "width": 1920,
+      "height": 1080,
+      "source": "Blizzard Entertainment, official text-free World of Warcraft: Midnight Epic Edition key art (MidnightEpicEdition_TXTLESS.jpg) on https://worldofwarcraft.blizzard.com/en-us/midnight, file https://blz-contentstack-images.akamaized.net/v3/assets/blt3452e3b114fab0cd/blt4154045a61b681eb/689e2f25a317903d81445cc9/MidnightEpicEdition_TXTLESS.jpg, downloaded 11 December 2026 (card #465)",
+      "licence": "Owner, 11 December 2026: \"Approve all three as recommended\" (card #465: main image #2, the Midnight key art, for the game bar and the hub)",
+      "focal": {
+        "x": 50,
+        "y": 45
+      }
+    }
+  },
+  "league-of-legends": {
+    "master": {
+      "file": "docs/brand/playora/game-art/league-of-legends/ahri-base-splash-1920x1080.jpg",
+      "width": 1920,
+      "height": 1080,
+      "source": "Riot Games, Ahri's base splash art (the art the live LoL catalog image uses), from the official Universe champion page https://universe.leagueoflegends.com/en_US/champion/ahri/ (champion image \"Ahri_Base_Final_v2.jpg\"), file https://cmsassets.rgpub.io/sanity/images/dsfx7636/universe_live/9e99dedf6a6e2c1e74bdfb81bd5a0a23b3ff4200-1920x1080.jpg, downloaded 11 December 2026 (card #462)",
+      "licence": "Owner, 8 December 2026: rights or press-kit permission for these games' art (decision 2 on #375, comment 7495588796); owner, 11 December 2026: \"Each card should use the current image of those games ( for each we have one image that should be main image of that game in header and hub both)\" (card #462)",
+      "focal": {
+        "x": 57,
+        "y": 25
+      }
+    }
+  },
   "valorant": {
     "master": {
       "file": "docs/brand/playora/game-art/valorant/jett-5120x1772.png",

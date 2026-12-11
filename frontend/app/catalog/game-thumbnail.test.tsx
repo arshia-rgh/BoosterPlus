@@ -26,8 +26,12 @@ it("shows only kit thumbnails whose art is approved (#374), 160 at 1× and 320 a
     "/artwork/game-thumbs/valorant-thumb-160x90.webp",
   );
   // Approved but no kit files: nothing to show.
-  for (const slug of ["league-of-legends", "constructor", "__proto__"])
+  for (const slug of ["wild-rift", "constructor", "__proto__"])
     expect(gameThumbnail(slug, true)).toBeUndefined();
+  // Card #462: League of Legends has its kit thumbnail.
+  expect(gameThumbnail("league-of-legends", true)?.src).toBe(
+    "/artwork/game-thumbs/lol-thumb-160x90.webp",
+  );
   // The files are in public, unchanged sizes from the handover.
   for (const [file, limit] of [
     ["mlbb-thumb-160x90.avif", 10_000],
@@ -54,7 +58,7 @@ it("draws a decorative 160 × 90 thumbnail and leaves the name alone if it fails
   if (!image) throw new Error("Missing thumbnail");
   fireEvent.error(image);
   expect(container).toBeEmptyDOMElement();
-  const other = render(<GameThumbnail slug="league-of-legends" approved />);
+  const other = render(<GameThumbnail slug="wild-rift" approved />);
   expect(other.container).toBeEmptyDOMElement();
 });
 

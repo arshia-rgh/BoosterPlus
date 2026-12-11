@@ -64,7 +64,13 @@
       "wildRift": "<game>{{game}}</game> 排位代练和账号。",
       "worldOfWarcraft": "<game>{{game}}</game> 团本、地下城和练级代练。"
     },
-    "headlineOnPlayora": "PLAYORA 上的 <game>{{game}}</game>。"
+    "headlineOnPlayora": "PLAYORA 上的 <game>{{game}}</game>。",
+    "gameCopy": {
+      "worldOfWarcraft": {
+        "customBoostAnswer": "选择想让我们代打的内容，例如地下城或团本，并填写相应选项。团队审核后会发送最终报价，您确认后再付款。",
+        "sellStep1": "提交账号，并附上角色及其装备的截图。"
+      }
+    }
   },
   "featured": {
     "featuredOffers": "精选优惠",
@@ -109,6 +115,11 @@
     "openShop": "打开商店",
     "browseAccounts": "浏览账号",
     "readNews": "阅读资讯",
+    "worldOfWarcraft": {
+      "question": "您想代练什么内容？",
+      "recap": "您的代练",
+      "recapPart": "<label>{{label}}</label>：<value>{{value}}</value>"
+    },
     "currentRR": "当前 RR",
     "rrNotSet": "未设置",
     "boostType": "代练类型"
@@ -138,5 +149,11 @@
     "title": "从 {{game}} 开始",
     "allGames": "PLAYORA 上的更多游戏",
     "browseBoosts": "浏览代练"
+  },
+  "lolTool": {
+    "need": "你需要什么？",
+    "currentLp": "当前 LP",
+    "recap": "从 {{from}} 到 {{to}}",
+    "lpRange": "（{{min}}–{{max}}）"
   }
 }
