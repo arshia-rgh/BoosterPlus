@@ -126,5 +126,11 @@
     "title": "Mulai dengan {{game}}",
     "allGames": "Game lain di PLAYORA",
     "browseBoosts": "Lihat boost"
+  },
+  "lolTool": {
+    "need": "Apa yang Anda butuhkan?",
+    "currentLp": "LP saat ini",
+    "recap": "Dari {{from}} ke {{to}}",
+    "lpRange": "({{min}}–{{max}})"
   }
 }

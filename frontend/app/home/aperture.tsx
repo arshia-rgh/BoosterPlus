@@ -36,9 +36,16 @@ export function Aperture({ stage, name }: { stage: Stage; name: string }) {
         </span>
       </div>
     );
-  const file = (size: 480 | 960, type: "avif" | "webp") =>
+  // League of Legends' 16:9 picture spans grid columns 1–8 (867 px at most,
+  // 61vw from 1024, the page width less its gutters below): 960 and 1920
+  // widths (card #462). Every other shape keeps the plate's 480 and 960.
+  const wide = stage.aperture === "wide-16x9";
+  const [small, large] = wide ? [960, 1920] : [480, 960];
+  const file = (size: number, type: "avif" | "webp") =>
     `/artwork/portal/${art}-${String(size)}.${type}`;
-  const sizes = "(min-width: 1024px) 480px, 100vw";
+  const sizes = wide
+    ? "(min-width: 1024px) min(61vw, 867px), calc(100vw - 32px)"
+    : "(min-width: 1024px) 480px, 100vw";
   return (
     <div
       className="home-aperture"
@@ -50,12 +57,12 @@ export function Aperture({ stage, name }: { stage: Stage; name: string }) {
       <picture>
         <source
           type="image/avif"
-          srcSet={`${file(480, "avif")} 480w, ${file(960, "avif")} 960w`}
+          srcSet={`${file(small, "avif")} ${String(small)}w, ${file(large, "avif")} ${String(large)}w`}
           sizes={sizes}
         />
         <img
-          src={file(480, "webp")}
-          srcSet={`${file(480, "webp")} 480w, ${file(960, "webp")} 960w`}
+          src={file(small, "webp")}
+          srcSet={`${file(small, "webp")} ${String(small)}w, ${file(large, "webp")} ${String(large)}w`}
           sizes={sizes}
           alt=""
           loading={eager ? "eager" : "lazy"}

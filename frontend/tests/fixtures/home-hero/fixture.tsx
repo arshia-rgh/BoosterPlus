@@ -2,7 +2,8 @@
 import "../../../app/ui/tokens.css";
 // Test-only fixture (card #480): the real homepage hero for Mobile Legends,
 // live or greyed, in English or Arabic, under a box the header's height.
-// No network, no account data. ?lang=ar&state=live|shop|closed
+// No network, no account data. ?lang=ar&state=live|shop|closed, and
+// &game=league-of-legends for League of Legends' ranked column (card #462).
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import {
@@ -17,6 +18,7 @@ import { HomePage } from "../../../app/home/page";
 import { toolViewFor } from "../../../app/home/tool-view";
 import { defaultHome } from "../../../app/site/content";
 import prepared from "../mlbb-catalog/configuration.json";
+import lol from "../lol-catalog/configuration.json";
 import "../../../app/ui/base.css";
 import "../../../app/ui/controls.css";
 import "../../../app/styles.css";
@@ -28,15 +30,20 @@ import "./fixture.css";
 const query = new URLSearchParams(location.search);
 const arabic = query.get("lang") === "ar";
 const state = query.get("state") ?? "live";
+const league = query.get("game") === "league-of-legends";
 if (arabic) await import("../../../app/i18n/locale-scripts.css");
 document.documentElement.lang = arabic ? "ar" : "en";
 document.documentElement.dir = arabic ? "rtl" : "ltr";
 
-const release = {
-  id: "release-1",
-  slug: "mobile-legends",
-  configuration: configurationSchema.parse(prepared.configuration),
-} as Release;
+const release = (
+  league
+    ? { id: "release-2", slug: "league-of-legends", configuration: lol }
+    : {
+        id: "release-1",
+        slug: "mobile-legends",
+        configuration: configurationSchema.parse(prepared.configuration),
+      }
+) as Release;
 const services = ["boost", "shop", "accounts", "news"] as const;
 const game = (slug: string, name: string, states: string[]) => ({
   id: slug,
@@ -57,9 +64,9 @@ const game = (slug: string, name: string, states: string[]) => ({
     reason: "",
   })),
 });
-const mlbb = game(
-  "mobile-legends",
-  "Mobile Legends",
+const selected = game(
+  release.slug,
+  league ? "League of Legends" : "Mobile Legends",
   state === "live"
     ? ["active", "active", "active", "active"]
     : state === "shop"
@@ -69,7 +76,7 @@ const mlbb = game(
 const catalog = {
   next: "",
   games: [
-    mlbb,
+    selected,
     game("dota-2", "Dota 2", ["paused", "off", "off", "off"]),
     game("valorant", "VALORANT", ["off", "off", "off", "off"]),
   ],
@@ -77,10 +84,11 @@ const catalog = {
 const data = {
   ...defaultHome,
   catalog,
-  heroClimb: state === "live" ? (heroClimbFor(release) ?? null) : null,
-  toolView: state === "live" ? null : toolViewFor(release),
+  heroClimb:
+    state === "live" && !league ? (heroClimbFor(release) ?? null) : null,
+  toolView: state === "live" && !league ? null : toolViewFor(release),
   // As the loader's ?game=: a paused game is not the lead.
-  homeGame: { slug: "mobile-legends", services: [] },
+  homeGame: { slug: release.slug, services: [] },
 };
 const resources = await loadResources(arabic ? "ar" : "en", [
   "home",

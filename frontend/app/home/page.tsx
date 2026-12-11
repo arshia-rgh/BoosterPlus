@@ -161,9 +161,12 @@ export function HomePage({
               i18nKey={title[0]}
               defaults={title[1]}
               values={{
-                // The game name never splits across headline lines.
+                // The game name never splits across headline lines, unless
+                // it is longer than the 14ch measure can hold (League of
+                // Legends, World of Warcraft): then it breaks between words,
+                // never inside one (card #462).
                 game:
-                  locale === "en"
+                  locale === "en" || (game?.name.length ?? 0) > 14
                     ? game?.name
                     : game?.name.replaceAll(" ", "\u00a0"),
               }}

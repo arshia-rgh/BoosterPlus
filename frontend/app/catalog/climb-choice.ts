@@ -40,7 +40,7 @@ export function climbChoiceHandoff({
   const answers: Answers = {};
   for (const [key, value] of Object.entries(choice.answers)) {
     const field = fields.get(key);
-    if (!field || !allowed(field, value, config)) return;
+    if (!field || !allowedAnswer(field, value, config)) return;
     // The form keeps a yes/no answer as a boolean, not its text.
     // eslint-disable-next-line security/detect-object-injection -- key is one of the service's own field keys.
     answers[key] = field.type === "boolean" ? value === "true" : value;
@@ -91,8 +91,9 @@ export function climbChoiceHandoff({
   };
 }
 
-/** A value the release allows for this estimate-stage field. */
-function allowed(
+/** A value the release allows for this estimate-stage field (the hand-off's
+    own check, also used by the homepage tools). */
+export function allowedAnswer(
   field: Field,
   value: string | string[],
   config: Configuration,
