@@ -966,6 +966,7 @@ The earlier duration tokens stay until their consumers migrate to the three I-3 
 4. **Reduced motion: one mechanism** in the tokens layer. `@media (prefers-reduced-motion: reduce)` and `html[data-motion="reduce"]` (the SSR default until hydration, and the account's **Reduce motion** setting) set every duration to `0.01ms`; final states show at once; nothing stays hidden. The setting can only reduce motion, never add it to a device that asks for less. The same signal keeps the 2D emblems in place of coins.
 5. **Played once:** a first-view motion is marked played only after its region has been at least 50% visible for its full duration (R-078); a reload shows the final state.
 6. **Nothing moves near money.** No motion in review, consent, payment or wallet, and none on any price figure.
+7. **World of Warcraft's pointer reaction** (card #465, §15.15): a mouse or pen resting 80 ms on an unchosen activity card turns the homepage panorama 40% of the way toward that card's stop over `--dur-fill`; leaving for 120 ms returns it. Touch is ignored, the cards themselves never move, and it shares the flight path's limits (§10.3).
 
 ### 10.3 Standard interactions
 
@@ -984,6 +985,7 @@ The earlier duration tokens stay until their consumers migrate to the three I-3 
 | Shop and account completion | A plain status change with a still check (D9) |
 | **Home plate** (§15.12) | Leans toward a mouse over the plate (at most 3° and 2.4° from rest) over `--dur-value`; returns to rest over `--dur-fill`; one 4.2 s breath on load; on a chosen rank a 180 ms nod and, when the climb is valid, one 700 ms band of light. Nothing under reduced motion |
 | **Home game tools** (card #456) | A key press swaps the stage instantly: no cross-fade, because aperture shapes differ. Each game's tool has at most one value motion, built by that game's card over `--dur-value`: Dota 2's pips fade in when a medal is chosen, League of Legends' vertical stroke redraws, VALORANT's RR fill (`scaleX`), a Wild Rift pip fills; World of Warcraft has none. A greyed tool never moves. Nothing under reduced motion |
+| **Home game tools: World of Warcraft** (card #465, §15.15) | "The flight path": its own 3.5:1 homepage panorama in the 21:9 aperture slides sideways to the chosen card's stop over `--dur-fill`, `--ease-out`, and settles once from scale 1.06 over 1.8 s on load (§10.2 rule 7 for its pointer reaction). That panorama mirrors in RTL, with its direction, because its prompt was written for it (no text, letters, emblems or characters). Only from 1024; still under "Animated scenes: Off" too; no loop, so no Pause. A greyed tool never moves. Nothing under reduced motion |
 | Page navigation | None |
 
 ---

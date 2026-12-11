@@ -91,11 +91,12 @@ export function climbChoiceHandoff({
   };
 }
 
-/** A value the release allows for this estimate-stage field. */
-function allowed(
+/** A handed value the release allows for this field (also used by the
+ * homepage tools, so they hand off only what this accepts). */
+export function allowed(
   field: Field,
   value: string | string[],
-  config: Configuration,
+  config: Pick<Configuration, "references">,
 ): boolean {
   const keys = new Set(optionsFor(field, config).map((option) => option.key));
   switch (field.type) {

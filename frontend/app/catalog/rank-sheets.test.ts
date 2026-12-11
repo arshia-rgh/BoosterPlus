@@ -13,6 +13,7 @@ describe("rank sheets", () => {
       "league-of-legends",
       "valorant",
       "wild-rift",
+      "world-of-warcraft",
     ])
       expect(Object.keys(rankSets)).toContain(slug);
     for (const slug of Object.keys(rankSets)) {
@@ -30,5 +31,8 @@ describe("rank sheets", () => {
         }
     }
     expect(rankSheet("mobile-legends")?.cells).toHaveLength(10);
+    // Card #465: Blizzard's six PvP tiers and the Mythic+ keystone (unused
+    // until card #514).
+    expect(rankSheet("world-of-warcraft")?.cells).toHaveLength(7);
   });
 });
