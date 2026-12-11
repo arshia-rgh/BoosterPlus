@@ -1464,3 +1464,122 @@ test(
     );
   },
 );
+
+test(
+  "a homepage tool's sheets follow the root sheet in the first HTML (card #461)",
+  { timeout: 20000 },
+  async (t) => {
+    const { configuration } = JSON.parse(
+      await readFile(
+        new URL("./fixtures/mlbb-catalog/configuration.json", import.meta.url),
+        "utf8",
+      ),
+    );
+    const games = ["mobile-legends", "dota-2"];
+    const requested = [];
+    const backend = createServer((req, res) => {
+      requested.push(req.url);
+      res.setHeader("Content-Type", "application/json");
+      if (req.url === "/api/v1/auth/session") {
+        res.end(JSON.stringify({ terms_version: "approved-test-v1" }));
+        return;
+      }
+      const path = new URL(req.url, "http://api").pathname;
+      if (path.endsWith("/games")) {
+        res.end(
+          JSON.stringify({
+            next: "",
+            games: games.map((slug) => ({
+              id: slug,
+              slug,
+              name: slug,
+              description: "",
+              asset: "",
+              asset_alt: "",
+              paused: false,
+              published: true,
+              archived: false,
+              revision: 1,
+              capabilities: [
+                {
+                  service: "boost",
+                  state: "active",
+                  description: "",
+                  reason: "",
+                },
+              ],
+            })),
+          }),
+        );
+        return;
+      }
+      const slug = games.find((game) => path.endsWith("/games/" + game));
+      if (slug) {
+        res.end(
+          JSON.stringify({
+            id: "release-" + slug,
+            game_id: slug,
+            slug,
+            version: 1,
+            paused: false,
+            created_at: new Date(0).toISOString(),
+            configuration,
+          }),
+        );
+        return;
+      }
+      res.statusCode = 404;
+      res.end("{}");
+    });
+    const backendPort = await listen(backend);
+    t.after(() => new Promise((resolve) => backend.close(resolve)));
+    const frontendPort = await port();
+    const url = "http://127.0.0.1:" + frontendPort;
+    const child = spawn(process.execPath, ["server.mjs"], {
+      env: {
+        ...process.env,
+        HOST: "127.0.0.1",
+        PORT: String(frontendPort),
+        APP_ENV: "production",
+        FRONTEND_APP: "storefront",
+        API_ORIGIN: "http://127.0.0.1:" + backendPort,
+        PROXY_SHARED_KEY: randomBytes(32).toString("hex"),
+        TERMS_VERSION: "approved-test-v1",
+        ACCOUNT_TERMS_TEXT: "Approved test terms",
+        TRUST_PROXY_CIDRS: "",
+      },
+      stdio: "ignore",
+    });
+    t.after(() => stop(child));
+    await started(child, url);
+    for (const [slug, own] of [
+      ["dota-2", /\/assets\/tool-dota-2-[\w-]+\.css$/],
+      ["mobile-legends", /\/assets\/rank-ladder-[\w-]+\.css$/],
+    ]) {
+      const response = await fetch(url + "/?game=" + slug);
+      assert.equal(response.status, 200, slug + " " + requested.join(" "));
+      // A same-origin sheet needs nothing more under `style-src 'self'`.
+      assert.match(
+        response.headers.get("content-security-policy") ?? "",
+        /style-src 'self'/,
+      );
+      const page = await response.text();
+      const sheets = [
+        ...page.matchAll(/<link[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g),
+      ].map((match) => ({
+        href: match[1].replace(/#.*$/, ""),
+        at: match.index,
+      }));
+      const head = page.indexOf("</head>");
+      const root = sheets.find((sheet) =>
+        /^\/assets\/root-[\w-]+\.css$/.test(sheet.href),
+      );
+      assert.ok(root && root.at < head, slug + ": the root sheet is in <head>");
+      // Linked in place in <main>, after every root sheet (never hoisted by
+      // `precedence`), and never a second copy of a head sheet.
+      const tool = sheets.find((sheet) => own.test(sheet.href));
+      assert.ok(tool && tool.at > page.indexOf("<main"), slug + ": " + own);
+      assert.equal(new Set(sheets.map((s) => s.href)).size, sheets.length);
+    }
+  },
+);

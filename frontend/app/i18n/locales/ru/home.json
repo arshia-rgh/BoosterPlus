@@ -58,7 +58,7 @@
     "allGames": "Все игры",
     "heroSentence": {
       "mobileLegends": "Буст ранга, алмазы и аккаунты для <game>{{game}}</game>.",
-      "dota2": "Буст MMR и аккаунты для <game>{{game}}</game>.",
+      "dota2": "Буст медали в <game>{{game}}</game>.",
       "leagueOfLegends": "Буст ранга и аккаунты для <game>{{game}}</game>.",
       "valorant": "Буст ранга и аккаунты для <game>{{game}}</game>.",
       "wildRift": "Буст ранга и аккаунты для <game>{{game}}</game>.",
@@ -112,6 +112,15 @@
     "openShop": "Открыть магазин",
     "browseAccounts": "Смотреть аккаунты",
     "readNews": "Читать новости"
+  },
+  "dotaTool": {
+    "currentStars": "Текущие звёзды ({{min}}–{{max}})",
+    "goalStars": "Целевые звёзды ({{min}}–{{max}})",
+    "currentUnits": "Текущие {{unit}} ({{min}}–{{max}})",
+    "goalUnits": "Цель: {{unit}} ({{min}}–{{max}})",
+    "addGoalStars": "Добавьте целевые звёзды",
+    "stars": "Звёзды",
+    "position": "Позиция"
   },
   "prices": {
     "title": "Цены на {{game}}"

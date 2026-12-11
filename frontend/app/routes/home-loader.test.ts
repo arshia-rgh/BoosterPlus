@@ -2,6 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import prepared from "../../tests/fixtures/mlbb-catalog/configuration.json";
 import { configurationSchema, type Listing } from "../catalog/model";
 import { defaultHome } from "../site/content";
+import { medalConfiguration } from "../../tests/fixtures/home-dota/medals";
 
 const reads = vi.hoisted(() => ({
   loadHome: vi.fn(),
@@ -12,6 +13,10 @@ vi.mock("../site/loaders.server", () => ({ loadHome: reads.loadHome }));
 vi.mock("../catalog/loaders.server", () => ({
   loadAllGames: reads.loadAllGames,
   loadGame: reads.loadGame,
+}));
+// The built manifest is absent in tests: list the sources the loader asks for.
+vi.mock("../home/tool-assets.server", () => ({
+  toolAssets: (sources: readonly string[]) => [...sources],
 }));
 const { loader } = await import("./home");
 
@@ -126,4 +131,47 @@ it("stages the game named by ?game=, else the lead game, and reads its release i
     undefined,
     false,
   );
+});
+
+it("gives a tool that reads no climb the tool view while boosting is active, and Mobile Legends its climb (card #461)", async () => {
+  const dota = { ...game(true), id: "dota", slug: "dota-2", name: "Dota 2" };
+  reads.loadAllGames.mockResolvedValue({ next: "", games: [game(true), dota] });
+  reads.loadGame.mockResolvedValue({
+    id: "release-2",
+    slug: "dota-2",
+    configuration: medalConfiguration(),
+  });
+  const picked = await loader(at("?game=dota-2"));
+  expect(picked.heroClimb).toBeNull();
+  expect(picked.toolView?.services[0]?.fields.map((f) => f.key)).toContain(
+    "from_medal",
+  );
+
+  reads.loadGame.mockResolvedValue(release);
+  const lead = await loader(at("?game=mobile-legends"));
+  expect(lead.heroClimb).not.toBeNull();
+  expect(lead.toolView).toBeNull();
+});
+
+it("links the shared greyed frame only for a tool that may fall back to it (card #461)", async () => {
+  const dota = { ...game(false), id: "dota", slug: "dota-2", name: "Dota 2" };
+  reads.loadAllGames.mockResolvedValue({
+    next: "",
+    games: [game(false), dota],
+  });
+  reads.loadGame.mockResolvedValue({
+    id: "release-2",
+    slug: "dota-2",
+    configuration: medalConfiguration(),
+  });
+  // Dota's Greyed is its own board, never the frame.
+  expect((await loader(at("?game=dota-2"))).toolAssets).toEqual([
+    "app/home/tools/tool-dota-2.tsx",
+  ]);
+  // Mobile Legends' Greyed falls back to the frame without published ranks.
+  reads.loadGame.mockResolvedValue(release);
+  expect((await loader(at("?game=mobile-legends"))).toolAssets).toEqual([
+    "app/home/tools/tool-mobile-legends.tsx",
+    "app/home/greyed-frame.tsx",
+  ]);
 });

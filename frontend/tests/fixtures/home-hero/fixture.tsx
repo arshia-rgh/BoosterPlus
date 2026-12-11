@@ -2,8 +2,10 @@
 import "../../../app/ui/tokens.css";
 // Test-only fixture (card #480): the real homepage hero for Mobile Legends,
 // live or greyed, in English or Arabic, under a box the header's height.
-// No network, no account data. ?lang=ar&state=live|shop|closed, and
-// &game=wild-rift for Wild Rift's thumb climb (card #464).
+// No network, no account data. ?lang=ar&state=live|shop|closed
+// Card #461: ?game=dota-2&state=live|names|blank, the medal board on a
+// fixture catalog (blank: nothing published), in any ?lang.
+// Card #464: ?game=wild-rift for Wild Rift's thumb climb.
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import {
@@ -19,6 +21,8 @@ import { toolViewFor } from "../../../app/home/tool-view";
 import { defaultHome } from "../../../app/site/content";
 import prepared from "../mlbb-catalog/configuration.json";
 import { wildRiftRelease } from "../wild-rift-catalog/release";
+import { medalView } from "../home-dota/medals";
+import type { Locale } from "../../../app/i18n/locale";
 import "../../../app/ui/base.css";
 import "../../../app/ui/controls.css";
 import "../../../app/styles.css";
@@ -28,11 +32,13 @@ import "../../../app/ui/site-chrome.css";
 import "./fixture.css";
 
 const query = new URLSearchParams(location.search);
-const arabic = query.get("lang") === "ar";
+const locale = (query.get("lang") ?? "en") as Locale;
+const arabic = locale === "ar";
 const state = query.get("state") ?? "live";
 const wildRift = query.get("game") === "wild-rift";
-if (arabic) await import("../../../app/i18n/locale-scripts.css");
-document.documentElement.lang = arabic ? "ar" : "en";
+const dota = query.get("game") === "dota-2";
+if (locale !== "en") await import("../../../app/i18n/locale-scripts.css");
+document.documentElement.lang = locale;
 document.documentElement.dir = arabic ? "rtl" : "ltr";
 
 const release = {
@@ -86,29 +92,47 @@ const catalog = {
   next: "",
   games: [
     wildRift ? wr : mlbb,
-    game("dota-2", "Dota 2", ["paused", "off", "off", "off"]),
+    game(
+      "dota-2",
+      "Dota 2",
+      !dota
+        ? ["paused", "off", "off", "off"]
+        : state === "live"
+          ? ["active", "off", "active", "off"]
+          : state === "names"
+            ? ["paused", "off", "active", "off"]
+            : ["paused", "off", "off", "off"],
+    ),
     game("valorant", "VALORANT", ["off", "off", "off", "off"]),
   ],
 } as Listing;
-const data = wildRift
+const data = dota
   ? {
       ...defaultHome,
       catalog,
-      // As the loader: the climb while boosting is active, else the view.
-      heroClimb:
-        state === "live" ? (heroClimbFor(wildRiftRelease) ?? null) : null,
-      toolView: state === "live" ? null : toolViewFor(wildRiftRelease),
-      homeGame: { slug: "wild-rift", services: [] },
+      heroClimb: null,
+      toolView: state === "blank" ? null : medalView(),
+      homeGame: { slug: "dota-2", services: [] },
     }
-  : {
-      ...defaultHome,
-      catalog,
-      heroClimb: state === "live" ? (heroClimbFor(release) ?? null) : null,
-      toolView: state === "live" ? null : toolViewFor(release),
-      // As the loader's ?game=: a paused game is not the lead.
-      homeGame: { slug: "mobile-legends", services: [] },
-    };
-const resources = await loadResources(arabic ? "ar" : "en", [
+  : wildRift
+    ? {
+        ...defaultHome,
+        catalog,
+        // As the loader: the climb while boosting is active, else the view.
+        heroClimb:
+          state === "live" ? (heroClimbFor(wildRiftRelease) ?? null) : null,
+        toolView: state === "live" ? null : toolViewFor(wildRiftRelease),
+        homeGame: { slug: "wild-rift", services: [] },
+      }
+    : {
+        ...defaultHome,
+        catalog,
+        heroClimb: state === "live" ? (heroClimbFor(release) ?? null) : null,
+        toolView: state === "live" ? null : toolViewFor(release),
+        // As the loader's ?game=: a paused game is not the lead.
+        homeGame: { slug: "mobile-legends", services: [] },
+      };
+const resources = await loadResources(locale, [
   "home",
   "catalog",
   "common",
@@ -118,7 +142,7 @@ const resources = await loadResources(arabic ? "ar" : "en", [
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing fixture root");
 createRoot(root).render(
-  <I18nProvider locale={arabic ? "ar" : "en"} resources={resources}>
+  <I18nProvider locale={locale} resources={resources}>
     <RouterProvider
       router={createBrowserRouter([
         {

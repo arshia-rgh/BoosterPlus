@@ -35,8 +35,9 @@ test("greyed hero tools render every control at .45, with hidden hit targets kep
 }) => {
   await page.goto(`${origin}/`);
   // The shared frame twice, every field control, Mobile Legends' ladder
-  // and actions (card #460), and Wild Rift's column twice (card #464).
-  await expect(page.locator("[data-greyed]")).toHaveCount(7);
+  // and actions (card #460), Dota 2's board with and without published
+  // medals (card #461), and Wild Rift's column twice (card #464).
+  await expect(page.locator("[data-greyed]")).toHaveCount(9);
   const regions = await page.evaluate(() => {
     const hidden =
       ".choice-card > input, .rank-ladder-mode-option > input, .rank-sheet-cell > input";
