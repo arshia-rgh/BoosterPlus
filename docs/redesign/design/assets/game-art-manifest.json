@@ -56,6 +56,22 @@
     "use": "Local design review; public-release asset qualification remains open"
   },
   {
+    "game": "wildrift-ranks",
+    "file": "../../../brand/playora/game-art/wild-rift/ranks/riot-ranked-iron-to-platinum-800x164.png",
+    "source": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/news_live/94009781136cc94ad5a7ebf322397d05e5efeea2-800x164.png (Riot Games, Wild Rift tier emblems Iron, Bronze, Silver, Gold, Platinum, shown on https://support.riotgames.com/en-us/wild-rift/gameplay/ranked-overview), downloaded 11 December 2026 (card #464)",
+    "sha256": "a54a91ea0900a9093312f73acac206332ad7eb4c34731b1d48016fdd1a858ddc",
+    "bytes": 187272,
+    "use": "Tier emblems, cut into frontend/public/artwork/wildrift-ranks/ranks-128-v1 and ranks-256-v1 (.avif, .webp) and the per-tier cutouts beside the strip; Sovereign is not sold and is not in the sheet. Owner, 11 December 2026: \"for each game you each card should find the original images of the ranks (exaactly like mlbb that has image of each rank)\""
+  },
+  {
+    "game": "wildrift-ranks",
+    "file": "../../../brand/playora/game-art/wild-rift/ranks/riot-ranked-emerald-to-sovereign-800x138.png",
+    "source": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/news_live/391ad062ef039a2a2a5a16ffc7b3a937e22f2237-800x138.png (Riot Games, Wild Rift tier emblems Emerald, Diamond, Master, Grandmaster, Challenger, Sovereign, shown on https://support.riotgames.com/en-us/wild-rift/gameplay/ranked-overview), downloaded 11 December 2026 (card #464)",
+    "sha256": "e458ce9193cf124aea18e0a689f5a2e4fbb68de5a220e1085b694fcd8ddb1504",
+    "bytes": 189869,
+    "use": "Tier emblems, cut into frontend/public/artwork/wildrift-ranks/ranks-128-v1 and ranks-256-v1 (.avif, .webp) and the per-tier cutouts beside the strip; Sovereign is not sold and is not in the sheet. Owner, 11 December 2026: \"for each game you each card should find the original images of the ranks (exaactly like mlbb that has image of each rank)\""
+  },
+  {
     "game": "wow",
     "file": "../../../brand/playora/game-art/world-of-warcraft/midnight-epic-edition-1920x1080.jpg",
     "source": "https://blz-contentstack-images.akamaized.net/v3/assets/blt3452e3b114fab0cd/blt4154045a61b681eb/689e2f25a317903d81445cc9/MidnightEpicEdition_TXTLESS.jpg",

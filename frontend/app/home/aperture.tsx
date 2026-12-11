@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { useImageFailureRef } from "../ui/image-failure";
+import { gameArtKit } from "../catalog/game-art";
 import type { Stage } from "./stage";
 
 /** FINAL.md §2.6: three name lengths, three face sizes (home.css). */
@@ -15,13 +16,27 @@ function faceLength(name: string) {
  * box. Static and decorative: the h1 names the game. The floating plate is
  * Mobile Legends' own (its tool draws it).
  */
-export function Aperture({ stage, name }: { stage: Stage; name: string }) {
+export function Aperture({
+  stage,
+  name,
+  approved,
+}: {
+  stage: Stage;
+  name: string;
+  /** The game's staff-set `art_approved` (card #374). */
+  approved?: boolean | undefined;
+}) {
   const [failed, setFailed] = useState(false);
   const fail = useCallback(() => {
     setFailed(true);
   }, []);
   const settled = useImageFailureRef(fail);
-  const { art } = stage;
+  // Card #464: a kit picture (a `portal` export in game-art.json) shows only
+  // while staff approve the game's art; otherwise the face.
+  const kit = [...gameArtKit.values()].some(
+    (item) => item.portal && item.name === stage.art,
+  );
+  const art = kit && !approved ? null : stage.art;
   const eager = stage.aperturePlacement === "in-hero";
   if (!art)
     return (
@@ -49,9 +64,12 @@ export function Aperture({ stage, name }: { stage: Stage; name: string }) {
       : [480, 960, 480];
   const file = (size: number, type: "avif" | "webp") =>
     `/artwork/portal/${art}-${String(size)}.${type}`;
+  // The 9:16 picture is at most 310 px wide (200 below 1024): card #464.
   const sizes = wide
     ? "(min-width: 1024px) min(61vw, 867px), calc(100vw - 32px)"
-    : `(min-width: 1024px) ${String(shown)}px, 100vw`;
+    : stage.aperture === "tall-9x16"
+      ? "(min-width: 1024px) 310px, 200px"
+      : `(min-width: 1024px) ${String(shown)}px, 100vw`;
   return (
     <div
       className="home-aperture"

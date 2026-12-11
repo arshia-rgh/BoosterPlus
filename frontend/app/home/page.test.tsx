@@ -611,23 +611,23 @@ it("keeps open, paused and the selected game, and fills up to eight keys with ga
 });
 
 it("says why a stage is closed, greys its tool and links to a live service instead (card #456, O2, O3)", () => {
-  const wildRift = withStates(game("wild-rift", "Wild Rift", false), {
+  const testGame = withStates(game("test-game", "Test Game", false), {
     boost: "paused",
     accounts: "active",
   });
   const { container } = show({
     ...defaultHome,
-    catalog: { next: "", games: [wildRift] },
-    homeGame: { slug: "wild-rift", services: ["accounts"] },
+    catalog: { next: "", games: [testGame] },
+    homeGame: { slug: "test-game", services: ["accounts"] },
     heroClimb: null,
     toolView: null,
   });
   // The authored sentence claims boosting, so the neutral h1 (O2).
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-    "Wild Rift on PLAYORA.",
+    "Test Game on PLAYORA.",
   );
   const state = container.querySelector(".home-state") as HTMLElement;
-  expect(state).toHaveTextContent("Paused Boosting is paused for Wild Rift.");
+  expect(state).toHaveTextContent("Paused Boosting is paused for Test Game.");
   // A real disabled fieldset, described by the state line, nothing priced.
   const tool = container.querySelector("fieldset") as HTMLFieldSetElement;
   expect(tool).toBeDisabled();
@@ -1075,12 +1075,12 @@ it("greys a published tool with its real names and no amount (card #456, O3)", (
     configuration: configurationSchema.parse(prepared.configuration),
   } as Release;
   // A game without a greyed form of its own: the shared frame.
-  const view = { ...toolViewFor(release), slug: "wild-rift" };
+  const view = { ...toolViewFor(release), slug: "test-game" };
   const { container } = show({
     ...defaultHome,
     catalog: {
       next: "",
-      games: [pausedBoost(game("wild-rift", "Wild Rift", true))],
+      games: [pausedBoost(game("test-game", "Test Game", true))],
     },
     heroClimb: null,
     toolView: view,

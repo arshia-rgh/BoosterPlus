@@ -90,22 +90,22 @@ it("shows no hero climb when the game can't load, has no boost or no climb", asy
 it("stages the game named by ?game=, else the lead game, and reads its release in every state (card #456)", async () => {
   const other = {
     ...game(false),
-    id: "wr",
-    slug: "wild-rift",
-    name: "Wild Rift",
+    id: "pubg",
+    slug: "pubg-mobile",
+    name: "PUBG Mobile",
   };
   reads.loadAllGames.mockResolvedValue({
     next: "",
     games: [game(true), other],
   });
-  reads.loadGame.mockResolvedValue({ ...release, slug: "wild-rift" });
-  const picked = await loader(at("?game=wild-rift"));
+  reads.loadGame.mockResolvedValue({ ...release, slug: "pubg-mobile" });
+  const picked = await loader(at("?game=pubg-mobile"));
   // One release read per switch (FINAL-r2 §2.1).
   expect(reads.loadGame).toHaveBeenCalledTimes(1);
   // A valid `?game=` marks the read for the server's count (card #466).
-  expect(reads.loadGame).toHaveBeenCalledWith("wild-rift", undefined, true);
+  expect(reads.loadGame).toHaveBeenCalledWith("pubg-mobile", undefined, true);
   expect(picked.homeGame).toEqual({
-    slug: "wild-rift",
+    slug: "pubg-mobile",
     services: ["shop", "accounts", "news"],
   });
   // Boosting is off: no priced climb, only the tool view, with no price in it.

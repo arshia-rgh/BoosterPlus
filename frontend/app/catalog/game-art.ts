@@ -25,6 +25,9 @@ export type ArtMasters = {
   master: ArtMaster;
   /** The homepage picture's own master, for a shape the landscape one cannot give. */
   portal?: ArtMaster;
+  /** The hub banner's own master, where the landscape one is too small (an
+   * owner exception to "never upscaled", recorded in its licence). */
+  banner?: ArtMaster;
 };
 export type GameArt = {
   /** File stem under public/artwork and catalog/banners. */
@@ -39,7 +42,8 @@ export type GameArt = {
 };
 
 export const gameArtKit: ReadonlyMap<string, GameArt> = new Map(
-  Object.entries(kit as Record<string, GameArt>),
+  // JSON reads `ratio` as number[]; the kit test checks each record's shape.
+  Object.entries(kit as unknown as Record<string, GameArt>),
 );
 
 /** The game's kit record, only while its art is approved. */

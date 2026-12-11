@@ -155,6 +155,17 @@
     "allGames": "المزيد من الألعاب على PLAYORA",
     "browseBoosts": "تصفّح خدمات رفع التصنيف"
   },
+  "wildRift": {
+    "tier": "الفئة",
+    "division": "القسم",
+    "marks": "العلامات",
+    "markCount_zero": "{{count, number}} علامة",
+    "markCount_one": "علامة واحدة",
+    "markCount_two": "علامتان",
+    "markCount_few": "{{count, number}} علامات",
+    "markCount_many": "{{count, number}} علامة",
+    "markCount_other": "{{count, number}} علامة"
+  },
   "lolTool": {
     "need": "ما الذي تحتاجه؟",
     "currentLp": "نقاط LP الحالية",

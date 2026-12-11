@@ -224,7 +224,11 @@ export function HomePage({
         // O12: the picture after the hero, in the hero's band (not counted
         // by the band alternation, home.css).
         <div className="wrap home-after-hero">
-          <Aperture stage={stage} name={game.name} />
+          <Aperture
+            stage={stage}
+            name={game.name}
+            approved={game.art_approved}
+          />
         </div>
       )}
 
@@ -733,7 +737,11 @@ function HeroTool({
 }) {
   const module = useTool(props.game.slug);
   const aperture = props.stage.aperturePlacement === "in-hero" && (
-    <Aperture stage={props.stage} name={props.game.name} />
+    <Aperture
+      stage={props.stage}
+      name={props.game.name}
+      approved={props.game.art_approved}
+    />
   );
   if (boost !== "active")
     return (

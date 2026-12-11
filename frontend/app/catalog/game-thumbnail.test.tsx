@@ -26,8 +26,12 @@ it("shows only kit thumbnails whose art is approved (#374), 160 at 1× and 320 a
     "/artwork/game-thumbs/valorant-thumb-160x90.webp",
   );
   // Approved but no kit files: nothing to show.
-  for (const slug of ["wild-rift", "constructor", "__proto__"])
+  for (const slug of ["pubg-mobile", "constructor", "__proto__"])
     expect(gameThumbnail(slug, true)).toBeUndefined();
+  // Card #464: Wild Rift has its kit thumbnail.
+  expect(gameThumbnail("wild-rift", true)?.src).toBe(
+    "/artwork/game-thumbs/wildrift-thumb-160x90.webp",
+  );
   // Card #462: League of Legends has its kit thumbnail.
   expect(gameThumbnail("league-of-legends", true)?.src).toBe(
     "/artwork/game-thumbs/lol-thumb-160x90.webp",
@@ -58,7 +62,7 @@ it("draws a decorative 160 × 90 thumbnail and leaves the name alone if it fails
   if (!image) throw new Error("Missing thumbnail");
   fireEvent.error(image);
   expect(container).toBeEmptyDOMElement();
-  const other = render(<GameThumbnail slug="wild-rift" approved />);
+  const other = render(<GameThumbnail slug="pubg-mobile" approved />);
   expect(other.container).toBeEmptyDOMElement();
 });
 
@@ -88,7 +92,8 @@ it("puts the thumbnail before the name in a live game's row only (R-037)", () =>
       <GameCards
         games={[
           game("mobile-legends", "Mobile Legends"),
-          game("wild-rift", "Wild Rift"),
+          // No kit thumbnail: approved, yet nothing to show.
+          game("pubg-mobile", "PUBG Mobile"),
           game("mobile-legends", "Mobile Legends, approval withdrawn", false),
         ]}
       />

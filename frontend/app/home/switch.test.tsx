@@ -82,7 +82,7 @@ it("keeps the old stage until the new stage's greyed tool has loaded, never a st
     next: "",
     games: [
       game("mobile-legends", "Mobile Legends", "active"),
-      game("wild-rift", "Wild Rift", "paused"),
+      game("test-game", "Test Game", "paused"),
     ],
   };
   const climb = heroClimbFor({
@@ -102,7 +102,7 @@ it("keeps the old stage until the new stage's greyed tool has loaded, never a st
           ...defaultHome,
           catalog,
           homeGame: {
-            slug: "wild-rift",
+            slug: "test-game",
             services: ["shop", "accounts", "news"],
           },
         }),
@@ -118,7 +118,7 @@ it("keeps the old stage until the new stage's greyed tool has loaded, never a st
   render(<RouterProvider router={router} />);
   const keys = screen.getByRole("navigation", { name: "Games on PLAYORA" });
   await act(async () => {
-    fireEvent.click(within(keys).getByRole("link", { name: /Wild Rift/ }));
+    fireEvent.click(within(keys).getByRole("link", { name: /Test Game/ }));
     await new Promise((resolve) => setTimeout(resolve, 50));
   });
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
@@ -131,7 +131,7 @@ it("keeps the old stage until the new stage's greyed tool has loaded, never a st
     await new Promise((resolve) => setTimeout(resolve, 50));
   });
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-    "Wild Rift",
+    "Test Game",
   );
   expect(document.querySelector("[data-greyed]")).not.toBeNull();
 });

@@ -150,6 +150,12 @@
     "allGames": "Game lain di PLAYORA",
     "browseBoosts": "Lihat boost"
   },
+  "wildRift": {
+    "tier": "Tingkat",
+    "division": "Divisi",
+    "marks": "Tanda",
+    "markCount_other": "{{count, number}} tanda"
+  },
   "lolTool": {
     "need": "Apa yang Anda butuhkan?",
     "currentLp": "LP saat ini",

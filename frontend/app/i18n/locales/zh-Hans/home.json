@@ -150,6 +150,12 @@
     "allGames": "PLAYORA 上的更多游戏",
     "browseBoosts": "浏览代练"
   },
+  "wildRift": {
+    "tier": "段位",
+    "division": "小段",
+    "marks": "标记",
+    "markCount_other": "{{count, number}} 个标记"
+  },
   "lolTool": {
     "need": "你需要什么？",
     "currentLp": "当前 LP",

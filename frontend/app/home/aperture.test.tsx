@@ -1,7 +1,7 @@
 import { render } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { Aperture } from "./aperture";
-import type { Stage } from "./stage";
+import { stageFor, type Stage } from "./stage";
 import { stage as mlbb } from "./stages/mobile-legends";
 import { stage as wow } from "./stages/world-of-warcraft";
 
@@ -76,4 +76,38 @@ it("gives the 21:9 panorama its own 800 and 1600 files and sizes, and keeps 480 
     avif: "/artwork/portal/mlbb-climb-480.avif 480w, /artwork/portal/mlbb-climb-960.avif 960w",
     sizes: Array(2).fill("(min-width: 1024px) 480px, 100vw"),
   });
+});
+
+// Card #464: kit art (a portal export) shows only while staff approve it.
+it("shows Wild Rift's kit picture only with art_approved, else the name face", () => {
+  const stage = stageFor("wild-rift");
+  for (const approved of [false, undefined]) {
+    const { container, unmount } = render(
+      <Aperture stage={stage} name="Wild Rift" approved={approved} />,
+    );
+    expect(container.querySelector("img")).toBeNull();
+    expect(container).toHaveTextContent("Wild Rift");
+    unmount();
+  }
+  const { container } = render(
+    <Aperture stage={stage} name="Wild Rift" approved />,
+  );
+  expect(container.querySelector("img")?.getAttribute("src")).toBe(
+    "/artwork/portal/wildrift-480.webp",
+  );
+  expect(container.querySelector("source")?.getAttribute("srcset")).toContain(
+    "/artwork/portal/wildrift-960.avif 960w",
+  );
+  expect(container.querySelector("img")?.getAttribute("sizes")).toBe(
+    "(min-width: 1024px) 310px, 200px",
+  );
+});
+
+it("leaves art outside the kit to its stage", () => {
+  const { container } = render(
+    <Aperture stage={stageFor("mobile-legends")} name="Mobile Legends" />,
+  );
+  expect(container.querySelector("img")?.getAttribute("src")).toBe(
+    "/artwork/portal/mlbb-climb-480.webp",
+  );
 });

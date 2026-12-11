@@ -151,6 +151,13 @@
     "allGames": "More games on PLAYORA",
     "browseBoosts": "Browse boosts"
   },
+  "wildRift": {
+    "tier": "Tier",
+    "division": "Division",
+    "marks": "Marks",
+    "markCount_one": "{{count, number}} mark",
+    "markCount_other": "{{count, number}} marks"
+  },
   "lolTool": {
     "need": "What do you need?",
     "currentLp": "Current LP",

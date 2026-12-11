@@ -153,6 +153,15 @@
     "allGames": "Другие игры на PLAYORA",
     "browseBoosts": "Смотреть бусты"
   },
+  "wildRift": {
+    "tier": "Ранг",
+    "division": "Дивизион",
+    "marks": "Метки",
+    "markCount_one": "{{count, number}} метка",
+    "markCount_few": "{{count, number}} метки",
+    "markCount_many": "{{count, number}} меток",
+    "markCount_other": "{{count, number}} метки"
+  },
   "lolTool": {
     "need": "Что вам нужно?",
     "currentLp": "Текущие LP",

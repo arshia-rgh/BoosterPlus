@@ -7,6 +7,7 @@ import "../../../app/ui/tokens.css";
 // with its full stage (two radio cards, ranks, RR, region).
 // Card #461: ?game=dota-2&state=live|names|blank, the medal board on a
 // fixture catalog (blank: nothing published), in any ?lang.
+// Card #464: ?game=wild-rift for Wild Rift's thumb climb.
 // Card #462: &game=league-of-legends for League of Legends' ranked column.
 // Card #465: ?game=world-of-warcraft&state=live|news|closed, on its fixture.
 import { createRoot } from "react-dom/client";
@@ -26,6 +27,7 @@ import { stage as wowStage } from "../../../app/home/stages/world-of-warcraft";
 import { toolViewFor } from "../../../app/home/tool-view";
 import { defaultHome } from "../../../app/site/content";
 import prepared from "../mlbb-catalog/configuration.json";
+import { wildRiftRelease } from "../wild-rift-catalog/release";
 import lol from "../lol-catalog/configuration.json";
 import wowPrepared from "../wow-catalog/configuration.json";
 import { medalView } from "../home-dota/medals";
@@ -42,6 +44,7 @@ const query = new URLSearchParams(location.search);
 const locale = (query.get("lang") ?? "en") as Locale;
 const arabic = locale === "ar";
 const state = query.get("state") ?? "live";
+const wildRift = query.get("game") === "wild-rift";
 const valorant = query.get("game") === "valorant";
 const dota = query.get("game") === "dota-2";
 const league = query.get("game") === "league-of-legends";
@@ -91,6 +94,19 @@ const selected = game(
       ? ["paused", "active", "active", "active"]
       : ["paused", "off", "off", "off"],
 );
+// Wild Rift sells boosting and accounts; "shop" here means accounts open.
+const wr = {
+  ...game(
+    "wild-rift",
+    "Wild Rift",
+    state === "live"
+      ? ["active", "off", "active", "off"]
+      : state === "shop"
+        ? ["paused", "off", "active", "off"]
+        : ["paused", "off", "off", "off"],
+  ),
+  art_approved: true,
+};
 const field = (key: string, type: string, extra: Partial<Field>) =>
   ({
     ...emptyField(key),
@@ -174,7 +190,7 @@ const wowGame = game(
 const catalog = {
   next: "",
   games: [
-    wow ? wowGame : selected,
+    wildRift ? wr : wow ? wowGame : selected,
     game(
       "dota-2",
       "Dota 2",
@@ -205,26 +221,40 @@ const data = dota
       toolView: state === "blank" ? null : medalView(),
       homeGame: { slug: "dota-2", services: [] },
     }
-  : {
-      ...defaultHome,
-      catalog,
-      heroClimb:
-        state === "live" && !league && !wow && !valorant
-          ? (heroClimbFor(release) ?? null)
-          : null,
-      toolView: valorant
-        ? valorantView
-        : wow
-          ? toolViewFor(wowRelease)
-          : state === "live" && !league
-            ? null
-            : toolViewFor(release),
-      // As the loader's ?game=: a paused game is not the lead.
-      homeGame: {
-        slug: valorant ? "valorant" : wow ? "world-of-warcraft" : release.slug,
-        services: [],
-      },
-    };
+  : wildRift
+    ? {
+        ...defaultHome,
+        catalog,
+        // As the loader: the climb while boosting is active, else the view.
+        heroClimb:
+          state === "live" ? (heroClimbFor(wildRiftRelease) ?? null) : null,
+        toolView: state === "live" ? null : toolViewFor(wildRiftRelease),
+        homeGame: { slug: "wild-rift", services: [] },
+      }
+    : {
+        ...defaultHome,
+        catalog,
+        heroClimb:
+          state === "live" && !league && !wow && !valorant
+            ? (heroClimbFor(release) ?? null)
+            : null,
+        toolView: valorant
+          ? valorantView
+          : wow
+            ? toolViewFor(wowRelease)
+            : state === "live" && !league
+              ? null
+              : toolViewFor(release),
+        // As the loader's ?game=: a paused game is not the lead.
+        homeGame: {
+          slug: valorant
+            ? "valorant"
+            : wow
+              ? "world-of-warcraft"
+              : release.slug,
+          services: [],
+        },
+      };
 const resources = await loadResources(locale, [
   "home",
   "catalog",

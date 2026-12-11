@@ -11,6 +11,15 @@
     "thumbnail": true,
     "banner": true
   },
+  "wild-rift": {
+    "name": "wildrift",
+    "grade": "o7",
+    "thumbnail": true,
+    "banner": true,
+    "portal": {
+      "ratio": [9, 16]
+    }
+  },
   "world-of-warcraft": {
     "name": "wow",
     "grade": "o7",

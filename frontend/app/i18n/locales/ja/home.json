@@ -150,6 +150,12 @@
     "allGames": "PLAYORA のほかのゲーム",
     "browseBoosts": "ブーストを見る"
   },
+  "wildRift": {
+    "tier": "ティア",
+    "division": "ディビジョン",
+    "marks": "マーク",
+    "markCount_other": "マーク{{count, number}}個"
+  },
   "lolTool": {
     "need": "何が必要ですか？",
     "currentLp": "現在のLP",
