@@ -29,7 +29,7 @@
     "source": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ahri_0.jpg",
     "sha256": "afe0ce6622095ce8a818b68162b88f916ba0e79f7a3621ce7a556ddc21d87770",
     "bytes": 158108,
-    "use": "Local design review; public-release asset qualification remains open"
+    "use": "The live catalog image; superseded as the kit master by docs/brand/playora/game-art/league-of-legends/ahri-base-splash-1920x1080.jpg (the same painting at 1920 × 1080, card #462, 11 December 2026); kept unchanged"
   },
   {
     "game": "valorant",
@@ -190,5 +190,57 @@
     "sha256": "88327c77488f5b1e5b9438136414d9172ed02f1bc6c728b80383774188e89673",
     "bytes": 129097,
     "use": "Dota 2 Immortal medal (card #461); licence O6; owner approved the source 11 December 2026"
+  },
+  {
+    "game": "lol",
+    "file": "../../../brand/playora/game-art/league-of-legends/ahri-base-splash-1920x1080.jpg",
+    "source": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/universe_live/9e99dedf6a6e2c1e74bdfb81bd5a0a23b3ff4200-1920x1080.jpg?accountingTag=LoL",
+    "sha256": "e89bcb67ec35957b0c12de0705fb816e9a18112d5523896a9164ee5db94c03aa",
+    "bytes": 195039,
+    "use": "Official Riot artwork (card #462): Ahri's base splash from the Universe champion page, downloaded 11 December 2026; the LoL kit master for the hub banner and the game-bar thumbnail. Handover: docs/brand/playora/game-art/league-of-legends/HANDOVER.md"
+  },
+  {
+    "game": "lol",
+    "file": "../../../../frontend/public/artwork/lol-ranks/ranks-128-v1.avif",
+    "source": "https://static.developer.riotgames.com/docs/lol/ranked-emblems-latest.zip",
+    "sha256": "23b3ffbc3de88703ae16529f2f0595bb7ecb28dc305787141d6b69f22f575370",
+    "bytes": 40871,
+    "use": "Riot's official ranked tier emblems (Iron to Challenger, one cell each), downloaded 11 December 2026 (card #462); the LoL rank sheet. Archive sha256 055a79d26590f2016bc97bd09eea0459c7d29f3a68d850e9c33da006fdb8d72f; its members' sha256 are below. Handover: docs/brand/playora/game-art/league-of-legends/HANDOVER.md",
+    "members": {
+      "Ranked Emblems Latest/Rank=Iron.png": "a9b030af5525d1fb7f100613a007de5f7b0fd586948a742b3a366a2b912d8a2d",
+      "Ranked Emblems Latest/Rank=Bronze.png": "2ce661d817067eef87c5f57c9ddf1cf8213547f87c3d640669458eacd0fda32c",
+      "Ranked Emblems Latest/Rank=Silver.png": "566c3def707c64384c0cc129e1f09aaffce75373364343215135f711918d0c26",
+      "Ranked Emblems Latest/Rank=Gold.png": "0e736c3a19f22b4514c897fd179f728093913ac83642f352632d3bd9c959ce31",
+      "Ranked Emblems Latest/Rank=Platinum.png": "3ac5fa4d68db644a36f54c9258f18ad4669429528497458cb2401fd5f12b9e25",
+      "Ranked Emblems Latest/Rank=Emerald.png": "3c3252191b111ce11f44f59745b788a4100bfb1a3ecc1b8a7dd87ac418e326b8",
+      "Ranked Emblems Latest/Rank=Diamond.png": "052c7a82914eccc5333dc20f67b3208cf854f66130db12e4aa4f947f76a0b60f",
+      "Ranked Emblems Latest/Rank=Master.png": "83fe38066dfc796b55c46bb17cae72a0b23af93b819adfaf02c1c79b52919568",
+      "Ranked Emblems Latest/Rank=Grandmaster.png": "ea4f8579a5c2bbc82200531bc007d009ab39f8f59b2f81e2932d62ff63bd8c25",
+      "Ranked Emblems Latest/Rank=Challenger.png": "668f402b0c800562b61e7128d6b01bbfc81f508cc8a6232276158416ed81f725"
+    }
+  },
+  {
+    "game": "lol",
+    "file": "../../../../frontend/public/artwork/lol-ranks/ranks-128-v1.webp",
+    "source": "https://static.developer.riotgames.com/docs/lol/ranked-emblems-latest.zip",
+    "sha256": "fd953782fdb79dc50593e4efb105428f875e1623198f794c0a3520a431b99cfe",
+    "bytes": 56978,
+    "use": "Riot's official ranked tier emblems (Iron to Challenger, one cell each), downloaded 11 December 2026 (card #462); the LoL rank sheet. Archive sha256 055a79d26590f2016bc97bd09eea0459c7d29f3a68d850e9c33da006fdb8d72f; members as in the ranks-128-v1.avif entry. Handover: docs/brand/playora/game-art/league-of-legends/HANDOVER.md"
+  },
+  {
+    "game": "lol",
+    "file": "../../../../frontend/public/artwork/lol-ranks/ranks-256-v1.avif",
+    "source": "https://static.developer.riotgames.com/docs/lol/ranked-emblems-latest.zip",
+    "sha256": "84c9ba2a8e8919c636afeb636c7203b75d2d9ca645e82f1b9449ecc1f20b1cce",
+    "bytes": 98223,
+    "use": "Riot's official ranked tier emblems (Iron to Challenger, one cell each), downloaded 11 December 2026 (card #462); the LoL rank sheet. Archive sha256 055a79d26590f2016bc97bd09eea0459c7d29f3a68d850e9c33da006fdb8d72f; members as in the ranks-128-v1.avif entry. Handover: docs/brand/playora/game-art/league-of-legends/HANDOVER.md"
+  },
+  {
+    "game": "lol",
+    "file": "../../../../frontend/public/artwork/lol-ranks/ranks-256-v1.webp",
+    "source": "https://static.developer.riotgames.com/docs/lol/ranked-emblems-latest.zip",
+    "sha256": "b79b8adde67db06a2d5e7e46298279d63f3c426cd652aac59d175bb1f42179d8",
+    "bytes": 135538,
+    "use": "Riot's official ranked tier emblems (Iron to Challenger, one cell each), downloaded 11 December 2026 (card #462); the LoL rank sheet. Archive sha256 055a79d26590f2016bc97bd09eea0459c7d29f3a68d850e9c33da006fdb8d72f; members as in the ranks-128-v1.avif entry. Handover: docs/brand/playora/game-art/league-of-legends/HANDOVER.md"
   }
 ]

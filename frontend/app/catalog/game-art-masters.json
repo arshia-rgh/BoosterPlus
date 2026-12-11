@@ -37,5 +37,18 @@
         "y": 45
       }
     }
+  },
+  "league-of-legends": {
+    "master": {
+      "file": "docs/brand/playora/game-art/league-of-legends/ahri-base-splash-1920x1080.jpg",
+      "width": 1920,
+      "height": 1080,
+      "source": "Riot Games, Ahri's base splash art (the art the live LoL catalog image uses), from the official Universe champion page https://universe.leagueoflegends.com/en_US/champion/ahri/ (champion image \"Ahri_Base_Final_v2.jpg\"), file https://cmsassets.rgpub.io/sanity/images/dsfx7636/universe_live/9e99dedf6a6e2c1e74bdfb81bd5a0a23b3ff4200-1920x1080.jpg, downloaded 11 December 2026 (card #462)",
+      "licence": "Owner, 8 December 2026: rights or press-kit permission for these games' art (decision 2 on #375, comment 7495588796); owner, 11 December 2026: \"Each card should use the current image of those games ( for each we have one image that should be main image of that game in header and hub both)\" (card #462)",
+      "focal": {
+        "x": 57,
+        "y": 25
+      }
+    }
   }
 }

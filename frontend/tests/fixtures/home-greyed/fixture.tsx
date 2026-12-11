@@ -15,7 +15,9 @@ import { Greyed as MobileLegendsGreyed } from "../../../app/home/tools/tool-mobi
 import { Greyed as WorldOfWarcraftGreyed } from "../../../app/home/tools/tool-world-of-warcraft";
 import { Greyed as Dota2Greyed } from "../../../app/home/tools/tool-dota-2";
 import { medalView } from "../home-dota/medals";
+import { Greyed as LeagueGreyed } from "../../../app/home/tools/tool-league-of-legends";
 import { toolViewFor } from "../../../app/home/tool-view";
+import lol from "../lol-catalog/configuration.json";
 import prepared from "../mlbb-catalog/configuration.json";
 import wowPrepared from "../wow-catalog/configuration.json";
 import { ToolField } from "../../../app/home/field-renderer";
@@ -88,6 +90,21 @@ const dota = {
   paused: false,
   capabilities: [],
 } as unknown as Game;
+
+// Card #462: League of Legends' greyed ranked column, its three regions:
+// radio cards, a plain radio list, the Now/Goal switch, the column's cells,
+// the LP stepper and the disabled button.
+const lolGame = {
+  slug: "league-of-legends",
+  name: "League of Legends",
+  paused: false,
+  capabilities: [],
+} as unknown as Game;
+const lolView = toolViewFor({
+  id: "release-2",
+  slug: "league-of-legends",
+  configuration: lol,
+} as unknown as Release);
 
 function Page() {
   return (
@@ -178,6 +195,16 @@ function Page() {
           />
         </section>
       ))}
+      <section aria-label="League of Legends" className="home-hero">
+        <LeagueGreyed
+          game={lolGame}
+          stage={stageFor("league-of-legends")}
+          climb={null}
+          describedBy="state"
+          primary={null}
+          view={lolView}
+        />
+      </section>
       <section aria-label="Every field control">
         <fieldset className="tool-fieldset" disabled aria-describedby="state">
           <legend className="visually-hidden">Boosting for Wild Rift</legend>

@@ -147,5 +147,11 @@
     "title": "Start with {{game}}",
     "allGames": "More games on PLAYORA",
     "browseBoosts": "Browse boosts"
+  },
+  "lolTool": {
+    "need": "What do you need?",
+    "currentLp": "Current LP",
+    "recap": "From {{from}} to {{to}}",
+    "lpRange": "({{min}}–{{max}})"
   }
 }

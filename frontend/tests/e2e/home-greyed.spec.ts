@@ -36,8 +36,9 @@ test("greyed hero tools render every control at .45, with hidden hit targets kep
   await page.goto(`${origin}/`);
   // The shared frame twice, every field control, Mobile Legends' ladder
   // and actions (card #460), Dota 2's board with and without published
-  // medals (card #461), and World of Warcraft's cards and panel (card #465).
-  await expect(page.locator("[data-greyed]")).toHaveCount(9);
+  // medals (card #461), World of Warcraft's cards and panel (card #465),
+  // and League of Legends' situation, column and actions (card #462).
+  await expect(page.locator("[data-greyed]")).toHaveCount(12);
   const regions = await page.evaluate(() => {
     const hidden =
       ".choice-card > input, .rank-ladder-mode-option > input, .rank-sheet-cell > input";

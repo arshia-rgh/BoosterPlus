@@ -1,0 +1,354 @@
+/* League of Legends' homepage tool (card #462, FINAL-r2 §2.2): three
+   regions on the hero grid. Loaded with the tool's own chunk. */
+/* The page's layer order, in case this sheet loads before tokens.css. */
+@layer reset, tokens, base, legacy, primitives, patterns, features, overrides;
+@layer features {
+  /* Greyed, the regions sit on the hero grid; `disabled` still follows
+     the DOM. */
+  .tool-fieldset:has(> .lol-situation) {
+    display: contents;
+  }
+  .lol-situation,
+  .lol-climb {
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+  /* One row of up to three need cards, about 240 px each; they wrap at
+     200% text. */
+  .lol-situation .choice-cards {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  }
+  /* The hero's choices are open groups, not boxed form fields: a quiet
+     legend over the options, the queue's radios in one row, each 44 px. */
+  .lol-situation .catalog-choices {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  /* The hero's own rhythm, not the form page's 0.85rem field margins. */
+  :is(.lol-situation, .lol-climb) .catalog-input {
+    margin: 0;
+  }
+  .lol-situation legend {
+    margin-block-end: var(--space-2);
+    padding: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .lol-situation .catalog-choice-options:not(.choice-cards) {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-4);
+  }
+  .lol-situation :not(.choice-cards) > label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: 44px;
+  }
+  .lol-column {
+    display: grid;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .lol-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-block-size: 44px;
+    padding-inline-start: var(--space-4);
+  }
+  /* The row's own direction, not the English tier name's (dir="auto"). */
+  .lol-row > :last-child {
+    margin-inline-start: auto;
+  }
+  .lol-tier {
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+  /* "The Ascent" (§10.3, §15.15): each tier's emblem, dim until the climb
+     crosses or marks its row. */
+  .lol-row > .rank-goal-emblem {
+    --emblem-size: 40px;
+    transition: opacity var(--dur-hover) var(--ease-out);
+  }
+  /* A greyed tool's .45 already dims them. */
+  .lol-row:where(.lol-column:enabled *) > .rank-goal-emblem {
+    opacity: 0.55;
+  }
+  .lol-row:has(.lol-stroke, [data-end]) > .rank-goal-emblem {
+    opacity: 1;
+  }
+  /* The draft: a neutral line from Now up to the row under a mouse. */
+  .lol-row::before {
+    content: "";
+    position: absolute;
+    inset-block: calc(var(--space-2) / -2);
+    inset-inline-start: 0;
+    inline-size: 2px;
+    background: var(--line-control);
+    opacity: 0;
+    transition: opacity var(--dur-hover) var(--ease-out);
+  }
+  .lol-cells {
+    display: flex;
+    gap: var(--space-1);
+  }
+  .lol-cell {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xs);
+    background: var(--surface-1);
+    color: var(--text-muted);
+    font-weight: 500;
+    cursor: pointer;
+  }
+  /* The apex tier: one radio as wide as the four division cells, in the
+     same lane at the inline end, its name centred. */
+  .lol-row[data-apex] .lol-cell {
+    inline-size: calc(4 * 44px + 3 * var(--space-1));
+    margin-inline-start: auto;
+  }
+  /* The whole cell is the radio; the cell draws it, never the input (the
+     shared radio face is undone here), so the greyed reset has nothing to
+     show. */
+  .lol-cell > input {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    max-inline-size: none;
+    max-block-size: none;
+    margin: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  .lol-cell > input::before {
+    content: none;
+  }
+  /* The cell draws the focus ring, never the radio inside it. */
+  .lol-cell > input:focus-visible {
+    outline: none;
+  }
+  .lol-cell:has(> input:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  /* §6.11 marks: Now a neutral ring, the goal jade, an invalid goal amber
+     (R-042). */
+  .lol-cell[data-end] {
+    border-color: var(--line-control);
+    box-shadow: inset 0 0 0 1px var(--line-control);
+    color: var(--text);
+  }
+  .lol-cell[data-end="goal"] {
+    border-color: var(--action);
+    background: var(--selection);
+    box-shadow: inset 0 0 0 1px var(--action);
+  }
+  .lol-cell[data-invalid] {
+    border-color: var(--warning);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--warning);
+  }
+  .lol-row:has([data-end]) > .lol-tier {
+    color: var(--text);
+  }
+  .lol-cell:has(> input:is(:disabled, [aria-disabled])) {
+    cursor: not-allowed;
+  }
+  @media (hover: hover) {
+    .lol-row:where(.lol-column:enabled *):hover > .rank-goal-emblem,
+    .lol-row:where(
+        .lol-column:enabled[data-side="goal"]
+          :is(
+            .lol-row:hover:has(~ .lol-row [data-end="current"]),
+            .lol-row:hover ~ .lol-row:has(~ .lol-row [data-end="current"]),
+            .lol-row:hover ~ .lol-row:has([data-end="current"])
+          )
+      )
+      > .rank-goal-emblem,
+    .lol-row:where(
+        .lol-column:enabled[data-side="goal"]
+          :is(
+            .lol-row:hover:has(~ .lol-row [data-end="current"]),
+            .lol-row:hover ~ .lol-row:has(~ .lol-row [data-end="current"]),
+            .lol-row:hover ~ .lol-row:has([data-end="current"])
+          )
+      )::before {
+      opacity: 1;
+    }
+    .lol-cell:where(:has(> input:enabled)):not([data-end]):hover {
+      border-color: var(--line-hover);
+    }
+  }
+  /* The climbed stretch: a 2 px jade piece per tier crossed. */
+  .lol-stroke {
+    position: absolute;
+    /* Across half of each row gap, so the pieces read as one line. */
+    inset-block: calc(var(--space-2) / -2);
+    inset-inline-start: 0;
+    inline-size: 2px;
+    background: var(--action);
+    transform-origin: bottom;
+  }
+  /* From and To side by side on a phone; stacked at 200% text. */
+  .lol-ends {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    gap: var(--space-2);
+  }
+  /* After the primary, so the primary never moves; it wraps under only
+     when narrower than 12rem. */
+  .lol-recap {
+    flex: 1 1 12rem;
+    min-inline-size: 0;
+    color: var(--text-muted);
+  }
+  /* Field labels in (b) read like (a)'s legends. */
+  .lol-climb .catalog-input > :is(label, legend) {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .lol-readout[data-now] > :first-child {
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--line-control);
+  }
+  .lol-readout[data-goal] > :last-child {
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--action);
+  }
+  .lol-recap:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  /* MLBB's From/To row without the emblem, so the control height. */
+  .lol-ends > .rank-ladder-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-block-size: var(--control-h-lg);
+    padding-block: 0;
+  }
+  /* LP on one row, the label at the start and the stepper at the end; the
+     stepper wraps under the label when the row is too narrow. */
+  .lol-lp {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+  }
+  .lol-sheet .lol-column {
+    margin-block-start: var(--space-4);
+  }
+  /* 390: the aria-hidden readout closes the hero, Now, LP, Goal. */
+  .lol-readout {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr) 64px;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .lol-readout progress {
+    inline-size: 100%;
+    block-size: 4px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    accent-color: var(--action);
+    appearance: none;
+  }
+  .lol-readout progress::-webkit-progress-bar {
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+  }
+  .lol-readout progress::-webkit-progress-value {
+    border-radius: var(--radius-pill);
+    background: var(--action);
+  }
+  .lol-readout progress::-moz-progress-bar {
+    border-radius: var(--radius-pill);
+    background: var(--action);
+  }
+  .lol-switch,
+  .lol-inline {
+    display: none;
+  }
+  /* The row emblems need 1280 px; narrower, the column keeps its 44 px cells. */
+  .lol-inline .lol-row > .rank-goal-emblem {
+    display: none;
+  }
+  @media (min-width: 1280px) {
+    .lol-inline .lol-row > .rank-goal-emblem {
+      display: grid;
+    }
+  }
+  @media (min-width: 1024px) {
+    .lol-switch {
+      display: inline-flex;
+    }
+    .lol-inline {
+      display: block;
+    }
+    .lol-ends,
+    .lol-readout {
+      display: none;
+    }
+    /* (a) and (c) in columns 1–8 under the h1; (b) in columns 9–12 from
+       the h1's first line down, and a closing 1fr row takes its extra
+       height, so the text rows keep their own. */
+    .home-stage:has(.lol-climb) {
+      grid-template-rows: repeat(5, auto) 1fr;
+    }
+    .lol-situation,
+    .lol-actions {
+      grid-column: 1 / span 8;
+    }
+    /* Three cards in one row from 1024, at most about 240 px each. */
+    .lol-situation .choice-cards {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+      max-inline-size: calc(45rem + 2 * var(--space-2));
+    }
+    /* Live, the queue and the recap share one row (the card's fallback),
+       so the primary stays on the first screen at 1440 × 900 in Arabic. */
+    .lol-situation:not(.tool-greyed) {
+      display: contents;
+    }
+    .lol-situation:not(.tool-greyed) > * {
+      grid-column: 1 / span 8;
+    }
+    .lol-situation:not(.tool-greyed) > * + * {
+      grid-column: 1 / span 4;
+    }
+    .lol-beside {
+      grid-column: 5 / span 4;
+      align-self: end;
+    }
+    /* One start edge in (b): the rows' content, past the stroke gutter. */
+    .lol-climb > :not(.lol-inline) {
+      margin-inline-start: var(--space-4);
+    }
+    .lol-climb {
+      grid-column: 9 / -1;
+      grid-row: 1 / -1;
+    }
+  }
+  @media (forced-colors: active) {
+    .lol-cell[data-end],
+    .lol-stroke {
+      border-color: Highlight;
+      background: Highlight;
+    }
+  }
+}

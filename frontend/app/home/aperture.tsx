@@ -36,13 +36,22 @@ export function Aperture({ stage, name }: { stage: Stage; name: string }) {
         </span>
       </div>
     );
-  // Card #465: World of Warcraft's 3.5:1 panorama shows 800 px wide from
-  // 1024 (150% of its 21:9 window), so its shape has its own two files.
-  const [small, large, shown] =
-    stage.aperture === "cinema-21x9" ? [800, 1600, 800] : [480, 960, 480];
+  // League of Legends' 16:9 picture spans grid columns 1–8 (867 px at most,
+  // 61vw from 1024, the page width less its gutters below): 960 and 1920
+  // widths (card #462). Card #465: World of Warcraft's 3.5:1 panorama shows
+  // 800 px wide from 1024 (150% of its 21:9 window), so its shape has its own
+  // two files. Every other shape keeps the plate's 480 and 960.
+  const wide = stage.aperture === "wide-16x9";
+  const [small, large, shown] = wide
+    ? [960, 1920, 0]
+    : stage.aperture === "cinema-21x9"
+      ? [800, 1600, 800]
+      : [480, 960, 480];
   const file = (size: number, type: "avif" | "webp") =>
     `/artwork/portal/${art}-${String(size)}.${type}`;
-  const sizes = `(min-width: 1024px) ${String(shown)}px, 100vw`;
+  const sizes = wide
+    ? "(min-width: 1024px) min(61vw, 867px), calc(100vw - 32px)"
+    : `(min-width: 1024px) ${String(shown)}px, 100vw`;
   return (
     <div
       className="home-aperture"

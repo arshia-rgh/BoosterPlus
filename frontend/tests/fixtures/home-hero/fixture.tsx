@@ -5,6 +5,7 @@ import "../../../app/ui/tokens.css";
 // No network, no account data. ?lang=ar&state=live|shop|closed
 // Card #461: ?game=dota-2&state=live|names|blank, the medal board on a
 // fixture catalog (blank: nothing published), in any ?lang.
+// Card #462: &game=league-of-legends for League of Legends' ranked column.
 // Card #465: ?game=world-of-warcraft&state=live|news|closed, on its fixture.
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
@@ -21,6 +22,7 @@ import { stage as wowStage } from "../../../app/home/stages/world-of-warcraft";
 import { toolViewFor } from "../../../app/home/tool-view";
 import { defaultHome } from "../../../app/site/content";
 import prepared from "../mlbb-catalog/configuration.json";
+import lol from "../lol-catalog/configuration.json";
 import wowPrepared from "../wow-catalog/configuration.json";
 import { medalView } from "../home-dota/medals";
 import type { Locale } from "../../../app/i18n/locale";
@@ -37,6 +39,7 @@ const locale = (query.get("lang") ?? "en") as Locale;
 const arabic = locale === "ar";
 const state = query.get("state") ?? "live";
 const dota = query.get("game") === "dota-2";
+const league = query.get("game") === "league-of-legends";
 const wow = query.get("game") === "world-of-warcraft";
 if (locale !== "en") await import("../../../app/i18n/locale-scripts.css");
 // Card #465: a stand-in panorama (artwork/portal/wow-standin-*, AVIF only,
@@ -45,11 +48,15 @@ if (query.get("art") === "standin") wowStage.art = "wow-standin";
 document.documentElement.lang = locale;
 document.documentElement.dir = arabic ? "rtl" : "ltr";
 
-const release = {
-  id: "release-1",
-  slug: "mobile-legends",
-  configuration: configurationSchema.parse(prepared.configuration),
-} as Release;
+const release = (
+  league
+    ? { id: "release-2", slug: "league-of-legends", configuration: lol }
+    : {
+        id: "release-1",
+        slug: "mobile-legends",
+        configuration: configurationSchema.parse(prepared.configuration),
+      }
+) as Release;
 const services = ["boost", "shop", "accounts", "news"] as const;
 const game = (slug: string, name: string, states: string[]) => ({
   id: slug,
@@ -70,9 +77,9 @@ const game = (slug: string, name: string, states: string[]) => ({
     reason: "",
   })),
 });
-const mlbb = game(
-  "mobile-legends",
-  "Mobile Legends",
+const selected = game(
+  release.slug,
+  league ? "League of Legends" : "Mobile Legends",
   state === "live"
     ? ["active", "active", "active", "active"]
     : state === "shop"
@@ -96,7 +103,7 @@ const wowGame = game(
 const catalog = {
   next: "",
   games: [
-    wow ? wowGame : mlbb,
+    wow ? wowGame : selected,
     game(
       "dota-2",
       "Dota 2",
@@ -123,15 +130,17 @@ const data = dota
       ...defaultHome,
       catalog,
       heroClimb:
-        !wow && state === "live" ? (heroClimbFor(release) ?? null) : null,
+        state === "live" && !league && !wow
+          ? (heroClimbFor(release) ?? null)
+          : null,
       toolView: wow
         ? toolViewFor(wowRelease)
-        : state === "live"
+        : state === "live" && !league
           ? null
           : toolViewFor(release),
       // As the loader's ?game=: a paused game is not the lead.
       homeGame: {
-        slug: wow ? "world-of-warcraft" : "mobile-legends",
+        slug: wow ? "world-of-warcraft" : release.slug,
         services: [],
       },
     };

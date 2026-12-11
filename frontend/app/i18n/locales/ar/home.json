@@ -151,5 +151,11 @@
     "title": "ابدأ مع {{game}}",
     "allGames": "المزيد من الألعاب على PLAYORA",
     "browseBoosts": "تصفّح خدمات رفع التصنيف"
+  },
+  "lolTool": {
+    "need": "ما الذي تحتاجه؟",
+    "currentLp": "نقاط LP الحالية",
+    "recap": "من {{from}} إلى {{to}}",
+    "lpRange": "({{min}}–{{max}})"
   }
 }

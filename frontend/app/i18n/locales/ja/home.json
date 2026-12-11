@@ -146,5 +146,11 @@
     "title": "{{game}} を始める",
     "allGames": "PLAYORA のほかのゲーム",
     "browseBoosts": "ブーストを見る"
+  },
+  "lolTool": {
+    "need": "何が必要ですか？",
+    "currentLp": "現在のLP",
+    "recap": "{{from}} から {{to}} へ",
+    "lpRange": "（{{min}}～{{max}}）"
   }
 }

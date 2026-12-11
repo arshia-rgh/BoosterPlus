@@ -23,13 +23,12 @@ it("shows only kit thumbnails whose art is approved (#374), 160 at 1× and 320 a
   expect(gameThumbnail("mobile-legends", false)).toBeUndefined();
   expect(gameThumbnail("mobile-legends", undefined)).toBeUndefined();
   // Approved but no kit files: nothing to show.
-  for (const slug of [
-    "league-of-legends",
-    "valorant",
-    "constructor",
-    "__proto__",
-  ])
+  for (const slug of ["valorant", "constructor", "__proto__"])
     expect(gameThumbnail(slug, true)).toBeUndefined();
+  // Card #462: League of Legends has its kit thumbnail.
+  expect(gameThumbnail("league-of-legends", true)?.src).toBe(
+    "/artwork/game-thumbs/lol-thumb-160x90.webp",
+  );
   // The files are in public, unchanged sizes from the handover.
   for (const [file, limit] of [
     ["mlbb-thumb-160x90.avif", 10_000],

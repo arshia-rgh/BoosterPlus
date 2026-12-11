@@ -146,5 +146,11 @@
     "title": "从 {{game}} 开始",
     "allGames": "PLAYORA 上的更多游戏",
     "browseBoosts": "浏览代练"
+  },
+  "lolTool": {
+    "need": "你需要什么？",
+    "currentLp": "当前 LP",
+    "recap": "从 {{from}} 到 {{to}}",
+    "lpRange": "（{{min}}–{{max}}）"
   }
 }
