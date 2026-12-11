@@ -32,6 +32,11 @@ export type ToolModule = {
   Greyed?: ComponentType<GreyedProps>;
   /** The live tool draws the game's aperture itself (MLBB's plate). */
   ownsAperture?: boolean;
+  /** The live tool reads MLBB's priced `climb`; every other tool reads the
+   * tool view, which keeps the service's other estimate-stage fields. */
+  readsClimb?: boolean;
+  /** Its Greyed never falls back to the shared frame (the loader skips it). */
+  ownsGreyed?: boolean;
 };
 
 type FrameModule = { default: ComponentType<GreyedProps> };

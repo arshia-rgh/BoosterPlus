@@ -58,7 +58,7 @@
     "allGames": "All games",
     "heroSentence": {
       "mobileLegends": "Rank boosts, diamonds and accounts for <game>{{game}}</game>.",
-      "dota2": "MMR boosts and accounts for <game>{{game}}</game>.",
+      "dota2": "Medal boosts for <game>{{game}}</game>.",
       "leagueOfLegends": "Rank boosts and accounts for <game>{{game}}</game>.",
       "valorant": "Rank boosts and accounts for <game>{{game}}</game>.",
       "wildRift": "Rank boosts and accounts for <game>{{game}}</game>.",
@@ -110,6 +110,15 @@
     "openShop": "Open the shop",
     "browseAccounts": "Browse accounts",
     "readNews": "Read the news"
+  },
+  "dotaTool": {
+    "currentStars": "Current stars ({{min}}–{{max}})",
+    "goalStars": "Goal stars ({{min}}–{{max}})",
+    "currentUnits": "Current {{unit}} ({{min}}–{{max}})",
+    "goalUnits": "Goal {{unit}} ({{min}}–{{max}})",
+    "addGoalStars": "Add your goal stars",
+    "stars": "Stars",
+    "position": "Position"
   },
   "prices": {
     "title": "{{game}} prices"

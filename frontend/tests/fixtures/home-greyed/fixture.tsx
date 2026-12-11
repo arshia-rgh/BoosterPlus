@@ -12,6 +12,8 @@ import {
 } from "../../../app/catalog/model";
 import GreyedFrame from "../../../app/home/greyed-frame";
 import { Greyed as MobileLegendsGreyed } from "../../../app/home/tools/tool-mobile-legends";
+import { Greyed as Dota2Greyed } from "../../../app/home/tools/tool-dota-2";
+import { medalView } from "../home-dota/medals";
 import { Greyed as LeagueGreyed } from "../../../app/home/tools/tool-league-of-legends";
 import { toolViewFor } from "../../../app/home/tool-view";
 import lol from "../lol-catalog/configuration.json";
@@ -65,6 +67,14 @@ const mlbbView = toolViewFor({
   slug: "mobile-legends",
   configuration: configurationSchema.parse(prepared.configuration),
 } as Release);
+
+// Card #461: Dota 2's greyed board, with published medals and without.
+const dota = {
+  slug: "dota-2",
+  name: "Dota 2",
+  paused: false,
+  capabilities: [],
+} as unknown as Game;
 
 // Card #462: League of Legends' greyed ranked column, its three regions:
 // radio cards, a plain radio list, the Now/Goal switch, the column's cells,
@@ -144,6 +154,22 @@ function Page() {
           view={mlbbView}
         />
       </section>
+      {[medalView(), null].map((view) => (
+        <section
+          key={view ? "published" : "blank"}
+          aria-label={`Dota 2, ${view ? "published" : "blank"}`}
+          className="home-hero"
+        >
+          <Dota2Greyed
+            game={dota}
+            stage={stageFor("dota-2")}
+            climb={null}
+            describedBy="state"
+            primary={null}
+            view={view}
+          />
+        </section>
+      ))}
       <section aria-label="League of Legends" className="home-hero">
         <LeagueGreyed
           game={lolGame}

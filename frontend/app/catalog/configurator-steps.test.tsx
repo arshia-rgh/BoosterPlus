@@ -84,11 +84,17 @@ it("updates a submitted climb error when the current rank changes and clears it 
   ).getByRole("button", { name: "Continue" });
   fireEvent.click(next);
   const summary = screen.getByRole("alert");
-  expect(summary).toHaveTextContent("Your goal must be above Epic V");
+  expect(summary).toHaveTextContent(
+    "Your goal must be above \u2068Epic V\u2069",
+  );
   fireEvent.click(within(ladder).getByRole("radio", { name: "Now" }));
   fireEvent.click(within(ladder).getByRole("option", { name: "Legend" }));
-  expect(next).toHaveAccessibleDescription("Your goal must be above Legend V");
-  expect(summary).toHaveTextContent("Your goal must be above Legend V");
+  expect(next).toHaveAccessibleDescription(
+    "Your goal must be above \u2068Legend V\u2069",
+  );
+  expect(summary).toHaveTextContent(
+    "Your goal must be above \u2068Legend V\u2069",
+  );
   expect(summary).not.toHaveTextContent("Epic V");
   fireEvent.click(
     within(ladder).getByRole("button", { name: "Set goal to Legend IV" }),

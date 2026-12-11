@@ -267,7 +267,8 @@ it("says a goal below Now is not a climb, and draws no stroke", () => {
   pick("Gold II");
   pick("Silver I");
   expect(container.querySelector(".lol-recap")).toHaveTextContent(
-    "Your goal must be above Gold II",
+    // The rank name is bidi-isolated (card #461, rank-ladder.tsx).
+    "Your goal must be above \u2068Gold II\u2069",
   );
   expect(container.querySelectorAll(".lol-stroke")).toHaveLength(0);
   // R-042: the goal is kept and marked amber; R-052: Now is no goal target.

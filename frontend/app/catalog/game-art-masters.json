@@ -1,4 +1,17 @@
 {
+  "dota-2": {
+    "master": {
+      "file": "docs/brand/playora/game-art/dota-2/juggernaut-bladeform-krea-2560x1515.jpg",
+      "width": 2560,
+      "height": 1515,
+      "source": "Valve, the Juggernaut \"bladeform legacy\" background at https://cdn.steamstatic.com/apps/dota2/images/bladeform_legacy/bg_01.jpg (1600 \u00d7 947, sha256 2614d8907eb35e33718869553bc1a5bf467b4c12405aca6bca9807d0e3308950, kept unchanged as docs/redesign/design/assets/game-dota.jpg), upscaled once with Krea (Topaz Standard, High Fidelity V2, job 9ef57f19-2a76-409a-937d-5d732ce7de40, 11 December 2026) and reduced to 2560 \u00d7 1515 (card #461)",
+      "licence": "Owner, 11 December 2026: \"Approve all three as recommended\" (card #461: main image A, upscaled with Krea as a one-time exception to \"No export is ever upscaled\" for this image only); rights per decision 2 on #375 (owner, 8 December 2026)",
+      "focal": {
+        "x": 50,
+        "y": 57
+      }
+    }
+  },
   "mobile-legends": {
     "master": {
       "file": "docs/brand/playora/game-art/mobile-legends/miya-wallpaper-1920x1080.jpg",
