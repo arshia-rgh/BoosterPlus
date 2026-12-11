@@ -36,9 +36,13 @@ export function Aperture({ stage, name }: { stage: Stage; name: string }) {
         </span>
       </div>
     );
-  const file = (size: 480 | 960, type: "avif" | "webp") =>
+  // Card #465: World of Warcraft's 3.5:1 panorama shows 800 px wide from
+  // 1024 (150% of its 21:9 window), so its shape has its own two files.
+  const [small, large, shown] =
+    stage.aperture === "cinema-21x9" ? [800, 1600, 800] : [480, 960, 480];
+  const file = (size: number, type: "avif" | "webp") =>
     `/artwork/portal/${art}-${String(size)}.${type}`;
-  const sizes = "(min-width: 1024px) 480px, 100vw";
+  const sizes = `(min-width: 1024px) ${String(shown)}px, 100vw`;
   return (
     <div
       className="home-aperture"
@@ -50,12 +54,12 @@ export function Aperture({ stage, name }: { stage: Stage; name: string }) {
       <picture>
         <source
           type="image/avif"
-          srcSet={`${file(480, "avif")} 480w, ${file(960, "avif")} 960w`}
+          srcSet={`${file(small, "avif")} ${String(small)}w, ${file(large, "avif")} ${String(large)}w`}
           sizes={sizes}
         />
         <img
-          src={file(480, "webp")}
-          srcSet={`${file(480, "webp")} 480w, ${file(960, "webp")} 960w`}
+          src={file(small, "webp")}
+          srcSet={`${file(small, "webp")} ${String(small)}w, ${file(large, "webp")} ${String(large)}w`}
           sizes={sizes}
           alt=""
           loading={eager ? "eager" : "lazy"}

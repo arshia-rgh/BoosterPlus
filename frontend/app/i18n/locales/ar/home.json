@@ -62,9 +62,15 @@
       "leagueOfLegends": "رفع التصنيف والحسابات في <game>{{game}}</game>.",
       "valorant": "رفع التصنيف والحسابات في <game>{{game}}</game>.",
       "wildRift": "رفع التصنيف والحسابات في <game>{{game}}</game>.",
-      "worldOfWarcraft": "خدمات الغارات والزنزانات ورفع المستوى في <game>{{game}}</game>."
+      "worldOfWarcraft": "غارات وزنزانات ورفع مستوى في <game>{{game}}</game>"
     },
-    "headlineOnPlayora": "<game>{{game}}</game> على PLAYORA."
+    "headlineOnPlayora": "<game>{{game}}</game> على PLAYORA.",
+    "gameCopy": {
+      "worldOfWarcraft": {
+        "customBoostAnswer": "اختر النشاط الذي تريد أن ننجزه لك، مثل زنزانة أو غارة، وأجب عن خياراته. يراجع فريقنا طلبك ويرسل لك عرض السعر النهائي لتوافق عليه قبل الدفع.",
+        "sellStep1": "أرسله مع لقطات شاشة لشخصياته وعتادها."
+      }
+    }
   },
   "featured": {
     "featuredOffers": "عروض مميزة",
@@ -113,7 +119,12 @@
     "buildThisBoost": "ابنِ رفع التصنيف هذا",
     "openShop": "افتح المتجر",
     "browseAccounts": "تصفّح الحسابات",
-    "readNews": "اقرأ الأخبار"
+    "readNews": "اقرأ الأخبار",
+    "worldOfWarcraft": {
+      "question": "ما النشاط الذي تريد أن ننجزه لك؟",
+      "recap": "طلبك",
+      "recapPart": "<label>{{label}}</label>: <value>{{value}}</value>"
+    }
   },
   "dotaTool": {
     "currentStars": "النجوم الحالية ({{min}}–{{max}})",

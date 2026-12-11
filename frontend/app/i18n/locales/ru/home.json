@@ -64,7 +64,13 @@
       "wildRift": "Буст ранга и аккаунты для <game>{{game}}</game>.",
       "worldOfWarcraft": "Буст рейдов, подземелий и прокачки для <game>{{game}}</game>."
     },
-    "headlineOnPlayora": "<game>{{game}}</game> на PLAYORA."
+    "headlineOnPlayora": "<game>{{game}}</game> на PLAYORA.",
+    "gameCopy": {
+      "worldOfWarcraft": {
+        "customBoostAnswer": "Выберите, что нам пройти за вас, например подземелье или рейд, и ответьте на вопросы по нему. Наша команда рассмотрит заявку и пришлёт окончательный расчёт стоимости, который вы подтверждаете до оплаты.",
+        "sellStep1": "Отправьте заявку со скриншотами персонажей и их снаряжения."
+      }
+    }
   },
   "featured": {
     "featuredOffers": "Рекомендуемые предложения",
@@ -111,7 +117,12 @@
     "buildThisBoost": "Собрать этот буст",
     "openShop": "Открыть магазин",
     "browseAccounts": "Смотреть аккаунты",
-    "readNews": "Читать новости"
+    "readNews": "Читать новости",
+    "worldOfWarcraft": {
+      "question": "Что вы хотите пройти?",
+      "recap": "Ваш буст",
+      "recapPart": "<label>{{label}}</label>: <value>{{value}}</value>"
+    }
   },
   "dotaTool": {
     "currentStars": "Текущие звёзды ({{min}}–{{max}})",

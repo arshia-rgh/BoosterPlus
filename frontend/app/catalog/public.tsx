@@ -23,6 +23,7 @@ import {
 import { PackageLadder } from "./package-ladder";
 import { chooseFamily } from "./rank-stage";
 import { climbChoiceHandoff } from "./climb-choice";
+import { firstSentence } from "../home/tool-view";
 import { climbHandoff } from "../scenes/ascent-model";
 import { draftSnapshot, restoreConfiguration } from "./configuration-draft";
 import { Icon } from "../ui/icon";
@@ -64,8 +65,7 @@ import { DiscountedPrice } from "../ui/price";
  * works". Split so the head can keep title and lead together (07 review). */
 function splitIntro(text: string) {
   const trimmed = text.trim();
-  const match = /^.*?[.!?](?=\s|$)/s.exec(trimmed);
-  const first = (match ? match[0] : trimmed).trim();
+  const first = firstSentence(trimmed);
   return { first, rest: trimmed.slice(first.length).trim() };
 }
 
