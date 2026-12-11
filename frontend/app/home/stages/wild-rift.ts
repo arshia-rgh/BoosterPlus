@@ -8,6 +8,6 @@ export const stage: Stage = {
   },
   aperture: "tall-9x16",
   aperturePlacement: "in-hero",
-  art: null,
+  art: "wildrift",
   copy: {},
 };

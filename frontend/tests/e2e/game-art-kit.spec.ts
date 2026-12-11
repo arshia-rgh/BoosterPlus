@@ -18,6 +18,7 @@ const masters = read<ArtMasters>("app/catalog/game-art-masters.json");
 // Each record with its masters, which the app never imports.
 type KitRecord = GameArt & {
   master: ArtMaster;
+  bannerMaster?: ArtMaster;
   portal?: { ratio: [number, number]; master?: ArtMaster };
 };
 const records: Record<string, KitRecord> = Object.fromEntries(
@@ -28,11 +29,14 @@ const records: Record<string, KitRecord> = Object.fromEntries(
       // A portal master with no portal ratio would never be checked.
       if (own.portal && !art.portal)
         throw new Error(`${slug} has a portal master but no portal ratio`);
+      if (own.banner && !art.banner)
+        throw new Error(`${slug} has a banner master but no banner`);
       return [
         slug,
         {
           ...art,
           master: own.master,
+          ...(own.banner && { bannerMaster: own.banner }),
           ...(art.portal && {
             portal: {
               ...art.portal,
@@ -121,6 +125,7 @@ function exportsOf(art: KitRecord) {
           at(`app/catalog/banners/${art.name}-banner-${String(width)}.${type}`),
         width,
         Math.round((width * 9) / 21),
+        art.bannerMaster,
       );
   if (art.portal) {
     const [w, h] = art.portal.ratio;
@@ -149,7 +154,11 @@ test("every game art record is complete, sized, unscaled and graded", async ({
     expect(art.name).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
     expect(["o7", "asset-3"]).toContain(art.grade);
     // Each master is recorded and in the repository at the recorded size.
-    for (const master of [art.master, art.portal?.master ?? art.master]) {
+    for (const master of [
+      art.master,
+      art.portal?.master ?? art.master,
+      art.bannerMaster ?? art.master,
+    ]) {
       expect(master.source.trim(), `${slug} source`).not.toBe("");
       expect(master.licence.trim(), `${slug} licence`).not.toBe("");
       for (const value of [master.focal.x, master.focal.y])

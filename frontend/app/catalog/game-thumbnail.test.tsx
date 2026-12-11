@@ -81,7 +81,8 @@ it("puts the thumbnail before the name in a live game's row only (R-037)", () =>
       <GameCards
         games={[
           game("mobile-legends", "Mobile Legends"),
-          game("wild-rift", "Wild Rift"),
+          // No kit thumbnail: approved, yet nothing to show.
+          game("valorant", "VALORANT"),
           game("mobile-legends", "Mobile Legends, approval withdrawn", false),
         ]}
       />

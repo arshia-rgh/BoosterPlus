@@ -2,7 +2,8 @@
 import "../../../app/ui/tokens.css";
 // Test-only fixture (card #480): the real homepage hero for Mobile Legends,
 // live or greyed, in English or Arabic, under a box the header's height.
-// No network, no account data. ?lang=ar&state=live|shop|closed
+// No network, no account data. ?lang=ar&state=live|shop|closed, and
+// &game=wild-rift for Wild Rift's thumb climb (card #464).
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import {
@@ -17,6 +18,7 @@ import { HomePage } from "../../../app/home/page";
 import { toolViewFor } from "../../../app/home/tool-view";
 import { defaultHome } from "../../../app/site/content";
 import prepared from "../mlbb-catalog/configuration.json";
+import { wildRiftRelease } from "../wild-rift-catalog/release";
 import "../../../app/ui/base.css";
 import "../../../app/ui/controls.css";
 import "../../../app/styles.css";
@@ -28,6 +30,7 @@ import "./fixture.css";
 const query = new URLSearchParams(location.search);
 const arabic = query.get("lang") === "ar";
 const state = query.get("state") ?? "live";
+const wildRift = query.get("game") === "wild-rift";
 if (arabic) await import("../../../app/i18n/locale-scripts.css");
 document.documentElement.lang = arabic ? "ar" : "en";
 document.documentElement.dir = arabic ? "rtl" : "ltr";
@@ -66,22 +69,45 @@ const mlbb = game(
       ? ["paused", "active", "active", "active"]
       : ["paused", "off", "off", "off"],
 );
+// Wild Rift sells boosting and accounts; "shop" here means accounts open.
+const wr = {
+  ...game(
+    "wild-rift",
+    "Wild Rift",
+    state === "live"
+      ? ["active", "off", "active", "off"]
+      : state === "shop"
+        ? ["paused", "off", "active", "off"]
+        : ["paused", "off", "off", "off"],
+  ),
+  art_approved: true,
+};
 const catalog = {
   next: "",
   games: [
-    mlbb,
+    wildRift ? wr : mlbb,
     game("dota-2", "Dota 2", ["paused", "off", "off", "off"]),
     game("valorant", "VALORANT", ["off", "off", "off", "off"]),
   ],
 } as Listing;
-const data = {
-  ...defaultHome,
-  catalog,
-  heroClimb: state === "live" ? (heroClimbFor(release) ?? null) : null,
-  toolView: state === "live" ? null : toolViewFor(release),
-  // As the loader's ?game=: a paused game is not the lead.
-  homeGame: { slug: "mobile-legends", services: [] },
-};
+const data = wildRift
+  ? {
+      ...defaultHome,
+      catalog,
+      // As the loader: the climb while boosting is active, else the view.
+      heroClimb:
+        state === "live" ? (heroClimbFor(wildRiftRelease) ?? null) : null,
+      toolView: state === "live" ? null : toolViewFor(wildRiftRelease),
+      homeGame: { slug: "wild-rift", services: [] },
+    }
+  : {
+      ...defaultHome,
+      catalog,
+      heroClimb: state === "live" ? (heroClimbFor(release) ?? null) : null,
+      toolView: state === "live" ? null : toolViewFor(release),
+      // As the loader's ?game=: a paused game is not the lead.
+      homeGame: { slug: "mobile-legends", services: [] },
+    };
 const resources = await loadResources(arabic ? "ar" : "en", [
   "home",
   "catalog",

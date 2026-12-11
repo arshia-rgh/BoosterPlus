@@ -11,5 +11,40 @@
         "y": 35
       }
     }
+  },
+  "wild-rift": {
+    "master": {
+      "file": "docs/brand/playora/game-art/wild-rift/wildrift-original-1280x720.jpg",
+      "width": 1280,
+      "height": 720,
+      "source": "Riot Games, Wild Rift game art (Jinx), file https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data/58a1d5def09d35ea722ca402db31700f9c2b3580-1280x720.jpg, sha256 a2c60272662c92db6df6ba76cc8ec5ee536102d6bf56bcefe1af961390c422cf (recorded in docs/redesign/design/assets/game-art-manifest.json)",
+      "licence": "Owner decision 2 on #375, 8 December 2026 (comment 7495588796): the owner holds rights or press-kit permission for Wild Rift art; each picture is still approved through this kit",
+      "focal": {
+        "x": 63,
+        "y": 18
+      }
+    },
+    "portal": {
+      "file": "docs/brand/playora/game-art/wild-rift/wildrift-master-972x1728.png",
+      "width": 972,
+      "height": 1728,
+      "source": "The 9:16 crop x 650–1055, y 0–720 of the landscape master (wildrift-crop-9x16-405x720.jpg), upscaled 2.4x with Krea to 972 × 1728 (card #464). Riot Games, Wild Rift game art (Jinx), file https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data/58a1d5def09d35ea722ca402db31700f9c2b3580-1280x720.jpg, sha256 a2c60272662c92db6df6ba76cc8ec5ee536102d6bf56bcefe1af961390c422cf (recorded in docs/redesign/design/assets/game-art-manifest.json)",
+      "licence": "Owner decision 2 on #375, 8 December 2026 (comment 7495588796): the owner holds rights or press-kit permission for Wild Rift art; each picture is still approved through this kit. The upscale: owner, #374 preview approval, 8 December 2026 (\"made by upscaling the current Wild Rift image\"), and the Krea result accepted by the owner, relayed by the coordinating session on 9 December 2026",
+      "focal": {
+        "x": 28,
+        "y": 20
+      }
+    },
+    "banner": {
+      "file": "docs/brand/playora/game-art/wild-rift/wildrift-banner-master-1920x1080.png",
+      "width": 1920,
+      "height": 1080,
+      "source": "The landscape master (Riot Games, Wild Rift game art (Jinx), file https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data/58a1d5def09d35ea722ca402db31700f9c2b3580-1280x720.jpg, sha256 a2c60272662c92db6df6ba76cc8ec5ee536102d6bf56bcefe1af961390c422cf), upscaled with Krea (Topaz Standard, High Fidelity V2, job 96259283-09d5-4cc9-844b-8cd0166d523e) to 2880 × 1620, then scaled to 1920 × 1080 with ffmpeg lanczos, 11 December 2026 (card #464)",
+      "licence": "Owner decision 2 on #375, 8 December 2026 (comment 7495588796): the owner holds rights or press-kit permission for Wild Rift art. The upscale: owner, 11 December 2026, \"(a) Upscale it\", answering the hub-banner question; typed in the coordinating Claude session and relayed verbatim. It is the owner's exception to the kit's \"No export is ever upscaled\" rule for this one image (recorded on card #464)",
+      "focal": {
+        "x": 63,
+        "y": 18
+      }
+    }
   }
 }

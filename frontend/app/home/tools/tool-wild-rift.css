@@ -1,0 +1,362 @@
+@layer reset, tokens, base, legacy, primitives, patterns, features, overrides;
+
+/* The tier row's start fade, driven by its own scroll (below). */
+@property --wr-start-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0;
+}
+
+/* Wild Rift's thumb climb (card #464, FINAL-r2 §2.2): a phone-shaped 420 px
+   column at every width. Jade only for the chosen option (--selection), no
+   price, one motion (a pip fills over --dur-value; tokens.css makes it
+   instant under reduced motion). Loaded with its own chunk. */
+@layer features {
+  .wr {
+    display: grid;
+    gap: var(--space-2);
+    inline-size: min(100%, 420px);
+    min-inline-size: 0;
+    container-type: inline-size;
+  }
+  .wr-fieldset {
+    min-inline-size: 0;
+  }
+  /* Rhythm: the switch and the actions stand apart from the rows. */
+  .wr > .wr-switch {
+    margin-block-end: var(--space-2);
+  }
+  .wr > .home-hero-actions {
+    margin-block-start: var(--space-4);
+  }
+  .wr-group {
+    display: grid;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .wr-group > legend {
+    padding: 0;
+    margin-block-end: var(--space-1);
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    white-space: nowrap;
+  }
+  .wr-row {
+    display: flex;
+    gap: var(--space-2);
+  }
+  /* From 380 px the legends lead their rows in one 6rem column, wide
+     enough for every catalog's words unbroken, where six pips still fit;
+     narrower, each sits above its row. */
+  @container (width >= 380px) {
+    .wr-group[data-inline] {
+      grid-template-columns: 6rem minmax(0, 1fr);
+      align-items: center;
+    }
+    /* A floated legend is laid out as the group's first grid item. */
+    .wr-group[data-inline] > legend {
+      float: inline-start;
+      margin: 0;
+    }
+  }
+  /* Now and Goal, each carrying its chosen rank: the recap. */
+  .wr-switch {
+    position: relative;
+    display: flex;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-sm);
+    background: var(--surface-1);
+  }
+  /* One selection fill slides between Now and Goal (motion M1); the
+     segments, positioned and later in the tree, paint over it. */
+  .wr-switch::before {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: calc((100% - var(--space-1)) / 2);
+    border-radius: var(--radius-xs);
+    content: "";
+    transition: translate var(--dur-value) var(--ease-out);
+  }
+  .wr-switch:has(:checked)::before {
+    background: var(--selection);
+  }
+  .wr-switch:where(:has(label:last-of-type > :checked))::before {
+    translate: calc(100% + var(--space-1));
+  }
+  .wr-switch:where(:dir(rtl):has(label:last-of-type > :checked))::before {
+    translate: calc(-100% - var(--space-1));
+  }
+  /* The chosen rank's emblem, one label line tall, at the label row's end. */
+  .wr-switch .rank-goal-emblem {
+    --emblem-size: calc(var(--fs-small) * 1.25);
+    position: absolute;
+    /* 2 px clear of a long value line below. */
+    inset-block-start: var(--space-0-5);
+    inset-inline-end: var(--space-3);
+  }
+  .wr-opt {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    min-inline-size: 72px;
+    min-block-size: 44px;
+    padding-inline: var(--space-4);
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-xs);
+    color: var(--text-muted);
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color var(--dur-fast) var(--ease-out);
+  }
+  .wr-switch .wr-opt {
+    flex: 1 1 0;
+    place-items: center start;
+    min-inline-size: 0;
+    padding: var(--space-1) var(--space-3);
+    border-color: transparent;
+    /* Two short lines in one 44 px segment. */
+    line-height: 1.25;
+  }
+  .wr-side {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    font-weight: 400;
+  }
+  /* The rank and its marks wrap as wholes, never cut. */
+  .wr-value {
+    color: var(--text);
+    white-space: normal;
+  }
+  .wr-value > span {
+    white-space: nowrap;
+  }
+  /* Under 420 px a rank and its marks take two lines: once the rows are
+     out, every segment keeps room for them, so nothing moves again. */
+  @container (width < 420px) {
+    :where(.wr[data-shown]) .wr-switch .wr-opt {
+      min-block-size: calc(3lh + 2 * var(--space-1));
+      /* Label and value stay together at the top; spare room falls below. */
+      align-content: start;
+    }
+  }
+  /* A side with no tier yet: the rows keep their height but say nothing
+     (a "—" would claim the tier has none). Hidden from assistive tech too. */
+  .wr-group[data-pending] {
+    visibility: hidden;
+  }
+  /* The chosen segment's fill needs the full text colour (AA). */
+  .wr-opt:has(> :checked) .wr-side {
+    color: var(--text);
+  }
+  /* "—" is not a control: the read-only look (DESIGN §5.2). */
+  .wr-opt:not(:has(> input)) {
+    border-style: dashed;
+    background: var(--surface-1);
+    cursor: default;
+  }
+  @media (hover: hover) {
+    /* Before the chosen rules, which win at the same specificity. */
+    .wr-opt:hover:has(> :enabled) {
+      border-color: var(--line-hover);
+    }
+    .wr-pip:hover::before {
+      border-color: var(--line-hover);
+    }
+  }
+  /* Now / Goal is a segmented switch, filled like the Mobile Legends mode
+     switch; a chosen tier or division is a radio card (DESIGN §5.2): 2 px
+     --action (the inset half keeps the size) and weight 600. */
+  .wr-opt:has(> :checked) {
+    color: var(--text);
+  }
+  .wr-group .wr-opt:has(> :checked) {
+    background: var(--selection);
+    border-color: var(--action);
+    box-shadow: inset 0 0 0 1px var(--action);
+    font-weight: 600;
+  }
+  :where(.wr[data-invalid]) .wr-group .wr-opt:has(> :checked) {
+    border-color: var(--warning);
+    box-shadow: inset 0 0 0 1px var(--warning);
+  }
+  :is(.wr-opt, .wr-pip):has(> :focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  :is(.wr-opt, .wr-pip):has(> :disabled) {
+    cursor: not-allowed;
+  }
+  /* The tier row: scrolled by the visitor only, snapping to a tile. The
+     end padding lets the last tile clear the fade, the visible edge cue. */
+  .wr-tiers {
+    /* The start padding keeps room for the focus ring; the margin keeps
+       the first tile on the divisions' edge. */
+    margin-inline-start: calc(-1 * var(--space-1));
+    padding-block: var(--space-1);
+    padding-inline: var(--space-1) var(--space-10);
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: inline mandatory;
+    /* The snapport stops short of the fade, so a focused tile is never
+       under it. */
+    scroll-padding-inline: var(--space-1) var(--space-10);
+    scrollbar-width: thin;
+    mask-image: linear-gradient(
+      var(--inline-end-fade),
+      transparent,
+      var(--mask-solid) var(--space-10)
+    );
+  }
+  /* Where the row's own scroll can drive it, the start edge fades too, but
+     only once tiles are hidden there (none at rest). */
+  @supports (animation-timeline: scroll()) {
+    .wr-tiers {
+      mask-image:
+        linear-gradient(
+          var(--inline-end-fade),
+          transparent,
+          var(--mask-solid) var(--space-10)
+        ),
+        linear-gradient(
+          var(--inline-start-fade),
+          transparent,
+          var(--mask-solid) var(--wr-start-fade)
+        );
+      mask-composite: intersect;
+      animation: wr-start-fade linear both;
+      animation-timeline: scroll(self inline);
+      animation-range: 0 var(--space-10);
+    }
+  }
+  @keyframes wr-start-fade {
+    to {
+      --wr-start-fade: var(--space-10);
+    }
+  }
+  .wr-tier {
+    --emblem-size: 32px;
+    grid-auto-flow: column;
+    gap: var(--space-1);
+    min-inline-size: 104px;
+    scroll-snap-align: start;
+  }
+  /* A chosen or focused tile snaps clear of the start fade too (a wide
+     emblem tile lands at the row's start); the resting row never moves. */
+  .wr-tier:is(:has(> :checked), :focus-within) {
+    scroll-margin-inline-start: calc(var(--space-10) - var(--space-1));
+  }
+  /* Four divisions share the row instead of overflowing it. */
+  .wr-divisions > .wr-opt:has(> input) {
+    flex: 1 1 0;
+    min-inline-size: 44px;
+    padding-inline: var(--space-2);
+  }
+  .wr-pips {
+    flex-wrap: wrap;
+    gap: var(--space-0-5);
+  }
+  /* Each pip is a 44 px target around a 24 px ring ("0" carries its
+     numeral); a filled pip is a solid jade disc, the chosen one ringed. */
+  .wr-pip {
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: 44px;
+    block-size: 44px;
+    border-radius: var(--radius-pill);
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .wr-pip > span,
+  .wr-pip::before {
+    grid-area: 1 / 1;
+  }
+  .wr-pip > span {
+    font-size: var(--fs-small);
+  }
+  .wr-pip::before {
+    inline-size: 24px;
+    block-size: 24px;
+    border: 2px solid var(--line-control);
+    border-radius: var(--radius-pill);
+    content: "";
+    transition: border-color var(--dur-fast) var(--ease-out);
+  }
+  .wr-pip::after {
+    position: absolute;
+    inline-size: 24px;
+    block-size: 24px;
+    border-radius: var(--radius-pill);
+    background: var(--action);
+    content: "";
+    opacity: 0;
+    scale: 0.4;
+    transition:
+      opacity var(--dur-value) var(--ease-out),
+      scale var(--dur-value) var(--ease-out);
+  }
+  .wr-pip[data-on]::after {
+    opacity: 1;
+    scale: 1;
+    /* Newly earned marks fill in turn (motion M3); emptied ones clear together. */
+    transition-delay: calc(var(--wr-n, 0) * var(--dur-value) / 8);
+  }
+  /* A stored "Animated scenes: Off" (the tokens cover the rest). */
+  :where(.wr[data-still]) .wr-switch::before,
+  :where(.wr[data-still]) .wr-pip::after {
+    transition: none;
+  }
+  .wr-pip:has(> :checked) {
+    color: var(--text);
+  }
+  .wr-pip:has(> :checked)::before {
+    box-shadow:
+      0 0 0 2px var(--canvas),
+      0 0 0 4px var(--action);
+  }
+  .wr-message {
+    display: flex;
+    flex: 1 1 10rem;
+    gap: var(--space-2);
+    align-items: center;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .wr-message[data-tone="problem"] {
+    color: var(--text);
+  }
+  .wr-message > svg {
+    flex: none;
+    color: var(--warning);
+  }
+  /* Empty, it takes no room but stays a live region in the tree, so the
+     next message is announced. */
+  .wr-message:empty {
+    flex-basis: 0;
+  }
+  @media (min-width: 1024px) {
+    /* Columns 1–5 under the h1; 6–9 are the gutter before the picture. */
+    .home-tool > :is(.wr, .wr-fieldset),
+    .home-tool:has(> .wr-fieldset) > .home-hero-actions {
+      grid-column: 1 / span 5;
+    }
+  }
+  @media (forced-colors: active) {
+    .wr-opt:has(> :checked),
+    .wr-pip:has(> :checked) {
+      outline: 2px solid Highlight;
+    }
+    .wr-pip::after {
+      background: CanvasText;
+    }
+  }
+}

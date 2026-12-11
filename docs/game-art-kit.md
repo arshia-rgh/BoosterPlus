@@ -27,15 +27,15 @@ not shown on these surfaces.
 
 ## What a game supplies
 
-| Item | Rule |
-|---|---|
-| Landscape master | Committed under `docs/brand/playora/game-art/<slug>/`. The thumbnail and the hub banner are cut from it, so it is at least 1920 × 823 with a banner, or 320 × 180 with a thumbnail only. No export is ever upscaled. |
-| Portal master | Only when the homepage picture's shape cannot be cut from the landscape master (a tall 4:5 or 9:16 picture). Its own file, at least 960 wide at the portal ratio (`portal` in its `game-art-masters.json` entry). |
-| Source | Per master. Publisher games: the publisher's press kit page only (Mobile Legends, card #476: Moonton's official hero Wallpaper gallery, which the owner's card named; Moonton publishes no press kit there). Generated art is never used for a publisher's game; a generator and job are recorded only for PLAYORA's own art. |
-| Licence | Per master: the owner's recorded decision for this use, with its date and words. |
-| Focal point | Per master: `x`, `y` in percent, the subject's centre, kept inside every crop cut from it. |
-| Grade | `o7` for publisher art (below). `asset-3` was Mobile Legends' generated picture until card #476; no record uses it now. |
-| Exports | The ones the game uses, from the list below. |
+| Item             | Rule                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Landscape master | Committed under `docs/brand/playora/game-art/<slug>/`. The thumbnail and the hub banner are cut from it, so it is at least 1920 × 823 with a banner, or 320 × 180 with a thumbnail only. No export is ever upscaled. One exception: Wild Rift's banner has its own master (`banner` in its masters entry), Riot's 1280 × 720 image upscaled with Krea on the owner's words "(a) Upscale it" (11 December 2026, card #464). |
+| Portal master    | Only when the homepage picture's shape cannot be cut from the landscape master (a tall 4:5 or 9:16 picture). Its own file, at least 960 wide at the portal ratio (`portal` in its `game-art-masters.json` entry).                                                                                                                                                                                                          |
+| Source           | Per master. Publisher games: the publisher's press kit page only (Mobile Legends, card #476: Moonton's official hero Wallpaper gallery, which the owner's card named; Moonton publishes no press kit there). Generated art is never used for a publisher's game; a generator and job are recorded only for PLAYORA's own art.                                                                                              |
+| Licence          | Per master: the owner's recorded decision for this use, with its date and words.                                                                                                                                                                                                                                                                                                                                           |
+| Focal point      | Per master: `x`, `y` in percent, the subject's centre, kept inside every crop cut from it.                                                                                                                                                                                                                                                                                                                                 |
+| Grade            | `o7` for publisher art (below). `asset-3` was Mobile Legends' generated picture until card #476; no record uses it now.                                                                                                                                                                                                                                                                                                    |
+| Exports          | The ones the game uses, from the list below.                                                                                                                                                                                                                                                                                                                                                                               |
 
 **Content rule.** No export may carry words, logos, wordmarks, age ratings,
 game UI, watermarks or press-kit credits. The page sets the game's name in
@@ -44,21 +44,21 @@ the card's review; the acceptance test cannot see content.
 
 Masters per aperture (owner decision O8, 8 December 2026):
 
-| Game | Homepage picture (portal) | Minimum master |
-|---|---|---|
-| Dota 2 | 4:5 | 960 × 1200 (the figure may face away in Arabic, accepted for v1) |
-| League of Legends | 16:9, after the hero (O12) | 1280 × 720 |
-| VALORANT | 3:1, plus a 16:9 phone crop | the recorded 5120 × 1772 master |
-| Wild Rift | 9:16 | 960 × 1707, distinct from LoL's splash style. O8 named 608 × 1080, which is too small for the 960 export; the owner will supply a 960 × 1707 master (owner, 8 December 2026, #374 preview approval), so the kit keeps both exports |
-| World of Warcraft | 21:9 | 1500 × 643 |
+| Game              | Homepage picture (portal)   | Minimum master                                                                                                                                                                                                                     |
+| ----------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dota 2            | 4:5                         | 960 × 1200 (the figure may face away in Arabic, accepted for v1)                                                                                                                                                                   |
+| League of Legends | 16:9, after the hero (O12)  | 1280 × 720                                                                                                                                                                                                                         |
+| VALORANT          | 3:1, plus a 16:9 phone crop | the recorded 5120 × 1772 master                                                                                                                                                                                                    |
+| Wild Rift         | 9:16                        | 960 × 1707, distinct from LoL's splash style. O8 named 608 × 1080, which is too small for the 960 export; the owner will supply a 960 × 1707 master (owner, 8 December 2026, #374 preview approval), so the kit keeps both exports |
+| World of Warcraft | 21:9                        | 1500 × 643                                                                                                                                                                                                                         |
 
 ## Exports
 
-| Export | Files | Ceiling (bytes) |
-|---|---|---|
-| Thumbnail, 16:9 | `public/artwork/game-thumbs/<name>-thumb-160x90` and `-320x180`, `.avif` and `.webp` | 10,000 and 25,000 |
-| Hub banner, 21:9 | `app/catalog/banners/<name>-banner-640`, `-960`, `-1920`, `.avif` and `.webp` | 60,000, 90,000, 180,000 |
-| Homepage picture | `public/artwork/portal/<name>-480` and `-960` (width), at the game's own ratio, `.avif` and `.webp` | 90,000 and 180,000 |
+| Export           | Files                                                                                               | Ceiling (bytes)         |
+| ---------------- | --------------------------------------------------------------------------------------------------- | ----------------------- |
+| Thumbnail, 16:9  | `public/artwork/game-thumbs/<name>-thumb-160x90` and `-320x180`, `.avif` and `.webp`                | 10,000 and 25,000       |
+| Hub banner, 21:9 | `app/catalog/banners/<name>-banner-640`, `-960`, `-1920`, `.avif` and `.webp`                       | 60,000, 90,000, 180,000 |
+| Homepage picture | `public/artwork/portal/<name>-480` and `-960` (width), at the game's own ratio, `.avif` and `.webp` | 90,000 and 180,000      |
 
 - The record says which exports exist (`thumbnail`, `banner`, and `portal`
   with its `[width, height]` ratio). Absent exports are simply not shown.
@@ -133,9 +133,9 @@ so and the card adjusts the export.
 
 ## Licence decisions recorded
 
-| Game | Rank images | Hero master art |
-|---|---|---|
-| Mobile Legends | O6 | Official Moonton Miya wallpaper (owner, 8 December 2026, card #476: "i want replaced both"); replaced asset 3, approved 19 November 2026 |
+| Game                                  | Rank images                                                                                                                                   | Hero master art                                                                                                                                                                                                                       |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mobile Legends                        | O6                                                                                                                                            | Official Moonton Miya wallpaper (owner, 8 December 2026, card #476: "i want replaced both"); replaced asset 3, approved 19 November 2026                                                                                              |
 | Dota 2, LoL, VALORANT, Wild Rift, WoW | O6 (owner, 8 December 2026: "you can use the each game rank image and use it it is ok, exactly like we did for mlbb"; #456 decisions comment) | Decision 2 on #375 (owner, 8 December 2026, comment 7495588796): the owner holds rights or press-kit permission for these games' art, and each picture is still approved through this kit. The masters are still to be supplied (O8). |
 
 The licence lets PLAYORA use the art; it does not approve a file. Each game

@@ -128,5 +128,13 @@
     "title": "Commencer avec {{game}}",
     "allGames": "Plus de jeux sur PLAYORA",
     "browseBoosts": "Parcourir les boosts"
+  },
+  "wildRift": {
+    "tier": "Palier",
+    "division": "Division",
+    "marks": "Marques",
+    "markCount_one": "{{count, number}} marque",
+    "markCount_many": "{{count, number}} marques",
+    "markCount_other": "{{count, number}} marques"
   }
 }

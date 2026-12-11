@@ -126,5 +126,11 @@
     "title": "Mulai dengan {{game}}",
     "allGames": "Game lain di PLAYORA",
     "browseBoosts": "Lihat boost"
+  },
+  "wildRift": {
+    "tier": "Tingkat",
+    "division": "Divisi",
+    "marks": "Tanda",
+    "markCount_other": "{{count, number}} tanda"
   }
 }

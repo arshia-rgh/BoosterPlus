@@ -12,6 +12,8 @@ import {
 } from "../../../app/catalog/model";
 import GreyedFrame from "../../../app/home/greyed-frame";
 import { Greyed as MobileLegendsGreyed } from "../../../app/home/tools/tool-mobile-legends";
+import { Greyed as WildRiftGreyed } from "../../../app/home/tools/tool-wild-rift";
+import { wildRiftRelease } from "../wild-rift-catalog/release";
 import { toolViewFor } from "../../../app/home/tool-view";
 import prepared from "../mlbb-catalog/configuration.json";
 import { ToolField } from "../../../app/home/field-renderer";
@@ -125,6 +127,25 @@ function Page() {
           describedBy="state"
           primary={null}
           view={mlbbView}
+        />
+      </section>
+      <section aria-label="Wild Rift" className="home-hero">
+        {/* Card #464: the thumb climb's one region, published, then blank. */}
+        <WildRiftGreyed
+          game={game}
+          stage={stageFor("wild-rift")}
+          climb={null}
+          describedBy="state"
+          primary={null}
+          view={toolViewFor(wildRiftRelease)}
+        />
+        <WildRiftGreyed
+          game={game}
+          stage={stageFor("wild-rift")}
+          climb={null}
+          describedBy="state"
+          primary={null}
+          view={null}
         />
       </section>
       <section aria-label="Every field control">
