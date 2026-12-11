@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import type { CustomerLink } from "../admin/customer-link";
 import type { mediaReturn } from "../admin/directory-filters";
 import type { Assignment, ExecutionActions } from "../fulfillment/actions";
 import type ForecastControls from "../fulfillment/forecast";
@@ -14,6 +15,7 @@ import type ThreadControls from "../support/staff-controls";
  */
 export interface StaffSlots {
   Assignment?: typeof Assignment;
+  CustomerLink?: typeof CustomerLink;
   ExecutionActions?: typeof ExecutionActions;
   ForecastControls?: typeof ForecastControls;
   LaterShopRefund?: typeof LaterShopRefund;

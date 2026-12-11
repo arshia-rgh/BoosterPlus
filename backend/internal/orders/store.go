@@ -124,7 +124,13 @@ func (s *Store) Get(ctx context.Context, p *identity.Principal, id string, admin
 	}
 	result, err := view(ctx, s.client, row)
 	if !admin {
-		result = result.Customer()
+		return result.Customer(), err
+	}
+	if err == nil {
+		var names map[string]personNames
+		if names, err = s.staffNames(ctx, true, []*ent.Order{row}, nil); err == nil {
+			result.Buyer = &Buyer{ID: row.UserID, Name: names[row.UserID].customer}
+		}
 	}
 	return result, err
 }

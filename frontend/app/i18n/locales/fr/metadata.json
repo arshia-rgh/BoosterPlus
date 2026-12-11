@@ -289,5 +289,8 @@
   },
   "games": {
     "description": "Parcourez les jeux PLAYORA, les boosts sur mesure et les forfaits de rang prédéfinis."
+  },
+  "customerAdmin": {
+    "customerProfile": "Profil client"
   }
 }

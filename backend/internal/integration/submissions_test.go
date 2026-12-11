@@ -88,7 +88,7 @@ func TestSubmissionPrivateLifecycleAndReview(t *testing.T) {
 	if _, err := f.intake.Events(ctx, f.other, id, false, 0); !ent.IsNotFound(err) {
 		t.Fatal("foreign timeline", err)
 	}
-	list, err := f.intake.List(ctx, f.other, false, "", "")
+	list, err := f.intake.List(ctx, f.other, false, "", "", "")
 	if err != nil || len(list.Items) != 0 {
 		t.Fatal("foreign history", err)
 	}
@@ -363,11 +363,11 @@ func TestSubmissionPinnedFormQuotaAndPagination(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	first, err := f.intake.List(ctx, f.buyer, false, "", "")
+	first, err := f.intake.List(ctx, f.buyer, false, "", "", "")
 	if err != nil || len(first.Items) != 50 || first.Next == "" {
 		t.Fatal("bounded first page", err)
 	}
-	second, err := f.intake.List(ctx, f.buyer, false, first.Next, "")
+	second, err := f.intake.List(ctx, f.buyer, false, first.Next, "", "")
 	if err != nil || len(second.Items) != 3 || second.Next != "" {
 		t.Fatal("bounded second page", err)
 	}
@@ -378,16 +378,36 @@ func TestSubmissionPinnedFormQuotaAndPagination(t *testing.T) {
 		}
 		seen[row.ID] = true
 	}
-	filtered, err := f.intake.List(ctx, f.admin, true, "", "withdrawn")
+	filtered, err := f.intake.List(ctx, f.admin, true, "", "withdrawn", "")
 	if err != nil || len(filtered.Items) != 33 {
 		t.Fatal("review state filter", err)
 	}
+	// #527: the staff customer profile lists one seller's submissions.
+	mine, err := f.intake.List(ctx, f.admin, true, "", "withdrawn", f.buyer.User.ID)
+	if err != nil || len(mine.Items) != 33 {
+		t.Fatal("customer filter", err)
+	}
+	if none, noneErr := f.intake.List(ctx, f.admin, true, "", "", uuid.NewString()); noneErr != nil || len(none.Items) != 0 {
+		t.Fatal("another customer's submissions", noneErr)
+	}
+	for _, p := range []struct {
+		admin    bool
+		customer string
+	}{{false, f.buyer.User.ID}, {true, "not-a-uuid"}, {true, strings.ToUpper(f.buyer.User.ID)}} {
+		principal := f.admin
+		if !p.admin {
+			principal = f.buyer
+		}
+		if _, err = f.intake.List(ctx, principal, p.admin, "", "", p.customer); !errors.Is(err, submissions.ErrInvalid) {
+			t.Fatal("customer filter is staff-only and canonical", p.customer, err)
+		}
+	}
 	for _, cursor := range []string{"invalid", "%%%%"} {
-		if _, err = f.intake.List(ctx, f.buyer, false, cursor, ""); !errors.Is(err, submissions.ErrInvalid) {
+		if _, err = f.intake.List(ctx, f.buyer, false, cursor, "", ""); !errors.Is(err, submissions.ErrInvalid) {
 			t.Fatal("invalid cursor", err)
 		}
 	}
-	if _, err = f.intake.List(ctx, f.buyer, false, "", "paid"); !errors.Is(err, submissions.ErrInvalid) {
+	if _, err = f.intake.List(ctx, f.buyer, false, "", "paid", ""); !errors.Is(err, submissions.ErrInvalid) {
 		t.Fatal("unknown state", err)
 	}
 	events, err := f.intake.Events(ctx, f.buyer, v.Submission.ID, false, 1)
