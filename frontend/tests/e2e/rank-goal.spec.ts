@@ -561,7 +561,9 @@ for (const width of [390, 1280]) {
     // and a one-press fix; nothing below the current rank can be picked.
     await expect(ladder(page)).toHaveAttribute("data-ladder-state", "invalid");
     const message = ladder(page).locator(".rank-ladder-message");
-    await expect(message).toContainText("Your goal must be above Mythic");
+    await expect(message).toContainText(
+      "Your goal must be above \u2068Mythic\u2069",
+    );
     await expect(message).toHaveAttribute("data-tone", "problem");
     const fix = message.getByRole("button", {
       name: "Set goal to Mythical Honor",
@@ -609,7 +611,9 @@ for (const width of [390, 1280]) {
     const summary = page.getByRole("complementary", {
       name: "Selection summary",
     });
-    await expect(summary).toContainText("Your goal must be above Mythic");
+    await expect(summary).toContainText(
+      "Your goal must be above \u2068Mythic\u2069",
+    );
     await expect(summary).toContainText("No estimate yet");
     await expect(summary).toContainText("Goal rankNot selected");
     await expect(summary).not.toContainText("Legend V");
@@ -705,7 +709,7 @@ for (const width of [390, 1280]) {
     await stars(page, /^Goal stars/).fill("2");
     await expect(ladder(page)).toHaveAttribute("data-ladder-state", "invalid");
     await expect(ladder(page).locator(".rank-ladder-message")).toContainText(
-      "Your goal must be above Mythic, 2 stars",
+      "Your goal must be above \u2068Mythic\u2069, 2 stars",
     );
     await noOverflow(page, width);
     await capture(page, `same-family-${String(width)}`);

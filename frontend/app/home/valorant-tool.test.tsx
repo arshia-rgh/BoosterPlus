@@ -214,7 +214,9 @@ it("names why an incomplete or lower climb cannot be built", async () => {
   });
   fireEvent.change(select("Current rank"), { target: { value: "Gold2" } });
   fireEvent.change(select("Goal rank"), { target: { value: "Iron1" } });
-  expect(screen.getByText("Your goal must be above Gold 2")).toBeVisible();
+  expect(
+    screen.getByText("Your goal must be above \u2068Gold 2\u2069"),
+  ).toBeVisible();
   expect(build).toHaveAttribute("aria-disabled", "true");
   build.focus();
   fireEvent.click(build);

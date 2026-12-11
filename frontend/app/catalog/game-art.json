@@ -1,4 +1,10 @@
 {
+  "dota-2": {
+    "name": "dota",
+    "grade": "o7",
+    "thumbnail": true,
+    "banner": true
+  },
   "mobile-legends": {
     "name": "mlbb",
     "grade": "o7",

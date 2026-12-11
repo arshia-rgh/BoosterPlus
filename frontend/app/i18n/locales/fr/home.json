@@ -58,7 +58,7 @@
     "allGames": "Tous les jeux",
     "heroSentence": {
       "mobileLegends": "Boosts de rang, diamants et comptes pour <game>{{game}}</game>.",
-      "dota2": "Boosts de MMR et comptes pour <game>{{game}}</game>.",
+      "dota2": "<game>{{game}}</game> : boost de médaille.",
       "leagueOfLegends": "Boosts de rang et comptes pour <game>{{game}}</game>.",
       "valorant": "Boosts de rang et comptes pour <game>{{game}}</game>.",
       "wildRift": "Boosts de rang et comptes pour <game>{{game}}</game>.",
@@ -114,6 +114,15 @@
     "currentRR": "RR actuels",
     "rrNotSet": "Non défini",
     "boostType": "Type de boost"
+  },
+  "dotaTool": {
+    "currentStars": "Étoiles actuelles ({{min}}–{{max}})",
+    "goalStars": "Étoiles visées ({{min}}–{{max}})",
+    "currentUnits": "{{unit}} actuels ({{min}}–{{max}})",
+    "goalUnits": "{{unit}} visés ({{min}}–{{max}})",
+    "addGoalStars": "Indiquez vos étoiles visées",
+    "stars": "Étoiles",
+    "position": "Position"
   },
   "prices": {
     "title": "Prix {{game}}"

@@ -312,7 +312,17 @@ it("shows no thumbnail in the Games menu while a game's art is not approved (#37
 });
 
 it("shows a licensed game thumbnail in the Games menu as its 64 × 64 square, and never catalog art (asset 3, card #370)", () => {
-  const ui = show("/", [mlbb, { ...dota, live: true, art: true }]);
+  // League of Legends has no kit files yet (Dota 2 and VALORANT have).
+  const ui = show("/", [
+    mlbb,
+    {
+      ...dota,
+      slug: "league-of-legends",
+      name: "League of Legends",
+      live: true,
+      art: true,
+    },
+  ]);
   const menu = ui.container.querySelector("#games-menu") as HTMLElement;
   const thumbs = [...menu.querySelectorAll(".nav-game-thumb img")];
   expect(thumbs[0]).toHaveAttribute(
@@ -324,7 +334,7 @@ it("shows a licensed game thumbnail in the Games menu as its 64 × 64 square, an
   // A live game without an approved thumbnail shows its name alone.
   expect(thumbs).toHaveLength(1);
   const row = within(menu)
-    .getByRole("link", { name: "Dota 2", hidden: true })
+    .getByRole("link", { name: "League of Legends", hidden: true })
     .closest("li") as HTMLElement;
   expect(row.querySelector("img, .nav-game-thumb")).toBeNull();
   expect(menu.innerHTML).not.toMatch(/catalog-assets/);

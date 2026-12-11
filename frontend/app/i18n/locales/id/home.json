@@ -58,7 +58,7 @@
     "allGames": "Semua game",
     "heroSentence": {
       "mobileLegends": "Boost rank, diamond, dan akun untuk <game>{{game}}</game>.",
-      "dota2": "Boost MMR dan akun untuk <game>{{game}}</game>.",
+      "dota2": "Boost medali untuk <game>{{game}}</game>.",
       "leagueOfLegends": "Boost rank dan akun untuk <game>{{game}}</game>.",
       "valorant": "Boost rank dan akun untuk <game>{{game}}</game>.",
       "wildRift": "Boost rank dan akun untuk <game>{{game}}</game>.",
@@ -112,6 +112,15 @@
     "currentRR": "RR saat ini",
     "rrNotSet": "Belum diatur",
     "boostType": "Jenis boost"
+  },
+  "dotaTool": {
+    "currentStars": "Bintang saat ini ({{min}}–{{max}})",
+    "goalStars": "Bintang tujuan ({{min}}–{{max}})",
+    "currentUnits": "{{unit}} saat ini ({{min}}–{{max}})",
+    "goalUnits": "{{unit}} target ({{min}}–{{max}})",
+    "addGoalStars": "Tambahkan bintang target Anda",
+    "stars": "Bintang",
+    "position": "Posisi"
   },
   "prices": {
     "title": "Harga {{game}}"

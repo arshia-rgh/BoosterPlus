@@ -196,7 +196,7 @@ describe("Rank Ladder (BT-03)", () => {
       container.querySelector(".rank-ladder-emblem[data-invalid]"),
     ).not.toBeNull();
     expect(message()).toHaveTextContent(
-      "Your goal must be above Mythical Glory",
+      "Your goal must be above \u2068Mythical Glory\u2069",
     );
     fireEvent.click(
       screen.getByRole("button", { name: "Set goal to Mythical Immortal" }),
@@ -232,7 +232,9 @@ describe("Rank Ladder (BT-03)", () => {
         }}
       />,
     );
-    expect(message()).toHaveTextContent("Your goal must be above Epic V");
+    expect(message()).toHaveTextContent(
+      "Your goal must be above \u2068Epic V\u2069",
+    );
     expect(screen.getAllByText(/must be above/)).toHaveLength(1);
   });
   it("draws a same-family climb as one emblem with division ticks (PR-2, D14)", () => {
@@ -487,7 +489,10 @@ describe("Goal step checks (R-042, R-044, PR-3)", () => {
         to_units: "0",
       }),
     ).toEqual([
-      { path: "to_rank", message: "Your goal must be above Mythical Glory" },
+      {
+        path: "to_rank",
+        message: "Your goal must be above \u2068Mythical Glory\u2069",
+      },
     ]);
     expect(
       climbIssues(service, config, {
@@ -731,9 +736,14 @@ describe("rank stage distance (§11.2)", () => {
     ).toBe(0);
   });
   it("falls back to the option distance for ranks without art", () => {
-    expect(stageDistance("dota-2", at("Herald", 0), at("Crusader", 3))).toBe(3);
-    expect(stageDistance("dota-2", at("Herald", 0), at("Immortal", 40))).toBe(
+    // VALORANT has no rank art yet (Dota 2 has, since card #461).
+    expect(stageDistance("valorant", at("Herald", 0), at("Crusader", 3))).toBe(
+      3,
+    );
+    expect(stageDistance("valorant", at("Herald", 0), at("Immortal", 40))).toBe(
       10,
     );
+    // With art, Dota 2 counts medals: Herald to Crusader is two.
+    expect(stageDistance("dota-2", at("Herald", 0), at("Crusader", 3))).toBe(2);
   });
 });

@@ -22,11 +22,11 @@ it("shows only kit thumbnails whose art is approved (#374), 160 at 1× and 320 a
   // The approval flag is off: the files stay in the build, nothing shows.
   expect(gameThumbnail("mobile-legends", false)).toBeUndefined();
   expect(gameThumbnail("mobile-legends", undefined)).toBeUndefined();
-  // Approved but no kit files: nothing to show.
   expect(gameThumbnail("valorant", true)?.src).toBe(
     "/artwork/game-thumbs/valorant-thumb-160x90.webp",
   );
-  for (const slug of ["dota-2", "constructor", "__proto__"])
+  // Approved but no kit files: nothing to show.
+  for (const slug of ["league-of-legends", "constructor", "__proto__"])
     expect(gameThumbnail(slug, true)).toBeUndefined();
   // The files are in public, unchanged sizes from the handover.
   for (const [file, limit] of [
@@ -54,7 +54,7 @@ it("draws a decorative 160 × 90 thumbnail and leaves the name alone if it fails
   if (!image) throw new Error("Missing thumbnail");
   fireEvent.error(image);
   expect(container).toBeEmptyDOMElement();
-  const other = render(<GameThumbnail slug="dota-2" approved />);
+  const other = render(<GameThumbnail slug="league-of-legends" approved />);
   expect(other.container).toBeEmptyDOMElement();
 });
 

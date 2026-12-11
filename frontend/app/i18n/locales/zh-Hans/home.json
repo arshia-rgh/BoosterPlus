@@ -58,7 +58,7 @@
     "allGames": "全部游戏",
     "heroSentence": {
       "mobileLegends": "<game>{{game}}</game> 排位代练、钻石和账号。",
-      "dota2": "<game>{{game}}</game> MMR 代练和账号。",
+      "dota2": "<game>{{game}}</game> 勋章代练。",
       "leagueOfLegends": "<game>{{game}}</game> 排位代练和账号。",
       "valorant": "<game>{{game}}</game> 排位代练和账号。",
       "wildRift": "<game>{{game}}</game> 排位代练和账号。",
@@ -112,6 +112,15 @@
     "currentRR": "当前 RR",
     "rrNotSet": "未设置",
     "boostType": "代练类型"
+  },
+  "dotaTool": {
+    "currentStars": "当前星数（{{min}}–{{max}}）",
+    "goalStars": "目标星数（{{min}}–{{max}}）",
+    "currentUnits": "当前{{unit}}（{{min}}–{{max}}）",
+    "goalUnits": "目标{{unit}}（{{min}}–{{max}}）",
+    "addGoalStars": "添加你的目标星数",
+    "stars": "星数",
+    "position": "位置"
   },
   "prices": {
     "title": "{{game}} 价格"

@@ -1,0 +1,413 @@
+/* Dota 2's medal board (card #461, FINAL-r2 §2.2), loaded with its tool.
+   Below 1024 it follows the h1 in one column; from 1024 the whole tool
+   stands beside the h1 in columns 8-12 and the 4:5 picture sits under the
+   state line in columns 1-3. The switch, the message line and the hidden
+   switch inputs are the Rank Ladder's own (rank-ladder.css). */
+
+/* The full layer order, first: this sheet can load before the root sheet
+   declares it (a hoisted link or a dev style tag), and a lone
+   `@layer features` seen first would sink below `legacy` page-wide. */
+@layer reset, tokens, base, legacy, primitives, patterns, features, overrides;
+@layer features {
+  .dota-tool,
+  .dota-region {
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+  /* The ladder hides its switch on phones (it has its own phone rows);
+     the board has none, so Now / Goal stays at every width. */
+  .dota-tool .rank-ladder-mode {
+    display: inline-flex;
+  }
+  .dota-tool legend:not(.sr-only, .visually-hidden) {
+    margin-block-end: var(--space-1);
+    padding: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+
+  /* The board: square tiles, four across, never fewer medals. */
+  .dota-board {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-2);
+    max-inline-size: 32rem;
+  }
+  /* Until the medal art is approved (O6) a tile is its name alone, once;
+     with art, the emblem over the name. */
+  .dota-tile {
+    --emblem-size: 72%;
+    position: relative;
+    display: grid;
+    place-items: center;
+    gap: var(--space-1);
+    aspect-ratio: 1;
+    padding: var(--space-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--surface-1);
+    cursor: pointer;
+    transition: border-color var(--dur-fast) var(--ease-out);
+  }
+  /* The Now and Goal marks get their own band: no words on the medal. The
+     tile grows by the band rather than shrinking the medal. */
+  .dota-tile[data-art] {
+    grid-template-rows: 1fr auto;
+    aspect-ratio: auto;
+    padding-block-start: calc(var(--space-1) + var(--fs-micro) * 1.25);
+  }
+  .dota-tile .rank-goal-emblem {
+    block-size: auto;
+    aspect-ratio: 1;
+  }
+  .dota-tile-name {
+    max-inline-size: 100%;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    line-height: 1.2;
+    text-align: center;
+    overflow-wrap: normal;
+  }
+  .dota-tile-mark {
+    position: absolute;
+    inset-block-start: var(--space-1);
+    inset-inline-start: var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--fs-micro);
+    font-weight: 500;
+    line-height: 1.2;
+  }
+  /* §6.11 marks: Now in a neutral ring, Goal in a 2 px jade ring, an
+     invalid goal amber and hatched. */
+  .dota-tile[data-now] {
+    border-color: var(--line-control);
+    box-shadow: inset 0 0 0 1px var(--line-control);
+  }
+  .dota-tile[data-goal] {
+    border-color: var(--action);
+    box-shadow: inset 0 0 0 1px var(--action);
+  }
+  .dota-tile[data-goal] .dota-tile-mark {
+    color: var(--action);
+  }
+  /* The shared tile's "Now" label, while Now is edited, stays neutral. */
+  .dota-tile .dota-tile-mark[data-now] {
+    color: var(--text-muted);
+  }
+  /* A climb within one medal (§6.11): both rings, Now's neutral one
+     outside the jade, and one label. */
+  :where(.dota-tile)[data-now][data-goal]:not([data-invalid]) {
+    border-color: var(--line-control);
+    box-shadow:
+      inset 0 0 0 1px var(--surface-1),
+      inset 0 0 0 3px var(--action);
+  }
+  .dota-tile[data-invalid] {
+    border-color: var(--warning);
+    box-shadow: inset 0 0 0 1px var(--warning);
+    background: repeating-linear-gradient(
+      45deg,
+      var(--warning-bg) 0 4px,
+      var(--surface-1) 4px 10px
+    );
+  }
+  /* Now's own medal kept as an invalid goal: Now's ring outside the amber. */
+  :where(.dota-tile)[data-now][data-invalid] {
+    border-color: var(--line-control);
+    box-shadow:
+      inset 0 0 0 1px var(--surface-1),
+      inset 0 0 0 3px var(--warning);
+  }
+  :where(.dota-tile)[data-invalid] .dota-tile-mark:not([data-now]) {
+    color: var(--warning);
+  }
+  :where(.dota-tile:has(> input:checked)) .dota-tile-name {
+    color: var(--text);
+  }
+  .dota-tile:has(> input:focus-visible),
+  :is(.dota-pip, .dota-chip):has(> input:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  /* A medal below Now is no goal (R-052). Set from data, never from
+     :disabled, so a greyed board is dimmed once, by its region. A goal
+     kept below Now stays full strength: its amber mark is the message. */
+  .dota-tile[data-blocked]:not([data-goal]) {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  @media (hover: hover) {
+    .dota-tile:not([data-blocked], [data-now], [data-goal]):hover {
+      border-color: var(--line-control);
+    }
+  }
+
+  /* The chosen medal's stars: 44 px pips, filled up to the count. */
+  .dota-pips-row,
+  .dota-chips-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  /* 44 px hit areas around 16 px marks: the first mark starts on the
+     edge the legend and the board share. */
+  .dota-pips-row {
+    gap: 0;
+    margin-inline-start: calc((var(--space-4) - 44px) / 2);
+  }
+  .dota-pip {
+    display: grid;
+    place-items: center;
+    inline-size: 44px;
+    block-size: 44px;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+  }
+  .dota-pip-mark {
+    position: relative;
+    inline-size: var(--space-4);
+    block-size: var(--space-4);
+    border: 2px solid var(--line-control);
+    border-radius: var(--radius-pill);
+  }
+  /* The fill is a disc, so a chosen star can light in (the count-in). */
+  .dota-pip-mark::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border-radius: inherit;
+    background: var(--action);
+    scale: 0;
+    opacity: 0;
+  }
+  .dota-pip[data-filled] .dota-pip-mark {
+    border-color: var(--action);
+  }
+  :where(.dota-pip)[data-filled] .dota-pip-mark::before {
+    scale: 1;
+    opacity: 1;
+  }
+  /* On Now's own medal, goal stars at or below Now's are no climb. A kept
+     invalid goal's filled stars stay at full strength: they are its mark. */
+  :where(.dota-pip):not([data-filled]):has(> input:disabled) {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .dota-pip[data-none] .dota-pip-mark {
+    border-style: dashed;
+  }
+  :where(.dota-pip)[data-none][data-chosen] .dota-pip-mark {
+    border-color: var(--action);
+  }
+  /* An invalid goal's stars are no accepted choice: amber, as its tile. */
+  :where(.dota-pips[data-tone="problem"])
+    .dota-pip[data-filled]
+    .dota-pip-mark {
+    border-color: var(--warning);
+  }
+  :where(.dota-pips[data-tone="problem"]) .dota-pip-mark::before {
+    background: var(--warning);
+  }
+  .dota-chip {
+    display: inline-grid;
+    place-items: center;
+    min-block-size: 44px;
+    min-inline-size: 4rem;
+    padding-inline: var(--space-4);
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-pill);
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .dota-chip:has(> input:checked) {
+    border-color: var(--action);
+    box-shadow: inset 0 0 0 1px var(--action);
+    color: var(--text);
+  }
+  .dota-recap {
+    min-block-size: 44px;
+  }
+
+  @media (width < 768px) {
+    /* The switch shows on phones too: tighter rows keep the primary on
+       the first screen at 390 × 844. */
+    .dota-tool,
+    .dota-region {
+      gap: var(--space-3);
+    }
+    .dota-tile {
+      padding: var(--space-1);
+    }
+    .dota-tile-mark {
+      inset-inline-start: var(--space-1);
+    }
+    .dota-tile[data-art] .dota-tile-name {
+      font-size: var(--fs-micro);
+    }
+    /* With the marks' band, a smaller medal keeps the primary on the
+       first screen at 390 × 844. */
+    .dota-tile[data-art] {
+      --emblem-size: 64%;
+    }
+  }
+  @media (forced-colors: active) {
+    /* No hatch or amber here: a dashed ring tells the invalid goal apart. */
+    .dota-tile[data-invalid] {
+      border-style: dashed;
+    }
+    .dota-tile[data-goal],
+    .dota-tile[data-invalid],
+    :where(.dota-tile)[data-now][data-goal]:not([data-invalid]),
+    :where(.dota-tile)[data-now][data-invalid],
+    .dota-pip[data-filled] .dota-pip-mark,
+    .dota-chip:has(> input:checked) {
+      border-color: Highlight;
+    }
+    .dota-pip-mark::before {
+      background: Highlight;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    /* The board runs to the column's end edge, as the rows around it. */
+    .dota-board {
+      max-inline-size: none;
+    }
+    .dota-tool {
+      grid-column: 8 / -1;
+      grid-row: 1 / -1;
+    }
+    /* stylelint-disable-next-line selector-max-specificity -- outranks home.css's per-shape aperture rule (0,3,0) whatever the sheet order. */
+    .home-tool:has(> .dota-tool) > .home-aperture[data-shape] {
+      /* Columns 1-3 (about 310 × 388): at 1-4 the picture passes the fold
+         at 1440 × 900 (FINAL-r2 §2.2, the second step). */
+      grid-column: 1 / span 3;
+      grid-row: auto;
+      justify-self: stretch;
+      inline-size: 100%;
+    }
+  }
+
+  /* "The Ascent" (#461 motion, owner 11 December 2026): the 4:5 picture is
+     the view from your rank. At rest it shows the foot of the climb; the
+     highest chosen medal raises it (Herald 0 … Immortal 7, by tile order:
+     the eight medals in order), and a resting
+     pointer previews a medal's height. Still under reduced motion. */
+  :where(.home-tool:has(> .dota-tool)) > .home-aperture img {
+    scale: 1.16;
+    translate: 0 -7%;
+  }
+  :where(.home-tool):has(
+    :where(.dota-tile):nth-child(2):is([data-now], [data-goal])
+  ) {
+    --lift: 1;
+  }
+  :where(.home-tool):has(
+    :where(.dota-tile):nth-child(3):is([data-now], [data-goal])
+  ) {
+    --lift: 2;
+  }
+  :where(.home-tool):has(
+    :where(.dota-tile):nth-child(4):is([data-now], [data-goal])
+  ) {
+    --lift: 3;
+  }
+  :where(.home-tool):has(
+    :where(.dota-tile):nth-child(5):is([data-now], [data-goal])
+  ) {
+    --lift: 4;
+  }
+  :where(.home-tool):has(
+    :where(.dota-tile):nth-child(6):is([data-now], [data-goal])
+  ) {
+    --lift: 5;
+  }
+  :where(.home-tool):has(
+    :where(.dota-tile):nth-child(7):is([data-now], [data-goal])
+  ) {
+    --lift: 6;
+  }
+  :where(.home-tool):has(
+    :where(.dota-tile):nth-child(8):is([data-now], [data-goal])
+  ) {
+    --lift: 7;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    /* Only a choosable tile: blocked and greyed tiles have disabled inputs. */
+    :where(.home-tool):has(:where(.dota-tile):nth-child(1):hover > :enabled) {
+      --lift: 0;
+    }
+    :where(.home-tool):has(:where(.dota-tile):nth-child(2):hover > :enabled) {
+      --lift: 1;
+    }
+    :where(.home-tool):has(:where(.dota-tile):nth-child(3):hover > :enabled) {
+      --lift: 2;
+    }
+    :where(.home-tool):has(:where(.dota-tile):nth-child(4):hover > :enabled) {
+      --lift: 3;
+    }
+    :where(.home-tool):has(:where(.dota-tile):nth-child(5):hover > :enabled) {
+      --lift: 4;
+    }
+    :where(.home-tool):has(:where(.dota-tile):nth-child(6):hover > :enabled) {
+      --lift: 5;
+    }
+    :where(.home-tool):has(:where(.dota-tile):nth-child(7):hover > :enabled) {
+      --lift: 6;
+    }
+    :where(.home-tool):has(:where(.dota-tile):nth-child(8):hover > :enabled) {
+      --lift: 7;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :where(html:not([data-motion="reduce"]))
+      :where(.home-tool:has(> .dota-tool))
+      > .home-aperture
+      img {
+      translate: 0 calc((var(--lift, 0) - 3.5) * 2%);
+      transition: translate var(--dur-fill) var(--ease-out);
+    }
+    /* A pointer crossing the board to the primary does not swing it. A
+       fine pointer only: a tap's sticky hover keeps the choice's timing. */
+    @media (hover: hover) and (pointer: fine) {
+      :where(html:not([data-motion="reduce"]))
+        :where(.home-tool):has(:where(.dota-tile):hover > :enabled)
+        > :where(.home-aperture)
+        img {
+        transition-duration: var(--dur-value);
+        transition-delay: 80ms;
+      }
+    }
+    /* Chosen stars light in order from the start edge; they clear at once.
+       A "none" pip (a range from 0) never fills and is not counted. */
+    :where(html:not([data-motion="reduce"]))
+      :where(.dota-pip)[data-filled]
+      :where(.dota-pip-mark)::before {
+      transition:
+        scale var(--dur-value) var(--ease-out),
+        opacity var(--dur-fast) var(--ease-out);
+    }
+    :where(html:not([data-motion="reduce"]))
+      :where(.dota-pip[data-filled]):nth-child(2 of :not([data-none]))
+      :where(.dota-pip-mark)::before {
+      transition-delay: 40ms;
+    }
+    :where(html:not([data-motion="reduce"]))
+      :where(.dota-pip[data-filled]):nth-child(3 of :not([data-none]))
+      :where(.dota-pip-mark)::before {
+      transition-delay: 80ms;
+    }
+    :where(html:not([data-motion="reduce"]))
+      :where(.dota-pip[data-filled]):nth-child(4 of :not([data-none]))
+      :where(.dota-pip-mark)::before {
+      transition-delay: 120ms;
+    }
+    :where(html:not([data-motion="reduce"]))
+      :where(.dota-pip[data-filled]):nth-child(n + 5 of :not([data-none]))
+      :where(.dota-pip-mark)::before {
+      transition-delay: 160ms;
+    }
+  }
+}

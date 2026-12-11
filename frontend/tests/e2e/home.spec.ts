@@ -881,3 +881,52 @@ test("homepage footer navigation stays usable when pictures fail", async ({
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/how-it-works$/);
 });
+
+test("the selected tool's sheets follow the root sheet in the first HTML (card #461)", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const game = await leadGame(page);
+  const html = await (await page.request.get(`/?game=${game.slug}`)).text();
+  const sheets = [
+    ...html.matchAll(/<link[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g),
+  ].map((match) => ({
+    href: (match[1] ?? "").replace(/#.*$/, ""),
+    at: match.index,
+  }));
+  const root = sheets.find((sheet) =>
+    /^\/assets\/root-[\w-]+\.css$/.test(sheet.href),
+  );
+  expect(root?.at).toBeLessThan(html.indexOf("</head>"));
+  // A tool's sheets are linked in place, after every sheet of the root, so
+  // its `@layer features` never comes first; none repeats a head sheet.
+  const tool = sheets.filter((sheet) => sheet.at > html.indexOf("<main"));
+  if (/rel="modulepreload" href="\/assets\/tool-/.test(html))
+    expect(tool.length).toBeGreaterThan(0);
+  for (const sheet of tool)
+    expect(sheet.at).toBeGreaterThan(html.indexOf("</head>"));
+  expect(new Set(sheets.map((sheet) => sheet.href)).size).toBe(sheets.length);
+  // After hydration Vite keeps its own head copy of each, so a later page
+  // that needs one (a dialog, the order form) still has it once the home
+  // page and its in-place links are gone.
+  await page.goto(`/?game=${game.slug}`);
+  await page.waitForLoadState("networkidle");
+  const missing = await page.evaluate(() => {
+    const path = (link: HTMLLinkElement) => new URL(link.href).pathname;
+    const head = new Set(
+      [
+        ...document.head.querySelectorAll<HTMLLinkElement>(
+          "link[rel=stylesheet]",
+        ),
+      ].map(path),
+    );
+    return [
+      ...document.querySelectorAll<HTMLLinkElement>(
+        "main link[rel=stylesheet]",
+      ),
+    ]
+      .map(path)
+      .filter((sheet) => !head.has(sheet));
+  });
+  expect(missing).toEqual([]);
+});

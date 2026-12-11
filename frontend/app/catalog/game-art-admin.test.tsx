@@ -105,7 +105,7 @@ it("moves focus to the error, not the button, when approval fails (#374)", async
 });
 
 it("keeps approval shut for a game whose files have not shipped (#374)", async () => {
-  mount(draft("dota-2", false));
+  mount(draft("league-of-legends", false));
   const approve = await screen.findByRole("button", { name: "Approve art" });
   expect(approve).toBeDisabled();
   expect(approve).toHaveAccessibleDescription(

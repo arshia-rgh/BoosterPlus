@@ -29,9 +29,9 @@ not shown on these surfaces.
 
 | Item | Rule |
 |---|---|
-| Landscape master | Committed under `docs/brand/playora/game-art/<slug>/`. The thumbnail and the hub banner are cut from it, so it is at least 1920 × 823 with a banner, or 320 × 180 with a thumbnail only. No export is ever upscaled. |
+| Landscape master | Committed under `docs/brand/playora/game-art/<slug>/`. The thumbnail and the hub banner are cut from it, so it is at least 1920 × 823 with a banner, or 320 × 180 with a thumbnail only. No export is ever upscaled. One exception: Dota 2's master, upscaled once with Krea from Valve's 1600 × 947 original (owner, 11 December 2026: "Approve all three as recommended", card #461); it covers that image only. |
 | Portal master | Only when the homepage picture's shape cannot be cut from the landscape master (a tall 4:5 or 9:16 picture). Its own file, at least 960 wide at the portal ratio (`portal` in its `game-art-masters.json` entry). |
-| Source | Per master. Publisher games: the publisher's press kit page only (Mobile Legends, card #476: Moonton's official hero Wallpaper gallery, which the owner's card named; Moonton publishes no press kit there). Generated art is never used for a publisher's game; a generator and job are recorded only for PLAYORA's own art. |
+| Source | Per master. Publisher games: the publisher's press kit page only (Mobile Legends, card #476: Moonton's official hero Wallpaper gallery, which the owner's card named; Moonton publishes no press kit there. Dota 2, card #461: Valve's "bladeform legacy" background on Valve's CDN, which the owner chose; Valve publishes no press kit). Generated art is never used for a publisher's game; a generator and job are recorded only for PLAYORA's own art. |
 | Licence | Per master: the owner's recorded decision for this use, with its date and words. |
 | Focal point | Per master: `x`, `y` in percent, the subject's centre, kept inside every crop cut from it. |
 | Grade | `o7` for publisher art (below). `asset-3` was Mobile Legends' generated picture until card #476; no record uses it now. |
@@ -136,8 +136,9 @@ so and the card adjusts the export.
 | Game | Rank images | Hero master art |
 |---|---|---|
 | Mobile Legends | O6 | Official Moonton Miya wallpaper (owner, 8 December 2026, card #476: "i want replaced both"); replaced asset 3, approved 19 November 2026 |
+| Dota 2 | O6. Valve's medals from the Dota 2 wiki on Fandom, a third-party host of Valve's art (owner, 11 December 2026, card #461) | Valve's Juggernaut "bladeform legacy" background, upscaled once (owner, 11 December 2026: "Approve all three as recommended", card #461); rights per decision 2 on #375 |
 | VALORANT | O6; Riot's rank chart on Riot Support, one badge per tier (owner, 11 December 2026, card #463: "Approve all three as recommended") | The official Jett master, chosen as the main image for the header and the hub (same decision; licence: Decision 2 on #375) |
-| Dota 2, LoL, Wild Rift, WoW | O6 (owner, 8 December 2026: "you can use the each game rank image and use it it is ok, exactly like we did for mlbb"; #456 decisions comment) | Decision 2 on #375 (owner, 8 December 2026, comment 7495588796): the owner holds rights or press-kit permission for these games' art, and each picture is still approved through this kit. The masters are still to be supplied (O8). |
+| LoL, Wild Rift, WoW | O6 (owner, 8 December 2026: "you can use the each game rank image and use it it is ok, exactly like we did for mlbb"; #456 decisions comment) | Decision 2 on #375 (owner, 8 December 2026, comment 7495588796): the owner holds rights or press-kit permission for these games' art, and each picture is still approved through this kit. The masters are still to be supplied (O8). |
 
 The licence lets PLAYORA use the art; it does not approve a file. Each game
 stays at `art_approved = false` until its master is supplied, its files pass

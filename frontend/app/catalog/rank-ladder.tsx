@@ -67,13 +67,14 @@ export function starRange(option: Option | undefined) {
 
 const english = createTranslator("en", undefined, "catalog");
 
-function starWords(
+export function starWords(
   stars: number | undefined,
   unit: string,
   t: Translator = english,
+  format: (count: number) => string = String,
 ) {
   if (stars === undefined) return "";
-  if (unit !== "stars") return `, ${String(stars)} ${unit}`;
+  if (unit !== "stars") return `, ${format(stars)} ${unit}`;
   return t("catalog:rankGoalFields.starSuffix", {
     defaultValue: ", {{count}} stars",
     defaultValue_one: ", {{count}} star",
@@ -138,10 +139,13 @@ export function ladderCheck(
           ? goal.stars <= current.stars
           : goal.stars <= (range?.low ?? 0))));
   if (below) {
+    // The staff rank name is bidi-isolated, so the star words around it
+    // keep their order in a right-to-left line.
+    const rank = `\u2068${fromOption.label}\u2069`;
     const above =
       same && current.stars !== undefined
-        ? `${fromOption.label}${starWords(current.stars, unit, t)}`
-        : fromOption.label;
+        ? `${rank}${starWords(current.stars, unit, t)}`
+        : rank;
     return {
       state: "invalid",
       message: t("catalog:rankLadder.goalMustBeAbove", {
