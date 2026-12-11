@@ -427,6 +427,38 @@ test("World of Warcraft's homepage cards show and fetch no rank icon", async ({
   expect(fetched).toEqual([]);
 });
 
+// Card #463: VALORANT's greyed tool with its full stage, the longest names in
+// the fixture. On a phone the decorative readout sits under the primary. The
+// whole primary, not only its top, is on the first screen.
+for (const lang of ["en", "ar"] as const)
+  for (const state of ["accounts", "closed"] as const)
+    test(`VALORANT's whole primary is on the first screen (${lang}, ${state})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto(`${origin}/?lang=${lang}&game=valorant&state=${state}`);
+      const action = page.locator(".home-val .home-hero-actions .btn");
+      await expect(action).toHaveCount(1);
+      await expect(page.locator(".home-val-modes input")).toHaveCount(2);
+      if (lang === "en")
+        await expect(action).toHaveText(
+          state === "accounts" ? "Browse accounts" : "Build this boost",
+        );
+      for (const [width, height] of sizes) {
+        await page.setViewportSize({ width, height });
+        const bottom = await action.evaluate(
+          (element) => element.getBoundingClientRect().bottom + scrollY,
+        );
+        expect(
+          bottom,
+          `${String(width)} × ${String(height)}`,
+        ).toBeLessThanOrEqual(height);
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBeLessThanOrEqual(width);
+      }
+    });
+
 // Card #461: Dota 2's medal board. From 1024 the whole tool stands beside
 // the h1 (columns 8-12, its top on the h1's) and the 4:5 picture sits under
 // it in columns 1-3; Arabic mirrors the places, never the picture. The

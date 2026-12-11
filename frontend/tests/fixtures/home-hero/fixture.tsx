@@ -3,6 +3,8 @@ import "../../../app/ui/tokens.css";
 // Test-only fixture (card #480): the real homepage hero for Mobile Legends,
 // live or greyed, in English or Arabic, under a box the header's height.
 // No network, no account data. ?lang=ar&state=live|shop|closed
+// Card #463: ?game=valorant&state=accounts|closed is VALORANT's greyed tool
+// with its full stage (two radio cards, ranks, RR, region).
 // Card #461: ?game=dota-2&state=live|names|blank, the medal board on a
 // fixture catalog (blank: nothing published), in any ?lang.
 // Card #462: &game=league-of-legends for League of Legends' ranked column.
@@ -11,6 +13,8 @@ import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import {
   configurationSchema,
+  emptyField,
+  type Field,
   type Listing,
   type Release,
 } from "../../../app/catalog/model";
@@ -38,6 +42,7 @@ const query = new URLSearchParams(location.search);
 const locale = (query.get("lang") ?? "en") as Locale;
 const arabic = locale === "ar";
 const state = query.get("state") ?? "live";
+const valorant = query.get("game") === "valorant";
 const dota = query.get("game") === "dota-2";
 const league = query.get("game") === "league-of-legends";
 const wow = query.get("game") === "world-of-warcraft";
@@ -86,6 +91,72 @@ const selected = game(
       ? ["paused", "active", "active", "active"]
       : ["paused", "off", "off", "off"],
 );
+const field = (key: string, type: string, extra: Partial<Field>) =>
+  ({
+    ...emptyField(key),
+    label: key,
+    type,
+    stage: "estimate",
+    ...extra,
+  }) as Field;
+const tiers = ["Iron", "Bronze", "Silver", "Gold", "Platinum", "Diamond"];
+const ranks = {
+  key: "ranks",
+  label: "Ranks",
+  kind: "rank",
+  options: [
+    ...[...tiers, "Ascendant", "Immortal"].flatMap((tier) =>
+      [1, 2, 3].map((division) => ({
+        key: `${tier}${String(division)}`,
+        label: `${tier} ${String(division)}`,
+        units: 100,
+      })),
+    ),
+    { key: "Radiant", label: "Radiant", units: 0 },
+  ],
+};
+const regions = {
+  key: "regions",
+  label: "Regions",
+  kind: "select",
+  options: ["Europe", "North America"].map((label) => ({
+    key: label,
+    label,
+    units: 0,
+  })),
+};
+const valorantView = {
+  slug: "valorant",
+  config: { references: [ranks, regions] as never },
+  services: (
+    [
+      ["rank_boost", "Rank boost"],
+      ["duo_boost", "Duo rank boost (play with a booster)"],
+    ] as const
+  ).map(([key, name]) => ({
+    key,
+    name,
+    description: "",
+    evaluator: "pricing-v1",
+    fields: [
+      field("from_rank", "rank", { reference: "ranks" }),
+      field("from_units", "integer", { unit: "RR", min: "0", max: "100" }),
+      field("to_rank", "rank", { reference: "ranks" }),
+      field("Region", "select", { reference: "regions" }),
+    ],
+    rules: [
+      {
+        key: "climb",
+        kind: "progression" as const,
+        message: "",
+        from: "from_rank",
+        to: "to_rank",
+        from_units: "from_units",
+        to_units: "",
+      },
+    ],
+  })),
+};
 const wowRelease = {
   id: "release-2",
   slug: "world-of-warcraft",
@@ -115,7 +186,15 @@ const catalog = {
             ? ["paused", "off", "active", "off"]
             : ["paused", "off", "off", "off"],
     ),
-    game("valorant", "VALORANT", ["off", "off", "off", "off"]),
+    game(
+      "valorant",
+      "VALORANT",
+      valorant && state === "accounts"
+        ? ["paused", "off", "active", "off"]
+        : valorant
+          ? ["paused", "off", "off", "off"]
+          : ["off", "off", "off", "off"],
+    ),
   ],
 } as Listing;
 const data = dota
@@ -130,17 +209,19 @@ const data = dota
       ...defaultHome,
       catalog,
       heroClimb:
-        state === "live" && !league && !wow
+        state === "live" && !league && !wow && !valorant
           ? (heroClimbFor(release) ?? null)
           : null,
-      toolView: wow
-        ? toolViewFor(wowRelease)
-        : state === "live" && !league
-          ? null
-          : toolViewFor(release),
+      toolView: valorant
+        ? valorantView
+        : wow
+          ? toolViewFor(wowRelease)
+          : state === "live" && !league
+            ? null
+            : toolViewFor(release),
       // As the loader's ?game=: a paused game is not the lead.
       homeGame: {
-        slug: wow ? "world-of-warcraft" : release.slug,
+        slug: valorant ? "valorant" : wow ? "world-of-warcraft" : release.slug,
         services: [],
       },
     };

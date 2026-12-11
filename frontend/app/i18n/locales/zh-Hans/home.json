@@ -119,7 +119,10 @@
       "question": "您想代练什么内容？",
       "recap": "您的代练",
       "recapPart": "<label>{{label}}</label>：<value>{{value}}</value>"
-    }
+    },
+    "currentRR": "当前 RR",
+    "rrNotSet": "未设置",
+    "boostType": "代练类型"
   },
   "dotaTool": {
     "currentStars": "当前星数（{{min}}–{{max}}）",

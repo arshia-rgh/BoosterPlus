@@ -121,7 +121,10 @@
       "question": "Que voulez-vous faire ?",
       "recap": "Votre boost",
       "recapPart": "<label>{{label}}</label> : <value>{{value}}</value>"
-    }
+    },
+    "currentRR": "RR actuels",
+    "rrNotSet": "Non défini",
+    "boostType": "Type de boost"
   },
   "dotaTool": {
     "currentStars": "Étoiles actuelles ({{min}}–{{max}})",

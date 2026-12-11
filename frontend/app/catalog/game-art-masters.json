@@ -50,5 +50,18 @@
         "y": 25
       }
     }
+  },
+  "valorant": {
+    "master": {
+      "file": "docs/brand/playora/game-art/valorant/jett-5120x1772.png",
+      "width": 5120,
+      "height": 1772,
+      "source": "Riot Games, official Jett artwork from Riot's VALORANT content CDN, file https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data/74075835ddc4e8457fb30f7fe560d2aff6d51702-5120x1772.png, unchanged from the copy recorded in docs/redesign/design/assets/game-art-manifest.json (sha256 122b618d5a6ab127ce700600a319b15b92db539efb2cee24233c252d3d3a116c); chosen as VALORANT's main image (card #463)",
+      "licence": "Owner, 8 December 2026, decision 2 on #375 (comment 7495588796): the owner holds rights or press-kit permission for these games' art; owner, 11 December 2026 (card #463): \"Approve all three as recommended\" (main image A, this Jett master)",
+      "focal": {
+        "x": 54,
+        "y": 27
+      }
+    }
   }
 }

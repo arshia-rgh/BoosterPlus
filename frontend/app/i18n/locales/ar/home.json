@@ -124,7 +124,10 @@
       "question": "ما النشاط الذي تريد أن ننجزه لك؟",
       "recap": "طلبك",
       "recapPart": "<label>{{label}}</label>: <value>{{value}}</value>"
-    }
+    },
+    "currentRR": "RR الحالية",
+    "rrNotSet": "غير محدد",
+    "boostType": "نوع رفع التصنيف"
   },
   "dotaTool": {
     "currentStars": "النجوم الحالية ({{min}}–{{max}})",

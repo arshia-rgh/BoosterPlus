@@ -119,7 +119,10 @@
       "question": "何を依頼しますか？",
       "recap": "依頼内容",
       "recapPart": "<label>{{label}}</label>：<value>{{value}}</value>"
-    }
+    },
+    "currentRR": "現在のRR",
+    "rrNotSet": "未設定",
+    "boostType": "ブーストの種類"
   },
   "dotaTool": {
     "currentStars": "現在のスター（{{min}}–{{max}}）",

@@ -119,7 +119,10 @@
       "question": "Apa yang ingin Anda jalankan?",
       "recap": "Boost Anda",
       "recapPart": "<label>{{label}}</label>: <value>{{value}}</value>"
-    }
+    },
+    "currentRR": "RR saat ini",
+    "rrNotSet": "Belum diatur",
+    "boostType": "Jenis boost"
   },
   "dotaTool": {
     "currentStars": "Bintang saat ini ({{min}}–{{max}})",

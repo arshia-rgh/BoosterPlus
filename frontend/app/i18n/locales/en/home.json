@@ -120,7 +120,10 @@
       "question": "What do you want to run?",
       "recap": "Your boost",
       "recapPart": "<label>{{label}}</label>: <value>{{value}}</value>"
-    }
+    },
+    "currentRR": "Current RR",
+    "rrNotSet": "Not set",
+    "boostType": "Boost type"
   },
   "dotaTool": {
     "currentStars": "Current stars ({{min}}–{{max}})",

@@ -122,7 +122,10 @@
       "question": "Что вы хотите пройти?",
       "recap": "Ваш буст",
       "recapPart": "<label>{{label}}</label>: <value>{{value}}</value>"
-    }
+    },
+    "currentRR": "Текущие RR",
+    "rrNotSet": "Не задано",
+    "boostType": "Тип буста"
   },
   "dotaTool": {
     "currentStars": "Текущие звёзды ({{min}}–{{max}})",
