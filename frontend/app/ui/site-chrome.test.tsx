@@ -312,10 +312,16 @@ it("shows no thumbnail in the Games menu while a game's art is not approved (#37
 });
 
 it("shows a licensed game thumbnail in the Games menu as its 64 × 64 square, and never catalog art (asset 3, card #370)", () => {
-  // VALORANT has no kit files yet (Dota 2 has, since card #461).
+  // "PUBG Mobile" has no kit files; Mobile Legends has them.
   const ui = show("/", [
     mlbb,
-    { ...dota, slug: "valorant", name: "VALORANT", live: true, art: true },
+    {
+      ...dota,
+      slug: "pubg-mobile",
+      name: "PUBG Mobile",
+      live: true,
+      art: true,
+    },
   ]);
   const menu = ui.container.querySelector("#games-menu") as HTMLElement;
   const thumbs = [...menu.querySelectorAll(".nav-game-thumb img")];
@@ -328,7 +334,7 @@ it("shows a licensed game thumbnail in the Games menu as its 64 × 64 square, an
   // A live game without an approved thumbnail shows its name alone.
   expect(thumbs).toHaveLength(1);
   const row = within(menu)
-    .getByRole("link", { name: "VALORANT", hidden: true })
+    .getByRole("link", { name: "PUBG Mobile", hidden: true })
     .closest("li") as HTMLElement;
   expect(row.querySelector("img, .nav-game-thumb")).toBeNull();
   expect(menu.innerHTML).not.toMatch(/catalog-assets/);

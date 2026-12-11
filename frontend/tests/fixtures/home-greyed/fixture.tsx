@@ -14,10 +14,15 @@ import GreyedFrame from "../../../app/home/greyed-frame";
 import { Greyed as MobileLegendsGreyed } from "../../../app/home/tools/tool-mobile-legends";
 import { Greyed as WildRiftGreyed } from "../../../app/home/tools/tool-wild-rift";
 import { wildRiftRelease } from "../wild-rift-catalog/release";
+import { Greyed as WorldOfWarcraftGreyed } from "../../../app/home/tools/tool-world-of-warcraft";
 import { Greyed as Dota2Greyed } from "../../../app/home/tools/tool-dota-2";
 import { medalView } from "../home-dota/medals";
+import { Greyed as LeagueGreyed } from "../../../app/home/tools/tool-league-of-legends";
+import { Greyed as ValorantGreyed } from "../../../app/home/tools/tool-valorant";
 import { toolViewFor } from "../../../app/home/tool-view";
+import lol from "../lol-catalog/configuration.json";
 import prepared from "../mlbb-catalog/configuration.json";
+import wowPrepared from "../wow-catalog/configuration.json";
 import { ToolField } from "../../../app/home/field-renderer";
 import { stageFor } from "../../../app/home/stage";
 import type { Game } from "../../../app/catalog/game-state";
@@ -68,6 +73,19 @@ const mlbbView = toolViewFor({
   configuration: configurationSchema.parse(prepared.configuration),
 } as Release);
 
+// Card #465: World of Warcraft's greyed board, cards and panel.
+const wow = {
+  slug: "world-of-warcraft",
+  name: "World of Warcraft",
+  paused: false,
+  capabilities: [],
+} as unknown as Game;
+const wowView = toolViewFor({
+  id: "release-wow",
+  slug: "world-of-warcraft",
+  configuration: configurationSchema.parse(wowPrepared.configuration),
+} as Release);
+
 // Card #461: Dota 2's greyed board, with published medals and without.
 const dota = {
   slug: "dota-2",
@@ -75,6 +93,21 @@ const dota = {
   paused: false,
   capabilities: [],
 } as unknown as Game;
+
+// Card #462: League of Legends' greyed ranked column, its three regions:
+// radio cards, a plain radio list, the Now/Goal switch, the column's cells,
+// the LP stepper and the disabled button.
+const lolGame = {
+  slug: "league-of-legends",
+  name: "League of Legends",
+  paused: false,
+  capabilities: [],
+} as unknown as Game;
+const lolView = toolViewFor({
+  id: "release-2",
+  slug: "league-of-legends",
+  configuration: lol,
+} as unknown as Release);
 
 function Page() {
   return (
@@ -158,6 +191,16 @@ function Page() {
           view={null}
         />
       </section>
+      <section aria-label="World of Warcraft" className="home-hero">
+        <WorldOfWarcraftGreyed
+          game={wow}
+          stage={stageFor("world-of-warcraft")}
+          climb={null}
+          describedBy="state"
+          primary={null}
+          view={wowView}
+        />
+      </section>
       {[medalView(), null].map((view) => (
         <section
           key={view ? "published" : "blank"}
@@ -174,6 +217,68 @@ function Page() {
           />
         </section>
       ))}
+      <section aria-label="League of Legends" className="home-hero">
+        <LeagueGreyed
+          game={lolGame}
+          stage={stageFor("league-of-legends")}
+          climb={null}
+          describedBy="state"
+          primary={null}
+          view={lolView}
+        />
+      </section>
+      <section aria-label="VALORANT" className="home-hero">
+        {/* Card #463: the readout (outside the fieldset), the radio cards,
+            the rank selects, the RR range and number field, the region. */}
+        <ValorantGreyed
+          game={{ ...game, slug: "valorant", name: "VALORANT" }}
+          stage={stageFor("valorant")}
+          climb={null}
+          describedBy="state"
+          primary={null}
+          view={{
+            slug: "valorant",
+            config: {
+              references: [ranks, { ...ranks, key: "regions" }] as never,
+            },
+            services: ["rank_boost", "duo_boost"].map((key) => ({
+              key,
+              name: key,
+              description: "",
+              evaluator: "pricing-v1",
+              fields: [
+                field("from_rank", "rank", {
+                  reference: "ranks",
+                  stage: "estimate",
+                }),
+                field("from_units", "integer", {
+                  unit: "RR",
+                  stage: "estimate",
+                }),
+                field("to_rank", "rank", {
+                  reference: "ranks",
+                  stage: "estimate",
+                }),
+                field("region", "select", {
+                  reference: "regions",
+                  stage: "estimate",
+                }),
+              ],
+              rules: [
+                {
+                  key: "climb",
+                  kind: "progression",
+                  message: "",
+                  from: "from_rank",
+                  to: "to_rank",
+                  from_units: "from_units",
+                  to_units: "",
+                },
+              ],
+            })),
+          }}
+        />
+      </section>
       <section aria-label="Every field control">
         <fieldset className="tool-fieldset" disabled aria-describedby="state">
           <legend className="visually-hidden">Boosting for Wild Rift</legend>

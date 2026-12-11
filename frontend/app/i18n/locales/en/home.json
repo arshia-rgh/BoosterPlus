@@ -64,7 +64,13 @@
       "wildRift": "Rank boosts and accounts for <game>{{game}}</game>.",
       "worldOfWarcraft": "Raid, dungeon and leveling boosts for <game>{{game}}</game>."
     },
-    "headlineOnPlayora": "<game>{{game}}</game> on PLAYORA."
+    "headlineOnPlayora": "<game>{{game}}</game> on PLAYORA.",
+    "gameCopy": {
+      "worldOfWarcraft": {
+        "customBoostAnswer": "Choose the activity you want us to run, such as a dungeon or a raid, and answer its options. Our team reviews the request and sends a final quote, which you accept before you pay.",
+        "sellStep1": "Submit it with screenshots of its characters and their gear."
+      }
+    }
   },
   "featured": {
     "featuredOffers": "Featured offers",
@@ -109,7 +115,15 @@
     "buildThisBoost": "Build this boost",
     "openShop": "Open the shop",
     "browseAccounts": "Browse accounts",
-    "readNews": "Read the news"
+    "readNews": "Read the news",
+    "worldOfWarcraft": {
+      "question": "What do you want to run?",
+      "recap": "Your boost",
+      "recapPart": "<label>{{label}}</label>: <value>{{value}}</value>"
+    },
+    "currentRR": "Current RR",
+    "rrNotSet": "Not set",
+    "boostType": "Boost type"
   },
   "dotaTool": {
     "currentStars": "Current stars ({{min}}–{{max}})",
@@ -143,5 +157,11 @@
     "marks": "Marks",
     "markCount_one": "{{count, number}} mark",
     "markCount_other": "{{count, number}} marks"
+  },
+  "lolTool": {
+    "need": "What do you need?",
+    "currentLp": "Current LP",
+    "recap": "From {{from}} to {{to}}",
+    "lpRange": "({{min}}–{{max}})"
   }
 }

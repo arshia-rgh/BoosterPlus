@@ -29,7 +29,7 @@
     "source": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ahri_0.jpg",
     "sha256": "afe0ce6622095ce8a818b68162b88f916ba0e79f7a3621ce7a556ddc21d87770",
     "bytes": 158108,
-    "use": "Local design review; public-release asset qualification remains open"
+    "use": "The live catalog image; superseded as the kit master by docs/brand/playora/game-art/league-of-legends/ahri-base-splash-1920x1080.jpg (the same painting at 1920 × 1080, card #462, 11 December 2026); kept unchanged"
   },
   {
     "game": "valorant",
@@ -37,7 +37,7 @@
     "source": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data/74075835ddc4e8457fb30f7fe560d2aff6d51702-5120x1772.png?accountingTag=VAL",
     "sha256": "122b618d5a6ab127ce700600a319b15b92db539efb2cee24233c252d3d3a116c",
     "bytes": 1295636,
-    "use": "Local design review; public-release asset qualification remains open"
+    "use": "VALORANT's main image (owner, 11 December 2026, card #463: \"Approve all three as recommended\"): the kit master, committed unchanged as docs/brand/playora/game-art/valorant/jett-5120x1772.png, for the hub banner and the thumbnails; public-release asset qualification remains open"
   },
   {
     "game": "dota",
@@ -57,7 +57,7 @@
   },
   {
     "game": "wildrift-ranks",
-    "file": "docs/brand/playora/game-art/wild-rift/ranks/riot-ranked-iron-to-platinum-800x164.png",
+    "file": "../../../brand/playora/game-art/wild-rift/ranks/riot-ranked-iron-to-platinum-800x164.png",
     "source": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/news_live/94009781136cc94ad5a7ebf322397d05e5efeea2-800x164.png (Riot Games, Wild Rift tier emblems Iron, Bronze, Silver, Gold, Platinum, shown on https://support.riotgames.com/en-us/wild-rift/gameplay/ranked-overview), downloaded 11 December 2026 (card #464)",
     "sha256": "a54a91ea0900a9093312f73acac206332ad7eb4c34731b1d48016fdd1a858ddc",
     "bytes": 187272,
@@ -65,11 +65,75 @@
   },
   {
     "game": "wildrift-ranks",
-    "file": "docs/brand/playora/game-art/wild-rift/ranks/riot-ranked-emerald-to-sovereign-800x138.png",
+    "file": "../../../brand/playora/game-art/wild-rift/ranks/riot-ranked-emerald-to-sovereign-800x138.png",
     "source": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/news_live/391ad062ef039a2a2a5a16ffc7b3a937e22f2237-800x138.png (Riot Games, Wild Rift tier emblems Emerald, Diamond, Master, Grandmaster, Challenger, Sovereign, shown on https://support.riotgames.com/en-us/wild-rift/gameplay/ranked-overview), downloaded 11 December 2026 (card #464)",
     "sha256": "e458ce9193cf124aea18e0a689f5a2e4fbb68de5a220e1085b694fcd8ddb1504",
     "bytes": 189869,
     "use": "Tier emblems, cut into frontend/public/artwork/wildrift-ranks/ranks-128-v1 and ranks-256-v1 (.avif, .webp) and the per-tier cutouts beside the strip; Sovereign is not sold and is not in the sheet. Owner, 11 December 2026: \"for each game you each card should find the original images of the ranks (exaactly like mlbb that has image of each rank)\""
+  },
+  {
+    "game": "wow",
+    "file": "../../../brand/playora/game-art/world-of-warcraft/midnight-epic-edition-1920x1080.jpg",
+    "source": "https://blz-contentstack-images.akamaized.net/v3/assets/blt3452e3b114fab0cd/blt4154045a61b681eb/689e2f25a317903d81445cc9/MidnightEpicEdition_TXTLESS.jpg",
+    "sha256": "6f8d96ba2e9c5bd046fa5dd05785a6d7929b52882294ca6ce2920e8274f84400",
+    "bytes": 114860,
+    "use": "Official Blizzard artwork (card #465): text-free Midnight Epic Edition key art from worldofwarcraft.blizzard.com/en-us/midnight, downloaded 11 December 2026; owner approved it as World of Warcraft's main image for the game bar and the hub (\"Approve all three as recommended\", 11 December 2026); public-release asset qualification remains open, as for the other publisher art"
+  },
+  {
+    "game": "wow",
+    "file": "../../../brand/playora/game-art/world-of-warcraft/ranks/original-56/ui_rankedpvp_01.jpg",
+    "source": "https://render.worldofwarcraft.com/us/icons/56/ui_rankedpvp_01.jpg",
+    "sha256": "4d4846f770295e2b2b31544e1269bb5e1c0486bb9ea095801d87aa2b1b3d8f07",
+    "bytes": 1336,
+    "use": "Official Blizzard icon, WoW rank sheet cell \"combatant\" (card #465), downloaded 11 December 2026; upscaled to 256 px with Krea Topaz Standard under the owner's one-time exception (\"Approve all three as recommended\", 11 December 2026); see ranks/README.md"
+  },
+  {
+    "game": "wow",
+    "file": "../../../brand/playora/game-art/world-of-warcraft/ranks/original-56/ui_rankedpvp_02.jpg",
+    "source": "https://render.worldofwarcraft.com/us/icons/56/ui_rankedpvp_02.jpg",
+    "sha256": "42a2eebf4299fda1ffe475cdf6e87be35f52dc9fc3d1d5f43230dc8356afbe3f",
+    "bytes": 1656,
+    "use": "Official Blizzard icon, WoW rank sheet cell \"challenger\" (card #465), downloaded 11 December 2026; upscaled to 256 px with Krea Topaz Standard under the owner's one-time exception (\"Approve all three as recommended\", 11 December 2026); see ranks/README.md"
+  },
+  {
+    "game": "wow",
+    "file": "../../../brand/playora/game-art/world-of-warcraft/ranks/original-56/ui_rankedpvp_03.jpg",
+    "source": "https://render.worldofwarcraft.com/us/icons/56/ui_rankedpvp_03.jpg",
+    "sha256": "088a086a542e07d48978778274024aa72dcdcfe25977b1174f2c2241a81c9a42",
+    "bytes": 1897,
+    "use": "Official Blizzard icon, WoW rank sheet cell \"rival\" (card #465), downloaded 11 December 2026; upscaled to 256 px with Krea Topaz Standard under the owner's one-time exception (\"Approve all three as recommended\", 11 December 2026); see ranks/README.md"
+  },
+  {
+    "game": "wow",
+    "file": "../../../brand/playora/game-art/world-of-warcraft/ranks/original-56/ui_rankedpvp_04.jpg",
+    "source": "https://render.worldofwarcraft.com/us/icons/56/ui_rankedpvp_04.jpg",
+    "sha256": "b207c41a0b2b5db3f054c91cd4b366e46dd99f819652669f75106878a5b9beea",
+    "bytes": 1740,
+    "use": "Official Blizzard icon, WoW rank sheet cell \"duelist\" (card #465), downloaded 11 December 2026; upscaled to 256 px with Krea Topaz Standard under the owner's one-time exception (\"Approve all three as recommended\", 11 December 2026); see ranks/README.md"
+  },
+  {
+    "game": "wow",
+    "file": "../../../brand/playora/game-art/world-of-warcraft/ranks/original-56/ui_rankedpvp_05.jpg",
+    "source": "https://render.worldofwarcraft.com/us/icons/56/ui_rankedpvp_05.jpg",
+    "sha256": "3582d9e8dc55dc6e8d250ba06289de1a7001f7bb2c1dbb6c5057235243d99ecd",
+    "bytes": 2783,
+    "use": "Official Blizzard icon, WoW rank sheet cell \"elite\" (card #465), downloaded 11 December 2026; upscaled to 256 px with Krea Topaz Standard under the owner's one-time exception (\"Approve all three as recommended\", 11 December 2026); see ranks/README.md"
+  },
+  {
+    "game": "wow",
+    "file": "../../../brand/playora/game-art/world-of-warcraft/ranks/original-56/ui_rankedpvp_06.jpg",
+    "source": "https://render.worldofwarcraft.com/us/icons/56/ui_rankedpvp_06.jpg",
+    "sha256": "ccb1bfb24ca7f66015cfd5d05f1fd28fed5666b46c378e8ec78d7bce0fbd27bb",
+    "bytes": 2806,
+    "use": "Official Blizzard icon, WoW rank sheet cell \"gladiator\" (card #465), downloaded 11 December 2026; upscaled to 256 px with Krea Topaz Standard under the owner's one-time exception (\"Approve all three as recommended\", 11 December 2026); see ranks/README.md"
+  },
+  {
+    "game": "wow",
+    "file": "../../../brand/playora/game-art/world-of-warcraft/ranks/original-56/inv_relics_hourglass.jpg",
+    "source": "https://render.worldofwarcraft.com/us/icons/56/inv_relics_hourglass.jpg",
+    "sha256": "702e1ab0fe74a143513ef32047d90e33910706e9dfe7a13b00727fd5d8f2f34a",
+    "bytes": 2556,
+    "use": "Official Blizzard icon, WoW rank sheet cell \"keystone\" (card #465), downloaded 11 December 2026; upscaled to 256 px with Krea Topaz Standard under the owner's one-time exception (\"Approve all three as recommended\", 11 December 2026); see ranks/README.md"
   },
   {
     "game": "dota",
@@ -142,5 +206,65 @@
     "sha256": "88327c77488f5b1e5b9438136414d9172ed02f1bc6c728b80383774188e89673",
     "bytes": 129097,
     "use": "Dota 2 Immortal medal (card #461); licence O6; owner approved the source 11 December 2026"
+  },
+  {
+    "game": "lol",
+    "file": "../../../brand/playora/game-art/league-of-legends/ahri-base-splash-1920x1080.jpg",
+    "source": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/universe_live/9e99dedf6a6e2c1e74bdfb81bd5a0a23b3ff4200-1920x1080.jpg?accountingTag=LoL",
+    "sha256": "e89bcb67ec35957b0c12de0705fb816e9a18112d5523896a9164ee5db94c03aa",
+    "bytes": 195039,
+    "use": "Official Riot artwork (card #462): Ahri's base splash from the Universe champion page, downloaded 11 December 2026; the LoL kit master for the hub banner and the game-bar thumbnail. Handover: docs/brand/playora/game-art/league-of-legends/HANDOVER.md"
+  },
+  {
+    "game": "lol",
+    "file": "../../../../frontend/public/artwork/lol-ranks/ranks-128-v1.avif",
+    "source": "https://static.developer.riotgames.com/docs/lol/ranked-emblems-latest.zip",
+    "sha256": "23b3ffbc3de88703ae16529f2f0595bb7ecb28dc305787141d6b69f22f575370",
+    "bytes": 40871,
+    "use": "Riot's official ranked tier emblems (Iron to Challenger, one cell each), downloaded 11 December 2026 (card #462); the LoL rank sheet. Archive sha256 055a79d26590f2016bc97bd09eea0459c7d29f3a68d850e9c33da006fdb8d72f; its members' sha256 are below. Handover: docs/brand/playora/game-art/league-of-legends/HANDOVER.md",
+    "members": {
+      "Ranked Emblems Latest/Rank=Iron.png": "a9b030af5525d1fb7f100613a007de5f7b0fd586948a742b3a366a2b912d8a2d",
+      "Ranked Emblems Latest/Rank=Bronze.png": "2ce661d817067eef87c5f57c9ddf1cf8213547f87c3d640669458eacd0fda32c",
+      "Ranked Emblems Latest/Rank=Silver.png": "566c3def707c64384c0cc129e1f09aaffce75373364343215135f711918d0c26",
+      "Ranked Emblems Latest/Rank=Gold.png": "0e736c3a19f22b4514c897fd179f728093913ac83642f352632d3bd9c959ce31",
+      "Ranked Emblems Latest/Rank=Platinum.png": "3ac5fa4d68db644a36f54c9258f18ad4669429528497458cb2401fd5f12b9e25",
+      "Ranked Emblems Latest/Rank=Emerald.png": "3c3252191b111ce11f44f59745b788a4100bfb1a3ecc1b8a7dd87ac418e326b8",
+      "Ranked Emblems Latest/Rank=Diamond.png": "052c7a82914eccc5333dc20f67b3208cf854f66130db12e4aa4f947f76a0b60f",
+      "Ranked Emblems Latest/Rank=Master.png": "83fe38066dfc796b55c46bb17cae72a0b23af93b819adfaf02c1c79b52919568",
+      "Ranked Emblems Latest/Rank=Grandmaster.png": "ea4f8579a5c2bbc82200531bc007d009ab39f8f59b2f81e2932d62ff63bd8c25",
+      "Ranked Emblems Latest/Rank=Challenger.png": "668f402b0c800562b61e7128d6b01bbfc81f508cc8a6232276158416ed81f725"
+    }
+  },
+  {
+    "game": "lol",
+    "file": "../../../../frontend/public/artwork/lol-ranks/ranks-128-v1.webp",
+    "source": "https://static.developer.riotgames.com/docs/lol/ranked-emblems-latest.zip",
+    "sha256": "fd953782fdb79dc50593e4efb105428f875e1623198f794c0a3520a431b99cfe",
+    "bytes": 56978,
+    "use": "Riot's official ranked tier emblems (Iron to Challenger, one cell each), downloaded 11 December 2026 (card #462); the LoL rank sheet. Archive sha256 055a79d26590f2016bc97bd09eea0459c7d29f3a68d850e9c33da006fdb8d72f; members as in the ranks-128-v1.avif entry. Handover: docs/brand/playora/game-art/league-of-legends/HANDOVER.md"
+  },
+  {
+    "game": "lol",
+    "file": "../../../../frontend/public/artwork/lol-ranks/ranks-256-v1.avif",
+    "source": "https://static.developer.riotgames.com/docs/lol/ranked-emblems-latest.zip",
+    "sha256": "84c9ba2a8e8919c636afeb636c7203b75d2d9ca645e82f1b9449ecc1f20b1cce",
+    "bytes": 98223,
+    "use": "Riot's official ranked tier emblems (Iron to Challenger, one cell each), downloaded 11 December 2026 (card #462); the LoL rank sheet. Archive sha256 055a79d26590f2016bc97bd09eea0459c7d29f3a68d850e9c33da006fdb8d72f; members as in the ranks-128-v1.avif entry. Handover: docs/brand/playora/game-art/league-of-legends/HANDOVER.md"
+  },
+  {
+    "game": "lol",
+    "file": "../../../../frontend/public/artwork/lol-ranks/ranks-256-v1.webp",
+    "source": "https://static.developer.riotgames.com/docs/lol/ranked-emblems-latest.zip",
+    "sha256": "b79b8adde67db06a2d5e7e46298279d63f3c426cd652aac59d175bb1f42179d8",
+    "bytes": 135538,
+    "use": "Riot's official ranked tier emblems (Iron to Challenger, one cell each), downloaded 11 December 2026 (card #462); the LoL rank sheet. Archive sha256 055a79d26590f2016bc97bd09eea0459c7d29f3a68d850e9c33da006fdb8d72f; members as in the ranks-128-v1.avif entry. Handover: docs/brand/playora/game-art/league-of-legends/HANDOVER.md"
+  },
+  {
+    "game": "valorant",
+    "file": "Riot rank chart, 3500 x 2748 PNG (not committed); cut badges and hashes in ../../../brand/playora/game-art/valorant/ranks/HANDOVER.md",
+    "source": "https://cmsassets.rgpub.io/sanity/images/dsfx7636/news_live/23b2db2e406fc78807038737efc03e710f431c1b-3500x2748.png",
+    "sha256": "e9a95d904ebfadc8b9ccbe5dcba44fb4a83b190d57eeac0c8aeb53a35e76e30c",
+    "bytes": 971985,
+    "use": "Riot's official rank chart on Riot Support, downloaded 11 December 2026 (card #463; owner: \"Approve all three as recommended\"), not committed. Nine tier badges (division 3, plus Radiant) cut from it into frontend/public/artwork/valorant-ranks/ranks-{128,256}-v1.{avif,webp}; 256 px cells are a 0.932x resample of the chart, nothing upscaled; per-file hashes in the handover"
   }
 ]

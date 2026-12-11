@@ -19,11 +19,14 @@ import { loadResources } from "../i18n/runtime";
 import { defaultHome } from "../site/content";
 import {
   configurationSchema,
+  emptyField,
+  type Field,
   type Listing,
   type Release,
 } from "../catalog/model";
 import * as api from "../identity/api";
 import prepared from "../../tests/fixtures/mlbb-catalog/configuration.json";
+import wowPrepared from "../../tests/fixtures/wow-catalog/configuration.json";
 import { heroClimbFor, type HeroClimb } from "./hero-climb";
 import { HomePage, type HomeData } from "./page";
 import { preloadModule, preloadTool } from "./slot";
@@ -37,6 +40,7 @@ beforeAll(async () => {
   await Promise.all([
     preloadTool("mobile-legends"),
     preloadTool("dota-2"),
+    preloadTool("world-of-warcraft"),
     preloadModule("frame"),
   ]);
 });
@@ -1451,4 +1455,307 @@ it("ends with a band that hands the visitor to the rank picker or the shop", () 
   });
   const other = screen.getByRole("region", { name: "More games on PLAYORA" });
   expect(within(other).getByRole("link")).toHaveAttribute("href", "/games");
+});
+
+const wowGame = (states: Record<string, "active" | "paused" | "off">) => {
+  const listed = game("world-of-warcraft", "World of Warcraft", true);
+  return {
+    ...listed,
+    capabilities: listed.capabilities.map((item) => ({
+      ...item,
+      state: states[item.service] ?? ("off" as const),
+    })),
+  };
+};
+const wowView = () =>
+  toolViewFor({
+    id: "release-wow",
+    slug: "world-of-warcraft",
+    configuration: configurationSchema.parse(wowPrepared.configuration),
+  } as Release);
+const wowHome = (
+  states: Record<string, "active" | "paused" | "off">,
+  view = wowView(),
+): HomeData => ({
+  ...defaultHome,
+  catalog: { next: "", games: [wowGame(states)] },
+  heroClimb: null,
+  toolView: view,
+});
+
+it("offers World of Warcraft's activities as native radio cards, each with its first description sentence and no price (card #465)", () => {
+  const { container } = show(wowHome({ boost: "active" }));
+  const board = container.querySelector(".wow-tool") as HTMLElement;
+  const cards = within(board).getByRole("group", {
+    name: "What do you want to run?",
+  });
+  const radios = within(cards).getAllByRole("radio");
+  expect(radios.map((radio) => radio.closest("label")?.textContent)).toEqual([
+    expect.stringMatching(/^Mythic\+ dungeons/),
+    expect.stringMatching(/^Raids/),
+    expect.stringMatching(/^Character leveling/),
+    expect.stringMatching(/^Rated PvP: arena and battlegrounds/),
+  ]);
+  expect(radios[0]).toBeChecked();
+  expect(board.querySelector("[role=tablist], [role=tab]")).toBeNull();
+  for (const line of board.querySelectorAll(".wow-card-line"))
+    expect(line.textContent).toMatch(/^[^.!?]*[.!?]$/);
+  expect(container.querySelector(".home-hero")).not.toHaveTextContent(
+    /USD|\$|€|\d+\.\d{2}|Staff quote/,
+  );
+  expect(
+    within(board).getByRole("link", { name: "Build this boost" }),
+  ).toHaveAttribute("href", "/games/world-of-warcraft/boosting/mythic_plus");
+});
+
+it("swaps the panel to the chosen activity and leaves rating and level ranges out (card #465)", () => {
+  const { container } = show(wowHome({ boost: "active" }));
+  const board = container.querySelector(".wow-tool") as HTMLElement;
+  expect(within(board).getByText("Keystone level")).toBeInTheDocument();
+  fireEvent.click(within(board).getByRole("radio", { name: /^Raids/ }));
+  expect(within(board).getByRole("radio", { name: /^Raids/ })).toBeChecked();
+  expect(within(board).queryByText("Keystone level")).toBeNull();
+  expect(within(board).getByText("Difficulty")).toBeInTheDocument();
+  fireEvent.click(
+    within(board).getByRole("radio", { name: /^Character leveling/ }),
+  );
+  expect(board.querySelector(".wow-fields")).not.toHaveTextContent(
+    /Current level|Target level/,
+  );
+  fireEvent.click(within(board).getByRole("radio", { name: /^Rated PvP/ }));
+  expect(board.querySelector(".wow-fields")).not.toHaveTextContent(/rating/i);
+  expect(within(board).getByText("Bracket")).toBeInTheDocument();
+});
+
+it("hands the chosen activity and its answers to the configurator (card #465)", () => {
+  const { router } = showWithRouter(wowHome({ boost: "active" }));
+  fireEvent.click(screen.getByRole("radio", { name: /^Raids/ }));
+  fireEvent.change(screen.getByLabelText("Difficulty"), {
+    target: { value: "heroic" },
+  });
+  expect(document.querySelector(".wow-recap")).toHaveTextContent(
+    "Your boost Raids · Difficulty: Heroic",
+  );
+  fireEvent.click(screen.getByRole("link", { name: "Build this boost" }));
+  expect(router.state.location.pathname).toBe(
+    "/games/world-of-warcraft/boosting/raids",
+  );
+  expect(router.state.location.state).toEqual({
+    climbChoice: {
+      service: "raids",
+      answers: { difficulty: "heroic" },
+      example: false,
+    },
+  });
+});
+
+it("greys World of Warcraft's board as two real regions with real names, and the open news link takes the actions' place (card #465)", () => {
+  const { container } = show(wowHome({ boost: "paused", news: "active" }));
+  const board = container.querySelector(".wow-tool") as HTMLElement;
+  const fieldset = board.querySelector(".tool-fieldset") as HTMLElement;
+  expect(fieldset).toBeDisabled();
+  expect(fieldset).toHaveAttribute(
+    "aria-describedby",
+    container.querySelector(".home-state")?.id,
+  );
+  const regions = [...board.querySelectorAll("[data-greyed]")];
+  expect(regions.map((region) => region.className)).toEqual([
+    "tool-greyed wow-cards",
+    "tool-greyed wow-panel",
+  ]);
+  expect(within(regions[0] as HTMLElement).getAllByRole("radio")).toHaveLength(
+    4,
+  );
+  for (const radio of within(fieldset).getAllByRole("radio"))
+    expect(radio).not.toBeChecked();
+  // A number field greys as a box with "—", a choice as a select with "—".
+  expect(
+    within(regions[1] as HTMLElement).getByLabelText("Keystone level"),
+  ).toHaveValue("—");
+  expect(
+    within(regions[1] as HTMLElement).getByLabelText("Region"),
+  ).toHaveTextContent("—");
+  expect(regions[1]).not.toHaveTextContent(/Your boost|Build this boost/);
+  const news = within(board).getByRole("link", { name: "Read the news" });
+  expect(news.closest("fieldset, [data-greyed]")).toBeNull();
+  expect(news.closest(".wow-live")).not.toBeNull();
+  expect(container.querySelector(".home-aperture")).not.toBeNull();
+  expect(container.querySelector(".home-hero")).not.toHaveTextContent(
+    /USD|\$|€|\d+\.\d{2}/,
+  );
+});
+
+it("greys a board with nothing published as one dash card, dashed recap and a disabled Build this boost (card #465)", () => {
+  const view = { ...wowView(), services: [] };
+  const { container } = show(wowHome({ boost: "paused" }, view));
+  const regions = [...container.querySelectorAll(".wow-tool [data-greyed]")];
+  expect(regions.map((region) => region.className)).toEqual([
+    "tool-greyed wow-cards",
+    "tool-greyed wow-panel",
+  ]);
+  const cards = within(regions[0] as HTMLElement).getAllByRole("radio");
+  expect(cards).toHaveLength(1);
+  expect(cards[0]?.closest("label")).toHaveTextContent("—");
+  // No empty description line under the dash (UX r5).
+  expect(
+    cards[0]?.closest("label")?.querySelector(".wow-card-line"),
+  ).toBeNull();
+  expect(regions[1]).toHaveTextContent("Your boost —");
+  const build = screen.getByRole("button", { name: "Build this boost" });
+  expect(build).toBeDisabled();
+  expect(build.closest("[data-greyed]")).toBe(regions[1]);
+  expect(screen.queryByRole("link", { name: "Build this boost" })).toBeNull();
+});
+
+it("offers the climb's one service when the loader sends the climb instead of the view, until #461 (card #465)", () => {
+  const { container } = show({
+    ...wowHome({ boost: "active" }),
+    toolView: null,
+    heroClimb: { ...climb, slug: "world-of-warcraft" },
+  });
+  const board = container.querySelector(".wow-tool") as HTMLElement;
+  const radios = within(board).getAllByRole("radio");
+  expect(radios).toHaveLength(1);
+  expect(radios[0]).toBeChecked();
+  expect(radios[0]?.closest("label")).toHaveTextContent(climb.service.name);
+  expect(
+    within(board).getByRole("link", { name: "Build this boost" }),
+  ).toBeInTheDocument();
+  expect(container.querySelector(".home-hero")).not.toHaveTextContent(
+    /USD|\$|€|\d+\.\d{2}/,
+  );
+});
+
+it("hands off only values the configurator accepts, and never recaps a bad number (card #465, engineer r1)", () => {
+  const { router } = showWithRouter(wowHome({ boost: "active" }));
+  fireEvent.change(screen.getByLabelText("Keystone level"), {
+    target: { value: "99" },
+  });
+  fireEvent.change(screen.getByLabelText("Region"), {
+    target: { value: "europe" },
+  });
+  const recap = document.querySelector(".wow-recap") as HTMLElement;
+  expect(recap).toHaveTextContent(
+    "Your boost Mythic+ dungeons · Region: Europe",
+  );
+  expect(recap).not.toHaveTextContent(/NaN|99/);
+  fireEvent.click(screen.getByRole("link", { name: "Build this boost" }));
+  expect(router.state.location.state).toEqual({
+    climbChoice: {
+      service: "mythic_plus",
+      answers: { region: "europe" },
+      example: false,
+    },
+  });
+});
+
+it("drops answers a condition hides, so a chained field never stays behind (card #465, engineer r1)", () => {
+  const view = wowView();
+  const when = (field: string, value: string) => ({
+    op: "eq",
+    field,
+    values: [value],
+    children: [],
+  });
+  view.services = view.services.map((service) =>
+    service.key === "raids"
+      ? {
+          ...service,
+          fields: service.fields.map((field) =>
+            field.key === "difficulty"
+              ? { ...field, visible_when: when("raid", "current_raid") }
+              : field.key === "play_mode"
+                ? { ...field, visible_when: when("difficulty", "heroic") }
+                : field,
+          ),
+        }
+      : service,
+  );
+  const { router } = showWithRouter(wowHome({ boost: "active" }, view));
+  fireEvent.click(screen.getByRole("radio", { name: /^Raids/ }));
+  fireEvent.change(screen.getByLabelText("Raid"), {
+    target: { value: "current_raid" },
+  });
+  fireEvent.change(screen.getByLabelText("Difficulty"), {
+    target: { value: "heroic" },
+  });
+  fireEvent.change(screen.getByLabelText("Play mode"), {
+    target: { value: "piloted" },
+  });
+  fireEvent.change(screen.getByLabelText("Raid"), {
+    target: { value: "previous_raid" },
+  });
+  expect(screen.queryByLabelText("Difficulty")).toBeNull();
+  expect(screen.queryByLabelText("Play mode")).toBeNull();
+  fireEvent.click(screen.getByRole("link", { name: "Build this boost" }));
+  expect(router.state.location.state).toEqual({
+    climbChoice: {
+      service: "raids",
+      answers: { raid: "previous_raid" },
+      example: false,
+    },
+  });
+});
+
+it("shows a field's catalog default from the start and hands it off (card #465, engineer r2)", () => {
+  const view = wowView();
+  view.services = view.services.map((service) => ({
+    ...service,
+    fields: service.fields.map((field) =>
+      field.key === "region" ? { ...field, default: "europe" } : field,
+    ),
+  }));
+  const { router } = showWithRouter(wowHome({ boost: "active" }, view));
+  expect(screen.getByLabelText("Region")).toHaveValue("europe");
+  fireEvent.click(screen.getByRole("link", { name: "Build this boost" }));
+  expect(router.state.location.state).toEqual({
+    climbChoice: {
+      service: "mythic_plus",
+      answers: { region: "europe" },
+      example: false,
+    },
+  });
+});
+
+it("keeps the check's line on a card without a description, so choosing it adds no line (card #465, impeccable r2)", () => {
+  const view = wowView();
+  view.services = view.services.map((service) => ({
+    ...service,
+    description: "",
+  }));
+  const { container } = show(wowHome({ boost: "active" }, view));
+  const cards = [...container.querySelectorAll(".wow-cards .choice-card")];
+  for (const card of cards)
+    expect(card.querySelector(".wow-card-line")).not.toBeNull();
+  fireEvent.click(screen.getByRole("radio", { name: "Raids" }));
+  for (const card of container.querySelectorAll(".wow-cards .choice-card"))
+    expect(card.querySelector(".wow-card-line")).not.toBeNull();
+  expect(screen.getByRole("radio", { name: "Raids" })).not.toHaveAttribute(
+    "aria-describedby",
+  );
+});
+
+it("leaves a field the shared renderer does not draw out of the live and the greyed panel (card #465, engineer r3)", () => {
+  const view = wowView();
+  view.services = view.services.map((service) => ({
+    ...service,
+    fields: [
+      ...service.fields,
+      {
+        ...emptyField("notes"),
+        label: "Notes",
+        type: "short_text",
+        stage: "estimate",
+      } satisfies Field,
+    ],
+  }));
+  const live = show(wowHome({ boost: "active" }, view));
+  expect(live.container.querySelector(".wow-panel")).not.toHaveTextContent(
+    "Notes",
+  );
+  live.unmount();
+  const greyed = show(wowHome({ boost: "paused" }, view));
+  expect(greyed.container.querySelector(".wow-panel")).not.toHaveTextContent(
+    "Notes",
+  );
 });

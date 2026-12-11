@@ -22,14 +22,20 @@ it("shows only kit thumbnails whose art is approved (#374), 160 at 1× and 320 a
   // The approval flag is off: the files stay in the build, nothing shows.
   expect(gameThumbnail("mobile-legends", false)).toBeUndefined();
   expect(gameThumbnail("mobile-legends", undefined)).toBeUndefined();
+  expect(gameThumbnail("valorant", true)?.src).toBe(
+    "/artwork/game-thumbs/valorant-thumb-160x90.webp",
+  );
   // Approved but no kit files: nothing to show.
-  for (const slug of [
-    "league-of-legends",
-    "valorant",
-    "constructor",
-    "__proto__",
-  ])
+  for (const slug of ["pubg-mobile", "constructor", "__proto__"])
     expect(gameThumbnail(slug, true)).toBeUndefined();
+  // Card #464: Wild Rift has its kit thumbnail.
+  expect(gameThumbnail("wild-rift", true)?.src).toBe(
+    "/artwork/game-thumbs/wildrift-thumb-160x90.webp",
+  );
+  // Card #462: League of Legends has its kit thumbnail.
+  expect(gameThumbnail("league-of-legends", true)?.src).toBe(
+    "/artwork/game-thumbs/lol-thumb-160x90.webp",
+  );
   // The files are in public, unchanged sizes from the handover.
   for (const [file, limit] of [
     ["mlbb-thumb-160x90.avif", 10_000],
@@ -56,7 +62,7 @@ it("draws a decorative 160 × 90 thumbnail and leaves the name alone if it fails
   if (!image) throw new Error("Missing thumbnail");
   fireEvent.error(image);
   expect(container).toBeEmptyDOMElement();
-  const other = render(<GameThumbnail slug="valorant" approved />);
+  const other = render(<GameThumbnail slug="pubg-mobile" approved />);
   expect(other.container).toBeEmptyDOMElement();
 });
 
@@ -87,7 +93,7 @@ it("puts the thumbnail before the name in a live game's row only (R-037)", () =>
         games={[
           game("mobile-legends", "Mobile Legends"),
           // No kit thumbnail: approved, yet nothing to show.
-          game("valorant", "VALORANT"),
+          game("pubg-mobile", "PUBG Mobile"),
           game("mobile-legends", "Mobile Legends, approval withdrawn", false),
         ]}
       />

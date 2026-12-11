@@ -64,7 +64,13 @@
       "wildRift": "Boost rank dan akun untuk <game>{{game}}</game>.",
       "worldOfWarcraft": "Boost raid, dungeon, dan leveling untuk <game>{{game}}</game>."
     },
-    "headlineOnPlayora": "<game>{{game}}</game> di PLAYORA."
+    "headlineOnPlayora": "<game>{{game}}</game> di PLAYORA.",
+    "gameCopy": {
+      "worldOfWarcraft": {
+        "customBoostAnswer": "Pilih aktivitas yang ingin kami jalankan, misalnya dungeon atau raid, lalu jawab opsinya. Tim kami meninjau permintaan Anda dan mengirimkan penawaran akhir untuk Anda setujui sebelum membayar.",
+        "sellStep1": "Kirim akun beserta tangkapan layar karakter dan perlengkapannya."
+      }
+    }
   },
   "featured": {
     "featuredOffers": "Penawaran unggulan",
@@ -108,7 +114,15 @@
     "buildThisBoost": "Susun boost ini",
     "openShop": "Buka toko",
     "browseAccounts": "Lihat akun",
-    "readNews": "Baca berita"
+    "readNews": "Baca berita",
+    "worldOfWarcraft": {
+      "question": "Apa yang ingin Anda jalankan?",
+      "recap": "Boost Anda",
+      "recapPart": "<label>{{label}}</label>: <value>{{value}}</value>"
+    },
+    "currentRR": "RR saat ini",
+    "rrNotSet": "Belum diatur",
+    "boostType": "Jenis boost"
   },
   "dotaTool": {
     "currentStars": "Bintang saat ini ({{min}}–{{max}})",
@@ -141,5 +155,11 @@
     "division": "Divisi",
     "marks": "Tanda",
     "markCount_other": "{{count, number}} tanda"
+  },
+  "lolTool": {
+    "need": "Apa yang Anda butuhkan?",
+    "currentLp": "LP saat ini",
+    "recap": "Dari {{from}} ke {{to}}",
+    "lpRange": "({{min}}–{{max}})"
   }
 }

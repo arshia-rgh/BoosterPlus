@@ -1,0 +1,372 @@
+{
+  "references": [
+    {
+      "key": "lol_ranks",
+      "label": "Ranks",
+      "kind": "rank",
+      "options": [
+        {
+          "key": "iron_4",
+          "label": "Iron IV",
+          "units": 100
+        },
+        {
+          "key": "iron_3",
+          "label": "Iron III",
+          "units": 100
+        },
+        {
+          "key": "iron_2",
+          "label": "Iron II",
+          "units": 100
+        },
+        {
+          "key": "iron_1",
+          "label": "Iron I",
+          "units": 100
+        },
+        {
+          "key": "bronze_4",
+          "label": "Bronze IV",
+          "units": 100
+        },
+        {
+          "key": "bronze_3",
+          "label": "Bronze III",
+          "units": 100
+        },
+        {
+          "key": "bronze_2",
+          "label": "Bronze II",
+          "units": 100
+        },
+        {
+          "key": "bronze_1",
+          "label": "Bronze I",
+          "units": 100
+        },
+        {
+          "key": "silver_4",
+          "label": "Silver IV",
+          "units": 100
+        },
+        {
+          "key": "silver_3",
+          "label": "Silver III",
+          "units": 100
+        },
+        {
+          "key": "silver_2",
+          "label": "Silver II",
+          "units": 100
+        },
+        {
+          "key": "silver_1",
+          "label": "Silver I",
+          "units": 100
+        },
+        {
+          "key": "gold_4",
+          "label": "Gold IV",
+          "units": 100
+        },
+        {
+          "key": "gold_3",
+          "label": "Gold III",
+          "units": 100
+        },
+        {
+          "key": "gold_2",
+          "label": "Gold II",
+          "units": 100
+        },
+        {
+          "key": "gold_1",
+          "label": "Gold I",
+          "units": 100
+        },
+        {
+          "key": "platinum_4",
+          "label": "Platinum IV",
+          "units": 100
+        },
+        {
+          "key": "platinum_3",
+          "label": "Platinum III",
+          "units": 100
+        },
+        {
+          "key": "platinum_2",
+          "label": "Platinum II",
+          "units": 100
+        },
+        {
+          "key": "platinum_1",
+          "label": "Platinum I",
+          "units": 100
+        },
+        {
+          "key": "emerald_4",
+          "label": "Emerald IV",
+          "units": 100
+        },
+        {
+          "key": "emerald_3",
+          "label": "Emerald III",
+          "units": 100
+        },
+        {
+          "key": "emerald_2",
+          "label": "Emerald II",
+          "units": 100
+        },
+        {
+          "key": "emerald_1",
+          "label": "Emerald I",
+          "units": 100
+        },
+        {
+          "key": "diamond_4",
+          "label": "Diamond IV",
+          "units": 100
+        },
+        {
+          "key": "diamond_3",
+          "label": "Diamond III",
+          "units": 100
+        },
+        {
+          "key": "diamond_2",
+          "label": "Diamond II",
+          "units": 100
+        },
+        {
+          "key": "diamond_1",
+          "label": "Diamond I",
+          "units": 100
+        },
+        {
+          "key": "master",
+          "label": "Master",
+          "units": 0
+        },
+        {
+          "key": "grandmaster",
+          "label": "Grandmaster",
+          "units": 0
+        },
+        {
+          "key": "challenger",
+          "label": "Challenger",
+          "units": 0
+        }
+      ]
+    },
+    {
+      "key": "queues",
+      "label": "Queues",
+      "kind": "choice",
+      "options": [
+        {
+          "key": "solo_duo",
+          "label": "Ranked Solo/Duo",
+          "units": 0
+        },
+        {
+          "key": "flex",
+          "label": "Ranked Flex",
+          "units": 0
+        }
+      ]
+    }
+  ],
+  "services": [
+    {
+      "key": "division_boost",
+      "name": "Division boost",
+      "description": "",
+      "evaluator": "pricing-v1",
+      "fields": [
+        {
+          "key": "queue",
+          "label": "Queue",
+          "help": "",
+          "type": "radio",
+          "stage": "estimate",
+          "required": true,
+          "reference": "queues",
+          "options": [],
+          "min": "",
+          "max": "",
+          "step": "",
+          "unit": "",
+          "min_length": 0,
+          "max_length": 0,
+          "min_selections": 0,
+          "max_selections": 0
+        },
+        {
+          "key": "from_rank",
+          "label": "Current rank",
+          "help": "",
+          "type": "rank",
+          "stage": "estimate",
+          "required": true,
+          "reference": "lol_ranks",
+          "options": [],
+          "min": "",
+          "max": "",
+          "step": "",
+          "unit": "",
+          "min_length": 0,
+          "max_length": 0,
+          "min_selections": 0,
+          "max_selections": 0
+        },
+        {
+          "key": "from_lp",
+          "label": "Current LP",
+          "help": "",
+          "type": "integer",
+          "stage": "estimate",
+          "required": false,
+          "reference": "",
+          "options": [],
+          "min": "0",
+          "max": "100",
+          "step": "1",
+          "unit": "LP",
+          "min_length": 0,
+          "max_length": 0,
+          "min_selections": 0,
+          "max_selections": 0
+        },
+        {
+          "key": "to_rank",
+          "label": "Goal rank",
+          "help": "",
+          "type": "rank",
+          "stage": "estimate",
+          "required": true,
+          "reference": "lol_ranks",
+          "options": [],
+          "min": "",
+          "max": "",
+          "step": "",
+          "unit": "",
+          "min_length": 0,
+          "max_length": 0,
+          "min_selections": 0,
+          "max_selections": 0
+        }
+      ],
+      "rules": [
+        {
+          "key": "forward_progress",
+          "kind": "progression",
+          "message": "The goal must be above the current rank.",
+          "from": "from_rank",
+          "to": "to_rank",
+          "from_units": "from_lp",
+          "to_units": ""
+        }
+      ],
+      "pricing": {
+        "currency": "USD",
+        "base_minor": "1000",
+        "minimum_minor": "1000",
+        "maximum_minor": "100000",
+        "rules": [],
+        "cases": []
+      }
+    },
+    {
+      "key": "placement_games",
+      "name": "Placement games",
+      "description": "",
+      "evaluator": "pricing-v1",
+      "fields": [
+        {
+          "key": "queue",
+          "label": "Queue",
+          "help": "",
+          "type": "radio",
+          "stage": "estimate",
+          "required": true,
+          "reference": "queues",
+          "options": [],
+          "min": "",
+          "max": "",
+          "step": "",
+          "unit": "",
+          "min_length": 0,
+          "max_length": 0,
+          "min_selections": 0,
+          "max_selections": 0
+        },
+        {
+          "key": "games",
+          "label": "Placement games",
+          "help": "",
+          "type": "integer",
+          "stage": "estimate",
+          "required": true,
+          "reference": "",
+          "options": [],
+          "min": "1",
+          "max": "5",
+          "step": "1",
+          "unit": "games",
+          "min_length": 0,
+          "max_length": 0,
+          "min_selections": 0,
+          "max_selections": 0
+        }
+      ],
+      "rules": [],
+      "pricing": {
+        "currency": "USD",
+        "base_minor": "1000",
+        "minimum_minor": "1000",
+        "maximum_minor": "100000",
+        "rules": [],
+        "cases": []
+      }
+    },
+    {
+      "key": "ranked_unlock",
+      "name": "Ranked unlock",
+      "description": "",
+      "evaluator": "pricing-v1",
+      "fields": [
+        {
+          "key": "queue",
+          "label": "Queue",
+          "help": "",
+          "type": "radio",
+          "stage": "estimate",
+          "required": true,
+          "reference": "queues",
+          "options": [],
+          "min": "",
+          "max": "",
+          "step": "",
+          "unit": "",
+          "min_length": 0,
+          "max_length": 0,
+          "min_selections": 0,
+          "max_selections": 0
+        }
+      ],
+      "rules": [],
+      "pricing": {
+        "currency": "USD",
+        "base_minor": "1000",
+        "minimum_minor": "1000",
+        "maximum_minor": "100000",
+        "rules": [],
+        "cases": []
+      }
+    }
+  ]
+}

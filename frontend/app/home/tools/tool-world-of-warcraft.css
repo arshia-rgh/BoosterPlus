@@ -1,0 +1,187 @@
+/* World of Warcraft's content board (card #465, FINAL-r2 §2.2). Its own
+   chunk: the shared sheet is at its limit. No motion: the panel swaps
+   instantly. */
+@layer reset, tokens, base, legacy, primitives, patterns, features, overrides;
+
+@layer features {
+  .wow-tool {
+    display: contents;
+  }
+  /* Tighter below 1024, so the primary clears the first screen at 390 × 844. */
+  .wow-board {
+    display: grid;
+    gap: var(--space-3);
+    align-items: start;
+  }
+  .wow-board > .tool-fieldset {
+    display: contents;
+  }
+  .wow-cards {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .wow-question {
+    margin-block-end: var(--space-2);
+    padding: 0;
+    font-weight: 560;
+  }
+  /* 2 × 2 at 390, one column at 200% text. */
+  .wow-cards .choice-cards {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+  }
+  /* min-inline-size 0: a one-line description never widens its card. */
+  .wow-card-text {
+    display: grid;
+    flex: 1;
+    min-inline-size: 0;
+    gap: var(--space-1);
+  }
+  /* Names start at the top: a wrapped neighbour never pushes a card's
+     text down. */
+  .wow-cards .choice-card {
+    align-items: start;
+  }
+  /* The check sits out of the flow at the description line's end, in
+     space every line keeps for it: a choice never re-wraps a card. */
+  .wow-check {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-end: 0;
+    color: var(--action);
+  }
+  /* The one "—" card of a board with nothing published fills its row. */
+  .wow-cards .choice-card:only-child {
+    grid-column: 1 / -1;
+  }
+  .wow-card-line {
+    position: relative;
+    min-inline-size: 0;
+    min-block-size: var(--icon-sm);
+    padding-inline-end: calc(var(--icon-sm) + var(--space-2));
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    font-weight: 400;
+  }
+  /* One line below 1024: a plain ellipsis, which always follows the
+     English text, aligned or overflowing. */
+  .wow-card-clamp {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* In an Arabic page the English line aligns with the name, on the right
+     (match-parent is not supported in Chromium). */
+  .wow-card-line:dir(rtl) > .wow-card-clamp {
+    text-align: right;
+  }
+  .wow-panel {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .wow-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+    gap: var(--space-2) var(--space-3);
+  }
+  /* The grid's gap spaces the fields; the form's own margin would double it. */
+  .wow-fields > .catalog-input {
+    margin: 0;
+  }
+  /* The recap is the wide layout's (card #465: "panel, recap and primary"
+     at 1440; "panel, primary" at 390), so the primary stays on the first
+     screen at 1024 × 768 too. */
+  .wow-recap {
+    display: none;
+    color: var(--text);
+  }
+  .wow-recap-label {
+    color: var(--text-muted);
+  }
+  @media (min-width: 1024px) {
+    /* Row 1: the h1 and state line (columns 1-7) beside the 21:9 aperture
+       (columns 8-12, top-aligned). Row 2: the cards (1-4) and the panel
+       (5-12); a live link in the panel's columns after them. */
+    .home-tool > .wow-tool ~ .home-aperture {
+      grid-row: 1 / span 2;
+      align-self: start;
+    }
+    /* The cards span both rows, so a live link sits right under the
+       panel, where the recap and the primary would be; the second row
+       takes the cards' extra height. */
+    .wow-board {
+      gap: var(--space-5);
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+      grid-template-rows: auto 1fr;
+    }
+    .wow-board .wow-cards {
+      grid-column: 1 / span 4;
+      grid-row: span 2;
+    }
+    .wow-board > :is(.wow-panel, .wow-live),
+    .wow-board > .tool-fieldset > .wow-panel {
+      grid-column: 5 / -1;
+    }
+    .wow-cards .choice-cards {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .wow-cards .choice-card {
+      min-block-size: var(--space-16);
+    }
+    .wow-question {
+      margin-block-end: var(--space-3);
+    }
+    .wow-fields {
+      row-gap: var(--space-3);
+    }
+    .wow-panel {
+      gap: var(--space-4);
+    }
+    /* From 1024 the sentence shows in full: the cards' column has the
+       room, and a clamp would drop the "…" of a right-aligned English line
+       in Arabic (UX r4). */
+    .wow-card-clamp {
+      overflow: visible;
+      white-space: normal;
+    }
+  }
+  @media (min-width: 1280px) {
+    .wow-recap {
+      display: block;
+    }
+  }
+  /* The flight path (card #465, MOTION-SPEC): a 3.5:1 panorama in the 21:9
+     window. Below 1024 its middle two thirds, still. From 1024 the picture
+     is 150% wide from the reading start, and --wow-pan (0 to 1, set by the
+     tool) slides it up to half a window. PLAYORA's own picture, so it is
+     mirrored in Arabic and the journey runs in the reading direction. */
+  .wow-tool ~ [data-art] {
+    --wow-way: -1;
+    --wow-flip: 1;
+  }
+  .wow-tool ~ [data-art]:dir(rtl) {
+    --wow-way: 1;
+    --wow-flip: -1;
+  }
+  .wow-tool ~ [data-art] img {
+    scale: var(--wow-flip) 1;
+  }
+  @media (min-width: 1024px) {
+    .wow-tool ~ [data-art] picture {
+      display: block;
+      block-size: 100%;
+    }
+    .wow-tool ~ [data-art] img {
+      inline-size: 150%;
+      max-inline-size: none;
+      translate: calc(var(--wow-pan, 0) * 33.333% * var(--wow-way)) 0;
+    }
+    /* Only while the flight runs, so stopping it never glides back. */
+    .wow-tool ~ [data-flight] img {
+      transition: translate var(--dur-fill) var(--ease-out);
+    }
+  }
+}
