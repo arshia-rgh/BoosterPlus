@@ -12,12 +12,14 @@ import {
 } from "../../../app/catalog/model";
 import GreyedFrame from "../../../app/home/greyed-frame";
 import { Greyed as MobileLegendsGreyed } from "../../../app/home/tools/tool-mobile-legends";
+import { Greyed as WorldOfWarcraftGreyed } from "../../../app/home/tools/tool-world-of-warcraft";
 import { Greyed as Dota2Greyed } from "../../../app/home/tools/tool-dota-2";
 import { medalView } from "../home-dota/medals";
 import { Greyed as LeagueGreyed } from "../../../app/home/tools/tool-league-of-legends";
 import { toolViewFor } from "../../../app/home/tool-view";
 import lol from "../lol-catalog/configuration.json";
 import prepared from "../mlbb-catalog/configuration.json";
+import wowPrepared from "../wow-catalog/configuration.json";
 import { ToolField } from "../../../app/home/field-renderer";
 import { stageFor } from "../../../app/home/stage";
 import type { Game } from "../../../app/catalog/game-state";
@@ -66,6 +68,19 @@ const mlbbView = toolViewFor({
   id: "release-1",
   slug: "mobile-legends",
   configuration: configurationSchema.parse(prepared.configuration),
+} as Release);
+
+// Card #465: World of Warcraft's greyed board, cards and panel.
+const wow = {
+  slug: "world-of-warcraft",
+  name: "World of Warcraft",
+  paused: false,
+  capabilities: [],
+} as unknown as Game;
+const wowView = toolViewFor({
+  id: "release-wow",
+  slug: "world-of-warcraft",
+  configuration: configurationSchema.parse(wowPrepared.configuration),
 } as Release);
 
 // Card #461: Dota 2's greyed board, with published medals and without.
@@ -152,6 +167,16 @@ function Page() {
           describedBy="state"
           primary={null}
           view={mlbbView}
+        />
+      </section>
+      <section aria-label="World of Warcraft" className="home-hero">
+        <WorldOfWarcraftGreyed
+          game={wow}
+          stage={stageFor("world-of-warcraft")}
+          climb={null}
+          describedBy="state"
+          primary={null}
+          view={wowView}
         />
       </section>
       {[medalView(), null].map((view) => (

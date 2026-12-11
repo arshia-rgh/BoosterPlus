@@ -6,6 +6,7 @@ import "../../../app/ui/tokens.css";
 // Card #461: ?game=dota-2&state=live|names|blank, the medal board on a
 // fixture catalog (blank: nothing published), in any ?lang.
 // Card #462: &game=league-of-legends for League of Legends' ranked column.
+// Card #465: ?game=world-of-warcraft&state=live|news|closed, on its fixture.
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import {
@@ -17,10 +18,12 @@ import { I18nProvider } from "../../../app/i18n/provider";
 import { loadResources } from "../../../app/i18n/runtime";
 import { heroClimbFor } from "../../../app/home/hero-climb";
 import { HomePage } from "../../../app/home/page";
+import { stage as wowStage } from "../../../app/home/stages/world-of-warcraft";
 import { toolViewFor } from "../../../app/home/tool-view";
 import { defaultHome } from "../../../app/site/content";
 import prepared from "../mlbb-catalog/configuration.json";
 import lol from "../lol-catalog/configuration.json";
+import wowPrepared from "../wow-catalog/configuration.json";
 import { medalView } from "../home-dota/medals";
 import type { Locale } from "../../../app/i18n/locale";
 import "../../../app/ui/base.css";
@@ -37,7 +40,11 @@ const arabic = locale === "ar";
 const state = query.get("state") ?? "live";
 const dota = query.get("game") === "dota-2";
 const league = query.get("game") === "league-of-legends";
+const wow = query.get("game") === "world-of-warcraft";
 if (locale !== "en") await import("../../../app/i18n/locale-scripts.css");
+// Card #465: a stand-in panorama (artwork/portal/wow-standin-*, AVIF only,
+// test-only, never shipped) until the owner's picture arrives.
+if (query.get("art") === "standin") wowStage.art = "wow-standin";
 document.documentElement.lang = locale;
 document.documentElement.dir = arabic ? "rtl" : "ltr";
 
@@ -79,10 +86,24 @@ const selected = game(
       ? ["paused", "active", "active", "active"]
       : ["paused", "off", "off", "off"],
 );
+const wowRelease = {
+  id: "release-2",
+  slug: "world-of-warcraft",
+  configuration: configurationSchema.parse(wowPrepared.configuration),
+} as Release;
+const wowGame = game(
+  "world-of-warcraft",
+  "World of Warcraft",
+  state === "live"
+    ? ["active", "off", "off", "off"]
+    : state === "news"
+      ? ["paused", "off", "off", "active"]
+      : ["paused", "off", "off", "off"],
+);
 const catalog = {
   next: "",
   games: [
-    selected,
+    wow ? wowGame : selected,
     game(
       "dota-2",
       "Dota 2",
@@ -109,10 +130,19 @@ const data = dota
       ...defaultHome,
       catalog,
       heroClimb:
-        state === "live" && !league ? (heroClimbFor(release) ?? null) : null,
-      toolView: state === "live" && !league ? null : toolViewFor(release),
+        state === "live" && !league && !wow
+          ? (heroClimbFor(release) ?? null)
+          : null,
+      toolView: wow
+        ? toolViewFor(wowRelease)
+        : state === "live" && !league
+          ? null
+          : toolViewFor(release),
       // As the loader's ?game=: a paused game is not the lead.
-      homeGame: { slug: release.slug, services: [] },
+      homeGame: {
+        slug: wow ? "world-of-warcraft" : release.slug,
+        services: [],
+      },
     };
 const resources = await loadResources(locale, [
   "home",
@@ -131,7 +161,12 @@ createRoot(root).render(
           path: "*",
           element: (
             <>
-              <div className="fixture-header" />
+              <div className="fixture-header">
+                {/* Card #465: says so on screen, so nobody takes it for the
+                    real homepage picture. */}
+                {query.get("art") === "standin" &&
+                  "Test page: the WoW picture is a stand-in for the motion only."}
+              </div>
               <HomePage loaderData={data} />
             </>
           ),

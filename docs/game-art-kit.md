@@ -78,6 +78,10 @@ Masters per aperture (owner decision O8, 8 December 2026):
   above (O8) need that section amended by the switcher card (#456) before any
   portal export ships.
 
+## Exception: World of Warcraft's rank icons (card #465)
+
+On 11 December 2026 the owner approved upscaling seven Blizzard icons with Krea, in the words "Approve all three as recommended". The icons are the six rated PvP tier badges and the Mythic+ keystone. Blizzard publishes them only at 56 px, and they were upscaled to 256 px. This is a one-time exception to "No export is ever upscaled". It covers these seven files only, which are rank-sheet art, not kit exports. Every other export still fits inside its master. The originals, the upscales, the model and settings, the job ids and a side-by-side comparison are in `docs/brand/playora/game-art/world-of-warcraft/ranks/`.
+
 ## The grade (O7)
 
 Publisher art keeps its own colours and is never hue-rotated. On export, halve

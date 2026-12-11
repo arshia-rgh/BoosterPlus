@@ -25,6 +25,19 @@
       }
     }
   },
+  "world-of-warcraft": {
+    "master": {
+      "file": "docs/brand/playora/game-art/world-of-warcraft/midnight-epic-edition-1920x1080.jpg",
+      "width": 1920,
+      "height": 1080,
+      "source": "Blizzard Entertainment, official text-free World of Warcraft: Midnight Epic Edition key art (MidnightEpicEdition_TXTLESS.jpg) on https://worldofwarcraft.blizzard.com/en-us/midnight, file https://blz-contentstack-images.akamaized.net/v3/assets/blt3452e3b114fab0cd/blt4154045a61b681eb/689e2f25a317903d81445cc9/MidnightEpicEdition_TXTLESS.jpg, downloaded 11 December 2026 (card #465)",
+      "licence": "Owner, 11 December 2026: \"Approve all three as recommended\" (card #465: main image #2, the Midnight key art, for the game bar and the hub)",
+      "focal": {
+        "x": 50,
+        "y": 45
+      }
+    }
+  },
   "league-of-legends": {
     "master": {
       "file": "docs/brand/playora/game-art/league-of-legends/ahri-base-splash-1920x1080.jpg",

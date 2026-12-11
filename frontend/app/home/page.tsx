@@ -124,14 +124,17 @@ export function HomePage({
     "followOrder",
     "sellAccount",
   ];
+  // A game's own copy (its stage's overrides) in place of a default key.
+  // eslint-disable-next-line security/detect-object-injection -- key is one of this page's own catalog keys.
+  const own = (key: string) => stage.copy[key] ?? key;
   const faqs = content.faqs.slice(0, 8).map((faq, index) => {
     const key = faqKeys.at(index);
     return defaultContent && key
       ? {
-          question: t(`page.defaultFaq.${key}.question`, {
+          question: t(own(`page.defaultFaq.${key}.question`), {
             defaultValue: faq.question,
           }),
-          answer: t(`page.defaultFaq.${key}.answer`, {
+          answer: t(own(`page.defaultFaq.${key}.answer`), {
             defaultValue: faq.answer,
           }),
         }
@@ -292,7 +295,7 @@ export function HomePage({
             </h2>
             <ol className="home-sell-steps">
               <li>
-                {t("page.submitItWithScreenshotsAndASkins", {
+                {t(own("page.submitItWithScreenshotsAndASkins"), {
                   defaultValue: "Submit it with screenshots and a skins video.",
                 })}
               </li>

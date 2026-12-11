@@ -1,0 +1,538 @@
+{
+  "_note": "Test and preview fixture for card #465: invented World of Warcraft activities and fields, no prices (staff quote only). Staff supply the real catalog (O5).",
+  "configuration": {
+    "schema_version": 1,
+    "name": "World of Warcraft",
+    "description": "Preview fixture: World of Warcraft boost services (card #465). Not real catalog data.",
+    "asset": "/catalog-assets/game-wow-1536.jpg",
+    "asset_alt": "World of Warcraft game artwork",
+    "reviewed": true,
+    "references": [
+      {
+        "key": "play_modes",
+        "label": "Play modes",
+        "kind": "choice",
+        "options": [
+          {
+            "key": "piloted",
+            "label": "Piloted",
+            "units": 0
+          },
+          {
+            "key": "self-play",
+            "label": "Self-play",
+            "units": 0
+          }
+        ]
+      },
+      {
+        "key": "regions",
+        "label": "Regions",
+        "kind": "choice",
+        "options": [
+          {
+            "key": "americas",
+            "label": "Americas",
+            "units": 0
+          },
+          {
+            "key": "europe",
+            "label": "Europe",
+            "units": 0
+          }
+        ]
+      }
+    ],
+    "services": [
+      {
+        "key": "mythic_plus",
+        "name": "Mythic+ dungeons",
+        "description": "Timed keystone dungeon runs with an experienced group of four. The rest of this text explains pricing.",
+        "evaluator": "form-v1",
+        "fields": [
+          {
+            "key": "keystone_level",
+            "label": "Keystone level",
+            "help": "",
+            "type": "integer",
+            "stage": "estimate",
+            "required": true,
+            "reference": "",
+            "options": [],
+            "min": "2",
+            "max": "20",
+            "step": "1",
+            "unit": "",
+            "min_length": 0,
+            "max_length": 100,
+            "min_selections": 0,
+            "max_selections": 10
+          },
+          {
+            "key": "runs",
+            "label": "Runs",
+            "help": "",
+            "type": "integer",
+            "stage": "estimate",
+            "required": true,
+            "reference": "",
+            "options": [],
+            "min": "1",
+            "max": "10",
+            "step": "1",
+            "unit": "",
+            "min_length": 0,
+            "max_length": 100,
+            "min_selections": 0,
+            "max_selections": 10
+          },
+          {
+            "key": "play_mode",
+            "label": "Play mode",
+            "help": "",
+            "type": "select",
+            "stage": "estimate",
+            "required": true,
+            "reference": "play_modes",
+            "options": [],
+            "min": "0",
+            "max": "100",
+            "step": "1",
+            "unit": "",
+            "min_length": 0,
+            "max_length": 100,
+            "min_selections": 0,
+            "max_selections": 10
+          },
+          {
+            "key": "region",
+            "label": "Region",
+            "help": "",
+            "type": "select",
+            "stage": "estimate",
+            "required": true,
+            "reference": "regions",
+            "options": [],
+            "min": "0",
+            "max": "100",
+            "step": "1",
+            "unit": "",
+            "min_length": 0,
+            "max_length": 100,
+            "min_selections": 0,
+            "max_selections": 10
+          }
+        ],
+        "rules": [],
+        "pricing": {
+          "currency": "USD",
+          "base_minor": "0",
+          "minimum_minor": "0",
+          "maximum_minor": "0",
+          "rules": [
+            {
+              "key": "staff_quote",
+              "label": "Staff quote",
+              "kind": "manual_review",
+              "value": "",
+              "field": "",
+              "from": "",
+              "to": "",
+              "from_units": "",
+              "to_units": "",
+              "intervals": []
+            }
+          ],
+          "cases": []
+        }
+      },
+      {
+        "key": "raids",
+        "name": "Raids",
+        "description": "Full or partial clears of a raid on the difficulty you choose.",
+        "evaluator": "form-v1",
+        "fields": [
+          {
+            "key": "raid",
+            "label": "Raid",
+            "help": "",
+            "type": "select",
+            "stage": "estimate",
+            "required": true,
+            "reference": "",
+            "options": [
+              {
+                "key": "current_raid",
+                "label": "Current raid",
+                "units": 0
+              },
+              {
+                "key": "previous_raid",
+                "label": "Previous raid",
+                "units": 0
+              }
+            ],
+            "min": "0",
+            "max": "100",
+            "step": "1",
+            "unit": "",
+            "min_length": 0,
+            "max_length": 100,
+            "min_selections": 0,
+            "max_selections": 10
+          },
+          {
+            "key": "difficulty",
+            "label": "Difficulty",
+            "help": "",
+            "type": "select",
+            "stage": "estimate",
+            "required": true,
+            "reference": "",
+            "options": [
+              {
+                "key": "normal",
+                "label": "Normal",
+                "units": 0
+              },
+              {
+                "key": "heroic",
+                "label": "Heroic",
+                "units": 0
+              },
+              {
+                "key": "mythic",
+                "label": "Mythic",
+                "units": 0
+              }
+            ],
+            "min": "0",
+            "max": "100",
+            "step": "1",
+            "unit": "",
+            "min_length": 0,
+            "max_length": 100,
+            "min_selections": 0,
+            "max_selections": 10
+          },
+          {
+            "key": "bosses",
+            "label": "Bosses",
+            "help": "",
+            "type": "integer",
+            "stage": "estimate",
+            "required": false,
+            "reference": "",
+            "options": [],
+            "min": "1",
+            "max": "9",
+            "step": "1",
+            "unit": "",
+            "min_length": 0,
+            "max_length": 100,
+            "min_selections": 0,
+            "max_selections": 10
+          },
+          {
+            "key": "play_mode",
+            "label": "Play mode",
+            "help": "",
+            "type": "select",
+            "stage": "estimate",
+            "required": true,
+            "reference": "play_modes",
+            "options": [],
+            "min": "0",
+            "max": "100",
+            "step": "1",
+            "unit": "",
+            "min_length": 0,
+            "max_length": 100,
+            "min_selections": 0,
+            "max_selections": 10
+          }
+        ],
+        "rules": [],
+        "pricing": {
+          "currency": "USD",
+          "base_minor": "0",
+          "minimum_minor": "0",
+          "maximum_minor": "0",
+          "rules": [
+            {
+              "key": "staff_quote",
+              "label": "Staff quote",
+              "kind": "manual_review",
+              "value": "",
+              "field": "",
+              "from": "",
+              "to": "",
+              "from_units": "",
+              "to_units": "",
+              "intervals": []
+            }
+          ],
+          "cases": []
+        }
+      },
+      {
+        "key": "leveling",
+        "name": "Character leveling",
+        "description": "A character taken to the level you need.",
+        "evaluator": "form-v1",
+        "fields": [
+          {
+            "key": "from_level",
+            "label": "Current level",
+            "help": "",
+            "type": "integer",
+            "stage": "estimate",
+            "required": true,
+            "reference": "",
+            "options": [],
+            "min": "10",
+            "max": "80",
+            "step": "1",
+            "unit": "",
+            "min_length": 0,
+            "max_length": 100,
+            "min_selections": 0,
+            "max_selections": 10
+          },
+          {
+            "key": "to_level",
+            "label": "Target level",
+            "help": "",
+            "type": "integer",
+            "stage": "estimate",
+            "required": true,
+            "reference": "",
+            "options": [],
+            "min": "10",
+            "max": "80",
+            "step": "1",
+            "unit": "",
+            "min_length": 0,
+            "max_length": 100,
+            "min_selections": 0,
+            "max_selections": 10
+          },
+          {
+            "key": "play_mode",
+            "label": "Play mode",
+            "help": "",
+            "type": "select",
+            "stage": "estimate",
+            "required": true,
+            "reference": "play_modes",
+            "options": [],
+            "min": "0",
+            "max": "100",
+            "step": "1",
+            "unit": "",
+            "min_length": 0,
+            "max_length": 100,
+            "min_selections": 0,
+            "max_selections": 10
+          }
+        ],
+        "rules": [
+          {
+            "key": "level_climb",
+            "kind": "numeric_progression",
+            "message": "The target must be above the current value.",
+            "from": "from_level",
+            "to": "to_level",
+            "from_units": "",
+            "to_units": ""
+          }
+        ],
+        "pricing": {
+          "currency": "USD",
+          "base_minor": "0",
+          "minimum_minor": "0",
+          "maximum_minor": "0",
+          "rules": [
+            {
+              "key": "staff_quote",
+              "label": "Staff quote",
+              "kind": "manual_review",
+              "value": "",
+              "field": "",
+              "from": "",
+              "to": "",
+              "from_units": "",
+              "to_units": "",
+              "intervals": []
+            }
+          ],
+          "cases": []
+        }
+      },
+      {
+        "key": "rated_pvp",
+        "name": "Rated PvP: arena and battlegrounds",
+        "description": "Rating gains in the rated bracket you play, with a coach in the team.",
+        "evaluator": "form-v1",
+        "fields": [
+          {
+            "key": "bracket",
+            "label": "Bracket",
+            "help": "",
+            "type": "select",
+            "stage": "estimate",
+            "required": true,
+            "reference": "",
+            "options": [
+              {
+                "key": "2v2_arena",
+                "label": "2v2 arena",
+                "units": 0
+              },
+              {
+                "key": "3v3_arena",
+                "label": "3v3 arena",
+                "units": 0
+              },
+              {
+                "key": "solo_shuffle",
+                "label": "Solo Shuffle",
+                "units": 0
+              },
+              {
+                "key": "rated_battlegrounds",
+                "label": "Rated battlegrounds",
+                "units": 0
+              }
+            ],
+            "min": "0",
+            "max": "100",
+            "step": "1",
+            "unit": "",
+            "min_length": 0,
+            "max_length": 100,
+            "min_selections": 0,
+            "max_selections": 10
+          },
+          {
+            "key": "from_rating",
+            "label": "Current rating",
+            "help": "",
+            "type": "integer",
+            "stage": "estimate",
+            "required": true,
+            "reference": "",
+            "options": [],
+            "min": "0",
+            "max": "3000",
+            "step": "1",
+            "unit": "",
+            "min_length": 0,
+            "max_length": 100,
+            "min_selections": 0,
+            "max_selections": 10
+          },
+          {
+            "key": "to_rating",
+            "label": "Target rating",
+            "help": "",
+            "type": "integer",
+            "stage": "estimate",
+            "required": true,
+            "reference": "",
+            "options": [],
+            "min": "0",
+            "max": "3000",
+            "step": "1",
+            "unit": "",
+            "min_length": 0,
+            "max_length": 100,
+            "min_selections": 0,
+            "max_selections": 10
+          },
+          {
+            "key": "region",
+            "label": "Region",
+            "help": "",
+            "type": "select",
+            "stage": "estimate",
+            "required": true,
+            "reference": "regions",
+            "options": [],
+            "min": "0",
+            "max": "100",
+            "step": "1",
+            "unit": "",
+            "min_length": 0,
+            "max_length": 100,
+            "min_selections": 0,
+            "max_selections": 10
+          }
+        ],
+        "rules": [
+          {
+            "key": "rating_climb",
+            "kind": "numeric_progression",
+            "message": "The target must be above the current value.",
+            "from": "from_rating",
+            "to": "to_rating",
+            "from_units": "",
+            "to_units": ""
+          }
+        ],
+        "pricing": {
+          "currency": "USD",
+          "base_minor": "0",
+          "minimum_minor": "0",
+          "maximum_minor": "0",
+          "rules": [
+            {
+              "key": "staff_quote",
+              "label": "Staff quote",
+              "kind": "manual_review",
+              "value": "",
+              "field": "",
+              "from": "",
+              "to": "",
+              "from_units": "",
+              "to_units": "",
+              "intervals": []
+            }
+          ],
+          "cases": []
+        }
+      }
+    ],
+    "packages": [],
+    "faqs": [],
+    "discovery": {
+      "capabilities": [
+        {
+          "service": "boost",
+          "state": "active",
+          "description": "",
+          "reason": ""
+        },
+        {
+          "service": "accounts",
+          "state": "off",
+          "description": "",
+          "reason": ""
+        },
+        {
+          "service": "shop",
+          "state": "off",
+          "description": "",
+          "reason": ""
+        },
+        {
+          "service": "news",
+          "state": "off",
+          "description": "",
+          "reason": ""
+        }
+      ],
+      "promotions": []
+    }
+  }
+}

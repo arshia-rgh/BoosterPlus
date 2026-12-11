@@ -9,5 +9,11 @@ export const stage: Stage = {
   aperture: "cinema-21x9",
   aperturePlacement: "in-hero",
   art: null,
-  copy: {},
+  // Card #465: WoW's own custom-boost answer and first sell step.
+  copy: {
+    "page.defaultFaq.customBoost.answer":
+      "page.gameCopy.worldOfWarcraft.customBoostAnswer",
+    "page.submitItWithScreenshotsAndASkins":
+      "page.gameCopy.worldOfWarcraft.sellStep1",
+  },
 };

@@ -21,7 +21,7 @@ import {
   rankFamilyGroups,
 } from "../../catalog/rank-emblem";
 import { customBoostPath } from "../../catalog/boost-urls";
-import { allowedAnswer } from "../../catalog/climb-choice";
+import { allowed } from "../../catalog/climb-choice";
 import { Dialog } from "../../ui/primitives/dialog";
 import { NumberStepper } from "../../ui/number-stepper";
 import { Icon } from "../../ui/icon";
@@ -289,7 +289,7 @@ function Ranked({
         // A typed number out of range is left out, so the configurator
         // still takes the rest.
         return (typeof answer === "string" || Array.isArray(answer)) &&
-          allowedAnswer(field, answer, config)
+          allowed(field, answer, config)
           ? [[field.key, answer]]
           : [];
       }),

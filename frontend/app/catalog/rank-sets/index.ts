@@ -3,6 +3,7 @@ import { rankSet as leagueOfLegends } from "./league-of-legends";
 import { rankSet as mobileLegends } from "./mobile-legends";
 import { rankSet as valorant } from "./valorant";
 import { rankSet as wildRift } from "./wild-rift";
+import { rankSet as worldOfWarcraft } from "./world-of-warcraft";
 
 /**
  * Per-game rank art (card #457, DESIGN.md §6.11, O6). One file per game,
@@ -30,4 +31,5 @@ export const rankSets: Readonly<Record<string, RankSet>> = {
   "mobile-legends": mobileLegends,
   valorant,
   "wild-rift": wildRift,
+  "world-of-warcraft": worldOfWarcraft,
 };

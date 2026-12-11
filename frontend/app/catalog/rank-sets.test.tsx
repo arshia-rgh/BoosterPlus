@@ -135,6 +135,16 @@ describe("per-game rank sets (#457, O6)", () => {
     expect(rankFamily("mobile-legends", "Legend II")).toBe("legend");
     expect(rankArtwork("valorant", "Gold 1")).toBeUndefined();
     expect(rankArtwork("constructor", "Gold 1")).toBeUndefined();
+    // Card #465: World of Warcraft's tiers, and nothing else; no label maps
+    // to the keystone until card #514 places it.
+    expect(rankArtwork("world-of-warcraft", "Combatant II")).toBe("combatant");
+    expect(rankArtwork("world-of-warcraft", "Gladiator")).toBe("gladiator");
+    expect(
+      rankArtwork("world-of-warcraft", "Mythic+ dungeons"),
+    ).toBeUndefined();
+    expect(rankArtwork("world-of-warcraft", "Keystone")).toBeUndefined();
+    expect(rankArtwork("world-of-warcraft", "Rival 1800")).toBeUndefined();
+    expect(rankArtwork("world-of-warcraft", "Heroic")).toBeUndefined();
     const { container } = render(
       <RankEmblem slug="dota-2" source="legend" name="Legend" />,
     );
