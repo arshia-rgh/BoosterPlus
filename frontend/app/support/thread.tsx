@@ -884,7 +884,8 @@ function ThreadSession({
                           </>
                         ) : (
                           <div className="message-meta">
-                            <strong>{sender.name}</strong>
+                            {/* User-chosen names keep their own direction (card 526). */}
+                            <strong dir="auto">{sender.name}</strong>
                             {sender.role && (
                               <span className="message-role">
                                 {sender.role}

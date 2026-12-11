@@ -69,13 +69,12 @@ export function senderLabel(
       : kind === "booster"
         ? t("support:copy.booster", { defaultValue: "Booster" })
         : t("support:copy.support", { defaultValue: "Support" });
-  return {
-    name,
-    role:
-      name.toLowerCase() === originalRole || name === "PLAYORA support"
-        ? ""
-        : role,
-  };
+  // Hide the chip only for the generic label of the sender's own kind: staff see
+  // customers' own display names, so a customer named "PLAYORA support" keeps the Customer chip.
+  const generic =
+    name.toLowerCase() === originalRole ||
+    (kind === "support" && name === "PLAYORA support");
+  return { name, role: generic ? "" : role };
 }
 /** Identity for grouping. `sender_id` reaches staff only; others see one label per person. */
 export function senderIdentity(message: Message) {
