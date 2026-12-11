@@ -43,13 +43,13 @@ describe("ladderCheck", () => {
     const lower = ladderCheck(options, end("h", 30), end("m", 3), true);
     expect(lower).toMatchObject({
       state: "invalid",
-      message: "Your goal must be above Mythical Honor",
+      message: "Your goal must be above \u2068Mythical Honor\u2069",
     });
     expect(lower.fix).toBeUndefined();
     const equal = ladderCheck(options, end("e5"), end("e5", 0), true);
     expect(equal).toMatchObject({
       state: "invalid",
-      message: "Your goal must be above Epic V",
+      message: "Your goal must be above \u2068Epic V\u2069",
     });
     expect(equal.fix?.key).toBe("e4");
     // Same rank: the stars decide, and the message names them.
@@ -57,7 +57,7 @@ describe("ladderCheck", () => {
       ladderCheck(options, end("m", 20), end("m", 10), true),
     ).toMatchObject({
       state: "invalid",
-      message: "Your goal must be above Mythic, 20 stars",
+      message: "Your goal must be above \u2068Mythic\u2069, 20 stars",
     });
     expect(ladderCheck(options, end("m", 20), end("m", 21), true).state).toBe(
       "valid",

@@ -12,6 +12,8 @@ import {
 } from "../../../app/catalog/model";
 import GreyedFrame from "../../../app/home/greyed-frame";
 import { Greyed as MobileLegendsGreyed } from "../../../app/home/tools/tool-mobile-legends";
+import { Greyed as Dota2Greyed } from "../../../app/home/tools/tool-dota-2";
+import { medalView } from "../home-dota/medals";
 import { toolViewFor } from "../../../app/home/tool-view";
 import prepared from "../mlbb-catalog/configuration.json";
 import { ToolField } from "../../../app/home/field-renderer";
@@ -63,6 +65,14 @@ const mlbbView = toolViewFor({
   slug: "mobile-legends",
   configuration: configurationSchema.parse(prepared.configuration),
 } as Release);
+
+// Card #461: Dota 2's greyed board, with published medals and without.
+const dota = {
+  slug: "dota-2",
+  name: "Dota 2",
+  paused: false,
+  capabilities: [],
+} as unknown as Game;
 
 function Page() {
   return (
@@ -127,6 +137,22 @@ function Page() {
           view={mlbbView}
         />
       </section>
+      {[medalView(), null].map((view) => (
+        <section
+          key={view ? "published" : "blank"}
+          aria-label={`Dota 2, ${view ? "published" : "blank"}`}
+          className="home-hero"
+        >
+          <Dota2Greyed
+            game={dota}
+            stage={stageFor("dota-2")}
+            climb={null}
+            describedBy="state"
+            primary={null}
+            view={view}
+          />
+        </section>
+      ))}
       <section aria-label="Every field control">
         <fieldset className="tool-fieldset" disabled aria-describedby="state">
           <legend className="visually-hidden">Boosting for Wild Rift</legend>

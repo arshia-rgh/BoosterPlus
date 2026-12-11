@@ -37,6 +37,7 @@ export default function MobileLegendsTool({ climb, game }: ToolProps) {
   return climb ? <HeroLadder climb={climb} /> : <BoostLink slug={game.slug} />;
 }
 export const ownsAperture = true;
+export const readsClimb = true;
 
 /**
  * The greyed climb (card #460, FINAL-r2 §2.2 (c)): boosting is paused or
