@@ -1,6 +1,6 @@
 module github.com/arshia-rgh/BoosterPlus/backend
 
-go 1.27.4
+go 1.27.5
 
 require (
 	entgo.io/ent v0.14.6
