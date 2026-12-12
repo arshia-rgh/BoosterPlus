@@ -163,9 +163,9 @@ def compose(manifest, staging=False):
     return args
 
 
-def run(manifest, args, staging=False, capture=False):
+def run(manifest, args, staging=False, capture=False, timeout=900):
     try:
-        result = subprocess.run(compose(manifest, staging) + args, env=dict(os.environ, **manifest), text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=900, check=False)
+        result = subprocess.run(compose(manifest, staging) + args, env=dict(os.environ, **manifest), text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout, check=False)
     except subprocess.TimeoutExpired:
         raise RuntimeError("Deployment command timed out; inspect service and operation receipts before retrying") from None
     if result.returncode:

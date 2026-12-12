@@ -102,6 +102,15 @@ class EncryptedSQLRecovery(unittest.TestCase):
         self.assertIn('--ca=/certs/ca.crt', args)
         self.assertNotIn('--skip-check-path', args)
 
+    def test_full_base_gets_a_longer_timeout_than_other_commands(self):
+        with patch('pitr.backup_policy'), patch('pitr.current', return_value={'release': {'commit': 'a' * 40}}):
+            with patch('pitr.run', side_effect=[None, '471032975278997510\n']) as run:
+                main(self.manifest, 'pitr-snapshot')
+        backup, decode = run.call_args_list
+        self.assertEqual(backup.args[1][4:6], ['backup', 'full'])
+        self.assertEqual(backup.kwargs, {'timeout': 2700})
+        self.assertNotIn('timeout', decode.kwargs)
+
 
 if __name__ == '__main__':
     unittest.main()
