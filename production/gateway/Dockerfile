@@ -5,7 +5,7 @@ WORKDIR /build
 # Preserve the Caddy release while replacing dependencies with security fixes.
 RUN xcaddy build v2.11.4 --output /build/caddy \
     --replace github.com/go-jose/go-jose/v4=github.com/go-jose/go-jose/v4@v4.1.6 \
-    --replace github.com/klauspost/compress=github.com/klauspost/compress@v1.18.7 \
+    --replace github.com/klauspost/compress=github.com/klauspost/compress@v1.20.2 \
     --replace golang.org/x/crypto=golang.org/x/crypto@v0.58.0 \
     --replace golang.org/x/net=golang.org/x/net@v0.62.0 \
     --replace golang.org/x/text=golang.org/x/text@v0.43.0 \
