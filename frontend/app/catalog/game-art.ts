@@ -37,8 +37,9 @@ export type GameArt = {
   grade: "o7" | "asset-3";
   thumbnail?: boolean;
   banner?: boolean;
-  /** The homepage picture: its aspect ratio (width to height). */
-  portal?: { ratio: [number, number] };
+  /** The homepage picture: its aspect ratio (width to height) and the two
+   * widths its aperture serves (480 and 960 unless set; aperture.tsx). */
+  portal?: { ratio: [number, number]; widths?: [number, number] };
 };
 
 export const gameArtKit: ReadonlyMap<string, GameArt> = new Map(

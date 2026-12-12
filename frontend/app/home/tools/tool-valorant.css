@@ -318,9 +318,12 @@
      pans flat with a mouse and steps closer on a valid climb. Rest is 1.03,
      so the pan never shows an edge. */
   :where(.home-tool:has(.home-val)) > .home-aperture img {
+    /* Card #525: the phone's 16:9 crop keeps the figure (x 67%) off the
+       rim; a 3:1 picture fills the 3:1 band, so from 768 it changes nothing. */
+    object-position: 67% 50%;
     scale: var(--val-scale, 1.03);
     translate: calc(var(--val-x, 0) * 1%) 0;
-    transform-origin: 62% 46%;
+    transform-origin: 66% 55%;
     transition:
       translate var(--dur-value) var(--ease-out),
       scale var(--dur-fill) var(--ease-out);

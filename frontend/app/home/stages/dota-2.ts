@@ -10,6 +10,6 @@ export const stage: Stage = {
   },
   aperture: "portrait-4x5",
   aperturePlacement: "in-hero",
-  art: null,
+  art: "dota",
   copy: {},
 };
