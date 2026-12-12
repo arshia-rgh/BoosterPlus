@@ -1,5 +1,13 @@
 # Implementation progress
 
+## HERO260 homepage game heroes, delivered (12 December 2026)
+
+- **Request:** "let the releaser do the release now" for `d847b4b7`, and "Release now" to accept the 10 December restore point while backups fail (AGENTS.md HERO260). Two earlier instructions were used up by failed image scans (builds 48928241865 and 48935283352; fixed by #539 and #541).
+- **Cards (33):** #14, #115, #150, #318, #320, #344, #370, #371, #372, #374, #384, #421, #422, #444, #456 to #466, #476, #511, #525, #526, #527, #539, #541, #542 (repository part only; stays open).
+- **Release:** signed `d847b4b7` live since 10:32 UTC at schema 64 (migrations 61 to 64, first attempt). CI by tree 48949758152 / 48948348167, image build 48950325798. No pre-release backup (standing pause); scheduled backups have failed since 11 December, last good 10 December 20:34 UTC, restore untested; rollback unqualified; never migrate down. See `docs/hero-release-2026-12-12.md`.
+- **Live:** 13 services running; real gzip and zstd through the new gateway; the six game stages answer 200, with art on Mobile Legends only until staff approve the others.
+- **Not covered:** the staff tables, chat sender and customer profile signed in; art approval and game order in the editor; the five other heroes' art and motion on live; any restore; #542's server steps; Safari, Firefox, real devices, screen readers.
+
 ## AUDIT259 first card-workflow release, delivered (7 December 2026)
 
 - **Request:** "do release now", then "Yes, release 9e3a1f63" (AGENTS.md AUDIT259).
