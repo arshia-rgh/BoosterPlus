@@ -601,7 +601,7 @@ function ThreadSession({
   const inboxSearch = inboxState.success
     ? "?" + new URLSearchParams(inboxState.data.inboxSearch).toString()
     : "";
-  const { ThreadControls, mediaReturn } = useStaffSlots();
+  const { ThreadControls, mediaReturn, CustomerLink } = useStaffSlots();
   const mediaBack = admin ? (mediaReturn?.(location.state) ?? null) : null;
   const viewer = admin ? "admin" : booster ? "booster" : "customer";
   const status = chat.thread
@@ -693,6 +693,12 @@ function ThreadSession({
               <span className="chat-participants">
                 {participantsLabel(chat.thread, chat.messages, viewer, t)}
               </span>
+              {admin && CustomerLink && !!chat.thread.customer_id && (
+                <CustomerLink
+                  id={chat.thread.customer_id}
+                  name={chat.thread.customer_name}
+                />
+              )}
               {!!status && <span className="chat-state">{status}</span>}
             </div>
             <Disclosure
@@ -878,7 +884,8 @@ function ThreadSession({
                           </>
                         ) : (
                           <div className="message-meta">
-                            <strong>{sender.name}</strong>
+                            {/* User-chosen names keep their own direction (card 526). */}
+                            <strong dir="auto">{sender.name}</strong>
                             {sender.role && (
                               <span className="message-role">
                                 {sender.role}

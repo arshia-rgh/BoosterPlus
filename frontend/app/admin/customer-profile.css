@@ -1,0 +1,97 @@
+/* Staff customer profile (card #527): plain Ledger sections, one under the
+   other, with the shared record facts and tables. */
+@layer features {
+  .customer-profile-section {
+    margin-block-start: var(--space-6);
+    /* The root scroll padding already clears the sticky stack. */
+    scroll-margin-block-start: var(--space-2);
+  }
+  .customer-profile-section > h2 {
+    margin-block-end: var(--space-3);
+  }
+  /* In-page jump list: the record tab bar's look and R-092 sticky place
+     (workspace.css), one scrolling row; plain anchors with no current tab. */
+  /* The sticky jump list: 44 px links, 0.75rem padding each side, rule.
+     Set on the root so its scroll padding keeps a focused element clear of
+     the whole sticky stack (WCAG 2.4.11), not only of the app header. */
+  :root:has(.customer-profile-jump) {
+    --customer-profile-jump-h: calc(44px + 1.5rem + 1px);
+    scroll-padding-top: calc(
+      var(--header-h) + var(--gamebar-h) + var(--customer-profile-jump-h) + 8px
+    );
+  }
+  .customer-profile-jump {
+    position: sticky;
+    inset-block-start: var(--header-h);
+    z-index: var(--z-sticky);
+    background: var(--canvas);
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.3rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-block-end: 1px solid var(--line);
+    padding-block: 0.75rem;
+    margin-block-end: 1.5rem;
+    margin-inline: calc(-1 * var(--space-2));
+    padding-inline: var(--space-2);
+    scroll-padding-inline: var(--space-2);
+  }
+  .customer-profile-jump a {
+    display: inline-flex;
+    flex-shrink: 0;
+    min-block-size: 44px;
+    align-items: center;
+    padding: 0.6rem 0.85rem;
+    border-radius: var(--radius-md);
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .customer-profile-jump a:hover {
+    color: var(--text);
+  }
+  /* Where tables stick their column header under the app header
+     (data-table.css), it goes under the jump list instead. */
+  @media (min-width: 1280px) and (min-height: 601px) {
+    /* Plus the stuck column header row. */
+    :root:has(.customer-profile-jump) {
+      scroll-padding-top: calc(
+        var(--header-h) + var(--gamebar-h) + var(--customer-profile-jump-h) +
+          2.5rem + 8px
+      );
+    }
+    .customer-profile .data-table thead th {
+      inset-block-start: calc(var(--header-h) + var(--customer-profile-jump-h));
+    }
+  }
+  @media (max-height: 600px) {
+    .customer-profile-jump {
+      position: static;
+    }
+    :root:has(.customer-profile-jump) {
+      --customer-profile-jump-h: 0px;
+    }
+  }
+  .customer-profile .admin-record-facts dd {
+    text-wrap: pretty;
+  }
+  .customer-profile-quiet {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .customer-profile-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-5);
+  }
+  /* Standalone links, not running text: at least the 24 px target. */
+  .customer-profile-links a,
+  .customer-profile-more a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 24px;
+  }
+  .customer-profile-more {
+    margin-block-start: var(--space-3);
+  }
+}

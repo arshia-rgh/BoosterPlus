@@ -64,7 +64,7 @@ func (s *Store) Register(mux *http.ServeMux) {
 			}))
 		}
 		register("GET "+prefix, func(w http.ResponseWriter, r *http.Request, p *identity.Principal) error {
-			value, err := s.List(r.Context(), p, admin, r.URL.Query().Get("after"), r.URL.Query().Get("state"))
+			value, err := s.List(r.Context(), p, admin, r.URL.Query().Get("after"), r.URL.Query().Get("state"), r.URL.Query().Get("customer"))
 			if err != nil {
 				return err
 			}

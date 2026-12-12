@@ -13,6 +13,8 @@ import { APIError, command, get, post } from "../identity/api";
 import { detailSchema } from "../orders/model";
 import OrderMessages from "./order-messages";
 import Thread from "./thread";
+import { CustomerLink } from "../admin/customer-link";
+import { StaffSlotsContext } from "../portal/staff-slots";
 import { I18nProvider } from "../i18n/provider";
 import { createTranslator, loadResources } from "../i18n/runtime";
 import type { Conversation } from "./model";
@@ -503,6 +505,51 @@ it("puts a booster and another admin on the left for an admin, with internal not
   expect(screen.getAllByText("Needs staff reply")[0]).toBeVisible();
 });
 
+it("keeps the role chip when a customer or booster uses a support-like name (card 526)", async () => {
+  serve([
+    row(1, {
+      mine: false,
+      sender_kind: "customer",
+      sender_label: "PLAYORA support",
+      sender_id: "a",
+    }),
+    row(2, {
+      mine: false,
+      sender_kind: "booster",
+      sender_label: "PLAYORA support",
+      sender_id: "b",
+    }),
+    row(3, {
+      mine: false,
+      sender_kind: "support",
+      sender_label: "PLAYORA support",
+      sender_id: "c",
+    }),
+    row(4, {
+      mine: false,
+      sender_kind: "customer",
+      sender_label: "Customer",
+      sender_id: "d",
+    }),
+  ]);
+  render(
+    <MemoryRouter>
+      <Thread admin embedded />
+    </MemoryRouter>,
+  );
+  await screen.findByText("Body 1");
+  expect(headerOf("Body 1")).toMatch(/^PLAYORA supportCustomer\d/);
+  expect(headerOf("Body 2")).toMatch(/^PLAYORA supportBooster\d/);
+  expect(headerOf("Body 3")).toMatch(/^PLAYORA support\d/);
+  expect(headerOf("Body 4")).toMatch(/^Customer\d/);
+  expect(
+    screen
+      .getByText("Body 1")
+      .closest(".message-bubble")
+      ?.querySelector(".message-meta strong"),
+  ).toHaveAttribute("dir", "auto");
+});
+
 it("groups by sender identity, hides the repeated header and keeps it for a different person", async () => {
   serve([
     row(1, {
@@ -911,4 +958,39 @@ it("translates the most recent screen-reader announcement without another arriva
   );
   expect(command).toHaveBeenCalledTimes(readCount);
   expect(screen.getByText("Body 3")).toBeVisible();
+});
+
+it("links the customer's name to their profile in the staff header only (#527)", async () => {
+  const thread = {
+    ...shared,
+    customer_id: "cust-1",
+    customer_name: "Pat Buyer",
+  };
+  serve(
+    [row(1, { mine: false, sender_kind: "customer", sender_label: "Pat" })],
+    thread,
+  );
+  const view = render(
+    <StaffSlotsContext value={{ CustomerLink }}>
+      <MemoryRouter>
+        <Thread admin embedded />
+      </MemoryRouter>
+    </StaffSlotsContext>,
+  );
+  expect(
+    await screen.findByRole("link", { name: "Pat Buyer" }),
+  ).toHaveAttribute("href", "/admin/customers/cust-1");
+  view.unmount();
+  // The customer's own view has no staff slot and never shows the link.
+  serve(
+    [row(1, { mine: true, sender_kind: "customer", sender_label: "Pat" })],
+    thread,
+  );
+  render(
+    <MemoryRouter>
+      <Thread />
+    </MemoryRouter>,
+  );
+  await screen.findByText("Body 1");
+  expect(screen.queryByRole("link", { name: "Pat Buyer" })).toBeNull();
 });

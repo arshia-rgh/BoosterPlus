@@ -289,5 +289,8 @@
   },
   "games": {
     "description": "浏览 PLAYORA 的游戏、自定义代练和固定段位套餐。"
+  },
+  "customerAdmin": {
+    "customerProfile": "客户资料"
   }
 }
