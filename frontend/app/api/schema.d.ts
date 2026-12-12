@@ -356,6 +356,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/customers/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * getCustomerProfile
+     * @description Staff-only read of a customer account, recorded in the staff audit as users.profile_read. Customers and boosters are refused.
+     */
+    get: operations["getCustomerProfile"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/users/{id}": {
     parameters: {
       query?: never;
@@ -7733,6 +7753,29 @@ export interface components {
       status: number;
       code?: string;
     };
+    /** @description Staff read of one customer account (card #527). No provider subjects, factor secrets or session tokens. */
+    CustomerProfile: {
+      id: string;
+      email: string;
+      display_name: string;
+      /** @enum {string} */
+      role: "customer" | "booster" | "administrator" | "owner";
+      staff_alias: string;
+      suspended: boolean;
+      mfa_enabled: boolean;
+      notify_updates: boolean;
+      email_verified?: boolean;
+      deleted?: boolean;
+      /**
+       * @description Independent identity namespace; the same email may have a different user in each portal.
+       * @enum {string}
+       */
+      portal: "customer" | "admin" | "booster";
+      /** Format: date-time */
+      created_at: string;
+      /** @description Empty for an erased account. */
+      sign_in_methods: ("email" | "google")[];
+    };
     User: {
       id: string;
       email: string;
@@ -8401,6 +8444,11 @@ export interface components {
       data: components["schemas"]["OrderCommercial"];
     };
     OrderDetail: {
+      /** @description Staff order record only. */
+      customer?: {
+        id: string;
+        name: string;
+      };
       order: components["schemas"]["OrderSummary"];
       offer: components["schemas"]["CatalogRelease"];
       answers: {
@@ -8522,6 +8570,10 @@ export interface components {
       issues?: components["schemas"]["CatalogIssue"][];
     };
     Conversation: {
+      /** @description Staff single-thread reads only, when the thread's owner is a customer account. */
+      customer_id?: string;
+      /** @description Staff single-thread reads only; omitted when the account has no display name or is erased. */
+      customer_name?: string;
       id: string;
       order_id: string;
       linked_order_id: string;
@@ -13462,6 +13514,37 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Users"];
+        };
+      };
+      /** @description Request rejected; stable public error code. No secrets are returned. */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  getCustomerProfile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CustomerProfile"];
         };
       };
       /** @description Request rejected; stable public error code. No secrets are returned. */
@@ -23019,6 +23102,8 @@ export interface operations {
   adminSubmissionget: {
     parameters: {
       query?: {
+        /** @description One seller's submissions (staff customer profile). */
+        customer?: string;
         after?: string;
         state?:
           | "draft"

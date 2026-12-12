@@ -29,6 +29,9 @@ export const conversationSchema = z.object({
   slug: z.string(),
   state: z.enum(["open", "waiting", "resolved"]),
   assigned_to: z.string().optional(),
+  /** Staff views only (#527); the name comes with a single thread. */
+  customer_id: z.string().optional(),
+  customer_name: z.string().optional(),
   version: z.number().int(),
   sequence: z.number().int(),
   unread: z.number().int(),

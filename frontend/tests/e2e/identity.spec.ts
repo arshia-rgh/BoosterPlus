@@ -238,26 +238,29 @@ for (const role of ["booster", "administrator", "owner"] as const) {
           .getByLabel("Search email, display name or full user ID")
           .fill(target);
         await page.getByRole("button", { name: "Search", exact: true }).click();
-        // A customer's row opens their wallet record. From 1024 access is in
-        // the row menu; below it a card has one link (G6), so access is the
-        // wallet header's "Manage access" (D17).
+        // A customer's row opens their profile (#527). From 1024 access is
+        // in the row menu; below it a card has one link (G6), so access is
+        // the profile's "Manage access and sessions".
         if (info.project.name === "mobile") {
           await directory(page, "Customers")
             .getByRole("listitem")
             .filter({ hasText: target })
             .getByRole("link")
             .click();
-          await expect(page).toHaveURL(/\/admin\/finance\/wallets\//);
+          await expect(page).toHaveURL(/\/admin\/customers\/[0-9a-f-]{36}$/);
+          await page
+            .getByRole("link", { name: "Manage access and sessions" })
+            .click();
         } else {
           await page
             .getByRole("region", { name: "Customers", exact: true })
             .getByRole("button", { name: /^Actions for / })
             .first()
             .click();
+          await page
+            .getByRole("link", { name: "Manage access", exact: true })
+            .click();
         }
-        await page
-          .getByRole("link", { name: "Manage access", exact: true })
-          .click();
         const card = page.getByRole("dialog").filter({
           has: page.getByRole("heading", { name: target, exact: true }),
         });

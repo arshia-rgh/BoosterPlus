@@ -48,7 +48,10 @@ export function routeNamespaces(pathname: string, portal: Portal): string[] {
       "": ["operations"],
       login: ["server"],
       account: ["server"],
-      customers: ["wallet", "payments", "server"],
+      // A customer's profile (#527) also shows their orders, chats and sales.
+      customers: parts[1]
+        ? ["wallet", "payments", "orders", "support", "submissions", "server"]
+        : ["wallet", "payments", "server"],
       team: ["fulfillment", "earnings", "server"],
       media,
       alerts: ["availability", "server"],

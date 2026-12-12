@@ -14,6 +14,7 @@ import {
   useState,
 } from "react";
 import { Link, useLocation, useParams, type Location } from "../portal-router";
+import { CustomerLink } from "../admin/customer-link";
 import { z } from "../validation";
 import { Action, ErrorNotice } from "../catalog/controls";
 import { AuthorizedIdentity } from "../identity/frame";
@@ -309,6 +310,12 @@ function Workspace({
                   {orderStatusName(detail.order, t)}
                 </span>
                 <span>{detail.order.game_name}</span>
+                {detail.customer && (
+                  <CustomerLink
+                    id={detail.customer.id}
+                    name={detail.customer.name}
+                  />
+                )}
                 {productHeading && (
                   <span className="mono" title={detail.order.id}>
                     {detail.order.id.slice(0, 8)}

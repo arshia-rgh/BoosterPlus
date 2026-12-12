@@ -56,6 +56,11 @@ it("loads full transaction and staff contexts only on their routes", () => {
     expect.arrayContaining(["admin", "suppliers", "shop", "server"]),
   );
   expect(routeNamespaces("/admin/catalog", "admin")).toContain("catalogAdmin");
+  // #527: a customer's profile labels their orders, chats and sales.
+  expect(routeNamespaces("/admin/customers/c1", "admin")).toEqual(
+    expect.arrayContaining(["wallet", "orders", "support", "submissions"]),
+  );
+  expect(routeNamespaces("/admin/customers", "admin")).not.toContain("orders");
   expect(routeNamespaces("/calendar", "booster")).toContain("fulfillment");
   expect(routeNamespaces("/booster/calendar", "customer")).toContain(
     "fulfillment",

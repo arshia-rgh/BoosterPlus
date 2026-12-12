@@ -16,7 +16,7 @@ import { listingSchema, stateLabel, stateSchema } from "./model";
 
 type Row = ReturnType<typeof listingSchema.parse>["items"][number];
 /** Amber while PLAYORA staff must act (DESIGN §3.6). */
-function tone(state: Row["state"]): ListTone {
+export function submissionTone(state: Row["state"]): ListTone {
   if (state === "submitted") return "action";
   if (state === "accepted") return "done";
   if (state === "rejected" || state === "withdrawn") return "closed";
@@ -42,8 +42,10 @@ export default function AdminSubmissionList() {
       : stateSchema.options.some((option) => option === raw)
         ? raw
         : "";
+  // A customer's profile (#527) links here for that seller's submissions.
+  const customer = params.get("customer");
   const resource = useResource(
-    `/admin/submissions?after=${encodeURIComponent(after)}&state=${encodeURIComponent(state)}`,
+    `/admin/submissions?after=${encodeURIComponent(after)}&state=${encodeURIComponent(state)}${customer ? `&customer=${encodeURIComponent(customer)}` : ""}`,
     listingSchema,
   );
   const listSearch = params.toString();
@@ -65,7 +67,9 @@ export default function AdminSubmissionList() {
       key: "state",
       header: t("adminList.status", { defaultValue: "Status" }),
       cell: (row) => (
-        <ListPill tone={tone(row.state)}>{stateLabel(row.state, t)}</ListPill>
+        <ListPill tone={submissionTone(row.state)}>
+          {stateLabel(row.state, t)}
+        </ListPill>
       ),
       sortValue: (row) => stateLabel(row.state, t),
     },
@@ -135,7 +139,7 @@ export default function AdminSubmissionList() {
         // status pill, then the game and when it changed.
         card={(row) => ({
           badge: (
-            <ListPill tone={tone(row.state)}>
+            <ListPill tone={submissionTone(row.state)}>
               {stateLabel(row.state, t)}
             </ListPill>
           ),

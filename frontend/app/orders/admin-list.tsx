@@ -94,7 +94,7 @@ if (typeof window !== "undefined")
   });
 
 /** Staff colour: amber when PLAYORA staff must act (DESIGN §3.6). */
-function staffTone(order: Order): ListTone {
+export function staffTone(order: Order): ListTone {
   if (order.kind === "shop" && order.shop_resolution === "failed")
     return "problem";
   if (order.state === "submitted") return "action";

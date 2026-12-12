@@ -489,3 +489,14 @@ it("waits for the checklist reads started by the case list before showing Paymen
   ).toBeVisible();
   expect(screen.getByText("No case on this order.")).toBeVisible();
 });
+
+it("links the order's customer to their profile (#527)", async () => {
+  vi.mocked(get).mockResolvedValue({
+    ...detail,
+    customer: { id: "cust-1", name: "Pat Buyer" },
+  });
+  mount();
+  expect(
+    await screen.findByRole("link", { name: "Pat Buyer" }),
+  ).toHaveAttribute("href", "/admin/customers/cust-1");
+});

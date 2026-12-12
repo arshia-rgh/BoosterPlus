@@ -21,10 +21,16 @@ type Listing struct {
 }
 
 // List scopes customer histories at the SQL boundary; only admins can search the review queue.
-func (s *Store) List(ctx context.Context, p *identity.Principal, admin bool, cursor, state string) (Listing, error) {
+func (s *Store) List(ctx context.Context, p *identity.Principal, admin bool, cursor, state, customer string) (Listing, error) {
 	result := Listing{Items: []Summary{}}
 	if state != "" && accountsubmission.StateValidator(accountsubmission.State(state)) != nil {
 		return result, ErrInvalid
+	}
+	// The staff customer profile (#527) lists one seller's submissions.
+	if customer != "" {
+		if id, err := uuid.Parse(customer); !admin || err != nil || id.String() != customer {
+			return result, ErrInvalid
+		}
 	}
 	if len(cursor) > 160 {
 		return result, ErrInvalid
@@ -37,6 +43,9 @@ func (s *Store) List(ctx context.Context, p *identity.Principal, admin bool, cur
 		}
 		if state != "" {
 			q.Where(accountsubmission.StateEQ(accountsubmission.State(state)))
+		}
+		if customer != "" {
+			q.Where(accountsubmission.UserIDEQ(customer))
 		}
 		if cursor != "" {
 			raw, err := base64.RawURLEncoding.DecodeString(cursor)

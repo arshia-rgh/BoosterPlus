@@ -9,6 +9,7 @@ import { useI18n } from "../i18n/provider";
 import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import { useListRetry } from "../ui/list-retry";
 import { Disclosure } from "../ui/primitives/disclosure";
+import "./wallet.css";
 import { LocalTime } from "../ui/local-time";
 import { useEffect, useRef } from "react";
 import { Action, ErrorNotice } from "../catalog/controls";

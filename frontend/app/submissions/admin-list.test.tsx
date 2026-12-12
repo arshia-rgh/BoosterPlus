@@ -120,3 +120,18 @@ it("filters by any submission status with ListFilters beside the saved views", a
     screen.getByRole("button", { name: /^Remove submission status filter/ }),
   ).toBeInTheDocument();
 });
+
+it("keeps a customer's filter from their profile (#527)", async () => {
+  vi.mocked(get).mockResolvedValue({ items: [row], next: "" });
+  render(
+    <MemoryRouter initialEntries={["/admin/submissions?state=&customer=c-1"]}>
+      <AdminSubmissionList />
+    </MemoryRouter>,
+  );
+  await screen.findByRole("table", { name: "Account submissions" });
+  expect(get).toHaveBeenCalledWith(
+    "/admin/submissions?after=&state=&customer=c-1",
+    expect.anything(),
+    expect.anything(),
+  );
+});
