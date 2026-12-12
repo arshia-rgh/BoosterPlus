@@ -5,7 +5,7 @@ import { serviceHref } from "../experience/navigation";
 import type { Game } from "../catalog/game-state";
 import type { HeroClimb } from "./hero-climb";
 import type { Stage } from "./stage";
-import type { ToolView } from "./tool-view";
+import { ladderView, type ToolView } from "./tool-view";
 
 /** What every homepage tool receives (card #456). */
 export type ToolProps = {
@@ -106,7 +106,14 @@ export function GreyedTool(props: GreyedProps & { module: ToolModule | null }) {
     module?.Greyed ? "none" : "frame",
   ) as FrameModule | null;
   const Greyed = module?.Greyed ?? frame?.default;
-  return Greyed ? <Greyed {...rest} /> : null;
+  // No service published (or no release read): a tool's own greyed form
+  // shows the game's ranks from its art (#548); the shared frame keeps its
+  // labelled "—" fields.
+  const view =
+    rest.view?.services.length || !module?.Greyed
+      ? rest.view
+      : (ladderView(rest.game.slug) ?? rest.view);
+  return Greyed ? <Greyed {...rest} view={view} /> : null;
 }
 
 /** §6: boosting is active but the game has no tool (yet), or its release

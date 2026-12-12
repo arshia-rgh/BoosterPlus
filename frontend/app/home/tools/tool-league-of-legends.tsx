@@ -517,8 +517,13 @@ function Ranked({
       )}
     </>
   );
-  // An empty ring until a rank is chosen; the blank frame shows "—" (O3).
+  // Live, an empty ring until a rank is chosen; the blank frame shows "—"
+  // (O3).
   const none = blank ? "—" : "";
+  // Greyed, the phone readout shows the ladder's two ends (#548).
+  const [low, high] = greyed
+    ? [label(options[0]?.key), label(options.at(-1)?.key)]
+    : [label(current), label(goal)];
   const readout = (climb || (greyed && blank)) && (
     <div
       className={region("lol-readout")}
@@ -529,9 +534,9 @@ function Ranked({
     >
       <RankEmblem
         slug={slug}
-        source={rankArtwork(slug, label(current))}
-        name={label(current) || none}
-        fit={[label(goal) || none]}
+        source={rankArtwork(slug, low)}
+        name={low || none}
+        fit={[high || none]}
       />
       <progress
         max={lpRange?.high ?? 1}
@@ -539,9 +544,9 @@ function Ranked({
       />
       <RankEmblem
         slug={slug}
-        source={rankArtwork(slug, label(goal))}
-        name={label(goal) || none}
-        fit={[label(current) || none]}
+        source={rankArtwork(slug, high)}
+        name={high || none}
+        fit={[low || none]}
       />
     </div>
   );

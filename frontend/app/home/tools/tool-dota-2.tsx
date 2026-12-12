@@ -721,7 +721,7 @@ function Medals({
                   fit={names}
                 />
               )}
-              <span className="dota-tile-name" dir="auto">
+              <span className="dota-tile-name" lang="en" dir="auto">
                 {medal.label}
               </span>
               {(isNow || isGoal) && (

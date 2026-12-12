@@ -1,4 +1,10 @@
-import type { Configuration, Release, Service } from "../catalog/model";
+import { rankArtwork, rankSheet } from "../catalog/rank-emblem";
+import {
+  emptyField,
+  type Configuration,
+  type Release,
+  type Service,
+} from "../catalog/model";
 
 /**
  * The slice of a game's release a homepage tool may show (card #456, FINAL-r2
@@ -47,4 +53,52 @@ export function toolViewFor(release: Release): ToolView {
 export function firstSentence(text: string) {
   const trimmed = text.trim();
   return (/^.*?[.!?](?=\s|$)/s.exec(trimmed)?.[0] ?? trimmed).trim();
+}
+
+/**
+ * Card #548: a closed game whose catalog publishes no services (the GAMES184
+ * placeholders) still shows its ranks greyed: one tier per emblem of its
+ * rank art, labelled as the catalog would ("Gold"), behind one "—" service.
+ * Display only: no price, no real service, nothing to order. Null for a
+ * game without such a sheet.
+ */
+export function ladderView(slug: string): ToolView | null {
+  const cells = rankSheet(slug)?.cells ?? [];
+  const options = cells.flatMap((cell) => {
+    const label = cell.charAt(0).toUpperCase() + cell.slice(1);
+    return rankArtwork(slug, label) === cell ? [label] : [];
+  });
+  // Only a sheet whose every cell is a rank named by its cell: not Mobile
+  // Legends ("Mythical Honor") nor World of Warcraft (its keystone cell).
+  if (options.length < 2 || options.length !== cells.length) return null;
+  const rank = (key: string) => ({
+    ...emptyField(key),
+    label: "",
+    type: "rank" as const,
+    options: options.map((label, units) => ({ key: label, label, units })),
+  });
+  return {
+    slug,
+    services: [
+      {
+        key: "ladder",
+        name: "—",
+        description: "",
+        evaluator: "",
+        fields: [rank("current"), rank("goal")],
+        rules: [
+          {
+            key: "climb",
+            kind: "progression",
+            message: "",
+            from: "current",
+            to: "goal",
+            from_units: "",
+            to_units: "",
+          },
+        ],
+      },
+    ],
+    config: { references: [] },
+  };
 }
