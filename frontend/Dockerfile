@@ -9,8 +9,8 @@ ADD --checksum=sha256:724282c3b43aec998aa9527380465b45d229e021b58035f5f4f63095ea
 RUN tar -xzf /tmp/node.tar.gz -C /usr/local --strip-components=1 && rm /tmp/node.tar.gz
 
 FROM node-${TARGETARCH} AS node-runtime
-# Pinned official Bookworm security patches for PCRE2, Perl, APT, PAM (CVE-2025-6020) and zstd (CVE-2026-124851).
-RUN apt-get update && apt-get install -y --no-install-recommends libpcre2-8-0=10.42-1+deb12u2 perl-base=5.36.0-7+deb12u4 apt=2.6.2 libapt-pkg6.0=2.6.2 libpam-modules=1.5.2-6+deb12u3 libpam-modules-bin=1.5.2-6+deb12u3 libpam-runtime=1.5.2-6+deb12u3 libpam0g=1.5.2-6+deb12u3 libzstd1=1.5.4+dfsg2-5+deb12u1 zlib1g=1:1.2.13.dfsg-1+deb12u1 && rm -rf /var/lib/apt/lists/*
+# Pinned official Bookworm security patches for PCRE2, Perl, APT, PAM (CVE-2025-6020), zstd (CVE-2026-124851), zlib, util-linux (CVE-2026-53613) and glibc (CVE-2026-136270).
+RUN apt-get update && apt-get install -y --no-install-recommends libpcre2-8-0=10.42-1+deb12u2 perl-base=5.36.0-7+deb12u4 apt=2.6.2 libapt-pkg6.0=2.6.2 libpam-modules=1.5.2-6+deb12u3 libpam-modules-bin=1.5.2-6+deb12u3 libpam-runtime=1.5.2-6+deb12u3 libpam0g=1.5.2-6+deb12u3 libzstd1=1.5.4+dfsg2-5+deb12u1 zlib1g=1:1.2.13.dfsg-1+deb12u1 bsdutils=1:2.38.1-5+deb12u4 libblkid1=2.38.1-5+deb12u4 libmount1=2.38.1-5+deb12u4 libsmartcols1=2.38.1-5+deb12u4 libuuid1=2.38.1-5+deb12u4 mount=2.38.1-5+deb12u4 util-linux=2.38.1-5+deb12u4 util-linux-extra=2.38.1-5+deb12u4 libc6=2.36-9+deb12u15 libc-bin=2.36-9+deb12u15 && rm -rf /var/lib/apt/lists/*
 FROM node-runtime AS build
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
