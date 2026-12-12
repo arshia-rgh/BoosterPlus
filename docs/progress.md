@@ -1,5 +1,13 @@
 # Implementation progress
 
+## RANK261 closed games' ranks shown greyed, delivered (12 December 2026)
+
+- **Request:** "let the releaser do the release now" for `5f0d5546` (relayed), then "Approve activation" in the release session (AGENTS.md RANK261).
+- **Cards:** #548 (PR #551), plus the HERO260 record (PR #547).
+- **Release:** signed `5f0d5546` live since 19:29 UTC at unchanged schema 64, no migration (CI by tree 49014597694, image build 49015292931, first-attempt activation). No pre-release backup (standing pause); scheduled backups still fail (11 runs since 11 December, last good 10 December 20:34 UTC, restore untested); rollback unqualified; never migrate down. See `docs/rank-release-2026-12-12.md`.
+- **Live:** every closed game's greyed tool has all controls disabled, no hand cursor and no scrolling row, in English at 1440 and 390 px and Arabic at 390 px; 13 services running.
+- **Not covered:** real catalog data for the closed games, Safari, Firefox, real devices, screen readers, forced colours, signed-in journeys, any restore.
+
 ## HERO260 homepage game heroes, delivered (12 December 2026)
 
 - **Request:** "let the releaser do the release now" for `d847b4b7`, and "Release now" to accept the 10 December restore point while backups fail (AGENTS.md HERO260). Two earlier instructions were used up by failed image scans (builds 48928241865 and 48935283352; fixed by #539 and #541).
