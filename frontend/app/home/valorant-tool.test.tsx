@@ -336,7 +336,9 @@ it("greys the published tool: names, nothing chosen, no thumb, and the readout a
   expect(readout?.compareDocumentPosition(fieldset as Node) ?? 0).toBe(
     Node.DOCUMENT_POSITION_FOLLOWING,
   );
-  expect(readout?.textContent).toBe("Now\u00a0Goal\u00a0");
+  // The ladder's two ends, with their emblems; nothing chosen (#548).
+  expect(readout?.textContent).toBe("Iron 1Radiant");
+  expect(readout?.querySelectorAll("img")).toHaveLength(2);
   expect(select("Current rank")).toHaveValue("");
   expect(select("Current rank").querySelectorAll("option")).toHaveLength(20);
   // Greyed, the empty choice is a dash, never an instruction.

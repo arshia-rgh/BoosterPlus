@@ -701,6 +701,10 @@
     opacity: 0.45;
     filter: grayscale(1);
   }
+  /* Nothing in a greyed tool can be picked: no hand cursor (#548). */
+  .tool-greyed :is(input, label, button, select, .dota-tile, .dota-pip) {
+    cursor: not-allowed;
+  }
   .home-frame {
     display: grid;
     gap: var(--space-4);

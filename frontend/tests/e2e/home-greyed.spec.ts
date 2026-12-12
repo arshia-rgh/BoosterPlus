@@ -103,3 +103,33 @@ test("greyed hero tools render every control at .45, with hidden hit targets kep
     await primary.evaluate((link) => !!link.closest("[data-greyed]")),
   ).toBe(false);
 });
+
+test("nothing in a greyed hero tool scrolls or takes focus", async ({
+  page,
+}) => {
+  // Card #548: Wild Rift's tier row overflowed once all its tiers were
+  // drawn, and a disabled row that scrolls becomes a Tab stop.
+  await page.goto(`${origin}/`);
+  await expect(page.locator("[data-greyed]").first()).toBeVisible();
+  const scrollers = await page.evaluate(() =>
+    [
+      ...document.querySelectorAll<HTMLElement>(
+        "[data-greyed], [data-greyed] *",
+      ),
+    ]
+      .filter(
+        (element) =>
+          element.scrollWidth > element.clientWidth + 1 &&
+          /auto|scroll/.test(getComputedStyle(element).overflowX),
+      )
+      .map((element) => element.className),
+  );
+  expect(scrollers).toEqual([]);
+  // Nothing in it can be picked, so nothing shows a hand cursor.
+  const pointers = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("[data-greyed] *")]
+      .filter((element) => getComputedStyle(element).cursor === "pointer")
+      .map((element) => element.className),
+  );
+  expect(pointers).toEqual([]);
+});

@@ -237,6 +237,23 @@
       animation-range: 0 var(--space-10);
     }
   }
+  /* Greyed, nothing scrolls or takes focus: every tier shows, in even
+     columns read from Iron up, its legend on the first line (#548). */
+  .tool-greyed .wr-tiers {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    padding-inline-end: 0;
+    overflow: visible;
+    mask: none;
+    animation: none;
+  }
+  .tool-greyed .wr-group:has(.wr-tiers) {
+    align-items: start;
+  }
+  .tool-greyed .wr-tier {
+    justify-content: center;
+    padding-inline: var(--space-3);
+  }
   @keyframes wr-start-fade {
     to {
       --wr-start-fade: var(--space-10);

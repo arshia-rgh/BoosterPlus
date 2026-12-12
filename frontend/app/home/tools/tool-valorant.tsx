@@ -227,10 +227,11 @@ export default function ValorantTool({ game, climb, view }: ToolProps) {
 
 /**
  * The greyed tool (FINAL-r2 §2.1, §2.2): the readout as its own greyed,
- * decorative region before the fieldset, then the controls with nothing
- * chosen: published names, or one "—" per list. An empty RR track with no
- * thumb and an empty number field. With another service open, its live
- * link takes the actions' place after the fieldset.
+ * decorative region before the fieldset, showing the ladder's two ends
+ * (#548), then the controls with nothing chosen: published names, or one
+ * "—" per list. An empty RR track with no thumb and an empty number field.
+ * With another service open, its live link takes the actions' place after
+ * the fieldset.
  */
 export function Greyed({ game, view, describedBy, primary }: GreyedProps) {
   const { t } = useI18n("home");
@@ -243,7 +244,14 @@ export function Greyed({ game, view, describedBy, primary }: GreyedProps) {
   const ranks = service && rule ? rankOptions(service, rule, config) : [];
   return (
     <div className="home-val" data-greyed-tool>
-      <Readout slug={game.slug} now="" goal="" fill={0} greyed />
+      {/* The ladder's two ends, so its emblems show greyed (#548). */}
+      <Readout
+        slug={game.slug}
+        now={ranks[0]?.label ?? ""}
+        goal={ranks.at(-1)?.label ?? ""}
+        fill={0}
+        greyed
+      />
       <fieldset
         className="tool-fieldset"
         disabled
@@ -443,7 +451,7 @@ function Readout({
       <span
         className="home-val-badge"
         data-end="now"
-        data-step={now ? "" : undefined}
+        data-step={now && !greyed ? "" : undefined}
       >
         <RankEmblem
           key={now}
@@ -464,7 +472,7 @@ function Readout({
       <span
         className="home-val-badge"
         data-end="goal"
-        data-step={goal ? "" : undefined}
+        data-step={goal && !greyed ? "" : undefined}
       >
         <RankEmblem
           key={goal}
