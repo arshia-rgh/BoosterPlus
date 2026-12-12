@@ -115,6 +115,8 @@ export const detailSchema = z.object({
       data: commercialSchema,
     })
     .optional(),
+  /** Staff records only (#527): the customer, for the profile link. */
+  customer: z.object({ id: z.string(), name: z.string() }).optional(),
 });
 export const listingSchema = z.object({
   orders: z.array(summarySchema),

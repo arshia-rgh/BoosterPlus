@@ -72,6 +72,9 @@ type View struct {
 	FirstUnreadSequence int        `json:"first_unread_sequence"`
 	UpdatedAt           time.Time  `json:"updated_at"`
 	CreatedAt           time.Time  `json:"created_at"`
+	// A single staff thread only (#527), when its owner is a customer.
+	CustomerID   string `json:"customer_id,omitempty"`
+	CustomerName string `json:"customer_name,omitempty"`
 }
 
 // Message never exposes a private sender ID to the customer API.

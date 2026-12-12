@@ -1,0 +1,26 @@
+/* Staff link to a customer's profile (card #527), in record and chat headers. */
+@layer features {
+  .customer-link > a {
+    color: var(--action);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+  .record-status > .customer-link > a {
+    display: inline-block;
+    padding-block: 1px;
+  }
+  /* In the chat header it takes its own line under the participants. */
+  .chat-title > .customer-link {
+    display: block;
+  }
+  /* A standalone line, so the link gets the 24 px target. */
+  .chat-title > .customer-link > a {
+    display: inline-block;
+    padding-block: 3px;
+  }
+  /* The status then starts its own line too: no inline gap before it. */
+  .chat-title > .customer-link + .chat-state {
+    margin-inline-start: 0;
+  }
+}

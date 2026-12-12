@@ -520,7 +520,7 @@ function useResultsFocus(
 }
 
 /** Admin tone: amber when staff owe the reply, violet when the customer does. */
-function staffTone(state: Conversation["state"]): ListTone {
+export function staffTone(state: Conversation["state"]): ListTone {
   if (state === "resolved") return "done";
   return state === "open" ? "action" : "working";
 }

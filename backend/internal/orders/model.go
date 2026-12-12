@@ -191,6 +191,14 @@ type Detail struct {
 	CouponCode string           `json:"coupon_code"`
 	Quote      *QuoteView       `json:"quote,omitempty"`
 	Contract   *ContractView    `json:"contract,omitempty"`
+	// Buyer reaches the staff record only (#527), for its profile link.
+	Buyer *Buyer `json:"customer,omitempty"`
+}
+
+// Buyer names an order's customer for staff: no email, role or account state.
+type Buyer struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
 }
 
 // Listing has a stable chronological cursor.
@@ -279,6 +287,7 @@ func (c Commercial) Customer() Commercial {
 
 // Customer removes staff-only discount attribution from an order detail.
 func (d Detail) Customer() Detail {
+	d.Buyer = nil
 	if d.Quote != nil {
 		quote := *d.Quote
 		quote.Data = quote.Data.Customer()

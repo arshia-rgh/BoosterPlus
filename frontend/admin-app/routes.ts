@@ -17,6 +17,7 @@ export default [
     id: "admin-preferences",
   }),
   route("admin?/customers", "../app/routes/customers-admin.tsx"),
+  route("admin?/customers/:id", "../app/routes/customer-admin.tsx"),
   route("admin?/team/boosters", "../app/routes/team-admin.tsx", {
     id: "team-boosters",
   }),

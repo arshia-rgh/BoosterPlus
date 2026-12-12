@@ -78,7 +78,7 @@ for (const pattern of patterns) {
   } else if (pattern.includes(":")) {
     const list =
       pattern === "/admin/finance/wallets/:id"
-        ? "/admin/customers"
+        ? "/admin/team/boosters" // customer rows open their profile (#527)
         : pattern.slice(0, pattern.indexOf("/:"));
     const shape = new RegExp(
       `^${pattern.replace(/\/:id$/, "/(?!new$|orders$|suppliers$)[^/?#]+").replace(/\//g, "\\/")}(\\?|$)`,

@@ -987,6 +987,40 @@
         ]
       }
     },
+    "/api/v1/admin/customers/{id}": {
+      "get": {
+        "operationId": "getCustomerProfile",
+        "summary": "getCustomerProfile",
+        "security": [{ "adminSessionCookie": [] }],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CustomerProfile" }
+              }
+            }
+          },
+          "default": {
+            "description": "Request rejected; stable public error code. No secrets are returned.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "maxLength": 64 }
+          }
+        ],
+        "description": "Staff-only read of a customer account, recorded in the staff audit as users.profile_read. Customers and boosters are refused."
+      }
+    },
     "/api/v1/admin/users/{id}": {
       "get": {
         "operationId": "getUser",
@@ -15637,6 +15671,12 @@
           }
         },
         "parameters": [
+          {
+            "name": "customer",
+            "in": "query",
+            "schema": { "type": "string", "format": "uuid" },
+            "description": "One seller's submissions (staff customer profile)."
+          },
           {
             "name": "after",
             "in": "query",
@@ -33294,6 +33334,51 @@
           }
         }
       },
+      "CustomerProfile": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "email": { "type": "string" },
+          "display_name": { "type": "string" },
+          "role": {
+            "type": "string",
+            "enum": ["customer", "booster", "administrator", "owner"]
+          },
+          "staff_alias": { "type": "string" },
+          "suspended": { "type": "boolean" },
+          "mfa_enabled": { "type": "boolean" },
+          "notify_updates": { "type": "boolean" },
+          "email_verified": { "type": "boolean" },
+          "deleted": { "type": "boolean" },
+          "portal": {
+            "type": "string",
+            "enum": ["customer", "admin", "booster"],
+            "description": "Independent identity namespace; the same email may have a different user in each portal."
+          },
+          "created_at": { "type": "string", "format": "date-time" },
+          "sign_in_methods": {
+            "type": "array",
+            "items": { "type": "string", "enum": ["email", "google"] },
+            "maxItems": 2,
+            "description": "Empty for an erased account."
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "display_name",
+          "role",
+          "staff_alias",
+          "suspended",
+          "mfa_enabled",
+          "notify_updates",
+          "portal",
+          "created_at",
+          "sign_in_methods"
+        ],
+        "description": "Staff read of one customer account (card #527). No provider subjects, factor secrets or session tokens."
+      },
       "User": {
         "type": "object",
         "additionalProperties": false,
@@ -35627,6 +35712,16 @@
         "additionalProperties": false,
         "required": ["order", "offer", "answers", "estimate", "coupon_code"],
         "properties": {
+          "customer": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name"],
+            "description": "Staff order record only.",
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" }
+            }
+          },
           "order": {
             "$ref": "#/components/schemas/OrderSummary"
           },
@@ -36066,6 +36161,14 @@
           "booster_shared"
         ],
         "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Staff single-thread reads only, when the thread's owner is a customer account."
+          },
+          "customer_name": {
+            "type": "string",
+            "description": "Staff single-thread reads only; omitted when the account has no display name or is erased."
+          },
           "id": {
             "type": "string"
           },

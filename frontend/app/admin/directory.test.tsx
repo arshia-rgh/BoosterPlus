@@ -1,5 +1,6 @@
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -594,4 +595,35 @@ it("shows each customer's order count and last order, on the table and the phone
     screen.getByText(/^3 paid orders · Last paid order /),
   ).toBeInTheDocument();
   expect(screen.getByText("0 paid orders")).toBeInTheDocument();
+});
+it("opens a customer's profile from their row and a booster's wallet record from theirs (#527)", async () => {
+  for (const [portal, role, href] of [
+    ["customer", "customer", "/admin/customers/person-1"],
+    ["booster", "booster", "/admin/finance/wallets/person-1"],
+  ] as const) {
+    vi.mocked(get).mockResolvedValue({
+      users: [
+        {
+          ...directoryUser,
+          id: "person-1",
+          portal,
+          role,
+          display_name: "Row Person",
+        },
+      ],
+      next: "",
+    });
+    mount(
+      false,
+      false,
+      vi.fn(async () => {}),
+      portal,
+    );
+    expect(
+      within(await screen.findByRole("table")).getByRole("link", {
+        name: "Row Person",
+      }),
+    ).toHaveAttribute("href", href);
+    cleanup();
+  }
 });

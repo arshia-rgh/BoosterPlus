@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -75,7 +76,21 @@ func visible(ctx context.Context, client *ent.Client, p *identity.Principal, row
 	if err != nil {
 		return View{}, err
 	}
-	return project(row, admin, unread, first), nil
+	result := project(row, admin, unread, first)
+	if admin {
+		// Only a customer is named: a staff-opened thread is owned by staff (#527).
+		customer, e := client.User.Query().Where(user.IDEQ(row.UserID), user.PortalEQ(string(identity.PortalCustomer))).Select(user.FieldDisplayName, user.FieldDeletedAt).Only(ctx)
+		if e != nil && !ent.IsNotFound(e) {
+			return View{}, e
+		}
+		if customer != nil {
+			result.CustomerID = row.UserID
+			if customer.DeletedAt == nil {
+				result.CustomerName = strings.Join(strings.Fields(customer.DisplayName), " ")
+			}
+		}
+	}
+	return result, nil
 }
 
 func project(row *ent.Conversation, admin bool, unread, first int) View {

@@ -289,5 +289,8 @@
   },
   "games": {
     "description": "Browse PLAYORA games, custom boosts and fixed rank packages."
+  },
+  "customerAdmin": {
+    "customerProfile": "Customer profile"
   }
 }

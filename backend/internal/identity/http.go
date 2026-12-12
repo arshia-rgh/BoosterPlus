@@ -73,6 +73,7 @@ func (s *Service) Register(mux *http.ServeMux) {
 		"GET /api/v1/portal/admin":                      s.portal("admin"),
 		"GET /api/v1/admin/users":                       s.users,
 		"GET /api/v1/admin/users/{id}":                  s.getUser,
+		"GET /api/v1/admin/customers/{id}":              s.customerProfile,
 		"POST /api/v1/admin/users/{id}/role":            s.role,
 		"POST /api/v1/admin/users/{id}/suspension":      s.suspension,
 		"GET /api/v1/admin/audit":                       s.audits,
@@ -481,6 +482,13 @@ func (s *Service) getUser(w http.ResponseWriter, r *http.Request, state requestS
 		return err
 	}
 	return respond(w, http.StatusOK, userView(account))
+}
+func (s *Service) customerProfile(w http.ResponseWriter, r *http.Request, state requestState) error {
+	profile, err := s.CustomerProfile(r.Context(), state.principal, r.PathValue("id"))
+	if err != nil {
+		return err
+	}
+	return respond(w, http.StatusOK, profile)
 }
 func (s *Service) role(w http.ResponseWriter, r *http.Request, state requestState) error {
 	var input struct {

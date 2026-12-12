@@ -180,10 +180,14 @@ function DirectoryView({
       defaultHidden: true,
     },
   ];
-  // Customers and boosters have a person record (wallet, orders, work);
-  // staff do not, so their row opens the access record view.
+  // Customers open their profile (#527) and boosters their wallet record;
+  // staff have neither, so their row opens the access record view.
   const personRecord = (user: User) =>
-    user.portal === "admin" ? null : `/admin/finance/wallets/${user.id}`;
+    user.portal === "admin"
+      ? null
+      : user.portal === "customer"
+        ? `/admin/customers/${user.id}`
+        : `/admin/finance/wallets/${user.id}`;
   const rowActions = (user: User): RowAction[] => [
     ...(personRecord(user)
       ? [

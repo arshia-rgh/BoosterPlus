@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/authidentity"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/authsession"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/order"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/ordercontract"
@@ -170,4 +171,38 @@ func orderActivity(ctx context.Context, tx *ent.Tx, users []UserView) error {
 		}
 	}
 	return nil
+}
+
+// CustomerProfile is the staff read of one customer account (card #527). It
+// adds the account's age and sign-in methods; it never carries provider
+// subjects, factor secrets or session tokens.
+type CustomerProfile struct {
+	UserView
+	CreatedAt     time.Time `json:"created_at"`
+	SignInMethods []string  `json:"sign_in_methods"`
+}
+
+// CustomerProfile reads a customer account for staff and audits the read,
+// like the session and wallet reads the profile page also makes.
+func (s *Service) CustomerProfile(ctx context.Context, p *Principal, id string) (out CustomerProfile, err error) {
+	err = s.AuthorizedTransaction(ctx, p, "users.read", false, func(tx *ent.Tx, current *Principal) error {
+		target, e := tx.User.Query().Where(user.IDEQ(id), user.PortalEQ(string(PortalCustomer))).Only(ctx)
+		if e != nil {
+			return e
+		}
+		out = CustomerProfile{UserView: userView(target), CreatedAt: target.CreatedAt, SignInMethods: []string{}}
+		if target.DeletedAt == nil {
+			// Every customer can sign in with an e-mail code; Google only once linked.
+			out.SignInMethods = append(out.SignInMethods, "email")
+			google, e := tx.AuthIdentity.Query().Where(authidentity.UserIDEQ(id), authidentity.ProviderEQ("google")).Exist(ctx)
+			if e != nil {
+				return e
+			}
+			if google {
+				out.SignInMethods = append(out.SignInMethods, "google")
+			}
+		}
+		return audit(ctx, tx, s.now(), current.User.ID, "", "users.profile_read", id, map[string]string{})
+	})
+	return out, err
 }

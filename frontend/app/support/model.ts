@@ -32,6 +32,9 @@ export const conversationSchema = z.object({
   // Card #150: staff lists only.
   assigned_name: z.string().optional(),
   state_changed_at: z.string().optional(),
+  /** Staff views only (#527); the name comes with a single thread. */
+  customer_id: z.string().optional(),
+  customer_name: z.string().optional(),
   version: z.number().int(),
   sequence: z.number().int(),
   unread: z.number().int(),
