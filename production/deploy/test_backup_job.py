@@ -131,6 +131,12 @@ class ScheduledBackup(unittest.TestCase):
             self.assertEqual(result['state'], 'failed')
             self.assertEqual(result['codes'], ['backup_credentials_invalid' if recheck else 'backup_job_failed'])
 
+    def test_running_job_is_stale_only_after_the_unit_time_limit(self):
+        for age, expected in ((4000, []), (6700, ['backup_job_failed'])):
+            state.write(self.ops, self.name, {'project': self.project, 'state': 'running', 'codes': [],
+                                              'started_at': time.time() - age})
+            self.assertEqual(alerts(self.manifest), expected)
+
     def test_pitr_disabled_never_uses_cold_backup(self):
         with patch('backup_job.preflight'), patch('backup_job.capture') as work:
             with self.assertRaises(RuntimeError):

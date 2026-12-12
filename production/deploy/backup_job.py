@@ -127,7 +127,8 @@ def alerts(manifest):
         codes = report.get('codes', [])
         if not isinstance(codes, list) or any(not isinstance(code, str) or code not in CODES for code in codes):
             return ['backup_job_failed']
-        if report.get('state') == 'running' and time.time() - report['started_at'] > 3600:
+        # Matches the unit's 110-minute TimeoutStartSec: a slow but healthy run is not stale.
+        if report.get('state') == 'running' and time.time() - report['started_at'] > 6600:
             return sorted(set(codes + ['backup_job_failed']))
         return sorted(set(codes))
     except (ValueError, KeyError, OSError, TypeError):
