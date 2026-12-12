@@ -202,6 +202,20 @@ func (_u *ConversationUpdate) SetNillablePublicUpdatedAt(v *time.Time) *Conversa
 	return _u
 }
 
+// SetStateChangedAt sets the "state_changed_at" field.
+func (_u *ConversationUpdate) SetStateChangedAt(v time.Time) *ConversationUpdate {
+	_u.mutation.SetStateChangedAt(v)
+	return _u
+}
+
+// SetNillableStateChangedAt sets the "state_changed_at" field if the given value is not nil.
+func (_u *ConversationUpdate) SetNillableStateChangedAt(v *time.Time) *ConversationUpdate {
+	if v != nil {
+		_u.SetStateChangedAt(*v)
+	}
+	return _u
+}
+
 // Mutation returns the ConversationMutation object of the builder.
 func (_u *ConversationUpdate) Mutation() *ConversationMutation {
 	return _u.mutation
@@ -319,6 +333,9 @@ func (_u *ConversationUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if value, ok := _u.mutation.PublicUpdatedAt(); ok {
 		_spec.SetField(conversation.FieldPublicUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.StateChangedAt(); ok {
+		_spec.SetField(conversation.FieldStateChangedAt, field.TypeTime, value)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -514,6 +531,20 @@ func (_u *ConversationUpdateOne) SetNillablePublicUpdatedAt(v *time.Time) *Conve
 	return _u
 }
 
+// SetStateChangedAt sets the "state_changed_at" field.
+func (_u *ConversationUpdateOne) SetStateChangedAt(v time.Time) *ConversationUpdateOne {
+	_u.mutation.SetStateChangedAt(v)
+	return _u
+}
+
+// SetNillableStateChangedAt sets the "state_changed_at" field if the given value is not nil.
+func (_u *ConversationUpdateOne) SetNillableStateChangedAt(v *time.Time) *ConversationUpdateOne {
+	if v != nil {
+		_u.SetStateChangedAt(*v)
+	}
+	return _u
+}
+
 // Mutation returns the ConversationMutation object of the builder.
 func (_u *ConversationUpdateOne) Mutation() *ConversationMutation {
 	return _u.mutation
@@ -661,6 +692,9 @@ func (_u *ConversationUpdateOne) sqlSave(ctx context.Context) (_node *Conversati
 	}
 	if value, ok := _u.mutation.PublicUpdatedAt(); ok {
 		_spec.SetField(conversation.FieldPublicUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.StateChangedAt(); ok {
+		_spec.SetField(conversation.FieldStateChangedAt, field.TypeTime, value)
 	}
 	_node = &Conversation{config: _u.config}
 	_spec.Assign = _node.assignValues

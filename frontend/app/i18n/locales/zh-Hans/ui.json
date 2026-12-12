@@ -77,7 +77,8 @@
     "selected_other": "已选择{{count}}行",
     "noResults": "本页没有结果",
     "resultRange": "结果 {{start}}–{{end}}，共 {{total}} 项",
-    "resultRangeMore": "结果 {{start}}–{{end}}；下一页还有更多"
+    "resultRangeMore": "结果 {{start}}–{{end}}；下一页还有更多",
+    "sortedColumnShown": "按此列排序时始终显示"
   },
   "detailDialog": {
     "close": "关闭",
@@ -256,7 +257,8 @@
     "label": "{{kind}} {{reference}}，复制完整 ID",
     "copied": "已复制",
     "fullId": "{{kind}} ID {{id}}",
-    "copiedStatus": "已复制{{kind}} ID。"
+    "copiedStatus": "已复制{{kind}} ID。",
+    "noName": "未填写姓名"
   },
   "numberStepper": {
     "decrease": "减少{{label}}",

@@ -21761,6 +21761,7 @@ type ConversationMutation struct {
 	updated_at           *time.Time
 	public_updated_at    *time.Time
 	created_at           *time.Time
+	state_changed_at     *time.Time
 	clearedFields        map[string]struct{}
 	done                 bool
 	oldValue             func(context.Context) (*Conversation, error)
@@ -22759,6 +22760,42 @@ func (m *ConversationMutation) ResetCreatedAt() {
 	m.created_at = nil
 }
 
+// SetStateChangedAt sets the "state_changed_at" field.
+func (m *ConversationMutation) SetStateChangedAt(t time.Time) {
+	m.state_changed_at = &t
+}
+
+// StateChangedAt returns the value of the "state_changed_at" field in the mutation.
+func (m *ConversationMutation) StateChangedAt() (r time.Time, exists bool) {
+	v := m.state_changed_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStateChangedAt returns the old "state_changed_at" field's value of the Conversation entity.
+// If the Conversation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ConversationMutation) OldStateChangedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStateChangedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStateChangedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStateChangedAt: %w", err)
+	}
+	return oldValue.StateChangedAt, nil
+}
+
+// ResetStateChangedAt resets all changes to the "state_changed_at" field.
+func (m *ConversationMutation) ResetStateChangedAt() {
+	m.state_changed_at = nil
+}
+
 // Where appends a list predicates to the ConversationMutation builder.
 func (m *ConversationMutation) Where(ps ...predicate.Conversation) {
 	m.predicates = append(m.predicates, ps...)
@@ -22793,7 +22830,7 @@ func (m *ConversationMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ConversationMutation) Fields() []string {
-	fields := make([]string, 0, 21)
+	fields := make([]string, 0, 22)
 	if m.user_id != nil {
 		fields = append(fields, conversation.FieldUserID)
 	}
@@ -22857,6 +22894,9 @@ func (m *ConversationMutation) Fields() []string {
 	if m.created_at != nil {
 		fields = append(fields, conversation.FieldCreatedAt)
 	}
+	if m.state_changed_at != nil {
+		fields = append(fields, conversation.FieldStateChangedAt)
+	}
 	return fields
 }
 
@@ -22907,6 +22947,8 @@ func (m *ConversationMutation) Field(name string) (ent.Value, bool) {
 		return m.PublicUpdatedAt()
 	case conversation.FieldCreatedAt:
 		return m.CreatedAt()
+	case conversation.FieldStateChangedAt:
+		return m.StateChangedAt()
 	}
 	return nil, false
 }
@@ -22958,6 +23000,8 @@ func (m *ConversationMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldPublicUpdatedAt(ctx)
 	case conversation.FieldCreatedAt:
 		return m.OldCreatedAt(ctx)
+	case conversation.FieldStateChangedAt:
+		return m.OldStateChangedAt(ctx)
 	}
 	return nil, fmt.Errorf("unknown Conversation field %s", name)
 }
@@ -23113,6 +23157,13 @@ func (m *ConversationMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetCreatedAt(v)
+		return nil
+	case conversation.FieldStateChangedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStateChangedAt(v)
 		return nil
 	}
 	return fmt.Errorf("unknown Conversation field %s", name)
@@ -23303,6 +23354,9 @@ func (m *ConversationMutation) ResetField(name string) error {
 		return nil
 	case conversation.FieldCreatedAt:
 		m.ResetCreatedAt()
+		return nil
+	case conversation.FieldStateChangedAt:
+		m.ResetStateChangedAt()
 		return nil
 	}
 	return fmt.Errorf("unknown Conversation field %s", name)
@@ -40138,6 +40192,7 @@ type OrderMutation struct {
 	current_contract *string
 	created_at       *time.Time
 	updated_at       *time.Time
+	state_changed_at *time.Time
 	clearedFields    map[string]struct{}
 	done             bool
 	oldValue         func(context.Context) (*Order, error)
@@ -41250,6 +41305,42 @@ func (m *OrderMutation) ResetUpdatedAt() {
 	m.updated_at = nil
 }
 
+// SetStateChangedAt sets the "state_changed_at" field.
+func (m *OrderMutation) SetStateChangedAt(t time.Time) {
+	m.state_changed_at = &t
+}
+
+// StateChangedAt returns the value of the "state_changed_at" field in the mutation.
+func (m *OrderMutation) StateChangedAt() (r time.Time, exists bool) {
+	v := m.state_changed_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStateChangedAt returns the old "state_changed_at" field's value of the Order entity.
+// If the Order object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrderMutation) OldStateChangedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStateChangedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStateChangedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStateChangedAt: %w", err)
+	}
+	return oldValue.StateChangedAt, nil
+}
+
+// ResetStateChangedAt resets all changes to the "state_changed_at" field.
+func (m *OrderMutation) ResetStateChangedAt() {
+	m.state_changed_at = nil
+}
+
 // Where appends a list predicates to the OrderMutation builder.
 func (m *OrderMutation) Where(ps ...predicate.Order) {
 	m.predicates = append(m.predicates, ps...)
@@ -41284,7 +41375,7 @@ func (m *OrderMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *OrderMutation) Fields() []string {
-	fields := make([]string, 0, 26)
+	fields := make([]string, 0, 27)
 	if m.user_id != nil {
 		fields = append(fields, order.FieldUserID)
 	}
@@ -41363,6 +41454,9 @@ func (m *OrderMutation) Fields() []string {
 	if m.updated_at != nil {
 		fields = append(fields, order.FieldUpdatedAt)
 	}
+	if m.state_changed_at != nil {
+		fields = append(fields, order.FieldStateChangedAt)
+	}
 	return fields
 }
 
@@ -41423,6 +41517,8 @@ func (m *OrderMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case order.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case order.FieldStateChangedAt:
+		return m.StateChangedAt()
 	}
 	return nil, false
 }
@@ -41484,6 +41580,8 @@ func (m *OrderMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldCreatedAt(ctx)
 	case order.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case order.FieldStateChangedAt:
+		return m.OldStateChangedAt(ctx)
 	}
 	return nil, fmt.Errorf("unknown Order field %s", name)
 }
@@ -41675,6 +41773,13 @@ func (m *OrderMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetUpdatedAt(v)
 		return nil
+	case order.FieldStateChangedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStateChangedAt(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Order field %s", name)
 }
@@ -41843,6 +41948,9 @@ func (m *OrderMutation) ResetField(name string) error {
 		return nil
 	case order.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case order.FieldStateChangedAt:
+		m.ResetStateChangedAt()
 		return nil
 	}
 	return fmt.Errorf("unknown Order field %s", name)

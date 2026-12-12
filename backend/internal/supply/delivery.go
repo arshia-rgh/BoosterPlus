@@ -55,7 +55,7 @@ func (s *Purchaser) projectDelivery(ctx context.Context, tx *ent.Tx, purchase *e
 	if !validVersion(row.Version) {
 		return ErrConflict
 	}
-	row, err = tx.Order.UpdateOne(row).SetState(next).AddVersion(1).SetUpdatedAt(s.now()).Save(ctx)
+	row, err = tx.Order.UpdateOne(row).SetState(next).SetStateChangedAt(s.now()).AddVersion(1).SetUpdatedAt(s.now()).Save(ctx)
 	if err != nil {
 		return err
 	}

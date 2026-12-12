@@ -53,7 +53,8 @@ export function orderListCrumb(
   t: Translator = createTranslator(),
 ): { label: string; href: string } | undefined {
   const params = new URLSearchParams(search);
-  for (const key of ["after", "from", "pages", "lang"]) params.delete(key);
+  for (const key of ["after", "offset", "pages", "lang", "sort", "dir"])
+    params.delete(key);
   if (params.size === 0) return undefined;
   const view = matchOrderView(Object.fromEntries(params));
   if (view && Object.keys(view.query).length === 0) return undefined;

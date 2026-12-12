@@ -202,7 +202,11 @@ func (s *Store) ChangeDelivery(ctx context.Context, p *identity.Principal, id, a
 		if _, e = update.Save(ctx); e != nil {
 			return e
 		}
-		row, e = tx.Order.UpdateOneID(id).AddVersion(1).SetState(next).SetUpdatedAt(s.instant()).Save(ctx)
+		change := tx.Order.UpdateOneID(id).AddVersion(1).SetState(next).SetUpdatedAt(s.instant())
+		if next != row.State {
+			change.SetStateChangedAt(s.instant())
+		}
+		row, e = change.Save(ctx)
 		if e != nil {
 			return e
 		}

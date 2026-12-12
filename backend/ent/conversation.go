@@ -58,8 +58,10 @@ type Conversation struct {
 	// PublicUpdatedAt holds the value of the "public_updated_at" field.
 	PublicUpdatedAt time.Time `json:"public_updated_at,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
-	CreatedAt    time.Time `json:"created_at,omitempty"`
-	selectValues sql.SelectValues
+	CreatedAt time.Time `json:"created_at,omitempty"`
+	// StateChangedAt holds the value of the "state_changed_at" field.
+	StateChangedAt time.Time `json:"state_changed_at,omitempty"`
+	selectValues   sql.SelectValues
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -73,7 +75,7 @@ func (*Conversation) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullInt64)
 		case conversation.FieldID, conversation.FieldUserID, conversation.FieldKind, conversation.FieldSubmissionID, conversation.FieldOrderID, conversation.FieldFulfillmentOrderID, conversation.FieldLinkedOrderID, conversation.FieldSubject, conversation.FieldSlug, conversation.FieldRequestKey, conversation.FieldRequestHash, conversation.FieldCreatedBy, conversation.FieldState, conversation.FieldAssignedTo:
 			values[i] = new(sql.NullString)
-		case conversation.FieldUpdatedAt, conversation.FieldPublicUpdatedAt, conversation.FieldCreatedAt:
+		case conversation.FieldUpdatedAt, conversation.FieldPublicUpdatedAt, conversation.FieldCreatedAt, conversation.FieldStateChangedAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -226,6 +228,12 @@ func (_m *Conversation) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.CreatedAt = value.Time
 			}
+		case conversation.FieldStateChangedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field state_changed_at", values[i])
+			} else if value.Valid {
+				_m.StateChangedAt = value.Time
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -332,6 +340,9 @@ func (_m *Conversation) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	builder.WriteString("state_changed_at=")
+	builder.WriteString(_m.StateChangedAt.Format(time.ANSIC))
 	builder.WriteByte(')')
 	return builder.String()
 }

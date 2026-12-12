@@ -56,7 +56,11 @@ func (s *Store) event(ctx context.Context, tx *ent.Tx, row *ent.Order, state ord
 	if row.Version >= maxVersion {
 		return ErrConflict
 	}
-	count, err := tx.Order.Update().Where(order.IDEQ(row.ID), order.VersionEQ(row.Version)).SetState(state).AddVersion(1).SetUpdatedAt(s.instant()).Save(ctx)
+	update := tx.Order.Update().Where(order.IDEQ(row.ID), order.VersionEQ(row.Version)).SetState(state).AddVersion(1).SetUpdatedAt(s.instant())
+	if state != row.State {
+		update.SetStateChangedAt(s.instant())
+	}
+	count, err := update.Save(ctx)
 	if err != nil {
 		return err
 	}

@@ -59,7 +59,13 @@
     "accessName": "Access: {{name}}",
     "missing": "This person is not on the current page. Change the search or page to find them.",
     "authenticatorOn": "Authenticator on",
-    "authenticatorOff": "Authenticator off"
+    "authenticatorOff": "Authenticator off",
+    "orders": "Paid orders",
+    "lastOrder": "Last paid order",
+    "orderCount": "{{countLabel}} paid orders",
+    "orderCount_one": "{{countLabel}} paid order",
+    "orderCount_other": "{{countLabel}} paid orders",
+    "lastOrderOn": "Last paid order {{date}}"
   },
   "directoryFilters": {
     "filterThisList": "Filter this list"

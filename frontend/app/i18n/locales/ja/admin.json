@@ -59,7 +59,13 @@
     "accessName": "アクセス：{{name}}",
     "missing": "この人は現在のページにありません。検索条件またはページを変更して探してください。",
     "authenticatorOn": "認証アプリ オン",
-    "authenticatorOff": "認証アプリ オフ"
+    "authenticatorOff": "認証アプリ オフ",
+    "orders": "支払済み注文数",
+    "lastOrder": "最終支払済み注文",
+    "orderCount": "支払済み注文{{countLabel}}件",
+    "orderCount_one": "支払済み注文{{countLabel}}件",
+    "orderCount_other": "支払済み注文{{countLabel}}件",
+    "lastOrderOn": "最終支払済み注文 {{date}}"
   },
   "directoryFilters": {
     "filterThisList": "この一覧を絞り込む"

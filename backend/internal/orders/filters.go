@@ -1,6 +1,7 @@
 package orders
 
 import (
+	"slices"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -19,6 +20,10 @@ type Filters struct {
 	Assigned string
 	From     string
 	To       string
+	// Sort is created (default), updated or waiting (time in the current
+	// state); Dir is desc (default) or asc. Staff queues only (card #150).
+	Sort string
+	Dir  string
 }
 
 func applyFilters(q *ent.OrderQuery, admin bool, f Filters) error {
@@ -125,4 +130,39 @@ func applyFilters(q *ent.OrderQuery, admin bool, f Filters) error {
 		return ErrConflict
 	}
 	return nil
+}
+
+// listOrder maps a staff sort to its column. Every column is paired with
+// the ID so equal times keep one stable order across pages.
+func listOrder(f Filters) (string, bool, error) {
+	key := map[string]string{"": order.FieldCreatedAt, "created": order.FieldCreatedAt, "updated": order.FieldUpdatedAt, "waiting": order.FieldStateChangedAt}[f.Sort]
+	if key == "" || f.Dir != "" && f.Dir != "asc" && f.Dir != "desc" {
+		return "", false, ErrConflict
+	}
+	// Dir follows the value staff see: a waiting time, which grows as the
+	// state change time gets older, so "desc" (longest wait) is the oldest time.
+	return key, (f.Dir == "asc") != (key == order.FieldStateChangedAt), nil
+}
+
+// closedRank is 1 for orders that are no longer waiting on anyone. A waiting
+// sort lists them after every open order, in either direction (card #150).
+func closedRank(selector *sql.Selector) string {
+	return "(CASE WHEN " + selector.C(order.FieldState) + " IN ('completed','rejected','cancelled','expired') THEN 1 ELSE 0 END)"
+}
+
+func rankOf(state order.State) string {
+	if slices.Contains([]order.State{order.StateCompleted, order.StateRejected, order.StateCancelled, order.StateExpired}, state) {
+		return "1"
+	}
+	return "0"
+}
+
+func sortValue(row *ent.Order, key string) time.Time {
+	switch key {
+	case order.FieldUpdatedAt:
+		return row.UpdatedAt
+	case order.FieldStateChangedAt:
+		return row.StateChangedAt
+	}
+	return row.CreatedAt
 }

@@ -7786,6 +7786,13 @@ export interface components {
       suspended: boolean;
       mfa_enabled: boolean;
       notify_updates: boolean;
+      /** @description Paid orders this customer has placed: the order's active contract is settled; cancelled, rejected and expired orders are not counted. Staff customer directory only. */
+      order_count?: number;
+      /**
+       * Format: date-time
+       * @description When this customer placed their latest order counted in order_count. Staff customer directory only; omitted when there is none.
+       */
+      last_order_at?: string;
       email_verified?: boolean;
       deleted?: boolean;
       /**
@@ -8391,6 +8398,11 @@ export interface components {
         customer_name?: string;
         /** @description Staff alias, or else display name, of the assigned booster or staff member. Omitted when nobody is assigned or the person has no name. */
         assigned_name?: string;
+        /**
+         * Format: date-time
+         * @description When the order entered its current state.
+         */
+        state_changed_at?: string;
       };
       /**
        * @description Explicit staff shop delivery resolution. Supplier failures alone never set this field; financial order state remains independent.
@@ -8580,6 +8592,13 @@ export interface components {
       subject: string;
       slug: string;
       assigned_to?: string;
+      /** @description Staff alias, or else display name, of the assignee. Staff lists only; omitted when nobody is assigned or the person has no name. */
+      assigned_name?: string;
+      /**
+       * Format: date-time
+       * @description When the conversation entered its current state. Staff lists only.
+       */
+      state_changed_at?: string;
       /** @enum {string} */
       kind: "order" | "presales" | "fulfillment" | "submission";
       /** @enum {string} */
@@ -15536,6 +15555,10 @@ export interface operations {
           | "cancelled"
           | "supplier"
           | "attention";
+        /** @description Staff sort: created (default), updated, or waiting (time in the current state). The ID breaks ties, so pages stay stable. */
+        sort?: "" | "created" | "updated" | "waiting";
+        /** @description Sort direction: desc (default) or asc, of the value shown: on waiting, desc is the longest wait first. On waiting, closed records follow every open one in both directions. The after cursor belongs to the sort and direction it came from. */
+        dir?: "" | "asc" | "desc";
       };
       header?: never;
       path?: never;
@@ -16681,6 +16704,10 @@ export interface operations {
         kind?: "" | "order" | "presales" | "submission" | "fulfillment";
         /** @description Unread for the authenticated user and current portal audience only. */
         unread?: "" | "true" | "false";
+        /** @description Staff sort: updated (default) or waiting (time in the current state). On waiting, threads staff owe come first, then threads the customer owes, then resolved threads. The ID breaks ties, so pages stay stable. */
+        sort?: "" | "updated" | "waiting";
+        /** @description Sort direction: desc (default) or asc, of the value shown: on waiting, desc is the longest wait first. On waiting, closed records follow every open one in both directions. The after cursor belongs to the sort and direction it came from. */
+        dir?: "" | "asc" | "desc";
       };
       header?: never;
       path?: never;

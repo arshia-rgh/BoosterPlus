@@ -170,7 +170,7 @@ func (s *Store) Reserve(ctx context.Context, p *identity.Principal, id string, i
 		if e != nil {
 			return e
 		}
-		purchase, e := tx.Order.Create().SetUserID(current.User.ID).SetGameID(row.GameID).SetGameName(row.GameName).SetSlug(row.Slug).SetService("account_sale").SetKind(order.KindAccount).SetListingID(id).SetAccountSnapshot(publicSnapshot).SetRequestKey(input.RequestKey).SetRequestHash(digest).SetState(order.StateAwaitingPayment).SetAnswers(map[string]any{}).SetSnapshot(snapshot).SetEstimate(estimated).SetTermsVersion(input.TermsVersion).SetCreatedAt(s.instant()).SetUpdatedAt(s.instant()).Save(ctx)
+		purchase, e := tx.Order.Create().SetUserID(current.User.ID).SetGameID(row.GameID).SetGameName(row.GameName).SetSlug(row.Slug).SetService("account_sale").SetKind(order.KindAccount).SetListingID(id).SetAccountSnapshot(publicSnapshot).SetRequestKey(input.RequestKey).SetRequestHash(digest).SetState(order.StateAwaitingPayment).SetAnswers(map[string]any{}).SetSnapshot(snapshot).SetEstimate(estimated).SetTermsVersion(input.TermsVersion).SetCreatedAt(s.instant()).SetStateChangedAt(s.instant()).SetUpdatedAt(s.instant()).Save(ctx)
 		if e != nil {
 			return e
 		}

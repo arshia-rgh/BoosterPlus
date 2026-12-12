@@ -266,6 +266,20 @@ func (_c *ConversationCreate) SetNillableCreatedAt(v *time.Time) *ConversationCr
 	return _c
 }
 
+// SetStateChangedAt sets the "state_changed_at" field.
+func (_c *ConversationCreate) SetStateChangedAt(v time.Time) *ConversationCreate {
+	_c.mutation.SetStateChangedAt(v)
+	return _c
+}
+
+// SetNillableStateChangedAt sets the "state_changed_at" field if the given value is not nil.
+func (_c *ConversationCreate) SetNillableStateChangedAt(v *time.Time) *ConversationCreate {
+	if v != nil {
+		_c.SetStateChangedAt(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *ConversationCreate) SetID(v string) *ConversationCreate {
 	_c.mutation.SetID(v)
@@ -358,6 +372,10 @@ func (_c *ConversationCreate) defaults() {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		v := conversation.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
+	}
+	if _, ok := _c.mutation.StateChangedAt(); !ok {
+		v := conversation.DefaultStateChangedAt()
+		_c.mutation.SetStateChangedAt(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := conversation.DefaultID()
@@ -483,6 +501,9 @@ func (_c *ConversationCreate) check() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "Conversation.created_at"`)}
 	}
+	if _, ok := _c.mutation.StateChangedAt(); !ok {
+		return &ValidationError{Name: "state_changed_at", err: errors.New(`ent: missing required field "Conversation.state_changed_at"`)}
+	}
 	if v, ok := _c.mutation.ID(); ok {
 		if err := conversation.IDValidator(v); err != nil {
 			return &ValidationError{Name: "id", err: fmt.Errorf(`ent: validator failed for field "Conversation.id": %w`, err)}
@@ -606,6 +627,10 @@ func (_c *ConversationCreate) createSpec() (*Conversation, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(conversation.FieldCreatedAt, field.TypeTime, value)
 		_node.CreatedAt = value
+	}
+	if value, ok := _c.mutation.StateChangedAt(); ok {
+		_spec.SetField(conversation.FieldStateChangedAt, field.TypeTime, value)
+		_node.StateChangedAt = value
 	}
 	return _node, _spec
 }

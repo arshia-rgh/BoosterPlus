@@ -448,7 +448,9 @@
     "yourPayWasReleased": "تم تحرير أجرك",
     "yourPlaySessionWasConfirmed": "تم تأكيد جلسة اللعب",
     "yourWorkWasApproved": "تمت الموافقة على عملك",
-    "showEarlierMessages": "عرض الرسائل السابقة"
+    "showEarlierMessages": "عرض الرسائل السابقة",
+    "waiting": "الانتظار",
+    "staffMember": "موظف"
   },
   "chatState": {
     "boosterAlias": "{{alias}} (معزز)",

@@ -31,13 +31,23 @@ it("shows the short reference, describes the full ID and copies it (R-090)", asy
   expect(button).toHaveAccessibleDescription(`Customer ID ${id}`);
 });
 
-it("leads with the person's name when the backend sends one (H3)", () => {
+it("shows the person's name and no ID fragment (R-090, card #150)", () => {
   const id = "0123456789abcdef-customer";
   render(<IdentityRef kind="Customer" id={id} name="Maya Lestari" />);
   const button = screen.getByRole("button", {
     name: "Customer Maya Lestari, reference 01234567, copy full ID",
   });
-  expect(button).toHaveTextContent("01234567");
-  expect(screen.getByText("Maya Lestari")).toHaveClass("identity-ref-name");
+  expect(button).toHaveTextContent(/^Maya Lestari$/);
+  expect(button).toHaveAccessibleDescription(`Customer ID ${id}`);
+});
+
+it("names a person without a name in words, not an ID fragment", () => {
+  const id = "0123456789abcdef-customer";
+  render(<IdentityRef kind="Customer" id={id} name=" " person />);
+  const button = screen.getByRole("button", {
+    name: "Customer No name, reference 01234567, copy full ID",
+  });
+  expect(button).toHaveTextContent(/^No name$/);
+  expect(button).toHaveAttribute("data-unnamed");
   expect(button).toHaveAccessibleDescription(`Customer ID ${id}`);
 });

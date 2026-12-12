@@ -444,7 +444,9 @@
     "yourPayWasReleased": "報酬が解放されました",
     "yourPlaySessionWasConfirmed": "プレイセッションが確定しました",
     "yourWorkWasApproved": "作業が承認されました",
-    "showEarlierMessages": "以前のメッセージを表示"
+    "showEarlierMessages": "以前のメッセージを表示",
+    "waiting": "待ち時間",
+    "staffMember": "スタッフ"
   },
   "chatState": {
     "boosterAlias": "{{alias}}（ブースター）",

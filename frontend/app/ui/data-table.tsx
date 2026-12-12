@@ -1,6 +1,7 @@
 import type { Locale } from "../i18n/locale";
 import { useI18n } from "../i18n/provider";
 import {
+  Fragment,
   useCallback,
   useEffect,
   useId,
@@ -32,6 +33,10 @@ export type Column<Row> = {
   numeric?: boolean;
   /** Makes the column sortable; sorts the rows on this page. */
   sortValue?: (row: Row) => string | number;
+  /** With `serverSort`: the API's sort key for this column (card #150). */
+  sortKey?: string;
+  /** The direction of a first press; a duration reads longest first. */
+  sortFirst?: Sort["direction"];
   /** Starts hidden; the person can show it from Columns. */
   defaultHidden?: boolean;
 };
@@ -62,7 +67,51 @@ export type BulkAction = {
   run: (keys: string[]) => void | Promise<void>;
 };
 type Density = "comfortable" | "compact";
-type Sort = { key: string; direction: "ascending" | "descending" };
+export type Sort = { key: string; direction: "ascending" | "descending" };
+
+/**
+ * A server-sorted table's sort, kept in the URL as `sort` and `dir`. A
+ * change drops the page cursor, so the list starts again at page 1. `dir`
+ * follows the value shown in the column. A key outside `keys` (a hand-edited
+ * link) falls back instead of reaching the API.
+ */
+export function useUrlSort(
+  params: URLSearchParams,
+  setParams: (next: URLSearchParams) => void,
+  fallback: Sort,
+  keys: string[],
+): { sort: Sort; change: (next: Sort) => void; query: Record<string, string> } {
+  const key = params.get("sort");
+  const sort: Sort =
+    key && keys.includes(key)
+      ? {
+          key,
+          direction: params.get("dir") === "asc" ? "ascending" : "descending",
+        }
+      : fallback;
+  return {
+    sort,
+    query: {
+      sort: sort.key,
+      dir: sort.direction === "ascending" ? "asc" : "desc",
+    },
+    change: (next) => {
+      const query = new URLSearchParams(params);
+      for (const name of ["after", "offset", "pages"]) query.delete(name);
+      query.set("sort", next.key);
+      query.set("dir", next.direction === "ascending" ? "asc" : "desc");
+      setParams(query);
+    },
+  };
+}
+
+/**
+ * Table id → the server sort pressed, until its rows arrive. `search` is the
+ * URL it produced, so moving to another view drops the wait.
+ */
+const sortFocus = new Map<string, Sort & { search?: string }>();
+/** A table that unmounts and does not come straight back drops its wait. */
+const sortFocusDrop = new Map<string, number>();
 
 const preferenceEvent = "playora:preference";
 const memory = new Map<string, string>();
@@ -109,21 +158,37 @@ export function useStoredPreference(
 }
 function parseTable(raw: string | null): {
   density?: Density;
-  hidden?: string[];
+  columns?: Record<string, boolean>;
 } {
   if (!raw) return {};
   try {
     const value: unknown = JSON.parse(raw);
     if (!value || typeof value !== "object") return {};
-    const record = value as { density?: unknown; hidden?: unknown };
-    const hidden: unknown = record.hidden;
+    // An older `hidden` list (card #150) becomes per-column hides only: the
+    // columns it left out were not chosen, so view defaults still apply.
+    const record = value as {
+      density?: unknown;
+      columns?: unknown;
+      hidden?: unknown;
+    };
+    const columns: unknown =
+      record.columns ??
+      (Array.isArray(record.hidden)
+        ? Object.fromEntries(
+            record.hidden
+              .filter((key): key is string => typeof key === "string")
+              .map((key) => [key, false]),
+          )
+        : undefined);
     return {
       ...(record.density === "comfortable" || record.density === "compact"
         ? { density: record.density }
         : {}),
-      ...(Array.isArray(hidden) &&
-      hidden.every((key): key is string => typeof key === "string")
-        ? { hidden }
+      ...(columns &&
+      typeof columns === "object" &&
+      !Array.isArray(columns) &&
+      Object.values(columns).every((shown) => typeof shown === "boolean")
+        ? { columns: columns as Record<string, boolean> }
         : {}),
     };
   } catch {
@@ -260,6 +325,7 @@ export function DataTable<Row>({
   empty,
   toolbar,
   card,
+  serverSort,
 }: {
   /** Stable name: stores this table's density and columns per browser. */
   id: string;
@@ -287,15 +353,34 @@ export function DataTable<Row>({
    * stacked label/value cards.
    */
   card?: ((row: Row) => RowCard) | undefined;
+  /**
+   * The API sorts the whole list (card #150): columns with a `sortKey`
+   * re-query it, and the rows keep the order they arrive in.
+   */
+  serverSort?: { sort: Sort; change: (next: Sort) => void };
 }) {
   const { t, locale } = useI18n("ui");
+  const { search } = useLocation();
   const [stored, setStored] = useStoredPreference(`playora.table.${id}`);
   const preference = parseTable(stored);
   const density: Density = preference.density ?? "compact";
-  const hidden =
-    preference.hidden ??
-    columns.filter((column) => column.defaultHidden).map((c) => c.key);
-  const [sort, setSort] = useState<Sort | null>(null);
+  // A person's own choice wins; otherwise the view's default.
+  const hidden = columns
+    .filter(
+      (column) => !(preference.columns?.[column.key] ?? !column.defaultHidden),
+    )
+    .map((column) => column.key);
+  const [localSort, setLocalSort] = useState<Sort | null>(null);
+  const sort = serverSort ? serverSort.sort : localSort;
+  const setSort = serverSort ? serverSort.change : setLocalSort;
+  const sortable = (column: Column<Row>) =>
+    serverSort ? !!column.sortKey : !!column.sortValue;
+  const sortId = (column: Column<Row>) =>
+    serverSort ? (column.sortKey ?? "") : column.key;
+  // A server sort swaps the table (the page may remount) for its skeleton;
+  // keep the keyboard on the header that was pressed once the new rows
+  // arrive (WCAG 2.4.3).
+  const tableRoot = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [busyBulk, setBusyBulk] = useState(false);
   const [columnsOpen, setColumnsOpen] = useState(false);
@@ -310,12 +395,15 @@ export function DataTable<Row>({
   // Selection never outlives the rows it named (a new page or filter).
   const live = selected.filter((key) => keys.includes(key));
   const [first, ...rest] = columns;
-  const shown = [
-    ...(first ? [first] : []),
-    ...rest.filter((column) => !hidden.includes(column.key)),
-  ];
+  // The column a server-sorted table is sorted by always shows, whatever
+  // was saved for another view, so the sort is never invisible (card #150).
+  const pinned = (column: Column<Row>) =>
+    !!serverSort && !!column.sortKey && column.sortKey === sort?.key;
+  const visible = (column: Column<Row>) =>
+    pinned(column) || !hidden.includes(column.key);
+  const shown = [...(first ? [first] : []), ...rest.filter(visible)];
   const sorted = (() => {
-    if (!rows || !sort) return rows;
+    if (!rows || !sort || serverSort) return rows;
     const column = columns.find((c) => c.key === sort.key);
     if (!column?.sortValue) return rows;
     const value = column.sortValue;
@@ -329,11 +417,16 @@ export function DataTable<Row>({
       return sort.direction === "ascending" ? order : -order;
     });
   })();
-  const persist = (next: { density?: Density; hidden?: string[] }) => {
-    setStored(JSON.stringify({ density, hidden, ...next }));
+  // Only what the person chose: a view's default hidden columns are not
+  // saved, so they never carry into another view (card #150).
+  const persist = (next: {
+    density?: Density;
+    columns?: Record<string, boolean>;
+  }) => {
+    setStored(JSON.stringify({ ...preference, ...next }));
   };
   const selectable = !!bulkActions?.length;
-  const sortable = shown.some((column) => !!column.sortValue);
+  const pageSort = !serverSort && shown.some((column) => !!column.sortValue);
   const allSelected = keys.length > 0 && live.length === keys.length;
   const state =
     rows === null
@@ -347,8 +440,54 @@ export function DataTable<Row>({
           ? "error"
           : "empty"
         : "rows";
+  useEffect(() => {
+    window.clearTimeout(sortFocusDrop.get(id));
+    return () => {
+      sortFocusDrop.set(
+        id,
+        window.setTimeout(() => sortFocus.delete(id), 0),
+      );
+    };
+  }, [id]);
+  useEffect(() => {
+    const pending = sortFocus.get(id);
+    if (!pending) return;
+    // Only the answer to the sort that was pressed (key and direction), not a
+    // reply still on its way. The first render with it fixes the URL; a new
+    // sort or another view (a new search) drops the wait.
+    const matches =
+      sort?.key === pending.key && sort.direction === pending.direction;
+    if (pending.search === undefined) {
+      if (!matches) return;
+      pending.search = search;
+    }
+    if (!matches || pending.search !== search) {
+      sortFocus.delete(id);
+      return;
+    }
+    // An error or an empty list ends the wait without moving focus.
+    if (state === "loading") return;
+    const key = pending.key;
+    sortFocus.delete(id);
+    if (state !== "rows") return;
+    // After the page's own effects, which may move focus to a results
+    // heading; never away from a control the person has since moved to.
+    queueMicrotask(() => {
+      const active = document.activeElement;
+      if (
+        active &&
+        active !== document.body &&
+        !tableRoot.current?.contains(active)
+      )
+        return;
+      tableRoot.current
+        ?.querySelector<HTMLButtonElement>(`button[data-sort="${key}"]`)
+        ?.focus();
+    });
+  }, [state, sort?.key, sort?.direction, id, search]);
   return (
     <div
+      ref={tableRoot}
       className="data-table"
       data-density={density}
       data-cards={card ? "" : undefined}
@@ -407,26 +546,46 @@ export function DataTable<Row>({
                   {t("dataTable.showColumns", { defaultValue: "Show columns" })}
                 </legend>
                 {rest.map((column) => (
-                  <label key={column.key}>
-                    <input
-                      type="checkbox"
-                      checked={!hidden.includes(column.key)}
-                      onChange={(event) => {
-                        const next = event.target.checked
-                          ? hidden.filter((key) => key !== column.key)
-                          : [...hidden, column.key];
-                        persist({ hidden: next });
-                      }}
-                    />
-                    {column.header}
-                  </label>
+                  <Fragment key={column.key}>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={visible(column)}
+                        disabled={pinned(column)}
+                        aria-describedby={
+                          pinned(column) ? `${settingsId}-pinned` : undefined
+                        }
+                        onChange={(event) => {
+                          persist({
+                            columns: {
+                              ...preference.columns,
+                              [column.key]: event.target.checked,
+                            },
+                          });
+                        }}
+                      />
+                      {column.header}
+                    </label>
+                    {pinned(column) && (
+                      // DESIGN: a disabled control shows its reason.
+                      <span
+                        id={`${settingsId}-pinned`}
+                        className="data-table-columns-hint"
+                      >
+                        {t("dataTable.sortedColumnShown", {
+                          defaultValue:
+                            "Shown while the list is sorted by this column",
+                        })}
+                      </span>
+                    )}
+                  </Fragment>
                 ))}
               </fieldset>
             </div>
           )}
           {/* Sorting reorders the loaded page only; the API pages by its own
               order (§6.5). */}
-          {sortable && (
+          {pageSort && (
             <p className="data-table-sort-note">
               {t("dataTable.sortingAppliesToThisPage", {
                 defaultValue: "Sorting applies to this page",
@@ -554,30 +713,41 @@ export function DataTable<Row>({
                     data-numeric={column.numeric || undefined}
                     data-primary={column === first || undefined}
                     aria-sort={
-                      column.sortValue
-                        ? sort?.key === column.key
+                      sortable(column)
+                        ? sort?.key === sortId(column)
                           ? sort.direction
                           : "none"
                         : undefined
                     }
                   >
-                    {column.sortValue ? (
+                    {sortable(column) ? (
                       <button
                         type="button"
                         className="data-table-sort"
+                        data-sort={sortId(column)}
                         onClick={() => {
-                          setSort(
-                            sort?.key === column.key &&
-                              sort.direction === "ascending"
-                              ? { key: column.key, direction: "descending" }
-                              : { key: column.key, direction: "ascending" },
-                          );
+                          const key = sortId(column);
+                          const next: Sort =
+                            sort?.key === key
+                              ? {
+                                  key,
+                                  direction:
+                                    sort.direction === "ascending"
+                                      ? "descending"
+                                      : "ascending",
+                                }
+                              : {
+                                  key,
+                                  direction: column.sortFirst ?? "ascending",
+                                };
+                          if (serverSort) sortFocus.set(id, next);
+                          setSort(next);
                         }}
                       >
                         {column.header}
                         <Icon
                           name={
-                            sort?.key !== column.key
+                            sort?.key !== sortId(column)
                               ? "caret-up-down"
                               : sort.direction === "ascending"
                                 ? "caret-up"
@@ -730,7 +900,7 @@ function writeTrail(trail: Trail) {
 /**
  * Numbered Previous/Next pagination for admin tables (DESIGN §6.5) over the
  * API's cursors. The URL keeps the cursor (`after`), the rows before this
- * page (`from`) and the pages visited (`pages`), so the count line is exact:
+ * page (`offset`; card #150: `from` is a date filter on Orders and the audit log) and the pages visited (`pages`), so the count line is exact:
  * "Showing 51–100" while more exist, "Showing 51–73 of 73" at the end. A
  * filter change that drops `after` returns to page 1.
  */
@@ -756,16 +926,16 @@ export function TablePagination({
   const params = new URLSearchParams(location.search);
   const after = params.get("after") ?? "";
   const trail = after ? readTrail(params.get("pages")) : [];
-  const from = after ? Math.max(0, Number(params.get("from")) || 0) : 0;
+  const from = after ? Math.max(0, Number(params.get("offset")) || 0) : 0;
   const page = trail.length + 1;
   const to = (cursor: string, offset: number, pages: Trail) => {
     const query = new URLSearchParams(params);
     query.delete("after");
-    query.delete("from");
+    query.delete("offset");
     query.delete("pages");
     if (cursor) {
       query.set("after", cursor);
-      query.set("from", String(offset));
+      query.set("offset", String(offset));
       if (pages.length) query.set("pages", writeTrail(pages));
     }
     return {

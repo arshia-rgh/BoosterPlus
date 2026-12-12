@@ -320,7 +320,11 @@ func (s *Purchaser) Resolve(ctx context.Context, auth *identity.Service, p *iden
 		if err != nil {
 			return err
 		}
-		changed, err := tx.Order.UpdateOne(rows.order).SetState(next).AddVersion(1).SetUpdatedAt(s.now()).Save(ctx)
+		change := tx.Order.UpdateOne(rows.order).SetState(next).AddVersion(1).SetUpdatedAt(s.now())
+		if next != rows.order.State {
+			change.SetStateChangedAt(s.now())
+		}
+		changed, err := change.Save(ctx)
 		if err != nil {
 			return err
 		}

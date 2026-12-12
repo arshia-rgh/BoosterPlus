@@ -1119,7 +1119,7 @@ export function AccountInventory() {
     }
     // A new filter starts at page 1 (TablePagination's trail goes too).
     if (!next.has("after")) {
-      next.delete("from");
+      next.delete("offset");
       next.delete("pages");
     }
     return next;

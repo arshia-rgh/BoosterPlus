@@ -19,6 +19,7 @@ import { ListPill, pillText } from "../ui/list-rows";
 import {
   DataTable,
   TablePagination,
+  localDateTime,
   type Column,
   type RowAction,
 } from "../ui/data-table";
@@ -26,7 +27,16 @@ import { UserAccess } from "./user-controls";
 import { RecordDialog, useRecordParam } from "./record-dialog";
 import StaffInvitation from "./staff-invitation";
 import { Disclosure } from "../ui/primitives/disclosure";
-const pageSchema = z.object({ users: z.array(userSchema), next: z.string() });
+// Card #150: the customer directory adds order activity to each person.
+const directoryUser = userSchema.extend({
+  order_count: z.number().int().min(0).optional(),
+  last_order_at: z.string().optional(),
+});
+type DirectoryUser = z.infer<typeof directoryUser>;
+const pageSchema = z.object({
+  users: z.array(directoryUser),
+  next: z.string(),
+});
 function DirectoryView({
   identity,
   audience,
@@ -36,7 +46,7 @@ function DirectoryView({
   audience: "customer" | "booster" | "admin";
   showAudience: boolean;
 }) {
-  const { t, locale } = useI18n("admin");
+  const { t, locale, formatNumber } = useI18n("admin");
   const [params, setParams] = useSearchParams();
   // Applied filters live in the URL (§6.9 ListFilters).
   const values: FilterValues = Object.fromEntries(
@@ -84,7 +94,7 @@ function DirectoryView({
   }, [resource.loading, resource.data, resource.error, closeRecord]);
   const owner = identity.session.capabilities.includes("owner");
   const name = (user: User) => user.display_name || user.email;
-  const columns: Column<User>[] = [
+  const columns: Column<DirectoryUser>[] = [
     {
       key: "name",
       header: t("admin:copy.name", { defaultValue: "Name" }),
@@ -117,8 +127,6 @@ function DirectoryView({
             {t("directory.suspended", { defaultValue: "Suspended" })}
           </StatusBadge>
         ) : null,
-      sortValue: (user) =>
-        user.deleted ? "erased" : user.suspended ? "suspended" : "active",
     },
     {
       key: "verified",
@@ -138,6 +146,33 @@ function DirectoryView({
           : t("admin:copy.off", { defaultValue: "Off" }),
       defaultHidden: audience === "customer",
     },
+    // Card #150: what a customer has bought, and when they last did.
+    ...(audience === "customer"
+      ? ([
+          {
+            key: "orders",
+            header: t("directory.orders", { defaultValue: "Paid orders" }),
+            numeric: true,
+            cell: (user) =>
+              user.order_count === undefined
+                ? null
+                : formatNumber(user.order_count),
+          },
+          {
+            key: "lastOrder",
+            header: t("directory.lastOrder", {
+              defaultValue: "Last paid order",
+            }),
+            // Empty with no orders: the Orders cell already says 0.
+            cell: (user) =>
+              user.last_order_at ? (
+                <time dateTime={user.last_order_at}>
+                  {localDateTime(user.last_order_at, locale)}
+                </time>
+              ) : null,
+          },
+        ] satisfies Column<DirectoryUser>[])
+      : []),
     {
       key: "id",
       header: t("admin:copy.userID", { defaultValue: "User ID" }),
@@ -331,7 +366,7 @@ function DirectoryView({
           })}
         </p>
       )}
-      <DataTable<User>
+      <DataTable<DirectoryUser>
         id={`admin-directory-${audience}`}
         label={
           audience === "customer"
@@ -378,7 +413,25 @@ function DirectoryView({
             ]
               .filter(Boolean)
               .join(" · "),
-          ],
+            // Card #150: the Orders and Last order facts, as on the table.
+            audience === "customer" && user.order_count !== undefined
+              ? [
+                  t("directory.orderCount", {
+                    defaultValue: "{{countLabel}} paid orders",
+                    count: user.order_count,
+                    countLabel: formatNumber(user.order_count),
+                  }),
+                  user.last_order_at
+                    ? t("directory.lastOrderOn", {
+                        defaultValue: "Last paid order {{date}}",
+                        date: localDateTime(user.last_order_at, locale),
+                      })
+                    : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
+              : "",
+          ].filter(Boolean),
         })}
         rowLink={(user) => ({
           to: personRecord(user) ?? record.href(user.id),

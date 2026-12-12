@@ -80,7 +80,8 @@
     "selected_other": "Выбрано {{count}} строки",
     "noResults": "На этой странице нет результатов",
     "resultRange": "Результаты {{start}}–{{end}} из {{total}}",
-    "resultRangeMore": "Результаты {{start}}–{{end}}; продолжение на следующей странице"
+    "resultRangeMore": "Результаты {{start}}–{{end}}; продолжение на следующей странице",
+    "sortedColumnShown": "Показан, пока список отсортирован по этому столбцу"
   },
   "detailDialog": {
     "close": "Закрыть",
@@ -259,7 +260,8 @@
     "label": "{{kind}} {{reference}}, скопировать полный ID",
     "copied": "Скопировано",
     "fullId": "ID ({{kind}}) {{id}}",
-    "copiedStatus": "ID ({{kind}}) скопирован."
+    "copiedStatus": "ID ({{kind}}) скопирован.",
+    "noName": "Без имени"
   },
   "numberStepper": {
     "decrease": "Уменьшить: {{label}}",

@@ -4006,6 +4006,23 @@
                 "attention"
               ]
             }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "Staff sort: created (default), updated, or waiting (time in the current state). The ID breaks ties, so pages stay stable.",
+            "schema": {
+              "type": "string",
+              "enum": ["", "created", "updated", "waiting"]
+            }
+          },
+          {
+            "name": "dir",
+            "in": "query",
+            "required": false,
+            "description": "Sort direction: desc (default) or asc, of the value shown: on waiting, desc is the longest wait first. On waiting, closed records follow every open one in both directions. The after cursor belongs to the sort and direction it came from.",
+            "schema": { "type": "string", "enum": ["", "asc", "desc"] }
           }
         ]
       }
@@ -5835,6 +5852,20 @@
               "type": "string",
               "enum": ["", "true", "false"]
             }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "Staff sort: updated (default) or waiting (time in the current state). On waiting, threads staff owe come first, then threads the customer owes, then resolved threads. The ID breaks ties, so pages stay stable.",
+            "schema": { "type": "string", "enum": ["", "updated", "waiting"] }
+          },
+          {
+            "name": "dir",
+            "in": "query",
+            "required": false,
+            "description": "Sort direction: desc (default) or asc, of the value shown: on waiting, desc is the longest wait first. On waiting, closed records follow every open one in both directions. The after cursor belongs to the sort and direction it came from.",
+            "schema": { "type": "string", "enum": ["", "asc", "desc"] }
           }
         ]
       },
@@ -33377,6 +33408,16 @@
           "notify_updates": {
             "type": "boolean"
           },
+          "order_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Paid orders this customer has placed: the order's active contract is settled; cancelled, rejected and expired orders are not counted. Staff customer directory only."
+          },
+          "last_order_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When this customer placed their latest order counted in order_count. Staff customer directory only; omitted when there is none."
+          },
           "email_verified": {
             "type": "boolean"
           },
@@ -35522,6 +35563,11 @@
                 "type": "string",
                 "maxLength": 100,
                 "description": "Staff alias, or else display name, of the assigned booster or staff member. Omitted when nobody is assigned or the person has no name."
+              },
+              "state_changed_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the order entered its current state."
               }
             }
           },
@@ -36140,6 +36186,15 @@
           },
           "assigned_to": {
             "type": "string"
+          },
+          "assigned_name": {
+            "type": "string",
+            "description": "Staff alias, or else display name, of the assignee. Staff lists only; omitted when nobody is assigned or the person has no name."
+          },
+          "state_changed_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the conversation entered its current state. Staff lists only."
           },
           "kind": {
             "type": "string",

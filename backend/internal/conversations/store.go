@@ -117,6 +117,8 @@ func project(row *ent.Conversation, admin bool, unread, first int) View {
 		result.Sequence = row.Sequence
 		result.UpdatedAt = row.UpdatedAt
 		result.AssignedTo = row.AssignedTo
+		since := row.StateChangedAt
+		result.StateChangedAt = &since
 	}
 	result.Unread, result.FirstUnreadSequence = unread, first
 	return result
@@ -207,7 +209,7 @@ func (s *Store) Create(ctx context.Context, p *identity.Principal, admin bool, i
 		if idErr != nil {
 			return idErr
 		}
-		create := tx.Conversation.Create().SetID(id.String()).SetUserID(customerID).SetKind(conversation.Kind(input.Kind)).SetSubject(input.Subject).SetSlug(slug).SetRequestKey(input.RequestKey).SetRequestHash(digest).SetCreatedBy(current.User.ID).SetCreatedAt(now).SetUpdatedAt(now).SetPublicUpdatedAt(now)
+		create := tx.Conversation.Create().SetID(id.String()).SetUserID(customerID).SetKind(conversation.Kind(input.Kind)).SetSubject(input.Subject).SetSlug(slug).SetRequestKey(input.RequestKey).SetRequestHash(digest).SetCreatedBy(current.User.ID).SetCreatedAt(now).SetStateChangedAt(now).SetUpdatedAt(now).SetPublicUpdatedAt(now)
 		if input.Kind == "order" {
 			create.SetOrderID(input.OrderID)
 		}
@@ -271,6 +273,9 @@ func (s *Store) Change(ctx context.Context, p *identity.Principal, id, action st
 				return ErrConflict
 			}
 			update.SetState(conversation.State(input.State)).AddPublicVersion(1).SetPublicUpdatedAt(now)
+			if string(row.State) != input.State {
+				update.SetStateChangedAt(now)
+			}
 		case "assign":
 			if input.State != "" || input.OrderID != "" {
 				return ErrConflict

@@ -3,12 +3,14 @@ import { useI18n } from "../i18n/provider";
 import { useRefreshOnReturn } from "../ui/refresh-on-return";
 import { RegionError } from "../ui/feedback";
 import { useListRetry } from "../ui/list-retry";
-import { useTimeZone } from "../ui/format";
+import { formatWaiting, useTimeZone } from "../ui/format";
+import { useMinuteClock } from "../ui/local-time";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useSearchParams } from "../portal-router";
 import { errorMessage } from "../identity/api";
 import { useResource } from "../orders/resource";
 import { conversationsSchema } from "./model";
+import { IdentityRef } from "../ui/identity-ref";
 import Deliveries from "./deliveries";
 import NewSupport, { accountRequestSlug } from "./new";
 import { customerStateLabel, kindLabel, stateLabel } from "./chat-state";
@@ -34,6 +36,7 @@ import {
   SavedViews,
   TablePagination,
   localDateTime,
+  useUrlSort,
   type Column,
 } from "../ui/data-table";
 import type { Conversation } from "./model";
@@ -482,20 +485,37 @@ function CustomerInbox() {
 }
 
 /** A new query moves focus to the results heading once its read settles. */
-function useResultsFocus(query: string, loading: boolean) {
+function useResultsFocus(
+  query: string,
+  loading: boolean,
+  /** Staff list (card #150): what is filtered, the sort, and whether rows came. */
+  view?: { filters: string; sort: string; rows: boolean },
+) {
   const heading = useRef<HTMLHeadingElement>(null),
     lastQuery = useRef(query),
-    focusResult = useRef(false);
+    last = useRef(view),
+    focusResult = useRef<"none" | "results" | "sort">("none");
   useEffect(() => {
     if (lastQuery.current !== query) {
+      // Only the sort changed (a header press, even from a later page): the
+      // DataTable keeps focus on that header. A filter or view change, which
+      // may bring its own default sort, still moves focus to the results.
+      const sortOnly =
+        !!view &&
+        !!last.current &&
+        last.current.filters === view.filters &&
+        last.current.sort !== view.sort;
+      focusResult.current = sortOnly ? "sort" : "results";
       lastQuery.current = query;
-      focusResult.current = true;
     }
-    if (focusResult.current && !loading) {
-      focusResult.current = false;
-      heading.current?.focus();
+    last.current = view;
+    if (focusResult.current !== "none" && !loading) {
+      // A sort that ends in an error or an empty list has no header to keep.
+      if (focusResult.current === "results" || !view?.rows)
+        heading.current?.focus();
+      focusResult.current = "none";
     }
-  }, [query, loading]);
+  });
   return heading;
 }
 
@@ -567,21 +587,9 @@ function AdminInbox() {
     kind: params.get("kind") ?? "",
     unread: params.get("unread") ?? "",
   };
-  const after = params.get("after") ?? "",
-    base = "/admin/support",
-    query = new URLSearchParams({ ...filters, after }).toString();
-  const resource = useResource(
-    "/admin/conversations?" + query,
-    conversationsSchema,
-  );
-  const heading = useResultsFocus(query, resource.loading);
   const values = Object.fromEntries(
     Object.entries(filters).filter(([, value]) => !!value),
   );
-  const filtered = Object.keys(values).length > 0;
-  const firstPage =
-    base + (filtered ? "?" + new URLSearchParams(values).toString() : "");
-  const state = { inboxSearch: params.toString() };
   const staffViews = getStaffViews(t);
   const currentView = staffViews.find(
     (view) =>
@@ -590,12 +598,48 @@ function AdminInbox() {
         ([key, value]) => new Map(Object.entries(values)).get(key) === value,
       ),
   );
+  // A triage view (any saved view but All) shows one time column by
+  // default, Waiting, so the table fits its column from 1280 (§8.2); the
+  // All view shows Updated. Both stay under Columns (card #150).
+  const triage = !!currentView && Object.keys(currentView.query).length > 0;
+  // Card #150: a triage view lists who has waited longest first.
+  const ordering = useUrlSort(
+    params,
+    setParams,
+    triage
+      ? { key: "waiting", direction: "descending" }
+      : { key: "updated", direction: "descending" },
+    ["waiting", "updated"],
+  );
+  const after = params.get("after") ?? "",
+    base = "/admin/support",
+    query = new URLSearchParams({
+      ...filters,
+      after,
+      ...ordering.query,
+    }).toString();
+  const resource = useResource(
+    "/admin/conversations?" + query,
+    conversationsSchema,
+  );
+  const heading = useResultsFocus(query, resource.loading, {
+    filters: new URLSearchParams(filters).toString(),
+    sort: new URLSearchParams(ordering.query).toString(),
+    rows: !resource.error && (resource.data?.conversations.length ?? 0) > 0,
+  });
+  const now = useMinuteClock();
+  const filtered = Object.keys(values).length > 0;
+  // The first page keeps the chosen sort (card #150).
+  const first = new URLSearchParams(values);
+  for (const key of ["sort", "dir"])
+    if (params.has(key)) first.set(key, params.get(key) ?? "");
+  const firstPage = base + (first.toString() ? "?" + first.toString() : "");
+  const state = { inboxSearch: params.toString() };
   const columns: Column<Conversation>[] = [
     {
       key: "subject",
       header: t("support:copy.conversation", { defaultValue: "Conversation" }),
       cell: (thread) => thread.subject,
-      sortValue: (thread) => thread.subject,
     },
     {
       key: "status",
@@ -605,7 +649,27 @@ function AdminInbox() {
           {stateLabel(thread.state, t)}
         </ListPill>
       ),
-      sortValue: (thread) => stateLabel(thread.state, t),
+    },
+    {
+      key: "waiting",
+      header: t("support:copy.waiting", { defaultValue: "Waiting" }),
+      numeric: true,
+      // A resolved thread is not waiting on anyone.
+      cell: (thread) => {
+        const since = thread.state_changed_at;
+        const text =
+          since && now !== null && thread.state !== "resolved"
+            ? formatWaiting(since, now, locale)
+            : null;
+        return since && text ? (
+          <time dateTime={since} title={localDateTime(since, locale)}>
+            {text}
+          </time>
+        ) : null;
+      },
+      sortKey: "waiting",
+      sortFirst: "descending",
+      defaultHidden: !triage,
     },
     {
       key: "unread",
@@ -624,13 +688,11 @@ function AdminInbox() {
             {t("inbox.none", { defaultValue: "None" })}
           </span>
         ),
-      sortValue: (thread) => thread.unread,
     },
     {
       key: "kind",
       header: t("support:copy.type", { defaultValue: "Type" }),
       cell: (thread) => kindLabel(thread.kind, t),
-      sortValue: (thread) => kindLabel(thread.kind, t),
     },
     {
       key: "reference",
@@ -654,9 +716,14 @@ function AdminInbox() {
       header: t("support:copy.assigned", { defaultValue: "Assigned" }),
       cell: (thread) =>
         thread.assigned_to ? (
-          <span className="data-table-mono">
-            {thread.assigned_to.slice(0, 8)}
-          </span>
+          <IdentityRef
+            kind={t("support:copy.staffMember", {
+              defaultValue: "Staff member",
+            })}
+            id={thread.assigned_to}
+            name={thread.assigned_name}
+            person
+          />
         ) : (
           <span className="data-table-quiet">
             {t("inbox.unassigned", { defaultValue: "Unassigned" })}
@@ -671,7 +738,8 @@ function AdminInbox() {
           {localDateTime(thread.updated_at, locale)}
         </time>
       ),
-      sortValue: (thread) => thread.updated_at,
+      sortKey: "updated",
+      defaultHidden: triage,
     },
   ];
   return (
@@ -805,6 +873,7 @@ function AdminInbox() {
         }
         onRetry={resource.reload}
         rowKey={(thread) => thread.id}
+        serverSort={ordering}
         rowName={(thread) =>
           t("support:inbox.rowName", {
             defaultValue: "conversation {{subject}}",

@@ -49,6 +49,8 @@ export const summarySchema = z.object({
       delivery_state: z.string().optional(),
       supplier_delivery: z.boolean().optional(),
       supplier_attention: z.boolean().optional(),
+      // Card #150: when the order entered its current state.
+      state_changed_at: z.string().optional(),
     })
     .optional(),
   accepted_price: z

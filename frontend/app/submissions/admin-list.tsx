@@ -118,7 +118,7 @@ export default function AdminSubmissionList() {
         ]}
         apply={(next) => {
           const query = filterQuery(params, { state: next.state ?? "" });
-          query.delete("from");
+          query.delete("offset");
           query.delete("pages");
           setParams(query);
         }}
@@ -166,7 +166,7 @@ export default function AdminSubmissionList() {
               })}
               views={views.map((view) => {
                 const next = filterQuery(params, { state: view.state });
-                next.delete("from");
+                next.delete("offset");
                 next.delete("pages");
                 return {
                   label: t(`adminList.view.${view.state || "all"}`, {

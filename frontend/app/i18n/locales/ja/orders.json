@@ -140,7 +140,6 @@
     "customer": "顧客",
     "unavailable": "利用できません",
     "status": "状態",
-    "assignedBooster": "担当ブースター",
     "updated": "更新日時",
     "search": "検索",
     "allStatuses": "すべての状態",
@@ -178,7 +177,11 @@
     "reviewWork": "作業を確認",
     "reviewHistory": "履歴を確認",
     "rowName": "注文 {{id}}、{{game}}",
-    "customerUnavailable": "お客様情報を表示できません"
+    "customerUnavailable": "お客様情報を表示できません",
+    "waiting": "待ち時間",
+    "created": "作成日時",
+    "booster": "ブースター",
+    "waitingFor": "待ち時間 {{duration}}"
   },
   "submit": {
     "signInToContinue": "続行するにはログインしてください",

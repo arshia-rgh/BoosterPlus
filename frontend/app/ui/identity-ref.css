@@ -8,14 +8,6 @@
     align-items: baseline;
     gap: 0 var(--space-1);
   }
-  /* H3: the name leads; the reference follows in mono, quieter. */
-  .identity-ref-name {
-    overflow-wrap: anywhere;
-  }
-  .identity-ref-name + .identity-ref-button {
-    color: var(--text-muted);
-    font-size: var(--fs-small);
-  }
   .identity-ref-button {
     min-block-size: 24px;
     padding: 0 var(--space-1);
@@ -27,10 +19,22 @@
     font-variant-numeric: tabular-nums;
     cursor: copy;
   }
-  /* Round 14 (S6): with no name, the reference starts the line, so its
-     text aligns with the text around it; the padding keeps the hit area. */
+  /* Card #150 (R-090): a name reads as text, in the cell's own face. */
+  .identity-ref-button[data-named] {
+    font-family: inherit;
+    font-variant-numeric: normal;
+    text-align: start;
+    /* Between words only: a name never breaks mid-word (card #150). */
+    overflow-wrap: break-word;
+  }
+  .identity-ref-button[data-unnamed] {
+    color: var(--text-muted);
+  }
+  /* Round 14 (S6): the button's text aligns with the text around it on
+     both sides (card #150: no extra gap before a " · " after a name); the
+     padding keeps the hit area. */
   .identity-ref-button:first-child {
-    margin-inline-start: calc(-1 * var(--space-1));
+    margin-inline: calc(-1 * var(--space-1));
   }
   .identity-ref-button:hover {
     background: var(--surface-3);

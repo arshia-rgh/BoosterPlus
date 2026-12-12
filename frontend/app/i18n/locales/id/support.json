@@ -444,7 +444,9 @@
     "yourPayWasReleased": "Bayaran Anda telah dilepas",
     "yourPlaySessionWasConfirmed": "Sesi bermain Anda telah dikonfirmasi",
     "yourWorkWasApproved": "Pekerjaan Anda disetujui",
-    "showEarlierMessages": "Tampilkan pesan sebelumnya"
+    "showEarlierMessages": "Tampilkan pesan sebelumnya",
+    "waiting": "Menunggu",
+    "staffMember": "Anggota staf"
   },
   "chatState": {
     "boosterAlias": "{{alias}} (booster)",

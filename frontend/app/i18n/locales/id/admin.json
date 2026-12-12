@@ -59,7 +59,13 @@
     "accessName": "Akses: {{name}}",
     "missing": "Orang ini tidak ada di halaman saat ini. Ubah pencarian atau halaman untuk menemukannya.",
     "authenticatorOn": "Autentikator aktif",
-    "authenticatorOff": "Autentikator nonaktif"
+    "authenticatorOff": "Autentikator nonaktif",
+    "orders": "Pesanan dibayar",
+    "lastOrder": "Pesanan dibayar terakhir",
+    "orderCount": "{{countLabel}} pesanan dibayar",
+    "orderCount_one": "{{countLabel}} pesanan dibayar",
+    "orderCount_other": "{{countLabel}} pesanan dibayar",
+    "lastOrderOn": "Pesanan dibayar terakhir {{date}}"
   },
   "directoryFilters": {
     "filterThisList": "Filter daftar ini"

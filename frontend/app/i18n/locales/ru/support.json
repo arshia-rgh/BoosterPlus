@@ -446,7 +446,9 @@
     "yourPayWasReleased": "Ваша оплата зачислена",
     "yourPlaySessionWasConfirmed": "Ваша игровая сессия подтверждена",
     "yourWorkWasApproved": "Ваша работа одобрена",
-    "showEarlierMessages": "Показать более ранние сообщения"
+    "showEarlierMessages": "Показать более ранние сообщения",
+    "waiting": "Ожидание",
+    "staffMember": "Сотрудник"
   },
   "chatState": {
     "boosterAlias": "{{alias}} (бустер)",

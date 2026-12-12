@@ -829,6 +829,7 @@ var (
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "public_updated_at", Type: field.TypeTime},
 		{Name: "created_at", Type: field.TypeTime},
+		{Name: "state_changed_at", Type: field.TypeTime},
 	}
 	// ConversationsTable holds the schema information for the "conversations" table.
 	ConversationsTable = &schema.Table{
@@ -865,6 +866,16 @@ var (
 				Name:    "conversation_inbox",
 				Unique:  false,
 				Columns: []*schema.Column{ConversationsColumns[13], ConversationsColumns[19], ConversationsColumns[0]},
+			},
+			{
+				Name:    "conversation_state_age",
+				Unique:  false,
+				Columns: []*schema.Column{ConversationsColumns[13], ConversationsColumns[22], ConversationsColumns[0]},
+			},
+			{
+				Name:    "conversation_state_changed",
+				Unique:  false,
+				Columns: []*schema.Column{ConversationsColumns[22], ConversationsColumns[0]},
 			},
 		},
 	}
@@ -1485,6 +1496,7 @@ var (
 		{Name: "current_contract", Type: field.TypeString, Size: 36, Default: ""},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "state_changed_at", Type: field.TypeTime},
 	}
 	// OrdersTable holds the schema information for the "orders" table.
 	OrdersTable = &schema.Table{
@@ -1516,6 +1528,21 @@ var (
 				Name:    "order_admin_queue",
 				Unique:  false,
 				Columns: []*schema.Column{OrdersColumns[16], OrdersColumns[25], OrdersColumns[0]},
+			},
+			{
+				Name:    "order_state_age",
+				Unique:  false,
+				Columns: []*schema.Column{OrdersColumns[16], OrdersColumns[27], OrdersColumns[0]},
+			},
+			{
+				Name:    "order_state_changed",
+				Unique:  false,
+				Columns: []*schema.Column{OrdersColumns[27], OrdersColumns[0]},
+			},
+			{
+				Name:    "order_updated",
+				Unique:  false,
+				Columns: []*schema.Column{OrdersColumns[26], OrdersColumns[0]},
 			},
 		},
 	}

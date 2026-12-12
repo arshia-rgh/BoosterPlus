@@ -140,7 +140,6 @@
     "customer": "Pelanggan",
     "unavailable": "Tidak tersedia",
     "status": "Status",
-    "assignedBooster": "Booster yang ditugaskan",
     "updated": "Diperbarui",
     "search": "Cari",
     "allStatuses": "Semua status",
@@ -178,7 +177,11 @@
     "reviewWork": "Tinjau pekerjaan",
     "reviewHistory": "Tinjau riwayat",
     "rowName": "pesanan {{id}}, {{game}}",
-    "customerUnavailable": "Pelanggan tidak tersedia"
+    "customerUnavailable": "Pelanggan tidak tersedia",
+    "waiting": "Menunggu",
+    "created": "Dibuat",
+    "booster": "Booster",
+    "waitingFor": "Menunggu {{duration}}"
   },
   "submit": {
     "signInToContinue": "Masuk untuk melanjutkan",

@@ -140,7 +140,6 @@
     "customer": "Клиент",
     "unavailable": "Недоступно",
     "status": "Статус",
-    "assignedBooster": "Назначенный бустер",
     "updated": "Обновлено",
     "search": "Поиск",
     "allStatuses": "Все статусы",
@@ -178,7 +177,11 @@
     "reviewWork": "Проверить работу",
     "reviewHistory": "Посмотреть историю",
     "rowName": "заказ {{id}}, {{game}}",
-    "customerUnavailable": "Клиент недоступен"
+    "customerUnavailable": "Клиент недоступен",
+    "waiting": "Ожидание",
+    "created": "Создан",
+    "booster": "Бустер",
+    "waitingFor": "Ожидает {{duration}}"
   },
   "submit": {
     "signInToContinue": "Войдите, чтобы продолжить",

@@ -164,7 +164,7 @@ func (s *Store) Reserve(ctx context.Context, p *identity.Principal, slug, id str
 		if e != nil {
 			return e
 		}
-		record, e := tx.Order.Create().SetUserID(current.User.ID).SetGameID(g.ID).SetGameName(config.Name).SetSlug(g.Slug).SetService("shop").SetKind(order.KindShop).SetShopProductID(id).SetShopSnapshot(data).SetVariantKey(variant.Key).SetRequestKey(input.RequestKey).SetRequestHash(digest).SetState(order.StateAwaitingPayment).SetAnswers(map[string]any{}).SetSnapshot(gameSnapshot).SetEstimate(estimate).SetTermsVersion(terms).SetCreatedAt(now).SetUpdatedAt(now).Save(ctx)
+		record, e := tx.Order.Create().SetUserID(current.User.ID).SetGameID(g.ID).SetGameName(config.Name).SetSlug(g.Slug).SetService("shop").SetKind(order.KindShop).SetShopProductID(id).SetShopSnapshot(data).SetVariantKey(variant.Key).SetRequestKey(input.RequestKey).SetRequestHash(digest).SetState(order.StateAwaitingPayment).SetAnswers(map[string]any{}).SetSnapshot(gameSnapshot).SetEstimate(estimate).SetTermsVersion(terms).SetCreatedAt(now).SetStateChangedAt(now).SetUpdatedAt(now).Save(ctx)
 		if e != nil {
 			return e
 		}

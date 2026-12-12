@@ -140,7 +140,6 @@
     "customer": "客户",
     "unavailable": "暂不可用",
     "status": "状态",
-    "assignedBooster": "指定代练",
     "updated": "已更新",
     "search": "搜索",
     "allStatuses": "全部状态",
@@ -178,7 +177,11 @@
     "reviewWork": "审核工作",
     "reviewHistory": "查看历史记录",
     "rowName": "订单 {{id}}，{{game}}",
-    "customerUnavailable": "客户信息不可用"
+    "customerUnavailable": "客户信息不可用",
+    "waiting": "等待时长",
+    "created": "创建时间",
+    "booster": "代练",
+    "waitingFor": "已等待 {{duration}}"
   },
   "submit": {
     "signInToContinue": "请登录后继续",

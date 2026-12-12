@@ -172,6 +172,14 @@
     min-block-size: var(--control-h-sm);
     font-size: var(--fs-small);
   }
+  /* Card #150: why the sorted column's box is locked. */
+  .data-table-columns-hint {
+    margin-block-start: calc(-1 * var(--space-1));
+    /* Under the label text: the 20px box (controls.css) plus the gap. */
+    padding-inline-start: calc(20px + var(--space-2));
+    color: var(--text-muted);
+    font-size: var(--fs-micro);
+  }
 
   /* Bulk actions bar: only while rows are selected. */
   .data-table-bulk {
