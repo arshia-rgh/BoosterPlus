@@ -8,6 +8,6 @@ export const stage: Stage = {
   },
   aperture: "wide-16x9",
   aperturePlacement: "after-hero",
-  art: null,
+  art: "lol",
   copy: {},
 };

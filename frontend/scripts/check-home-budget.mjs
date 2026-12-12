@@ -97,12 +97,13 @@ for (const art of Object.values(kit)) {
       [1920, 180000],
     ])
       both(`app/catalog/banners/${art.name}-banner-${width}`, limit);
-  if (art.portal?.ratio)
-    for (const [width, limit] of [
-      [480, 90000],
-      [960, 180000],
-    ])
-      both(`public/artwork/portal/${art.name}-${width}`, limit);
+  // Card #525: each portal's smaller file under 90,000 and its larger under
+  // 180,000, whatever its widths (LoL and VALORANT 960/1920, WoW 800/1600).
+  if (art.portal?.ratio) {
+    const [small, large] = art.portal.widths ?? [480, 960];
+    both(`public/artwork/portal/${art.name}-${small}`, 90000);
+    both(`public/artwork/portal/${art.name}-${large}`, 180000);
+  }
   for (const [name, limit] of files) {
     const { size } = await stat(new URL(`../${name}`, import.meta.url));
     if (size > limit)

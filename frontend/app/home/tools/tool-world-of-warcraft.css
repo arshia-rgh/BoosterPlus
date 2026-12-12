@@ -154,7 +154,7 @@
     }
   }
   /* The flight path (card #465, MOTION-SPEC): a 3.5:1 panorama in the 21:9
-     window. Below 1024 its middle two thirds, still. From 1024 the picture
+     window. Below 1024 its last two thirds, still (card #525). From 1024 the picture
      is 150% wide from the reading start, and --wow-pan (0 to 1, set by the
      tool) slides it up to half a window. PLAYORA's own picture, so it is
      mirrored in Arabic and the journey runs in the reading direction. */
@@ -166,8 +166,12 @@
     --wow-way: 1;
     --wow-flip: -1;
   }
+  /* Card #525: below 1024 the still view is the panorama's last two
+     thirds, so the lit citadel at its end is whole, never cut by the rim;
+     the mirror carries it to the reading end in Arabic. */
   .wow-tool ~ [data-art] img {
     scale: var(--wow-flip) 1;
+    object-position: 100% 50%;
   }
   @media (min-width: 1024px) {
     .wow-tool ~ [data-art] picture {
