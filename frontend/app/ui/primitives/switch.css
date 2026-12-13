@@ -1,0 +1,50 @@
+/* Switch (design system 2.1): a 48 × 28 track; on, it fills jade and the
+   knob crosses to the end. */
+@layer primitives {
+  .switch {
+    position: relative;
+    flex: none;
+    inline-size: 48px;
+    block-size: 28px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--surface-3);
+    box-shadow: inset 0 0 0 1px var(--line-control);
+    cursor: pointer;
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+  .switch-knob {
+    position: absolute;
+    inset-block-start: 4px;
+    inset-inline-start: 4px;
+    inline-size: 20px;
+    block-size: 20px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    transition:
+      translate var(--dur-base) var(--ease-out),
+      background-color var(--dur-base) var(--ease-out);
+  }
+  .switch[aria-checked="true"] {
+    background: var(--action);
+    box-shadow: none;
+  }
+  .switch[aria-checked="true"] > .switch-knob {
+    translate: calc(20px * var(--inline-direction)) 0;
+    background: var(--on-action);
+  }
+  .switch:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+@media (forced-colors: active) {
+  .switch {
+    border: 1px solid ButtonText;
+  }
+  .switch-knob {
+    background: ButtonText;
+  }
+}

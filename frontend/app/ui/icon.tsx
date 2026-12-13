@@ -1,6 +1,7 @@
 import spriteUrl from "./icons.svg?url";
 
-// Phosphor Regular icons from one same-origin sprite (DESIGN.md §6.10).
+// 24 px stroke icons (1.8, round caps) from one same-origin sprite, as the
+// PLAYORA design system 2.1 draws them (DESIGN.md §6.10).
 // Keep this union equal to icon-names.json (checked by icon.test.tsx), then
 // rebuild the sprite with scripts/build-icon-sprite.mjs.
 export type IconName =
@@ -69,7 +70,9 @@ export type IconName =
   | "list-checks"
   | "coins"
   | "heart"
-  | "star-fill";
+  | "star-fill"
+  | "info"
+  | "warning";
 
 export function Icon({
   name,

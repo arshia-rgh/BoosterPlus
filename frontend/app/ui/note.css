@@ -1,0 +1,56 @@
+/* Note (design system 2.1): a tinted block, its icon in the tone colour,
+   the words in --text. Info, warning and danger tint; neutral is surface-2. */
+@layer primitives {
+  .ui-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: 14px var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: var(--fs-control);
+    line-height: 1.5;
+  }
+  .ui-note-icon {
+    flex: none;
+    inline-size: var(--icon-md);
+    block-size: var(--icon-md);
+    margin-block-start: 2px;
+    color: var(--text-muted);
+  }
+  .ui-note-body {
+    display: flex;
+    flex: 1 1 220px;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+  .ui-note-body > strong {
+    font-weight: 600;
+  }
+  .ui-note[data-tone="info"] {
+    background: var(--info-bg);
+  }
+  .ui-note[data-tone="info"] > .ui-note-icon {
+    color: var(--info);
+  }
+  .ui-note[data-tone="warning"] {
+    background: var(--warning-bg);
+  }
+  .ui-note[data-tone="warning"] > .ui-note-icon {
+    color: var(--warning);
+  }
+  .ui-note[data-tone="danger"] {
+    background: var(--danger-bg);
+  }
+  .ui-note[data-tone="danger"] > .ui-note-icon {
+    color: var(--danger);
+  }
+}
+@media (forced-colors: active) {
+  .ui-note {
+    border: 1px solid CanvasText;
+  }
+}

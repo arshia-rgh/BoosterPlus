@@ -75,7 +75,9 @@
     flex-wrap: nowrap;
     overflow-x: auto;
     margin: 0;
-    padding: 0.3rem 0;
+    /* The end keeps room for the tab row's 40 px fade. */
+    padding: 0.3rem 40px 0.3rem 0;
+    padding-inline: 0 40px;
   }
   .admin-order-workspace .record-sticky-context .record-sections a {
     white-space: nowrap;

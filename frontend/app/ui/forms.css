@@ -5,11 +5,12 @@
    feature styles regardless of chunk order. */
 @layer legacy {
   :root {
-    --field-bg: var(--surface-2);
+    /* Design system 2.1: sunken ground, line-control edge, 48 px. */
+    --field-bg: var(--surface-sunken);
     --field-line: var(--line-control);
-    --field-hint: var(--text-muted);
+    --field-hint: var(--text-subtle);
     --field-gap: 1.25rem;
-    --control-h: var(--control-h-md);
+    --control-h: var(--control-h-field);
   }
 
   /* S-01: storefront and booster controls share the green field palette. */
@@ -23,24 +24,31 @@
     width: 100%;
     min-width: 0;
     min-height: var(--control-h);
-    padding: var(--space-2) var(--space-3);
+    padding: var(--space-2) 14px;
     background: var(--field-bg);
     border: 1px solid var(--field-line);
     border-radius: var(--radius-sm);
-    transition: border-color var(--dur-fast) var(--ease-standard);
-    color: var(--text, var(--text));
+    transition:
+      border-color var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-fast) var(--ease-out);
+    color: var(--text);
     font: inherit;
     font-size: var(--fs-body);
   }
   body.storefront-app
     :is(.catalog-label, .catalog-input, .ui-field, .identity-card)
-    textarea {
-    min-height: 7.5rem;
+    /* The :not() list matches the field rule above's specificity. */
+    textarea:not([type="radio"]):not([type="checkbox"]):not([type="file"]) {
+    min-height: 112px;
+    resize: vertical;
+    padding-block: var(--space-3);
+    line-height: 1.5;
   }
   body:is(.storefront-app, .admin-app)
     :is(.catalog-label, .catalog-input, .ui-field, .identity-card)
     :is(input, select, textarea)[aria-invalid="true"] {
-    border-color: var(--danger, var(--danger));
+    border-color: var(--danger);
+    box-shadow: inset 0 0 0 1px var(--danger);
   }
 
   /* Field states (DESIGN §6.3): hover border, focus border + ring. */
@@ -62,13 +70,43 @@
       select,
       textarea
     ):focus-visible:not([aria-invalid="true"]) {
+    /* A 2 px jade edge plus the keyboard focus ring (DESIGN §6.3). */
     border-color: var(--action);
+    box-shadow: inset 0 0 0 1px var(--action);
+  }
+
+  /* Selects (design system 2.1): no native arrow; an 18 px subtle chevron
+     12 px from the end. The :not() list matches the field rule above's
+     specificity, which sets the background shorthand and padding. */
+  body:is(.storefront-app, .admin-app)
+    :is(.catalog-label, .catalog-input, .ui-field, .identity-card)
+    select:not([multiple]):not([type="radio"]):not([type="checkbox"]) {
+    appearance: none;
+    padding-inline-end: 36px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%238fa79a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 12px center;
+    background-repeat: no-repeat;
+    background-size: 18px;
+  }
+  body:is(.storefront-app, .admin-app)
+    :is(.catalog-label, .catalog-input, .ui-field, .identity-card)
+    select:not([multiple]):not([type="radio"]):not([type="checkbox"]):dir(rtl) {
+    background-position: left 12px center;
+  }
+
+  @media (forced-colors: active) {
+    body:is(.storefront-app, .admin-app)
+      :is(.catalog-label, .catalog-input, .ui-field, .identity-card)
+      select:not([multiple]) {
+      appearance: auto;
+      background-image: none;
+    }
   }
 
   /* S-02: label, control, hint, error; spacing comes from the parent grid. */
   body:is(.storefront-app, .admin-app) :is(.catalog-label, .catalog-input) {
     display: grid;
-    row-gap: 0.5rem;
+    row-gap: 6px;
     align-content: start;
     min-width: 0;
   }
@@ -91,7 +129,7 @@
     margin: 0 0 var(--field-gap);
     gap: 0.5rem;
     font-size: var(--fs-small);
-    font-weight: 600;
+    font-weight: 500;
     line-height: 1.45;
   }
   body.storefront-app .identity-card .ui-field {
@@ -105,7 +143,7 @@
     > :is(.quiet, .ui-field-help, p:not(.field-error)) {
     margin: 0;
     max-width: 65ch;
-    font-size: var(--fs-small);
+    font-size: var(--fs-micro);
     font-weight: 400;
     line-height: 1.5;
     color: var(--field-hint);
@@ -495,20 +533,8 @@
   body.storefront-app .identity-card :is(.catalog-label, .ui-field) > label {
     margin: 0;
   }
-  body.storefront-app .button.secondary {
-    min-height: 44px;
-    padding: var(--space-2) var(--space-4);
-    border: 1px solid var(--line-control);
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text);
-    font-size: var(--fs-body);
-    font-weight: 500;
-  }
-  body.storefront-app .button.secondary:hover:not(:disabled) {
-    background: var(--surface-3);
-    color: var(--text);
-  }
+  /* The storefront secondary is the Button primitive's secondary
+     (ui/controls.css); card #555 retired this copy and its hover. */
   body.storefront-app .catalog-choice-control {
     margin-inline: 0;
   }

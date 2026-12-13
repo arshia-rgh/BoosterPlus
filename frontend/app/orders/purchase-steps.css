@@ -5,53 +5,63 @@
     gap: var(--space-2);
     margin-block: 0 var(--space-6);
   }
+  /* DESIGN §6.5: 28 px numbered nodes, a 32 px line-strong rule between
+     steps; the current step jade, done steps a jade ring and number. */
   .purchase-steps {
-    display: none;
+    display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2) var(--space-6);
+    align-items: center;
+    gap: var(--space-2);
     margin: 0;
     padding: 0;
     list-style: none;
-    color: var(--text-muted);
-    font-size: var(--fs-small);
+    color: var(--text-subtle);
+    font-size: var(--fs-control);
   }
   .purchase-steps li {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: 10px;
+  }
+  .purchase-steps li + li::before {
+    content: "";
+    inline-size: 32px;
+    block-size: 1px;
+    margin-inline-end: calc(var(--space-2) - 10px);
+    background: var(--line-strong);
   }
   .purchase-steps-number {
     display: inline-grid;
+    flex: none;
     place-items: center;
-    inline-size: 24px;
-    block-size: 24px;
-    border: 1px solid var(--line-control);
+    inline-size: 28px;
+    block-size: 28px;
     border-radius: 50%;
+    box-shadow: inset 0 0 0 1px var(--line-control);
     font-size: var(--fs-micro);
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
+    transition: background-color var(--dur-base) var(--ease-out);
   }
   .purchase-steps li[aria-current="step"] {
     color: var(--text);
-    font-weight: 500;
+    font-weight: 600;
   }
-  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  /* stylelint-disable selector-max-specificity -- the current and done dots */
   .purchase-steps li[aria-current="step"] .purchase-steps-number {
-    border-color: var(--action);
     background: var(--action);
+    box-shadow: none;
     color: var(--on-action);
   }
-  /* stylelint-enable selector-max-specificity */
-  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
+  .purchase-steps li[data-done],
+  .purchase-steps li[data-done] .purchase-steps-back {
+    color: var(--text-muted);
+  }
   .purchase-steps li[data-done] .purchase-steps-number {
-    border-color: var(--action);
+    box-shadow: inset 0 0 0 1px var(--action);
     color: var(--action);
   }
   /* stylelint-enable selector-max-specificity */
-  .purchase-steps-compact {
-    margin: 0;
-    color: var(--text-muted);
-    font-size: var(--fs-small);
-  }
   /* A completed step links back with the draft kept (§6.5). */
   .purchase-steps-back {
     min-block-size: 24px;
@@ -85,31 +95,35 @@
   .purchase-steps-compact-back .purchase-steps-back {
     min-block-size: 44px;
   }
-  .purchase-steps-progress {
-    appearance: none;
-    inline-size: 100%;
-    block-size: 4px;
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: var(--surface-3);
-    overflow: hidden;
-  }
-  .purchase-steps-progress::-webkit-progress-bar {
-    background: var(--surface-3);
-  }
-  .purchase-steps-progress::-webkit-progress-value {
-    background: var(--action);
-  }
-  .purchase-steps-progress::-moz-progress-bar {
-    background: var(--action);
+  @media not (min-width: 768px) {
+    .purchase-steps {
+      flex-wrap: nowrap;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .purchase-steps li {
+      flex: none;
+    }
+    .purchase-steps li + li::before {
+      inline-size: 12px;
+      margin-inline-end: calc(6px - 10px);
+    }
+    /* Only the current step's name shows; the others stay for screen
+       readers, and a back link shows while it has focus. */
+    .purchase-steps
+      > :not([aria-current])
+      > :not(:focus-within, .purchase-steps-number) {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
   }
   @media (min-width: 768px) {
-    .purchase-steps {
-      display: flex;
-    }
-    .purchase-steps-compact,
-    .purchase-steps-compact-back,
-    .purchase-steps-progress {
+    .purchase-steps-compact-back {
       display: none;
     }
   }

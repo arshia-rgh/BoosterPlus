@@ -1,0 +1,51 @@
+/* World tokens (design system 2.1, owner 13 December 2026): game
+   signatures, the rank ramp, the large media radius and the ambient drift.
+   Kept out of the shared root sheet (its 9 KiB budget, D7): a page that
+   draws game colours, the climb, collages or a drifting hero imports this
+   sheet. Like tokens.css, it is a token sheet and the only other place raw
+   colours may appear. */
+@layer tokens {
+  :root {
+    /* Large media cards and game collages. */
+    --radius-xl: 24px;
+    /* One ambient art drift in a World hero, always with a visible Pause. */
+    --dur-ambient: 24s;
+    /* Game signatures (2.1): only that game's own marks, never an action or
+       a status; the glow sits behind its art, never behind text or money. */
+    --game-mlbb: #b48cff;
+    --game-mlbb-glow: rgb(180 140 255 / 0.28);
+    --game-dota: #ff7a52;
+    --game-dota-glow: rgb(255 122 82 / 0.24);
+    --game-lol: #e3bd62;
+    --game-lol-glow: rgb(227 189 98 / 0.24);
+    --game-valorant: #ff5a68;
+    --game-valorant-glow: rgb(255 90 104 / 0.24);
+    --game-wildrift: #45d3e6;
+    --game-wildrift-glow: rgb(69 211 230 / 0.22);
+    --game-wow: #6aa6ff;
+    --game-wow-glow: rgb(106 166 255 / 0.24);
+    /* The rank ramp, cool to warm (2.1); each step passes 4.5:1 on its tint. */
+    --rank-1: #6f8fb0;
+    --rank-tint-1: #16202c;
+    --rank-2: #4fb3b0;
+    --rank-tint-2: #152a30;
+    --rank-3: #5be3a0;
+    --rank-tint-3: #14322a;
+    --rank-4: #c9d36a;
+    --rank-tint-4: #2a2c17;
+    --rank-5: #e8a26a;
+    --rank-tint-5: #35231a;
+    --rank-6: #e8c98a;
+    --rank-tint-6: #3a2b13;
+  }
+}
+@layer tokens {
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --dur-ambient: 0.01ms;
+    }
+  }
+  html[data-motion="reduce"] {
+    --dur-ambient: 0.01ms;
+  }
+}

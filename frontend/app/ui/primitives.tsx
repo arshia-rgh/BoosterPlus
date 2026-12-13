@@ -1,7 +1,8 @@
 import { useI18n } from "../i18n/provider";
 import { type ReactNode, type ButtonHTMLAttributes } from "react";
 import "./primitives.css";
-import { StatusMark, type ListTone } from "./list-rows";
+import { PortalLoader } from "./loading";
+import type { ListTone } from "./list-rows";
 export function Button({
   variant = "primary",
   className = "",
@@ -42,6 +43,7 @@ export function Button({
           data-visible={busy}
           aria-hidden={!busy}
         >
+          <PortalLoader className="ui-button-loader" />
           {busyLabel}
         </span>
       )}
@@ -49,7 +51,7 @@ export function Button({
   );
 }
 const badgeTones = {
-  neutral: "working",
+  neutral: "closed",
   info: "working",
   positive: "done",
   warning: "action",
@@ -62,12 +64,11 @@ export function StatusBadge({
   tone?: "neutral" | "positive" | "warning" | "danger" | "info";
   children: ReactNode;
 }) {
-  // The same word-plus-dot status as list rows (register R-004).
+  // The same status pill as list rows (design system 2.1).
   // eslint-disable-next-line security/detect-object-injection -- tone is the closed badge-tone union.
   const listTone = badgeTones[tone];
   return (
     <span className="ui-status-badge list-pill" data-tone={listTone}>
-      <StatusMark tone={listTone} />
       {children}
     </span>
   );

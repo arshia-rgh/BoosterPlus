@@ -1,57 +1,41 @@
 /* stylelint-disable playora/selector-element-outside-base, playora/token-values, selector-max-specificity -- legacy, removed with its family (M13) */
-/* Status (register R-004): a word plus one 8 px dot in every list row and
-   card; amber and rose carry a 14 px icon in its place; ended is muted text
-   with no mark. The tinted pill exists only in the order-record header. */
+/* Status (design system 2.1): a 26 px pill with one word, tinted by whose
+   move it is: info working, amber your move, rose failed, jade done,
+   neutral ended. The order-record header uses the same pill. */
 @layer patterns {
   .list-pill,
   .status-pill {
-    --status-mark: var(--status-working);
     display: inline-flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: 6px;
     max-inline-size: 100%;
-    color: var(--text);
+    min-block-size: 26px;
+    padding: var(--space-0-5) 10px;
+    border-radius: var(--radius-pill);
+    background: var(--info-bg);
+    color: var(--info);
     font-size: var(--fs-micro);
     font-weight: 500;
-    line-height: 1.4;
+    line-height: 1.3;
     text-decoration: none;
-    /* Status words never truncate; they wrap. */
-    white-space: normal;
-    overflow-wrap: break-word;
+    /* DESIGN §6.6: one line. */
+    white-space: nowrap;
   }
   :is(.list-pill, .status-pill)[data-tone="action"] {
-    --status-mark: var(--warning);
+    background: var(--warning-bg);
+    color: var(--warning);
   }
   :is(.list-pill, .status-pill)[data-tone="problem"] {
-    --status-mark: var(--danger);
+    background: var(--danger-bg);
+    color: var(--danger);
   }
   :is(.list-pill, .status-pill)[data-tone="done"] {
-    --status-mark: var(--status-done);
+    background: var(--action-bg);
+    color: var(--action);
   }
   :is(.list-pill, .status-pill)[data-tone="closed"] {
+    background: var(--surface-3);
     color: var(--text-muted);
-  }
-  /* The dot sits centred in the same 14 px box as the amber and rose icons,
-     so every status word in a list starts on one column (R-004). */
-  .list-status-dot {
-    display: grid;
-    flex: none;
-    place-items: center;
-    inline-size: var(--icon-status);
-    block-size: var(--icon-status);
-  }
-  .list-status-dot::before {
-    content: "";
-    inline-size: var(--status-dot);
-    block-size: var(--status-dot);
-    border-radius: var(--radius-pill);
-    background: var(--status-mark);
-  }
-  :is(.list-pill, .status-pill) > .icon {
-    flex: none;
-    inline-size: var(--icon-status);
-    block-size: var(--icon-status);
-    color: var(--status-mark);
   }
   /* Unread (R-016): an 8 px jade dot before the words, never a filled
      badge. */
@@ -93,25 +77,11 @@
     block-size: var(--space-10);
     color: var(--text-subtle);
   }
-  /* The order-record header's one tinted pill. */
-  .status-pill {
-    min-block-size: 28px;
-    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
-    border-radius: var(--radius-pill);
-    background: var(--surface-2);
-  }
-  .status-pill[data-tone="action"] {
-    background: var(--warning-bg);
-  }
-  .status-pill[data-tone="problem"] {
-    background: var(--danger-bg);
-  }
   @media (forced-colors: active) {
-    .list-status-dot::before,
     .list-unread::before {
       background: CanvasText;
     }
-    .status-pill {
+    :is(.list-pill, .status-pill) {
       border: 1px solid CanvasText;
     }
   }

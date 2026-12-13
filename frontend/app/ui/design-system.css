@@ -28,25 +28,43 @@
     flex-wrap: wrap;
     gap: 0.5rem;
   }
+  /* Record section tabs (design system 2.1): one row that scrolls, with
+     an end fade; 48 px tabs in muted text, the current one in text at 600
+     over a 2 px jade underline. */
   .record-sections {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.3rem;
+    gap: var(--space-1);
+    overflow-x: auto;
+    scrollbar-width: none;
     border-bottom: 1px solid var(--line);
-    padding: 0.75rem 0;
+    padding-inline-end: 40px;
+    scroll-padding-inline-end: 40px;
+    mask-image: linear-gradient(
+      var(--inline-start-fade),
+      var(--mask-solid) calc(100% - 40px),
+      transparent
+    );
     margin-bottom: 1.5rem;
   }
   .record-sections a {
-    display: inline-flex;
-    min-height: 44px;
-    align-items: center;
-    padding: 0.6rem 0.85rem;
-    border-radius: var(--radius-md);
-  }
-  /* F-02 (DESIGN §6.5): the selected section is a tab, not a button: text
-     in --text at 600 with a 2 px jade underline, as the game bar. */
-  .record-shell .record-sections a[aria-current]:not(.button) {
     position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 var(--space-4);
+    color: var(--text-muted);
+    font-size: var(--fs-control);
+    white-space: nowrap;
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .record-sections a:focus-visible {
+    outline-offset: -2px;
+  }
+  .record-sections a:hover {
+    color: var(--text);
+  }
+  .record-shell .record-sections a[aria-current]:not(.button) {
     background: none;
     color: var(--text);
     font-weight: 600;
@@ -54,10 +72,9 @@
   .record-shell .record-sections a[aria-current]:not(.button)::after {
     content: "";
     position: absolute;
-    inset-inline: var(--space-3);
-    inset-block-end: 4px;
+    inset-inline: 0;
+    inset-block-end: 0;
     block-size: 2px;
-    border-radius: var(--radius-xs);
     background: var(--action);
   }
   @media (forced-colors: active) {
@@ -73,7 +90,7 @@
     outline: none;
   }
   .record-content:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 5px;
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
   }
 }

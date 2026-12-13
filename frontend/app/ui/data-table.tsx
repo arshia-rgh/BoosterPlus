@@ -56,7 +56,7 @@ export type RowAction = {
   onSelect?: () => void;
 };
 /**
- * A row as a compact card below 1024 (R-089, R-091): the row's link and an
+ * A row as a compact card below 1280 (R-089, R-091, card #555): the row's link and an
  * optional badge (a status pill) on the first line, then a few short lines.
  */
 export type RowCard = { badge?: ReactNode; lines: ReactNode[] };
@@ -349,7 +349,7 @@ export function DataTable<Row>({
   /** Controls before the table settings (saved views, refresh). */
   toolbar?: ReactNode;
   /**
-   * The row as a compact card below 1024. Without it, rows there become
+   * The row as a compact card below 1280. Without it, rows there become
    * stacked label/value cards.
    */
   card?: ((row: Row) => RowCard) | undefined;
@@ -862,7 +862,7 @@ export function DataTable<Row>({
                   {view.badge}
                 </p>
                 {/* Round 9 (threejs F-2): one link per card. The row
-                    menu's shortcuts stay on the table from 1024; on a
+                    menu's shortcuts stay on the table from 1280; on a
                     card, the record's own banner carries the next step. */}
                 {view.lines
                   .filter((line) => line !== "" && line != null)

@@ -627,7 +627,6 @@
     "choose": "Выбор",
     "pay": "Оплата",
     "goBack": "{{label}} (назад)",
-    "current": "Шаг {{step}} из {{total}} · {{label}}",
     "checkoutSteps": "Этапы оформления",
     "configureYourBoost": "Настройте буст"
   },

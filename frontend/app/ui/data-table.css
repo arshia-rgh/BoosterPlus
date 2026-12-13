@@ -21,6 +21,7 @@
   }
   .data-table-money {
     color: var(--money);
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
@@ -31,34 +32,41 @@
     color: var(--text-muted);
   }
 
-  /* Saved views: a segmented control of links. */
-  .data-table-views {
+  /* Saved views and density: segmented controls (design system 2.1), a
+     sunken track with the current option raised. */
+  .data-table-views,
+  .data-table-density {
     display: inline-flex;
     flex-wrap: wrap;
+    row-gap: var(--space-1);
     max-inline-size: 100%;
-    padding: 2px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
+    padding: var(--space-1);
+    border-radius: var(--radius-md);
+    background: var(--surface-sunken);
+    box-shadow: inset 0 0 0 1px var(--line);
   }
   .data-table-views a {
     position: relative;
     display: inline-flex;
     align-items: center;
     flex: none;
-    min-block-size: var(--control-h-sm);
+    min-block-size: 38px;
     white-space: nowrap;
-    padding-inline: var(--space-3);
-    border-radius: var(--radius-xs);
+    padding-inline: var(--space-4);
+    border-radius: var(--radius-sm);
     color: var(--text-muted);
-    font-size: var(--fs-small);
+    font-size: var(--fs-control);
     text-decoration: none;
   }
   .data-table-views a:hover {
     color: var(--text);
   }
-  .data-table-views a[aria-current="page"] {
+  .data-table-views a[aria-current="page"],
+  .data-table-density button[aria-pressed="true"] {
     background: var(--surface-3);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
     color: var(--text);
+    font-weight: 600;
   }
 
   /* Toolbar: the page's own controls, then display settings. */
@@ -86,33 +94,19 @@
     gap: var(--space-2);
     margin-inline-start: auto;
   }
-  .data-table-density {
-    display: inline-flex;
-    padding: 2px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
-  }
   .data-table-density button {
     position: relative;
-    min-block-size: var(--control-h-sm);
-    padding-inline: var(--space-3);
+    min-block-size: 38px;
+    padding-inline: var(--space-4);
     border: 0;
-    border-radius: var(--radius-xs);
+    border-radius: var(--radius-sm);
     background: transparent;
     color: var(--text-muted);
-    font-size: var(--fs-small);
+    font-size: var(--fs-control);
     cursor: pointer;
   }
-  .data-table-density button[aria-pressed="true"] {
-    background: var(--surface-3);
-    color: var(--text);
-  }
   /* 36 px visual, 44 px hit area (§4.5, §6.2). */
-  :is(
-    .data-table-views a,
-    .data-table-density button,
-    .data-table-sort
-  )::before {
+  .data-table-sort::before {
     content: "";
     position: absolute;
     inset: calc((var(--control-h-sm) - var(--control-h-md)) / 2) 0;
@@ -122,21 +116,28 @@
     color: var(--text-subtle);
     font-size: var(--fs-micro);
   }
+  /* A ghost button (design system 2.1): muted, a surface-2 ground on
+     hover. */
   .data-table-text-button {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-1);
+    gap: var(--space-2);
     min-block-size: var(--control-h-md);
-    padding-inline: var(--space-2);
+    padding-inline: var(--space-3);
     border: 0;
     border-radius: var(--radius-sm);
     background: transparent;
-    color: var(--action);
-    font-size: var(--fs-small);
+    color: var(--text-muted);
+    font-size: var(--fs-control);
+    font-weight: 500;
     cursor: pointer;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
   }
   .data-table-text-button:hover {
-    color: var(--action-hover);
+    background: var(--surface-2);
+    color: var(--text);
   }
   .data-table-columns {
     position: relative;
@@ -205,7 +206,6 @@
     overflow: auto;
     border: 1px solid var(--line);
     border-radius: var(--radius-md);
-    background: var(--surface-1);
   }
   /* Cells never wrap (§8.2): the labelled region scrolls instead of
      squeezing the table. */
@@ -214,12 +214,14 @@
     min-inline-size: max-content;
     border-collapse: separate;
     border-spacing: 0;
-    font-size: var(--fs-small);
+    font-size: var(--fs-control);
   }
+  /* Design system 2.1: 14 × 16 cells on hairlines, a sunken header row of
+     13 px subtle labels. */
   .data-table th,
   .data-table td {
     block-size: var(--row-h);
-    padding: 0 var(--space-3);
+    padding: 14px var(--space-4);
     border-block-end: 1px solid var(--line);
     text-align: start;
     vertical-align: middle;
@@ -232,11 +234,15 @@
     position: sticky;
     inset-block-start: 0;
     z-index: var(--z-raised);
-    background: var(--surface-2);
-    color: var(--text-muted);
+    padding-block: var(--space-3);
+    background: var(--surface-sunken);
+    color: var(--text-subtle);
     font-size: var(--fs-micro);
-    font-weight: 600;
+    font-weight: 500;
     white-space: nowrap;
+  }
+  .data-table[data-density="compact"] td {
+    padding-block: var(--space-2);
   }
   .data-table tbody tr:last-child > td {
     border-block-end: 0;
@@ -269,7 +275,7 @@
   }
   .data-table tbody tr:hover > td,
   .data-table tbody tr:focus-within > td {
-    background: var(--surface-2);
+    background: var(--row-hover);
   }
   .data-table tbody tr[data-selected] > td {
     background: var(--surface-3);
@@ -466,18 +472,20 @@
     color: var(--text-subtle);
   }
 
-  /* Below 1024 (R-091): each row is a stacked label/value card, unless the
-     table gives its own compact card (data-cards, below). */
+  /* Saved views scroll in one row on small screens. */
   @media not (min-width: 1024px) {
-    /* Rows are cards: density and columns do not apply; saved views
-       scroll in one row. */
-    .data-table-settings {
-      display: none;
-    }
     .data-table-views {
       flex-wrap: nowrap;
       overflow-x: auto;
       scrollbar-width: thin;
+    }
+  }
+  /* Below 1280 (design system 2.1): each row is a label/value block on a
+     hairline, the row's name first; labels at the start, values at the
+     end. Density and column settings do not apply. */
+  @media not (min-width: 1280px) {
+    .data-table-settings {
+      display: none;
     }
     .data-table table {
       min-inline-size: 0;
@@ -488,8 +496,6 @@
     .data-table-region {
       max-block-size: none;
       overflow: visible;
-      border: 0;
-      background: transparent;
     }
     .data-table thead {
       position: absolute;
@@ -501,46 +507,37 @@
     .data-table :is(table, tbody, tr, td) {
       display: block;
     }
-    .data-table tbody {
-      display: grid;
-      gap: var(--space-2);
-    }
     .data-table tbody tr {
-      padding: var(--space-3);
-      border: 1px solid var(--line);
-      border-radius: var(--radius-md);
-      background: var(--surface-1);
+      padding: 10px 0;
+      border-block-end: 1px solid var(--line);
+    }
+    .data-table tbody tr:last-child {
+      border-block-end: 0;
     }
     .data-table td {
-      display: grid;
-      grid-template-columns: minmax(7rem, 40%) minmax(0, 1fr);
-      justify-items: start;
-      gap: var(--space-2);
       block-size: auto;
-      padding: var(--space-1) 0;
+      padding: 5px var(--space-4);
       border: 0;
-      text-align: start;
+      text-align: end;
       white-space: normal;
-    }
-    .data-table td > .list-pill {
-      justify-self: start;
+      overflow-wrap: anywhere;
     }
     .data-table-row-link {
       white-space: normal;
       overflow-wrap: anywhere;
     }
-    .data-table td[data-numeric] {
-      text-align: start;
-    }
     .data-table td[data-label]::before {
       content: attr(data-label);
-      color: var(--text-muted);
+      float: inline-start;
+      max-inline-size: 45%;
+      margin-inline-end: var(--space-4);
+      color: var(--text-subtle);
       font-size: var(--fs-micro);
+      text-align: start;
     }
     .data-table td[data-primary] {
-      display: block;
-      padding-block-end: var(--space-2);
-      font-size: var(--fs-body);
+      font-weight: 600;
+      text-align: start;
     }
     .data-table td[data-primary]::before {
       content: none;
@@ -549,7 +546,7 @@
     .data-table td.data-table-select,
     .data-table td.data-table-action-cell {
       position: absolute;
-      inset-block-start: var(--space-2);
+      inset-block-start: var(--space-1);
       inset-inline-end: var(--space-2);
       display: block;
       inline-size: auto;
@@ -563,23 +560,49 @@
     }
     /* stylelint-enable playora/selector-element-outside-base */
     .data-table tbody tr:has(.data-table-select) {
-      padding-inline-start: calc(var(--space-3) + var(--control-h-md));
+      padding-inline-start: var(--control-h-md);
     }
     .data-table tbody tr:has(.data-table-action-cell) {
-      padding-inline-end: calc(var(--space-3) + var(--control-h-md));
+      padding-inline-end: var(--control-h-md);
+    }
+  }
+  /* 768 to 1279: a 30 % label column beside start-aligned values. The
+     label is positioned, so a cell's mixed text and elements stay one
+     flowing value (engineer R1-6). */
+  @media (min-width: 768px) and (not (min-width: 1280px)) {
+    .data-table td,
+    .data-table td[data-numeric] {
+      text-align: start;
+    }
+    .data-table
+      td:not([data-primary], .data-table-select, .data-table-action-cell) {
+      position: relative;
+      padding-inline-start: calc(30% + 2 * var(--space-4));
+    }
+    .data-table td[data-label]::before {
+      position: absolute;
+      inset-block-start: 5px;
+      inset-inline-start: var(--space-4);
+      inline-size: 30%;
+      float: none;
+      max-inline-size: none;
+      margin: 0;
+    }
+    .data-table td[data-primary]::before {
+      content: none;
     }
   }
 }
 
 /* R-089, R-091: a table with its own compact card shows the card list below
-   1024 (the link and status on the first line, then two short lines). From
-   1024 (R-090) the table grows with the page, with no inner scroll box, and
-   its header row sticks under the page header. */
+   1280 (card #555; it was 1024): the link and status on the first line,
+   then two short lines. From 1280 the table grows with the page, with no
+   inner scroll box, and its header row sticks under the page header. */
 @layer features {
   .data-table-cards {
     display: none;
   }
-  @media not (min-width: 1024px) {
+  @media not (min-width: 1280px) {
     .data-table[data-cards] .data-table-region,
     .data-table[data-cards] .data-table-settings {
       display: none;
@@ -651,19 +674,11 @@
     inset-inline-end: 0;
     z-index: var(--z-raised);
   }
-  /* From 1024 every row shows (no inner vertical scroll); a table wider
-     than its column still scrolls sideways there. From 1280 the table fits
-     its column and the header row sticks under the page header. */
-  @media (min-width: 1024px) {
-    .data-table-region {
-      max-block-size: none;
-      /* Round 9 note: only the sideways scroll; the 2 px a cell's focus
-         ring or border adds never makes a vertical scroll box. */
-      overflow-y: clip;
-    }
-  }
+  /* From 1280 (below it rows are label/value blocks) the table fits its
+     column and the header row sticks under the page header. */
   @media (min-width: 1280px) {
     .data-table-region {
+      max-block-size: none;
       overflow: visible;
     }
     /* Ordinary cells may wrap; pills, money and times do not. D7: the row

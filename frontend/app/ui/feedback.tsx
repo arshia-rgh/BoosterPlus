@@ -2,7 +2,8 @@ import type { Translator } from "../i18n/runtime";
 import { useI18n } from "../i18n/provider";
 import { type ReactNode, type Ref } from "react";
 import { APIError, errorMessage } from "../identity/api";
-import { Icon } from "./icon";
+import { Icon, type IconName } from "./icon";
+import { PortalLoader } from "./loading";
 import { useRetryPending } from "./retry-button";
 import "./feedback.css";
 
@@ -29,33 +30,42 @@ export function Feedback({
   );
 }
 
+/**
+ * A region's loading, empty or error state (design system 2.1). Empty is a
+ * small centred card: an icon in a circle, what will appear here, and the
+ * one way to start. Loading turns the portal loader in the same card. Error
+ * is a danger note with its action beside the words.
+ */
 export function PanelState({
   title,
   description,
   kind = "loading",
+  icon = "package",
   children,
 }: {
   title: string;
   description: string;
   kind?: "loading" | "error" | "empty";
+  /** The empty state's icon. */
+  icon?: IconName;
   children?: ReactNode;
 }) {
   return (
     <section className="ui-panel-state" data-kind={kind}>
-      {kind === "error" ? (
-        <Icon name="warning-circle" size="lg" className="ui-state-icon" />
+      {kind === "loading" ? (
+        <PortalLoader />
       ) : (
-        <span className="ui-state-symbol" aria-hidden="true">
-          {kind === "loading" ? "···" : "○"}
+        <span className="ui-state-icon">
+          <Icon name={kind === "error" ? "warning" : icon} />
         </span>
       )}
-      <div>
+      <div className="ui-state-body">
         <h2>{title}</h2>
         <Feedback kind={kind === "error" ? "error" : "status"}>
           {description}
         </Feedback>
-        {children && <div className="ui-state-actions">{children}</div>}
       </div>
+      {children && <div className="ui-state-actions">{children}</div>}
     </section>
   );
 }
@@ -76,9 +86,9 @@ export function regionErrorMessage(
 }
 
 /**
- * One PanelState error for a region that failed to load (DESIGN §6.6): a
- * warning-circle icon, plain words in --danger and "Try again". It replaces
- * any page banner or extra refresh for the same failure.
+ * One error for a region that failed to load (design system 2.1): a danger
+ * note with its icon, the region's sentence and a small "Try again". It
+ * replaces any page banner or extra refresh for the same failure.
  */
 export function RegionError({
   error,
@@ -100,7 +110,7 @@ export function RegionError({
   return (
     <div className="ui-region-error">
       <p role="alert">
-        <Icon name="warning-circle" />
+        <Icon name="warning" />
         <span>{regionErrorMessage(error, message, t)}</span>
       </p>
       {retry && (
@@ -108,6 +118,7 @@ export function RegionError({
           type="button"
           className="btn"
           data-variant="secondary"
+          data-size="sm"
           disabled={busy || waiting}
           onClick={retry}
         >

@@ -159,6 +159,20 @@
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
+  /* Dialogs (design system 2.1): 28 px inside unless a feature sets its
+     own. */
+  dialog {
+    padding: 28px;
+  }
+  /* A field error sits 6 px under its control unless a page spaces it. */
+  .field-error {
+    margin: 6px 0 0;
+  }
+  @media not (min-width: 480px) {
+    dialog:modal {
+      padding: var(--space-5);
+    }
+  }
   hr {
     border: 0;
     border-block-start: 1px solid var(--line);

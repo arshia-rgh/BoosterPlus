@@ -627,7 +627,6 @@
     "choose": "选择",
     "pay": "支付",
     "goBack": "{{label}}（返回）",
-    "current": "第{{step}}步，共{{total}}步 · {{label}}",
     "checkoutSteps": "结账步骤",
     "configureYourBoost": "配置代练服务"
   },

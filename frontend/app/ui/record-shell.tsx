@@ -116,8 +116,9 @@ export function RecordShell({
   if (!visited.includes(active)) setVisited([...visited, active]);
   const content = useRef<HTMLDivElement>(null);
   const sectionNavigation = useRef<HTMLElement>(null);
+  // DESIGN §6.5: the current tab is scrolled into view on load in every
+  // record, sticky or not.
   useEffect(() => {
-    if (stickyStatus === undefined) return;
     const navigation = sectionNavigation.current;
     const selectedLink =
       navigation?.querySelector<HTMLElement>("[aria-current]");

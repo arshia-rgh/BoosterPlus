@@ -9,10 +9,10 @@ export const scenePalette = {
   "green-950": "#06110d",
   "green-900": "#0c1a15",
   "green-850": "#12241d",
-  "green-800": "#1a3027",
+  "green-800": "#183026",
   "green-700": "#2a4237",
-  "green-300": "#86a094",
-  "green-200": "#a9bdb1",
+  "green-300": "#8fa79a",
+  "green-200": "#b3c5ba",
   "green-50": "#eef3ec",
   "jade-400": "#5be3a0",
 } as const;
