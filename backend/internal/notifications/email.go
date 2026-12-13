@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+	"time"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/conversationform"
@@ -13,6 +14,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/catalog"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/emailtemplate"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/scheduling"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/sitecontent"
 )
 
@@ -106,13 +108,30 @@ func (s *Store) currentAction(ctx context.Context, n *ent.Notification) (string,
 	return "", true, nil
 }
 
-func activityMessage(to, origin, href, kind, action string, copyText sitecontent.Notifications) identity.Message {
+// sessionTime shows a session start in the customer's saved IANA zone, or in
+// UTC when none is saved (owner, 13 December 2026: "Save on account"). Emails
+// stay English.
+func sessionTime(at time.Time, zone string) string {
+	location, label := time.UTC, "UTC"
+	if zone != "" {
+		if saved, err := scheduling.Location(zone); err == nil {
+			location, label = saved, zone
+		}
+	}
+	return "Session time: " + at.In(location).Format("Monday 2 January 2006, 15:04") + " " + label
+}
+
+// activityMessage puts detail, when given, right after the fixed description.
+func activityMessage(to, origin, href, kind, action, detail string, copyText sitecontent.Notifications) identity.Message {
 	notice := emailtemplate.Event(kind, action)
 	subject := copyText.ActivitySubject
 	if subject == "New activity on PLAYORA" {
 		subject = notice.Heading + " | PLAYORA"
 	}
 	body := notice.Description
+	if detail != "" {
+		body += "\n\n" + detail
+	}
 	if intro := strings.TrimSpace(copyText.ActivityIntro); intro != "" && intro != "There is an update in your PLAYORA account." {
 		body += "\n\n" + intro
 	}

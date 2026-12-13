@@ -3337,6 +3337,8 @@ var (
 		{Name: "terms_version", Type: field.TypeString, Size: 64, Default: ""},
 		{Name: "terms_accepted_at", Type: field.TypeTime, Nullable: true},
 		{Name: "notify_updates", Type: field.TypeBool, Default: true},
+		{Name: "notify_availability", Type: field.TypeBool, Default: true},
+		{Name: "time_zone", Type: field.TypeString, Size: 64, Default: ""},
 		{Name: "mfa_secret", Type: field.TypeBytes, Nullable: true},
 		{Name: "mfa_pending", Type: field.TypeBytes, Nullable: true},
 		{Name: "mfa_pending_expires", Type: field.TypeTime, Nullable: true},
@@ -3359,7 +3361,7 @@ var (
 			{
 				Name:    "users_report_created",
 				Unique:  false,
-				Columns: []*schema.Column{UsersColumns[19], UsersColumns[0]},
+				Columns: []*schema.Column{UsersColumns[21], UsersColumns[0]},
 			},
 		},
 	}

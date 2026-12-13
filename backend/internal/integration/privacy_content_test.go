@@ -75,13 +75,16 @@ func TestPrivacyPolicyHoldsErasureAndRevocation(t *testing.T) {
 	if e != nil || reviewed.State != "reviewed" {
 		t.Fatal("review resolved records", e)
 	}
+	if _, e = f.auth.client.User.UpdateOneID(f.buyer.User.ID).SetTimeZone("Asia/Tokyo").Save(ctx); e != nil {
+		t.Fatal(e)
+	}
 	erased, e := s.Update(ctx, owner, reviewed.ID, true, privacy.Change{Version: reviewed.Version, Action: "erase", PolicyID: policy.ReleaseID})
 	if e != nil || erased.State != "erased_pending_files" {
 		t.Fatal("erase reviewed customer", e)
 	}
 	target, e := f.auth.client.User.Get(ctx, f.buyer.User.ID)
-	if e != nil || target.DeletedAt == nil || !target.Suspended || target.Email == f.buyer.User.Email {
-		t.Fatal("identity retained", e)
+	if e != nil || target.DeletedAt == nil || !target.Suspended || target.Email == f.buyer.User.Email || target.NotifyUpdates || target.NotifyAvailability || target.TimeZone != "" {
+		t.Fatal("identity or email preferences retained", e)
 	}
 	if _, e = s.Export(ctx, f.buyer, privacy.ExportInput{Section: "profile"}); e == nil {
 		t.Fatal("erased session still authorized")
@@ -128,6 +131,10 @@ func TestPrivacyExportOwnProjectionAndAuditFailure(t *testing.T) {
 			if strings.Contains(string(raw), private) {
 				t.Fatal("export leaked", section, private)
 			}
+		}
+		// Card #557: the availability email switch is the customer's own data.
+		if section == "profile" && (len(page.Records) != 1 || page.Records[0]["notify_availability"] != true || !hasNull(page.Records[0], "time_zone")) {
+			t.Fatal("profile export lacks notify_availability", page.Records)
 		}
 		if section == "orders" && (len(page.Records) != 1 || page.Records[0]["id"] != purchase.Order.ID) {
 			t.Fatal("own order missing")
@@ -324,4 +331,11 @@ func TestPrivacyConcurrentRequestsAndOrderCreationFence(t *testing.T) {
 	if e != nil || active && target.DeletedAt != nil {
 		t.Fatal("active order erased", e)
 	}
+}
+
+// hasNull reports a key that is present with a null value (the export writes
+// an empty string as null).
+func hasNull(record map[string]any, key string) bool {
+	value, ok := record[key]
+	return ok && value == nil
 }

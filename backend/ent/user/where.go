@@ -124,6 +124,16 @@ func NotifyUpdates(v bool) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldNotifyUpdates, v))
 }
 
+// NotifyAvailability applies equality check predicate on the "notify_availability" field. It's identical to NotifyAvailabilityEQ.
+func NotifyAvailability(v bool) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldNotifyAvailability, v))
+}
+
+// TimeZone applies equality check predicate on the "time_zone" field. It's identical to TimeZoneEQ.
+func TimeZone(v string) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldTimeZone, v))
+}
+
 // MfaSecret applies equality check predicate on the "mfa_secret" field. It's identical to MfaSecretEQ.
 func MfaSecret(v []byte) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldMfaSecret, v))
@@ -752,6 +762,81 @@ func NotifyUpdatesEQ(v bool) predicate.User {
 // NotifyUpdatesNEQ applies the NEQ predicate on the "notify_updates" field.
 func NotifyUpdatesNEQ(v bool) predicate.User {
 	return predicate.User(sql.FieldNEQ(FieldNotifyUpdates, v))
+}
+
+// NotifyAvailabilityEQ applies the EQ predicate on the "notify_availability" field.
+func NotifyAvailabilityEQ(v bool) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldNotifyAvailability, v))
+}
+
+// NotifyAvailabilityNEQ applies the NEQ predicate on the "notify_availability" field.
+func NotifyAvailabilityNEQ(v bool) predicate.User {
+	return predicate.User(sql.FieldNEQ(FieldNotifyAvailability, v))
+}
+
+// TimeZoneEQ applies the EQ predicate on the "time_zone" field.
+func TimeZoneEQ(v string) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldTimeZone, v))
+}
+
+// TimeZoneNEQ applies the NEQ predicate on the "time_zone" field.
+func TimeZoneNEQ(v string) predicate.User {
+	return predicate.User(sql.FieldNEQ(FieldTimeZone, v))
+}
+
+// TimeZoneIn applies the In predicate on the "time_zone" field.
+func TimeZoneIn(vs ...string) predicate.User {
+	return predicate.User(sql.FieldIn(FieldTimeZone, vs...))
+}
+
+// TimeZoneNotIn applies the NotIn predicate on the "time_zone" field.
+func TimeZoneNotIn(vs ...string) predicate.User {
+	return predicate.User(sql.FieldNotIn(FieldTimeZone, vs...))
+}
+
+// TimeZoneGT applies the GT predicate on the "time_zone" field.
+func TimeZoneGT(v string) predicate.User {
+	return predicate.User(sql.FieldGT(FieldTimeZone, v))
+}
+
+// TimeZoneGTE applies the GTE predicate on the "time_zone" field.
+func TimeZoneGTE(v string) predicate.User {
+	return predicate.User(sql.FieldGTE(FieldTimeZone, v))
+}
+
+// TimeZoneLT applies the LT predicate on the "time_zone" field.
+func TimeZoneLT(v string) predicate.User {
+	return predicate.User(sql.FieldLT(FieldTimeZone, v))
+}
+
+// TimeZoneLTE applies the LTE predicate on the "time_zone" field.
+func TimeZoneLTE(v string) predicate.User {
+	return predicate.User(sql.FieldLTE(FieldTimeZone, v))
+}
+
+// TimeZoneContains applies the Contains predicate on the "time_zone" field.
+func TimeZoneContains(v string) predicate.User {
+	return predicate.User(sql.FieldContains(FieldTimeZone, v))
+}
+
+// TimeZoneHasPrefix applies the HasPrefix predicate on the "time_zone" field.
+func TimeZoneHasPrefix(v string) predicate.User {
+	return predicate.User(sql.FieldHasPrefix(FieldTimeZone, v))
+}
+
+// TimeZoneHasSuffix applies the HasSuffix predicate on the "time_zone" field.
+func TimeZoneHasSuffix(v string) predicate.User {
+	return predicate.User(sql.FieldHasSuffix(FieldTimeZone, v))
+}
+
+// TimeZoneEqualFold applies the EqualFold predicate on the "time_zone" field.
+func TimeZoneEqualFold(v string) predicate.User {
+	return predicate.User(sql.FieldEqualFold(FieldTimeZone, v))
+}
+
+// TimeZoneContainsFold applies the ContainsFold predicate on the "time_zone" field.
+func TimeZoneContainsFold(v string) predicate.User {
+	return predicate.User(sql.FieldContainsFold(FieldTimeZone, v))
 }
 
 // MfaSecretEQ applies the EQ predicate on the "mfa_secret" field.

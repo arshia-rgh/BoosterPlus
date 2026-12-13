@@ -208,6 +208,34 @@ func (_u *UserUpdate) SetNillableNotifyUpdates(v *bool) *UserUpdate {
 	return _u
 }
 
+// SetNotifyAvailability sets the "notify_availability" field.
+func (_u *UserUpdate) SetNotifyAvailability(v bool) *UserUpdate {
+	_u.mutation.SetNotifyAvailability(v)
+	return _u
+}
+
+// SetNillableNotifyAvailability sets the "notify_availability" field if the given value is not nil.
+func (_u *UserUpdate) SetNillableNotifyAvailability(v *bool) *UserUpdate {
+	if v != nil {
+		_u.SetNotifyAvailability(*v)
+	}
+	return _u
+}
+
+// SetTimeZone sets the "time_zone" field.
+func (_u *UserUpdate) SetTimeZone(v string) *UserUpdate {
+	_u.mutation.SetTimeZone(v)
+	return _u
+}
+
+// SetNillableTimeZone sets the "time_zone" field if the given value is not nil.
+func (_u *UserUpdate) SetNillableTimeZone(v *string) *UserUpdate {
+	if v != nil {
+		_u.SetTimeZone(*v)
+	}
+	return _u
+}
+
 // SetMfaSecret sets the "mfa_secret" field.
 func (_u *UserUpdate) SetMfaSecret(v []byte) *UserUpdate {
 	_u.mutation.SetMfaSecret(v)
@@ -364,6 +392,11 @@ func (_u *UserUpdate) check() error {
 			return &ValidationError{Name: "terms_version", err: fmt.Errorf(`ent: validator failed for field "User.terms_version": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.TimeZone(); ok {
+		if err := user.TimeZoneValidator(v); err != nil {
+			return &ValidationError{Name: "time_zone", err: fmt.Errorf(`ent: validator failed for field "User.time_zone": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -423,6 +456,12 @@ func (_u *UserUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.NotifyUpdates(); ok {
 		_spec.SetField(user.FieldNotifyUpdates, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.NotifyAvailability(); ok {
+		_spec.SetField(user.FieldNotifyAvailability, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.TimeZone(); ok {
+		_spec.SetField(user.FieldTimeZone, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.MfaSecret(); ok {
 		_spec.SetField(user.FieldMfaSecret, field.TypeBytes, value)
@@ -661,6 +700,34 @@ func (_u *UserUpdateOne) SetNillableNotifyUpdates(v *bool) *UserUpdateOne {
 	return _u
 }
 
+// SetNotifyAvailability sets the "notify_availability" field.
+func (_u *UserUpdateOne) SetNotifyAvailability(v bool) *UserUpdateOne {
+	_u.mutation.SetNotifyAvailability(v)
+	return _u
+}
+
+// SetNillableNotifyAvailability sets the "notify_availability" field if the given value is not nil.
+func (_u *UserUpdateOne) SetNillableNotifyAvailability(v *bool) *UserUpdateOne {
+	if v != nil {
+		_u.SetNotifyAvailability(*v)
+	}
+	return _u
+}
+
+// SetTimeZone sets the "time_zone" field.
+func (_u *UserUpdateOne) SetTimeZone(v string) *UserUpdateOne {
+	_u.mutation.SetTimeZone(v)
+	return _u
+}
+
+// SetNillableTimeZone sets the "time_zone" field if the given value is not nil.
+func (_u *UserUpdateOne) SetNillableTimeZone(v *string) *UserUpdateOne {
+	if v != nil {
+		_u.SetTimeZone(*v)
+	}
+	return _u
+}
+
 // SetMfaSecret sets the "mfa_secret" field.
 func (_u *UserUpdateOne) SetMfaSecret(v []byte) *UserUpdateOne {
 	_u.mutation.SetMfaSecret(v)
@@ -830,6 +897,11 @@ func (_u *UserUpdateOne) check() error {
 			return &ValidationError{Name: "terms_version", err: fmt.Errorf(`ent: validator failed for field "User.terms_version": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.TimeZone(); ok {
+		if err := user.TimeZoneValidator(v); err != nil {
+			return &ValidationError{Name: "time_zone", err: fmt.Errorf(`ent: validator failed for field "User.time_zone": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -906,6 +978,12 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 	}
 	if value, ok := _u.mutation.NotifyUpdates(); ok {
 		_spec.SetField(user.FieldNotifyUpdates, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.NotifyAvailability(); ok {
+		_spec.SetField(user.FieldNotifyAvailability, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.TimeZone(); ok {
+		_spec.SetField(user.FieldTimeZone, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.MfaSecret(); ok {
 		_spec.SetField(user.FieldMfaSecret, field.TypeBytes, value)

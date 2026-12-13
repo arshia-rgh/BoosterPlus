@@ -642,7 +642,7 @@ func TestClarityNoticesReachTheRightPeopleWithoutPayDetail(t *testing.T) {
 	if _, err = f.work.ProposePay(ctx, f.admin, v.EarningsID, fulfillment.PayProposal{Version: latest.Version, RequestKey: uuid.NewString(), NetMinor: "1200", Terms: clarityPayTerms, Reason: "Synthetic improved offer"}); err != nil {
 		t.Fatal(err)
 	}
-	want(f.booster, "New pay offer to review")
+	want(f.booster, "You have a new pay offer")
 	offered, err := f.work.Earnings(ctx, f.booster, v.EarningsID, false)
 	if err != nil {
 		t.Fatal(err)

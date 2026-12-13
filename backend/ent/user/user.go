@@ -37,6 +37,10 @@ const (
 	FieldTermsAcceptedAt = "terms_accepted_at"
 	// FieldNotifyUpdates holds the string denoting the notify_updates field in the database.
 	FieldNotifyUpdates = "notify_updates"
+	// FieldNotifyAvailability holds the string denoting the notify_availability field in the database.
+	FieldNotifyAvailability = "notify_availability"
+	// FieldTimeZone holds the string denoting the time_zone field in the database.
+	FieldTimeZone = "time_zone"
 	// FieldMfaSecret holds the string denoting the mfa_secret field in the database.
 	FieldMfaSecret = "mfa_secret"
 	// FieldMfaPending holds the string denoting the mfa_pending field in the database.
@@ -70,6 +74,8 @@ var Columns = []string{
 	FieldTermsVersion,
 	FieldTermsAcceptedAt,
 	FieldNotifyUpdates,
+	FieldNotifyAvailability,
+	FieldTimeZone,
 	FieldMfaSecret,
 	FieldMfaPending,
 	FieldMfaPendingExpires,
@@ -118,6 +124,12 @@ var (
 	TermsVersionValidator func(string) error
 	// DefaultNotifyUpdates holds the default value on creation for the "notify_updates" field.
 	DefaultNotifyUpdates bool
+	// DefaultNotifyAvailability holds the default value on creation for the "notify_availability" field.
+	DefaultNotifyAvailability bool
+	// DefaultTimeZone holds the default value on creation for the "time_zone" field.
+	DefaultTimeZone string
+	// TimeZoneValidator is a validator for the "time_zone" field. It is called by the builders before save.
+	TimeZoneValidator func(string) error
 	// DefaultMfaCounter holds the default value on creation for the "mfa_counter" field.
 	DefaultMfaCounter int64
 	// DefaultMfaEnabled holds the default value on creation for the "mfa_enabled" field.
@@ -196,6 +208,16 @@ func ByTermsAcceptedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByNotifyUpdates orders the results by the notify_updates field.
 func ByNotifyUpdates(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldNotifyUpdates, opts...).ToFunc()
+}
+
+// ByNotifyAvailability orders the results by the notify_availability field.
+func ByNotifyAvailability(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldNotifyAvailability, opts...).ToFunc()
+}
+
+// ByTimeZone orders the results by the time_zone field.
+func ByTimeZone(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTimeZone, opts...).ToFunc()
 }
 
 // ByMfaPendingExpires orders the results by the mfa_pending_expires field.

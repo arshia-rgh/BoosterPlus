@@ -180,6 +180,34 @@ func (_c *UserCreate) SetNillableNotifyUpdates(v *bool) *UserCreate {
 	return _c
 }
 
+// SetNotifyAvailability sets the "notify_availability" field.
+func (_c *UserCreate) SetNotifyAvailability(v bool) *UserCreate {
+	_c.mutation.SetNotifyAvailability(v)
+	return _c
+}
+
+// SetNillableNotifyAvailability sets the "notify_availability" field if the given value is not nil.
+func (_c *UserCreate) SetNillableNotifyAvailability(v *bool) *UserCreate {
+	if v != nil {
+		_c.SetNotifyAvailability(*v)
+	}
+	return _c
+}
+
+// SetTimeZone sets the "time_zone" field.
+func (_c *UserCreate) SetTimeZone(v string) *UserCreate {
+	_c.mutation.SetTimeZone(v)
+	return _c
+}
+
+// SetNillableTimeZone sets the "time_zone" field if the given value is not nil.
+func (_c *UserCreate) SetNillableTimeZone(v *string) *UserCreate {
+	if v != nil {
+		_c.SetTimeZone(*v)
+	}
+	return _c
+}
+
 // SetMfaSecret sets the "mfa_secret" field.
 func (_c *UserCreate) SetMfaSecret(v []byte) *UserCreate {
 	_c.mutation.SetMfaSecret(v)
@@ -335,6 +363,14 @@ func (_c *UserCreate) defaults() {
 		v := user.DefaultNotifyUpdates
 		_c.mutation.SetNotifyUpdates(v)
 	}
+	if _, ok := _c.mutation.NotifyAvailability(); !ok {
+		v := user.DefaultNotifyAvailability
+		_c.mutation.SetNotifyAvailability(v)
+	}
+	if _, ok := _c.mutation.TimeZone(); !ok {
+		v := user.DefaultTimeZone
+		_c.mutation.SetTimeZone(v)
+	}
 	if _, ok := _c.mutation.MfaCounter(); !ok {
 		v := user.DefaultMfaCounter
 		_c.mutation.SetMfaCounter(v)
@@ -411,6 +447,17 @@ func (_c *UserCreate) check() error {
 	}
 	if _, ok := _c.mutation.NotifyUpdates(); !ok {
 		return &ValidationError{Name: "notify_updates", err: errors.New(`ent: missing required field "User.notify_updates"`)}
+	}
+	if _, ok := _c.mutation.NotifyAvailability(); !ok {
+		return &ValidationError{Name: "notify_availability", err: errors.New(`ent: missing required field "User.notify_availability"`)}
+	}
+	if _, ok := _c.mutation.TimeZone(); !ok {
+		return &ValidationError{Name: "time_zone", err: errors.New(`ent: missing required field "User.time_zone"`)}
+	}
+	if v, ok := _c.mutation.TimeZone(); ok {
+		if err := user.TimeZoneValidator(v); err != nil {
+			return &ValidationError{Name: "time_zone", err: fmt.Errorf(`ent: validator failed for field "User.time_zone": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.MfaCounter(); !ok {
 		return &ValidationError{Name: "mfa_counter", err: errors.New(`ent: missing required field "User.mfa_counter"`)}
@@ -508,6 +555,14 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.NotifyUpdates(); ok {
 		_spec.SetField(user.FieldNotifyUpdates, field.TypeBool, value)
 		_node.NotifyUpdates = value
+	}
+	if value, ok := _c.mutation.NotifyAvailability(); ok {
+		_spec.SetField(user.FieldNotifyAvailability, field.TypeBool, value)
+		_node.NotifyAvailability = value
+	}
+	if value, ok := _c.mutation.TimeZone(); ok {
+		_spec.SetField(user.FieldTimeZone, field.TypeString, value)
+		_node.TimeZone = value
 	}
 	if value, ok := _c.mutation.MfaSecret(); ok {
 		_spec.SetField(user.FieldMfaSecret, field.TypeBytes, value)

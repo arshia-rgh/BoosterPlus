@@ -186,6 +186,21 @@ func (s *Store) Read(ctx context.Context, p *identity.Principal, id string) erro
 	})
 }
 
+// ReadAll marks the signed-in portal's unread notices up to upTo, the newest
+// notice the person has listed, read (card #557). A notice that arrived later
+// stays unread and keeps its email; notices of the account's other portals and
+// of other accounts are never touched. Notice IDs are UUIDv7, so ID order is
+// creation order, as List relies on.
+func (s *Store) ReadAll(ctx context.Context, p *identity.Principal, upTo string) error {
+	if upTo == "" || len(upTo) > 36 {
+		return identity.ErrInvalid
+	}
+	return s.auth.AuthorizedTransaction(ctx, p, "self", false, func(tx *ent.Tx, current *identity.Principal) error {
+		_, err := tx.Notification.Update().Where(notification.UserIDEQ(current.User.ID), notification.KindIn(portalKinds(identity.Portal(current.Session.Portal))...), notification.ReadAtIsNil(), notification.IDLTE(upTo)).SetReadAt(time.Now()).Save(ctx)
+		return err
+	})
+}
+
 // EmailHandler honors current preferences and authority. SMTP is at least once;
 // retries after an ambiguous remote acceptance can duplicate email, never notices.
 func (s *Store) EmailHandler(sender identity.Sender) jobs.Handler {
@@ -266,7 +281,15 @@ func (s *Store) EmailHandler(sender identity.Sender) jobs.Handler {
 				if linkErr != nil {
 					return linkErr
 				}
-				if err = sender.Send(ctx, activityMessage(account.Email, origin, destination, row.Kind, action, messageCopy)); err != nil {
+				detail := ""
+				if row.Kind == "booking_customer" {
+					session, readErr := s.client.Booking.Get(ctx, row.MessageID)
+					if readErr != nil {
+						return readErr
+					}
+					detail = sessionTime(session.StartsAt, account.TimeZone)
+				}
+				if err = sender.Send(ctx, activityMessage(account.Email, origin, destination, row.Kind, action, detail, messageCopy)); err != nil {
 					return errors.New("activity email delivery unavailable")
 				}
 				state = notification.EmailStateSent
