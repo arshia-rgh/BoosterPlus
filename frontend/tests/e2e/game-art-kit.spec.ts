@@ -201,6 +201,72 @@ test("every game art record is complete, sized, unscaled and graded", async ({
   }
 });
 
+test("every canvas picture is recorded, sized and never upscaled (#556)", async ({
+  page,
+}) => {
+  const pictures = read<{
+    game: string;
+    ratio: [number, number];
+    widths: number[];
+    portrait?: { widths: number[] };
+  }>("app/catalog/game-pictures.json");
+  for (const [stem, picture] of Object.entries(pictures)) {
+    const master = masters[picture.game]?.pictures?.[stem];
+    if (!master) throw new Error(`${stem} has no master`);
+    expect(master.source.trim(), `${stem} source`).not.toBe("");
+    expect(master.licence.trim(), `${stem} licence`).not.toBe("");
+    const decoded = await decode(page, repo(master.file));
+    expect([decoded.width, decoded.height], master.file).toEqual([
+      master.width,
+      master.height,
+    ]);
+    const crop = master.crop ?? {
+      x: 0,
+      y: 0,
+      width: master.width,
+      height: master.height,
+    };
+    expect(
+      crop.x + crop.width <= master.width &&
+        crop.y + crop.height <= master.height,
+    ).toBe(true);
+    expect(picture.ratio).toEqual([crop.width, crop.height]);
+    for (const width of picture.widths)
+      for (const type of ["avif", "webp"]) {
+        const path = at(
+          `app/catalog/pictures/${stem}-${String(width)}.${type}`,
+        );
+        const pixels = await decode(page, path);
+        expect(pixels.width, path).toBe(width);
+        expect(
+          Math.abs(pixels.height - (width * crop.height) / crop.width),
+          path,
+        ).toBeLessThanOrEqual(1);
+        expect(width <= crop.width, `${path} is not upscaled`).toBe(true);
+      }
+    // The 2:3 phone band (portrait), from the same master.
+    const band = master.portrait;
+    for (const width of picture.portrait?.widths ?? [])
+      for (const type of ["avif", "webp"]) {
+        if (!band) throw new Error(`${stem} portrait has no band`);
+        expect(
+          band.x + band.width <= master.width &&
+            band.y + band.height <= master.height,
+        ).toBe(true);
+        const path = at(
+          `app/catalog/pictures/${stem}-portrait-${String(width)}.${type}`,
+        );
+        const pixels = await decode(page, path);
+        expect(pixels.width, path).toBe(width);
+        expect(
+          Math.abs(pixels.height - (width * band.height) / band.width),
+          path,
+        ).toBeLessThanOrEqual(1);
+        expect(width <= band.width, `${path} is not upscaled`).toBe(true);
+      }
+  }
+});
+
 test("the homepage climb keeps the jade Goal ring at 3:1 against the picture (§15.10)", async ({
   page,
 }) => {

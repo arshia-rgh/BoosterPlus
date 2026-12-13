@@ -13,3 +13,11 @@ Used unmodified in the storefront's 3D scenes (THREEJS240, released in every sto
 ## Mona Sans and Geist Mono (SIL Open Font License 1.1)
 
 Self-hosted web fonts (D10). "Playora Sans" is a renamed Latin subset of Mona Sans (Reserved Font Name "Mona", so the modified version carries another name); Geist Mono ships as a digit and hex subset plus a printable-ASCII file. The copyright notices and full licence texts are in `app/ui/fonts/MonaSans-OFL.txt` and `app/ui/fonts/GeistMono-OFL.txt`.
+
+## Publisher game art (cards #374 and #556)
+
+The game pictures, banners, thumbnails and rank images are the publishers' own art (Moonton, Valve, Riot Games, Blizzard Entertainment), used with the owner's recorded approval and without implying affiliation. Each picture's publisher page, file address, sha256 and licence decision are recorded in `app/catalog/game-art-masters.json`; the rules are in `docs/game-art-kit.md`. All game names, characters and marks belong to their owners.
+
+## Discord, WhatsApp and Instagram icons (card #556)
+
+`app/brand/social/` holds the services' logo marks as the design canvas uses them, only to link to PLAYORA's accounts on those services. The marks belong to Discord Inc. and Meta Platforms, Inc.

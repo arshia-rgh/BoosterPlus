@@ -119,6 +119,36 @@ for (const art of Object.values(kit)) {
   }
 }
 
+// Card #556: the canvas pictures (app/catalog/game-pictures.json), each width
+// under the kit's ceiling for its size (960 at 90,000 and 1920 at 180,000).
+const pictures = JSON.parse(
+  await readFile(new URL("../app/catalog/game-pictures.json", import.meta.url)),
+);
+// The 2:3 phone bands (`portrait`) use the same ceilings by width.
+const pictureFiles = Object.entries(pictures).flatMap(([stem, picture]) => [
+  ...picture.widths.map((width) => [`${stem}-${width}`, width]),
+  ...(picture.portrait?.widths ?? []).map((width) => [
+    `${stem}-portrait-${width}`,
+    width,
+  ]),
+]);
+for (const [file, width] of pictureFiles) {
+  const limit =
+    width <= 480
+      ? 40000
+      : width <= 960
+        ? 90000
+        : width <= 1440
+          ? 140000
+          : 180000;
+  for (const type of ["avif", "webp"]) {
+    const name = `app/catalog/pictures/${file}.${type}`;
+    const { size } = await stat(new URL(`../${name}`, import.meta.url));
+    if (size > limit) throw new Error(`Picture ${name} exceeds ${limit}`);
+    console.log(`Picture ${name}: ${size}/${limit} bytes`);
+  }
+}
+
 const share = await stat(
   new URL("../public/brand/playora-share-v2.jpg", import.meta.url),
 );

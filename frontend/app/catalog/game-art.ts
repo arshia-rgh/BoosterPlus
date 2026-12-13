@@ -28,6 +28,16 @@ export type ArtMasters = {
   /** The hub banner's own master, where the landscape one is too small (an
    * owner exception to "never upscaled", recorded in its licence). */
   banner?: ArtMaster;
+  /** Card #556: the canvas pictures (game-pictures.json), by file stem. A
+   * crop is the part of the master every export is scaled from; a portrait
+   * is the 2:3 phone band, in master pixels. */
+  pictures?: Record<
+    string,
+    ArtMaster & {
+      crop?: { x: number; y: number; width: number; height: number };
+      portrait?: { x: number; y: number; width: number; height: number };
+    }
+  >;
 };
 export type GameArt = {
   /** File stem under public/artwork and catalog/banners. */

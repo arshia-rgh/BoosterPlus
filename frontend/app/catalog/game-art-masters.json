@@ -21,6 +21,47 @@
         "x": 57,
         "y": 67
       }
+    },
+    "pictures": {
+      "dota-muerta": {
+        "file": "docs/brand/playora/game-art/dota-2/pictures/dota-muerta.png",
+        "width": 3840,
+        "height": 2160,
+        "source": "Valve: Muerta (hero) official wallpaper, from the Dead Reckoning update page. Page https://www.dota2.com/deadreckoning; file https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/muerta/wallpaper5.png; sha256 420f338e4972e6bc40339028bac9c234a7035959c35fb459801576da3d5bd721; downloaded 13 December 2026 (card #556)",
+        "licence": "Owner, in the coordinator session's chat, during the canvas work (date not confirmed; card #556): \"find original images of those games from internet and it is ok to use i approve\"; the canvas the owner made the source of truth on 13 December 2026 uses this picture. The publisher serves the file on its own site or CDN; no separate licence text is shown. No affiliation is implied",
+        "focal": {
+          "x": 52,
+          "y": 27
+        }
+      },
+      "dota-kez": {
+        "file": "docs/brand/playora/game-art/dota-2/pictures/dota-kez.jpg",
+        "width": 3840,
+        "height": 2160,
+        "source": "Valve: Kez (hero) official desktop wallpaper 2 (katana, airship city). Page https://www.dota2.com/kez; file https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/kez/kez_wallpaper_2_desktop.jpg; sha256 0d70491da465f3b9a578c42f749413bab2771418910d0d23d4bc133a5a8613e9; downloaded 13 December 2026 (card #556)",
+        "licence": "Owner, in the coordinator session's chat, during the canvas work (date not confirmed; card #556): \"find original images of those games from internet and it is ok to use i approve\"; the canvas the owner made the source of truth on 13 December 2026 uses this picture. The publisher serves the file on its own site or CDN; no separate licence text is shown. No affiliation is implied",
+        "focal": {
+          "x": 50,
+          "y": 18
+        }
+      },
+      "dota-moonlit-dolmen-landscape": {
+        "file": "docs/brand/playora/game-art/dota-2/pictures/dota-moonlit-dolmen-landscape.png",
+        "width": 3840,
+        "height": 2160,
+        "source": "Valve: Dota world landscape: moonlit valley with carved stone dolmen, no characters (Bex & Bogg page header background layer). Page https://www.dota2.com/bex; file https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/bex/bex_header_background.png; sha256 598189145d1d0bad6525ac4e8fb48876ab0766b8f458e08e5365d94994cc6701; downloaded 13 December 2026 (card #556)",
+        "licence": "Owner, in the coordinator session's chat, during the canvas work (date not confirmed; card #556): \"find original images of those games from internet and it is ok to use i approve\"; the canvas the owner made the source of truth on 13 December 2026 uses this picture. The publisher serves the file on its own site or CDN; no separate licence text is shown. No affiliation is implied",
+        "focal": {
+          "x": 45,
+          "y": 60
+        },
+        "portrait": {
+          "x": 1080,
+          "y": 0,
+          "width": 1440,
+          "height": 2160
+        }
+      }
     }
   },
   "mobile-legends": {
@@ -33,6 +74,133 @@
       "focal": {
         "x": 40,
         "y": 35
+      }
+    },
+    "pictures": {
+      "mlbb-granger-legend": {
+        "file": "docs/brand/playora/game-art/mobile-legends/pictures/mlbb-granger-legend.jpg",
+        "width": 1920,
+        "height": 1080,
+        "source": "Moonton: Granger Legend skin wallpaper (game hub banner). Page https://www.mobilelegends.com/gallery (Wallpaper > Desktop, hero search 'Granger'; reached from hero page 'More Wallpapers'); file https://akmweb.youngjoygame.com/web/gms/b4a3fea572123ec09293c9d6b7f41a52148eb4939cc575503c13754f6489546d.jpg; sha256 b4a3fea572123ec09293c9d6b7f41a52148eb4939cc575503c13754f6489546d; downloaded 13 December 2026 (card #556)",
+        "licence": "Owner, in the coordinator session's chat, during the canvas work (date not confirmed; card #556): \"find original images of those games from internet and it is ok to use i approve\"; the canvas the owner made the source of truth on 13 December 2026 uses this picture. The publisher serves the file on its own site or CDN; no separate licence text is shown. No affiliation is implied",
+        "focal": {
+          "x": 70,
+          "y": 10
+        },
+        "crop": {
+          "x": 0,
+          "y": 118,
+          "width": 1920,
+          "height": 960
+        }
+      },
+      "mlbb-kagura-official-wallpaper": {
+        "file": "docs/brand/playora/game-art/mobile-legends/pictures/mlbb-kagura-official-wallpaper.jpg",
+        "width": 1920,
+        "height": 1080,
+        "source": "Moonton: Kagura wallpaper (substitute: Legend skin not found on official hosts). Page https://www.mobilelegends.com/gallery (Wallpaper > Desktop, hero search 'Kagura'; reached from hero page 'More Wallpapers'); file https://akmweb.youngjoygame.com/web/gms/69f0d694475fa537335e9eff881b8c282a711ee84823b6e428afb52db0116c71.jpg; sha256 69f0d694475fa537335e9eff881b8c282a711ee84823b6e428afb52db0116c71; downloaded 13 December 2026 (card #556)",
+        "licence": "Owner, in the coordinator session's chat, during the canvas work (date not confirmed; card #556): \"find original images of those games from internet and it is ok to use i approve\"; the canvas the owner made the source of truth on 13 December 2026 uses this picture. The publisher serves the file on its own site or CDN; no separate licence text is shown. No affiliation is implied",
+        "focal": {
+          "x": 40,
+          "y": 28
+        },
+        "crop": {
+          "x": 0,
+          "y": 118,
+          "width": 1920,
+          "height": 960
+        }
+      },
+      "mlbb-gusion-night-owl": {
+        "file": "docs/brand/playora/game-art/mobile-legends/pictures/mlbb-gusion-night-owl.jpg",
+        "width": 1920,
+        "height": 1080,
+        "source": "Moonton: Premium skin: Collector. Page https://www.mobilelegends.com/gallery (Wallpaper > Desktop, hero search 'Gusion'; reached from hero page 'More Wallpapers'); file https://akmweb.youngjoygame.com/web/gms/1467b3876d3c77392865e19a3020848fce652b44ca116190183e4ea27ed0a9a6.jpg; sha256 1467b3876d3c77392865e19a3020848fce652b44ca116190183e4ea27ed0a9a6; downloaded 13 December 2026 (card #556)",
+        "licence": "Owner, in the coordinator session's chat, during the canvas work (date not confirmed; card #556): \"find original images of those games from internet and it is ok to use i approve\"; the canvas the owner made the source of truth on 13 December 2026 uses this picture. The publisher serves the file on its own site or CDN; no separate licence text is shown. No affiliation is implied",
+        "focal": {
+          "x": 69,
+          "y": 6
+        },
+        "crop": {
+          "x": 0,
+          "y": 118,
+          "width": 1920,
+          "height": 960
+        },
+        "portrait": {
+          "x": 883,
+          "y": 118,
+          "width": 640,
+          "height": 960
+        }
+      },
+      "mlbb-lunox-divine-goddess": {
+        "file": "docs/brand/playora/game-art/mobile-legends/pictures/mlbb-lunox-divine-goddess.jpg",
+        "width": 1920,
+        "height": 1080,
+        "source": "Moonton: Premium skin: Legend. Page https://www.mobilelegends.com/gallery (Wallpaper > Desktop, hero search 'Lunox'; reached from hero page 'More Wallpapers'); file https://akmweb.youngjoygame.com/web/gms/5015f2e6c39e30cf8c327c1a2506c81c36d7dc42c37a5aeb95b2ca54672121e9.jpg; sha256 5015f2e6c39e30cf8c327c1a2506c81c36d7dc42c37a5aeb95b2ca54672121e9; downloaded 13 December 2026 (card #556)",
+        "licence": "Owner, in the coordinator session's chat, during the canvas work (date not confirmed; card #556): \"find original images of those games from internet and it is ok to use i approve\"; the canvas the owner made the source of truth on 13 December 2026 uses this picture. The publisher serves the file on its own site or CDN; no separate licence text is shown. No affiliation is implied",
+        "focal": {
+          "x": 46,
+          "y": 12
+        },
+        "crop": {
+          "x": 0,
+          "y": 118,
+          "width": 1920,
+          "height": 960
+        }
+      },
+      "mlbb-pharsa-empress-phoenix": {
+        "file": "docs/brand/playora/game-art/mobile-legends/pictures/mlbb-pharsa-empress-phoenix.jpg",
+        "width": 1920,
+        "height": 1080,
+        "source": "Moonton: Premium skin: Collector. Page https://www.mobilelegends.com/gallery (Wallpaper > Desktop, hero search 'Pharsa'; reached from hero page 'More Wallpapers'); file https://akmweb.youngjoygame.com/web/gms/24de3395ee3fd562d354c730d16147003ed84912db4cdec812f108070a6db39d.jpg; sha256 24de3395ee3fd562d354c730d16147003ed84912db4cdec812f108070a6db39d; downloaded 13 December 2026 (card #556)",
+        "licence": "Owner, in the coordinator session's chat, during the canvas work (date not confirmed; card #556): \"find original images of those games from internet and it is ok to use i approve\"; the canvas the owner made the source of truth on 13 December 2026 uses this picture. The publisher serves the file on its own site or CDN; no separate licence text is shown. No affiliation is implied",
+        "focal": {
+          "x": 53,
+          "y": 7
+        },
+        "crop": {
+          "x": 0,
+          "y": 118,
+          "width": 1920,
+          "height": 960
+        }
+      },
+      "mlbb-ling-serene-plume": {
+        "file": "docs/brand/playora/game-art/mobile-legends/pictures/mlbb-ling-serene-plume.jpg",
+        "width": 1920,
+        "height": 1080,
+        "source": "Moonton: Extra wide hero skin. Page https://www.mobilelegends.com/gallery (Wallpaper > Desktop, hero search 'Ling'; reached from hero page 'More Wallpapers'); file https://akmweb.youngjoygame.com/web/gms/475562bdda64c209f0e5c99c0bd25df642e1d92dbb0852ba3638768db4f4b3d4.jpg; sha256 475562bdda64c209f0e5c99c0bd25df642e1d92dbb0852ba3638768db4f4b3d4; downloaded 13 December 2026 (card #556)",
+        "licence": "Owner, in the coordinator session's chat, during the canvas work (date not confirmed; card #556): \"find original images of those games from internet and it is ok to use i approve\"; the canvas the owner made the source of truth on 13 December 2026 uses this picture. The publisher serves the file on its own site or CDN; no separate licence text is shown. No affiliation is implied",
+        "focal": {
+          "x": 53,
+          "y": 9
+        },
+        "crop": {
+          "x": 0,
+          "y": 118,
+          "width": 1920,
+          "height": 960
+        }
+      },
+      "mlbb-alucard-dark-armour": {
+        "file": "docs/brand/playora/game-art/mobile-legends/pictures/mlbb-alucard-dark-armour.jpg",
+        "width": 1920,
+        "height": 1080,
+        "source": "Moonton: Extra wide hero skin. Page https://www.mobilelegends.com/gallery (Wallpaper > Desktop, hero search 'Alucard'; reached from hero page 'More Wallpapers'); file https://akmweb.youngjoygame.com/web/gms/ebd122ac3bb9a90a806c63162b6c94450f24089dfbe6038a754c3d65915321aa.jpg; sha256 ebd122ac3bb9a90a806c63162b6c94450f24089dfbe6038a754c3d65915321aa; downloaded 13 December 2026 (card #556)",
+        "licence": "Owner, in the coordinator session's chat, during the canvas work (date not confirmed; card #556): \"find original images of those games from internet and it is ok to use i approve\"; the canvas the owner made the source of truth on 13 December 2026 uses this picture. The publisher serves the file on its own site or CDN; no separate licence text is shown. No affiliation is implied",
+        "focal": {
+          "x": 50,
+          "y": 17
+        },
+        "crop": {
+          "x": 0,
+          "y": 118,
+          "width": 1920,
+          "height": 960
+        }
       }
     }
   },
@@ -69,6 +237,47 @@
         "x": 63,
         "y": 18
       }
+    },
+    "pictures": {
+      "wildrift-kayn-skin": {
+        "file": "docs/brand/playora/game-art/wild-rift/pictures/wildrift-kayn-skin.jpg",
+        "width": 3000,
+        "height": 1386,
+        "source": "Riot Games: Kayn skin splash, green scythe (Rhaast); skin name not stated on the source page. Page https://wildrift.leagueoflegends.com/en-us/news/game-updates/rift-pacing-and-jungle-updates-coming-in-patch-73/; file https://cmsassets.rgpub.io/sanity/images/dsfx7636/news_live/b2253ae28146d24f949ab08c2d938433d3d8716c-3000x1386.jpg; sha256 9dbc740fca6629cd8ca7486f1d853d0955c6f8e7a5b4e530cc86eb3c01ede363; downloaded 13 December 2026 (card #556)",
+        "licence": "Owner, in the coordinator session's chat, during the canvas work (date not confirmed; card #556): \"find original images of those games from internet and it is ok to use i approve\"; the canvas the owner made the source of truth on 13 December 2026 uses this picture. The publisher serves the file on its own site or CDN; no separate licence text is shown. No affiliation is implied",
+        "focal": {
+          "x": 55,
+          "y": 22
+        }
+      },
+      "wildrift-syndra-skin": {
+        "file": "docs/brand/playora/game-art/wild-rift/pictures/wildrift-syndra-skin.jpg",
+        "width": 8000,
+        "height": 3600,
+        "source": "Riot Games: Syndra skin splash, jade and gold orbs; skin name not stated on the source page. Page https://wildrift.leagueoflegends.com/en-us/news/game-updates/patch-7-0-aaa-aram-and-rift-updates/; file https://cmsassets.rgpub.io/sanity/images/dsfx7636/news_live/56dd01fc95165cf5c96a2280a40a7eac25260128-8000x3600.jpg; sha256 7a847e33d6c10907161834480c694be570aa243cbb59927a7f45817fa5758181; downloaded 13 December 2026 (card #556)",
+        "licence": "Owner, in the coordinator session's chat, during the canvas work (date not confirmed; card #556): \"find original images of those games from internet and it is ok to use i approve\"; the canvas the owner made the source of truth on 13 December 2026 uses this picture. The publisher serves the file on its own site or CDN; no separate licence text is shown. No affiliation is implied",
+        "focal": {
+          "x": 47,
+          "y": 22
+        }
+      },
+      "wildrift-elemental-dragons-river": {
+        "file": "docs/brand/playora/game-art/wild-rift/pictures/wildrift-elemental-dragons-river.jpg",
+        "width": 1920,
+        "height": 1080,
+        "source": "Riot Games: Elemental dragons in the Rift river (painted scene for the Elemental Rift dev post). Page https://wildrift.leagueoflegends.com/en-us/news/dev/dev-elemental-rift/; file https://cmsassets.rgpub.io/sanity/images/dsfx7636/news_live/fc662de00069bb8d9342a11cf278758d2a3fc16e-1920x1080.jpg; sha256 371182f8244c4a6ed269710fa9e6062177fcd329a8f6d3bd0658f292ce7cdc02; downloaded 13 December 2026 (card #556)",
+        "licence": "Owner, in the coordinator session's chat, during the canvas work (date not confirmed; card #556): \"find original images of those games from internet and it is ok to use i approve\"; the canvas the owner made the source of truth on 13 December 2026 uses this picture. The publisher serves the file on its own site or CDN; no separate licence text is shown. No affiliation is implied",
+        "focal": {
+          "x": 45,
+          "y": 60
+        },
+        "portrait": {
+          "x": 540,
+          "y": 0,
+          "width": 720,
+          "height": 1080
+        }
+      }
     }
   },
   "world-of-warcraft": {
@@ -92,6 +301,47 @@
       "focal": {
         "x": 50,
         "y": 45
+      }
+    },
+    "pictures": {
+      "wow-kaelthas-kiljaeden-sunwell": {
+        "file": "docs/brand/playora/game-art/world-of-warcraft/pictures/wow-kaelthas-kiljaeden-sunwell.jpg",
+        "width": 2400,
+        "height": 1350,
+        "source": "Blizzard Entertainment: Kael'thas and Kil'jaeden painted key art (Sunwell), header of 'BCCA: Fury of the Sunwell Arrives January 14'. Page https://news.blizzard.com/en-us/article/24316572/bcca-fury-of-the-sunwell-arrives-january-14; file https://bnetcmsus-a.akamaihd.net/cms/blog_header/dq/DQ6S8YSEWJXP1651769276922.jpg; sha256 486910303b473826e404dd7b73feb54a48e3806e0716d600874f9d5664b3e6aa; downloaded 13 December 2026 (card #556)",
+        "licence": "Owner, in the coordinator session's chat, during the canvas work (date not confirmed; card #556): \"find original images of those games from internet and it is ok to use i approve\"; the canvas the owner made the source of truth on 13 December 2026 uses this picture. The publisher serves the file on its own site or CDN; no separate licence text is shown. No affiliation is implied",
+        "focal": {
+          "x": 27,
+          "y": 45
+        }
+      },
+      "wow-echoes-of-the-worldcore-key-art": {
+        "file": "docs/brand/playora/game-art/world-of-warcraft/pictures/wow-echoes-of-the-worldcore-key-art.jpg",
+        "width": 1920,
+        "height": 1080,
+        "source": "Blizzard Entertainment: Painted key art of heroes rising from a glowing book, header of 'Midnight: Echoes of the Worldcore is Now Live'. Page https://news.blizzard.com/en-us/article/24317679/midnight-echoes-of-the-worldcore-is-now-live; file https://bnetcmsus-a.akamaihd.net/cms/blog_header/19/19VD24MDMIFP1796162493041.png; sha256 440d443b3e13e24c429faf134003051232bf2270cf89d2bd3997c0e724f6e432; downloaded 13 December 2026 (card #556)",
+        "licence": "Owner, in the coordinator session's chat, during the canvas work (date not confirmed; card #556): \"find original images of those games from internet and it is ok to use i approve\"; the canvas the owner made the source of truth on 13 December 2026 uses this picture. The publisher serves the file on its own site or CDN; no separate licence text is shown. No affiliation is implied",
+        "focal": {
+          "x": 45,
+          "y": 27
+        }
+      },
+      "wow-midnight-eclipse-city": {
+        "file": "docs/brand/playora/game-art/world-of-warcraft/pictures/wow-midnight-eclipse-city.jpg",
+        "width": 2400,
+        "height": 1350,
+        "source": "Blizzard Entertainment: Midnight 'Eclipse' in-game environment: night city plaza with arcane waterfall, header of the Eclipse overview. Page https://news.blizzard.com/en-us/article/24315285/world-of-warcraft-midnight-eclipse-overview; file https://bnetcmsus-a.akamaihd.net/cms/blog_header/m2/M2UVW244LLC51796072522781.png; sha256 f360eac2d1cef78f92ca31bfcf44c095f78ac9bd7d01be4326c0a09dd74e89d3; downloaded 13 December 2026 (card #556)",
+        "licence": "Owner, in the coordinator session's chat, during the canvas work (date not confirmed; card #556): \"find original images of those games from internet and it is ok to use i approve\"; the canvas the owner made the source of truth on 13 December 2026 uses this picture. The publisher serves the file on its own site or CDN; no separate licence text is shown. No affiliation is implied",
+        "focal": {
+          "x": 37,
+          "y": 45
+        },
+        "portrait": {
+          "x": 555,
+          "y": 0,
+          "width": 900,
+          "height": 1350
+        }
       }
     }
   },
@@ -117,6 +367,47 @@
         "x": 62,
         "y": 12
       }
+    },
+    "pictures": {
+      "lol-classic-champions-key-art": {
+        "file": "docs/brand/playora/game-art/league-of-legends/pictures/lol-classic-champions-key-art.jpg",
+        "width": 7000,
+        "height": 4124,
+        "source": "Riot Games: League of Legends classic key art: Ezreal, Lee Sin, Zilean, Teemo and Leona. Page https://www.leagueoflegends.com/en-us/news/dev/unleashing-the-elements/; file https://cmsassets.rgpub.io/sanity/images/dsfx7636/news_live/6d25b3c5dc494a30f6ef9cdfcf3b515bcc9bce83-7000x4124.jpg; sha256 888dcbbd06414a2b7b2f195b84c6ba2bc5a8ff1103530990770307e6d391f23c; downloaded 13 December 2026 (card #556)",
+        "licence": "Owner, in the coordinator session's chat, during the canvas work (date not confirmed; card #556): \"find original images of those games from internet and it is ok to use i approve\"; the canvas the owner made the source of truth on 13 December 2026 uses this picture. The publisher serves the file on its own site or CDN; no separate licence text is shown. No affiliation is implied",
+        "focal": {
+          "x": 50,
+          "y": 45
+        }
+      },
+      "lol-genesis-nightbringer-yasuo": {
+        "file": "docs/brand/playora/game-art/league-of-legends/pictures/lol-genesis-nightbringer-yasuo.jpg",
+        "width": 1215,
+        "height": 717,
+        "source": "Riot Games: Genesis Nightbringer Yasuo skin splash (Data Dragon skin 87). Page https://ddragon.leagueoflegends.com/cdn/16.24.1/data/en_US/champion/Yasuo.json; file https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Yasuo_87.jpg; sha256 f4d64d586b149e07e645179977b60e03d6b2986af46bbba4c0eb621e930e6138; downloaded 13 December 2026 (card #556)",
+        "licence": "Owner, in the coordinator session's chat, during the canvas work (date not confirmed; card #556): \"find original images of those games from internet and it is ok to use i approve\"; the canvas the owner made the source of truth on 13 December 2026 uses this picture. The publisher serves the file on its own site or CDN; no separate licence text is shown. No affiliation is implied",
+        "focal": {
+          "x": 47,
+          "y": 12
+        }
+      },
+      "lol-summoners-rift-infernal-drake-pit": {
+        "file": "docs/brand/playora/game-art/league-of-legends/pictures/lol-summoners-rift-infernal-drake-pit.jpg",
+        "width": 4946,
+        "height": 3149,
+        "source": "Riot Games: Summoner's Rift, Infernal Rift dragon pit with Infernal Drake (in-game render, top-down). Page https://www.leagueoflegends.com/en-us/news/dev/unleashing-the-elements/; file https://cmsassets.rgpub.io/sanity/images/dsfx7636/news_live/21fe77d65e001c136a0782b564d6a08721aad143-4946x3149.jpg; sha256 141aa721d11929a979402e5a4cfe299f052d19253ebf5130e9ba6df40870d411; downloaded 13 December 2026 (card #556)",
+        "licence": "Owner, in the coordinator session's chat, during the canvas work (date not confirmed; card #556): \"find original images of those games from internet and it is ok to use i approve\"; the canvas the owner made the source of truth on 13 December 2026 uses this picture. The publisher serves the file on its own site or CDN; no separate licence text is shown. No affiliation is implied",
+        "focal": {
+          "x": 40,
+          "y": 48
+        },
+        "portrait": {
+          "x": 1139,
+          "y": 0,
+          "width": 2099,
+          "height": 3149
+        }
+      }
     }
   },
   "valorant": {
@@ -140,6 +431,47 @@
       "focal": {
         "x": 67,
         "y": 55
+      }
+    },
+    "pictures": {
+      "valorant-hush": {
+        "file": "docs/brand/playora/game-art/valorant/pictures/valorant-hush.jpg",
+        "width": 1920,
+        "height": 1080,
+        "source": "Riot Games: Hush (agent) key art, used for 'Hush Official Gameplay Reveal'. Page https://playvalorant.com/en-us/news/; file https://cmsassets.rgpub.io/sanity/images/dsfx7636/news_live/1a00657d5eb41c4532707268fd2d2e8b73c0294a-1920x1080.jpg; sha256 c0875970f68b53a4eb3c619c20f3a1c7f4bfc0969d9f730109d92da54841e83e; downloaded 13 December 2026 (card #556)",
+        "licence": "Owner, in the coordinator session's chat, during the canvas work (date not confirmed; card #556): \"find original images of those games from internet and it is ok to use i approve\"; the canvas the owner made the source of truth on 13 December 2026 uses this picture. The publisher serves the file on its own site or CDN; no separate licence text is shown. No affiliation is implied",
+        "focal": {
+          "x": 47,
+          "y": 27
+        }
+      },
+      "valorant-veto": {
+        "file": "docs/brand/playora/game-art/valorant/pictures/valorant-veto.jpg",
+        "width": 1920,
+        "height": 1080,
+        "source": "Riot Games: Veto (agent) key art, used for 'Veto Gameplay Reveal Trailer'. Page https://playvalorant.com/en-us/news/; file https://cmsassets.rgpub.io/sanity/images/dsfx7636/news_live/61997956f9786f80bd94e6b64035ac638c48eeee-1920x1080.jpg; sha256 847985b8ccfbbfdeeaa0a2c18f80bd8bde2d63efa0f7344d6ccc1344a09b764d; downloaded 13 December 2026 (card #556)",
+        "licence": "Owner, in the coordinator session's chat, during the canvas work (date not confirmed; card #556): \"find original images of those games from internet and it is ok to use i approve\"; the canvas the owner made the source of truth on 13 December 2026 uses this picture. The publisher serves the file on its own site or CDN; no separate licence text is shown. No affiliation is implied",
+        "focal": {
+          "x": 56,
+          "y": 20
+        }
+      },
+      "valorant-icebox": {
+        "file": "docs/brand/playora/game-art/valorant/pictures/valorant-icebox.jpg",
+        "width": 1980,
+        "height": 1083,
+        "source": "Riot Games: Icebox map: icebound ship between cranes under an overcast sky. Page https://playvalorant.com/en-us/maps/; file https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/12067a4103efab2a699553d1c4dbc09291781f5f-1980x1083.jpg; sha256 77d98271781761bf5787ee86a4804718b27453918ed6389cbbfe97b340eeb911; downloaded 13 December 2026 (card #556)",
+        "licence": "Owner, in the coordinator session's chat, during the canvas work (date not confirmed; card #556): \"find original images of those games from internet and it is ok to use i approve\"; the canvas the owner made the source of truth on 13 December 2026 uses this picture. The publisher serves the file on its own site or CDN; no separate licence text is shown. No affiliation is implied",
+        "focal": {
+          "x": 63,
+          "y": 55
+        },
+        "portrait": {
+          "x": 793,
+          "y": 0,
+          "width": 722,
+          "height": 1083
+        }
       }
     }
   }
