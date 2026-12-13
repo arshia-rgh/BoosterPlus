@@ -12,11 +12,12 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/authrecovery"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/user"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/i18n"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/scheduling"
 )
 
-// UpdateProfile allows only self-owned display and notification fields; a nil
-// availability keeps the saved availability email setting.
-func (s *Service) UpdateProfile(ctx context.Context, p *Principal, name, alias string, notify bool, availability *bool) error {
+// UpdateProfile allows only self-owned display and notification fields. A nil
+// availability or zone keeps the saved value; an empty zone clears it (card #557).
+func (s *Service) UpdateProfile(ctx context.Context, p *Principal, name, alias string, notify bool, availability *bool, zone *string) error {
 	if err := Require(p, "self"); err != nil {
 		return err
 	}
@@ -25,12 +26,22 @@ func (s *Service) UpdateProfile(ctx context.Context, p *Principal, name, alias s
 	if len(name) > 100 || len(alias) > 80 || strings.IndexFunc(name+alias, unicode.IsControl) >= 0 {
 		return ErrInvalid
 	}
+	// Only a real IANA zone is stored, never "Local" (the server's own zone).
+	if zone != nil && *zone != "" {
+		if _, err := scheduling.Location(*zone); err != nil {
+			return ErrInvalid
+		}
+	}
 	return s.AuthorizedTransaction(ctx, p, "self", false, func(tx *ent.Tx, current *Principal) error {
 		// Customer profiles have no staff alias.
 		if (current.User.Role == RoleCustomer || current.Session.Portal == string(PortalCustomer)) && alias != current.User.StaffAlias {
 			return ErrForbidden
 		}
-		_, err := tx.User.UpdateOneID(current.User.ID).SetDisplayName(name).SetStaffAlias(alias).SetNotifyUpdates(notify).SetNillableNotifyAvailability(availability).Save(ctx)
+		// The time zone is a customer setting; staff dates follow their device.
+		if zone != nil && *zone != current.User.TimeZone && current.Session.Portal != string(PortalCustomer) {
+			return ErrForbidden
+		}
+		_, err := tx.User.UpdateOneID(current.User.ID).SetDisplayName(name).SetStaffAlias(alias).SetNotifyUpdates(notify).SetNillableNotifyAvailability(availability).SetNillableTimeZone(zone).Save(ctx)
 		return err
 	})
 }

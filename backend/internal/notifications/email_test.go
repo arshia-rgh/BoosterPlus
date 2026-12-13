@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/arshia-rgh/BoosterPlus/backend/ent"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/emailtemplate"
@@ -32,7 +33,7 @@ func TestActivityMessagesUseSpecificSafeCopyAndPortalLinks(t *testing.T) {
 		if !ok {
 			t.Fatal("missing route")
 		}
-		message := activityMessage("recipient@example.test", "https://playora.example.test", href, scenario.kind, scenario.action, copyText)
+		message := activityMessage("recipient@example.test", "https://playora.example.test", href, scenario.kind, scenario.action, "", copyText)
 		if message.Subject != scenario.title+" | PLAYORA" || !strings.Contains(message.View.ActionURL, scenario.path) || !strings.Contains(message.Body, "Synthetic footer") {
 			t.Fatalf("incorrect %s message", scenario.kind)
 		}
@@ -44,7 +45,7 @@ func TestActivityMessagesUseSpecificSafeCopyAndPortalLinks(t *testing.T) {
 
 func TestReviewedCopyCannotRemoveEventOrPreferenceInstructions(t *testing.T) {
 	t.Parallel()
-	message := activityMessage("recipient@example.test", "https://playora.example.test", "/orders/id", "order_customer", "refund_updated", sitecontent.Notifications{ActivitySubject: "Approved subject", ActivityIntro: "<script>synthetic</script>", Footer: "Approved footer"})
+	message := activityMessage("recipient@example.test", "https://playora.example.test", "/orders/id", "order_customer", "refund_updated", "", sitecontent.Notifications{ActivitySubject: "Approved subject", ActivityIntro: "<script>synthetic</script>", Footer: "Approved footer"})
 	if message.Subject != "Approved subject" || !strings.Contains(message.Body, "does not yet mean") || !strings.Contains(message.Body, "preferences") {
 		t.Fatal("mandatory copy changed")
 	}
@@ -85,7 +86,7 @@ func TestStaffEmailsFollowConfiguredPortalOrigins(t *testing.T) {
 			if !split {
 				want = cfg.PublicOrigin + href
 			}
-			message := activityMessage("synthetic@example.test", origin, destination, scenario.kind, "", sitecontent.Notifications{})
+			message := activityMessage("synthetic@example.test", origin, destination, scenario.kind, "", "", sitecontent.Notifications{})
 			if message.View.ActionURL != want || !strings.Contains(message.Body, want) {
 				t.Fatalf("wrong %s email destination: %s", scenario.kind, message.View.ActionURL)
 			}
@@ -129,5 +130,26 @@ func TestFixedNoticeLabelsCoverEveryKindAndNeverLeakDetails(t *testing.T) {
 	}
 	if slices.Contains(portalKinds(identity.PortalCustomer), orderAdminKind) || slices.Contains(portalKinds(identity.PortalBooster), orderAdminKind) {
 		t.Fatal("administrator notices reached another portal")
+	}
+}
+
+// Card #557: session times use the customer's saved zone, or UTC.
+func TestSessionTimeUsesSavedZoneOrUTC(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 12, 15, 18, 30, 0, 0, time.UTC)
+	for zone, want := range map[string]string{
+		"":              "Session time: Tuesday 15 December 2026, 18:30 UTC",
+		"Asia/Tokyo":    "Session time: Wednesday 16 December 2026, 03:30 Asia/Tokyo",
+		"Europe/London": "Session time: Tuesday 15 December 2026, 18:30 Europe/London",
+		"Local":         "Session time: Tuesday 15 December 2026, 18:30 UTC",
+		"Mars/Base":     "Session time: Tuesday 15 December 2026, 18:30 UTC",
+	} {
+		if got := sessionTime(at, zone); got != want {
+			t.Errorf("%q: got %q", zone, got)
+		}
+	}
+	message := activityMessage("synthetic@example.test", "https://playora.example.test", "/orders/id", "booking_customer", "", sessionTime(at, "Asia/Tokyo"), sitecontent.Notifications{})
+	if !strings.Contains(message.Body, "required preparation.\n\nSession time: Wednesday 16 December 2026, 03:30 Asia/Tokyo") {
+		t.Fatal("session time missing from the email body", message.Body)
 	}
 }

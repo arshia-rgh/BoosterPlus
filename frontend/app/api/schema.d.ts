@@ -7786,6 +7786,8 @@ export interface components {
       notify_updates: boolean;
       /** @description Package availability emails for every followed package (card #557). Always sent; optional in the schema so older clients and fixtures stay valid. */
       notify_availability?: boolean;
+      /** @description The customer's IANA time zone for times in customer emails (card #557, owner: "Save on account"). Empty when not chosen; emails then show UTC. Always sent; optional in the schema so older clients and fixtures stay valid. */
+      time_zone?: string;
       email_verified?: boolean;
       deleted?: boolean;
       /**
@@ -7810,6 +7812,8 @@ export interface components {
       notify_updates: boolean;
       /** @description Package availability emails for every followed package (card #557). Off skips those emails; each subscription keeps its own consent and state. Always sent; optional in the schema so older clients and fixtures stay valid. */
       notify_availability?: boolean;
+      /** @description The customer's IANA time zone for times in customer emails (card #557, owner: "Save on account"). Empty when not chosen; emails then show UTC. Always sent; optional in the schema so older clients and fixtures stay valid. */
+      time_zone?: string;
       /** @description Paid orders this customer has placed: the order's active contract is settled; cancelled, rejected and expired orders are not counted. Staff customer directory only. */
       order_count?: number;
       /**
@@ -7891,6 +7895,8 @@ export interface components {
       notify_updates: boolean;
       /** @description Optional (card #557). Left out, the saved value stays. */
       notify_availability?: boolean;
+      /** @description Optional, customer accounts only (card #557). An IANA zone name such as Asia/Tokyo; an empty string clears it. Left out, the saved value stays. Staff accounts get 403. */
+      time_zone?: string;
     };
     SessionList: {
       sessions: {

@@ -33424,6 +33424,11 @@
             "type": "boolean",
             "description": "Package availability emails for every followed package (card #557). Always sent; optional in the schema so older clients and fixtures stay valid."
           },
+          "time_zone": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The customer's IANA time zone for times in customer emails (card #557, owner: \"Save on account\"). Empty when not chosen; emails then show UTC. Always sent; optional in the schema so older clients and fixtures stay valid."
+          },
           "email_verified": { "type": "boolean" },
           "deleted": { "type": "boolean" },
           "portal": {
@@ -33486,6 +33491,11 @@
           "notify_availability": {
             "type": "boolean",
             "description": "Package availability emails for every followed package (card #557). Off skips those emails; each subscription keeps its own consent and state. Always sent; optional in the schema so older clients and fixtures stay valid."
+          },
+          "time_zone": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The customer's IANA time zone for times in customer emails (card #557, owner: \"Save on account\"). Empty when not chosen; emails then show UTC. Always sent; optional in the schema so older clients and fixtures stay valid."
           },
           "order_count": {
             "type": "integer",
@@ -33760,6 +33770,11 @@
           "notify_availability": {
             "type": "boolean",
             "description": "Optional (card #557). Left out, the saved value stays."
+          },
+          "time_zone": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Optional, customer accounts only (card #557). An IANA zone name such as Asia/Tokyo; an empty string clears it. Left out, the saved value stays. Staff accounts get 403."
           }
         },
         "required": ["display_name", "staff_alias", "notify_updates"]

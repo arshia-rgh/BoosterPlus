@@ -16,7 +16,9 @@ import (
 	d "github.com/arshia-rgh/BoosterPlus/backend/ent/availabilitydelivery"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/notification"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/database"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/fulfillment"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/jobs"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/notifications"
 )
 
@@ -200,6 +202,88 @@ func TestProfileStoresAvailabilityEmailPreference(t *testing.T) {
 	if got := client.json(http.MethodPost, "/api/v1/me/profile", map[string]any{"display_name": "Pref", "staff_alias": "", "notify_updates": true, "notify_availability": "no"}); got.status < 400 || got.status >= 500 {
 		t.Fatal("non-boolean preference accepted", got.status)
 	}
+
+	// The time zone (owner, 13 December 2026: "Save on account"): an IANA
+	// zone only, kept when left out, cleared with "".
+	zone := func() string {
+		t.Helper()
+		return decodeJSON[identity.UserView](t, client.do(http.MethodGet, "/api/v1/me", nil, "", nil)).TimeZone
+	}
+	if zone() != "" {
+		t.Fatal("time zone must start unset")
+	}
+	save(map[string]any{"display_name": "Pref", "staff_alias": "", "notify_updates": true, "time_zone": "Asia/Tokyo"})
+	me()
+	if zone() != "Asia/Tokyo" {
+		t.Fatal("time zone not saved")
+	}
+	// Letter case is not tested: macOS zone files are case-insensitive, so
+	// "asia/tokyo" loads there; the Linux runtime rejects it.
+	for _, bad := range []any{"Mars/Base", "Local", "../etc/passwd", strings.Repeat("A", 65), 9} {
+		if got := client.json(http.MethodPost, "/api/v1/me/profile", map[string]any{"display_name": "Pref", "staff_alias": "", "notify_updates": true, "time_zone": bad}); got.status != http.StatusBadRequest && got.status != http.StatusUnprocessableEntity {
+			t.Fatal("invalid time zone accepted", bad, got.status)
+		}
+	}
+	save(map[string]any{"display_name": "Pref", "staff_alias": "", "notify_updates": true})
+	if zone() != "Asia/Tokyo" {
+		t.Fatal("a save without time_zone must keep it")
+	}
+	save(map[string]any{"display_name": "Pref", "staff_alias": "", "notify_updates": true, "time_zone": ""})
+	if zone() != "" {
+		t.Fatal("an empty time zone must clear it")
+	}
+
+	// Staff dates follow their device: a booster cannot store a zone.
+	_, pending := f.auth.staffLogin(t, "zone-booster@example.test", identity.RoleBooster)
+	_, _, boosterToken, _ := f.auth.enrollToken(t, pending)
+	staff := newPortalClient(t, server, identity.PortalBooster, boosterToken)
+	raw, err := json.Marshal(map[string]any{"display_name": "Booster", "staff_alias": "", "notify_updates": true, "time_zone": "Asia/Tokyo"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := staff.do(http.MethodPost, "/api/v1/me/profile", raw, "application/json", map[string]string{"X-Playora-Portal": "booster"}); got.status != http.StatusForbidden {
+		t.Fatal("booster stored a time zone", got.status, string(got.body))
+	}
+}
+
+// Card #557: the session reminder email shows the session time in the
+// customer's saved zone (UTC when unset is covered by the unit test).
+func TestSessionReminderEmailUsesCustomerTimeZone(t *testing.T) {
+	f := fulfillmentDB(t)
+	ctx := t.Context()
+	window, start := f.availability(t)
+	proposed := f.propose(t, f.handoff(t, f.assign(t, f.paid(t, "duo"))), window, start)
+	confirmed, err := f.work.ChangeBooking(ctx, f.booster, proposed.OrderID, proposed.ID, "booster", "confirm", fulfillment.BookingAction{Version: proposed.Version, Note: "Confirm available slot"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	zone := "Asia/Tokyo"
+	if err = f.auth.service.UpdateProfile(ctx, f.buyer, "", "", true, nil, &zone); err != nil {
+		t.Fatal(err)
+	}
+	if err = f.work.Reminders(ctx); err != nil {
+		t.Fatal(err)
+	}
+	notice, err := f.auth.client.Notification.Query().Where(notification.MessageIDEQ(confirmed.ID), notification.KindEQ("booking_customer")).Only(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	delivery, err := notifications.New(f.auth.client, f.auth.service, f.auth.cfg.PublicOrigin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sender := &recordingSender{}
+	if err = delivery.EmailHandler(sender)(ctx, jobs.Job{Payload: []byte(`{"notification_id":"` + notice.ID + `"}`)}); err != nil {
+		t.Fatal(err)
+	}
+	tokyo, err := time.LoadLocation(zone)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "Session time: " + confirmed.StartsAt.In(tokyo).Format("Monday 2 January 2006, 15:04") + " Asia/Tokyo"
+	if len(sender.messages) != 1 || !strings.Contains(sender.messages[0].Body, want) {
+		t.Fatal("reminder email lacks the session time in the customer's zone", want, sender.messages)
+	}
 }
 
 // Card #557: with the switch off an availability email is skipped, but the
@@ -211,7 +295,7 @@ func TestAvailabilityEmailPreferenceSkipsSendAndKeepsSubscription(t *testing.T) 
 	off, on := false, true
 	f.capacity(t, 0)
 	v := f.subscribe(t)
-	if err := f.auth.service.UpdateProfile(ctx, f.buyer, "", "", true, &off); err != nil {
+	if err := f.auth.service.UpdateProfile(ctx, f.buyer, "", "", true, &off, nil); err != nil {
 		t.Fatal(err)
 	}
 	f.capacity(t, 1)
@@ -229,7 +313,7 @@ func TestAvailabilityEmailPreferenceSkipsSendAndKeepsSubscription(t *testing.T) 
 	if err != nil || row.State != "active" || row.Version != v.Version {
 		t.Fatal("the switch must not change the subscription", err)
 	}
-	if err = f.auth.service.UpdateProfile(ctx, f.buyer, "", "", true, &on); err != nil {
+	if err = f.auth.service.UpdateProfile(ctx, f.buyer, "", "", true, &on, nil); err != nil {
 		t.Fatal(err)
 	}
 	// A later opening; the clock moves so the fixture picks its new delivery.
@@ -244,7 +328,8 @@ func TestAvailabilityEmailPreferenceSkipsSendAndKeepsSubscription(t *testing.T) 
 	}
 }
 
-// Card #557: migration 65 adds the switch, on for existing accounts; an older
+// Card #557: migration 65 adds the switch (on for existing accounts) and the
+// time zone (unset); an older
 // schema cannot start this application, and the change is forward-only.
 func TestNotifyAvailabilityMigrationStartupReadiness(t *testing.T) {
 	ctx := t.Context()
@@ -262,13 +347,14 @@ func TestNotifyAvailabilityMigrationStartupReadiness(t *testing.T) {
 		t.Fatal(err)
 	}
 	var enabled bool
-	if err := db.QueryRowContext(ctx, "SELECT notify_availability FROM users WHERE id=?", id).Scan(&enabled); err != nil || !enabled {
-		t.Fatal("existing accounts must keep availability emails on", enabled, err)
+	var zone string
+	if err := db.QueryRowContext(ctx, "SELECT notify_availability, time_zone FROM users WHERE id=?", id).Scan(&enabled, &zone); err != nil || !enabled || zone != "" {
+		t.Fatal("existing accounts must keep availability emails on and have no time zone", enabled, zone, err)
 	}
 	if err := database.Ready(ctx, db); err != nil {
 		t.Fatal("migrated schema must pass actual API/worker startup readiness:", err)
 	}
-	if err := r.Down(ctx, 1); err == nil || !strings.Contains(err.Error(), "availability email preference is forward-only") {
+	if err := r.Down(ctx, 1); err == nil || !strings.Contains(err.Error(), "account preferences are forward-only") {
 		t.Fatal("availability preference rollback must be refused:", err)
 	}
 }

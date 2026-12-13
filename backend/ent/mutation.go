@@ -91598,6 +91598,7 @@ type UserMutation struct {
 	terms_accepted_at         *time.Time
 	notify_updates            *bool
 	notify_availability       *bool
+	time_zone                 *string
 	mfa_secret                *[]byte
 	mfa_pending               *[]byte
 	mfa_pending_expires       *time.Time
@@ -92244,6 +92245,42 @@ func (m *UserMutation) ResetNotifyAvailability() {
 	m.notify_availability = nil
 }
 
+// SetTimeZone sets the "time_zone" field.
+func (m *UserMutation) SetTimeZone(s string) {
+	m.time_zone = &s
+}
+
+// TimeZone returns the value of the "time_zone" field in the mutation.
+func (m *UserMutation) TimeZone() (r string, exists bool) {
+	v := m.time_zone
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTimeZone returns the old "time_zone" field's value of the User entity.
+// If the User object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserMutation) OldTimeZone(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTimeZone is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTimeZone requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTimeZone: %w", err)
+	}
+	return oldValue.TimeZone, nil
+}
+
+// ResetTimeZone resets all changes to the "time_zone" field.
+func (m *UserMutation) ResetTimeZone() {
+	m.time_zone = nil
+}
+
 // SetMfaSecret sets the "mfa_secret" field.
 func (m *UserMutation) SetMfaSecret(b []byte) {
 	m.mfa_secret = &b
@@ -92618,7 +92655,7 @@ func (m *UserMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserMutation) Fields() []string {
-	fields := make([]string, 0, 20)
+	fields := make([]string, 0, 21)
 	if m.deleted_at != nil {
 		fields = append(fields, user.FieldDeletedAt)
 	}
@@ -92657,6 +92694,9 @@ func (m *UserMutation) Fields() []string {
 	}
 	if m.notify_availability != nil {
 		fields = append(fields, user.FieldNotifyAvailability)
+	}
+	if m.time_zone != nil {
+		fields = append(fields, user.FieldTimeZone)
 	}
 	if m.mfa_secret != nil {
 		fields = append(fields, user.FieldMfaSecret)
@@ -92713,6 +92753,8 @@ func (m *UserMutation) Field(name string) (ent.Value, bool) {
 		return m.NotifyUpdates()
 	case user.FieldNotifyAvailability:
 		return m.NotifyAvailability()
+	case user.FieldTimeZone:
+		return m.TimeZone()
 	case user.FieldMfaSecret:
 		return m.MfaSecret()
 	case user.FieldMfaPending:
@@ -92762,6 +92804,8 @@ func (m *UserMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldNotifyUpdates(ctx)
 	case user.FieldNotifyAvailability:
 		return m.OldNotifyAvailability(ctx)
+	case user.FieldTimeZone:
+		return m.OldTimeZone(ctx)
 	case user.FieldMfaSecret:
 		return m.OldMfaSecret(ctx)
 	case user.FieldMfaPending:
@@ -92875,6 +92919,13 @@ func (m *UserMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetNotifyAvailability(v)
+		return nil
+	case user.FieldTimeZone:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTimeZone(v)
 		return nil
 	case user.FieldMfaSecret:
 		v, ok := value.([]byte)
@@ -93084,6 +93135,9 @@ func (m *UserMutation) ResetField(name string) error {
 		return nil
 	case user.FieldNotifyAvailability:
 		m.ResetNotifyAvailability()
+		return nil
+	case user.FieldTimeZone:
+		m.ResetTimeZone()
 		return nil
 	case user.FieldMfaSecret:
 		m.ResetMfaSecret()

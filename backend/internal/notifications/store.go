@@ -281,7 +281,15 @@ func (s *Store) EmailHandler(sender identity.Sender) jobs.Handler {
 				if linkErr != nil {
 					return linkErr
 				}
-				if err = sender.Send(ctx, activityMessage(account.Email, origin, destination, row.Kind, action, messageCopy)); err != nil {
+				detail := ""
+				if row.Kind == "booking_customer" {
+					session, readErr := s.client.Booking.Get(ctx, row.MessageID)
+					if readErr != nil {
+						return readErr
+					}
+					detail = sessionTime(session.StartsAt, account.TimeZone)
+				}
+				if err = sender.Send(ctx, activityMessage(account.Email, origin, destination, row.Kind, action, detail, messageCopy)); err != nil {
 					return errors.New("activity email delivery unavailable")
 				}
 				state = notification.EmailStateSent

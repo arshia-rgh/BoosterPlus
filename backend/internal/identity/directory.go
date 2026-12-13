@@ -76,7 +76,7 @@ func (s *Service) Directory(ctx context.Context, p *Principal, input UserQuery) 
 		if input.After != "" {
 			q.Where(user.IDGT(input.After))
 		}
-		rows, e := q.Select(user.FieldPortal, user.FieldID, user.FieldEmailVerifiedAt, user.FieldDeletedAt, user.FieldEmail, user.FieldDisplayName, user.FieldRole, user.FieldStaffAlias, user.FieldSuspended, user.FieldMfaEnabled, user.FieldNotifyUpdates, user.FieldNotifyAvailability).All(ctx)
+		rows, e := q.Select(user.FieldPortal, user.FieldID, user.FieldEmailVerifiedAt, user.FieldDeletedAt, user.FieldEmail, user.FieldDisplayName, user.FieldRole, user.FieldStaffAlias, user.FieldSuspended, user.FieldMfaEnabled, user.FieldNotifyUpdates, user.FieldNotifyAvailability, user.FieldTimeZone).All(ctx)
 		if e != nil {
 			return e
 		}

@@ -34,13 +34,15 @@ type UserView struct {
 	NotifyUpdates bool   `json:"notify_updates"`
 	// NotifyAvailability is the customer's "Package availability emails" switch (card #557).
 	NotifyAvailability bool `json:"notify_availability"`
+	// TimeZone is the customer's IANA zone for times in emails; empty means UTC (card #557).
+	TimeZone string `json:"time_zone"`
 	// OrderCount and LastOrderAt appear on the staff customer directory only (card #150).
 	OrderCount  *int       `json:"order_count,omitempty"`
 	LastOrderAt *time.Time `json:"last_order_at,omitempty"`
 }
 
 func userView(account *ent.User) UserView {
-	return UserView{Portal: account.Portal, EmailVerified: account.EmailVerifiedAt != nil, Deleted: account.DeletedAt != nil, ID: account.ID, Email: account.Email, DisplayName: account.DisplayName, Role: account.Role, StaffAlias: account.StaffAlias, Suspended: account.Suspended, MFAEnabled: account.MfaEnabled, NotifyUpdates: account.NotifyUpdates, NotifyAvailability: account.NotifyAvailability}
+	return UserView{Portal: account.Portal, EmailVerified: account.EmailVerifiedAt != nil, Deleted: account.DeletedAt != nil, ID: account.ID, Email: account.Email, DisplayName: account.DisplayName, Role: account.Role, StaffAlias: account.StaffAlias, Suspended: account.Suspended, MFAEnabled: account.MfaEnabled, NotifyUpdates: account.NotifyUpdates, NotifyAvailability: account.NotifyAvailability, TimeZone: account.TimeZone}
 }
 
 type requestState struct {
@@ -392,6 +394,8 @@ func (s *Service) profile(w http.ResponseWriter, r *http.Request, state requestS
 		NotifyUpdates *bool  `json:"notify_updates"`
 		// Optional: left out, the saved value stays.
 		NotifyAvailability *bool `json:"notify_availability"`
+		// Optional: left out keeps the saved zone; "" clears it.
+		TimeZone *string `json:"time_zone"`
 	}
 	if err := decode(r, &input); err != nil {
 		return err
@@ -399,7 +403,7 @@ func (s *Service) profile(w http.ResponseWriter, r *http.Request, state requestS
 	if input.NotifyUpdates == nil {
 		return ErrInvalid
 	}
-	if err := s.UpdateProfile(r.Context(), state.principal, input.DisplayName, input.StaffAlias, *input.NotifyUpdates, input.NotifyAvailability); err != nil {
+	if err := s.UpdateProfile(r.Context(), state.principal, input.DisplayName, input.StaffAlias, *input.NotifyUpdates, input.NotifyAvailability, input.TimeZone); err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)

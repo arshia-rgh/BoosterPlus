@@ -30,6 +30,8 @@ func (User) Fields() []ent.Field {
 		field.Bool("notify_updates").Default(true),
 		// notify_availability gates availability emails for every followed package (card #557).
 		field.Bool("notify_availability").Default(true),
+		// time_zone is the customer's IANA zone for times in emails; empty shows UTC (card #557).
+		field.String("time_zone").MaxLen(64).Default(""),
 		field.Bytes("mfa_secret").Optional(),
 		field.Bytes("mfa_pending").Optional(),
 		field.Time("mfa_pending_expires").Optional().Nillable(),
