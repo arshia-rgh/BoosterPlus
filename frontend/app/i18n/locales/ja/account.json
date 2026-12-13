@@ -79,6 +79,7 @@
     "Profile": "プロフィール",
     "Sessions": "セッション",
     "Recoverycodes": "リカバリーコード",
+    "Preferences": "設定",
     "Boosterworkspace": "ブースター用ワークスペース",
     "Administration": "管理",
     "Home": "ホーム",
@@ -87,7 +88,16 @@
     "Notifications": "通知",
     "waitingCount": "{{label}}、対応待ち {{countLabel}}",
     "unreadCount": "{{label}}、未読 {{countLabel}}",
-    "notificationsUnread": "通知、未読 {{countLabel}}"
+    "accountActivity": "アカウントのアクティビティ",
+    "activityUnread": "{{name}}、未読 {{countLabel}} 件",
+    "accountSection": "アカウントのセクション",
+    "more": "その他",
+    "accountGroup": "アカウント",
+    "proNavigation": "Pro のナビゲーション",
+    "Today": "今日",
+    "Assignedwork": "割り当てられた作業",
+    "Activity": "アクティビティ",
+    "Yourdataprivacy": "データとプライバシー"
   },
   "returnPath": {
     "returnToYourTask": "作業に戻る",

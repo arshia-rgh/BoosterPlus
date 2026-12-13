@@ -131,7 +131,9 @@
     "moduleCount_few": "Разделов: {{countLabel}}",
     "moduleCount_many": "Разделов: {{countLabel}}",
     "editingNeedsALargerScreen": "Для редактирования нужен экран побольше.",
-    "openThisPageOnAComputer": "Откройте эту страницу на компьютере, чтобы внести изменения."
+    "openThisPageOnAComputer": "Откройте эту страницу на компьютере, чтобы внести изменения.",
+    "adminNavigation": "Навигация администратора",
+    "activityUnread": "{{name}}, непрочитанных: {{countLabel}}"
   },
   "staffInvitation": {
     "createStaffAccess": "Создать доступ сотруднику",

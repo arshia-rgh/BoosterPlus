@@ -1,0 +1,73 @@
+/* Navigation links (DESIGN §6.2, the canvas's .navl): storefront header,
+   side lists, staff menus and section pickers share this one look. */
+@layer patterns {
+  /* Navigation links (.navl): 44 px, muted; current on surface-2. */
+  .navl {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--control-h-md);
+    padding-inline: 14px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-muted);
+    font: 400 var(--fs-control) / 1.2 var(--font-sans);
+    text-decoration: none;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+  .navl[aria-current="page"] {
+    background: var(--surface-2);
+    color: var(--text);
+    font-weight: 500;
+  }
+  @media (hover: hover) {
+    .navl:hover {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+  }
+  /* Side lists (§6.5 `.side`): full-width links with an icon; the current
+     one carries a 3 px jade bar at the inline start. */
+  .side {
+    display: flex;
+    flex-direction: column;
+    /* Not the legacy global nav's centring (base.css). */
+    align-items: stretch;
+    gap: 2px;
+  }
+  .side .navl {
+    position: relative;
+    inline-size: 100%;
+  }
+  .side [aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: 3px;
+    border-start-start-radius: var(--radius-sm);
+    border-end-start-radius: var(--radius-sm);
+    background: var(--action);
+  }
+  .side-h {
+    padding: var(--space-4) 14px 6px;
+    color: var(--text-subtle);
+    font-size: var(--fs-micro);
+  }
+  /* The portal pill beside the logo: "Admin" or "Pro" (staff boards). */
+  .staff-pill {
+    display: inline-flex;
+    align-items: center;
+    block-size: 26px;
+    padding-inline: 10px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-3);
+    color: var(--text-muted);
+    font-size: var(--fs-micro);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+}

@@ -130,7 +130,7 @@ test("staff publishes policy and verifies customer payment, dispute and refund",
     expect(
       (await new AxeBuilder({ page: customer }).analyze()).violations,
     ).toEqual([]);
-    // The header also has a Help link (/contact); this is the order's section.
+    // The footer's Help column is also named Help; this is the order's section.
     await customer
       .getByRole("navigation", { name: "Order sections" })
       .getByRole("link", { name: "Help", exact: true })

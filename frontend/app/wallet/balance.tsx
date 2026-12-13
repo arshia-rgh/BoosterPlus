@@ -9,6 +9,7 @@ import { balanceSchema, usd, walletChanged } from "./model";
 import "./wallet.css";
 import "./balance.css";
 import { Icon } from "../ui/icon";
+import { useAnchoredPopover } from "../ui/popover-anchor";
 import WalletActions from "./actions";
 import { SpendingCreditSummary } from "./summary";
 
@@ -57,6 +58,7 @@ function WalletNavBalance({ booster }: { booster: boolean }) {
   const { data, error } = useWalletBalance(booster);
   const id = useId().replace(/:/g, "");
   const popover = `wallet-breakdown-${id}`;
+  useAnchoredPopover(popover, !booster);
   const credit = !!data && (!booster || data.promo_available_minor !== "0");
   const wallet = booster ? "/booster/wallet" : "/account/wallet";
   const close = (event: MouseEvent<HTMLElement>) => {

@@ -1,66 +1,53 @@
-/* Header bell and avatar menu (DESIGN §7.1, §6.2, §6.4). */
+/* Header bell, Messages and the account menu (DESIGN §7.1, §7.2, §6.4). */
 @layer features {
-  .header-bell,
-  .avatar-trigger {
-    position: relative;
-    display: inline-flex;
+  .header-account {
+    display: flex;
     align-items: center;
-    justify-content: center;
-    gap: var(--space-1);
-    min-inline-size: var(--control-h-md);
-    min-block-size: var(--control-h-md);
-    padding-inline: var(--space-2);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text-muted);
-    text-decoration: none;
-    transition: color var(--dur-fast) var(--ease-standard);
+    gap: 2px;
   }
-  .header-bell[aria-current="page"] {
-    color: var(--text);
+  .header-bell {
+    position: relative;
   }
-  @media (hover: hover) {
-    .header-bell:hover,
-    .avatar-trigger:hover {
-      background: var(--surface-3);
-      color: var(--text);
-    }
-  }
+  /* The count badge (§6.6): jade, 16 px in the header. */
   .header-bell-count {
     position: absolute;
     inset-block-start: 4px;
     inset-inline-end: 2px;
-    min-inline-size: 18px;
-    padding-inline: var(--space-1);
+    min-inline-size: 16px;
+    block-size: 16px;
+    padding-inline: 4px;
     border-radius: var(--radius-pill);
-    background: var(--text);
-    color: var(--canvas);
+    background: var(--action);
+    color: var(--on-action);
     font-size: var(--fs-micro);
     font-weight: 600;
-    line-height: 18px;
+    line-height: 16px;
     text-align: center;
     font-variant-numeric: tabular-nums;
   }
+  /* The staff avatar (§7.1): a 36 px disc. */
   .avatar-initial {
     display: inline-grid;
     place-items: center;
-    inline-size: 32px;
-    block-size: 32px;
+    inline-size: 36px;
+    block-size: 36px;
     border-radius: var(--radius-pill);
     background: var(--surface-3);
     color: var(--text);
+    font-size: var(--fs-small);
     font-weight: 600;
   }
   .avatar-trigger:has(+ :popover-open) {
+    background: var(--surface-2);
     color: var(--text);
   }
 
   .avatar-menu-popover {
-    position: fixed;
-    inset-block: calc(var(--header-h) - var(--space-1)) auto;
-    inset-inline: auto var(--wrap-margin);
+    position: absolute;
+    inset-block: var(--menu-top, calc(var(--header-h) - var(--space-1))) auto;
+    inset-inline: auto var(--menu-end, var(--wrap-margin));
     inline-size: min(280px, calc(100vw - 2 * var(--wrap-margin)));
+    /* It opens under the header, which is at the top of the page. */
     max-block-size: calc(100dvh - var(--header-h) - var(--space-4));
     margin: 0;
     padding: var(--space-2);
@@ -71,13 +58,16 @@
     color: var(--text);
     box-shadow: var(--shadow-float);
   }
+  /* The signed-in name, as the admin menu heads with it (owner: each menu
+     matches its board; no board draws the open menu). */
   .avatar-menu-name {
     margin: 0;
     padding: var(--space-2) var(--space-3) var(--space-3);
     border-block-end: 1px solid var(--line);
     margin-block-end: var(--space-2);
-    color: var(--text-muted);
+    color: var(--text);
     font-size: var(--fs-small);
+    font-weight: 600;
     overflow-wrap: anywhere;
   }
   .avatar-menu-item {

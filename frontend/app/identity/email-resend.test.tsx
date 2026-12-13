@@ -72,7 +72,7 @@ async function open(
   fireEvent.click(screen.getByRole("checkbox"));
   vi.useFakeTimers();
   await act(async () => {
-    submit("Send verification code");
+    submit("Continue with email");
     await vi.advanceTimersByTimeAsync(0);
   });
   return { bodies, fetcher, count: () => requests };
@@ -174,7 +174,7 @@ it.each(["admin", "booster"] as const)(
       screen.queryByRole("button", { name: /Resend code/ }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Send verification code" }),
+      screen.getByRole("button", { name: "Continue with email" }),
     ).toBeEnabled();
   },
 );
@@ -237,10 +237,10 @@ it("does not bypass the current cooldown by changing the email form", async () =
   const fixture = await open("customer");
   fireEvent.click(screen.getByRole("button", { name: "Change email address" }));
   expect(
-    screen.getByRole("button", { name: "Send verification code" }),
+    screen.getByRole("button", { name: "Continue with email" }),
   ).toBeDisabled();
   expect(screen.getByText("Request another code in 2:00.")).toBeVisible();
-  submit("Send verification code");
+  submit("Continue with email");
   expect(fixture.count()).toBe(1);
 });
 

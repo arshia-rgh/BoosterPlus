@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import Login from "../routes/login";
@@ -9,7 +15,7 @@ afterEach(() => {
 });
 
 it.each(["customer", "admin", "booster"])(
-  "puts %s consent above the primary and requires it for both methods (R-010)",
+  "puts %s consent above the primary in the boards' order and requires it for both methods",
   async (portal) => {
     const fetcher = vi.fn((url: string) =>
       Promise.resolve(
@@ -45,24 +51,33 @@ it.each(["customer", "admin", "booster"])(
       </MemoryRouter>,
     );
     const send = await screen.findByRole("button", {
-      name: "Send verification code",
+      name: "Continue with email",
     });
     const consent = screen.getByRole("checkbox", { name: /account terms/ });
     const email = screen.getByLabelText(
       portal === "customer" ? "Email address" : "Work email address",
     );
-    // Wordmark, h1, (staff label), email, terms, primary, then Google.
+    // The boards' order: customer (SignIn) Google, "or", email, terms,
+    // primary; staff (AdmLogin, ProLogin) email, terms, primary, Google.
+    const google = screen.getByRole("button", { name: "Continue with Google" });
+    expect(
+      portal === "customer"
+        ? google.compareDocumentPosition(email)
+        : send.compareDocumentPosition(google),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(email.compareDocumentPosition(consent)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
     expect(consent.compareDocumentPosition(send)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
-    expect(
-      send.compareDocumentPosition(
-        screen.getByRole("button", { name: "Continue with Google" }),
-      ),
-    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(send).toHaveAttribute("data-size", "lg");
+    if (portal !== "customer")
+      expect(
+        within(screen.getByRole("list", { name: "Sign-in steps" }))
+          .getAllByRole("listitem")
+          .map((item) => item.getAttribute("aria-current")),
+      ).toEqual(["step", null, null]);
     expect(screen.queryByText(/or use email/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/no password/i)).not.toBeInTheDocument();
     if (portal === "customer") {

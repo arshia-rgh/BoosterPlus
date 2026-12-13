@@ -55,16 +55,4 @@
       min-block-size: var(--control-h-lg);
     }
   }
-  /* Above the workspace bottom bar where the page has one. */
-  @media not (min-width: 768px) {
-    body:has(.workspace-nav) .mobile-action-bar {
-      inset-block-end: calc(var(--bottombar-h) + env(safe-area-inset-bottom));
-      padding-block-end: var(--space-2);
-    }
-    body:has(.workspace-nav):has(.mobile-action-bar) {
-      padding-block-end: calc(
-        var(--bottombar-h) + env(safe-area-inset-bottom) + var(--actionbar-h)
-      );
-    }
-  }
 }

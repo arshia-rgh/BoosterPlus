@@ -3,6 +3,7 @@ import { paymentIssueLabel } from "./labels";
 import { useI18n } from "../i18n/provider";
 import { ListSkeleton, StaffRefresh } from "../ui/list-rows";
 import { useViewNav } from "../admin/view-nav";
+import { SectionPicker } from "../ui/section-picker";
 import { EditorLock } from "../ui/editor-lock";
 import { RecordDraftBoundary } from "../ui/record-drafts";
 import { formatDate, localZone } from "../ui/format";
@@ -130,31 +131,53 @@ function FinanceWorkspace() {
   // One scrolling tab row with edge hints; the current view in sight.
   const viewNav = useRef<HTMLElement>(null);
   useViewNav(viewNav, view);
+  const sections = financeViews
+    .filter((item) => owner || !("owner" in item))
+    .map((item) => ({
+      to: viewLink(item.key),
+      label: financeViewLabel(item.key, t) ?? item.label,
+      current: view === item.key,
+    }));
   const financeSearch = new URLSearchParams({
     ...Object.fromEntries(params),
     view,
   }).toString();
   return (
     <>
+      {/* The lead sits above the tabs (AdmFinPayments board). */}
+      {view === "payments" && (
+        <p className="admin-intro">
+          {t("finance.reviewReceivedFundsPaymentExceptionsAndCheckout", {
+            defaultValue:
+              "Review received funds, payment exceptions and checkout policy. Order prices and crypto receipts remain separate.",
+          })}
+        </p>
+      )}
       <nav
         ref={viewNav}
-        className="admin-view-nav"
+        className="admin-view-nav finance-tabs"
         aria-label={t("finance.financeViews", {
           defaultValue: "Finance views",
         })}
       >
-        {financeViews
-          .filter((item) => owner || !("owner" in item))
-          .map((item) => (
-            <Link
-              key={item.key}
-              to={viewLink(item.key)}
-              aria-current={view === item.key ? "page" : undefined}
-            >
-              {financeViewLabel(item.key, t)}
-            </Link>
-          ))}
+        {sections.map((item) => (
+          <Link
+            key={item.to}
+            to={item.to}
+            aria-current={item.current ? "page" : undefined}
+          >
+            {item.label}
+          </Link>
+        ))}
       </nav>
+      {/* Below 1024 the tab row is one "Finance section" field (§6.5). */}
+      <SectionPicker
+        className="finance-pick"
+        label={t("finance.financeSection", {
+          defaultValue: "Finance section",
+        })}
+        items={sections}
+      />
       <div hidden={view !== "cases"}>
         <CaseQueue />
       </div>
@@ -162,12 +185,6 @@ function FinanceWorkspace() {
         <SellerPayoutQueue />
       </div>
       <div hidden={view !== "payments"}>
-        <p className="admin-intro">
-          {t("finance.reviewReceivedFundsPaymentExceptionsAndCheckout", {
-            defaultValue:
-              "Review received funds, payment exceptions and checkout policy. Order prices and crypto receipts remain separate.",
-          })}
-        </p>
         <section className="catalog-section">
           <h2>
             {t("finance.paymentQueue", { defaultValue: "Payment queue" })}

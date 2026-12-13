@@ -113,7 +113,7 @@
     .package-buy {
       position: sticky;
       inset-block-start: calc(
-        var(--header-h) + var(--gamebar-h) + var(--space-4)
+        var(--sticky-top) + var(--gamebar-h) + var(--space-4)
       );
       align-self: start;
     }
@@ -215,7 +215,7 @@
     margin: 0;
     font-size: var(--fs-h3);
     scroll-margin-block-start: calc(
-      var(--header-h) + var(--gamebar-h) + var(--space-4)
+      var(--sticky-top) + var(--gamebar-h) + var(--space-4)
     );
   }
   .package-delivery-section .configuration-layout {

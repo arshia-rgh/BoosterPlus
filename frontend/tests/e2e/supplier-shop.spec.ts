@@ -567,11 +567,14 @@ test("admin list and queue distinguish supplier orders from manual work", async 
     path: info.outputPath("admin-products.png"),
     fullPage: true,
   });
-  // Below 768 the admin modules sit in the Menu sheet (03 §2.5).
-  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  // Below 1024 the admin modules sit in the "Open navigation" sheet (DESIGN §7.3).
+  const menu = page.getByRole("button", {
+    name: "Open navigation",
+    exact: true,
+  });
   if (await menu.isVisible()) await menu.click();
   await page
-    .getByRole("navigation", { name: "Staff navigation" })
+    .getByRole("navigation", { name: "Admin navigation", exact: true })
     .getByRole("link", { name: "Shop deliveries" })
     .click();
   // From 768 the queue is a table; below 768 it is a list of rows whose

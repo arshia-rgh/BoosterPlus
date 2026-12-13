@@ -316,7 +316,8 @@
     "attempt": "Попытка {{id}}",
     "payment": "Платёж {{paymentId}}",
     "checked": "{{value}} · Проверено {{value1}}",
-    "orderReferenceRich": "Заказ <id/>"
+    "orderReferenceRich": "Заказ <id/>",
+    "financeSection": "Раздел финансов"
   },
   "afterCancellation": {
     "done": "Готово",

@@ -215,7 +215,11 @@
     "signingOut": "Signing out…",
     "googleSignInIsUnavailableRightNow": "Google sign-in is unavailable right now.",
     "enterYourWorkEmail": "Enter your work email.",
-    "enterYourEmailAddress": "Enter your email address."
+    "enterYourEmailAddress": "Enter your email address.",
+    "signInSteps": "Sign-in steps",
+    "stepEmail": "Email",
+    "stepCode": "Code",
+    "stepAuthenticator": "Authenticator"
   },
   "mfaSetup": {
     "scanThisCodeWithYourAuthenticatorApp": "Scan this code with your authenticator app, then enter its six-digit code.",

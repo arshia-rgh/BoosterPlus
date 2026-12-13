@@ -1,94 +1,292 @@
-/* Sign-in page (register R-010, amended by the owner on 4 December 2026).
-   Below 64rem: one card of about 400 px on the ground colour, centred and
-   top-aligned so an error line grows downward and never moves the primary.
-   From 64rem (a container query, so large text or zoom collapses it): the
-   wordmark stage on the sunken ground at the inline start, the card at the
-   inline end. Brand mark only, no game art. The wordmark is a steel plate
-   drawn by an SVG filter in sign-in-layout.tsx; sign-in-light.ts moves its
-   light and sets its tilt (owner, 5 December 2026). */
+/* Sign-in (canvas SignIn, AdmLogin and ProLogin boards; owner, 13 December
+   2026, card #556). Customers: six game pictures cross-fade behind the page
+   under a dark overlay, the steel plate on the stage at the inline start
+   (sign-in-layout.tsx draws it, sign-in-light.ts lights it) and the card at
+   the inline end from 1024; below that the plate sits above the card. The
+   card's top edge is pinned, never centred, so a step, an error line or the
+   Google button arriving grows it downward and nothing shifts (audit §5,
+   R-010). Staff: a centred column, no art. */
 @layer features {
   body:has(.sign-in-layout) {
     background: var(--canvas);
   }
-  .sign-in-layout {
-    container: sign-in / inline-size;
-    /* The bar above the page with its 1 px border: the storefront header
-       (customer and pro), or the admin top bar (min-height in admin.css). */
-    --sign-in-bar: calc(var(--header-h) + 1px);
+  .sign-in-layout[data-layout="scene"] {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    align-items: stretch;
+    min-block-size: 100svh;
+    overflow: clip;
   }
-  .admin-app .sign-in-layout {
-    --sign-in-bar: 78px;
+  .sign-in-art {
+    position: absolute;
+    inset: 0;
+    background: var(--surface-sunken);
   }
-  .sign-in-split {
-    display: grid;
-    justify-items: center;
-    /* Twice the margin: the page's own inline padding moved here (sign-in.css)
-       so the split can reach both viewport edges. */
-    padding: clamp(48px, 12vh, 120px) calc(2 * var(--wrap-margin))
-      var(--space-12);
+  .sign-in-art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(
+        70% 60% at 30% 50%,
+        transparent,
+        color-mix(in srgb, var(--green-1000) 55%, transparent)
+      ),
+      linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--green-1000) 72%, transparent) 0%,
+        color-mix(in srgb, var(--green-1000) 50%, transparent) 45%,
+        color-mix(in srgb, var(--green-1000) 86%, transparent) 72%,
+        color-mix(in srgb, var(--green-1000) 94%, transparent) 100%
+      );
   }
-  .sign-in-split .sign-in-panel {
-    inline-size: min(100%, 400px);
-    min-inline-size: 0;
-    padding: var(--space-6);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-panel);
-    background: var(--surface-1);
+  /* The overlay darkens toward the card in either direction. */
+  .sign-in-art:dir(rtl)::after {
+    transform: scaleX(-1);
   }
-  @media (min-width: 768px) {
-    .sign-in-split .sign-in-panel {
-      padding: var(--space-8);
+  .sign-in-frame {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    opacity: 0;
+    /* stylelint-disable-next-line playora/token-values -- the canvas's 42 s cycle (7 s a picture); no token is that long */
+    animation: sign-in-art 42s linear infinite;
+  }
+  .sign-in-picture:first-child .sign-in-frame {
+    opacity: 1;
+    animation-delay: -1s;
+  }
+  .sign-in-picture:nth-child(2) .sign-in-frame {
+    animation-delay: 6s;
+  }
+  .sign-in-picture:nth-child(3) .sign-in-frame {
+    animation-delay: 13s;
+  }
+  .sign-in-picture:nth-child(4) .sign-in-frame {
+    animation-delay: 20s;
+  }
+  .sign-in-picture:nth-child(5) .sign-in-frame {
+    animation-delay: 27s;
+  }
+  .sign-in-picture:nth-child(6) .sign-in-frame {
+    animation-delay: 34s;
+  }
+  .art-mlbb-gusion-night-owl .sign-in-frame {
+    object-position: 69% 6%;
+  }
+  .art-dota-moonlit-dolmen-landscape .sign-in-frame,
+  .art-wildrift-elemental-dragons-river .sign-in-frame {
+    object-position: 45% 60%;
+  }
+  .art-lol-summoners-rift-infernal-drake-pit .sign-in-frame {
+    object-position: 40% 48%;
+  }
+  .art-valorant-icebox .sign-in-frame {
+    object-position: 63% 55%;
+  }
+  .art-wow-midnight-eclipse-city .sign-in-frame {
+    object-position: 37% 45%;
+  }
+  /* The phone bands are cut around the subject. */
+  @media (max-aspect-ratio: 2/3) {
+    .sign-in-picture .sign-in-frame {
+      object-position: 50% 50%;
     }
   }
-  .sign-in-brand {
+  @keyframes sign-in-art {
+    0% {
+      opacity: 0;
+      transform: scale(1.04);
+    }
+    3% {
+      opacity: 1;
+    }
+    16.7% {
+      opacity: 1;
+    }
+    20.7% {
+      opacity: 0;
+      transform: scale(1.1);
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  .sign-in-art[data-paused] .sign-in-frame {
+    animation-play-state: paused;
+  }
+  /* Still: the OS setting, the account's Reduce motion and "Animated
+     scenes: Off" show the first picture only. */
+  :where(.sign-in-art[data-still]) .sign-in-frame {
+    animation: none;
+  }
+  :where(.sign-in-art[data-still]) .sign-in-picture:not(:first-child) {
     display: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sign-in-frame {
+      animation: none;
+    }
+    .sign-in-picture:not(:first-child) {
+      display: none;
+    }
+    .sign-in-pause {
+      visibility: hidden;
+    }
+  }
+  :where(html[data-motion="reduce"]) .sign-in-frame {
+    animation: none;
+  }
+  :where(html[data-motion="reduce"]) .sign-in-picture:not(:first-child) {
+    display: none;
+  }
+  /* Hidden but holding its place: the page paints with data-motion="reduce"
+     until hydration, and Pause arriving then would move the language. */
+  :where(html[data-motion="reduce"]) .sign-in-pause,
+  .sign-in-pause[data-still] {
+    visibility: hidden;
+  }
+
+  .sign-in-brand {
+    position: relative;
+    display: flex;
+    flex: 1 1 100%;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 0;
+    padding: 40px var(--space-6) var(--space-2);
     /* A tap or a sideways drag aims the light; a vertical drag scrolls. */
     touch-action: pan-y;
   }
+  .sign-in-brand-frame {
+    inline-size: min(560px, 92%);
+  }
   .sign-in-brand-logo {
     display: block;
-    /* Large enough for the plate's 2.2-unit chamfer to read as an edge. */
-    inline-size: clamp(320px, 36vw, 560px);
+    inline-size: 100%;
     block-size: auto;
     aspect-ratio: 551 / 104;
     overflow: visible;
     direction: ltr;
   }
-  @container sign-in (min-width: 64rem) {
-    .sign-in-split {
-      grid-template-columns: 1fr 1fr;
-      padding: 0;
-      min-block-size: calc(100svh - var(--sign-in-bar));
+  .sign-in-form {
+    position: relative;
+    display: flex;
+    flex: 1 1 100%;
+    align-items: flex-start;
+    justify-content: center;
+    /* Room under the card for Pause and the language: their measured
+       height (sign-in-layout.tsx) and the stage's foot, plus a gap. Before
+       it is measured, their height at the reader's text size (px controls
+       plus rem text; wrapped onto two rows at 390). */
+    padding: var(--space-4);
+    padding-block-end: calc(
+      var(--sign-in-controls-h, calc(29px + 4.375rem)) + var(--space-6) +
+        var(--space-4)
+    );
+  }
+  .sign-in-form .sign-in-panel {
+    inline-size: 100%;
+    max-inline-size: 440px;
+    min-inline-size: 0;
+    padding: var(--space-6);
+    border-radius: var(--radius-lg);
+    /* The card surface, also behind the "or" label (sign-in.css). */
+    --sign-in-card: color-mix(in srgb, var(--surface-2) 92%, transparent);
+    background: var(--sign-in-card);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .sign-in-controls {
+    position: absolute;
+    inset-block-end: var(--space-6);
+    inset-inline: var(--space-6);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .sign-in-pause {
+    position: relative;
+    border-radius: var(--radius-pill);
+  }
+  /* Looks 38 px tall; taps land on 44 px (owner, 13 December 2026). */
+  .sign-in-pause::after {
+    position: absolute;
+    inset-block: min(0px, calc((100% - 44px) / 2));
+    inset-inline: 0;
+    content: "";
+  }
+  /* At the end whether or not Pause shows. */
+  .sign-in-controls .sign-in-language {
+    margin-inline-start: auto;
+  }
+  @media (min-width: 768px) {
+    .sign-in-brand {
+      flex: 1 1 560px;
+      padding: var(--space-12);
     }
-    .sign-in-split .sign-in-panel {
-      grid-column: 2;
-      grid-row: 1;
-      justify-self: center;
-      align-self: start;
-      margin-block: clamp(48px, 12vh, 120px) var(--space-12);
+    .sign-in-form {
+      flex: 0 1 560px;
+      padding: var(--space-12) var(--space-16);
+      padding-block-end: calc(
+        var(--sign-in-controls-h, calc(4px + 2.875rem)) + var(--space-6) +
+          var(--space-4)
+      );
+    }
+    .sign-in-form .sign-in-panel {
+      padding: 36px;
+    }
+  }
+  /* Side by side on one full-height row: the stage keeps the plate in the
+     middle of the screen, and the card starts where a typical card would
+     sit centred on the canvas board. */
+  @media (min-width: 1024px) {
+    .sign-in-layout[data-layout="scene"] {
+      flex-wrap: nowrap;
     }
     .sign-in-brand {
-      display: block;
-      grid-column: 1;
-      grid-row: 1;
-      align-self: stretch;
-      justify-self: stretch;
-      background: var(--surface-sunken);
-      border-inline-end: 1px solid var(--line);
+      flex: 1 1 0;
+    }
+    .sign-in-form {
+      flex: 0 0 560px;
+      padding-block-start: max(var(--space-12), 50svh - 300px);
     }
   }
-  .sign-in-brand-frame {
-    position: sticky;
-    inset-block-start: var(--sign-in-bar);
-    block-size: calc(100svh - var(--sign-in-bar));
-    display: grid;
-    place-items: center;
-    padding-inline: var(--space-8);
+
+  /* Staff: the logo and pill above a 480 px card. */
+  .sign-in-layout[data-layout="column"] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+    min-block-size: 100svh;
+    padding: 72px var(--space-6) var(--space-12);
   }
-  /* The admin top bar scrolls away instead of sticking, so the frame sticks
-     at 0 once it has gone. */
-  .admin-app .sign-in-brand-frame {
-    inset-block-start: 0;
+  .sign-in-layout[data-layout="column"] .sign-in-panel {
+    inline-size: 100%;
+    max-inline-size: 480px;
+    min-inline-size: 0;
+    padding: var(--space-8);
+    border-radius: var(--radius-lg);
+    --sign-in-card: var(--surface-1);
+    background: var(--sign-in-card);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .sign-in-mark {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+  }
+  .sign-in-mark .brand-logo {
+    inline-size: auto;
+    block-size: 24px;
   }
 
   /* During the session check the stage is empty, at every motion setting,
@@ -198,9 +396,6 @@
     }
     .sign-in-brand-logo .brand-metal {
       filter: none;
-    }
-    .sign-in-brand {
-      border-inline-end-color: CanvasText;
     }
   }
 }

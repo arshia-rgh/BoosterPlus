@@ -311,7 +311,8 @@
     "attempt": "Percobaan {{id}}",
     "payment": "Pembayaran {{paymentId}}",
     "checked": "{{value}} · Diperiksa {{value1}}",
-    "orderReferenceRich": "Pesanan <id/>"
+    "orderReferenceRich": "Pesanan <id/>",
+    "financeSection": "Bagian keuangan"
   },
   "afterCancellation": {
     "done": "Selesai",

@@ -333,12 +333,12 @@
     .experience .guided-configuration .selection-summary-live {
       position: sticky;
       inset-block-start: calc(
-        var(--header-h) + var(--gamebar-h) + var(--space-4)
+        var(--sticky-top) + var(--gamebar-h) + var(--space-4)
       );
       /* Never taller than the screen below the chrome, so Continue stays
          reachable; a long list of choices scrolls inside the card. */
       max-block-size: calc(
-        100svh - var(--header-h) - var(--gamebar-h) - 2 * var(--space-4)
+        100svh - var(--sticky-top) - var(--gamebar-h) - 2 * var(--space-4)
       );
     }
     .selection-bar {

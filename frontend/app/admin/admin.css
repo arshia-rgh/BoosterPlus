@@ -144,7 +144,8 @@
   .admin-app {
     --accent: var(--action-hover);
     --muted: var(--text-muted);
-    background: var(--surface-1);
+    /* The staff frame is on the page ground, as Pro (invariant 21, #558). */
+    background: var(--canvas);
     color: var(--text);
   }
   .admin-app .page {

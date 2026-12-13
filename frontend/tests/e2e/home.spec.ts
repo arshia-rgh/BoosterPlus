@@ -852,7 +852,9 @@ test("public evidence states and the three static reviews stay clear", async ({
 
 // The footer horizon picture went with the redesign (R21 footer). What it
 // guarded stays: with every picture failing, the footer's links work by
-// keyboard, folded into disclosures on phones (DESIGN §7.3).
+// keyboard. Card #558: the four columns are always open, each a navigation
+// named by its heading, with Help in the same place on every page (DESIGN
+// §7.3, WCAG 3.2.6); the phone disclosures are gone.
 test("homepage footer navigation stays usable when pictures fail", async ({
   page,
 }) => {
@@ -870,11 +872,21 @@ test("homepage footer navigation stays usable when pictures fail", async ({
   const footer = page.getByRole("contentinfo");
   await footer.scrollIntoViewIfNeeded();
   await expect.poll(() => failed).toBe(true);
-  const help = footer.getByRole("navigation", { name: "Help and policies" });
-  const toggle = help.getByRole("button", { name: "Help" });
-  await toggle.focus();
-  await page.keyboard.press("Enter");
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  for (const name of ["Games", "Buy and sell", "Help", "Policies"]) {
+    const column = footer.getByRole("navigation", { name, exact: true });
+    await expect(column).toBeVisible();
+    await expect(column.getByRole("heading", { level: 2 })).toHaveText(name);
+  }
+  await expect(
+    footer.getByRole("button", { name: "Help", exact: true }),
+  ).toHaveCount(0);
+  const help = footer.getByRole("navigation", { name: "Help", exact: true });
+  await expect(
+    help.getByRole("link", { name: "Contact", exact: true }),
+  ).toHaveAttribute("href", "/contact");
+  await expect(
+    help.getByRole("link", { name: "Messages", exact: true }),
+  ).toHaveAttribute("href", "/support");
   const link = help.getByRole("link", { name: "How PLAYORA works" });
   await expect(link).toBeVisible();
   await link.focus();

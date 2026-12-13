@@ -320,7 +320,8 @@
     "attempt": "المحاولة {{id}}",
     "payment": "الدفعة {{paymentId}}",
     "checked": "{{value}} · تم الفحص {{value1}}",
-    "orderReferenceRich": "الطلب <id/>"
+    "orderReferenceRich": "الطلب <id/>",
+    "financeSection": "قسم المالية"
   },
   "afterCancellation": {
     "done": "تم",

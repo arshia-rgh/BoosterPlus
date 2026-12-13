@@ -311,7 +311,8 @@
     "attempt": "試行{{id}}",
     "payment": "支払い{{paymentId}}",
     "checked": "{{value}} · 確認日時 {{value1}}",
-    "orderReferenceRich": "注文<id/>"
+    "orderReferenceRich": "注文<id/>",
+    "financeSection": "財務のセクション"
   },
   "afterCancellation": {
     "done": "完了",

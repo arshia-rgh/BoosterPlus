@@ -128,7 +128,7 @@
     "visitThePLAYORAWebsite": "访问 PLAYORA 网站 ↗",
     "checkTheHighlightedFields": "请检查标出的字段。",
     "waitBeforeTryingAgain": "请稍后重试",
-    "continueWithEmail": "使用邮箱继续",
+    "continueWithEmail": "使用电子邮箱继续",
     "verifyYourEmailAgain": "重新验证您的邮箱",
     "changeEmail": "更改邮箱",
     "requestAccountRecovery": "申请恢复账户",
@@ -215,7 +215,11 @@
     "signingOut": "正在退出登录…",
     "googleSignInIsUnavailableRightNow": "目前无法使用 Google 登录。",
     "enterYourWorkEmail": "请输入工作邮箱。",
-    "enterYourEmailAddress": "请输入邮箱地址。"
+    "enterYourEmailAddress": "请输入邮箱地址。",
+    "signInSteps": "登录步骤",
+    "stepEmail": "电子邮箱",
+    "stepCode": "验证码",
+    "stepAuthenticator": "身份验证器"
   },
   "mfaSetup": {
     "scanThisCodeWithYourAuthenticatorApp": "使用身份验证器应用扫描此二维码，然后输入其六位数代码。",

@@ -287,7 +287,8 @@ for (const width of [760, 1051, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await isolate(page);
     await page.goto(`${origin}/admin.html`);
-    await expect(page.locator(".admin-sidebar")).toBeAttached();
+    // The real staff shell: its side menu (shown from 1024) is in the page.
+    await expect(page.locator("aside.staff-aside")).toBeAttached();
     await pickRank(page, "current", "Epic");
     await pickRank(page, "goal", "Mythical Immortal");
     await expect(climb(page)).toHaveText([

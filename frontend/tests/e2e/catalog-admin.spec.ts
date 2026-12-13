@@ -35,28 +35,22 @@ async function condition(
 }
 
 /**
- * R-082: the staff sidebar groups its modules (Work, People, Money, Catalog &
- * shop, Content, System), and a group other than the current page's starts
- * collapsed. Below 768 the sidebar is a sheet behind Menu.
+ * The staff menu groups its modules (Work, People, Money, Catalog & shop,
+ * Content, System), every group always open (DESIGN §7.3). Below 1024 the
+ * menu is a sheet behind "Open navigation".
  */
 async function catalogModule(page: Page, project: string, name: string) {
-  // Below 768 the staff navigation sits behind "Menu" (DESIGN §6.4).
-  if (project === "mobile" && (page.viewportSize()?.width ?? 1280) < 768)
-    await page.getByRole("button", { name: "Menu", exact: true }).click();
+  if (project === "mobile" && (page.viewportSize()?.width ?? 1280) < 1024)
+    await page
+      .getByRole("button", { name: "Open navigation", exact: true })
+      .click();
   const navigation = page.getByRole("navigation", {
-    name: "Staff navigation",
-  });
-  const group = navigation.getByRole("button", {
-    name: "Catalog & shop",
+    name: "Admin navigation",
     exact: true,
   });
-  // R-082: groups collapse in the full sidebar; the 768–1279 rail lists the
-  // module links directly, with no group buttons.
-  if (
-    (await group.count()) > 0 &&
-    (await group.getAttribute("aria-expanded")) !== "true"
-  )
-    await group.click();
+  await expect(
+    navigation.getByText("Catalog & shop", { exact: true }),
+  ).toBeVisible();
   await navigation.getByRole("link", { name, exact: true }).click();
 }
 

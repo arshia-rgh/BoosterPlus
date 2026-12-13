@@ -71,27 +71,54 @@ async function started(child, frontendPort, host) {
 async function healthySignInScene(page) {
   await expect(page.locator(".site-footer")).toHaveCount(0);
   await expect(page.locator(".site-ambient")).toHaveCount(0);
-  // Direction C (DESIGN §7.1, R-010 as amended 4 December 2026): the card
-  // on the ground colour, beside the wordmark stage from 1024 px; no game
-  // art on any portal or viewport; no gate, backdrop, rain or lightning.
+  // DESIGN §7.4 (card #558): the customer card stands on the six game
+  // pictures under the steel logo stage; admin and Pro are a plain column
+  // with the logo and portal pill, no art. No gate, backdrop, rain or
+  // lightning on any portal.
   const scene = page.locator(".sign-in-layout");
-  await expect(scene).toHaveAttribute("data-layout", "split");
+  const portal = await scene.getAttribute("data-portal");
   await expect(scene.locator(".sign-in-gate")).toHaveCount(0);
-  assert.deepEqual(
-    await scene
+  await expect(page.locator(".sign-in-split")).toHaveCount(0);
+  const artwork = (root) =>
+    root
       .locator("img")
       .evaluateAll((images) =>
         images
-          .map((image) => new URL(image.src).pathname)
+          .map((image) => new URL(image.currentSrc || image.src).pathname)
           .filter((path) => !path.startsWith("/brand/")),
-      ),
-    [],
-    "The sign-in scene shows brand marks only, never artwork",
-  );
-  const mark = scene.locator(".sign-in-mark");
-  if ((page.viewportSize()?.width ?? 0) >= 1024)
-    await expect(mark).toBeHidden();
-  else await expect(mark).toBeVisible();
+      );
+  if (portal === "customer") {
+    await expect(scene).toHaveAttribute("data-layout", "scene");
+    const art = scene.locator(".sign-in-art");
+    await expect(art).toHaveAttribute("aria-hidden", "true");
+    await expect(art.locator("img.sign-in-frame")).toHaveCount(6);
+    await expect(scene.locator(".sign-in-brand")).toBeVisible();
+    await expect(scene.locator(".sign-in-brand")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    await expect(scene.locator(".sign-in-mark")).toHaveCount(0);
+    // Artwork only on the decorative stage, never inside the card.
+    assert.deepEqual(
+      await artwork(scene.locator(".sign-in-panel")),
+      [],
+      "The sign-in card shows brand marks only, never artwork",
+    );
+  } else {
+    await expect(scene).toHaveAttribute("data-layout", "column");
+    await expect(scene.locator(".sign-in-art, .sign-in-brand")).toHaveCount(0);
+    assert.deepEqual(
+      await artwork(scene),
+      [],
+      "Staff sign-in shows brand marks only, never artwork",
+    );
+    const mark = scene.locator("p.sign-in-mark");
+    await expect(mark).toBeVisible();
+    await expect(mark.locator(".brand-logo")).toBeVisible();
+    await expect(mark.locator(".staff-pill")).toHaveText(
+      portal === "admin" ? "Admin" : "Pro",
+    );
+  }
   const outer = await scene.boundingBox();
   const panel = await scene.locator(".sign-in-panel").boundingBox();
   assert.ok(outer && panel);
@@ -126,7 +153,6 @@ async function healthySignInScene(page) {
   assert.ok(
     modalBounds.x >= 0 && modalBounds.x + modalBounds.width <= viewport.width,
   );
-  const portal = await page.locator("body").getAttribute("data-portal");
   await page.screenshot({
     path: `${evidenceDirectory}/${viewport.width}-${portal}-recovery.png`,
     fullPage: true,
@@ -435,7 +461,7 @@ test(
             "/brand/google-signin.png",
           );
           await page
-            .getByRole("button", { name: "Send verification code" })
+            .getByRole("button", { name: "Continue with email" })
             .click();
           await expect(
             page.getByLabel("Email address", { exact: true }),
@@ -479,7 +505,7 @@ test(
               "/brand/google-signin.png",
             );
             await page
-              .getByRole("button", { name: "Send verification code" })
+              .getByRole("button", { name: "Continue with email" })
               .click();
             await expect(page.getByLabel("Work email address")).toBeFocused();
             await expect(page.getByLabel("Work email address")).toHaveAttribute(
@@ -725,31 +751,39 @@ test(
             await page.waitForLoadState("networkidle");
           }
           await page.waitForLoadState("networkidle");
-          await page
-            .getByRole("link", { name: "Terms & policies", exact: true })
-            .click();
-          await expect(page).toHaveURL(origins.customer + "/terms");
+          // Staff shells have no footer since card #558 (DESIGN §7.1): return
+          // to the public terms on the customer host, whose footer's Policies
+          // column links to them.
+          await page.goto(origins.customer + "/terms");
           await expect(
             page.getByText("Synthetic portal browser qualification terms.", {
               exact: true,
             }),
           ).toBeVisible();
+          await expect(
+            page
+              .getByRole("contentinfo")
+              .getByRole("navigation", { name: "Policies", exact: true })
+              .getByRole("link", { name: "Terms and policies", exact: true }),
+          ).toHaveAttribute("href", "/terms");
           const customerEcho = await page.evaluate(async () =>
             (await fetch("/api/v1/fixture/echo")).json(),
           );
           assert.equal(customerEcho.portal, "customer");
           assert.equal(customerEcho.cookie, "bp-session=verified-customer");
           // Signed in, the storefront header carries the wallet chip and
-          // (at 1024+) the avatar menu, or the Menu sheet below 1024.
+          // (at 1024+) the "Your account" menu, or the "Open menu" sheet
+          // below 1024 (DESIGN §7.2).
           const wide = (page.viewportSize()?.width ?? 0) >= 1024;
           await page
+            .getByRole("banner")
             .getByRole("button", {
-              name: wide ? "Account menu" : "Menu",
+              name: wide ? "Your account" : "Open menu",
               exact: true,
             })
             .click();
           if (wide) {
-            const menu = page.getByRole("menu");
+            const menu = page.getByRole("menu", { name: "Account menu" });
             await expect(
               menu.getByRole("menuitem", { name: "Orders", exact: true }),
             ).toHaveAttribute("href", "/orders");
@@ -760,7 +794,7 @@ test(
             await expect(
               page
                 .getByRole("dialog", { name: "Menu" })
-                .getByRole("link", { name: "Your account", exact: true }),
+                .getByRole("link", { name: "Synthetic customer", exact: true }),
             ).toHaveAttribute("href", "/account");
           }
           await page.keyboard.press("Escape");

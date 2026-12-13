@@ -19,6 +19,8 @@
     appearance: none;
     min-block-size: var(--control-h-md);
     min-inline-size: var(--control-h-md);
+    /* 44 px in every portal: no legacy form padding (.experience select). */
+    padding-block: 0;
     padding-inline: var(--space-2);
     padding-inline-end: 1.75rem;
     border: 1px solid var(--line-control);
@@ -26,6 +28,8 @@
     background: var(--surface-2);
     color: var(--text);
     font: inherit;
+    /* Inputs stay 16 px (DESIGN §2.3), even inside a smaller label. */
+    font-size: var(--fs-body);
   }
   .language-select-control::after {
     content: "";
@@ -321,6 +325,12 @@
   }
 }
 @layer primitives {
+  /* Again above the legacy `.button` (styles.css), which a <Button> also
+     carries: otherwise the hidden busy label takes up width (#558). Sign-in
+     only for now (admin: shell.css); other pages move with their own card. */
+  :where(.sign-in-layout) .ui-button {
+    display: inline-grid;
+  }
   :is(.btn, .ui-button, .button) {
     --btn-bg: transparent;
     --btn-fg: var(--text);
@@ -454,4 +464,45 @@
     border-color: var(--danger);
   }
   /* stylelint-enable playora/selector-element-outside-base, selector-max-specificity */
+}
+
+/* Square icon buttons and standalone links, for every portal (§6.2). */
+@layer patterns {
+  .icon-btn {
+    inline-size: var(--control-h-md);
+    padding: 0;
+  }
+  /* Standalone links: no underline at rest, drawn on hover (§6.2). */
+  .standalone-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--control-h-md);
+    color: var(--action);
+    font-weight: 500;
+    text-decoration: none;
+    background: linear-gradient(currentColor, currentColor) 0
+      calc(100% - 10px) / 0 1px no-repeat;
+    transition: background-size var(--dur-fast) var(--ease-standard);
+  }
+  @media (hover: hover) {
+    .standalone-link:hover {
+      background-size: 100% 1px;
+    }
+  }
+  .icon-button {
+    display: inline-grid;
+    place-items: center;
+    inline-size: var(--control-h-md);
+    block-size: var(--control-h-md);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text);
+  }
+  @media (hover: hover) {
+    .icon-button:hover {
+      background: var(--surface-3);
+    }
+  }
 }

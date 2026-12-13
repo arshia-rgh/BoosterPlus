@@ -129,9 +129,12 @@
     --status-working: var(--text-subtle);
     --print-ink: #000;
     --print-paper: #fff;
-    /* Third-party surfaces that must stay white: Google's sign-in button
-       (brand rules) and the quiet zone around scannable QR codes. */
-    --google-surface: #fff;
+    /* Google's dark sign-in button (its brand rules, DESIGN §6.10) and the
+       white quiet zone around scannable QR codes. */
+    --google-surface: #131314;
+    --google-surface-hover: #1f1f20;
+    --google-line: #8e918f;
+    --google-text: #e3e3e3;
     --qr-quiet-zone: #fff;
     --mask-solid: #000;
     /* Text selection: visible on every surface of the ladder (text on it
@@ -179,9 +182,10 @@
     --space-section: clamp(64px, 8vw, 120px);
     --space-stack: 32px;
     --card-pad: 24px;
-    /* Page gutters (R-003): 16 / 24 / 32 / 64 at 390 / 768 / 1024 / 1440. */
+    /* Page gutters (DESIGN §4.3): 16 px, 32 px from 768; content at most
+       1248 px, so the 1312 px .wrap leaves 64 px edges at 1440. */
     --wrap-margin: 16px;
-    --wrap-max: 1312px;
+    --wrap-max: 1248px;
 
     /* Shape (R-003): controls 8, cards 12, panels and dialogs 16; a nested
        radius is the outer radius minus the padding, never below 4. Pictures
@@ -225,7 +229,11 @@
     --icon-md: 20px;
     --icon-lg: 24px;
     --status-dot: 8px;
-    --header-h: 56px;
+    /* The storefront header (§7.2). It scrolls with the page, so nothing
+       pinned sits above content: sticky offsets, scroll padding and margins
+       read --sticky-top, not --header-h. */
+    --header-h: 72px;
+    --sticky-top: 0px;
     --gamebar-h: 0px;
     --actionbar-h: 0px;
     --rail-w: 240px;
@@ -253,18 +261,7 @@
   @media (min-width: 768px) {
     :root {
       --fs-display: 4.5rem;
-      --header-h: 64px;
-      --wrap-margin: 24px;
-    }
-  }
-  @media (min-width: 1024px) {
-    :root {
       --wrap-margin: 32px;
-    }
-  }
-  @media (min-width: 1280px) {
-    :root {
-      --wrap-margin: 64px;
     }
   }
 

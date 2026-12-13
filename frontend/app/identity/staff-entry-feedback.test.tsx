@@ -45,7 +45,7 @@ it.each(["admin", "booster"] as const)(
     const input = await screen.findByLabelText("Work email address");
     fireEvent.change(input, { target: { value: "uninvited@example.test" } });
     const button = screen.getByRole("button", {
-      name: "Send verification code",
+      name: "Continue with email",
     });
     const form = button.closest("form");
     if (!form) throw new Error("Missing staff entry form");

@@ -64,7 +64,7 @@ it("keeps role identity visible and blocks both methods during a server cooldown
     target: { value: "staff@example.test" },
   });
   fireEvent.click(screen.getByRole("checkbox", { name: /account terms/ }));
-  submit("Send verification code");
+  submit("Continue with email");
   await screen.findByText(/Too many attempts/);
   const buttons = screen.getAllByRole("button", {
     name: "Wait before trying again",
@@ -137,7 +137,7 @@ it("moves focus from email verification into the staff authenticator step", asyn
     target: { value: "staff@example.test" },
   });
   fireEvent.click(screen.getByRole("checkbox", { name: /account terms/ }));
-  submit("Send verification code");
+  submit("Continue with email");
   const code = await screen.findByLabelText("Email verification code");
   await waitFor(() => expect(code).toHaveFocus());
   fireEvent.change(code, { target: { value: "123456" } });
@@ -181,7 +181,7 @@ it("blocks Google while email issuance is still in flight", async () => {
     target: { value: "staff@example.test" },
   });
   fireEvent.click(screen.getByRole("checkbox", { name: /account terms/ }));
-  submit("Send verification code");
+  submit("Continue with email");
   await waitFor(() =>
     expect(
       screen.getByRole("button", { name: "Continue with Google" }),

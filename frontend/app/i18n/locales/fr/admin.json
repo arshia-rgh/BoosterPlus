@@ -128,7 +128,9 @@
     "sellerRequests_many": "{{countLabel}} demandes de vendeurs en attente",
     "moduleCount_many": "{{countLabel}} modules",
     "editingNeedsALargerScreen": "La modification nécessite un écran plus grand.",
-    "openThisPageOnAComputer": "Ouvrez cette page sur un ordinateur pour la modifier."
+    "openThisPageOnAComputer": "Ouvrez cette page sur un ordinateur pour la modifier.",
+    "adminNavigation": "Navigation d’administration",
+    "activityUnread": "{{name}}, {{countLabel}} non lues"
   },
   "staffInvitation": {
     "createStaffAccess": "Créer un accès au personnel",

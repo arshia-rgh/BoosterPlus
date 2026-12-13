@@ -26,20 +26,28 @@
     "policies": "Kebijakan",
     "dataPrivacy": "Data dan privasi Anda",
     "sellAccount": "Jual akun Anda",
-    "payments": "Pembayaran",
     "opensNewTab": "(terbuka di tab baru)",
     "footerDescription": "Boosting, akun, dan top up dalam game.",
-    "operator": "Dikelola oleh tim PLAYORA.",
     "gameServices": "Layanan {{game}}",
     "chooseServiceGame": "{{service}} untuk game apa?",
-    "emailContact": "Kirim email ke {{email}}",
     "services": {
       "boost": "Boosting",
       "shop": "Toko",
       "accounts": "Akun",
       "news": "Berita"
     },
-    "footerGameMarks": "Nama dan merek game adalah milik pemiliknya masing-masing. PLAYORA tidak berafiliasi dengan penerbit game dan tidak didukung oleh mereka."
+    "footerGameMarks": "Nama dan merek game adalah milik pemiliknya masing-masing. PLAYORA tidak berafiliasi dengan penerbit game dan tidak didukung oleh mereka.",
+    "buySell": "Beli dan jual",
+    "contact": "Kontak",
+    "footerTagline": "Boost, item dalam game, dan akun untuk pemain kompetitif.",
+    "footerSupport": "Dukungan menjawab 24/7.",
+    "footerAbout": "{{tagline}} {{support}}",
+    "newsGuides": "Berita & panduan",
+    "openMenu": "Buka menu",
+    "reviews": "Ulasan",
+    "sellAnAccount": "Jual akun",
+    "socialChannel": "PLAYORA di {{channel}} (terbuka di tab baru)",
+    "termsAndPolicies": "Ketentuan dan kebijakan"
   },
   "consentCheckbox": {
     "thisBoxIsTheCompleteAgreement": "Kotak ini berisi seluruh perjanjian.",
@@ -287,5 +295,15 @@
   "editorLock": {
     "title": "Pengeditan memerlukan layar yang lebih besar.",
     "body": "Buka halaman ini di komputer untuk membuat perubahan."
+  },
+  "staffShell": {
+    "openNavigation": "Buka navigasi",
+    "closeNavigation": "Tutup navigasi",
+    "admin": "Admin",
+    "pro": "Pro"
+  },
+  "signIn": {
+    "pauseBackground": "Jeda gerakan latar",
+    "playBackground": "Putar gerakan latar"
   }
 }

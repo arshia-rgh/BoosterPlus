@@ -187,8 +187,8 @@
     }
     .story-stage {
       position: sticky;
-      inset-block-start: calc(var(--header-h) + 24px);
-      block-size: min(680px, calc(100svh - var(--header-h) - 48px));
+      inset-block-start: calc(var(--sticky-top) + 24px);
+      block-size: min(680px, calc(100svh - var(--sticky-top) - 48px));
       margin-block-start: var(--space-section);
     }
     /* Chapters are a scroll distance for the scene, 60svh (DESIGN §12, spec
@@ -203,7 +203,7 @@
     /* The chapter indicator rides with the reading column. */
     .story-progress {
       position: sticky;
-      inset-block-start: var(--header-h);
+      inset-block-start: var(--sticky-top);
       z-index: var(--z-raised);
       display: block;
       margin-block-start: var(--space-4);

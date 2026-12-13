@@ -125,7 +125,9 @@
     "accountMenu": "Menu akun, {{name}}",
     "verifiedRole": "{{role}} · MFA terverifikasi",
     "editingNeedsALargerScreen": "Pengeditan memerlukan layar yang lebih besar.",
-    "openThisPageOnAComputer": "Buka halaman ini di komputer untuk membuat perubahan."
+    "openThisPageOnAComputer": "Buka halaman ini di komputer untuk membuat perubahan.",
+    "adminNavigation": "Navigasi admin",
+    "activityUnread": "{{name}}, {{countLabel}} belum dibaca"
   },
   "staffInvitation": {
     "createStaffAccess": "Buat akses staf",

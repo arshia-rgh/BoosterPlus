@@ -138,14 +138,14 @@ for (const width of [1280, 1440])
     expect(layout.table).toBeLessThanOrEqual(1);
     expect(layout.cellInside).toBe(true);
     expect(layout.lines).toBeGreaterThan(1);
-    // The header row stays under the page header while the rows scroll:
-    // it is sticky at the page header's height, and nothing between it and
-    // the page is a scroll container that would trap it.
+    // The header row stays at the top of the window while the rows scroll
+    // (the page header scrolls away, #558): it is sticky at --sticky-top, and
+    // nothing between it and the page is a scroll container that would trap it.
     const header = table.locator("thead th").first();
     await expect(header).toHaveCSS("position", "sticky");
     const sticky = await header.evaluate((head) => {
       const probe = document.createElement("div");
-      probe.style.blockSize = "var(--header-h)";
+      probe.style.blockSize = "var(--sticky-top)";
       document.body.append(probe);
       const expected = probe.getBoundingClientRect().height;
       probe.remove();
@@ -168,7 +168,8 @@ for (const width of [1280, 1440])
         trapped,
       };
     });
-    expect(sticky.expected).toBeGreaterThan(0);
+    // Nothing is pinned above the page (#558), so the head sticks at 0.
+    expect(sticky.expected).toBe(0);
     expect(Math.abs(sticky.top - sticky.expected)).toBeLessThanOrEqual(1);
     expect(sticky.trapped).toEqual([]);
   });

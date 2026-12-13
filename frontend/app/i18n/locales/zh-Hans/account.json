@@ -79,6 +79,7 @@
     "Profile": "个人资料",
     "Sessions": "会话",
     "Recoverycodes": "恢复代码",
+    "Preferences": "偏好设置",
     "Boosterworkspace": "代练工作区",
     "Administration": "管理",
     "Home": "首页",
@@ -87,7 +88,16 @@
     "Notifications": "通知",
     "waitingCount": "{{label}}，等待您处理：{{countLabel}}",
     "unreadCount": "{{label}}，未读 {{countLabel}}",
-    "notificationsUnread": "通知，未读 {{countLabel}}"
+    "accountActivity": "账户动态",
+    "activityUnread": "{{name}}，{{countLabel}} 条未读",
+    "accountSection": "账户栏目",
+    "more": "更多",
+    "accountGroup": "账户",
+    "proNavigation": "Pro 导航",
+    "Today": "今天",
+    "Assignedwork": "分配的工作",
+    "Activity": "动态",
+    "Yourdataprivacy": "您的数据与隐私"
   },
   "returnPath": {
     "returnToYourTask": "返回您的任务",

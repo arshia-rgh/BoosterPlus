@@ -46,7 +46,7 @@
     font-synthesis: style;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
-    scroll-padding-top: calc(var(--header-h) + var(--gamebar-h) + 8px);
+    scroll-padding-top: calc(var(--sticky-top) + var(--gamebar-h) + 8px);
     scroll-padding-bottom: var(--actionbar-h);
     interpolate-size: allow-keywords;
   }
@@ -355,5 +355,23 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+}
+
+/* Icon sizes (DESIGN §6.10), for every portal. */
+@layer patterns {
+  .icon {
+    flex: none;
+    inline-size: var(--icon-md);
+    block-size: var(--icon-md);
+    fill: currentColor;
+  }
+  .icon[data-size="sm"] {
+    inline-size: var(--icon-sm);
+    block-size: var(--icon-sm);
+  }
+  .icon[data-size="lg"] {
+    inline-size: var(--icon-lg);
+    block-size: var(--icon-lg);
   }
 }

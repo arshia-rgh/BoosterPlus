@@ -8,30 +8,29 @@
     gap: var(--space-2);
     max-inline-size: 100%;
     min-block-size: var(--control-h-md);
-    padding-inline: var(--space-3);
-    border: 1px solid var(--line-control);
+    padding-inline: 18px;
+    border: 0;
     border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text-muted);
-    font: 500 var(--fs-small) / 1.2 var(--font-sans);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+    color: var(--money);
+    font: 600 var(--fs-control) / 1.2 var(--font-sans);
     text-align: start;
     transition:
       background-color var(--dur-fast) var(--ease-standard),
       transform var(--dur-instant) var(--ease-standard);
   }
-  .wallet-chip-button > .icon {
-    color: var(--text-muted);
-  }
   @media (hover: hover) {
     .wallet-chip-button:hover {
-      background: var(--surface-3);
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line-hover);
     }
   }
   .wallet-chip-button:active {
     transform: scale(0.98);
   }
   .wallet-chip-button:has(+ :popover-open) {
-    border-color: var(--line-hover);
+    box-shadow: inset 0 0 0 1px var(--line-hover);
   }
   .wallet-chip-amount {
     white-space: nowrap;
@@ -54,11 +53,16 @@
   .wallet-chip-status {
     color: var(--text-muted);
   }
-  @media not (min-width: 480px) {
+  /* Below 768 the wallet button drops its icon (§7.2). */
+  @media not (min-width: 768px) {
     .wallet-chip-button {
-      gap: var(--space-1);
-      padding-inline: var(--space-2);
+      padding-inline: var(--space-3);
     }
+    .wallet-chip-button:has(.wallet-chip-cash) > .icon {
+      display: none;
+    }
+  }
+  @media not (min-width: 480px) {
     .wallet-chip-status {
       position: absolute;
       inline-size: 1px;
@@ -70,9 +74,9 @@
   }
 
   .wallet-chip-popover {
-    position: fixed;
-    inset-block: calc(var(--header-h) - var(--space-1)) auto;
-    inset-inline: auto var(--wrap-margin);
+    position: absolute;
+    inset-block: var(--menu-top, calc(var(--header-h) - var(--space-1))) auto;
+    inset-inline: auto var(--menu-end, var(--wrap-margin));
     inline-size: min(300px, calc(100vw - 2 * var(--wrap-margin)));
     margin: 0;
     padding: var(--space-4);

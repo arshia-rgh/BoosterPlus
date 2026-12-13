@@ -79,7 +79,7 @@ for (const path of ["/account", "/admin", "/booster"]) {
     await expect(loading).toHaveClass(/\blist-skeleton\b/);
     await expect(page.getByText("Authorized workspace content")).toHaveCount(0);
     await expect(
-      page.getByRole("button", { name: "Send verification code" }),
+      page.getByRole("button", { name: "Continue with email" }),
     ).toHaveCount(0);
     await expect(
       page.getByRole("heading", { name: "Checking your sign-in" }),
@@ -121,7 +121,7 @@ for (const path of ["/account", "/admin", "/booster"]) {
     await expect(loading).toHaveCount(0);
     await page.getByRole("button", { name: "Retry connection" }).click();
     await expect(
-      page.getByRole("button", { name: "Send verification code" }),
+      page.getByRole("button", { name: "Continue with email" }),
     ).toBeVisible();
     await expect(page.getByText("Authorized workspace content")).toHaveCount(0);
   });

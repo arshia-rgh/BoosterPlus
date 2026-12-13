@@ -27,7 +27,6 @@ import { FoundationHead, MotionRoot } from "../app/ui/foundation";
 import "../app/admin/admin.css";
 import "../app/ui/design-system.css";
 import "../app/ui/champagne.css";
-import { SiteFooter } from "../app/ui/site-chrome";
 import { routingContext } from "../app/portal/routing.server";
 import { I18nProvider } from "../app/i18n/provider";
 import { createTranslator } from "../app/i18n/runtime";
@@ -73,7 +72,6 @@ export function Layout({ children }: { children: ReactNode }) {
             </a>
             <MotionRoot />
             {children}
-            <SiteFooter />
             <ActionVerificationDialog />
             <ToastRegion />
             <NavigationProgress />

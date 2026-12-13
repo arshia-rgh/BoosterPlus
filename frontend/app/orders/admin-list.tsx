@@ -57,12 +57,13 @@ function shownRow(id: string) {
   );
 }
 
-/** The sticky app header's height, so a row never lands under it. */
+/** What stays pinned above the page (none: the header scrolls), so a row
+ *  never lands under it. */
 function headerHeight() {
   const value = parseFloat(
-    getComputedStyle(document.documentElement).getPropertyValue("--header-h"),
+    getComputedStyle(document.documentElement).getPropertyValue("--sticky-top"),
   );
-  return Number.isFinite(value) ? value : 64;
+  return Number.isFinite(value) ? value : 0;
 }
 
 /**

@@ -1026,15 +1026,15 @@ for (const application of ["storefront", "admin", "both"]) {
             /class="service-explorer"|class="home-hero"/,
           );
           if (route === "/admin/login") {
-            // R-010 (amended 4 December 2026): the split page, whose
-            // wordmark stage waits for the card; no art, no slogan block.
-            assert.match(html, /data-layout="split"/);
-            const stages = [
-              ...html.matchAll(/<div class="sign-in-brand"[^>]*>/g),
-            ];
-            assert.equal(stages.length, 1);
-            assert.match(stages[0][0], /aria-hidden="true"/);
-            assert.match(stages[0][0], /data-brand="wait"/);
+            // DESIGN §7.4: staff sign-in is a centred column with the logo
+            // and the "Admin" pill; no art, no steel logo stage, no slogan.
+            assert.match(html, /data-layout="column"/);
+            assert.doesNotMatch(html, /data-layout="(?:scene|split)"/);
+            assert.match(
+              html,
+              /<p class="sign-in-mark">[\s\S]*?<span class="staff-pill">Admin<\/span><\/p>/,
+            );
+            assert.doesNotMatch(html, /class="sign-in-(?:brand|art)"/);
             assert.doesNotMatch(html, /class="sign-in-story"/);
             assert.doesNotMatch(html, /sign-in-gate-carved/);
           }

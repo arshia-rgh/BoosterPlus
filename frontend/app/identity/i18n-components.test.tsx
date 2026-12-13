@@ -91,8 +91,9 @@ for (const [language, catalog] of Object.entries(catalogs)) {
             ? catalog.identity.signInToPLAYORAAdmin
             : catalog.identity.signInToPLAYORAPro;
         expect(document.title).toBe(`${heading} — PLAYORA`);
+        // The sign-in forms load after the page (#558: off the order page).
         fireEvent.click(
-          screen.getByRole("button", {
+          await screen.findByRole("button", {
             name: catalog.identity.needAccessToThisWorkspace,
           }),
         );
@@ -131,7 +132,7 @@ for (const [language, catalog] of Object.entries(catalogs)) {
       );
       expect(
         await screen.findByRole("button", {
-          name: catalog.identity.sendVerificationCode,
+          name: catalog.identity.continueWithEmail,
         }),
       ).toBeVisible();
       expect(document.title).toBe(

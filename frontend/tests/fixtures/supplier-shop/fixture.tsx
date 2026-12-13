@@ -565,7 +565,7 @@ createRoot(root).render(
         router={createBrowserRouter([
           {
             // The storefront header sits above the game bar as in the app
-            // root; without it the sticky game bar (top: --header-h) would
+            // root; without it the sticky game bar (top: --sticky-top) would
             // cover the breadcrumb.
             element: (
               <>

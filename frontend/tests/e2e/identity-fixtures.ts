@@ -88,7 +88,7 @@ export async function signIn(
     )
     .fill(email);
   await page.getByRole("checkbox", { name: /I accept/ }).check();
-  await page.getByRole("button", { name: "Send verification code" }).click();
+  await page.getByRole("button", { name: "Continue with email" }).click();
   await page
     .getByLabel("Email verification code")
     .fill(await mailCode(request, email));
@@ -114,32 +114,71 @@ export async function accountDestination(page: Page, label: string) {
     await settings.getByRole("link", { name: label, exact: true }).click();
     return;
   }
-  // Primary items are in the workspace navigation at every width (rail,
-  // top tabs or bottom bar); the others are in the header avatar menu.
-  const primary = page
-    .getByRole("navigation", { name: "Account navigation", exact: true })
-    .getByRole("link", { name: label, exact: true });
-  if (await primary.count()) {
-    await primary.click();
+  // DESIGN §7.3: customers have the "Your account" side list from 1024 and
+  // the "Account section" picker below it; Pro has its staff menu, behind
+  // "Open navigation" below 1024, where Profile stands for Settings.
+  const wide = (page.viewportSize()?.width ?? 1280) >= 1024;
+  if (new URL(page.url()).pathname.startsWith("/booster")) {
+    if (!wide)
+      await page
+        .getByRole("button", { name: "Open navigation", exact: true })
+        .click();
+    await page
+      .getByRole("navigation", { name: "Pro navigation", exact: true })
+      .getByRole("link", {
+        name: label === "Settings" ? "Profile" : label,
+        exact: true,
+      })
+      .click();
     return;
   }
-  await page.getByRole("button", { name: "Account menu", exact: true }).click();
-  await page.getByRole("menuitem", { name: label, exact: true }).click();
+  if (!wide)
+    await page.getByRole("button", { name: /^Account section / }).click();
+  await page
+    .getByRole("navigation", {
+      name: wide ? "Your account" : "Account section",
+      exact: true,
+    })
+    .getByRole("link", { name: label, exact: true })
+    .click();
 }
 export async function signOut(page: Page) {
+  const booster = new URL(page.url()).pathname.startsWith("/booster");
+  const wide = (page.viewportSize()?.width ?? 1280) >= 1024;
+  // The workspace navigation is in place before signing out.
   await expect(
-    page.getByRole("navigation", {
-      name: /^(Account|Booster) navigation$/,
-    }),
+    wide
+      ? page.getByRole("navigation", {
+          name: booster ? "Pro navigation" : "Your account",
+          exact: true,
+        })
+      : page.getByRole("button", {
+          name: booster ? /^Open navigation$/ : /^Account section /,
+        }),
   ).toBeVisible();
   const result = page.waitForResponse(
     (response) =>
       response.url().endsWith(authURL(page, "logout")) &&
       response.request().method() === "POST",
   );
-  // Sign out lives in the header avatar menu at every width (§7.3).
-  await page.getByRole("button", { name: "Account menu", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Sign out", exact: true }).click();
+  if (booster || wide) {
+    // The avatar menu: "Account menu" in the Pro top bar at every width,
+    // "Your account" in the storefront header from 1024 (§7.1, §7.2).
+    await page
+      .getByRole("button", {
+        name: booster ? "Account menu" : "Your account",
+        exact: true,
+      })
+      .click();
+    await page.getByRole("menuitem", { name: "Sign out", exact: true }).click();
+  } else {
+    // Below 1024 the customer's Sign out is in the "Open menu" sheet.
+    await page.getByRole("button", { name: "Open menu", exact: true }).click();
+    await page
+      .getByRole("dialog", { name: "Menu" })
+      .getByRole("button", { name: "Sign out", exact: true })
+      .click();
+  }
   expect((await result).status()).toBe(204);
 }
 export async function enroll(page: Page) {

@@ -1,6 +1,6 @@
 import { integratedCapture } from "./integrated-capture";
 import { randomUUID } from "node:crypto";
-import { test, expect, type Locator, type Page } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { z } from "zod";
 import {
@@ -29,16 +29,6 @@ async function expectActiveRow(page: Page, name: string, target: string) {
   await expect(row.getByText(/^(Suspended|Profile erased)$/)).toHaveCount(0);
 }
 
-/** R-082: sidebar groups other than the current one start collapsed. */
-async function openGroup(navigation: Locator, name: string) {
-  const group = navigation.getByRole("button", { name, exact: true });
-  // The 768–1279 rail lists module links directly, with no group buttons.
-  if (
-    (await group.count()) > 0 &&
-    (await group.getAttribute("aria-expanded")) !== "true"
-  )
-    await group.click();
-}
 test("email signup, profile, sessions, MFA enrollment and logout", async ({
   page,
   request,
@@ -59,17 +49,22 @@ test("email signup, profile, sessions, MFA enrollment and logout", async ({
   await expect(header.getByRole("link", { name: "Sign in" })).toHaveCount(0);
   if ((page.viewportSize()?.width ?? 1280) >= 1024) {
     await expect(
-      header.getByRole("button", { name: "Account menu", exact: true }),
+      header.getByRole("button", { name: "Your account", exact: true }),
     ).toBeVisible();
   } else {
-    // Below 1024 the Menu sheet carries the account (DESIGN §7.1).
-    await header.getByRole("button", { name: "Menu", exact: true }).click();
-    const sheet = page.getByRole("dialog");
+    // Below 1024 the "Open menu" sheet carries the account (DESIGN §7.2);
+    // its account row is named by the display name, or "Your account".
+    await header
+      .getByRole("button", { name: "Open menu", exact: true })
+      .click();
+    const sheet = page.getByRole("dialog", { name: "Menu" });
+    await expect(sheet.locator('a[href="/account"]')).toBeVisible();
     await expect(
-      sheet.getByRole("link", { name: "Your account", exact: true }),
+      sheet.getByRole("button", { name: "Sign out", exact: true }),
     ).toBeVisible();
     await expect(sheet.getByRole("link", { name: "Sign in" })).toHaveCount(0);
     await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
   }
   await page.goto("/account");
   await expect(
@@ -133,7 +128,7 @@ test("email signup, profile, sessions, MFA enrollment and logout", async ({
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await signOut(page);
   await expect(
-    page.getByRole("button", { name: "Send verification code" }),
+    page.getByRole("button", { name: "Continue with email" }),
   ).toBeVisible();
   const me = await page.request.get("/api/v1/me");
   expect(me.status()).toBe(401);
@@ -342,37 +337,35 @@ for (const role of ["booster", "administrator", "owner"] as const) {
       if (await access.isVisible())
         await access.getByRole("button", { name: /^Close Access/ }).click();
       const navigation = page.getByRole("navigation", {
-        name: "Staff navigation",
+        name: "Admin navigation",
+        exact: true,
       });
       if (info.project.name === "mobile") {
-        // Below 768 the sidebar is a menu panel behind "Menu" (aria-expanded).
-        const menu = page.getByRole("button", { name: "Menu", exact: true });
+        // Below 1024 the staff menu is a modal sheet behind "Open
+        // navigation" (DESIGN §7.3); Escape returns focus to the button.
+        const menu = page.getByRole("button", {
+          name: "Open navigation",
+          exact: true,
+        });
         await menu.click();
         await expect(navigation).toBeVisible();
         await page.keyboard.press("Escape");
         await expect(navigation).not.toBeVisible();
         await expect(menu).toBeFocused();
         await menu.click();
-        await openGroup(navigation, "Work");
         await navigation
           .getByRole("link", { name: "Orders", exact: true })
           .click();
+        // A new page closes the sheet.
         await expect(navigation).not.toBeVisible();
       } else {
-        await openGroup(navigation, "Work");
         await navigation
           .getByRole("link", { name: "Orders", exact: true })
           .click();
       }
       await expect(page).toHaveURL(/\/admin\/orders$/);
-      // The header search finds modules (Ctrl/⌘ K); orders are searched on
-      // the queue itself.
-      // Below 768 the finder is a row behind its "Find a module" toggle.
-      const toggle = page.getByRole("button", {
-        name: "Find a module",
-        exact: true,
-      });
-      if (await toggle.isVisible()) await toggle.click();
+      // The header search finds modules (Ctrl/⌘ K) at every width; orders
+      // are searched on the queue itself.
       const finder = page.getByRole("searchbox", { name: "Find a module" });
       await finder.fill("support inbox");
       await finder.press("Enter");
@@ -395,7 +388,7 @@ for (const role of ["booster", "administrator", "owner"] as const) {
       await page.goto("/account");
       await expect(page).toHaveURL(/\/login\?returnTo=/);
       await expect(
-        page.getByRole("button", { name: "Send verification code" }),
+        page.getByRole("button", { name: "Continue with email" }),
       ).toBeVisible();
       await page.goto("/admin");
       // The overview's h1 is "Overview"; its region keeps the name

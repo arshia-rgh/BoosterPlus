@@ -26,20 +26,28 @@
     "policies": "政策",
     "dataPrivacy": "您的数据与隐私",
     "sellAccount": "出售您的账号",
-    "payments": "支付",
     "opensNewTab": "（在新标签页中打开）",
     "footerDescription": "代练、账号和游戏充值。",
-    "operator": "由PLAYORA团队运营。",
     "gameServices": "{{game}}服务",
     "chooseServiceGame": "您想为哪款游戏选择{{service}}？",
-    "emailContact": "电子邮件：{{email}}",
     "services": {
       "boost": "代练",
       "shop": "商店",
       "accounts": "账号",
       "news": "资讯"
     },
-    "footerGameMarks": "游戏名称和商标归其各自所有者所有。PLAYORA 与游戏发行商无关联，也未获得其认可。"
+    "footerGameMarks": "游戏名称和商标归其各自所有者所有。PLAYORA 与游戏发行商无关联，也未获得其认可。",
+    "buySell": "购买与出售",
+    "contact": "联系我们",
+    "footerTagline": "为竞技玩家提供代练、游戏内物品和账号。",
+    "footerSupport": "客服全天候答复。",
+    "footerAbout": "{{tagline}}{{support}}",
+    "newsGuides": "新闻与指南",
+    "openMenu": "打开菜单",
+    "reviews": "评价",
+    "sellAnAccount": "出售账号",
+    "socialChannel": "PLAYORA 的 {{channel}}（在新标签页中打开）",
+    "termsAndPolicies": "条款与政策"
   },
   "consentCheckbox": {
     "thisBoxIsTheCompleteAgreement": "此框包含完整协议。",
@@ -287,5 +295,15 @@
   "editorLock": {
     "title": "编辑需要更大的屏幕。",
     "body": "请在电脑上打开此页面进行更改。"
+  },
+  "staffShell": {
+    "openNavigation": "打开导航",
+    "closeNavigation": "关闭导航",
+    "admin": "管理",
+    "pro": "Pro"
+  },
+  "signIn": {
+    "pauseBackground": "暂停背景动画",
+    "playBackground": "播放背景动画"
   }
 }

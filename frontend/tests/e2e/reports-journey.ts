@@ -13,13 +13,20 @@ export async function reportsJourney(page: Page, device: string) {
     ).json(),
   );
   await page.goto("/admin/reports");
+  // Below 1024 the staff menu is a sheet behind "Open navigation" (DESIGN §7.3).
   if (device === "mobile")
-    await page.getByRole("button", { name: "Menu", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Open navigation", exact: true })
+      .click();
   await expect(
-    page.getByRole("link", { name: "Reports", exact: true }),
+    page
+      .getByRole("navigation", { name: "Admin navigation", exact: true })
+      .getByRole("link", { name: "Reports", exact: true }),
   ).toHaveAttribute("aria-current", "page");
   if (device === "mobile")
-    await page.getByRole("button", { name: "Menu", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Close navigation", exact: true })
+      .click();
   // Sign out lives in the header's account menu (04 §1.3).
   await page.getByRole("button", { name: /^Account menu, / }).click();
   await expect(

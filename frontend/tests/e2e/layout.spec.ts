@@ -69,10 +69,9 @@ test("shared layouts reflow with long labels, narrow screens and enlarged text",
     for (const width of [320, 360, 390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await fitsViewport(page);
-      if (width < 581)
-        await expect(
-          page.locator(".site-header .desktop-nav-link"),
-        ).toBeHidden();
+      // Below 1024 the header links give way to "Open menu" (DESIGN §7.2).
+      if (width < 1024)
+        await expect(page.locator(".site-header .primary-nav")).toBeHidden();
     }
     await page.setViewportSize({ width: 320, height: 900 });
     await page.getByText("Lost access to your email?", { exact: true }).click();

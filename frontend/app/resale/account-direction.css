@@ -146,7 +146,7 @@
     }
     .account-offer .account-detail-summary {
       position: sticky;
-      inset-block-start: calc(var(--header-h) + var(--gamebar-h, 0px) + 16px);
+      inset-block-start: calc(var(--sticky-top) + var(--gamebar-h, 0px) + 16px);
       grid-column: 8 / span 5;
       grid-row: 1 / span 2;
       align-self: start;

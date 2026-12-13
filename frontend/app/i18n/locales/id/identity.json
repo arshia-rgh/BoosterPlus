@@ -215,7 +215,11 @@
     "signingOut": "Sedang keluar…",
     "googleSignInIsUnavailableRightNow": "Masuk dengan Google sedang tidak tersedia.",
     "enterYourWorkEmail": "Masukkan email kerja Anda.",
-    "enterYourEmailAddress": "Masukkan alamat email Anda."
+    "enterYourEmailAddress": "Masukkan alamat email Anda.",
+    "signInSteps": "Langkah masuk",
+    "stepEmail": "Email",
+    "stepCode": "Kode",
+    "stepAuthenticator": "Autentikator"
   },
   "mfaSetup": {
     "scanThisCodeWithYourAuthenticatorApp": "Pindai kode ini dengan aplikasi autentikator, lalu masukkan kode enam digitnya.",

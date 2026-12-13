@@ -91,11 +91,21 @@
     "Profile": "Profile",
     "Sessions": "Sessions",
     "Recoverycodes": "Recovery codes",
+    "Preferences": "Preferences",
     "Boosterworkspace": "Booster workspace",
     "Administration": "Administration",
     "waitingCount": "{{label}}, {{countLabel}} waiting for you",
     "unreadCount": "{{label}}, {{countLabel}} unread",
-    "notificationsUnread": "Notifications, {{countLabel}} unread"
+    "accountActivity": "Account activity",
+    "activityUnread": "{{name}}, {{countLabel}} unread",
+    "accountSection": "Account section",
+    "more": "More",
+    "accountGroup": "Account",
+    "proNavigation": "Pro navigation",
+    "Today": "Today",
+    "Assignedwork": "Assigned work",
+    "Activity": "Activity",
+    "Yourdataprivacy": "Your data & privacy"
   },
   "walletHeader": {
     "walletCashSpendingCredit": "Wallet, cash {{amount}}, spending credit {{amount1}}",

@@ -3,17 +3,7 @@
   .account-layout .identity-page {
     width: 100%;
     min-width: 0;
-    padding: 2.5rem clamp(1rem, 3vw, 3rem) 4rem;
-  }
-  .account-person {
-    margin-top: var(--space-4);
-    padding-top: var(--space-4);
-    border-top: 1px solid var(--line);
-    overflow-wrap: anywhere;
-    font-size: var(--fs-small);
-  }
-  .account-person .identity-session-action {
-    margin: var(--space-2) 0 0;
+    padding: 0;
   }
   .account-entry.customer-entry {
     display: block;
@@ -107,9 +97,6 @@
     font-size: 1.25rem;
   }
   @media not (min-width: 768px) {
-    .account-layout .identity-page {
-      padding: var(--space-6) var(--wrap-margin) var(--space-12);
-    }
     .account-entry.customer-entry {
       margin: 0 auto;
     }
@@ -163,285 +150,54 @@
 }
 /* stylelint-enable playora/selector-element-outside-base, playora/token-values */
 
-/* Workspace shell (DESIGN §7.1, §7.3; 04 §1.2). One primary list: a fixed
-   bottom bar with labels below 768, top tabs at 768–1023 and a 240 px rail
-   from 1024. Secondary items live at the rail foot and in the avatar menu. */
+/* Customer workspace (DESIGN §7.1, §7.3; canvas Account, Orders): a
+   `.wrap` with the 240 px side list "Your account" beside the page from
+   1024 (sticky, 24 px from the top); below 1024 the "Account section"
+   picker, at most 360 px, on its own row above the page. No bottom bar. */
 @layer features {
-  /* Bottom bar height (§7.1); on the root so the page can reserve it. */
-  :root {
-    --bottombar-h: 64px;
-  }
-  .account-layout {
-    display: block;
-    max-inline-size: 1440px;
-    margin-inline: auto;
-  }
-  .workspace-nav ul,
-  .workspace-rail-foot ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .workspace-nav-link {
-    position: relative;
+  .ws-layout {
     display: flex;
-    align-items: center;
-    color: var(--text-muted);
-    text-decoration: none;
-    transition:
-      color var(--dur-fast) var(--ease-standard),
-      background-color var(--dur-fast) var(--ease-standard);
+    flex-wrap: wrap;
+    align-items: flex-start;
+    /* 40 px both ways, as the canvas .wrap (the picker row too, #558). */
+    gap: var(--space-10);
+    padding-block: var(--space-8) var(--space-16);
   }
-  .workspace-nav-link[aria-current="page"] {
-    color: var(--text);
-  }
-  .workspace-nav-link[aria-current="page"] > .icon {
-    color: var(--action);
-  }
-  @media (hover: hover) {
-    .workspace-nav-link:hover {
-      color: var(--text);
-    }
-  }
-  .workspace-nav-label {
-    overflow-wrap: normal;
-  }
-  /* A count is information, not an action: the neutral Badge (§6.6). */
-  /* Two digits fit, and an empty slot keeps its place so the tabs never move
-     when the count loads (R-007). */
-  .workspace-nav-count {
-    min-inline-size: calc(2ch + 2 * var(--space-1));
-    padding-inline: var(--space-1);
-    border-radius: var(--radius-pill);
-    background: var(--surface-3);
-    color: var(--text);
-    font-size: var(--fs-micro);
-    font-weight: 600;
-    line-height: 20px;
-    text-align: center;
-    font-variant-numeric: tabular-nums;
-  }
-  .workspace-nav-count[data-empty] {
-    visibility: hidden;
-  }
-  .workspace-rail-foot {
+  .ws-side {
     display: none;
   }
-
-  /* Below 768: bottom bar, five items, labels always shown. */
-  @media not (min-width: 768px) {
-    .workspace-nav {
-      position: fixed;
-      inset-inline: 0;
-      inset-block-end: 0;
-      z-index: var(--z-header);
-      padding-block-end: env(safe-area-inset-bottom);
-      padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
-      border-block-start: 1px solid var(--line);
-      background: var(--canvas);
-    }
-    /* Equal fifths; enlarged text widens the items and the bar scrolls
-       sideways inside itself, never the page (WCAG 1.4.4, 1.4.10). */
-    .workspace-nav ul {
-      display: grid;
-      flex: 1 1 100%;
-      grid-template-columns: repeat(5, minmax(max-content, 1fr));
-      inline-size: 100%;
-      min-inline-size: 0;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .workspace-nav-link {
-      flex-direction: column;
-      justify-content: center;
-      gap: 2px;
-      min-block-size: var(--bottombar-h);
-      padding: var(--space-1) 2px;
-      font-size: var(--fs-micro);
-      line-height: 1.2;
-      text-align: center;
-    }
-    .workspace-nav-link[aria-current="page"]::before {
-      content: "";
-      position: absolute;
-      inset-block-start: 0;
-      inset-inline: var(--space-4);
-      block-size: 2px;
-      border-radius: var(--radius-xs);
-      background: var(--action);
-    }
-    .workspace-nav-count {
-      position: absolute;
-      inset-block-start: var(--space-1);
-      inset-inline-start: calc(50% + var(--space-2));
-    }
-    /* The page and its focus targets clear the fixed bar. */
-    body:has(.workspace-nav) {
-      padding-block-end: calc(var(--bottombar-h) + env(safe-area-inset-bottom));
-    }
-    /* stylelint-disable playora/selector-element-outside-base -- predates the M13 lint; flatten with this family */
-    html:has(.workspace-nav) {
-      scroll-padding-block-end: calc(
-        var(--bottombar-h) + env(safe-area-inset-bottom) + var(--space-4)
-      );
-    }
-    /* stylelint-enable playora/selector-element-outside-base */
+  .ws-pick {
+    flex: 1 1 100%;
   }
-
-  /* 768–1023: top tabs (§6.5 look: 2 px jade underline when current). The
-     navigation follows the page in the DOM; the grid shows it on top and
-     reading-flow keeps focus in that visual order where supported. */
-  @media (min-width: 768px) and (not (min-width: 1024px)) {
-    .account-layout {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      reading-flow: grid-rows;
-    }
-    .account-layout > .workspace-rail {
-      grid-row: 1;
-    }
-    .account-layout > main {
-      grid-row: 2;
-    }
-    .workspace-rail {
-      border-block-end: 1px solid var(--line);
-    }
-    .workspace-nav ul {
-      display: flex;
-      gap: var(--space-1);
-      padding-inline: var(--wrap-margin);
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .workspace-nav-link {
-      gap: var(--space-2);
-      min-block-size: 52px;
-      padding-inline: var(--space-3);
-      font-size: var(--fs-body);
-      font-weight: 500;
-      white-space: nowrap;
-    }
-    .workspace-nav-link[aria-current="page"]::after {
-      content: "";
-      position: absolute;
-      inset-inline: var(--space-3);
-      inset-block-end: -1px;
-      block-size: 2px;
-      border-radius: var(--radius-xs);
-      background: var(--action);
-    }
+  .ws-layout > main {
+    flex: 1 1 640px;
+    min-inline-size: 0;
   }
-
-  /* 1024+: 240 px rail, icons and labels, secondary items at its foot. */
+  /* The .wrap already holds the page gutter; the older workspace padding
+     (workspace.css R-003, R-075) would indent the page a second time. The
+     1120 px content limit stays. */
+  .account-layout .ws-layout > .page {
+    max-inline-size: var(--workspace-max);
+    padding: 0;
+  }
   @media (min-width: 1024px) {
-    .account-layout {
-      display: grid;
-      grid-template-columns: var(--rail-w) minmax(0, 1fr);
-      reading-flow: grid-rows;
-    }
-    .account-layout > .workspace-rail {
-      grid-column: 1;
-      grid-row: 1;
-    }
-    .account-layout > main {
-      grid-column: 2;
-      grid-row: 1;
-    }
-    /* The rail's rule runs the full height of the page; its contents stay
-       in view while the page scrolls. */
-    .workspace-rail {
-      border-inline-end: 1px solid var(--line);
-    }
-    .workspace-rail-inner {
-      position: sticky;
-      inset-block-start: var(--header-h);
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-6);
-      max-block-size: calc(100dvh - var(--header-h));
-      overflow-y: auto;
-      padding: var(--space-6) var(--space-3);
-    }
-    .workspace-nav ul {
-      display: grid;
-      gap: var(--space-1);
-    }
-    .workspace-nav-link {
-      gap: var(--space-3);
-      min-block-size: var(--control-h-md);
-      padding-inline: var(--space-3);
-      border-radius: var(--radius-sm);
-      font-weight: 500;
-    }
-    .workspace-nav-count {
-      margin-inline-start: auto;
-    }
-    .workspace-nav-link[aria-current="page"] {
-      background: var(--surface-1);
-    }
-    .workspace-nav-link[aria-current="page"]::before {
-      content: "";
-      position: absolute;
-      inset-block: var(--space-2);
-      inset-inline-start: 0;
-      inline-size: 2px;
-      border-radius: var(--radius-xs);
-      background: var(--action);
-    }
-    @media (hover: hover) {
-      .workspace-nav-link:hover {
-        background: var(--surface-1);
-      }
-    }
-    .workspace-rail-foot {
+    .ws-side {
       display: block;
-      margin-block-start: auto;
-      padding-block-start: var(--space-4);
-      border-block-start: 1px solid var(--line);
-      font-size: var(--fs-small);
+      flex: 0 0 240px;
+      align-self: stretch;
     }
-    .workspace-rail-foot ul {
-      display: grid;
+    .ws-side > .side {
+      position: sticky;
+      inset-block-start: var(--space-6);
     }
-    /* Same muted treatment as the primary rail items (§6.5); the class
-       keeps the shared "jade inline link" rule off these. */
-    .workspace-rail-foot .workspace-rail-link {
-      display: flex;
-      align-items: center;
-      min-block-size: var(--control-h-sm);
-      padding-inline: var(--space-3);
-      border-radius: var(--radius-sm);
-      color: var(--text-muted);
-      text-decoration: none;
+    .ws-pick {
+      display: none;
     }
-    .workspace-rail-foot .workspace-rail-link[aria-current="page"] {
-      color: var(--text);
-      background: var(--surface-1);
-    }
-    @media (hover: hover) {
-      .workspace-rail-foot .workspace-rail-link:hover {
-        color: var(--text);
-        background: var(--surface-1);
-      }
-    }
-    .workspace-rail-foot .account-person {
-      margin-block-start: var(--space-4);
-      padding-inline: var(--space-3);
-    }
-  }
-}
-
-@media (forced-colors: active) {
-  .workspace-nav-link[aria-current="page"]::before,
-  .workspace-nav-link[aria-current="page"]::after {
-    background: Highlight;
-  }
-  .workspace-nav-count {
-    border: 1px solid CanvasText;
   }
 }
 @media print {
-  .workspace-rail {
+  .ws-side,
+  .ws-pick {
     display: none;
   }
 }
@@ -507,7 +263,8 @@
    the header never offers "Sign in", a 32 px neutral account placeholder
    holds the avatar's place, and the rail's person block keeps its height. */
 @layer features {
-  :root:has([data-session]) .header-sign-in {
+  :root:has([data-session]) .header-sign-in,
+  :root:has([data-session]) .header-language {
     display: none;
   }
   /* Header chips (R-007): from the first frame the wallet and account slots
@@ -518,19 +275,17 @@
      a larger balance widens the chip by its extra digits only. The header
      sits outside the shell, so the widths are set on the root. */
   :root:has(.account-layout) {
-    --wallet-slot-w: 122px;
-    --activity-slot-w: 96px;
-  }
-  :root:has(.account-layout[data-workspace="booster"]) {
-    --wallet-slot-w: 130px;
+    --wallet-slot-w: 104px;
+    --activity-slot-w: var(--control-h-md);
   }
   @media (min-width: 768px) {
     :root:has(.account-layout) {
-      --wallet-slot-w: 134px;
-      --activity-slot-w: 116px;
+      --wallet-slot-w: 140px;
     }
-    :root:has(.account-layout[data-workspace="booster"]) {
-      --wallet-slot-w: 142px;
+  }
+  @media (min-width: 1024px) {
+    :root:has(.account-layout) {
+      --activity-slot-w: 136px;
     }
   }
   /* stylelint-disable selector-max-specificity -- must outrank the slots' own id rules that hide them while empty (site-chrome.css, wallet.css) */
@@ -559,17 +314,8 @@
     content: "";
     inline-size: 100%;
     block-size: 100%;
-    border: 1px solid var(--line-control);
     border-radius: var(--radius-sm);
-  }
-  :root:has(.account-layout[data-session])
-    #customer-activity-slot:empty::before {
-    content: "";
-    inline-size: 32px;
-    block-size: 32px;
-    margin-inline-end: var(--space-2);
-    border-radius: var(--radius-pill);
-    background: var(--surface-3);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
   }
 
   /* stylelint-enable selector-max-specificity */
@@ -578,9 +324,5 @@
      data arrives (R-007). */
   .account-layout > main {
     min-block-size: 100svh;
-  }
-  .account-person-placeholder {
-    display: block;
-    block-size: calc(var(--fs-small) * 1.55 + var(--space-2) + 44px);
   }
 }

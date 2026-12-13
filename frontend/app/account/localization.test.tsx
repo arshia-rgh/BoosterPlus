@@ -6,6 +6,7 @@ import { createTranslator, loadResources } from "../i18n/runtime";
 import type { Locale } from "../i18n/locale";
 import type { Session } from "../identity/api";
 import AccountNavigation from "./navigation";
+import { SheetAccount } from "./header-account";
 import { OrderSteps } from "../experience/order-progress";
 import { senderLabel, type Message } from "../support/chat-state";
 
@@ -38,6 +39,7 @@ it.each(cases)(
         <I18nProvider locale={locale} resources={resources}>
           <AccountNavigation session={session} action={null} />
           <OrderSteps current={1} />
+          <SheetAccount name="Sam שלום" />
         </I18nProvider>
       </MemoryRouter>,
     );
@@ -46,7 +48,11 @@ it.each(cases)(
       "page",
     );
     expect(screen.getByText(ordered)).toBeInTheDocument();
-    expect(screen.getByText("Sam שלום")).toBeInTheDocument();
+    // The account's own name is never translated (menu sheet account row).
+    const account = screen.getByRole("link", { name: "Sam שלום" });
+    expect(account).toHaveAttribute("href", "/account");
+    // Not the current page here (/orders/record); §7.2 marks only that.
+    expect(account).not.toHaveAttribute("aria-current");
     const t = createTranslator(locale, resources, "support");
     const sent = {
       mine: true,

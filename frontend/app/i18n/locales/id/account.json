@@ -79,6 +79,7 @@
     "Profile": "Profil",
     "Sessions": "Sesi",
     "Recoverycodes": "Kode pemulihan",
+    "Preferences": "Preferensi",
     "Boosterworkspace": "Ruang kerja booster",
     "Administration": "Administrasi",
     "Home": "Beranda",
@@ -87,7 +88,16 @@
     "Notifications": "Notifikasi",
     "waitingCount": "{{label}}, {{countLabel}} menunggu Anda",
     "unreadCount": "{{label}}, {{countLabel}} belum dibaca",
-    "notificationsUnread": "Notifikasi, {{countLabel}} belum dibaca"
+    "accountActivity": "Aktivitas akun",
+    "activityUnread": "{{name}}, {{countLabel}} belum dibaca",
+    "accountSection": "Bagian akun",
+    "more": "Lainnya",
+    "accountGroup": "Akun",
+    "proNavigation": "Navigasi Pro",
+    "Today": "Hari ini",
+    "Assignedwork": "Pekerjaan yang ditugaskan",
+    "Activity": "Aktivitas",
+    "Yourdataprivacy": "Data dan privasi Anda"
   },
   "returnPath": {
     "returnToYourTask": "Kembali ke tugas Anda",

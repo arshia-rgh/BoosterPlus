@@ -137,7 +137,9 @@
     "moduleCount_few": "عدد الوحدات: {{countLabel}}",
     "moduleCount_many": "عدد الوحدات: {{countLabel}}",
     "editingNeedsALargerScreen": "يتطلب التعديل شاشة أكبر.",
-    "openThisPageOnAComputer": "افتح هذه الصفحة على جهاز كمبيوتر لإجراء التغييرات."
+    "openThisPageOnAComputer": "افتح هذه الصفحة على جهاز كمبيوتر لإجراء التغييرات.",
+    "adminNavigation": "تنقل الإدارة",
+    "activityUnread": "{{name}}، {{countLabel}} غير مقروءة"
   },
   "staffInvitation": {
     "createStaffAccess": "إنشاء وصول للموظف",

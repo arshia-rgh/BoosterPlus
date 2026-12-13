@@ -1,3 +1,4 @@
+import "../../tests/dialog";
 import { I18nProvider } from "../i18n/provider";
 import { loadResources } from "../i18n/runtime";
 import { fireEvent, render, screen, within } from "@testing-library/react";
@@ -46,7 +47,7 @@ for (const [label, overrides] of [
       </MemoryRouter>,
     );
     expect(
-      screen.queryByRole("navigation", { name: "Staff navigation" }),
+      screen.queryByRole("navigation", { name: "Admin navigation" }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("main")).toHaveTextContent("Sign in");
     expect(
@@ -62,7 +63,7 @@ it("shows authorized modules and highlights the order detail's parent", () => {
       </AdminShell>
     </MemoryRouter>,
   );
-  const nav = screen.getByRole("navigation", { name: "Staff navigation" });
+  const nav = screen.getByRole("navigation", { name: "Admin navigation" });
   expect(nav.querySelector('[href="/admin/orders"]')).toHaveAttribute(
     "aria-current",
     "page",
@@ -83,7 +84,7 @@ it("shows authorized modules and highlights the order detail's parent", () => {
   );
 });
 
-it("groups modules as Work, People, Money, Catalog & shop, Content and System, with only the current group open (R-082)", () => {
+it("groups modules as Work, People, Money, Catalog & shop, Content and System, all shown at once", () => {
   const { container } = render(
     <MemoryRouter initialEntries={["/admin"]}>
       <AdminShell session={sessionSchema.parse(base)} title="Overview">
@@ -91,44 +92,24 @@ it("groups modules as Work, People, Money, Catalog & shop, Content and System, w
       </AdminShell>
     </MemoryRouter>,
   );
-  const headings = [
-    ...container.querySelectorAll<HTMLButtonElement>(".admin-rail-heading"),
-  ];
-  expect(headings.map((node) => node.textContent)).toEqual([
-    "Work",
-    "People",
-    "Money",
-    "Catalog & shop",
-    "Content",
-    "System",
-  ]);
-  // Only the current group (Work, for the overview) is open.
-  expect(headings.map((node) => node.getAttribute("aria-expanded"))).toEqual([
-    "true",
-    "false",
-    "false",
-    "false",
-    "false",
-    "false",
-  ]);
-  // A closed group opens on its header, and stays open.
-  const money = screen.getByRole("button", { name: "Money" });
-  fireEvent.click(money);
-  expect(money).toHaveAttribute("aria-expanded", "true");
+  const nav = screen.getByRole("navigation", { name: "Admin navigation" });
   expect(
-    document.getElementById(money.getAttribute("aria-controls") ?? ""),
-  ).toContainElement(
-    container.querySelector<HTMLElement>('[href="/admin/finance"]'),
+    [...nav.querySelectorAll(".side-h")].map((node) => node.textContent),
+  ).toEqual(["Work", "People", "Money", "Catalog & shop", "Content", "System"]);
+  // No accordion: every group's modules are listed without opening anything.
+  expect(nav.querySelector("button")).toBeNull();
+  expect(within(nav).getByRole("link", { name: "Finance" })).toHaveAttribute(
+    "href",
+    "/admin/finance",
   );
-  // The collapse toggle is one icon button in the header.
   expect(
-    screen.getByRole("button", { name: "Collapse sidebar" }).closest("header"),
-  ).not.toBeNull();
-  const nav = screen.getByRole("navigation", { name: "Staff navigation" });
+    nav.querySelector('[href="/admin/finance"]')?.closest(".staff-group"),
+  ).toHaveTextContent("Money");
   // Each module has its own icon.
-  const icons = [...nav.querySelectorAll(".admin-rail-link use")].map((use) =>
+  const icons = [...nav.querySelectorAll(".navl use")].map((use) =>
     use.getAttribute("href"),
   );
+  expect(icons.length).toBeGreaterThan(0);
   expect(new Set(icons).size).toBe(icons.length);
   // Owner-only modules are hidden, not disabled.
   expect(nav.querySelector('[href="/admin/privacy"]')).toBeNull();
@@ -137,6 +118,14 @@ it("groups modules as Work, People, Money, Catalog & shop, Content and System, w
   expect(
     nav.querySelector('[href="/admin"][aria-current="page"]'),
   ).not.toBeNull();
+  expect(nav.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
+  // The Admin pill and the person in the top bar.
+  expect(container.querySelector(".staff-aside .staff-pill")).toHaveTextContent(
+    "Admin",
+  );
+  expect(container.querySelector(".staff-person")).toHaveTextContent(
+    "Guide · Administrator",
+  );
   expect(container.querySelector("[data-density]")).toHaveAttribute(
     "data-density",
     "compact",
@@ -160,7 +149,7 @@ it("shows owner-only modules to the owner", () => {
   );
   expect(
     screen
-      .getByRole("navigation", { name: "Staff navigation" })
+      .getByRole("navigation", { name: "Admin navigation" })
       .querySelector('[href="/admin/privacy"]'),
   ).toHaveAttribute("aria-current", "page");
 });
@@ -206,32 +195,6 @@ it("focuses the module search with Ctrl+K or ⌘K", () => {
   expect(search).toHaveFocus();
 });
 
-it("collapses the sidebar to icons and remembers the choice", () => {
-  const { container } = render(
-    <MemoryRouter initialEntries={["/admin/catalog"]}>
-      <AdminShell session={sessionSchema.parse(base)} title="Catalog editor">
-        <main>Content</main>
-      </AdminShell>
-    </MemoryRouter>,
-  );
-  const shell = container.querySelector(".admin-shell");
-  const toggle = screen.getByRole("button", { name: "Collapse sidebar" });
-  expect(toggle).toHaveAttribute("aria-pressed", "false");
-  fireEvent.click(toggle);
-  expect(toggle).toHaveAttribute("aria-pressed", "true");
-  expect(shell).toHaveAttribute("data-collapsed", "true");
-  expect(window.localStorage.getItem("playora.admin.sidebar")).toBe(
-    "collapsed",
-  );
-  // Labels stay as accessible names when only icons show.
-  expect(screen.getByRole("link", { name: "Catalog editor" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
-  fireEvent.click(toggle);
-  window.localStorage.removeItem("playora.admin.sidebar");
-});
-
 it("opens the account menu with account pages and sign-out, and closes it with Escape", () => {
   render(
     <MemoryRouter initialEntries={["/admin"]}>
@@ -246,10 +209,21 @@ it("opens the account menu with account pages and sign-out, and closes it with E
   );
   const button = screen.getByRole("button", { name: "Account menu, Guide" });
   expect(button).toHaveAttribute("aria-expanded", "false");
-  expect(screen.queryByRole("combobox", { name: "Language" })).toBeNull();
+  // The language selector is in the side menu's foot, not the account menu.
+  const language = screen.getByRole("combobox", { name: "Language" });
+  expect(language).toHaveValue("en");
+  expect(language.closest(".staff-aside .staff-foot")).not.toBeNull();
+  const panel = document.getElementById(
+    button.getAttribute("aria-controls") ?? "",
+  );
+  expect(panel).not.toContainElement(language);
   fireEvent.click(button);
   expect(button).toHaveAttribute("aria-expanded", "true");
-  expect(screen.getByRole("combobox", { name: "Language" })).toHaveValue("en");
+  expect(panel).toBeVisible();
+  expect(panel).toHaveTextContent("Administrator · MFA verified");
+  expect(
+    within(panel as HTMLElement).getByRole("link", { name: /View storefront/ }),
+  ).toHaveAttribute("href", "/");
   for (const [name, href] of [
     ["Profile", "/admin/account/settings"],
     ["Security", "/admin/account/security"],
@@ -282,7 +256,7 @@ function stubWidth(narrow: boolean) {
   );
 }
 
-it("opens the phone menu as a sheet and says editors need a larger screen under the page header", () => {
+it("opens the phone navigation as a sheet and says editors need a larger screen under the page header", () => {
   stubWidth(true);
   try {
     const { container } = render(
@@ -295,20 +269,22 @@ it("opens the phone menu as a sheet and says editors need a larger screen under 
         </AdminShell>
       </MemoryRouter>,
     );
-    const menu = screen.getByRole("button", { name: "Menu" });
+    const menu = screen.getByRole("button", { name: "Open navigation" });
+    menu.focus();
     fireEvent.click(menu);
     expect(menu).toHaveAttribute("aria-expanded", "true");
-    // §6.4 Sheet: focus moves in, the page behind is inert.
+    // §6.4 Sheet: a modal dialog; focus moves to the current module. The
+    // page behind is inert through the native top layer (browser tests).
+    const sheet = screen.getByRole("dialog", { name: "Admin navigation" });
+    expect(sheet).toHaveAttribute("open");
     expect(
       within(
-        screen.getByRole("navigation", { name: "Staff navigation" }),
+        within(sheet).getByRole("navigation", { name: "Admin navigation" }),
       ).getByRole("link", { name: "News" }),
     ).toHaveFocus();
-    expect(container.querySelector(".admin-body")).toHaveAttribute("inert");
-    fireEvent.keyDown(menu, { key: "Escape" });
+    fireEvent(sheet, new Event("cancel", { cancelable: true }));
     expect(menu).toHaveAttribute("aria-expanded", "false");
     expect(menu).toHaveFocus();
-    expect(container.querySelector(".admin-body")).not.toHaveAttribute("inert");
     const note = screen.getByRole("note");
     // R-088: a full notice card; editors are read-only on phones.
     expect(note).toHaveTextContent(
@@ -324,7 +300,27 @@ it("opens the phone menu as a sheet and says editors need a larger screen under 
   }
 });
 
-it("opens the module search from a header button below 768 and returns focus on Escape", () => {
+it("keeps the module search a field below 768, with no separate toggle", () => {
+  stubWidth(true);
+  try {
+    render(
+      <MemoryRouter initialEntries={["/admin"]}>
+        <AdminShell session={sessionSchema.parse(base)} title="Overview">
+          <main>Content</main>
+        </AdminShell>
+      </MemoryRouter>,
+    );
+    const search = screen.getByRole("searchbox", { name: "Find a module" });
+    expect(search.closest(".staff-top")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Find a module" })).toBeNull();
+    fireEvent.keyDown(document, { key: "k", ctrlKey: true });
+    expect(search).toHaveFocus();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("links the top bar's bell to Activity", () => {
   render(
     <MemoryRouter initialEntries={["/admin"]}>
       <AdminShell session={sessionSchema.parse(base)} title="Overview">
@@ -332,15 +328,10 @@ it("opens the module search from a header button below 768 and returns focus on 
       </AdminShell>
     </MemoryRouter>,
   );
-  const open = screen.getByRole("button", { name: "Find a module" });
-  expect(open).toHaveAttribute("aria-expanded", "false");
-  fireEvent.click(open);
-  expect(open).toHaveAttribute("aria-expanded", "true");
-  const search = screen.getByRole("searchbox", { name: "Find a module" });
-  expect(search).toHaveFocus();
-  fireEvent.keyDown(search, { key: "Escape" });
-  expect(open).toHaveAttribute("aria-expanded", "false");
-  expect(open).toHaveFocus();
+  const tools = document.querySelector<HTMLElement>(".staff-tools");
+  expect(
+    within(tools as HTMLElement).getByRole("link", { name: "Activity" }),
+  ).toHaveAttribute("href", "/admin/notifications");
 });
 
 it("closes module results on an outside click and when focus leaves the search", () => {
@@ -510,31 +501,6 @@ it.each([
   },
 );
 
-it("keeps the collapse toggle in the rail and scrolls the current module into view after toggling", () => {
-  const frame = vi
-    .spyOn(window, "requestAnimationFrame")
-    .mockImplementation((callback) => {
-      callback(0);
-      return 0;
-    });
-  const scroll = vi.fn();
-  Element.prototype.scrollIntoView = scroll;
-  try {
-    render(
-      <MemoryRouter initialEntries={["/admin/alerts"]}>
-        <AdminShell session={sessionSchema.parse(base)} title="Alerts">
-          <main>Content</main>
-        </AdminShell>
-      </MemoryRouter>,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
-    expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
-  } finally {
-    frame.mockRestore();
-    window.localStorage.removeItem("playora.admin.sidebar");
-  }
-});
-
 it("does not render admin navigation for a different realm with forged capabilities", () => {
   const session = sessionSchema.parse({
     ...base,
@@ -549,7 +515,7 @@ it("does not render admin navigation for a different realm with forged capabilit
     </MemoryRouter>,
   );
   expect(
-    screen.queryByRole("navigation", { name: "Staff navigation" }),
+    screen.queryByRole("navigation", { name: "Admin navigation" }),
   ).not.toBeInTheDocument();
 });
 
@@ -602,7 +568,7 @@ it.each([
       // Navigation is outside the lock.
       expect(
         within(
-          screen.getByRole("navigation", { name: "Staff navigation" }),
+          screen.getByRole("navigation", { name: "Admin navigation" }),
         ).getByRole("link", { name: "Orders" }),
       ).not.toHaveAttribute("aria-disabled");
     } finally {
@@ -627,7 +593,7 @@ it("keeps the focused module and breadcrumb mounted when language changes", asyn
   );
   const { rerender, container } = render(view("en"));
   const module = container.querySelector<HTMLAnchorElement>(
-    '.admin-rail-nav a[href="/admin/orders"]',
+    '.staff-aside .staff-nav a[href="/admin/orders"]',
   );
   if (!module) throw new Error("Missing orders module");
   const current = container.querySelector(
@@ -636,7 +602,7 @@ it("keeps the focused module and breadcrumb mounted when language changes", asyn
   module.focus();
   rerender(view("ar"));
   expect(
-    container.querySelector('.admin-rail-nav a[href^="/admin/orders"]'),
+    container.querySelector('.staff-aside .staff-nav a[href^="/admin/orders"]'),
   ).toBe(module);
   expect(module).toHaveFocus();
   expect(
@@ -682,7 +648,7 @@ it("keeps the shell, and focus in it, while a navigation's session read is pendi
   );
   const next = render(page(null, true));
   expect(
-    screen.getByRole("complementary", { name: "Staff modules" }),
+    screen.getByRole("navigation", { name: "Admin navigation" }),
   ).toBeInTheDocument();
   const body = document.querySelector(".admin-body");
   const heading = screen.getByRole("heading", { name: "Order synthetic" });
@@ -716,6 +682,6 @@ it("forgets the last staff session once a read says signed out (round 13, M1)", 
     </MemoryRouter>,
   );
   expect(
-    screen.queryByRole("complementary", { name: "Staff modules" }),
+    screen.queryByRole("navigation", { name: "Admin navigation" }),
   ).not.toBeInTheDocument();
 });

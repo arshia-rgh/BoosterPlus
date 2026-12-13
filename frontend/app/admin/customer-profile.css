@@ -17,12 +17,13 @@
   :root:has(.customer-profile-jump) {
     --customer-profile-jump-h: calc(44px + 1.5rem + 1px);
     scroll-padding-top: calc(
-      var(--header-h) + var(--gamebar-h) + var(--customer-profile-jump-h) + 8px
+      var(--sticky-top) + var(--gamebar-h) + var(--customer-profile-jump-h) +
+        8px
     );
   }
   .customer-profile-jump {
     position: sticky;
-    inset-block-start: var(--header-h);
+    inset-block-start: var(--sticky-top);
     z-index: var(--z-sticky);
     background: var(--canvas);
     display: flex;
@@ -56,12 +57,14 @@
     /* Plus the stuck column header row. */
     :root:has(.customer-profile-jump) {
       scroll-padding-top: calc(
-        var(--header-h) + var(--gamebar-h) + var(--customer-profile-jump-h) +
+        var(--sticky-top) + var(--gamebar-h) + var(--customer-profile-jump-h) +
           2.5rem + 8px
       );
     }
     .customer-profile .data-table thead th {
-      inset-block-start: calc(var(--header-h) + var(--customer-profile-jump-h));
+      inset-block-start: calc(
+        var(--sticky-top) + var(--customer-profile-jump-h)
+      );
     }
   }
   @media (max-height: 600px) {

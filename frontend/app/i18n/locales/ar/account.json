@@ -79,6 +79,7 @@
     "Profile": "الملف الشخصي",
     "Sessions": "الجلسات",
     "Recoverycodes": "رموز الاسترداد",
+    "Preferences": "التفضيلات",
     "Boosterworkspace": "مساحة عمل المعزّز",
     "Administration": "الإدارة",
     "Home": "الرئيسية",
@@ -87,7 +88,16 @@
     "Notifications": "الإشعارات",
     "waitingCount": "{{label}}، بانتظارك: {{countLabel}}",
     "unreadCount": "{{label}}، غير مقروء: {{countLabel}}",
-    "notificationsUnread": "الإشعارات، غير مقروء: {{countLabel}}"
+    "accountActivity": "نشاط الحساب",
+    "activityUnread": "{{name}}، {{countLabel}} غير مقروءة",
+    "accountSection": "قسم الحساب",
+    "more": "المزيد",
+    "accountGroup": "الحساب",
+    "proNavigation": "تنقل Pro",
+    "Today": "اليوم",
+    "Assignedwork": "المهام المسندة",
+    "Activity": "النشاط",
+    "Yourdataprivacy": "بياناتك وخصوصيتك"
   },
   "returnPath": {
     "returnToYourTask": "العودة إلى مهمتك",

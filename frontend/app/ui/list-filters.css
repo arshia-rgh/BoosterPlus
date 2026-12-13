@@ -350,7 +350,7 @@
       anchor-name: --list-filters;
     }
     .list-filter-dialog {
-      inset-block: calc(var(--header-h) + var(--space-4)) auto;
+      inset-block: calc(var(--sticky-top) + var(--space-4)) auto;
       inset-inline: auto var(--space-6);
       inline-size: 28rem;
       max-block-size: min(70svh, 40rem);

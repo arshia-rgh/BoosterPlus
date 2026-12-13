@@ -33,13 +33,14 @@ it("puts the row back where it was on screen and focuses its link (R-090, G2)", 
   expect(document.activeElement).toHaveClass("data-table-row-link");
 });
 
-it("centres the row below the header when its old place no longer fits", () => {
+it("centres the row in the window when its old place no longer fits", () => {
   vi.spyOn(window, "innerHeight", "get").mockReturnValue(900);
   const scroll = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
   row(2000);
-  // An old place under the sticky header (64 px here) or below the fold.
-  restoreRow({ id: "o1", top: 10 });
-  const centred = 64 + (900 - 64 - 40) / 2;
+  // An old place above the window or below the fold. Nothing is pinned
+  // above the page (--sticky-top 0: the header scrolls away, #558).
+  restoreRow({ id: "o1", top: -10 });
+  const centred = (900 - 40) / 2;
   expect(scroll).toHaveBeenLastCalledWith({
     top: 2000 - centred,
     behavior: "instant",
