@@ -30,7 +30,7 @@ it("provides public email and account-access help without checking authenticatio
     screen.getByRole("link", { name: "Email for account access" }),
   ).toHaveAttribute("href", "mailto:support@playoragames.com");
   expect(
-    screen.queryByRole("button", { name: "Send verification code" }),
+    screen.queryByRole("button", { name: "Continue with email" }),
   ).not.toBeInTheDocument();
   expect(fetcher).not.toHaveBeenCalled();
 });
@@ -145,13 +145,11 @@ it("routes public header and footer discovery to contact while leaving chat behi
     { initialEntries: ["/contact"] },
   );
   render(<RouterProvider router={router} />);
+  // The canvas header has no Help link (#558); the footer's Help column does.
   expect(
-    within(screen.getAllByRole("banner")[0] as HTMLElement).getByRole("link", {
-      name: "Help",
+    within(screen.getByRole("navigation", { name: "Help" })).getByRole("link", {
+      name: "Contact",
     }),
-  ).toHaveAttribute("href", "/contact");
-  expect(
-    screen.getByRole("link", { name: "Contact and support" }),
   ).toHaveAttribute("href", "/contact");
   fireEvent.click(screen.getByRole("link", { name: "Go to your messages" }));
   await screen.findByText("Sign-in entry fixture");

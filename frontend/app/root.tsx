@@ -17,7 +17,7 @@ import {
   type LoaderFunctionArgs,
   PortalRoutingProvider,
 } from "./portal-router";
-import type { ReactNode } from "react";
+import { lazy, type ReactNode } from "react";
 import "./ui/base.css";
 import "./ui/controls.css";
 import "./styles.css";
@@ -44,6 +44,22 @@ import { MedallionContext } from "./catalog/medallion-slot";
 // holds only dynamic import()s and decides on the Full tier, so neither the
 // gate nor three is in the initial graph. Staff roots have no provider.
 import { loadMedallion } from "./catalog/medallion-loader";
+import { SignInSceneContext, type SignInScene } from "./identity/sign-in-scene";
+
+// The customer sign-in art, in its own chunk (sign-in-scene.ts).
+const SignInArt = lazy(() => import("./identity/sign-in-art"));
+const signInScene: SignInScene = {
+  art: (props) => <SignInArt {...props} />,
+  // "Animated scenes: Off" (the footer and settings) stills the art too; the
+  // OS setting and the account's Reduce motion are handled in CSS.
+  still: () => {
+    try {
+      return window.localStorage.getItem("playora.scenes") === "off";
+    } catch {
+      return false;
+    }
+  },
+};
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const routing = routingContext(request);
@@ -80,9 +96,14 @@ export function Layout({ children }: { children: ReactNode }) {
     shareOrigin: string | null;
     homeGame?: HomeGame | null;
   }>("routes/home");
-  const workspace = useMatches().some(
-    (match) => match.id === "routes/workspace",
+  const matches = useMatches();
+  const workspace = matches.some((match) => match.id === "routes/workspace");
+  // DESIGN §7.1, §7.4: sign-in pages draw no header or footer; workspace
+  // pages no footer; booster pages carry their own staff shell.
+  const entry = matches.some((match) =>
+    ["routes/login", "booster-login"].includes(match.id),
   );
+  const booster = data?.routing?.portal === "booster";
   return (
     <html
       lang={locale}
@@ -138,27 +159,29 @@ export function Layout({ children }: { children: ReactNode }) {
             <MediaOriginContext.Provider value={data?.mediaOrigin ?? null}>
               <OrderMomentContext.Provider value={orderMomentRuntime}>
                 <MedallionContext.Provider value={loadMedallion}>
-                  <a className="skip-link" href="#main">
-                    {t("skipToContent")}
-                  </a>
-                  <MotionRoot />
-                  <RouteFocus />
-                  <SiteHeader
-                    games={data?.navigation}
-                    homeGame={home ? (home.homeGame ?? null) : undefined}
-                  />
-                  {children}
-                  {/* BT-10a (H-BT10a-1): no scene preference; the motion
+                  <SignInSceneContext value={signInScene}>
+                    <a className="skip-link" href="#main">
+                      {t("skipToContent")}
+                    </a>
+                    <MotionRoot />
+                    <RouteFocus />
+                    {!entry && !booster && (
+                      <SiteHeader
+                        games={data?.navigation}
+                        homeGame={home ? (home.homeGame ?? null) : undefined}
+                      />
+                    )}
+                    {children}
+                    {/* BT-10a (H-BT10a-1): no scene preference; the motion
                       setting lives on the preferences pages. */}
-                  <SiteFooter games={data?.navigation} />
-                  <ActionVerificationDialog />
-                  <ToastRegion />
-                  <NavigationProgress />
-                  {!workspace && data?.routing?.portal !== "booster" && (
-                    <CustomerActivity />
-                  )}
-                  <ScrollRestoration nonce={data?.nonce} />
-                  <Scripts nonce={data?.nonce} />
+                    {!workspace && <SiteFooter games={data?.navigation} />}
+                    <ActionVerificationDialog />
+                    <ToastRegion />
+                    <NavigationProgress />
+                    {!workspace && !booster && !entry && <CustomerActivity />}
+                    <ScrollRestoration nonce={data?.nonce} />
+                    <Scripts nonce={data?.nonce} />
+                  </SignInSceneContext>
                 </MedallionContext.Provider>
               </OrderMomentContext.Provider>
             </MediaOriginContext.Provider>

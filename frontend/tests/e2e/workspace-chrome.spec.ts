@@ -58,10 +58,16 @@ test("workspace shortcuts remain readable with enlarged text and restore drawer 
     });
     await page.setViewportSize({ width: 320, height: 900 });
     await page.goto(role === "booster" ? "/booster/orders" : "/orders");
-    const navigation = page.getByRole("navigation", {
-      name: role === "booster" ? "Booster navigation" : "Account navigation",
+    // Below 1024 (DESIGN §7.1, §7.3) the customer side list is the
+    // "Account section" picker; the Pro menu sits behind "Open navigation".
+    const opener = page.getByRole("button", {
+      name: role === "booster" ? /^Open navigation$/ : /^Account section /,
     });
-    await expect(navigation).toBeVisible();
+    await expect(opener).toBeVisible();
+    const navigation = page.getByRole("navigation", {
+      name: role === "booster" ? "Pro navigation" : "Account section",
+      exact: true,
+    });
     // 04 §1.2: the page header is the h1 alone; the shell names the workspace.
     await expect(page.locator(".page-heading .eyebrow")).toHaveCount(0);
     expect(
@@ -78,6 +84,8 @@ test("workspace shortcuts remain readable with enlarged text and restore drawer 
     });
     // Measure the longest word as well as the page: overflow checks alone miss
     // labels broken into letter stacks inside artificially narrow grid columns.
+    await opener.click();
+    await expect(navigation).toBeVisible();
     const problems = await navigation
       .locator("a,button")
       .evaluateAll((items) => {
@@ -99,23 +107,27 @@ test("workspace shortcuts remain readable with enlarged text and restore drawer 
           .map((item) => item.textContent);
       });
     expect(problems).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(navigation).not.toBeVisible();
+    await expect(opener).toBeFocused();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(320);
-    // Secondary destinations are in the header avatar menu (DESIGN §7.3).
-    const more = page.getByRole("button", {
-      name: "Account menu",
-      exact: true,
-    });
+    // Secondary destinations: the Pro avatar menu (DESIGN §7.3), and for
+    // customers the "More" group of the same picker.
+    const more =
+      role === "booster"
+        ? page.getByRole("button", { name: "Account menu", exact: true })
+        : opener;
     await more.click();
-    const drawer = page.getByRole("menu");
+    const drawer = role === "booster" ? page.getByRole("menu") : navigation;
     await expect(drawer).toBeVisible();
     const destination =
       role === "booster" ? "/booster/account/security" : "/account/settings";
-    const ownSettings = drawer.getByRole("menuitem", {
-      name: role === "booster" ? "Security" : "Settings",
-      exact: true,
-    });
+    const ownSettings = drawer.getByRole(
+      role === "booster" ? "menuitem" : "link",
+      { name: role === "booster" ? "Security" : "Settings", exact: true },
+    );
     await expect(ownSettings).toHaveAttribute("href", destination);
     await page.keyboard.press("Escape");
     await expect(drawer).not.toBeVisible();

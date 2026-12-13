@@ -121,7 +121,7 @@ for (const [path, title] of [
     expect(new URL(page.url()).pathname).toBe(login);
     expect(new URL(page.url()).searchParams.get("returnTo")).toBe(path);
     await expect(
-      page.getByRole("button", { name: "Send verification code", exact: true }),
+      page.getByRole("button", { name: "Continue with email", exact: true }),
     ).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     if (path === "/account")

@@ -128,7 +128,7 @@
     "visitThePLAYORAWebsite": "زيارة موقع PLAYORA ↗",
     "checkTheHighlightedFields": "راجع الحقول المحددة.",
     "waitBeforeTryingAgain": "انتظر قبل المحاولة مجددًا",
-    "continueWithEmail": "المتابعة بالبريد الإلكتروني",
+    "continueWithEmail": "المتابعة باستخدام البريد الإلكتروني",
     "verifyYourEmailAgain": "التحقق من بريدك الإلكتروني مجددًا",
     "changeEmail": "تغيير البريد الإلكتروني",
     "requestAccountRecovery": "طلب استرداد الحساب",
@@ -215,7 +215,11 @@
     "signingOut": "جارٍ تسجيل الخروج…",
     "googleSignInIsUnavailableRightNow": "تسجيل الدخول عبر Google غير متاح حاليًا.",
     "enterYourWorkEmail": "أدخل بريد العمل الإلكتروني.",
-    "enterYourEmailAddress": "أدخل عنوان بريدك الإلكتروني."
+    "enterYourEmailAddress": "أدخل عنوان بريدك الإلكتروني.",
+    "signInSteps": "خطوات تسجيل الدخول",
+    "stepEmail": "البريد الإلكتروني",
+    "stepCode": "الرمز",
+    "stepAuthenticator": "تطبيق المصادقة"
   },
   "mfaSetup": {
     "scanThisCodeWithYourAuthenticatorApp": "امسح هذا الرمز بتطبيق المصادقة، ثم أدخل رمزه المكوّن من ستة أرقام.",

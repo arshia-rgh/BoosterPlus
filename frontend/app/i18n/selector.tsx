@@ -1,6 +1,7 @@
 import { useEffect, useId, type MouseEvent } from "react";
 import { useLocation, useNavigate } from "../portal-router";
 import { Icon } from "../ui/icon";
+import { useAnchoredPopover } from "../ui/popover-anchor";
 import { tooltipDismissal } from "../ui/tooltip-dismissal";
 import {
   LOCALE_COOKIE,
@@ -120,9 +121,18 @@ export function LanguageSelector({
  * Header language control: globe and code, opening a list of real links
  * (crawlable, and working before hydration). It mirrors "Shop for which game?".
  */
-export function HeaderLanguage({ id = "language-menu" }: { id?: string }) {
+export function HeaderLanguage({
+  id = "language-menu",
+  footer = false,
+}: {
+  id?: string;
+  /** The footer's small secondary button naming the language (§7.3). */
+  footer?: boolean;
+}) {
   const { t, locale } = useI18n();
   const { href, go } = useLanguageChange();
+  // The footer copy opens near the bottom of the window, so it may open up.
+  useAnchoredPopover(id);
   useEffect(() => {
     const menu = document.getElementById(id);
     const trigger = document.querySelector<HTMLElement>(
@@ -143,9 +153,11 @@ export function HeaderLanguage({ id = "language-menu" }: { id?: string }) {
       const end = rtl ? box.left : page - box.right;
       const margin = rtl ? page - wrap.right : wrap.left;
       const room = page - menu.getBoundingClientRect().width - margin;
+      // Page coordinates (the list is absolute): undo any sideways scroll.
+      const shift = rtl ? scrollX : -scrollX;
       menu.style.setProperty(
         "--menu-end",
-        `${String(Math.max(0, Math.round(Math.min(end, room))))}px`,
+        `${String(Math.round(Math.max(0, Math.min(end, room)) + shift))}px`,
       );
       menu.querySelector<HTMLElement>('[aria-current="true"]')?.focus();
     };
@@ -174,7 +186,9 @@ export function HeaderLanguage({ id = "language-menu" }: { id?: string }) {
     <>
       <button
         type="button"
-        className="header-link header-language"
+        className={footer ? "btn footer-language" : "navl header-language"}
+        data-variant={footer ? "secondary" : undefined}
+        data-size={footer ? "sm" : undefined}
         popoverTarget={id}
         aria-label={t("languageTrigger", {
           language: LOCALE_ENTRIES.find(([code]) => code === locale)?.[1],
@@ -186,7 +200,11 @@ export function HeaderLanguage({ id = "language-menu" }: { id?: string }) {
       >
         <Icon name="globe-simple" />
         <span className="header-language-code" aria-hidden="true">
-          <span dir="ltr">{localeCode(locale)}</span>
+          {footer ? (
+            LOCALE_ENTRIES.find(([code]) => code === locale)?.[1]
+          ) : (
+            <span dir="ltr">{localeCode(locale)}</span>
+          )}
           <Icon name="caret-down" size="sm" />
         </span>
       </button>

@@ -90,12 +90,16 @@ test("legacy boosting intent survives the game directory, reload and back; form 
   await page.setViewportSize({ width: 320, height: 480 });
   const banner = page.getByRole("banner");
   await expect(
-    banner.getByRole("button", { name: "Menu", exact: true }),
+    banner.getByRole("button", { name: "Open menu", exact: true }),
   ).toBeVisible();
-  // Below 768 sign-in lives in the menu sheet (DESIGN §12).
+  // Below 1024 the links give way to "Open menu"; signed out, "Sign in"
+  // stays in the header beside it (DESIGN §7.2).
+  await expect(
+    banner.getByRole("navigation", { name: "Main navigation", exact: true }),
+  ).toBeHidden();
   await expect(
     banner.getByRole("link", { name: "Sign in", exact: true }),
-  ).toBeHidden();
+  ).toBeVisible();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(320);

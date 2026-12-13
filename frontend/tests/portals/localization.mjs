@@ -23,7 +23,7 @@ function usesStorefrontSheet(page) {
   return page.viewportSize().width < 1024;
 }
 
-// Below 1024 the Menu sheet keeps a language select beside the header globe.
+// Below 1024 the "Open menu" sheet keeps a language select (DESIGN §7.2).
 // Choosing there loads the page in the new language, which closes the sheet.
 async function inStorefrontSheet(page, check) {
   const trigger = page.locator(".menu-button");
@@ -40,55 +40,46 @@ async function inStorefrontSheet(page, check) {
   await expect(sheet).toBeHidden();
 }
 
-// Admin keeps its entry select; the storefront and pro headers open a list of
-// language links from the globe button.
-async function openHeaderLanguage(page) {
-  const trigger = page.getByRole("banner").locator(".header-language");
+// Sign-in pages have no header (card #558, DESIGN §7.4): every portal's
+// language control there is the select beside the card.
+function signInLanguage(page) {
+  return page.locator(".sign-in-language").getByRole("combobox");
+}
+
+async function languageNames(page) {
+  return signInLanguage(page).locator("option").allTextContents();
+}
+
+async function currentLanguage(page, locale) {
+  await expect(signInLanguage(page)).toHaveValue(locale);
+}
+
+/** Choose a language on the sign-in page and return the control used. */
+async function chooseLanguage(page, locale) {
+  // The storefront's select navigates from a handler: wait for hydration.
+  await hydrated(page);
+  const selector = signInLanguage(page);
+  await selector.selectOption(locale);
+  return selector;
+}
+
+// The footer's language button opens a list of language links (crawlable,
+// working before hydration) with the current language focused.
+async function openFooterLanguage(page) {
+  const trigger = page.getByRole("contentinfo").locator(".header-language");
   await trigger.click();
-  const menu = page.locator("#language-menu");
+  const menu = page.locator("#footer-language-menu");
   await expect(menu).toBeVisible();
   return { trigger, menu };
 }
 
-async function languageNames(page, portal) {
-  if (portal === "admin")
-    return page
-      .getByRole("banner")
-      .getByRole("combobox")
-      .locator("option")
-      .allTextContents();
-  const { menu } = await openHeaderLanguage(page);
-  const rows = await menu.locator(".language-menu-row").allTextContents();
-  await page.keyboard.press("Escape");
-  await expect(menu).toBeHidden();
-  return rows;
-}
-
-async function currentLanguage(page, portal, locale) {
-  if (portal === "admin") {
-    await expect(page.getByRole("banner").getByRole("combobox")).toHaveValue(
-      locale,
-    );
-    return;
-  }
-  const { menu } = await openHeaderLanguage(page);
-  const current = menu.locator('[aria-current="true"]');
-  await expect(current).toHaveAttribute("hreflang", locale);
-  await expect(current).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(menu).toBeHidden();
-}
-
-/** Choose a language from the header and return the control that was used. */
-async function chooseLanguage(page, portal, locale) {
-  if (portal === "admin") {
-    const selector = page.getByRole("banner").getByRole("combobox");
-    await selector.selectOption(locale);
-    return selector;
-  }
-  const { trigger, menu } = await openHeaderLanguage(page);
+// From 1024 the storefront header opens the same list from its globe.
+async function chooseFromHeader(page, locale) {
+  await page.getByRole("banner").locator(".header-language").click();
+  const menu = page.locator("#language-menu");
+  await expect(menu).toBeVisible();
+  await expect(menu.locator('[aria-current="true"]')).toBeFocused();
   await menu.locator(`a[hreflang="${locale}"]`).click();
-  return trigger;
 }
 
 // A storefront language change loads a new document; its selects work once
@@ -156,8 +147,8 @@ export async function localizationJourney(
         await response.text(),
         new RegExp(`<html[^>]+lang="${negotiated}"[^>]+dir="ltr"`),
       );
-      await currentLanguage(page, portal, negotiated);
-      assert.deepEqual(await languageNames(page, portal), names);
+      await currentLanguage(page, negotiated);
+      assert.deepEqual(await languageNames(page), names);
       const input = page
         .locator('.sign-in-panel input[name="email"]:visible')
         .first();
@@ -176,7 +167,7 @@ export async function localizationJourney(
             "utf8",
           ),
         );
-        const control = await chooseLanguage(page, portal, locale);
+        const control = await chooseLanguage(page, locale);
         await expect(page.locator("html")).toHaveAttribute("lang", locale);
         await fits(page, control);
         if (portal === "customer")
@@ -238,7 +229,7 @@ export async function localizationJourney(
       assert.match(await persisted.text(), /<html[^>]+lang="ru"[^>]+dir="ltr"/);
       if (portal === "customer")
         assert.equal(new URL(page.url()).pathname, "/ru/login");
-      await currentLanguage(page, portal, "ru");
+      await currentLanguage(page, "ru");
       if (portal !== "customer") {
         // Only the source host has the saved Russian preference.
         await context.addCookies([
@@ -275,18 +266,23 @@ export async function localizationJourney(
         await expect(
           page.getByRole("heading", { name: new RegExp(orderID) }).first(),
         ).toBeVisible();
-        if (portal === "admin") {
-          await page.locator(".admin-avatar-button").click();
-        }
-        const selector = (
-          portal === "admin"
-            ? page.locator(".admin-avatar-panel")
-            : page.getByRole("contentinfo")
-        ).getByRole("combobox");
+        // The staff shells keep the language at the foot of the side menu
+        // (from 1024) or of the "Open navigation" sheet (DESIGN §7.3).
+        const wide = viewport.width >= 1024;
+        if (!wide)
+          await page.locator("header.staff-top").locator(".staff-open").click();
+        const selector = page
+          .locator(wide ? "aside.staff-aside" : "dialog.staff-sheet")
+          .locator(".staff-foot")
+          .getByRole("combobox");
+        await expect(selector).toHaveValue("ar");
         await fits(page, selector);
         await selector.selectOption("fr");
         await expect(page.locator("html")).toHaveAttribute("lang", "fr");
         assert.equal(new URL(page.url()).pathname, `/orders/${orderID}`);
+        // A query change keeps the page, and the sheet, open.
+        if (!wide)
+          await page.locator(".staff-sheet .staff-sheet-head button").click();
         if (portal === "admin" && viewport.width < 768) {
           await page.setViewportSize({ width: 736, height: 320 });
           const accountMenu = page.locator(".admin-avatar-panel");
@@ -319,12 +315,16 @@ export async function localizationJourney(
         `${portal === "customer" ? "/ru" : ""}/account/preferences`,
       );
       if (portal === "customer") {
-        const workspaceFooter = page
-          .getByRole("contentinfo")
-          .getByRole("combobox");
-        await expect(workspaceFooter).toHaveValue("ru");
+        // Workspace pages have no footer (card #558): the header's globe
+        // from 1024, the "Open menu" sheet's select below.
         await hydrated(page);
-        await workspaceFooter.selectOption("fr");
+        if (usesStorefrontSheet(page))
+          await inStorefrontSheet(page, async (selector) => {
+            await expect(selector).toHaveValue("ru");
+            await selector.selectOption("fr");
+          });
+        else await chooseFromHeader(page, "fr");
+        await expect(page.locator("html")).toHaveAttribute("lang", "fr");
         await expect(preference).toHaveValue("fr");
       }
     }
@@ -340,10 +340,25 @@ export async function localizationJourney(
       await selector.selectOption("ja");
       await expect(page.locator("html")).toHaveAttribute("lang", "ja");
     };
+    // The footer's language list names every language natively and opens
+    // on the current one.
+    const footer = await openFooterLanguage(page);
+    assert.deepEqual(
+      await footer.menu.locator(".language-menu-row").allTextContents(),
+      names,
+    );
+    const current = footer.menu.locator('[aria-current="true"]');
+    await expect(current).toHaveAttribute("hreflang", "fr");
+    await expect(current).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(footer.menu).toBeHidden();
     if (usesStorefrontSheet(page))
       await inStorefrontSheet(page, selectJapanese);
-    else
-      await selectJapanese(page.getByRole("contentinfo").getByRole("combobox"));
+    else {
+      await footer.trigger.click();
+      await footer.menu.locator('a[hreflang="ja"]').click();
+      await expect(page.locator("html")).toHaveAttribute("lang", "ja");
+    }
     await expect(heading).toHaveText("PLAYORAに問い合わせる");
     assert.match(new URL(page.url()).pathname, /^\/ja\//);
     assert.equal(

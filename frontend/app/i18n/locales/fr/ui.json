@@ -26,20 +26,28 @@
     "policies": "Politiques",
     "dataPrivacy": "Vos données et votre confidentialité",
     "sellAccount": "Vendre votre compte",
-    "payments": "Paiements",
     "opensNewTab": "(s’ouvre dans un nouvel onglet)",
     "footerDescription": "Boosting, comptes et recharges en jeu.",
-    "operator": "Géré par l’équipe PLAYORA.",
     "gameServices": "Services pour {{game}}",
     "chooseServiceGame": "{{service}} pour quel jeu ?",
-    "emailContact": "Écrire à {{email}}",
     "services": {
       "boost": "Boosting",
       "shop": "Boutique",
       "accounts": "Comptes",
       "news": "Actualités"
     },
-    "footerGameMarks": "Les noms et marques des jeux appartiennent à leurs propriétaires. PLAYORA n’est ni affilié aux éditeurs de jeux ni approuvé par eux."
+    "footerGameMarks": "Les noms et marques des jeux appartiennent à leurs propriétaires. PLAYORA n’est ni affilié aux éditeurs de jeux ni approuvé par eux.",
+    "buySell": "Acheter et vendre",
+    "contact": "Nous contacter",
+    "footerTagline": "Boosts, objets en jeu et comptes pour les joueurs compétitifs.",
+    "footerSupport": "L’assistance répond 24 h/24, 7 j/7.",
+    "footerAbout": "{{tagline}} {{support}}",
+    "newsGuides": "Actualités et guides",
+    "openMenu": "Ouvrir le menu",
+    "reviews": "Avis",
+    "sellAnAccount": "Vendre un compte",
+    "socialChannel": "PLAYORA sur {{channel}} (s’ouvre dans un nouvel onglet)",
+    "termsAndPolicies": "Conditions et politiques"
   },
   "consentCheckbox": {
     "thisBoxIsTheCompleteAgreement": "Ce cadre contient l’intégralité de l’accord.",
@@ -289,5 +297,15 @@
   "editorLock": {
     "title": "La modification nécessite un écran plus grand.",
     "body": "Ouvrez cette page sur un ordinateur pour apporter des modifications."
+  },
+  "staffShell": {
+    "openNavigation": "Ouvrir la navigation",
+    "closeNavigation": "Fermer la navigation",
+    "admin": "Administration",
+    "pro": "Pro"
+  },
+  "signIn": {
+    "pauseBackground": "Mettre en pause l’animation d’arrière-plan",
+    "playBackground": "Reprendre l’animation d’arrière-plan"
   }
 }

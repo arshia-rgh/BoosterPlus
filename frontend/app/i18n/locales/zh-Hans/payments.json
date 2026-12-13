@@ -311,7 +311,8 @@
     "attempt": "尝试 {{id}}",
     "payment": "付款 {{paymentId}}",
     "checked": "{{value}} · 检查于 {{value1}}",
-    "orderReferenceRich": "订单 <id/>"
+    "orderReferenceRich": "订单 <id/>",
+    "financeSection": "财务栏目"
   },
   "afterCancellation": {
     "done": "完成",

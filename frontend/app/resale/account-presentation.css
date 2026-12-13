@@ -466,7 +466,7 @@
     padding-top: 1.15rem;
   }
   .account-offer-gallery {
-    scroll-margin-top: calc(var(--header-h) + var(--space-4));
+    scroll-margin-top: calc(var(--sticky-top) + var(--space-4));
   }
   .account-offer-gallery > :is(h2, h3),
   .account-offer-info .account-description > :is(h2, h3) {

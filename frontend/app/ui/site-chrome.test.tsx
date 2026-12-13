@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { expect, it } from "vitest";
 import type { NavGame } from "../experience/navigation";
+import { contactLinks } from "../site/contact-config";
 import { SiteFooter, SiteHeader } from "./site-chrome";
 
 const mlbb: NavGame = {
@@ -19,6 +20,13 @@ const dota: NavGame = {
   paused: false,
   services: [],
 };
+const wr: NavGame = {
+  slug: "wild-rift",
+  name: "Wild Rift",
+  live: true,
+  paused: false,
+  services: ["boost"],
+};
 
 function show(path: string, navigation: NavGame[] | null = [mlbb, dota]) {
   return render(
@@ -29,192 +37,278 @@ function show(path: string, navigation: NavGame[] | null = [mlbb, dota]) {
   );
 }
 
-it("links every service straight to the one live game (D2)", () => {
+const mainNav = () =>
+  screen.getByRole("navigation", { name: "Main navigation" });
+const navLinks = () =>
+  within(mainNav())
+    .getAllByRole("link")
+    .map((link) => [link.textContent, link.getAttribute("href")]);
+
+it("links Games, then every service straight to the one live game (D2)", () => {
   show("/");
-  const nav = screen.getByRole("navigation", { name: "Main navigation" });
-  expect(
-    within(nav)
-      .getAllByRole("link")
-      .map((link) => [link.textContent, link.getAttribute("href")]),
-  ).toEqual([
+  expect(navLinks()).toEqual([
+    ["Games", "/games"],
     ["Boosting", "/games/mobile-legends/boosting"],
     ["Shop", "/games/mobile-legends/shop"],
     ["Accounts", "/games/mobile-legends/accounts"],
     ["News", "/games/mobile-legends/news"],
   ]);
-  expect(within(nav).getByRole("button", { name: "Games" })).toHaveAttribute(
-    "popovertarget",
-    "games-menu",
-  );
 });
 
-it("lists live games with their services, then the games still to come", () => {
-  const ui = show("/");
-  const menu = ui.container.querySelector("#games-menu");
-  expect(menu).toHaveAttribute("popover", "auto");
-  const live = within(menu as HTMLElement).getByRole("list", {
-    name: "Available games",
-    hidden: true,
-  });
+it("makes Games a plain link to the directory, with no games menu, and never links games that are not open (§7.2)", () => {
+  const ui = show("/", [
+    mlbb,
+    dota,
+    { ...dota, slug: "valorant", name: "VALORANT", paused: true },
+  ]);
+  const games = within(mainNav()).getByRole("link", { name: "Games" });
+  expect(games).toHaveAttribute("href", "/games");
+  expect(games).not.toHaveAttribute("popovertarget");
+  expect(games).not.toHaveAttribute("aria-haspopup");
+  expect(ui.container.querySelector("#games-menu")).toBeNull();
   expect(
-    within(live).getByRole("link", { name: "Mobile Legends", hidden: true }),
-  ).toHaveAttribute("href", "/games/mobile-legends");
-  expect(menu).toHaveTextContent("Not open yet: Dota 2");
-  expect(
-    within(menu as HTMLElement).queryByRole("link", {
-      name: "Dota 2",
-      hidden: true,
-    }),
+    screen.queryByRole("link", { name: /Dota 2|VALORANT/, hidden: true }),
   ).toBeNull();
 });
 
-it("keeps sections out of the header on game pages and hides services no live game offers (R-038)", () => {
+it("keeps the services in the header on game pages, marks the current one, and hides services no live game offers (R-038)", () => {
   const ui = show("/games/mobile-legends/shop", [
     { ...mlbb, services: ["boost", "shop"] },
   ]);
-  // Inside a game the game bar carries the sections: the header keeps the
-  // Games menu only, so there is one underline.
-  let nav = screen.getByRole("navigation", { name: "Main navigation" });
-  expect(within(nav).queryByRole("link", { name: "Shop" })).toBeNull();
-  expect(within(nav).queryByRole("link", { name: "Boosting" })).toBeNull();
-  expect(within(nav).getByRole("button", { name: "Games" })).toBeVisible();
+  expect(navLinks()).toEqual([
+    ["Games", "/games"],
+    ["Boosting", "/games/mobile-legends/boosting"],
+    ["Shop", "/games/mobile-legends/shop"],
+  ]);
+  expect(within(mainNav()).getByRole("link", { name: "Shop" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  // A current service takes the mark from Games: one underline.
+  expect(
+    within(mainNav()).getByRole("link", { name: "Games" }),
+  ).not.toHaveAttribute("aria-current");
   ui.unmount();
   show("/", [{ ...mlbb, services: ["boost", "shop"] }]);
-  nav = screen.getByRole("navigation", { name: "Main navigation" });
-  expect(within(nav).getByRole("link", { name: "Shop" })).toHaveAttribute(
+  expect(within(mainNav()).getByRole("link", { name: "Shop" })).toHaveAttribute(
     "href",
     "/games/mobile-legends/shop",
   );
-  expect(within(nav).queryByRole("link", { name: "Accounts" })).toBeNull();
-  expect(within(nav).queryByRole("link", { name: "News" })).toBeNull();
+  expect(
+    within(mainNav()).queryByRole("link", { name: "Accounts" }),
+  ).toBeNull();
+  expect(within(mainNav()).queryByRole("link", { name: "News" })).toBeNull();
+});
+
+it.each([
+  ["/games", "Games"],
+  ["/games/mobile-legends", "Games"],
+  ["/games/mobile-legends/boosting/rank", "Boosting"],
+  ["/games/mobile-legends/packages/starter", "Boosting"],
+  ["/games/mobile-legends/news/patch", "News"],
+  ["/", null],
+  ["/contact", null],
+])("on %s marks %s as the current header link", (path, current) => {
+  show(path);
+  const marked = within(mainNav())
+    .getAllByRole("link")
+    .filter((link) => link.getAttribute("aria-current") === "page")
+    .map((link) => link.textContent);
+  expect(marked).toEqual(current ? [current] : []);
 });
 
 it("falls back to the games directory when navigation data is unavailable", () => {
   show("/", null);
-  const nav = screen.getByRole("navigation", { name: "Main navigation" });
   expect(
-    within(nav)
+    within(mainNav())
       .getAllByRole("link")
       .map((link) => link.getAttribute("href")),
   ).toEqual(["/games"]);
-  expect(screen.getByRole("link", { name: "Help" })).toHaveAttribute(
+  // Help is still reachable, from the footer.
+  const help = screen.getByRole("navigation", { name: "Help" });
+  expect(within(help).getByRole("link", { name: "Contact" })).toHaveAttribute(
     "href",
     "/contact",
   );
+  // No live game: the footer offers the directory and selling only.
+  const games = screen.getByRole("navigation", { name: "Games" });
+  expect(
+    within(games)
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href")),
+  ).toEqual(["/games"]);
+  const buySell = screen.getByRole("navigation", { name: "Buy and sell" });
+  expect(
+    within(buySell)
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href")),
+  ).toEqual(["/sell"]);
 });
 
-it("keeps Help, sign-in and the menu sheet in the same header position", () => {
+it("keeps language, the account slots, sign-in and the menu button in the header actions", () => {
   const ui = show("/games");
-  expect(screen.getByRole("link", { name: "Help" })).toHaveAttribute(
-    "href",
-    "/contact",
-  );
-  expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
-    "href",
-    "/login",
-  );
-  expect(screen.getByRole("button", { name: "Menu" })).toHaveAttribute(
-    "popovertarget",
-    "site-menu",
-  );
-  expect(ui.container.querySelector("#customer-wallet-slot")).not.toBeNull();
-  expect(ui.container.querySelector("#customer-activity-slot")).not.toBeNull();
-  expect(ui.container.querySelector(".header-actions select")).toBeNull();
-  expect(ui.container.querySelector("#site-menu select")).toHaveValue("en");
+  const actions = ui.container.querySelector(".header-actions") as HTMLElement;
   expect(
-    within(screen.getByRole("contentinfo")).getByRole("combobox"),
-  ).toHaveValue("en");
+    within(actions).getByRole("button", { name: "Language: English (EN)" }),
+  ).toHaveAttribute("popovertarget", "language-menu");
+  expect(actions.querySelector("#customer-wallet-slot")).not.toBeNull();
+  expect(actions.querySelector("#customer-activity-slot")).not.toBeNull();
+  const signIn = within(actions).getByRole("link", { name: "Sign in" });
+  expect(signIn).toHaveAttribute("href", "/login");
+  expect(signIn).toHaveClass("btn", "header-sign-in");
+  const menu = within(actions).getByRole("button", { name: "Open menu" });
+  expect(menu).toHaveAttribute("popovertarget", "site-menu");
+  expect(menu).toHaveAttribute("aria-haspopup", "dialog");
+  expect(actions.querySelector("select")).toBeNull();
+  // Help moved from the header to the footer's Help column.
+  expect(
+    within(screen.getByRole("banner")).queryByRole("link", { name: "Help" }),
+  ).toBeNull();
 });
 
-it("gives the public footer four labelled groups with functional help", () => {
-  show("/games/mobile-legends");
-  const footer = screen.getByRole("contentinfo");
-  for (const name of ["Services", "Help and policies", "Policies", "PLAYORA"])
-    expect(
-      within(footer).getByRole("navigation", { name }),
-    ).toBeInTheDocument();
-  expect(
-    within(footer).getByRole("link", { name: "Contact and support" }),
-  ).toHaveAttribute("href", "/contact");
-  expect(footer).toHaveTextContent("Operated by the PLAYORA team.");
-});
-
-it("keeps staff footer destinations within the admin workspace", () => {
-  show("/admin/orders");
-  const nav = screen.getByRole("navigation", { name: "Help and policies" });
-  expect(within(nav).getByRole("link", { name: "Messages" })).toHaveAttribute(
-    "href",
-    "/admin/support",
-  );
-  expect(
-    within(nav).getByRole("link", { name: "Site content" }),
-  ).toHaveAttribute("href", "/admin/content");
-});
-
-it("names the booster workspace and its existing assignment entry", () => {
-  show("/booster/orders");
-  expect(
-    screen.getByRole("link", { name: "PLAYORA booster workspace" }),
-  ).toHaveAttribute("href", "/booster");
-  expect(
-    screen.getByRole("link", { name: "Assignment conversations" }),
-  ).toHaveAttribute("href", "/booster/orders");
-  expect(
-    screen.queryByRole("button", { name: "Games" }),
-  ).not.toBeInTheDocument();
-});
-
-it.each(["/login", "/admin/login", "/booster/login", "/login/"])(
-  "keeps %s to its header with no footer",
-  (path) => {
-    show(path);
-    expect(screen.getByRole("banner")).toBeVisible();
-    expect(screen.queryByRole("contentinfo")).not.toBeInTheDocument();
-  },
-);
-
-it("marks the current destination in the menu sheet and offers sign-in there", () => {
+it("marks the current destination in the menu sheet and offers every destination and sign-in there", () => {
   const ui = show("/games/mobile-legends");
   const sheet = ui.container.querySelector("#site-menu") as HTMLElement;
+  expect(sheet).toHaveAttribute("popover", "auto");
+  expect(sheet).toHaveAttribute("role", "dialog");
   expect(sheet).toHaveAttribute("aria-modal", "true");
+  expect(sheet).toHaveAttribute("aria-label", "Menu");
+  const rows = within(sheet).getByRole("navigation", {
+    name: "Menu destinations",
+    hidden: true,
+  });
   expect(
-    within(sheet).getByRole("link", { name: mlbb.name, hidden: true }),
+    within(rows)
+      .getAllByRole("link", { hidden: true })
+      .map((link) => [link.textContent, link.getAttribute("href")]),
+  ).toEqual([
+    ["Games", "/games"],
+    ["Boosting", "/games/mobile-legends/boosting"],
+    ["Shop", "/games/mobile-legends/shop"],
+    ["Accounts", "/games/mobile-legends/accounts"],
+    ["News", "/games/mobile-legends/news"],
+    ["Sign in", "/login"],
+  ]);
+  expect(
+    within(rows).getByRole("link", { name: "Games", hidden: true }),
   ).toHaveAttribute("aria-current", "page");
-  // R-038: the game's sections live in its game bar, not in the sheet.
   expect(
-    within(sheet).queryByRole("link", { name: "Shop", hidden: true }),
-  ).toBeNull();
-  expect(
-    within(sheet).getByRole("link", { name: "Sign in", hidden: true }),
-  ).toHaveAttribute("href", "/login");
-  expect(screen.getByRole("button", { name: "Games" })).not.toHaveAttribute(
-    "aria-haspopup",
+    within(sheet).getByRole("button", { name: "Close menu", hidden: true }),
+  ).toHaveAttribute("popovertargetaction", "hide");
+  // Signed in, the account chunk portals into this slot.
+  expect(rows.querySelector("#customer-menu-slot")).not.toBeNull();
+  expect(sheet.querySelector("select")).toHaveValue("en");
+});
+
+it("makes the menu sheet modal while open and gives focus back to Open menu on close", () => {
+  const ui = show("/games");
+  // The page beside the header (root.tsx renders both as body children).
+  const page = document.body.appendChild(document.createElement("main"));
+  const sheet = ui.container.querySelector("#site-menu") as HTMLElement;
+  const bar = ui.container.querySelector(".site-header-inner") as HTMLElement;
+  const trigger = screen.getByRole("button", { name: "Open menu" });
+  const toggle = (newState: "open" | "closed") => {
+    act(() => {
+      sheet.dispatchEvent(Object.assign(new Event("toggle"), { newState }));
+    });
+  };
+  try {
+    toggle("open");
+    expect(document.documentElement).toHaveClass("sheet-open");
+    expect(document.activeElement).toHaveClass("site-menu-close");
+    expect(page.inert).toBe(true);
+    expect(bar.inert).toBe(true);
+    // jsdom has no inert property: an element never made inert reads undefined.
+    expect(sheet.inert).not.toBe(true);
+    toggle("closed");
+    expect(document.documentElement).not.toHaveClass("sheet-open");
+    expect(page.inert).toBe(false);
+    expect(bar.inert).toBe(false);
+    expect(document.activeElement).toBe(trigger);
+  } finally {
+    page.remove();
+  }
+});
+
+it("draws no storefront header on booster pages (the staff frame carries the booster chrome)", () => {
+  for (const path of ["/booster", "/booster/orders", "/booster/login"]) {
+    const ui = render(
+      <MemoryRouter initialEntries={[path]}>
+        <SiteHeader games={[mlbb]} />
+      </MemoryRouter>,
+    );
+    expect(ui.container).toBeEmptyDOMElement();
+    ui.unmount();
+  }
+});
+
+it("gives the public footer four labelled columns, each with its heading (§7.3)", () => {
+  show("/games/mobile-legends");
+  const footer = screen.getByRole("contentinfo");
+  const column = (name: string) => {
+    const nav = within(footer).getByRole("navigation", { name });
+    expect(
+      within(nav).getByRole("heading", { level: 2, name }),
+    ).toBeInTheDocument();
+    return within(nav)
+      .getAllByRole("link")
+      .map((link) => [link.textContent, link.getAttribute("href")]);
+  };
+  expect(column("Games")).toEqual([
+    ["All games", "/games"],
+    ["Mobile Legends", "/games/mobile-legends"],
+    ["Reviews", "/games/mobile-legends/reviews"],
+    ["News & guides", "/games/mobile-legends/news"],
+  ]);
+  expect(column("Buy and sell")).toEqual([
+    ["Boosting", "/games/mobile-legends/boosting"],
+    ["Shop", "/games/mobile-legends/shop"],
+    ["Accounts", "/games/mobile-legends/accounts"],
+    ["Sell an account", "/sell"],
+  ]);
+  expect(column("Help")).toEqual([
+    ["How PLAYORA works", "/how-it-works"],
+    ["Contact", "/contact"],
+    ["Messages", "/support"],
+  ]);
+  expect(column("Policies")).toEqual([
+    ["Terms and policies", "/terms"],
+    ["Your data & privacy", "/privacy"],
+  ]);
+  expect(footer).toHaveTextContent(
+    "Boosts, in-game items and accounts for competitive players. Support answers 24/7.",
   );
 });
 
-it("turns footer groups into disclosures that expand on request", () => {
+it("links the social channels in new tabs and offers its own language menu in the footer (§7.3)", () => {
   show("/");
-  const services = screen.getByRole("navigation", { name: "Services" });
-  const toggle = within(services).getByRole("button", { name: "Services" });
-  expect(toggle).toHaveAttribute("aria-expanded", "false");
-  fireEvent.click(toggle);
-  expect(toggle).toHaveAttribute("aria-expanded", "true");
-  expect(services).toHaveAttribute("data-open", "true");
+  const footer = screen.getByRole("contentinfo");
+  for (const [href, name] of [
+    [contactLinks.discord, "Discord"],
+    [contactLinks.whatsapp, "WhatsApp"],
+    [contactLinks.instagram, "Instagram"],
+  ] as const) {
+    const link = within(footer).getByRole("link", {
+      name: `PLAYORA on ${name} (opens in a new tab)`,
+    });
+    expect(link).toHaveAttribute("href", href);
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  }
+  expect(within(footer).queryByRole("combobox")).toBeNull();
+  expect(
+    within(footer).getByRole("button", { name: "Language: English (EN)" }),
+  ).toHaveAttribute("popovertarget", "footer-language-menu");
+  const menu = document.getElementById("footer-language-menu") as HTMLElement;
+  expect(within(menu).getAllByRole("link", { hidden: true })).toHaveLength(7);
 });
 
 it("asks which game a service is for when two live games offer it (03 §2.2)", () => {
-  const wr: NavGame = {
-    slug: "wild-rift",
-    name: "Wild Rift",
-    live: true,
-    paused: false,
-    services: ["boost"],
-  };
   const ui = show("/", [mlbb, wr, dota]);
-  const nav = screen.getByRole("navigation", { name: "Main navigation" });
   // Boosting is offered by both live games: a button opens the question.
-  const boosting = within(nav).getByRole("button", { name: "Boosting" });
+  const boosting = within(mainNav()).getByRole("button", { name: "Boosting" });
   expect(boosting).toHaveAttribute("popovertarget", "service-games-boost");
+  expect(boosting).toHaveAttribute("aria-haspopup", "dialog");
   const menu = ui.container.querySelector(
     "#service-games-boost",
   ) as HTMLElement;
@@ -226,62 +320,23 @@ it("asks which game a service is for when two live games offer it (03 §2.2)", (
       .map((link) => link.getAttribute("href")),
   ).toEqual(["/games/mobile-legends/boosting", "/games/wild-rift/boosting"]);
   // Shop is offered by one live game only: it still goes straight there.
-  expect(within(nav).getByRole("link", { name: "Shop" })).toHaveAttribute(
+  expect(within(mainNav()).getByRole("link", { name: "Shop" })).toHaveAttribute(
     "href",
     "/games/mobile-legends/shop",
   );
-  // Inside a game the sections move to the game bar (R-038).
+  // Inside a game its own service is a plain link; others keep their target.
   ui.unmount();
   show("/games/wild-rift", [mlbb, wr, dota]);
   expect(
-    within(
-      screen.getByRole("navigation", { name: "Main navigation" }),
-    ).queryByRole("button", { name: "Boosting" }),
+    within(mainNav()).queryByRole("button", { name: "Boosting" }),
   ).toBeNull();
-});
-
-it("lists contact channels and payments in text in the footer (§7.3)", () => {
-  show("/");
-  const footer = screen.getByRole("contentinfo");
-  const help = within(footer).getByRole("navigation", {
-    name: "Help and policies",
-  });
   expect(
-    within(help).getByRole("link", { name: /Email support@playoragames.com/ }),
-  ).toHaveAttribute("href", "mailto:support@playoragames.com");
-  for (const name of [
-    /^Discord\s+\(opens in a new tab\)$/,
-    /^WhatsApp\s+\(opens in a new tab\)$/,
-    /^Instagram\s+\(opens in a new tab\)$/,
-  ])
-    expect(within(help).getByRole("link", { name })).toHaveAttribute(
-      "target",
-      "_blank",
-    );
-  const payments = within(footer).getByRole("list", { name: "Payments" });
-  expect(payments).toHaveTextContent("NOWPayments");
-  expect(payments).toHaveTextContent("USDT");
-  expect(payments).toHaveTextContent("BNB Smart Chain");
-});
-
-it("gives the booster header slots for the wallet chip, bell, avatar and language", () => {
-  const ui = show("/booster/orders");
-  expect(ui.container.querySelector("#customer-wallet-slot")).not.toBeNull();
-  expect(ui.container.querySelector("#customer-activity-slot")).not.toBeNull();
-  const banner = () => within(screen.getByRole("banner"));
-  expect(banner().queryByRole("combobox")).toBeNull();
-  expect(
-    banner().getByRole("button", { name: "Language: English (EN)" }),
-  ).toBeInTheDocument();
-  expect(
-    within(screen.getByRole("contentinfo")).getByRole("combobox"),
-  ).toHaveValue("en");
-  ui.unmount();
-  const entry = show("/booster/login");
-  expect(entry.container.querySelector("#customer-activity-slot")).toBeNull();
-  expect(
-    banner().getByRole("button", { name: "Language: English (EN)" }),
-  ).toBeInTheDocument();
+    within(mainNav()).getByRole("link", { name: "Boosting" }),
+  ).toHaveAttribute("href", "/games/wild-rift/boosting");
+  expect(within(mainNav()).getByRole("link", { name: "Shop" })).toHaveAttribute(
+    "href",
+    "/games/mobile-legends/shop",
+  );
 });
 
 it("lists every language as a link to the same page, marking the current one", () => {
@@ -305,13 +360,15 @@ it("lists every language as a link to the same page, marking the current one", (
   ).toHaveAttribute("lang", "ar");
 });
 
-it("shows no thumbnail in the Games menu while a game's art is not approved (#374)", () => {
-  const ui = show("/", [{ ...mlbb, art: false }]);
-  const menu = ui.container.querySelector("#games-menu") as HTMLElement;
+it("shows no thumbnail in the game question while a game's art is not approved (#374)", () => {
+  const ui = show("/", [{ ...mlbb, art: false }, wr]);
+  const menu = ui.container.querySelector(
+    "#service-games-boost",
+  ) as HTMLElement;
   expect(menu.querySelectorAll(".nav-game-thumb img")).toHaveLength(0);
 });
 
-it("shows a licensed game thumbnail in the Games menu as its 64 × 64 square, and never catalog art (asset 3, card #370)", () => {
+it("shows a licensed game thumbnail in the game question as its 64 × 64 square, and never catalog art (asset 3, card #370)", () => {
   // "PUBG Mobile" has no kit files; Mobile Legends has them.
   const ui = show("/", [
     mlbb,
@@ -320,10 +377,13 @@ it("shows a licensed game thumbnail in the Games menu as its 64 × 64 square, an
       slug: "pubg-mobile",
       name: "PUBG Mobile",
       live: true,
+      services: ["boost"],
       art: true,
     },
   ]);
-  const menu = ui.container.querySelector("#games-menu") as HTMLElement;
+  const menu = ui.container.querySelector(
+    "#service-games-boost",
+  ) as HTMLElement;
   const thumbs = [...menu.querySelectorAll(".nav-game-thumb img")];
   expect(thumbs[0]).toHaveAttribute(
     "srcset",
@@ -340,37 +400,6 @@ it("shows a licensed game thumbnail in the Games menu as its 64 × 64 square, an
   expect(menu.innerHTML).not.toMatch(/catalog-assets/);
 });
 
-it("puts paused games on their own plain line, never with the not-open games (card #370)", () => {
-  const ui = show("/", [
-    mlbb,
-    { ...dota, paused: true },
-    { ...dota, slug: "valorant", name: "VALORANT" },
-    { ...dota, slug: "wild-rift", name: "Wild Rift", paused: true },
-  ]);
-  const menu = ui.container.querySelector("#games-menu") as HTMLElement;
-  const lines = [...menu.querySelectorAll(".games-menu-later p")].map(
-    (line) => line.textContent,
-  );
-  expect(lines).toEqual([
-    "Not open yet: VALORANT.",
-    "Paused: Dota 2, Wild Rift.",
-  ]);
-  expect(
-    within(menu).queryByRole("link", {
-      name: /Dota 2|Wild Rift/,
-      hidden: true,
-    }),
-  ).toBeNull();
-  const paused = menu.querySelectorAll(".games-menu-later p")[1] as HTMLElement;
-  expect(paused.querySelector("img, a")).toBeNull();
-  // No "Paused:" line without paused games.
-  ui.unmount();
-  const plain = show("/");
-  expect(plain.container.querySelector("#games-menu")).not.toHaveTextContent(
-    "Paused:",
-  );
-});
-
 it("on home, links only the selected game's active services, and none without a game (card #456)", () => {
   const ui = render(
     <MemoryRouter initialEntries={["/"]}>
@@ -381,12 +410,10 @@ it("on home, links only the selected game's active services, and none without a 
       <SiteFooter games={[mlbb]} />
     </MemoryRouter>,
   );
-  const nav = screen.getByRole("navigation", { name: "Main navigation" });
-  expect(
-    within(nav)
-      .getAllByRole("link")
-      .map((link) => [link.textContent, link.getAttribute("href")]),
-  ).toEqual([["Accounts", "/games/dota-2/accounts"]]);
+  expect(navLinks()).toEqual([
+    ["Games", "/games"],
+    ["Accounts", "/games/dota-2/accounts"],
+  ]);
   // The footer says whose marks the game names are (#373).
   expect(screen.getByRole("contentinfo")).toHaveTextContent(
     "Game names and marks belong to their owners.",
@@ -397,9 +424,5 @@ it("on home, links only the selected game's active services, and none without a 
       <SiteHeader games={[mlbb]} homeGame={null} />
     </MemoryRouter>,
   );
-  expect(
-    within(
-      screen.getByRole("navigation", { name: "Main navigation" }),
-    ).queryAllByRole("link"),
-  ).toEqual([]);
+  expect(navLinks()).toEqual([["Games", "/games"]]);
 });

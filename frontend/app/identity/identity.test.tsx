@@ -77,7 +77,7 @@ it("loads passwordless sign-in without credentials in storage", async () => {
   vi.stubGlobal("fetch", fetcher);
   show();
   expect(screen.getByRole("status")).toHaveTextContent("Loading");
-  await screen.findByRole("button", { name: "Send verification code" });
+  await screen.findByRole("button", { name: "Continue with email" });
   expect(screen.queryByLabelText(/password/i)).not.toBeInTheDocument();
   expect(localStorage.length).toBe(0);
 });
@@ -91,7 +91,7 @@ it("shows a generic failure and allows retry", async () => {
   await screen.findByRole("alert");
   expect(screen.queryByText(/private database/)).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Retry connection" }));
-  await screen.findByRole("button", { name: "Send verification code" });
+  await screen.findByRole("button", { name: "Continue with email" });
 });
 it("gates staff before second-factor verification", async () => {
   vi.stubGlobal(
@@ -186,13 +186,13 @@ it("renders mapped verification failures", async () => {
     );
   vi.stubGlobal("fetch", fetcher);
   show();
-  await screen.findByRole("button", { name: "Send verification code" });
+  await screen.findByRole("button", { name: "Continue with email" });
   fireEvent.change(screen.getByLabelText("Email address"), {
     target: { value: "person@example.test" },
   });
   fireEvent.click(screen.getByRole("checkbox"));
   const form = screen
-    .getByRole("button", { name: "Send verification code" })
+    .getByRole("button", { name: "Continue with email" })
     .closest("form");
   if (!form) throw new Error("Missing form");
   fireEvent.submit(form);
@@ -329,7 +329,7 @@ it("respects cooldown on focus and allows only one explicit retry in flight", as
       await Promise.resolve();
     });
     expect(
-      screen.getByRole("button", { name: "Send verification code" }),
+      screen.getByRole("button", { name: "Continue with email" }),
     ).toBeVisible();
   } finally {
     vi.useRealTimers();

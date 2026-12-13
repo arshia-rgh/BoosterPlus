@@ -777,12 +777,17 @@ for (const width of [390, 1440]) {
           .click();
     }
     if (width === 390) {
-      // DESIGN §6.4: below 768 the staff menu is a sheet behind Menu
-      // (aria-expanded, the rest of the page inert), not a dialog. Escape
-      // closes it and returns focus to Menu.
-      const menu = page.getByRole("button", { name: "Menu", exact: true });
+      // DESIGN §7.3: below 1024 the staff menu is a modal sheet behind
+      // "Open navigation" (aria-expanded). Escape closes it and returns
+      // focus to the button.
+      const menu = page.getByRole("button", {
+        name: "Open navigation",
+        exact: true,
+      });
       await menu.click();
-      const sheet = page.getByRole("navigation", { name: "Staff navigation" });
+      const sheet = page
+        .getByRole("dialog", { name: "Admin navigation" })
+        .getByRole("navigation", { name: "Admin navigation", exact: true });
       await expect(menu).toHaveAttribute("aria-expanded", "true");
       await expect(sheet).toBeVisible();
       await page.keyboard.press("Escape");
@@ -1037,16 +1042,16 @@ test("refund actions share a left edge when wrapped on phones", async ({
     throw new Error("The actions did not wrap at 768 and 200% text");
   expect(boxes[0]?.left).toBe(boxes[1]?.left);
 });
-test("print omits the workspace rail", async ({ page }) => {
+test("print omits the workspace side list", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await fixture(page, "customer");
   await page.goto(origin + "/orders/synthetic-order?scene=shop-before");
-  const launcher = page.locator(".workspace-rail");
+  const launcher = page.locator("aside.ws-side");
   await expect(launcher).toBeVisible();
   await page.emulateMedia({ media: "print" });
   await expect(launcher).toBeHidden();
 });
-test("panel sidebar rule reaches the footer and delivery aligns with its heading", async ({
+test("the side list spans the page column and delivery aligns with its heading", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -1058,15 +1063,16 @@ test("panel sidebar rule reaches the footer and delivery aligns with its heading
     .getByRole("heading", { name: "Order delivery", exact: true })
     .boundingBox();
   expect((await delivery.boundingBox())?.x).toBe(heading?.x);
-  const layout = await page.locator(".account-layout").boundingBox();
-  const sidebar = await page.locator(".workspace-rail").boundingBox();
-  expect(sidebar?.height).toBe(layout?.height);
-  // On tall screens a short page must still carry the rule down to the footer.
-  await page.setViewportSize({ width: 1440, height: 2000 });
-  const experience = await page.locator(".experience").boundingBox();
-  const tall = await page.locator(".workspace-rail").boundingBox();
-  if (!experience || !tall) throw new Error("Missing panel layout");
-  expect(tall.y + tall.height).toBe(experience.y + experience.height);
+  // The 240 px side list stretches beside the page so its sticky list can
+  // follow the page down (DESIGN §7.1). Version 2's rail rule to the footer
+  // is gone with the rail: the side list has no edge and workspace pages
+  // have no footer.
+  const main = await page.locator(".ws-layout > main").boundingBox();
+  const side = await page.locator("aside.ws-side").boundingBox();
+  if (!main || !side) throw new Error("Missing workspace layout");
+  expect(side.width).toBe(240);
+  expect(side.y).toBe(main.y);
+  expect(side.y + side.height).toBeGreaterThanOrEqual(main.y + main.height);
 });
 test("receipt completion preserves the keyboard focus chosen during loading", async ({
   page,

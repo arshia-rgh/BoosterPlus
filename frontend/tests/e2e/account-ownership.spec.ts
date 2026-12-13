@@ -303,11 +303,14 @@ test("a typed new listing asks before it is discarded", async ({ page }) => {
   await expect(page.getByLabel("Public account title")).toHaveValue(
     "Typed but unsaved",
   );
-  // Below 768 the admin sidebar is a sheet behind Menu (DESIGN §7.3).
-  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  // Below 1024 the admin menu is a sheet behind "Open navigation" (DESIGN §7.3).
+  const menu = page.getByRole("button", {
+    name: "Open navigation",
+    exact: true,
+  });
   if (await menu.isVisible()) await menu.click();
   await page
-    .getByRole("navigation", { name: "Staff navigation" })
+    .getByRole("navigation", { name: "Admin navigation", exact: true })
     .getByRole("link", { name: "Submissions", exact: true })
     .click();
   await expect(

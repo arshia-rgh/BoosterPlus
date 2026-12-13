@@ -180,28 +180,6 @@
       padding-block-end: var(--actionbar-h);
     }
   }
-  /* Below 768 the workspace bottom bar is fixed too: stack above it. */
-  @media not (min-width: 768px) {
-    :root:has(.workspace-nav):has(.order-pay-bar) {
-      --pay-bar-offset: calc(var(--bottombar-h) + env(safe-area-inset-bottom));
-    }
-    :root:has(.workspace-nav) .order-pay-bar {
-      padding-block-end: var(--space-2);
-    }
-    body:has(.workspace-nav):has(.order-pay-bar) {
-      padding-block-end: calc(
-        var(--bottombar-h) + env(safe-area-inset-bottom) + var(--actionbar-h)
-      );
-    }
-    /* stylelint-disable playora/selector-element-outside-base -- predates the M13 lint; flatten with this family */
-    html:has(.workspace-nav):has(.order-pay-bar) {
-      scroll-padding-block-end: calc(
-        var(--bottombar-h) + env(safe-area-inset-bottom) + var(--actionbar-h) +
-          var(--space-4)
-      );
-    }
-    /* stylelint-enable playora/selector-element-outside-base */
-  }
   .order-pay .payment-policy,
   .payment-panel .payment-policy {
     white-space: pre-line;

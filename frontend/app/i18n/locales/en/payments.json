@@ -410,7 +410,8 @@
     "attempt": "Attempt {{id}}",
     "payment": "Payment {{paymentId}}",
     "checked": "{{value}} · Checked {{value1}}",
-    "orderReferenceRich": "Order <id/>"
+    "orderReferenceRich": "Order <id/>",
+    "financeSection": "Finance section"
   },
   "afterCancellation": {
     "afterCancellation": "After cancellation",

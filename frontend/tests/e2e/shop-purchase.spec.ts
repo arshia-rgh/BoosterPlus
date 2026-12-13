@@ -26,13 +26,17 @@ async function capture(page: Page, name: string, width: number) {
     // The review is a modal, so the header panel is checked on the step before it.
     if (name === "shop-recipient") {
       // Signed in, the storefront header shows the wallet chip and, at 1024+,
-      // the avatar menu; below 1024 the Menu sheet carries the account.
+      // the "Your account" avatar menu; below 1024 the "Open menu" sheet
+      // carries the account (DESIGN §7.2).
       const trigger = page.getByRole("button", {
-        name: size >= 1024 ? "Account menu" : "Menu",
+        name: size >= 1024 ? "Your account" : "Open menu",
         exact: true,
       });
       await trigger.click();
-      const panel = page.getByRole(size >= 1024 ? "menu" : "dialog");
+      const panel =
+        size >= 1024
+          ? page.getByRole("menu", { name: "Account menu" })
+          : page.getByRole("dialog", { name: "Menu" });
       await expect(panel).toBeVisible();
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
       await page.keyboard.press("Escape");

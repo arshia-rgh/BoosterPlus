@@ -125,7 +125,9 @@
     "accountMenu": "Account menu, {{name}}",
     "verifiedRole": "{{role}} · MFA verified",
     "editingNeedsALargerScreen": "Editing needs a larger screen.",
-    "openThisPageOnAComputer": "Open this page on a computer to make changes."
+    "openThisPageOnAComputer": "Open this page on a computer to make changes.",
+    "adminNavigation": "Admin navigation",
+    "activityUnread": "{{name}}, {{countLabel}} unread"
   },
   "staffInvitation": {
     "createStaffAccess": "Create staff access",

@@ -699,7 +699,7 @@
       white-space: nowrap;
     }
     .data-table thead th {
-      inset-block-start: var(--header-h);
+      inset-block-start: var(--sticky-top);
     }
     /* Round 29: headers and reference buttons wrap only between words
        ("Assigned / booster"), never inside one ("Gam / e", "c0ffee0 / 0");

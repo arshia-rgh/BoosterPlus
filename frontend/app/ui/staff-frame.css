@@ -1,0 +1,189 @@
+/* The Pro and admin shell (DESIGN §7.1, §7.3, §12; canvas staff boards).
+   Plain: no art, no motion beyond hover (invariant 21). */
+@layer features {
+  .staff-frame {
+    display: flex;
+    align-items: flex-start;
+    min-block-size: 100svh;
+    overflow-x: clip;
+  }
+  .staff-aside {
+    display: none;
+  }
+  .staff-column {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-inline-size: 0;
+    min-block-size: 100svh;
+  }
+  .staff-scroll {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    /* The end padding and scroll padding match the 56 px fade, so the last
+       item and a focused one are never drawn under it (WCAG 2.4.11). */
+    padding: 20px var(--space-3) 56px;
+    overflow-y: auto;
+    scroll-padding-block-end: 56px;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    mask-image: linear-gradient(var(--canvas) calc(100% - 56px), transparent);
+  }
+  .staff-mark {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: var(--space-1) 10px 18px;
+  }
+  .staff-brand {
+    display: flex;
+    border-radius: var(--radius-sm);
+  }
+  .staff-brand .brand-logo {
+    inline-size: auto;
+    block-size: 20px;
+  }
+  .staff-group {
+    display: contents;
+  }
+  .staff-nav .navl {
+    min-block-size: 40px;
+    font-size: var(--fs-small);
+  }
+  .staff-nav .side-h {
+    padding: var(--space-3) 14px var(--space-1);
+  }
+  .staff-foot {
+    padding: var(--space-4) 10px 0;
+  }
+
+  .staff-top {
+    /* The admin avatar panel hangs from the bar's end, as Pro's does. */
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-block-size: 64px;
+    padding-inline: var(--space-3);
+    border-block-end: 1px solid var(--line);
+  }
+  .staff-search {
+    flex: 1;
+    min-inline-size: 0;
+    max-inline-size: 520px;
+  }
+  .staff-tools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-inline-start: auto;
+  }
+  .staff-person {
+    display: none;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    white-space: nowrap;
+  }
+  .staff-main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    min-inline-size: 0;
+    padding: 20px var(--space-4) var(--space-12);
+  }
+
+  /* Pages bring their own .page box; here the frame sets the gutters. */
+  /* The frame's column sets the width: an auto margin would shrink the
+     page to its content inside the column flex. */
+  .staff-main .page {
+    min-block-size: 0;
+    margin-inline: 0;
+    padding: 0;
+  }
+
+  /* Below 1024: "Open navigation" opens the list as a sheet. */
+  .staff-sheet {
+    inset-block: 0;
+    inset-inline: 0 auto;
+    inline-size: min(320px, calc(100vw - 56px));
+    max-inline-size: none;
+    block-size: 100dvh;
+    max-block-size: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-inline-end: 1px solid var(--line);
+    background: var(--surface-sunken);
+    color: var(--text);
+    /* Only the inline-end edge: no dialog ring against the screen edges. */
+    box-shadow: var(--shadow-float);
+  }
+  .staff-sheet::backdrop {
+    background: var(--scrim);
+  }
+  .staff-sheet-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    block-size: 100%;
+    padding: var(--space-3) var(--space-3) var(--space-12);
+    overflow-y: auto;
+  }
+  .staff-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .staff-sheet-head .staff-mark {
+    padding-block-end: var(--space-1);
+  }
+
+  @media (min-width: 768px) {
+    .staff-main {
+      padding: var(--space-6) var(--space-6) var(--space-12);
+    }
+  }
+  @media (min-width: 1024px) {
+    .staff-aside {
+      position: sticky;
+      inset-block-start: 0;
+      display: block;
+      flex: 0 0 248px;
+      block-size: 100svh;
+      border-inline-end: 1px solid var(--line);
+      background: var(--surface-sunken);
+    }
+    .staff-open {
+      display: none;
+    }
+    .staff-top {
+      padding-inline: var(--space-8);
+    }
+    .staff-person {
+      display: inline;
+    }
+    .staff-main {
+      padding: 28px var(--space-8) var(--space-16);
+    }
+  }
+  @media (forced-colors: active) {
+    .staff-scroll {
+      mask-image: none;
+    }
+  }
+}
+
+/* The staff avatar trigger is a 44 px disc like the admin one. Overrides:
+   base.css pads every .btn for long translations, and this one holds no
+   text, only the 36 px initial. */
+@layer overrides {
+  .staff-top .avatar-trigger {
+    min-block-size: var(--control-h-md);
+    padding: 0;
+    border-radius: var(--radius-pill);
+  }
+}

@@ -14,7 +14,7 @@ import { activePortal, portalReturn } from "../identity/portal";
 import { APIError, get, sessionSchema } from "../identity/api";
 import Login from "../routes/login";
 import { VerificationLink } from "../account/return-path";
-import { SiteFooter, SiteHeader } from "../ui/site-chrome";
+import { SiteFooter } from "../ui/site-chrome";
 import {
   canonicalPath,
   portalDestination,
@@ -264,23 +264,18 @@ it.each(["admin", "booster"] as const)(
   },
 );
 
-it("retains booster identity, active navigation and footer links at the root address", () => {
+it("keeps storefront footer links on the customer origin from another portal's host", () => {
+  // The booster build draws the staff frame, not the storefront chrome
+  // (#558); a footer rendered under another portal still leaves its host.
   render(
     <MemoryRouter initialEntries={["/"]}>
       <PortalRoutingProvider routing={{ portal: "booster", origins }}>
-        <SiteHeader />
         <SiteFooter />
       </PortalRoutingProvider>
     </MemoryRouter>,
   );
   expect(
-    screen.getByRole("link", { name: "PLAYORA booster workspace" }),
-  ).toHaveAttribute("href", "/");
-  // Navigation lives in the workspace rail, not the header (§7.1).
-  expect(screen.queryByRole("link", { name: "Workspace overview" })).toBeNull();
-  expect(screen.queryByRole("link", { name: "Assigned work" })).toBeNull();
-  expect(
-    screen.getByRole("link", { name: "Terms & policies" }),
+    screen.getByRole("link", { name: "Terms and policies" }),
   ).toHaveAttribute("href", origins.customer + "/terms");
 });
 

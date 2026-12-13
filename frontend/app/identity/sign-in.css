@@ -40,31 +40,10 @@
    staff authenticator step · "Lost access to your email" → Dialog. One
    anatomy for the customer, admin and booster portals (§7.1). */
 @layer features {
-  .sign-in-mark {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    margin: 0 0 var(--space-5);
-    color: var(--text);
-    font-size: var(--fs-body);
-    font-weight: 600;
-  }
-  .sign-in-mark img {
-    inline-size: 32px;
-    block-size: 32px;
-    border-radius: var(--radius-sm);
-  }
-  /* Full bleed for the split: the page's inline padding moves into
-     .sign-in-split (sign-in-gate.css), so the card below 1024 is unmoved. */
+  /* Full bleed: the layout sets its own gutters. */
   :is(.workspace-experience, .admin-app) .page.portal-sign-in,
   .account-layout .identity-page.portal-sign-in {
     padding-inline: 0;
-  }
-  /* The split's wordmark stage names the brand; the small mark would repeat it. */
-  @container sign-in (min-width: 64rem) {
-    .sign-in-mark {
-      display: none;
-    }
   }
   /* The mark already names the portal; the heading's eyebrow would repeat it. */
   .sign-in-panel .page-heading .eyebrow {
@@ -79,7 +58,7 @@
     font-size: var(--fs-h2);
     line-height: 1.15;
   }
-  .sign-in-panel > p:not(.sign-in-mark) {
+  .sign-in-panel > p {
     margin: 0 0 var(--space-4);
     color: var(--text-muted);
     font-size: var(--fs-small);
@@ -111,8 +90,40 @@
     cursor: pointer;
   }
 
-  /* Methods: email (with the terms and its primary), then "or", then
-     Google (R-010). */
+  /* Methods (DESIGN §7.4): the customer's Google, "or", then email with
+     the terms and its primary (SignIn); staff's email first, then "or",
+     then Google (AdmLogin, ProLogin). The line and "or" sit between. */
+  /* While the session is read the wait holds the sign-in step's height, so
+     nothing under the card moves when the forms arrive (DESIGN §10.2: CLS
+     0). The step, from the steps or Google to "Lost access" (staff: and
+     "Need access"), is its controls (px) plus its text, which scales with
+     the reader's text size (rem; 48 px fields): measured in English at 100% and 200%
+     text, wrapping more below 768. Arabic matches; longer languages may
+     add a line. */
+  .sign-in-layout {
+    --sign-in-step-h: calc(84px + 19.875rem);
+  }
+  .sign-in-layout[data-portal="admin"] {
+    --sign-in-step-h: calc(127px + 24.4375rem);
+  }
+  .sign-in-layout[data-portal="booster"] {
+    --sign-in-step-h: calc(111px + 24.6875rem);
+  }
+  @media (min-width: 768px) {
+    .sign-in-layout {
+      --sign-in-step-h: calc(127px + 17.1875rem);
+    }
+    .sign-in-layout[data-portal="admin"] {
+      --sign-in-step-h: calc(246px + 17rem);
+    }
+    .sign-in-layout[data-portal="booster"] {
+      --sign-in-step-h: calc(224px + 17.625rem);
+    }
+  }
+  .sign-in-panel .playora-loading {
+    min-block-size: var(--sign-in-step-h);
+    margin-block: 0;
+  }
   .sign-in-panel .identity-grid {
     display: flex;
     flex-direction: column;
@@ -125,33 +136,36 @@
     padding: 0;
   }
   /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-  .sign-in-panel
-    .identity-grid
-    > .identity-section
-    + form:has(.google-sign-in) {
+  .sign-in-panel .identity-grid > form:has(.google-sign-in) {
     position: relative;
-    padding-block-start: var(--space-5);
+    padding-block-end: var(--space-5);
+    border-block-end: 1px solid var(--line);
+  }
+  .sign-in-panel .identity-grid > * + form:has(.google-sign-in) {
+    padding-block: var(--space-5) 0;
     border-block-start: 1px solid var(--line);
+    border-block-end: 0;
   }
   /* stylelint-enable selector-max-specificity */
   /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-  .sign-in-panel
-    .identity-grid
-    > .identity-section
-    + form:has(.google-sign-in)::before {
+  .sign-in-panel .identity-grid > form:has(.google-sign-in)::after {
     content: attr(data-method-divider);
     content: attr(data-method-divider) / "";
     position: absolute;
-    inset-block-start: 0;
+    inset-block-end: 0;
     inset-inline: 0;
     inline-size: fit-content;
     margin-inline: auto;
-    translate: 0 -50%;
+    translate: 0 50%;
     padding-inline: var(--space-2);
-    background: var(--surface-1);
+    background: var(--sign-in-card, var(--surface-2));
     color: var(--text-muted);
     font-size: var(--fs-small);
     line-height: 1;
+  }
+  .sign-in-panel .identity-grid > * + form:has(.google-sign-in)::after {
+    inset-block: 0 auto;
+    translate: 0 -50%;
   }
   /* stylelint-enable selector-max-specificity */
   .sign-in-panel .identity-card {
@@ -185,12 +199,16 @@
     min-block-size: var(--control-h-md);
     margin: 0;
   }
+  /* "Continue with email" is large, 52 px (SignIn boards). */
+  .sign-in-method .button[data-size="lg"] {
+    min-block-size: var(--control-h-lg);
+  }
   .sign-in-panel .identity-card .ui-field {
     margin: 0;
   }
   /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
   .sign-in-panel .identity-card input:not([type="checkbox"]) {
-    min-block-size: var(--control-h-md);
+    min-block-size: var(--control-h-field);
     font-size: var(--fs-body);
   }
   /* stylelint-enable selector-max-specificity */
@@ -247,13 +265,14 @@
     text-underline-offset: 0.2em;
   }
 
-  /* "Continue with Google" with the official G asset on Google's white
-     button surface (brand requirement). */
+  /* "Continue with Google": Google's own dark pill with the official G
+     (DESIGN §6.10, SignIn boards): 48 px, its fill, edge and text. */
   .identity-card .button.google-sign-in {
-    border: 1px solid var(--line-control);
-    border-radius: var(--radius-sm);
+    min-block-size: 48px;
+    border: 1px solid var(--google-line);
+    border-radius: var(--radius-pill);
     background: var(--google-surface);
-    color: var(--canvas);
+    color: var(--google-text);
     font-size: var(--fs-small);
     box-shadow: none;
   }
@@ -271,7 +290,7 @@
   @media (hover: hover) {
     /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
     .identity-card .button.google-sign-in:hover:not(:disabled) {
-      background: var(--text);
+      background: var(--google-surface-hover);
     }
     /* stylelint-enable selector-max-specificity */
   }

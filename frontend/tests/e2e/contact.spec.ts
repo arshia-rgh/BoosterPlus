@@ -15,14 +15,13 @@ test("public contact stays available before sign-in and preserves the private-su
       .getByRole("main")
       .getByRole("link", { name: "support@playoragames.com" }),
   ).toHaveAttribute("href", "mailto:support@playoragames.com");
-  // The footer also carries the support address (R21); its link must match.
-  // On phones the footer folds its sections into disclosures, so the link
-  // is checked by its exact address rather than by visibility.
+  // Card #558: the footer no longer repeats the support address (DESIGN
+  // §7.3); its Help column links to this page instead.
   await expect(
     page
       .getByRole("contentinfo")
       .locator('a[href="mailto:support@playoragames.com"]'),
-  ).toHaveCount(1);
+  ).toHaveCount(0);
   await expect(
     page.getByRole("link", { name: "Email for account access" }),
   ).toHaveAttribute("href", "mailto:support@playoragames.com");
@@ -42,22 +41,23 @@ test("public contact stays available before sign-in and preserves the private-su
       fullPage: true,
     });
   }
-  // Help keeps one header position: in the header at 768+, in the menu sheet below.
-  const help = page
-    .getByRole("banner")
-    .getByRole("link", { name: "Help", exact: true })
-    .first();
-  if (await help.isVisible()) await help.click();
-  else {
-    await page.getByRole("button", { name: "Menu", exact: true }).click();
-    await page
-      .getByRole("dialog", { name: "Menu" })
-      .getByRole("link", { name: "Help", exact: true })
-      .click();
+  // Help keeps one position on every page (WCAG 3.2.6): the footer's Help
+  // column at every width; the header has no Help link (DESIGN §7.2, §7.3).
+  await expect(
+    page.getByRole("banner").getByRole("link", { name: "Help", exact: true }),
+  ).toHaveCount(0);
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    const help = page
+      .getByRole("contentinfo")
+      .getByRole("navigation", { name: "Help", exact: true });
+    await help.getByRole("link", { name: "Contact", exact: true }).click();
+    await expect(page).toHaveURL(/\/contact$/);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Contact PLAYORA" }),
+    ).toBeVisible();
   }
-  await expect(page).toHaveURL(/\/contact$/);
-  await page.getByRole("link", { name: "Contact and support" }).click();
-  await expect(page).toHaveURL(/\/contact$/);
   await page.getByRole("link", { name: "Go to your messages" }).click();
   await expect(page).toHaveURL(/\/login\?returnTo=%2Fsupport$/);
   await expect(page.getByLabel("Email address", { exact: true })).toBeVisible();

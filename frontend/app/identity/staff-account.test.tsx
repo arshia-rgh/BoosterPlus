@@ -113,8 +113,8 @@ it.each(["admin", "booster"] as const)(
       ),
     ).toBeVisible();
     expect(
-      screen.getByRole("complementary", {
-        name: portal === "admin" ? "Staff modules" : "Booster workspace",
+      screen.getByRole("navigation", {
+        name: portal === "admin" ? "Admin navigation" : "Pro navigation",
       }),
     ).toBeVisible();
     for (const name of ["Security", "Sessions", "Recovery codes"]) {
@@ -234,8 +234,8 @@ it.each(["admin", "booster"] as const)(
     await screen.findByRole("button", { name: "Replace recovery codes" });
     expect(screen.getByText(/Each recovery code replaces one/)).toBeVisible();
     expect(
-      screen.getByRole("complementary", {
-        name: portal === "admin" ? "Staff modules" : "Booster workspace",
+      screen.getByRole("navigation", {
+        name: portal === "admin" ? "Admin navigation" : "Pro navigation",
       }),
     ).toBeVisible();
     expect(
@@ -260,8 +260,8 @@ it.each(["admin", "booster"] as const)(
       screen.getByRole("link", { name: "Manage recovery codes" }),
     ).toHaveAttribute("href", "/account/recovery");
     expect(
-      screen.getByRole("complementary", {
-        name: portal === "admin" ? "Staff modules" : "Booster workspace",
+      screen.getByRole("navigation", {
+        name: portal === "admin" ? "Admin navigation" : "Pro navigation",
       }),
     ).toBeVisible();
   },

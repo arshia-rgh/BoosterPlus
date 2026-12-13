@@ -130,13 +130,14 @@ for (const width of [1440, 820, 390, 320]) {
     await expect(
       page.getByRole("link", { name: "Seller requests, 2 waiting" }),
     ).toBeVisible();
-    if (width >= 1280)
+    // The staff menu carries no count badges (DESIGN §7.3); the waiting
+    // requests are counted on the page's own tab above.
+    if (width >= 1024)
       await expect(
         page
-          .getByRole("navigation", { name: "Staff navigation" })
-          .first()
-          .getByRole("link", { name: "Discounts, 2 seller requests waiting" }),
-      ).toBeVisible();
+          .getByRole("navigation", { name: "Admin navigation", exact: true })
+          .getByRole("link", { name: "Discounts", exact: true }),
+      ).toHaveAttribute("aria-current", "page");
     expect(await noOverflow(page)).toBe(true);
     await targets(page);
     await accessible(page);
@@ -207,7 +208,7 @@ for (const width of [1440, 820, 390, 320]) {
     await expect(page.getByRole("button", { name: "Pause" })).toBeDisabled();
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page.getByText("Changes saved.")).toBeVisible();
-    // Activity is a Disclosure (DESIGN §6.5); the admin rail also has an
+    // Activity is a Disclosure (DESIGN §6.5); the admin menu also has an
     // "Activity" link, so name the button.
     const activity = page.getByRole("button", {
       name: "Activity",

@@ -215,7 +215,11 @@
     "signingOut": "ログアウトしています…",
     "googleSignInIsUnavailableRightNow": "現在、Googleでのログインはご利用いただけません。",
     "enterYourWorkEmail": "仕事用のメールアドレスを入力してください。",
-    "enterYourEmailAddress": "メールアドレスを入力してください。"
+    "enterYourEmailAddress": "メールアドレスを入力してください。",
+    "signInSteps": "サインインの手順",
+    "stepEmail": "メール",
+    "stepCode": "コード",
+    "stepAuthenticator": "認証アプリ"
   },
   "mfaSetup": {
     "scanThisCodeWithYourAuthenticatorApp": "認証アプリでこのコードをスキャンして、6桁のコードを入力してください。",

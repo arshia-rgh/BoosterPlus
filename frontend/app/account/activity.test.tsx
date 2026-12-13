@@ -9,8 +9,8 @@ import {
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { get, APIError, command } from "../identity/api";
-import CustomerActivity from "./activity";
-import { workspaceCounts } from "./activity-count";
+import CustomerActivity, { WorkspaceHeaderActions } from "./activity";
+import { SheetAccount } from "./header-account";
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   get: vi.fn(),
@@ -32,13 +32,6 @@ const empty = {
   more_attention: false,
   more_upcoming: false,
   more_messages: false,
-};
-const order = {
-  id: "owned-order",
-  game_name: "Example game",
-  kind: "custom",
-  state: "in_progress",
-  updated_at: "2026-09-27T00:00:00Z",
 };
 function desktop() {
   const measure = vi.fn(() => ({
@@ -64,9 +57,9 @@ it("keeps anonymous and staff portal pages free of customer activity requests", 
   await waitFor(() => {
     expect(get).toHaveBeenCalled();
   });
-  expect(screen.queryByRole("button", { name: "Account menu" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Your account" })).toBeNull();
   expect(
-    vi.mocked(get).mock.calls.some(([path]) => path === "/me/overview"),
+    vi.mocked(get).mock.calls.some(([path]) => path.startsWith("/me/")),
   ).toBe(false);
   view.unmount();
   vi.mocked(get).mockClear();
@@ -95,8 +88,9 @@ it("gives a verified customer the account menu and drops it when the session end
       <CustomerActivity />
     </MemoryRouter>,
   );
-  await screen.findByRole("button", { name: "Account menu" });
+  await screen.findByRole("button", { name: "Your account" });
   const menu = screen.getByRole("menu", { hidden: true });
+  expect(menu).toHaveAttribute("aria-label", "Account menu");
   // Outside the workspace the menu also carries the primary destinations.
   for (const [name, href] of [
     ["Overview", "/account"],
@@ -113,9 +107,12 @@ it("gives a verified customer the account menu and drops it when the session end
   expect(
     within(menu).getByRole("menuitem", { name: "Sign out", hidden: true }),
   ).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Notifications" })).toHaveAttribute(
+  expect(
+    screen.getByRole("link", { name: "Account activity" }),
+  ).toHaveAttribute("href", "/notifications");
+  expect(screen.getByRole("link", { name: "Messages" })).toHaveAttribute(
     "href",
-    "/notifications",
+    "/support",
   );
   signed = false;
   await act(() =>
@@ -127,45 +124,35 @@ it("gives a verified customer the account menu and drops it when the session end
   );
   await waitFor(() =>
     expect(
-      screen.queryByRole("button", { name: "Account menu" }),
+      screen.queryByRole("button", { name: "Your account" }),
     ).not.toBeInTheDocument(),
   );
 });
-it("publishes orders waiting for the customer and unread messages for the navigation", async () => {
+// Card #558: the navigation has no counts any more (canvas), so the
+// `/me/overview` poll that fed them is gone; the bell keeps its unread count.
+it("names unread account activity on the bell without polling the overview", async () => {
   desktop();
   vi.mocked(get).mockImplementation((path) =>
     Promise.resolve(
-      path === "/me/overview"
+      path.startsWith("/me/notifications")
         ? {
-            ...empty,
-            attention: [{ ...order, state: "awaiting_payment" }],
-            more_attention: true,
-            messages: [
-              { id: "t1", subject: "One", unread: 2 },
-              { id: "t2", subject: "Two", unread: 1 },
-            ],
+            notifications: [{ read: false }, { read: true }],
+            next: "",
           }
-        : path.startsWith("/me/notifications")
-          ? {
-              notifications: [{ read: false }, { read: true }],
-              next: "",
-            }
-          : session,
+        : session,
     ),
   );
-  const view = render(
+  render(
     <MemoryRouter>
       <CustomerActivity session={session} workspace />
     </MemoryRouter>,
   );
-  await waitFor(() => {
-    expect(workspaceCounts()).toEqual({ orders: "1+", messages: "3" });
-  });
   expect(
-    await screen.findByRole("link", { name: "Notifications, 1 unread" }),
+    await screen.findByRole("link", { name: "Account activity, 1 unread" }),
   ).toHaveAttribute("href", "/notifications");
-  view.unmount();
-  expect(workspaceCounts()).toEqual({ orders: "", messages: "" });
+  expect(
+    vi.mocked(get).mock.calls.some(([path]) => path === "/me/overview"),
+  ).toBe(false);
 });
 it("signs out of the customer portal from the avatar menu", async () => {
   desktop();
@@ -177,7 +164,7 @@ it("signs out of the customer portal from the avatar menu", async () => {
     </MemoryRouter>,
   );
   const menu = await screen.findByRole("menu", { hidden: true });
-  // Inside the workspace the rail and bottom bar carry the primary items.
+  // Inside the workspace the side list carries the primary items.
   expect(
     within(menu).queryByRole("menuitem", { name: "Orders", hidden: true }),
   ).toBeNull();
@@ -212,12 +199,14 @@ it("does not reopen an activity request after its API announces lost access", as
   );
   await waitFor(() => {
     expect(
-      vi.mocked(get).mock.calls.some(([path]) => path === "/me/overview"),
+      vi
+        .mocked(get)
+        .mock.calls.some(([path]) => path.startsWith("/me/notifications")),
     ).toBe(true);
   });
   await waitFor(() =>
     expect(
-      screen.queryByRole("button", { name: "Account menu" }),
+      screen.queryByRole("button", { name: "Your account" }),
     ).not.toBeInTheDocument(),
   );
   expect(
@@ -233,7 +222,7 @@ it("uses the protected workspace session without a second sign-in check", async 
       <CustomerActivity session={session} />
     </MemoryRouter>,
   );
-  await screen.findByRole("button", { name: "Account menu" });
+  await screen.findByRole("button", { name: "Your account" });
   expect(
     vi.mocked(get).mock.calls.some(([path]) => path === "/auth/session"),
   ).toBe(false);
@@ -258,7 +247,7 @@ it("respects a public-page session cooldown on focus", async () => {
   });
   expect(get).toHaveBeenCalledTimes(1);
   expect(
-    screen.queryByRole("button", { name: "Account menu" }),
+    screen.queryByRole("button", { name: "Your account" }),
   ).not.toBeInTheDocument();
 });
 
@@ -286,7 +275,105 @@ it("ends the header's signed-in hint when the session answers signed out (R-007 
       <CustomerActivity />
     </MemoryRouter>,
   );
-  await screen.findByRole("button", { name: "Account menu" });
+  await screen.findByRole("button", { name: "Your account" });
   expect(root.dataset.sessionHint).toBe("checking");
   delete root.dataset.sessionHint;
+});
+
+it("lists the five account pages the Pro boards draw in the booster avatar menu", async () => {
+  desktop();
+  const booster = {
+    portal: "booster" as const,
+    user: { id: "b", display_name: "Rin" },
+    mfa_required: false,
+    capabilities: ["booster"],
+  };
+  vi.mocked(get).mockResolvedValue(empty);
+  render(
+    <MemoryRouter initialEntries={["/booster"]}>
+      <WorkspaceHeaderActions session={booster} booster workspace />
+    </MemoryRouter>,
+  );
+  const menu = await screen.findByRole("menu", { hidden: true });
+  expect(
+    within(menu)
+      .getAllByRole("menuitem", { hidden: true })
+      .map((item) => [item.textContent, item.getAttribute("href")]),
+  ).toEqual([
+    ["Profile", "/booster/account/settings"],
+    ["Security", "/booster/account/security"],
+    ["Sessions", "/booster/account/sessions"],
+    ["Recovery codes", "/booster/account/recovery"],
+    ["Preferences", "/booster/account/preferences"],
+    ["Sign out", null],
+  ]);
+});
+
+it("closes the avatar menu when focus leaves it, not when it moves inside", async () => {
+  desktop();
+  const booster = {
+    portal: "booster" as const,
+    user: { id: "b", display_name: "Rin" },
+    mfa_required: false,
+    capabilities: ["booster"],
+  };
+  vi.mocked(get).mockResolvedValue(empty);
+  render(
+    <MemoryRouter initialEntries={["/booster"]}>
+      <WorkspaceHeaderActions session={booster} booster workspace />
+      <button type="button">Elsewhere</button>
+    </MemoryRouter>,
+  );
+  const menu = await screen.findByRole("menu", { hidden: true });
+  const hide = vi.fn();
+  menu.hidePopover = hide;
+  const first = within(menu).getByRole("menuitem", {
+    name: "Profile",
+    hidden: true,
+  });
+  const second = within(menu).getByRole("menuitem", {
+    name: "Security",
+    hidden: true,
+  });
+  fireEvent.blur(first, { relatedTarget: second });
+  expect(hide).not.toHaveBeenCalled();
+  // Its own button toggles it on the click that follows this focus move.
+  fireEvent.blur(second, {
+    relatedTarget: screen.getByRole("button", { name: "Account menu" }),
+  });
+  expect(hide).not.toHaveBeenCalled();
+  fireEvent.blur(second, {
+    relatedTarget: screen.getByRole("button", { name: "Elsewhere" }),
+  });
+  expect(hide).toHaveBeenCalledOnce();
+});
+
+it("marks the menu sheet's account row as the current page on /account", () => {
+  render(
+    <MemoryRouter initialEntries={["/account"]}>
+      <SheetAccount name="Sam Rivera" />
+    </MemoryRouter>,
+  );
+  expect(screen.getByRole("link", { name: "Sam Rivera" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  expect(screen.getByRole("link", { name: "Messages" })).not.toHaveAttribute(
+    "aria-current",
+  );
+});
+
+it("marks the menu sheet's Messages row on a conversation page", () => {
+  render(
+    <MemoryRouter initialEntries={["/support/123"]}>
+      <SheetAccount name="Sam Rivera" />
+    </MemoryRouter>,
+  );
+  expect(screen.getByRole("link", { name: "Messages" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  expect(screen.getByRole("link", { name: "Sam Rivera" })).not.toHaveAttribute(
+    "aria-current",
+  );
 });

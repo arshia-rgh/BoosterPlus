@@ -215,7 +215,11 @@
     "signingOut": "Déconnexion…",
     "googleSignInIsUnavailableRightNow": "La connexion Google est indisponible pour le moment.",
     "enterYourWorkEmail": "Saisissez votre e-mail professionnel.",
-    "enterYourEmailAddress": "Saisissez votre adresse e-mail."
+    "enterYourEmailAddress": "Saisissez votre adresse e-mail.",
+    "signInSteps": "Étapes de connexion",
+    "stepEmail": "E-mail",
+    "stepCode": "Code",
+    "stepAuthenticator": "Authentificateur"
   },
   "mfaSetup": {
     "scanThisCodeWithYourAuthenticatorApp": "Scannez ce code avec votre application d’authentification, puis saisissez son code à six chiffres.",

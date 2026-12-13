@@ -1,108 +1,23 @@
-/* Admin shell (DESIGN §7.1, 04 §1.3, 03 §2.5): header with the Admin mark,
-   module search and avatar; grouped sidebar, collapsible to 64 px at lg,
-   collapsed at md, a menu panel below 768; breadcrumbs; compact density. */
+/* Admin shell pieces (DESIGN §7.1, 04 §1.3): the module search and avatar
+   menu in the staff top bar, breadcrumbs and the phone editor notice. The
+   frame itself is ui/staff-frame. */
 @layer features {
-  .admin-shell {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-    min-block-size: 100dvh;
-    background: var(--canvas);
-  }
-  /* F-07: the footer's top margin showed the body's lighter surface as a
-     band above the footer; the shell keeps that space in its own canvas. */
-  .admin-shell + .site-footer {
-    margin-block-start: 0;
-  }
-  .admin-shell:has(+ .site-footer) {
-    padding-block-end: var(--space-16);
-  }
-
-  /* Header */
-  .admin-header {
-    grid-column: 1 / -1;
-    position: sticky;
-    inset-block-start: 0;
-    z-index: var(--z-header);
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-block-size: var(--header-h);
-    padding-inline: var(--space-4);
-    background: var(--canvas);
-    border-block-end: 1px solid var(--line);
-  }
-  .admin-mark {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    flex: none;
-    color: var(--text-muted);
-    font-size: var(--fs-small);
-    text-decoration: none;
-  }
-  .admin-mark .brand-logo {
-    block-size: 20px;
-    inline-size: auto;
-  }
-  .admin-mark span {
-    padding-inline-start: var(--space-2);
-    border-inline-start: 1px solid var(--line);
-  }
-  .admin-menu-toggle {
-    flex: none;
-  }
-  /* Search and avatar sit at the end of the one header row. */
-  .admin-header-tools {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-2);
-    flex: 1 1 auto;
-    min-inline-size: 0;
-  }
-
-  /* Module search (Ctrl/⌘ K) */
   .admin-module-finder {
     position: relative;
-    flex: 0 1 30rem;
-    min-inline-size: 0;
   }
-  .admin-finder-toggle {
-    display: none;
-    place-items: center;
-    inline-size: var(--control-h-md);
-    block-size: var(--control-h-md);
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text-muted);
-    cursor: pointer;
-  }
-  .admin-finder-toggle[aria-expanded="true"] {
-    background: var(--surface-3);
-    color: var(--text);
-  }
-  @media (hover: hover) {
-    .admin-finder-toggle:hover {
-      background: var(--surface-2);
-      color: var(--text);
-    }
-  }
+  /* The canvas search field: 44 px, sunken, magnifier at the start. */
   .admin-finder-field {
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    min-block-size: var(--control-h-md);
+    min-block-size: 44px;
     padding-inline: var(--space-3);
-    background: var(--canvas);
-    border: 1px solid var(--line-control);
     border-radius: var(--radius-sm);
-    color: var(--text-muted);
+    background: var(--surface-sunken);
+    box-shadow: inset 0 0 0 1px var(--line-control);
+    color: var(--text-subtle);
   }
   .admin-finder-field:focus-within {
-    border-color: var(--focus);
     outline: 2px solid var(--focus);
     outline-offset: 1px;
   }
@@ -117,63 +32,6 @@
     background: transparent;
     color: var(--text);
     font-size: var(--fs-body);
-  }
-  /* Below 768 the header is one 56 px row: Menu · mark · search button ·
-     avatar. The search button opens the field in a row under the header. */
-  @media not (min-width: 768px) {
-    .admin-header {
-      gap: var(--space-2);
-    }
-    .admin-module-finder {
-      position: static;
-      flex: none;
-    }
-    .admin-finder-toggle {
-      display: grid;
-    }
-    .admin-finder-row {
-      display: none;
-    }
-    .admin-module-finder[data-open] .admin-finder-row {
-      display: block;
-      position: absolute;
-      inset-inline: 0;
-      inset-block-start: 100%;
-      padding: var(--space-2) var(--space-4);
-      background: var(--canvas);
-      border-block-end: 1px solid var(--line);
-    }
-    .admin-finder-hint {
-      display: none;
-    }
-    .admin-module-finder[data-open] .admin-finder-results {
-      inset-inline: var(--space-4);
-    }
-  }
-  /* Phones under 480: Menu shows its icon and the mark shows only the
-     logo; the words stay in their accessible names ("Menu", "PLAYORA
-     admin, overview"), and the mark may shrink rather than overlap. */
-  @media not (min-width: 480px) {
-    .admin-mark {
-      flex: 0 1 auto;
-      min-inline-size: 0;
-      overflow: hidden;
-    }
-    .admin-mark span {
-      display: none;
-    }
-    .admin-menu-toggle {
-      inline-size: var(--control-h-md);
-      padding-inline: 0;
-    }
-    .admin-menu-label {
-      position: absolute;
-      inline-size: 1px;
-      block-size: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
   }
   .admin-finder-hint {
     flex: none;
@@ -222,7 +80,6 @@
 
   /* Avatar menu */
   .admin-avatar-menu {
-    position: relative;
     flex: none;
   }
   .admin-avatar-button {
@@ -250,12 +107,16 @@
   .admin-avatar-button[aria-expanded="true"] {
     background: var(--surface-2);
   }
+  /* Same size and place as the Pro avatar menu (owner, 13 December 2026):
+     under the top bar, at its end. */
   .admin-avatar-panel {
     position: absolute;
-    inset-inline-end: 0;
-    inset-block-start: calc(100% + var(--space-1));
+    inset-inline-end: var(--wrap-margin);
+    /* 8 px under the 44 px avatar, where the Pro menu's anchor puts it
+       (the bar's padding box is 63 px; the avatar ends at 54). */
+    inset-block-start: calc(100% - 1px);
     z-index: var(--z-popover);
-    inline-size: min(16rem, calc(100vw - 2 * var(--space-4)));
+    inline-size: min(280px, calc(100vw - 2 * var(--wrap-margin)));
     max-block-size: calc(100dvh - var(--header-h) - var(--space-2));
     padding: var(--space-2);
     overflow-y: auto;
@@ -274,6 +135,10 @@
     padding: var(--space-2) var(--space-3) var(--space-3);
     border-block-end: 1px solid var(--line);
     overflow-wrap: anywhere;
+  }
+  .admin-avatar-identity strong {
+    font-size: var(--fs-small);
+    font-weight: 600;
   }
   .admin-avatar-identity small {
     color: var(--text-muted);
@@ -301,145 +166,20 @@
     background: var(--surface-3);
   }
   .admin-avatar-panel .identity-session-action {
+    display: block;
     margin: 0;
   }
   .admin-avatar-panel .admin-session-action {
-    padding: var(--space-2) var(--space-3) 0;
+    padding: var(--space-2) 0 0;
     border-block-start: 1px solid var(--line);
   }
 
-  /* Sidebar */
-  .admin-sidebar {
-    display: none;
-    background: var(--surface-1);
-    border-inline-end: 1px solid var(--line);
-  }
-  /* Below 768 the menu is a sheet under the one-row header (§6.4); the
-     page behind it is inert and does not scroll. */
-  .admin-shell[data-menu-open] .admin-sidebar {
-    display: block;
-    position: fixed;
-    inset: var(--header-h) 0 0;
-    z-index: var(--z-popover);
-    block-size: auto;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: var(--space-3);
-  }
-  @media not (min-width: 768px) {
-    /* stylelint-disable playora/selector-element-outside-base -- predates the M13 lint; flatten with this family */
-    html:has(.admin-shell[data-menu-open]) {
-      overflow: hidden;
-    }
-    /* stylelint-enable playora/selector-element-outside-base */
-  }
-  .admin-rail-nav {
-    display: grid;
-    gap: var(--space-4);
-  }
-  .admin-rail-group ul {
-    display: grid;
-    gap: var(--space-0-5);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .admin-rail-heading {
-    margin: 0 0 var(--space-1);
-    padding-inline: var(--space-3);
-    color: var(--text-subtle);
-    font-size: var(--fs-micro);
-    font-weight: 600;
-  }
-  .admin-rail-link {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-block-size: var(--control-h-md);
-    padding-inline: var(--space-3);
-    border-radius: var(--radius-sm);
-    color: var(--text-muted);
-    font-size: var(--fs-small);
-    text-decoration: none;
-    transition:
-      background-color var(--dur-fast) var(--ease-standard),
-      color var(--dur-fast) var(--ease-standard);
-  }
-  .admin-rail-link .icon {
-    flex: none;
-  }
-  .admin-rail-link:hover {
-    background: var(--surface-2);
-    color: var(--text);
-  }
-  .admin-rail-link[aria-current="page"] {
-    background: var(--surface-3);
-    color: var(--text);
-    box-shadow: inset calc(2px * var(--inline-direction)) 0 var(--action);
-  }
-  .admin-rail-link[aria-current="page"] .icon {
-    color: var(--action);
-  }
-  .admin-rail-count {
-    margin-inline-start: auto;
-    min-inline-size: 22px;
-    padding: 0 var(--space-1);
-    border: 1px solid var(--warning);
-    border-radius: var(--radius-pill);
-    background: var(--warning-bg);
-    color: var(--warning);
-    font-size: var(--fs-micro);
-    font-variant-numeric: tabular-nums;
-    font-weight: 600;
-    text-align: center;
-    /* AE2: "12" and "99+" stay on one line; the pill grows instead. */
-    white-space: nowrap;
-  }
-  /* AF1: the tint sits on an opaque canvas fill, so an icon under the
-     pill never shows through the digits. */
-  .admin-sidebar .admin-rail-count {
-    background: var(--canvas);
-    box-shadow: inset 0 0 0 99px var(--warning-bg);
-  }
-  .admin-rail-count-short {
-    display: none;
-  }
-  /* The collapse toggle stays pinned to the bottom of the rail, so it is
-     always in view however long the module list is. */
-  .admin-collapse-bar {
-    display: none;
-  }
-  .admin-collapse {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    inline-size: 100%;
-    min-block-size: var(--control-h-md);
-    padding-inline: var(--space-3);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text-muted);
-    font-size: var(--fs-small);
-    cursor: pointer;
-  }
-  .admin-collapse:hover {
-    background: var(--surface-2);
-    color: var(--text);
-  }
-
   /* Content column */
-  .admin-shell > .admin-body {
+  .admin-body {
     min-inline-size: 0;
-    background: var(--canvas);
   }
   .admin-breadcrumbs {
-    padding: var(--space-4) var(--wrap-margin) 0;
     font-size: var(--fs-small);
-  }
-  .admin-shell > .admin-body .page {
-    padding-inline: var(--wrap-margin);
   }
   .admin-breadcrumbs ol {
     display: none;
@@ -484,11 +224,28 @@
     font-size: var(--fs-small);
   }
 
-  @media (min-width: 768px) {
-    .admin-shell {
-      grid-template-columns: 64px minmax(0, 1fr);
+  /* Finance: below 1024 the tab row is the "Finance section" picker. */
+  .admin-app .admin-view-nav.finance-tabs {
+    display: none;
+  }
+  .finance-pick {
+    max-inline-size: 360px;
+    margin-block-end: var(--space-4);
+  }
+  @media (min-width: 1024px) {
+    .admin-app .admin-view-nav.finance-tabs {
+      display: flex;
     }
-    .admin-menu-toggle,
+    .finance-pick {
+      display: none;
+    }
+  }
+  @media not (min-width: 768px) {
+    .admin-finder-hint {
+      display: none;
+    }
+  }
+  @media (min-width: 768px) {
     .admin-small-screen,
     .admin-breadcrumb-parent {
       display: none;
@@ -496,232 +253,10 @@
     .admin-breadcrumbs ol {
       display: flex;
     }
-    .admin-sidebar,
-    .admin-shell[data-menu-open] .admin-sidebar {
-      display: flex;
-      flex-direction: column;
-      position: sticky;
-      inset: var(--header-h) auto auto;
-      z-index: var(--z-sticky);
-      block-size: calc(100dvh - var(--header-h));
-      overflow-y: auto;
-      padding: var(--space-3) var(--space-2);
-      /* F-07: the sticky rail is one screen tall, so a tint on it ended at
-         the first screen. The rail is untinted; its divider is the content
-         column's edge, which runs to the footer (as the customer shell). */
-      background: none;
-      border-inline-end: 0;
-    }
-    .admin-shell > .admin-body {
-      border-inline-start: 1px solid var(--line);
-    }
   }
-  @media (min-width: 1024px) {
-    .admin-shell {
-      grid-template-columns: var(--rail-w) minmax(0, 1fr);
-    }
-    .admin-shell[data-collapsed] {
-      grid-template-columns: 64px minmax(0, 1fr);
-    }
-    /* The links scroll inside the nav and the collapse bar sits below it, so
-       the bar never covers a link (WCAG 2.4.11 focus not obscured, 2.5.8
-       target size). The 4 px inset keeps focus rings inside the scroll area;
-       collapsed-rail tooltips are anchor-positioned and escape it. */
-    .admin-collapse-bar {
-      display: block;
-      flex: none;
-      margin-block-start: auto;
-      padding-block: var(--space-2);
-      background: var(--canvas);
-      border-block-start: 1px solid var(--line);
-    }
-    .admin-sidebar {
-      overflow-y: hidden;
-      padding-inline: var(--space-3);
-      padding-block-end: 0;
-    }
-    .admin-sidebar .admin-rail-nav {
-      flex: 1 1 auto;
-      min-block-size: 0;
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      margin: calc(-1 * var(--space-1));
-      padding: var(--space-1);
-    }
-    .admin-shell[data-collapsed] .admin-sidebar {
-      padding-inline: var(--space-2);
-    }
-  }
-
-  /* Icon-only sidebar: always at md, and at lg+ when collapsed. Labels stay
-     as the links' accessible names; a tooltip shows them on hover/focus. */
-  @media (min-width: 768px) and (not (min-width: 1024px)) {
-    .admin-sidebar .admin-rail-text,
-    .admin-sidebar .admin-rail-heading {
-      position: absolute;
-      inline-size: 1px;
-      block-size: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-    .admin-sidebar .admin-rail-link {
-      justify-content: center;
-      padding-inline: 0;
-    }
-    /* F-16: the badge sits on the icon's top-right corner, 16 px high,
-       overlapping the glyph by 6 px only, with a 2 px ring in the rail
-       colour so it separates from the glyph. */
-    .admin-sidebar .admin-rail-count {
-      position: absolute;
-      inset-block-start: calc(50% - var(--icon-md) / 2 - 4px);
-      /* AF1: with the count capped at "9+" here, the widest pill (about
-         19 px) still ends inside the rail's scroll box, so every count
-         keeps F-16's 6 px corner overlap and nothing is clipped. */
-      inset-inline-start: calc(50% + var(--icon-md) / 2 - 6px);
-      min-inline-size: 16px;
-      block-size: 16px;
-      padding: 0 1px;
-      line-height: 14px;
-      box-shadow:
-        inset 0 0 0 99px var(--warning-bg),
-        0 0 0 2px var(--canvas);
-    }
-    .admin-sidebar .admin-rail-count-full {
-      display: none;
-    }
-    .admin-sidebar .admin-rail-count-short {
-      display: inline;
-    }
-    .admin-sidebar .admin-rail-nav {
-      gap: var(--space-2);
-    }
-    .admin-sidebar .admin-rail-group + .admin-rail-group {
-      padding-block-start: var(--space-2);
-      border-block-start: 1px solid var(--line);
-    }
-  }
-  @media (min-width: 1024px) {
-    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-    .admin-shell[data-collapsed]
-      .admin-sidebar
-      :is(.admin-rail-text, .admin-rail-heading) {
-      position: absolute;
-      inline-size: 1px;
-      block-size: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-    /* stylelint-enable selector-max-specificity */
-    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-    .admin-shell[data-collapsed]
-      .admin-sidebar
-      :is(.admin-rail-link, .admin-collapse) {
-      justify-content: center;
-      padding-inline: 0;
-    }
-    /* stylelint-enable selector-max-specificity */
-    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-    .admin-shell[data-collapsed] .admin-sidebar .admin-rail-count {
-      position: absolute;
-      inset-block-start: calc(50% - var(--icon-md) / 2 - 4px);
-      /* AF1: with the count capped at "9+" here, the widest pill (about
-         19 px) still ends inside the rail's scroll box, so every count
-         keeps F-16's 6 px corner overlap and nothing is clipped. */
-      inset-inline-start: calc(50% + var(--icon-md) / 2 - 6px);
-      min-inline-size: 16px;
-      block-size: 16px;
-      padding: 0 1px;
-      line-height: 14px;
-      box-shadow:
-        inset 0 0 0 99px var(--warning-bg),
-        0 0 0 2px var(--canvas);
-    }
-    /* stylelint-enable selector-max-specificity */
-    .admin-shell[data-collapsed] .admin-rail-count-full {
-      display: none;
-    }
-    .admin-shell[data-collapsed] .admin-rail-count-short {
-      display: inline;
-    }
-    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-    .admin-shell[data-collapsed] .admin-sidebar .admin-rail-nav {
-      gap: var(--space-2);
-    }
-    /* stylelint-enable selector-max-specificity */
-    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-    .admin-shell[data-collapsed]
-      .admin-sidebar
-      .admin-rail-group
-      + .admin-rail-group {
-      padding-block-start: var(--space-2);
-      border-block-start: 1px solid var(--line);
-    }
-    /* stylelint-enable selector-max-specificity */
-  }
-  /* Tooltips need anchor positioning to escape the scrolling sidebar;
-     without it the accessible name still carries the label. */
-  @supports (anchor-name: --admin-tip) {
-    @media (min-width: 768px) and (not (min-width: 1024px)) {
-      .admin-sidebar .admin-rail-link:is(:hover, :focus-visible) {
-        anchor-name: --admin-tip;
-      }
-      /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-      .admin-sidebar .admin-rail-link:is(:hover, :focus-visible)::after {
-        content: attr(data-label) / "";
-        position: fixed;
-        position-anchor: --admin-tip;
-        inset-inline-start: calc(anchor(end) + var(--space-2));
-        inset-block-start: anchor(center);
-        translate: 0 -50%;
-        z-index: var(--z-popover);
-        padding: var(--space-1) var(--space-2);
-        border: 1px solid var(--line);
-        border-radius: var(--radius-xs);
-        background: var(--surface-3);
-        color: var(--text);
-        font-size: var(--fs-micro);
-        white-space: nowrap;
-        pointer-events: none;
-      }
-      /* stylelint-enable selector-max-specificity */
-    }
-    @media (min-width: 1024px) {
-      /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-      .admin-shell[data-collapsed]
-        .admin-sidebar
-        .admin-rail-link:is(:hover, :focus-visible) {
-        anchor-name: --admin-tip;
-      }
-      /* stylelint-enable selector-max-specificity */
-      /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-      .admin-shell[data-collapsed]
-        .admin-sidebar
-        .admin-rail-link:is(:hover, :focus-visible)::after {
-        content: attr(data-label) / "";
-        position: fixed;
-        position-anchor: --admin-tip;
-        inset-inline-start: calc(anchor(end) + var(--space-2));
-        inset-block-start: anchor(center);
-        translate: 0 -50%;
-        z-index: var(--z-popover);
-        padding: var(--space-1) var(--space-2);
-        border: 1px solid var(--line);
-        border-radius: var(--radius-xs);
-        background: var(--surface-3);
-        color: var(--text);
-        font-size: var(--fs-micro);
-        white-space: nowrap;
-        pointer-events: none;
-      }
-      /* stylelint-enable selector-max-specificity */
-    }
-  }
-
   @media print {
-    .admin-header,
-    .admin-sidebar,
+    .staff-aside,
+    .staff-top,
     .admin-breadcrumbs {
       display: none;
     }
@@ -847,14 +382,14 @@
     mask-image: linear-gradient(
       var(--inline-start-fade),
       transparent,
-      var(--mask-solid) var(--space-8)
+      var(--mask-solid) var(--view-fade, var(--space-8))
     );
   }
   .admin-app .admin-view-nav[data-more-end] {
     mask-image: linear-gradient(
       var(--inline-end-fade),
       transparent,
-      var(--mask-solid) var(--space-8)
+      var(--mask-solid) var(--view-fade, var(--space-8))
     );
   }
   /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
@@ -862,12 +397,34 @@
     mask-image: linear-gradient(
       to right,
       transparent,
-      var(--mask-solid) var(--space-8),
-      var(--mask-solid) calc(100% - var(--space-8)),
+      var(--mask-solid) var(--view-fade, var(--space-8)),
+      var(--mask-solid) calc(100% - var(--view-fade, var(--space-8))),
       transparent
     );
   }
   /* stylelint-enable selector-max-specificity */
+  /* Finance tabs, as the canvas `.fin-tabs .tab` (§6.5): 48 px, 15 px,
+     8 px padding and no gap, the current one 600; a 40 px end fade. */
+  .admin-view-nav.finance-tabs {
+    --view-fade: var(--space-10);
+    gap: 0;
+  }
+  .admin-view-nav.finance-tabs > a {
+    min-block-size: 48px;
+    padding: 0 var(--space-2);
+    font-size: var(--fs-control);
+  }
+  .admin-view-nav.finance-tabs > [aria-current="page"] {
+    font-weight: 600;
+  }
+  /* The row's ends are flush with the page edge, so all ten views fit at
+     1440 in English (§4.3: no fade there); longer languages keep the fade. */
+  .finance-tabs > a:first-child {
+    padding-inline-start: 0;
+  }
+  .finance-tabs > a:last-child {
+    padding-inline-end: 0;
+  }
 }
 
 /* Older admin pages still render the legacy `.button`. In the admin it takes
@@ -953,6 +510,32 @@
   }
 }
 
+/* The avatar menu's Sign out is a plain menu row, as in the Pro menu
+   (owner, 13 December 2026). After the admin button rules it overrides. */
+@layer features {
+  .admin-avatar-panel .admin-session-action .button {
+    --btn-bg: transparent;
+    --btn-ring: transparent;
+    --btn-hover-bg: var(--surface-3);
+    --btn-hover-ring: transparent;
+    justify-content: start;
+    inline-size: 100%;
+    min-block-size: var(--control-h-md);
+    margin: 0;
+    padding: 0 var(--space-3);
+    border: 0;
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-weight: 400;
+  }
+  .admin-avatar-panel .admin-session-action .ui-button-label {
+    justify-content: start;
+  }
+  .admin-avatar-panel .admin-session-action .icon {
+    color: var(--text-muted);
+  }
+}
+
 /* SegmentedControl (DESIGN §6.3): 2–4 joined options that switch a view in
    place; the selected one is --surface-3 with --text. */
 @layer features {
@@ -1010,119 +593,6 @@
   /* stylelint-enable selector-max-specificity */
   .admin-app .account-inventory-filters .ownership-filter {
     margin-block-end: 0;
-  }
-}
-
-/* R-082: six collapsible groups. Each group header is a 32 px button; only
-   the current group is open. Items are 36 px. The collapse toggle is a
-   32 px icon button in the header (from 1024), and the list fades at its
-   top or bottom when it scrolls. ⌘K is unchanged. */
-@layer features {
-  .admin-rail-nav {
-    align-content: start;
-    gap: var(--space-1);
-  }
-  .admin-rail-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    inline-size: 100%;
-    min-block-size: 32px;
-    margin: 0;
-    padding-inline: var(--space-3);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text-subtle);
-    font: inherit;
-    font-size: var(--fs-micro);
-    font-weight: 600;
-    text-align: start;
-    cursor: pointer;
-  }
-  .admin-rail-heading:hover {
-    color: var(--text);
-  }
-  .admin-rail-heading:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: -2px;
-  }
-  .admin-rail-caret {
-    color: var(--text-subtle);
-  }
-  .admin-rail-group[data-open] .admin-rail-caret {
-    transform: rotate(180deg);
-  }
-  .admin-rail-group:not([data-open]) > .admin-rail-list {
-    display: none;
-  }
-  .admin-rail-link {
-    min-block-size: 36px;
-  }
-
-  /* The fade: a mask at the scrolling edge only. */
-  .admin-rail-nav[data-fade-top] {
-    mask-image: linear-gradient(to bottom, transparent, var(--canvas) 24px);
-  }
-  .admin-rail-nav[data-fade-bottom] {
-    mask-image: linear-gradient(to top, transparent, var(--canvas) 24px);
-  }
-  .admin-rail-nav[data-fade-top][data-fade-bottom] {
-    mask-image: linear-gradient(
-      to bottom,
-      transparent,
-      var(--canvas) 24px,
-      var(--canvas) calc(100% - 24px),
-      transparent
-    );
-  }
-
-  /* The header toggle: from 1024 only, where the rail can collapse. */
-  .admin-header > .admin-collapse {
-    display: none;
-    flex: none;
-    place-items: center;
-    inline-size: 32px;
-    min-block-size: 32px;
-    block-size: 32px;
-    padding: 0;
-  }
-  .admin-header > .admin-collapse[aria-pressed="true"] {
-    color: var(--text);
-  }
-  @media (min-width: 1024px) {
-    .admin-header > .admin-collapse {
-      display: grid;
-    }
-  }
-
-  /* Icon-only rails (768–1023, and collapsed from 1024) show every module:
-     no group headers to open, a rule between groups as before. */
-  @media (min-width: 768px) and (not (min-width: 1024px)) {
-    /* The list scrolls inside the rail here too, so it can show the fade. */
-    .admin-sidebar {
-      overflow-y: hidden;
-    }
-    .admin-sidebar .admin-rail-nav {
-      flex: 1 1 auto;
-      min-block-size: 0;
-      overflow-y: auto;
-      overscroll-behavior: contain;
-    }
-    .admin-sidebar .admin-rail-heading {
-      display: none;
-    }
-    .admin-sidebar .admin-rail-group > .admin-rail-list {
-      display: grid;
-    }
-  }
-  @media (min-width: 1024px) {
-    .admin-shell[data-collapsed] .admin-rail-heading {
-      display: none;
-    }
-    .admin-shell[data-collapsed] .admin-rail-list {
-      display: grid;
-    }
   }
 }
 

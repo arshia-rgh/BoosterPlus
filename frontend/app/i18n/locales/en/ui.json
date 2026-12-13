@@ -26,20 +26,28 @@
     "policies": "Policies",
     "dataPrivacy": "Your data & privacy",
     "sellAccount": "Sell your account",
-    "payments": "Payments",
     "opensNewTab": "(opens in a new tab)",
     "footerDescription": "Boosting, accounts and in-game top-ups.",
-    "operator": "Operated by the PLAYORA team.",
     "gameServices": "{{game}} services",
     "chooseServiceGame": "{{service}} for which game?",
-    "emailContact": "Email {{email}}",
     "services": {
       "boost": "Boosting",
       "shop": "Shop",
       "accounts": "Accounts",
       "news": "News"
     },
-    "footerGameMarks": "Game names and marks belong to their owners. PLAYORA is not affiliated with or endorsed by the game publishers."
+    "footerGameMarks": "Game names and marks belong to their owners. PLAYORA is not affiliated with or endorsed by the game publishers.",
+    "buySell": "Buy and sell",
+    "contact": "Contact",
+    "footerTagline": "Boosts, in-game items and accounts for competitive players.",
+    "footerSupport": "Support answers 24/7.",
+    "footerAbout": "{{tagline}} {{support}}",
+    "newsGuides": "News & guides",
+    "openMenu": "Open menu",
+    "reviews": "Reviews",
+    "sellAnAccount": "Sell an account",
+    "socialChannel": "PLAYORA on {{channel}} (opens in a new tab)",
+    "termsAndPolicies": "Terms and policies"
   },
   "consentCheckbox": {
     "thisBoxIsTheCompleteAgreement": "This box is the complete agreement.",
@@ -288,5 +296,15 @@
   "editorLock": {
     "title": "Editing needs a larger screen.",
     "body": "Open this page on a computer to make changes."
+  },
+  "staffShell": {
+    "openNavigation": "Open navigation",
+    "closeNavigation": "Close navigation",
+    "admin": "Admin",
+    "pro": "Pro"
+  },
+  "signIn": {
+    "pauseBackground": "Pause background motion",
+    "playBackground": "Play background motion"
   }
 }

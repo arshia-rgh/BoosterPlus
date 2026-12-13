@@ -79,6 +79,7 @@
     "Profile": "Profil",
     "Sessions": "Sessions",
     "Recoverycodes": "Codes de récupération",
+    "Preferences": "Préférences",
     "Boosterworkspace": "Espace booster",
     "Administration": "Administration",
     "Home": "Accueil",
@@ -87,7 +88,16 @@
     "Notifications": "Notifications",
     "waitingCount": "{{label}}, en attente de votre action : {{countLabel}}",
     "unreadCount": "{{label}}, non lus : {{countLabel}}",
-    "notificationsUnread": "Notifications, non lues : {{countLabel}}"
+    "accountActivity": "Activité du compte",
+    "activityUnread": "{{name}}, {{countLabel}} non lues",
+    "accountSection": "Section du compte",
+    "more": "Plus",
+    "accountGroup": "Compte",
+    "proNavigation": "Navigation Pro",
+    "Today": "Aujourd’hui",
+    "Assignedwork": "Travail attribué",
+    "Activity": "Activité",
+    "Yourdataprivacy": "Vos données et votre confidentialité"
   },
   "returnPath": {
     "returnToYourTask": "Revenir à votre tâche",

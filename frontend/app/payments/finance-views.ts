@@ -5,14 +5,15 @@
  */
 import type { Translator } from "../i18n/runtime";
 
+// In the canvas's order (AdmFinPayments board).
 export const financeViews = [
+  { key: "payments", label: "Order payments" },
   { key: "withdrawals", label: "Withdrawals" },
   { key: "deposits", label: "Deposits" },
   { key: "wallet-activity", label: "Wallet activity" },
   { key: "cases", label: "Refunds" },
   { key: "payouts", label: "Seller earnings" },
   { key: "booster-earnings", label: "Booster earnings" },
-  { key: "payments", label: "Order payments" },
   { key: "wallet-settings", label: "Wallet settings", owner: true },
   { key: "policy", label: "Payment policy" },
   { key: "reconcile", label: "Reconciliation" },

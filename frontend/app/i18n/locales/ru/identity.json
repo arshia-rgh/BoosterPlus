@@ -128,7 +128,7 @@
     "visitThePLAYORAWebsite": "Перейти на сайт PLAYORA ↗",
     "checkTheHighlightedFields": "Проверьте выделенные поля.",
     "waitBeforeTryingAgain": "Подождите перед повторной попыткой",
-    "continueWithEmail": "Продолжить через почту",
+    "continueWithEmail": "Продолжить через электронную почту",
     "verifyYourEmailAgain": "Снова подтвердить почту",
     "changeEmail": "Изменить почту",
     "requestAccountRecovery": "Запросить восстановление аккаунта",
@@ -215,7 +215,11 @@
     "signingOut": "Выполняется выход…",
     "googleSignInIsUnavailableRightNow": "Вход через Google сейчас недоступен.",
     "enterYourWorkEmail": "Введите рабочий адрес электронной почты.",
-    "enterYourEmailAddress": "Введите адрес электронной почты."
+    "enterYourEmailAddress": "Введите адрес электронной почты.",
+    "signInSteps": "Шаги входа",
+    "stepEmail": "Эл. почта",
+    "stepCode": "Код",
+    "stepAuthenticator": "Аутентификатор"
   },
   "mfaSetup": {
     "scanThisCodeWithYourAuthenticatorApp": "Отсканируйте этот код приложением-аутентификатором и введите полученный шестизначный код.",

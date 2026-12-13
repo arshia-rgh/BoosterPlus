@@ -56,7 +56,7 @@
   }
   .wallet-page h2[tabindex],
   .wallet-admin h2[tabindex] {
-    scroll-margin-top: calc(var(--header-h) + var(--space-4));
+    scroll-margin-top: calc(var(--sticky-top) + var(--space-4));
   }
   .wallet-page fieldset,
   .wallet-admin fieldset {

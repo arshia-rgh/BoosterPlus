@@ -36,7 +36,9 @@ const session = sessionSchema.parse({
   terms_url: "/terms",
 });
 
-it("lists Discounts directly after Coupons in Catalog (03 §2.5) with the waiting request count", async () => {
+// Card #558: the canvas draws the admin menu without counts, so the shell
+// no longer asks for the waiting seller-request count.
+it("lists Discounts directly after Coupons in Catalog (03 §2.5), without a count", async () => {
   vi.mocked(get).mockResolvedValue({ items: [], pending_count: 2, next: "" });
   render(
     <MemoryRouter initialEntries={["/admin/discounts/new"]}>
@@ -45,43 +47,23 @@ it("lists Discounts directly after Coupons in Catalog (03 §2.5) with the waitin
       </AdminShell>
     </MemoryRouter>,
   );
-  const navigation = screen.getAllByRole("navigation", {
-    name: "Staff navigation",
-  })[0];
-  if (!navigation) throw new Error("Missing navigation");
+  const navigation = screen.getByRole("navigation", {
+    name: "Admin navigation",
+  });
   const links = within(navigation)
     .getAllByRole("link")
     .map((link) => link.getAttribute("href"));
   expect(links.indexOf("/admin/coupons") + 1).toBe(
     links.indexOf("/admin/discounts"),
   );
-  await vi.waitFor(() => {
-    expect(navigation.querySelector(".admin-rail-count")).not.toBeNull();
-  });
   expect(
-    await within(navigation).findByRole("link", {
-      name: "Discounts, 2 seller requests waiting",
-    }),
+    within(navigation).getByRole("link", { name: "Discounts" }),
   ).toHaveAttribute("aria-current", "page");
-  expect(get).toHaveBeenCalledWith(
-    "/admin/seller-discounts?state=pending",
-    expect.anything(),
-  );
-});
-
-it("hides the pill when nothing waits or the count is unavailable", async () => {
-  vi.mocked(get).mockRejectedValue(new Error("offline"));
-  render(
-    <MemoryRouter initialEntries={["/admin"]}>
-      <AdminShell session={session} title="Overview">
-        <main>Content</main>
-      </AdminShell>
-    </MemoryRouter>,
-  );
   await vi.waitFor(() => {
     expect(get).toHaveBeenCalled();
   });
-  expect(
-    screen.getAllByRole("link", { name: "Discounts" }).length,
-  ).toBeGreaterThan(0);
+  expect(get).not.toHaveBeenCalledWith(
+    "/admin/seller-discounts?state=pending",
+    expect.anything(),
+  );
 });

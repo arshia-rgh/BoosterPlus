@@ -111,7 +111,7 @@ export default function CustomerActivity({
   workspace = false,
 }: {
   session?: ActivityIdentity | null;
-  /** Inside the customer workspace, whose rail carries the primary items. */
+  /** Inside the customer workspace, whose side list carries the primary items. */
   workspace?: boolean;
 }) {
   const { pathname, search, key } = useLocation();

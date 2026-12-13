@@ -140,6 +140,6 @@ test("session recovery respects server cooldown and keeps a retry busy until it 
   expect(reads).toBe(2);
   release?.();
   await expect(
-    page.getByRole("button", { name: "Send verification code" }),
+    page.getByRole("button", { name: "Continue with email" }),
   ).toBeVisible();
 });

@@ -26,20 +26,28 @@
     "policies": "السياسات",
     "dataPrivacy": "بياناتك وخصوصيتك",
     "sellAccount": "بِع حسابك",
-    "payments": "المدفوعات",
     "opensNewTab": "(يفتح في علامة تبويب جديدة)",
     "footerDescription": "رفع التصنيف والحسابات والشحن داخل اللعبة.",
-    "operator": "بإدارة فريق PLAYORA.",
     "gameServices": "خدمات {{game}}",
     "chooseServiceGame": "لأي لعبة تريد {{service}}؟",
-    "emailContact": "راسلنا على {{email}}",
     "services": {
       "boost": "رفع التصنيف",
       "shop": "المتجر",
       "accounts": "الحسابات",
       "news": "الأخبار"
     },
-    "footerGameMarks": "أسماء الألعاب وعلاماتها ملك لأصحابها. لا ترتبط PLAYORA بناشري الألعاب ولا تحظى بتأييدهم."
+    "footerGameMarks": "أسماء الألعاب وعلاماتها ملك لأصحابها. لا ترتبط PLAYORA بناشري الألعاب ولا تحظى بتأييدهم.",
+    "buySell": "الشراء والبيع",
+    "contact": "اتصل بنا",
+    "footerTagline": "تعزيز الرتب والعناصر داخل اللعبة والحسابات للاعبين التنافسيين.",
+    "footerSupport": "الدعم متاح على مدار الساعة طوال أيام الأسبوع.",
+    "footerAbout": "{{tagline}} {{support}}",
+    "newsGuides": "الأخبار والأدلة",
+    "openMenu": "فتح القائمة",
+    "reviews": "التقييمات",
+    "sellAnAccount": "بيع حساب",
+    "socialChannel": "PLAYORA على {{channel}} (يفتح في علامة تبويب جديدة)",
+    "termsAndPolicies": "الشروط والسياسات"
   },
   "consentCheckbox": {
     "thisBoxIsTheCompleteAgreement": "هذا المربع يتضمن الاتفاقية كاملة.",
@@ -292,5 +300,15 @@
   "editorLock": {
     "title": "يتطلب التعديل شاشة أكبر.",
     "body": "افتح هذه الصفحة على جهاز كمبيوتر لإجراء التغييرات."
+  },
+  "staffShell": {
+    "openNavigation": "فتح التنقل",
+    "closeNavigation": "إغلاق التنقل",
+    "admin": "الإدارة",
+    "pro": "Pro"
+  },
+  "signIn": {
+    "pauseBackground": "إيقاف حركة الخلفية مؤقتًا",
+    "playBackground": "تشغيل حركة الخلفية"
   }
 }

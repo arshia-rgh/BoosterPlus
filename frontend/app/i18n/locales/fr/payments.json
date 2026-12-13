@@ -314,7 +314,8 @@
     "attempt": "Tentative {{id}}",
     "payment": "Paiement {{paymentId}}",
     "checked": "{{value}} · Vérifié {{value1}}",
-    "orderReferenceRich": "Commande <id/>"
+    "orderReferenceRich": "Commande <id/>",
+    "financeSection": "Section Finances"
   },
   "afterCancellation": {
     "done": "Terminé",

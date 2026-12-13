@@ -125,7 +125,9 @@
     "accountMenu": "アカウントメニュー、{{name}}",
     "verifiedRole": "{{role}} · 多要素認証済み",
     "editingNeedsALargerScreen": "編集には大きな画面が必要です。",
-    "openThisPageOnAComputer": "変更するには、このページをパソコンで開いてください。"
+    "openThisPageOnAComputer": "変更するには、このページをパソコンで開いてください。",
+    "adminNavigation": "管理ナビゲーション",
+    "activityUnread": "{{name}}、未読 {{countLabel}} 件"
   },
   "staffInvitation": {
     "createStaffAccess": "スタッフアクセスを作成",

@@ -22,7 +22,6 @@ import { RouteFocus } from "../app/ui/route-focus";
 import { ToastRegion } from "../app/ui/primitives/toast";
 import { NavigationProgress } from "../app/ui/navigation-progress";
 import { FoundationHead, MotionRoot } from "../app/ui/foundation";
-import { SiteFooter, SiteHeader } from "../app/ui/site-chrome";
 import "../app/ui/design-system.css";
 import "../app/ui/champagne.css";
 import { routingContext } from "../app/portal/routing.server";
@@ -75,9 +74,7 @@ export function Layout({ children }: { children: ReactNode }) {
             </a>
             <MotionRoot />
             <RouteFocus />
-            <SiteHeader />
             {children}
-            <SiteFooter />
             <ActionVerificationDialog />
             <ToastRegion />
             <NavigationProgress />

@@ -28,7 +28,8 @@ import {
   type Session,
 } from "./api";
 
-import { EmailForm, Form, Google, value } from "./identity";
+import { Form, value } from "./identity";
+import { EmailForm, Google } from "./sign-in-forms";
 
 /** Account settings and the authenticator step (#344: loaded on demand). */
 type Refresh = () => Promise<void>;

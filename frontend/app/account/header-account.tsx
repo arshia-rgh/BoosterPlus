@@ -4,20 +4,22 @@ import {
   useId,
   useRef,
   useState,
+  type FocusEvent,
   type KeyboardEvent,
   type MouseEvent,
 } from "react";
-import { Anchor, Link } from "../portal-router";
+import { Anchor, Link, useLocation } from "../portal-router";
 import { command, errorMessage } from "../identity/api";
 import type { Portal } from "../identity/portal";
 import { clearConfigurationDraft } from "../catalog/configuration-draft";
 import { Icon } from "../ui/icon";
+import { useAnchoredPopover } from "../ui/popover-anchor";
 import { clearGoogleReturn } from "./return-path";
 import { useUnreadActivity } from "./activity-count";
 import {
   localizedItems,
+  boosterAccountMenu,
   boosterPrimary,
-  boosterSecondary,
   customerPrimary,
   customerSecondary,
 } from "./nav-items";
@@ -34,7 +36,8 @@ export async function signOut(portal: Portal) {
   if (portal === "customer") clearConfigurationDraft();
 }
 
-/** The header bell (03 §2.5): notifications, with the unread count. */
+/** The header bell (03 §2.5, DESIGN §7.2): account activity, with the
+ * unread count in a jade badge. */
 export function NotificationBell({
   booster,
   viewer,
@@ -44,28 +47,146 @@ export function NotificationBell({
 }) {
   const { t, formatNumber } = useI18n("account");
   const unread = useUnreadActivity(viewer);
+  const count = unread.replace(/\d+/, (value) => formatNumber(Number(value)));
+  const name = booster
+    ? t("account:copy.notifications", { defaultValue: "Notifications" })
+    : t("account:navigation.accountActivity", {
+        defaultValue: "Account activity",
+      });
   return (
     <Link
-      className="header-bell"
+      className="btn icon-btn header-bell"
+      data-variant="quiet"
       to={booster ? "/booster/notifications" : "/notifications"}
       aria-label={
         unread
-          ? t("account:navigation.notificationsUnread", {
-              defaultValue: "Notifications, {{countLabel}} unread",
-              countLabel: unread.replace(/\d+/, (value) =>
-                formatNumber(Number(value)),
-              ),
+          ? t("account:navigation.activityUnread", {
+              defaultValue: "{{name}}, {{countLabel}} unread",
+              name,
+              countLabel: count,
             })
-          : t("account:copy.notifications", { defaultValue: "Notifications" })
+          : name
       }
     >
       <Icon name="bell" />
       {unread && (
         <span className="header-bell-count" aria-hidden="true">
-          {unread.replace(/\d+/, (value) => formatNumber(Number(value)))}
+          {count}
         </span>
       )}
     </Link>
+  );
+}
+
+/** Messages in the storefront header, from 1024 (DESIGN §7.2). */
+export function MessagesLink() {
+  const { t } = useI18n("account");
+  return (
+    <Link
+      className="btn icon-btn header-messages"
+      data-variant="quiet"
+      to="/support"
+      aria-label={t("account:navigation.Messages", {
+        defaultValue: "Messages",
+      })}
+    >
+      <Icon name="chats-circle" />
+    </Link>
+  );
+}
+
+/** Sign out of this portal; a failure is said under the control. */
+export function SignOut({
+  booster,
+  className,
+  menuItem = false,
+}: {
+  booster: boolean;
+  className: string;
+  menuItem?: boolean;
+}) {
+  const { t } = useI18n("account");
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState("");
+  return (
+    <>
+      <button
+        type="button"
+        role={menuItem ? "menuitem" : undefined}
+        className={className}
+        aria-busy={busy}
+        onClick={() => {
+          if (busy) return;
+          setBusy(true);
+          setFailure("");
+          void signOut(booster ? "booster" : "customer")
+            .catch((error: unknown) => {
+              setFailure(errorMessage(error, t));
+            })
+            .finally(() => {
+              setBusy(false);
+            });
+        }}
+      >
+        <Icon name="sign-out" size="sm" />
+        {busy
+          ? t("account:copy.signingOut", { defaultValue: "Signing out…" })
+          : t("account:copy.signOut", { defaultValue: "Sign out" })}
+      </button>
+      {failure && (
+        <p className="avatar-menu-error" role="alert">
+          {failure}
+        </p>
+      )}
+    </>
+  );
+}
+
+/**
+ * The signed-in rows of the storefront menu sheet below 1024 (§7.2):
+ * Messages, the account and Sign out.
+ */
+export function SheetAccount({ name }: { name: string }) {
+  const { t } = useI18n("account");
+  const { pathname } = useLocation();
+  // Messages covers its conversations, as the side list does; /account's
+  // sub-pages are their own side-list items.
+  const current = (path: string, nested = false) =>
+    pathname === path || (nested && pathname.startsWith(`${path}/`))
+      ? "page"
+      : undefined;
+  const close = (event: MouseEvent<HTMLElement>) => {
+    closeMenu(event);
+  };
+  return (
+    <ul className="site-menu-rows">
+      <li>
+        <Link
+          to="/support"
+          className="navl"
+          aria-current={current("/support", true)}
+          onClick={close}
+        >
+          <Icon name="chats-circle" size="sm" />
+          {t("account:navigation.Messages", { defaultValue: "Messages" })}
+        </Link>
+      </li>
+      <li>
+        <Link
+          to="/account"
+          className="navl"
+          aria-current={current("/account")}
+          onClick={close}
+        >
+          <Icon name="user-circle" size="sm" />
+          {name ||
+            t("account:copy.yourAccount", { defaultValue: "Your account" })}
+        </Link>
+      </li>
+      <li>
+        <SignOut booster={false} className="navl" />
+      </li>
+    </ul>
   );
 }
 
@@ -73,6 +194,25 @@ function closeMenu(event: MouseEvent<HTMLElement>) {
   const popover = event.currentTarget.closest<HTMLElement>("[popover]");
   try {
     popover?.hidePopover();
+  } catch {
+    // Already hidden.
+  }
+}
+
+/** Tab out of the menu closes it, as a menu should (WAI-ARIA menu). */
+function leaveMenu(event: FocusEvent<HTMLElement>) {
+  const menu = event.currentTarget;
+  const next = event.relatedTarget;
+  // No next target: a click away, which light dismiss already handles. Its
+  // own button toggles it on click (as in the language list, selector.tsx).
+  if (
+    !(next instanceof Element) ||
+    menu.contains(next) ||
+    next.getAttribute("popovertarget") === menu.id
+  )
+    return;
+  try {
+    menu.hidePopover();
   } catch {
     // Already hidden.
   }
@@ -110,7 +250,7 @@ function onMenuKey(event: KeyboardEvent<HTMLElement>) {
 /**
  * The avatar menu (DESIGN §7.1, §7.3): secondary destinations and Sign out.
  * Outside the workspace it also carries the primary destinations, because
- * the rail and the bottom bar are not on storefront pages.
+ * the workspace side list is not on storefront pages.
  */
 export function AvatarMenu({
   booster,
@@ -127,15 +267,17 @@ export function AvatarMenu({
   const { t } = useI18n("account");
   const id = useId().replace(/:/g, "");
   const menuId = `avatar-menu-${id}`;
+  // The storefront menu ends under its button; Pro's at the bar's end.
+  useAnchoredPopover(menuId, !booster);
   const menu = useRef<HTMLDivElement>(null);
-  const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState("");
+  // Each opening gets a fresh Sign out: an old failure is not shown again.
+  const [opened, setOpened] = useState(0);
   useEffect(() => {
     const element = menu.current;
     if (!element) return;
     const toggled = (event: Event) => {
       if ((event as ToggleEvent).newState !== "open") return;
-      setFailure("");
+      setOpened((count) => count + 1);
       element.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
     };
     element.addEventListener("toggle", toggled);
@@ -145,26 +287,34 @@ export function AvatarMenu({
   }, []);
   const primary = localizedItems(booster ? boosterPrimary : customerPrimary, t);
   const secondary = localizedItems(
-    booster ? boosterSecondary : customerSecondary,
+    booster ? boosterAccountMenu : customerSecondary,
     t,
   );
   const items = workspace ? secondary : [...primary, ...secondary];
   const initial = name.trim().charAt(0).toUpperCase();
   return (
     <div className="avatar-menu">
+      {/* §7.2: the storefront's Account icon button; §7.1: the staff
+          shell's avatar. Both open this menu. */}
       <button
         type="button"
-        className="avatar-trigger"
+        className="btn icon-btn avatar-trigger"
+        data-variant="quiet"
         popoverTarget={menuId}
         aria-haspopup="menu"
-        aria-label={t("headerAccount.accountMenu", {
-          defaultValue: "Account menu",
-        })}
+        aria-label={
+          booster
+            ? t("headerAccount.accountMenu", { defaultValue: "Account menu" })
+            : t("account:copy.yourAccount", { defaultValue: "Your account" })
+        }
       >
-        <span className="avatar-initial" aria-hidden="true">
-          {initial || <Icon name="user-circle" />}
-        </span>
-        <Icon name="caret-down" size="sm" />
+        {booster ? (
+          <span className="avatar-initial" aria-hidden="true">
+            {initial || <Icon name="user-circle" />}
+          </span>
+        ) : (
+          <Icon name="user-circle" />
+        )}
       </button>
       <div
         ref={menu}
@@ -177,6 +327,7 @@ export function AvatarMenu({
           defaultValue: "Account menu",
         })}
         onKeyDown={onMenuKey}
+        onBlur={leaveMenu}
       >
         <p className="avatar-menu-name" role="presentation">
           {name ||
@@ -210,34 +361,12 @@ export function AvatarMenu({
           </Anchor>
         ))}
         <hr className="avatar-menu-divider" />
-        <button
-          type="button"
-          role="menuitem"
+        <SignOut
+          key={opened}
+          booster={booster}
           className="avatar-menu-item"
-          aria-busy={busy}
-          onClick={() => {
-            if (busy) return;
-            setBusy(true);
-            setFailure("");
-            void signOut(booster ? "booster" : "customer")
-              .catch((error: unknown) => {
-                setFailure(errorMessage(error, t));
-              })
-              .finally(() => {
-                setBusy(false);
-              });
-          }}
-        >
-          <Icon name="sign-out" size="sm" />
-          {busy
-            ? t("account:copy.signingOut", { defaultValue: "Signing out…" })
-            : t("account:copy.signOut", { defaultValue: "Sign out" })}
-        </button>
-        {failure && (
-          <p className="avatar-menu-error" role="alert">
-            {failure}
-          </p>
-        )}
+          menuItem
+        />
       </div>
     </div>
   );

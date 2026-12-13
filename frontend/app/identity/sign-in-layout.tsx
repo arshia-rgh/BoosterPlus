@@ -1,13 +1,21 @@
 import {
+  Suspense,
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import type { Portal } from "./portal";
+import { SignInSceneContext } from "./sign-in-scene";
 import { brandLight } from "./sign-in-light";
 import { motionReduced, useMotionReduced } from "../ui/reduced-motion";
+import { BrandLogo } from "../brand/brand";
+import { useI18n } from "../i18n/provider";
+import { LanguageSelector } from "../i18n/selector";
+import "../ui/nav-link.css";
 import "./sign-in.css";
 import "./sign-in-gate.css";
 
@@ -293,18 +301,18 @@ const brandLogo = (
   </svg>
 );
 
+const noSubscription = () => () => undefined;
+const notStill = () => false;
+
 /**
- * Sign-in (register R-010, amended by the owner on 4 December 2026): below
- * 64rem, one card of about 400 px on the ground colour, centred and
- * top-aligned. From 64rem (a container query, so large text or zoom
- * collapses it) the page splits into halves: the PLAYORA wordmark as a steel
- * plate on the sunken ground at the inline start, assembling once when the
- * card first appears and then lit by the pointer (owner, 5 December 2026),
- * and the card at the inline end. The brand mark only: no game art.
- * The card comes first in the DOM; the stage is aria-hidden. The card's
- * order is wordmark, h1, the staff portal label, email, the terms checkbox
- * above the primary, the primary, then "Lost access to your email?". Top
- * alignment lets an error line grow downward without moving anything above.
+ * Sign-in (canvas SignIn, AdmLogin and ProLogin boards; DESIGN §7.1).
+ * Customers: game pictures cross-fade behind the page (42 s, with a Pause
+ * control), the PLAYORA steel plate on the stage at the inline start, lit by
+ * the pointer (owner, 5 December 2026), and the card at the inline end; below
+ * 1024 the plate sits above the card, as on the canvas 768 board. Staff (admin, pro): a centred column,
+ * the logo and portal pill above a 480 px card, no art. The stage is
+ * aria-hidden; the card's own order is unchanged. Top alignment lets an
+ * error line grow downward without moving anything above.
  */
 export function SignInLayout({
   enabled,
@@ -318,10 +326,39 @@ export function SignInLayout({
   portal: Portal;
   children: ReactNode;
 }) {
+  const { t } = useI18n("ui");
   const [brand, setBrand] = useState<Brand>(() =>
     brandDecided ? "still" : "wait",
   );
+  const [paused, setPaused] = useState(false);
+  const scene = useContext(SignInSceneContext);
+  // Read with the layout, not the lazy art, so Pause is there on the first
+  // paint and nothing moves when the art arrives.
+  const still = useSyncExternalStore(
+    noSubscription,
+    scene?.still ?? notStill,
+    notStill,
+  );
   const logo = useRef<HTMLDivElement>(null);
+  const controls = useRef<HTMLDivElement>(null);
+  // Pause and the language sit at the stage's foot. The card's column keeps
+  // their measured height free, so larger text or a wrapped row never puts
+  // them over the card (WCAG 1.4.4).
+  useEffect(() => {
+    const row = controls.current;
+    const stage = row?.parentElement;
+    if (!row || !stage || typeof ResizeObserver !== "function") return;
+    const observer = new ResizeObserver(() => {
+      stage.style.setProperty(
+        "--sign-in-controls-h",
+        `${String(Math.ceil(row.getBoundingClientRect().height))}px`,
+      );
+    });
+    observer.observe(row);
+    return () => {
+      observer.disconnect();
+    };
+  }, [enabled]);
   // The light pass goes with the assembly, once.
   const pass = useRef(false);
   const reduced = useMotionReduced();
@@ -355,26 +392,67 @@ export function SignInLayout({
     setBrand(play ? "play" : "still");
   }, [ready, brand]);
   if (!enabled) return children;
-  return (
-    <div className="sign-in-layout" data-layout="split" data-portal={portal}>
-      <div className="sign-in-split">
+  if (portal !== "customer")
+    return (
+      <div className="sign-in-layout" data-layout="column" data-portal={portal}>
+        <p className="sign-in-mark">
+          <BrandLogo />
+          <span className="staff-pill">
+            {portal === "admin"
+              ? t("staffShell.admin", { defaultValue: "Admin" })
+              : t("staffShell.pro", { defaultValue: "Pro" })}
+          </span>
+        </p>
         <div className="sign-in-panel" data-register="ledger">
-          <p className="sign-in-mark">
-            <img
-              src="/brand/playora-symbol.svg"
-              alt=""
-              width="32"
-              height="32"
-            />
-            <span>PLAYORA</span>
-          </p>
           {children}
         </div>
-        <div className="sign-in-brand" aria-hidden="true" data-brand={brand}>
-          <div className="sign-in-brand-frame" ref={logo}>
-            {brandLogo}
-          </div>
+        <LanguageSelector
+          className="language-selector sign-in-language"
+          showLabel
+        />
+      </div>
+    );
+  return (
+    <div className="sign-in-layout" data-layout="scene" data-portal={portal}>
+      {scene && (
+        <Suspense fallback={<div className="sign-in-art" aria-hidden="true" />}>
+          {scene.art({ paused, still })}
+        </Suspense>
+      )}
+      <div className="sign-in-brand" aria-hidden="true" data-brand={brand}>
+        <div className="sign-in-brand-frame" ref={logo}>
+          {brandLogo}
         </div>
+      </div>
+      <div className="sign-in-form">
+        <div className="sign-in-panel" data-register="ledger">
+          {children}
+        </div>
+      </div>
+      <div className="sign-in-controls" ref={controls}>
+        {scene && (
+          <button
+            type="button"
+            className="btn sign-in-pause"
+            // "Animated scenes: Off": hidden (CSS), but its place is kept
+            // from the first paint, before the setting is read.
+            data-still={still || undefined}
+            data-variant="secondary"
+            data-size="sm"
+            onClick={() => {
+              setPaused(!paused);
+            }}
+          >
+            {paused
+              ? t("signIn.playBackground", {
+                  defaultValue: "Play background motion",
+                })
+              : t("signIn.pauseBackground", {
+                  defaultValue: "Pause background motion",
+                })}
+          </button>
+        )}
+        <LanguageSelector className="language-selector sign-in-language" />
       </div>
     </div>
   );

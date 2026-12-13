@@ -79,6 +79,7 @@
     "Profile": "Профиль",
     "Sessions": "Сеансы",
     "Recoverycodes": "Коды восстановления",
+    "Preferences": "Предпочтения",
     "Boosterworkspace": "Рабочее пространство бустера",
     "Administration": "Администрирование",
     "Home": "Главная",
@@ -87,7 +88,16 @@
     "Notifications": "Уведомления",
     "waitingCount": "{{label}}, ожидают вас: {{countLabel}}",
     "unreadCount": "{{label}}, непрочитанных: {{countLabel}}",
-    "notificationsUnread": "Уведомления, непрочитанных: {{countLabel}}"
+    "accountActivity": "Активность аккаунта",
+    "activityUnread": "{{name}}, непрочитанных: {{countLabel}}",
+    "accountSection": "Раздел аккаунта",
+    "more": "Ещё",
+    "accountGroup": "Аккаунт",
+    "proNavigation": "Навигация Pro",
+    "Today": "Сегодня",
+    "Assignedwork": "Назначенная работа",
+    "Activity": "Активность",
+    "Yourdataprivacy": "Ваши данные и конфиденциальность"
   },
   "returnPath": {
     "returnToYourTask": "Вернуться к задаче",
