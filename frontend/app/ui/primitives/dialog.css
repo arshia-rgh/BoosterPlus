@@ -13,13 +13,20 @@
     }
   }
   .dialog-header {
+    margin-block-end: 18px;
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     gap: var(--space-3);
   }
+  /* Dialog headings are h3 in look: 20 / 600 (design system 2.1). */
   .dialog-header > h2 {
     margin: 0;
     padding-block: var(--space-2);
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    font-stretch: 100%;
+    line-height: 1.3;
+    letter-spacing: 0;
   }
 }

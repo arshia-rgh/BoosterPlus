@@ -82,28 +82,12 @@ export function StepList({
   return (
     // `data-step-track`: the hook A's money check uses (H-BT05-1).
     <div className="purchase-stepper" data-step-track>
-      {/* Phones: one line, a back link to the step before and a progress
-          bar. From 768 the list replaces all three. */}
-      <p className="purchase-steps-compact">
-        {t("purchaseSteps.current", {
-          defaultValue: "Step {{step}} of {{total}} · {{label}}",
-          step: formatNumber(index + 1),
-          total: formatNumber(labels.length),
-          label: displayLabel(current),
-        })}
-      </p>
       {previous !== undefined && previousBack && (
         <p className="purchase-steps-compact-back">
           <Icon name="arrow-left" size="sm" directional />{" "}
           <BackToStep label={displayLabel(previous)} back={previousBack} />
         </p>
       )}
-      <progress
-        className="purchase-steps-progress"
-        aria-hidden="true"
-        max={labels.length}
-        value={index + 1}
-      />
       <ol className="purchase-steps" aria-label={name}>
         {labels.map((label, i) => {
           const target = i < index ? targets.get(label) : undefined;
@@ -116,11 +100,13 @@ export function StepList({
               <span className="purchase-steps-number" aria-hidden="true">
                 {formatNumber(i + 1)}
               </span>{" "}
-              {target ? (
-                <BackToStep label={displayLabel(label)} back={target} />
-              ) : (
-                displayLabel(label)
-              )}
+              <span className="purchase-steps-label">
+                {target ? (
+                  <BackToStep label={displayLabel(label)} back={target} />
+                ) : (
+                  displayLabel(label)
+                )}
+              </span>
             </li>
           );
         })}

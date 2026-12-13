@@ -1,4 +1,5 @@
-/* PLAYORA Direction C "Portal" — token layer (DESIGN.md §2–§5, §10).
+/* PLAYORA token layer: the PLAYORA design system 2.1 (owner, 13 December
+   2026), on Direction C "Portal" (DESIGN.md §2–§5, §10).
    The only file allowed to contain hex colour values. Feature code reads
    semantic tokens (--canvas, --action, --money, --fs-h2, --space-6 …). */
 @layer reset, tokens, base, legacy, primitives, patterns, features, overrides;
@@ -59,12 +60,14 @@
     --green-950: #06110d;
     --green-900: #0c1a15;
     --green-850: #12241d;
-    --green-800: #1a3027;
+    --green-800: #183026;
+    --green-750: #21362c;
     --green-700: #2a4237;
+    --green-650: #2c4a3c;
     --green-600: #3a5647;
     --green-500: #6b8b79;
-    --green-300: #86a094;
-    --green-200: #a9bdb1;
+    --green-300: #8fa79a;
+    --green-200: #b3c5ba;
     --green-50: #eef3ec;
     /* Jade — action */
     --jade-400: #5be3a0;
@@ -75,9 +78,8 @@
     /* Champagne — money */
     --champagne-300: #e8c98a;
     --champagne-100: #f5e6c4;
-    /* Status (register R-004). The done green is a dot colour only: never a
-       fill, pill, text colour or button, and never jade. */
-    --green-dot: #4cc38a;
+    /* Status (DESIGN §3.6): --success is a done dot or check; status
+       labels are the tinted pills (ui/list-rows.css). */
     --amber-300: #f2b95a;
     --red-300: #ff8f80;
     --sky-300: #8cc8f0;
@@ -100,23 +102,30 @@
     --on-action: var(--jade-ink);
     --money: var(--champagne-300);
     --money-soft: var(--champagne-100);
-    --success: var(--green-dot);
+    --success: #4cc38a;
     --warning: var(--amber-300);
     --warning-bg: var(--amber-tint);
     --danger: var(--red-300);
     --danger-bg: var(--red-tint);
     --info: var(--sky-300);
     --info-bg: var(--sky-tint);
-    --line: var(--green-700);
+    --line: var(--green-750);
+    /* Secondary button rings, selected rings, dialog edges; never the only
+       edge of an input (that is --line-control). */
+    --line-strong: var(--green-650);
     --line-control: var(--green-500);
     --line-hover: var(--green-300);
     --focus: var(--jade-100);
     --scrim: rgb(3 10 7 / 0.72);
+    /* Component tints (design system 2.1): danger hover, the jade
+       "selected" pill, table row hover. */
+    --danger-hover: rgb(255 143 128 / 0.12);
+    --action-bg: rgb(91 227 160 / 0.12);
+    --row-hover: rgb(255 255 255 / 0.015);
     /* Pictures carry no jade rim (R-002): radius 12, and a 1 px hairline only
        when they sit on --surface-1 (containers set --image-hairline). */
     --image-hairline: transparent;
     /* Status marks (R-004): the working dot is neutral. */
-    --status-done: var(--green-dot);
     --status-working: var(--text-subtle);
     --print-ink: #000;
     --print-paper: #fff;
@@ -134,7 +143,9 @@
       "Playora Sans", "Playora Sans Fallback", ui-sans-serif, system-ui,
       -apple-system, "Segoe UI", Roboto, sans-serif;
     --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
-    --fs-display: clamp(2.75rem, 1.6rem + 4.6vw, 5.5rem);
+    /* The canvas draws 36 px below 768 and 72 px from 768 (DESIGN §2.2); in
+       rem so it grows with zoom and text size (WCAG 1.4.4, owner). */
+    --fs-display: 2.25rem;
     --fs-h1: clamp(2rem, 1.4rem + 2.4vw, 3rem);
     /* P-2: the tile plate numeral (shop amounts, account skins). */
     --fs-numeral: clamp(2.5rem, 2rem + 2vw, 3.5rem);
@@ -145,6 +156,8 @@
     --fs-title: 1.5rem;
     --fs-lead: 1.125rem;
     --fs-body: 1rem;
+    /* 15 px: buttons, tabs, segmented options, notes, toasts (2.1). */
+    --fs-control: 0.9375rem;
     --fs-small: 0.875rem;
     --fs-micro: 0.8125rem;
 
@@ -165,7 +178,6 @@
     --space-30: 120px;
     --space-section: clamp(64px, 8vw, 120px);
     --space-stack: 32px;
-    --space-inline: 12px;
     --card-pad: 24px;
     /* Page gutters (R-003): 16 / 24 / 32 / 64 at 390 / 768 / 1024 / 1440. */
     --wrap-margin: 16px;
@@ -178,6 +190,8 @@
     --radius-sm: 8px;
     --radius-md: 12px;
     --radius-lg: 16px;
+    /* The checkbox box (2.1). */
+    --radius-check: 6px;
     --radius-control: var(--radius-sm);
     --radius-card: var(--radius-md);
     --radius-panel: var(--radius-lg);
@@ -205,10 +219,11 @@
     --control-h-sm: 36px;
     --control-h-md: 44px;
     --control-h-lg: 52px;
+    /* Text fields and selects (2.1). */
+    --control-h-field: 48px;
     --icon-sm: 16px;
     --icon-md: 20px;
     --icon-lg: 24px;
-    --icon-status: 14px;
     --status-dot: 8px;
     --header-h: 56px;
     --gamebar-h: 0px;
@@ -220,13 +235,11 @@
     /* Motion (§10.1) */
     --dur-instant: 90ms;
     --dur-fast: 140ms;
-    --dur-base: 200ms;
+    --dur-base: 220ms;
     --dur-slow: 280ms;
     --dur-world: 420ms;
     --ease-standard: cubic-bezier(0.2, 0, 0, 1);
     --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
-    --ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15);
-    --ease-linear: linear;
     /* The redesign's one curve and its three durations (interface I-3,
        specified by implementer A): hover, value changes, the ladder's one
        first-view fill. Earlier duration tokens stay until their consumers
@@ -239,6 +252,7 @@
 
   @media (min-width: 768px) {
     :root {
+      --fs-display: 4.5rem;
       --header-h: 64px;
       --wrap-margin: 24px;
     }
@@ -258,7 +272,6 @@
   [data-register="world"] {
     --space-section: clamp(64px, 8vw, 120px);
     --space-stack: 32px;
-    --space-inline: 12px;
     --card-pad: 20px;
   }
   @media (min-width: 768px) {
@@ -269,13 +282,11 @@
   [data-register="ledger"] {
     --space-section: clamp(24px, 3vw, 40px);
     --space-stack: 16px;
-    --space-inline: 8px;
     --card-pad: 16px;
   }
   [data-density="compact"] {
     --space-section: 24px;
     --space-stack: 12px;
-    --space-inline: 8px;
     --card-pad: 12px;
     --row-h: 40px;
   }

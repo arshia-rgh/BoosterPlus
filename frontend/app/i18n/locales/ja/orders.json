@@ -627,7 +627,6 @@
     "choose": "選ぶ",
     "pay": "支払う",
     "goBack": "{{label}}（戻る）",
-    "current": "ステップ{{step}}/{{total}} · {{label}}",
     "checkoutSteps": "購入手続きのステップ",
     "configureYourBoost": "ブーストを設定"
   },

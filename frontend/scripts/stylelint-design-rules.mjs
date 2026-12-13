@@ -53,7 +53,7 @@ const important = createPlugin(importantName, (primary) => (root, result) => {
 // `--fs-title` (24 px) is the games directory row name (R-037, round 6).
 // `--fs-numeral` is the P-2 tile plate numeral (proposals spec, build 27).
 const fontSize =
-  /^(?:var\(--fs-(?:display|h1|h2|h3|title|numeral|lead|body|small|micro)\)|inherit|0)$/;
+  /^(?:var\(--fs-(?:display|h1|h2|h3|title|numeral|lead|body|control|small|micro)\)|inherit|0)$/;
 const radiusPart = /^(?:var\(--radius-[a-z-]+\)|0|50%|inherit)$/;
 const zIndex = /^(?:var\(--z-[a-z]+\)|auto|inherit)$/;
 const duration = /^(?:var\(--dur-[a-z]+\)|0s|0ms|inherit)$/;

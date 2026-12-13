@@ -659,7 +659,6 @@
     "details": "Details",
     "review": "Review",
     "goBack": "{{label}} (go back)",
-    "current": "Step {{step}} of {{total}} · {{label}}",
     "checkoutSteps": "Checkout steps",
     "configureYourBoost": "Configure your boost",
     "choose": "Choose",

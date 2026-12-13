@@ -7,17 +7,11 @@ import { Icon, type IconName } from "./icon";
 import "./list-rows.css";
 
 /**
- * Whose move it is (register R-004): amber your move, rose failed or
- * blocked, a green dot for done, neutral while PLAYORA is working, muted
- * text with no dot once ended. Jade is never a status colour.
+ * Whose move it is: amber your move, rose failed or blocked, jade done
+ * (design system 2.1, owner 13 December 2026), info while PLAYORA is
+ * working, neutral once ended.
  */
 export type ListTone = "action" | "working" | "done" | "closed" | "problem";
-
-/** Amber and rose carry a 14 px icon in place of the dot; nothing else does. */
-const toneIcons: Partial<Record<ListTone, IconName>> = {
-  action: "hand-pointing",
-  problem: "warning-octagon",
-};
 
 /**
  * Status words are sentence case: "Submitted", "In queue". Raw states such
@@ -28,17 +22,10 @@ export function pillText(text: string) {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-export function StatusMark({ tone }: { tone: ListTone }) {
-  // eslint-disable-next-line security/detect-object-injection -- tone is the closed ListTone union.
-  const icon = toneIcons[tone];
-  if (icon) return <Icon name={icon} size="sm" />;
-  if (tone === "closed") return null;
-  return <span className="list-status-dot" aria-hidden="true" />;
-}
-
 /**
- * The status of a list row or card: one word plus one 8 px dot (R-004).
- * Every list row and card uses this; the tinted pill is `StatusPill`.
+ * The status of a list row or card: a tinted pill with one word (design
+ * system 2.1): jade done, info working, amber your move, rose failed,
+ * neutral ended.
  */
 export function ListPill({
   tone,
@@ -49,16 +36,12 @@ export function ListPill({
 }) {
   return (
     <span className="list-pill" data-tone={tone}>
-      <StatusMark tone={tone} />
       {typeof children === "string" ? pillText(children) : children}
     </span>
   );
 }
 
-/**
- * The one tinted status pill, for the order-record header only, at most
- * one per record (R-004).
- */
+/** The order-record header's status: the same pill as list rows. */
 export function StatusPill({
   tone,
   children,
@@ -68,7 +51,6 @@ export function StatusPill({
 }) {
   return (
     <span className="status-pill" data-tone={tone}>
-      <StatusMark tone={tone} />
       {typeof children === "string" ? pillText(children) : children}
     </span>
   );

@@ -627,7 +627,6 @@
     "choose": "Pilih",
     "pay": "Bayar",
     "goBack": "{{label}} (kembali)",
-    "current": "Langkah {{step}} dari {{total}} · {{label}}",
     "checkoutSteps": "Langkah checkout",
     "configureYourBoost": "Atur boost Anda"
   },

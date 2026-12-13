@@ -11,7 +11,7 @@ it("writes status pill words in sentence case (§2.3)", () => {
   expect(screen.getByText("In progress")).toHaveClass("list-pill");
 });
 
-it("shows status as a word plus one mark: an icon on amber and rose, a dot otherwise, none once ended (R-004)", () => {
+it("shows status as a tinted pill with one word and no mark (design system 2.1)", () => {
   const { container } = render(
     <>
       <ListPill tone="action">Waiting for you</ListPill>
@@ -21,23 +21,24 @@ it("shows status as a word plus one mark: an icon on amber and rose, a dot other
       <ListPill tone="closed">Cancelled</ListPill>
     </>,
   );
-  const pill = (text: string) => screen.getByText(text);
-  for (const text of ["Waiting for you", "Delivery failed"]) {
-    expect(pill(text).querySelector(".icon")).not.toBeNull();
-    expect(pill(text).querySelector(".list-status-dot")).toBeNull();
+  for (const [text, tone] of [
+    ["Waiting for you", "action"],
+    ["Delivery failed", "problem"],
+    ["In queue", "working"],
+    ["Completed", "done"],
+    ["Cancelled", "closed"],
+  ] as const) {
+    const pill = screen.getByText(text);
+    expect(pill).toHaveAttribute("data-tone", tone);
+    expect(pill.children).toHaveLength(0);
   }
-  for (const text of ["In queue", "Completed"]) {
-    expect(pill(text).querySelector(".icon")).toBeNull();
-    expect(pill(text).querySelector(".list-status-dot")).not.toBeNull();
-  }
-  expect(pill("Cancelled").children).toHaveLength(0);
-  // A list row never draws the tinted record-header pill.
   expect(container.querySelector(".status-pill")).toBeNull();
 });
 
-it("keeps the one tinted pill for the order-record header", () => {
+it("draws the order-record header status with the same pill", () => {
   render(<StatusPill tone="done">Completed</StatusPill>);
   expect(screen.getByText("Completed")).toHaveClass("status-pill");
+  expect(screen.getByText("Completed")).toHaveAttribute("data-tone", "done");
 });
 
 it("formats list dates with the one formatter", () => {

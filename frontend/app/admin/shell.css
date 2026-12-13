@@ -956,51 +956,9 @@
 /* SegmentedControl (DESIGN §6.3): 2–4 joined options that switch a view in
    place; the selected one is --surface-3 with --text. */
 @layer features {
+  /* The track and options are the SegmentedControl primitive. */
   .admin-app .segmented-control {
-    display: inline-flex;
-    flex-wrap: nowrap;
-    gap: 0;
-    max-inline-size: 100%;
     margin-block: var(--space-4);
-    padding: 2px;
-    overflow-x: auto;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
-  }
-  .admin-app .segmented-control > button {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    flex: none;
-    min-block-size: var(--control-h-sm);
-    margin: 0;
-    padding-inline: var(--space-3);
-    border: 0;
-    border-radius: var(--radius-xs);
-    background: transparent;
-    color: var(--text-muted);
-    font: inherit;
-    font-size: var(--fs-small);
-    white-space: nowrap;
-    cursor: pointer;
-  }
-  .admin-app .segmented-control > button::before {
-    content: "";
-    position: absolute;
-    inset: calc((var(--control-h-sm) - var(--control-h-md)) / 2) 0;
-  }
-  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-  .admin-app .segmented-control > button[aria-pressed="true"] {
-    background: var(--surface-3);
-    color: var(--text);
-  }
-  /* stylelint-enable selector-max-specificity */
-  @media (hover: hover) {
-    /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-    .admin-app .segmented-control > button:hover {
-      color: var(--text);
-    }
-    /* stylelint-enable selector-max-specificity */
   }
 }
 

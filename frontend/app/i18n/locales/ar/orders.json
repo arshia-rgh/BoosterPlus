@@ -627,7 +627,6 @@
     "choose": "اختر",
     "pay": "ادفع",
     "goBack": "{{label}} (رجوع)",
-    "current": "الخطوة {{step}} من {{total}} · {{label}}",
     "checkoutSteps": "خطوات الدفع",
     "configureYourBoost": "إعداد طلب رفع التصنيف"
   },

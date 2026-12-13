@@ -1,6 +1,7 @@
 import "./tabs.css";
 import { inlineDirection } from "../direction";
 import {
+  useEffect,
   useId,
   useRef,
   useState,
@@ -9,6 +10,26 @@ import {
 } from "react";
 
 export type TabItem = { id: string; label: string; content: ReactNode };
+
+/** Room the row keeps at its end for the fade (tabs.css). */
+const fade = 40;
+
+/**
+ * Scrolls a tab row (never the page) so `tab` is fully visible, clear of
+ * the end fade. Works in both directions: it moves by the overlap measured
+ * on screen, which scrollLeft follows in LTR and RTL alike.
+ */
+export function revealInRow(row: HTMLElement, tab: HTMLElement) {
+  const box = row.getBoundingClientRect();
+  const item = tab.getBoundingClientRect();
+  const rtl = inlineDirection(row) === -1;
+  const start = rtl ? box.right - item.right : item.left - box.left;
+  const end = rtl
+    ? item.left - (box.left + fade)
+    : box.right - fade - item.right;
+  if (start < 0) row.scrollLeft += rtl ? -start : start;
+  else if (end < 0) row.scrollLeft += rtl ? end : -end;
+}
 
 /**
  * In-page tabs (DESIGN §6.5): arrow keys with automatic activation, Home and
@@ -26,6 +47,11 @@ export function Tabs({
   const base = useId();
   const [selected, setSelected] = useState(defaultTab ?? items[0]?.id ?? "");
   const refs = useRef(new Map<string, HTMLButtonElement>());
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const tab = refs.current.get(selected);
+    if (row.current && tab) revealInRow(row.current, tab);
+  }, [selected]);
   const move = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const last = items.length - 1;
     const forward =
@@ -53,7 +79,7 @@ export function Tabs({
   };
   return (
     <div className="tabs">
-      <div className="tabs-list" role="tablist" aria-label={label}>
+      <div ref={row} className="tabs-list" role="tablist" aria-label={label}>
         {items.map((item, index) => (
           <button
             key={item.id}

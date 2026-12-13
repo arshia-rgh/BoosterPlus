@@ -11,7 +11,7 @@ import {
   signOut,
 } from "./identity-fixtures";
 
-/** An admin directory: the table's region from 1024, its card list below (R-089). */
+/** An admin directory: the table's region from 1280, its card list below (R-089, card #555). */
 function directory(page: Page, name: string) {
   return page
     .getByRole("region", { name, exact: true })

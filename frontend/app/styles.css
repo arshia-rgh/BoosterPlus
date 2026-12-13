@@ -14,59 +14,18 @@
     --muted: var(--text-muted);
     --accent: var(--action);
   }
-  /* Direction C bans uppercase tracked kickers (§2.3, §13.1). */
-  .eyebrow {
-    font-size: var(--fs-small);
-    font-weight: 500;
-    color: var(--text-muted);
-  }
-  /* Legacy action class, aligned with the Direction C button (DESIGN §6.1).
-   New code uses <Button> / .btn; feature overrides are retired per family. */
+  /* Legacy action class: layout only; the look is the Button primitive
+     (ui/controls.css). New code uses <Button> / .btn. */
   .button {
     display: inline-flex;
     justify-content: center;
     gap: var(--space-2);
     align-items: center;
     max-width: 100%;
-    min-height: var(--control-h-md);
     white-space: normal;
     overflow-wrap: anywhere;
-    text-align: center;
     margin: var(--space-4) 0 var(--space-2);
-    padding: var(--space-2) var(--space-5);
-    border: 1px solid transparent;
-    background: var(--action);
-    color: var(--on-action);
-    border-radius: var(--radius-sm);
-    font-weight: 500;
     line-height: 1.25;
-    transition:
-      background-color var(--dur-fast) var(--ease-standard),
-      border-color var(--dur-fast) var(--ease-standard),
-      transform var(--dur-instant) var(--ease-standard);
-  }
-  .button.secondary {
-    background: transparent;
-    color: var(--text);
-    border-color: var(--line-control);
-  }
-  .button:active:not(:disabled) {
-    transform: scale(0.98);
-  }
-  .button:not(.secondary, [data-variant]):active:not(:disabled) {
-    background: var(--action-pressed);
-  }
-  .button:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-  @media (hover: hover) {
-    .button:not(.secondary, [data-variant]):hover:not(:disabled) {
-      background: var(--action-hover);
-    }
-    .button.secondary:hover:not(:disabled) {
-      background: var(--surface-3);
-    }
   }
   .quiet {
     font-size: 0.875rem;
@@ -154,7 +113,7 @@
     width: 100%;
     padding: 0.8rem;
     color: var(--text);
-    background: var(--canvas);
+    background: var(--surface-sunken);
     border: 1px solid var(--line-control);
     border-radius: var(--radius-sm);
     font: inherit;
@@ -188,8 +147,8 @@
     color: var(--action);
   }
   .identity-page :focus-visible {
-    outline: 3px solid var(--action);
-    outline-offset: 4px;
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
   }
   @media (max-width: 760px) {
     .identity-grid {
@@ -256,8 +215,8 @@
     width: 100%;
     min-width: 0;
     padding: 0.85rem;
-    /* §6.3: inputs sit on --surface-2 with a --line-control border. */
-    background: var(--surface-2);
+    /* Design system 2.1: inputs sit sunken with a --line-control edge. */
+    background: var(--surface-sunken);
     color: var(--text);
     border: 1px solid var(--line-control);
     border-radius: var(--radius-sm);
@@ -338,8 +297,8 @@
     overflow-wrap: anywhere;
   }
   .catalog-page :focus-visible {
-    outline: 3px solid var(--accent);
-    outline-offset: 3px;
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
   }
   @media (max-width: 760px) {
     .catalog-grid {
@@ -450,17 +409,5 @@
 
   .record-id {
     overflow-wrap: anywhere;
-  }
-
-  /* Shared readable form rhythm and nonvisual labels in every workspace. */
-  .sr-only {
-    position: absolute !important;
-    width: 1px !important;
-    height: 1px !important;
-    padding: 0 !important;
-    margin: -1px !important;
-    overflow: hidden !important;
-    clip: rect(0, 0, 0, 0) !important;
-    white-space: nowrap !important;
   }
 }

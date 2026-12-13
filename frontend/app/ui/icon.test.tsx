@@ -10,6 +10,16 @@ it("keeps the sprite, the name list and the type in step", () => {
     (match) => match[1],
   );
   expect(ids).toEqual(names);
+  // DESIGN.md: 24 px stroke icons, painted on each symbol so <use> gets it.
+  const symbols = [...sprite.matchAll(/<symbol [^>]*>/g)].map((m) => m[0]);
+  for (const symbol of symbols) {
+    expect(symbol).toContain('viewBox="0 0 24 24"');
+    expect(symbol).toMatch(
+      symbol.includes('-fill"')
+        ? /fill="currentColor" stroke="none"/
+        : /fill="none" stroke="currentColor" stroke-width="1.8"/,
+    );
+  }
   const source = readFileSync("app/ui/icon.tsx", "utf8");
   const block = /export type IconName =([^;]+);/.exec(source)?.[1] ?? "";
   const union = [...block.matchAll(/"([a-z0-9-]+)"/g)].map((m) => m[1]);

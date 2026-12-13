@@ -34,10 +34,10 @@ it("opens one branded dialog, focuses its title and restores visible order focus
     name: "Preparing your secure checkout.",
   });
   expect(modal).toBeVisible();
-  expect(modal.querySelector("img")).toHaveAttribute(
-    "src",
-    "/brand/playora-symbol.svg",
-  );
+  // The branded loader: the split-portal ring (design system 2.1), with no
+  // second visible line above the dialog's own heading (card #555).
+  expect(modal.querySelector(".portal-loader")).not.toBeNull();
+  expect(modal.querySelector(".playora-loading-label")).toBeNull();
   expect(
     screen.getByRole("heading", { name: "Preparing your secure checkout." }),
   ).toHaveFocus();

@@ -53,7 +53,7 @@ export function PreparationDialog({
       }}
     >
       <div aria-hidden="true">
-        <Loading />
+        <Loading showLabel={false} />
       </div>
       <h2 ref={heading} id={label} tabIndex={-1}>
         {wallet

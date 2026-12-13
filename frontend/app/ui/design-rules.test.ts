@@ -30,7 +30,7 @@ it("finds the Direction C stylesheets", () => {
 it.each(files)("%s follows the design rules", (path) => {
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- paths from the walk above
   const css = readFileSync(path, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-  if (!path.endsWith("ui/tokens.css"))
+  if (!/ui\/(?:world-)?tokens\.css$/.test(path))
     expect(css.match(/#[0-9a-f]{3,8}\b/gi) ?? [], "hex colour").toEqual([]);
   expect(css, "uppercase").not.toMatch(/text-transform:\s*uppercase/);
   const media = [...css.matchAll(/(?:min|max)-width:\s*(\d+)px/g)].map(
@@ -273,7 +273,7 @@ it("sizes Direction C text with the type tokens only: the eight of §2.2 plus th
         if (
           // `--fs-numeral`: the P-2 tile plate numeral (build 27).
           // `--fs-face-*`: the aperture's typographic face (§2.2, card #456).
-          !/^(?:var\(--fs-(?:display|h1|h2|h3|title|numeral|lead|body|small|micro|face-short|face-medium|face-long)\)|inherit|0)$/.test(
+          !/^(?:var\(--fs-(?:display|h1|h2|h3|title|numeral|lead|body|control|small|micro|face-short|face-medium|face-long)\)|inherit|0)$/.test(
             value.trim(),
           )
         )
@@ -322,7 +322,7 @@ it("keeps storefront stylesheets on the type tokens in every layer (§2.2)", asy
     for (const [, value = ""] of css.matchAll(/font-size:\s*([^;]+);/g))
       if (
         // `--fs-face-*`: the aperture's typographic face, aria-hidden (§2.2, card #456).
-        !/^(?:var\(--fs-(?:display|h1|h2|h3|title|lead|body|small|micro|face-short|face-medium|face-long)\)|inherit|0)$/.test(
+        !/^(?:var\(--fs-(?:display|h1|h2|h3|title|lead|body|control|small|micro|face-short|face-medium|face-long)\)|inherit|0)$/.test(
           value.trim(),
         )
       )
@@ -385,6 +385,8 @@ it("keeps the done green a status dot only (register R-004)", async () => {
     (file) =>
       !file.endsWith("ui/tokens.css") &&
       !file.endsWith("ui/list-rows.css") &&
+      // The status dot itself (DESIGN §6.6, card #555).
+      !file.endsWith("ui/primitives/surfaces.css") &&
       /var\(--(?:success|status-done|green-dot)\)/.test(
         readFileSync(file, "utf8"),
       ),

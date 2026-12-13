@@ -41,7 +41,7 @@ export default {
   overrides: [
     {
       // The token layer is the one place for raw colour and scale values.
-      files: ["app/ui/tokens.css"],
+      files: ["app/ui/tokens.css", "app/ui/world-tokens.css"],
       rules: {
         "color-no-hex": null,
         "color-named": null,

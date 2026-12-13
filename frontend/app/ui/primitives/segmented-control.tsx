@@ -1,3 +1,4 @@
+import "./segmented-control.css";
 import type { ReactNode } from "react";
 
 export type SegmentedOption<T extends string> = {

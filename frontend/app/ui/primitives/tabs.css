@@ -1,40 +1,70 @@
-/* Tabs (DESIGN §6.5). */
+/* Tabs (design system 2.1): one row that scrolls with an end fade, never
+   wrapping; the selected tab is scrolled into view (tabs.tsx). */
 @layer primitives {
-  /* Tabs (§6.5). */
+  /* Inside a grid or flex parent the row scrolls instead of widening it. */
+  .tabs {
+    min-inline-size: 0;
+  }
   .tabs-list {
     display: flex;
     gap: var(--space-1);
     overflow-x: auto;
     border-block-end: 1px solid var(--line);
     scrollbar-width: none;
+    padding-inline-end: 40px;
+    scroll-padding-inline-end: 40px;
+    mask-image: linear-gradient(
+      var(--inline-start-fade),
+      var(--mask-solid) calc(100% - 40px),
+      transparent
+    );
   }
   .tab {
-    position: relative;
+    display: inline-flex;
     flex: none;
-    min-block-size: var(--control-h-md);
-    padding-inline: var(--space-3);
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: 48px;
+    padding-inline: var(--space-4);
     border: 0;
     background: transparent;
+    box-shadow: inset 0 -2px 0 transparent;
     color: var(--text-muted);
-    font: 500 var(--fs-body) / 1 var(--font-sans);
+    font: 400 var(--fs-control) / 1.2 var(--font-sans);
+    white-space: nowrap;
+    transition:
+      color var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-base) var(--ease-out);
+  }
+  /* The row clips outside its box, so the ring sits inside the tab. */
+  .tab:focus-visible {
+    outline-offset: -2px;
   }
   .tab[aria-selected="true"] {
+    box-shadow: inset 0 -2px 0 var(--action);
     color: var(--text);
-  }
-  .tab[aria-selected="true"]::after {
-    content: "";
-    position: absolute;
-    inset-inline: var(--space-3);
-    inset-block-end: -1px;
-    block-size: 2px;
-    background: var(--action);
+    font-weight: 600;
   }
   @media (hover: hover) {
     .tab:hover {
       color: var(--text);
     }
   }
+  @media not (min-width: 768px) {
+    .tabs-list {
+      mask-image: linear-gradient(
+        var(--inline-start-fade),
+        var(--mask-solid) calc(100% - 36px),
+        transparent
+      );
+    }
+  }
   .tab-panel {
     padding-block-start: var(--space-stack);
+  }
+}
+@media (forced-colors: active) {
+  .tab[aria-selected="true"] {
+    border-block-end: 2px solid CanvasText;
   }
 }

@@ -181,9 +181,9 @@ export async function availabilityJourney(
   await admin.goto(
     `/admin/alerts?customer=${encodeURIComponent(customer.user?.id ?? "")}&state=active`,
   );
-  // R-091 (round 11, J3): below 1024 the directory is a list of cards (the
-  // table is hidden), so a staff phone run at 768 reads the cards.
-  const table = (admin.viewportSize()?.width ?? 1280) >= 1024;
+  // R-091, card #555: below 1280 the directory is a list of cards (the
+  // table is hidden), so a run narrower than 1280 reads the cards.
+  const table = (admin.viewportSize()?.width ?? 1280) >= 1280;
   const subscriptions = table
     ? admin.getByRole("region", { name: "Availability subscriptions" })
     : admin.getByRole("list", { name: "Availability subscriptions" });

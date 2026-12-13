@@ -1,78 +1,74 @@
-/* stylelint-disable selector-max-specificity -- legacy, removed with its family (M13) */
-@layer legacy {
+/* Loader (DESIGN §6.6, §10.2, §10.3): the split-portal ring and its words
+   appear only when a wait passes 400 ms; the ring turns once every 1.2 s
+   and stops after three turns (4 s in all, so it needs no Pause), staying
+   with its label. It is still near money, under reduced motion and the
+   Reduce motion setting. */
+/* The waiting box sits in `base` so a feature's own layout for it (the
+   payment preparation dialog's compact loader) still applies. */
+@layer base {
   .playora-loading {
     display: flex;
     flex-direction: column;
+    gap: var(--space-3);
     align-items: center;
     justify-content: center;
-    gap: 1.5rem;
-    min-height: clamp(14rem, 35vh, 22rem);
-    margin-block: 1.5rem;
-    border: 1px solid color-mix(in srgb, var(--accent) 12%, transparent);
-    border-radius: var(--radius-md);
-    background: var(--surface-2);
-  }
-  .playora-loading-art {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 6.5rem;
-    height: 6.5rem;
-    flex: 0 0 auto;
-  }
-  .playora-loading-art img {
-    display: block;
-    width: 4rem;
-    height: 4rem;
-    border-radius: var(--radius-sm);
-  }
-  .playora-loading-orbit {
-    position: absolute;
-    inset: 0;
-    border: 1px solid color-mix(in srgb, var(--action) 14%, transparent);
-    border-top-color: var(--action);
-    border-right-color: color-mix(in srgb, var(--action) 44%, transparent);
-    border-radius: 50%;
-    /* Round 9 (G8): a token multiple (10 × 280 ms = 2.8 s), so the motion
-       setting zeroes it too. */
-    animation: playora-loading-orbit calc(var(--dur-slow) * 10) linear infinite;
-  }
-  .playora-loading-orbit::after {
-    content: "";
-    position: absolute;
-    top: 0.7rem;
-    right: 0.7rem;
-    width: 0.375rem;
-    height: 0.375rem;
-    border-radius: 50%;
-    background: var(--action);
+    min-block-size: clamp(14rem, 35vh, 22rem);
+    margin-block: var(--space-6);
   }
   .playora-loading[data-compact="true"] {
     flex-direction: row;
     justify-content: flex-start;
-    gap: 0.875rem;
-    min-height: 3.5rem;
-    margin-block: 0.75rem;
-    padding: 0.5rem 0;
-    border: 0;
-    background: none;
+    min-block-size: 3.5rem;
+    margin-block: var(--space-2);
   }
-  .playora-loading[data-compact="true"] .playora-loading-art {
-    width: 2.5rem;
-    height: 2.5rem;
+}
+@layer primitives {
+  .portal-loader {
+    flex: none;
+    inline-size: 44px;
+    block-size: 44px;
   }
-  .playora-loading[data-compact="true"] img {
-    width: 1.5rem;
-    height: 1.5rem;
-    border-radius: var(--radius-sm);
+  /* A busy Button: the 20 px ring before its label. */
+  .portal-loader.ui-button-loader {
+    inline-size: var(--icon-md);
+    block-size: var(--icon-md);
   }
-  .playora-loading[data-compact="true"] .playora-loading-orbit::after {
-    top: 0.1875rem;
-    right: 0.1875rem;
-    width: 0.25rem;
-    height: 0.25rem;
+  .playora-loading[data-compact="true"] .portal-loader {
+    inline-size: var(--icon-lg);
+    block-size: var(--icon-lg);
   }
-  @keyframes playora-loading-orbit {
+  .playora-loading-orbit {
+    transform-origin: 50% 50%;
+    animation: portal-loader-turn calc(var(--dur-fill) * 2) linear 3;
+    animation-delay: calc(var(--dur-fill) * 2 / 3);
+  }
+  /* Every waiting ring (and the loader's words) shows after 400 ms; a busy
+     Button's ring shows with its label at once. */
+  .portal-loader,
+  .playora-loading-label {
+    animation: portal-loader-wait var(--dur-fast) var(--ease-out) both;
+    animation-delay: calc(var(--dur-fill) * 2 / 3);
+  }
+  .portal-loader.ui-button-loader {
+    animation: none;
+  }
+  .playora-loading-label {
+    color: var(--text-muted);
+    font-size: var(--fs-control);
+  }
+  @keyframes portal-loader-wait {
+    from {
+      opacity: 0;
+    }
+  }
+  .portal-loader-play {
+    fill: var(--action);
+  }
+  /* The logo's ORA half: the brand mark, not a money figure. */
+  .portal-loader-ora {
+    fill: var(--champagne-300);
+  }
+  @keyframes portal-loader-turn {
     to {
       transform: rotate(360deg);
     }
@@ -82,18 +78,17 @@
       animation: none;
     }
   }
-  /* Round 9 (G8): the same for the "Reduce motion" setting. */
-  :where(html[data-motion="reduce"]) .playora-loading-orbit {
+  /* A Button's hidden busy label keeps its ring still, so the three turns
+     start when the button turns busy. */
+  .ui-button-label[data-visible="false"] .playora-loading-orbit,
+  :where(html[data-motion="reduce"]) .playora-loading-orbit,
+  :is([data-money-dialog], .payment-preparation-dialog, .wallet-request-dialog)
+    .playora-loading-orbit {
     animation: none;
   }
 }
-/* stylelint-enable selector-max-specificity */
-
-/* The loader sits inside whatever panel waits for it: no frame of its own
-   and no glow (DESIGN §5.3, §13.1). */
-@layer features {
-  .playora-loading {
-    border: 0;
-    background: none;
+@media (forced-colors: active) {
+  .portal-loader path {
+    fill: CanvasText;
   }
 }

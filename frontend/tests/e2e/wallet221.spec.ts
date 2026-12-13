@@ -361,10 +361,7 @@ test("top-up creates one payment, shows pending and resumes a return to the same
     name: "Preparing your wallet top-up.",
   });
   await expect(prep).toBeVisible();
-  await expect(prep.locator("img")).toHaveAttribute(
-    "src",
-    "/brand/playora-symbol.svg",
-  );
+  await expect(prep.locator(".portal-loader")).toBeVisible();
   if (process.env.WALLET221_CAPTURES)
     await page.screenshot({
       path: path.join(process.env.WALLET221_CAPTURES, "topup-preparing.png"),

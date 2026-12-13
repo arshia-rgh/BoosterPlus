@@ -3,7 +3,7 @@ import { useI18n } from "../i18n/provider";
 import "./stars.css";
 
 /**
- * A review's rating (DESIGN §6.7 ReviewCard): five Phosphor stars, filled up
+ * A review's rating (DESIGN §6.7 ReviewCard): five stars from the sprite, filled up
  * to the rating and regular after it, beside the words "4 out of 5". The
  * words carry the rating, so the stars are decorative.
  */

@@ -43,7 +43,6 @@
     justify-content: center;
     gap: 0.5rem;
     min-height: 44px;
-    font-size: 0.875rem;
     line-height: 1.4;
   }
   :is(.workspace-experience, .admin-app)
@@ -90,8 +89,8 @@
     overscroll-behavior-inline: contain;
   }
   :is(.workspace-experience, .admin-app) :focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 3px;
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
     scroll-margin-block: 1rem;
   }
   @media (max-width: 600px) {
@@ -196,30 +195,27 @@
   }
 }
 
-/* Workspace and admin page header (register R-014): a 64 px row with the
-   h1 left at 32 / 600 / 1.15, the primary action right and a 1 px line
-   under it. The h1 size is a register-scoped --fs-h1, not a ninth token. */
+/* Workspace and admin page header (design system 2.1): the h1 in the h2
+   style (32 / 560 / 106 % / 1.15), its actions at the end aligned to the
+   title's last line, no rule under it. */
 @layer features {
   :is(.workspace-experience, .admin-app) .page-heading:not(.sign-in-panel *) {
-    --fs-h1: 2rem;
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-end;
     justify-content: space-between;
-    gap: var(--space-2) var(--space-4);
-    min-block-size: var(--space-16);
+    gap: 10px var(--space-4);
     margin-block: 0 var(--space-6);
-    padding-block: var(--space-2);
-    border-block-end: 1px solid var(--line);
   }
   :is(.workspace-experience, .admin-app)
     .page-heading:not(.sign-in-panel *)
     h1 {
     margin: 0;
-    font-size: var(--fs-h1);
-    font-weight: 600;
+    font-size: var(--fs-h2);
+    font-weight: 560;
+    font-stretch: 106%;
     line-height: 1.15;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.015em;
   }
 }
 
@@ -273,8 +269,9 @@
     overflow-x: auto;
     scrollbar-width: none;
     margin-inline: calc(-1 * var(--space-2));
-    padding-inline: var(--space-2);
-    scroll-padding-inline: var(--space-2);
+    /* The end keeps room for the tab row's fade (design-system.css). */
+    padding-inline: var(--space-2) 40px;
+    scroll-padding-inline: var(--space-2) 40px;
   }
   .record-shell .record-sticky-context .record-sections a {
     flex-shrink: 0;

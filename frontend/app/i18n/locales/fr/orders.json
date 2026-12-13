@@ -627,7 +627,6 @@
     "choose": "Choisir",
     "pay": "Payer",
     "goBack": "{{label}} (revenir)",
-    "current": "Étape {{step}} sur {{total}} · {{label}}",
     "checkoutSteps": "Étapes de paiement",
     "configureYourBoost": "Configurer votre boost"
   },

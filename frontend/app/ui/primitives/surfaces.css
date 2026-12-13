@@ -1,0 +1,215 @@
+/* Surfaces and small marks (DESIGN §6.6, §6.7): card, raised card, panel,
+   Ledger list rows, the status dot, count badge, chip, game tag and link. */
+@layer primitives {
+  .ui-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+    padding: var(--space-6);
+    border-radius: var(--radius-lg);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  /* The card's gap spaces its parts; headings and paragraphs add none. */
+  .ui-card > * {
+    margin: 0;
+  }
+  .ui-card[data-tight] {
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+  .ui-card[data-raised] {
+    background: var(--surface-2);
+  }
+  .ui-panel {
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--surface-sunken);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  /* Ledger list rows: the whole row is the link; the card holds them. */
+  .ui-list-card {
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+  .ui-list-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: 14px var(--space-4);
+    border-block-start: 1px solid var(--line);
+    color: var(--text);
+    text-decoration: none;
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+  /* The title column shrinks and wraps; the pill and the amount never
+     wrap, and drop under the title when the row is too narrow. */
+  .ui-list-row {
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
+  }
+  .ui-list-row > :first-child {
+    flex: 1 1 12rem;
+    min-inline-size: 0;
+  }
+  .ui-list-row > :not(:first-child),
+  .ui-list-row .mono {
+    flex: none;
+    white-space: nowrap;
+  }
+  /* The card clips its corners, so the ring sits inside the row. */
+  .ui-list-row:focus-visible {
+    outline-offset: -2px;
+  }
+  .ui-list-row:first-child {
+    border-block-start: 0;
+  }
+  @media (hover: hover) {
+    .ui-list-row:hover {
+      background: var(--row-hover);
+    }
+  }
+
+  .ui-dot {
+    display: inline-block;
+    flex: none;
+    inline-size: var(--status-dot);
+    block-size: var(--status-dot);
+    border-radius: 50%;
+    background: var(--text-subtle);
+  }
+  .ui-dot[data-tone="ok"] {
+    background: var(--success);
+  }
+  .ui-dot[data-tone="warn"] {
+    background: var(--warning);
+  }
+  .ui-dot[data-tone="bad"] {
+    background: var(--danger);
+  }
+  .ui-dot[data-tone="info"] {
+    background: var(--info);
+  }
+  .ui-dot-status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--fs-small);
+  }
+
+  .ui-count-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 20px;
+    block-size: 20px;
+    padding-inline: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--action);
+    color: var(--on-action);
+    /* stylelint-disable playora/token-values, declaration-property-value-allowed-list -- DESIGN §2.2 and §6.6: the badge count is the one 12 px / 700 text */
+    font-size: 0.75rem;
+    font-weight: 700;
+    /* stylelint-enable playora/token-values, declaration-property-value-allowed-list */
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .ui-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: 40px;
+    padding-inline: 14px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    box-shadow: inset 0 0 0 1px var(--line);
+    color: var(--text-muted);
+    font: 400 var(--fs-small) / 1.2 var(--font-sans);
+    cursor: pointer;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+  @media (hover: hover) {
+    .ui-chip:hover {
+      background: var(--surface-3);
+      color: var(--text);
+    }
+  }
+  .ui-chip[aria-pressed="true"] {
+    background: var(--action);
+    box-shadow: none;
+    color: var(--on-action);
+    font-weight: 600;
+  }
+
+  .ui-game-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .ui-game-tag::before {
+    content: "";
+    flex: none;
+    inline-size: 10px;
+    block-size: 10px;
+    border-radius: var(--radius-xs);
+    background: var(--game-color, var(--text-subtle));
+  }
+  .ui-game-tag[data-game="mobile-legends"] {
+    --game-color: var(--game-mlbb);
+  }
+  .ui-game-tag[data-game="dota-2"] {
+    --game-color: var(--game-dota);
+  }
+  .ui-game-tag[data-game="league-of-legends"] {
+    --game-color: var(--game-lol);
+  }
+  .ui-game-tag[data-game="valorant"] {
+    --game-color: var(--game-valorant);
+  }
+  .ui-game-tag[data-game="wild-rift"] {
+    --game-color: var(--game-wildrift);
+  }
+  .ui-game-tag[data-game="world-of-warcraft"] {
+    --game-color: var(--game-wow);
+  }
+
+  .ui-link {
+    color: var(--action);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  @media (hover: hover) {
+    .ui-link:hover {
+      color: var(--action-hover);
+    }
+  }
+}
+@media (forced-colors: active) {
+  .ui-card,
+  .ui-panel,
+  .ui-chip {
+    border: 1px solid CanvasText;
+  }
+  .ui-dot,
+  .ui-game-tag::before,
+  .ui-count-badge {
+    background: CanvasText;
+  }
+  .ui-count-badge {
+    color: Canvas;
+  }
+  .ui-chip[aria-pressed="true"] {
+    background: Highlight;
+    color: HighlightText;
+  }
+}

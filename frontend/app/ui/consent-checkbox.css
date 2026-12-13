@@ -55,33 +55,26 @@
     margin: 0;
     padding-block: var(--space-2);
     color: var(--text);
-    font-size: var(--fs-body);
+    font-size: var(--fs-control);
     line-height: 1.5;
   }
+  /* The box is the checkbox primitive (22 px, ui/controls.css). */
   .consent-check input {
-    flex: none;
-    inline-size: 20px;
-    block-size: 20px;
-    margin: 2px 0 0;
-    accent-color: var(--action);
+    margin: 1px 0 0;
   }
   .consent-stamp {
     color: var(--text-muted);
     font-size: var(--fs-small);
   }
-  /* stylelint-disable selector-max-specificity -- predates the M13 lint; flatten with this family */
-  .consent[data-invalid] .consent-check input {
-    outline: 2px solid var(--danger);
-    outline-offset: 2px;
-  }
-  /* stylelint-enable selector-max-specificity */
+  /* A missing agreement marks the box itself: its aria-invalid gives the
+     danger edge and tint (ui/controls.css). */
   .consent .field-error {
     display: flex;
     align-items: flex-start;
     gap: var(--space-2);
     margin: 0;
     color: var(--danger);
-    font-size: var(--fs-small);
+    font-size: var(--fs-micro);
   }
   .consent-changed {
     display: flex;
