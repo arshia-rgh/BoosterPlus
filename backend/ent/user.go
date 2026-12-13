@@ -42,6 +42,8 @@ type User struct {
 	TermsAcceptedAt *time.Time `json:"terms_accepted_at,omitempty"`
 	// NotifyUpdates holds the value of the "notify_updates" field.
 	NotifyUpdates bool `json:"notify_updates,omitempty"`
+	// NotifyAvailability holds the value of the "notify_availability" field.
+	NotifyAvailability bool `json:"notify_availability,omitempty"`
 	// MfaSecret holds the value of the "mfa_secret" field.
 	MfaSecret []byte `json:"mfa_secret,omitempty"`
 	// MfaPending holds the value of the "mfa_pending" field.
@@ -66,7 +68,7 @@ func (*User) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case user.FieldMfaSecret, user.FieldMfaPending, user.FieldMfaRecoveryHashes:
 			values[i] = new([]byte)
-		case user.FieldSuspended, user.FieldNotifyUpdates, user.FieldMfaEnabled:
+		case user.FieldSuspended, user.FieldNotifyUpdates, user.FieldNotifyAvailability, user.FieldMfaEnabled:
 			values[i] = new(sql.NullBool)
 		case user.FieldAuthVersion, user.FieldMfaCounter:
 			values[i] = new(sql.NullInt64)
@@ -169,6 +171,12 @@ func (_m *User) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field notify_updates", values[i])
 			} else if value.Valid {
 				_m.NotifyUpdates = value.Bool
+			}
+		case user.FieldNotifyAvailability:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field notify_availability", values[i])
+			} else if value.Valid {
+				_m.NotifyAvailability = value.Bool
 			}
 		case user.FieldMfaSecret:
 			if value, ok := values[i].(*[]byte); !ok {
@@ -292,6 +300,9 @@ func (_m *User) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("notify_updates=")
 	builder.WriteString(fmt.Sprintf("%v", _m.NotifyUpdates))
+	builder.WriteString(", ")
+	builder.WriteString("notify_availability=")
+	builder.WriteString(fmt.Sprintf("%v", _m.NotifyAvailability))
 	builder.WriteString(", ")
 	builder.WriteString("mfa_secret=")
 	builder.WriteString(fmt.Sprintf("%v", _m.MfaSecret))

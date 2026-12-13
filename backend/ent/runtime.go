@@ -4558,16 +4558,20 @@ func init() {
 	userDescNotifyUpdates := userFields[12].Descriptor()
 	// user.DefaultNotifyUpdates holds the default value on creation for the notify_updates field.
 	user.DefaultNotifyUpdates = userDescNotifyUpdates.Default.(bool)
+	// userDescNotifyAvailability is the schema descriptor for notify_availability field.
+	userDescNotifyAvailability := userFields[13].Descriptor()
+	// user.DefaultNotifyAvailability holds the default value on creation for the notify_availability field.
+	user.DefaultNotifyAvailability = userDescNotifyAvailability.Default.(bool)
 	// userDescMfaCounter is the schema descriptor for mfa_counter field.
-	userDescMfaCounter := userFields[16].Descriptor()
+	userDescMfaCounter := userFields[17].Descriptor()
 	// user.DefaultMfaCounter holds the default value on creation for the mfa_counter field.
 	user.DefaultMfaCounter = userDescMfaCounter.Default.(int64)
 	// userDescMfaEnabled is the schema descriptor for mfa_enabled field.
-	userDescMfaEnabled := userFields[17].Descriptor()
+	userDescMfaEnabled := userFields[18].Descriptor()
 	// user.DefaultMfaEnabled holds the default value on creation for the mfa_enabled field.
 	user.DefaultMfaEnabled = userDescMfaEnabled.Default.(bool)
 	// userDescCreatedAt is the schema descriptor for created_at field.
-	userDescCreatedAt := userFields[19].Descriptor()
+	userDescCreatedAt := userFields[20].Descriptor()
 	// user.DefaultCreatedAt holds the default value on creation for the created_at field.
 	user.DefaultCreatedAt = userDescCreatedAt.Default.(func() time.Time)
 	// userDescID is the schema descriptor for id field.

@@ -252,7 +252,8 @@ func (s *Store) EmailHandler(sender identity.Sender) jobs.Handler {
 			if readErr != nil {
 				return readErr
 			}
-			if !s.eligible(account, row) || row.Version != d.SubscriptionVersion || row.EmailFingerprint != d.EmailFingerprint || t.Cycle != d.Cycle || !offer.available || d.CreatedAt.Before(s.now().Add(-24*time.Hour)) {
+			// The account-wide switch (card #557) skips this send but keeps the subscription active.
+			if !s.eligible(account, row) || !account.NotifyAvailability || row.Version != d.SubscriptionVersion || row.EmailFingerprint != d.EmailFingerprint || t.Cycle != d.Cycle || !offer.available || d.CreatedAt.Before(s.now().Add(-24*time.Hour)) {
 				_, readErr = tx.AvailabilityDelivery.UpdateOne(d).SetState("suppressed").Save(ctx)
 				return readErr
 			}

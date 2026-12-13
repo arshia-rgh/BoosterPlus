@@ -14,8 +14,9 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/i18n"
 )
 
-// UpdateProfile allows only self-owned display and notification fields.
-func (s *Service) UpdateProfile(ctx context.Context, p *Principal, name, alias string, notify bool) error {
+// UpdateProfile allows only self-owned display and notification fields; a nil
+// availability keeps the saved availability email setting.
+func (s *Service) UpdateProfile(ctx context.Context, p *Principal, name, alias string, notify bool, availability *bool) error {
 	if err := Require(p, "self"); err != nil {
 		return err
 	}
@@ -29,7 +30,7 @@ func (s *Service) UpdateProfile(ctx context.Context, p *Principal, name, alias s
 		if (current.User.Role == RoleCustomer || current.Session.Portal == string(PortalCustomer)) && alias != current.User.StaffAlias {
 			return ErrForbidden
 		}
-		_, err := tx.User.UpdateOneID(current.User.ID).SetDisplayName(name).SetStaffAlias(alias).SetNotifyUpdates(notify).Save(ctx)
+		_, err := tx.User.UpdateOneID(current.User.ID).SetDisplayName(name).SetStaffAlias(alias).SetNotifyUpdates(notify).SetNillableNotifyAvailability(availability).Save(ctx)
 		return err
 	})
 }

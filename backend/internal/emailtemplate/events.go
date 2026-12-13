@@ -77,7 +77,6 @@ var staffNotices = map[string]Notice{
 // label is safe wherever a notice is shown.
 var noticeLabels = map[string]map[string]string{
 	"order_staff": {
-		"pay_proposed":  "New pay offer to review",
 		"pay_released":  "Your pay was released",
 		"pay_final_set": "Your final pay was set",
 	},

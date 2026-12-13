@@ -6679,6 +6679,77 @@
         ]
       }
     },
+    "/api/v1/me/notifications/read-all": {
+      "post": {
+        "operationId": "readAllActivityNotices",
+        "summary": "readAllActivityNotices",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "adminSessionCookie": []
+          },
+          {
+            "boosterSessionCookie": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful private response"
+          },
+          "default": {
+            "description": "Request rejected; stable public error code. No secrets are returned.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "up_to",
+            "in": "query",
+            "required": true,
+            "description": "ID of the newest notice the client has listed; notice IDs sort in creation order.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Playora-Portal",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/AuthPortal"
+            },
+            "description": "Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed."
+          }
+        ],
+        "description": "Marks the selected portal's unread notices up to up_to read (card #557). A notice created after up_to stays unread and keeps its email. Notices of the account's other portals stay unread. Idempotent."
+      }
+    },
     "/api/v1/me/notifications/{id}/read": {
       "post": {
         "operationId": "readActivityNotice",
@@ -33349,6 +33420,10 @@
           "suspended": { "type": "boolean" },
           "mfa_enabled": { "type": "boolean" },
           "notify_updates": { "type": "boolean" },
+          "notify_availability": {
+            "type": "boolean",
+            "description": "Package availability emails for every followed package (card #557). Always sent; optional in the schema so older clients and fixtures stay valid."
+          },
           "email_verified": { "type": "boolean" },
           "deleted": { "type": "boolean" },
           "portal": {
@@ -33407,6 +33482,10 @@
           },
           "notify_updates": {
             "type": "boolean"
+          },
+          "notify_availability": {
+            "type": "boolean",
+            "description": "Package availability emails for every followed package (card #557). Off skips those emails; each subscription keeps its own consent and state. Always sent; optional in the schema so older clients and fixtures stay valid."
           },
           "order_count": {
             "type": "integer",
@@ -33677,6 +33756,10 @@
           },
           "notify_updates": {
             "type": "boolean"
+          },
+          "notify_availability": {
+            "type": "boolean",
+            "description": "Optional (card #557). Left out, the saved value stays."
           }
         },
         "required": ["display_name", "staff_alias", "notify_updates"]

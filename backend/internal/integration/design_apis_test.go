@@ -1,0 +1,274 @@
+//go:build integration
+
+package integration
+
+import (
+	"encoding/json"
+	"net/http"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/santhosh-tekuri/jsonschema/v6"
+
+	"github.com/arshia-rgh/BoosterPlus/backend/api"
+	d "github.com/arshia-rgh/BoosterPlus/backend/ent/availabilitydelivery"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/notification"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/database"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
+	"github.com/arshia-rgh/BoosterPlus/backend/internal/notifications"
+)
+
+// contractSchema compiles one component schema of the published contract.
+func contractSchema(t *testing.T, name string) *jsonschema.Schema {
+	t.Helper()
+	var contract any
+	if err := json.Unmarshal(api.Contract, &contract); err != nil {
+		t.Fatal(err)
+	}
+	compiler := jsonschema.NewCompiler()
+	if err := compiler.AddResource("contract.json", contract); err != nil {
+		t.Fatal(err)
+	}
+	schema, err := compiler.Compile("contract.json#/components/schemas/" + name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return schema
+}
+
+// Card #557: "Mark all read" on Notifications (customer) and Activity
+// (booster, admin) marks only the signed-in portal's own notices read.
+func TestReadAllActivityNoticesIsPortalScoped(t *testing.T) {
+	f := orderDB(t)
+	ctx := t.Context()
+	buyerToken, buyer := f.auth.login(t, "readall-buyer@example.test")
+	_, other := f.auth.login(t, "readall-other@example.test")
+	_, pendingBooster := f.auth.staffLogin(t, "readall-booster@example.test", identity.RoleBooster)
+	_, _, boosterToken, booster := f.auth.enrollToken(t, pendingBooster)
+
+	type seeded struct{ user, kind string }
+	notices := map[string]seeded{}
+	tx, err := f.auth.client.Tx(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range []seeded{
+		{buyer.User.ID, "order_customer"}, {buyer.User.ID, "order_customer"},
+		// A staff kind under a customer account: never listed or marked by the customer portal.
+		{buyer.User.ID, "conversation_staff"},
+		{other.User.ID, "order_customer"},
+		{booster.User.ID, "order_staff"},
+	} {
+		event := uuid.NewString()
+		if err = notifications.Enqueue(ctx, tx, s.user, uuid.NewString(), event, s.kind, time.Now()); err != nil {
+			t.Fatal(err)
+		}
+		notices[event] = s
+	}
+	if err = tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	unread := func() map[string]bool {
+		t.Helper()
+		rows, readErr := f.auth.client.Notification.Query().All(ctx)
+		if readErr != nil {
+			t.Fatal(readErr)
+		}
+		out := map[string]bool{}
+		for _, row := range rows {
+			if _, ok := notices[row.MessageID]; ok {
+				out[row.MessageID] = row.ReadAt == nil
+			}
+		}
+		return out
+	}
+
+	store, err := notifications.New(f.auth.client, f.auth.service, "http://localhost")
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := mediaServer(t, f.auth, store.Register)
+	customer := newPortalClient(t, server, identity.PortalCustomer, buyerToken)
+	const path = "/api/v1/me/notifications/read-all"
+	if got := customer.do(http.MethodPost, path, nil, "", map[string]string{"Origin": "https://evil.test"}); got.status != http.StatusForbidden {
+		t.Fatal("cross-origin mark all read", got.status)
+	}
+	if got := customer.do(http.MethodGet, path, nil, "", nil); got.status != http.StatusMethodNotAllowed && got.status != http.StatusNotFound {
+		t.Fatal("GET mark all read", got.status)
+	}
+	for _, bad := range []string{"", "?up_to=", "?up_to=" + strings.Repeat("f", 37)} {
+		if got := customer.do(http.MethodPost, path+bad, nil, "", nil); got.status != http.StatusBadRequest {
+			t.Fatal("mark all read without a valid bound", bad, got.status)
+		}
+	}
+	listed := decodeJSON[notifications.Listing](t, customer.do(http.MethodGet, "/api/v1/me/notifications", nil, "", nil))
+	if len(listed.Notifications) != 2 {
+		t.Fatal("customer list", listed)
+	}
+	// A notice that arrives after the list loaded stays unread and keeps its email.
+	late := uuid.NewString()
+	tx, err = f.auth.client.Tx(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = notifications.Enqueue(ctx, tx, buyer.User.ID, uuid.NewString(), late, "order_customer", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if err = tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	for n := range 2 {
+		if got := customer.do(http.MethodPost, path+"?up_to="+listed.Notifications[0].ID, nil, "", nil); got.status != http.StatusNoContent {
+			t.Fatal("customer mark all read", n, got.status, string(got.body))
+		}
+	}
+	for event, isUnread := range unread() {
+		s := notices[event]
+		want := s.user != buyer.User.ID || s.kind != "order_customer"
+		if isUnread != want {
+			t.Fatalf("after customer mark all read: %s notice of %s unread=%v", s.kind, s.user, isUnread)
+		}
+	}
+	lateRow, err := f.auth.client.Notification.Query().Where(notification.MessageIDEQ(late)).Only(ctx)
+	if err != nil || lateRow.ReadAt != nil || lateRow.EmailState != notification.EmailStatePending {
+		t.Fatal("a notice newer than up_to was marked read or lost its email", err)
+	}
+
+	boosterClient := newPortalClient(t, server, identity.PortalBooster, boosterToken)
+	boosterList := decodeJSON[notifications.Listing](t, boosterClient.do(http.MethodGet, "/api/v1/me/notifications", nil, "", map[string]string{"X-Playora-Portal": "booster"}))
+	if len(boosterList.Notifications) != 1 {
+		t.Fatal("booster list", boosterList)
+	}
+	if got := boosterClient.do(http.MethodPost, path+"?up_to="+boosterList.Notifications[0].ID, nil, "", map[string]string{"X-Playora-Portal": "booster"}); got.status != http.StatusNoContent {
+		t.Fatal("booster mark all read", got.status, string(got.body))
+	}
+	for event, isUnread := range unread() {
+		s := notices[event]
+		if s.user == booster.User.ID && isUnread {
+			t.Fatal("booster notice stayed unread")
+		}
+		if s.user == other.User.ID && !isUnread {
+			t.Fatal("another account's notice was marked read")
+		}
+	}
+	if n, countErr := f.auth.client.Notification.Query().Where(notification.UserIDEQ(buyer.User.ID), notification.KindEQ("conversation_staff"), notification.ReadAtIsNil()).Count(ctx); countErr != nil || n != 1 {
+		t.Fatal("another portal's kind was marked read", n, countErr)
+	}
+}
+
+// Card #557: the customer's "Package availability emails" switch is stored on
+// the account, read back on /me in the contract shape, and kept when a save
+// leaves it out.
+func TestProfileStoresAvailabilityEmailPreference(t *testing.T) {
+	f := orderDB(t)
+	token, signedIn := f.auth.login(t, "availability-pref@example.test")
+	server := mediaServer(t, f.auth)
+	client := newPortalClient(t, server, identity.PortalCustomer, token)
+	schema := contractSchema(t, "User")
+	me := func() bool {
+		t.Helper()
+		got := client.do(http.MethodGet, "/api/v1/me", nil, "", nil)
+		var value any
+		if err := json.Unmarshal(got.body, &value); err != nil || got.status != http.StatusOK {
+			t.Fatal("me", got.status, err)
+		}
+		if err := schema.Validate(value); err != nil {
+			t.Fatal("me contract", err)
+		}
+		return decodeJSON[identity.UserView](t, got).NotifyAvailability
+	}
+	if !me() {
+		t.Fatal("availability emails must default on")
+	}
+	save := func(body map[string]any) {
+		t.Helper()
+		if got := client.json(http.MethodPost, "/api/v1/me/profile", body); got.status != http.StatusNoContent {
+			t.Fatal("profile save", got.status, string(got.body))
+		}
+	}
+	save(map[string]any{"display_name": "Pref", "staff_alias": "", "notify_updates": true, "notify_availability": false})
+	if me() {
+		t.Fatal("availability emails switched off but still on")
+	}
+	save(map[string]any{"display_name": "Pref", "staff_alias": "", "notify_updates": false})
+	stored, err := f.auth.client.User.Get(t.Context(), signedIn.User.ID)
+	if err != nil || stored.NotifyAvailability || stored.NotifyUpdates {
+		t.Fatal("a save without notify_availability must keep it", err)
+	}
+	if got := client.json(http.MethodPost, "/api/v1/me/profile", map[string]any{"display_name": "Pref", "staff_alias": "", "notify_updates": true, "notify_availability": "no"}); got.status < 400 || got.status >= 500 {
+		t.Fatal("non-boolean preference accepted", got.status)
+	}
+}
+
+// Card #557: with the switch off an availability email is skipped, but the
+// subscription stays active and its consent stays; switched on again, the
+// next opening is emailed.
+func TestAvailabilityEmailPreferenceSkipsSendAndKeepsSubscription(t *testing.T) {
+	f := availabilityDB(t)
+	ctx := t.Context()
+	off, on := false, true
+	f.capacity(t, 0)
+	v := f.subscribe(t)
+	if err := f.auth.service.UpdateProfile(ctx, f.buyer, "", "", true, &off); err != nil {
+		t.Fatal(err)
+	}
+	f.capacity(t, 1)
+	sender := &recordingSender{}
+	if err := f.alerts.EmailHandler(sender)(ctx, f.delivery(t)); err != nil {
+		t.Fatal(err)
+	}
+	if len(sender.messages) != 0 {
+		t.Fatal("availability email sent with the switch off")
+	}
+	if n, err := f.auth.client.AvailabilityDelivery.Query().Where(d.StateEQ("suppressed")).Count(ctx); err != nil || n != 1 {
+		t.Fatal("skipped delivery not recorded", n, err)
+	}
+	row, err := f.auth.client.AvailabilitySubscription.Get(ctx, v.ID)
+	if err != nil || row.State != "active" || row.Version != v.Version {
+		t.Fatal("the switch must not change the subscription", err)
+	}
+	if err = f.auth.service.UpdateProfile(ctx, f.buyer, "", "", true, &on); err != nil {
+		t.Fatal(err)
+	}
+	// A later opening; the clock moves so the fixture picks its new delivery.
+	f.auth.clock.Add(60)
+	f.capacity(t, 0)
+	f.capacity(t, 1)
+	if err = f.alerts.EmailHandler(sender)(ctx, f.delivery(t)); err != nil {
+		t.Fatal(err)
+	}
+	if len(sender.messages) != 1 {
+		t.Fatal("availability email not sent after switching back on", len(sender.messages))
+	}
+}
+
+// Card #557: migration 65 adds the switch, on for existing accounts; an older
+// schema cannot start this application, and the change is forward-only.
+func TestNotifyAvailabilityMigrationStartupReadiness(t *testing.T) {
+	ctx := t.Context()
+	db := testDB(t)
+	r := runner(t, db)
+	if err := r.Apply(ctx, 64); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.Ready(ctx, db); err == nil {
+		t.Fatal("schema64 must not start a schema65 application")
+	}
+	id := uuid.NewString()
+	insertBare(t, db, "users", map[string]any{"id": id, "email": "existing@example.test"})
+	if err := r.Apply(ctx, 0); err != nil {
+		t.Fatal(err)
+	}
+	var enabled bool
+	if err := db.QueryRowContext(ctx, "SELECT notify_availability FROM users WHERE id=?", id).Scan(&enabled); err != nil || !enabled {
+		t.Fatal("existing accounts must keep availability emails on", enabled, err)
+	}
+	if err := database.Ready(ctx, db); err != nil {
+		t.Fatal("migrated schema must pass actual API/worker startup readiness:", err)
+	}
+	if err := r.Down(ctx, 1); err == nil || !strings.Contains(err.Error(), "availability email preference is forward-only") {
+		t.Fatal("availability preference rollback must be refused:", err)
+	}
+}

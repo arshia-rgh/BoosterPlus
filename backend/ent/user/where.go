@@ -124,6 +124,11 @@ func NotifyUpdates(v bool) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldNotifyUpdates, v))
 }
 
+// NotifyAvailability applies equality check predicate on the "notify_availability" field. It's identical to NotifyAvailabilityEQ.
+func NotifyAvailability(v bool) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldNotifyAvailability, v))
+}
+
 // MfaSecret applies equality check predicate on the "mfa_secret" field. It's identical to MfaSecretEQ.
 func MfaSecret(v []byte) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldMfaSecret, v))
@@ -752,6 +757,16 @@ func NotifyUpdatesEQ(v bool) predicate.User {
 // NotifyUpdatesNEQ applies the NEQ predicate on the "notify_updates" field.
 func NotifyUpdatesNEQ(v bool) predicate.User {
 	return predicate.User(sql.FieldNEQ(FieldNotifyUpdates, v))
+}
+
+// NotifyAvailabilityEQ applies the EQ predicate on the "notify_availability" field.
+func NotifyAvailabilityEQ(v bool) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldNotifyAvailability, v))
+}
+
+// NotifyAvailabilityNEQ applies the NEQ predicate on the "notify_availability" field.
+func NotifyAvailabilityNEQ(v bool) predicate.User {
+	return predicate.User(sql.FieldNEQ(FieldNotifyAvailability, v))
 }
 
 // MfaSecretEQ applies the EQ predicate on the "mfa_secret" field.

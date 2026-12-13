@@ -208,6 +208,20 @@ func (_u *UserUpdate) SetNillableNotifyUpdates(v *bool) *UserUpdate {
 	return _u
 }
 
+// SetNotifyAvailability sets the "notify_availability" field.
+func (_u *UserUpdate) SetNotifyAvailability(v bool) *UserUpdate {
+	_u.mutation.SetNotifyAvailability(v)
+	return _u
+}
+
+// SetNillableNotifyAvailability sets the "notify_availability" field if the given value is not nil.
+func (_u *UserUpdate) SetNillableNotifyAvailability(v *bool) *UserUpdate {
+	if v != nil {
+		_u.SetNotifyAvailability(*v)
+	}
+	return _u
+}
+
 // SetMfaSecret sets the "mfa_secret" field.
 func (_u *UserUpdate) SetMfaSecret(v []byte) *UserUpdate {
 	_u.mutation.SetMfaSecret(v)
@@ -423,6 +437,9 @@ func (_u *UserUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.NotifyUpdates(); ok {
 		_spec.SetField(user.FieldNotifyUpdates, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.NotifyAvailability(); ok {
+		_spec.SetField(user.FieldNotifyAvailability, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.MfaSecret(); ok {
 		_spec.SetField(user.FieldMfaSecret, field.TypeBytes, value)
@@ -657,6 +674,20 @@ func (_u *UserUpdateOne) SetNotifyUpdates(v bool) *UserUpdateOne {
 func (_u *UserUpdateOne) SetNillableNotifyUpdates(v *bool) *UserUpdateOne {
 	if v != nil {
 		_u.SetNotifyUpdates(*v)
+	}
+	return _u
+}
+
+// SetNotifyAvailability sets the "notify_availability" field.
+func (_u *UserUpdateOne) SetNotifyAvailability(v bool) *UserUpdateOne {
+	_u.mutation.SetNotifyAvailability(v)
+	return _u
+}
+
+// SetNillableNotifyAvailability sets the "notify_availability" field if the given value is not nil.
+func (_u *UserUpdateOne) SetNillableNotifyAvailability(v *bool) *UserUpdateOne {
+	if v != nil {
+		_u.SetNotifyAvailability(*v)
 	}
 	return _u
 }
@@ -906,6 +937,9 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 	}
 	if value, ok := _u.mutation.NotifyUpdates(); ok {
 		_spec.SetField(user.FieldNotifyUpdates, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.NotifyAvailability(); ok {
+		_spec.SetField(user.FieldNotifyAvailability, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.MfaSecret(); ok {
 		_spec.SetField(user.FieldMfaSecret, field.TypeBytes, value)

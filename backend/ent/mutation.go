@@ -91597,6 +91597,7 @@ type UserMutation struct {
 	terms_version             *string
 	terms_accepted_at         *time.Time
 	notify_updates            *bool
+	notify_availability       *bool
 	mfa_secret                *[]byte
 	mfa_pending               *[]byte
 	mfa_pending_expires       *time.Time
@@ -92207,6 +92208,42 @@ func (m *UserMutation) ResetNotifyUpdates() {
 	m.notify_updates = nil
 }
 
+// SetNotifyAvailability sets the "notify_availability" field.
+func (m *UserMutation) SetNotifyAvailability(b bool) {
+	m.notify_availability = &b
+}
+
+// NotifyAvailability returns the value of the "notify_availability" field in the mutation.
+func (m *UserMutation) NotifyAvailability() (r bool, exists bool) {
+	v := m.notify_availability
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNotifyAvailability returns the old "notify_availability" field's value of the User entity.
+// If the User object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserMutation) OldNotifyAvailability(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNotifyAvailability is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNotifyAvailability requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNotifyAvailability: %w", err)
+	}
+	return oldValue.NotifyAvailability, nil
+}
+
+// ResetNotifyAvailability resets all changes to the "notify_availability" field.
+func (m *UserMutation) ResetNotifyAvailability() {
+	m.notify_availability = nil
+}
+
 // SetMfaSecret sets the "mfa_secret" field.
 func (m *UserMutation) SetMfaSecret(b []byte) {
 	m.mfa_secret = &b
@@ -92581,7 +92618,7 @@ func (m *UserMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserMutation) Fields() []string {
-	fields := make([]string, 0, 19)
+	fields := make([]string, 0, 20)
 	if m.deleted_at != nil {
 		fields = append(fields, user.FieldDeletedAt)
 	}
@@ -92617,6 +92654,9 @@ func (m *UserMutation) Fields() []string {
 	}
 	if m.notify_updates != nil {
 		fields = append(fields, user.FieldNotifyUpdates)
+	}
+	if m.notify_availability != nil {
+		fields = append(fields, user.FieldNotifyAvailability)
 	}
 	if m.mfa_secret != nil {
 		fields = append(fields, user.FieldMfaSecret)
@@ -92671,6 +92711,8 @@ func (m *UserMutation) Field(name string) (ent.Value, bool) {
 		return m.TermsAcceptedAt()
 	case user.FieldNotifyUpdates:
 		return m.NotifyUpdates()
+	case user.FieldNotifyAvailability:
+		return m.NotifyAvailability()
 	case user.FieldMfaSecret:
 		return m.MfaSecret()
 	case user.FieldMfaPending:
@@ -92718,6 +92760,8 @@ func (m *UserMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldTermsAcceptedAt(ctx)
 	case user.FieldNotifyUpdates:
 		return m.OldNotifyUpdates(ctx)
+	case user.FieldNotifyAvailability:
+		return m.OldNotifyAvailability(ctx)
 	case user.FieldMfaSecret:
 		return m.OldMfaSecret(ctx)
 	case user.FieldMfaPending:
@@ -92824,6 +92868,13 @@ func (m *UserMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetNotifyUpdates(v)
+		return nil
+	case user.FieldNotifyAvailability:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNotifyAvailability(v)
 		return nil
 	case user.FieldMfaSecret:
 		v, ok := value.([]byte)
@@ -93030,6 +93081,9 @@ func (m *UserMutation) ResetField(name string) error {
 		return nil
 	case user.FieldNotifyUpdates:
 		m.ResetNotifyUpdates()
+		return nil
+	case user.FieldNotifyAvailability:
+		m.ResetNotifyAvailability()
 		return nil
 	case user.FieldMfaSecret:
 		m.ResetMfaSecret()

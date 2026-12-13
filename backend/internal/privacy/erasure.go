@@ -20,7 +20,7 @@ import (
 
 func (s *Store) erase(ctx context.Context, tx *ent.Tx, target *ent.User) error {
 	id := target.ID
-	if _, e := tx.User.UpdateOne(target).SetEmail(id + "@deleted.invalid").SetDisplayName("").SetStaffAlias("").SetNotifyUpdates(false).SetSuspended(true).AddAuthVersion(1).SetDeletedAt(s.now()).ClearEmailVerifiedAt().ClearMfaSecret().ClearMfaPending().ClearMfaPendingExpires().ClearMfaRecoveryHashes().SetMfaEnabled(false).Save(ctx); e != nil {
+	if _, e := tx.User.UpdateOne(target).SetEmail(id + "@deleted.invalid").SetDisplayName("").SetStaffAlias("").SetNotifyUpdates(false).SetNotifyAvailability(false).SetSuspended(true).AddAuthVersion(1).SetDeletedAt(s.now()).ClearEmailVerifiedAt().ClearMfaSecret().ClearMfaPending().ClearMfaPendingExpires().ClearMfaRecoveryHashes().SetMfaEnabled(false).Save(ctx); e != nil {
 		return e
 	}
 	if _, e := tx.AuthSession.Update().Where(authsession.UserIDEQ(id)).SetRevokedAt(s.now()).Save(ctx); e != nil {

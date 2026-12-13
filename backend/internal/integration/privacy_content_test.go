@@ -80,8 +80,8 @@ func TestPrivacyPolicyHoldsErasureAndRevocation(t *testing.T) {
 		t.Fatal("erase reviewed customer", e)
 	}
 	target, e := f.auth.client.User.Get(ctx, f.buyer.User.ID)
-	if e != nil || target.DeletedAt == nil || !target.Suspended || target.Email == f.buyer.User.Email {
-		t.Fatal("identity retained", e)
+	if e != nil || target.DeletedAt == nil || !target.Suspended || target.Email == f.buyer.User.Email || target.NotifyUpdates || target.NotifyAvailability {
+		t.Fatal("identity or email preferences retained", e)
 	}
 	if _, e = s.Export(ctx, f.buyer, privacy.ExportInput{Section: "profile"}); e == nil {
 		t.Fatal("erased session still authorized")
@@ -128,6 +128,10 @@ func TestPrivacyExportOwnProjectionAndAuditFailure(t *testing.T) {
 			if strings.Contains(string(raw), private) {
 				t.Fatal("export leaked", section, private)
 			}
+		}
+		// Card #557: the availability email switch is the customer's own data.
+		if section == "profile" && (len(page.Records) != 1 || page.Records[0]["notify_availability"] != true) {
+			t.Fatal("profile export lacks notify_availability", page.Records)
 		}
 		if section == "orders" && (len(page.Records) != 1 || page.Records[0]["id"] != purchase.Order.ID) {
 			t.Fatal("own order missing")

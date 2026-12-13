@@ -28,6 +28,8 @@ func (User) Fields() []ent.Field {
 		field.String("terms_version").MaxLen(64).Default(""),
 		field.Time("terms_accepted_at").Optional().Nillable(),
 		field.Bool("notify_updates").Default(true),
+		// notify_availability gates availability emails for every followed package (card #557).
+		field.Bool("notify_availability").Default(true),
 		field.Bytes("mfa_secret").Optional(),
 		field.Bytes("mfa_pending").Optional(),
 		field.Time("mfa_pending_expires").Optional().Nillable(),

@@ -111,7 +111,7 @@ func TestFixedNoticeLabelsCoverEveryKindAndNeverLeakDetails(t *testing.T) {
 		{"order_staff", "session_confirm", "Your play session was confirmed"},
 		{"order_admin", "unknown", "An order needs your review"},
 		{"order_staff", "assigned", "You have a new order"},
-		{"order_staff", "pay_proposed", "New pay offer to review"},
+		{"order_staff", "pay_proposed", "You have a new pay offer"},
 		{"order_staff", "pay_released", "Your pay was released"},
 		{"order_staff", "unknown", "Your assigned order was updated"},
 		{"order_customer", "pay_released", "Order updated"},

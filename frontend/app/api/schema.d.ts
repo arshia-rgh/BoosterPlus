@@ -1461,6 +1461,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/me/notifications/read-all": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * readAllActivityNotices
+     * @description Marks the selected portal's unread notices up to up_to read (card #557). A notice created after up_to stays unread and keeps its email. Notices of the account's other portals stay unread. Idempotent.
+     */
+    post: operations["readAllActivityNotices"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/me/notifications/{id}/read": {
     parameters: {
       query?: never;
@@ -7764,6 +7784,8 @@ export interface components {
       suspended: boolean;
       mfa_enabled: boolean;
       notify_updates: boolean;
+      /** @description Package availability emails for every followed package (card #557). Always sent; optional in the schema so older clients and fixtures stay valid. */
+      notify_availability?: boolean;
       email_verified?: boolean;
       deleted?: boolean;
       /**
@@ -7786,6 +7808,8 @@ export interface components {
       suspended: boolean;
       mfa_enabled: boolean;
       notify_updates: boolean;
+      /** @description Package availability emails for every followed package (card #557). Off skips those emails; each subscription keeps its own consent and state. Always sent; optional in the schema so older clients and fixtures stay valid. */
+      notify_availability?: boolean;
       /** @description Paid orders this customer has placed: the order's active contract is settled; cancelled, rejected and expired orders are not counted. Staff customer directory only. */
       order_count?: number;
       /**
@@ -7865,6 +7889,8 @@ export interface components {
       display_name: string;
       staff_alias: string;
       notify_updates: boolean;
+      /** @description Optional (card #557). Left out, the saved value stays. */
+      notify_availability?: boolean;
     };
     SessionList: {
       sessions: {
@@ -17279,6 +17305,41 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["ConversationProblem"];
         };
+      };
+      /** @description Request rejected; stable public error code. No secrets are returned. */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  readAllActivityNotices: {
+    parameters: {
+      query: {
+        /** @description ID of the newest notice the client has listed; notice IDs sort in creation order. */
+        up_to: string;
+      };
+      header: {
+        "X-CSRF-Token": string;
+        Origin: string;
+        /** @description Select this endpoint’s portal; defaults to customer. Exactly one matching portal cookie is used. Conversation/media membership, staff route projection and MFA still apply; booster conversation listing/creation is not allowed. */
+        "X-Playora-Portal"?: components["schemas"]["AuthPortal"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful private response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Request rejected; stable public error code. No secrets are returned. */
       default: {
