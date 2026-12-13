@@ -123,7 +123,8 @@ gets as many review rounds as it needs.
   per agent**: `ui-ux-pro-max` and `design-taste-frontend`. Add `impeccable`,
   `unslop` or `design-pro` (again one agent each) for a new page, a redesign or
   motion. Designers review the rendered page in a browser, at 390 and 1440 px,
-  and in Arabic when layout changed. They also check it against `DESIGN.md`.
+  and in Arabic when layout changed. They also check it against `DESIGN.md`
+  and the page's canvas boards (2.4).
 - A round ends in an explicit **PASS** or **FAIL** from each reviewer. Fix every
   finding, then send the fix back to the same reviewer. Repeat until every
   reviewer passes. A missing review is not a pass.
@@ -349,21 +350,37 @@ booster use `?lang=`.
 
 ### 2.4 Design
 
-- `DESIGN.md` (repository root) is the design specification for the approved
-  redesign, Direction C "Portal". Read it before any UI, styling, layout, motion
-  or component work, and follow its tokens and rules. For UI, layout, copy
-  presentation and interaction it prevails over earlier owner design
-  instructions that conflict with it (12 November 2026).
-- The identity: deep green-black ground, jade only for actions and selection,
-  champagne only for money, no violet, dark only, no motion near money, staff
-  panels plain. OS reduced motion, the account's **Reduce motion** setting and
-  "Animated scenes: Off" are honoured. Anything that moves for longer than 5
-  seconds needs a visible Pause.
+- The approved design is the Claude Design canvas **PLAYORA redesign**
+  (<https://claude.ai/artifact/VQYaFaqtKLV4UHpENpEwCN>: every page, each drawn
+  at 1440, 768 and 390 px) and the **PLAYORA design-system artifact**
+  (<https://claude.ai/artifact/7Tdq4h12Hw8rcxpRHAPYDK>), which is the source
+  of tokens and components (owner, 13 December 2026). `DESIGN.md` (repository
+  root) is their written form. Read it before any UI, styling, layout, motion
+  or component work, and follow its tokens and rules. Where `DESIGN.md` and
+  the canvas disagree, the canvas wins and `DESIGN.md` is corrected through a
+  card. Never upload `mlbb-depth-768.jpg` or anything from
+  `frontend/app/home/world-depth/` to either artifact.
+- The identity: deep green-black ground, dark only, no motion near money,
+  staff panels plain. Jade is for actions and selection, and also for the
+  other uses `DESIGN.md` §3.5 lists, among them success and active status
+  labels and discount badges. Champagne is for money and review stars.
+  Each game keeps its own colour, the violet Mobile Legends dot included, on
+  that game's own markers and as a soft glow behind its art; never on actions,
+  money or body text. `DESIGN.md` §3.5 says exactly where each colour may and
+  may not appear (owner, 13 December 2026). OS reduced motion, the account's
+  **Reduce motion** setting and "Animated scenes: Off" are honoured. Anything
+  that moves for longer than 5 seconds needs a visible Pause.
 - The audit invariants in `docs/redesign/00-audit.md` §5 and the rules in this
-  file take precedence over `DESIGN.md`. Its §15 lists decisions still awaiting
-  owner approval; do not treat the provisional rules there as approved.
+  file take precedence over `DESIGN.md` and the canvas; where the canvas
+  breaks one, `DESIGN.md` says so and the invariant is built. `DESIGN.md`
+  §15.17 lists decisions still waiting for the owner; the rule applied
+  meanwhile is built, even where the canvas differs, but is not approved.
+  A page not yet rebuilt to the canvas follows the version 2 rules for it
+  (`git show ab38fc79:DESIGN.md`).
 - A design decision the owner made in a release entry of `AGENTS.md` (for
-  example the 480 px rank frame, RANK251) stands until the owner changes it.
+  example the 480 px rank frame, RANK251) stands until the owner changes it,
+  or until the page it belongs to is rebuilt to a canvas that draws it
+  differently (owner, 13 December 2026).
 - Approval of a design does not authorize implementation, merge or release.
 
 ### 2.5 Production and releases
