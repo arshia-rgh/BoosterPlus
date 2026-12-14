@@ -1252,7 +1252,6 @@ function ArtApproval({
   const files = [
     art?.thumbnail && t("admin.artThumbnail", { defaultValue: "thumbnail" }),
     art?.banner && t("admin.artBanner", { defaultValue: "hub banner" }),
-    art?.portal && t("admin.artPortal", { defaultValue: "homepage picture" }),
   ].filter((file): file is string => Boolean(file));
   const approved = draft.art_approved === true;
   // Approving a game with no files would show them, unseen, the moment a

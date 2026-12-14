@@ -23,8 +23,6 @@ export type ArtMaster = {
 export type ArtMasters = {
   /** The landscape master the thumbnail and the banner are cut from. */
   master: ArtMaster;
-  /** The homepage picture's own master, for a shape the landscape one cannot give. */
-  portal?: ArtMaster;
   /** The hub banner's own master, where the landscape one is too small (an
    * owner exception to "never upscaled", recorded in its licence). */
   banner?: ArtMaster;
@@ -47,14 +45,10 @@ export type GameArt = {
   grade: "o7" | "asset-3";
   thumbnail?: boolean;
   banner?: boolean;
-  /** The homepage picture: its aspect ratio (width to height) and the two
-   * widths its aperture serves (480 and 960 unless set; aperture.tsx). */
-  portal?: { ratio: [number, number]; widths?: [number, number] };
 };
 
 export const gameArtKit: ReadonlyMap<string, GameArt> = new Map(
-  // JSON reads `ratio` as number[]; the kit test checks each record's shape.
-  Object.entries(kit as unknown as Record<string, GameArt>),
+  Object.entries(kit as Record<string, GameArt>),
 );
 
 /** The game's kit record, only while its art is approved. */

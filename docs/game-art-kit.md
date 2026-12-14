@@ -30,8 +30,7 @@ not shown on these surfaces.
 | Item | Rule |
 |---|---|
 | Landscape master | Committed under `docs/brand/playora/game-art/<slug>/`. The thumbnail and the hub banner are cut from it, so it is at least 1920 × 823 with a banner, or 320 × 180 with a thumbnail only. No export is ever upscaled. Two exceptions, each covering that image only: Dota 2's master, upscaled once with Krea from Valve's 1600 × 947 original (owner, 11 December 2026: "Approve all three as recommended", card #461); and Wild Rift's banner, which has its own master (`banner` in its masters entry), Riot's 1280 × 720 image upscaled with Krea (owner, 11 December 2026: "(a) Upscale it", card #464). |
-| Portal master | When the homepage picture is not cut from the landscape master: a shape it cannot give (a tall 4:5 or 1:2 picture, a 3:1 band or a 3.5:1 panorama) or its own picture (card #525). Its own file, at least as wide as its larger export at the portal ratio (`portal` in its `game-art-masters.json` entry). |
-| Source | Per master. Publisher games: the publisher's press kit page only (Mobile Legends, card #476: Moonton's official hero Wallpaper gallery, which the owner's card named; Moonton publishes no press kit there. Dota 2, card #461: Valve's "bladeform legacy" background on Valve's CDN, which the owner chose; Valve publishes no press kit. League of Legends, card #462: Riot's official Universe champion page for the master and the Riot Developer Portal's ranked-emblems archive for the rank sheet, under the owner's 11 December 2026 words). Generated art is never used for a publisher's game; a generator and job are recorded only for PLAYORA's own art. **Exception (owner, 12 December 2026, card #525: "yes to both, allow the exception and accept the licence"):** the homepage pictures of Dota 2, League of Legends, VALORANT, Wild Rift and World of Warcraft are Krea output (see "Homepage pictures (card #525)" below). The exception covers those five pictures only. |
+| Source | Per master. Publisher games: the publisher's press kit page only (Mobile Legends, card #476: Moonton's official hero Wallpaper gallery, which the owner's card named; Moonton publishes no press kit there. Dota 2, card #461: Valve's "bladeform legacy" background on Valve's CDN, which the owner chose; Valve publishes no press kit. League of Legends, card #462: Riot's official Universe champion page for the master and the Riot Developer Portal's ranked-emblems archive for the rank sheet, under the owner's 11 December 2026 words). Generated art is never used for a publisher's game; a generator and job are recorded only for PLAYORA's own art. **Exception (owner, 12 December 2026, card #525: "yes to both, allow the exception and accept the licence"):** the homepage pictures of Dota 2, League of Legends, VALORANT, Wild Rift and World of Warcraft were Krea output (see "Homepage pictures (card #525)" below; retired by card #602). The exception covered those five pictures only. |
 | Licence | Per master: the owner's recorded decision for this use, with its date and words. |
 | Focal point | Per master: `x`, `y` in percent, the subject's centre, kept inside every crop cut from it. |
 | Grade | `o7` for publisher art (below). `asset-3` was Mobile Legends' generated picture until card #476; no record uses it now. |
@@ -42,15 +41,10 @@ game UI, watermarks or press-kit credits. The page sets the game's name in
 type beside the picture. A person looks at every export at full size before
 the card's review; the acceptance test cannot see content.
 
-Masters per aperture (owner decision O8, 8 December 2026):
-
-| Game | Homepage picture (portal) | Minimum master |
-|---|---|---|
-| Dota 2 | 4:5 | 960 × 1200 (the figure may face away in Arabic, accepted for v1) |
-| League of Legends | 16:9, after the hero (O12) | 1920 × 1080 (its 1920 export; card #525) |
-| VALORANT | 3:1 band, cropped to 16:9 on a phone by CSS | 1920 × 640; the homepage master is `plaza-krea-6144x2048.png` (card #525). The 5120 × 1772 Jett master is the landscape master (game bar and hub) |
-| Wild Rift | 9:16 window, 1:2 picture (card #525) | 960 × 1920 at 1:2, so the camera has room to rise. The 972 × 1728 Jinx upscale (card #464) is superseded and no longer exported |
-| World of Warcraft | 21:9 window, 3.5:1 panorama (card #465) | 3150 × 900 |
+The homepage pictures (`portal`, owner decision O8 of 8 December 2026 and
+card #525) were retired by the homepage rebuild (#559), whose hero shows the
+game's 1920 hub banner. Card #602 deleted their exports and records; their
+masters stay in `docs/brand/`.
 
 ## Exports
 
@@ -58,15 +52,9 @@ Masters per aperture (owner decision O8, 8 December 2026):
 |---|---|---|
 | Thumbnail, 16:9 | `public/artwork/game-thumbs/<name>-thumb-160x90` and `-320x180`, `.avif` and `.webp` | 10,000 and 25,000 |
 | Hub banner, 21:9 | `app/catalog/banners/<name>-banner-640`, `-960`, `-1920`, `.avif` and `.webp` | 60,000, 90,000, 180,000 |
-| Homepage picture | `public/artwork/portal/<name>-480` and `-960` (width), at the game's own ratio, `.avif` and `.webp` | 90,000 and 180,000 |
-| Homepage picture, other widths (card #525) | The record's `portal.widths`: League of Legends and VALORANT 960 and 1920 (16:9 after the hero; the full-width 3:1 band), World of Warcraft 800 and 1600 (its 3.5:1 panorama is 150% of the 21:9 window) | The smaller file 90,000 and the larger 180,000: lol-1920, valorant-1920 and wow-1600 180,000; lol-960, valorant-960 and wow-800 90,000. Approved by the owner on 12 December 2026 ("approve all four, go with your recommendations", card #525 preview, relayed by the coordinating session), as card #462 required |
 
-- The record says which exports exist (`thumbnail`, `banner`, and `portal`
-  with its `[width, height]` ratio and, when they are not 480 and 960, its
-  two `widths`). Absent exports are simply not shown. A unit test checks that
-  each game's aperture asks for exactly its record's files.
-- VALORANT's phone view is a 16:9 crop of the band, drawn by CSS from the
-  same files (card #525); it has no files of its own.
+- The record says which exports exist (`thumbnail` and `banner`). Absent
+  exports are simply not shown.
 - **Share card (1200 × 630): none.** The share image is brand-only (#456,
   card 01); no game art goes into it.
 - Heights from a ratio may round by one pixel (1920 × 823 halves to 412).
@@ -88,10 +76,10 @@ change, the game shows the typographic face instead of art.
 
 ## Never mirrored
 
-In right-to-left pages only the homepage climb picture (PLAYORA's own, marked
-`data-climb` in `frontend/app/home/portal.tsx`) and its rim gap flip
-(`frontend/app/i18n/locale-scripts.css`). Publisher art, thumbnails, banners,
-emblems and coins never do.
+In right-to-left pages no game art flips: publisher art, the homepage
+portal, thumbnails, banners, emblems and coins keep their direction. (The
+homepage climb picture, which did flip, went with the homepage rebuild,
+#559.)
 
 ## Acceptance test
 
@@ -103,13 +91,10 @@ it needs no image library:
 2. Every named export exists at its exact size (±1 px on ratio heights) and
    fits inside the master.
 3. Every `o7` export has no channel above 168 (163.5 plus codec headroom).
-4. The homepage climb keeps the jade Goal ring at 3:1 or more against the
-   95th-percentile luminance of the picture around it (§15.10). It is the
-   only picture the pair stands on; publisher apertures carry only the jade
-   rim, which has its own dark band (`--rim-aperture`). If a later card puts
-   the pair on publisher art, it extends this check to that picture.
-5. In an Arabic page, the climb picture and its rim gap are mirrored and the
-   banner, thumbnails and any other portal are not.
+4. Every canvas picture (`game-pictures.json`, card #556) is recorded, at
+   its exact size and never upscaled.
+5. In an Arabic page, the homepage portal, the rail and game thumbnails and
+   the hub banner are not mirrored.
 
 `frontend/scripts/check-home-budget.mjs` (`make -C frontend budget-home`)
 checks every kit file against its ceiling, approved or not, after a build.
@@ -145,6 +130,9 @@ so and the card adjusts the export.
 
 ## Homepage pictures (card #525)
 
+Retired: card #602 deleted these exports (14 December 2026). The record
+below is kept for its decisions; the masters stay in `docs/brand/`.
+
 On 11 December 2026 the owner generated two candidates per game with Krea
 (model `google/nano-banana-3`, text to image, the owner's paid workspace),
 from the prompts the hero cards wrote (#461–#465), and chose: "for valorant
@@ -163,7 +151,7 @@ figures in the Dota 2, VALORANT and Wild Rift pictures are original.
 Each master's handover (`HANDOVER.md` beside it) records the Krea job, the
 crop, its sha256 and the export settings. Grade O7 with the codec knee
 (below); AVIF libavif 1.4.2 `-q 70 -s 2 -y 444 -d 8`, WebP Chromium 0.86.
-World of Warcraft's picture alone is mirrored in Arabic (its tool's CSS,
+World of Warcraft's picture alone was mirrored in Arabic (its tool's CSS,
 card #465), because its prompt was written for it.
 
 The owner approved the preview on 12 December 2026: "approve all four, go with your recommendations" (relayed by the coordinating session; it covers the preview and the byte ceilings above).

@@ -31,9 +31,13 @@ for (const [pattern, limit, label] of [
 if (files.some((name) => /^mlbb-depth-768-.*\.jpg$/.test(name)))
   throw new Error("Build contains the preview-only MLBB depth map");
 console.log("MLBB depth map: not published");
-// §11.3: the delivered hero (AVIF, then WebP) stays under 180 KB; the JPEG
-// fallback keeps its own ceiling. The hero shows the live game's bundled art
-// (04 §2.2), served by GameArtSources.
+// Not homepage files: the homepage no longer loads these (card #559), but
+// they still ship and no other budget checks them (card #602). The bundled
+// game art (§11.3: AVIF and WebP under 180 KB, the JPEG fallback its own
+// ceiling): the 1536 JPEG is the catalog's default game image
+// (artwork/model.ts) and the 1536 AVIF the 3D moment scene's
+// (scenes/assets.ts); the 640 and WebP files have no page caller now. The
+// service-row pictures are the game hub's (catalog/service-rows.tsx).
 for (const [name, limit] of [
   ["game-mlbb-1536.avif", 180000],
   ["game-mlbb-640.avif", 90000],
@@ -41,11 +45,6 @@ for (const [name, limit] of [
   ["game-mlbb-640.webp", 90000],
   ["game-mlbb-1536.jpg", 400000],
   ["game-mlbb-640.jpg", 120000],
-  // P-4: the homepage portal's picture, under the same ceilings.
-  ["../artwork/portal/mlbb-climb-960.avif", 180000],
-  ["../artwork/portal/mlbb-climb-960.webp", 180000],
-  ["../artwork/portal/mlbb-climb-480.avif", 90000],
-  ["../artwork/portal/mlbb-climb-480.webp", 90000],
   // The four service-row pictures, cut for their 96 × 72 plate.
   ...["accounts", "boosting", "shop", "news"].flatMap((name) =>
     ["avif", "webp"].flatMap((type) => [
@@ -58,14 +57,15 @@ for (const [name, limit] of [
     new URL(`../public/catalog-assets/${name}`, import.meta.url),
   );
   const { size } = await stat(path);
-  if (size > limit)
-    throw new Error(`Hero artwork ${name} exceeds ${limit} bytes`);
-  console.log(`Hero artwork ${name}: ${size}/${limit} bytes`);
+  if (size > limit) throw new Error(`Artwork ${name} exceeds ${limit} bytes`);
+  console.log(`Artwork ${name}: ${size}/${limit} bytes`);
 }
 
 // Card #374: every file of the game art kit (app/catalog/game-art.json),
 // approved or not, under its export's ceiling. A game card adds its files
-// and its kit record; it needs no line here.
+// and its kit record; it needs no line here. The homepage loads the
+// thumbnails (game rail) and the 1920 banner (hero); the 640 and 960
+// banners are the game hub's, kept here as no other budget checks them.
 const kit = JSON.parse(
   await readFile(new URL("../app/catalog/game-art.json", import.meta.url)),
 );
@@ -84,13 +84,6 @@ for (const art of Object.values(kit)) {
       [1920, 180000],
     ])
       both(`app/catalog/banners/${art.name}-banner-${width}`, limit);
-  // Card #525: each portal's smaller file under 90,000 and its larger under
-  // 180,000, whatever its widths (LoL and VALORANT 960/1920, WoW 800/1600).
-  if (art.portal?.ratio) {
-    const [small, large] = art.portal.widths ?? [480, 960];
-    both(`public/artwork/portal/${art.name}-${small}`, 90000);
-    both(`public/artwork/portal/${art.name}-${large}`, 180000);
-  }
   for (const [name, limit] of files) {
     const { size } = await stat(new URL(`../${name}`, import.meta.url));
     if (size > limit)
