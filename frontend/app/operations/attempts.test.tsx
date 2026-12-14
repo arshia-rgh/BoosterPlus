@@ -6,7 +6,7 @@ vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
   get: vi.fn(),
 }));
-it("loads history only on expansion, retries outages and follows bounded pages without inventing older evidence", async () => {
+it("loads history when the task opens, retries outages and follows bounded pages without inventing older evidence", async () => {
   vi.mocked(get)
     .mockRejectedValueOnce(new APIError("Unavailable"))
     .mockResolvedValueOnce({
@@ -23,17 +23,15 @@ it("loads history only on expansion, retries outages and follows bounded pages w
     })
     .mockResolvedValueOnce({ items: [], next: "" });
   render(<AttemptHistory id="safe-task" />);
-  expect(get).not.toHaveBeenCalled();
-  const trigger = screen.getByRole("button", {
-    name: "Recorded attempt history",
-  });
-  expect(trigger).toHaveAttribute("aria-expanded", "false");
-  fireEvent.click(trigger);
+  expect(
+    screen.getByRole("heading", { name: "Recorded task attempts" }),
+  ).toBeVisible();
   await screen.findByRole("alert");
   fireEvent.click(
     screen.getByRole("button", { name: "Refresh attempt history" }),
   );
-  await screen.findByRole("heading", { name: "Run 2 · Attempt 1" });
+  await screen.findByText("Run 2 · Attempt 1");
+  expect(screen.getByText(/Completed · Started/)).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Older attempts" }));
   await screen.findByText(/No recorded attempts/);
   await waitFor(() => {

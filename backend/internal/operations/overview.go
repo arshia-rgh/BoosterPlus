@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 	"time"
 
 	entsql "entgo.io/ent/dialect/sql"
@@ -21,6 +22,7 @@ import (
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/review"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/servicecase"
 	"github.com/arshia-rgh/BoosterPlus/backend/ent/shopdelivery"
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/user"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 )
 
@@ -77,14 +79,34 @@ func (s *Store) Overview(ctx context.Context, p *identity.Principal) (out Overvi
 			return e
 		}
 		for _, v := range requests {
-			out.Requests = append(out.Requests, Item{v.GameName, string(v.State), "/admin/orders/" + v.ID, v.CreatedAt})
+			out.Requests = append(out.Requests, Item{Label: v.GameName, State: string(v.State), Href: "/admin/orders/" + v.ID, At: v.CreatedAt})
 		}
 		sessions, e := tx.Booking.Query().Where(booking.StateEQ(booking.StateConfirmed), booking.StartsAtGTE(now), booking.StartsAtLT(now.Add(24*time.Hour))).Order(ent.Asc(booking.FieldStartsAt), ent.Asc(booking.FieldID)).Limit(6).All(ctx)
 		if e != nil {
 			return e
 		}
+		people := map[string]string{}
+		if len(sessions) > 0 {
+			ids := make([]string, 0, len(sessions))
+			for _, v := range sessions {
+				ids = append(ids, v.AssignedID)
+			}
+			var rows []*ent.User
+			rows, e = tx.User.Query().Where(user.IDIn(ids...)).Select(user.FieldID, user.FieldDisplayName, user.FieldStaffAlias).All(ctx)
+			if e != nil {
+				return e
+			}
+			for _, row := range rows {
+				// The staff alias the booster chose, else their display name.
+				name := strings.Join(strings.Fields(row.StaffAlias), " ")
+				if name == "" {
+					name = strings.Join(strings.Fields(row.DisplayName), " ")
+				}
+				people[row.ID] = name
+			}
+		}
 		for _, v := range sessions {
-			out.Sessions = append(out.Sessions, Item{"Confirmed play-together session", string(v.State), "/admin/orders/" + v.OrderID, v.StartsAt})
+			out.Sessions = append(out.Sessions, Item{Label: "Confirmed play-together session", State: string(v.State), Href: "/admin/orders/" + v.OrderID, At: v.StartsAt, Person: people[v.AssignedID]})
 		}
 		queue, e := queuePage(ctx, tx, "failed", "", time.Time{}, "")
 		if e != nil {

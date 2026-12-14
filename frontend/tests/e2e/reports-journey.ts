@@ -53,13 +53,17 @@ export async function reportsJourney(page: Page, device: string) {
     page.getByRole("heading", { name: "Preview: 1 record", exact: true }),
   ).toBeVisible();
   await secondaryCapture(page, "report-preview", device);
-  const region = page.getByRole("region", { name: "Operational report table" });
-  await region.focus();
-  await expect(region).toBeFocused();
+  // Card #573: the preview is a captioned table in its wrapper; a wrapper
+  // that scrolls sideways must take keyboard focus and scroll with arrows.
+  const table = page.getByRole("table", { name: "Staff report page" });
+  await expect(table).toBeVisible();
+  const region = page.locator(".staff-table-wrap").filter({ has: table });
   const overflow = await region.evaluate(
     (element) => element.scrollWidth > element.clientWidth,
   );
   if (overflow) {
+    await region.focus();
+    await expect(region).toBeFocused();
     await page.keyboard.press("ArrowRight");
     await expect
       .poll(() => region.evaluate((element) => element.scrollLeft))

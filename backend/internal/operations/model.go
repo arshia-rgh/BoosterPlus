@@ -132,11 +132,13 @@ type Card struct {
 }
 
 // Item is a small action link; it excludes customer contact data and private content.
+// Person names the assigned staff member of a session (their staff alias), never a customer.
 type Item struct {
-	Label string    `json:"label"`
-	State string    `json:"state"`
-	Href  string    `json:"href"`
-	At    time.Time `json:"at"`
+	Label  string    `json:"label"`
+	State  string    `json:"state"`
+	Href   string    `json:"href"`
+	At     time.Time `json:"at"`
+	Person string    `json:"person,omitempty"`
 }
 
 // Overview reports currently implemented operational workflows, never fabricated finance totals.

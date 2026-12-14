@@ -33,7 +33,7 @@ function totp(secret: string) {
     .toString()
     .padStart(6, "0");
 }
-async function mailCode(request: APIRequestContext, email: string) {
+export async function mailCode(request: APIRequestContext, email: string) {
   let code = "";
   await expect
     .poll(

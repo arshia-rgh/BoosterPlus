@@ -1,5 +1,6 @@
 {
   "pages": {
+    "operationalReportTable": "Tabel laporan operasional",
     "previewAndDownloadUpTo100Records": "Pratinjau dan unduh hingga 100 catatan per halaman.",
     "financialReportsShowWalletAmountsInUSD": "Laporan keuangan menampilkan nilai dompet dalam USD dan jumlah kripto historis menurut aset dan jaringan. Laporan membedakan bukti yang sudah dikonfirmasi dari kewajiban yang masih tertunda. Setiap laporan mencantumkan dasar penentuan tanggal dan pengakuan transaksi. Tidak ada konversi mata uang atau perkiraan total pendapatan.",
     "auditReportsAreRestrictedToTheOwner": "Laporan audit hanya untuk pemilik.",
@@ -7,7 +8,6 @@
     "report": "Laporan",
     "preparingReport": "Menyiapkan laporan…",
     "noRecordsMatchTheseFilters": "Tidak ada catatan yang cocok dengan filter ini.",
-    "operationalReportTable": "Tabel laporan operasional",
     "reasonForExport": "Alasan ekspor",
     "downloadingRequiresRecentAuthenticatorOrEmailVerification": "Pengunduhan memerlukan verifikasi autentikator atau email terbaru. Jika catatan berubah, muat ulang pratinjau sebelum mengunduh.",
     "downloadThisPageJson": "Unduh halaman ini (.json)",
@@ -19,7 +19,9 @@
     "search": "Cari",
     "apply": "Terapkan",
     "filtersHelp": "Tanggal dalam UTC: Dari disertakan, Sampai tidak. Pencarian mencocokkan nama, alias, tindakan, atau ID catatan yang persis.",
-    "chooseAReportThenApply": "Pilih laporan dan filternya, lalu pilih Terapkan untuk melihat pratinjau hingga 100 catatan."
+    "chooseAReportThenApply": "Pilih laporan dan filternya, lalu pilih Terapkan untuk melihat pratinjau hingga 100 catatan.",
+    "reportPages": "Halaman laporan",
+    "preparing": "Menyiapkan…"
   },
   "copy": {
     "accountCreatedUTC": "Akun dibuat (UTC)",
@@ -73,12 +75,8 @@
     "chooseAnEndDateAfterTheStart": "Pilih tanggal akhir setelah tanggal mulai.",
     "howReportTotalsWork": "Cara kerja total laporan",
     "orders": "Pesanan",
-    "paymentReceipts": "Tanda terima pembayaran",
-    "refundObligations": "Kewajiban pengembalian dana",
-    "sellerPayouts": "Pembayaran kepada penjual",
     "catalog": "Katalog",
     "staff": "Staf",
-    "auditEventsOwner": "Peristiwa audit (pemilik)",
     "all": "Semua",
     "yes": "Ya",
     "no": "Tidak",

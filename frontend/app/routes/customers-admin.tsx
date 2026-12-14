@@ -7,6 +7,7 @@ export default function Page() {
     <Identity
       title={t("customersAdmin.customers", { defaultValue: "Customers" })}
       capability="admin"
+      afterSlot
     >
       <Customers />
     </Identity>

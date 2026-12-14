@@ -1,0 +1,73 @@
+/* Reports (canvas AdmReports, card #573): the filter card's grid, the search
+   row with Apply, the loading panel and the export rule. */
+@layer features {
+  .report-form,
+  .report-fields {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-4);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .report-fields > p {
+    margin: 0;
+  }
+  .report-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-4);
+  }
+  .report-kind {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-inline-size: 0;
+  }
+  .report-owner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .report-search {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3);
+  }
+  .report-search > .catalog-label {
+    flex: 1 1 280px;
+    min-inline-size: 0;
+    margin: 0;
+  }
+  .report-loading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-subtle);
+  }
+  .report-rule {
+    block-size: 1px;
+    margin: 0;
+    border: 0;
+    background: var(--line);
+  }
+  @media (min-width: 768px) {
+    .report-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1024px) {
+    .report-grid {
+      grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr));
+    }
+  }
+  /* Intrinsic width on the board (canvas AdmReports). */
+  .report-download {
+    align-self: flex-start;
+  }
+}

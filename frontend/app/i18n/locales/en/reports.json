@@ -1,5 +1,6 @@
 {
   "pages": {
+    "operationalReportTable": "Operational report table",
     "previewAndDownloadUpTo100Records": "Preview and download up to 100 records per page.",
     "financialReportsShowWalletAmountsInUSD": "Financial reports show wallet amounts in USD and historical crypto quantities by asset and network, and distinguish confirmed evidence from pending obligations. Each report states its date and recognition basis; no exchange conversion or revenue total is inferred.",
     "auditReportsAreRestrictedToTheOwner": "Audit reports are restricted to the owner.",
@@ -7,7 +8,6 @@
     "report": "Report",
     "preparingReport": "Preparing report…",
     "noRecordsMatchTheseFilters": "No records match these filters.",
-    "operationalReportTable": "Operational report table",
     "reasonForExport": "Reason for export",
     "downloadingRequiresRecentAuthenticatorOrEmailVerification": "Downloading requires recent authenticator or email verification. If records change, refresh the preview before downloading.",
     "downloadThisPageJson": "Download this page (.json)",
@@ -19,7 +19,9 @@
     "search": "Search",
     "apply": "Apply",
     "filtersHelp": "Dates are UTC: From is included, Until is not. Search matches a name, alias, action or exact record ID.",
-    "chooseAReportThenApply": "Choose a report and its filters, then Apply to preview up to 100 records."
+    "chooseAReportThenApply": "Choose a report and its filters, then Apply to preview up to 100 records.",
+    "reportPages": "Report pages",
+    "preparing": "Preparing…"
   },
   "copy": {
     "accountCreatedUTC": "Account created (UTC)",
@@ -73,12 +75,8 @@
     "chooseAnEndDateAfterTheStart": "Choose an end date after the start.",
     "howReportTotalsWork": "How report totals work",
     "orders": "Orders",
-    "paymentReceipts": "Payment receipts",
-    "refundObligations": "Refund obligations",
-    "sellerPayouts": "Seller payouts",
     "catalog": "Catalog",
     "staff": "Staff",
-    "auditEventsOwner": "Audit events (owner)",
     "all": "All",
     "yes": "Yes",
     "no": "No",

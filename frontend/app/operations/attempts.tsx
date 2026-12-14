@@ -3,9 +3,9 @@ import { useI18n } from "../i18n/provider";
 import { useState } from "react";
 import { LocalTime } from "../ui/local-time";
 import { z } from "../validation";
-import { Action, ErrorNotice } from "../catalog/controls";
+import { RegionError } from "../ui/feedback";
 import { useResource } from "../orders/resource";
-import { Disclosure } from "../ui/primitives/disclosure";
+import "./attempts.css";
 const schema = z.object({
   items: z.array(
     z.object({
@@ -52,132 +52,144 @@ const outcomeLabels = (t: import("../i18n/runtime").Translator) =>
       }),
     ],
   ]);
-function History({ id }: { id: string }) {
+/**
+ * The selected task's recorded attempts (canvas AdmJobs): one panel per
+ * attempt, newest first, read when the task is opened.
+ */
+export function AttemptHistory({ id }: { id: string }) {
   const { t, i18n, formatNumber } = useI18n("operations");
   const [after, setAfter] = useState("");
   const resource = useResource(
     `/admin/jobs/${encodeURIComponent(id)}/attempts?after=${encodeURIComponent(after)}`,
     schema,
   );
+  const outcomes = outcomeLabels(t);
+  const at = (key: string, fallback: string, value: string) => (
+    <Trans
+      i18n={i18n}
+      t={t}
+      i18nKey={key}
+      defaults={fallback}
+      components={{ time: <LocalTime value={value} /> }}
+    />
+  );
   return (
-    <section
-      aria-label={t("attempts.recordedTaskAttempts", {
-        defaultValue: "Recorded task attempts",
-      })}
-    >
-      <p>
+    <section className="staff-section" aria-labelledby={`attempts-${id}`}>
+      <div className="staff-card-head">
+        <h3 id={`attempts-${id}`} className="staff-label">
+          {t("attempts.recordedTaskAttempts", {
+            defaultValue: "Recorded task attempts",
+          })}
+        </h3>
+        <button
+          type="button"
+          className="btn"
+          data-variant="secondary"
+          data-size="sm"
+          disabled={resource.loading}
+          onClick={resource.reload}
+        >
+          {t("attempts.refreshAttemptHistory", {
+            defaultValue: "Refresh attempt history",
+          })}
+        </button>
+      </div>
+      <p className="staff-small staff-subtle">
         {t("attempts.attemptsAreRecordedFromTheDeploymentThat", {
           defaultValue:
             "Attempts are recorded from the deployment that introduced this history. Earlier attempt timestamps are unavailable. No message, payment or file contents are shown.",
         })}
       </p>
-      <Action
-        variant="secondary"
-        disabled={resource.loading}
-        onClick={resource.reload}
-      >
-        {t("attempts.refreshAttemptHistory", {
-          defaultValue: "Refresh attempt history",
-        })}
-      </Action>
-      <ErrorNotice error={resource.error} />
-      {resource.loading && (
-        <p role="status">
+      {resource.error ? (
+        <RegionError
+          error={resource.error}
+          message={t("attempts.couldNotLoad", {
+            defaultValue: "We couldn't load the attempt history.",
+          })}
+          retry={resource.reload}
+          busy={resource.loading}
+        />
+      ) : !resource.data ? (
+        <p className="staff-panel-line" role="status">
           {t("attempts.loadingAttemptHistory", {
             defaultValue: "Loading attempt history…",
           })}
         </p>
-      )}
-      {resource.data && (
-        <>
-          <ol className="secondary-list">
-            {resource.data.items.map((item) => (
-              <li key={`${String(item.generation)}:${String(item.number)}`}>
-                <h3 className="subsection-heading">
-                  {t("operations:messages.runAttempt", {
-                    defaultValue: "Run {{run}} · Attempt {{attempt}}",
-                    run: formatNumber(item.generation + 1),
-                    attempt: formatNumber(item.number),
-                  })}
-                </h3>
-                <p>{outcomeLabels(t).get(item.outcome)}</p>
-                <p>
-                  <Trans
-                    i18n={i18n}
-                    t={t}
-                    i18nKey="operations:messages.started"
-                    defaults="Started <time/>"
-                    components={{
-                      time: (
-                        <time dateTime={item.started_at}>
-                          <LocalTime value={item.started_at} />
-                        </time>
-                      ),
-                    }}
-                  />
-                </p>
-                {item.finished_at && (
-                  <p>
-                    <Trans
-                      i18n={i18n}
-                      t={t}
-                      i18nKey="operations:messages.finished"
-                      defaults="Finished <time/>"
-                      components={{
-                        time: (
-                          <time dateTime={item.finished_at}>
-                            <LocalTime value={item.finished_at} />
-                          </time>
-                        ),
-                      }}
-                    />
-                  </p>
+      ) : !resource.data.items.length ? (
+        <p className="staff-panel-line">
+          {t("attempts.noRecordedAttemptsThisTaskMayPredate", {
+            defaultValue:
+              "No recorded attempts. This task may predate attempt recording or may not have run.",
+          })}
+        </p>
+      ) : (
+        <ol className="attempt-list">
+          {resource.data.items.map((item) => (
+            <li
+              key={`${String(item.generation)}:${String(item.number)}`}
+              className="ui-panel attempt-row"
+            >
+              <span>
+                {t("operations:messages.runAttempt", {
+                  defaultValue: "Run {{run}} · Attempt {{attempt}}",
+                  run: formatNumber(item.generation + 1),
+                  attempt: formatNumber(item.number),
+                })}
+              </span>
+              <span className="staff-small staff-subtle">
+                {outcomes.get(item.outcome)} ·{" "}
+                {at(
+                  "operations:messages.started",
+                  "Started <time/>",
+                  item.started_at,
                 )}
-              </li>
-            ))}
-          </ol>
-          {!resource.data.items.length && (
-            <p>
-              {t("attempts.noRecordedAttemptsThisTaskMayPredate", {
-                defaultValue:
-                  "No recorded attempts. This task may predate attempt recording or may not have run.",
+                {item.finished_at && (
+                  <>
+                    {" · "}
+                    {at(
+                      "operations:messages.finished",
+                      "Finished <time/>",
+                      item.finished_at,
+                    )}
+                  </>
+                )}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+      {(after || resource.data?.next) && (
+        <div className="staff-pager">
+          {after && (
+            <button
+              type="button"
+              className="btn"
+              data-variant="secondary"
+              data-size="sm"
+              onClick={() => {
+                setAfter("");
+              }}
+            >
+              {t("attempts.newestAttempts", {
+                defaultValue: "Newest attempts",
               })}
-            </p>
+            </button>
           )}
-          {resource.data.next && (
-            <Action
+          {resource.data?.next && (
+            <button
+              type="button"
+              className="btn"
+              data-variant="secondary"
+              data-size="sm"
               onClick={() => {
                 setAfter(resource.data?.next ?? "");
               }}
             >
               {t("attempts.olderAttempts", { defaultValue: "Older attempts" })}
-            </Action>
+            </button>
           )}
-        </>
-      )}
-      {after && (
-        <Action
-          onClick={() => {
-            setAfter("");
-          }}
-        >
-          {t("attempts.newestAttempts", { defaultValue: "Newest attempts" })}
-        </Action>
+        </div>
       )}
     </section>
-  );
-}
-export function AttemptHistory({ id }: { id: string }) {
-  const { t } = useI18n("operations");
-  const [open, setOpen] = useState(false);
-  return (
-    <Disclosure
-      summary={t("operations:copy.recordedAttemptHistory", {
-        defaultValue: "Recorded attempt history",
-      })}
-      onToggle={setOpen}
-    >
-      {open && <History id={id} />}
-    </Disclosure>
   );
 }

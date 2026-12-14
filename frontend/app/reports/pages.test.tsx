@@ -1,7 +1,13 @@
 import { I18nProvider } from "../i18n/provider";
 import { createTranslator, loadResources } from "../i18n/runtime";
 import { SUPPORTED_LOCALES } from "../i18n/locale";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { post, APIError } from "../identity/api";
 import Reports from "./pages";
@@ -68,6 +74,98 @@ it("downloads the exact reviewed page only after an explicit audit reason", asyn
     { query: report.query, digest: report.digest, reason: "Review operations" },
     expect.anything(),
   );
+  expect(
+    (
+      await screen.findByText("Report page downloaded. Audit reference: audit")
+    ).closest('[role="status"]'),
+  ).not.toBeNull();
+});
+it("shows the board's prompt, preparing, empty and first-page states (canvas AdmReports)", async () => {
+  let answer: (value: Report) => void = () => undefined;
+  vi.mocked(post).mockReturnValueOnce(
+    new Promise<Report>((resolve) => {
+      answer = resolve;
+    }),
+  );
+  render(<Reports />);
+  expect(
+    screen.getByText(
+      "Choose a report and its filters, then Apply to preview up to 100 records.",
+    ),
+  ).toBeVisible();
+  expect(
+    screen.getByText("Audit reports are restricted to the owner."),
+  ).toBeVisible();
+  fireEvent.change(screen.getByLabelText("From"), {
+    target: { value: "2026-09-01" },
+  });
+  fireEvent.change(screen.getByLabelText("Until"), {
+    target: { value: "2026-10-01" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+  expect(await screen.findByRole("status")).toHaveTextContent(
+    "Preparing report…",
+  );
+  answer({ ...report, rows: [], count: 0, next: "" });
+  expect(
+    await screen.findByText("No records match these filters."),
+  ).toBeVisible();
+  // An empty page can still be exported with an audit reason, as on main
+  // (engineer review round 3).
+  expect(
+    screen.getByRole("button", { name: "Download this page (.json)" }),
+  ).toBeVisible();
+  expect(screen.getByText(/UTC\. Text is preserved exactly/)).toBeVisible();
+});
+it("disables the first-page button on the first report page", async () => {
+  await preview();
+  expect(
+    screen.getByRole("button", { name: "First report page" }),
+  ).toBeDisabled();
+  expect(
+    screen.getByRole("button", { name: "Next report page" }),
+  ).toBeEnabled();
+});
+it("previews orders in the board's columns with readable values (card #573)", async () => {
+  vi.mocked(post).mockResolvedValueOnce({
+    ...report,
+    columns: [
+      { key: "id", label: "Order ID" },
+      { key: "created_at", label: "Created (UTC)" },
+      { key: "version", label: "Version" },
+      { key: "state", label: "Current state" },
+      { key: "game", label: "Game at purchase" },
+      { key: "slug", label: "Game slug" },
+    ],
+    rows: [
+      [
+        "order-id",
+        "2026-09-02T10:30:00Z",
+        "3",
+        "in_progress",
+        "Mobile Legends",
+        "mlbb",
+      ],
+    ],
+  });
+  render(<Reports />);
+  fireEvent.change(screen.getByLabelText("From"), {
+    target: { value: "2026-09-01" },
+  });
+  fireEvent.change(screen.getByLabelText("Until"), {
+    target: { value: "2026-10-01" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+  await screen.findByText("order-id");
+  // Board order: ID, game, state, created; version and slug stay in the download.
+  expect(
+    screen.getAllByRole("columnheader").map((cell) => cell.textContent),
+  ).toEqual(["Order ID", "Game at purchase", "Current state", "Created (UTC)"]);
+  expect(
+    within(screen.getByRole("table")).getByText("In progress"),
+  ).toBeVisible();
+  expect(screen.queryByText("2026-09-02T10:30:00Z")).toBeNull();
+  expect(screen.queryByText("mlbb")).toBeNull();
 });
 it("invalidates a preview when filters change", async () => {
   await preview();
@@ -108,6 +206,22 @@ it("preserves the exact filters in the bounded next-page request", async () => {
     { ...report.query, after: report.next },
     expect.anything(),
   );
+});
+
+it("keeps First report page when a later page comes back empty (card #573)", async () => {
+  await preview();
+  vi.mocked(post).mockResolvedValueOnce({
+    ...report,
+    rows: [],
+    count: 0,
+    next: "",
+    query: { ...report.query, after: report.next },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Next report page" }));
+  await screen.findByText("No records match these filters.");
+  expect(
+    screen.getByRole("button", { name: "First report page" }),
+  ).toBeEnabled();
 });
 
 it.each(SUPPORTED_LOCALES)(

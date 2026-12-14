@@ -1,0 +1,43 @@
+/* Jobs (canvas AdmJobs, card #573): the filter row with its refresh, the
+   open task's four facts and the audited retry. */
+@layer features {
+  .jobs-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3);
+  }
+  .jobs-toolbar > .staff-filters {
+    flex: 1 1 480px;
+    min-inline-size: 0;
+  }
+  .jobs-label {
+    margin: 0;
+    font-size: var(--fs-small);
+    font-weight: 500;
+  }
+  .jobs-retry,
+  .jobs-retry-fields {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .jobs-retry-fields > .btn {
+    align-self: flex-start;
+  }
+  .jobs-rule {
+    block-size: 1px;
+    margin: 0;
+    border: 0;
+    background: var(--line);
+  }
+  @media (min-width: 1024px) {
+    .staff-facts.jobs-facts {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+}

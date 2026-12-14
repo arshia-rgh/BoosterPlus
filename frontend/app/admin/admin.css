@@ -78,56 +78,6 @@
   .wrap-anywhere {
     overflow-wrap: anywhere;
   }
-  .report-scroll {
-    max-width: 100%;
-    overflow: auto;
-    margin: 1.5rem 0;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-  }
-  .report-scroll table {
-    border-collapse: collapse;
-    width: 100%;
-    min-width: 42rem;
-  }
-  .report-scroll caption {
-    padding: 1rem;
-    text-align: start;
-    font-weight: 600;
-  }
-  .report-scroll th,
-  .report-scroll td {
-    padding: 0.75rem;
-    border-top: 1px solid var(--line);
-    text-align: start;
-    vertical-align: top;
-    overflow-wrap: anywhere;
-    min-width: 8rem;
-  }
-
-  .report-form > fieldset {
-    display: grid;
-    gap: 1rem;
-    padding: 1.25rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-  }
-  .report-form label {
-    display: grid;
-    gap: 0.5rem;
-  }
-  .report-form input[type="date"] {
-    width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-    padding: 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
-    color: inherit;
-    background: var(--surface-1);
-    color-scheme: dark;
-    font: inherit;
-  }
   /* Versioned discovery controls stay readable within the staff workspace. */
   .discovery-editor-grid {
     display: grid;
@@ -169,13 +119,6 @@
   .admin-app h3:where(:not(.subsection-heading)),
   .admin-app h2:where(.section-heading) {
     font-size: 1rem;
-  }
-  .admin-app .report-preview-title {
-    font-size: 1rem;
-    font-weight: 600;
-    line-height: normal;
-    letter-spacing: normal;
-    margin: 1em 0;
   }
   .admin-app p,
   .admin-app label,
@@ -400,54 +343,6 @@
     border-block-end-color: var(--action);
     background: none;
     color: var(--text);
-  }
-}
-
-/* R-086: one filter bar. From 1024 the five filters share a 12-column row
-   (Report 3, From 2, To 2, Status 2, Search 3) with "Apply" after it, and
-   the preview starts right under the bar. */
-@layer features {
-  .report-form > fieldset {
-    gap: var(--space-3) var(--space-4);
-    align-items: end;
-    padding: var(--space-4);
-  }
-  .report-form-help {
-    margin: 0;
-    color: var(--text-muted);
-    font-size: var(--fs-small);
-  }
-  .report-empty {
-    color: var(--text-muted);
-  }
-  .report-form > fieldset > legend {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  @media (min-width: 1024px) {
-    .report-form > fieldset {
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-    }
-    :where(.report-form > fieldset) > .catalog-label:nth-of-type(1),
-    :where(.report-form > fieldset) > .catalog-label:nth-of-type(5) {
-      grid-column: span 3;
-    }
-    :where(.report-form > fieldset) > .catalog-label:nth-of-type(2),
-    :where(.report-form > fieldset) > .catalog-label:nth-of-type(3),
-    :where(.report-form > fieldset) > .catalog-label:nth-of-type(4) {
-      grid-column: span 2;
-    }
-    .report-form > fieldset > .report-form-help {
-      grid-column: 1 / 10;
-    }
-    .report-form > fieldset > .btn {
-      grid-column: 10 / -1;
-      justify-self: end;
-    }
   }
 }
 

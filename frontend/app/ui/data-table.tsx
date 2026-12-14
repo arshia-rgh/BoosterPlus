@@ -898,6 +898,49 @@ function writeTrail(trail: Trail) {
 }
 
 /**
+ * The cursor trail of a paged staff table (card #150): `after` is the
+ * cursor, `offset` the rows before this page and `pages` the pages visited.
+ * `previous` and `next` are the links to the neighbouring pages, or null.
+ */
+export function usePageLinks(count: number, next = "") {
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  const after = params.get("after") ?? "";
+  const trail = after ? readTrail(params.get("pages")) : [];
+  const from = after ? Math.max(0, Number(params.get("offset")) || 0) : 0;
+  const page = trail.length + 1;
+  const to = (cursor: string, offset: number, pages: Trail) => {
+    const query = new URLSearchParams(params);
+    query.delete("after");
+    query.delete("offset");
+    query.delete("pages");
+    if (cursor) {
+      query.set("after", cursor);
+      query.set("offset", String(offset));
+      if (pages.length) query.set("pages", writeTrail(pages));
+    }
+    return {
+      pathname: location.pathname,
+      search: query.size ? `?${query.toString()}` : "",
+    };
+  };
+  const end = from + count;
+  const last = trail.at(-1);
+  return {
+    trail,
+    from,
+    page,
+    end,
+    to,
+    after,
+    previous: last ? to(last.cursor, last.offset, trail.slice(0, -1)) : null,
+    next: next
+      ? to(next, end, [...trail, { offset: from, cursor: after }])
+      : null,
+  };
+}
+
+/**
  * Numbered Previous/Next pagination for admin tables (DESIGN §6.5) over the
  * API's cursors. The URL keeps the cursor (`after`), the rows before this
  * page (`offset`; card #150: `from` is a date filter on Orders and the audit log) and the pages visited (`pages`), so the count line is exact:
@@ -922,28 +965,7 @@ export function TablePagination({
   ];
   const label =
     suppliedLabel ?? t("ui:listRows.pages", { defaultValue: "Pages" });
-  const location = useLocation();
-  const params = new URLSearchParams(location.search);
-  const after = params.get("after") ?? "";
-  const trail = after ? readTrail(params.get("pages")) : [];
-  const from = after ? Math.max(0, Number(params.get("offset")) || 0) : 0;
-  const page = trail.length + 1;
-  const to = (cursor: string, offset: number, pages: Trail) => {
-    const query = new URLSearchParams(params);
-    query.delete("after");
-    query.delete("offset");
-    query.delete("pages");
-    if (cursor) {
-      query.set("after", cursor);
-      query.set("offset", String(offset));
-      if (pages.length) query.set("pages", writeTrail(pages));
-    }
-    return {
-      pathname: location.pathname,
-      search: query.size ? `?${query.toString()}` : "",
-    };
-  };
-  const end = from + count;
+  const { trail, from, page, end, to, after } = usePageLinks(count);
   const word = count === 1 && !next && from === 0 ? noun[0] : noun[1];
   const summary =
     locale !== "en"

@@ -6,13 +6,11 @@
     "loadingAttemptHistory": "Memuat riwayat percobaan…",
     "noRecordedAttemptsThisTaskMayPredate": "Tidak ada percobaan tercatat. Tugas ini mungkin lebih lama dari fitur pencatatan atau belum dijalankan.",
     "olderAttempts": "Percobaan lebih lama",
-    "newestAttempts": "Percobaan terbaru"
+    "newestAttempts": "Percobaan terbaru",
+    "couldNotLoad": "Kami tidak dapat memuat riwayat percobaan."
   },
   "jobs": {
-    "investigateTheFailureFirstAnotherAttemptMay": "Periksa dahulu penyebab kegagalannya. Jika hasil pengiriman sebelumnya tidak jelas, mencoba lagi bisa membuat email terkirim dua kali. Sistem akan memeriksa apakah syaratnya masih terpenuhi dan apakah ada referensi yang kedaluwarsa. Jika perlu verifikasi ulang, Anda bisa melakukannya di dialog tanpa meninggalkan tugas ini.",
-    "auditedTaskRecovery": "Pemulihan tugas yang diaudit",
     "reasonForRetry": "Alasan mencoba ulang",
-    "describeTheInvestigationAndWhyAnotherAttempt": "Jelaskan penyelidikan dan alasan percobaan lain sesuai. Jangan sertakan kredensial atau isi pesan pribadi.",
     "queueAnotherAttempt": "Antrekan percobaan lain",
     "taskReference": "Referensi tugas",
     "created": "Dibuat",
@@ -24,9 +22,18 @@
     "backgroundTasks": "Tugas latar belakang",
     "refreshBackgroundTasks": "Muat ulang tugas latar belakang",
     "taskPages": "Halaman tugas",
-    "thatTaskIsNotOnThisPage": "Tugas itu tidak ada di halaman ini. Pilih lagi dari daftar."
+    "thatTaskIsNotOnThisPage": "Tugas itu tidak ada di halaman ini. Pilih lagi dari daftar.",
+    "investigateFailureFirst": "Periksa kegagalannya terlebih dahulu. Percobaan lain dapat mengirim ulang email setelah hasil pengiriman yang tidak jelas; penangan memeriksa kelayakan saat ini dan referensi yang kedaluwarsa.",
+    "retryReasonHelp": "Jelaskan hasil penyelidikan dan alasan percobaan lain layak dilakukan. Jangan sertakan kredensial atau pesan pribadi.",
+    "queuing": "Mengantrekan…",
+    "anotherAttemptQueued": "Percobaan lain telah diantrekan. Pemulihan tugas yang diaudit telah dicatat.",
+    "scheduledAndRunningCannotBeRetried": "Tugas yang terjadwal atau sedang berjalan tidak dapat dicoba ulang secara manual.",
+    "loadingBackgroundTasks": "Memuat tugas latar belakang…",
+    "taskHeading": "Tugas <id>{{id}}</id>",
+    "taskLink": "Tugas {{kind}} <id>{{id}}</id>"
   },
   "overview": {
+    "reviewRequest": "Tinjau permintaan",
     "operationsOverview": "Ringkasan operasional",
     "loadingOperations": "Memuat operasional…",
     "noActivityInTheMonitoredQueuesAt": "Tidak ada aktivitas di antrean yang dipantau saat pembaruan ini.",
@@ -49,7 +56,20 @@
     "tasksNeedAttention_other": "{{count, number}} tugas latar belakang perlu ditangani",
     "queues": "Antrean",
     "figureTitle": "{{label}}: {{count}}. {{sub}}.",
-    "figureTitleWithAge": "{{label}}: {{count}}. {{sub}}, {{age}}."
+    "figureTitleWithAge": "{{label}}: {{count}}. {{sub}}, {{age}}.",
+    "couldNotLoad": "Kami tidak dapat memuat ringkasan operasional.",
+    "inspectTaskState": "Periksa status tugas tanpa melihat muatan atau rahasia.",
+    "requestsCouldNotLoad": "Kami tidak dapat memuat permintaan yang perlu ditinjau.",
+    "loadingRequests": "Memuat permintaan…",
+    "order": "Pesanan",
+    "customer": "Pelanggan",
+    "product": "Produk",
+    "waiting": "Menunggu",
+    "nextStep": "Langkah berikutnya",
+    "customerUnavailable": "Pelanggan tidak tersedia",
+    "sessionLine": "{{label}} · Pesanan {{reference}}",
+    "viewAssignment": "Lihat penugasan",
+    "heldAmount": "<money>{{amount}}</money> ditahan"
   },
   "copy": {
     "startedAwaitingOutcome": "Dimulai; menunggu hasil",
@@ -150,9 +170,7 @@
   },
   "messages": {
     "task": "Tugas {{id}}",
-    "automaticAttempts": "{{state}} · {{attempts}} dari {{max}} percobaan otomatis",
     "attemptsOf": "{{attempts}} dari {{max}}",
-    "taskName": "Tugas {{kind}} {{id}}",
     "runAttempt": "Jalankan {{run}} · Percobaan {{attempt}}",
     "started": "Dimulai <time/>",
     "finished": "Selesai <time/>",

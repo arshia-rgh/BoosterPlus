@@ -38969,6 +38969,10 @@
           "at": {
             "type": "string",
             "format": "date-time"
+          },
+          "person": {
+            "type": "string",
+            "description": "A session's assigned staff member by staff alias (or display name); omitted when none."
           }
         },
         "required": ["label", "state", "href", "at"]

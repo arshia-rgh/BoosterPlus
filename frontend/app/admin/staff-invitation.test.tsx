@@ -1,16 +1,62 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, it, vi } from "vitest";
-import { APIError, post, userSchema } from "../identity/api";
+import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
+import {
+  APIError,
+  get,
+  post,
+  sessionSchema,
+  userSchema,
+} from "../identity/api";
+import { AuthorizedIdentity } from "../identity/frame";
 import { PortalRoutingProvider } from "../portal-router";
-import StaffInvitation from "./staff-invitation";
-import { UserAccess } from "./user-controls";
+import { PageHeader, PageTitleProvider } from "../ui/page-header";
+import Directory from "./directory";
+import AddStaffDialog from "./staff-invitation";
+import { ChangeRoleDialog } from "./user-controls";
 
 vi.mock("../identity/api", async (original) => ({
   ...(await original<typeof import("../identity/api")>()),
+  get: vi.fn(),
   post: vi.fn(),
 }));
-afterEach(() => vi.clearAllMocks());
+const show = Object.getOwnPropertyDescriptor(
+  HTMLDialogElement.prototype,
+  "showModal",
+);
+const hide = Object.getOwnPropertyDescriptor(
+  HTMLDialogElement.prototype,
+  "close",
+);
+beforeAll(() => {
+  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+    configurable: true,
+    value(this: HTMLDialogElement) {
+      this.open = true;
+    },
+  });
+  Object.defineProperty(HTMLDialogElement.prototype, "close", {
+    configurable: true,
+    value(this: HTMLDialogElement) {
+      this.open = false;
+    },
+  });
+});
+afterAll(() => {
+  if (show)
+    Object.defineProperty(HTMLDialogElement.prototype, "showModal", show);
+  if (hide) Object.defineProperty(HTMLDialogElement.prototype, "close", hide);
+});
+afterEach(() => {
+  vi.clearAllMocks();
+  delete document.body.dataset.portal;
+});
 const origins = {
   customer: "https://playora.example",
   admin: "https://admin.playora.example",
@@ -34,7 +80,12 @@ function open(portal: "admin" | "booster") {
   render(
     <MemoryRouter initialEntries={["/customers"]}>
       <PortalRoutingProvider routing={{ portal: "admin", origins }}>
-        <StaffInvitation refresh={refresh} />
+        {/* Opened from the other workspace's page, so the choice is made here. */}
+        <AddStaffDialog
+          workspace={portal === "admin" ? "booster" : "admin"}
+          onClose={vi.fn()}
+          refresh={refresh}
+        />
       </PortalRoutingProvider>
     </MemoryRouter>,
   );
@@ -44,10 +95,26 @@ function open(portal: "admin" | "booster") {
   fireEvent.change(screen.getByLabelText("Display name (optional)"), {
     target: { value: "New staff" },
   });
-  fireEvent.change(screen.getByLabelText("Workspace"), {
-    target: { value: portal },
+  const workspace = screen.getByRole("group", { name: "Workspace" });
+  const choice = within(workspace).getByRole("button", {
+    name: portal === "admin" ? "Admin workspace" : "Booster workspace",
   });
-  fireEvent.click(screen.getByRole("checkbox"));
+  expect(choice).toHaveAttribute("aria-pressed", "false");
+  fireEvent.click(choice);
+  expect(choice).toHaveAttribute("aria-pressed", "true");
+  // The role note follows the chosen workspace (engineer review, round 1).
+  expect(
+    screen.getByText(
+      portal === "admin"
+        ? "Administrators receive admin workspace access. This does not grant the owner role."
+        : "Boosters receive booster workspace access. This does not grant admin access.",
+    ),
+  ).toBeVisible();
+  fireEvent.click(
+    screen.getByRole("checkbox", {
+      name: "Create this independent staff account",
+    }),
+  );
   const form = screen
     .getByRole("button", { name: "Create staff access" })
     .closest("form");
@@ -75,16 +142,36 @@ it.each(["admin", "booster"] as const)(
     );
     expect(refresh).toHaveBeenCalledOnce();
     expect(
+      screen.getByText(
+        portal === "admin"
+          ? "Admin account ready for first sign-in"
+          : "Booster account ready for first sign-in",
+      ),
+    ).toBeVisible();
+    expect(
       screen.getByRole("link", {
-        name: `Open the ${portal} sign-in page in a new tab`,
+        name: /^Open the sign-in page\s*\(opens in a new tab\)$/,
       }),
     ).toHaveAttribute(
       "href",
       portal === "admin" ? "/login" : `${origins.booster}/login`,
     );
-    expect(screen.getByText(/a dialog asks for/)).toBeVisible();
   },
 );
+it("tells the owner before creating that a verification may be asked for", () => {
+  render(
+    <MemoryRouter>
+      <AddStaffDialog workspace="admin" onClose={vi.fn()} refresh={vi.fn()} />
+    </MemoryRouter>,
+  );
+  expect(screen.getByText(/a dialog asks for/)).toBeVisible();
+  expect(
+    within(screen.getByRole("group", { name: "Workspace" })).getByRole(
+      "button",
+      { name: "Admin workspace" },
+    ),
+  ).toHaveAttribute("aria-pressed", "true");
+});
 it("rejects a response for another realm without showing successful access", async () => {
   vi.mocked(post).mockResolvedValue(account("customer"));
   const refresh = open("booster");
@@ -112,37 +199,96 @@ it("keeps a failed sensitive action inside admin verification", async () => {
   ).toBeVisible();
   await waitFor(() => {
     expect(
-      screen.getByRole("button", { name: "Create staff access" }),
+      screen.getByRole("button", {
+        name: "Create staff access",
+      }),
     ).toBeEnabled();
   });
 });
-it.each(["customer", "booster"] as const)(
+
+function directory(
+  audience: "customer" | "booster" | "admin",
+  entry: string,
+  person: ReturnType<typeof account>,
+  owner = true,
+) {
+  document.body.dataset.portal = "admin";
+  vi.mocked(get).mockResolvedValue({ users: [person], next: "" });
+  const session = sessionSchema.parse({
+    user: {
+      id: "staff",
+      portal: "admin",
+      email: "staff@example.test",
+      display_name: "Staff",
+      staff_alias: "Guide",
+      role: owner ? "owner" : "administrator",
+      suspended: false,
+      mfa_enabled: true,
+      notify_updates: true,
+    },
+    portal: "admin",
+    csrf_token: "a".repeat(64),
+    google_enabled: false,
+    google_linked: false,
+    mfa_required: false,
+    capabilities: owner ? ["admin", "owner"] : ["admin"],
+    terms_version: "test",
+    terms_url: "/terms",
+  });
+  render(
+    <MemoryRouter initialEntries={[entry]}>
+      <AuthorizedIdentity.Provider
+        value={{ session, refresh: vi.fn(async () => {}) }}
+      >
+        <PageTitleProvider>
+          <PageHeader title="Team" afterSlot />
+          <Directory audience={audience} />
+        </PageTitleProvider>
+      </AuthorizedIdentity.Provider>
+    </MemoryRouter>,
+  );
+}
+// Card #573: the role change is a Staff-directory dialog for owners; the
+// customer and booster directories never offer it, even from a crafted link.
+it.each([
+  ["customer", "/admin/customers?change-role=separate-customer-id"],
+  ["booster", "/admin/team/boosters?change-role=separate-booster-id"],
+] as const)(
   "does not offer cross-realm role conversion for a %s identity",
-  (portal) => {
-    render(
-      <MemoryRouter>
-        <UserAccess
-          user={account(portal)}
-          owner
-          refresh={() => Promise.resolve()}
-        />
-      </MemoryRouter>,
-    );
-    expect(screen.getByText(/New staff/)).toBeVisible();
+  async (portal, entry) => {
+    directory(portal, entry, account(portal));
+    const table = await screen.findByRole("table");
+    expect(within(table).getByText("New staff")).toBeVisible();
     expect(
-      screen.queryByRole("heading", { name: "Change role" }),
+      within(table).queryByRole("link", { name: /Change role/ }),
     ).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("combobox", { name: "Role" }),
     ).not.toBeInTheDocument();
   },
 );
+it("does not offer a role change to an administrator viewer", async () => {
+  directory(
+    "admin",
+    "/admin/team/staff?change-role=separate-admin-id",
+    account("admin"),
+    false,
+  );
+  const table = await screen.findByRole("table");
+  expect(within(table).getByText("New staff")).toBeVisible();
+  expect(
+    within(table).queryByRole("link", { name: /Change role/ }),
+  ).not.toBeInTheDocument();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
 it("limits owner role changes to admin identities", () => {
   render(
     <MemoryRouter>
-      <UserAccess
+      <ChangeRoleDialog
         user={account("admin")}
-        owner
+        missing="Missing"
+        onClose={vi.fn()}
         refresh={() => Promise.resolve()}
       />
     </MemoryRouter>,

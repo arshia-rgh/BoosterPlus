@@ -72,7 +72,7 @@ func TestBrowserEnvironment(t *testing.T) {
 	}
 	fixtures := map[string]string{}
 	for _, project := range []string{"desktop", "mobile"} {
-		for _, role := range []string{"operationsadmin", "reportsadmin", "newseditor", "shopmarketing", "shopbuyer", "shopworker", "shopadmin", "contentowner", "resaleseller", "resalebuyer", "payadmin", "paybuyer", "customer", "booster", "administrator", "owner", "target", "catalog", "mediaeditor", "orders", "orderadmin", "orderother", "supportadmin", "supportbuyer", "supportother", "workadmin", "workbuyer", "workbooster", "workother", "worksecond", "seller", "selleradmin", "sellerother", "languagebuyer"} {
+		for _, role := range []string{"operationsadmin", "reportsadmin", "newseditor", "shopmarketing", "shopbuyer", "shopworker", "shopadmin", "contentowner", "resaleseller", "resalebuyer", "payadmin", "paybuyer", "customer", "booster", "administrator", "owner", "target", "catalog", "mediaeditor", "orders", "orderadmin", "orderother", "supportadmin", "supportbuyer", "supportother", "workadmin", "workbuyer", "workbooster", "workother", "worksecond", "seller", "selleradmin", "sellerother", "languagebuyer", "staffowner", "staffcustomer"} {
 			email := strings.ToLower(role + "-" + project + "-" + rand.Text() + "@example.test")
 			accountRole := func() string {
 				if role == "workbooster" || role == "worksecond" {
@@ -81,10 +81,10 @@ func TestBrowserEnvironment(t *testing.T) {
 				if role == "operationsadmin" || role == "reportsadmin" || role == "newseditor" || role == "mediaeditor" || role == "shopmarketing" || role == "shopadmin" || role == "selleradmin" || role == "workadmin" || role == "catalog" || role == "orderadmin" || role == "supportadmin" {
 					return "administrator"
 				}
-				if role == "shopworker" || role == "payadmin" || role == "contentowner" {
+				if role == "shopworker" || role == "payadmin" || role == "contentowner" || role == "staffowner" {
 					return "owner"
 				}
-				if role == "shopbuyer" || role == "resaleseller" || role == "resalebuyer" || role == "paybuyer" || role == "seller" || role == "sellerother" || role == "workbuyer" || role == "workother" || role == "target" || role == "orders" || role == "orderother" || role == "supportbuyer" || role == "supportother" || role == "languagebuyer" {
+				if role == "shopbuyer" || role == "resaleseller" || role == "resalebuyer" || role == "paybuyer" || role == "seller" || role == "sellerother" || role == "workbuyer" || role == "workother" || role == "target" || role == "orders" || role == "orderother" || role == "supportbuyer" || role == "supportother" || role == "languagebuyer" || role == "staffcustomer" {
 					return "customer"
 				}
 				return role
@@ -130,6 +130,7 @@ func TestBrowserEnvironment(t *testing.T) {
 	if alertErr != nil {
 		t.Fatal(alertErr)
 	}
+	seedBrowserStaffPages(t, f, service, fixtures)
 	art := artwork.New(f.client, service, objects, media.Clamd{Network: "tcp", Address: "127.0.0.1:13310"})
 	finance := payments.New(f.client, service, &browserPaymentProvider{newPaymentProvider(t)}, "fixture:browser-fixture", true, nil).ConfigureOutgoing(&browserOutgoingProvider{outgoingFixture: &outgoingFixture{}}, true)
 	shopStore := shop.New(f.client, service, nil)
@@ -170,6 +171,36 @@ func TestBrowserEnvironment(t *testing.T) {
 			} else if !errors.Is(statErr, os.ErrNotExist) {
 				t.Fatal(statErr)
 			}
+		}
+	}
+}
+
+// seedBrowserStaffPages prepares the staff pages journeys (card #573): each
+// project's staff-pages customer gets one active availability subscription,
+// on an unpublished fixture game, for the Alerts suppress journey, and the
+// customer directory gets more than one page (50) of customers for its pager.
+func seedBrowserStaffPages(t *testing.T, f *authFixture, service *identity.Service, fixtures map[string]string) {
+	t.Helper()
+	ctx := t.Context()
+	for range 51 {
+		if _, err := f.client.User.Create().SetPortal(string(identity.PortalCustomer)).SetEmail("directory-" + strings.ToLower(rand.Text()) + "@example.test").SetEmailVerifiedAt(time.Now()).SetTermsVersion("test-v1").SetTermsAcceptedAt(time.Now()).SetRole("customer").Save(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, project := range []string{"desktop", "mobile"} {
+		c := catalogConfig()
+		c.Name = "Staff alerts fixture game"
+		g, err := f.client.Game.Create().SetSlug("staff-alerts-" + project + "-" + strings.ToLower(rand.Text())).SetName(c.Name).SetConfiguration(fixtureDocument(t, c)).Save(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		target, err := f.client.AvailabilityTarget.Create().SetGameID(g.ID).SetSlug(g.Slug).SetPackageKey("staff-alerts").SetVariantKey("fixture").SetAvailable(false).SetCycle(0).Save(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		email := fixtures[project+"_staffcustomer"]
+		if _, err = f.client.AvailabilitySubscription.Create().SetUserID(fixtures[project+"_staffcustomer_id"]).SetTargetID(target.ID).SetVersion(1).SetState("active").SetEmailFingerprint(service.RequestDigest("availability-email", []byte(email))).SetLastCycle(0).SetConsentVersion(availability.ConsentVersion).SetSuppressionReason("").Save(ctx); err != nil {
+			t.Fatal(err)
 		}
 	}
 }
