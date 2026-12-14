@@ -1,95 +1,4 @@
 {
-  "page": {
-    "seeAllGames": "Lihat semua game",
-    "howBuyingWorks": "Cara membeli",
-    "choose": "Pilih",
-    "pickAPackageAnItemAnAccount": "Pilih paket, item, akun, atau kenaikan rank kustom.",
-    "details": "Detail",
-    "addYourGameIdAndChoices": "Tambahkan ID game Anda dan pilihan yang membentuk pesanan.",
-    "review": "Tinjau",
-    "seeTheExactPriceAndTermsBefore": "Lihat harga pasti dan ketentuannya sebelum ada biaya yang ditagih.",
-    "pay": "Bayar",
-    "payFromYourPLAYORAWalletAndFollow": "Bayar dari dompet PLAYORA dan pantau pesanan secara langsung.",
-    "payFromYourPLAYORAWalletTopUp": "Bayar dari dompet PLAYORA. Top up dengan kripto di halaman aman NOWPayments. Penarikan dibayarkan dalam USDT di BNB Smart Chain.",
-    "paymentTerms": "Ketentuan pembayaran",
-    "howPLAYORAWorks": "Cara kerja PLAYORA",
-    "submitItWithScreenshotsAndASkins": "Kirim akun beserta tangkapan layar dan video skin.",
-    "getAnOfferWithThePriceTiming": "Dapatkan penawaran berisi harga, waktu, dan biaya.",
-    "getPaidWhenItSells": "Terima pembayaran sesuai ketentuan dalam penawaran Anda.",
-    "startSelling": "Mulai menjual",
-    "questions": "Pertanyaan",
-    "headlineGame": "Boost, item dalam game, dan akun untuk <game>{{game}}</game>.",
-    "headlineGames": "Boost, item dalam game, dan akun.",
-    "gameServices": "Layanan {{game}}",
-    "noGames": "Belum ada game yang tersedia.",
-    "gamesFailed": "Game tidak dapat dimuat.",
-    "sellGameAccount": "Jual akun {{game}} Anda",
-    "moreAnswers": "Jawaban lainnya di Cara kerja",
-    "serviceLabels": {
-      "boost": "Boosting",
-      "shop": "Toko",
-      "accounts": "Akun",
-      "news": "Berita"
-    },
-    "defaultNotice": "Periksa cakupan dan ketentuan setiap item sebelum checkout.",
-    "defaultFaq": {
-      "customBoost": {
-        "question": "Bagaimana cara kerja boosting kustom?",
-        "answer": "Pilih game, lalu isi rank saat ini, rank tujuan, dan opsi yang diinginkan. Formulir akan menampilkan perkiraan harga. Tim kami meninjau permintaan Anda dan mengirimkan penawaran akhir untuk Anda setujui sebelum membayar."
-      },
-      "playTogether": {
-        "question": "Bisakah saya bermain bersama booster?",
-        "answer": "Keduanya bisa: Anda dapat bermain bersama booster, atau booster dapat bermain di akun Anda. Setiap layanan atau paket menunjukkan mode yang tersedia dan apa yang dibutuhkan."
-      },
-      "fixedPackages": {
-        "question": "Apa bedanya paket tetap?",
-        "answer": "Cakupan dan harga paket tetap sudah ditentukan. Anda membayar sebelum pengerjaan dimulai tanpa perlu menunggu penawaran harga."
-      },
-      "followOrder": {
-        "question": "Bagaimana cara memantau pesanan saya?",
-        "answer": "Semuanya ada di akun Anda: riwayat pesanan, pesan pribadi, cakupan yang disepakati, pembaruan status, jadwal, dan bukti foto."
-      },
-      "sellAccount": {
-        "question": "Bisakah saya menjual akun game?",
-        "answer": "Ya. Kirimkan ke tim kami secara pribadi untuk ditinjau. Tidak ada yang terjual sebelum Anda menyetujui penawaran yang mencantumkan harga, waktu, biaya, dan ketentuan kepemilikan."
-      }
-    },
-    "supportAnswers247": "Dukungan menjawab 24/7",
-    "allGames": "Semua game",
-    "heroSentence": {
-      "mobileLegends": "Boost rank, diamond, dan akun untuk <game>{{game}}</game>.",
-      "dota2": "Boost medali untuk <game>{{game}}</game>.",
-      "leagueOfLegends": "Boost rank dan akun untuk <game>{{game}}</game>.",
-      "valorant": "Boost rank dan akun untuk <game>{{game}}</game>.",
-      "wildRift": "Boost rank dan akun untuk <game>{{game}}</game>.",
-      "worldOfWarcraft": "Boost raid, dungeon, dan leveling untuk <game>{{game}}</game>."
-    },
-    "headlineOnPlayora": "<game>{{game}}</game> di PLAYORA.",
-    "gameCopy": {
-      "worldOfWarcraft": {
-        "customBoostAnswer": "Pilih aktivitas yang ingin kami jalankan, misalnya dungeon atau raid, lalu jawab opsinya. Tim kami meninjau permintaan Anda dan mengirimkan penawaran akhir untuk Anda setujui sebelum membayar.",
-        "sellStep1": "Kirim akun beserta tangkapan layar karakter dan perlengkapannya."
-      }
-    }
-  },
-  "featured": {
-    "featuredOffers": "Penawaran unggulan",
-    "originalPrice": "Harga awal",
-    "notReservedPriceAndAvailabilityAreConfirmed": "Penawaran ini belum dicadangkan. Harga dan ketersediaannya akan dikonfirmasi saat Anda melanjutkan.",
-    "allGameOffers": "Semua penawaran {{game}}",
-    "remaining_other": "{{count}} tersisa"
-  },
-  "reviews": {
-    "whatBuyersSay": "Kata pembeli",
-    "allReviews": "Semua ulasan",
-    "verifiedBuyer": "Pembeli terverifikasi ·"
-  },
-  "heroLadder": {
-    "exampleClimb": "Contoh kenaikan. Pilih rank Anda sendiri.",
-    "yourClimb": "Kenaikan Anda",
-    "buildThisClimb": "Susun kenaikan ini",
-    "browsePackages": "Lihat paket"
-  },
   "story": {
     "skip": "Lewati cerita",
     "chapters": "Bab cerita",
@@ -99,67 +8,162 @@
     "belowCurrent": " (di bawah saat ini)",
     "detailsBody": "Tambahkan ID game Anda dan pilihan yang membentuk pesanan."
   },
-  "switcher": {
-    "label": "Game di PLAYORA",
-    "announce": "{{game}}: {{state}}"
+  "heroLadder": {
+    "buildThisClimb": "Susun kenaikan ini"
   },
-  "state": {
-    "gamePaused": "<game>{{game}}</game> sedang dijeda di PLAYORA.",
-    "gameNotOpen": "<game>{{game}}</game> belum dibuka di PLAYORA.",
-    "boostPaused": "Boosting untuk <game>{{game}}</game> sedang dijeda.",
-    "boostNotOpen": "Boosting untuk <game>{{game}}</game> belum dibuka."
-  },
-  "tool": {
-    "legend": "Boosting untuk {{game}}",
-    "buildThisBoost": "Susun boost ini",
-    "openShop": "Buka toko",
-    "browseAccounts": "Lihat akun",
-    "readNews": "Baca berita",
-    "worldOfWarcraft": {
-      "question": "Apa yang ingin Anda jalankan?",
-      "recap": "Boost Anda",
-      "recapPart": "<label>{{label}}</label>: <value>{{value}}</value>"
-    },
-    "currentRR": "RR saat ini",
-    "rrNotSet": "Belum diatur",
-    "boostType": "Jenis boost"
-  },
-  "dotaTool": {
-    "currentStars": "Bintang saat ini ({{min}}–{{max}})",
-    "goalStars": "Bintang tujuan ({{min}}–{{max}})",
-    "currentUnits": "{{unit}} saat ini ({{min}}–{{max}})",
-    "goalUnits": "{{unit}} target ({{min}}–{{max}})",
-    "addGoalStars": "Tambahkan bintang target Anda",
-    "stars": "Bintang",
-    "position": "Posisi"
-  },
-  "prices": {
-    "title": "Harga {{game}}"
+  "page": {
+    "howBuyingWorks": "Cara membeli",
+    "choose": "Pilih",
+    "pickAPackageAnItemAnAccount": "Pilih paket, item, akun, atau kenaikan rank kustom.",
+    "details": "Detail",
+    "review": "Tinjau",
+    "seeTheExactPriceAndTermsBefore": "Lihat harga pasti dan ketentuannya sebelum ada biaya yang ditagih.",
+    "pay": "Bayar",
+    "payFromYourPLAYORAWalletAndFollow": "Bayar dari dompet PLAYORA dan pantau pesanan secara langsung.",
+    "payFromYourPLAYORAWalletTopUp": "Bayar dari dompet PLAYORA. Top up dengan kripto di halaman aman NOWPayments. Penarikan dibayarkan dalam USDT di BNB Smart Chain.",
+    "paymentTerms": "Ketentuan pembayaran",
+    "howPLAYORAWorks": "Cara kerja PLAYORA",
+    "addYourGameIdAndChoices": "Tambahkan ID game Anda dan pilihan yang membentuk pesanan."
   },
   "promises": {
-    "label": "Janji kami",
     "refundTitle": "Pengembalian dana penuh",
     "refund": "Jika kami gagal memenuhi hasil atau ketentuan yang disepakati dalam pesanan Anda, Anda mendapatkan kembali 100% pembayaran pembeliannya. Pekerjaan sebagian tidak menguranginya.",
     "damageTitle": "Kerusakan akun",
     "damage": "Jika tim kami merusak akun Anda saat memberikan layanan, kami membayar kompensasi uang yang adil atas kerugian yang terverifikasi, terpisah dari pengembalian dana apa pun.",
     "disputesTitle": "Sengketa dan banding",
-    "disputes": "Anda biasanya dapat melaporkan masalah selama {{days}} hari setelah pesanan boost atau toko selesai, dan meminta peninjauan kedua atas keputusan apa pun."
+    "disputes": "Anda biasanya dapat melaporkan masalah selama {{days}} hari setelah pesanan boost atau toko selesai, dan meminta peninjauan kedua atas keputusan apa pun.",
+    "label": "Janji kami",
+    "read": "Baca kebijakannya"
   },
-  "closing": {
-    "title": "Mulai dengan {{game}}",
-    "allGames": "Game lain di PLAYORA",
-    "browseBoosts": "Lihat boost"
+  "hero": {
+    "openShop": "Buka toko",
+    "browseAccounts": "Lihat akun",
+    "title": "Boost, item dalam game, dan akun untuk <game>{{game}}</game>.",
+    "titleNoGame": "Boost, item dalam game, dan akun.",
+    "noGames": "Belum ada game yang tersedia.",
+    "gamesFailed": "Game tidak dapat dimuat.",
+    "openNow": "Dibuka",
+    "buildClimb": "Rancang kenaikan",
+    "games": "Game",
+    "lead": "Pilih rank, paket, atau akun siap pakai. Bayar dari dompet PLAYORA dan ikuti setiap langkah di chat pesanan Anda.",
+    "paused": "{{game}} sedang dijeda.",
+    "notOpen": "{{game}} belum dibuka.",
+    "otherOpen": "{{game}} sudah dibuka.",
+    "artwork": "Gambar {{game}}",
+    "play": "Putar <hidden>animasi latar</hidden>",
+    "pause": "Jeda <hidden>animasi latar</hidden>",
+    "announce": "{{game}}: {{state}}"
   },
-  "wildRift": {
-    "tier": "Tingkat",
-    "division": "Divisi",
-    "marks": "Tanda",
-    "markCount_other": "{{count, number}} tanda"
+  "climb": {
+    "title": "Lihat kenaikan sebelum Anda menyusunnya",
+    "yourClimb": "Kenaikan Anda",
+    "notReserved": "Penawaran ini belum dicadangkan. Harga dan ketersediaannya akan dikonfirmasi saat Anda melanjutkan.",
+    "build": "Susun kenaikan ini",
+    "notOpen": "{{game}} belum dibuka.",
+    "tapNow": "Ketuk rank Anda saat ini.",
+    "tapGoal": "Ketuk rank yang ingin Anda capai.",
+    "lead": "Rank saat ini dan rank target, untuk {{game}}.",
+    "which": "Rank mana yang Anda pilih?",
+    "now": "Sekarang",
+    "goal": "Tujuan",
+    "ranks": "Rank {{game}}",
+    "from": "Dari",
+    "to": "Ke",
+    "estimate": "Perkiraan",
+    "notOpenShort": "Belum dibuka",
+    "updating": "Memperbarui…",
+    "nextStep": "Harga ditampilkan di langkah berikutnya",
+    "unavailable": "Boosting untuk {{game}} sedang tidak tersedia.",
+    "unavailableShort": "Sedang tidak tersedia"
   },
-  "lolTool": {
-    "need": "Apa yang Anda butuhkan?",
-    "currentLp": "LP saat ini",
-    "recap": "Dari {{from}} ke {{to}}",
-    "lpRange": "({{min}}–{{max}})"
+  "offers": {
+    "boosting": "Boosting",
+    "shop": "Toko",
+    "accounts": "Akun",
+    "originalPrice": "Harga awal",
+    "remaining_other": "{{count}} tersisa",
+    "title": "Penawaran unggulan",
+    "all": "Semua penawaran {{game}}",
+    "kicker": "{{service}} · {{game}}",
+    "off": "Hemat {{percent}}"
+  },
+  "services": {
+    "boost": {
+      "title": "Boosting",
+      "cta": "Lihat boost",
+      "body": "Pilih rank saat ini dan rank target, lalu booster naik bersama Anda atau untuk Anda.",
+      "bodyOther": "Pilih hasil yang Anda inginkan, lalu booster bermain bersama Anda atau untuk Anda."
+    },
+    "shop": {
+      "title": "Toko",
+      "cta": "Buka toko",
+      "body": "Diamond, pass, dan bundel, dikirim ke ID game yang Anda berikan.",
+      "bodyOther": "Mata uang game, pass, dan bundel, dikirim ke ID game yang Anda berikan."
+    },
+    "accounts": {
+      "title": "Akun",
+      "cta": "Lihat akun",
+      "body": "Akun siap pakai dengan rank, hero, dan skin yang tercantum sebelum Anda membeli.",
+      "bodyOther": "Akun siap pakai dengan rank dan item yang tercantum sebelum Anda membeli."
+    },
+    "news": {
+      "title": "Berita",
+      "cta": "Baca berita",
+      "body": "Catatan patch, tier list, dan panduan untuk game yang kami layani."
+    },
+    "title": "Yang dilakukan PLAYORA untuk pemain {{game}}",
+    "leadFour": "Empat pilihan. Semuanya berakhir di checkout yang sama dan tenang.",
+    "lead": "Setiap pilihan berakhir di checkout yang sama dan tenang."
+  },
+  "wallet": {
+    "allGames": "Lihat semua game",
+    "title": "Semua game, satu dompet",
+    "open_other": "{{games}} sudah dibuka.",
+    "coming_other": "{{games}} belum dibuka, masing-masing dengan rank dan layanannya sendiri, semuanya dibayar dari saldo yang sama.",
+    "collage": "Gambar dari {{games}}"
+  },
+  "buying": {
+    "choose": "Pilih",
+    "details": "Detail",
+    "review": "Tinjau",
+    "pay": "Bayar",
+    "title": "Cara membeli",
+    "paymentTerms": "Ketentuan pembayaran",
+    "howItWorks": "Cara kerja PLAYORA",
+    "chooseBody": "Kenaikan rank, paket, atau akun.",
+    "detailsBody": "Server, preferensi, dan ID game Anda.",
+    "reviewBody": "Periksa pesanan dan setujui ketentuannya.",
+    "payBody": "Bayar dari dompet Anda. Top up jika perlu."
+  },
+  "sell": {
+    "title": "Jual akun {{game}} Anda",
+    "start": "Mulai menjual",
+    "step1": "Ceritakan tentang akun dan tambahkan tangkapan layar.",
+    "step2": "Tim kami meninjaunya dan mengirim penawaran.",
+    "step3": "Setujui, lalu kami memasang dan menjualnya untuk Anda.",
+    "closed": "{{game}} belum dibuka, jadi akunnya tidak kami terima.",
+    "paused": "{{game}} sedang dijeda, jadi akunnya tidak kami terima."
+  },
+  "faq": {
+    "title": "Pertanyaan",
+    "more": "Jawaban lainnya di Cara kerja",
+    "support": "Dukungan menjawab 24/7",
+    "pay": {
+      "question": "Bagaimana cara membayar?",
+      "answer": "Top up dompet PLAYORA dalam USD, lalu bayar pesanan apa pun dari saldo tersebut."
+    },
+    "signIn": {
+      "question": "Bagaimana data login game saya tetap aman?",
+      "answer": "Anda mengirimnya hanya melalui formulir terlindungi di chat pesanan, tidak pernah dalam pesan biasa."
+    },
+    "booster": {
+      "question": "Bisakah saya berbicara dengan booster saya?",
+      "answer": "Bisa. Setiap pesanan punya chat sendiri, tempat Anda bisa bertanya dan mengikuti setiap sesi."
+    },
+    "games": {
+      "question": "Game apa saja yang dibuka?",
+      "answerOpen_other": "{{games}} sudah dibuka. Game lain menampilkan Belum dibuka atau Dijeda.",
+      "answerNone": "Belum ada game yang dibuka. Setiap game menampilkan Belum dibuka atau Dijeda."
+    }
   }
 }

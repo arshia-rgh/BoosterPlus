@@ -1,96 +1,4 @@
 {
-  "page": {
-    "seeAllGames": "See all games",
-    "howBuyingWorks": "How buying works",
-    "choose": "Choose",
-    "pickAPackageAnItemAnAccount": "Pick a package, an item, an account or a custom climb.",
-    "details": "Details",
-    "addYourGameIdAndChoices": "Add your game ID and the choices that shape the order.",
-    "review": "Review",
-    "seeTheExactPriceAndTermsBefore": "See the exact price and terms before anything is charged.",
-    "pay": "Pay",
-    "payFromYourPLAYORAWalletAndFollow": "Pay from your PLAYORA wallet and follow the order live.",
-    "payFromYourPLAYORAWalletTopUp": "Pay from your PLAYORA wallet. Top up with crypto on NOWPayments’ secure page. Withdrawals are paid in USDT on BNB Smart Chain.",
-    "paymentTerms": "Payment terms",
-    "howPLAYORAWorks": "How PLAYORA works",
-    "submitItWithScreenshotsAndASkins": "Submit it with screenshots and a skins video.",
-    "getAnOfferWithThePriceTiming": "Get an offer with the price, timing and fees.",
-    "getPaidWhenItSells": "Get paid on the terms in your offer.",
-    "startSelling": "Start selling",
-    "questions": "Questions",
-    "headlineGame": "Boosts, in-game items and accounts for <game>{{game}}</game>.",
-    "headlineGames": "Boosts, in-game items and accounts.",
-    "gameServices": "{{game}} services",
-    "noGames": "No games are open yet.",
-    "gamesFailed": "Games could not load.",
-    "sellGameAccount": "Sell your {{game}} account",
-    "moreAnswers": "More answers in How it works",
-    "serviceLabels": {
-      "boost": "Boosting",
-      "shop": "Shop",
-      "accounts": "Accounts",
-      "news": "News"
-    },
-    "defaultNotice": "Check the scope and terms of each item before checkout.",
-    "defaultFaq": {
-      "customBoost": {
-        "question": "How does custom boosting work?",
-        "answer": "Pick your game, then enter your current rank, your target and any options. The form shows an estimate. Our team reviews the request and sends a final quote, which you accept before you pay."
-      },
-      "playTogether": {
-        "question": "Can I play alongside my booster?",
-        "answer": "Both are possible: you can play together with your booster, or the booster can play on your account. Each service or package shows which modes it offers and what it needs."
-      },
-      "fixedPackages": {
-        "question": "How are fixed packages different?",
-        "answer": "A fixed package has a set scope and price, so there is no quote step. You pay before work starts."
-      },
-      "followOrder": {
-        "question": "How will I follow my order?",
-        "answer": "Everything is in your account: order history, private messages, the agreed scope, status updates, scheduling and photo proof."
-      },
-      "sellAccount": {
-        "question": "Can I sell a game account?",
-        "answer": "Yes. Send it to our team privately for review. Nothing is sold until you accept an offer that states the price, timing, fees and ownership terms."
-      }
-    },
-    "supportAnswers247": "Support answers 24/7",
-    "allGames": "All games",
-    "heroSentence": {
-      "mobileLegends": "Rank boosts, diamonds and accounts for <game>{{game}}</game>.",
-      "dota2": "Medal boosts for <game>{{game}}</game>.",
-      "leagueOfLegends": "Rank boosts and accounts for <game>{{game}}</game>.",
-      "valorant": "Rank boosts and accounts for <game>{{game}}</game>.",
-      "wildRift": "Rank boosts and accounts for <game>{{game}}</game>.",
-      "worldOfWarcraft": "Raid, dungeon and leveling boosts for <game>{{game}}</game>."
-    },
-    "headlineOnPlayora": "<game>{{game}}</game> on PLAYORA.",
-    "gameCopy": {
-      "worldOfWarcraft": {
-        "customBoostAnswer": "Choose the activity you want us to run, such as a dungeon or a raid, and answer its options. Our team reviews the request and sends a final quote, which you accept before you pay.",
-        "sellStep1": "Submit it with screenshots of its characters and their gear."
-      }
-    }
-  },
-  "featured": {
-    "featuredOffers": "Featured offers",
-    "originalPrice": "Original price",
-    "notReservedPriceAndAvailabilityAreConfirmed": "Not reserved. Price and availability are confirmed when you continue.",
-    "allGameOffers": "All {{game}} offers",
-    "remaining_one": "{{count}} remaining",
-    "remaining_other": "{{count}} remaining"
-  },
-  "reviews": {
-    "whatBuyersSay": "What buyers say",
-    "allReviews": "All reviews",
-    "verifiedBuyer": "Verified buyer ·"
-  },
-  "heroLadder": {
-    "exampleClimb": "Example climb. Pick your own ranks.",
-    "yourClimb": "Your climb",
-    "buildThisClimb": "Build this climb",
-    "browsePackages": "Browse packages"
-  },
   "story": {
     "skip": "Skip the story",
     "chapters": "Story chapters",
@@ -100,68 +8,166 @@
     "belowCurrent": " (below current)",
     "detailsBody": "Add your game ID and the choices that shape the order."
   },
-  "switcher": {
-    "label": "Games on PLAYORA",
-    "announce": "{{game}}: {{state}}"
+  "heroLadder": {
+    "buildThisClimb": "Build this climb"
   },
-  "state": {
-    "gamePaused": "<game>{{game}}</game> is paused on PLAYORA.",
-    "gameNotOpen": "<game>{{game}}</game> isn’t open on PLAYORA yet.",
-    "boostPaused": "Boosting is paused for <game>{{game}}</game>.",
-    "boostNotOpen": "Boosting isn’t open for <game>{{game}}</game> yet."
-  },
-  "tool": {
-    "legend": "Boosting for {{game}}",
-    "buildThisBoost": "Build this boost",
-    "openShop": "Open the shop",
-    "browseAccounts": "Browse accounts",
-    "readNews": "Read the news",
-    "worldOfWarcraft": {
-      "question": "What do you want to run?",
-      "recap": "Your boost",
-      "recapPart": "<label>{{label}}</label>: <value>{{value}}</value>"
-    },
-    "currentRR": "Current RR",
-    "rrNotSet": "Not set",
-    "boostType": "Boost type"
-  },
-  "dotaTool": {
-    "currentStars": "Current stars ({{min}}–{{max}})",
-    "goalStars": "Goal stars ({{min}}–{{max}})",
-    "currentUnits": "Current {{unit}} ({{min}}–{{max}})",
-    "goalUnits": "Goal {{unit}} ({{min}}–{{max}})",
-    "addGoalStars": "Add your goal stars",
-    "stars": "Stars",
-    "position": "Position"
-  },
-  "prices": {
-    "title": "{{game}} prices"
+  "page": {
+    "howBuyingWorks": "How buying works",
+    "choose": "Choose",
+    "pickAPackageAnItemAnAccount": "Pick a package, an item, an account or a custom climb.",
+    "details": "Details",
+    "review": "Review",
+    "seeTheExactPriceAndTermsBefore": "See the exact price and terms before anything is charged.",
+    "pay": "Pay",
+    "payFromYourPLAYORAWalletAndFollow": "Pay from your PLAYORA wallet and follow the order live.",
+    "payFromYourPLAYORAWalletTopUp": "Pay from your PLAYORA wallet. Top up with crypto on NOWPayments’ secure page. Withdrawals are paid in USDT on BNB Smart Chain.",
+    "paymentTerms": "Payment terms",
+    "howPLAYORAWorks": "How PLAYORA works",
+    "addYourGameIdAndChoices": "Add your game ID and the choices that shape the order."
   },
   "promises": {
-    "label": "Our promises",
     "refundTitle": "Full refund",
     "refund": "If we fail an agreed deliverable or condition of your order, you get 100% of its purchase payment back. Partial work does not reduce it.",
     "damageTitle": "Account damage",
     "damage": "If our team damages your account while providing a service, we pay fair monetary compensation for the verified harm, separately from any refund.",
     "disputesTitle": "Disputes and appeals",
-    "disputes": "You can normally report a problem for {{days}} days after a boost or shop order completes, and ask for a second review of any decision."
+    "disputes": "You can normally report a problem for {{days}} days after a boost or shop order completes, and ask for a second review of any decision.",
+    "label": "Our promises",
+    "read": "Read the policy"
   },
-  "closing": {
-    "title": "Start with {{game}}",
-    "allGames": "More games on PLAYORA",
-    "browseBoosts": "Browse boosts"
+  "hero": {
+    "openShop": "Open the shop",
+    "browseAccounts": "Browse accounts",
+    "title": "Boosts, in‑game items and accounts for <game>{{game}}</game>.",
+    "titleNoGame": "Boosts, in‑game items and accounts.",
+    "noGames": "No games are open yet.",
+    "gamesFailed": "Games could not load.",
+    "openNow": "Open now",
+    "buildClimb": "Build a climb",
+    "games": "Games",
+    "lead": "Choose a rank, a pack or a ready account. Pay from your PLAYORA wallet and follow every step in your order chat.",
+    "paused": "{{game}} is paused for now.",
+    "notOpen": "{{game}} is not open yet.",
+    "otherOpen": "{{game}} is open now.",
+    "artwork": "{{game}} artwork",
+    "play": "Play <hidden>background motion</hidden>",
+    "pause": "Pause <hidden>background motion</hidden>",
+    "announce": "{{game}}: {{state}}"
   },
-  "wildRift": {
-    "tier": "Tier",
-    "division": "Division",
-    "marks": "Marks",
-    "markCount_one": "{{count, number}} mark",
-    "markCount_other": "{{count, number}} marks"
+  "climb": {
+    "title": "See a climb before you build it",
+    "yourClimb": "Your climb",
+    "notReserved": "Not reserved. Price and availability are confirmed when you continue.",
+    "build": "Build this climb",
+    "notOpen": "{{game}} is not open yet.",
+    "tapNow": "Tap your current rank.",
+    "tapGoal": "Tap the rank you want to reach.",
+    "lead": "Current rank and target rank, for {{game}}.",
+    "which": "Which rank are you choosing?",
+    "now": "Now",
+    "goal": "Goal",
+    "ranks": "{{game}} ranks",
+    "from": "From",
+    "to": "To",
+    "estimate": "Estimate",
+    "notOpenShort": "Not open yet",
+    "updating": "Updating…",
+    "nextStep": "Priced in the next step",
+    "unavailable": "Boosting for {{game}} is not available right now.",
+    "unavailableShort": "Not available now"
   },
-  "lolTool": {
-    "need": "What do you need?",
-    "currentLp": "Current LP",
-    "recap": "From {{from}} to {{to}}",
-    "lpRange": "({{min}}–{{max}})"
+  "offers": {
+    "boosting": "Boosting",
+    "shop": "Shop",
+    "accounts": "Accounts",
+    "originalPrice": "Original price",
+    "remaining_one": "{{count}} remaining",
+    "remaining_other": "{{count}} remaining",
+    "title": "Featured offers",
+    "all": "All {{game}} offers",
+    "kicker": "{{service}} · {{game}}",
+    "off": "{{percent}} off"
+  },
+  "services": {
+    "boost": {
+      "title": "Boosting",
+      "cta": "Browse boosts",
+      "body": "Pick your current and target rank, then a booster climbs with you or for you.",
+      "bodyOther": "Choose the result you want, then a booster plays with you or for you."
+    },
+    "shop": {
+      "title": "Shop",
+      "cta": "Open the shop",
+      "body": "Diamonds, passes and bundles, delivered to the game ID you give.",
+      "bodyOther": "In-game currency, passes and bundles, delivered to the game ID you give."
+    },
+    "accounts": {
+      "title": "Accounts",
+      "cta": "Browse accounts",
+      "body": "Ready accounts with the rank, heroes and skins listed before you buy.",
+      "bodyOther": "Ready accounts with the rank and items listed before you buy."
+    },
+    "news": {
+      "title": "News",
+      "cta": "Read the news",
+      "body": "Patch notes, tier lists and guides for the games we serve."
+    },
+    "title": "What PLAYORA does for {{game}} players",
+    "leadFour": "Four ways in. Every one ends in the same calm checkout.",
+    "lead": "Every way in ends in the same calm checkout."
+  },
+  "wallet": {
+    "allGames": "See all games",
+    "title": "Every game, one wallet",
+    "open_one": "{{games}} is open now.",
+    "open_other": "{{games}} are open now.",
+    "coming_one": "{{games}} is not open yet. It has its own ranks and services, paid from the same balance.",
+    "coming_other": "{{games}} are not open yet. Each has its own ranks and services, all paid from the same balance.",
+    "collage": "Artwork from {{games}}"
+  },
+  "buying": {
+    "choose": "Choose",
+    "details": "Details",
+    "review": "Review",
+    "pay": "Pay",
+    "title": "How buying works",
+    "paymentTerms": "Payment terms",
+    "howItWorks": "How PLAYORA works",
+    "chooseBody": "A climb, a pack or an account.",
+    "detailsBody": "Your server, preferences and game ID.",
+    "reviewBody": "Check the order and accept its terms.",
+    "payBody": "Pay from your wallet. Top up if you need to."
+  },
+  "sell": {
+    "title": "Sell your {{game}} account",
+    "start": "Start selling",
+    "step1": "Tell us about the account and add screenshots.",
+    "step2": "Our team reviews it and sends a proposal.",
+    "step3": "Accept, and we list and sell it for you.",
+    "closed": "{{game}} is not open yet, so it takes no accounts.",
+    "paused": "{{game}} is paused for now, so it takes no accounts."
+  },
+  "faq": {
+    "title": "Questions",
+    "more": "More answers in How it works",
+    "support": "Support answers 24/7",
+    "pay": {
+      "question": "How do I pay?",
+      "answer": "Top up your PLAYORA wallet in USD, then pay for any order from that balance."
+    },
+    "signIn": {
+      "question": "How does my game sign-in stay safe?",
+      "answer": "You send it only through the protected form inside your order chat, never in a normal message."
+    },
+    "booster": {
+      "question": "Can I talk to my booster?",
+      "answer": "Yes. Every order has its own chat, where you can ask questions and follow each session."
+    },
+    "games": {
+      "question": "Which games are open?",
+      "answerOpen_one": "{{games}} is open now. Every other game shows Not open yet or Paused.",
+      "answerOpen_other": "{{games}} are open now. Every other game shows Not open yet or Paused.",
+      "answerNone": "No game is open yet. Each game shows Not open yet or Paused."
+    }
   }
 }

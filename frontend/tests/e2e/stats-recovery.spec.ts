@@ -2,7 +2,10 @@ import { expect, test } from "@playwright/test";
 import { releaseSchema } from "../../app/catalog/model";
 import { fixture } from "./identity-fixtures";
 
-for (const scope of ["homepage", "game"]) {
+// Card #559: the rebuilt homepage shows no figures (its service cards count
+// no options and it never reads /site/figures), so only the game page's
+// Boosting row is left to recover and renew.
+for (const scope of ["game"]) {
   test(`${scope} stats recover from a failed first read and renew while the page stays open`, async ({
     page,
     request,

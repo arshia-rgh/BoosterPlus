@@ -55,7 +55,6 @@ test("RTL mirrors layout while keeping code, art and physical geometry intact", 
       <span id="mixed" class="bidi-auto">Order 123 — رسالة</span>
       <svg id="back" class="icon" data-directional="true"></svg>
       <div id="fill" class="rank-ladder-fill"></div>
-      <svg id="stroke" class="home-pair-stroke"></svg>
       <svg id="external" class="icon"></svg>
       <img id="art" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
       <div id="play" class="media-slot-play"></div>
@@ -77,7 +76,6 @@ test("RTL mirrors layout while keeping code, art and physical geometry intact", 
       mixed: style("mixed").unicodeBidi,
       back: style("back").scale,
       fill: style("fill").scale,
-      stroke: style("stroke").scale,
       external: style("external").scale,
       art: style("art").transform,
       play: style("play").transform,
@@ -99,7 +97,6 @@ test("RTL mirrors layout while keeping code, art and physical geometry intact", 
   assert.equal(result.back, "-1 1");
   // Physical rank geometry follows the mirrored ladder stops.
   assert.equal(result.fill, "-1 1");
-  assert.equal(result.stroke, "-1 1");
   assert.equal(result.external, "none");
   assert.equal(result.art, "none");
   assert.match(result.play, /^matrix\(1, 0, 0, 1, -24, -24\)$/);
