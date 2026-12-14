@@ -19,16 +19,12 @@ const masters = read<ArtMasters>("app/catalog/game-art-masters.json");
 type KitRecord = GameArt & {
   master: ArtMaster;
   bannerMaster?: ArtMaster;
-  portal?: { ratio: [number, number]; master?: ArtMaster };
 };
 const records: Record<string, KitRecord> = Object.fromEntries(
   Object.entries(read<GameArt>("app/catalog/game-art.json")).map(
     ([slug, art]) => {
       const own = masters[slug];
       if (!own) throw new Error(`${slug} has no masters record`);
-      // A portal master with no portal ratio would never be checked.
-      if (own.portal && !art.portal)
-        throw new Error(`${slug} has a portal master but no portal ratio`);
       if (own.banner && !art.banner)
         throw new Error(`${slug} has a banner master but no banner`);
       return [
@@ -37,12 +33,6 @@ const records: Record<string, KitRecord> = Object.fromEntries(
           ...art,
           master: own.master,
           ...(own.banner && { bannerMaster: own.banner }),
-          ...(art.portal && {
-            portal: {
-              ...art.portal,
-              ...(own.portal && { master: own.portal }),
-            },
-          }),
         },
       ];
     },
@@ -127,17 +117,6 @@ function exportsOf(art: KitRecord) {
         Math.round((width * 9) / 21),
         art.bannerMaster,
       );
-  if (art.portal) {
-    const [w, h] = art.portal.ratio;
-    for (const width of art.portal.widths ?? [480, 960])
-      both(
-        (type) =>
-          at(`public/artwork/portal/${art.name}-${String(width)}.${type}`),
-        width,
-        Math.round((width * h) / w),
-        art.portal.master,
-      );
-  }
   return files;
 }
 
@@ -154,11 +133,7 @@ test("every game art record is complete, sized, unscaled and graded", async ({
     expect(art.name).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
     expect(["o7", "asset-3"]).toContain(art.grade);
     // Each master is recorded and in the repository at the recorded size.
-    for (const master of [
-      art.master,
-      art.portal?.master ?? art.master,
-      art.bannerMaster ?? art.master,
-    ]) {
+    for (const master of [art.master, art.bannerMaster ?? art.master]) {
       expect(master.source.trim(), `${slug} source`).not.toBe("");
       expect(master.licence.trim(), `${slug} licence`).not.toBe("");
       for (const value of [master.focal.x, master.focal.y])

@@ -128,7 +128,6 @@
     "artNoFiles": "Cette version ne contient aucun fichier de visuel pour ce jeu. L’approbation sera possible une fois qu’ils seront livrés.",
     "artThumbnail": "vignette",
     "artBanner": "bannière de la page du jeu",
-    "artPortal": "image de la page d’accueil",
     "artNeedsSavedDraft": "Enregistrez ou annulez d’abord les modifications du brouillon pour changer l’approbation des visuels.",
     "approveArt": "Approuver les visuels",
     "withdrawArt": "Retirer l’approbation des visuels",

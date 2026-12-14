@@ -909,7 +909,7 @@ Version 2 §11.2 stands on the pages that ship it until they are rebuilt: the he
 
 ### 11.3 Budgets and performance rules
 
-These hold on every page, rebuilt or not; the home game tool and portal plate rows end with the home rebuild, when the files they limit are retired. The byte limits are enforced by the scripts; every limit is frozen; raising one needs an owner decision (OA-3).
+These hold on every page, rebuilt or not; the home game tool row ends with the home rebuild, when the files it limits are retired (the portal plate row went with its files, card #602). The byte limits are enforced by the scripts; every limit is frozen; raising one needs an owner decision (OA-3).
 
 | Item | Limit |
 |---|---|
@@ -917,7 +917,6 @@ These hold on every page, rebuilt or not; the home game tool and portal plate ro
 | Emblem faces | ≤ 60 KB each, ≤ 600 KB total; first view ≤ 130 KB (D10) |
 | Home route JS / home CSS / root CSS | 12 KiB gz / 8 KiB gz / 9 KiB gz (D7) |
 | Home game tools (card #456) | Each `tool-<slug>-*.js` 4 KiB gz, each `tool-*.css` 2 KiB gz, with per-file overrides in `check-home-budget.mjs`; the shared sheet takes nothing |
-| Portal plate (`mlbb-climb`) | 960² ≤ 180 KB, 480² ≤ 90 KB (the hero-artwork ceilings in `check-home-budget.mjs`) |
 | Phone LCP | Within build 26 + 10% on every measured route (measured, not script-enforced) |
 | Web vitals | LCP ≤ 2.5 s on a mid-range phone, CLS 0 target and < 0.1 limit, INP ≤ 200 ms (targets, measured, not script-enforced) |
 
