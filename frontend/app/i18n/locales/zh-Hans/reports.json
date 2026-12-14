@@ -1,5 +1,6 @@
 {
   "pages": {
+    "operationalReportTable": "运营报告表格",
     "previewAndDownloadUpTo100Records": "每页最多预览并下载100条记录。",
     "financialReportsShowWalletAmountsInUSD": "财务报告以 USD 显示钱包金额，按资产和网络列出历史加密货币数量，并区分已核实的凭证和待履行的付款义务。每份报告都注明日期和入账口径，不换算币种，也不推算收入总额。",
     "auditReportsAreRestrictedToTheOwner": "审计报告仅限所有者查看。",
@@ -7,7 +8,6 @@
     "report": "报告",
     "preparingReport": "正在准备报告…",
     "noRecordsMatchTheseFilters": "没有符合这些筛选条件的记录。",
-    "operationalReportTable": "运营报告表格",
     "reasonForExport": "导出原因",
     "downloadingRequiresRecentAuthenticatorOrEmailVerification": "下载需要近期完成验证器或邮箱验证。如果记录有变更，请刷新预览后再下载。",
     "downloadThisPageJson": "下载此页（.json）",
@@ -19,7 +19,9 @@
     "search": "搜索",
     "apply": "应用",
     "filtersHelp": "日期采用 UTC：包含起始日期，不包含截止日期。搜索可匹配名称、别名、操作或完全一致的记录 ID。",
-    "chooseAReportThenApply": "选择报告及其筛选条件，然后点击“应用”，即可预览最多 100 条记录。"
+    "chooseAReportThenApply": "选择报告及其筛选条件，然后点击“应用”，即可预览最多 100 条记录。",
+    "reportPages": "报表分页",
+    "preparing": "正在准备…"
   },
   "copy": {
     "accountCreatedUTC": "账户创建时间（UTC）",
@@ -73,12 +75,8 @@
     "chooseAnEndDateAfterTheStart": "请选择晚于起始日期的截止日期。",
     "howReportTotalsWork": "报告总额的计算方式",
     "orders": "订单",
-    "paymentReceipts": "付款凭证",
-    "refundObligations": "退款债务",
-    "sellerPayouts": "卖家打款",
     "catalog": "目录",
     "staff": "员工",
-    "auditEventsOwner": "审计事件（所有者）",
     "all": "全部",
     "yes": "是",
     "no": "否",

@@ -1,0 +1,18 @@
+/* Media and Alerts (canvas AdmMedia, AdmAlerts, card #573): the filter row
+   with the list's refresh at its end, and the dialogs' two-column facts. */
+@layer features {
+  .directory-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3);
+  }
+  .directory-toolbar > .staff-filters {
+    flex: 1 1 480px;
+    min-inline-size: 0;
+  }
+  .staff-facts.directory-dialog-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px var(--space-6);
+  }
+}

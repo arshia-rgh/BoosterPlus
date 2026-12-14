@@ -39,6 +39,10 @@
     flex-wrap: wrap;
     gap: 0.5rem;
   }
+  /* A reserved action area (afterSlot) that the page has not filled. */
+  .page-heading-actions:empty {
+    display: none;
+  }
   :is(.workspace-experience, .admin-app) .button {
     justify-content: center;
     gap: 0.5rem;
@@ -83,10 +87,6 @@
   }
   :is(.workspace-experience, .admin-app) :is([role="alert"], .field-error) {
     overflow-wrap: anywhere;
-  }
-  :is(.workspace-experience, .admin-app) .report-scroll {
-    max-width: 100%;
-    overscroll-behavior-inline: contain;
   }
   :is(.workspace-experience, .admin-app) :focus-visible {
     outline: 2px solid var(--focus);

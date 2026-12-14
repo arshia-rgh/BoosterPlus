@@ -1,0 +1,866 @@
+/* Staff overview, people and system pages (card #573): the canvas boards'
+   page column, card heads, queue tiles, facts, filters, the `table.t`
+   ledger table and its label/value rows below 1280, pager and empty block. */
+@layer features {
+  .staff-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    min-inline-size: 0;
+  }
+  /* Not the <dialog>: its centring is the browser's auto margin. */
+  .staff-page > :not(dialog) {
+    margin: 0;
+  }
+  .staff-page .btn {
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  /* The legacy .identity-page button { font: inherit } outranks the base
+     button type; staff pages rebuilt here restore it (controls.css). */
+  .staff-page-actions {
+    display: contents;
+  }
+  :is(.staff-page, .staff-page-actions) :is(.btn, .ui-button, .button) {
+    font-family: var(--font-sans);
+    font-size: var(--fs-control);
+    font-weight: 500;
+    line-height: 1.2;
+  }
+  :is(.staff-page, .staff-page-actions)
+    :is(.btn, .ui-button, .button)[data-size="sm"] {
+    font-size: var(--fs-small);
+  }
+  /* Primaries keep their 600 (controls.css), which this block outranks. */
+  :is(.staff-page, .staff-page-actions)
+    :is(.btn, .ui-button, .button)[data-variant="primary"],
+  :is(.staff-page, .staff-page-actions)
+    .button:not(.secondary, [data-variant]) {
+    font-weight: 600;
+  }
+  /* DESIGN §6.3 fields inside staff pages and their dialogs: 14/500
+     label, 48 px sunken control with a line-control ring. */
+  .staff-page :is(.catalog-label, .ui-field),
+  .staff-page .ui-field > label,
+  .staff-page .catalog-label > label {
+    font-size: var(--fs-small);
+    font-weight: 500;
+  }
+  .staff-page
+    :is(.catalog-label, .ui-field)
+    :is([type="text"], [type="email"], [type="date"], [type="search"], select) {
+    inline-size: 100%;
+    block-size: var(--control-h-field);
+    min-block-size: var(--control-h-field);
+    padding-block: var(--space-2);
+    padding-inline-start: 14px;
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-sm);
+    background-color: var(--surface-sunken);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--fs-body);
+    font-weight: 400;
+  }
+  /* Selects keep the shared chevron and its 36 px end padding. */
+  .staff-page
+    :is(.catalog-label, .ui-field)
+    :is([type="text"], [type="email"], [type="date"], [type="search"]) {
+    padding-inline-end: 14px;
+  }
+  .staff-lead {
+    max-inline-size: 62ch;
+    margin: 0;
+    font-size: var(--fs-body);
+    color: var(--text-muted);
+  }
+  .page-heading-after:has(> .staff-lead) {
+    margin-block-start: 10px;
+  }
+  .staff-h3 {
+    margin: 0;
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  /* Board `.lbl` sub-heading (14/500) and the dialog section heading. */
+  .staff-label {
+    margin: 0;
+    font-size: var(--fs-small);
+    font-weight: 500;
+  }
+  .staff-h4 {
+    margin: 0;
+    font-size: var(--fs-lead);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .staff-small {
+    font-size: var(--fs-small);
+  }
+  .staff-muted {
+    margin: 0;
+    color: var(--text-muted);
+  }
+  .staff-subtle {
+    color: var(--text-subtle);
+  }
+  .staff-num {
+    font-variant-numeric: tabular-nums;
+  }
+  .staff-mono {
+    direction: ltr;
+    unicode-bidi: isolate;
+    font-family: var(--font-mono);
+    font-size: var(--fs-small);
+    letter-spacing: 0;
+  }
+  .staff-money {
+    color: var(--money);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .staff-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+
+  /* Card head: the title column, then its tools at the end. */
+  .staff-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+  }
+  .staff-card-title {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+  .staff-card-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .staff-card-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--action);
+    font-size: var(--fs-small);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .staff-card-link:hover {
+    color: var(--action-hover);
+  }
+
+  /* Queue tiles: one column on phones, four from 768. */
+  .staff-tiles {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .staff-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    block-size: 100%;
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+    color: var(--text);
+    text-decoration: none;
+  }
+  /* No transition: the withdrawal tiles carry held money (§2.4). */
+  @media (hover: hover) {
+    .staff-tile:hover {
+      box-shadow: inset 0 0 0 1px var(--line-strong);
+      color: var(--text);
+    }
+  }
+  .staff-tile-label {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .staff-tile-count {
+    font-size: var(--fs-kpi);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+  .staff-tile-line {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .staff-foot {
+    margin: 0;
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .staff-foot a {
+    color: var(--action);
+    text-underline-offset: 3px;
+  }
+
+  /* Rows of a list inside a card (next sessions, active sessions). */
+  .staff-rows {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .staff-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px var(--space-4);
+    padding-block: 14px;
+    border-block-start: 1px solid var(--line);
+  }
+  .staff-row-main {
+    display: flex;
+    flex: 1 1 240px;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+  .staff-row-title {
+    font-weight: 500;
+  }
+
+  /* A record's facts (canvas `dl.grid`): one column on phones, three from 768. */
+  .staff-facts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    margin: 0;
+  }
+  .staff-facts > div {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+  .staff-facts dt {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .staff-facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .staff-kpis {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+  .staff-kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-inline-size: 0;
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+    overflow-wrap: anywhere;
+  }
+  .staff-kpi-label {
+    color: var(--text-subtle);
+    font-size: var(--fs-small);
+  }
+  .staff-kpi-value {
+    font-size: var(--fs-kpi);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+  .staff-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-6);
+  }
+
+  /* Filters: the search takes the room, each select 220 px. */
+  .staff-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3);
+  }
+  .staff-filter-search {
+    flex: 1 1 280px;
+    min-inline-size: 0;
+  }
+  .staff-filter-select {
+    flex: 1 1 100%;
+    min-inline-size: 0;
+  }
+  .staff-filter-id {
+    flex: 0 1 320px;
+  }
+  .staff-filter-id :is(.catalog-label, .ui-field) [type="text"] {
+    direction: ltr;
+    font-family: var(--font-mono);
+  }
+  /* In-table links read as links (board: --text, underlined); task
+     links are the board's jade .link. */
+  .staff-t :where(td a):not(.btn, .staff-link) {
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .staff-t .staff-link {
+    color: var(--action);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .staff-t :where(td a):not(.btn):hover {
+    color: var(--action-hover);
+  }
+  /* Legacy margins (styles.css .catalog-label, .button) never apply in
+     staff pages: spacing comes from each grid's gap (board .fld). */
+  .staff-page .catalog-label,
+  .staff-page :is(.button, .ui-button) {
+    margin: 0;
+  }
+  /* The legacy admin 0.9rem text rule; class rules here still win. */
+  :where(.staff-page) :where(p, label) {
+    font-size: inherit;
+  }
+  .staff-id-line {
+    display: block;
+  }
+
+  /* The ledger table (DESIGN §8.2). Below 768 each row is a card of
+     label/value lines; from 768 a 30 % label column; a table from 1280. */
+  .staff-table-wrap {
+    min-inline-size: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .staff-t {
+    inline-size: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    border-radius: var(--radius-md);
+    box-shadow: inset 0 0 0 1px var(--line);
+    font-size: var(--fs-control);
+    overflow: clip;
+  }
+  .staff-t caption {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .staff-t thead {
+    display: none;
+  }
+  .staff-t,
+  .staff-t tbody,
+  .staff-t tr,
+  .staff-t td {
+    display: block;
+  }
+  .staff-t tr {
+    padding-block: 10px;
+    border-block-end: 1px solid var(--line);
+  }
+  .staff-t tbody tr:last-child {
+    border-block-end: 0;
+  }
+  .staff-t td {
+    padding: 5px var(--space-4);
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    text-align: end;
+  }
+  .staff-t td::before {
+    content: attr(data-label);
+    float: inline-start;
+    max-inline-size: 45%;
+    margin-inline-end: var(--space-4);
+    color: var(--text-subtle);
+    font-size: var(--fs-micro);
+    text-align: start;
+  }
+  .staff-t td:first-child {
+    text-align: start;
+  }
+  .staff-t :where(td:first-child) .staff-small {
+    font-weight: 400;
+  }
+  .staff-t td:first-child::before,
+  .staff-t td[data-label=""]::before {
+    display: none;
+  }
+  .staff-t td > :is(div, span) {
+    max-inline-size: 100%;
+  }
+  .staff-cell {
+    display: inline-flex;
+    flex-direction: column;
+    gap: var(--space-0-5);
+    min-inline-size: 0;
+  }
+  .staff-t td + td .staff-cell {
+    align-items: flex-end;
+  }
+  .staff-t a:where(:not(.btn)) {
+    color: var(--text);
+  }
+  .staff-t a:where(:not(.btn)):hover {
+    color: var(--action-hover);
+  }
+  .staff-t .ui-dot-status {
+    font-size: inherit;
+  }
+  .staff-name {
+    font-weight: 600;
+  }
+  /* 44 px tap target in card mode; one table line from 1280. */
+  /* 44 px tap target in card mode (names, task and order links);
+     one table line from 1280. */
+  .staff-name-link,
+  .staff-t :where(td > a, .staff-cell > a):not(.btn) {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-1);
+    min-block-size: 44px;
+  }
+  /* A task reference moves whole, never broken mid-ID. */
+  .staff-t :where(td > a) > .staff-mono {
+    white-space: nowrap;
+  }
+  .staff-row-actions {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--space-0-5);
+  }
+  .staff-row-actions > :is(a, button) {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: var(--fs-small);
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    white-space: nowrap;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+  .staff-row-actions > :is(a, button):hover {
+    color: var(--action-hover);
+  }
+  .staff-note-list {
+    margin: var(--space-2) 0 0;
+    padding-inline-start: var(--space-5);
+  }
+  .staff-note-line {
+    margin: var(--space-1) 0 0;
+  }
+  .staff-nowrap {
+    white-space: nowrap;
+  }
+  .staff-cell-note {
+    display: block;
+    margin-block-start: var(--space-1);
+  }
+  .staff-row-buttons {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
+
+  /* Link tabs (canvas `.tabs`): 48 px, 15 px muted; the current one in
+     text at 600 over a 2 px jade line; one row with a 40 px end fade. */
+  /* Tabs above a page column (Overview's owner views): the board's 24 px. */
+  .staff-tabs:has(+ .staff-page) {
+    margin-block-end: var(--space-6);
+  }
+  .staff-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: var(--space-1);
+    min-inline-size: 0;
+    padding-inline-end: 36px;
+    overflow-x: auto;
+    border-block-end: 1px solid var(--line);
+    scrollbar-width: none;
+    mask-image: linear-gradient(
+      var(--inline-start-fade),
+      var(--mask-solid) calc(100% - 36px),
+      transparent
+    );
+  }
+  .staff-tab {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: 48px;
+    padding-inline: var(--space-4);
+    box-shadow: inset 0 -2px 0 transparent;
+    color: var(--text-muted);
+    font-size: var(--fs-control);
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      color var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-base) var(--ease-out);
+  }
+  .staff-tab:focus-visible {
+    outline-offset: -2px;
+  }
+  .staff-tab:hover {
+    color: var(--text);
+  }
+  .staff-tab[aria-current="page"] {
+    box-shadow: inset 0 -2px 0 var(--action);
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .staff-pager {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-3);
+  }
+  .staff-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-12) var(--space-6);
+    border-radius: var(--radius-lg);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+    text-align: center;
+  }
+  .staff-empty-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 56px;
+    block-size: 56px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    color: var(--text-muted);
+  }
+  .staff-panel-line {
+    margin: 0;
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--surface-sunken);
+    box-shadow: inset 0 0 0 1px var(--line);
+    color: var(--text-muted);
+  }
+
+  /* Staff dialogs (canvas `.dlg`): one column, footer actions at the end. */
+  .staff-dialog {
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+  }
+  .staff-dialog > .dialog-header {
+    margin-block-end: 0;
+  }
+  .staff-dialog .staff-muted,
+  .staff-dialog .staff-h3 {
+    margin: 0;
+  }
+  .staff-dialog-form,
+  .staff-dialog-actions,
+  .staff-dialog .identity-session-action,
+  .staff-dialog fieldset {
+    display: grid;
+    gap: var(--space-4);
+    margin: 0;
+  }
+  .staff-dialog fieldset > .btn,
+  .staff-dialog fieldset > .ui-button {
+    justify-self: end;
+  }
+  .staff-dialog-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-3);
+  }
+  .staff-sessions {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .staff-session {
+    display: grid;
+    gap: 2px;
+    padding-block: var(--space-3);
+    box-shadow: inset 0 -1px 0 var(--line);
+  }
+
+  /* A filter form of labelled fields (canvas audit grid), submit last. */
+  .staff-fields {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .staff-fields-submit {
+    align-self: end;
+  }
+  .staff-field-group {
+    display: grid;
+    justify-items: start;
+    gap: 6px;
+  }
+  .staff-field-group > *,
+  .admin-app .staff-field-group > .segmented-control {
+    margin: 0;
+  }
+  .staff-field-group > .catalog-label {
+    font-size: var(--fs-small);
+    font-weight: 500;
+  }
+  .staff-field-narrow {
+    max-inline-size: 420px;
+  }
+  /* One recovery request (canvas `.panel.col`), its form stacked. */
+  .staff-recovery {
+    display: grid;
+    gap: 14px;
+  }
+  .staff-recovery-head {
+    display: grid;
+    gap: 2px;
+  }
+  .staff-recovery-title {
+    font-weight: 500;
+  }
+  .staff-recovery .identity-session-action,
+  .staff-recovery fieldset {
+    display: grid;
+    justify-items: start;
+    gap: 14px;
+    margin: 0;
+  }
+  .staff-recovery .staff-field-narrow {
+    justify-self: stretch;
+  }
+
+  @media (min-width: 768px) {
+    .staff-tabs {
+      padding-inline-end: 40px;
+      mask-image: linear-gradient(
+        var(--inline-start-fade),
+        var(--mask-solid) calc(100% - 40px),
+        transparent
+      );
+    }
+    .staff-tiles {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .staff-fields {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .staff-facts {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .staff-kpis {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .staff-filter-select {
+      flex: 0 0 220px;
+    }
+    .staff-t td {
+      display: grid;
+      grid-template-columns: 30% minmax(0, 1fr);
+      column-gap: var(--space-4);
+      align-items: start;
+      text-align: start;
+    }
+    .staff-t td > * {
+      grid-column: 2;
+      justify-self: start;
+    }
+    .staff-t td::before {
+      grid-row: 1 / span 9;
+      grid-column: 1;
+      float: none;
+      max-inline-size: none;
+      margin: 0;
+    }
+    .staff-t td:first-child,
+    .staff-t td[data-label=""] {
+      display: block;
+    }
+    .staff-t td + td .staff-cell,
+    .staff-t td .staff-row-actions {
+      align-items: flex-start;
+    }
+    .staff-t td .staff-row-buttons {
+      justify-content: flex-start;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .staff-t {
+      display: table;
+    }
+    .staff-t thead {
+      display: table-header-group;
+    }
+    .staff-t tbody {
+      display: table-row-group;
+    }
+    .staff-t tr {
+      display: table-row;
+      padding: 0;
+      border: 0;
+    }
+    .staff-t th {
+      padding: var(--space-3) 10px;
+      border-block-end: 1px solid var(--line);
+      background: var(--surface-sunken);
+      color: var(--text-subtle);
+      font-size: var(--fs-micro);
+      font-weight: 500;
+      text-align: start;
+    }
+    .staff-t td,
+    .staff-t td:first-child,
+    .staff-t td[data-label=""] {
+      display: table-cell;
+      padding: 14px 10px;
+      border-block-end: 1px solid var(--line);
+      font-weight: 400;
+      text-align: start;
+      vertical-align: middle;
+    }
+    .staff-t td::before {
+      display: none;
+    }
+    .staff-name-link,
+    .staff-t :where(td > a, .staff-cell > a):not(.btn) {
+      min-block-size: 0;
+    }
+    /* The boards' column widths (data-w, in %). */
+    .staff-t th[data-w="8"] {
+      inline-size: 8%;
+    }
+    .staff-t th[data-w="9"] {
+      inline-size: 9%;
+    }
+    .staff-t th[data-w="10"] {
+      inline-size: 10%;
+    }
+    .staff-t th[data-w="11"] {
+      inline-size: 11%;
+    }
+    .staff-t th[data-w="12"] {
+      inline-size: 12%;
+    }
+    .staff-t th[data-w="13"] {
+      inline-size: 13%;
+    }
+    .staff-t th[data-w="14"] {
+      inline-size: 14%;
+    }
+    .staff-t th[data-w="15"] {
+      inline-size: 15%;
+    }
+    .staff-t th[data-w="16"] {
+      inline-size: 16%;
+    }
+    .staff-t th[data-w="18"] {
+      inline-size: 18%;
+    }
+    .staff-t th[data-w="19"] {
+      inline-size: 19%;
+    }
+    .staff-t th[data-w="22"] {
+      inline-size: 22%;
+    }
+    .staff-t th[data-w="24"] {
+      inline-size: 24%;
+    }
+    .staff-t th[data-w="26"] {
+      inline-size: 26%;
+    }
+    .staff-t th[data-w="28"] {
+      inline-size: 28%;
+    }
+    .staff-t th[data-w="30"] {
+      inline-size: 30%;
+    }
+    .staff-t th[data-w="34"] {
+      inline-size: 34%;
+    }
+    .staff-t th[data-w="36"] {
+      inline-size: 36%;
+    }
+    /* Names, emails, words and identifiers keep whole (IDs break at hyphens). */
+    .staff-t td {
+      overflow-wrap: normal;
+    }
+    /* The overrides layer lets .btn wrap (translation length); in the
+       ledger table its label keeps one line and the column grows. */
+    .staff-t .staff-btn-text {
+      white-space: nowrap;
+    }
+    .staff-t tbody tr:last-child td {
+      border-block-end: 0;
+    }
+    .staff-t tbody tr:hover td {
+      background: var(--row-hover);
+    }
+    .staff-t :is(th, td)[data-end] {
+      text-align: end;
+    }
+    .staff-t [data-end] .staff-row-actions {
+      align-items: flex-end;
+    }
+    /* Pointer-sized rows from 1280; the cards below keep 44 px (§4.5). */
+    .staff-row-actions > :is(a, button) {
+      min-block-size: 24px;
+    }
+    .staff-t [data-end] .staff-row-buttons {
+      justify-content: flex-end;
+    }
+  }
+
+  @media (min-width: 1440px) {
+    .staff-t th {
+      padding-inline: var(--space-4);
+    }
+    .staff-t td,
+    .staff-t td:first-child,
+    .staff-t td[data-label=""] {
+      padding-inline: var(--space-4);
+    }
+  }
+}

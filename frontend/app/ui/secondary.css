@@ -184,11 +184,6 @@
    separators; the whole row is the link, never underlined; unread is an
    8 px jade dot; the time sits on the right; hover lifts to --surface-2. */
 @layer features {
-  /* Round 31: holds the open task's place while the jobs list loads, so the
-     panel (about 30rem) does not push the footer after first paint. */
-  .task-pending {
-    min-block-size: 30rem;
-  }
   /* The record title and customer back link are available before its read.
      Reveal the tabs with their content once the review arrives. */
   [data-review-pending] .record-heading ~ * {

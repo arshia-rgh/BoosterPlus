@@ -71,13 +71,17 @@ test("staff builds, previews, publishes and archives another game through the ge
   await enroll(page);
   const couponCode =
     `SAVE-${info.project.name}-${randomUUID().slice(0, 8)}`.toUpperCase();
-  // The overview's h1 is "Overview"; its region keeps the name
-  // "Operations overview".
+  // The overview's h1 is "Overview"; its board's h2 is "Operations
+  // overview" (card #573).
   await expect(
     page.getByRole("heading", { level: 1, name: "Overview", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("region", { name: "Operations overview", exact: true }),
+    page.getByRole("heading", {
+      level: 2,
+      name: "Operations overview",
+      exact: true,
+    }),
   ).toBeVisible();
 
   if ((page.viewportSize()?.width ?? 1280) < 768) {

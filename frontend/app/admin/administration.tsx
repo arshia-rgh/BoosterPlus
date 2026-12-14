@@ -1,10 +1,11 @@
 import { useI18n } from "../i18n/provider";
-import { Link, useSearchParams } from "../portal-router";
+import { useSearchParams } from "../portal-router";
 import { useContext } from "react";
 import { AuthorizedIdentity } from "../identity/frame";
 import OperationsOverview from "../operations/overview";
 import Directory from "./directory";
 import Governance from "./governance";
+import { Pill, ViewTabs } from "./staff-page";
 export default function AdministrationEntry() {
   const { t } = useI18n("admin");
   const identity = useContext(AuthorizedIdentity);
@@ -17,26 +18,32 @@ export default function AdministrationEntry() {
   return (
     <>
       {owner && (
-        <nav
-          className="admin-view-nav"
-          aria-label={t("administration.overviewViews", {
+        <ViewTabs
+          label={t("administration.overviewViews", {
             defaultValue: "Overview views",
           })}
-        >
-          <Link to="/admin" aria-current={audit ? undefined : "page"}>
-            {t("administration.operationsOverview", {
-              defaultValue: "Operations overview",
-            })}
-          </Link>
-          <Link
-            to="/admin?view=audit"
-            aria-current={audit ? "page" : undefined}
-          >
-            {t("administration.auditRecoveryReview", {
-              defaultValue: "Audit & recovery review",
-            })}
-          </Link>
-        </nav>
+          items={[
+            {
+              to: "/admin",
+              current: !audit,
+              label: t("administration.operationsOverview", {
+                defaultValue: "Operations overview",
+              }),
+            },
+            {
+              to: "/admin?view=audit",
+              current: audit,
+              label: t("administration.auditRecoveryReview", {
+                defaultValue: "Audit & recovery review",
+              }),
+              extra: (
+                <Pill tone="closed">
+                  {t("administration.owner", { defaultValue: "Owner" })}
+                </Pill>
+              ),
+            },
+          ]}
+        />
       )}
       {audit ? <Governance /> : <OperationsOverview />}
     </>

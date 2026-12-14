@@ -6,13 +6,11 @@
     "loadingAttemptHistory": "正在加载尝试历史…",
     "noRecordedAttemptsThisTaskMayPredate": "没有尝试记录。此任务可能早于记录功能，或尚未运行。",
     "olderAttempts": "更早的尝试",
-    "newestAttempts": "最新尝试"
+    "newestAttempts": "最新尝试",
+    "couldNotLoad": "无法加载尝试记录。"
   },
   "jobs": {
-    "investigateTheFailureFirstAnotherAttemptMay": "请先调查失败原因。如果投递结果不明，再次尝试可能重发邮件；处理程序会检查当前资格和过期引用。如果需要重新验证，可在对话框中完成，无需离开此任务。",
-    "auditedTaskRecovery": "带审计的任务恢复",
     "reasonForRetry": "重试原因",
-    "describeTheInvestigationAndWhyAnotherAttempt": "请说明调查情况及再次尝试的理由。请勿包含凭证或私密消息内容。",
     "queueAnotherAttempt": "将重试加入队列",
     "taskReference": "任务引用",
     "created": "已创建",
@@ -24,9 +22,18 @@
     "backgroundTasks": "后台任务",
     "refreshBackgroundTasks": "刷新后台任务",
     "taskPages": "任务分页",
-    "thatTaskIsNotOnThisPage": "该任务不在此页。请从列表中重新选择。"
+    "thatTaskIsNotOnThisPage": "该任务不在此页。请从列表中重新选择。",
+    "investigateFailureFirst": "请先调查失败原因。在投递结果不明确时，再次尝试可能会重发邮件；处理程序会检查当前资格和已过期的引用。",
+    "retryReasonHelp": "请说明调查情况以及为何适合再次尝试。请勿包含凭据或私人消息。",
+    "queuing": "正在加入队列…",
+    "anotherAttemptQueued": "已将新的尝试加入队列，并已记录经审计的任务恢复。",
+    "scheduledAndRunningCannotBeRetried": "已计划或正在运行的任务无法手动重试。",
+    "loadingBackgroundTasks": "正在加载后台任务…",
+    "taskHeading": "任务 <id>{{id}}</id>",
+    "taskLink": "{{kind}} 任务 <id>{{id}}</id>"
   },
   "overview": {
+    "reviewRequest": "审核申请",
     "operationsOverview": "运营概览",
     "loadingOperations": "正在加载运营数据…",
     "noActivityInTheMonitoredQueuesAt": "此次刷新时，监测队列中没有活动。",
@@ -49,7 +56,20 @@
     "tasksNeedAttention_other": "{{count, number}} 个后台任务需要处理",
     "queues": "队列",
     "figureTitle": "{{label}}：{{count}}。{{sub}}。",
-    "figureTitleWithAge": "{{label}}：{{count}}。{{sub}}，{{age}}。"
+    "figureTitleWithAge": "{{label}}：{{count}}。{{sub}}，{{age}}。",
+    "couldNotLoad": "无法加载运营概览。",
+    "inspectTaskState": "在不查看负载或机密的情况下检查任务状态。",
+    "requestsCouldNotLoad": "无法加载待审核的请求。",
+    "loadingRequests": "正在加载请求…",
+    "order": "订单",
+    "customer": "客户",
+    "product": "商品",
+    "waiting": "等待时长",
+    "nextStep": "下一步",
+    "customerUnavailable": "客户信息不可用",
+    "sessionLine": "{{label}} · 订单 {{reference}}",
+    "viewAssignment": "查看分配",
+    "heldAmount": "<money>{{amount}}</money> 已冻结"
   },
   "copy": {
     "startedAwaitingOutcome": "已开始；等待结果",
@@ -150,9 +170,7 @@
   },
   "messages": {
     "task": "任务 {{id}}",
-    "automaticAttempts": "{{state}} · 自动尝试 {{attempts}} / {{max}} 次",
     "attemptsOf": "{{attempts}} / {{max}}",
-    "taskName": "{{kind}}任务 {{id}}",
     "runAttempt": "运行 {{run}} · 尝试 {{attempt}}",
     "started": "开始于 <time/>",
     "finished": "完成于 <time/>",

@@ -736,8 +736,7 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 960 });
     const state = await fixture(page, "admin");
     for (const [url, heading, name] of [
-      // The overview's h1 is "Overview"; its region keeps the name
-      // "Operations overview".
+      // The overview's h1 is "Overview" (card #573).
       ["/admin", "Overview", "admin-overview"],
       ["/admin/finance/deposits", "Wallet deposits", "deposits"],
       ["/admin/finance/wallet-activity", "Wallet activity", "finance-history"],
