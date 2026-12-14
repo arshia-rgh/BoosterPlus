@@ -229,9 +229,7 @@
     font-size: var(--fs-small);
   }
   .ov-wallet-cash > .money {
-    /* DESIGN §6.6 draws a KPI at 28 px, which has no type token; h2's
-       24–32 px scale is the nearest (type tokens only, §2.2). */
-    font-size: var(--fs-h2);
+    font-size: var(--fs-kpi);
     line-height: 1.2;
   }
   .ov-wallet-lines {
