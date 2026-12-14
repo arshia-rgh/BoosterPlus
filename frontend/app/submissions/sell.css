@@ -765,7 +765,9 @@
   }
 }
 @layer features {
-  .sell-start:has(.form-page) > .sell-chooser {
+  .sell-start:has(.form-page) > .sell-chooser,
+  .sell-start:where(:not([data-picked])):has(.sell-form-loading)
+    > .sell-chooser {
     display: none;
   }
 }

@@ -1,4 +1,5 @@
 import "../../tests/dialog";
+import { readFileSync } from "node:fs";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -129,6 +130,8 @@ it("shows open games as tiles and opens the sell page for the chosen game", asyn
   ).not.toBeInTheDocument();
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Review game" }));
+  // #603: a tile pick keeps the chooser shown while the form loads.
+  expect(document.querySelector(".sell-start[data-picked]")).not.toBeNull();
   // R-081: the form is the page itself, not a modal over the chooser.
   expect(
     await screen.findByRole("region", {
@@ -190,6 +193,31 @@ it("does not open a paused game and keeps the tiles", () => {
     screen.getByText("This game is not accepting new submissions right now."),
   ).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Review game" })).toBeEnabled();
+});
+
+it("hides the chooser while the chosen game's form loads (#603)", () => {
+  vi.mocked(useResource).mockImplementation((path) => ({
+    data: path.startsWith("/catalog/games?") ? { games: [], next: "" } : null,
+    loading: !path.startsWith("/catalog/games?"),
+    error: null,
+    reload: vi.fn(),
+  }));
+  const { container } = render(
+    <RouterProvider
+      router={createMemoryRouter(
+        [{ path: "/sell/new", element: <NewSubmission /> }],
+        { initialEntries: ["/sell/new?slug=review-game"] },
+      )}
+    />,
+  );
+  expect(
+    container.querySelector(".sell-start .sell-form-loading"),
+  ).toHaveTextContent("Loading the sell form…");
+  // The paused or unknown answers above carry no marker, so the tiles return.
+  expect(readFileSync("app/submissions/sell.css", "utf8")).toMatch(
+    /\.sell-start:where\(:not\(\[data-picked\]\)\):has\(\.sell-form-loading\)\s*>\s*\.sell-chooser\s*\{\s*display:\s*none;/,
+  );
+  expect(container.querySelector(".sell-start[data-picked]")).toBeNull();
 });
 
 it("explains an unavailable game without opening an empty form", () => {

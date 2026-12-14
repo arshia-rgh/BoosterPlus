@@ -349,26 +349,33 @@ test("a featured offer leads to its page", async ({ page }, info) => {
 });
 
 test("Start selling opens the account submission", async ({ page }, info) => {
-  await page.goto(`/?game=${seededGame(info.project.name)}`);
+  const slug = seededGame(info.project.name);
+  const target = `/sell/new?slug=${slug}`;
+  await page.goto(`/?game=${slug}`);
   const sell = page.getByRole("region", {
     name: "Sell your Mobile Legends account",
   });
   await expect(sell.getByRole("listitem")).toHaveCount(3);
   const start = sell.getByRole("link", { name: "Start selling" });
-  await expect(start).toHaveAttribute("href", "/sell/new");
+  await expect(start).toHaveAttribute("href", target);
   await start.click();
   // Signed out, the submission asks for sign-in first and returns to it.
   await expect
     .poll(() => {
       const url = new URL(page.url());
       return (
-        url.pathname === "/sell/new" ||
+        `${url.pathname}${url.search}` === target ||
         (url.pathname === "/login" &&
-          url.searchParams.get("returnTo") === "/sell/new")
+          url.searchParams.get("returnTo") === target)
       );
     })
     .toBe(true);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // #603: signed in, the chosen game's form opens without the game chooser.
+  if (new URL(page.url()).pathname === "/sell/new")
+    await expect(
+      page.getByRole("heading", { name: "Sell your account" }),
+    ).toBeHidden();
 });
 
 // §10.3: the portal floats and drifts with a Pause; the OS setting, the

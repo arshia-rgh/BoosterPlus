@@ -387,9 +387,10 @@ it("says 24/7 only when the site content does (R-036)", () => {
 
 it("starts selling only while the game takes accounts", () => {
   const { unmount } = show();
+  // #603: the banner's game arrives chosen, so the seller skips the chooser.
   expect(screen.getByRole("link", { name: "Start selling" })).toHaveAttribute(
     "href",
-    "/sell/new",
+    "/sell/new?slug=mobile-legends",
   );
   unmount();
   // An open game that takes no accounts has no sell banner at all.

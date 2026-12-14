@@ -190,7 +190,7 @@ function ReleaseLoader({
     );
   if (!resource.data)
     return resource.loading ? (
-      <p role="status">
+      <p role="status" className="sell-form-loading">
         {t("pages.loadingIntakeForm", {
           defaultValue: "Loading the sell form…",
         })}
@@ -241,7 +241,7 @@ function DraftLoader({
     );
   if (!value)
     return resource.loading ? (
-      <p role="status">
+      <p role="status" className="sell-form-loading">
         {t("pages.loadingIntakeForm", {
           defaultValue: "Loading the sell form…",
         })}
@@ -339,6 +339,8 @@ function SellStart() {
   const draft = uuid.test(draftParam) ? draftParam : "";
   const step = sellStep(params.get("step")) ?? "account";
   const [after, setAfter] = useState(""),
+    // #603: a tile pick keeps the chooser (and the keyboard focus on it) in view.
+    [picked, setPicked] = useState(false),
     [lost, setLost] = useState(false),
     resource = useResource(
       `/catalog/games?after=${encodeURIComponent(after)}`,
@@ -357,8 +359,9 @@ function SellStart() {
     resource.data?.games.filter((g) => g.intake_enabled && !g.paused) ?? [];
   // R-081: once the form opens it is the page; the chooser steps aside (CSS,
   // .sell-start:has(.form-page)) and stays for a paused or unknown game.
+  // #603: it also steps aside while a game named in the address loads.
   return (
-    <section className="sell-start">
+    <section className="sell-start" data-picked={picked || undefined}>
       <div className="sell-chooser">
         <h2>
           {t("pages.sellYourAccount", { defaultValue: "Sell your account" })}
@@ -422,6 +425,7 @@ function SellStart() {
                     type="button"
                     className="sell-game"
                     onClick={() => {
+                      setPicked(true);
                       setParams({ slug: game.slug }, { replace: true });
                     }}
                   >
