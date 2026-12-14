@@ -20,6 +20,7 @@ it("marks every phone-hidden entry point named in round 9 (G1)", () => {
   const inventory = readFileSync("app/resale/inventory.tsx", "utf8");
   const news = readFileSync("app/news/list.tsx", "utf8");
   const directory = readFileSync("app/admin/directory.tsx", "utf8");
+  const access = readFileSync("app/admin/user-controls.tsx", "utf8");
   const wanted = readFileSync("app/resale/wanted-admin.tsx", "utf8");
   expect(catalog).toMatch(/className="catalog-create"\s+data-edit-entry/);
   expect(shop).toMatch(
@@ -29,7 +30,17 @@ it("marks every phone-hidden entry point named in round 9 (G1)", () => {
     /id="account-inventory-add"[\s\S]{0,80}data-edit-entry/,
   );
   expect(news).toMatch(/className="ui-button"\s+data-edit-entry/);
-  expect(directory).toMatch(/staff-invitation-disclosure"\s+data-edit-entry/);
+  // Card #573: the staff entry points are header and row links that open
+  // dialogs; Manage access keeps its sign-out and suspension buttons marked.
+  expect(directory).toMatch(
+    /staff-row-buttons" data-edit-entry>[\s\S]{0,400}Add staff access/,
+  );
+  expect(directory).toMatch(
+    /data-edit-entry\s+to=\{roleRecord\.href\(user\.id\)\}[\s\S]{0,400}Change role/,
+  );
+  expect(access).toMatch(
+    /staff-dialog-actions" data-edit-entry>[\s\S]{0,800}Revoke all active sessions[\s\S]{0,900}Suspend account/,
+  );
   expect(wanted).toMatch(/wanted-add" data-edit-entry/);
   expect(wanted).toMatch(/wanted-row-actions" data-edit-entry/);
 });
@@ -63,5 +74,23 @@ it("covers the round-10 entries too: create links, create panels, moderation, pr
 it("hides a locked editor's whole record content, so a direct ?section= link shows nothing to edit (H1)", () => {
   expect(css).toMatch(
     /\[data-editor-locked\]\s*:is\(\[data-editor-region\], \.record-sections, \.record-content\)\s*\{\s*display: none;/,
+  );
+});
+it("keeps a direct link to a staff dialog read-only on a phone (card #573)", () => {
+  // `?add=staff` and `?change-role=` open the dialog without the hidden
+  // entry link, so the dialog's own submit is marked too.
+  const invitation = readFileSync("app/admin/staff-invitation.tsx", "utf8");
+  const access = readFileSync("app/admin/user-controls.tsx", "utf8");
+  expect(invitation).toMatch(
+    /<PhoneEditNote \/>\s*<div data-edit-entry>\s*<Form/,
+  );
+  expect(access).toMatch(/<Button\s+data-edit-entry\s+type="submit"/);
+});
+it("says why media, alert and job actions are hidden on a phone (card #573)", () => {
+  expect(readFileSync("app/admin/directories.tsx", "utf8")).toContain(
+    "<PhoneEditNote />",
+  );
+  expect(readFileSync("app/operations/jobs.tsx", "utf8")).toContain(
+    "<PhoneEditNote />",
   );
 });

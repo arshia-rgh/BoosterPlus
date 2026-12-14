@@ -473,7 +473,15 @@
     "weCouldnTLoadYourSavedItems": "We couldn’t load your saved items.",
     "noSavedOffers": "No saved offers yet.",
     "unavailableNamed": "{{name}} · Currently unavailable",
-    "removeNamed": "Remove {{name}}"
+    "removeNamed": "Remove {{name}}",
+    "kindAccounts": "Accounts",
+    "kindGame": "Game",
+    "kindBoosting": "Boosting",
+    "gameAndKind": "{{game}} · {{kind}}",
+    "currentlyUnavailable": "Currently unavailable",
+    "tapSaveOnAnyOffer": "Tap Save on any offer to keep it here.",
+    "savedItemPages": "Saved item pages",
+    "weCouldnTRemoveThatItem": "We couldn’t remove that item."
   },
   "serviceRows": {
     "line": {

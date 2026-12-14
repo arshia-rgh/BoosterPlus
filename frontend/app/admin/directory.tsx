@@ -1,4 +1,3 @@
-import { roleLabel } from "./labels";
 import { useI18n } from "../i18n/provider";
 import {
   useContext,
@@ -7,250 +6,163 @@ import {
   useState,
   type ContextType,
 } from "react";
-import { useSearchParams } from "../portal-router";
+import { Link, useSearchParams } from "../portal-router";
 import { z } from "../validation";
 import { AuthorizedIdentity } from "../identity/frame";
 import { focusValidationTarget } from "../ui/form-validation";
-import { errorMessage, userSchema, type User } from "../identity/api";
-import { ListFilters, type FilterValues } from "../ui/list-filters";
+import { userSchema, type User } from "../identity/api";
 import { useResource } from "../orders/resource";
-import { StatusBadge } from "../ui/primitives";
-import { ListPill, pillText } from "../ui/list-rows";
+import { RegionError } from "../ui/feedback";
+import { Note } from "../ui/note";
+import { DotStatus } from "../ui/primitives/surfaces";
+import { localDateTime } from "../ui/data-table";
+import { ChangeRoleDialog, ManageAccessDialog } from "./user-controls";
+import { useRecordParam } from "./record-dialog";
+import AddStaffDialog from "./staff-invitation";
 import {
-  DataTable,
-  TablePagination,
-  localDateTime,
-  type Column,
-  type RowAction,
-} from "../ui/data-table";
-import { UserAccess } from "./user-controls";
-import { RecordDialog, useRecordParam } from "./record-dialog";
-import StaffInvitation from "./staff-invitation";
-import { Disclosure } from "../ui/primitives/disclosure";
+  PageActions,
+  PageLead,
+  Pill,
+  StaffEmpty,
+  StaffFilters,
+  StaffPager,
+} from "./staff-page";
 // Card #150: the customer directory adds order activity to each person.
 const directoryUser = userSchema.extend({
   order_count: z.number().int().min(0).optional(),
   last_order_at: z.string().optional(),
 });
-type DirectoryUser = z.infer<typeof directoryUser>;
 const pageSchema = z.object({
   users: z.array(directoryUser),
   next: z.string(),
 });
+type Audience = "customer" | "booster" | "admin";
+
 function DirectoryView({
   identity,
   audience,
-  showAudience,
 }: {
   identity: NonNullable<ContextType<typeof AuthorizedIdentity>>;
-  audience: "customer" | "booster" | "admin";
-  showAudience: boolean;
+  audience: Audience;
 }) {
   const { t, locale, formatNumber } = useI18n("admin");
   const [params, setParams] = useSearchParams();
-  // Applied filters live in the URL (§6.9 ListFilters).
-  const values: FilterValues = Object.fromEntries(
-    (["search", "state", "role"] as const).flatMap((key) => {
-      const value = params.get(key);
-      return value && (key !== "role" || audience === "admin")
-        ? [[key, value]]
-        : [];
-    }),
-  );
   const query = new URLSearchParams({
     search: params.get("search") ?? "",
     state: params.get("state") ?? "",
-    role: params.get("role") ?? "",
+    role: audience === "admin" ? (params.get("role") ?? "") : "",
     portal_filter: audience,
     after: params.get("after") ?? "",
   });
   const resource = useResource(`/admin/users?${query.toString()}`, pageSchema);
   const heading = useRef<HTMLHeadingElement>(null);
-  const accessHeading = useRef<HTMLHeadingElement>(null);
-  const record = useRecordParam("access");
-  const closeRecord = record.close;
+  const access = useRecordParam("access");
+  const roleRecord = useRecordParam("change-role");
+  const adding = useRecordParam("add");
+  const closeAccess = access.close;
   const pendingFocus = useRef<string | null>(null);
-  const [completed, setCompleted] = useState<{
-    id: string;
-    message: string;
-    revision: number;
-  } | null>(null);
+  const [completed, setCompleted] = useState<string | null>(null);
   const users = resource.error ? null : (resource.data?.users ?? null);
-  const selected = users?.find((user) => user.id === record.id);
-  // After an access change the refreshed identity keeps focus in its record
-  // view; when it is gone (or the read failed) the record closes and focus
-  // returns to the directory heading.
+  const owner = identity.session.capabilities.includes("owner");
+  const self = identity.session.user?.id;
+  // After an access change the record stays open while the person is still
+  // on the page; when they are gone the record closes and focus returns to
+  // the directory heading.
   useEffect(() => {
     if (resource.loading || pendingFocus.current === null) return;
     const present =
       !resource.error &&
       resource.data?.users.some((user) => user.id === pendingFocus.current);
     pendingFocus.current = null;
-    if (present) focusValidationTarget(accessHeading.current);
-    else {
-      closeRecord();
+    if (!present) {
+      closeAccess();
       focusValidationTarget(heading.current);
     }
-  }, [resource.loading, resource.data, resource.error, closeRecord]);
-  const owner = identity.session.capabilities.includes("owner");
-  const name = (user: User) => user.display_name || user.email;
-  const columns: Column<DirectoryUser>[] = [
-    {
-      key: "name",
-      header: t("admin:copy.name", { defaultValue: "Name" }),
-      cell: name,
-    },
-    {
-      key: "email",
-      header: t("admin:copy.email", { defaultValue: "Email" }),
-      cell: (user) => user.email,
-    },
-    {
-      key: "role",
-      header: t("admin:copy.role", { defaultValue: "Role" }),
-      // AB1: a role in plain words, never a raw key.
-      cell: (user) => pillText(roleLabel(user.role, t)),
-      defaultHidden: audience !== "admin",
-    },
-    {
-      key: "state",
-      header: t("admin:copy.account", { defaultValue: "Account" }),
-      // Admin tables omit the default state (R-004): an active account
-      // shows nothing; only the exceptions carry a status.
-      cell: (user) =>
-        user.deleted ? (
-          <ListPill tone="closed">
-            {t("directory.profileErased", { defaultValue: "Profile erased" })}
-          </ListPill>
-        ) : user.suspended ? (
-          <StatusBadge tone="warning">
-            {t("directory.suspended", { defaultValue: "Suspended" })}
-          </StatusBadge>
-        ) : null,
-    },
-    {
-      key: "verified",
-      header: t("admin:copy.email", { defaultValue: "Email" }),
-      cell: (user) =>
-        user.email_verified
-          ? t("admin:copy.verified", { defaultValue: "Verified" })
-          : t("admin:copy.unverified", { defaultValue: "Unverified" }),
-      defaultHidden: true,
-    },
-    {
-      key: "mfa",
-      header: t("admin:copy.authenticator", { defaultValue: "Authenticator" }),
-      cell: (user) =>
-        user.mfa_enabled
-          ? t("admin:copy.on", { defaultValue: "On" })
-          : t("admin:copy.off", { defaultValue: "Off" }),
-      defaultHidden: audience === "customer",
-    },
-    // Card #150: what a customer has bought, and when they last did.
-    ...(audience === "customer"
-      ? ([
-          {
-            key: "orders",
-            header: t("directory.orders", { defaultValue: "Paid orders" }),
-            numeric: true,
-            cell: (user) =>
-              user.order_count === undefined
-                ? null
-                : formatNumber(user.order_count),
-          },
-          {
-            key: "lastOrder",
-            header: t("directory.lastOrder", {
-              defaultValue: "Last paid order",
-            }),
-            // Empty with no orders: the Orders cell already says 0.
-            cell: (user) =>
-              user.last_order_at ? (
-                <time dateTime={user.last_order_at}>
-                  {localDateTime(user.last_order_at, locale)}
-                </time>
-              ) : null,
-          },
-        ] satisfies Column<DirectoryUser>[])
-      : []),
-    {
-      key: "id",
-      header: t("admin:copy.userID", { defaultValue: "User ID" }),
-      cell: (user) => <span className="data-table-mono">{user.id}</span>,
-      defaultHidden: true,
-    },
-  ];
+  }, [resource.loading, resource.data, resource.error, closeAccess]);
+  const w =
+    audience === "customer"
+      ? columnWidths.customer
+      : audience === "booster"
+        ? columnWidths.booster
+        : columnWidths.admin;
+  // An erased profile has neither: it is named by its state (designer r1).
+  const name = (user: User) =>
+    user.display_name ||
+    user.email ||
+    t("directory.erasedProfile", { defaultValue: "Erased profile" });
+  const refresh = async (user: User, message: string) => {
+    pendingFocus.current = user.id;
+    setCompleted(`${name(user)}: ${message}`);
+    resource.reload();
+    await identity.refresh();
+  };
+  const missing = t("admin:directory.missing", {
+    defaultValue:
+      "This person is not on the current page. Change the search or page to find them.",
+  });
+  const apply = (key: string, value: string) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    for (const page of ["after", "offset", "pages"]) next.delete(page);
+    if (audience !== "customer") next.set("portal_filter", audience);
+    setParams(next);
+  };
   // Customers open their profile (#527) and boosters their wallet record;
-  // staff have neither, so their row opens the access record view.
+  // staff have neither.
   const personRecord = (user: User) =>
-    user.portal === "admin"
-      ? null
-      : user.portal === "customer"
-        ? `/admin/customers/${user.id}`
-        : `/admin/finance/wallets/${user.id}`;
-  const rowActions = (user: User): RowAction[] => [
-    ...(personRecord(user)
+    user.portal === "customer"
+      ? `/admin/customers/${user.id}`
+      : user.portal === "booster"
+        ? `/admin/finance/wallets/${user.id}`
+        : null;
+  const labels = {
+    person:
+      audience === "customer"
+        ? t("directory.customer", { defaultValue: "Customer" })
+        : audience === "booster"
+          ? t("directory.booster", { defaultValue: "Booster" })
+          : t("directory.staff", { defaultValue: "Staff" }),
+    role: t("admin:copy.role", { defaultValue: "Role" }),
+    account: t("admin:copy.account", { defaultValue: "Account" }),
+    verified: t("admin:copy.verified", { defaultValue: "Verified" }),
+    mfa: t("admin:copy.authenticator", { defaultValue: "Authenticator" }),
+    orders: t("directory.orders", { defaultValue: "Paid orders" }),
+    lastOrder: t("directory.lastOrder", { defaultValue: "Last paid order" }),
+    id: t("admin:copy.userID", { defaultValue: "User ID" }),
+    actions: t("directory.actions", { defaultValue: "Actions" }),
+  };
+  const title =
+    audience === "customer"
+      ? t("admin:copy.customerDirectory", {
+          defaultValue: "Customer directory",
+        })
+      : audience === "booster"
+        ? t("admin:copy.boosterDirectory", {
+            defaultValue: "Booster directory",
+          })
+        : t("admin:copy.staffDirectory", { defaultValue: "Staff directory" });
+  const stateOptions = [
+    ["", t("admin:copy.allAccounts", { defaultValue: "All accounts" })],
+    ["active", t("admin:copy.active", { defaultValue: "Active" })],
+    ["suspended", t("admin:copy.suspended", { defaultValue: "Suspended" })],
+    ...(audience === "customer"
       ? [
-          {
-            label: t("admin:copy.manageAccess", {
-              defaultValue: "Manage access",
+          [
+            "deleted",
+            t("admin:copy.erasedProfiles", {
+              defaultValue: "Erased profiles",
             }),
-            to: record.href(user.id),
-          },
+          ] as const,
         ]
       : []),
-    ...(user.portal === "customer"
-      ? [
-          {
-            label: t("admin:copy.orderHistory", {
-              defaultValue: "Order history",
-            }),
-            to: `/admin/orders?customer=${user.id}`,
-          },
-          {
-            label: t("admin:copy.supportHistory", {
-              defaultValue: "Support history",
-            }),
-            to: `/admin/support?customer=${user.id}`,
-          },
-        ]
-      : user.portal === "booster"
-        ? [
-            {
-              label: t("admin:copy.earningsAgreements", {
-                defaultValue: "Earnings agreements",
-              }),
-              to: `/admin/finance/booster-earnings?user_id=${user.id}`,
-            },
-            {
-              label: t("admin:copy.assignedWork", {
-                defaultValue: "Assigned work",
-              }),
-              to: `/admin/orders?assigned=${user.id}`,
-            },
-          ]
-        : []),
-  ];
+  ] as const;
+  const selected = (id: string) => users?.find((user) => user.id === id);
+  const accessUser = selected(access.id);
+  const roleUser = selected(roleRecord.id);
   return (
-    <section className="staff-directory">
-      <h2
-        ref={heading}
-        tabIndex={-1}
-        className={showAudience ? undefined : "sr-only"}
-      >
-        {audience === "customer"
-          ? t("admin:copy.customerDirectory", {
-              defaultValue: "Customer directory",
-            })
-          : audience === "booster"
-            ? t("admin:copy.boosterDirectory", {
-                defaultValue: "Booster directory",
-              })
-            : t("admin:copy.staffDirectory", {
-                defaultValue: "Staff directory",
-              })}
-      </h2>
-      <p>
+    <div className="staff-page">
+      <PageLead>
         {audience === "customer"
           ? t("admin:copy.findCustomerWalletsOrdersAndSupportHistory", {
               defaultValue:
@@ -271,174 +183,9 @@ function DirectoryView({
                     "Manage staff authority and account security. Staff access identities do not have wallets.",
                 },
               )}
-      </p>
-      {audience !== "customer" &&
-        identity.session.capabilities.includes("owner") && (
-          <Disclosure
-            className="staff-invitation-disclosure"
-            data-edit-entry
-            summary={t("admin:copy.addStaffAccess", {
-              defaultValue: "Add staff access",
-            })}
-          >
-            <StaffInvitation refresh={resource.reload} />
-          </Disclosure>
-        )}
-      <ListFilters
-        title={
-          audience === "customer"
-            ? t("admin:directory.filterCustomers", {
-                defaultValue: "Filter customers",
-              })
-            : audience === "booster"
-              ? t("admin:directory.filterBoosters", {
-                  defaultValue: "Filter boosters",
-                })
-              : t("admin:directory.filterStaff", {
-                  defaultValue: "Filter staff",
-                })
-        }
-        values={values}
-        search={{
-          key: "search",
-          label: t("admin:copy.searchEmailDisplayNameOrFullUserID", {
-            defaultValue: "Search email, display name or full user ID",
-          }),
-        }}
-        fields={[
-          {
-            key: "state",
-            label: t("admin:copy.accountState", {
-              defaultValue: "Account state",
-            }),
-            options: [
-              [
-                "",
-                t("admin:copy.allAccounts", { defaultValue: "All accounts" }),
-              ],
-              ["active", t("admin:copy.active", { defaultValue: "Active" })],
-              [
-                "suspended",
-                t("admin:copy.suspended", { defaultValue: "Suspended" }),
-              ],
-              [
-                "deleted",
-                t("admin:copy.erasedProfiles", {
-                  defaultValue: "Erased profiles",
-                }),
-              ],
-            ],
-          },
-          ...(audience === "admin"
-            ? [
-                {
-                  key: "role",
-                  label: t("admin:copy.role", { defaultValue: "Role" }),
-                  options: [
-                    [
-                      "",
-                      t("admin:copy.allRoles", { defaultValue: "All roles" }),
-                    ],
-                    [
-                      "administrator",
-                      t("admin:copy.administrator", {
-                        defaultValue: "Administrator",
-                      }),
-                    ],
-                    ["owner", t("admin:copy.owner", { defaultValue: "Owner" })],
-                  ] as const,
-                },
-              ]
-            : []),
-        ]}
-        apply={(next) => {
-          setParams({ ...next, portal_filter: audience });
-        }}
-      />
-      {completed && <p role="status">{completed.message}</p>}
-      {/* Round 12 (L3): announced, not painted. The line took a row above
-          the table until the read answered, then went, pulling the table up
-          (CLS 0.01–0.02); the table shows its own skeleton meanwhile. */}
-      {resource.loading && (
-        <p role="status" className="ui-visually-hidden">
-          {t("directory.loadingIdentities", {
-            defaultValue: "Loading identities…",
-          })}
-        </p>
-      )}
-      <DataTable<DirectoryUser>
-        id={`admin-directory-${audience}`}
-        label={
-          audience === "customer"
-            ? t("admin:copy.customers", { defaultValue: "Customers" })
-            : audience === "booster"
-              ? t("ui:workspaceNavigation.boosters", {
-                  defaultValue: "Boosters",
-                })
-              : t("ui:workspaceNavigation.staff", { defaultValue: "Staff" })
-        }
-        columns={columns}
-        rows={users}
-        loading={resource.loading}
-        error={resource.error ? errorMessage(resource.error, t, locale) : null}
-        onRetry={resource.reload}
-        rowKey={(user) => user.id}
-        rowName={name}
-        // R-091 (round 9, G4): below 1024 a card: the name link, an
-        // account-state pill only for an exception, then the facts that
-        // have a value (no empty "Account" row).
-        card={(user) => ({
-          badge: user.deleted ? (
-            <ListPill tone="closed">
-              {t("directory.profileErased", { defaultValue: "Profile erased" })}
-            </ListPill>
-          ) : user.suspended ? (
-            <StatusBadge tone="warning">
-              {t("directory.suspended", { defaultValue: "Suspended" })}
-            </StatusBadge>
-          ) : undefined,
-          lines: [
-            [
-              user.email,
-              audience === "admin" ? pillText(roleLabel(user.role, t)) : "",
-              audience === "customer"
-                ? ""
-                : user.mfa_enabled
-                  ? t("directory.authenticatorOn", {
-                      defaultValue: "Authenticator on",
-                    })
-                  : t("directory.authenticatorOff", {
-                      defaultValue: "Authenticator off",
-                    }),
-            ]
-              .filter(Boolean)
-              .join(" · "),
-            // Card #150: the Orders and Last order facts, as on the table.
-            audience === "customer" && user.order_count !== undefined
-              ? [
-                  t("directory.orderCount", {
-                    defaultValue: "{{countLabel}} paid orders",
-                    count: user.order_count,
-                    countLabel: formatNumber(user.order_count),
-                  }),
-                  user.last_order_at
-                    ? t("directory.lastOrderOn", {
-                        defaultValue: "Last paid order {{date}}",
-                        date: localDateTime(user.last_order_at, locale),
-                      })
-                    : "",
-                ]
-                  .filter(Boolean)
-                  .join(" · ")
-              : "",
-          ].filter(Boolean),
-        })}
-        rowLink={(user) => ({
-          to: personRecord(user) ?? record.href(user.id),
-          label: name(user),
-        })}
-        rowActions={rowActions}
-        toolbar={
+      </PageLead>
+      <PageActions>
+        <div className="staff-row-buttons">
           <button
             type="button"
             className="btn"
@@ -450,77 +197,503 @@ function DirectoryView({
               defaultValue: "Refresh directory",
             })}
           </button>
-        }
-        empty={{
-          title: t("admin:copy.noMatchingIdentities", {
-            defaultValue: "No matching identities",
-          }),
-          description: t("admin:copy.adjustTheSearchRoleOrAccountState", {
-            defaultValue: "Adjust the search, role or account state.",
-          }),
-        }}
-      />
-      {users && (
-        <TablePagination
-          count={users.length}
-          next={resource.data?.next ?? ""}
-          noun={["identity", "identities"]}
-          label={t("directory.directoryPages", {
-            defaultValue: "Directory pages",
+          {audience !== "customer" && owner && (
+            <span className="staff-row-buttons" data-edit-entry>
+              <Pill tone="closed">
+                {t("administration.owner", { defaultValue: "Owner" })}
+              </Pill>
+              <Link
+                className="btn"
+                data-variant="primary"
+                to={adding.href("staff")}
+                preventScrollReset
+              >
+                {t("admin:copy.addStaffAccess", {
+                  defaultValue: "Add staff access",
+                })}
+              </Link>
+            </span>
+          )}
+        </div>
+      </PageActions>
+      <section className="staff-section" aria-labelledby="directory-heading">
+        <h2
+          id="directory-heading"
+          ref={heading}
+          tabIndex={-1}
+          className="staff-h3"
+        >
+          {title}
+        </h2>
+        <StaffFilters
+          label={t("directory.filterThisList", {
+            defaultValue: "Filter this list",
           })}
+          search={{
+            key: "search",
+            label: t("admin:copy.searchEmailDisplayNameOrFullUserID", {
+              defaultValue: "Search email, display name or full user ID",
+            }),
+            value: params.get("search") ?? "",
+          }}
+          selects={[
+            ...(audience === "admin"
+              ? [
+                  {
+                    key: "role",
+                    label: labels.role,
+                    value: params.get("role") ?? "",
+                    options: [
+                      [
+                        "",
+                        t("admin:copy.allRoles", { defaultValue: "All roles" }),
+                      ],
+                      [
+                        "administrator",
+                        t("admin:copy.administrator", {
+                          defaultValue: "Administrator",
+                        }),
+                      ],
+                      [
+                        "owner",
+                        t("admin:copy.owner", { defaultValue: "Owner" }),
+                      ],
+                    ] as const,
+                  },
+                ]
+              : []),
+            {
+              key: "state",
+              label: t("admin:copy.accountState", {
+                defaultValue: "Account state",
+              }),
+              value: params.get("state") ?? "",
+              options: stateOptions,
+            },
+          ]}
+          apply={apply}
         />
-      )}
-      <RecordDialog
-        open={!!record.id && !!users}
-        found={!!selected}
-        title={
-          selected
-            ? t("admin:directory.accessName", {
-                defaultValue: "Access: {{name}}",
-                name: name(selected),
-              })
-            : t("admin:copy.access", { defaultValue: "Access" })
-        }
-        missing={t("admin:directory.missing", {
-          defaultValue:
-            "This person is not on the current page. Change the search or page to find them.",
-        })}
-        onClose={record.close}
-        fallbackFocus={heading}
-      >
-        {selected && (
-          <UserAccess
-            key={`${selected.id}:${selected.role}:${String(selected.suspended)}:${completed?.id === selected.id ? String(completed.revision) : "0"}`}
-            user={selected}
-            owner={owner}
-            headingRef={accessHeading}
-            refresh={async (message) => {
-              pendingFocus.current = selected.id;
-              setCompleted((previous) => ({
-                id: selected.id,
-                message: `${name(selected)}: ${message}`,
-                revision: (previous?.revision ?? 0) + 1,
-              }));
-              resource.reload();
-              await identity.refresh();
-            }}
+        {completed && <Note tone="info">{completed}</Note>}
+        {resource.error ? (
+          <RegionError
+            error={resource.error}
+            message={t("directory.couldNotLoad", {
+              defaultValue: "We couldn't load the directory.",
+            })}
+            retry={resource.reload}
+            busy={resource.loading}
+          />
+        ) : !users ? (
+          <p className="staff-panel-line" role="status">
+            {t("directory.loadingIdentities", {
+              defaultValue: "Loading identities…",
+            })}
+          </p>
+        ) : users.length === 0 ? (
+          <StaffEmpty
+            title={t("admin:copy.noMatchingIdentities", {
+              defaultValue: "No matching identities",
+            })}
+          >
+            {t("admin:copy.adjustTheSearchRoleOrAccountState", {
+              defaultValue: "Adjust the search, role or account state.",
+            })}
+          </StaffEmpty>
+        ) : (
+          <div className="staff-table-wrap">
+            <table className="staff-t" aria-busy={resource.loading}>
+              <caption>{title}</caption>
+              <thead>
+                <tr>
+                  <th scope="col" data-w={w.person}>
+                    {labels.person}
+                  </th>
+                  {audience === "admin" && (
+                    <th scope="col" data-w={w.role}>
+                      {labels.role}
+                    </th>
+                  )}
+                  <th scope="col" data-w={w.account}>
+                    {labels.account}
+                  </th>
+                  {audience !== "admin" && (
+                    <th scope="col" data-w={w.verified}>
+                      {labels.verified}
+                    </th>
+                  )}
+                  <th scope="col" data-w={w.mfa}>
+                    {labels.mfa}
+                  </th>
+                  {audience === "customer" && (
+                    <>
+                      <th scope="col" data-w={w.orders}>
+                        {labels.orders}
+                      </th>
+                      <th scope="col" data-w={w.lastOrder}>
+                        {labels.lastOrder}
+                      </th>
+                    </>
+                  )}
+                  {audience !== "admin" && (
+                    <th scope="col" data-w={w.id}>
+                      {labels.id}
+                    </th>
+                  )}
+                  <th scope="col" data-w={w.actions}>
+                    <span className="ui-visually-hidden">{labels.actions}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {users.map((user) => {
+                  const record = personRecord(user);
+                  return (
+                    <tr key={user.id}>
+                      <td data-label={labels.person}>
+                        <span className="staff-cell">
+                          {record ? (
+                            <Link
+                              className="staff-name staff-name-link"
+                              to={record}
+                            >
+                              {name(user)}
+                            </Link>
+                          ) : (
+                            <span className="staff-name">{name(user)}</span>
+                          )}
+                          <span className="staff-small staff-subtle">
+                            {user.email}
+                          </span>
+                        </span>
+                      </td>
+                      {audience === "admin" && (
+                        <td data-label={labels.role}>
+                          {user.role === "owner" ? (
+                            <Pill tone="done">
+                              {t("admin:copy.owner", { defaultValue: "Owner" })}
+                            </Pill>
+                          ) : (
+                            <Pill tone="closed">
+                              {t("admin:copy.administrator", {
+                                defaultValue: "Administrator",
+                              })}
+                            </Pill>
+                          )}
+                        </td>
+                      )}
+                      <td data-label={labels.account}>
+                        {user.deleted ? (
+                          <Pill tone="closed">
+                            {t("directory.erasedProfile", {
+                              defaultValue: "Erased profile",
+                            })}
+                          </Pill>
+                        ) : user.suspended ? (
+                          <Pill tone="problem">
+                            {t("directory.suspended", {
+                              defaultValue: "Suspended",
+                            })}
+                          </Pill>
+                        ) : (
+                          <Pill tone="done">
+                            {t("admin:copy.active", { defaultValue: "Active" })}
+                          </Pill>
+                        )}
+                      </td>
+                      {audience !== "admin" && (
+                        <td data-label={labels.verified}>
+                          {user.deleted ? (
+                            <span
+                              aria-label={t("directory.notApplicable", {
+                                defaultValue: "Not applicable",
+                              })}
+                            >
+                              —
+                            </span>
+                          ) : user.email_verified ? (
+                            <DotStatus tone="ok">
+                              {t("admin:copy.verified", {
+                                defaultValue: "Verified",
+                              })}
+                            </DotStatus>
+                          ) : (
+                            <DotStatus tone="warn">
+                              {t("admin:copy.unverified", {
+                                defaultValue: "Unverified",
+                              })}
+                            </DotStatus>
+                          )}
+                        </td>
+                      )}
+                      <td data-label={labels.mfa}>
+                        {user.mfa_enabled ? (
+                          <DotStatus tone="ok">
+                            {t("admin:copy.on", { defaultValue: "On" })}
+                          </DotStatus>
+                        ) : audience === "customer" ? (
+                          <DotStatus>
+                            {t("admin:copy.off", { defaultValue: "Off" })}
+                          </DotStatus>
+                        ) : (
+                          <DotStatus tone="warn">
+                            {t("directory.notSetUp", {
+                              defaultValue: "Not set up",
+                            })}
+                          </DotStatus>
+                        )}
+                      </td>
+                      {audience === "customer" && (
+                        <>
+                          <td data-label={labels.orders}>
+                            <span className="staff-num">
+                              {user.order_count === undefined
+                                ? "—"
+                                : formatNumber(user.order_count)}
+                            </span>
+                          </td>
+                          <td data-label={labels.lastOrder}>
+                            {user.last_order_at ? (
+                              <time
+                                className="staff-num staff-small"
+                                dateTime={user.last_order_at}
+                              >
+                                {localDateTime(user.last_order_at, locale)}
+                              </time>
+                            ) : (
+                              "—"
+                            )}
+                          </td>
+                        </>
+                      )}
+                      {audience !== "admin" && (
+                        <td data-label={labels.id}>
+                          <span className="staff-mono staff-small">
+                            {user.id}
+                          </span>
+                        </td>
+                      )}
+                      <td data-label="" data-end>
+                        {audience === "admin" ? (
+                          <span className="staff-row-buttons">
+                            <Link
+                              className="btn"
+                              data-variant="quiet"
+                              data-size="sm"
+                              to={access.href(user.id)}
+                              preventScrollReset
+                              aria-label={t("directory.manageAccessFor", {
+                                defaultValue: "Manage access for {{name}}",
+                                name: name(user),
+                              })}
+                            >
+                              {t("admin:copy.manageAccess", {
+                                defaultValue: "Manage access",
+                              })}
+                            </Link>
+                            {owner &&
+                              !user.deleted &&
+                              user.email_verified &&
+                              user.id !== self && (
+                                <Link
+                                  className="btn"
+                                  data-variant="secondary"
+                                  data-size="sm"
+                                  data-edit-entry
+                                  to={roleRecord.href(user.id)}
+                                  preventScrollReset
+                                  aria-label={t("directory.changeRoleFor", {
+                                    defaultValue: "Change role for {{name}}",
+                                    name: name(user),
+                                  })}
+                                >
+                                  {t("userControls.changeRole", {
+                                    defaultValue: "Change role",
+                                  })}
+                                </Link>
+                              )}
+                          </span>
+                        ) : (
+                          <span className="staff-row-actions">
+                            <Link
+                              to={access.href(user.id)}
+                              preventScrollReset
+                              aria-label={t("directory.manageAccessFor", {
+                                defaultValue: "Manage access for {{name}}",
+                                name: name(user),
+                              })}
+                            >
+                              {t("admin:copy.manageAccess", {
+                                defaultValue: "Manage access",
+                              })}
+                            </Link>
+                            {audience === "customer" ? (
+                              <>
+                                <Link
+                                  to={`/admin/orders?customer=${user.id}`}
+                                  aria-label={t("directory.orderHistoryFor", {
+                                    defaultValue: "Order history for {{name}}",
+                                    name: name(user),
+                                  })}
+                                >
+                                  {t("admin:copy.orderHistory", {
+                                    defaultValue: "Order history",
+                                  })}
+                                </Link>
+                                <Link
+                                  to={`/admin/support?customer=${user.id}`}
+                                  aria-label={t("directory.supportHistoryFor", {
+                                    defaultValue:
+                                      "Support history for {{name}}",
+                                    name: name(user),
+                                  })}
+                                >
+                                  {t("admin:copy.supportHistory", {
+                                    defaultValue: "Support history",
+                                  })}
+                                </Link>
+                              </>
+                            ) : (
+                              <>
+                                <Link
+                                  to={`/admin/finance/booster-earnings?user_id=${user.id}`}
+                                  aria-label={t("directory.earningsFor", {
+                                    defaultValue:
+                                      "Earnings agreements for {{name}}",
+                                    name: name(user),
+                                  })}
+                                >
+                                  {t("admin:copy.earningsAgreements", {
+                                    defaultValue: "Earnings agreements",
+                                  })}
+                                </Link>
+                                <Link
+                                  to={`/admin/orders?assigned=${user.id}`}
+                                  aria-label={t("directory.assignedWorkFor", {
+                                    defaultValue: "Assigned work for {{name}}",
+                                    name: name(user),
+                                  })}
+                                >
+                                  {t("admin:copy.assignedWork", {
+                                    defaultValue: "Assigned work",
+                                  })}
+                                </Link>
+                              </>
+                            )}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {users && (
+          <StaffPager
+            label={t("directory.directoryPages", {
+              defaultValue: "Directory pages",
+            })}
+            count={users.length}
+            next={resource.data?.next ?? ""}
+            nextLabel={
+              audience === "customer"
+                ? t("directory.nextCustomers", {
+                    defaultValue: "Next customers",
+                  })
+                : audience === "booster"
+                  ? t("directory.nextBoosters", {
+                      defaultValue: "Next boosters",
+                    })
+                  : t("directory.nextStaff", { defaultValue: "Next staff" })
+            }
           />
         )}
-      </RecordDialog>
-    </section>
+      </section>
+      {/* After the list loads: below a loading line it would be pushed
+          down by the rows (a 0.10 layout shift at 390). */}
+      {audience === "booster" && users && (
+        <Note tone="info">
+          {t("directory.boosterNeedsAuthenticator", {
+            defaultValue:
+              "A booster needs an active account with an authenticator set up before they can take orders.",
+          })}
+        </Note>
+      )}
+      {access.id && users && (
+        <ManageAccessDialog
+          key={`${access.id}:${String(accessUser?.suspended)}`}
+          user={accessUser}
+          missing={missing}
+          onClose={access.close}
+          fallbackFocus={heading}
+          refresh={(message) =>
+            accessUser ? refresh(accessUser, message) : Promise.resolve()
+          }
+        />
+      )}
+      {owner && audience === "admin" && roleRecord.id && users && (
+        <ChangeRoleDialog
+          key={roleRecord.id}
+          user={roleUser}
+          missing={missing}
+          onClose={roleRecord.close}
+          fallbackFocus={heading}
+          refresh={(message) =>
+            roleUser ? refresh(roleUser, message) : Promise.resolve()
+          }
+        />
+      )}
+      {owner && audience !== "customer" && adding.id && (
+        <AddStaffDialog
+          workspace={audience === "booster" ? "booster" : "admin"}
+          onClose={adding.close}
+          fallbackFocus={heading}
+          refresh={resource.reload}
+        />
+      )}
+    </div>
   );
 }
+
+/** Column widths (%) from the AdmCustomers, AdmBoosters and AdmStaff boards. */
+const columnWidths: Record<
+  "customer" | "booster" | "admin",
+  Partial<Record<string, number>>
+> = {
+  customer: {
+    person: 22,
+    account: 11,
+    verified: 10,
+    mfa: 11,
+    orders: 9,
+    lastOrder: 12,
+    id: 12,
+    actions: 13,
+  },
+  booster: {
+    person: 28,
+    account: 12,
+    verified: 12,
+    mfa: 14,
+    id: 16,
+    actions: 18,
+  },
+  admin: { person: 30, role: 14, account: 12, mfa: 14, actions: 30 },
+};
 
 export default function Directory({
   audience = "customer",
 }: {
-  audience?: "customer" | "booster" | "admin";
+  audience?: Audience;
 }) {
   const identity = useContext(AuthorizedIdentity);
   const [params] = useSearchParams();
+  // Old links into the customer directory (`?portal_filter=` or `?role=`)
+  // still open the matching people list.
   const legacy = params.get("portal_filter");
   const legacyRole = params.get("role");
-  const selected =
+  const selected: Audience =
     legacy === "admin" || legacy === "booster"
       ? legacy
       : audience === "customer" &&
@@ -530,11 +703,6 @@ export default function Directory({
           ? "booster"
           : audience;
   return identity ? (
-    <DirectoryView
-      key={selected}
-      identity={identity}
-      audience={selected}
-      showAudience={selected !== audience}
-    />
+    <DirectoryView key={selected} identity={identity} audience={selected} />
   ) : null;
 }

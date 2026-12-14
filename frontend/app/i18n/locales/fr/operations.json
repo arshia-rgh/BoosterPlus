@@ -6,13 +6,11 @@
     "loadingAttemptHistory": "Chargement de l’historique…",
     "noRecordedAttemptsThisTaskMayPredate": "Aucune tentative enregistrée. Cette tâche peut être antérieure à l’enregistrement ou ne pas avoir été exécutée.",
     "olderAttempts": "Tentatives plus anciennes",
-    "newestAttempts": "Tentatives les plus récentes"
+    "newestAttempts": "Tentatives les plus récentes",
+    "couldNotLoad": "Nous n'avons pas pu charger l'historique des tentatives."
   },
   "jobs": {
-    "investigateTheFailureFirstAnotherAttemptMay": "Examinez d’abord l’échec. Une nouvelle tentative peut renvoyer un e-mail après un résultat de livraison ambigu ; le traitement vérifie l’admissibilité actuelle et les références expirées. Si une nouvelle vérification est nécessaire, une boîte de dialogue permet de la confirmer sans quitter cette tâche.",
-    "auditedTaskRecovery": "Récupération de tâche auditée",
     "reasonForRetry": "Motif de la nouvelle tentative",
-    "describeTheInvestigationAndWhyAnotherAttempt": "Décrivez l’enquête et pourquoi une nouvelle tentative convient. N’incluez ni identifiants ni contenu de messages privés.",
     "queueAnotherAttempt": "Mettre une nouvelle tentative en file",
     "taskReference": "Référence de la tâche",
     "created": "Créé",
@@ -24,9 +22,18 @@
     "backgroundTasks": "Tâches en arrière-plan",
     "refreshBackgroundTasks": "Actualiser les tâches en arrière-plan",
     "taskPages": "Pages de tâches",
-    "thatTaskIsNotOnThisPage": "Cette tâche ne figure pas sur cette page. Sélectionnez-la à nouveau dans la liste."
+    "thatTaskIsNotOnThisPage": "Cette tâche ne figure pas sur cette page. Sélectionnez-la à nouveau dans la liste.",
+    "investigateFailureFirst": "Examinez d'abord l'échec. Une nouvelle tentative peut renvoyer un e-mail après un résultat de livraison incertain ; le traitement vérifie l'éligibilité actuelle et les références expirées.",
+    "retryReasonHelp": "Décrivez l'analyse et pourquoi une nouvelle tentative est appropriée. N'incluez ni identifiants ni messages privés.",
+    "queuing": "Mise en file…",
+    "anotherAttemptQueued": "Nouvelle tentative mise en file. La reprise de la tâche est consignée dans l'audit.",
+    "scheduledAndRunningCannotBeRetried": "Les tâches planifiées ou en cours ne peuvent pas être relancées manuellement.",
+    "loadingBackgroundTasks": "Chargement des tâches en arrière-plan…",
+    "taskHeading": "Tâche <id>{{id}}</id>",
+    "taskLink": "Tâche {{kind}} <id>{{id}}</id>"
   },
   "overview": {
+    "reviewRequest": "Examiner la demande",
     "operationsOverview": "Vue d'ensemble des opérations",
     "loadingOperations": "Chargement des opérations…",
     "noActivityInTheMonitoredQueuesAt": "Aucune activité dans les files surveillées à cette actualisation.",
@@ -50,7 +57,20 @@
     "tasksNeedAttention_many": "{{count, number}} tâches en arrière-plan nécessitent votre attention",
     "queues": "Files d’attente",
     "figureTitle": "{{label}} : {{count}}. {{sub}}.",
-    "figureTitleWithAge": "{{label}} : {{count}}. {{sub}}, {{age}}."
+    "figureTitleWithAge": "{{label}} : {{count}}. {{sub}}, {{age}}.",
+    "couldNotLoad": "Nous n'avons pas pu charger la vue d'ensemble des opérations.",
+    "inspectTaskState": "Inspectez l'état des tâches sans voir leurs données ni leurs secrets.",
+    "requestsCouldNotLoad": "Nous n'avons pas pu charger les demandes à examiner.",
+    "loadingRequests": "Chargement des demandes…",
+    "order": "Commande",
+    "customer": "Client",
+    "product": "Produit",
+    "waiting": "Attente",
+    "nextStep": "Étape suivante",
+    "customerUnavailable": "Client indisponible",
+    "sessionLine": "{{label}} · Commande {{reference}}",
+    "viewAssignment": "Voir l'attribution",
+    "heldAmount": "<money>{{amount}}</money> retenus"
   },
   "copy": {
     "startedAwaitingOutcome": "Démarrée ; résultat en attente",
@@ -151,9 +171,7 @@
   },
   "messages": {
     "task": "Tâche {{id}}",
-    "automaticAttempts": "{{state}} · {{attempts}} sur {{max}} tentatives automatiques",
     "attemptsOf": "{{attempts}} sur {{max}}",
-    "taskName": "Tâche {{kind}} {{id}}",
     "runAttempt": "Exécution {{run}} · Tentative {{attempt}}",
     "started": "Début <time/>",
     "finished": "Fin <time/>",

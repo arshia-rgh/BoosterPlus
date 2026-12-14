@@ -28,6 +28,8 @@ export const overviewSchema = z.object({
       id: z.string(),
       subject: z.string(),
       unread: z.number().int().positive(),
+      /** Card #565: when the thread last changed; older APIs leave it out. */
+      updated_at: z.string().optional(),
     }),
   ),
   more_messages: z.boolean(),

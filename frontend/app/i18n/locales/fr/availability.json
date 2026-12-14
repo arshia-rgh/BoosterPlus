@@ -29,7 +29,22 @@
     "stopFor": "Arrêter les e-mails pour {{label}}",
     "reactivateFor": "Réactiver les e-mails pour {{label}}",
     "empty": "Aucune alerte pour l’instant. <games>Découvrir les jeux</games>.",
-    "couldNotLoadYourAlerts": "Nous n’avons pas pu charger vos alertes."
+    "couldNotLoadYourAlerts": "Nous n’avons pas pu charger vos alertes.",
+    "tickThisBoxToContinue": "Cochez cette case pour continuer.",
+    "emailsOn": "E-mails activés",
+    "emailsPaused": "E-mails en pause",
+    "emailsStopped": "E-mails arrêtés",
+    "availableNow": "Disponible maintenant",
+    "full": "Complet",
+    "stopEmails": "Arrêter les e-mails",
+    "reactivateEmails": "Réactiver les e-mails",
+    "turnEmailsBackOn": "Réactiver les e-mails",
+    "cancel": "Annuler",
+    "viewPackage": "Voir le forfait",
+    "noAlertsYet": "Aucune alerte pour l’instant.",
+    "followAFullPackage": "Suivez un forfait complet et nous vous écrirons quand il rouvrira.",
+    "exploreGames": "Explorer les jeux",
+    "alertPages": "Pages des alertes"
   },
   "unsubscribe": {
     "stopPackageAvailabilityEmails": "Arrêter les e-mails de disponibilité de forfaits",

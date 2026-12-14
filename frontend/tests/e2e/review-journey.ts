@@ -166,20 +166,17 @@ export async function reviewJourney(
   if (phone && phone.width < 768)
     await admin.setViewportSize({ width: 768, height: 1024 });
   await admin.goto("/admin/media?state=ready");
-  await expect(
-    admin.getByRole("region", { name: "Media files" }),
-  ).toBeVisible();
+  await expect(admin.getByRole("table", { name: "Media files" })).toBeVisible();
   await secondaryCapture(admin, "media-directory", device);
-  // Source records are in each row's actions menu (DESIGN §6.9). A closed
-  // menu is hidden, so pick the row whose menu holds a conversation link
-  // (the first row may be an order's file), then open that menu.
+  // Card #573: the source record is a link in the row's Attachment cell;
+  // pick a row whose file came from a conversation (the first row may be
+  // an order's file).
   const fileRow = admin
     .locator("tr")
     .filter({
       has: admin.locator("a", { hasText: "Open authorized conversation" }),
     })
     .first();
-  await fileRow.getByRole("button", { name: /^Actions for File / }).click();
   const conversation = fileRow.getByRole("link", {
     name: "Open authorized conversation",
     exact: true,

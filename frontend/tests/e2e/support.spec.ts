@@ -36,7 +36,7 @@ test("private pre-sales replies recover across reconnects and keep staff notes p
   try {
     await signIn(buyer, request, fixture(info.project.name, "supportbuyer"));
     await expect(
-      buyer.getByRole("heading", { name: "Your wallet", level: 2 }),
+      buyer.getByRole("heading", { name: "Your account", level: 1 }),
     ).toBeVisible();
     await buyer.goto("/support");
     await buyer.getByText("New conversation", { exact: true }).click();
@@ -358,7 +358,7 @@ test("private pre-sales replies recover across reconnects and keep staff notes p
       const other = await strangerContext.newPage();
       await signIn(other, request, fixture(info.project.name, "supportother"));
       await expect(
-        other.getByRole("heading", { name: "Your wallet", level: 2 }),
+        other.getByRole("heading", { name: "Your account", level: 1 }),
       ).toBeVisible();
       expect(
         (

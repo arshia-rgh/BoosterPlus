@@ -6,13 +6,11 @@
     "loadingAttemptHistory": "Загрузка истории попыток…",
     "noRecordedAttemptsThisTaskMayPredate": "Записанных попыток нет. Задача могла появиться до введения записи попыток или ещё не запускаться.",
     "olderAttempts": "Более ранние попытки",
-    "newestAttempts": "Последние попытки"
+    "newestAttempts": "Последние попытки",
+    "couldNotLoad": "Не удалось загрузить историю попыток."
   },
   "jobs": {
-    "investigateTheFailureFirstAnotherAttemptMay": "Сначала выясните причину сбоя. Повторная попытка может повторно отправить письмо после неоднозначного результата доставки; обработчик проверяет текущую допустимость и истёкшие ссылки. При необходимости новой проверки её можно пройти в диалоге, не покидая задачу.",
-    "auditedTaskRecovery": "Восстановление задачи с аудитом",
     "reasonForRetry": "Причина повторной попытки",
-    "describeTheInvestigationAndWhyAnotherAttempt": "Опишите расследование и обоснование новой попытки. Не включайте учётные данные или содержимое личных сообщений.",
     "queueAnotherAttempt": "Поставить новую попытку в очередь",
     "taskReference": "Ссылка на задачу",
     "created": "Создано",
@@ -24,9 +22,18 @@
     "backgroundTasks": "Фоновые задачи",
     "refreshBackgroundTasks": "Обновить фоновые задачи",
     "taskPages": "Страницы задач",
-    "thatTaskIsNotOnThisPage": "Этой задачи нет на странице. Выберите её снова из списка."
+    "thatTaskIsNotOnThisPage": "Этой задачи нет на странице. Выберите её снова из списка.",
+    "investigateFailureFirst": "Сначала разберитесь в причине сбоя. После неясного результата доставки повторная попытка может отправить письмо ещё раз; обработчик проверяет текущую применимость и истёкшие ссылки.",
+    "retryReasonHelp": "Опишите проверку и почему уместна ещё одна попытка. Не указывайте учётные данные и личные сообщения.",
+    "queuing": "Постановка в очередь…",
+    "anotherAttemptQueued": "Новая попытка поставлена в очередь. Восстановление задачи записано в журнал аудита.",
+    "scheduledAndRunningCannotBeRetried": "Запланированные и выполняющиеся задачи нельзя повторить вручную.",
+    "loadingBackgroundTasks": "Загрузка фоновых задач…",
+    "taskHeading": "Задача <id>{{id}}</id>",
+    "taskLink": "Задача «{{kind}}» <id>{{id}}</id>"
   },
   "overview": {
+    "reviewRequest": "Проверить заявку",
     "operationsOverview": "Обзор операций",
     "loadingOperations": "Загрузка операций…",
     "noActivityInTheMonitoredQueuesAt": "На момент обновления в отслеживаемых очередях активности нет.",
@@ -51,7 +58,20 @@
     "tasksNeedAttention_many": "{{count, number}} фоновых задач требуют внимания",
     "queues": "Очереди",
     "figureTitle": "{{label}}: {{count}}. {{sub}}.",
-    "figureTitleWithAge": "{{label}}: {{count}}. {{sub}}, {{age}}."
+    "figureTitleWithAge": "{{label}}: {{count}}. {{sub}}, {{age}}.",
+    "couldNotLoad": "Не удалось загрузить обзор операций.",
+    "inspectTaskState": "Проверяйте состояние задач, не видя их данных и секретов.",
+    "requestsCouldNotLoad": "Не удалось загрузить запросы на проверку.",
+    "loadingRequests": "Загрузка запросов…",
+    "order": "Заказ",
+    "customer": "Клиент",
+    "product": "Товар",
+    "waiting": "Ожидание",
+    "nextStep": "Следующий шаг",
+    "customerUnavailable": "Клиент недоступен",
+    "sessionLine": "{{label}} · Заказ {{reference}}",
+    "viewAssignment": "Открыть назначение",
+    "heldAmount": "<money>{{amount}}</money> удержано"
   },
   "copy": {
     "startedAwaitingOutcome": "Запущено; ожидание результата",
@@ -152,9 +172,7 @@
   },
   "messages": {
     "task": "Задача {{id}}",
-    "automaticAttempts": "{{state}} · автоматических попыток: {{attempts}} из {{max}}",
     "attemptsOf": "{{attempts}} из {{max}}",
-    "taskName": "Задача {{kind}} {{id}}",
     "runAttempt": "Запуск {{run}} · Попытка {{attempt}}",
     "started": "Начало <time/>",
     "finished": "Завершение <time/>",

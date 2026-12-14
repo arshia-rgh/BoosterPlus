@@ -273,7 +273,8 @@ it("sizes Direction C text with the type tokens only: the eight of §2.2 plus th
         if (
           // `--fs-numeral`: the P-2 tile plate numeral (build 27).
           // `--fs-face-*`: the aperture's typographic face (§2.2, card #456).
-          !/^(?:var\(--fs-(?:display|h1|h2|h3|title|numeral|lead|body|control|small|micro|face-short|face-medium|face-long)\)|inherit|0)$/.test(
+          // `--fs-kpi`: KPI and staff queue-tile values (§6.6, card #573).
+          !/^(?:var\(--fs-(?:display|h1|h2|h3|title|kpi|numeral|lead|body|control|small|micro|face-short|face-medium|face-long)\)|inherit|0)$/.test(
             value.trim(),
           )
         )

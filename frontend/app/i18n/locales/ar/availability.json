@@ -29,7 +29,22 @@
     "stopFor": "إيقاف رسائل {{label}}",
     "reactivateFor": "إعادة تفعيل رسائل {{label}}",
     "empty": "لا توجد تنبيهات بعد. <games>استكشف الألعاب</games>.",
-    "couldNotLoadYourAlerts": "تعذّر علينا تحميل تنبيهاتك."
+    "couldNotLoadYourAlerts": "تعذّر علينا تحميل تنبيهاتك.",
+    "tickThisBoxToContinue": "حدّد هذا المربع للمتابعة.",
+    "emailsOn": "الرسائل مفعّلة",
+    "emailsPaused": "الرسائل متوقفة مؤقتًا",
+    "emailsStopped": "الرسائل متوقفة",
+    "availableNow": "متاح الآن",
+    "full": "مكتمل",
+    "stopEmails": "إيقاف الرسائل",
+    "reactivateEmails": "إعادة تفعيل الرسائل",
+    "turnEmailsBackOn": "أعد تفعيل الرسائل",
+    "cancel": "إلغاء",
+    "viewPackage": "عرض الباقة",
+    "noAlertsYet": "لا توجد تنبيهات بعد.",
+    "followAFullPackage": "تابع باقة مكتملة وسنراسلك عندما تُفتح من جديد.",
+    "exploreGames": "استكشف الألعاب",
+    "alertPages": "صفحات التنبيهات"
   },
   "unsubscribe": {
     "stopPackageAvailabilityEmails": "إيقاف رسائل توفر الباقات",

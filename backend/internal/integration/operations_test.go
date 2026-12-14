@@ -12,6 +12,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
+	"github.com/arshia-rgh/BoosterPlus/backend/ent/booking"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/identity"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/jobs"
 	"github.com/arshia-rgh/BoosterPlus/backend/internal/operations"
@@ -162,9 +165,20 @@ func TestOperationsOverviewAndBoundedQueuePagination(t *testing.T) {
 		}
 		seen[v.ID] = true
 	}
+	// Card #573: a confirmed session names its assignee by staff alias.
+	if _, e = f.auth.client.User.UpdateOneID(f.admin.User.ID).SetStaffAlias("  Synthetic   Guide ").Save(ctx); e != nil {
+		t.Fatal(e)
+	}
+	start := time.Now().UTC().Add(2 * time.Hour)
+	if _, e = f.auth.client.Booking.Create().SetOrderID(request.Order.ID).SetUserID(f.buyer.User.ID).SetAssignedID(f.admin.User.ID).SetAvailabilityID(uuid.NewString()).SetRequestKey(uuid.NewString()).SetRequestHash(strings.Repeat("a", 64)).SetStartsAt(start).SetEndsAt(start.Add(time.Hour)).SetTimezone("UTC").SetState(booking.StateConfirmed).Save(ctx); e != nil {
+		t.Fatal(e)
+	}
 	overview, e := s.Overview(ctx, f.admin)
 	if e != nil {
 		t.Fatal(e)
+	}
+	if len(overview.Sessions) != 1 || overview.Sessions[0].Person != "Synthetic Guide" || overview.Sessions[0].Href != "/admin/orders/"+request.Order.ID {
+		t.Fatal("overview session assignee", overview.Sessions)
 	}
 	counts := map[string]int{}
 	for _, card := range overview.Cards {

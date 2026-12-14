@@ -34,11 +34,15 @@ const PageTitle = createContext<{
   /** The element under the h1 a page fills (`afterSlot`), once mounted. */
   after: HTMLElement | null;
   setAfter: (element: HTMLElement | null) => void;
+  /** The header's action area a page fills (`afterSlot`), once mounted. */
+  actions: HTMLElement | null;
+  setActions: (element: HTMLElement | null) => void;
 } | null>(null);
 
 export function PageTitleProvider({ children }: { children: ReactNode }) {
   const [title, set] = useState<string | null>(null);
   const [after, setAfter] = useState<HTMLElement | null>(null);
+  const [actions, setActions] = useState<HTMLElement | null>(null);
   const [owned, setOwned] = useState(false);
   const [documentTitle, setDocumentTitle] = useState<string | null>(null);
   return (
@@ -48,6 +52,8 @@ export function PageTitleProvider({ children }: { children: ReactNode }) {
         set,
         after,
         setAfter,
+        actions,
+        setActions,
         owned,
         setOwned,
         documentTitle,
@@ -66,6 +72,15 @@ export function PageTitleProvider({ children }: { children: ReactNode }) {
  */
 export function usePageHeaderAfter() {
   return useContext(PageTitle)?.after ?? null;
+}
+
+/**
+ * The header's action area beside the h1, for actions that need the page's
+ * own state (a refresh of its list). Reserved with `afterSlot`, like the
+ * slot under the h1.
+ */
+export function usePageHeaderActions() {
+  return useContext(PageTitle)?.actions ?? null;
 }
 
 /**
@@ -166,7 +181,11 @@ export function PageHeader({
             <div className="page-heading-after" ref={context?.setAfter} />
           )}
         </div>
-        {children && <div className="page-heading-actions">{children}</div>}
+        {(children || afterSlot) && (
+          <div className="page-heading-actions" ref={context?.setActions}>
+            {children}
+          </div>
+        )}
       </header>
       {note}
     </>

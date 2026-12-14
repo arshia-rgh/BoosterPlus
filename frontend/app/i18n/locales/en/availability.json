@@ -29,7 +29,22 @@
     "stopFor": "Stop emails for {{label}}",
     "reactivateFor": "Reactivate emails for {{label}}",
     "empty": "No alerts yet. <games>Explore games</games>.",
-    "couldNotLoadYourAlerts": "We couldn’t load your alerts."
+    "couldNotLoadYourAlerts": "We couldn’t load your alerts.",
+    "tickThisBoxToContinue": "Tick this box to continue.",
+    "emailsOn": "Emails on",
+    "emailsPaused": "Emails paused",
+    "emailsStopped": "Emails stopped",
+    "availableNow": "Available now",
+    "full": "Full",
+    "stopEmails": "Stop emails",
+    "reactivateEmails": "Reactivate emails",
+    "turnEmailsBackOn": "Turn emails back on",
+    "cancel": "Cancel",
+    "viewPackage": "View package",
+    "noAlertsYet": "No alerts yet.",
+    "followAFullPackage": "Follow a full package and we’ll email you when it reopens.",
+    "exploreGames": "Explore games",
+    "alertPages": "Alert pages"
   },
   "unsubscribe": {
     "stopPackageAvailabilityEmails": "Stop package availability emails",

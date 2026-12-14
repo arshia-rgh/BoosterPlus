@@ -32,6 +32,7 @@ func TestAccountOverviewOwnedBoundedAndRevoked(t *testing.T) {
 		t.Fatal("new account overview", err)
 	}
 	detail := f.create(t, "custom")
+	updated := time.Unix(f.auth.clock.Load(), 0).UTC()
 	for i := range 8 {
 		owner := f.buyer.User.ID
 		public := 3
@@ -43,7 +44,7 @@ func TestAccountOverviewOwnedBoundedAndRevoked(t *testing.T) {
 		}
 		thread, createErr := f.auth.client.Conversation.Create().SetUserID(owner).SetKind(conversation.KindPresales).
 			SetSubject("Private overview fixture").SetRequestKey(uuid.NewString()).SetRequestHash("synthetic").SetCreatedBy(owner).
-			SetPublicSequence(public).SetSequence(99).Save(ctx)
+			SetPublicSequence(public).SetSequence(99).SetPublicUpdatedAt(updated.Add(-time.Duration(i) * time.Minute)).Save(ctx)
 		if createErr != nil {
 			t.Fatal(createErr)
 		}
@@ -89,9 +90,13 @@ func TestAccountOverviewOwnedBoundedAndRevoked(t *testing.T) {
 	if len(result.Messages) != 5 || !result.MoreMessages {
 		t.Fatal("unread threads must be bounded")
 	}
-	for _, thread := range result.Messages {
+	for i, thread := range result.Messages {
 		if thread.Unread != 1 {
 			t.Fatal("staff sequence leaked into customer unread count")
+		}
+		// Card #565: each row carries its thread's last public change, newest first.
+		if !thread.UpdatedAt.Equal(updated.Add(-time.Duration(i) * time.Minute)) {
+			t.Fatal("unread thread time", i, thread.UpdatedAt)
 		}
 	}
 	other, err := f.store.AccountOverview(ctx, f.other)

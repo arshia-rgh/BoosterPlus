@@ -473,7 +473,15 @@
     "weCouldnTLoadYourSavedItems": "Kami tidak dapat memuat item tersimpan Anda.",
     "noSavedOffers": "Belum ada penawaran tersimpan.",
     "unavailableNamed": "{{name}} · Saat ini tidak tersedia",
-    "removeNamed": "Hapus {{name}}"
+    "removeNamed": "Hapus {{name}}",
+    "kindAccounts": "Akun",
+    "kindGame": "Game",
+    "kindBoosting": "Boosting",
+    "gameAndKind": "{{game}} · {{kind}}",
+    "currentlyUnavailable": "Saat ini tidak tersedia",
+    "tapSaveOnAnyOffer": "Ketuk Simpan pada penawaran mana pun untuk menyimpannya di sini.",
+    "savedItemPages": "Halaman item tersimpan",
+    "weCouldnTRemoveThatItem": "Kami tidak dapat menghapus item tersebut."
   },
   "serviceRows": {
     "line": {

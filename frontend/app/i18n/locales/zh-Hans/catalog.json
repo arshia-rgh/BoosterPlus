@@ -473,7 +473,15 @@
     "weCouldnTLoadYourSavedItems": "未能加载您保存的项目。",
     "noSavedOffers": "暂无收藏项目。",
     "unavailableNamed": "{{name}} · 当前不可用",
-    "removeNamed": "移除{{name}}"
+    "removeNamed": "移除{{name}}",
+    "kindAccounts": "账号",
+    "kindGame": "游戏",
+    "kindBoosting": "代练",
+    "gameAndKind": "{{game}} · {{kind}}",
+    "currentlyUnavailable": "当前不可用",
+    "tapSaveOnAnyOffer": "在任意商品上点按“保存”，即可保存在这里。",
+    "savedItemPages": "已保存项目页面",
+    "weCouldnTRemoveThatItem": "无法移除该项目。"
   },
   "serviceRows": {
     "line": {

@@ -352,13 +352,10 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
     await page.goto(
       `/admin/media?customer=${buyerSession.user?.id ?? ""}&state=ready`,
     );
-    // Source records are in the row's actions menu (DESIGN §6.9).
-    await page
-      .getByRole("button", { name: /^Actions for File / })
-      .first()
-      .click();
+    // Card #573: the source record is a link in the row's Attachment cell.
     await page
       .getByRole("link", { name: "View source order", exact: true })
+      .first()
       .click();
     await expect(page).toHaveURL(
       new RegExp(`/admin/orders/${orderID}\\?section=request`),
@@ -660,19 +657,26 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
     });
     await accessible(buyer);
     await qualifyOrderWorkspace(buyer, info.project.name);
-    await buyer.goto("/favorites");
+    // Card #565 (Account board): with orders, the work and the rail.
+    await buyer.goto("/account");
     await expect(
-      buyer.getByRole("link", {
-        name: "Order journey game / Rank boost",
-        exact: true,
-      }),
+      buyer.getByRole("heading", { name: "Wallet", exact: true }),
+    ).toBeVisible();
+    await expect(
+      buyer.getByRole("complementary", { name: "Wallet and updates" }),
+    ).toBeVisible();
+    await accessible(buyer);
+    await buyer.goto("/favorites");
+    // Card #565 (Favorites board): the item's own name, then "Game · Kind".
+    await expect(
+      buyer.getByRole("link", { name: "Rank boost", exact: true }),
+    ).toBeVisible();
+    await expect(
+      buyer.getByText("Order journey game · Boosting", { exact: true }),
     ).toBeVisible();
     await accessible(buyer);
     await buyer
-      .getByRole("button", {
-        name: "Remove Order journey game / Rank boost",
-        exact: true,
-      })
+      .getByRole("button", { name: "Remove Rank boost", exact: true })
       .click();
     await expect(buyer.getByText(/No saved offers yet/)).toBeVisible();
     await availabilityJourney(
@@ -691,7 +695,7 @@ test("customers submit, revise, accept, cancel and reorder; staff issues immutab
       const stranger = await strangerContext.newPage();
       await signIn(stranger, request, fixture(info.project.name, "orderother"));
       await expect(
-        stranger.getByRole("heading", { name: "Your wallet", level: 2 }),
+        stranger.getByRole("heading", { name: "Your account", level: 1 }),
       ).toBeVisible();
       expect(
         (await stranger.request.get(`/api/v1/orders/${orderID}`)).status(),

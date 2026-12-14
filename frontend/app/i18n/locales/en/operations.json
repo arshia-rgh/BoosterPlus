@@ -6,13 +6,11 @@
     "loadingAttemptHistory": "Loading attempt history…",
     "noRecordedAttemptsThisTaskMayPredate": "No recorded attempts. This task may predate attempt recording or may not have run.",
     "olderAttempts": "Older attempts",
-    "newestAttempts": "Newest attempts"
+    "newestAttempts": "Newest attempts",
+    "couldNotLoad": "We couldn't load the attempt history."
   },
   "jobs": {
-    "investigateTheFailureFirstAnotherAttemptMay": "Investigate the failure first. Another attempt may resend an email after an ambiguous delivery result; the handler checks current eligibility and expired references. If this action needs fresh verification, a dialog lets you confirm it without leaving this task.",
-    "auditedTaskRecovery": "Audited task recovery",
     "reasonForRetry": "Reason for retry",
-    "describeTheInvestigationAndWhyAnotherAttempt": "Describe the investigation and why another attempt is appropriate. Do not include credentials or private message content.",
     "queueAnotherAttempt": "Queue another attempt",
     "taskReference": "Task reference",
     "created": "Created",
@@ -24,9 +22,18 @@
     "backgroundTasks": "Background tasks",
     "refreshBackgroundTasks": "Refresh background tasks",
     "taskPages": "Task pages",
-    "thatTaskIsNotOnThisPage": "That task is not on this page. Choose it again from the list."
+    "thatTaskIsNotOnThisPage": "That task is not on this page. Choose it again from the list.",
+    "investigateFailureFirst": "Investigate the failure first. Another attempt may resend an email after an ambiguous delivery result; the handler checks current eligibility and expired references.",
+    "retryReasonHelp": "Describe the investigation and why another attempt is appropriate. Do not include credentials or private messages.",
+    "queuing": "Queuing…",
+    "anotherAttemptQueued": "Another attempt queued. Audited task recovery recorded.",
+    "scheduledAndRunningCannotBeRetried": "Scheduled and running tasks cannot be manually retried.",
+    "loadingBackgroundTasks": "Loading background tasks…",
+    "taskHeading": "Task <id>{{id}}</id>",
+    "taskLink": "{{kind}} task <id>{{id}}</id>"
   },
   "overview": {
+    "reviewRequest": "Review request",
     "operationsOverview": "Operations overview",
     "loadingOperations": "Loading operations…",
     "noActivityInTheMonitoredQueuesAt": "No activity in the monitored queues at this refresh.",
@@ -49,7 +56,20 @@
     "tasksNeedAttention_other": "{{count, number}} background tasks need attention",
     "queues": "Queues",
     "figureTitle": "{{label}}: {{count}}. {{sub}}.",
-    "figureTitleWithAge": "{{label}}: {{count}}. {{sub}}, {{age}}."
+    "figureTitleWithAge": "{{label}}: {{count}}. {{sub}}, {{age}}.",
+    "couldNotLoad": "We couldn't load the operations overview.",
+    "inspectTaskState": "Inspect task state without viewing payloads or secrets.",
+    "requestsCouldNotLoad": "We couldn't load the requests to review.",
+    "loadingRequests": "Loading requests…",
+    "order": "Order",
+    "customer": "Customer",
+    "product": "Product",
+    "waiting": "Waiting",
+    "nextStep": "Next step",
+    "customerUnavailable": "Customer unavailable",
+    "sessionLine": "{{label}} · Order {{reference}}",
+    "viewAssignment": "View assignment",
+    "heldAmount": "<money>{{amount}}</money> held"
   },
   "copy": {
     "startedAwaitingOutcome": "Started; awaiting outcome",
@@ -150,9 +170,7 @@
   },
   "messages": {
     "task": "Task {{id}}",
-    "automaticAttempts": "{{state}} · {{attempts}} of {{max}} automatic attempts",
     "attemptsOf": "{{attempts}} of {{max}}",
-    "taskName": "{{kind}} task {{id}}",
     "runAttempt": "Run {{run}} · Attempt {{attempt}}",
     "started": "Started <time/>",
     "finished": "Finished <time/>",

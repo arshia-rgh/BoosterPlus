@@ -70,7 +70,10 @@
     "refreshBalance": "Обновить баланс",
     "heldForWithdrawals": "<money>{{amount}}</money> зарезервировано для вывода",
     "upTo": "До <money>{{amount}}</money>",
-    "youCanWithdrawOnceYourCashIs": "Вы сможете вывести средства, когда денежный баланс превысит {{amount}}."
+    "youCanWithdrawOnceYourCashIs": "Вы сможете вывести средства, когда денежный баланс превысит {{amount}}.",
+    "wallet": "Кошелёк",
+    "openWallet": "Открыть кошелёк",
+    "heldForWithdrawalsLabel": "Зарезервировано для вывода"
   },
   "requestDialog": {
     "close": "Закрыть",

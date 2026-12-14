@@ -29,7 +29,22 @@
     "stopFor": "停止 {{label}} 的邮件",
     "reactivateFor": "重新启用 {{label}} 的邮件",
     "empty": "暂无提醒。<games>浏览游戏</games>。",
-    "couldNotLoadYourAlerts": "无法加载您的提醒。"
+    "couldNotLoadYourAlerts": "无法加载您的提醒。",
+    "tickThisBoxToContinue": "请勾选此框以继续。",
+    "emailsOn": "邮件提醒已开启",
+    "emailsPaused": "邮件提醒已暂停",
+    "emailsStopped": "邮件提醒已停止",
+    "availableNow": "现在可用",
+    "full": "已满",
+    "stopEmails": "停止邮件提醒",
+    "reactivateEmails": "重新开启邮件提醒",
+    "turnEmailsBackOn": "重新开启邮件",
+    "cancel": "取消",
+    "viewPackage": "查看套餐",
+    "noAlertsYet": "还没有提醒。",
+    "followAFullPackage": "关注已满的套餐，重新开放时我们会发邮件通知您。",
+    "exploreGames": "探索游戏",
+    "alertPages": "提醒页面"
   },
   "unsubscribe": {
     "stopPackageAvailabilityEmails": "退订套餐名额提醒邮件",
