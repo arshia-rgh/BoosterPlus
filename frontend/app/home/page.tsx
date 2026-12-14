@@ -628,7 +628,7 @@ function SellBanner({
                 className="btn home-sell-cta"
                 data-variant="primary"
                 data-size="lg"
-                to="/sell/new"
+                to={`/sell/new?slug=${encodeURIComponent(game.slug)}`}
               >
                 {t("sell.start", { defaultValue: "Start selling" })}
               </Link>
