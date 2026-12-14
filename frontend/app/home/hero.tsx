@@ -7,6 +7,7 @@ import { gameState, type Game } from "../catalog/game-state";
 import { gameThumbnail } from "../catalog/game-thumbnail";
 import { serviceHref } from "../experience/navigation";
 import { Note } from "../ui/note";
+import { onSceneState, readPreference } from "../scenes/gate";
 import { bannerSources, picturesFor } from "./pictures";
 import { serviceState } from "./home-games";
 
@@ -26,15 +27,8 @@ export function usePendingGame(lead: Game | undefined) {
   return new URLSearchParams(next.search).get("game") ?? lead?.slug ?? null;
 }
 
-/** "Animated scenes: Off" (card #524): read after hydration, as sign-in does. */
-const noSubscription = () => () => undefined;
-const scenesOff = () => {
-  try {
-    return window.localStorage.getItem("playora.scenes") === "off";
-  } catch {
-    return false;
-  }
-};
+/** "Animated scenes: Off" (cards #524, #605): read after hydration, and live. */
+const scenesOff = () => readPreference() === "off";
 
 /** The canvas's short name for a game ("MLBB"), else its name. */
 export const shortName = (game: Game) =>
@@ -62,7 +56,7 @@ export function HomeHero({
   const [lead] = games;
   const pending = usePendingGame(lead);
   const current = pending ?? game.slug;
-  const still = useSyncExternalStore(noSubscription, scenesOff, () => false);
+  const still = useSyncExternalStore(onSceneState, scenesOff, () => false);
   const [paused, setPaused] = useState(false);
   const rail = useRef<HTMLUListElement>(null);
   // The selected item in view on load when the rail scrolls (below 1024).
