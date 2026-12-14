@@ -4,14 +4,15 @@ import {
   type ResourceLanguage,
   type TFunction,
 } from "i18next";
-import englishCommon from "./locales/en/common.json";
+import englishCommon from "./locales/en/common.json" with { type: "json" };
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES, type Locale } from "./locale";
 
 export type Translator = TFunction;
 export type { Resource } from "i18next";
-const catalogs = import.meta.glob<{ default: ResourceLanguage }>(
-  "./locales/*/*.json",
-);
+// Vite expands this at build time. Plain Node (Playwright specs) may import this
+// module, but calling this, createI18n or createTranslator there throws.
+const catalogs = () =>
+  import.meta.glob<{ default: ResourceLanguage }>("./locales/*/*.json");
 const englishResources: Resource = { en: { common: englishCommon } };
 
 /** Each caller owns its instance. Never mutate a module-level server language. */
@@ -103,7 +104,7 @@ export function createTranslator(
 export function availableNamespaces(): string[] {
   return [
     ...new Set(
-      Object.keys(catalogs)
+      Object.keys(catalogs())
         .map((path) =>
           path
             .split("/")
@@ -124,7 +125,7 @@ export async function loadResources(
     [...new Set([DEFAULT_LOCALE, locale])].map(async (language) => {
       const entries = await Promise.all(
         [...new Set(["common", ...namespaces])].map(async (namespace) => {
-          const load = catalogs[`./locales/${language}/${namespace}.json`];
+          const load = catalogs()[`./locales/${language}/${namespace}.json`];
           return load ? ([namespace, (await load()).default] as const) : null;
         }),
       );
