@@ -2,7 +2,7 @@ import type { Release } from "../catalog/model";
 import type { PublicProduct } from "../shop/model";
 import { fixedClimb, packageAvailability } from "../catalog/package-overview";
 import { loadShopPage } from "../shop/loaders.server";
-import type { PricedItems } from "./prices";
+import type { PricedItems } from "./offers";
 
 /** At most one row of four plates, shared between the two kinds. */
 const shown = 4;

@@ -7,6 +7,7 @@ export const staffModules = [
   "app/suppliers/**",
   "app/fulfillment/actions.{ts,tsx}",
   "app/fulfillment/booster-*",
+  "app/fulfillment/pro-*",
   "app/fulfillment/readiness.{ts,tsx}",
   "app/orders/admin-*",
   "app/orders/order-clarity.{ts,tsx}",

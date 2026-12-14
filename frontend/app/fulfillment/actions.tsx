@@ -1,3 +1,4 @@
+import { WorkspaceDialog } from "../ui/detail-dialog";
 import { localizedText } from "../i18n/message";
 import { type Translator } from "../i18n/runtime";
 import { useI18n } from "../i18n/provider";
@@ -766,6 +767,58 @@ export function ExecutionActions({
     ],
   ]);
   const reviewDetails = reviewVisible ? reviews.get(reviewVisible) : null;
+  const reviewBody = reviewVisible && reviewDetails && (
+    <>
+      {fromTo(reviewVisible) && (
+        <StatusChange
+          from={fromTo(reviewVisible)?.[0] ?? ""}
+          to={fromTo(reviewVisible)?.[1] ?? ""}
+        />
+      )}
+      <p>{reviewDetails.description}</p>
+      <p>
+        <strong>
+          {t("actions.customerVisibleUpdate", {
+            defaultValue: "Customer-visible update",
+          })}
+        </strong>
+      </p>
+      <blockquote className="fulfillment-review-note">
+        {note.trim() ||
+          t("fulfillment:copy.noCustomerVisibleUpdateEnteredYet", {
+            defaultValue: "No customer-visible update entered yet.",
+          })}
+      </blockquote>
+      <p>
+        {t("actions.usesTheSameUpdateAboveClosingThis", {
+          defaultValue:
+            "Uses the same update above. Closing this review keeps your draft.",
+        })}
+      </p>
+    </>
+  );
+  const reviewConfirm = () =>
+    reviewVisible &&
+    reviewDetails &&
+    action(
+      reviewVisible,
+      reviewDetails.confirm,
+      reviewVisible === "hold" && admin ? "secondary" : undefined,
+    );
+  const closeReview = () => {
+    setReview(null);
+    reviewTrigger.current?.focus();
+  };
+  const reviewClose = () => (
+    <Action variant="secondary" disabled={busy} onClick={closeReview}>
+      {t("actions.closeReview", { defaultValue: "Close review" })}
+    </Action>
+  );
+  const saveProgress = () =>
+    action(
+      "progress",
+      t("fulfillment:copy.saveProgress", { defaultValue: "Save progress" }),
+    );
   const reviewButton = (key: ReviewAction, label: string) => (
     <button
       type="button"
@@ -773,6 +826,15 @@ export function ExecutionActions({
       disabled={busy || !allowed(key)}
       aria-expanded={reviewVisible === key}
       onClick={(event) => {
+        if (!admin)
+          try {
+            // The Pro review is a modal: check the note while it is reachable.
+            requireText("note", note, undefined, undefined, t);
+          } catch (cause) {
+            setError(cause);
+            return;
+          }
+        setError(null);
         reviewTrigger.current = event.currentTarget;
         setReview({ action: key, version: work.version });
       }}
@@ -782,8 +844,16 @@ export function ExecutionActions({
   );
   return (
     <ActionFields error={error} busy={busy}>
-      <section ref={root} className="catalog-section fulfillment-update">
-        <h3>{t("actions.updateStatus", { defaultValue: "Update status" })}</h3>
+      <section
+        ref={root}
+        className={
+          admin ? "catalog-section fulfillment-update" : "fulfillment-update"
+        }
+      >
+        {/* The Pro order's card already names this (card #567). */}
+        <h3 className={admin ? undefined : "sr-only"}>
+          {t("actions.updateStatus", { defaultValue: "Update status" })}
+        </h3>
         <div
           ref={feedback}
           tabIndex={-1}
@@ -825,12 +895,7 @@ export function ExecutionActions({
                   value={progress}
                   change={setProgress}
                 />
-                {action(
-                  "progress",
-                  t("fulfillment:copy.saveProgress", {
-                    defaultValue: "Save progress",
-                  }),
-                )}
+                {admin && saveProgress()}
               </div>
             )}
             {payBlocked && work.state === "in_progress" && (
@@ -858,6 +923,10 @@ export function ExecutionActions({
               </p>
             )}
             <div className="catalog-actions fulfillment-progress-secondary">
+              {!admin &&
+                work.state === "in_progress" &&
+                !work.completion_pending &&
+                saveProgress()}
               {work.state === "queued" &&
                 startButton(
                   "start",
@@ -963,7 +1032,7 @@ export function ExecutionActions({
                 )}
               </div>
             )}
-            {reviewVisible && reviewDetails && (
+            {admin && reviewVisible && reviewDetails && (
               <section
                 className="fulfillment-action-review"
                 aria-label={reviewDetails.title}
@@ -971,48 +1040,10 @@ export function ExecutionActions({
                 <h4 ref={reviewHeading} tabIndex={-1}>
                   {reviewDetails.title}
                 </h4>
-                {fromTo(reviewVisible) && (
-                  <StatusChange
-                    from={fromTo(reviewVisible)?.[0] ?? ""}
-                    to={fromTo(reviewVisible)?.[1] ?? ""}
-                  />
-                )}
-                <p>{reviewDetails.description}</p>
-                <p>
-                  <strong>
-                    {t("actions.customerVisibleUpdate", {
-                      defaultValue: "Customer-visible update",
-                    })}
-                  </strong>
-                </p>
-                <blockquote className="fulfillment-review-note">
-                  {note.trim() ||
-                    t("fulfillment:copy.noCustomerVisibleUpdateEnteredYet", {
-                      defaultValue: "No customer-visible update entered yet.",
-                    })}
-                </blockquote>
-                <p>
-                  {t("actions.usesTheSameUpdateAboveClosingThis", {
-                    defaultValue:
-                      "Uses the same update above. Closing this review keeps your draft.",
-                  })}
-                </p>
+                {reviewBody}
                 <div className="catalog-actions">
-                  {action(
-                    reviewVisible,
-                    reviewDetails.confirm,
-                    reviewVisible === "hold" ? "secondary" : undefined,
-                  )}
-                  <Action
-                    variant="secondary"
-                    disabled={busy}
-                    onClick={() => {
-                      setReview(null);
-                      reviewTrigger.current?.focus();
-                    }}
-                  >
-                    {t("actions.closeReview", { defaultValue: "Close review" })}
-                  </Action>
+                  {reviewConfirm()}
+                  {reviewClose()}
                 </div>
               </section>
             )}
@@ -1057,6 +1088,26 @@ export function ExecutionActions({
           </fieldset>
         )}
       </section>
+      {/* Pro (card #567): the hold and completion reviews are dialogs. */}
+      {!admin && (
+        <WorkspaceDialog
+          open={!!reviewVisible && !!reviewDetails}
+          title={reviewDetails?.title ?? ""}
+          busy={busy}
+          returnFocus={reviewTrigger}
+          onClose={() => {
+            setReview(null);
+          }}
+        >
+          {/* The page's own notice sits behind the modal dialog. */}
+          <ErrorNotice error={error} />
+          {reviewBody}
+          <div className="catalog-actions">
+            {reviewClose()}
+            {reviewConfirm()}
+          </div>
+        </WorkspaceDialog>
+      )}
     </ActionFields>
   );
 }

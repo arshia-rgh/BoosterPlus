@@ -356,22 +356,18 @@ stay Latin in every language; no promise and no count.
 - `catalog:gameState.notOffered.{boost,shop,accounts}` is one complete
   sentence for each single open service. Never build it from a joined list:
   French and Russian verbs agree with the subject.
-- The home h1 uses `home:page.heroSentence.<game>`, written for each game
-  ("diamonds" is Mobile Legends only). A game without one uses the neutral
-  `page.headlineGame`; `page.headlineGames` is the headline without a game.
-  The owner approves each sentence in the preview.
+- The homepage (card #559, rebuilt to the canvas) uses `home:hero.*` (the
+  h1 "Boosts, in‑game items and accounts for {{game}}." with a non-breaking
+  hyphen, the rail label, the state words, the portal actions, Pause/Play and
+  the "{{game}}: {{state}}" announcement after a game switch), `home:climb.*`
+  (the rank ladder, its hints, "Priced in the next step" and the reason a
+  climb cannot be ordered: the game is not open, or its boosting is not
+  available), `home:offers.*`, `home:services.*`, `home:wallet.*`,
+  `home:buying.*`, `home:promises.*`, `home:sell.*` and `home:faq.*`.
+  Lists of game names use `Intl.ListFormat`. Game names are `<bdi>`; game art
+  never mirrors. Staff pause reasons never render on the homepage.
 - `ui:navigation.footerGameMarks` is the notice that game names and marks
   belong to their owners. The footer shows it (card #456).
-- The homepage game switcher (card #456) adds `home:switcher.*` (the key
-  row's label and the "{{game}}: {{state}}" announcement), `home:state.*`
-  (the state line: no date, no promise, no count), `home:page.headlineOnPlayora`
-  ("{{game}} on PLAYORA.", shown when a game's own sentence would claim a
-  service that is not open) and `home:tool.*` (the greyed tool's legend and
-  the labels "Build this boost", "Open the shop", "Browse accounts", "Read the
-  news"), plus `catalog:climbChoice.filledChoices`. A key's service list is
-  joined with `Intl.ListFormat`. Game names in keys, the h1 and the state line
-  are `<bdi>`; the typographic face is `lang="en" dir="ltr"` and never
-  mirrors. Staff pause reasons never render on the homepage.
 - Staff pause reasons are English authored text and render with
   `lang="en" dir="auto"` (`capabilitiesFor(...).authored`). The whole-game
   pause sentence is translated (`catalog:services.temporarilyUnavailable`), so

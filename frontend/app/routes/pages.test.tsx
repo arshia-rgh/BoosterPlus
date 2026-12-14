@@ -3,6 +3,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import Home, { meta as homeMeta, loader as homeLoader } from "./home";
 import Games, { meta as gamesMeta } from "./games";
+import { defaultHome } from "../site/content";
 
 beforeEach(() => {
   vi.stubGlobal("matchMedia", () => ({
@@ -19,15 +20,27 @@ describe("prelaunch catalog", () => {
   it("provides a real game navigation link without offering unavailable checkout", () => {
     render(
       <RouterProvider
-        router={createMemoryRouter([{ path: "/", element: <Home /> }])}
+        router={createMemoryRouter(
+          [
+            {
+              id: "home",
+              path: "/",
+              loader: () => ({ ...defaultHome, defaultContent: true }),
+              element: <Home />,
+            },
+          ],
+          {
+            hydrationData: {
+              loaderData: { home: { ...defaultHome, defaultContent: true } },
+            },
+          },
+        )}
       />,
     );
-    // The hero and the closing band (card #384) both lead to the directory.
-    const links = screen.getAllByRole("link", { name: /See all games/i });
-    expect(links.map((link) => link.getAttribute("href"))).toEqual([
-      "/games",
-      "/games",
-    ]);
+    // With no game listed, the hero leads to the directory (card #559).
+    expect(
+      screen.getByRole("link", { name: /See all games/i }),
+    ).toHaveAttribute("href", "/games");
     expect(screen.getByRole("heading", { name: "Questions" })).toBeVisible();
     expect(
       screen.queryByRole("button", {
@@ -56,10 +69,16 @@ describe("prelaunch catalog", () => {
   });
 });
 
-vi.mock("react-router", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("react-router")>()),
-  useLoaderData: () => ({ games: [], next: "" }),
-}));
+vi.mock("react-router", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react-router")>();
+  return {
+    ...actual,
+    // The Games route here has no loader: it gets an empty listing. A route
+    // with data (Home) reads its own.
+    useLoaderData: () =>
+      actual.useLoaderData<unknown>() ?? { games: [], next: "" },
+  };
+});
 
 it("loads published homepage content through the server boundary", async () => {
   vi.stubGlobal(

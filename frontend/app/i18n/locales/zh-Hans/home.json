@@ -1,95 +1,4 @@
 {
-  "page": {
-    "seeAllGames": "查看所有游戏",
-    "howBuyingWorks": "购买流程",
-    "choose": "选择",
-    "pickAPackageAnItemAnAccount": "选择套餐、商品、账号或自定义上分服务。",
-    "details": "详情",
-    "addYourGameIdAndChoices": "填写游戏 ID 以及决定订单内容的各项选择。",
-    "review": "确认",
-    "seeTheExactPriceAndTermsBefore": "扣款前可以查看确切金额和条款。",
-    "pay": "支付",
-    "payFromYourPLAYORAWalletAndFollow": "使用PLAYORA钱包付款并实时跟踪订单。",
-    "payFromYourPLAYORAWalletTopUp": "使用PLAYORA钱包付款。在NOWPayments安全页面通过加密货币充值。提现以BNB Smart Chain网络上的USDT支付。",
-    "paymentTerms": "支付条款",
-    "howPLAYORAWorks": "PLAYORA使用说明",
-    "submitItWithScreenshotsAndASkins": "提交账号，并附上截图和皮肤视频。",
-    "getAnOfferWithThePriceTiming": "收到包含价格、时间和费用的报价。",
-    "getPaidWhenItSells": "按报价中的约定收款。",
-    "startSelling": "开始出售",
-    "questions": "常见问题",
-    "headlineGame": "<game>{{game}}</game> 代练、游戏道具和账号。",
-    "headlineGames": "代练、游戏道具和账号。",
-    "gameServices": "{{game}}服务",
-    "noGames": "暂未开放任何游戏。",
-    "gamesFailed": "无法加载游戏。",
-    "sellGameAccount": "出售您的{{game}}账号",
-    "moreAnswers": "在使用说明中查看更多解答",
-    "serviceLabels": {
-      "boost": "代练",
-      "shop": "商店",
-      "accounts": "账号",
-      "news": "资讯"
-    },
-    "defaultNotice": "结账前，请查看每件商品的服务范围和条款。",
-    "defaultFaq": {
-      "customBoost": {
-        "question": "怎么申请定制代练？",
-        "answer": "选择游戏，填写当前段位、目标段位和所需选项。表单会显示估价。团队审核后会发送最终报价，您确认后再付款。"
-      },
-      "playTogether": {
-        "question": "我可以和代练一起玩吗？",
-        "answer": "两种方式都可以：您可以和代练一起玩，也可以让代练登录您的账号玩。每项服务或套餐都会显示提供哪些模式以及需要什么。"
-      },
-      "fixedPackages": {
-        "question": "固定套餐有什么不同？",
-        "answer": "固定套餐的服务内容和价格已确定，无需另行报价。您在服务开始前付款。"
-      },
-      "followOrder": {
-        "question": "如何跟踪我的订单？",
-        "answer": "一切都在您的账户中：订单记录、私信、约定的服务范围、状态更新、日程安排和照片凭证。"
-      },
-      "sellAccount": {
-        "question": "我可以出售游戏账号吗？",
-        "answer": "可以。请以非公开方式发送给我们的团队审核。在您接受列明价格、时间安排、费用和所有权条款的报价之前，不会进行任何出售。"
-      }
-    },
-    "supportAnswers247": "客服全天候答复",
-    "allGames": "全部游戏",
-    "heroSentence": {
-      "mobileLegends": "<game>{{game}}</game> 排位代练、钻石和账号。",
-      "dota2": "<game>{{game}}</game> 勋章代练。",
-      "leagueOfLegends": "<game>{{game}}</game> 排位代练和账号。",
-      "valorant": "<game>{{game}}</game> 排位代练和账号。",
-      "wildRift": "<game>{{game}}</game> 排位代练和账号。",
-      "worldOfWarcraft": "<game>{{game}}</game> 团本、地下城和练级代练。"
-    },
-    "headlineOnPlayora": "PLAYORA 上的 <game>{{game}}</game>。",
-    "gameCopy": {
-      "worldOfWarcraft": {
-        "customBoostAnswer": "选择想让我们代打的内容，例如地下城或团本，并填写相应选项。团队审核后会发送最终报价，您确认后再付款。",
-        "sellStep1": "提交账号，并附上角色及其装备的截图。"
-      }
-    }
-  },
-  "featured": {
-    "featuredOffers": "精选优惠",
-    "originalPrice": "原价",
-    "notReservedPriceAndAvailabilityAreConfirmed": "尚未预留。继续操作时将确认价格和库存。",
-    "allGameOffers": "所有{{game}}优惠",
-    "remaining_other": "剩余{{count}}个"
-  },
-  "reviews": {
-    "whatBuyersSay": "买家评价",
-    "allReviews": "所有评价",
-    "verifiedBuyer": "已验证买家 ·"
-  },
-  "heroLadder": {
-    "exampleClimb": "示例路线。请选择您自己的段位。",
-    "yourClimb": "您的上分路线",
-    "buildThisClimb": "定制这条路线",
-    "browsePackages": "浏览套餐"
-  },
   "story": {
     "skip": "跳过故事",
     "chapters": "故事章节",
@@ -99,67 +8,162 @@
     "belowCurrent": "（低于当前）",
     "detailsBody": "填写您的游戏 ID 以及决定订单内容的选项。"
   },
-  "switcher": {
-    "label": "PLAYORA 上的游戏",
-    "announce": "{{game}}：{{state}}"
+  "heroLadder": {
+    "buildThisClimb": "定制这条路线"
   },
-  "state": {
-    "gamePaused": "<game>{{game}}</game> 在 PLAYORA 上已暂停。",
-    "gameNotOpen": "<game>{{game}}</game> 尚未在 PLAYORA 上开放。",
-    "boostPaused": "<game>{{game}}</game> 的代练已暂停。",
-    "boostNotOpen": "<game>{{game}}</game> 的代练尚未开放。"
-  },
-  "tool": {
-    "legend": "{{game}} 代练",
-    "buildThisBoost": "定制这项代练",
-    "openShop": "打开商店",
-    "browseAccounts": "浏览账号",
-    "readNews": "阅读资讯",
-    "worldOfWarcraft": {
-      "question": "您想代练什么内容？",
-      "recap": "您的代练",
-      "recapPart": "<label>{{label}}</label>：<value>{{value}}</value>"
-    },
-    "currentRR": "当前 RR",
-    "rrNotSet": "未设置",
-    "boostType": "代练类型"
-  },
-  "dotaTool": {
-    "currentStars": "当前星数（{{min}}–{{max}}）",
-    "goalStars": "目标星数（{{min}}–{{max}}）",
-    "currentUnits": "当前{{unit}}（{{min}}–{{max}}）",
-    "goalUnits": "目标{{unit}}（{{min}}–{{max}}）",
-    "addGoalStars": "添加你的目标星数",
-    "stars": "星数",
-    "position": "位置"
-  },
-  "prices": {
-    "title": "{{game}} 价格"
+  "page": {
+    "howBuyingWorks": "购买流程",
+    "choose": "选择",
+    "pickAPackageAnItemAnAccount": "选择套餐、商品、账号或自定义上分服务。",
+    "details": "详情",
+    "review": "确认",
+    "seeTheExactPriceAndTermsBefore": "扣款前可以查看确切金额和条款。",
+    "pay": "支付",
+    "payFromYourPLAYORAWalletAndFollow": "使用PLAYORA钱包付款并实时跟踪订单。",
+    "payFromYourPLAYORAWalletTopUp": "使用PLAYORA钱包付款。在NOWPayments安全页面通过加密货币充值。提现以BNB Smart Chain网络上的USDT支付。",
+    "paymentTerms": "支付条款",
+    "howPLAYORAWorks": "PLAYORA使用说明",
+    "addYourGameIdAndChoices": "填写游戏 ID 以及决定订单内容的各项选择。"
   },
   "promises": {
-    "label": "我们的承诺",
     "refundTitle": "全额退款",
     "refund": "如果我们未能完成订单中约定的交付内容或条件，你将拿回该订单 100% 的购买款项。已完成部分工作也不会减少退款。",
     "damageTitle": "账号损害",
     "damage": "如果我们的团队在提供服务时损害了你的账号，我们会针对经核实的损害支付公平的金钱补偿，与任何退款分开计算。",
     "disputesTitle": "争议与申诉",
-    "disputes": "代练或商城订单完成后，你通常可在 {{days}} 天内报告问题，并可要求对任何决定进行二次审核。"
+    "disputes": "代练或商城订单完成后，你通常可在 {{days}} 天内报告问题，并可要求对任何决定进行二次审核。",
+    "label": "我们的承诺",
+    "read": "阅读政策"
   },
-  "closing": {
-    "title": "从 {{game}} 开始",
-    "allGames": "PLAYORA 上的更多游戏",
-    "browseBoosts": "浏览代练"
+  "hero": {
+    "openShop": "打开商店",
+    "browseAccounts": "浏览账号",
+    "title": "<game>{{game}}</game> 代练、游戏道具和账号。",
+    "titleNoGame": "代练、游戏道具和账号。",
+    "noGames": "暂未开放任何游戏。",
+    "gamesFailed": "无法加载游戏。",
+    "openNow": "已开放",
+    "buildClimb": "规划上分路线",
+    "games": "游戏",
+    "lead": "选择段位、礼包或现成账号。使用PLAYORA钱包付款，并在订单聊天中跟进每一步。",
+    "paused": "{{game}} 目前已暂停。",
+    "notOpen": "{{game}} 尚未开放。",
+    "otherOpen": "{{game}} 已开放。",
+    "artwork": "{{game}} 美术图",
+    "play": "播放<hidden>背景动画</hidden>",
+    "pause": "暂停<hidden>背景动画</hidden>",
+    "announce": "{{game}}：{{state}}"
   },
-  "wildRift": {
-    "tier": "段位",
-    "division": "小段",
-    "marks": "标记",
-    "markCount_other": "{{count, number}} 个标记"
+  "climb": {
+    "title": "定制前先看看上分路线",
+    "yourClimb": "您的上分路线",
+    "notReserved": "尚未预留。继续操作时将确认价格和库存。",
+    "build": "定制这条路线",
+    "notOpen": "{{game}} 尚未开放。",
+    "tapNow": "点按您的当前段位。",
+    "tapGoal": "点按您想达到的段位。",
+    "lead": "{{game}} 的当前段位与目标段位。",
+    "which": "您要选择哪个段位？",
+    "now": "当前",
+    "goal": "目标",
+    "ranks": "{{game}} 段位",
+    "from": "起始",
+    "to": "目标",
+    "estimate": "估价",
+    "notOpenShort": "尚未开放",
+    "updating": "正在更新…",
+    "nextStep": "价格在下一步显示",
+    "unavailable": "{{game}} 的代练目前暂不可用。",
+    "unavailableShort": "暂不可用"
   },
-  "lolTool": {
-    "need": "你需要什么？",
-    "currentLp": "当前 LP",
-    "recap": "从 {{from}} 到 {{to}}",
-    "lpRange": "（{{min}}–{{max}}）"
+  "offers": {
+    "boosting": "代练",
+    "shop": "商店",
+    "accounts": "账号",
+    "originalPrice": "原价",
+    "remaining_other": "剩余{{count}}个",
+    "title": "精选优惠",
+    "all": "所有{{game}}优惠",
+    "kicker": "{{service}} · {{game}}",
+    "off": "立减 {{percent}}"
+  },
+  "services": {
+    "boost": {
+      "title": "代练",
+      "cta": "浏览代练",
+      "body": "选择当前段位和目标段位，代练会陪您一起上分，或替您上分。",
+      "bodyOther": "选择您想要的结果，代练会陪您一起打，或替您打。"
+    },
+    "shop": {
+      "title": "商店",
+      "cta": "打开商店",
+      "body": "钻石、通行证和礼包，发送到您提供的游戏 ID。",
+      "bodyOther": "游戏货币、通行证和礼包，发送到您提供的游戏 ID。"
+    },
+    "accounts": {
+      "title": "账号",
+      "cta": "浏览账号",
+      "body": "现成账号，购买前即可查看段位、英雄和皮肤。",
+      "bodyOther": "现成账号，购买前即可查看段位和物品。"
+    },
+    "news": {
+      "title": "资讯",
+      "cta": "阅读资讯",
+      "body": "我们所服务游戏的更新说明、强度榜和攻略。"
+    },
+    "title": "PLAYORA 能为 {{game}} 玩家做什么",
+    "leadFour": "四种入口，都通向同样从容的结账流程。",
+    "lead": "每种入口都通向同样从容的结账流程。"
+  },
+  "wallet": {
+    "allGames": "查看所有游戏",
+    "title": "所有游戏，一个钱包",
+    "open_other": "{{games}} 已开放。",
+    "coming_other": "{{games}} 尚未开放，各有自己的段位和服务，全部从同一余额付款。",
+    "collage": "{{games}} 的美术图"
+  },
+  "buying": {
+    "choose": "选择",
+    "details": "详情",
+    "review": "确认",
+    "pay": "支付",
+    "title": "购买流程",
+    "paymentTerms": "支付条款",
+    "howItWorks": "PLAYORA使用说明",
+    "chooseBody": "上分路线、礼包或账号。",
+    "detailsBody": "您的服务器、偏好和游戏 ID。",
+    "reviewBody": "检查订单并接受其条款。",
+    "payBody": "使用钱包付款，需要时可先充值。"
+  },
+  "sell": {
+    "title": "出售您的{{game}}账号",
+    "start": "开始出售",
+    "step1": "介绍账号情况并添加截图。",
+    "step2": "我们的团队审核后向您发送报价。",
+    "step3": "接受后，我们为您上架并出售。",
+    "closed": "{{game}} 尚未开放，不接收其账号。",
+    "paused": "{{game}} 目前已暂停，不接收其账号。"
+  },
+  "faq": {
+    "title": "常见问题",
+    "more": "在使用说明中查看更多解答",
+    "support": "客服全天候答复",
+    "pay": {
+      "question": "如何付款？",
+      "answer": "以美元为PLAYORA钱包充值，然后用该余额支付任何订单。"
+    },
+    "signIn": {
+      "question": "我的游戏登录信息如何保障安全？",
+      "answer": "您只能通过订单聊天中的受保护表单发送，绝不通过普通消息发送。"
+    },
+    "booster": {
+      "question": "我可以和代练沟通吗？",
+      "answer": "可以。每个订单都有专属聊天，您可以在其中提问并跟进每一次进度。"
+    },
+    "games": {
+      "question": "哪些游戏已开放？",
+      "answerOpen_other": "{{games}} 已开放。其他游戏显示“尚未开放”或“已暂停”。",
+      "answerNone": "目前尚无游戏开放。每款游戏都显示“尚未开放”或“已暂停”。"
+    }
   }
 }

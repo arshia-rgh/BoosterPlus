@@ -278,6 +278,24 @@ test("paid work supports both modes, narrow booster access and reviewed completi
     );
     await page.goto(`/admin/orders/${accountID}?section=fulfillment`);
     await staff.goto("/booster/orders");
+    // Card #567 (board ProOrders): the status applies as it changes, the
+    // search on submit, and an empty filtered list offers Clear filters.
+    const queue = staff.getByRole("search", { name: "Filter assignments" });
+    await queue.getByLabel("Assignment status").selectOption("completed");
+    await expect(staff).toHaveURL(/state=completed/);
+    await expect(
+      staff.getByText("No assignments match these filters.", { exact: true }),
+    ).toBeVisible();
+    await staff
+      .getByRole("button", { name: "Clear filters", exact: true })
+      .click();
+    await expect(staff).not.toHaveURL(/state=/);
+    await queue
+      .getByLabel("Search game or full order ID")
+      .fill("Fulfillment journey");
+    await queue.getByLabel("Search game or full order ID").press("Enter");
+    await expect(staff).toHaveURL(/search=Fulfillment(?:\+|%20)journey/);
+    await accessible(staff);
     await staff.getByRole("link", { name: /Fulfillment journey game/ }).click();
     const work = await staff.request.get(
       `/api/v1/booster/fulfillment/${accountID}`,
@@ -411,13 +429,10 @@ test("paid work supports both modes, narrow booster access and reviewed completi
     await staff
       .getByRole("button", { name: "Save progress", exact: true })
       .click();
-    // The work summary reads "Reported progress: 80%" with a progress bar,
-    // and the save confirms it (work-summary.tsx, actions.tsx).
+    // The save confirms it (actions.tsx); card #567 shows the steps, not a
+    // progress bar, on the Pro order.
     await expect(
       staff.getByRole("status").filter({ hasText: /^Progress saved: 80%\./ }),
-    ).toBeVisible();
-    await expect(
-      staff.getByText("Reported progress: 80%", { exact: true }).first(),
     ).toBeVisible();
     // Reported progress appears on the customer overview (04 §12.1).
     await buyer.goto("/account");
@@ -466,6 +481,10 @@ test("paid work supports both modes, narrow booster access and reviewed completi
     await expect(
       staff.getByRole("button", { name: "Confirm approval", exact: true }),
     ).toHaveCount(0);
+    // Waiting for approval, the field is gone and the progress is read-only.
+    await expect(
+      staff.getByText("Reported progress: 80%", { exact: true }),
+    ).toBeVisible();
     await accessible(staff);
     await page.reload();
     await page
@@ -511,37 +530,29 @@ test("paid work supports both modes, narrow booster access and reviewed completi
       fixture(info.project.name, "work_slug"),
       info.project.name,
     );
+    // Card #567 (board ProCalendar): published availability, Add
+    // availability and the staffing profile all show at once.
     await staff.goto("/booster/calendar");
     await staff
-      .locator(".disclosure-trigger")
-      .filter({ hasText: "Profile settings" })
-      .click();
-    await staff.getByLabel("Accept new session bookings").check();
+      .getByRole("switch", { name: "Accept new session bookings" })
+      .check();
     await staff
       .getByLabel("Game capabilities (comma separated)")
       .fill("mobile-legends");
     await staff
       .getByRole("button", { name: "Save calendar profile", exact: true })
       .click();
-    await staff
-      .locator(".disclosure-trigger")
-      .filter({ hasText: "Add availability" })
-      .click();
-    await expect(staff.getByLabel("Window start date")).toBeVisible();
+    await expect(
+      staff.getByText("Calendar profile saved.", { exact: true }),
+    ).toBeVisible();
     const start = new Date(Date.now() + 2 * 3600_000),
       end = new Date(start.getTime() + 2 * 3600_000);
     await staff
-      .getByLabel("Window start date")
-      .fill(start.toISOString().slice(0, 10));
+      .getByLabel("Window start", { exact: true })
+      .fill(start.toISOString().slice(0, 16));
     await staff
-      .getByLabel("Window start time")
-      .fill(start.toISOString().slice(11, 16));
-    await staff
-      .getByLabel("Window end date")
-      .fill(end.toISOString().slice(0, 10));
-    await staff
-      .getByLabel("Window end time")
-      .fill(end.toISOString().slice(11, 16));
+      .getByLabel("Window end", { exact: true })
+      .fill(end.toISOString().slice(0, 16));
     await staff
       .getByRole("button", { name: "Review dates", exact: true })
       .click();
@@ -551,21 +562,42 @@ test("paid work supports both modes, narrow booster access and reviewed completi
         exact: true,
       })
       .click();
-    await expect(
-      staff.getByRole("button", { name: "Remove window", exact: true }),
-    ).toBeVisible();
+    // Each window's remove button names its window (card #567).
+    const removeWindow = staff.getByRole("button", { name: /^Remove window / });
+    await expect(removeWindow).toHaveCount(1);
+    await expect(removeWindow).toBeVisible();
+    // Removing asks first; Keep closes the dialog and leaves the window.
+    await removeWindow.click();
+    const removeDialog = staff.getByRole("dialog", {
+      name: "Remove this window?",
+    });
+    await expect(removeDialog).toBeVisible();
+    await accessible(staff);
+    await removeDialog
+      .getByRole("button", { name: "Keep", exact: true })
+      .click();
+    await expect(removeDialog).toHaveCount(0);
+    await expect(removeWindow).toBeFocused();
     await accessible(staff);
     await integratedCapture(
       staff,
       `booster-calendar-${info.project.name}`,
-      staff.getByRole("button", { name: "Remove window", exact: true }),
+      removeWindow,
     );
+    // Card #567 (board AdmCalendar): role, staff member, then Switch.
     await page.goto("/admin/calendar");
+    // The API lists boosters only, so no role switch is offered.
+    await expect(page.getByRole("group", { name: "Staff role" })).toHaveCount(
+      0,
+    );
     await page
-      .getByLabel("Staff calendar to manage")
+      .getByLabel("Choose staff", { exact: true })
       .selectOption(fixture(info.project.name, "workbooster_id"));
+    await page
+      .getByRole("button", { name: "Switch calendar", exact: true })
+      .click();
     await expect(
-      page.getByRole("button", { name: "Remove window", exact: true }),
+      page.getByRole("button", { name: /^Remove window / }),
     ).toBeVisible();
     await accessible(page);
     await assign(togetherID);
@@ -636,15 +668,14 @@ test("paid work supports both modes, narrow booster access and reviewed completi
     await staff
       .getByRole("button", { name: "Confirm session", exact: true })
       .click();
-    // A confirmed session closes "Review session". While it fades out, its
-    // own h3 repeats the state; once closed, the record states it once (its
-    // h4 under "Play-together sessions"). toHaveCount waits for that.
-    const confirmedHeading = staff.getByRole("heading", {
-      name: "Confirmed",
-      exact: true,
-    });
-    await expect(confirmedHeading).toHaveCount(1);
-    await expect(confirmedHeading).toBeVisible();
+    // A confirmed session closes "Review session"; the Pro session history
+    // table (card #567) states it in the row's pill.
+    await expect(staff.getByRole("dialog")).toHaveCount(0);
+    await expect(
+      staff
+        .getByRole("region", { name: "Session history" })
+        .getByText("Confirmed", { exact: true }),
+    ).toBeVisible();
     await expect(
       staff.getByRole("button", {
         name: "Reveal protected details",

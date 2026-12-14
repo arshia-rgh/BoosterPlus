@@ -267,57 +267,11 @@ test("every canvas picture is recorded, sized and never upscaled (#556)", async 
   }
 });
 
-test("the homepage climb keeps the jade Goal ring at 3:1 against the picture (§15.10)", async ({
-  page,
-}) => {
-  // The only picture the pair stands on. Goal is a 160 px disc at (352, 128)
-  // of the 480 frame (home.css); the ring's surroundings are an annulus just
-  // outside it, here in the 960 file's pixels.
-  const data = readFileSync(
-    at("public/artwork/portal/mlbb-climb-960.webp"),
-  ).toString("base64");
-  const ratio = await page.evaluate(async (data) => {
-    const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
-    const bitmap = await createImageBitmap(
-      new Blob([bytes], { type: "image/webp" }),
-    );
-    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("No 2D context");
-    context.drawImage(bitmap, 0, 0);
-    const pixels = context.getImageData(0, 0, bitmap.width, bitmap.height).data;
-    const linear = (v: number) => {
-      const c = v / 255;
-      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-    };
-    const luminance = (r: number, g: number, b: number) =>
-      0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
-    const seen: number[] = [];
-    for (let y = 0; y < bitmap.height; y++)
-      for (let x = 0; x < bitmap.width; x++) {
-        const d = Math.hypot(x - 704, y - 256);
-        if (d < 160 || d > 176) continue;
-        const i = (y * bitmap.width + x) * 4;
-        seen.push(
-          luminance(pixels[i] ?? 0, pixels[i + 1] ?? 0, pixels[i + 2] ?? 0),
-        );
-      }
-    seen.sort((a, b) => a - b);
-    const behind = seen[Math.floor(seen.length * 0.95)] ?? 1;
-    const jade = luminance(0x5b, 0xe3, 0xa0); // --jade-400
-    return (jade + 0.05) / (behind + 0.05);
-  }, data);
-  expect(ratio).toBeGreaterThanOrEqual(3);
-});
-
-test("Arabic pages mirror only the climb picture, never game art (#374)", async ({
-  page,
-}) => {
+test("Arabic pages never mirror game art (#374)", async ({ page }) => {
   await page.setContent(`<!doctype html>
     <html lang="ar" dir="rtl"><body>
-      <div class="home-portal" data-climb id="climb"><img alt=""></div>
-      <div class="home-portal" id="publisher"><img alt=""></div>
-      <div class="home-aperture" data-climb id="band"><img alt=""></div>
+      <div class="home-portal" id="publisher"><img class="home-portal-art" alt=""></div>
+      <span class="home-rail-thumb" id="rail"><picture><img alt=""></picture></span>
       <div class="game-hub-banner aperture" data-rim><picture><img alt=""></picture></div>
       <span class="game-thumbnail"><picture><img alt=""></picture></span>
       <span class="nav-game-thumb"><picture><img alt=""></picture></span>
@@ -326,6 +280,8 @@ test("Arabic pages mirror only the climb picture, never game art (#374)", async 
     "app/i18n/locale-scripts.css",
     "app/ui/primitives/aperture.css",
     "app/catalog/game-thumbnail.css",
+    // Card #559: the homepage's own sheet (portal banner, rail thumbnails).
+    "app/home/home.css",
   ])
     await page.addStyleTag({ path: at(sheet) });
   const scales = await page.evaluate(() =>
@@ -336,10 +292,8 @@ test("Arabic pages mirror only the climb picture, never game art (#374)", async 
     ]),
   );
   expect(scales).toEqual([
-    ["home-portal", "-1 1"],
     ["home-portal", "none"],
-    // Card #525: VALORANT's band carries data-climb while closed in.
-    ["home-aperture", "none"],
+    ["home-rail-thumb", "none"],
     ["game-hub-banner aperture", "none"],
     ["game-thumbnail", "none"],
     ["nav-game-thumb", "none"],
@@ -350,7 +304,5 @@ test("Arabic pages mirror only the climb picture, never game art (#374)", async 
       if (!portal) throw new Error(`Missing ${id}`);
       return getComputedStyle(portal, "::after").scale;
     }, id);
-  expect(await after("climb")).toBe("-1 1");
   expect(await after("publisher")).toBe("none");
-  expect(await after("band")).toBe("none");
 });

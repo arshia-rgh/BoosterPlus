@@ -31,7 +31,8 @@
     "moreSessions": "ほかのセッション",
     "playTogether": "一緒にプレイ",
     "viewAssignment": "担当作業を表示",
-    "loadError": "セッションを読み込めませんでした。"
+    "loadError": "セッションを読み込めませんでした。",
+    "viewAssignmentRef": "担当 {{ref}} を表示"
   },
   "coordination": {
     "sharedChatAndProof": "共有チャットと作業記録",
@@ -83,7 +84,17 @@
     "payProposed": "提案中 · 報酬ページで確認してください",
     "reportedProgressPercent": "報告済みの進捗：{{percent}}",
     "agreedNetRich": "合意済み手取り <amount/>",
-    "proposedNetRich": "提案された手取り <amount/>"
+    "proposedNetRich": "提案された手取り <amount/>",
+    "columnAssignment": "担当",
+    "columnService": "サービス",
+    "columnMode": "形式",
+    "columnStatus": "ステータス",
+    "columnProgress": "進捗",
+    "columnPay": "報酬",
+    "clearSearchOrStatus": "検索をクリアするか、別のステータスを選んでください。",
+    "clearFilters": "フィルターをクリア",
+    "noAssignedWorkYet": "担当中の仕事はまだありません。",
+    "keepAvailabilityCurrent": "対応可能時間を最新に保ってください。"
   },
   "handoff": {
     "yourGameID": "ゲームID",
@@ -146,7 +157,18 @@
     "thisPerson": "この人",
     "stayWith": "{{name}}のままにする",
     "zoneRich": "カレンダーのタイムゾーン：<zone>{{zone}}</zone>。",
-    "loadingCalendar": "カレンダーを読み込んでいます…"
+    "loadingCalendar": "カレンダーを読み込んでいます…",
+    "yourStaffCalendar": "スタッフ用カレンダー",
+    "role": "役割",
+    "staffRole": "スタッフの役割",
+    "noStaffInRole": "この役割のスタッフはいません",
+    "switchCalendar": "カレンダーを切り替え",
+    "staffReferenceLabel": "スタッフ参照：",
+    "calendar": "カレンダー",
+    "removeWindowNamed": "枠 {{window}} を削除",
+    "loadingStaffCalendar": "カレンダーを読み込み中…",
+    "loadError": "カレンダーを読み込めませんでした。",
+    "loadingStaff": "スタッフを読み込み中…"
   },
   "bookings": {
     "aProposalReservesNothingUntilStaffConfirms": "提案はスタッフが確定するまで予約されません。日程を変更すると元のセッションは取り消され、履歴は残ります。ここでは料金や価格の変更はありません。",
@@ -190,7 +212,12 @@
     "workRequirements": "必要なプレイヤー情報を保存し、現在のセッションが確定すると作業を開始できます。",
     "referenceRich": "セッション参照番号：<reference>{{id}}</reference>",
     "replacementRich": "セッション<reference>{{id}}</reference>の代替です。",
-    "proposalAuthority": "提案はスタッフが確定するまで予約されません。日程を変更すると元のセッションは取り消され、履歴は残ります。ここでは料金や価格の変更はありません。既存の対応可能時間と代替提案フォームから続行してください。"
+    "proposalAuthority": "提案はスタッフが確定するまで予約されません。日程を変更すると元のセッションは取り消され、履歴は残ります。ここでは料金や価格の変更はありません。既存の対応可能時間と代替提案フォームから続行してください。",
+    "columnSession": "セッション",
+    "columnTime": "日時",
+    "columnState": "状態",
+    "columnActions": "操作",
+    "rowHistory": "履歴"
   },
   "workSummary": {
     "reportedProgress": "報告済みの進捗",
@@ -231,7 +258,7 @@
     "allOrders": "すべての注文",
     "loadingYourAssignedOrders": "割り当てられた注文を読み込み中…",
     "keepYourAvailabilityCurrent": "対応可能時間を最新に保つ",
-    "pay": "支払う",
+    "pay": "報酬",
     "earnings": "報酬",
     "loadingPay": "報酬を読み込み中…",
     "noneActive": "進行中の割り当てはありません。",
@@ -240,7 +267,18 @@
     "refreshOrders": "割り当てられた注文を更新できませんでした。",
     "loadPay": "報酬を読み込めませんでした。",
     "loadingToday": "「今日」を読み込み中…",
-    "nextSessionAndPay": "次のセッションと報酬"
+    "nextSessionAndPay": "次のセッションと報酬",
+    "assignment": "担当",
+    "openEarnings": "収益を開く",
+    "today": "今日",
+    "emptyHint": "スタッフが仕事を割り当てられるよう、対応可能時間を最新に保ってください。",
+    "openOrderRef": "注文 {{ref}} を開く",
+    "inFocus": "あなたの仕事を、ひと目で。",
+    "focusWorkLabel": "01 · 担当中の仕事",
+    "focusWork": "中断したところから再開",
+    "focusScheduleLabel": "02 · あなたの予定",
+    "focusSchedule": "良い仕事のための時間をつくる",
+    "focusSite": "PLAYORA のウェブサイトへ"
   },
   "actions": {
     "booster": "ブースター",
@@ -496,9 +534,27 @@
   "removeWindow": {
     "confirm": "この枠を削除しますか？確定済みのセッションはそのまま残ります。",
     "keep": "残す",
-    "remove": "削除"
+    "remove": "削除",
+    "title": "この枠を削除しますか？"
   },
   "workPresentation": {
     "boost": "ブースト"
+  },
+  "proOrder": {
+    "breadcrumb": "パンくずリスト",
+    "assignmentRef": "担当 {{ref}}",
+    "assignedOrder": "担当中の注文",
+    "game": "ゲーム",
+    "payAccepted": "報酬承認済み",
+    "supportCaseClosed": "サポート案件はクローズ済み",
+    "playerInformationSaved": "プレイヤー情報を保存済み",
+    "gameAccessReceived": "ゲームへのアクセスを受領済み",
+    "sessionConfirmed": "セッション確定済み",
+    "agreedNetShare": "合意済みの手取り（この担当分）",
+    "declinedNetShare": "辞退済み（この担当分）",
+    "proposedNetShare": "提案中の手取り（この担当分）",
+    "stepWaiting": "開始待ち",
+    "stepAwaitingApproval": "承認待ち",
+    "steps": "ステップ"
   }
 }

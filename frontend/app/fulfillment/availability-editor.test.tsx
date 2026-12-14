@@ -50,17 +50,12 @@ it("reviews explicit exceptions and freezes an ambiguous publication for duplica
   render(
     <AvailabilityEditor base="/booster/calendar" zone="UTC" reload={reload} />,
   );
-  fireEvent.change(screen.getByLabelText("Window start date"), {
-    target: { value: "2026-10-01" },
+  // Card #567 (board ProCalendar): one date-and-time field per end.
+  fireEvent.change(screen.getByLabelText("Window start"), {
+    target: { value: "2026-10-01T12:00" },
   });
-  fireEvent.change(screen.getByLabelText("Window end date"), {
-    target: { value: "2026-10-01" },
-  });
-  fireEvent.change(screen.getByLabelText("Window start time"), {
-    target: { value: "12:00" },
-  });
-  fireEvent.change(screen.getByLabelText("Window end time"), {
-    target: { value: "13:00" },
+  fireEvent.change(screen.getByLabelText("Window end"), {
+    target: { value: "2026-10-01T13:00" },
   });
   fireEvent.click(screen.getByLabelText("Repeat weekly"));
   fireEvent.change(screen.getByLabelText("Number of weekly dates (1–12)"), {
@@ -100,29 +95,25 @@ it("focuses incomplete availability and rejects an invalid UTC duration without 
   );
   fireEvent.click(screen.getByRole("button", { name: "Review dates" }));
   await waitFor(() => {
-    expect(screen.getByLabelText("Window start date")).toHaveFocus();
+    expect(screen.getByLabelText("Window start")).toHaveFocus();
   });
-  expect(screen.getByLabelText("Window start date")).toHaveAttribute(
+  expect(screen.getByLabelText("Window start")).toHaveAttribute(
     "aria-invalid",
     "true",
   );
-  for (const label of ["Window start date", "Window end date"])
-    fireEvent.change(screen.getByLabelText(label), {
-      target: { value: "2099-01-01" },
-    });
-  fireEvent.change(screen.getByLabelText("Window start time"), {
-    target: { value: "12:00" },
+  fireEvent.change(screen.getByLabelText("Window start"), {
+    target: { value: "2099-01-01T12:00" },
   });
-  fireEvent.change(screen.getByLabelText("Window end time"), {
-    target: { value: "12:05" },
+  fireEvent.change(screen.getByLabelText("Window end"), {
+    target: { value: "2099-01-01T12:05" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Review dates" }));
   await waitFor(() => {
-    expect(screen.getByLabelText("Window end time")).toHaveFocus();
+    expect(screen.getByLabelText("Window end")).toHaveFocus();
   });
-  expect(screen.getByLabelText("Window end time")).toHaveAccessibleDescription(
+  expect(screen.getByLabelText("Window end")).toHaveAccessibleDescription(
     "End the window 15 minutes to 12 hours after its start.",
   );
   expect(post).not.toHaveBeenCalled();
-  expect(screen.getByLabelText("Window start time")).toHaveValue("12:00");
+  expect(screen.getByLabelText("Window start")).toHaveValue("2099-01-01T12:00");
 });

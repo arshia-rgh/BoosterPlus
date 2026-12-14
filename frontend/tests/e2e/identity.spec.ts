@@ -194,11 +194,8 @@ for (const role of ["booster", "administrator", "owner"] as const) {
         page.getByRole("heading", { name: "Today", level: 1 }),
       ).toBeVisible();
       await expect(
-        // The booster home's rail heading is "Next session" (copy review).
-        page.getByRole("heading", { name: "Next session", level: 2 }),
-      ).toBeVisible();
-      await expect(
-        page.getByRole("region", { name: "Next confirmed session" }),
+        // Card #567 (board ProToday): the next session shares a card with pay.
+        page.getByRole("heading", { name: "Next session and pay", level: 2 }),
       ).toBeVisible();
       await expect(
         page.getByRole("link", { name: "All orders", exact: true }),

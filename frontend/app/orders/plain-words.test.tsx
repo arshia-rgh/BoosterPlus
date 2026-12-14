@@ -219,11 +219,8 @@ describe.each(["overview", "progress", "fulfillment", "history", "payment"])(
           </Routes>
         </MemoryRouter>,
       );
-      await screen.findByRole("region", { name: "Order status" });
-      await screen.findByRole("heading", {
-        level: 2,
-        name: /Can't resume yet: waiting for the customer/,
-      });
+      // Card #567: the Pro order's status note, not the shared banner.
+      await screen.findAllByText(/Can't resume yet: waiting for the customer/);
       expect(visibleText(view.container)).not.toMatch(forbidden);
     });
   },

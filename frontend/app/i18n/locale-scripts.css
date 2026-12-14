@@ -89,16 +89,9 @@
   }
 
   /* Rank geometry drawn in physical coordinates follows the mirrored stops:
-     the jade ladder fill (clip-path inset() is physical), and the home
-     hero's climb line, its rim gap and its scenery, whose quiet places sit
-     under the pair's ends (it holds no words). Only the climb picture flips
-     (data-climb, #374): publisher art, emblems and coins never do. Card
-     #525: only the plate's portal, since VALORANT's band uses data-climb
-     for its close-in and must not flip. */
-  .rank-ladder-fill:dir(rtl),
-  .home-pair-stroke:dir(rtl),
-  .home-portal:where([data-climb]) img:dir(rtl),
-  .home-portal:where([data-climb]):dir(rtl)::after {
+     the jade ladder fill (clip-path inset() is physical). Publisher art,
+     emblems and coins never flip (#374). */
+  .rank-ladder-fill:dir(rtl) {
     scale: -1 1;
   }
 

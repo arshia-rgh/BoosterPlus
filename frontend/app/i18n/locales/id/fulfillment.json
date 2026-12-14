@@ -31,7 +31,8 @@
     "moreSessions": "Sesi lainnya",
     "playTogether": "Bermain bersama",
     "viewAssignment": "Lihat penugasan",
-    "loadError": "Kami tidak dapat memuat sesi Anda."
+    "loadError": "Kami tidak dapat memuat sesi Anda.",
+    "viewAssignmentRef": "Lihat penugasan {{ref}}"
   },
   "coordination": {
     "sharedChatAndProof": "Chat bersama dan bukti",
@@ -83,7 +84,17 @@
     "payProposed": "diusulkan · tinjau di Penghasilan",
     "reportedProgressPercent": "Progres yang dilaporkan, {{percent}}",
     "agreedNetRich": "<amount/> bersih, disepakati",
-    "proposedNetRich": "<amount/> bersih, diusulkan"
+    "proposedNetRich": "<amount/> bersih, diusulkan",
+    "columnAssignment": "Penugasan",
+    "columnService": "Layanan",
+    "columnMode": "Mode",
+    "columnStatus": "Status",
+    "columnProgress": "Progres",
+    "columnPay": "Bayaran",
+    "clearSearchOrStatus": "Hapus pencarian atau pilih status lain.",
+    "clearFilters": "Hapus filter",
+    "noAssignedWorkYet": "Belum ada pekerjaan yang ditugaskan.",
+    "keepAvailabilityCurrent": "Perbarui ketersediaan Anda."
   },
   "handoff": {
     "yourGameID": "ID game Anda",
@@ -146,7 +157,18 @@
     "thisPerson": "orang ini",
     "stayWith": "Tetap pada {{name}}",
     "zoneRich": "Zona waktu kalender: <zone>{{zone}}</zone>.",
-    "loadingCalendar": "Memuat kalender Anda…"
+    "loadingCalendar": "Memuat kalender Anda…",
+    "yourStaffCalendar": "Kalender staf Anda",
+    "role": "Peran",
+    "staffRole": "Peran staf",
+    "noStaffInRole": "Tidak ada staf dengan peran ini",
+    "switchCalendar": "Ganti kalender",
+    "staffReferenceLabel": "Referensi staf:",
+    "calendar": "Kalender",
+    "removeWindowNamed": "Hapus jendela {{window}}",
+    "loadingStaffCalendar": "Memuat kalender…",
+    "loadError": "Kalender tidak dapat dimuat.",
+    "loadingStaff": "Memuat staf…"
   },
   "bookings": {
     "aProposalReservesNothingUntilStaffConfirms": "Usulan tidak memesan waktu sebelum dikonfirmasi staf. Penjadwalan ulang membatalkan sesi lama dan menyimpan riwayatnya. Tidak ada biaya atau perubahan harga di sini.",
@@ -190,7 +212,12 @@
     "workRequirements": "Pekerjaan dapat dimulai setelah informasi pemain yang diperlukan disimpan dan sesi saat ini dikonfirmasi.",
     "referenceRich": "Referensi sesi: <reference>{{id}}</reference>",
     "replacementRich": "Pengganti sesi <reference>{{id}}</reference>.",
-    "proposalAuthority": "Usulan tidak memesan waktu sebelum dikonfirmasi staf. Penjadwalan ulang membatalkan sesi lama dan menyimpan riwayatnya. Tidak ada biaya atau perubahan harga di sini. Lanjutkan melalui formulir ketersediaan dan usulan pengganti yang ada."
+    "proposalAuthority": "Usulan tidak memesan waktu sebelum dikonfirmasi staf. Penjadwalan ulang membatalkan sesi lama dan menyimpan riwayatnya. Tidak ada biaya atau perubahan harga di sini. Lanjutkan melalui formulir ketersediaan dan usulan pengganti yang ada.",
+    "columnSession": "Sesi",
+    "columnTime": "Waktu",
+    "columnState": "Status",
+    "columnActions": "Tindakan",
+    "rowHistory": "Riwayat"
   },
   "workSummary": {
     "reportedProgress": "Progres yang dilaporkan",
@@ -231,7 +258,7 @@
     "allOrders": "Semua pesanan",
     "loadingYourAssignedOrders": "Memuat pesanan yang ditugaskan kepada Anda…",
     "keepYourAvailabilityCurrent": "Selalu perbarui ketersediaan Anda",
-    "pay": "Bayar",
+    "pay": "Upah",
     "earnings": "Penghasilan",
     "loadingPay": "Memuat upah…",
     "noneActive": "Tidak ada penugasan aktif.",
@@ -240,7 +267,18 @@
     "refreshOrders": "Kami tidak dapat memperbarui pesanan yang ditugaskan kepada Anda.",
     "loadPay": "Kami tidak dapat memuat upah Anda.",
     "loadingToday": "Memuat Hari ini…",
-    "nextSessionAndPay": "Sesi berikutnya dan bayaran"
+    "nextSessionAndPay": "Sesi berikutnya dan bayaran",
+    "assignment": "Penugasan",
+    "openEarnings": "Buka pendapatan",
+    "today": "Hari ini",
+    "emptyHint": "Perbarui ketersediaan Anda agar staf dapat memberi Anda pekerjaan.",
+    "openOrderRef": "Buka pesanan {{ref}}",
+    "inFocus": "Pekerjaan Anda, dalam fokus.",
+    "focusWorkLabel": "01 · Pekerjaan yang ditugaskan",
+    "focusWork": "Lanjutkan dari terakhir kali",
+    "focusScheduleLabel": "02 · Jadwal Anda",
+    "focusSchedule": "Beri ruang untuk pekerjaan yang baik",
+    "focusSite": "Kunjungi situs web PLAYORA"
   },
   "actions": {
     "booster": "Booster",
@@ -496,9 +534,27 @@
   "removeWindow": {
     "confirm": "Hapus rentang waktu ini? Sesi yang sudah dikonfirmasi tetap ada.",
     "keep": "Pertahankan",
-    "remove": "Hapus"
+    "remove": "Hapus",
+    "title": "Hapus jendela ini?"
   },
   "workPresentation": {
     "boost": "Boost"
+  },
+  "proOrder": {
+    "breadcrumb": "Jejak navigasi",
+    "assignmentRef": "Penugasan {{ref}}",
+    "assignedOrder": "Pesanan yang ditugaskan",
+    "game": "Game",
+    "payAccepted": "Bayaran diterima",
+    "supportCaseClosed": "Kasus dukungan ditutup",
+    "playerInformationSaved": "Informasi pemain tersimpan",
+    "gameAccessReceived": "Akses game diterima",
+    "sessionConfirmed": "Sesi dikonfirmasi",
+    "agreedNetShare": "bersih yang disepakati, untuk bagian penugasan ini",
+    "declinedNetShare": "ditolak, untuk bagian penugasan ini",
+    "proposedNetShare": "bersih yang diusulkan, untuk bagian penugasan ini",
+    "stepWaiting": "Menunggu dimulai",
+    "stepAwaitingApproval": "Menunggu persetujuan",
+    "steps": "Langkah"
   }
 }

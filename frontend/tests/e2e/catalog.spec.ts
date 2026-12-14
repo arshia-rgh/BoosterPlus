@@ -8,36 +8,29 @@ test("home and game catalog are accessible and navigate correctly", async ({
 }) => {
   await page.goto("/");
   await expect(page).toHaveTitle(/PLAYORA/);
-  // D4 and owner decision 2 (13 November): the hero carries every service
-  // link itself, under the h1. The lead game comes from the catalog, so its
-  // name is read from that navigation ("{game} services").
-  const services = page.locator("nav.home-hero-links");
-  const label = (await services.getAttribute("aria-label")) ?? "";
-  expect(label).toMatch(/^.+ services$/);
-  const game = label.replace(/ services$/, "");
-  // 04 §2.2: the h1 names the live game. Card #372: each game has its own
-  // sentence ("diamonds" is Mobile Legends only); others get the neutral one.
-  const sentences: Record<string, string> = {
-    "Mobile Legends": "Rank boosts, diamonds and accounts for",
-    "Dota 2": "Medal boosts for",
-    "League of Legends": "Rank boosts and accounts for",
-    VALORANT: "Rank boosts and accounts for",
-    "Wild Rift": "Rank boosts and accounts for",
-    "World of Warcraft": "Raid, dungeon and leveling boosts for",
-  };
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    `${sentences[game] ?? "Boosts, in-game items and accounts for"} ${game}.`,
-  );
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await page.setViewportSize({ width: 390, height: 844 });
-  // The links are the lead game's active services, in the home page's order
-  // (catalog/game-state activeServices), so the expected list comes from the published catalog:
-  // a persisted game may have Shop or News off.
+  // Card #559: the hero names the selected game, the lead game on "/", in
+  // its own isolated direction; the lead comes from the catalog.
+  const hero = page.locator("section.home-hero");
+  const slug = (await hero.getAttribute("data-game")) ?? "";
   const listing = listingSchema.parse(
     await (await page.request.get("/api/v1/catalog/games")).json(),
   );
-  const lead = listing.games.find((item) => item.name === game);
-  if (!lead) throw new Error(`The catalog has no game named ${game}`);
+  const lead = listing.games.find((item) => item.slug === slug);
+  if (!lead) throw new Error(`The catalog has no game ${slug}`);
+  const title = page.getByRole("heading", { level: 1 });
+  await expect(title).toContainText(
+    "Boosts, in\u2011game items and accounts for",
+  );
+  // The canvas's short name ("MLBB") where the kit has one, else the name.
+  await expect(title.locator("bdi")).toHaveText(/\S/);
+  await expect(
+    hero.getByRole("navigation", { name: "Games", exact: true }),
+  ).toContainText(lead.name);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  // One card per active service of the lead game, in the home page's order
+  // (catalog/game-state activeServices), so the expected list comes from the
+  // published catalog: a persisted game may have Shop or News off.
   const active = activeServices(lead);
   expect(active).toContain("boost");
   const labels = {
@@ -46,15 +39,18 @@ test("home and game catalog are accessible and navigate correctly", async ({
     accounts: "Accounts",
     news: "News",
   } as const;
-  await expect(services.getByRole("link")).toHaveText(
+  const services = page.locator(
+    'section[aria-labelledby="home-services"] a.home-service',
+  );
+  await expect(services.locator(".home-h3")).toHaveText(
     active.map((service) => labels[service]),
   );
   await expect(
     page.getByRole("link", { name: "Choose a service" }),
   ).toHaveCount(0);
-  const boosting = services.getByRole("link", { name: "Boosting" });
+  const boosting = services.filter({ hasText: "Boosting" });
   const href = (await boosting.getAttribute("href")) ?? "";
-  expect(href).toMatch(/^\/games\/[^/]+\/boosting$/);
+  expect(href).toBe(`/games/${slug}/boosting`);
   await boosting.focus();
   await expect(boosting).toBeFocused();
   await page.keyboard.press("Enter");
