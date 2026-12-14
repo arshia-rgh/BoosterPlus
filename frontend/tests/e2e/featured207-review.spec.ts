@@ -157,7 +157,7 @@ async function gamePage(page: Page, width: number, promotions = variants) {
   });
   await page.goto(`${game}/games/mobile-legends`);
   const section = page.getByRole("region", { name: "Featured offers" });
-  await expect(section.locator(".home-offer.plate-card")).toHaveCount(
+  await expect(section.locator(".featured-row-card.plate-card")).toHaveCount(
     promotions.length,
   );
   await section.scrollIntoViewIfNeeded();
@@ -173,7 +173,7 @@ for (const width of [320, 768, 1280]) {
       .getByRole("article")
       .filter({ hasText: "Count-only offer" });
     await expect(countOnly.getByText("4 remaining")).toBeVisible();
-    await expect(countOnly.locator(".home-offer-meta time")).toHaveCount(0);
+    await expect(countOnly.locator(".featured-row-meta time")).toHaveCount(0);
     await expect(countOnly.getByText(/Discount ends/)).toBeVisible();
     await expect(section).toContainText("1 remaining");
     await expect(section).toContainText("Ends in 5 hours");
@@ -186,8 +186,8 @@ for (const width of [320, 768, 1280]) {
     await expect(section.getByText("SPRINGWEEKEND2026")).toBeVisible();
     // R-035 / P-2: the metadata line ("N remaining", "Ends in …") replaced
     // the badge and chip head.
-    const head = section.locator(".home-offer-meta").first();
-    const title = section.locator(".home-offer h3").first();
+    const head = section.locator(".featured-row-meta").first();
+    const title = section.locator(".featured-row-card h3").first();
     // DESIGN §6.7: card content runs name (h3) first, then its labels, so the
     // metadata sits below the title and visual order matches the reading
     // order (no CSS `order` reversal).
@@ -223,9 +223,9 @@ test("hover and keyboard focus on priced and news cards", async ({
   page,
 }, info) => {
   const section = await gamePage(page, 1280);
-  const priced = section.locator(".home-offer.plate-card").first();
+  const priced = section.locator(".featured-row-card.plate-card").first();
   const news = section
-    .locator(".home-offer.plate-card")
+    .locator(".featured-row-card.plate-card")
     .filter({ hasText: "Patch notes" });
   await priced.hover();
   await page.waitForTimeout(300);
@@ -243,7 +243,7 @@ test("hover and keyboard focus on priced and news cards", async ({
   // has keyboard focus.
   const ring = (link: Locator) =>
     link.evaluate((node) => {
-      const card = node.closest(".home-offer");
+      const card = node.closest(".featured-row-card");
       if (!card) return null;
       const style = getComputedStyle(card);
       return { style: style.outlineStyle, width: style.outlineWidth };
@@ -273,7 +273,7 @@ test("no sheen sweeps over body text", async ({ page }, info) => {
   const section = await gamePage(page, 1280, [
     offer({ remaining: 3, remaining_basis: "limit" }),
   ]);
-  const card = section.locator(".home-offer.plate-card").first();
+  const card = section.locator(".featured-row-card.plate-card").first();
   for (const pseudo of ["::before", "::after"])
     expect(
       await card.evaluate((node, which) => {
@@ -281,10 +281,10 @@ test("no sheen sweeps over body text", async ({ page }, info) => {
         return { content: style.content, animation: style.animationName };
       }, pseudo),
     ).toEqual({ content: "none", animation: "none" });
-  const note = section.locator(".home-offer-note");
+  const note = section.locator(".featured-row-note");
   await expect(note).toHaveCount(1);
   await expect(note).toBeVisible();
-  await expect(card.locator(".home-offer-price")).toBeVisible();
+  await expect(card.locator(".featured-row-price")).toBeVisible();
   await card.screenshot({ path: info.outputPath("card-at-rest.png") });
   await note.screenshot({ path: info.outputPath("card-footnote.png") });
   await page.clock.resume();
@@ -308,7 +308,7 @@ test("reduced motion and forced colours", async ({ page }, info) => {
   });
   await page.reload();
   section = page.getByRole("region", { name: "Featured offers" });
-  await expect(section.locator(".home-offer.plate-card")).toHaveCount(
+  await expect(section.locator(".featured-row-card.plate-card")).toHaveCount(
     variants.length,
   );
   await section.screenshot({ path: info.outputPath("forced-colors.png") });

@@ -36,10 +36,10 @@ export function BuyingSteps() {
     ],
   ];
   return (
-    <ol className="home-steps" data-step-track>
+    <ol className="buying-steps" data-step-track>
       {steps.map(([title, body], index) => (
         <li key={index}>
-          <span className="home-step-number" aria-hidden="true">
+          <span className="buying-step-number" aria-hidden="true">
             {index + 1}
           </span>
           <h3>{title}</h3>
